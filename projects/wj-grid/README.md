@@ -25,3 +25,28 @@ Licensed under the [MIT licence](LICENSE). Contributions are accepted under the
 [Developer Certificate of Origin](https://developercertificate.org): sign every commit off with
 `git commit -s`, which adds a `Signed-off-by:` line. There is no CLA. Code and text copied from
 another grid are not accepted.
+
+## Theming
+
+All styles read `--wj-grid-*` custom properties; without a theme the grid uses neutral colours
+that follow `color-scheme` (set `color-scheme: light dark` on `html` for the system, or `light` or `dark` on the grid or an ancestor) and the forced-colors (high contrast)
+mode. Set the properties on `wj-grid` or any ancestor (with the Material file loaded, override them on `wj-grid` itself, with a more specific selector).
+
+| Property                          | What                                         |
+| --------------------------------- | -------------------------------------------- |
+| `--wj-grid-color`                 | text                                         |
+| `--wj-grid-background`            | body background                              |
+| `--wj-grid-font`                  | `font` shorthand (default `inherit`)         |
+| `--wj-grid-border-color`          | row lines                                    |
+| `--wj-grid-header-background`     | header row (opaque: rows scroll under it)    |
+| `--wj-grid-header-color`          | header text                                  |
+| `--wj-grid-header-font-weight`    | header weight (default `600`)                |
+| `--wj-grid-row-hover-background`  | hovered row                                  |
+| `--wj-grid-row-stripe-background` | odd rows when `striped`                      |
+| `--wj-grid-cell-padding`          | inline padding of a cell (default `0.75rem`) |
+
+To look like Material 3, load `theme/material.scss` once in the global styles:
+
+```scss
+@use '@wojciechjablonski/grid/theme/material';
+```

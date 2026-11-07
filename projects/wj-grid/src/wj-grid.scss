@@ -1,24 +1,36 @@
-// Colours here are neutral (system colours, so light/dark follow the page); the --wj-grid-*
-// tokens and the Material 3 theme arrive with #257.
+// Every look comes from a --wj-grid-* custom property; the fallbacks are neutral and follow
+// `color-scheme` (the system, or forced on the grid or an ancestor). A theme sets the properties:
+// theme/material.scss maps them to Material 3. The tokens are listed in the package README.
+$color: light-dark(#1b1b1f, #e4e1e6);
+$background: light-dark(#fff, #1b1b1f);
+$header-background: light-dark(#f0f0f5, #2a2a2f);
+$border-color: light-dark(#c7c6d0, #46464f);
+$hover-background: light-dark(#e8e8ee, #34343a);
+$stripe-background: light-dark(#f6f6fa, #232327);
+
 :host {
   display: block;
   position: relative;
   overflow: auto;
+  color: var(--wj-grid-color, #{$color});
+  background: var(--wj-grid-background, #{$background});
+  font: var(--wj-grid-font, inherit);
 }
 
 .row {
   display: flex;
   box-sizing: border-box;
   height: var(--wj-grid-row-height);
-  border-bottom: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+  border-bottom: 1px solid var(--wj-grid-border-color, #{$border-color});
 }
 
 .header {
   position: sticky;
   top: 0;
   z-index: 1;
-  font-weight: 600;
-  background: Canvas;
+  font-weight: var(--wj-grid-header-font-weight, 600);
+  color: var(--wj-grid-header-color, inherit);
+  background: var(--wj-grid-header-background, #{$header-background});
 }
 
 .sizer {
@@ -31,7 +43,7 @@
 
 .cell {
   box-sizing: border-box;
-  padding: 0 0.75rem;
+  padding: 0 var(--wj-grid-cell-padding, 0.75rem);
   min-width: 0;
   overflow: hidden;
   line-height: calc(var(--wj-grid-row-height) - 0.0625rem);
@@ -40,19 +52,31 @@
 }
 
 .sizer .row:hover {
-  background: color-mix(in srgb, currentcolor 8%, transparent);
+  background: var(--wj-grid-row-hover-background, #{$hover-background});
 }
 
 :host(.striped) .row.odd {
-  background: color-mix(in srgb, currentcolor 4%, transparent);
+  background: var(--wj-grid-row-stripe-background, #{$stripe-background});
 }
 
 :host(.striped) .row.odd:hover {
-  background: color-mix(in srgb, currentcolor 8%, transparent);
+  background: var(--wj-grid-row-hover-background, #{$hover-background});
 }
 
 .state {
   box-sizing: border-box;
   padding: 2rem 1rem;
   text-align: center;
+}
+
+// High contrast: the user's colours replace ours; keep the structure visible with lines only.
+@media (forced-colors: active) {
+  .row {
+    border-bottom-color: CanvasText;
+  }
+
+  .sizer .row:hover {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
 }
