@@ -152,7 +152,7 @@ Everything about the shape of the columns.
   virtual scroller of our own (rows, then columns, positioned with `transform`), not the CDK table
   or `cdk-virtual-scroll`: they do not allow variable row heights, column virtualisation, spanning,
   pinned rows or a grid focus model. Canvas rendering is excluded (accessibility, templates,
-  theming). The first task of phase 1 is a spike that confirms it on the quality-bar data set;
+  theming). The spike (#253, `spikes/wj-grid-base`) confirmed it on the quality-bar data set;
   the result is recorded in ADR-0007.
 - **`@angular/aria` maturity.** It is a developer preview: its use stays behind the grid's own
   directives so it can be replaced, and the grid must work without it if the preview is dropped.

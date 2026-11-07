@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wj-grid base spike</title>
+<style>
+  :root {
+    --bg: #fff; --fg: #1b1b1f; --line: #c7c5d0; --head: #e4e1ec; --zebra: #f5f2fa; --focus: #4355b9;
+    --row-h: 40px; --col-w: 140px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131316; --fg: #e4e1e6; --line: #46464f; --head: #2a292f; --zebra: #1b1b1f; --focus: #bac3ff; }
+  }
+  html { font-size: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 0.875rem system-ui, sans-serif; }
+  .bar { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem; align-items: center; }
+  button { min-height: 3rem; padding: 0 1rem; }
+  pre { margin: 0.5rem; white-space: pre-wrap; }
+  .vp { height: 60vh; overflow: auto; position: relative; border: 1px solid var(--line); margin: 0 0.5rem; }
+
+  /* Variant A: CSS Grid + ARIA roles + own scroller */
+  .a-head, .a-row { display: grid; grid-template-columns: repeat(var(--cols), var(--col-w)); width: calc(var(--cols) * var(--col-w)); }
+  .a-head { position: sticky; top: 0; z-index: 2; background: var(--head); height: var(--row-h); }
+  .a-sizer { position: relative; width: calc(var(--cols) * var(--col-w)); }
+  .a-body { position: absolute; top: 0; left: 0; will-change: transform; }
+  .a-row { height: var(--row-h); }
+  .a-row:nth-child(even) { background: var(--zebra); }
+  [role=gridcell], [role=columnheader] { padding: 0 0.5rem; line-height: var(--row-h); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid var(--line); box-sizing: border-box; }
+  [role=gridcell]:focus-visible, [role=columnheader]:focus-visible, td:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+  /* Variant B: native table, windowed with a transformed wrapper (what a CDK virtual-scroll table does) */
+  .b-sizer { position: relative; }
+  .b-wrap { position: absolute; top: 0; left: 0; will-change: transform; }
+  table { border-collapse: collapse; table-layout: fixed; width: calc(var(--cols) * var(--col-w)); }
+  th { position: sticky; top: 0; background: var(--head); height: var(--row-h); padding: 0 0.5rem; text-align: start; }
+  td { height: var(--row-h); padding: 0 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid var(--line); box-sizing: border-box; }
+  tr:nth-child(even) td { background: var(--zebra); }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="run-a">Run A: CSS Grid + own scroller</button>
+  <button id="run-b">Run B: table + windowing</button>
+  <label>rows <input id="rows" type="number" value="50000" min="1000" step="1000"></label>
+  <label>cols <input id="cols" type="number" value="30" min="5" max="100"></label>
+</div>
+<pre id="out">Press a button. Results appear here and in window.__results.</pre>
+<div id="host"></div>
+<script>
+'use strict';
+const ROW_H = 40, OVERSCAN = 6;
+const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+const out = document.getElementById('out');
+const host = document.getElementById('host');
+window.__results = {};
+
+function makeData(n, c) {
+  // deterministic pseudo-random data: text, integer, decimal, date, in rotation
+  let s = 12345;
+  const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const words = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel', 'india', 'juliet'];
+  const rows = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = new Array(c);
+    for (let j = 0; j < c; j++) {
+      const k = j % 4;
+      r[j] = k === 0 ? words[(rnd() * 10) | 0] + ' ' + ((rnd() * 1000) | 0)
+        : k === 1 ? (rnd() * 100000) | 0
+        : k === 2 ? +(rnd() * 1000).toFixed(2)
+        : new Date(2020, 0, 1 + ((rnd() * 2000) | 0)).toISOString().slice(0, 10);
+    }
+    rows[i] = r;
+  }
+  return rows;
+}
+const colKind = (j) => (j % 4 === 0 || j % 4 === 3 ? 'text' : 'num');
+function comparer(j) {
+  return colKind(j) === 'num' ? (a, b) => a[j] - b[j] : (a, b) => collator.compare(a[j], b[j]);
+}
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+const nextPaint = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
+/** Scroll the viewport by a fixed pixel step per frame for `ms`; return fps stats. */
+async function measureScroll(vp, ms) {
+  const frames = [];
+  let last = performance.now();
+  const end = last + ms;
+  let dir = 1;
+  const max = vp.scrollHeight - vp.clientHeight;
+  while (performance.now() < end) {
+    await nextFrame();
+    const now = performance.now();
+    frames.push(now - last);
+    last = now;
+    // 3000 px/s sweep, long distances so row recycling is exercised
+    let next = vp.scrollTop + dir * 50;
+    if (next >= max) { dir = -1; next = max; } else if (next <= 0) { dir = 1; next = 0; }
+    vp.scrollTop = next;
+  }
+  frames.shift();
+  const sorted = [...frames].sort((a, b) => a - b);
+  const avg = frames.reduce((a, b) => a + b, 0) / frames.length;
+  return {
+    frames: frames.length,
+    avgFps: +(1000 / avg).toFixed(1),
+    p95FrameMs: +sorted[Math.floor(sorted.length * 0.95)].toFixed(1),
+    worstFrameMs: +sorted[sorted.length - 1].toFixed(1),
+    over20ms: frames.filter((f) => f > 20).length,
+  };
+}
+
+/* ---------------- Variant A ---------------- */
+function gridA(data, cols) {
+  host.textContent = '';
+  const view = { rows: data.slice(), sortCol: -1 };
+  const vp = document.createElement('div');
+  vp.className = 'vp';
+  vp.style.setProperty('--cols', cols);
+  vp.setAttribute('role', 'grid');
+  vp.setAttribute('aria-rowcount', data.length + 1);
+  vp.setAttribute('aria-colcount', cols);
+  vp.setAttribute('aria-label', 'Spike grid');
+  const head = document.createElement('div');
+  head.className = 'a-head';
+  head.setAttribute('role', 'row');
+  head.setAttribute('aria-rowindex', 1);
+  for (let j = 0; j < cols; j++) {
+    const h = document.createElement('div');
+    h.setAttribute('role', 'columnheader');
+    h.setAttribute('aria-colindex', j + 1);
+    h.tabIndex = -1;
+    h.textContent = 'Column ' + (j + 1);
+    head.appendChild(h);
+  }
+  const sizer = document.createElement('div');
+  sizer.className = 'a-sizer';
+  const body = document.createElement('div');
+  body.className = 'a-body';
+  body.setAttribute('role', 'rowgroup');
+  sizer.appendChild(body);
+  vp.append(head, sizer);
+  host.appendChild(vp);
+
+  let first = -1, pool = [], visible = 0, focus = { r: 0, c: 0 };
+  const sizerH = () => (sizer.style.height = view.rows.length * ROW_H + 'px');
+
+  function ensurePool() {
+    const need = Math.ceil(vp.clientHeight / ROW_H) + OVERSCAN * 2;
+    if (need === pool.length) return;
+    body.textContent = '';
+    pool = [];
+    for (let i = 0; i < need; i++) {
+      const row = document.createElement('div');
+      row.className = 'a-row';
+      row.setAttribute('role', 'row');
+      const cells = [];
+      for (let j = 0; j < cols; j++) {
+        const c = document.createElement('div');
+        c.setAttribute('role', 'gridcell');
+        c.setAttribute('aria-colindex', j + 1);
+        c.tabIndex = -1;
+        row.appendChild(c);
+        cells.push(c);
+      }
+      body.appendChild(row);
+      pool.push({ row, cells });
+    }
+    visible = need;
+    first = -1;
+  }
+
+  function render() {
+    ensurePool();
+    const max = Math.max(0, view.rows.length - visible);
+    const start = Math.min(max, Math.max(0, Math.floor((vp.scrollTop - 0) / ROW_H) - OVERSCAN));
+    if (start === first) return;
+    first = start;
+    body.style.transform = 'translateY(' + start * ROW_H + 'px)';
+    for (let i = 0; i < pool.length; i++) {
+      const idx = start + i, p = pool[i];
+      if (idx >= view.rows.length) { p.row.hidden = true; continue; }
+      p.row.hidden = false;
+      p.row.setAttribute('aria-rowindex', idx + 2);
+      const data = view.rows[idx];
+      for (let j = 0; j < cols; j++) {
+        const cell = p.cells[j], v = data[j];
+        if (cell.textContent !== String(v)) cell.textContent = v;
+        cell.tabIndex = idx === focus.r && j === focus.c ? 0 : -1;
+      }
+      p.row.style.background = idx % 2 ? 'var(--zebra)' : '';
+    }
+  }
+  function cellAt(r, c) {
+    const i = r - first;
+    return i >= 0 && i < pool.length ? pool[i].cells[c] : null;
+  }
+  function scrollRowIntoView(r) {
+    const top = r * ROW_H + ROW_H, bottom = top + ROW_H;
+    if (top < vp.scrollTop + ROW_H) vp.scrollTop = top - ROW_H;
+    else if (bottom > vp.scrollTop + vp.clientHeight) vp.scrollTop = bottom - vp.clientHeight;
+  }
+  function moveFocus(r, c) {
+    r = Math.max(0, Math.min(view.rows.length - 1, r));
+    c = Math.max(0, Math.min(cols - 1, c));
+    const old = cellAt(focus.r, focus.c);
+    if (old) old.tabIndex = -1;
+    focus = { r, c };
+    scrollRowIntoView(r);
+    render();
+    const el = cellAt(r, c);
+    if (el) { el.tabIndex = 0; el.focus({ preventScroll: true }); }
+  }
+  vp.addEventListener('scroll', render, { passive: true });
+  vp.addEventListener('keydown', (e) => {
+    const page = Math.max(1, Math.floor(vp.clientHeight / ROW_H) - 1);
+    const k = e.key, ctrl = e.ctrlKey;
+    const m = {
+      ArrowDown: [focus.r + 1, focus.c], ArrowUp: [focus.r - 1, focus.c],
+      ArrowRight: [focus.r, focus.c + 1], ArrowLeft: [focus.r, focus.c - 1],
+      PageDown: [focus.r + page, focus.c], PageUp: [focus.r - page, focus.c],
+      Home: ctrl ? [0, 0] : [focus.r, 0], End: ctrl ? [view.rows.length - 1, cols - 1] : [focus.r, cols - 1],
+    }[k];
+    if (!m) return;
+    e.preventDefault();
+    moveFocus(m[0], m[1]);
+  });
+  vp.addEventListener('focusin', (e) => {
+    const cell = e.target.closest('[role=gridcell]');
+    if (!cell) return;
+    const row = cell.parentElement;
+    focus = { r: +row.getAttribute('aria-rowindex') - 2, c: +cell.getAttribute('aria-colindex') - 1 };
+  });
+
+  sizerH();
+  return {
+    vp, render,
+    sort(j) {
+      const cmp = comparer(j);
+      view.rows.sort(cmp);
+      first = -1;
+      render();
+    },
+    get focus() { return focus; },
+    get domNodes() { return host.querySelectorAll('*').length; },
+    moveFocus,
+  };
+}
+
+/* ---------------- Variant B ---------------- */
+function gridB(data, cols) {
+  host.textContent = '';
+  const view = { rows: data.slice() };
+  const vp = document.createElement('div');
+  vp.className = 'vp';
+  vp.style.setProperty('--cols', cols);
+  const sizer = document.createElement('div');
+  sizer.className = 'b-sizer';
+  const wrap = document.createElement('div');
+  wrap.className = 'b-wrap';
+  const table = document.createElement('table');
+  table.setAttribute('role', 'grid');
+  const thead = table.createTHead().insertRow();
+  for (let j = 0; j < cols; j++) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = 'Column ' + (j + 1);
+    thead.appendChild(th);
+  }
+  const tbody = table.createTBody();
+  wrap.appendChild(table);
+  sizer.appendChild(wrap);
+  vp.appendChild(sizer);
+  host.appendChild(vp);
+  let first = -1;
+  function render() {
+    const visible = Math.ceil(vp.clientHeight / ROW_H) + OVERSCAN * 2;
+    const start = Math.max(0, Math.floor(vp.scrollTop / ROW_H) - OVERSCAN);
+    if (start === first) return;
+    first = start;
+    wrap.style.transform = 'translateY(' + start * ROW_H + 'px)';
+    // a table-based virtual scroll re-creates the rows it renders
+    const frag = document.createDocumentFragment();
+    const end = Math.min(view.rows.length, start + visible);
+    for (let i = start; i < end; i++) {
+      const tr = document.createElement('tr');
+      const d = view.rows[i];
+      for (let j = 0; j < cols; j++) {
+        const td = document.createElement('td');
+        td.textContent = d[j];
+        tr.appendChild(td);
+      }
+      frag.appendChild(tr);
+    }
+    tbody.replaceChildren(frag);
+  }
+  vp.addEventListener('scroll', render, { passive: true });
+  sizer.style.height = view.rows.length * ROW_H + ROW_H + 'px';
+  return {
+    vp, render,
+    sort(j) { view.rows.sort(comparer(j)); first = -1; render(); },
+    get domNodes() { return host.querySelectorAll('*').length; },
+  };
+}
+
+async function run(kind) {
+  const n = +document.getElementById('rows').value, c = +document.getElementById('cols').value;
+  const t0 = performance.now();
+  const data = makeData(n, c);
+  const dataMs = performance.now() - t0;
+  const t1 = performance.now();
+  const g = kind === 'a' ? gridA(data, c) : gridB(data, c);
+  g.render();
+  await nextPaint();
+  const firstPaintMs = performance.now() - t1;
+  const res = { variant: kind, rows: n, cols: c, dataGenMs: +dataMs.toFixed(0), firstPaintMs: +firstPaintMs.toFixed(1), domNodes: g.domNodes };
+  res.scroll = await measureScroll(g.vp, 4000);
+  // sort: text column (0), number column (1), date-as-text column (3); each from the unsorted state
+  res.sortMs = {};
+  for (const j of [1, 0, 3]) {
+    const t = performance.now();
+    g.sort(j);
+    await nextPaint();
+    res.sortMs['col' + (j + 1) + ' (' + colKind(j) + ')'] = +(performance.now() - t).toFixed(0);
+  }
+  window.__results[kind] = res;
+  window.__grid = g;
+  out.textContent = JSON.stringify(window.__results, null, 2);
+  return res;
+}
+document.getElementById('run-a').onclick = () => run('a');
+document.getElementById('run-b').onclick = () => run('b');
+window.__run = run;
+</script>
+</body>
+</html>

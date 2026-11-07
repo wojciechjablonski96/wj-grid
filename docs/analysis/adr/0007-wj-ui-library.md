@@ -45,6 +45,13 @@ neither: it is our own code, on the same foundations.
   - The same client conventions as the app (`client-conventions`): rem, `em` in media queries,
     one class per file, standalone components, signals, `OnPush`.
   - WCAG 2.2 AA, 48 px touch targets, no information by colour alone, usable at 360 px.
+- Spike on the grid's base (#253, `docs/analysis/spikes/wj-grid-base`): on 50 000 rows × 30
+  columns, CSS Grid with ARIA roles and an own scroller and a windowed native table both meet
+  the performance bars with a wide margin (about 117 fps, first paint 20–30 ms, sort 24–160 ms),
+  so speed does not decide. The own layout is kept for what a windowed table cannot do: variable
+  row heights, column virtualisation, spanning, pinned rows and a grid focus model that survives
+  row recycling (the prototype keeps focus and roving `tabindex` over recycled rows). Decision
+  confirmed.
 - Rota's own schedule views stay in the app: the roster (people × days) is a planning grid, not a
   calendar, and a shift is a code on a day, not an event on a time axis (ADR-0005).
 
