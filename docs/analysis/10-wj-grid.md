@@ -1,0 +1,207 @@
+# `wj-grid`: roadmap of the data grid
+
+Status: draft
+
+Scope, principles and phases of `wj-grid`, a data grid published as its own npm package
+(`@wojciechjablonski96/wj-grid`, see "Open source") and developed in this monorepo until it is
+extracted (ADR-0007). Rota's tables and the projects to come consume it; it is written entirely
+in this repository, with no third-party grid code or dependency.
+
+## Goal
+
+An enterprise-class data grid for Angular: it handles tens of thousands of rows smoothly, can be
+sorted, filtered, grouped, edited and navigated by keyboard, and is configured declaratively. It
+follows ADR-0007 (Material 3 tokens, no text of its own, no import from the app) and the client
+conventions.
+
+## Principles
+
+- **Declarative, typed API.** Columns are plain objects (`WjGridColumn<T>`) given with the rows as
+  inputs; every feature is an input on the column or on the grid, off by default and switched on one
+  at a time. The programmatic interface is a small typed object (`WjGridApi<T>`) handed out through
+  an output; no stringly-typed option bags.
+- **Grid state is data.** Sorting, filters, column order, widths, pinning and grouping live in one
+  serialisable state object that can be read, saved and restored (`WjGridState`), so a view survives
+  a reload and the app can persist it.
+- **Content slots over configuration.** Cells, headers, filters and editors are templates or
+  components the app supplies; the grid owns layout, scrolling, focus and accessibility.
+- **Accessible by construction.** A WAI-ARIA grid (`@angular/aria`) with arrow-key, Home/End,
+  Page Up/Down and Ctrl-based navigation; row and column headers announced; every pointer feature
+  (resize, reorder, drag, pin) has a keyboard and menu equivalent. WCAG 2.2 AA, 48 px touch targets,
+  no information by colour alone.
+- **Virtual by default.** Rows (and, from phase 3, columns) are rendered only when visible; the cost
+  of a grid does not grow with its data.
+- **No text, no locale of its own.** Every label comes from the grid's own `WjGridIntl` (English defaults, overridden by the app); dates, numbers and sorting go
+  through `Intl`.
+- **Tokens only.** No literal colours, sizes or fonts in the component styles, only the grid's own
+  `--wj-grid-*` custom properties; a Material 3 theme file maps them to `--mat-sys-*`. Light,
+  dark and density come from the tokens.
+
+## Quality bars (every phase)
+
+- Specs for the logic and for keyboard behaviour; a demonstration on `/dev/patterns`.
+- Checked at 360, 840 and 1280 px, keyboard only, screen reader, light and dark, 200 % font size.
+- Performance measured with a generated 50 000-row, 30-column data set: scroll at 60 fps, first
+  paint under 200 ms, sort under 300 ms. Numbers recorded in the phase's PR.
+- Public API documented in the code (TSDoc) and in the demonstration; breaking changes are allowed
+  until the library leaves the monorepo, but each is listed in the PR.
+
+## Phases
+
+Each phase is one GitHub issue and one PR (or a few, when large). Order matters: later phases rely
+on the model of the earlier ones.
+
+### Phase 1: core
+
+Columns, rows, rendering and accessibility.
+
+- `WjGridColumn`: `id`, `field` or `value(row)`, `header`, `format(value, row)`, `cell` template,
+  width (fixed, min, max, flex), alignment, `type` (text, number, date, boolean) with sensible
+  defaults for format and alignment.
+- Stable row identity (`rowId`) so updates keep focus, selection and scroll.
+- Header row, sticky; vertical and horizontal scroll with the header following.
+- Row virtualisation (`@angular/cdk/scrolling`), fixed row height, three densities.
+- Empty, loading and error states as slots.
+- Zebra and hover states, row and cell classes from functions.
+- ARIA grid with cell focus, keyboard navigation and screen reader announcements.
+- Phone layout: columns can be flagged to hide below a breakpoint, or the grid can switch to a
+  card list per row (slot).
+
+### Phase 2: columns
+
+Everything about the shape of the columns.
+
+- Sorting: single and multi-column, per-type comparers, custom comparer, stable, accessible sort
+  state in the header.
+- Resizing (pointer and keyboard), auto-size to content, double-click to fit.
+- Reordering by drag and by keyboard; show/hide; pinning left and right.
+- Column groups (multi-level headers) and collapsible groups.
+- Header menu with the above; column chooser.
+- `WjGridState` save and restore for columns.
+
+### Phase 3: scale
+
+- Column virtualisation for wide grids.
+- Variable and content-based row height, with measured cache.
+- Pagination (client side) as a separate component bound to the grid, plus "load more".
+- Sticky and pinned rows (top and bottom), for totals and headers of sections.
+- Benchmarks against the quality bar, and fixes.
+
+### Phase 4: filtering
+
+- Per-column filters by type: text (contains, starts, ends, equals, not), number and date
+  (comparisons, range), boolean, set of values (with search and counts).
+- Combination of conditions per column (and/or), floating filter row, filter menu in the header.
+- Quick filter over all columns; external filter function.
+- Filter model in `WjGridState`; active filters shown with a word and an icon.
+- Case and diacritic-insensitive matching through `Intl.Collator`.
+
+### Phase 5: selection and clipboard
+
+- Row selection: single, multiple, checkbox column, shift/ctrl ranges, select all (filtered).
+- Cell and range selection with the keyboard and the pointer; fill handle.
+- Copy cells and ranges to the clipboard (tab separated and HTML); paste into editable cells.
+- Context menu on cells, rows and headers, with app-supplied items.
+
+### Phase 6: editing
+
+- Inline cell editing: start on Enter, F2, typing or double click; stop on Enter, Tab, Escape.
+- Built-in editors: text, number, date, select, checkbox, large text; custom editors as slots.
+- Validation per cell with messages from the app; async validation; invalid cells marked by icon
+  and text.
+- Full-row editing mode; batch editing with apply/discard; undo and redo.
+- Changes emitted as events and applied by the app (the grid never mutates the rows).
+
+### Phase 7: data sources
+
+- Row data as array or signal (in memory), with transactions: add, update and remove rows
+  without replacing the array, keeping scroll and selection.
+- Remote data source: server-side paging, sorting and filtering, with a typed request/response
+  contract; block cache; infinite scroll; retry and error states.
+- Live updates: value changes flash in the cell (respecting reduced motion).
+
+### Phase 8: row structures
+
+- Row grouping by one or more columns, with expand/collapse, group rows, and aggregation
+  (sum, count, min, max, average, custom) shown on group and footer rows.
+- Tree data (rows with a parent path) and lazy-loaded children.
+- Master/detail: a row expands into a nested grid or any template.
+- Row and column spanning; full-width rows.
+- Row dragging and reordering, with keyboard alternative; drag between two grids.
+
+### Phase 9: output and tools
+
+- Export of the current view (filtered, sorted, grouped) to CSV; XLSX only if it can be done
+  without a dependency, otherwise left to the app.
+- Print layout (all rows, no virtualisation) through the browser.
+- Side panel for columns and filters; status bar with row counts, selection and aggregates.
+- Pivot and charts are out of scope.
+
+### Phase 10: hardening and adoption
+
+- Accessibility audit with a screen reader on each major OS; right-to-left layout.
+- Performance pass on 100 000 rows and 100 columns.
+- Adoption in Rota: the members list first (`mat-table` today), then the hand-written tables
+  (shift types, shifts, the roster stays in the app, ADR-0007).
+- Documentation and a complete demonstration; API review before extracting the library into its own
+  repository.
+
+## Decisions to take
+
+- **Base: own layout.** Taken: CSS Grid with ARIA roles (`role="grid"`, `row`, `gridcell`) and a
+  virtual scroller of our own (rows, then columns, positioned with `transform`), not the CDK table
+  or `cdk-virtual-scroll`: they do not allow variable row heights, column virtualisation, spanning,
+  pinned rows or a grid focus model. Canvas rendering is excluded (accessibility, templates,
+  theming). The first task of phase 1 is a spike that confirms it on the quality-bar data set;
+  the result is recorded in ADR-0007.
+- **`@angular/aria` maturity.** It is a developer preview: its use stays behind the grid's own
+  directives so it can be replaced, and the grid must work without it if the preview is dropped.
+- **Material or not (decided).** The grid does not require Angular Material, so any project can
+  use it with any look. It depends on `@angular/core` and `@angular/common` only (the CDK is
+  optional, for drag and drop). All its styles read `--wj-grid-*` custom properties, whose defaults
+  are neutral values. Rota (and anyone who wants it) loads a small Material 3 theme file, shipped
+  with the package, that maps those properties to the `--mat-sys-*` tokens, so the grid looks like
+  Material and follows light, dark and density; other themes are the same file with other values.
+- **XLSX export.** Needs a spreadsheet writer; decided in phase 9 (own minimal writer or app side).
+- **Remote contract.** The shape of the request (page, sort, filters, groups) is designed with the
+  backend's pagination conventions (`05-api.md`) in phase 7.
+
+## Open source
+
+The grid is meant to be published and maintained as an open-source project, so it is built as if
+it were already outside this repository.
+
+- **Standalone from day one.** No import from `projects/rota`; the demonstration and the specs
+  need nothing of the app. Extraction into its own repository, with its history, happens when
+  phase 2 is done and the API of phases 1 and 2 has been used in Rota; until then it stays in the
+  monorepo (ADR-0007).
+- **Small public surface.** One entry point, everything else internal; every exported symbol is
+  intentional and documented. Versioned with semver and a changelog from the first release; a
+  `0.x` line while the phases are open, `1.0` after phase 8.
+- **Few dependencies.** Peer dependencies are Angular only (see "Material or not"); no runtime
+  dependency, so it can be audited and has a small bundle (a budget per feature, measured in CI).
+- **Licence: MIT**, copyright of the author, separate from the licence of Rota. A permissive
+  licence is the norm for Angular libraries and keeps adoption open; copyleft would exclude the
+  library from most projects. Contributions use the DCO (`Signed-off-by` on commits), no CLA. The
+  repository carries a `LICENSE`, `"license": "MIT"` in `package.json` and a CI check of the
+  licences of dependencies (none at runtime).
+- **Name.** An unscoped `wj-grid` is taken on npm (an unrelated CSS grid system), so the package
+  is scoped: `@wojciechjablonski96/wj-grid`, under the author's own npm user scope, which needs no
+  organization; the component keeps the selector `wj-grid`. The scope is confirmed against the
+  author's npm username before the first release, and can still change while the package is
+  unpublished (a shorter organization scope would be nicer; renaming after publication breaks
+  consumers). The `wj-` selector prefix is also used by another library (`wj-elements`): to keep in
+  mind if both are ever used in one app. No file may contain code or text from another grid.
+- **Package.** The grid is a project of its own in the workspace (`client/projects/wj-grid`,
+  built with ng-packagr), separate from `@wj/ui`, so it has its own releases, issues and extraction.
+- **Project hygiene.** README with a five-minute start, API documentation generated from TSDoc, a
+  demonstration site, `CONTRIBUTING`, code of conduct, issue and PR templates, a security contact,
+  CI on every PR (lint, specs, accessibility checks, bundle size, benchmark) and a supported
+  Angular version policy (current and previous major).
+- **Maintenance.** Each phase ends with a stable API; deprecations last one minor release before
+  removal. Rota consumes the published package after extraction, like any other project.
+
+## Related
+
+- ADR-0007 (the library), ADR-0005 (no calendar library; the roster stays in the app).
+- `08-ux.md`: design system and accessibility rules the grid follows.

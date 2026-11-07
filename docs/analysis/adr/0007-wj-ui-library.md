@@ -2,6 +2,7 @@
 
 Status: accepted
 Date: 2026-11-05
+Amended: 2026-11-07 (#251): the data grid is its own open-source package, not part of `@wj/ui`.
 
 ## Context
 
@@ -13,12 +14,25 @@ neither: it is our own code, on the same foundations.
 
 ## Decision
 
-- A library `@wj/ui` (folder `client/projects/wj-ui`, selector prefix `wj-`) in the monorepo. It is
-  extracted into its own repository when its API is stable; until then Rota consumes it through a
-  TypeScript path to its source, so there is nothing to build or publish first.
-- First components: `wj-data-grid` (on the CDK table, in-memory and remote data sources) and
-  `wj-calendar` (month, week, day, agenda; drag and drop with a keyboard alternative). Each lives in
-  a secondary entry point (`@wj/ui/data-grid`, `@wj/ui/calendar`) once it exists.
+- A library `@wj/ui` (folder `client/projects/wj-ui`, selector prefix `wj-`) in the monorepo, for
+  the components shared by Rota and the projects to come, the calendar first. It is extracted into
+  its own repository when its API is stable; until then Rota consumes it through a TypeScript
+  path to its source, so there is nothing to build or publish first. The data grid is not part
+  of it, see below.
+- First components: `wj-grid` (a full-featured data grid, built in phases: see
+  [10-wj-grid.md](../10-wj-grid.md)) and `wj-calendar` (month, week, day, agenda; drag and drop
+  with a keyboard alternative). `wj-calendar` lives in a secondary entry point
+  (`@wj/ui/calendar`) once it exists; `wj-grid` is a package of its own, open source and
+  published as `@wojciechjablonski96/wj-grid` (see the roadmap), developed in its own project
+  `client/projects/wj-grid`.
+- `wj-grid` is laid out with CSS Grid and ARIA roles and has a virtual scroller of its own, not
+  the CDK table; it is meant to be published as open source, which the roadmap treats as a
+  requirement (standalone, small public surface, few dependencies).
+- `wj-grid` does not require Angular Material: it styles itself with `--wj-grid-*` properties and
+  ships a Material 3 theme file that Rota loads. It does not depend on `@wj/ui` either, so it has
+  its own texts service (`WjGridIntl`, English defaults); the rules below on Material, peer
+  dependencies and `WjIntl` apply to the other components of `@wj/ui`, not to the grid. The
+  grid keeps the other rules (no import from the app, client conventions, accessibility).
 - Rules:
   - Material 3 only: `--mat-sys-*` tokens, never literal colours, sizes or fonts; light and dark
     come from the tokens.
@@ -38,6 +52,7 @@ neither: it is our own code, on the same foundations.
 
 - Rota adopts the grid for the members list; the month view may adopt the calendar later. The week
   and day views have no use in Rota today and are for the projects to come.
-- Lint, Stylelint and the pre-commit hook cover `projects/wj-ui` like `projects/rota`.
+- Lint, Stylelint and the pre-commit hook cover `projects/wj-ui` and `projects/wj-grid` like
+  `projects/rota`.
 - A public API to keep stable and test on its own: each component has its own specs and a
   demonstration on `/dev/patterns`.
