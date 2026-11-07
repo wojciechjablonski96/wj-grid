@@ -31,16 +31,27 @@ conventions.
   no information by colour alone.
 - **Virtual by default.** Rows (and, from phase 3, columns) are rendered only when visible; the cost
   of a grid does not grow with its data.
-- **No text, no locale of its own.** Every label comes from the grid's own `WjGridIntl` (English defaults, overridden by the app); dates, numbers and sorting go
-  through `Intl`.
+- **No text, no locale of its own: everything is translatable.** Every string the grid shows or
+  announces (header menu, filter operators, pagination, empty and error states, editor and
+  validation messages, `aria-label`s, screen reader announcements) is a key of the grid's own
+  `WjGridIntl`: English built in, overridden by the app, with `{{name}}` parameters and plurals
+  through `Intl.PluralRules`. Texts are signals, so a language change updates open grids without
+  a reload. The grid does not depend on a translation library: Rota fills `WjGridIntl` from its
+  Transloco catalogue (`en`, `it`) through a small adapter in the app, any other project from
+  whatever it uses. Dates, numbers, sorting and text direction go through `Intl` and the active
+  locale. An Italian text set ships with the package as a ready-made override and as the proof
+  that nothing is hard-coded; further languages are contributions.
 - **Tokens only.** No literal colours, sizes or fonts in the component styles, only the grid's own
-  `--wj-grid-*` custom properties; a Material 3 theme file maps them to `--mat-sys-*`. Light,
-  dark and density come from the tokens.
+  `--wj-grid-*` custom properties; a Material 3 theme file maps them to `--mat-sys-*`. Light and
+  dark are part of the contract: the neutral defaults use `light-dark()` and follow `color-scheme`
+  (the system, or the app forcing it on the grid or an ancestor), and forced-colors (high
+  contrast) mode is honoured. Density comes from the tokens too.
 
 ## Quality bars (every phase)
 
 - Specs for the logic and for keyboard behaviour; a demonstration on `/dev/patterns`.
-- Checked at 360, 840 and 1280 px, keyboard only, screen reader, light and dark, 200 % font size.
+- Checked at 360, 840 and 1280 px, keyboard only, screen reader, light and dark (and forced colors), 200 % font size, English and Italian (language switched at
+  runtime, no clipped or untranslated text).
 - Performance measured with a generated 50 000-row, 30-column data set: scroll at 60 fps, first
   paint under 200 ms, sort under 300 ms. Numbers recorded in the phase's PR.
 - Public API documented in the code (TSDoc) and in the demonstration; breaking changes are allowed
@@ -142,7 +153,9 @@ Everything about the shape of the columns.
 - Accessibility audit with a screen reader on each major OS; right-to-left layout.
 - Performance pass on 100 000 rows and 100 columns.
 - Adoption in Rota: the members list first (`mat-table` today), then the hand-written tables
-  (shift types, shifts, the roster stays in the app, ADR-0007).
+  (shift types, shifts, the roster stays in the app, ADR-0007), with the Transloco adapter for
+  `WjGridIntl` (language follows the user's setting) and the Material 3 theme file (light and dark
+  follow the app).
 - Documentation and a complete demonstration; API review before extracting the library into its own
   repository.
 
