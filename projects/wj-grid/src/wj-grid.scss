@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  overflow-x: auto;
+}
+
+.table {
+  min-width: min-content;
+}
+
+.row {
+  display: flex;
+  border-bottom: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+}
+
+.header {
+  font-weight: 600;
+}
+
+.cell {
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+  overflow-wrap: anywhere;
+}

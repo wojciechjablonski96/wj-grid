@@ -1,1 +1,43 @@
-<!-- Rendering arrives with the phase 1 issues of the roadmap. -->
+<div class="table" role="table">
+  <div class="row header" role="row">
+    @for (column of resolved(); track column.id) {
+      <div
+        class="cell"
+        role="columnheader"
+        [style.flex]="column.flex"
+        [style.min-width.rem]="column.minWidth"
+        [style.max-width.rem]="column.maxWidth"
+        [style.text-align]="column.align"
+      >
+        {{ column.header }}
+      </div>
+    }
+  </div>
+  @for (row of items(); track rowKey(row)) {
+    <div class="row" role="row">
+      @for (column of resolved(); track column.id) {
+        <div
+          class="cell"
+          role="cell"
+          [style.flex]="column.flex"
+          [style.min-width.rem]="column.minWidth"
+          [style.max-width.rem]="column.maxWidth"
+          [style.text-align]="column.align"
+        >
+          @if (column.cell; as template) {
+            <ng-container
+              [ngTemplateOutlet]="template"
+              [ngTemplateOutletContext]="{
+                $implicit: column.value(row),
+                row,
+                column: column.source,
+              }"
+            />
+          } @else {
+            {{ column.text(row) }}
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

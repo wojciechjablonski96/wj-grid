@@ -1,0 +1,79 @@
+import { resolveColumn } from './resolve-column';
+import { WjGridColumn } from './wj-grid-column';
+
+interface Person {
+  name: string;
+  age: number | null;
+  born: string | Date | number;
+  active: boolean;
+}
+
+const row: Person = { name: 'Ada', age: 1234.5, born: '2026-03-09', active: true };
+
+function resolve(column: Partial<WjGridColumn<Person>>, locale = 'en-US') {
+  return resolveColumn<Person>({ id: 'c', header: 'C', ...column }, locale);
+}
+
+describe('resolveColumn', () => {
+  it('reads the value from a field, or from value(row) which wins', () => {
+    expect(resolve({ field: 'name' }).value(row)).toBe('Ada');
+    expect(resolve({ field: 'name', value: (r) => r.age }).value(row)).toBe(1234.5);
+    expect(resolve({}).value(row)).toBeUndefined();
+  });
+
+  it('shows text as it is and nothing for null or undefined', () => {
+    expect(resolve({ field: 'name' }).text(row)).toBe('Ada');
+    expect(resolve({ field: 'age' }).text({ ...row, age: null })).toBe('');
+    expect(resolve({}).text(row)).toBe('');
+  });
+
+  it('formats numbers with the locale and aligns them to the end', () => {
+    const column = resolve({ field: 'age', type: 'number' });
+    expect(column.text(row)).toBe('1,234.5');
+    expect(column.align).toBe('end');
+    expect(resolve({ field: 'age', type: 'number' }, 'it-IT').text(row)).toBe('1234,5');
+  });
+
+  it('formats dates from a date-only string as that day, whatever the time zone', () => {
+    expect(resolve({ field: 'born', type: 'date' }).text(row)).toBe('Mar 9, 2026');
+    expect(resolve({ field: 'born', type: 'date' }, 'it-IT').text(row)).toBe('9 mar 2026');
+  });
+
+  it('formats dates from a Date and from a timestamp, and leaves an invalid one as text', () => {
+    const column = resolve({ field: 'born', type: 'date' });
+    expect(column.text({ ...row, born: new Date(2026, 0, 31) })).toBe('Jan 31, 2026');
+    expect(column.text({ ...row, born: new Date(2026, 0, 31).getTime() })).toBe('Jan 31, 2026');
+    expect(column.text({ ...row, born: 'soon' })).toBe('soon');
+  });
+
+  it('lets format replace the default, with the value and the row', () => {
+    const column = resolve({
+      field: 'active',
+      type: 'boolean',
+      format: (value, r) => `${r.name}: ${value ? 'yes' : 'no'}`,
+    });
+    expect(column.text(row)).toBe('Ada: yes');
+  });
+
+  it('aligns to the start unless told otherwise', () => {
+    expect(resolve({ field: 'name' }).align).toBe('start');
+    expect(resolve({ field: 'age', type: 'number', align: 'center' }).align).toBe('center');
+  });
+
+  it('gives a fixed width and no limits, or a flexible column with a minimum', () => {
+    const fixed = resolve({ width: 8, minWidth: 2, maxWidth: 20 });
+    expect(fixed.flex).toBe('0 0 8rem');
+    expect(fixed.minWidth).toBeNull();
+    expect(fixed.maxWidth).toBeNull();
+
+    const flexible = resolve({});
+    expect(flexible.flex).toBe('1 1 0');
+    expect(flexible.minWidth).toBe(5);
+    expect(flexible.maxWidth).toBeNull();
+
+    const custom = resolve({ flex: 2, minWidth: 3, maxWidth: 12 });
+    expect(custom.flex).toBe('2 1 0');
+    expect(custom.minWidth).toBe(3);
+    expect(custom.maxWidth).toBe(12);
+  });
+});
