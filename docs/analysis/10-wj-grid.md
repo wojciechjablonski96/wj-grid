@@ -3,7 +3,7 @@
 Status: draft
 
 Scope, principles and phases of `wj-grid`, a data grid published as its own npm package
-(`@wojciechjablonski96/wj-grid`, see "Open source") and developed in this monorepo until it is
+(`@wojciechjablonski/grid`, see "Open source") and developed in this monorepo until it is
 extracted (ADR-0007). Rota's tables and the projects to come consume it; it is written entirely
 in this repository, with no third-party grid code or dependency.
 
@@ -199,12 +199,12 @@ it were already outside this repository.
   repository carries a `LICENSE`, `"license": "MIT"` in `package.json` and a CI check of the
   licences of dependencies (none at runtime).
 - **Name.** An unscoped `wj-grid` is taken on npm (an unrelated CSS grid system), so the package
-  is scoped: `@wojciechjablonski96/wj-grid`, under the author's own npm user scope, which needs no
-  organization; the component keeps the selector `wj-grid`. The scope is confirmed against the
-  author's npm username before the first release, and can still change while the package is
-  unpublished (a shorter organization scope would be nicer; renaming after publication breaks
-  consumers). The `wj-` selector prefix is also used by another library (`wj-elements`): to keep in
-  mind if both are ever used in one app. No file may contain code or text from another grid.
+  is scoped: `@wojciechjablonski/grid`, under the author's own npm user scope (the npm username
+  `wojciechjablonski`), which needs no organization; the component keeps the selector `wj-grid`. The
+  name can still change while the package is unpublished (a shorter organization scope would be
+  nicer; renaming after publication breaks consumers). The `wj-` selector prefix is also used by
+  another library (`wj-elements`): to keep in mind if both are ever used in one app. No file may
+  contain code or text from another grid.
 - **Package.** The grid is a project of its own in the workspace (`client/projects/wj-grid`,
   built with ng-packagr), separate from `@wj/ui`, so it has its own releases, issues and extraction.
 - **Project hygiene.** README with a five-minute start, API documentation generated from TSDoc, a

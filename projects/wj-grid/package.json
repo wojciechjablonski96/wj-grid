@@ -1,0 +1,27 @@
+{
+  "name": "@wojciechjablonski/grid",
+  "version": "0.0.1",
+  "description": "A data grid for Angular: virtual scrolling, accessible by construction, themeable, translatable.",
+  "license": "MIT",
+  "author": "Wojciech Jablonski",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wojciechjablonski96/rota.git",
+    "directory": "client/projects/wj-grid"
+  },
+  "keywords": [
+    "angular",
+    "data-grid",
+    "grid",
+    "table",
+    "accessible"
+  ],
+  "peerDependencies": {
+    "@angular/common": "^22.2.0",
+    "@angular/core": "^22.2.0"
+  },
+  "dependencies": {
+    "tslib": "^2.3.0"
+  },
+  "sideEffects": false
+}
