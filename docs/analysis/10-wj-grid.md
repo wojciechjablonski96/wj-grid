@@ -71,7 +71,7 @@ Columns, rows, rendering and accessibility.
   defaults for format and alignment.
 - Stable row identity (`rowId`) so updates keep focus, selection and scroll.
 - Header row, sticky; vertical and horizontal scroll with the header following.
-- Row virtualisation (`@angular/cdk/scrolling`), fixed row height, three densities.
+- Row virtualisation with an own scroller (not the CDK), fixed row height, three densities.
 - Empty, loading and error states as slots.
 - Zebra and hover states, row and cell classes from functions.
 - ARIA grid with cell focus, keyboard navigation and screen reader announcements.
@@ -161,7 +161,8 @@ Everything about the shape of the columns.
 
 ## Decisions to take
 
-- **Base: own layout.** Taken: CSS Grid with ARIA roles (`role="grid"`, `row`, `gridcell`) and a
+- **Base: own layout.** Taken: a flex layout with ARIA roles (`role="table"`, `row`, `cell` until the keyboard model of
+  #258 brings `grid`/`gridcell`; cells are laid out per row, with the column sizes from the model) and a
   virtual scroller of our own (rows, then columns, positioned with `transform`), not the CDK table
   or `cdk-virtual-scroll`: they do not allow variable row heights, column virtualisation, spanning,
   pinned rows or a grid focus model. Canvas rendering is excluded (accessibility, templates,

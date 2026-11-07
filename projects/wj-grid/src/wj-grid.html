@@ -1,5 +1,13 @@
-<div class="table" role="table">
-  <div class="row header" role="row">
+<div
+  class="table"
+  role="table"
+  [attr.aria-rowcount]="state() === 'rows' ? items().length + 1 : 1"
+  [attr.aria-colcount]="resolved().length"
+  [attr.aria-busy]="loading() || null"
+  [style.--wj-grid-row-height.rem]="rowHeight()"
+  [style.min-width.rem]="tableMinWidth()"
+>
+  <div class="row header" role="row" aria-rowindex="1">
     @for (column of resolved(); track column.id) {
       <div
         class="cell"
@@ -13,31 +21,59 @@
       </div>
     }
   </div>
-  @for (row of items(); track rowKey(row)) {
-    <div class="row" role="row">
-      @for (column of resolved(); track column.id) {
-        <div
-          class="cell"
-          role="cell"
-          [style.flex]="column.flex"
-          [style.min-width.rem]="column.minWidth"
-          [style.max-width.rem]="column.maxWidth"
-          [style.text-align]="column.align"
-        >
-          @if (column.cell; as template) {
-            <ng-container
-              [ngTemplateOutlet]="template"
-              [ngTemplateOutletContext]="{
-                $implicit: column.value(row),
-                row,
-                column: column.source,
-              }"
-            />
-          } @else {
-            {{ column.text(row) }}
+  @switch (state()) {
+    @case ('rows') {
+      <div class="sizer" role="rowgroup" [style.height.rem]="items().length * rowHeight()">
+        <div class="window" [style.transform]="'translateY(' + windowTop() + 'rem)'">
+          @for (entry of windowed(); track rowKey(entry.row)) {
+            <div
+              class="row"
+              role="row"
+              [class]="classOfRow(entry.row, entry.index)"
+              [class.odd]="entry.index % 2 === 1"
+              [attr.aria-rowindex]="entry.index + 2"
+            >
+              @for (column of resolved(); track column.id) {
+                <div
+                  class="cell"
+                  role="cell"
+                  [class]="classOfCell(column, entry.row)"
+                  [style.flex]="column.flex"
+                  [style.min-width.rem]="column.minWidth"
+                  [style.max-width.rem]="column.maxWidth"
+                  [style.text-align]="column.align"
+                >
+                  @if (column.cell; as template) {
+                    <ng-container
+                      [ngTemplateOutlet]="template"
+                      [ngTemplateOutletContext]="{
+                        $implicit: column.value(entry.row),
+                        row: entry.row,
+                        column: column.source,
+                      }"
+                    />
+                  } @else {
+                    {{ column.text(entry.row) }}
+                  }
+                </div>
+              }
+            </div>
           }
         </div>
-      }
-    </div>
+      </div>
+    }
+  }
+</div>
+<div class="live" aria-live="polite">
+  @switch (state()) {
+    @case ('error') {
+      <div class="state" role="alert"><ng-content select="[wjGridError]" /></div>
+    }
+    @case ('loading') {
+      <div class="state"><ng-content select="[wjGridLoading]" /></div>
+    }
+    @case ('empty') {
+      <div class="state"><ng-content select="[wjGridEmpty]" /></div>
+    }
   }
 </div>

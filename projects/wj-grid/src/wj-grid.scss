@@ -1,23 +1,58 @@
+// Colours here are neutral (system colours, so light/dark follow the page); the --wj-grid-*
+// tokens and the Material 3 theme arrive with #257.
 :host {
   display: block;
-  overflow-x: auto;
-}
-
-.table {
-  min-width: min-content;
+  position: relative;
+  overflow: auto;
 }
 
 .row {
   display: flex;
+  box-sizing: border-box;
+  height: var(--wj-grid-row-height);
   border-bottom: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
 }
 
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   font-weight: 600;
+  background: Canvas;
+}
+
+.sizer {
+  position: relative;
+}
+
+.window {
+  will-change: transform;
 }
 
 .cell {
   box-sizing: border-box;
-  padding: 0.5rem 0.75rem;
-  overflow-wrap: anywhere;
+  padding: 0 0.75rem;
+  min-width: 0;
+  overflow: hidden;
+  line-height: calc(var(--wj-grid-row-height) - 0.0625rem);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sizer .row:hover {
+  background: color-mix(in srgb, currentcolor 8%, transparent);
+}
+
+:host(.striped) .row.odd {
+  background: color-mix(in srgb, currentcolor 4%, transparent);
+}
+
+:host(.striped) .row.odd:hover {
+  background: color-mix(in srgb, currentcolor 8%, transparent);
+}
+
+.state {
+  box-sizing: border-box;
+  padding: 2rem 1rem;
+  text-align: center;
 }

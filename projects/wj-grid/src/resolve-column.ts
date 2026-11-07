@@ -2,7 +2,7 @@ import { TemplateRef } from '@angular/core';
 
 import { WjGridAlign, WjGridCellContext, WjGridColumn } from './wj-grid-column';
 
-const DEFAULT_MIN_WIDTH = 5;
+export const DEFAULT_MIN_WIDTH = 5;
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** A column with its defaults applied and its formatter built once, ready for rendering. */
