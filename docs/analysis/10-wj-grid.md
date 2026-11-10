@@ -27,8 +27,9 @@ conventions.
   components the app supplies; the grid owns layout, scrolling, focus and accessibility.
 - **Accessible by construction.** A WAI-ARIA grid (`@angular/aria`) with arrow-key, Home/End,
   Page Up/Down and Ctrl-based navigation; row and column headers announced; every pointer feature
-  (resize, reorder, drag, pin) has a keyboard and menu equivalent. WCAG 2.2 AA, 48 px touch targets,
-  no information by colour alone.
+  (resize, reorder, drag, pin) has a keyboard and menu equivalent, and works by touch (a long press
+  opens the context menu, resize and drag handles can be used with a finger). WCAG 2.2 AA, 48 px
+  touch targets, no information by colour alone, no text reachable only by hovering.
 - **Virtual by default.** Rows (and, from phase 3, columns) are rendered only when visible; the cost
   of a grid does not grow with its data.
 - **No text, no locale of its own: everything is translatable.** Every string the grid shows or
@@ -45,7 +46,8 @@ conventions.
   `--wj-grid-*` custom properties; a Material 3 theme file maps them to `--mat-sys-*`. Light and
   dark are part of the contract: the neutral defaults use `light-dark()` and follow `color-scheme`
   (the system, or the app forcing it on the grid or an ancestor), and forced-colors (high
-  contrast) mode is honoured. Density comes from the tokens too.
+  contrast) mode is honoured. Density comes from the tokens too. The grid's styles sit in a CSS
+  cascade layer of their own, so any style of the app overrides them without raising specificity.
 
 ## Quality bars (every phase)
 
@@ -75,6 +77,11 @@ Columns, rows, rendering and accessibility.
 - Empty, loading and error states as slots.
 - Zebra and hover states, row and cell classes from functions.
 - ARIA grid with cell focus, keyboard navigation and screen reader announcements.
+- Interactive content in cells (buttons, links, inputs in a template): Enter or F2 moves focus
+  into the cell, Tab cycles inside it, Escape returns to the cell; a column can declare which keys
+  its content keeps, so the grid's navigation does not swallow them.
+- Truncated text is never lost: a cell or header cut with an ellipsis shows its full text in a
+  tooltip on hover and on keyboard focus, and the accessible name carries the full value.
 - Phone layout: columns can be flagged to hide below a breakpoint, or the grid can switch to a
   card list per row (slot).
 
@@ -88,18 +95,26 @@ Everything about the shape of the columns.
 - Reordering by drag and by keyboard; show/hide; pinning left and right.
 - Column groups (multi-level headers) and collapsible groups.
 - Header menu with the above; column chooser.
+- Defaults for every column and named, reusable column types (for example "money", "date"), merged
+  under each column's own settings, so a grid does not repeat the same options on every column.
 - `WjGridState` save and restore for columns.
 
 ### Phase 3: scale
 
 - Column virtualisation for wide grids.
-- Variable and content-based row height, with measured cache.
+- Variable and content-based row height, with measured cache; text that wraps in cells and in
+  headers (header height follows the longest label, for translations and 200 % font size).
+- Auto-height layout: the grid grows with its rows, with no inner scroll and no virtualisation,
+  for short tables inside a page (the default for small data sets such as Rota's members list).
 - Pagination (client side) as a separate component bound to the grid, plus "load more".
 - Sticky and pinned rows (top and bottom), for totals and headers of sections.
 - Benchmarks against the quality bar, and fixes.
 
 ### Phase 4: filtering
 
+- Value pipeline completed before filters, clipboard and editing rely on it: a column can give a
+  `parse(text, row)` (from what the user types or pastes to a value) and a key or equality for
+  object values (used by the set filter, grouping and selection of distinct values).
 - Per-column filters by type: text (contains, starts, ends, equals, not), number and date
   (comparisons, range), boolean, set of values (with search and counts).
 - Combination of conditions per column (and/or), floating filter row, filter menu in the header.
@@ -136,6 +151,9 @@ Everything about the shape of the columns.
 - Row grouping by one or more columns, with expand/collapse, group rows, and aggregation
   (sum, count, min, max, average, custom) shown on group and footer rows.
 - Tree data (rows with a parent path) and lazy-loaded children.
+- Selection over groups and trees: selecting a group or parent selects its children (and shows a
+  partial state when only some are selected), and "select all" honours the active filter; both
+  behaviours are inputs with these defaults.
 - Master/detail: a row expands into a nested grid or any template.
 - Row and column spanning; full-width rows.
 - Row dragging and reordering, with keyboard alternative; drag between two grids.
@@ -146,7 +164,9 @@ Everything about the shape of the columns.
   without a dependency, otherwise left to the app.
 - Print layout (all rows, no virtualisation) through the browser.
 - Side panel for columns and filters; status bar with row counts, selection and aggregates.
-- Pivot and charts are out of scope.
+- Out of scope: pivot, charts and sparklines, formulas and calculated columns, cell notes,
+  editable headers, PDF export and AI features. The grid shows and edits data; it is not a
+  spreadsheet or a reporting tool.
 
 ### Phase 10: hardening and adoption
 

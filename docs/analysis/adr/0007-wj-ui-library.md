@@ -3,6 +3,7 @@
 Status: accepted
 Date: 2026-11-05
 Amended: 2026-11-07 (#251): the data grid is its own open-source package, not part of `@wj/ui`.
+Amended: 2026-11-10 (#299): alternatives considered for the grid (TanStack Table, AG Grid, CDK table).
 
 ## Context
 
@@ -54,6 +55,32 @@ neither: it is our own code, on the same foundations.
   confirmed.
 - Rota's own schedule views stay in the app: the roster (people × days) is a planning grid, not a
   calendar, and a shift is a code on a day, not an event on a time axis (ADR-0005).
+
+## Alternatives considered
+
+The grid is an open-source project in its own right, so the question is not only what Rota needs
+but why another Angular data grid should exist.
+
+- **TanStack Table** (headless, MIT, no dependencies, an Angular adapter on signals). It covers the
+  data model: sorting, filtering, grouping, pagination, expanding rows, selection and the state of
+  column sizing, pinning and visibility. It does not cover rendering, virtual scrolling (a separate
+  package), the ARIA grid focus model and keyboard navigation, editing, clipboard, theming, texts
+  or the phone layout, which are the bulk of the work and the reason the grid exists. Adopting it
+  would save the logic of the later phases, the simplest and best documented part, while the
+  public column API and `WjGridState` would take the shape of its model and the package would gain
+  a dependency. Rejected: the grid's value is a complete, Angular-native component with its own
+  API, not a skin over a headless engine.
+- **AG Grid.** A complete grid, but grouping, master/detail, clipboard and export are in the
+  commercial edition, and it is a framework-agnostic core with an Angular wrapper; it would be a
+  dependency to wrap, not a project to publish. Rejected.
+- **CDK table / `mat-table`.** No virtual scrolling of rows built in, a table layout that rules
+  out column virtualisation, spanning and pinned rows (see the spike above), and it ties the grid
+  to the CDK. Rejected.
+
+What `wj-grid` offers over these: a ready-to-use grid rather than a headless engine, every feature
+free, accessibility (WAI-ARIA grid, WCAG 2.2 AA) and translatable texts (`WjGridIntl`) as part of
+the contract, styling through its own tokens with a Material 3 theme file but no dependency on
+Material, and a declarative, signal-based API with serialisable state.
 
 ## Consequences
 
