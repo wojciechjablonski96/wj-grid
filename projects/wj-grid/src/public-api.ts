@@ -6,3 +6,6 @@ export type {
   WjGridColumn,
   WjGridColumnType,
 } from './wj-grid-column';
+export { WjGridIntl } from './wj-grid-intl';
+export { WJ_GRID_EN, WJ_GRID_IT } from './wj-grid-texts';
+export type { WjGridTextSet, WjGridTexts } from './wj-grid-texts';

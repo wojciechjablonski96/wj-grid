@@ -1,6 +1,7 @@
 import { TemplateRef } from '@angular/core';
 
 import { WjGridAlign, WjGridCellContext, WjGridColumn } from './wj-grid-column';
+import { WjGridTexts } from './wj-grid-texts';
 
 export const DEFAULT_MIN_WIDTH = 5;
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -21,7 +22,12 @@ export interface WjGridResolvedColumn<T> {
   text(row: T): string;
 }
 
-export function resolveColumn<T>(column: WjGridColumn<T>, locale: string): WjGridResolvedColumn<T> {
+/** Applies the defaults of a column; `locale` and `texts` give its default format. */
+export function resolveColumn<T>(
+  column: WjGridColumn<T>,
+  locale: string,
+  texts: WjGridTexts,
+): WjGridResolvedColumn<T> {
   const type = column.type ?? 'text';
   const value = (row: T): unknown => {
     if (column.value) {
@@ -29,7 +35,7 @@ export function resolveColumn<T>(column: WjGridColumn<T>, locale: string): WjGri
     }
     return column.field ? row[column.field] : undefined;
   };
-  const defaultText = defaultFormat(type, locale);
+  const defaultText = defaultFormat(type, locale, texts);
   const fixed = column.width !== undefined;
   return {
     id: column.id,
@@ -48,7 +54,11 @@ export function resolveColumn<T>(column: WjGridColumn<T>, locale: string): WjGri
   };
 }
 
-function defaultFormat(type: string, locale: string): (value: unknown) => string {
+function defaultFormat(
+  type: string,
+  locale: string,
+  texts: WjGridTexts,
+): (value: unknown) => string {
   switch (type) {
     case 'number': {
       const numbers = new Intl.NumberFormat(locale);
@@ -61,9 +71,14 @@ function defaultFormat(type: string, locale: string): (value: unknown) => string
         return date ? dates.format(date) : plain(v);
       };
     }
+    case 'boolean':
+      return (v) => {
+        if (v === true) {
+          return texts.yes;
+        }
+        return v === false ? texts.no : plain(v);
+      };
     default:
-      // A boolean has no words of its own until the grid's texts exist (#258): the app gives it
-      // a `format`.
       return plain;
   }
 }

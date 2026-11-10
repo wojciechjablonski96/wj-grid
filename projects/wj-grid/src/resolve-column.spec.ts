@@ -1,5 +1,6 @@
 import { resolveColumn } from './resolve-column';
 import { WjGridColumn } from './wj-grid-column';
+import { WJ_GRID_EN, WJ_GRID_IT, WjGridTexts } from './wj-grid-texts';
 
 interface Person {
   name: string;
@@ -10,8 +11,12 @@ interface Person {
 
 const row: Person = { name: 'Ada', age: 1234.5, born: '2026-03-09', active: true };
 
-function resolve(column: Partial<WjGridColumn<Person>>, locale = 'en-US') {
-  return resolveColumn<Person>({ id: 'c', header: 'C', ...column }, locale);
+function resolve(
+  column: Partial<WjGridColumn<Person>>,
+  locale = 'en-US',
+  texts: WjGridTexts = WJ_GRID_EN.texts,
+) {
+  return resolveColumn<Person>({ id: 'c', header: 'C', ...column }, locale, texts);
 }
 
 describe('resolveColumn', () => {
@@ -44,6 +49,17 @@ describe('resolveColumn', () => {
     expect(column.text({ ...row, born: new Date(2026, 0, 31) })).toBe('Jan 31, 2026');
     expect(column.text({ ...row, born: new Date(2026, 0, 31).getTime() })).toBe('Jan 31, 2026');
     expect(column.text({ ...row, born: 'soon' })).toBe('soon');
+  });
+
+  it('shows booleans with the words of the texts, and nothing for null', () => {
+    const column = resolve({ field: 'active', type: 'boolean' });
+    expect(column.text(row)).toBe('Yes');
+    expect(column.text({ ...row, active: false })).toBe('No');
+    expect(column.text({ ...row, active: null as unknown as boolean })).toBe('');
+
+    const italian = resolve({ field: 'active', type: 'boolean' }, 'it', WJ_GRID_IT.texts);
+    expect(italian.text(row)).toBe('Sì');
+    expect(italian.text({ ...row, active: false })).toBe('No');
   });
 
   it('lets format replace the default, with the value and the row', () => {

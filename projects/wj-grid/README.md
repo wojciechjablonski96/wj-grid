@@ -9,6 +9,26 @@ Peer dependencies are `@angular/core` and `@angular/common` only; no runtime dep
 import { WjGrid } from '@wojciechjablonski/grid';
 ```
 
+## Texts and locale
+
+The grid has no text of its own: every word comes from `WjGridIntl`, with the locale that
+formats dates and numbers. By default it speaks English and formats with the app's `LOCALE_ID`.
+Both are signals, so a change updates open grids without a reload.
+
+```ts
+import { WJ_GRID_EN, WJ_GRID_IT, WjGridIntl } from '@wojciechjablonski/grid';
+
+const intl = inject(WjGridIntl);
+intl.use(WJ_GRID_IT); // Italian texts, `it` locale
+intl.use(WJ_GRID_EN, { yes: 'True' }); // one key changed, the rest kept
+```
+
+Call `use` from an `effect` on the app's active language to follow it. Another language is a
+`WjGridTextSet` with every key of `WjGridTexts`; a key that needs parameters is a function, and
+a plural is written inside it with `Intl.PluralRules`.
+
+A `boolean` column shows the `yes` and `no` texts unless it has a `format`.
+
 ## Develop
 
 From `client/`:

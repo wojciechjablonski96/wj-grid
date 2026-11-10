@@ -4,6 +4,7 @@ Status: accepted
 Date: 2026-11-05
 Amended: 2026-11-07 (#251): the data grid is its own open-source package, not part of `@wj/ui`.
 Amended: 2026-11-10 (#299): alternatives considered for the grid (TanStack Table, AG Grid, CDK table).
+Amended: 2026-11-10 (#258): the grid is laid out with flex rows, not CSS Grid; what the spike proved about focus.
 
 ## Context
 
@@ -26,7 +27,7 @@ neither: it is our own code, on the same foundations.
   (`@wj/ui/calendar`) once it exists; `wj-grid` is a package of its own, open source and
   published as `@wojciechjablonski/grid` (see the roadmap), developed in its own project
   `client/projects/wj-grid`.
-- `wj-grid` is laid out with CSS Grid and ARIA roles and has a virtual scroller of its own, not
+- `wj-grid` is laid out with flex rows and ARIA roles and has a virtual scroller of its own, not
   the CDK table; it is meant to be published as open source, which the roadmap treats as a
   requirement (standalone, small public surface, few dependencies).
 - `wj-grid` does not require Angular Material: it styles itself with `--wj-grid-*` properties and
@@ -51,8 +52,10 @@ neither: it is our own code, on the same foundations.
   the performance bars with a wide margin (about 117 fps, first paint 20–30 ms, sort 24–160 ms),
   so speed does not decide. The own layout is kept for what a windowed table cannot do: variable
   row heights, column virtualisation, spanning, pinned rows and a grid focus model that survives
-  row recycling (the prototype keeps focus and roving `tabindex` over recycled rows). Decision
-  confirmed.
+  row recycling (the prototype keeps focus and roving `tabindex` over a fixed pool of reused row
+  nodes). Decision confirmed. The Angular implementation does not reuse nodes (`@for` creates and
+  destroys them), so it keeps focus another way: the focused row is always rendered, in the same
+  list as the visible rows (#258, `10-wj-grid.md` "Focus model").
 - Rota's own schedule views stay in the app: the roster (people × days) is a planning grid, not a
   calendar, and a shift is a code on a day, not an event on a time axis (ADR-0005).
 

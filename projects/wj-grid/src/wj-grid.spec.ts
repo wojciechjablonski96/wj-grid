@@ -1,6 +1,6 @@
 import { Component, Signal, TemplateRef, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
+import { WJ_GRID_IT, WjGrid, WjGridColumn, WjGridIntl } from '@wojciechjablonski/grid';
 
 interface Person {
   id: number;
@@ -82,6 +82,23 @@ class StatesHost {
   cellClass = (value: unknown) => (value === 'Ada' ? ['first', 'name'] : null);
 }
 
+interface Shift {
+  day: string;
+  open: boolean;
+}
+
+@Component({
+  imports: [WjGrid],
+  template: '<wj-grid [columns]="columns" [rows]="rows" />',
+})
+class FormatsHost {
+  columns: readonly WjGridColumn<Shift>[] = [
+    { id: 'day', header: 'Day', field: 'day', type: 'date' },
+    { id: 'open', header: 'Open', field: 'open', type: 'boolean' },
+  ];
+  rows: readonly Shift[] = [{ day: '2026-11-10', open: true }];
+}
+
 function people(count: number): Person[] {
   return Array.from({ length: count }, (_, i) => ({ id: i, name: `P${i}`, age: i }));
 }
@@ -151,6 +168,21 @@ describe('WjGrid', () => {
     const cell = fixture.nativeElement.querySelector('[role=cell]');
     expect(cell.querySelector('b').textContent).toBe('Edsger');
     expect(cell.textContent.trim()).toBe('Edsger (7)');
+  });
+
+  it('switches texts and locale of open grids at runtime (CUJ 6)', async () => {
+    const first = TestBed.createComponent(FormatsHost);
+    const second = TestBed.createComponent(FormatsHost);
+    await first.whenStable();
+    await second.whenStable();
+    expect(texts(first.nativeElement, '[role=cell]')).toEqual(['Nov 10, 2026', 'Yes']);
+
+    TestBed.inject(WjGridIntl).use(WJ_GRID_IT);
+    await first.whenStable();
+    await second.whenStable();
+
+    expect(texts(first.nativeElement, '[role=cell]')).toEqual(['10 nov 2026', 'Sì']);
+    expect(texts(second.nativeElement, '[role=cell]')).toEqual(['10 nov 2026', 'Sì']);
   });
 
   describe('virtual scrolling', () => {

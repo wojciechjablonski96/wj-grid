@@ -4,7 +4,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  LOCALE_ID,
   Signal,
   afterNextRender,
   booleanAttribute,
@@ -18,6 +17,7 @@ import {
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { visibleRange } from './visible-range';
 import { WjGridColumn } from './wj-grid-column';
+import { WjGridIntl } from './wj-grid-intl';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -79,7 +79,7 @@ export class WjGrid<T = unknown> {
   /** CSS classes for a cell, from its value, its row and its column. */
   readonly cellClass = input<(value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass>();
 
-  private readonly locale = inject(LOCALE_ID);
+  private readonly intl = inject(WjGridIntl);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -88,7 +88,7 @@ export class WjGrid<T = unknown> {
   private readonly rootFontSize = signal(16);
 
   protected readonly resolved = computed(() =>
-    this.columns().map((column) => resolveColumn(column, this.locale)),
+    this.columns().map((column) => resolveColumn(column, this.intl.locale(), this.intl.texts())),
   );
 
   protected readonly items = computed(() => {

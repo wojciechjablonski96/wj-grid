@@ -25,7 +25,7 @@ conventions.
   a reload and the app can persist it.
 - **Content slots over configuration.** Cells, headers, filters and editors are templates or
   components the app supplies; the grid owns layout, scrolling, focus and accessibility.
-- **Accessible by construction.** A WAI-ARIA grid (`@angular/aria`) with arrow-key, Home/End,
+- **Accessible by construction.** A WAI-ARIA grid (own implementation, see "Focus model") with arrow-key, Home/End,
   Page Up/Down and Ctrl-based navigation; row and column headers announced; every pointer feature
   (resize, reorder, drag, pin) has a keyboard and menu equivalent, and works by touch (a long press
   opens the context menu, resize and drag handles can be used with a finger). WCAG 2.2 AA, 48 px
@@ -35,13 +35,14 @@ conventions.
 - **No text, no locale of its own: everything is translatable.** Every string the grid shows or
   announces (header menu, filter operators, pagination, empty and error states, editor and
   validation messages, `aria-label`s, screen reader announcements) is a key of the grid's own
-  `WjGridIntl`: English built in, overridden by the app, with `{{name}}` parameters and plurals
-  through `Intl.PluralRules`. Texts are signals, so a language change updates open grids without
-  a reload. The grid does not depend on a translation library: Rota fills `WjGridIntl` from its
-  Transloco catalogue (`en`, `it`) through a small adapter in the app, any other project from
-  whatever it uses. Dates, numbers, sorting and text direction go through `Intl` and the active
-  locale. An Italian text set ships with the package as a ready-made override and as the proof
-  that nothing is hard-coded; further languages are contributions.
+  `WjGridIntl`: English built in, overridden by the app. A key is a string, or a function when it
+  needs parameters (plurals through `Intl.PluralRules` inside it). Texts and the locale are
+  signals, so a language change updates open grids without a reload. The grid does not depend on
+  a translation library: for the languages the package ships (`en`, `it`) the app picks the
+  package's set and locale, and overrides a key only where its wording differs; any other project
+  does the same from whatever it uses. Dates, numbers, sorting and text direction go through
+  `Intl` and the active locale. Each phase adds its own keys with their Italian texts; further
+  languages are contributions.
 - **Tokens only.** No literal colours, sizes or fonts in the component styles, only the grid's own
   `--wj-grid-*` custom properties; a Material 3 theme file maps them to `--mat-sys-*`. Light and
   dark are part of the contract: the neutral defaults use `light-dark()` and follow `color-scheme`
@@ -56,6 +57,8 @@ conventions.
   runtime, no clipped or untranslated text).
 - Performance measured with a generated 50 000-row, 30-column data set: scroll at 60 fps, first
   paint under 200 ms, sort under 300 ms. Numbers recorded in the phase's PR.
+- A phase delivered in several PRs runs in each PR the bars that PR can affect; the closing PR
+  carries the full checklist.
 - Public API documented in the code (TSDoc) and in the demonstration; breaking changes are allowed
   until the library leaves the monorepo, but each is listed in the PR.
 
@@ -66,7 +69,9 @@ on the model of the earlier ones.
 
 ### Phase 1: core
 
-Columns, rows, rendering and accessibility.
+Columns, rows, rendering and accessibility: #255 (columns and rows), #256 (rendering, scrolling
+and states), #257 (theme), #258 (keyboard, texts and tooltips; design in
+`docs/designs/wj-grid-258-aria-keyboard-texts.md`).
 
 - `WjGridColumn`: `id`, `field` or `value(row)`, `header`, `format(value, row)`, `cell` template,
   width (fixed, min, max, flex), alignment, `type` (text, number, date, boolean) with sensible
@@ -78,12 +83,12 @@ Columns, rows, rendering and accessibility.
 - Zebra and hover states, row and cell classes from functions.
 - ARIA grid with cell focus, keyboard navigation and screen reader announcements.
 - Interactive content in cells (buttons, links, inputs in a template): Enter or F2 moves focus
-  into the cell, Tab cycles inside it, Escape returns to the cell; a column can declare which keys
-  its content keeps, so the grid's navigation does not swallow them.
+  into the cell, Tab cycles inside it, Escape returns to the cell; content keeps a key by calling
+  `preventDefault()`, and a per-column option waits for a real case.
 - Truncated text is never lost: a cell or header cut with an ellipsis shows its full text in a
   tooltip on hover and on keyboard focus, and the accessible name carries the full value.
 - Phone layout: columns can be flagged to hide below a breakpoint, or the grid can switch to a
-  card list per row (slot).
+  card list per row (slot). No issue yet.
 
 ### Phase 2: columns
 
@@ -173,23 +178,37 @@ Everything about the shape of the columns.
 - Accessibility audit with a screen reader on each major OS; right-to-left layout.
 - Performance pass on 100 000 rows and 100 columns.
 - Adoption in Rota: the members list first (`mat-table` today), then the hand-written tables
-  (shift types, shifts, the roster stays in the app, ADR-0007), with the Transloco adapter for
-  `WjGridIntl` (language follows the user's setting) and the Material 3 theme file (light and dark
+  (shift types, shifts, the roster stays in the app, ADR-0007); the app picks the package's text
+  set and locale from the user's language, and loads the Material 3 theme file (light and dark
   follow the app).
 - Documentation and a complete demonstration; API review before extracting the library into its own
   repository.
 
 ## Decisions to take
 
-- **Base: own layout.** Taken: a flex layout with ARIA roles (`role="table"`, `row`, `cell` until the keyboard model of
-  #258 brings `grid`/`gridcell`; cells are laid out per row, with the column sizes from the model) and a
+- **Base: own layout.** Taken: a flex layout with ARIA roles (`role="table"`, `row`, `cell` until
+  the keyboard model of #258 brings `grid`/`gridcell`, see "Focus model"; cells are laid out per row, with the column sizes from the model) and a
   virtual scroller of our own (rows, then columns, positioned with `transform`), not the CDK table
   or `cdk-virtual-scroll`: they do not allow variable row heights, column virtualisation, spanning,
   pinned rows or a grid focus model. Canvas rendering is excluded (accessibility, templates,
   theming). The spike (#253, `spikes/wj-grid-base`) confirmed it on the quality-bar data set;
   the result is recorded in ADR-0007.
-- **`@angular/aria` maturity.** It is a developer preview: its use stays behind the grid's own
-  directives so it can be replaced, and the grid must work without it if the preview is dropped.
+- **`@angular/aria` (taken, #258: not used).** Its grid navigates only the rows in the DOM (so
+  Ctrl+End means "last rendered row"), has no Page Up/Down, and requires `@angular/cdk` at an
+  exact version, a peer dependency this package does not take. The keyboard model is the grid's
+  own. To reconsider when it is stable and supports virtualisation.
+- **Focus model (taken, #258).** Roving `tabindex` with real DOM focus; the logical focus is
+  `(rowKey, columnId)`, recovered by key and then by clamped index when the data changes; the
+  focused row is always rendered, in the same list as the visible rows, so its element is never
+  re-created; a data change never moves the view. Rejected: `aria-activedescendant` (does not
+  solve interactive cells, less even screen reader support), dropping focus and restoring it
+  (noisy announcements, `blur` on inputs while typing), blocking scroll past the focused row, and
+  keeping the focused row in a second block (moving between blocks re-creates it and loses focus).
+- **Texts delivery (taken, #258).** `WjGridIntl` holds `texts` and `locale` as signals and swaps
+  both in one write; the package ships English and Italian sets; keys are added per phase.
+  Rejected: filling it from the app's Transloco catalogue (the Italian texts would exist twice),
+  `{{name}}` template strings with a parser (no key needs parameters yet), a mutable class with a
+  `Subject`, and keeping grid keys in `WjIntl` (which the grid cannot import).
 - **Material or not (decided).** The grid does not require Angular Material, so any project can
   use it with any look. It depends on `@angular/core` and `@angular/common` only (the CDK is
   optional, for drag and drop). All its styles read `--wj-grid-*` custom properties, whose defaults
