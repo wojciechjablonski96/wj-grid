@@ -71,6 +71,11 @@ describe('resolveColumn', () => {
     expect(column.text(row)).toBe('Ada: yes');
   });
 
+  it('makes a column a row header only when asked', () => {
+    expect(resolve({ field: 'name' }).rowHeader).toBe(false);
+    expect(resolve({ field: 'name', rowHeader: true }).rowHeader).toBe(true);
+  });
+
   it('aligns to the start unless told otherwise', () => {
     expect(resolve({ field: 'name' }).align).toBe('start');
     expect(resolve({ field: 'age', type: 'number', align: 'center' }).align).toBe('center');

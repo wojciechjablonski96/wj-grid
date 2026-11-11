@@ -1,0 +1,44 @@
+import { TestBed } from '@angular/core/testing';
+
+import { GridMeasure } from './grid-measure';
+
+describe('GridMeasure', () => {
+  const measure = (): GridMeasure => TestBed.inject(GridMeasure);
+
+  it('generates the requested rows and columns, with unique ids and one value per column', () => {
+    const { rows, columns } = measure().generate(100, 6);
+
+    expect(rows.length).toBe(100);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(100);
+    expect(rows.every((r) => r.cells.length === 6)).toBe(true);
+    expect(columns.map((c) => c.type)).toEqual([
+      'text',
+      'number',
+      'date',
+      'boolean',
+      'text',
+      'number',
+    ]);
+    expect(columns[3].value?.(rows[0])).toBe(rows[0].cells[3]);
+  });
+
+  it('generates the same data on every run', () => {
+    expect(measure().generate(10, 4).rows).toEqual(measure().generate(10, 4).rows);
+  });
+
+  it('reduces frame deltas to the dropped share, mean, p95 and max', () => {
+    const deltas = [...Array.from({ length: 18 }, () => 16), 40, 50];
+
+    expect(measure().frameStats(deltas)).toEqual({ dropped: 0.1, mean: 18.9, p95: 50, max: 50 });
+  });
+
+  it('counts dropped frames against the median, so the rule holds at 120 Hz', () => {
+    const deltas = [...Array.from({ length: 18 }, () => 8), 16, 17];
+
+    expect(measure().frameStats(deltas).dropped).toBe(0.1);
+  });
+
+  it('returns zeros for no frames', () => {
+    expect(measure().frameStats([])).toEqual({ dropped: 0, mean: 0, p95: 0, max: 0 });
+  });
+});

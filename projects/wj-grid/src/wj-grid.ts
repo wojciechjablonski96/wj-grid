@@ -6,14 +6,26 @@ import {
   ElementRef,
   Signal,
   afterNextRender,
+  afterRenderEffect,
   booleanAttribute,
   computed,
+  effect,
   inject,
   input,
+  isDevMode,
   isSignal,
+  linkedSignal,
   signal,
 } from '@angular/core';
 
+import {
+  ActiveCell,
+  GridPosition,
+  RESERVED,
+  nextCell,
+  pageRows,
+  recoverFocus,
+} from './grid-navigation';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { visibleRange } from './visible-range';
 import { WjGridColumn } from './wj-grid-column';
@@ -35,10 +47,24 @@ const ROW_HEIGHT: Record<WjGridDensity, number> = {
 /** Rows rendered above and below the viewport, so a fast scroll does not show blanks. */
 const OVERSCAN = 6;
 
+/** A rendered row: the item, its index in the data and its offset from the top of the body. */
+interface RenderedRow<T> {
+  row: T;
+  index: number;
+  /** In rem. */
+  offset: number;
+}
+
 /**
  * The data grid. Rows have a fixed height and only the rows in view (plus a few) are in the DOM,
  * so the number of rows does not matter. The header stays at the top while the body scrolls;
  * the grid scrolls inside its own box, so give it a height.
+ *
+ * It is a WAI-ARIA `grid` with a single Tab stop: arrows, Home/End, Ctrl+Home/End and
+ * PageUp/PageDown move between cells over all rows, rendered or not (Cmd counts as Ctrl). Give it
+ * an accessible name with `ariaLabel` or `ariaLabelledby`: an `aria-label` written on
+ * `<wj-grid>` itself does not name the grid. Set `rowId` so focus follows a row when the data
+ * changes.
  *
  * States are content slots: project an element with `wjGridEmpty`, `wjGridLoading` or
  * `wjGridError` and the grid shows it when it applies. All three are created with the grid, shown
@@ -52,8 +78,16 @@ const OVERSCAN = 6;
   styleUrl: './wj-grid.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    // The scrolling box is never a Tab stop of its own (Chromium makes one of a scroll container
+    // without tabbable content); focus on it is forwarded to the active cell.
+    tabindex: '-1',
     '[class.striped]': 'striped()',
+    // Keeps a revealed cell below the sticky header (WCAG 2.4.11).
+    '[style.scroll-padding-top.rem]': 'rowHeight()',
     '(scroll)': 'onScroll()',
+    '(keydown)': 'onKeydown($event)',
+    '(focusin)': 'onFocusIn($event)',
+    '(focusout)': 'onFocusOut($event)',
   },
 })
 export class WjGrid<T = unknown> {
@@ -78,6 +112,13 @@ export class WjGrid<T = unknown> {
   readonly rowClass = input<(row: T, index: number) => WjGridClass>();
   /** CSS classes for a cell, from its value, its row and its column. */
   readonly cellClass = input<(value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass>();
+  /**
+   * The grid's accessible name. It lands on the element with `role="grid"`; an `aria-label` on
+   * `<wj-grid>` does not name the grid.
+   */
+  readonly ariaLabel = input<string>();
+  /** The id of the element that names the grid, as an alternative to `ariaLabel`. */
+  readonly ariaLabelledby = input<string>();
 
   private readonly intl = inject(WjGridIntl);
   private readonly destroyRef = inject(DestroyRef);
@@ -94,6 +135,29 @@ export class WjGrid<T = unknown> {
   protected readonly items = computed(() => {
     const rows = this.rows();
     return isSignal(rows) ? rows() : rows;
+  });
+
+  private readonly keys = computed(() => this.items().map((row) => this.rowKey(row)));
+
+  // Deliberately not signals: nothing renders from them.
+  /** The user has moved or focused a cell (keys, click, Tab entry). */
+  private moved = false;
+  /** The grid holds DOM focus, or held it when its focused element was removed. */
+  private hasFocus = false;
+  /** How the effect must reveal the active cell after a key moved it. */
+  private revealPending: 'top' | 'nearest' | null = null;
+
+  /**
+   * The active cell: the single Tab stop. Recovered in the same computation as the data, so the
+   * template never reads a stale position.
+   */
+  protected readonly active = linkedSignal<
+    { keys: readonly unknown[]; ids: readonly string[] },
+    ActiveCell | null
+  >({
+    source: () => ({ keys: this.keys(), ids: this.resolved().map((c) => c.id) }),
+    computation: (source, previous) =>
+      recoverFocus(previous?.value ?? null, source.keys, source.ids, this.moved),
   });
 
   /** The row height in rem. */
@@ -123,21 +187,38 @@ export class WjGrid<T = unknown> {
     { equal: (a, b) => a.first === b.first && a.end === b.end },
   );
 
-  /** The rows to render, with their index in the data. */
-  protected readonly windowed = computed(() => {
+  /**
+   * The rows to render, in data order: the rows in view, plus the active row when it is outside
+   * them, so the element that holds focus is never destroyed by scrolling.
+   */
+  protected readonly rendered = computed(() => {
     const { first, end } = this.range();
-    return this.items()
-      .slice(first, end)
-      .map((row, i) => ({ row, index: first + i }));
+    const items = this.items();
+    const height = this.rowHeight();
+    const entry = (index: number): RenderedRow<T> => ({
+      row: items[index],
+      index,
+      offset: index * height,
+    });
+    const activeIndex = (this.active()?.row ?? 0) - 1;
+    const isDataRow = activeIndex >= 0 && activeIndex < items.length;
+    const rows: RenderedRow<T>[] = [];
+    if (isDataRow && activeIndex < first) {
+      rows.push(entry(activeIndex));
+    }
+    for (let index = first; index < end; index++) {
+      rows.push(entry(index));
+    }
+    if (isDataRow && activeIndex >= end) {
+      rows.push(entry(activeIndex));
+    }
+    return rows;
   });
 
   /** The width below which the grid scrolls sideways, in rem: from the columns, not the content. */
   protected readonly tableMinWidth = computed(() =>
     this.columns().reduce((sum, c) => sum + (c.width ?? c.minWidth ?? DEFAULT_MIN_WIDTH), 0),
   );
-
-  /** How far the window of rendered rows sits below the top of the body, in rem. */
-  protected readonly windowTop = computed(() => this.range().first * this.rowHeight());
 
   constructor() {
     afterNextRender(() => {
@@ -153,6 +234,17 @@ export class WjGrid<T = unknown> {
         this.destroyRef.onDestroy(() => observer.disconnect());
       }
     });
+
+    afterRenderEffect(() => {
+      // Runs again when the rows or the state change the DOM under the active cell.
+      this.rendered();
+      this.state();
+      this.syncFocus(this.active());
+    });
+
+    if (isDevMode()) {
+      this.warnInDevMode();
+    }
   }
 
   protected onScroll(): void {
@@ -178,5 +270,168 @@ export class WjGrid<T = unknown> {
 
   protected classOfCell(column: WjGridResolvedColumn<T>, row: T): WjGridClass {
     return this.cellClass()?.(column.value(row), row, column.source);
+  }
+
+  /** 0 for the active cell, -1 for the others; no Tab stop while loading or failed. */
+  protected tabIndexOf(row: number, col: number): number {
+    const active = this.active();
+    const state = this.state();
+    if (!active || state === 'error' || state === 'loading') {
+      return -1;
+    }
+    return active.row === row && active.col === col ? 0 : -1;
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    const active = this.active();
+    const cell = this.ownCell(event.target);
+    if (!active || !cell || event.defaultPrevented) {
+      return;
+    }
+    // Interaction mode (a2) keeps the keys inside the cell. In navigation mode a key typed into
+    // a widget inside the cell stays with the widget.
+    if (active.mode === 'interaction' || event.target !== cell) {
+      return;
+    }
+    const rows = this.state() === 'rows';
+    const rowPx = this.rowHeight() * this.rootFontSize();
+    const result = nextCell(
+      // From the active cell, not the focused element: keys pressed faster than the grid renders
+      // (key repeat) each move on from the previous one. Without rows, focus is on the header.
+      { row: rows ? active.row : 0, col: active.col },
+      event.key,
+      { ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey, alt: event.altKey },
+      {
+        rowCount: rows ? this.items().length : 0,
+        colCount: this.resolved().length,
+        // The header row is one row tall.
+        pageRows: pageRows(this.viewportHeight(), rowPx, rowPx),
+        rtl: getComputedStyle(this.host).direction === 'rtl',
+      },
+    );
+    if (result === null) {
+      return;
+    }
+    event.preventDefault();
+    if (result === RESERVED) {
+      return;
+    }
+    this.moved = true;
+    const ctrlHome = event.key === 'Home' && (event.ctrlKey || event.metaKey);
+    this.revealPending = ctrlHome ? 'top' : 'nearest';
+    // Always a new object, so the effect runs and reveals the cell even when it did not move.
+    this.active.set(this.activeAt(result));
+  }
+
+  protected onFocusIn(event: FocusEvent): void {
+    const active = this.active();
+    if (event.target === this.host) {
+      if (active) {
+        this.cellAt(active.row, active.col)?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    const cell = this.ownCell(event.target);
+    if (!active || !cell) {
+      return;
+    }
+    this.hasFocus = true;
+    this.moved = true;
+    const { row, col } = this.positionOf(cell);
+    if (row !== active.row || col !== active.col) {
+      this.active.set(this.activeAt({ row, col }));
+    }
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    const target = event.target as Element;
+    // Decided after the render: a re-sort that moved the focused element has been refocused by
+    // the effect by then, and a removed element is recovered by it.
+    queueMicrotask(() => {
+      if (this.ownCell(this.host.ownerDocument.activeElement) || !target.isConnected) {
+        return;
+      }
+      this.hasFocus = false;
+    });
+  }
+
+  /**
+   * Moves DOM focus to the active cell when the grid holds focus, or to the header cell of its
+   * column when its row is not rendered (error, loading), then reveals it after a key.
+   */
+  private syncFocus(active: ActiveCell | null): void {
+    if (!active) {
+      return;
+    }
+    const target = this.cellAt(active.row, active.col) ?? this.cellAt(0, active.col);
+    if (!target) {
+      return;
+    }
+    if (this.hasFocus) {
+      const doc = this.host.ownerDocument;
+      const current = doc.activeElement;
+      const lost = current === null || current === doc.body;
+      if (lost || (this.ownCell(current) && !target.contains(current))) {
+        target.focus({ preventScroll: true });
+      } else if (!target.contains(current)) {
+        // Focus went elsewhere on the page: never take it back.
+        this.hasFocus = false;
+      }
+    }
+    const reveal = this.revealPending;
+    this.revealPending = null;
+    if (reveal === 'top') {
+      // A sticky header cell is always in view: show the top of the data too.
+      this.host.scrollTop = 0;
+    }
+    if (reveal) {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
+  private activeAt({ row, col }: GridPosition): ActiveCell {
+    return {
+      row,
+      col,
+      rowKey: row > 0 ? this.keys()[row - 1] : null,
+      columnId: this.resolved()[col].id,
+      mode: 'navigation',
+    };
+  }
+
+  private positionOf(cell: HTMLElement): GridPosition {
+    return { row: Number(cell.dataset['row']), col: Number(cell.dataset['col']) };
+  }
+
+  /** The cell of this grid that contains `target`, ignoring the cells of a nested grid. */
+  private ownCell(target: EventTarget | null): HTMLElement | null {
+    if (!(target instanceof Element)) {
+      return null;
+    }
+    const cell = target.closest<HTMLElement>('[data-wj-grid-cell]');
+    return cell && cell.closest('wj-grid') === this.host ? cell : null;
+  }
+
+  private cellAt(row: number, col: number): HTMLElement | null {
+    const cells = this.host.querySelectorAll<HTMLElement>(
+      `[data-wj-grid-cell][data-row="${row}"][data-col="${col}"]`,
+    );
+    return Array.from(cells).find((cell) => cell.closest('wj-grid') === this.host) ?? null;
+  }
+
+  private warnInDevMode(): void {
+    let duplicatesWarned = false;
+    effect(() => {
+      const keys = this.keys();
+      if (!duplicatesWarned && new Set(keys).size !== keys.length) {
+        duplicatesWarned = true;
+        console.warn('wj-grid: duplicate row keys; set a unique rowId.');
+      }
+    });
+    afterNextRender(() => {
+      if (!this.ariaLabel() && !this.ariaLabelledby()) {
+        console.warn('wj-grid: the grid has no accessible name; set ariaLabel or ariaLabelledby.');
+      }
+    });
   }
 }

@@ -1,5 +1,5 @@
 import { Component, Signal, TemplateRef, signal, viewChild } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WJ_GRID_IT, WjGrid, WjGridColumn, WjGridIntl } from '@wojciechjablonski/grid';
 
 interface Person {
@@ -54,6 +54,7 @@ class TemplateHost {
   imports: [WjGrid],
   template: `
     <wj-grid
+      style="height: 27.5rem"
       [columns]="columns"
       [rows]="rows()"
       [loading]="loading()"
@@ -82,6 +83,35 @@ class StatesHost {
   cellClass = (value: unknown) => (value === 'Ada' ? ['first', 'name'] : null);
 }
 
+@Component({
+  selector: 'wj-labelled-host',
+  imports: [WjGrid],
+  template: '<wj-grid ariaLabel="People" [columns]="columns" [rows]="rows" />',
+})
+class LabelledHost {
+  columns: readonly WjGridColumn<Person>[] = [
+    { id: 'name', header: 'Name', field: 'name', rowHeader: true },
+    { id: 'age', header: 'Age', field: 'age', type: 'number' },
+  ];
+  rows: readonly Person[] = [{ id: 1, name: 'Ada', age: 36 }];
+}
+
+@Component({
+  selector: 'wj-input-host',
+  imports: [WjGrid],
+  template: `
+    <ng-template #edit let-value><input [value]="value" /></ng-template>
+    <wj-grid ariaLabel="People" [columns]="columns()" [rows]="rows" />
+  `,
+})
+class InputHost {
+  private readonly edit = viewChild.required<TemplateRef<never>>('edit');
+  readonly rows: readonly Person[] = [{ id: 1, name: 'Ada', age: 36 }];
+  columns(): readonly WjGridColumn<Person>[] {
+    return [{ id: 'name', header: 'Name', field: 'name', cell: this.edit() as never }];
+  }
+}
+
 interface Shift {
   day: string;
   open: boolean;
@@ -103,11 +133,19 @@ function people(count: number): Person[] {
   return Array.from({ length: count }, (_, i) => ({ id: i, name: `P${i}`, age: i }));
 }
 
-/** Gives the grid a viewport of the given height and scrolls it, like the browser would. */
-function scrollTo(grid: HTMLElement, clientHeight: number, scrollTop: number): void {
-  Object.defineProperty(grid, 'clientHeight', { configurable: true, value: clientHeight });
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+/** Scrolls the grid for real and waits until the browser has fired `scroll` and the grid rendered. */
+async function scrollTo(
+  fixture: ComponentFixture<unknown>,
+  grid: HTMLElement,
+  scrollTop: number,
+): Promise<void> {
   grid.scrollTop = scrollTop;
-  grid.dispatchEvent(new Event('scroll'));
+  await nextFrame();
+  await fixture.whenStable();
 }
 
 function texts(root: HTMLElement, selector: string): string[] {
@@ -121,14 +159,14 @@ describe('WjGrid', () => {
     const root: HTMLElement = fixture.nativeElement;
 
     expect(texts(root, '[role=columnheader]')).toEqual(['Name', 'Age']);
-    expect(texts(root, '[role=cell]')).toEqual(['Ada', '36', 'Alan', '41']);
+    expect(texts(root, '[role=gridcell]')).toEqual(['Ada', '36', 'Alan', '41']);
   });
 
   it('accepts the rows as a signal', async () => {
     const fixture = TestBed.createComponent(SignalHost);
     await fixture.whenStable();
 
-    expect(texts(fixture.nativeElement, '[role=cell]')).toEqual(['Grace']);
+    expect(texts(fixture.nativeElement, '[role=gridcell]')).toEqual(['Grace']);
   });
 
   it('keeps a row element when the data is replaced and the row id is the same', async () => {
@@ -145,7 +183,7 @@ describe('WjGrid', () => {
 
     const rows = root.querySelectorAll('[role=row]');
     expect(rows[1]).toBe(alan);
-    expect(texts(root, '[role=cell]')).toEqual(['Alan', '42', 'Ada', '37']);
+    expect(texts(root, '[role=gridcell]')).toEqual(['Alan', '42', 'Ada', '37']);
   });
 
   it('replaces the row elements when there is no row id and the objects are new', async () => {
@@ -165,7 +203,7 @@ describe('WjGrid', () => {
     const fixture = TestBed.createComponent(TemplateHost);
     await fixture.whenStable();
 
-    const cell = fixture.nativeElement.querySelector('[role=cell]');
+    const cell = fixture.nativeElement.querySelector('[role=gridcell]');
     expect(cell.querySelector('b').textContent).toBe('Edsger');
     expect(cell.textContent.trim()).toBe('Edsger (7)');
   });
@@ -175,32 +213,31 @@ describe('WjGrid', () => {
     const second = TestBed.createComponent(FormatsHost);
     await first.whenStable();
     await second.whenStable();
-    expect(texts(first.nativeElement, '[role=cell]')).toEqual(['Nov 10, 2026', 'Yes']);
+    expect(texts(first.nativeElement, '[role=gridcell]')).toEqual(['Nov 10, 2026', 'Yes']);
 
     TestBed.inject(WjGridIntl).use(WJ_GRID_IT);
     await first.whenStable();
     await second.whenStable();
 
-    expect(texts(first.nativeElement, '[role=cell]')).toEqual(['10 nov 2026', 'Sì']);
-    expect(texts(second.nativeElement, '[role=cell]')).toEqual(['10 nov 2026', 'Sì']);
+    expect(texts(first.nativeElement, '[role=gridcell]')).toEqual(['10 nov 2026', 'Sì']);
+    expect(texts(second.nativeElement, '[role=gridcell]')).toEqual(['10 nov 2026', 'Sì']);
   });
 
   describe('virtual scrolling', () => {
-    // comfortable = 2.5 rem = 40 px at the default font size
+    // The host is 27.5 rem = 440 px tall; comfortable = 2.5 rem = 40 px at the default font size.
     it('renders only the rows in view plus the overscan, in a body as tall as all the rows', async () => {
       const fixture = TestBed.createComponent(StatesHost);
       fixture.componentInstance.rows.set(people(1000));
       await fixture.whenStable();
       const grid: HTMLElement = fixture.nativeElement.querySelector('wj-grid');
 
-      scrollTo(grid, 440, 0);
-      await fixture.whenStable();
+      await scrollTo(fixture, grid, 0);
 
       const rows = grid.querySelectorAll('.sizer [role=row]');
       expect(rows.length).toBe(17); // 11 in view + 6 overscan
       expect(rows[0].getAttribute('aria-rowindex')).toBe('2');
       expect((grid.querySelector('.sizer') as HTMLElement).style.height).toBe('2500rem');
-      expect(grid.querySelector('[role=table]')?.getAttribute('aria-rowcount')).toBe('1001');
+      expect(grid.querySelector('[role=grid]')?.getAttribute('aria-rowcount')).toBe('1001');
     });
 
     it('moves the window of rows down with the scroll position', async () => {
@@ -209,14 +246,15 @@ describe('WjGrid', () => {
       await fixture.whenStable();
       const grid: HTMLElement = fixture.nativeElement.querySelector('wj-grid');
 
-      scrollTo(grid, 440, 4000); // row 100 at the top
-      await fixture.whenStable();
+      await scrollTo(fixture, grid, 4000); // row 100 at the top
 
-      const first = grid.querySelector('.sizer [role=row]') as HTMLElement;
-      expect(first.querySelector('[role=cell]')?.textContent?.trim()).toBe('P94');
-      expect((grid.querySelector('.window') as HTMLElement).style.transform).toBe(
-        'translateY(235rem)',
-      );
+      // The active row (row 1) stays rendered first, at its own offset; the window follows.
+      const rows = grid.querySelectorAll<HTMLElement>('.sizer [role=row]');
+      expect(rows[0].getAttribute('aria-rowindex')).toBe('2');
+      expect(rows[0].style.transform).toBe('translateY(0rem)');
+      expect(rows[1].querySelector('[role=gridcell]')?.textContent?.trim()).toBe('P94');
+      expect(rows[1].getAttribute('aria-rowindex')).toBe('96');
+      expect(rows[1].style.transform).toBe('translateY(235rem)');
     });
 
     it('keeps the header row outside the rendered window', async () => {
@@ -225,8 +263,7 @@ describe('WjGrid', () => {
       await fixture.whenStable();
       const grid: HTMLElement = fixture.nativeElement.querySelector('wj-grid');
 
-      scrollTo(grid, 440, 4000);
-      await fixture.whenStable();
+      await scrollTo(fixture, grid, 4000);
 
       expect(texts(grid, '[role=columnheader]')).toEqual(['Name', 'Age']);
     });
@@ -269,13 +306,11 @@ describe('WjGrid', () => {
         fixture.componentInstance.rows.set(people(1000));
         await fixture.whenStable();
         const grid: HTMLElement = fixture.nativeElement.querySelector('wj-grid');
-        // measured once the grid is rendered (a resize does it in the browser)
-        grid.dispatchEvent(new Event('scroll'));
-        scrollTo(grid, 500, 5000); // 2.5 rem = 50 px: row 100 at the top
-        await fixture.whenStable();
+        await scrollTo(fixture, grid, 5000); // 2.5 rem = 50 px: row 100 at the top
 
-        const first = grid.querySelector('.sizer [role=row]') as HTMLElement;
-        expect(first.getAttribute('aria-rowindex')).toBe('96');
+        // After the active row (row 1), the window starts 6 rows of overscan above row 100.
+        const rows = grid.querySelectorAll('.sizer [role=row]');
+        expect(rows[1].getAttribute('aria-rowindex')).toBe('96');
       } finally {
         root.style.fontSize = before;
       }
@@ -288,7 +323,7 @@ describe('WjGrid', () => {
       fixture.componentInstance.rows.set(people(3));
       fixture.componentInstance.density.set('compact');
       await fixture.whenStable();
-      const table = fixture.nativeElement.querySelector('[role=table]') as HTMLElement;
+      const table = fixture.nativeElement.querySelector('[role=grid]') as HTMLElement;
 
       expect(table.style.getPropertyValue('--wj-grid-row-height')).toBe('2rem');
 
@@ -316,7 +351,7 @@ describe('WjGrid', () => {
       const root: HTMLElement = fixture.nativeElement;
 
       expect(root.querySelector('.live')?.textContent).toContain('Loading');
-      expect(root.querySelector('[role=table]')?.getAttribute('aria-busy')).toBe('true');
+      expect(root.querySelector('[role=grid]')?.getAttribute('aria-busy')).toBe('true');
     });
 
     it('keeps the rows while reloading', async () => {
@@ -337,7 +372,9 @@ describe('WjGrid', () => {
       await fixture.whenStable();
       const root: HTMLElement = fixture.nativeElement;
 
-      expect(root.querySelector('[role=alert]')?.textContent).toContain('Failed');
+      expect(root.querySelector('.live')?.textContent).toContain('Failed');
+      // Announced once, by the live region: no alert inside it.
+      expect(root.querySelector('[role=alert]')).toBeNull();
       expect(root.querySelectorAll('.sizer').length).toBe(0);
     });
   });
@@ -354,10 +391,10 @@ describe('WjGrid', () => {
 
       expect(rows[0].classList.contains('senior')).toBe(false);
       expect(rows[1].classList.contains('senior')).toBe(true);
-      const adaName = rows[0].querySelector('[role=cell]');
+      const adaName = rows[0].querySelector('[role=gridcell]');
       expect(adaName.classList.contains('first')).toBe(true);
       expect(adaName.classList.contains('name')).toBe(true);
-      expect(rows[1].querySelector('[role=cell]').classList.contains('first')).toBe(false);
+      expect(rows[1].querySelector('[role=gridcell]').classList.contains('first')).toBe(false);
     });
 
     it('marks odd rows for zebra stripes by their index in the data', async () => {
@@ -371,6 +408,141 @@ describe('WjGrid', () => {
         true,
         false,
       ]);
+    });
+  });
+
+  describe('grid role and Tab stop', () => {
+    function tabStops(root: HTMLElement): HTMLElement[] {
+      return Array.from(root.querySelectorAll<HTMLElement>('[data-wj-grid-cell][tabindex="0"]'));
+    }
+
+    it('has exactly one Tab stop, the first data cell', async () => {
+      const fixture = TestBed.createComponent(StatesHost);
+      fixture.componentInstance.rows.set(people(3));
+      await fixture.whenStable();
+
+      const stops = tabStops(fixture.nativeElement);
+      expect(stops.length).toBe(1);
+      expect(stops[0].getAttribute('data-row')).toBe('1');
+      expect(stops[0].getAttribute('data-col')).toBe('0');
+    });
+
+    it('puts the Tab stop on the first header cell when there are no rows', async () => {
+      const fixture = TestBed.createComponent(StatesHost);
+      await fixture.whenStable();
+
+      const stops = tabStops(fixture.nativeElement);
+      expect(stops.map((s) => s.getAttribute('role'))).toEqual(['columnheader']);
+      expect(stops[0].getAttribute('data-col')).toBe('0');
+    });
+
+    it('moves the Tab stop to the first data cell when rows arrive after loading', async () => {
+      const fixture = TestBed.createComponent(StatesHost);
+      fixture.componentInstance.loading.set(true);
+      await fixture.whenStable();
+      expect(tabStops(fixture.nativeElement)).toEqual([]);
+
+      fixture.componentInstance.rows.set(people(3));
+      fixture.componentInstance.loading.set(false);
+      await fixture.whenStable();
+
+      expect(tabStops(fixture.nativeElement)[0].getAttribute('data-row')).toBe('1');
+    });
+
+    it('has no Tab stop in the error state, and keeps the host out of the Tab order', async () => {
+      const fixture = TestBed.createComponent(StatesHost);
+      fixture.componentInstance.rows.set(people(3));
+      fixture.componentInstance.error.set(true);
+      await fixture.whenStable();
+      const root: HTMLElement = fixture.nativeElement;
+
+      expect(tabStops(root)).toEqual([]);
+      expect(root.querySelector('wj-grid')?.getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('numbers every cell with aria-colindex and is a read-only grid', async () => {
+      const fixture = TestBed.createComponent(Host);
+      await fixture.whenStable();
+      const root: HTMLElement = fixture.nativeElement;
+
+      const cells = Array.from(root.querySelectorAll('[data-wj-grid-cell]'));
+      expect(cells.map((c) => c.getAttribute('aria-colindex'))).toEqual([
+        '1',
+        '2',
+        '1',
+        '2',
+        '1',
+        '2',
+      ]);
+      expect(root.querySelector('[role=grid]')?.getAttribute('aria-readonly')).toBe('true');
+    });
+
+    it('renders a rowHeader column as row headers and names the grid', async () => {
+      const fixture = TestBed.createComponent(LabelledHost);
+      await fixture.whenStable();
+      const root: HTMLElement = fixture.nativeElement;
+
+      expect(texts(root, '[role=rowheader]')).toEqual(['Ada']);
+      expect(texts(root, '[role=gridcell]')).toEqual(['36']);
+      expect(root.querySelector('[role=grid]')?.getAttribute('aria-label')).toBe('People');
+      expect(root.querySelector('wj-grid')?.hasAttribute('aria-label')).toBe(false);
+    });
+  });
+
+  describe('dev-mode warnings', () => {
+    it('warns once about a grid without a name and about duplicate row keys', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        const fixture = TestBed.createComponent(Host);
+        fixture.componentInstance.rows.set([
+          { id: 1, name: 'Ada', age: 36 },
+          { id: 1, name: 'Alan', age: 41 },
+        ]);
+        await fixture.whenStable();
+        fixture.componentInstance.rows.set([
+          { id: 2, name: 'Grace', age: 85 },
+          { id: 2, name: 'Edsger', age: 72 },
+        ]);
+        await fixture.whenStable();
+
+        const messages = warn.mock.calls.map((call) => String(call[0]));
+        expect(messages.filter((m) => m.includes('duplicate row keys')).length).toBe(1);
+        expect(messages.filter((m) => m.includes('no accessible name')).length).toBe(1);
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('does not warn about a named grid', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        const fixture = TestBed.createComponent(LabelledHost);
+        await fixture.whenStable();
+
+        expect(warn).not.toHaveBeenCalled();
+      } finally {
+        warn.mockRestore();
+      }
+    });
+  });
+
+  describe('keys inside cell content', () => {
+    it('leaves a key typed into an input in a cell template to the input', async () => {
+      const fixture = TestBed.createComponent(InputHost);
+      await fixture.whenStable();
+      const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+      input.focus();
+
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        bubbles: true,
+        cancelable: true,
+      });
+      input.dispatchEvent(event);
+      await fixture.whenStable();
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(input);
     });
   });
 });

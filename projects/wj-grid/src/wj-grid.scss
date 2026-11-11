@@ -37,8 +37,12 @@ $stripe-background: light-dark(#f6f6fa, #232327);
   position: relative;
 }
 
-.window {
-  will-change: transform;
+// Each row sits at its own offset (a static transform, written when the row is created), so the
+// active row can stay in the same list, at its place, while it is out of view.
+.sizer > .row {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
 }
 
 .cell {
@@ -49,6 +53,13 @@ $stripe-background: light-dark(#f6f6fa, #232327);
   line-height: calc(var(--wj-grid-row-height) - 0.0625rem);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// Inside the cell, so the neighbouring cells and rows do not paint over it; in rem, so it scales
+// with the font size.
+.cell:focus-visible {
+  outline: 0.125rem solid var(--wj-grid-focus-ring-color, currentcolor);
+  outline-offset: -0.125rem;
 }
 
 .sizer .row:hover {
@@ -78,5 +89,9 @@ $stripe-background: light-dark(#f6f6fa, #232327);
   .sizer .row:hover {
     outline: 1px solid Highlight;
     outline-offset: -1px;
+  }
+
+  .cell:focus-visible {
+    outline-color: Highlight;
   }
 }

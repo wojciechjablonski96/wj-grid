@@ -48,4 +48,6 @@ export interface WjGridColumn<T> {
   minWidth?: number;
   /** The widest a flexible column gets, in rem. */
   maxWidth?: number;
+  /** Announces this column's cell as the row's header. Off by default. */
+  rowHeader?: boolean;
 }

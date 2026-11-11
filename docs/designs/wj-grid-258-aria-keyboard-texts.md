@@ -1,7 +1,7 @@
 # wj-grid #258: ARIA grid, keyboard navigation, texts and truncated-text tooltips
 
 *   **Author:** Wojciech Jablonski
-*   **Status:** Proposed
+*   **Status:** In progress (b′ merged, #311; revised after an EGM review before a1)
 *   **Date:** 2026-11-10
 
 --------------------------------------------------------------------------------
@@ -65,11 +65,14 @@ together in two signals, so one write switches the language of every open grid.
 ## Goals
 
 *   **Every data cell is reachable by keyboard**, over all rows and not only the rendered ones:
-    arrows, Home/End, Ctrl+Home/End, PageUp/PageDown, with Cmd counted as Ctrl on macOS. The
-    grid is a single Tab stop.
-*   **Focus is never lost.** It survives scrolling the focused row out of view and back,
-    jumping 50 000 rows with Ctrl+End, and replacing the data. If the focused row is removed,
-    focus moves to the row now at the same position.
+    arrows, Home/End, Ctrl+Home/End, PageUp/PageDown. Cmd counts as Ctrl on every platform
+    (`ctrl || meta`, no platform detection). The grid is a single Tab stop.
+*   **Focus survives scrolling, long jumps and data changes.** Scrolling the focused row out
+    of view and back, and jumping 50 000 rows with Ctrl+End, never blur the focused cell. When
+    the data is replaced or re-sorted, focus is restored on the same row in the same render;
+    a re-sort that moves the focused row's element may cost one blur and focus pair (§ 2,
+    "Rows"). If the focused row is removed, focus moves to the row now at the same position.
+    Focus is never taken from outside the grid.
 *   **A screen reader announces the position and the headers.** The grid has an accessible
     name, plus its row count, row and column indices, column headers and, when the app marks
     one, a row header.
@@ -90,8 +93,8 @@ together in two signals, so one write switches the language of every open grid.
     *   light, dark and forced colors;
     *   200 % font size;
     *   English and Italian;
-    *   on 50 000 × 30 rows: scrolling at 60 fps and first paint under 200 ms, measured against a
-        baseline taken before the change.
+    *   on 50 000 rows × 30 columns: scrolling no worse than the baseline taken before a1, and
+        first paint under 200 ms, by the pass rule in Non-Functional Requirements.
 
 ## Non-Goals
 
@@ -115,11 +118,18 @@ together in two signals, so one write switches the language of every open grid.
 
 ## Open Questions
 
-*   **Performance of per-row positioning.** Each rendered row gets its own `transform`
-    (about 30 style bindings per frame instead of one). If the a1 measurement misses 60 fps
-    against the baseline, the fallback is to keep per-row positioning only for the focused row
-    while it is outside the range. That needs a new design for keeping its element, because
-    moving it between blocks is the failure described in Alternative D.
+*   **Performance of per-row positioning.** Each rendered row gets its own static `transform`,
+    written once when the row is created: a row's offset depends only on its index, so most
+    scroll frames write nothing. No `will-change` is set on rows (one compositor layer per row
+    would be the real cost). If the a1 measurement fails the pass rule (Non-Functional
+    Requirements), the fallback is ready and keeps the element in place:
+    *   `.window` comes back with one `translateY(first × rowHeight)`, and the single `@for`
+        over `rendered` sits inside it;
+    *   rows in range stay in normal flow;
+    *   only the active row, while outside the range, gets `position: absolute` and
+        `translateY(offsetOf(index) − windowTop)`.
+
+    The element never changes parent, so the failure of Alternative D cannot happen.
 
 Resolved during drafting:
 
@@ -135,8 +145,18 @@ Resolved during drafting:
     the grid has no name.
 *   **Row headers** are off unless a column sets `rowHeader: true`. Every feature is off by
     default (`10-wj-grid.md`, Principles).
-*   **Error state:** the grid adds no Tab stop. Focusable content in the app's slot, such as a
-    "Retry" button, is reachable on its own.
+*   **Error and loading states:** the grid adds no Tab stop. Focusable content in the app's
+    slot, such as a "Retry" button, is reachable on its own. The header cells are still
+    rendered (at `tabindex=-1`); if a data cell had focus when the state switched, focus moves
+    to the header cell of the active column (§ 2, "Moving DOM focus"). The empty state is
+    different: the header is the grid's only content and stays usable (sorting, from phase 2),
+    so its first cell is the Tab stop.
+*   **Cmd:** `ctrl || meta` on every platform, without platform detection. Win+Home on
+    Windows acts as Ctrl+Home; the OS usually takes that combination first.
+*   **Ctrl+Home and the sticky header:** the header is always in view, so revealing a header
+    cell scrolls nothing vertically. Ctrl+Home therefore also sets `scrollTop = 0`, so the top
+    of the data is visible. ArrowUp from row 1 into the header does not scroll: the view keeps
+    the rows the user was reading.
 *   **Data replaced while a cell has focus:** focus follows the row by `rowKey`, and the view
     does not move. A data update never changes the scroll position. The next navigation key
     brings the row back into view.
@@ -153,7 +173,8 @@ Resolved during drafting:
 *   **Given**: a grid with 50 000 rows, focus on a cell in row 10, column "Date".
 *   **When**: the user presses Ctrl+End, then Ctrl+Home, then PageDown three times.
 *   **Then**: focus lands on the last cell of row 50 000, which is scrolled into view and not
-    hidden under the sticky header. Then it lands on the first cell. Then it moves down by one
+    hidden under the sticky header. Then it lands on the first header cell, and the view is
+    back at the top of the data. Then it moves down by one
     screen of fully visible rows minus one, in the same column. A screen reader announces
     each new row index and the column header.
 
@@ -169,9 +190,9 @@ Resolved during drafting:
 *   **Given**: a grid with `rowId` set, focus on row "shift-42" at position 7.
 *   **When**: the app replaces the rows: first with a list where "shift-42" is at position 3,
     then with a list without it.
-*   **Then**: focus follows "shift-42" to position 3. After it is removed, focus moves to the
-    row at position 3, or the last row if the list is shorter. Focus moves only if the grid
-    held it.
+*   **Then**: the active cell follows "shift-42" to position 3, and DOM focus is restored on it
+    in the same render. After it is removed, focus moves to the row at position 3, or the last
+    row if the list is shorter. Focus moves only if the grid held it.
 
 ### CUJ 4: Use a button inside a row
 
@@ -270,14 +291,21 @@ Pure functions decide what happens; the component only applies their results to 
 
 **Rows.**
 - The `.window` block with its single `translateY` is removed.
-- `rendered` is a computed: the visible range from `visibleRange()`, plus the focused data row
+- `rendered` is a computed: the visible range from `visibleRange()`, plus the active data row
   when it is outside that range, sorted by index.
 - One `@for` over `rendered`, tracked by `rowKey`, renders each row positioned absolutely inside
   `.sizer`, with `transform: translateY(offsetOf(index))`.
 - `offsetOf(index)` is `index × rowHeight` today. It is the only place that knows row heights,
   ready for phase 3.
-- Because the focused row is always in the same list and never changes parent, Angular keeps
-  its element and the browser keeps focus on it.
+- Because the active row is always in the same list and never changes parent, Angular keeps
+  its element. Scrolling only adds and removes the other rows around it, so the browser keeps
+  focus on it.
+- Keeping the element is not the same as keeping focus. When the relative order of rendered
+  rows changes (a re-sort), Angular's `@for` may move the active row's element with a detach
+  and `insertBefore`, and every browser then drops focus to `<body>`. The grid restores it in
+  the same render (see "Moving DOM focus"); the cost is one blur and focus pair. In a2, a
+  re-sort while an input in a cell is being typed into blurs that input. `Element.moveBefore`
+  would remove this cost once Angular uses it.
 
 **Roles and attributes.**
 - The roles change from `table`/`row`/`columnheader`/`cell` to
@@ -290,53 +318,87 @@ Pure functions decide what happens; the component only applies their results to 
 - A column with the new flag `rowHeader: true` renders `role="rowheader"`.
 
 **Tab stop.**
-- Exactly one cell, the active one, has `tabindex="0"`; every other cell has `-1`.
+- Exactly one cell, the active one, has `tabindex="0"`; every other cell has `-1`. The value is
+  a template binding (`tabIndexOf(row, col)`), not written by an effect.
 - Before any interaction, the active cell is the first data cell, or the first header cell when
   there are no rows.
-- In the error and loading states no cell exists. The grid has no tab stop, and focusable
-  content in the app's slot is reachable on its own.
+- In the error and loading states no data cell exists; the header cells are rendered with
+  `tabindex=-1`. The grid has no Tab stop, and focusable content in the app's slot is
+  reachable on its own.
+- The host has `tabindex="-1"`. Chromium otherwise makes a scroll container with no tabbable
+  descendant a Tab stop of its own, which would happen in loading and error whenever the
+  columns overflow sideways. When the host itself receives focus (a click on its scrollbar or
+  padding), it forwards focus to the active cell if that cell is rendered.
 
 **Navigation.**
 - `nextCell(position, key, modifiers, dims)` is a pure function in `grid-navigation.ts`, next to
   `visible-range.ts`.
 - `dims` = `{ rowCount, colCount, pageRows, rtl }`.
-- It returns the new `{row, col}`, or `null` for a key the grid does not handle.
+- It returns the new `{row, col}`; `'reserved'` for a key the grid keeps for a later phase;
+  or `null` for a key the grid does not handle.
 - Key table: as in the Goals; Left and Right swap when `rtl`.
-- Space, Shift+Arrow, Enter and F2 return `null`. Enter and F2 belong to the interaction mode
-  (section 3).
-- `pageRows` = ⌊(viewport height − header height) / row height in px⌋ − 1, minimum 1. Both
-  heights are measured, so the result is right at 200 % font size.
+- Space, Shift+Space and Shift+Arrow return `'reserved'`: the handler prevents their default
+  (which would page-scroll the host and slide the active cell out of view) and moves nothing.
+  Phase 5 gives them behaviour.
+- Enter and F2 return `null`; they belong to the interaction mode (section 3). Alt
+  combinations, and Ctrl with an arrow or PageUp/PageDown, return `null` and stay with the
+  browser and the OS.
+- `pageRows` = ⌊(viewport height − header height) / row height in px⌋ − 1, minimum 1. The row
+  and header height is `rowHeight()` × the existing `rootFontSize` signal; the viewport is the
+  existing `viewportHeight` signal. Both follow the font size, so the result is right at 200 %.
 
 **Key handling.**
 - One `keydown` listener on the host.
+- In navigation mode it handles a key only when `e.target` is the cell element itself. Keys
+  typed into a widget inside a cell (an input in a template) are left to the widget, so the
+  caret moves and focus stays. Until a2, such widgets stay in the Tab order (README).
 - It ignores events already `defaultPrevented`, and, in interaction mode, events from inside the
   cell other than the keys listed in section 3.
 - When `nextCell` returns a position, the handler:
   1. calls `preventDefault()`;
-  2. updates `activeCell`, taking the keys from the row and column at the new indices;
+  2. updates `active`, taking the keys from the row and column at the new indices;
   3. marks that the new cell must be revealed.
+- When it returns `'reserved'`, the handler calls `preventDefault()` only.
 
 **Moving DOM focus.**
-- An `afterRenderEffect` reads `activeCell`, sets `tabindex`, and calls
-  `focus({ preventScroll: true })` on the active cell, but only when the grid currently holds
-  the focus.
-- After focusing, when the key handler asked for it, the same effect calls
-  `scrollIntoView({ block: 'nearest', inline: 'nearest' })` on the cell. This scrolls both
-  axes (a narrow screen scrolls sideways to the cell), follows RTL, and honours
-  `scroll-padding-top`. Data changes never ask for it, so they never move the view.
-- Key handlers never call `focus()` themselves, so they never race with rendering. The focused
+- "The grid holds the focus" is the `hasFocus` flag:
+  - `focusin` on a cell of this host sets it;
+  - `focusout` decides in a microtask. The flag stays set when `document.activeElement` is
+    inside a cell of this host, or when the target is no longer connected (a removed node).
+    Otherwise it is cleared. A node moved by a re-sort needs no rule of its own: the effect
+    has refocused it before the microtask runs, so `document.activeElement` is the cell again.
+    (A rule keeping the flag whenever focus is on `<body>` was dropped during a1: a click on a
+    part of the page that cannot take focus would leave the flag set, and the next data change
+    would take focus back.) Focus moving to a "Retry" button in the state slot clears it,
+    because that button is not in a cell.
+  - "A cell of this host" means `target.closest('[data-wj-grid-cell]')` whose own
+    `closest('wj-grid')` is this host, so a grid nested in a cell template does not cross-talk
+    with its parent.
+- An `afterRenderEffect` reads `active()`, `rendered()` and `state()`. It looks for the target
+  cell: the active cell, or, when that cell is not rendered (error or loading), the header
+  cell of the active column.
+- It refocuses only when `hasFocus` is set and `document.activeElement` is `<body>`, `null` or
+  inside a cell of this host other than the target. If focus is anywhere else on the page, it
+  clears `hasFocus` and does nothing, so the grid never takes focus back from an outside
+  field. It calls `focus({ preventScroll: true })`.
+- `afterRenderEffect` runs in the same tick as the render, before the `focusout` microtask, so
+  a re-sort that blurred the active cell is refocused before the flag is decided.
+- After focusing, when the key handler asked for it, the same effect reveals the cell:
+  - Ctrl+Home sets `host.scrollTop = 0`, then reveals on the inline axis only;
+  - every other move calls `scrollIntoView({ block: 'nearest', inline: 'nearest' })`. This
+    scrolls both axes (a narrow screen scrolls sideways to the cell), follows RTL, and honours
+    `scroll-padding-top`.
+
+  Data changes never ask for a reveal, so they never move the view.
+- Key handlers never call `focus()` themselves, so they never race with rendering. The active
   row is always rendered, so the element exists after the next render.
-- "The grid holds the focus" is a flag:
-  - `focusin` sets it;
-  - `focusout` clears it when `relatedTarget` is outside the host;
-  - removing the focused node does not clear it: the decision is taken in a microtask, and a
-    `focusout` whose target is no longer connected (a removed node) keeps the flag.
 
 **Syncing from the DOM.**
-- A `focusin` listener finds
-  `closest('[role=gridcell],[role=columnheader],[role=rowheader]')`.
-- If that is not the active cell, it updates `activeCell`.
+- A `focusin` listener finds the cell of this host with `closest('[data-wj-grid-cell]')` and
+  reads its `data-row` and `data-col`.
+- If that is not the active cell, it updates `active`.
 - This covers mouse clicks and the app focusing something inside a cell.
+- Focus on the host itself is forwarded (see "Tab stop").
 
 **Data changes.**
 - `activeCell` is a `linkedSignal` over the row keys and column ids. It calls `recoverFocus`, a
@@ -451,14 +513,16 @@ Long press stays free for the phase 5 context menu.
 - **a1:**
   - an `ariaLabel`;
   - a `rowHeader` column;
-  - a read-out of the logical focus;
-  - a performance harness, port of the spike's 50 000 × 30 generator, with a "measure"
+  - a read-out of the last focused cell (row and column header);
+  - a performance harness on a generated 50 000 rows × 30 columns data set, with a "measure"
     control:
-    - first paint: `performance.now()` from setting the rows to the first
+    - time to first frame: `performance.now()` from setting the rows to the first
       `requestAnimationFrame` after render;
-    - frame times: sampled during a programmatic scroll.
+    - frame deltas: sampled during a programmatic scroll, reduced to the share of dropped
+      frames, p95 and max (Non-Functional Requirements).
 
-  The baseline is measured on the current code before a1 and recorded in its PR.
+  The baseline is measured on the code before a1's grid changes (commit 2) and recorded in
+  its PR. It is the only reference; the spike's numbers in ADR-0007 are not compared.
 - **a2:** a column with an "Edit" button and a link.
 - **c:** a narrow "Notes" column with long text.
 
@@ -690,11 +754,22 @@ The documentation lands as the first commit of b′, so the later PRs implement 
 ## Non-Functional Requirements
 
 *   **Performance.**
-    *   **Targets:** 50 000 × 30 rows; 60 fps scroll (mean frame ≤ 16.7 ms, p95 recorded);
-        first paint < 200 ms.
-    *   **Measurement:** the `/dev/patterns` harness, run on a production build. Browser, OS and
-        refresh rate are recorded.
-    *   **Baseline:** measured on the code before a1 and compared in the a1 PR.
+    *   **Data set:** 50 000 rows × 30 columns, from the harness (item 29).
+    *   **Environment:** the `/dev/patterns` harness on `ng serve` (development build), because
+        the route exists only in dev mode (`app.routes.ts`). A development build overstates
+        costs, but baseline and result run on the same build, machine and display, so the
+        comparison holds.
+    *   **Metrics:** share of dropped frames (a frame delta above 1.5 × the median delta of the
+        run, so the rule works at 60 and at 120 Hz), p95 and max delta, and time to first
+        frame. The mean delta is reported for information only.
+    *   **Protocol:** one warm-up run plus 5 runs, median reported; window 1280×800, device
+        pixel ratio 1, DevTools closed. The run is manual, not in CI.
+    *   **Pass rule:** against the baseline measured on a1's commit 2: dropped share ≤ baseline
+        + 2 points, p95 ≤ baseline × 1.10, and median time to first frame < 200 ms.
+    *   **Recording:** a table in the a1 PR with machine, OS, browser version, refresh rate and
+        the numbers per run, for baseline and result.
+    *   **On a miss:** apply the fallback in Open Questions and measure again; if it still
+        fails, a1 is not merged and the author decides.
     *   **Keyboard:** holding ArrowDown or PageDown keeps up with key repeat.
     *   **Cost of the tooltip:** one layout read per pointer or focus event, on one element.
 *   **Accessibility.** WCAG 2.2 AA, including:
@@ -911,17 +986,20 @@ it.
 
 **Commit order.** Each commit builds and passes the tests.
 
-1.  Items 15-17c: dependencies, CI, Sonar, README.
+1.  Items 15-17c and 26a: dependencies, CI, Sonar, README, and the existing specs rewritten
+    for real layout, so they pass in Chromium against the current `.window` code.
 2.  Items 29, 30 and the "Measure" part of item 31: the harness. The baseline is measured on
-    this commit and recorded in the PR description.
-3.  The rest of a1, including the remaining parts of item 31.
+    this commit, whose specs already pass in Chromium, and recorded in the PR description.
+3.  The rest of a1 (items 18-28 and the remaining parts of item 31).
+4.  Measure on commit 3 by the pass rule (Non-Functional Requirements). On a miss, a fourth
+    commit applies the fallback in Open Questions, and the measurement is repeated.
 
 #### 15. `client/package.json` and `client/package-lock.json` (Modify) — first commit
 
 *   **Type / Scope**: build configuration.
 *   **Proposed Changes**: devDependencies `@vitest/browser-playwright` `^4.1.12` and
-    `playwright` (the latest release at implementation time), with a caret range like the
-    other devDependencies. `vitest` is raised from `^4.0.8` to `^4.1.12`, the version the lock
+    `playwright` pinned to `1.64.1` (exact, so the Chromium build that CI caches follows the lock
+    file; 1.65.0 was days old at implementation time). `vitest` is raised from `^4.0.8` to `^4.1.12`, the version the lock
     file already resolves, because `@vitest/browser-playwright` must match it.
 *   **Why**: browser mode for the `wj-grid` specs.
 
@@ -964,6 +1042,8 @@ it.
 *   **Proposed Changes**: in the Frontend and Testing sections, add: "The `wj-grid` specs run
     in Chromium through Playwright: run `npx playwright install chromium` once in `client/`."
 *   **Why**: after a1, `npm test` fails locally without the browser.
+*   Also `client/.gitignore`: the failure screenshots (`__screenshots__/`) and attachments
+    (`.vitest-attachments/`) that browser mode writes next to the specs.
 
 #### 18. `client/projects/wj-grid/src/grid-navigation.ts` (Create)
 
@@ -977,14 +1057,16 @@ it.
     interface GridDims { rowCount: number; colCount: number; pageRows: number; rtl: boolean }
     interface KeyMods { ctrl: boolean; meta: boolean; shift: boolean; alt: boolean }
 
-    nextCell(pos: GridPosition, key: string, mods: KeyMods, dims: GridDims): GridPosition | null
+    nextCell(pos: GridPosition, key: string, mods: KeyMods, dims: GridDims): GridPosition | 'reserved' | null
     recoverFocus(active: ActiveCell | null, rowKeys: readonly unknown[],
                  columnIds: readonly string[], moved: boolean): ActiveCell | null
     pageRows(viewportPx: number, headerPx: number, rowPx: number): number
     ```
     *   `rowCount` counts data rows; logical rows run from 0 to `rowCount`.
-    *   Ctrl means `ctrl || meta`.
-    *   Any key with `shift` or `alt` returns `null`; these are reserved.
+    *   Ctrl means `ctrl || meta`, on every platform.
+    *   Space, Shift+Space and Shift with an arrow key return `'reserved'` (the handler
+        prevents their default and moves nothing; phase 5 gives them behaviour).
+    *   Any other key with `shift` or `alt` returns `null`.
     *   Keys:
         *   Ctrl or Cmd with an arrow key or PageUp/PageDown: `null` (left to the browser and
             the OS; only Ctrl+Home and Ctrl+End are grid keys).
@@ -1019,7 +1101,8 @@ it.
     *   every key at the edges (clamping, no wrapping);
     *   RTL swap;
     *   Cmd as Ctrl;
-    *   reserved Shift/Alt and Space return `null`;
+    *   Space, Shift+Space and Shift+ArrowDown return `'reserved'`; Alt+ArrowDown and
+        Shift+Home return `null`;
     *   Ctrl+ArrowDown, Cmd+ArrowLeft and Ctrl+PageDown return `null`;
     *   PageUp/PageDown from the header (PageUp stays) and near the ends.
 
@@ -1061,9 +1144,17 @@ it.
             id changes.
         *   `moved` is a plain boolean field, set by the key handler and by `onFocusIn`.
         *   `hasFocus` is a plain boolean field, because nothing renders from it.
-        *   `revealPending` is a plain boolean field, set only by the key handler.
-    *   **Host binding:** `'[style.scroll-padding-top.rem]': 'rowHeight()'`, so
-        `scrollIntoView` keeps the cell below the sticky header (WCAG 2.4.11).
+        *   `revealPending` is a plain field, `'top' | 'nearest' | null`, set only by the key
+            handler.
+        *   These three fields are deliberately not signals: nothing renders from them.
+    *   **Host bindings:**
+        *   `'[style.scroll-padding-top.rem]': 'rowHeight()'`, so `scrollIntoView` keeps the
+            cell below the sticky header (WCAG 2.4.11);
+        *   `tabindex: '-1'`, so the scrolling host is never a Tab stop of its own (§ 2,
+            "Tab stop").
+    *   **`inOwnCell(target)`**: returns `target.closest('[data-wj-grid-cell]')` when that
+        cell's `closest('wj-grid')` is this host, else `null`. Every listener and the effect
+        use it, so a nested grid does not cross-talk with its parent.
     *   **`rendered`** replaces `windowed`: the `range()` rows, plus the data index
         `active().row − 1` when `0 ≤ active().row − 1 < items().length` and that index is
         outside the range. Each entry is `{ row, index, offset }`, sorted by `index`.
@@ -1074,34 +1165,54 @@ it.
         *   `(focusin)` → `onFocusIn`.
         *   `(focusout)` → `onFocusOut`.
     *   **`onKeydown(e)`:**
-        1.  Return unless `e.target` is inside a `[data-wj-grid-cell]` of this host, so keys
-            from the content of the state slots are left alone.
+        1.  Return if `active()` is `null` (no columns), or if `inOwnCell(e.target)` is `null`,
+            so keys from the content of the state slots are left alone.
         2.  Return if `e.defaultPrevented`.
         3.  In interaction mode, return; a2 adds its keys here.
-        4.  The dims: row and header height in px = `rowHeight() × rootFontSize()` (the
-            header row is one row tall), viewport from `host.clientHeight`, `rtl` from
-            `getComputedStyle(host).direction`.
-        5.  Call `nextCell`.
-        6.  If the result is not null: `preventDefault()`, `moved = true`,
-            `revealPending = true`, and `active.set(...)` with the row key (`null` on the
-            header) and column id at the new indices.
+        4.  In navigation mode, return unless `e.target` is the cell element itself, so keys
+            typed into a widget inside the cell stay with the widget.
+        5.  The dims: row and header height in px = `rowHeight()` × the existing
+            `rootFontSize` signal (the header row is one row tall), viewport from the
+            existing `viewportHeight` signal, `rtl` from `getComputedStyle(host).direction`.
+        6.  Call `nextCell` from the active cell, not from the focused element, so keys pressed
+            faster than the grid renders (key repeat) each move on from the previous one. Without
+            rows (error, loading), the position is the header row of the active column.
+        7.  If the result is `'reserved'`: `preventDefault()` and nothing else.
+        8.  If the result is a position: `preventDefault()`, `moved = true`,
+            `revealPending = 'top'` for Ctrl+Home or `'nearest'` otherwise, and
+            `active.set(...)` with the row key (`null` on the header) and column id at the new
+            indices.
     *   **`onFocusIn(e)`:**
-        *   Return unless `e.target` is inside a `[data-wj-grid-cell]` of this host.
+        *   If `e.target` is the host itself, focus the active cell when it is rendered, and
+            return.
+        *   Return if `active()` is `null`, or unless `inOwnCell(e.target)` finds a cell.
         *   Set `hasFocus = true` and `moved = true`.
-        *   Find `closest('[data-wj-grid-cell]')`, read `data-row`/`data-col`, and
-            `active.set(...)` if the cell differs.
-    *   **`onFocusOut(e)`:** decide in a `queueMicrotask`:
-        *   `hasFocus` stays true if `document.activeElement` is inside the host;
-        *   it also stays true if `e.target` is no longer connected (`!target.isConnected`):
-            the focused element was removed, not left, and recovery must refocus;
-        *   otherwise `hasFocus = false`.
-    *   **`afterRenderEffect`:** read `active()` and `rendered()`, and query the cell
-        `[data-row=…][data-col=…]`.
-        *   If `hasFocus` is true and `document.activeElement` is not that cell or inside it,
-            call `cell.focus({ preventScroll: true })`.
-        *   Then, if `revealPending`, call
-            `cell.scrollIntoView({ block: 'nearest', inline: 'nearest' })` and clear the flag.
-            This scrolls both axes, follows RTL, and honours `scroll-padding-top`.
+        *   Read that cell's `data-row`/`data-col`, and `active.set(...)` if the cell differs.
+    *   **`onFocusOut(e)`:** decide in a `queueMicrotask`. `hasFocus` stays true if:
+        *   `inOwnCell(document.activeElement)` finds a cell (this also covers an element moved
+            by a re-sort, already refocused by the effect);
+        *   or `e.target` is no longer connected (`!target.isConnected`): the focused element
+            was removed, not left.
+
+        Otherwise `hasFocus = false`. Focus moving to content of the state slot (a "Retry"
+        button) clears it, because that content is not in a cell.
+    *   **`afterRenderEffect`:** read `active()`, `rendered()` and `state()`, and look for
+        the target cell: the active cell `[data-row=…][data-col=…]` of this host, or, when it
+        is not rendered (error or loading), the header cell of the active column. If
+        `active()` is `null` or no target exists, do nothing.
+        *   If `hasFocus` is true:
+            *   when `document.activeElement` is the target or inside it, do nothing;
+            *   when it is `<body>`, `null`, or inside another cell of this host, call
+                `target.focus({ preventScroll: true })`;
+            *   otherwise focus is elsewhere on the page: set `hasFocus = false` and do
+                nothing, so the grid never takes focus back from an outside field.
+        *   The effect runs in the same tick as the render, before the `focusout` microtask,
+            so a re-sort that blurred the active cell is refocused before `hasFocus` is
+            decided.
+        *   Then, if `revealPending` is `'top'`, set `host.scrollTop = 0` and call
+            `scrollIntoView({ block: 'nearest', inline: 'nearest' })` on the cell, which then
+            only scrolls sideways; if it is `'nearest'`, call only `scrollIntoView`. Clear the
+            flag. This scrolls both axes, follows RTL, and honours `scroll-padding-top`.
         *   Data changes never set `revealPending`, so they never move the view.
     *   **Dev-mode checks** (`ngDevMode`), each a `console.warn` at most once per grid:
         *   duplicate keys, from an `effect` on `keys()`, so rows loaded later are checked too:
@@ -1136,7 +1247,8 @@ it.
 
 *   **Proposed Changes**:
     *   Delete `.window`.
-    *   `.sizer > .row` gets `position: absolute; inset-inline: 0; top: 0; will-change: transform`.
+    *   `.sizer > .row` gets `position: absolute; inset-inline: 0; top: 0`. No `will-change`:
+        each row's transform is static (Open Questions).
     *   The focus ring:
         `.cell:focus-visible { outline: 0.125rem solid var(--wj-grid-focus-ring-color, currentColor); outline-offset: -0.125rem; }`.
         The outline width is in rem so it scales with the font size. (`scroll-padding-top` is a
@@ -1149,31 +1261,50 @@ it.
 
 *   **Proposed Changes**: `--wj-grid-focus-ring-color: var(--mat-sys-primary)`.
 
+#### 26a. `client/projects/wj-grid/src/wj-grid.spec.ts` and `tsconfig.spec.json` (Modify) — first commit
+
+*   **Type / Scope**: component test, moved to Chromium; still asserts the current `.window`
+    code.
+*   **Proposed Changes**:
+    *   `StatesHost` and the other hosts get a fixed CSS height of `27.5rem`. The
+        `defineProperty` fakes of `clientHeight` in the `scrollTo` helper are removed;
+        `scrollTop` is set for real, and the spec waits for `fixture.whenStable()` plus one
+        animation frame. The expected first and last rendered indices, and the exact
+        `aria-rowindex` of the 20 px root-font case, are recomputed for that height.
+    *   A spec that changes the root font size restores `documentElement.style.fontSize` in
+        `finally`, because all specs share one page.
+    *   `tsconfig.spec.json` adds the `vitest/browser` types. Keys and pointers are sent with
+        `userEvent` from `vitest/browser` (a synthetic `KeyboardEvent` cannot move focus with
+        Tab); `dispatchEvent` is used only where a spec asserts `defaultPrevented`.
+*   **Why**: commit 1 switches the specs to Chromium (item 16); they must pass there before any
+    grid change, so the baseline of commit 2 runs on green code.
+
 #### 26. `client/projects/wj-grid/src/wj-grid.spec.ts` (Modify)
 
-*   **Type / Scope**: component test, now in Chromium.
+*   **Type / Scope**: component test in Chromium.
 *   **Proposed Changes**:
-    *   Rewrites of existing specs, which break under the new roles, the removal of `.window`
-        and real layout:
+    *   Rewrites of existing specs, which break under the new roles and the removal of
+        `.window`:
         *   `[role=cell]` → `[role=gridcell]`; `[role=table]` → `[role=grid]`;
         *   the `.window` `translateY(235rem)` test becomes "the row with `aria-rowindex` 96 has
             `translateY(235rem)`";
-        *   the error test reads the `.live` slot text instead of `[role=alert]`;
-        *   `StatesHost` and the other hosts get a fixed CSS height of `27.5rem`. The
-            `defineProperty` fakes of `clientHeight` in the `scrollTo` helper are removed;
-            `scrollTop` is set for real, and the spec waits for `fixture.whenStable()` plus one
-            animation frame. The expected first and last rendered indices are recomputed for
-            that height.
+        *   the error test reads the `.live` slot text instead of `[role=alert]`.
     *   New specs:
         *   rows arriving after `loading` give the first data cell `tabindex=0`;
         *   in the error state no cell has `tabindex=0`, and ArrowDown on a button in the error
             slot is not prevented;
+        *   in loading and in error, Tab from a button before the grid lands on the button
+            after it (the scrolling host is not a Tab stop);
         *   one `tabindex=0` in the grid, and it is the first data cell;
         *   with no rows it is the first header cell;
         *   `aria-colindex` on every cell;
         *   `rowHeader` renders `role="rowheader"`;
         *   `ariaLabel` lands on the `grid` element;
-        *   the error slot has no `role="alert"`.
+        *   the error slot has no `role="alert"`;
+        *   handled keys are `defaultPrevented`; Space and Shift+ArrowDown are prevented and
+            the active cell does not move; Alt+ArrowDown and Ctrl+PageDown are not prevented;
+        *   ArrowLeft typed into an input in a template cell is not prevented and does not
+            move the active cell.
 
 #### 27. `client/projects/wj-grid/src/wj-grid-focus.spec.ts` (Create)
 
@@ -1184,20 +1315,31 @@ it.
         *   Ctrl+End on 50 000 rows focuses a cell whose row has `aria-rowindex=50001`.
         *   That cell's rectangle is inside the viewport and below the header rectangle
             (WCAG 2.4.11).
-        *   Ctrl+Home focuses the first header cell.
+        *   Ctrl+Home focuses the first header cell, and `host.scrollTop` is 0.
         *   PageDown moves by `pageRows`.
     *   **CUJ 2:**
         *   Focus row 200, set `scrollTop` to row 20 000, and wait for render.
         *   The same element (strict `===`) is still `document.activeElement`.
         *   Scroll back: still the same element.
+        *   No `focusout` fired on the cell during either scroll, nor during Ctrl+End (counted
+            with a listener).
         *   ArrowDown focuses row 201 and scrolls it into view.
     *   **CUJ 3:**
-        *   With `rowId`, re-sort the rows: focus stays on the same key at its new index, and
-            `scrollTop` is unchanged.
+        *   With `rowId`, reverse the rows while a middle row has focus: `document.activeElement`
+            is the cell with the same key at its new index, `scrollTop` is unchanged, and at
+            most one `focusout` fired (the one a moved element costs, § 2 "Rows").
         *   Remove the row: focus is on the clamped index.
         *   When focus is outside the grid, replacing the data does not move it.
         *   Removing the focused row keeps focus in the grid: `document.activeElement` is the
             cell at the clamped index (this proves the `onFocusOut` removal rule).
+    *   **Error and loading states:**
+        *   A data cell has focus and `error` is set with the rows unchanged: focus is on the
+            header cell of the active column.
+        *   A data cell has focus and the rows are cleared together with `loading`: focus is
+            on the header cell of the active column.
+        *   A data cell has focus, `error` is set, an input outside the grid is focused, then
+            `error` is cleared: the outside input keeps focus.
+    *   **Host focus:** focusing the host programmatically moves focus to the active cell.
     *   **Tab:** Tab from a button before the grid lands on the active cell; Tab again lands on
         a button after the grid.
     *   **200 % font:** with the root font size set to 32 px, PageDown still moves by the rows
@@ -1208,7 +1350,8 @@ it.
 #### 28. `client/projects/wj-grid/README.md` (Modify)
 
 *   **Proposed Changes**:
-    *   A "Keyboard" section with the key table.
+    *   A "Keyboard" section with the key table, the reserved keys, and a note that widgets in
+        cell templates stay in the Tab order until interactive cells arrive (a2).
     *   The `ariaLabel`/`ariaLabelledby` and `rowHeader` docs, and the advice to set `rowId`
         so focus follows a row.
     *   `--wj-grid-focus-ring-color` in the token list.
@@ -1218,13 +1361,14 @@ it.
 #### 29. `client/projects/rota/src/app/dev/patterns/grid-measure.ts` (Create)
 
 *   **Type / Scope**: demo helper. One injectable class `GridMeasure`, used only by the
-    patterns page. It ports the spike's method (`docs/analysis/spikes/wj-grid-base/index.html`,
-    `makeData` and `measureScroll`), so the numbers compare with the ADR-0007 baseline.
+    patterns page. Its scroll method follows the spike's `measureScroll`
+    (`docs/analysis/spikes/wj-grid-base/index.html`); its data set is its own, and the numbers
+    are compared only with the pre-a1 baseline (Non-Functional Requirements).
 *   **Proposed Changes**:
-    *   `interface MeasureRow { id: number; cells: (string | number)[] }`, a data set of its
-        own, separate from the demo's `GridSample` rows (`manyRows` stays as it is).
+    *   `interface MeasureRow { id: number; cells: (string | number | boolean)[] }`, a data set
+        of its own, separate from the demo's `GridSample` rows (`manyRows` stays as it is).
     *   `generate(rows: number, cols: number): { rows: MeasureRow[]; columns: WjGridColumn<MeasureRow>[] }`:
-        *   cell values with the spike's `makeData` mix: `j % 4` gives text, number, date
+        *   deterministic cell values (no random source): `j % 4` gives text, number, date
             string or boolean;
         *   column `j`: `id: 'c' + j`, `header: String(j + 1)`, `type` from `j % 4`
             (`text`, `number`, `date`, `boolean`), `value: (r) => r.cells[j]`, `width: 8`.
@@ -1235,15 +1379,15 @@ it.
         spike's `measureScroll`: for a fixed time, move `scrollTop` by 50 px per
         `requestAnimationFrame`, reversing direction at the top and the bottom. It returns the
         frame deltas without the first one.
-    *   `frameStats(deltas: readonly number[]): { mean: number; p95: number; max: number }` →
-        p95 = `sorted[floor(n × 0.95)]`, as in the spike.
-*   **Why**: the performance bar needs a repeatable measurement (Non-Functional Requirements),
-    comparable with the ADR-0007 baseline.
+    *   `frameStats(deltas: readonly number[]): { dropped: number; mean: number; p95: number; max: number }` →
+        `dropped` = share of deltas above 1.5 × the median delta; p95 = `sorted[floor(n × 0.95)]`,
+        as in the spike.
+*   **Why**: the performance bar needs a repeatable measurement (Non-Functional Requirements).
 
 #### 30. `client/projects/rota/src/app/dev/patterns/grid-measure.spec.ts` (Create)
 
 *   **Proposed Changes**: `generate` returns the requested sizes with unique ids. `frameStats`
-    returns the expected mean, p95 and max on a fixed sample of 20 deltas.
+    returns the expected dropped share, mean, p95 and max on a fixed sample of 20 deltas.
 
 #### 31. `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/rota/public/i18n/en.json`, `it.json` (Modify)
 
@@ -1255,15 +1399,16 @@ it.
             `firstPaint`, then runs `scrollFrames` on the grid element (reached through
             `viewChild('measureGrid', { read: ElementRef })`) and prints the results.
         *   Keys `patterns.gridMeasure.title`, `patterns.gridMeasure.run`, and
-            `patterns.gridMeasure.result` (with `{{paint}}`, `{{mean}}`, `{{p95}}`).
-    *   **Commit (3), with items 20-23:**
+            `patterns.gridMeasure.result` (with `{{paint}}`, `{{dropped}}`, `{{p95}}`,
+            `{{max}}`, `{{mean}}`).
+    *   **Commit (3), with items 18-28:**
         *   The main demo grid gets `[ariaLabel]` (key `patterns.gridLabel`) and
             `rowHeader: true` on "name".
         *   The "Formats" grid gets `ariaLabelledby="grid-formats-title"`.
         *   The measurement grid gets `[ariaLabel]` from `patterns.gridMeasure.title`.
-        *   A line shows the logical focus (row and column), read from the focused cell's
-            `data-row`/`data-col` on `focusin`. Key `patterns.gridFocus`, with `{{row}}` and
-            `{{column}}`.
+        *   A line shows the last focused cell, read from the focused cell's `data-row` and the
+            header of its `data-col` on `focusin` (it does not follow a re-sort). Key
+            `patterns.gridFocus`, with `{{row}}` and `{{column}}` (the header text).
 
 ### PR a2 — interactive cells (`258-grid-cell-widgets`, "Part of #258")
 
@@ -1509,8 +1654,8 @@ it.
             index, column header and row header are announced. With NVDA it also confirms that
             NVDA switches to focus mode; with VoiceOver it checks the announcements only.
         *   Light, dark and forced colors: the focus ring is visible.
-        *   Performance baseline before the change and the numbers after it, with browser, OS
-            and refresh rate.
+        *   Performance: the baseline (commit 2) and the result table, by the protocol and pass
+            rule in Non-Functional Requirements.
     *   **a2:** the CUJ 4 script with NVDA reaches navigation mode with Escape from both
         widgets, and the key line next to the demo grid is visible and read.
     *   **c:**

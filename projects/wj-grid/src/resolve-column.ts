@@ -17,6 +17,8 @@ export interface WjGridResolvedColumn<T> {
   minWidth: number | null;
   maxWidth: number | null;
   cell: TemplateRef<WjGridCellContext<T>> | undefined;
+  /** The column's cells are `rowheader`s instead of `gridcell`s. */
+  rowHeader: boolean;
   source: WjGridColumn<T>;
   value(row: T): unknown;
   text(row: T): string;
@@ -45,6 +47,7 @@ export function resolveColumn<T>(
     minWidth: fixed ? null : (column.minWidth ?? DEFAULT_MIN_WIDTH),
     maxWidth: fixed ? null : (column.maxWidth ?? null),
     cell: column.cell,
+    rowHeader: column.rowHeader ?? false,
     source: column,
     value,
     text: (row) => {

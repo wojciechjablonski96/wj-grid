@@ -29,15 +29,44 @@ a plural is written inside it with `Intl.PluralRules`.
 
 A `boolean` column shows the `yes` and `no` texts unless it has a `format`.
 
+## Accessibility and keyboard
+
+The grid is a WAI-ARIA `grid` with a single Tab stop: Tab enters it on the active cell and the
+next Tab leaves it. Name it with `ariaLabel` or `ariaLabelledby`; an `aria-label` written on
+`<wj-grid>` itself does not name the grid (a dev-mode warning reminds you). A column with
+`rowHeader: true` announces its cell as the row's header.
+
+| Key               | Moves to                                                                    |
+| ----------------- | --------------------------------------------------------------------------- |
+| Arrow keys        | the next cell, stopping at the edges (left and right swap in right-to-left) |
+| Home / End        | the first / last cell of the row                                            |
+| Ctrl+Home         | the first header cell, with the view back at the top                        |
+| Ctrl+End          | the last cell of the last row                                               |
+| PageUp / PageDown | a page of fully visible rows minus one, in the same column                  |
+
+Cmd counts as Ctrl on every platform. Space, Shift+Space and Shift with an arrow key are
+reserved for selection (a later phase): the grid stops them from scrolling and does nothing yet.
+Navigation works over all rows, rendered or not, and focus survives scrolling: the active row
+stays rendered while it is out of view.
+
+Set `rowId` so focus follows a row when the data is replaced or re-sorted; without it a row is
+identified by its object. If the focused row is removed, focus moves to the row now at its
+position.
+
+A key typed into a widget inside a cell template (an input, a button) stays with the widget.
+Until interactive cells arrive, such widgets are also in the page's Tab order.
+
 ## Develop
 
 From `client/`:
 
 ```bash
 npm run build:grid   # package with ng-packagr, output in dist/wj-grid
-ng test wj-grid      # specs
+ng test wj-grid      # specs, in Chromium through Playwright
 ng lint wj-grid
 ```
+
+The specs run in a real browser: run `npx playwright install chromium` once.
 
 ## Contributing
 
@@ -52,18 +81,21 @@ All styles read `--wj-grid-*` custom properties; without a theme the grid uses n
 that follow `color-scheme` (set `color-scheme: light dark` on `html` for the system, or `light` or `dark` on the grid or an ancestor) and the forced-colors (high contrast)
 mode. Set the properties on `wj-grid` or any ancestor (with the Material file loaded, override them on `wj-grid` itself, with a more specific selector).
 
-| Property                          | What                                         |
-| --------------------------------- | -------------------------------------------- |
-| `--wj-grid-color`                 | text                                         |
-| `--wj-grid-background`            | body background                              |
-| `--wj-grid-font`                  | `font` shorthand (default `inherit`)         |
-| `--wj-grid-border-color`          | row lines                                    |
-| `--wj-grid-header-background`     | header row (opaque: rows scroll under it)    |
-| `--wj-grid-header-color`          | header text                                  |
-| `--wj-grid-header-font-weight`    | header weight (default `600`)                |
-| `--wj-grid-row-hover-background`  | hovered row                                  |
-| `--wj-grid-row-stripe-background` | odd rows when `striped`                      |
-| `--wj-grid-cell-padding`          | inline padding of a cell (default `0.75rem`) |
+| Property                          | What                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| `--wj-grid-color`                 | text                                                                        |
+| `--wj-grid-background`            | body background                                                             |
+| `--wj-grid-font`                  | `font` shorthand (default `inherit`)                                        |
+| `--wj-grid-border-color`          | row lines                                                                   |
+| `--wj-grid-header-background`     | header row (opaque: rows scroll under it)                                   |
+| `--wj-grid-header-color`          | header text                                                                 |
+| `--wj-grid-header-font-weight`    | header weight (default `600`)                                               |
+| `--wj-grid-row-hover-background`  | hovered row                                                                 |
+| `--wj-grid-row-stripe-background` | odd rows when `striped`                                                     |
+| `--wj-grid-cell-padding`          | inline padding of a cell (default `0.75rem`)                                |
+| `--wj-grid-focus-ring-color`      | focus ring of a cell (default `currentColor`; `Highlight` in forced colors) |
+
+Breaking change in `0.x`: the grid's roles changed from `table`/`cell` to `grid`/`gridcell`.
 
 To look like Material 3, load `theme/material.scss` once in the global styles:
 

@@ -55,8 +55,10 @@ conventions.
 - Specs for the logic and for keyboard behaviour; a demonstration on `/dev/patterns`.
 - Checked at 360, 840 and 1280 px, keyboard only, screen reader, light and dark (and forced colors), 200 % font size, English and Italian (language switched at
   runtime, no clipped or untranslated text).
-- Performance measured with a generated 50 000-row, 30-column data set: scroll at 60 fps, first
-  paint under 200 ms, sort under 300 ms. Numbers recorded in the phase's PR.
+- Performance measured with a generated 50 000-row, 30-column data set: smooth scroll (share of
+  dropped frames and p95 frame time no worse than the baseline measured before the change, on
+  the same machine and display, so the rule holds at 60 and 120 Hz), first paint under 200 ms,
+  sort under 300 ms. Numbers recorded in the phase's PR; protocol in the #258 design.
 - A phase delivered in several PRs runs in each PR the bars that PR can affect; the closing PR
   carries the full checklist.
 - Public API documented in the code (TSDoc) and in the demonstration; breaking changes are allowed
