@@ -379,6 +379,60 @@ describe('WjGrid', () => {
     });
   });
 
+  describe('cascade layer (#308)', () => {
+    /** Adds app styles outside any layer, as an app's global stylesheet would. */
+    function appStyles(css: string): HTMLStyleElement {
+      const style = document.createElement('style');
+      style.textContent = css;
+      document.head.appendChild(style);
+      return style;
+    }
+
+    it('lets an unlayered app style win over the grid with a less specific selector', async () => {
+      // wj-grid .cell (0,1,1) beats the grid's scoped .cell[_ngcontent-…] (0,2,0) only because
+      // the grid's styles sit in a layer; the same for the element selector against :host.
+      const style = appStyles(
+        'wj-grid .cell { padding-inline: 0.25rem; } wj-grid { overflow: hidden; }',
+      );
+      try {
+        const fixture = TestBed.createComponent(StatesHost);
+        fixture.componentInstance.rows.set(people(3));
+        await fixture.whenStable();
+        const grid = fixture.nativeElement.querySelector('wj-grid') as HTMLElement;
+        const cell = grid.querySelector('[role=gridcell]') as HTMLElement;
+
+        expect(getComputedStyle(cell).paddingLeft).toBe('4px');
+        expect(getComputedStyle(grid).overflow).toBe('hidden');
+      } finally {
+        style.remove();
+      }
+    });
+
+    it('lets an app set a token on the grid with a plain selector', async () => {
+      const style = appStyles('wj-grid { --wj-grid-background: rgb(1, 2, 3); }');
+      try {
+        const fixture = TestBed.createComponent(StatesHost);
+        await fixture.whenStable();
+        const grid = fixture.nativeElement.querySelector('wj-grid') as HTMLElement;
+
+        expect(getComputedStyle(grid).backgroundColor).toBe('rgb(1, 2, 3)');
+      } finally {
+        style.remove();
+      }
+    });
+
+    it('keeps the grid styles when the app sets nothing', async () => {
+      const fixture = TestBed.createComponent(StatesHost);
+      fixture.componentInstance.rows.set(people(3));
+      await fixture.whenStable();
+      const grid = fixture.nativeElement.querySelector('wj-grid') as HTMLElement;
+      const cell = grid.querySelector('[role=gridcell]') as HTMLElement;
+
+      expect(getComputedStyle(cell).paddingLeft).toBe('12px');
+      expect(getComputedStyle(grid).overflow).toBe('auto');
+    });
+  });
+
   describe('styling hooks', () => {
     it('adds the classes returned by rowClass and cellClass', async () => {
       const fixture = TestBed.createComponent(StatesHost);

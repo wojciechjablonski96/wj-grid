@@ -10,112 +10,116 @@ $stripe-background: light-dark(#f6f6fa, #232327);
 $tooltip-background: light-dark(#2f2f33, #e4e1e6);
 $tooltip-color: light-dark(#fff, #1b1b1f);
 
-:host {
-  display: block;
-  position: relative;
-  overflow: auto;
-  color: var(--wj-grid-color, #{$color});
-  background: var(--wj-grid-background, #{$background});
-  font: var(--wj-grid-font, inherit);
-}
-
-.row {
-  display: flex;
-  box-sizing: border-box;
-  height: var(--wj-grid-row-height);
-  border-bottom: 1px solid var(--wj-grid-border-color, #{$border-color});
-}
-
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  font-weight: var(--wj-grid-header-font-weight, 600);
-  color: var(--wj-grid-header-color, inherit);
-  background: var(--wj-grid-header-background, #{$header-background});
-}
-
-.sizer {
-  position: relative;
-}
-
-// Each row sits at its own offset (a static transform, written when the row is created), so the
-// active row can stay in the same list, at its place, while it is out of view.
-.sizer > .row {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-}
-
-.cell {
-  box-sizing: border-box;
-  padding: 0 var(--wj-grid-cell-padding, 0.75rem);
-  min-width: 0;
-  overflow: hidden;
-  line-height: calc(var(--wj-grid-row-height) - 0.0625rem);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// Inside the cell, so the neighbouring cells and rows do not paint over it; in rem, so it scales
-// with the font size.
-.cell:focus-visible {
-  outline: 0.125rem solid var(--wj-grid-focus-ring-color, currentcolor);
-  outline-offset: -0.125rem;
-}
-
-.sizer .row:hover {
-  background: var(--wj-grid-row-hover-background, #{$hover-background});
-}
-
-:host(.striped) .row.odd {
-  background: var(--wj-grid-row-stripe-background, #{$stripe-background});
-}
-
-:host(.striped) .row.odd:hover {
-  background: var(--wj-grid-row-hover-background, #{$hover-background});
-}
-
-.state {
-  box-sizing: border-box;
-  padding: 2rem 1rem;
-  text-align: center;
-}
-
-// High contrast: the user's colours replace ours; keep the structure visible with lines only.
-// In the top layer (popover), so the grid's scrolling box does not clip it; placed from code.
-// It appears and disappears at once, with no animation.
-.tooltip {
-  position: fixed;
-  inset: auto;
-  box-sizing: border-box;
-  max-width: min(30rem, calc(100vw - 2rem));
-  margin: 0;
-  padding: 0.25rem 0.5rem;
-  border: 0;
-  border-radius: 0.25rem;
-  color: var(--wj-grid-tooltip-color, #{$tooltip-color});
-  background: var(--wj-grid-tooltip-background, #{$tooltip-background});
-  font: var(--wj-grid-font, inherit);
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-@media (forced-colors: active) {
-  .tooltip {
-    border: 1px solid CanvasText;
+// One layer for everything the package ships (docs/analysis/10-wj-grid.md, Cascade layer): any
+// app style outside a layer wins, with a plain selector.
+@layer wj-grid {
+  :host {
+    display: block;
+    position: relative;
+    overflow: auto;
+    color: var(--wj-grid-color, #{$color});
+    background: var(--wj-grid-background, #{$background});
+    font: var(--wj-grid-font, inherit);
   }
 
   .row {
-    border-bottom-color: CanvasText;
+    display: flex;
+    box-sizing: border-box;
+    height: var(--wj-grid-row-height);
+    border-bottom: 1px solid var(--wj-grid-border-color, #{$border-color});
+  }
+
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    font-weight: var(--wj-grid-header-font-weight, 600);
+    color: var(--wj-grid-header-color, inherit);
+    background: var(--wj-grid-header-background, #{$header-background});
+  }
+
+  .sizer {
+    position: relative;
+  }
+
+  // Each row sits at its own offset (a static transform, written when the row is created), so the
+  // active row can stay in the same list, at its place, while it is out of view.
+  .sizer > .row {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+  }
+
+  .cell {
+    box-sizing: border-box;
+    padding: 0 var(--wj-grid-cell-padding, 0.75rem);
+    min-width: 0;
+    overflow: hidden;
+    line-height: calc(var(--wj-grid-row-height) - 0.0625rem);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Inside the cell, so the neighbouring cells and rows do not paint over it; in rem, so it scales
+  // with the font size.
+  .cell:focus-visible {
+    outline: 0.125rem solid var(--wj-grid-focus-ring-color, currentcolor);
+    outline-offset: -0.125rem;
   }
 
   .sizer .row:hover {
-    outline: 1px solid Highlight;
-    outline-offset: -1px;
+    background: var(--wj-grid-row-hover-background, #{$hover-background});
   }
 
-  .cell:focus-visible {
-    outline-color: Highlight;
+  :host(.striped) .row.odd {
+    background: var(--wj-grid-row-stripe-background, #{$stripe-background});
+  }
+
+  :host(.striped) .row.odd:hover {
+    background: var(--wj-grid-row-hover-background, #{$hover-background});
+  }
+
+  .state {
+    box-sizing: border-box;
+    padding: 2rem 1rem;
+    text-align: center;
+  }
+
+  // In the top layer (popover), so the grid's scrolling box does not clip it; placed from code.
+  // It appears and disappears at once, with no animation.
+  .tooltip {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    max-width: min(30rem, calc(100vw - 2rem));
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    border-radius: 0.25rem;
+    color: var(--wj-grid-tooltip-color, #{$tooltip-color});
+    background: var(--wj-grid-tooltip-background, #{$tooltip-background});
+    font: var(--wj-grid-font, inherit);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  // High contrast: the user's colours replace ours; keep the structure visible with lines only.
+  @media (forced-colors: active) {
+    .tooltip {
+      border: 1px solid CanvasText;
+    }
+
+    .row {
+      border-bottom-color: CanvasText;
+    }
+
+    .sizer .row:hover {
+      outline: 1px solid Highlight;
+      outline-offset: -1px;
+    }
+
+    .cell:focus-visible {
+      outline-color: Highlight;
+    }
   }
 }

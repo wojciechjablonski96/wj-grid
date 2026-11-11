@@ -110,8 +110,33 @@ another grid are not accepted.
 ## Theming
 
 All styles read `--wj-grid-*` custom properties; without a theme the grid uses neutral colours
-that follow `color-scheme` (set `color-scheme: light dark` on `html` for the system, or `light` or `dark` on the grid or an ancestor) and the forced-colors (high contrast)
-mode. Set the properties on `wj-grid` or any ancestor (with the Material file loaded, override them on `wj-grid` itself, with a more specific selector).
+that follow `color-scheme` (set `color-scheme: light dark` on `html` for the system, or `light`
+or `dark` on the grid or an ancestor) and the forced-colors (high contrast) mode. Set the
+properties on `wj-grid` or any ancestor.
+
+### Overriding styles
+
+Every style the package ships, the component styles and the theme files, sits in one cascade
+layer named `wj-grid`. A style of your app outside any layer wins over it whatever its
+specificity, so a plain selector is enough and `!important` is never needed:
+
+```css
+wj-grid {
+  --wj-grid-background: white; /* wins over the Material theme file too */
+}
+
+wj-grid .cell {
+  padding-inline: 0.5rem;
+}
+```
+
+If your app orders its own layers (Tailwind, for example), declare the grid's layer in that order
+before any style loads, or it lands where the grid's styles first appear (when the grid is
+first rendered), possibly after yours:
+
+```css
+@layer wj-grid, base, components, utilities;
+```
 
 | Property                          | What                                                                        |
 | --------------------------------- | --------------------------------------------------------------------------- |

@@ -217,6 +217,16 @@ Everything about the shape of the columns.
   are neutral values. Rota (and anyone who wants it) loads a small Material 3 theme file, shipped
   with the package, that maps those properties to the `--mat-sys-*` tokens, so the grid looks like
   Material and follows light, dark and density; other themes are the same file with other values.
+- **Cascade layer (taken, #308).** Every style the package ships, the component styles and the
+  theme files alike, sits in one layer named `wj-grid` (not nested). An app style outside any
+  layer always wins over it, whatever its specificity, so an app sets `--wj-grid-*` or restyles
+  a class on any element with a plain selector, no `!important`. The component styles are
+  added when the grid is first loaded, and a layer takes its place in the order where it first
+  appears: an app that orders its own layers declares the order first (`@layer wj-grid, app;`),
+  otherwise the grid's layer may land after them. Rota's styles use no layers and need nothing.
+  Angular's emulated encapsulation scopes the selectors inside `@layer` as everywhere else.
+  Rejected: `:where()` on every selector (zero specificity, but an app's selector still needs
+  to come later in source order, and every new rule must remember it).
 - **XLSX export.** Needs a spreadsheet writer; decided in phase 9 (own minimal writer or app side).
 - **Remote contract.** The shape of the request (page, sort, filters, groups) is designed with the
   backend's pagination conventions (`05-api.md`) in phase 7.

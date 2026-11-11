@@ -2,15 +2,18 @@
 // and typography. Load it once, in the global styles:
 //   @use '@wojciechjablonski/grid/theme/material';
 // Another look is the same list with other values.
-wj-grid {
-  --wj-grid-color: var(--mat-sys-on-surface);
-  --wj-grid-background: var(--mat-sys-surface);
-  --wj-grid-header-background: var(--mat-sys-surface-container);
-  --wj-grid-border-color: var(--mat-sys-outline-variant);
-  --wj-grid-row-hover-background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
-  --wj-grid-row-stripe-background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
-  --wj-grid-font: var(--mat-sys-body-medium);
-  --wj-grid-focus-ring-color: var(--mat-sys-primary);
-  --wj-grid-tooltip-background: var(--mat-sys-inverse-surface);
-  --wj-grid-tooltip-color: var(--mat-sys-inverse-on-surface);
+// In the grid's cascade layer, like its component styles: an app value set outside a layer wins.
+@layer wj-grid {
+  wj-grid {
+    --wj-grid-color: var(--mat-sys-on-surface);
+    --wj-grid-background: var(--mat-sys-surface);
+    --wj-grid-header-background: var(--mat-sys-surface-container);
+    --wj-grid-border-color: var(--mat-sys-outline-variant);
+    --wj-grid-row-hover-background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+    --wj-grid-row-stripe-background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
+    --wj-grid-font: var(--mat-sys-body-medium);
+    --wj-grid-focus-ring-color: var(--mat-sys-primary);
+    --wj-grid-tooltip-background: var(--mat-sys-inverse-surface);
+    --wj-grid-tooltip-color: var(--mat-sys-inverse-on-surface);
+  }
 }
