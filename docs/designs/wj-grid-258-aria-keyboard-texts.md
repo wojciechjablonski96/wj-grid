@@ -496,7 +496,8 @@ releases it. The Escape route is shown in the demo and in the TSDoc.
   - when the pointer leaves the cell (`pointerout`, delegated), after a delay, so the pointer
     can move onto the tooltip and keep it open;
   - on `focusout`;
-  - on scroll;
+  - on scroll, when opened by the pointer; opened by focus, it follows its cell while the cell
+    is in view (a key move scrolls to reveal it), and a resting pointer does not take it over;
   - on Escape.
 - The first Escape closes the tooltip and stops the event. The next Escape works as usual, for
   example leaving interaction mode (WCAG 1.4.13).
@@ -1540,10 +1541,9 @@ it.
 *   **Proposed Changes**:
     ```text
     isTruncated(el: HTMLElement): boolean      // el.scrollWidth > el.clientWidth
-    placeTooltip(anchor: DOMRect, tip: { width: number; height: number },
-                 viewport: { width: number; height: number }, gapPx: number): { top: number; left: number }
-        // below the anchor, start-aligned; flips above if it would overflow the bottom;
-        // clamped inside the viewport horizontally
+    placeTooltip(anchor: Box, tip: Size, viewport: Size, gapPx: number, rtl = false): { top: number; left: number }
+        // below the anchor, aligned to its start edge (its right edge in RTL); above it when it
+        // would overflow the bottom and there is room above; clamped inside the viewport sideways
     ```
 
 #### 39. `client/projects/wj-grid/src/grid-tooltip.spec.ts` (Create)
@@ -1568,13 +1568,18 @@ it.
         4.  After 500 ms for pointer (0 for focus), set the tooltip's `textContent`, call
             `showPopover()`, and place it with `placeTooltip`.
         *   Moving to another truncated cell while the tooltip is open replaces the text and
-            repositions it at once, with no delay.
+            repositions it at once, with no delay. Not while the tooltip was opened by focus:
+            scrolling slides other cells under a resting pointer and the browser fires
+            `pointerover`, which must not take the keyboard user's tooltip away.
         *   A `focusin` on the cell that has a pending pointer timer cancels the timer and shows
             at once, so a tap (which fires both) shows once.
     *   **Hide:**
         *   `pointerout` to an element outside both the cell and the tooltip, after 300 ms;
         *   `focusout`;
-        *   host scroll, inside the existing `onScroll`.
+        *   host scroll, inside the existing `onScroll`, for a tooltip opened by the pointer. A
+            tooltip opened by focus is repositioned instead while its cell is in view, so the
+            reveal scroll of a key move does not close it (review M17); it closes once the cell
+            leaves the view.
 
         All call `hidePopover()` and cancel pending timers.
     *   **Escape:** while the tooltip is open, a capture-phase `keydown` listener on `document`

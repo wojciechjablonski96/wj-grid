@@ -7,6 +7,8 @@ $header-background: light-dark(#f0f0f5, #2a2a2f);
 $border-color: light-dark(#c7c6d0, #46464f);
 $hover-background: light-dark(#e8e8ee, #34343a);
 $stripe-background: light-dark(#f6f6fa, #232327);
+$tooltip-background: light-dark(#2f2f33, #e4e1e6);
+$tooltip-color: light-dark(#fff, #1b1b1f);
 
 :host {
   display: block;
@@ -81,7 +83,29 @@ $stripe-background: light-dark(#f6f6fa, #232327);
 }
 
 // High contrast: the user's colours replace ours; keep the structure visible with lines only.
+// In the top layer (popover), so the grid's scrolling box does not clip it; placed from code.
+// It appears and disappears at once, with no animation.
+.tooltip {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  max-width: min(30rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0.25rem;
+  color: var(--wj-grid-tooltip-color, #{$tooltip-color});
+  background: var(--wj-grid-tooltip-background, #{$tooltip-background});
+  font: var(--wj-grid-font, inherit);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 @media (forced-colors: active) {
+  .tooltip {
+    border: 1px solid CanvasText;
+  }
+
   .row {
     border-bottom-color: CanvasText;
   }

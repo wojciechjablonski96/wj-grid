@@ -31,7 +31,9 @@ function people(count: number): Person[] {
       ariaLabel="People"
       [style.height.rem]="27.5"
       [style.width.rem]="width()"
-      [columns]="withActions() ? columnsWithActions() : columns()"
+      [columns]="
+        withTooltips() ? tooltipColumns() : withActions() ? columnsWithActions() : columns()
+      "
       [rows]="rows()"
       [rowId]="rowId"
       [loading]="loading()"
@@ -55,7 +57,21 @@ class FocusHost {
   readonly error = signal(false);
   readonly width = signal<number | null>(null);
   readonly withActions = signal(false);
+  readonly withTooltips = signal(false);
   private readonly actions = viewChild.required<TemplateRef<never>>('actions');
+  /** Narrow columns: a long note and a long header that are cut off, and a template cell. */
+  tooltipColumns(): readonly WjGridColumn<Person>[] {
+    return [
+      { id: 'name', header: 'Name', field: 'name', width: 8 },
+      {
+        id: 'note',
+        header: 'A header far too long for its column',
+        value: (row) => `A note about ${row.name} that is much too long for eight rem`,
+        width: 8,
+      },
+      { id: 'actions', header: 'Actions', cell: this.actions() as never, width: 4 },
+    ];
+  }
   columnsWithActions(): readonly WjGridColumn<Person>[] {
     return [
       { id: 'name', header: 'Name', field: 'name' },
@@ -561,6 +577,152 @@ describe('WjGrid focus', () => {
       expect(tabbableWidgets()).toEqual([]);
       await press('{ArrowDown}');
       expect(active()).toBe(actionsOf(5));
+    });
+  });
+  describe('truncated text (CUJ 5)', () => {
+    const NOTE = 'A note about P0 that is much too long for eight rem';
+
+    function tooltip(): HTMLElement {
+      return grid.querySelector('.tooltip') as HTMLElement;
+    }
+
+    function open(): boolean {
+      return tooltip().matches(':popover-open');
+    }
+
+    function wait(ms: number): Promise<void> {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    async function hover(target: HTMLElement): Promise<void> {
+      await userEvent.hover(target);
+      await wait(600);
+    }
+
+    const note = (): HTMLElement => cell(2, 1);
+
+    it('shows the full text after a short hover, and keeps it while the pointer is on it', async () => {
+      await setUp((h) => h.withTooltips.set(true));
+
+      await hover(note());
+      expect(open()).toBe(true);
+      expect(tooltip().textContent).toBe(NOTE);
+      const below = tooltip().getBoundingClientRect().top >= note().getBoundingClientRect().bottom;
+      expect(below).toBe(true);
+
+      await hover(tooltip());
+      expect(open()).toBe(true);
+
+      await hover(document.getElementById('after') as HTMLElement);
+      expect(open()).toBe(false);
+    });
+
+    it('closes on Escape, and lets the next Escape through', async () => {
+      await setUp((h) => h.withTooltips.set(true));
+      let escapes = 0;
+      const count = (e: KeyboardEvent): void => {
+        if (e.key === 'Escape') escapes++;
+      };
+      document.addEventListener('keydown', count);
+      try {
+        await hover(note());
+
+        await press('{Escape}');
+        expect(open()).toBe(false);
+        expect(escapes).toBe(0);
+
+        await press('{Escape}');
+        expect(escapes).toBe(1);
+      } finally {
+        document.removeEventListener('keydown', count);
+      }
+    });
+
+    it('opens at once when the keyboard reaches a truncated cell', async () => {
+      await setUp((h) => h.withTooltips.set(true));
+      await focusCell(cell(2, 0));
+      expect(open()).toBe(false);
+
+      await press('{ArrowRight}');
+
+      expect(open()).toBe(true);
+      expect(tooltip().textContent).toBe(NOTE);
+      await press('{ArrowLeft}');
+      expect(open()).toBe(false);
+    });
+
+    it('follows a cell revealed by scrolling instead of closing (PageDown)', async () => {
+      await setUp((h) => h.withTooltips.set(true));
+      await focusCell(note());
+
+      await press('{PageDown}{PageDown}');
+
+      expect(open()).toBe(true);
+      const tip = tooltip().getBoundingClientRect();
+      const anchor = active().getBoundingClientRect();
+      expect(Math.abs(tip.top - anchor.bottom) < 8 || Math.abs(tip.bottom - anchor.top) < 8).toBe(
+        true,
+      );
+    });
+
+    it('closes a hover tooltip when the grid scrolls', async () => {
+      await setUp((h) => h.withTooltips.set(true));
+      await hover(note());
+
+      grid.scrollTop = 200;
+      await nextFrame();
+      await settle();
+
+      expect(open()).toBe(false);
+    });
+
+    it('opens for a truncated header, and never for text that fits or a template cell', async () => {
+      await setUp((h) => h.withTooltips.set(true));
+
+      await hover(cell(2, 0));
+      expect(open()).toBe(false);
+      await hover(cell(2, 2));
+      expect(open()).toBe(false);
+
+      await hover(grid.querySelector('[role=columnheader][data-col="1"]') as HTMLElement);
+      expect(open()).toBe(true);
+      expect(tooltip().textContent).toBe('A header far too long for its column');
+    });
+
+    it('keeps the full value as the accessible name of a truncated cell', async () => {
+      await setUp((h) => h.withTooltips.set(true));
+
+      expect(note().textContent?.trim()).toBe(NOTE);
+      expect(note().hasAttribute('aria-label')).toBe(false);
+      expect(tooltip().getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('closes the tooltip before leaving interaction mode on Escape', async () => {
+      await setUp((h) => h.withTooltips.set(true));
+      await focusCell(cell(2, 0));
+      await press('{ArrowRight}{ArrowRight}{Enter}');
+      expect(active().className).toBe('edit');
+
+      await hover(cell(3, 1));
+      expect(open()).toBe(true);
+
+      await press('{Escape}');
+      expect(open()).toBe(false);
+      expect(active().className).toBe('edit');
+
+      await press('{Escape}');
+      expect(active()).toBe(cell(2, 2));
+    });
+
+    it('closes on Escape when focus is outside the grid', async () => {
+      await setUp((h) => h.withTooltips.set(true));
+      (document.getElementById('outside') as HTMLElement).focus();
+
+      await hover(note());
+      expect(open()).toBe(true);
+
+      await press('{Escape}');
+      expect(open()).toBe(false);
     });
   });
 });

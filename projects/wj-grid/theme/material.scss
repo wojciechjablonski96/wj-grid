@@ -11,4 +11,6 @@ wj-grid {
   --wj-grid-row-stripe-background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
   --wj-grid-font: var(--mat-sys-body-medium);
   --wj-grid-focus-ring-color: var(--mat-sys-primary);
+  --wj-grid-tooltip-background: var(--mat-sys-inverse-surface);
+  --wj-grid-tooltip-color: var(--mat-sys-inverse-on-surface);
 }

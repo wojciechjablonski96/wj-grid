@@ -73,6 +73,21 @@ Tab cycling holds focus inside the cell on purpose; Escape always releases it (W
 keyboard trap). Widgets a template adds later (`@if`, `@defer`) are taken out of the Tab order
 when they appear.
 
+### Truncated text
+
+Text cut off with an ellipsis is never lost. When a text cell or a header does not fit its
+column, a tooltip shows its full text:
+
+- after a short hover, staying open while the pointer is on the cell or on the tooltip;
+- at once when the cell gets keyboard focus or is tapped; it follows the cell when the grid
+  scrolls to reveal it, and a resting pointer does not take it over;
+- closed by Escape (which does nothing else that time, WCAG 1.4.13), by focus leaving, or by
+  scrolling for a hover tooltip.
+
+The tooltip is hidden from screen readers: the cell's accessible name already is its full text,
+since CSS truncation does not change the text. Cells with a `cell` template get no tooltip:
+their content belongs to the app.
+
 ## Develop
 
 From `client/`:
@@ -111,8 +126,13 @@ mode. Set the properties on `wj-grid` or any ancestor (with the Material file lo
 | `--wj-grid-row-stripe-background` | odd rows when `striped`                                                     |
 | `--wj-grid-cell-padding`          | inline padding of a cell (default `0.75rem`)                                |
 | `--wj-grid-focus-ring-color`      | focus ring of a cell (default `currentColor`; `Highlight` in forced colors) |
+| `--wj-grid-tooltip-background`    | tooltip of a truncated text                                                 |
+| `--wj-grid-tooltip-color`         | tooltip text                                                                |
 
-Breaking change in `0.x`: the grid's roles changed from `table`/`cell` to `grid`/`gridcell`.
+Breaking changes in `0.x` (phase 1, #258):
+
+- the grid's roles changed from `table`/`cell` to `grid`/`gridcell`;
+- `boolean` columns show "Yes"/"No" (the `WjGridIntl` texts) instead of "true"/"false".
 
 To look like Material 3, load `theme/material.scss` once in the global styles:
 

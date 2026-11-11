@@ -16,6 +16,7 @@ import {
   isSignal,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 
 import {
@@ -26,6 +27,7 @@ import {
   pageRows,
   recoverFocus,
 } from './grid-navigation';
+import { isTruncated, placeTooltip } from './grid-tooltip';
 import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { visibleRange } from './visible-range';
@@ -89,6 +91,9 @@ interface RenderedRow<T> {
     '(keydown)': 'onKeydown($event)',
     '(focusin)': 'onFocusIn($event)',
     '(focusout)': 'onFocusOut($event)',
+    // Delegated: pointerenter and pointerleave do not bubble.
+    '(pointerover)': 'onPointerOver($event)',
+    '(pointerout)': 'onPointerOut($event)',
   },
 })
 export class WjGrid<T = unknown> {
@@ -151,6 +156,25 @@ export class WjGrid<T = unknown> {
   private openCell: HTMLElement | null = null;
   /** The element in a cell that last received focus, to restore it after a re-sort. */
   private lastFocused: HTMLElement | null = null;
+
+  /** One tooltip per grid: the full text of a truncated cell or header (§ 4 of the design). */
+  private readonly tooltip = viewChild.required<ElementRef<HTMLElement>>('tooltip');
+  /** The cell whose text the open tooltip shows. */
+  private tooltipCell: HTMLElement | null = null;
+  /** Opened by focus (it follows the cell when the grid scrolls) or by the pointer. */
+  private tooltipByFocus = false;
+  /** The cell a pointer rests on, waiting for the show delay. */
+  private pendingTooltipCell: HTMLElement | null = null;
+  private showTimer: ReturnType<typeof setTimeout> | undefined;
+  private hideTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Escape closes the tooltip first, wherever focus is (WCAG 1.4.13); the next one goes on. */
+  private readonly onTooltipEscape = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.tooltipCell) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.hideTooltip();
+    }
+  };
 
   /**
    * The active cell: the single Tab stop. Recovered in the same computation as the data, so the
@@ -246,6 +270,8 @@ export class WjGrid<T = unknown> {
       this.destroyRef.onDestroy(() => widgets.disconnect());
     });
 
+    this.destroyRef.onDestroy(() => this.hideTooltip());
+
     afterRenderEffect(() => {
       // Runs again when the rows, the columns or the state change the DOM under the active cell.
       this.resolved();
@@ -262,6 +288,17 @@ export class WjGrid<T = unknown> {
   protected onScroll(): void {
     this.scrollTop.set(this.host.scrollTop);
     this.viewportHeight.set(this.host.clientHeight);
+    clearTimeout(this.showTimer);
+    this.pendingTooltipCell = null;
+    if (this.tooltipCell) {
+      // A tooltip opened by focus follows its cell (a reveal scroll just brought it in view);
+      // one opened by the pointer, or a cell scrolled out of view, closes.
+      if (this.tooltipByFocus && this.inView(this.tooltipCell)) {
+        this.positionTooltip();
+      } else {
+        this.hideTooltip();
+      }
+    }
   }
 
   /** Reads the scroll position, the size of the box that scrolls and the root font size. */
@@ -429,10 +466,20 @@ export class WjGrid<T = unknown> {
     if (active && (row !== active.row || col !== active.col)) {
       this.active.set(this.activeAt({ row, col }));
     }
+    // Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once.
+    const truncated = this.tooltipTarget(cell);
+    if (truncated) {
+      this.showTooltip(truncated, true);
+    } else if (this.tooltipCell) {
+      this.hideTooltip();
+    }
   }
 
   protected onFocusOut(event: FocusEvent): void {
     const target = event.target as Element;
+    if (this.tooltipCell) {
+      this.hideTooltip();
+    }
     // Decided after the render: a re-sort that moved the focused element has been refocused by
     // the effect by then, and a removed element is recovered by it.
     queueMicrotask(() => {
@@ -446,6 +493,122 @@ export class WjGrid<T = unknown> {
       }
       this.hasFocus = false;
     });
+  }
+
+  protected onPointerOver(event: PointerEvent): void {
+    if (this.tooltip().nativeElement.contains(event.target as Node)) {
+      // The pointer moved onto the tooltip: it stays open.
+      clearTimeout(this.hideTimer);
+      return;
+    }
+    if (this.tooltipByFocus && this.tooltipCell) {
+      // Keyboard first: a tooltip opened by focus stays on its cell, even when scrolling slides
+      // another cell under a resting pointer (the browser then fires pointerover).
+      return;
+    }
+    const cell = this.tooltipTarget(event.target);
+    if (!cell) {
+      return;
+    }
+    clearTimeout(this.hideTimer);
+    if (cell === this.tooltipCell || cell === this.pendingTooltipCell) {
+      return;
+    }
+    if (this.tooltipCell) {
+      // Already open: follow the pointer to the next truncated cell at once.
+      this.showTooltip(cell, false);
+      return;
+    }
+    clearTimeout(this.showTimer);
+    this.pendingTooltipCell = cell;
+    this.showTimer = setTimeout(() => this.showTooltip(cell, false), 500);
+  }
+
+  protected onPointerOut(event: PointerEvent): void {
+    const to = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+    const inside = (element: HTMLElement | null): boolean => !!to && !!element?.contains(to);
+    if (inside(this.tooltip().nativeElement) || inside(this.tooltipCell)) {
+      return;
+    }
+    if (inside(this.pendingTooltipCell)) {
+      return;
+    }
+    clearTimeout(this.showTimer);
+    this.pendingTooltipCell = null;
+    if (this.tooltipCell && !this.tooltipByFocus) {
+      // A delay, so the pointer can move onto the tooltip and keep it open.
+      clearTimeout(this.hideTimer);
+      this.hideTimer = setTimeout(() => this.hideTooltip(), 300);
+    }
+  }
+
+  /** A text cell (no template) or a header of this grid whose text is cut off, else null. */
+  private tooltipTarget(target: EventTarget | null): HTMLElement | null {
+    const cell = this.ownCell(target);
+    if (!cell) {
+      return null;
+    }
+    const header = cell.getAttribute('role') === 'columnheader';
+    if (!header && this.resolved()[Number(cell.dataset['col'])]?.cell) {
+      return null;
+    }
+    return isTruncated(cell) ? cell : null;
+  }
+
+  private showTooltip(cell: HTMLElement, byFocus: boolean): void {
+    clearTimeout(this.showTimer);
+    clearTimeout(this.hideTimer);
+    this.pendingTooltipCell = null;
+    const tip = this.tooltip().nativeElement;
+    tip.textContent = cell.textContent?.trim() ?? '';
+    if (!tip.matches(':popover-open')) {
+      tip.showPopover();
+    }
+    this.tooltipCell = cell;
+    this.tooltipByFocus = byFocus;
+    this.positionTooltip();
+    this.host.ownerDocument.addEventListener('keydown', this.onTooltipEscape, true);
+  }
+
+  private hideTooltip(): void {
+    clearTimeout(this.showTimer);
+    clearTimeout(this.hideTimer);
+    this.pendingTooltipCell = null;
+    this.tooltipCell = null;
+    this.host.ownerDocument.removeEventListener('keydown', this.onTooltipEscape, true);
+    const tip = this.tooltip().nativeElement;
+    if (tip.matches(':popover-open')) {
+      tip.hidePopover();
+    }
+  }
+
+  private positionTooltip(): void {
+    const cell = this.tooltipCell;
+    if (!cell) {
+      return;
+    }
+    const tip = this.tooltip().nativeElement;
+    const page = this.host.ownerDocument.documentElement;
+    const { top, left } = placeTooltip(
+      cell.getBoundingClientRect(),
+      { width: tip.offsetWidth, height: tip.offsetHeight },
+      { width: page.clientWidth, height: page.clientHeight },
+      4,
+      getComputedStyle(this.host).direction === 'rtl',
+    );
+    tip.style.top = top + 'px';
+    tip.style.left = left + 'px';
+  }
+
+  private inView(cell: HTMLElement): boolean {
+    const box = this.host.getBoundingClientRect();
+    const rect = cell.getBoundingClientRect();
+    return (
+      rect.bottom > box.top &&
+      rect.top < box.bottom &&
+      rect.right > box.left &&
+      rect.left < box.right
+    );
   }
 
   /**
