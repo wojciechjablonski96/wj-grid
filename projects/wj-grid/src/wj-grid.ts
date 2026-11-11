@@ -26,6 +26,7 @@ import {
   pageRows,
   recoverFocus,
 } from './grid-navigation';
+import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { visibleRange } from './visible-range';
 import { WjGridColumn } from './wj-grid-column';
@@ -146,6 +147,10 @@ export class WjGrid<T = unknown> {
   private hasFocus = false;
   /** How the effect must reveal the active cell after a key moved it. */
   private revealPending: 'top' | 'nearest' | null = null;
+  /** The cell whose widgets are back in the Tab order (interaction mode). */
+  private openCell: HTMLElement | null = null;
+  /** The element in a cell that last received focus, to restore it after a re-sort. */
+  private lastFocused: HTMLElement | null = null;
 
   /**
    * The active cell: the single Tab stop. Recovered in the same computation as the data, so the
@@ -233,10 +238,17 @@ export class WjGrid<T = unknown> {
         }
         this.destroyRef.onDestroy(() => observer.disconnect());
       }
+      // Widgets in cells leave the Tab order as soon as they are in the DOM: with new rows, and
+      // with content a cell template renders later (@if, @defer, async data).
+      parkWidgets(this.host);
+      const widgets = new MutationObserver(() => parkWidgets(this.host));
+      widgets.observe(this.host, { childList: true, subtree: true });
+      this.destroyRef.onDestroy(() => widgets.disconnect());
     });
 
     afterRenderEffect(() => {
-      // Runs again when the rows or the state change the DOM under the active cell.
+      // Runs again when the rows, the columns or the state change the DOM under the active cell.
+      this.resolved();
       this.rendered();
       this.state();
       this.syncFocus(this.active());
@@ -285,12 +297,29 @@ export class WjGrid<T = unknown> {
   protected onKeydown(event: KeyboardEvent): void {
     const active = this.active();
     const cell = this.ownCell(event.target);
-    if (!active || !cell || event.defaultPrevented) {
+    // A key the content handled with preventDefault() is never taken, in either mode.
+    if (!active || !cell || event.defaultPrevented || event.isComposing) {
       return;
     }
-    // Interaction mode (a2) keeps the keys inside the cell. In navigation mode a key typed into
-    // a widget inside the cell stays with the widget.
-    if (active.mode === 'interaction' || event.target !== cell) {
+    if (active.mode === 'interaction') {
+      this.onInteractionKey(event, cell);
+      return;
+    }
+    // In navigation mode a key typed into a widget inside the cell stays with the widget.
+    if (event.target !== cell) {
+      return;
+    }
+    const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+    if (plain && (event.key === 'Enter' || event.key === 'F2')) {
+      // Into the active cell's widgets (it may be ahead of DOM focus when keys come fast); a
+      // cell without any ignores the key.
+      const target = this.cellAt(active.row, active.col) ?? cell;
+      const widgets = widgetsOf(target);
+      if (widgets.length > 0) {
+        event.preventDefault();
+        this.openCellAt(target);
+        widgets[0].focus();
+      }
       return;
     }
     const rows = this.state() === 'rows';
@@ -323,22 +352,81 @@ export class WjGrid<T = unknown> {
     this.active.set(this.activeAt(result));
   }
 
-  protected onFocusIn(event: FocusEvent): void {
+  /**
+   * Interaction mode: Tab and Shift+Tab cycle through the cell's widgets, wrapping (focus stays
+   * in the cell on purpose); Escape or F2 go back to the cell. Every other key is the content's.
+   */
+  private onInteractionKey(event: KeyboardEvent, cell: HTMLElement): void {
+    if (cell !== this.openCell) {
+      return;
+    }
+    if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const widgets = widgetsOf(cell);
+      if (widgets.length === 0) {
+        return;
+      }
+      event.preventDefault();
+      const step = event.shiftKey ? -1 : 1;
+      const index = widgets.findIndex((w) => w.contains(event.target as Node));
+      const next = index < 0 ? (step > 0 ? 0 : widgets.length - 1) : index + step;
+      widgets[(next + widgets.length) % widgets.length].focus();
+    } else if (event.key === 'Escape' || event.key === 'F2') {
+      event.preventDefault();
+      this.closeCell();
+      cell.focus({ preventScroll: true });
+    }
+  }
+
+  /** Gives the cell's widgets their Tab order back and switches to interaction mode. */
+  private openCellAt(cell: HTMLElement): void {
+    if (this.openCell && this.openCell !== cell) {
+      reparkWidgets(this.openCell);
+    }
+    unparkWidgets(cell);
+    this.openCell = cell;
+    this.active.set({ ...this.activeAt(this.positionOf(cell)), mode: 'interaction' });
+  }
+
+  /** Parks the open cell's widgets again and switches back to navigation mode. */
+  private closeCell(): void {
+    if (this.openCell?.isConnected) {
+      reparkWidgets(this.openCell);
+    }
+    this.openCell = null;
     const active = this.active();
+    if (active?.mode === 'interaction') {
+      this.active.set({ ...active, mode: 'navigation' });
+    }
+  }
+
+  protected onFocusIn(event: FocusEvent): void {
     if (event.target === this.host) {
+      const active = this.active();
       if (active) {
         this.cellAt(active.row, active.col)?.focus({ preventScroll: true });
       }
       return;
     }
     const cell = this.ownCell(event.target);
-    if (!active || !cell) {
+    if (!this.active() || !cell) {
       return;
     }
     this.hasFocus = true;
     this.moved = true;
+    this.lastFocused = event.target as HTMLElement;
+    if (event.target !== cell) {
+      // A click on a widget, or the app focusing one: interaction mode in that cell.
+      if (cell !== this.openCell) {
+        this.openCellAt(cell);
+      }
+      return;
+    }
+    if (this.openCell) {
+      this.closeCell();
+    }
+    const active = this.active();
     const { row, col } = this.positionOf(cell);
-    if (row !== active.row || col !== active.col) {
+    if (active && (row !== active.row || col !== active.col)) {
       this.active.set(this.activeAt({ row, col }));
     }
   }
@@ -348,7 +436,12 @@ export class WjGrid<T = unknown> {
     // Decided after the render: a re-sort that moved the focused element has been refocused by
     // the effect by then, and a removed element is recovered by it.
     queueMicrotask(() => {
-      if (this.ownCell(this.host.ownerDocument.activeElement) || !target.isConnected) {
+      const current = this.host.ownerDocument.activeElement;
+      if (this.openCell && !this.openCell.contains(current) && target.isConnected) {
+        // Focus left the open cell (a click elsewhere, or the content's own logic).
+        this.closeCell();
+      }
+      if (this.ownCell(current) || !target.isConnected) {
         return;
       }
       this.hasFocus = false;
@@ -367,11 +460,24 @@ export class WjGrid<T = unknown> {
     if (!target) {
       return;
     }
+    const open = this.openCell;
+    if (open && (open !== target || active.mode !== 'interaction' || !open.isConnected)) {
+      // The data moved the active cell elsewhere (or switched the mode back): park the old one.
+      this.closeCell();
+    }
     if (this.hasFocus) {
       const doc = this.host.ownerDocument;
       const current = doc.activeElement;
       const lost = current === null || current === doc.body;
-      if (lost || (this.ownCell(current) && !target.contains(current))) {
+      const last = this.lastFocused;
+      if (lost && this.openCell === target && last?.isConnected && target.contains(last)) {
+        // A re-sort moved the row with focus inside a widget: back to that widget.
+        last.focus({ preventScroll: true });
+      } else if (lost || (this.ownCell(current) && !target.contains(current))) {
+        // A template re-created under the focus: back to the cell, in navigation mode.
+        if (this.openCell) {
+          this.closeCell();
+        }
         target.focus({ preventScroll: true });
       } else if (!target.contains(current)) {
         // Focus went elsewhere on the page: never take it back.

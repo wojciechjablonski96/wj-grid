@@ -1,0 +1,56 @@
+/**
+ * Widgets inside cells (buttons, links, inputs of a cell template) are kept out of the Tab order
+ * while the grid is in navigation mode, so the grid stays a single Tab stop; entering a cell
+ * gives its widgets their own `tabindex` back (docs/designs/wj-grid-258-aria-keyboard-texts.md,
+ * § 3). `inert` is not used: it would hide the content from assistive technology.
+ */
+
+/** Holds a parked widget's original `tabindex`: `""` when it had none. */
+const MARK = 'data-wj-grid-tabindex';
+
+const FOCUSABLE =
+  'a[href], button, input, select, textarea, audio[controls], video[controls], summary, iframe, ' +
+  '[tabindex], [contenteditable]:not([contenteditable="false"])';
+
+/** Focusable descendants of cells, never the cells themselves, not yet parked. */
+const UNPARKED = `[data-wj-grid-cell] :is(${FOCUSABLE}):not([${MARK}])`;
+
+/** Takes every widget under `root` that is not parked yet out of the Tab order. */
+export function parkWidgets(root: HTMLElement): void {
+  for (const widget of Array.from(root.querySelectorAll<HTMLElement>(UNPARKED))) {
+    widget.setAttribute(MARK, widget.getAttribute('tabindex') ?? '');
+    widget.setAttribute('tabindex', '-1');
+  }
+}
+
+/**
+ * The widgets of a cell that Tab moves between: parked ones, except those the app made
+ * unfocusable by Tab (`tabindex="-1"`), disabled ones and hidden ones. In document order.
+ */
+export function widgetsOf(cell: HTMLElement): HTMLElement[] {
+  return Array.from(cell.querySelectorAll<HTMLElement>(`[${MARK}]`)).filter(
+    (widget) =>
+      widget.getAttribute(MARK) !== '-1' &&
+      !widget.matches(':disabled') &&
+      widget.checkVisibility(),
+  );
+}
+
+/** Gives a cell's widgets their original `tabindex` back; they stay marked as parked. */
+export function unparkWidgets(cell: HTMLElement): void {
+  for (const widget of Array.from(cell.querySelectorAll<HTMLElement>(`[${MARK}]`))) {
+    const original = widget.getAttribute(MARK);
+    if (original) {
+      widget.setAttribute('tabindex', original);
+    } else {
+      widget.removeAttribute('tabindex');
+    }
+  }
+}
+
+/** Takes a cell's widgets out of the Tab order again. */
+export function reparkWidgets(cell: HTMLElement): void {
+  for (const widget of Array.from(cell.querySelectorAll<HTMLElement>(`[${MARK}]`))) {
+    widget.setAttribute('tabindex', '-1');
+  }
+}

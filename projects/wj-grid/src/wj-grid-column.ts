@@ -36,7 +36,13 @@ export interface WjGridColumn<T> {
   type?: WjGridColumnType;
   /** The cell's text; replaces the default format of `type`. */
   format?: (value: unknown, row: T) => string;
-  /** A template for the cell's content, for anything richer than text. */
+  /**
+   * A template for the cell's content, for anything richer than text. Widgets in it (buttons,
+   * links, inputs) stay out of the Tab order, so the grid remains one Tab stop: Enter or F2 on
+   * the cell moves focus to its first widget, Tab and Shift+Tab cycle through its widgets, and
+   * Escape (or F2 again) returns to the cell. A click on a widget enters the cell too. A key the
+   * content handles itself is kept by calling `preventDefault()` on its `keydown`.
+   */
   cell?: TemplateRef<WjGridCellContext<T>>;
   /** Alignment of header and cells; numbers default to `end`, the rest to `start`. */
   align?: WjGridAlign;

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, TemplateRef, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
@@ -22,12 +22,16 @@ function people(count: number): Person[] {
 @Component({
   imports: [WjGrid],
   template: `
+    <ng-template #actions let-row="row">
+      <button type="button" class="edit">Edit {{ row.name }}</button>
+      <a href="#" class="delete" (click)="$event.preventDefault()">Delete</a>
+    </ng-template>
     <button type="button" id="before">Before</button>
     <wj-grid
       ariaLabel="People"
       [style.height.rem]="27.5"
       [style.width.rem]="width()"
-      [columns]="columns()"
+      [columns]="withActions() ? columnsWithActions() : columns()"
       [rows]="rows()"
       [rowId]="rowId"
       [loading]="loading()"
@@ -50,6 +54,15 @@ class FocusHost {
   readonly loading = signal(false);
   readonly error = signal(false);
   readonly width = signal<number | null>(null);
+  readonly withActions = signal(false);
+  private readonly actions = viewChild.required<TemplateRef<never>>('actions');
+  columnsWithActions(): readonly WjGridColumn<Person>[] {
+    return [
+      { id: 'name', header: 'Name', field: 'name' },
+      { id: 'actions', header: 'Actions', cell: this.actions() as never },
+      { id: 'age', header: 'Age', field: 'age', type: 'number' },
+    ];
+  }
 }
 
 function nextFrame(): Promise<void> {
@@ -435,6 +448,119 @@ describe('WjGrid focus', () => {
       const retry = document.getElementById('retry') as HTMLElement;
 
       expect(keydown(retry, 'ArrowDown')).toBe(false);
+    });
+  });
+  describe('interactive cells (CUJ 4)', () => {
+    const actionsOf = (ariaRowIndex: number): HTMLElement => cell(ariaRowIndex, 1);
+
+    function tabbableWidgets(): HTMLElement[] {
+      return Array.from(grid.querySelectorAll<HTMLElement>('.edit, .delete')).filter(
+        (w) => w.tabIndex >= 0,
+      );
+    }
+
+    it('keeps cell widgets out of the Tab order until the cell is entered', async () => {
+      await setUp((h) => h.withActions.set(true));
+
+      expect(grid.querySelectorAll('.edit').length).toBeGreaterThan(10);
+      expect(tabbableWidgets()).toEqual([]);
+    });
+
+    it('enters with Enter, cycles with Tab, leaves with Escape, and Tab then leaves the grid', async () => {
+      await setUp((h) => h.withActions.set(true));
+      (document.getElementById('before') as HTMLElement).focus();
+      await press('{Tab}{ArrowRight}');
+      expect(active()).toBe(actionsOf(2));
+
+      await press('{Enter}');
+      expect(active().className).toBe('edit');
+      expect(active().textContent).toContain('P0');
+      await press('{Tab}');
+      expect(active().className).toBe('delete');
+      await press('{Tab}');
+      expect(active().className).toBe('edit');
+      await press('{Shift>}{Tab}{/Shift}');
+      expect(active().className).toBe('delete');
+
+      await press('{Escape}');
+      expect(active()).toBe(actionsOf(2));
+      expect(tabbableWidgets()).toEqual([]);
+
+      await press('{Tab}');
+      expect(active().id).toBe('after');
+    });
+
+    it('toggles with F2, and ignores Enter on a cell without widgets', async () => {
+      await setUp((h) => h.withActions.set(true));
+      await focusCell(cell(2, 0));
+
+      await press('{Enter}');
+      expect(active()).toBe(cell(2, 0));
+
+      await press('{ArrowRight}{F2}');
+      expect(active().className).toBe('edit');
+      await press('{F2}');
+      expect(active()).toBe(actionsOf(2));
+    });
+
+    it('lets the content keep a key with preventDefault, in both modes', async () => {
+      await setUp((h) => h.withActions.set(true));
+      // Focus the cell itself: a click in its middle would land on a widget.
+      actionsOf(3).focus();
+      await settle();
+      actionsOf(3).addEventListener('keydown', (e) => e.key === 'ArrowDown' && e.preventDefault());
+
+      await press('{ArrowDown}');
+      expect(active()).toBe(actionsOf(3));
+
+      await press('{Enter}');
+      active().addEventListener('keydown', (e) => e.key === 'Escape' && e.preventDefault());
+      await press('{Escape}');
+      expect(active().className).toBe('edit');
+    });
+
+    it('enters on a click on a widget, and goes back to navigation when focus leaves', async () => {
+      await setUp((h) => h.withActions.set(true));
+      const edit = actionsOf(4).querySelector('.edit') as HTMLElement;
+
+      await focusCell(edit);
+      expect(active()).toBe(edit);
+      expect(tabbableWidgets().length).toBe(2);
+
+      await focusCell(document.getElementById('outside') as HTMLElement);
+      expect(tabbableWidgets()).toEqual([]);
+
+      await focusCell(edit);
+      await press('{ArrowDown}');
+      expect(active()).toBe(edit); // the key belongs to the content in interaction mode
+    });
+
+    it('keeps focus on the widget when a re-sort moves its row', async () => {
+      await setUp((h) => h.withActions.set(true));
+      await focusCell(actionsOf(11).querySelector('.edit') as HTMLElement); // id 9
+      const moved = people(100);
+      moved.splice(3, 0, ...moved.splice(9, 1));
+
+      host.rows.set(moved);
+      await settle();
+
+      expect(active().className).toBe('edit');
+      expect(active().textContent).toContain('P9');
+      expect(focusedRowIndex()).toBe(5);
+    });
+
+    it('goes back to the cell in navigation mode when the rows under the focus are re-created', async () => {
+      await setUp((h) => h.withActions.set(true));
+      await focusCell(actionsOf(4).querySelector('.edit') as HTMLElement); // id 2
+
+      // New keys: Angular re-creates the rows, and the focused button with them.
+      host.rows.set(people(100).map((p) => ({ ...p, id: p.id + 1000 })));
+      await settle();
+
+      expect(active()).toBe(actionsOf(4));
+      expect(tabbableWidgets()).toEqual([]);
+      await press('{ArrowDown}');
+      expect(active()).toBe(actionsOf(5));
     });
   });
 });

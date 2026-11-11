@@ -53,8 +53,25 @@ Set `rowId` so focus follows a row when the data is replaced or re-sorted; witho
 identified by its object. If the focused row is removed, focus moves to the row now at its
 position.
 
-A key typed into a widget inside a cell template (an input, a button) stays with the widget.
-Until interactive cells arrive, such widgets are also in the page's Tab order.
+### Interactive cells
+
+Widgets in a `cell` template (buttons, links, inputs) are kept out of the page's Tab order, so
+the grid stays one Tab stop however many rows it shows:
+
+| Key             | In a cell with widgets                                        |
+| --------------- | ------------------------------------------------------------- |
+| Enter or F2     | moves focus to the cell's first widget                        |
+| Tab / Shift+Tab | the next / previous widget of the cell, wrapping at both ends |
+| Escape or F2    | back to the cell                                              |
+
+A click on a widget enters the cell too, and focus leaving the cell goes back to navigation.
+Inside a cell every other key belongs to the content; outside, a key typed into a widget is the
+widget's as well. Content that handles a key the grid would use calls `preventDefault()` on its
+`keydown`, and the grid leaves it alone.
+
+Tab cycling holds focus inside the cell on purpose; Escape always releases it (WCAG 2.1.2, no
+keyboard trap). Widgets a template adds later (`@if`, `@defer`) are taken out of the Tab order
+when they appear.
 
 ## Develop
 

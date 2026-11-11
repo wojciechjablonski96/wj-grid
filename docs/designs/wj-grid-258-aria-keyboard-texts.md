@@ -434,16 +434,21 @@ announced once.
 
 **Keeping widgets out of the Tab order.**
 - In navigation mode, focusable elements inside cells get `tabindex="-1"`:
-  - `a[href]`, `button`, `input`, `select`, `textarea`;
+  - `a[href]`, `button`, `input`, `select`, `textarea`, `summary`, `iframe`, `audio[controls]`,
+    `video[controls]`;
   - `[tabindex]`, `[contenteditable]`.
 - `data-wj-grid-tabindex` keeps each element's original `tabindex` attribute, or marks that it
   had none.
-- An `afterRenderEffect` on `rendered` treats only unmarked elements. It runs when the set of
-  rendered rows changes, not on every scroll frame.
+- One `MutationObserver` on the host (`childList`, `subtree`) parks the unmarked elements as
+  soon as they are in the DOM: with new rows, and with content a template renders later (`@if`,
+  `@defer`, async data). It was first planned in the `afterRenderEffect`, but a1's effect does
+  not run again after the render that follows the first measurement, so the rows added then
+  kept their widgets in the Tab order; the observer does not depend on render timing.
 - `inert` is not used: it hides content from assistive technology.
 
 **Entering interaction mode.**
-- Enter or F2 on a cell with focusable content sets `mode = 'interaction'`.
+- Enter or F2 on a cell with focusable content sets `mode = 'interaction'`. The cell is the
+  active one, which may be ahead of DOM focus when keys come fast (an arrow then Enter).
 - That cell's widgets get their original `tabindex` back, and the first one is focused.
 - On a cell without focusable content, Enter and F2 do nothing.
 - A click on a widget in a cell enters interaction mode through the `focusin` sync, as does the
@@ -460,8 +465,11 @@ never taken by the grid, in either mode.
 **Leaving the cell.**
 - If focus leaves the cell in interaction mode (a click elsewhere, or the content's own logic),
   the grid returns to navigation mode and resets the widgets to `-1`.
-- If a data update re-creates the template while focus is inside it, the focus is lost. The
-  focus flag is still set, so recovery refocuses the cell in navigation mode.
+- With `rowId`, a data update that keeps the row's key updates the template's context and keeps
+  its elements, so focus stays on the widget. A re-sort that moves the row blurs the widget
+  (§ 2, "Rows"); the grid then refocuses the same widget and stays in interaction mode.
+- If the update re-creates the row (its key changed) while focus is inside a widget, the focus
+  is lost. The focus flag is still set, so recovery refocuses the cell in navigation mode.
 
 **Focus trap (WCAG 2.1.2).** Cycling inside a cell holds focus on purpose, and Escape always
 releases it. The Escape route is shown in the demo and in the TSDoc.
@@ -642,7 +650,8 @@ The documentation lands as the first commit of b′, so the later PRs implement 
     computed next focusable on the page. That is the fragile part. With widgets parked, it
     changes nothing in the normal case.
 *   **Reason for Rejection**: Rejected by author: parking alone gives one Tab stop. The gap for
-    widgets added after render is documented in the TSDoc of the `cell` template.
+    widgets added after render is closed in a2 by the `MutationObserver` that parks them, so
+    the grid still never manages leaving itself.
 
 #### Alternative G: a per-column list of keys the content keeps
 
@@ -1417,7 +1426,7 @@ it.
 *   **Type / Scope**: DOM helpers, internal.
 *   **Proposed Changes**:
     ```text
-    const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]:not([contenteditable="false"])'
+    const FOCUSABLE = 'a[href], button, input, select, textarea, audio[controls], video[controls], summary, iframe, [tabindex], [contenteditable]:not([contenteditable="false"])'
     const WIDGETS = `[data-wj-grid-cell] :is(${FOCUSABLE})`   // descendants only, never the cells
     parkWidgets(root: HTMLElement): void       // unmarked WIDGETS under root: store the original
                                                // tabindex in data-wj-grid-tabindex ("" when none),
@@ -1444,11 +1453,19 @@ it.
 #### 34. `client/projects/wj-grid/src/wj-grid.ts` (Modify)
 
 *   **Proposed Changes**:
-    *   The `afterRenderEffect` from item 22, which already reads `rendered()`, calls
-        `parkWidgets(host)`. The `WIDGETS` selector limits it to cell content, and it does
-        nothing outside the `rows` state.
-    *   **`onKeydown` in navigation mode:** Enter or F2 on a cell whose `widgetsOf` is
-        non-empty:
+    *   After the first render, `parkWidgets(host)` once, then a `MutationObserver` on the host
+        (`childList`, `subtree`) calls it on every change, disconnected on destroy. The
+        selector limits it to unmarked cell content, so it is cheap; attribute changes are not
+        observed, so its own writes do not trigger it.
+    *   **`openCell` and `lastFocused`**, plain fields: the cell whose widgets are unparked, and
+        the element in a cell that last received focus. `openCellAt(cell)` reparks a previous
+        open cell, unparks this one and sets the active cell to it in interaction mode;
+        `closeCell()` reparks and sets navigation mode. The effect closes an open cell that is
+        no longer the active one in interaction mode (the data moved it), and, when focus was
+        lost with the open cell still active, refocuses `lastFocused` if it is still connected
+        inside it (a re-sort), else closes the cell and focuses it (the row was re-created).
+    *   **`onKeydown` in navigation mode:** Enter or F2 (no modifiers) on the active cell whose
+        `widgetsOf` is non-empty:
         1.  `preventDefault()`;
         2.  set `mode = 'interaction'`;
         3.  `unparkWidgets(cell)`;
@@ -1469,17 +1486,16 @@ it.
             `mode = 'navigation'` (item 18).
         *   If the same row only moves, the mode is kept, and the row element survives
             because rows are tracked by `rowKey`.
-        *   If a data update re-creates the cell's template while focus is inside it, the
+        *   If a data update re-creates the row while focus is inside a widget, the
             `afterRenderEffect` (it reads `rendered()`) finds `document.activeElement` is
-            `body` while `hasFocus` is set. It then calls `reparkWidgets` on the active cell,
-            sets `mode = 'navigation'` and focuses the cell.
+            `body` while `hasFocus` is set. It then closes the open cell (repark, navigation
+            mode) and focuses the cell.
+        *   Keys during IME composition (`isComposing`) are ignored.
     *   The TSDoc for the `cell` template documents:
         *   Enter/F2 to enter;
         *   Tab cycling;
         *   Escape to leave;
-        *   `preventDefault()` to keep a key;
-        *   a widget added to a cell after render stays reachable by Tab until the rendered
-            rows change. Such content should render its widgets with the cell.
+        *   `preventDefault()` to keep a key.
 
 #### 35. `client/projects/wj-grid/src/wj-grid-focus.spec.ts` (Modify)
 
