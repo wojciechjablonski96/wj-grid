@@ -6,6 +6,7 @@ $background: light-dark(#fff, #1b1b1f);
 $header-background: light-dark(#f0f0f5, #2a2a2f);
 $border-color: light-dark(#c7c6d0, #46464f);
 $hover-background: light-dark(#e8e8ee, #34343a);
+$header-hover-background: light-dark(#e2e2e9, #38383e);
 $stripe-background: light-dark(#f6f6fa, #232327);
 $tooltip-background: light-dark(#2f2f33, #e4e1e6);
 $tooltip-color: light-dark(#fff, #1b1b1f);
@@ -61,6 +62,80 @@ $tooltip-color: light-dark(#fff, #1b1b1f);
     overflow: hidden;
     line-height: calc(var(--wj-grid-row-height) - 0.0625rem);
     text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // A header cell holds its text and, when the column sorts, the sort indicator; the text alone
+  // truncates (and gets the tooltip), the indicator keeps its width.
+  .header .cell {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .header-text {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Shift+click adds a sort key: no text gets selected (#260, D6).
+  .header .cell.sortable {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  // Opaque: the header is sticky over the rows.
+  .header .cell.sortable:hover {
+    background: var(--wj-grid-header-hover-background, #{$header-hover-background});
+  }
+
+  // An arrow drawn with two borders (no icon font, no text), and the key's position from
+  // `data-sort-position` when the sort has several keys. Unsorted: the up arrow, faint but at
+  // 3:1 at least on the header background.
+  .sort-indicator {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.125rem;
+    width: 1.25rem;
+    color: var(--wj-grid-sort-indicator-color, currentcolor);
+    font-size: 0.75em;
+    line-height: 1;
+
+    &::before {
+      content: '';
+      width: 0.4em;
+      height: 0.4em;
+      margin-block-start: 0.25em;
+      border-block-start: 2px solid currentcolor;
+      border-inline-start: 2px solid currentcolor;
+      transform: rotate(45deg);
+    }
+
+    &[data-sort='desc']::before {
+      margin-block: 0 0.25em;
+      transform: rotate(225deg);
+    }
+
+    &[data-sort='none'] {
+      opacity: 0.6;
+    }
+
+    &::after {
+      content: attr(data-sort-position);
+    }
+  }
+
+  // Read by screen readers, not shown: the sort hint, key positions and announcements.
+  .visually-hidden {
+    position: absolute;
+    width: 0.0625rem;
+    height: 0.0625rem;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
 
@@ -124,6 +199,11 @@ $tooltip-color: light-dark(#fff, #1b1b1f);
 
     .cell:focus-visible {
       outline-color: Highlight;
+    }
+
+    .sort-indicator {
+      color: CanvasText;
+      opacity: 1;
     }
   }
 }

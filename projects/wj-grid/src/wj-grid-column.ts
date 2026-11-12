@@ -66,4 +66,17 @@ export interface WjGridColumn<T> {
    * 26 rem, like a `width < 26rem` query. Assumes the app does not change the root font size.
    */
   hideBelow?: number;
+  /**
+   * The column sorts: Enter or a click on its header sorts by it alone (again: reversed), and
+   * Shift+Enter or Shift+click adds it as a further key (again: reversed, then removed). A `text`
+   * column sorts by its text, as shown; the other types by their value. Off by default.
+   */
+  sortable?: boolean;
+  /**
+   * Compares two values of the column (`value(row)`, or `row[field]`) in ascending order, in
+   * place of the default of its `type`. Empty values (`null`, `undefined`, `''`) never reach it:
+   * the grid puts them last in both directions, applies the direction and keeps ties in the
+   * order of the rows input.
+   */
+  compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
 }

@@ -10,7 +10,12 @@
   [style.--wj-grid-row-height.rem]="rowHeight()"
   [style.min-width.rem]="tableMinWidth()"
 >
-  <div class="row header" role="row" aria-rowindex="1">
+  <div
+    class="row header"
+    role="row"
+    aria-rowindex="1"
+    [style.--wj-grid-row-height.rem]="headerHeight()"
+  >
     @for (column of resolved(); track column.id; let i = $index) {
       <div
         class="cell"
@@ -23,9 +28,23 @@
         [style.flex]="column.flex"
         [style.min-width.rem]="column.minWidth"
         [style.max-width.rem]="column.maxWidth"
-        [style.text-align]="column.align"
+        [style.justify-content]="justifyOf(column.align)"
+        [class.sortable]="column.source.sortable"
+        [attr.aria-sort]="column.source.sortable ? ariaSortOf(column.id) : null"
+        [attr.aria-describedby]="column.source.sortable ? describedBy(column.id) : null"
       >
-        {{ column.header }}
+        <span class="header-text">{{ column.header }}</span>
+        @if (column.source.sortable) {
+          <!-- The arrow and the key's position are drawn by CSS: no text, nothing read. -->
+          <span
+            class="sort-indicator"
+            aria-hidden="true"
+            [attr.data-sort]="sortState().get(column.id)?.direction ?? 'none'"
+            [attr.data-sort-position]="
+              sortKeys().length > 1 ? sortState().get(column.id)?.position : null
+            "
+          ></span>
+        }
       </div>
     }
   </div>
@@ -89,5 +108,16 @@
     }
   }
 </div>
+@if (anySortable()) {
+  <!-- What sortable headers are described by (aria-describedby): the hint, secondary keys. -->
+  <div class="visually-hidden">
+    <span [id]="gridId + '-sort-hint'">{{ sortHint() }}</span>
+    @for (key of secondaryKeys(); track key.id) {
+      <span [id]="key.id">{{ key.text }}</span>
+    }
+  </div>
+}
+<!-- Sorts made from the header (#260); there from the first render, as live regions must be. -->
+<div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
 <!-- The full text of a truncated cell or header; the cell itself already carries it for screen readers. -->
 <div #tooltip class="tooltip" popover="manual" aria-hidden="true"></div>

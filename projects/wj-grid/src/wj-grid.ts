@@ -15,6 +15,7 @@ import {
   isDevMode,
   isSignal,
   linkedSignal,
+  model,
   signal,
   viewChild,
 } from '@angular/core';
@@ -30,9 +31,11 @@ import {
 import { isTruncated, placeTooltip } from './grid-tooltip';
 import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
+import { SortColumn, sortColumn, sortRows } from './sort-rows';
 import { visibleRange } from './visible-range';
-import { WjGridColumn } from './wj-grid-column';
+import { WjGridAlign, WjGridColumn } from './wj-grid-column';
 import { WjGridIntl } from './wj-grid-intl';
+import { WjGridSortKey, applySortAction, effectiveKeys } from './wj-grid-sort';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -40,7 +43,7 @@ export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
 /** A CSS class, or several, or nothing. */
 export type WjGridClass = string | string[] | null | undefined;
 
-/** Row heights in rem, the same for the header row. */
+/** Row heights in rem; the header row too, unless a column sorts (HEADER_MIN_HEIGHT). */
 const ROW_HEIGHT: Record<WjGridDensity, number> = {
   compact: 2,
   comfortable: 2.5,
@@ -49,6 +52,23 @@ const ROW_HEIGHT: Record<WjGridDensity, number> = {
 
 /** Joins the ids of hidden columns; a character no id is expected to contain. */
 const HIDDEN_SEPARATOR = '\u0000';
+
+/**
+ * The least height of the header row when a column sorts, in rem: 48 px of cell at a 16 px root,
+ * plus the row's 1 px bottom border, which sits inside its height (#260, D7).
+ */
+const HEADER_MIN_HEIGHT = 3.0625;
+
+/** Appended to an announcement that repeats the previous one, so it is read again. */
+const NO_BREAK_SPACE = String.fromCodePoint(0xa0);
+
+/** Per-grid ids for the elements that describe sortable headers. */
+let nextGridId = 0;
+
+/** The effective keys as one string, to compare two sorts by value. */
+function sortSignature(keys: readonly WjGridSortKey[]): string {
+  return keys.map((k) => `${k.columnId}:${k.direction}`).join(HIDDEN_SEPARATOR);
+}
 
 /** Rows rendered above and below the viewport, so a fast scroll does not show blanks. */
 const OVERSCAN = 6;
@@ -74,6 +94,13 @@ interface RenderedRow<T> {
  * `<wj-grid>` itself does not name the grid. Set `rowId` so focus follows a row when the data
  * changes.
  *
+ * A column with `sortable` sorts: Enter or a click on its header sorts by it alone (again:
+ * reversed); Shift+Enter or Shift+click adds it as a further key (again: reversed, then removed).
+ * The sort is the two-way `sort` model; sorts made from the header are announced, and each
+ * sortable header describes the keys to screen readers. Until the header menu (#265), sorting by
+ * several columns needs a keyboard, and a primary key on a column hidden by `hideBelow` shows on
+ * no header.
+ *
  * States are content slots: project an element with `wjGridEmpty`, `wjGridLoading` or
  * `wjGridError` and the grid shows it when it applies. All three are created with the grid, shown
  * or not. `rowClass` and `cellClass` add classes you style from global styles; striping and hover
@@ -91,7 +118,7 @@ interface RenderedRow<T> {
     tabindex: '-1',
     '[class.striped]': 'striped()',
     // Keeps a revealed cell below the sticky header (WCAG 2.4.11).
-    '[style.scroll-padding-top.rem]': 'rowHeight()',
+    '[style.scroll-padding-top.rem]': 'headerHeight()',
     '(scroll)': 'onScroll()',
     '(keydown)': 'onKeydown($event)',
     '(focusin)': 'onFocusIn($event)',
@@ -99,6 +126,8 @@ interface RenderedRow<T> {
     // Delegated: pointerenter and pointerleave do not bubble.
     '(pointerover)': 'onPointerOver($event)',
     '(pointerout)': 'onPointerOut($event)',
+    '(pointerdown)': 'onPointerDown($event)',
+    '(click)': 'onClick($event)',
   },
 })
 export class WjGrid<T = unknown> {
@@ -122,7 +151,13 @@ export class WjGrid<T = unknown> {
   readonly loading = input(false, { transform: booleanAttribute });
   /** The load failed. Shows the `wjGridError` slot instead of the rows. */
   readonly error = input(false, { transform: booleanAttribute });
-  /** CSS classes for a row, from the row and its index in the data. */
+  /**
+   * The sort, primary key first; two-way (`[(sort)]`). Keys of a column that is not in `columns`
+   * or not sortable, and repeated keys, are kept but have no effect. Only a sort made from the
+   * header is announced, so setting it (a restored view) is silent.
+   */
+  readonly sort = model<readonly WjGridSortKey[]>([]);
+  /** CSS classes for a row, from the row and its index in the displayed order. */
   readonly rowClass = input<(row: T, index: number) => WjGridClass>();
   /** CSS classes for a cell, from its value, its row and its column. */
   readonly cellClass = input<(value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass>();
@@ -182,10 +217,90 @@ export class WjGrid<T = unknown> {
     ),
   );
 
-  protected readonly items = computed(() => {
+  /** The rows in input order. */
+  private readonly source = computed(() => {
     const rows = this.rows();
     return isSignal(rows) ? rows() : rows;
   });
+
+  /** The ids of the sortable columns, shown or hidden. */
+  private readonly sortableIds = computed(
+    () =>
+      new Set(
+        this.columns()
+          .filter((c) => c.sortable)
+          .map((c) => c.id),
+      ),
+  );
+
+  /**
+   * The keys that take effect, compared by value: a new but equal `sort`, or a key without effect
+   * added, does not re-sort (docs/designs/wj-grid-260-sorting.md, § 2).
+   */
+  protected readonly sortKeys = computed(
+    () => {
+      const sortable = this.sortableIds();
+      return effectiveKeys(this.sort(), (id) => sortable.has(id));
+    },
+    { equal: (a, b) => sortSignature(a) === sortSignature(b) },
+  );
+
+  /** One collator per locale: text columns sort as the reader's language does. */
+  private readonly compareText = computed(
+    () => new Intl.Collator(this.intl.locale(), { numeric: true, sensitivity: 'base' }).compare,
+  );
+
+  /**
+   * How every sortable column sorts, hidden ones included; never read from `resolved`, so a
+   * resize across a `hideBelow` does not re-sort.
+   */
+  private readonly sortColumns = computed(() => {
+    const locale = this.intl.locale();
+    const texts = this.intl.texts();
+    const compareText = this.compareText();
+    const map = new Map<string, SortColumn<T>>();
+    for (const column of this.columns()) {
+      if (column.sortable) {
+        const resolved = resolveColumn(column, locale, texts);
+        map.set(column.id, sortColumn(column, resolved.value, resolved.text, compareText));
+      }
+    }
+    return map;
+  });
+
+  /** The rows in displayed order: sorted by the effective keys, else the input itself. */
+  protected readonly items = computed(() => {
+    const rows = this.source();
+    const keys = this.sortKeys();
+    if (keys.length === 0) {
+      return rows;
+    }
+    const columns = this.sortColumns();
+    return sortRows(
+      rows,
+      keys.map((key) => ({ column: columns.get(key.columnId)!, direction: key.direction })),
+    );
+  });
+
+  /** The sort as the header shows it: each sorted column's direction and position (1-based). */
+  protected readonly sortState = computed(
+    () =>
+      new Map(
+        this.sortKeys().map((key, i) => [
+          key.columnId,
+          { direction: key.direction, position: i + 1 },
+        ]),
+      ),
+  );
+
+  /** A column sorts: the header is tall enough for a finger (D7); hidden columns count too. */
+  protected readonly anySortable = computed(() => this.sortableIds().size > 0);
+
+  /** Per-grid id prefix for the descriptions of sortable headers. */
+  protected readonly gridId = `wj-grid-${nextGridId++}`;
+
+  /** The last sort made from the header, read by the live region; never cleared. */
+  protected readonly announcement = signal('');
 
   private readonly keys = computed(() => this.items().map((row) => this.rowKey(row)));
 
@@ -235,6 +350,11 @@ export class WjGrid<T = unknown> {
 
   /** The row height in rem. */
   protected readonly rowHeight = computed(() => ROW_HEIGHT[this.density()]);
+
+  /** The header row's height in rem: the row height, and at least 48 px when a column sorts. */
+  protected readonly headerHeight = computed(() =>
+    this.anySortable() ? Math.max(this.rowHeight(), HEADER_MIN_HEIGHT) : this.rowHeight(),
+  );
 
   /** What the body shows: the rows, or the slot of the state that replaces them. */
   protected readonly state = computed(() => {
@@ -308,7 +428,7 @@ export class WjGrid<T = unknown> {
           this.measure();
         });
         observer.observe(this.host);
-        // The header row is one row tall: it also resizes when the root font size changes.
+        // The header row is sized in rem: it also resizes when the root font size changes.
         const header = this.host.querySelector('.header');
         if (header) {
           observer.observe(header);
@@ -399,7 +519,18 @@ export class WjGrid<T = unknown> {
     if (event.target !== cell) {
       return;
     }
-    const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+    const noCommand = !event.ctrlKey && !event.metaKey && !event.altKey;
+    // Enter on a sortable header sorts, from the active cell (it may be ahead of DOM focus);
+    // Shift adds a key. A held Enter sorts once (#260, § 4).
+    const header = active.row === 0 ? this.resolved()[active.col] : undefined;
+    if (noCommand && event.key === 'Enter' && header?.source.sortable) {
+      event.preventDefault();
+      if (!event.repeat) {
+        this.sortFromHeader(header.id, event.shiftKey);
+      }
+      return;
+    }
+    const plain = noCommand && !event.shiftKey;
     if (plain && (event.key === 'Enter' || event.key === 'F2')) {
       // Into the active cell's widgets (it may be ahead of DOM focus when keys come fast); a
       // cell without any ignores the key.
@@ -423,8 +554,7 @@ export class WjGrid<T = unknown> {
       {
         rowCount: rows ? this.items().length : 0,
         colCount: this.resolved().length,
-        // The header row is one row tall.
-        pageRows: pageRows(this.viewportHeight(), rowPx, rowPx),
+        pageRows: pageRows(this.viewportHeight(), rowPx, this.headerHeight() * this.rootFontSize()),
         rtl: getComputedStyle(this.host).direction === 'rtl',
       },
     );
@@ -441,6 +571,95 @@ export class WjGrid<T = unknown> {
     // Always a new object, so the effect runs and reveals the cell even when it did not move.
     this.active.set(this.activeAt(result));
   }
+
+  /** The cell a press started on, so a drag that ends on a header does not sort it (#260, § 4). */
+  private pressedCell: HTMLElement | null = null;
+
+  protected onPointerDown(event: PointerEvent): void {
+    this.pressedCell = this.ownCell(event.target);
+  }
+
+  /**
+   * A click on a sortable header sorts (Shift adds a key), when the press started on that same
+   * header and not on a part marked `data-wj-grid-no-sort` (a resize handle, a menu glyph). A
+   * click with no press before it, as a screen reader sends, sorts too.
+   */
+  protected onClick(event: MouseEvent): void {
+    const cell = this.ownCell(event.target);
+    const pressed = this.pressedCell;
+    this.pressedCell = null;
+    if (!cell || cell.dataset['row'] !== '0' || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    if (
+      (pressed && pressed !== cell) ||
+      (event.target as Element).closest('[data-wj-grid-no-sort]')
+    ) {
+      return;
+    }
+    const column = this.resolved()[Number(cell.dataset['col'])];
+    if (column?.source.sortable) {
+      this.sortFromHeader(column.id, event.shiftKey);
+    }
+  }
+
+  /** Applies a header action to the sort and announces the result. */
+  private sortFromHeader(columnId: string, additive: boolean): void {
+    const sortable = this.sortableIds();
+    const isSortable = (id: string): boolean => sortable.has(id);
+    const next = applySortAction(this.sort(), columnId, additive, isSortable);
+    this.sort.set(next);
+    const texts = this.intl.texts();
+    const headers = new Map(this.columns().map((c) => [c.id, c.header]));
+    const keys = effectiveKeys(next, isSortable).map((key) => ({
+      header: headers.get(key.columnId) ?? key.columnId,
+      direction: key.direction === 'asc' ? texts.sortAscending : texts.sortDescending,
+    }));
+    const text = keys.length > 0 ? texts.sortedBy(keys) : texts.notSorted;
+    // The same words twice in a row would not be read again: a trailing no-break space toggles.
+    this.announcement.update((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
+  }
+
+  /** The hint every sortable header is described by. */
+  protected readonly sortHint = computed(() => this.intl.texts().sortHint);
+
+  /** A header cell is a flex row (text and sort indicator): its alignment as `justify-content`. */
+  protected justifyOf(align: WjGridAlign): string {
+    if (align === 'center') {
+      return 'center';
+    }
+    return align === 'end' ? 'flex-end' : 'flex-start';
+  }
+
+  /** `aria-sort` of a header: only the primary key's (WAI-ARIA, one header at a time). */
+  protected ariaSortOf(columnId: string): string | null {
+    const state = this.sortState().get(columnId);
+    if (state?.position !== 1) {
+      return null;
+    }
+    return state.direction === 'asc' ? 'ascending' : 'descending';
+  }
+
+  /** The description ids of a sortable header: the shared hint, and its position if secondary. */
+  protected describedBy(columnId: string): string {
+    const position = this.sortState().get(columnId)?.position ?? 0;
+    const hint = `${this.gridId}-sort-hint`;
+    return position > 1 ? `${hint} ${this.gridId}-sort-${columnId}` : hint;
+  }
+
+  /** The secondary sort keys, for their descriptions. */
+  protected readonly secondaryKeys = computed(() => {
+    const texts = this.intl.texts();
+    return this.sortKeys()
+      .slice(1)
+      .map((key, i) => ({
+        id: `${this.gridId}-sort-${key.columnId}`,
+        text: texts.sortKey(
+          i + 2,
+          key.direction === 'asc' ? texts.sortAscending : texts.sortDescending,
+        ),
+      }));
+  });
 
   /**
    * Interaction mode: Tab and Shift+Tab cycle through the cell's widgets, wrapping (focus stays
@@ -605,7 +824,9 @@ export class WjGrid<T = unknown> {
     if (!header && this.resolved()[Number(cell.dataset['col'])]?.cell) {
       return null;
     }
-    return isTruncated(cell) ? cell : null;
+    // A header's text sits in its own span, next to the sort indicator (#260): measure that.
+    const text = header ? cell.querySelector<HTMLElement>('.header-text') : null;
+    return isTruncated(text ?? cell) ? cell : null;
   }
 
   private showTooltip(cell: HTMLElement, byFocus: boolean): void {

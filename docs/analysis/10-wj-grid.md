@@ -97,8 +97,8 @@ and states), #257 (theme), #258 (keyboard, texts and tooltips; design in
 
 Everything about the shape of the columns.
 
-- Sorting: single and multi-column, per-type comparers, custom comparer, stable, accessible sort
-  state in the header.
+- Sorting (#260, design in `docs/designs/wj-grid-260-sorting.md`): single and multi-column,
+  per-type comparers, custom comparer, stable, accessible sort state in the header.
 - Resizing (pointer and keyboard), auto-size to content, double-click to fit.
 - Reordering by drag and by keyboard; show/hide; pinning left and right.
 - Column groups (multi-level headers) and collapsible groups.
@@ -153,7 +153,9 @@ Everything about the shape of the columns.
 - Row data as array or signal (in memory), with transactions: add, update and remove rows
   without replacing the array, keeping scroll and selection.
 - Remote data source: server-side paging, sorting and filtering, with a typed request/response
-  contract; block cache; infinite scroll; retry and error states.
+  contract; block cache; infinite scroll; retry and error states. Server-side sorting is
+  designed here (#260 left it out): the grid then shows the sort without reordering the rows,
+  limits the number of keys a server accepts, and says what an empty sort means to it.
 - Live updates: value changes flash in the cell (respecting reduced motion).
 
 ### Phase 8: row structures
@@ -220,6 +222,20 @@ Everything about the shape of the columns.
   are neutral values. Rota (and anyone who wants it) loads a small Material 3 theme file, shipped
   with the package, that maps those properties to the `--mat-sys-*` tokens, so the grid looks like
   Material and follows light, dark and density; other themes are the same file with other values.
+- **Sorting (taken, #260).** A column opts in with `sortable`; the sort is a two-way `sort`
+  model of `{ columnId, direction }` keys, serialisable as is for `WjGridState` and a remote
+  request. Plain Enter or click sorts by the column alone and reverses it when already sorted;
+  Shift+Enter or Shift+click adds, reverses or removes a key; Enter on a header keeps sorting
+  when the header menu arrives (it opens with Alt+ArrowDown or Shift+F10). Keys for a column
+  that is missing or not sortable stay in the model without effect. Text columns sort by their
+  text with `Intl.Collator` (numeric, base sensitivity), the other types by value; empty values
+  last in both directions; ties keep the input order. `aria-sort` on the primary key's header
+  only; every sortable header has a description (hint, and the position of a secondary key);
+  sorts made from the header are announced. A header with a sortable column is at least 48 px
+  tall. Known gaps until #265: multi-sort on touch, and a primary key on a hidden column.
+  Rejected: an output-only sort, a button inside the header (Enter would enter it), Enter
+  cycling through three states, sorting always by value or always by text, `aria-sort` on every
+  key, a Web Worker, and server-side sorting now (phase 7).
 - **Phone layout (taken, #259).** A column hides below a width of the grid itself, not of the
   window (a grid in a narrow pane of a wide screen behaves like one on a phone), given in rem so
   it follows the user's font size. Hiding happens in the column model, so `aria-colcount`,

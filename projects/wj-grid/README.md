@@ -88,6 +88,35 @@ The tooltip is hidden from screen readers: the cell's accessible name already is
 since CSS truncation does not change the text. Cells with a `cell` template get no tooltip:
 their content belongs to the app.
 
+## Sorting
+
+A column with `sortable: true` sorts. The sort is the two-way `sort` model, a list of
+`{ columnId, direction }` keys, primary first: bind it with `[(sort)]` to read, set or save it.
+
+```html
+<wj-grid [columns]="columns" [rows]="rows" [(sort)]="sort" ariaLabel="Shifts" />
+```
+
+| On a sortable header       | Sort becomes                                                         |
+| -------------------------- | -------------------------------------------------------------------- |
+| Enter or click             | this column alone, ascending; if already sorted, reversed            |
+| Shift+Enter or Shift+click | this column added ascending; if ascending, descending; else removed  |
+
+- A `text` column sorts by its text as shown (its `format`), with `Intl.Collator` of the active
+  locale (numeric, case and accents ignored); `number`, `date` and `boolean` columns by value. A
+  column's `compare(a, b, rowA, rowB)` replaces the default for non-empty values.
+- Empty values (`null`, `undefined`, `''`, and values that are not of the column's type) come
+  last in both directions; rows equal on every key keep the input order. With no key the rows
+  are in input order: remove the last key with Shift+Enter to get back to it.
+- Keys of a column missing from `columns` or not sortable stay in `sort` but have no effect, so
+  a saved sort survives a column that comes back.
+- The primary key's header carries `aria-sort`; every sortable header is described by the hint
+  (`sortHint`) and, for a secondary key, its position (`sortKey`). A sort made from the header
+  is announced (`sortedBy`, `notSorted`); setting `sort` from code is silent.
+- With a sortable column the header row is at least 48 px tall (at a 16 px root).
+- Known gaps until the header menu: sorting by several columns needs a keyboard (Shift), and a
+  primary key on a column hidden by `hideBelow` shows on no header.
+
 ## Size and narrow screens
 
 The grid takes its height **and its width** from its parent: give it a height, and in a flex row
@@ -173,6 +202,8 @@ first rendered), possibly after yours:
 | `--wj-grid-header-background`     | header row (opaque: rows scroll under it)                                   |
 | `--wj-grid-header-color`          | header text                                                                 |
 | `--wj-grid-header-font-weight`    | header weight (default `600`)                                               |
+| `--wj-grid-header-hover-background` | hovered sortable header (opaque)                                          |
+| `--wj-grid-sort-indicator-color`  | sort arrow and key position (default `currentColor`)                        |
 | `--wj-grid-row-hover-background`  | hovered row                                                                 |
 | `--wj-grid-row-stripe-background` | odd rows when `striped`                                                     |
 | `--wj-grid-cell-padding`          | inline padding of a cell (default `0.75rem`)                                |

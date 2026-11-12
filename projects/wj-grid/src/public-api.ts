@@ -9,3 +9,5 @@ export type {
 export { WjGridIntl } from './wj-grid-intl';
 export { WJ_GRID_EN, WJ_GRID_IT } from './wj-grid-texts';
 export type { WjGridTextSet, WjGridTexts } from './wj-grid-texts';
+export type { WjGridSortedKey } from './wj-grid-texts';
+export type { WjGridSortDirection, WjGridSortKey } from './wj-grid-sort';

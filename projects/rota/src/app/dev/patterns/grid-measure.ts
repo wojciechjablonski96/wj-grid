@@ -55,6 +55,7 @@ export class GridMeasure {
       type: TYPES[j % TYPES.length],
       value: (row) => row.cells[j],
       width: 8,
+      sortable: true,
       // Columns 2-9 hide below 50 rem (#259): a 1280 px window shows them, a 600 px one does not.
       hideBelow: j >= 1 && j <= 8 ? HIDE_BELOW : undefined,
     }));

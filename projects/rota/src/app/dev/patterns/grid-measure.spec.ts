@@ -20,6 +20,7 @@ describe('GridMeasure', () => {
       'number',
     ]);
     expect(columns[3].value?.(rows[0])).toBe(rows[0].cells[3]);
+    expect(columns.every((c) => c.sortable)).toBe(true);
   });
 
   it('hides columns 2 to 9 below 50 rem, for the #259 measurement', () => {

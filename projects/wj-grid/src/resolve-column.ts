@@ -1,10 +1,10 @@
 import { TemplateRef } from '@angular/core';
 
+import { toDate } from './to-date';
 import { WjGridAlign, WjGridCellContext, WjGridColumn } from './wj-grid-column';
 import { WjGridTexts } from './wj-grid-texts';
 
 export const DEFAULT_MIN_WIDTH = 5;
-const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** A column with its defaults applied and its formatter built once, ready for rendering. */
 export interface WjGridResolvedColumn<T> {
@@ -88,18 +88,4 @@ function defaultFormat(
 
 function plain(value: unknown): string {
   return value === null || value === undefined ? '' : String(value);
-}
-
-/** A `Date`, a timestamp or an ISO string; a date-only string is that day here, not in UTC. */
-function toDate(value: unknown): Date | undefined {
-  let date: Date | undefined;
-  if (value instanceof Date) {
-    date = value;
-  } else if (typeof value === 'number') {
-    date = new Date(value);
-  } else if (typeof value === 'string') {
-    const day = DATE_ONLY.exec(value);
-    date = day ? new Date(+day[1], +day[2] - 1, +day[3]) : new Date(value);
-  }
-  return date && !Number.isNaN(date.getTime()) ? date : undefined;
 }

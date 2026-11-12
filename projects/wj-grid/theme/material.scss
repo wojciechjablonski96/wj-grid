@@ -8,6 +8,8 @@
     --wj-grid-color: var(--mat-sys-on-surface);
     --wj-grid-background: var(--mat-sys-surface);
     --wj-grid-header-background: var(--mat-sys-surface-container);
+    --wj-grid-header-hover-background: var(--mat-sys-surface-container-highest);
+    --wj-grid-sort-indicator-color: var(--mat-sys-on-surface-variant);
     --wj-grid-border-color: var(--mat-sys-outline-variant);
     --wj-grid-row-hover-background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
     --wj-grid-row-stripe-background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
