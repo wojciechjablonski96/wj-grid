@@ -17,6 +17,10 @@ $tooltip-color: light-dark(#fff, #1b1b1f);
     display: block;
     position: relative;
     overflow: auto;
+
+    // The width comes from the parent, never from the columns: hiding a column (`hideBelow`)
+    // must not shrink the grid and hide the next one (docs/designs/wj-grid-259-phone-layout.md).
+    contain: inline-size;
     color: var(--wj-grid-color, #{$color});
     background: var(--wj-grid-background, #{$background});
     font: var(--wj-grid-font, inherit);

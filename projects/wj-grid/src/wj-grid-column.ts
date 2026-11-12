@@ -56,4 +56,14 @@ export interface WjGridColumn<T> {
   maxWidth?: number;
   /** Announces this column's cell as the row's header. Off by default. */
   rowHeader?: boolean;
+  /**
+   * Hides the column while the grid is narrower than this, in rem of the grid's own width (not
+   * the window's), so the same rule holds on a phone and in a narrow pane, and follows the
+   * user's font size. A hidden column is not rendered, not counted in `aria-colcount` and not a
+   * stop for the arrow keys; focus on it moves to the column now at its place. Hide only what is
+   * secondary or shown elsewhere. Ignored on the row-header column (else the first column), which
+   * always stays, so a row can be told apart. A column with `hideBelow: 26` is hidden below
+   * 26 rem, like a `width < 26rem` query. Assumes the app does not change the root font size.
+   */
+  hideBelow?: number;
 }

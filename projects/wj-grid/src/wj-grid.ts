@@ -47,6 +47,9 @@ const ROW_HEIGHT: Record<WjGridDensity, number> = {
   spacious: 3.5,
 };
 
+/** Joins the ids of hidden columns; a character no id is expected to contain. */
+const HIDDEN_SEPARATOR = '\u0000';
+
 /** Rows rendered above and below the viewport, so a fast scroll does not show blanks. */
 const OVERSCAN = 6;
 
@@ -61,7 +64,9 @@ interface RenderedRow<T> {
 /**
  * The data grid. Rows have a fixed height and only the rows in view (plus a few) are in the DOM,
  * so the number of rows does not matter. The header stays at the top while the body scrolls;
- * the grid scrolls inside its own box, so give it a height.
+ * the grid scrolls inside its own box, so give it a height. Its width comes from its parent too
+ * (`contain: inline-size`), so a column's `hideBelow` cannot feed back into the width: in a flex
+ * row give it `flex: 1` or a width.
  *
  * It is a WAI-ARIA `grid` with a single Tab stop: arrows, Home/End, Ctrl+Home/End and
  * PageUp/PageDown move between cells over all rows, rendered or not (Cmd counts as Ctrl). Give it
@@ -106,7 +111,10 @@ export class WjGrid<T = unknown> {
    * data is replaced. Without it a row is identified by the object itself.
    */
   readonly rowId = input<(row: T) => string | number>();
-  /** The row height. */
+  /**
+   * The row height. On touch screens prefer `spacious` (3.5 rem, 56 px at a 16 px root), so a
+   * row is a comfortable target for a finger.
+   */
   readonly density = input<WjGridDensity>('comfortable');
   /** Alternate row backgrounds. */
   readonly striped = input(false, { transform: booleanAttribute });
@@ -133,9 +141,45 @@ export class WjGrid<T = unknown> {
   private readonly scrollTop = signal(0);
   private readonly viewportHeight = signal(0);
   private readonly rootFontSize = signal(16);
+  /** The host's border-box width in px, from the resize observer; 0 until measured. */
+  private readonly hostWidth = signal(0);
+
+  /** The grid's width in rem; unbounded until measured, so the first paint hides nothing. */
+  private readonly widthRem = computed(() => {
+    const width = this.hostWidth();
+    return width > 0 ? width / this.rootFontSize() : Infinity;
+  });
+
+  /** The column that never hides: the row header, else the first column. */
+  private readonly alwaysShown = computed(() => {
+    const columns = this.columns();
+    return (columns.find((c) => c.rowHeader) ?? columns[0])?.id;
+  });
+
+  /**
+   * The ids of the hidden columns, as one string: equal by value, so a resize that crosses no
+   * `hideBelow` stops here and nothing downstream runs again.
+   */
+  private readonly hiddenIds = computed(() => {
+    const width = this.widthRem();
+    const keep = this.alwaysShown();
+    return this.columns()
+      .filter((c) => c.id !== keep && width < (c.hideBelow ?? 0))
+      .map((c) => c.id)
+      .join(HIDDEN_SEPARATOR);
+  });
+
+  /** The columns shown at the grid's current width, in display order. */
+  private readonly shownColumns = computed(() => {
+    const ids = this.hiddenIds();
+    const hidden = new Set(ids ? ids.split(HIDDEN_SEPARATOR) : []);
+    return this.columns().filter((c) => !hidden.has(c.id));
+  });
 
   protected readonly resolved = computed(() =>
-    this.columns().map((column) => resolveColumn(column, this.intl.locale(), this.intl.texts())),
+    this.shownColumns().map((column) =>
+      resolveColumn(column, this.intl.locale(), this.intl.texts()),
+    ),
   );
 
   protected readonly items = computed(() => {
@@ -246,14 +290,23 @@ export class WjGrid<T = unknown> {
 
   /** The width below which the grid scrolls sideways, in rem: from the columns, not the content. */
   protected readonly tableMinWidth = computed(() =>
-    this.columns().reduce((sum, c) => sum + (c.width ?? c.minWidth ?? DEFAULT_MIN_WIDTH), 0),
+    this.shownColumns().reduce((sum, c) => sum + (c.width ?? c.minWidth ?? DEFAULT_MIN_WIDTH), 0),
   );
 
   constructor() {
     afterNextRender(() => {
       this.measure();
       if (typeof ResizeObserver !== 'undefined') {
-        const observer = new ResizeObserver(() => this.measure());
+        const observer = new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.target === this.host) {
+              // The border box, fractional and untouched by transforms: the grid's own
+              // scrollbar coming or going must not cross a `hideBelow`.
+              this.hostWidth.set(entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth);
+            }
+          }
+          this.measure();
+        });
         observer.observe(this.host);
         // The header row is one row tall: it also resizes when the root font size changes.
         const header = this.host.querySelector('.header');
@@ -700,6 +753,13 @@ export class WjGrid<T = unknown> {
     afterNextRender(() => {
       if (!this.ariaLabel() && !this.ariaLabelledby()) {
         console.warn('wj-grid: the grid has no accessible name; set ariaLabel or ariaLabelledby.');
+      }
+      const keep = this.columns().find((c) => c.id === this.alwaysShown());
+      if (keep?.hideBelow !== undefined) {
+        console.warn(
+          `wj-grid: column "${keep.id}" never hides (it is the row header, or the first column); ` +
+            'its hideBelow is ignored.',
+        );
       }
     });
   }

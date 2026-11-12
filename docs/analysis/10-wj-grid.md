@@ -73,7 +73,8 @@ on the model of the earlier ones.
 
 Columns, rows, rendering and accessibility: #255 (columns and rows), #256 (rendering, scrolling
 and states), #257 (theme), #258 (keyboard, texts and tooltips; design in
-`docs/designs/wj-grid-258-aria-keyboard-texts.md`).
+`docs/designs/wj-grid-258-aria-keyboard-texts.md`), #259 (phone layout; design in
+`docs/designs/wj-grid-259-phone-layout.md`).
 
 - `WjGridColumn`: `id`, `field` or `value(row)`, `header`, `format(value, row)`, `cell` template,
   width (fixed, min, max, flex), alignment, `type` (text, number, date, boolean) with sensible
@@ -89,8 +90,8 @@ and states), #257 (theme), #258 (keyboard, texts and tooltips; design in
   `preventDefault()`, and a per-column option waits for a real case.
 - Truncated text is never lost: a cell or header cut with an ellipsis shows its full text in a
   tooltip on hover and on keyboard focus, and the accessible name carries the full value.
-- Phone layout: columns can be flagged to hide below a breakpoint, or the grid can switch to a
-  card list per row (slot). No issue yet.
+- Phone layout (#259): a column can be flagged to hide below a width of the grid itself
+  (`hideBelow`, in rem); the card list per row moved to phase 3 (#328).
 
 ### Phase 2: columns
 
@@ -115,6 +116,8 @@ Everything about the shape of the columns.
   for short tables inside a page (the default for small data sets such as Rota's members list).
 - Pagination (client side) as a separate component bound to the grid, plus "load more".
 - Sticky and pinned rows (top and bottom), for totals and headers of sections.
+- Card layout per row on narrow widths (#328), from an app template, once rows can be
+  content-sized; split from #259.
 - Benchmarks against the quality bar, and fixes.
 
 ### Phase 4: filtering
@@ -217,6 +220,18 @@ Everything about the shape of the columns.
   are neutral values. Rota (and anyone who wants it) loads a small Material 3 theme file, shipped
   with the package, that maps those properties to the `--mat-sys-*` tokens, so the grid looks like
   Material and follows light, dark and density; other themes are the same file with other values.
+- **Phone layout (taken, #259).** A column hides below a width of the grid itself, not of the
+  window (a grid in a narrow pane of a wide screen behaves like one on a phone), given in rem so
+  it follows the user's font size. Hiding happens in the column model, so `aria-colcount`,
+  `aria-colindex` and keyboard navigation count only the shown columns. The host takes its width
+  from its parent (`contain: inline-size`), so hiding a column cannot shrink the grid and hide
+  the next. The row-header column (or the first) never hides. Density stays the app's choice in
+  phase 1: rows are not action targets and the grid has no controls of its own yet, so the 48 px
+  principle applies to the header controls of phase 2. The card layout is #328. Rejected: the
+  window width (wrong in list-detail panes; the package cannot read the app's breakpoints), CSS
+  container queries (hidden columns stay in the ARIA counts and the navigation), priorities
+  instead of thresholds (which columns show would depend on every column's width), letting
+  every column hide (no Tab stop, no identifiable row), and hysteresis (nothing feeds back).
 - **Cascade layer (taken, #308).** Every style the package ships, the component styles and the
   theme files alike, sits in one layer named `wj-grid` (not nested). An app style outside any
   layer always wins over it, whatever its specificity, so an app sets `--wj-grid-*` or restyles

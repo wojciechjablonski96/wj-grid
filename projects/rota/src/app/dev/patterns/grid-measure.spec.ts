@@ -22,6 +22,13 @@ describe('GridMeasure', () => {
     expect(columns[3].value?.(rows[0])).toBe(rows[0].cells[3]);
   });
 
+  it('hides columns 2 to 9 below 50 rem, for the #259 measurement', () => {
+    const { columns } = measure().generate(1, 30);
+
+    const hiding = columns.filter((c) => c.hideBelow === 50).map((c) => c.id);
+    expect(hiding).toEqual(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']);
+  });
+
   it('generates the same data on every run', () => {
     expect(measure().generate(10, 4).rows).toEqual(measure().generate(10, 4).rows);
   });

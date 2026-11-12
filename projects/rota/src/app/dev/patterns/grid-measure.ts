@@ -16,6 +16,8 @@ export interface FrameStats {
 }
 
 const TYPES: readonly WjGridColumnType[] = ['text', 'number', 'date', 'boolean'];
+/** The `hideBelow` of columns 2-9, in rem (docs/designs/wj-grid-259-phone-layout.md). */
+const HIDE_BELOW = 50;
 const WORDS = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel'];
 
 /** Deterministic, so every run measures the same data. */
@@ -53,6 +55,8 @@ export class GridMeasure {
       type: TYPES[j % TYPES.length],
       value: (row) => row.cells[j],
       width: 8,
+      // Columns 2-9 hide below 50 rem (#259): a 1280 px window shows them, a 600 px one does not.
+      hideBelow: j >= 1 && j <= 8 ? HIDE_BELOW : undefined,
     }));
     const data = Array.from({ length: rows }, (_, i) => ({
       id: i,

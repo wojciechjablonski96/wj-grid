@@ -88,6 +88,32 @@ The tooltip is hidden from screen readers: the cell's accessible name already is
 since CSS truncation does not change the text. Cells with a `cell` template get no tooltip:
 their content belongs to the app.
 
+## Size and narrow screens
+
+The grid takes its height **and its width** from its parent: give it a height, and in a flex row
+`flex: 1` or a width (the host has `contain: inline-size`, so its columns never widen it).
+
+A column with `hideBelow` (in rem) is hidden while the grid itself is narrower than that, so the
+same rule holds on a phone and in a narrow pane of a wide screen, and follows the user's font
+size:
+
+```ts
+columns = [
+  { id: 'name', header: 'Name', field: 'name', rowHeader: true },
+  { id: 'unit', header: 'Home unit', field: 'unit', hideBelow: 26 },
+  { id: 'contract', header: 'Contract', field: 'contract' },
+  { id: 'status', header: 'Status', field: 'status', hideBelow: 38 },
+];
+```
+
+- A hidden column is not rendered, not counted in `aria-colcount` and skipped by the arrow keys;
+  `data-col` and `aria-colindex` count the shown columns only. Focus on a column that hides moves
+  to the column now at its place, on the same row.
+- The row-header column (or the first column when none is) never hides; a `hideBelow` on it is
+  ignored with a dev-mode warning.
+- Hide only what is secondary or shown elsewhere: the grid does not show hidden values anywhere.
+- On touch screens prefer `density="spacious"`, so rows are comfortable targets for a finger.
+
 ## Develop
 
 From `client/`:
