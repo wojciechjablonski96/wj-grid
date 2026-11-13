@@ -134,6 +134,9 @@ read, set or save it.
 - **Two clicks**, for those who cannot drag (WCAG 2.5.7): a click on the handle enters resize
   mode, and a click in the header row places the edge there and confirms. A press anywhere else
   in the grid confirms.
+- **Fit**: a double-click on the handle, or End in resize mode, sets the width that shows the
+  header and the cells whole (rounded up to 1/16 rem, within the bounds). A double-click confirms
+  at once; End leaves the mode open, so Escape still undoes it.
 - **Keys** on a resizable header:
 
 | Key                       | In resize mode                                               |
@@ -142,6 +145,7 @@ read, set or save it.
 | Left / Right              | 0.5 rem narrower / wider (swapped in right-to-left)          |
 | Shift+Left / Shift+Right  | 4 rem narrower / wider                                       |
 | Home                      | the minimum width                                            |
+| End                       | fits the header and the rendered cells                       |
 | Enter, Tab, focus leaving | confirms                                                     |
 | Delete / Backspace        | back to the declared width (removes the entry)               |
 | Escape                    | cancels, back to the width before the mode                   |
@@ -155,6 +159,10 @@ read, set or save it.
 - The grid writes `widths` once per finished resize. A resize made by the user is announced, as
   a percentage of the grid's width; setting `widths` from code is silent. Resizable headers are
   described by the hint (`resizeHint`). Reset all widths from the app with `widths.set({})`.
+- A fit measures only the rows rendered at that moment, not those scrolled out of view, so a
+  longer value further down may still be truncated. A cell template is measured by its laid-out
+  content: content that stretches to the cell (a block, `width: 100%`) has no width of its own
+  to fit. A header fitted in one language may be truncated in another.
 - When every shown column is resized and they add up to less than the grid, the empty space
   stays at the end of the rows.
 - Known gaps until the header menu (#265): the 8 px handle is below the 24 px target size of

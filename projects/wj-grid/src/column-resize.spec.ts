@@ -3,6 +3,7 @@ import {
   ResizeModeState,
   applyResizeKey,
   clampWidth,
+  measureFit,
   pointerWidth,
   roundNearest,
   roundUp,
@@ -70,6 +71,104 @@ describe('pointerWidth (§ 4.2, Goal 4)', () => {
   });
 });
 
+describe('measureFit (§ 5, D5)', () => {
+  const LONG = 'A rather long piece of text that overflows';
+  const SHORT = 'Short';
+  let root: HTMLElement;
+
+  beforeEach(() => {
+    root = document.createElement('div');
+    root.style.font = '16px sans-serif';
+    document.body.append(root);
+  });
+
+  afterEach(() => root.remove());
+
+  /** The natural width of `text` in the test font, in px. */
+  function textWidth(text: string): number {
+    const span = document.createElement('span');
+    span.style.whiteSpace = 'nowrap';
+    span.textContent = text;
+    root.append(span);
+    const width = span.getBoundingClientRect().width;
+    span.remove();
+    return width;
+  }
+
+  /** A body cell as the grid styles it: clipped, with an ellipsis and 12 px of inline padding. */
+  function bodyCell(text: string, widthPx: number): HTMLElement {
+    const cell = document.createElement('div');
+    cell.style.cssText = `box-sizing: border-box; width: ${widthPx}px; padding: 0 12px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;`;
+    cell.textContent = text;
+    root.append(cell);
+    return cell;
+  }
+
+  /** A header cell as the grid styles it: text, optional sort indicator, and the handle. */
+  function headerCell(text: string, widthPx: number, sortable: boolean): HTMLElement {
+    const cell = document.createElement('div');
+    cell.style.cssText = `box-sizing: border-box; width: ${widthPx}px; display: flex; gap: 4px;
+      position: relative; padding: 0 12px; overflow: hidden;`;
+    const label = document.createElement('span');
+    label.className = 'header-text';
+    label.style.cssText =
+      'flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
+    label.textContent = text;
+    cell.append(label);
+    if (sortable) {
+      const indicator = document.createElement('span');
+      indicator.style.cssText = 'flex: none; width: 20px;';
+      cell.append(indicator);
+    }
+    const handle = document.createElement('span');
+    handle.style.cssText = 'position: absolute; inset-inline-end: 0; width: 8px; height: 100%;';
+    cell.append(handle);
+    root.append(cell);
+    return cell;
+  }
+
+  const rem = (px: number): number => roundUp(px / 16);
+
+  it('widens to text wider than the cell, padding included', () => {
+    const header = headerCell(SHORT, 400, false);
+    const cell = bodyCell(LONG, 60);
+    expect(measureFit(header, [cell], 16)).toBe(rem(textWidth(LONG) + 24));
+  });
+
+  it('narrows to text narrower than the cell', () => {
+    const header = headerCell('', 400, false);
+    const cell = bodyCell(SHORT, 400);
+    expect(measureFit(header, [cell], 16)).toBe(rem(textWidth(SHORT) + 24));
+    expect(measureFit(header, [cell], 16)).toBeLessThan(400 / 16);
+  });
+
+  it('takes the widest cell', () => {
+    const header = headerCell('', 100, false);
+    const cells = [bodyCell(SHORT, 100), bodyCell(LONG, 100), bodyCell('', 100)];
+    expect(measureFit(header, cells, 16)).toBe(rem(textWidth(LONG) + 24));
+  });
+
+  it('measures a header without a sort indicator: text and padding', () => {
+    expect(measureFit(headerCell(LONG, 400, false), [], 16)).toBe(rem(textWidth(LONG) + 24));
+  });
+
+  it('adds the sort indicator and the gap, and leaves out the handle', () => {
+    expect(measureFit(headerCell(LONG, 400, true), [], 16)).toBe(
+      rem(textWidth(LONG) + 4 + 20 + 24),
+    );
+  });
+
+  it('measures a truncated header whole', () => {
+    expect(measureFit(headerCell(LONG, 60, true), [], 16)).toBe(rem(textWidth(LONG) + 4 + 20 + 24));
+  });
+
+  it('measures the header alone when there are no cells, and follows the root font size', () => {
+    const header = headerCell(SHORT, 400, false);
+    expect(measureFit(header, [], 20)).toBe(roundUp((textWidth(SHORT) + 24) / 20));
+  });
+});
+
 describe('applyResizeKey (§ 4.3)', () => {
   const ignored = { state, effect: { kind: 'ignore' }, preventDefault: true };
 
@@ -123,8 +222,8 @@ describe('applyResizeKey (§ 4.3)', () => {
     });
   });
 
-  it('ignores End until fit lands (PR 2)', () => {
-    expect(press('End')).toEqual(ignored);
+  it('asks for a fit on End, staying in the mode (§ 5)', () => {
+    expect(press('End')).toEqual({ state, effect: { kind: 'fit' }, preventDefault: true });
   });
 
   it('ignores arrows, Home and End with Ctrl, Meta or Alt', () => {

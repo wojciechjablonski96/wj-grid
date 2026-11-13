@@ -36,6 +36,61 @@ export function pointerWidth(
   return clampWidth(distance / rootPx, bounds);
 }
 
+/**
+ * The width that shows a column's content whole (§ 5, D5), in rem, rounded up to 1/16 rem and not
+ * clamped: the largest of the header's and the body cells' content widths. `cells` are the
+ * rendered body cells of the column, and may be empty.
+ *
+ * A body cell's content is measured with a `Range`, which reports the laid-out text whatever the
+ * cell's `overflow` and ellipsis cut, so a fit can narrow and widen. The header cell clips its text
+ * in `.header-text`, so its width is summed from its parts: the text's natural width, the other
+ * in-flow children (the sort indicator), the flex gaps between them, and the cell's inline padding,
+ * which already reserves the handle (positioned, so left out).
+ */
+export function measureFit(
+  header: HTMLElement,
+  cells: readonly HTMLElement[],
+  rootPx: number,
+): number {
+  let width = headerWidth(header);
+  for (const cell of cells) {
+    width = Math.max(width, rangeWidth(cell) + inlinePadding(getComputedStyle(cell)));
+  }
+  return roundUp(width / rootPx);
+}
+
+function headerWidth(header: HTMLElement): number {
+  const style = getComputedStyle(header);
+  const parts = Array.from(header.children).filter((child) => {
+    const position = getComputedStyle(child).position;
+    return position !== 'absolute' && position !== 'fixed';
+  });
+  const content = parts.reduce(
+    (sum, part) =>
+      sum +
+      (part.classList.contains('header-text')
+        ? rangeWidth(part)
+        : part.getBoundingClientRect().width),
+    0,
+  );
+  const gaps = (Number.parseFloat(style.columnGap) || 0) * Math.max(parts.length - 1, 0);
+  return content + gaps + inlinePadding(style);
+}
+
+/** The laid-out width of a node's contents, overflow included. */
+function rangeWidth(node: Node): number {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return range.getBoundingClientRect().width;
+}
+
+function inlinePadding(style: CSSStyleDeclaration): number {
+  return (
+    (Number.parseFloat(style.paddingInlineStart) || 0) +
+    (Number.parseFloat(style.paddingInlineEnd) || 0)
+  );
+}
+
 /** Resize mode: the column, its width before the mode (to cancel) and the width shown. */
 export interface ResizeModeState {
   columnId: string;
@@ -58,6 +113,7 @@ export type ResizeEffect =
   | { kind: 'step' }
   | { kind: 'limit'; bound: 'min' | 'max' }
   | { kind: 'reset' }
+  | { kind: 'fit' }
   | { kind: 'confirm' }
   | { kind: 'cancel' }
   | { kind: 'ignore' }
@@ -74,13 +130,14 @@ export interface ResizeKeyResult {
 }
 
 /** Keys that do nothing in resize mode but must not scroll or navigate (Shift+F10 apart). */
-const IGNORED = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'F2', 'End']);
+const IGNORED = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'F2']);
 
 /**
  * The key table of resize mode (§ 4.3). "Towards the trailing edge" is ArrowRight in LTR and
  * ArrowLeft in RTL. Arrows and Home act only without Ctrl, Meta or Alt (Shift makes an arrow's
  * step 4 rem); a held key other than an arrow is ignored, so the repeats of the key that entered
- * the mode do not end it. End is ignored until fit lands (PR 2).
+ * the mode do not end it. End, without Ctrl, Meta or Alt, asks for a fit (§ 5) and stays in the
+ * mode: the grid measures and sets the draft, as the reducer cannot read the DOM.
  */
 export function applyResizeKey(
   state: ResizeModeState,
@@ -128,6 +185,8 @@ export function applyResizeKey(
             effect: { kind: 'limit', bound: 'min' },
             preventDefault: true,
           };
+    case 'End':
+      return stay({ kind: modified ? 'ignore' : 'fit' });
     case 'Delete':
     case 'Backspace':
       return end({ kind: 'reset' });

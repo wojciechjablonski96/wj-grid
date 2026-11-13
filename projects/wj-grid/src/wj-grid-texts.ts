@@ -49,6 +49,8 @@ export interface WjGridTexts {
   widthCancelled: (header: string, share: number) => string;
   /** Announced when a column's width is reset to its declared width. */
   widthReset: (header: string) => string;
+  /** Announced after a fit (End, or a double-click on the handle): the header and its share. */
+  widthFitted: (header: string, share: number) => string;
 }
 
 /** A complete set of texts, with the locale that formats dates and numbers alongside them. */
@@ -76,7 +78,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     sortKey: (position, direction) => `sort key ${position}, ${direction}`,
     resizeHint: 'Ctrl+Enter to resize',
     resizeStarted: (header) =>
-      `Resizing ${header}. Left and Right arrows change the width, or click in the header to place the edge. Enter confirms, Delete resets, Escape cancels`,
+      `Resizing ${header}. Left and Right arrows change the width, or click in the header to place the edge. End fits, Enter confirms, Delete resets, Escape cancels`,
     columnWidth: (header, share) => `${header}, ${EN_PERCENT.format(share)} of the grid width`,
     widthMinimum: (header) => `${header}, minimum width`,
     widthMaximum: (header) => `${header}, maximum width`,
@@ -85,6 +87,8 @@ export const WJ_GRID_EN: WjGridTextSet = {
     widthCancelled: (header, share) =>
       `Resize cancelled: ${header}, ${EN_PERCENT.format(share)} of the grid width`,
     widthReset: (header) => `${header}, automatic width`,
+    widthFitted: (header, share) =>
+      `${header} fitted, ${EN_PERCENT.format(share)} of the grid width`,
   },
 };
 
@@ -103,7 +107,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     sortKey: (position, direction) => `chiave di ordinamento ${position}, ${direction}`,
     resizeHint: 'Ctrl+Invio per ridimensionare',
     resizeStarted: (header) =>
-      `Ridimensionamento di ${header}. Frecce sinistra e destra per la larghezza, oppure clic nell'intestazione per posizionare il bordo. Invio per confermare, Canc per ripristinare, Esc per annullare`,
+      `Ridimensionamento di ${header}. Frecce sinistra e destra per la larghezza, oppure clic nell'intestazione per posizionare il bordo. Fine per adattare, Invio per confermare, Canc per ripristinare, Esc per annullare`,
     columnWidth: (header, share) =>
       `${header}, ${IT_PERCENT.format(share)} della larghezza della griglia`,
     widthMinimum: (header) => `${header}, larghezza minima`,
@@ -113,5 +117,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     widthCancelled: (header, share) =>
       `Ridimensionamento annullato: ${header}, ${IT_PERCENT.format(share)} della larghezza della griglia`,
     widthReset: (header) => `${header}, larghezza automatica`,
+    widthFitted: (header, share) =>
+      `${header} adattata, ${IT_PERCENT.format(share)} della larghezza della griglia`,
   },
 };

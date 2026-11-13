@@ -50,6 +50,11 @@ describe('text sets', () => {
     });
   }
 
+  it('names End in the keys of resize mode (D5)', () => {
+    expect(WJ_GRID_EN.texts.resizeStarted('Name')).toContain('End fits');
+    expect(WJ_GRID_IT.texts.resizeStarted('Nome')).toContain('Fine per adattare');
+  });
+
   it("formats a column's share with Intl on the set's own locale (D8)", () => {
     const share = (locale: string) =>
       new Intl.NumberFormat(locale, { style: 'percent' }).format(0.31);
@@ -59,6 +64,12 @@ describe('text sets', () => {
     );
     expect(WJ_GRID_IT.texts.columnWidth('Nome', 0.31)).toBe(
       `Nome, ${share('it')} della larghezza della griglia`,
+    );
+    expect(WJ_GRID_EN.texts.widthFitted('Name', 0.31)).toBe(
+      `Name fitted, ${share('en')} of the grid width`,
+    );
+    expect(WJ_GRID_IT.texts.widthFitted('Nome', 0.31)).toBe(
+      `Nome adattata, ${share('it')} della larghezza della griglia`,
     );
   });
 });

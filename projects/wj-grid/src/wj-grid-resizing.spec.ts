@@ -216,6 +216,19 @@ async function clickHandle(name: string, init: PointerEventInit = {}): Promise<v
   await settle();
 }
 
+/** A double-click on a header's handle: two clicks, then `dblclick`. */
+async function dblClickHandle(name: string): Promise<void> {
+  await clickHandle(name);
+  await clickHandle(name);
+  handle(name).dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
+  await settle();
+}
+
+/** Whether an element clips its content. */
+function truncated(element: Element): boolean {
+  return element.scrollWidth > element.clientWidth;
+}
+
 /** Focuses a header by keyboard, from the first data cell, without clicking it. */
 async function focusHeader(col: number): Promise<void> {
   await userEvent.click(bodyCell(0));
@@ -397,6 +410,101 @@ describe('WjGrid resizing', () => {
 
       expect(host.widths()).toEqual({ name: 10.5 });
       expect(host.sort()).toEqual([]);
+      expect(inMode()).toBe(false);
+    });
+  });
+
+  describe('CUJ 3 and 5: fit (§ 5, D5)', () => {
+    it('a double-click narrows to the rendered rows, writes once and does not sort', async () => {
+      await setUp();
+
+      await dblClickHandle('Name');
+
+      expect(host.widthsChange).toHaveBeenCalledTimes(1);
+      const width = host.widths()['name'];
+      expect(width).toBeLessThan(10);
+      expect(widthOf('Name')).toBeCloseTo(width * 16, 1);
+      expect(truncated(bodyCell(0))).toBe(false);
+      expect(truncated(headerCell('Name').querySelector('.header-text')!)).toBe(false);
+      expect(host.sort()).toEqual([]);
+      expect(inMode()).toBe(false);
+      expect(document.activeElement).toBe(headerCell('Name'));
+    });
+
+    it('a double-click widens to a long cell', async () => {
+      await setUp((h) =>
+        h.rows.set([{ ...PEOPLE[0], name: 'A rather long name that overflows the column' }]),
+      );
+      expect(truncated(bodyCell(0))).toBe(true);
+
+      await dblClickHandle('Name');
+
+      expect(host.widths()['name']).toBeGreaterThan(10);
+      expect(truncated(bodyCell(0))).toBe(false);
+    });
+
+    it('a truncated header ends whole', async () => {
+      await setUp((h) => withColumn(h, 'age', { header: 'Age in completed years' }));
+      const text = (): Element =>
+        headerCell('Age in completed years').querySelector('.header-text')!;
+      expect(truncated(text())).toBe(true);
+
+      await dblClickHandle('Age in completed years');
+
+      expect(truncated(text())).toBe(false);
+    });
+
+    it('a double-click announces only the fit', async () => {
+      await setUp();
+
+      await dblClickHandle('Name');
+      await sleep(350);
+
+      expect(announcement()).toBe(T.widthFitted('Name', share(host.widths()['name'])));
+    });
+
+    it('a double-click after a drag does not fit', async () => {
+      await setUp();
+      await drag('Name', at('Name', 14));
+
+      await clickHandle('Name');
+      handle('Name').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
+      await settle();
+
+      expect(host.widthsChange).toHaveBeenCalledTimes(1);
+      expect(host.widths()).toEqual({ name: 14 });
+    });
+
+    it('End fits in resize mode; Escape restores the width and writes nothing', async () => {
+      await setUp((h) => h.widths.set({ name: 12 }));
+      await focusHeader(0);
+      await enterMode();
+
+      await press('{End}');
+
+      expect(inMode()).toBe(true);
+      expect(widthOf('Name')).toBeLessThan(160);
+      expect(truncated(bodyCell(0))).toBe(false);
+      expect(announcement()).toBe(T.widthFitted('Name', share(widthOf('Name') / 16)));
+      expect(host.widthsChange).not.toHaveBeenCalled();
+
+      await press('{Escape}');
+
+      expect(host.widthsChange).not.toHaveBeenCalled();
+      expect(widthOf('Name')).toBe(192);
+      expect(announcement()).toBe(T.widthCancelled('Name', share(12)));
+    });
+
+    it('End then Enter writes the fit once', async () => {
+      await setUp();
+      await focusHeader(0);
+      await enterMode();
+
+      await press('{End}');
+      await press('{Enter}');
+
+      expect(host.widthsChange).toHaveBeenCalledTimes(1);
+      expect(widthOf('Name')).toBeCloseTo(host.widths()['name'] * 16, 1);
       expect(inMode()).toBe(false);
     });
   });

@@ -148,6 +148,7 @@ $resize-handle-active-color: light-dark(#46464f, #c7c6d0);
     inset-inline-end: 0;
     width: var(--wj-grid-resize-handle-width, 0.5rem);
     cursor: col-resize;
+    user-select: none; // a double-click fits (§ 5): it selects no text
     color: var(--wj-grid-resize-handle-color, #{$resize-handle-color});
 
     // A faint line on the edge at rest, as the faint sort arrow.

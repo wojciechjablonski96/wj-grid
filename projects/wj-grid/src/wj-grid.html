@@ -55,6 +55,7 @@
             data-wj-grid-no-sort
             aria-hidden="true"
             (pointerdown)="onHandlePointerDown($event, column.id)"
+            (dblclick)="onHandleDblClick(column.id)"
           ></span>
         }
       </div>

@@ -26,13 +26,14 @@ import {
   ActiveCell,
   GridPosition,
   RESERVED,
+  clamp,
   nextCell,
   pageRows,
   recoverFocus,
 } from './grid-navigation';
 import { isTruncated, placeTooltip } from './grid-tooltip';
 import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
-import { applyResizeKey, clampWidth, pointerWidth } from './column-resize';
+import { applyResizeKey, clampWidth, measureFit, pointerWidth } from './column-resize';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { SortColumn, sortColumn, sortRows } from './sort-rows';
 import { visibleRange } from './visible-range';
@@ -155,8 +156,9 @@ interface RenderedRow<T> {
  * A column with `resizable` has a handle on the trailing edge of its header: drag it, or click it
  * and then click in the header row to place the edge. Ctrl+Enter (Cmd+Enter on macOS) on the
  * header enters the same resize mode: the arrows change the width (Shift: by 4 rem), Home goes to
- * the minimum, Enter or Tab confirms, Delete resets to the declared width and Escape cancels. The
- * result is the two-way `widths` model. Until the header menu (#265), resetting with a pointer and
+ * the minimum, End fits the column to its header and rendered cells, Enter or Tab confirms, Delete
+ * resets to the declared width and Escape cancels. A double-click on the handle fits and confirms.
+ * The result is the two-way `widths` model. Until the header menu (#265), resetting with a pointer and
  * a 24 px pointer target are missing (docs/designs/wj-grid-261-resizing.md, D10).
  *
  * States are content slots: project an element with `wjGridEmpty`, `wjGridLoading` or
@@ -425,6 +427,12 @@ export class WjGrid<T = unknown> {
   private resizeMode: { columnId: string; original: number } | null = null;
   /** A pointer pressed on a resize handle. */
   private pressed: Press | null = null;
+  /**
+   * Whether the last two presses on a handle reached Dragging (§ 4.1): a double-click that
+   * follows a drag does not fit.
+   */
+  private lastPressDragged = false;
+  private previousPressDragged = false;
   /** The press placed an edge in resize mode: its click does not sort. */
   private placeClick = false;
   /** A pending width or entry announcement. */
@@ -953,6 +961,30 @@ export class WjGrid<T = unknown> {
     this.headerCellOf(press.columnId)?.focus({ preventScroll: true });
   }
 
+  /**
+   * A double-click on a handle fits the column and confirms (§ 5, CUJ 3). Its clicks entered
+   * resize mode, and the second confirmed the first: the entry announcement is dropped, so only
+   * the fit is announced. Ignored when either press dragged.
+   */
+  protected onHandleDblClick(columnId: string): void {
+    const column = this.resolved().find((c) => c.id === columnId);
+    if (!column || this.pressed || this.lastPressDragged || this.previousPressDragged) {
+      return;
+    }
+    const width = this.fitWidth(column);
+    if (width === null) {
+      return;
+    }
+    const original =
+      this.resizeMode?.columnId === columnId ? this.resizeMode.original : this.currentWidth(column);
+    clearTimeout(this.announceTimer);
+    if (width !== original) {
+      this.widths.update((widths) => ({ ...widths, [columnId]: width }));
+    }
+    this.announce(this.intl.texts().widthFitted(column.header, this.share(width)));
+    this.finishResize();
+  }
+
   /** A gesture taken away (pointercancel, lost capture): a drag ends without a write. */
   private onHandleCancel(event: PointerEvent): void {
     const press = this.pressed;
@@ -972,6 +1004,8 @@ export class WjGrid<T = unknown> {
       return;
     }
     this.pressed = null;
+    this.previousPressDragged = this.lastPressDragged;
+    this.lastPressDragged = press.dragging;
     cancelAnimationFrame(press.frame);
     press.detach();
     try {
@@ -1047,6 +1081,17 @@ export class WjGrid<T = unknown> {
           );
         }
         this.revealEdge(column.id);
+        break;
+      }
+      case 'fit': {
+        // A draft, as a step: Escape still restores the width the mode began with.
+        const width = this.fitWidth(column);
+        if (width !== null) {
+          this.draft.set({ columnId: column.id, width, inMode: true });
+          clearTimeout(this.announceTimer);
+          this.announce(texts.widthFitted(header, this.share(width)));
+          this.revealEdge(column.id);
+        }
         break;
       }
       case 'reset':
@@ -1154,6 +1199,23 @@ export class WjGrid<T = unknown> {
     }
     const width = this.headerCellOf(column.id)?.getBoundingClientRect().width ?? 0;
     return clampWidth(width / this.rootFontSize(), column.bounds);
+  }
+
+  /**
+   * The width that shows a column's header and rendered cells whole (§ 5): measured, rounded up,
+   * then clamped to the bounds. Rows outside the rendered range are not measured.
+   */
+  private fitWidth(column: WjGridResolvedColumn<T>): number | null {
+    const index = this.resolved().indexOf(column);
+    const header = index < 0 ? null : this.cellAt(0, index);
+    if (!header) {
+      return null;
+    }
+    const cells = Array.from(
+      this.host.querySelectorAll<HTMLElement>(`[data-wj-grid-cell][data-col="${index}"]`),
+    ).filter((cell) => cell !== header && cell.closest('wj-grid') === this.host);
+    const width = measureFit(header, cells, this.rootFontSize());
+    return clamp(width, column.bounds.min, column.bounds.max);
   }
 
   /** A width as a fraction of the grid's visible width, for the announcements. */
