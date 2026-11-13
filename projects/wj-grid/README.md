@@ -43,6 +43,7 @@ next Tab leaves it. Name it with `ariaLabel` or `ariaLabelledby`; an `aria-label
 | Ctrl+Home         | the first header cell, with the view back at the top                        |
 | Ctrl+End          | the last cell of the last row                                               |
 | PageUp / PageDown | a page of fully visible rows minus one, in the same column                  |
+| Ctrl+Enter        | on a resizable header: resize mode (see [Resizing](#resizing))              |
 
 Cmd counts as Ctrl on every platform. Space, Shift+Space and Shift with an arrow key are
 reserved for selection (a later phase): the grid stops them from scrolling and does nothing yet.
@@ -82,7 +83,8 @@ column, a tooltip shows its full text:
 - at once when the cell gets keyboard focus or is tapped; it follows the cell when the grid
   scrolls to reveal it, and a resting pointer does not take it over;
 - closed by Escape (which does nothing else that time, WCAG 1.4.13), by focus leaving, or by
-  scrolling for a hover tooltip.
+  scrolling for a hover tooltip;
+- closed and suppressed while a column is resized; Escape in resize mode cancels the resize.
 
 The tooltip is hidden from screen readers: the cell's accessible name already is its full text,
 since CSS truncation does not change the text. Cells with a `cell` template get no tooltip:
@@ -97,10 +99,10 @@ A column with `sortable: true` sorts. The sort is the two-way `sort` model, a li
 <wj-grid [columns]="columns" [rows]="rows" [(sort)]="sort" ariaLabel="Shifts" />
 ```
 
-| On a sortable header       | Sort becomes                                                         |
-| -------------------------- | -------------------------------------------------------------------- |
-| Enter or click             | this column alone, ascending; if already sorted, reversed            |
-| Shift+Enter or Shift+click | this column added ascending; if ascending, descending; else removed  |
+| On a sortable header       | Sort becomes                                                        |
+| -------------------------- | ------------------------------------------------------------------- |
+| Enter or click             | this column alone, ascending; if already sorted, reversed           |
+| Shift+Enter or Shift+click | this column added ascending; if ascending, descending; else removed |
 
 - A `text` column sorts by its text as shown (its `format`), with `Intl.Collator` of the active
   locale (numeric, case and accents ignored); `number`, `date` and `boolean` columns by value. A
@@ -113,9 +115,51 @@ A column with `sortable: true` sorts. The sort is the two-way `sort` model, a li
 - The primary key's header carries `aria-sort`; every sortable header is described by the hint
   (`sortHint`) and, for a secondary key, its position (`sortKey`). A sort made from the header
   is announced (`sortedBy`, `notSorted`); setting `sort` from code is silent.
-- With a sortable column the header row is at least 48 px tall (at a 16 px root).
+- With a sortable or resizable column the header row is at least 48 px tall (at a 16 px root).
 - Known gaps until the header menu: sorting by several columns needs a keyboard (Shift), and a
   primary key on a column hidden by `hideBelow` shows on no header.
+
+## Resizing
+
+A column with `resizable: true` can be resized by the user. The widths are the two-way `widths`
+model, a `Record<string, number>` of widths in rem by column id: bind it with `[(widths)]` to
+read, set or save it.
+
+```html
+<wj-grid [columns]="columns" [rows]="rows" [(widths)]="widths" ariaLabel="Shifts" />
+```
+
+- **Drag** the handle at the inline end of the header (8 px wide). Widths move in steps of
+  1/16 rem.
+- **Two clicks**, for those who cannot drag (WCAG 2.5.7): a click on the handle enters resize
+  mode, and a click in the header row places the edge there and confirms. A press anywhere else
+  in the grid confirms.
+- **Keys** on a resizable header:
+
+| Key                       | In resize mode                                               |
+| ------------------------- | ------------------------------------------------------------ |
+| Ctrl+Enter                | enters resize mode (from navigation); confirms (in the mode) |
+| Left / Right              | 0.5 rem narrower / wider (swapped in right-to-left)          |
+| Shift+Left / Shift+Right  | 4 rem narrower / wider                                       |
+| Home                      | the minimum width                                            |
+| Enter, Tab, focus leaving | confirms                                                     |
+| Delete / Backspace        | back to the declared width (removes the entry)               |
+| Escape                    | cancels, back to the width before the mode                   |
+
+- An entry overrides the column's `width`, `flex`, `minWidth` and `maxWidth`. It is shown
+  clamped to its bounds and never written back clamped. The minimum is `minWidth`, else
+  min(5 rem, `width`), else 5 rem; the maximum is `maxWidth`, else 100 rem.
+- Entries of a hidden, unknown or non-resizable column stay in `widths` without effect, so saved
+  widths survive a column that comes back. A value that is not a finite number above zero is
+  ignored, with a dev-mode warning.
+- The grid writes `widths` once per finished resize. A resize made by the user is announced, as
+  a percentage of the grid's width; setting `widths` from code is silent. Resizable headers are
+  described by the hint (`resizeHint`). Reset all widths from the app with `widths.set({})`.
+- When every shown column is resized and they add up to less than the grid, the empty space
+  stays at the end of the rows.
+- Known gaps until the header menu (#265): the 8 px handle is below the 24 px target size of
+  WCAG 2.5.8 and sits next to the sort target; a width can be reset only with the keyboard; fit
+  to content is not available on touch.
 
 ## Size and narrow screens
 
@@ -142,6 +186,8 @@ columns = [
   ignored with a dev-mode warning.
 - Hide only what is secondary or shown elsewhere: the grid does not show hidden values anywhere.
 - On touch screens prefer `density="spacious"`, so rows are comfortable targets for a finger.
+- Restored `widths` are shown as they are: on a grid narrower than the resized columns, the grid
+  scrolls sideways.
 
 ## Develop
 
@@ -193,23 +239,26 @@ first rendered), possibly after yours:
 @layer wj-grid, base, components, utilities;
 ```
 
-| Property                          | What                                                                        |
-| --------------------------------- | --------------------------------------------------------------------------- |
-| `--wj-grid-color`                 | text                                                                        |
-| `--wj-grid-background`            | body background                                                             |
-| `--wj-grid-font`                  | `font` shorthand (default `inherit`)                                        |
-| `--wj-grid-border-color`          | row lines                                                                   |
-| `--wj-grid-header-background`     | header row (opaque: rows scroll under it)                                   |
-| `--wj-grid-header-color`          | header text                                                                 |
-| `--wj-grid-header-font-weight`    | header weight (default `600`)                                               |
-| `--wj-grid-header-hover-background` | hovered sortable header (opaque)                                          |
-| `--wj-grid-sort-indicator-color`  | sort arrow and key position (default `currentColor`)                        |
-| `--wj-grid-row-hover-background`  | hovered row                                                                 |
-| `--wj-grid-row-stripe-background` | odd rows when `striped`                                                     |
-| `--wj-grid-cell-padding`          | inline padding of a cell (default `0.75rem`)                                |
-| `--wj-grid-focus-ring-color`      | focus ring of a cell (default `currentColor`; `Highlight` in forced colors) |
-| `--wj-grid-tooltip-background`    | tooltip of a truncated text                                                 |
-| `--wj-grid-tooltip-color`         | tooltip text                                                                |
+| Property                               | What                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `--wj-grid-color`                      | text                                                                        |
+| `--wj-grid-background`                 | body background                                                             |
+| `--wj-grid-font`                       | `font` shorthand (default `inherit`)                                        |
+| `--wj-grid-border-color`               | row lines                                                                   |
+| `--wj-grid-header-background`          | header row (opaque: rows scroll under it)                                   |
+| `--wj-grid-header-color`               | header text                                                                 |
+| `--wj-grid-header-font-weight`         | header weight (default `600`)                                               |
+| `--wj-grid-header-hover-background`    | hovered sortable header (opaque)                                            |
+| `--wj-grid-sort-indicator-color`       | sort arrow and key position (default `currentColor`)                        |
+| `--wj-grid-row-hover-background`       | hovered row                                                                 |
+| `--wj-grid-row-stripe-background`      | odd rows when `striped`                                                     |
+| `--wj-grid-cell-padding`               | inline padding of a cell (default `0.75rem`)                                |
+| `--wj-grid-focus-ring-color`           | focus ring of a cell (default `currentColor`; `Highlight` in forced colors) |
+| `--wj-grid-tooltip-background`         | tooltip of a truncated text                                                 |
+| `--wj-grid-tooltip-color`              | tooltip text                                                                |
+| `--wj-grid-resize-handle-width`        | width of a resize handle (default `0.5rem`)                                 |
+| `--wj-grid-resize-handle-color`        | resize handle line at rest                                                  |
+| `--wj-grid-resize-handle-active-color` | resize handle line on hover, while dragging and in resize mode              |
 
 Breaking changes in `0.x` (phase 1, #258):
 

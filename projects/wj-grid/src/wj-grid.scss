@@ -10,6 +10,8 @@ $header-hover-background: light-dark(#e2e2e9, #38383e);
 $stripe-background: light-dark(#f6f6fa, #232327);
 $tooltip-background: light-dark(#2f2f33, #e4e1e6);
 $tooltip-color: light-dark(#fff, #1b1b1f);
+$resize-handle-color: light-dark(#c7c6d0, #46464f);
+$resize-handle-active-color: light-dark(#46464f, #c7c6d0);
 
 // One layer for everything the package ships (docs/analysis/10-wj-grid.md, Cascade layer): any
 // app style outside a layer wins, with a plain selector.
@@ -129,7 +131,57 @@ $tooltip-color: light-dark(#fff, #1b1b1f);
     }
   }
 
-  // Read by screen readers, not shown: the sort hint, key positions and announcements.
+  // Resizing (#261, docs/designs/wj-grid-261-resizing.md § 3): the handle sits on the cell's
+  // trailing edge, inside it, so the cell's overflow does not clip it; the padding keeps the text
+  // and the sort indicator out from under it.
+  .header .cell.resizable {
+    position: relative;
+    padding-inline-end: max(
+      var(--wj-grid-cell-padding, 0.75rem),
+      var(--wj-grid-resize-handle-width, 0.5rem)
+    );
+  }
+
+  .resize-handle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: var(--wj-grid-resize-handle-width, 0.5rem);
+    cursor: col-resize;
+    color: var(--wj-grid-resize-handle-color, #{$resize-handle-color});
+
+    // A faint line on the edge at rest, as the faint sort arrow.
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0.5rem;
+      inset-inline-end: 0;
+      border-inline-end: 1px solid currentcolor;
+    }
+  }
+
+  .resize-handle:hover,
+  .cell.resizing .resize-handle {
+    color: var(--wj-grid-resize-handle-active-color, #{$resize-handle-active-color});
+  }
+
+  // Resize mode and a drag: a dashed outline, a different shape from the focus ring, so the
+  // mode is not shown by colour alone (D7).
+  .header .cell.resizing {
+    outline: 0.125rem dashed var(--wj-grid-focus-ring-color, currentcolor);
+    outline-offset: -0.125rem;
+  }
+
+  .header.resize-mode {
+    cursor: col-resize;
+  }
+
+  :host(.wj-grid-dragging) {
+    cursor: col-resize;
+    user-select: none;
+  }
+
+  // Read by screen readers, not shown: the hints, key positions and announcements.
   .visually-hidden {
     position: absolute;
     width: 0.0625rem;
@@ -204,6 +256,19 @@ $tooltip-color: light-dark(#fff, #1b1b1f);
     .sort-indicator {
       color: CanvasText;
       opacity: 1;
+    }
+
+    .resize-handle {
+      color: CanvasText;
+    }
+
+    .resize-handle:hover,
+    .cell.resizing .resize-handle {
+      color: Highlight;
+    }
+
+    .header .cell.resizing {
+      outline-color: Highlight;
     }
   }
 }

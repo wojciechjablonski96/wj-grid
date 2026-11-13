@@ -147,6 +147,6 @@ function cellAt(
   return { row, col, rowKey: row > 0 ? rowKeys[row - 1] : null, columnId: columnIds[col], mode };
 }
 
-function clamp(value: number, min: number, max: number): number {
+export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

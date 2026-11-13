@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   Signal,
   afterNextRender,
   afterRenderEffect,
@@ -17,6 +18,7 @@ import {
   linkedSignal,
   model,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 
@@ -30,6 +32,7 @@ import {
 } from './grid-navigation';
 import { isTruncated, placeTooltip } from './grid-tooltip';
 import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
+import { applyResizeKey, clampWidth, pointerWidth } from './column-resize';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { SortColumn, sortColumn, sortRows } from './sort-rows';
 import { visibleRange } from './visible-range';
@@ -43,7 +46,7 @@ export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
 /** A CSS class, or several, or nothing. */
 export type WjGridClass = string | string[] | null | undefined;
 
-/** Row heights in rem; the header row too, unless a column sorts (HEADER_MIN_HEIGHT). */
+/** Row heights in rem; the header row too, unless a column sorts or resizes (HEADER_MIN_HEIGHT). */
 const ROW_HEIGHT: Record<WjGridDensity, number> = {
   compact: 2,
   comfortable: 2.5,
@@ -54,16 +57,64 @@ const ROW_HEIGHT: Record<WjGridDensity, number> = {
 const HIDDEN_SEPARATOR = '\u0000';
 
 /**
- * The least height of the header row when a column sorts, in rem: 48 px of cell at a 16 px root,
- * plus the row's 1 px bottom border, which sits inside its height (#260, D7).
+ * The least height of the header row when a column sorts or resizes, in rem: 48 px of cell at a
+ * 16 px root, plus the row's 1 px bottom border, which sits inside its height (#260, D7).
  */
 const HEADER_MIN_HEIGHT = 3.0625;
+
+/** How far a pointer pressed on a resize handle moves before it drags, in px (#261, § 4.1). */
+const DRAG_THRESHOLD = 4;
+
+/** The delay of a width announcement after the last step, and of a pointer entry, in ms. */
+const ANNOUNCE_DELAY = 300;
 
 /** Appended to an announcement that repeats the previous one, so it is read again. */
 const NO_BREAK_SPACE = String.fromCodePoint(0xa0);
 
-/** Per-grid ids for the elements that describe sortable headers. */
+/** Per-grid ids for the elements that describe sortable and resizable headers. */
 let nextGridId = 0;
+
+/** A `widths` entry the grid uses: a finite number above zero. */
+function usableWidth(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+/** The CSS sizing of a shown column, as its header and body cells bind it. */
+interface ColumnLayout {
+  flex: string;
+  minWidth: number | null;
+  maxWidth: number | null;
+}
+
+/** Two layouts by value, so a write that changes no shown width leaves the cells alone. */
+function sameLayout(a: Map<string, ColumnLayout>, b: Map<string, ColumnLayout>): boolean {
+  if (a.size !== b.size) {
+    return false;
+  }
+  for (const [id, x] of a) {
+    const y = b.get(id);
+    if (!y || x.flex !== y.flex || x.minWidth !== y.minWidth || x.maxWidth !== y.maxWidth) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** A pointer pressed on a resize handle: Pressed, then Dragging once it moved far enough. */
+interface Press {
+  columnId: string;
+  pointerId: number;
+  startX: number;
+  /** The column's width when the press began, in rem, to cancel a drag. */
+  original: number;
+  handle: HTMLElement;
+  /** The pending animation frame of a drag, or 0. */
+  frame: number;
+  lastX: number;
+  dragging: boolean;
+  /** Removes the gesture's listeners from the handle. */
+  detach: () => void;
+}
 
 /** The effective keys as one string, to compare two sorts by value. */
 function sortSignature(keys: readonly WjGridSortKey[]): string {
@@ -101,6 +152,13 @@ interface RenderedRow<T> {
  * several columns needs a keyboard, and a primary key on a column hidden by `hideBelow` shows on
  * no header.
  *
+ * A column with `resizable` has a handle on the trailing edge of its header: drag it, or click it
+ * and then click in the header row to place the edge. Ctrl+Enter (Cmd+Enter on macOS) on the
+ * header enters the same resize mode: the arrows change the width (Shift: by 4 rem), Home goes to
+ * the minimum, Enter or Tab confirms, Delete resets to the declared width and Escape cancels. The
+ * result is the two-way `widths` model. Until the header menu (#265), resetting with a pointer and
+ * a 24 px pointer target are missing (docs/designs/wj-grid-261-resizing.md, D10).
+ *
  * States are content slots: project an element with `wjGridEmpty`, `wjGridLoading` or
  * `wjGridError` and the grid shows it when it applies. All three are created with the grid, shown
  * or not. `rowClass` and `cellClass` add classes you style from global styles; striping and hover
@@ -117,6 +175,7 @@ interface RenderedRow<T> {
     // without tabbable content); focus on it is forwarded to the active cell.
     tabindex: '-1',
     '[class.striped]': 'striped()',
+    '[class.wj-grid-dragging]': 'draft()?.inMode === false',
     // Keeps a revealed cell below the sticky header (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'headerHeight()',
     '(scroll)': 'onScroll()',
@@ -157,6 +216,17 @@ export class WjGrid<T = unknown> {
    * header is announced, so setting it (a restored view) is silent.
    */
   readonly sort = model<readonly WjGridSortKey[]>([]);
+  /**
+   * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
+   * column's `width`, `flex`, `minWidth` and `maxWidth` and is shown clamped to the column's
+   * bounds; the grid never writes the clamped value back. Entries of hidden or unknown columns,
+   * and of columns that are not resizable, are kept and have no effect; a value that is not a
+   * finite number above zero is ignored. The grid writes the model once per finished resize; a
+   * write by the app is not announced. Wide entries make a narrow grid scroll sideways; when every
+   * shown column is resized and they add up to less than the grid, the space left stays empty at
+   * the end of the rows.
+   */
+  readonly widths = model<Readonly<Record<string, number>>>({});
   /** CSS classes for a row, from the row and its index in the displayed order. */
   readonly rowClass = input<(row: T, index: number) => WjGridClass>();
   /** CSS classes for a cell, from its value, its row and its column. */
@@ -172,6 +242,7 @@ export class WjGrid<T = unknown> {
   private readonly intl = inject(WjGridIntl);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
 
   private readonly scrollTop = signal(0);
   private readonly viewportHeight = signal(0);
@@ -293,14 +364,49 @@ export class WjGrid<T = unknown> {
       ),
   );
 
-  /** A column sorts: the header is tall enough for a finger (D7); hidden columns count too. */
+  /** A column sorts: the header is tall enough for a finger (#260 D7); hidden columns count too. */
   protected readonly anySortable = computed(() => this.sortableIds().size > 0);
 
-  /** Per-grid id prefix for the descriptions of sortable headers. */
+  /** A column resizes: the header is tall enough for a finger too (#261, § 6); hidden ones count. */
+  protected readonly anyResizable = computed(() => this.columns().some((c) => c.resizable));
+
+  /** Per-grid id prefix for the descriptions of sortable and resizable headers. */
   protected readonly gridId = `wj-grid-${nextGridId++}`;
 
-  /** The last sort made from the header, read by the live region; never cleared. */
+  /** The last sort or resize announced, read by the live region; never cleared. */
   protected readonly announcement = signal('');
+
+  /**
+   * The width shown while a column is dragged (`inMode` false) or in resize mode (`inMode` true),
+   * in rem; null otherwise (#261, § 4.1). Never written to `widths` before the gesture ends.
+   */
+  protected readonly draft = signal<{ columnId: string; width: number; inMode: boolean } | null>(
+    null,
+  );
+
+  /** The hint every resizable header is described by. */
+  protected readonly resizeHint = computed(() => this.intl.texts().resizeHint);
+
+  /**
+   * The CSS sizing of each shown column: its own, or fixed at its draft or `widths` entry. The
+   * cells read it instead of the resolved column, and nothing upstream reads it, so a width
+   * change neither resolves nor sorts again (Goal 3).
+   */
+  protected readonly layout = computed(
+    () =>
+      new Map<string, ColumnLayout>(
+        this.resolved().map((column) => {
+          const width = this.resizedWidth(column);
+          return [
+            column.id,
+            width === null
+              ? { flex: column.flex, minWidth: column.minWidth, maxWidth: column.maxWidth }
+              : { flex: `0 0 ${width}rem`, minWidth: null, maxWidth: null },
+          ];
+        }),
+      ),
+    { equal: sameLayout },
+  );
 
   private readonly keys = computed(() => this.items().map((row) => this.rowKey(row)));
 
@@ -315,6 +421,14 @@ export class WjGrid<T = unknown> {
   private openCell: HTMLElement | null = null;
   /** The element in a cell that last received focus, to restore it after a re-sort. */
   private lastFocused: HTMLElement | null = null;
+  /** Resize mode: the column and its width before the mode, to cancel (#261, § 4.1). */
+  private resizeMode: { columnId: string; original: number } | null = null;
+  /** A pointer pressed on a resize handle. */
+  private pressed: Press | null = null;
+  /** The press placed an edge in resize mode: its click does not sort. */
+  private placeClick = false;
+  /** A pending width or entry announcement. */
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** One tooltip per grid: the full text of a truncated cell or header (§ 4 of the design). */
   private readonly tooltip = viewChild.required<ElementRef<HTMLElement>>('tooltip');
@@ -351,9 +465,14 @@ export class WjGrid<T = unknown> {
   /** The row height in rem. */
   protected readonly rowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
-  /** The header row's height in rem: the row height, and at least 48 px when a column sorts. */
+  /**
+   * The header row's height in rem: the row height, and at least 48 px when a column sorts or
+   * resizes.
+   */
   protected readonly headerHeight = computed(() =>
-    this.anySortable() ? Math.max(this.rowHeight(), HEADER_MIN_HEIGHT) : this.rowHeight(),
+    this.anySortable() || this.anyResizable()
+      ? Math.max(this.rowHeight(), HEADER_MIN_HEIGHT)
+      : this.rowHeight(),
   );
 
   /** What the body shows: the rows, or the slot of the state that replaces them. */
@@ -410,8 +529,29 @@ export class WjGrid<T = unknown> {
 
   /** The width below which the grid scrolls sideways, in rem: from the columns, not the content. */
   protected readonly tableMinWidth = computed(() =>
-    this.shownColumns().reduce((sum, c) => sum + (c.width ?? c.minWidth ?? DEFAULT_MIN_WIDTH), 0),
+    this.resolved().reduce(
+      (sum, c) =>
+        sum + (this.resizedWidth(c) ?? c.source.width ?? c.source.minWidth ?? DEFAULT_MIN_WIDTH),
+      0,
+    ),
   );
+
+  /**
+   * The width a resizable column is shown at, in rem: its draft, else its usable `widths` entry
+   * clamped to its bounds; null when neither applies.
+   */
+  private resizedWidth(column: WjGridResolvedColumn<T>): number | null {
+    if (!column.source.resizable) {
+      return null;
+    }
+    const draft = this.draft();
+    if (draft?.columnId === column.id) {
+      return draft.width;
+    }
+    const widths = this.widths();
+    const entry: unknown = Object.hasOwn(widths, column.id) ? widths[column.id] : undefined;
+    return usableWidth(entry) ? clampWidth(entry, column.bounds) : null;
+  }
 
   constructor() {
     afterNextRender(() => {
@@ -425,7 +565,10 @@ export class WjGrid<T = unknown> {
               this.hostWidth.set(entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth);
             }
           }
-          this.measure();
+          // A drag resizes the header row on every frame; nothing needs a new measure then.
+          if (!this.pressed?.dragging) {
+            this.measure();
+          }
         });
         observer.observe(this.host);
         // The header row is sized in rem: it also resizes when the root font size changes.
@@ -443,7 +586,24 @@ export class WjGrid<T = unknown> {
       this.destroyRef.onDestroy(() => widgets.disconnect());
     });
 
-    this.destroyRef.onDestroy(() => this.hideTooltip());
+    this.destroyRef.onDestroy(() => {
+      this.hideTooltip();
+      clearTimeout(this.announceTimer);
+      this.release();
+    });
+
+    // A gesture whose column left the shown columns (removed, or hidden by `hideBelow`) ends
+    // silently; columns replaced with the same ids leave it running (§ 4.4).
+    effect(() => {
+      const ids = new Set(this.resolved().map((c) => c.id));
+      untracked(() => {
+        const id = this.pressed?.columnId ?? this.resizeMode?.columnId ?? this.draft()?.columnId;
+        if (id !== undefined && !ids.has(id)) {
+          this.release();
+          this.finishResize();
+        }
+      });
+    });
 
     afterRenderEffect(() => {
       // Runs again when the rows, the columns or the state change the DOM under the active cell.
@@ -511,6 +671,27 @@ export class WjGrid<T = unknown> {
     if (!active || !cell || event.defaultPrevented || event.isComposing) {
       return;
     }
+    if (this.pressed) {
+      // A pointer is down on a handle: Escape cancels a drag, every other key waits (§ 4.1).
+      event.preventDefault();
+      if (event.key === 'Escape') {
+        const press = this.pressed;
+        this.release();
+        if (press.dragging) {
+          this.announce(
+            this.intl
+              .texts()
+              .widthCancelled(this.headerOf(press.columnId), this.share(press.original)),
+          );
+          this.finishResize();
+        }
+      }
+      return;
+    }
+    if (this.resizeMode) {
+      this.onResizeKey(event);
+      return;
+    }
     if (active.mode === 'interaction') {
       this.onInteractionKey(event, cell);
       return;
@@ -520,9 +701,22 @@ export class WjGrid<T = unknown> {
       return;
     }
     const noCommand = !event.ctrlKey && !event.metaKey && !event.altKey;
+    const header = active.row === 0 ? this.resolved()[active.col] : undefined;
+    // Ctrl+Enter (Cmd+Enter) on a resizable header enters resize mode (#261, § 4.3).
+    if (
+      header?.source.resizable &&
+      event.key === 'Enter' &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      !event.repeat
+    ) {
+      event.preventDefault();
+      this.enterResizeMode(header, this.currentWidth(header), true);
+      return;
+    }
     // Enter on a sortable header sorts, from the active cell (it may be ahead of DOM focus);
     // Shift adds a key. A held Enter sorts once (#260, § 4).
-    const header = active.row === 0 ? this.resolved()[active.col] : undefined;
     if (noCommand && event.key === 'Enter' && header?.source.sortable) {
       event.preventDefault();
       if (!event.repeat) {
@@ -555,7 +749,7 @@ export class WjGrid<T = unknown> {
         rowCount: rows ? this.items().length : 0,
         colCount: this.resolved().length,
         pageRows: pageRows(this.viewportHeight(), rowPx, this.headerHeight() * this.rootFontSize()),
-        rtl: getComputedStyle(this.host).direction === 'rtl',
+        rtl: this.isRtl(),
       },
     );
     if (result === null) {
@@ -576,7 +770,38 @@ export class WjGrid<T = unknown> {
   private pressedCell: HTMLElement | null = null;
 
   protected onPointerDown(event: PointerEvent): void {
-    this.pressedCell = this.ownCell(event.target);
+    this.placeClick = false;
+    const cell = this.ownCell(event.target);
+    this.pressedCell = cell;
+    const mode = this.resizeMode;
+    if (!mode || (event.target as Element).closest('.resize-handle')) {
+      // A press on a handle is the handle's own (onHandlePointerDown).
+      return;
+    }
+    // In resize mode a primary press in the header row places the edge there and confirms; any
+    // other press confirms (§ 4.1).
+    let placed = false;
+    if (cell?.dataset['row'] === '0' && event.button === 0 && event.isPrimary) {
+      const column = this.resolved().find((c) => c.id === mode.columnId);
+      const header = this.headerCellOf(mode.columnId);
+      if (column && header) {
+        this.draft.set({
+          columnId: column.id,
+          width: pointerWidth(
+            event.clientX,
+            header.getBoundingClientRect(),
+            this.isRtl(),
+            this.rootFontSize(),
+            column.bounds,
+          ),
+          inMode: true,
+        });
+        placed = true;
+      }
+    }
+    this.confirmResize();
+    // After the confirm, which clears it: the click that follows this press must not sort.
+    this.placeClick = placed;
   }
 
   /**
@@ -588,6 +813,10 @@ export class WjGrid<T = unknown> {
     const cell = this.ownCell(event.target);
     const pressed = this.pressedCell;
     this.pressedCell = null;
+    if (this.placeClick) {
+      this.placeClick = false;
+      return;
+    }
     if (!cell || cell.dataset['row'] !== '0' || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
@@ -615,9 +844,335 @@ export class WjGrid<T = unknown> {
       header: headers.get(key.columnId) ?? key.columnId,
       direction: key.direction === 'asc' ? texts.sortAscending : texts.sortDescending,
     }));
-    const text = keys.length > 0 ? texts.sortedBy(keys) : texts.notSorted;
+    this.announce(keys.length > 0 ? texts.sortedBy(keys) : texts.notSorted);
+  }
+
+  /** Writes the live region. */
+  private announce(text: string): void {
+    clearTimeout(this.announceTimer);
     // The same words twice in a row would not be read again: a trailing no-break space toggles.
     this.announcement.update((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
+  }
+
+  /** Writes the live region after a pause, replacing a pending announcement. */
+  private announceLater(text: () => string): void {
+    clearTimeout(this.announceTimer);
+    this.announceTimer = setTimeout(() => this.announce(text()), ANNOUNCE_DELAY);
+  }
+
+  // ----- Resizing (#261, docs/designs/wj-grid-261-resizing.md § 4) -----
+
+  /** A press on a resize handle: Pressed, then Dragging past the threshold, until it ends. */
+  protected onHandlePointerDown(event: PointerEvent, columnId: string): void {
+    if (event.button !== 0 || !event.isPrimary || event.defaultPrevented || this.pressed) {
+      return;
+    }
+    const column = this.resolved().find((c) => c.id === columnId);
+    const handle = event.currentTarget as HTMLElement;
+    if (!column) {
+      return;
+    }
+    // A press on a handle in resize mode confirms the mode first (§ 4.1); the host's own
+    // pointerdown, which runs after this one, leaves handles alone.
+    if (this.resizeMode) {
+      this.confirmResize();
+    }
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch {
+      // A pointer that is already gone: the listeners below still end the gesture.
+    }
+    const move = (e: PointerEvent): void => this.onHandleMove(e);
+    const up = (e: PointerEvent): void => this.onHandleUp(e);
+    const cancel = (e: PointerEvent): void => this.onHandleCancel(e);
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', cancel);
+    handle.addEventListener('lostpointercapture', cancel);
+    this.pressed = {
+      columnId,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      original: this.currentWidth(column),
+      handle,
+      frame: 0,
+      lastX: event.clientX,
+      dragging: false,
+      detach: () => {
+        handle.removeEventListener('pointermove', move);
+        handle.removeEventListener('pointerup', up);
+        handle.removeEventListener('pointercancel', cancel);
+        handle.removeEventListener('lostpointercapture', cancel);
+      },
+    };
+  }
+
+  private onHandleMove(event: PointerEvent): void {
+    const press = this.pressed;
+    if (press?.pointerId !== event.pointerId) {
+      return;
+    }
+    press.lastX = event.clientX;
+    if (!press.dragging) {
+      if (Math.abs(event.clientX - press.startX) < DRAG_THRESHOLD) {
+        return;
+      }
+      press.dragging = true;
+      this.hideTooltip();
+      this.draft.set({ columnId: press.columnId, width: press.original, inMode: false });
+    }
+    // One width per frame, from the latest pointer position.
+    press.frame ||= requestAnimationFrame(() => {
+      press.frame = 0;
+      const width = this.widthAt(press.columnId, press.lastX);
+      if (this.pressed === press && width !== null) {
+        this.draft.set({ columnId: press.columnId, width, inMode: false });
+      }
+    });
+  }
+
+  private onHandleUp(event: PointerEvent): void {
+    const press = this.pressed;
+    if (press?.pointerId !== event.pointerId) {
+      return;
+    }
+    this.release();
+    if (press.dragging) {
+      const width = this.widthAt(press.columnId, event.clientX) ?? press.original;
+      this.commit(press.columnId, press.original, width);
+      return;
+    }
+    // A click on the handle: resize mode, on the header that now holds focus.
+    const index = this.resolved().findIndex((c) => c.id === press.columnId);
+    if (index < 0) {
+      return;
+    }
+    // The mode first, so the focus move does not open the tooltip.
+    this.enterResizeMode(this.resolved()[index], press.original, false);
+    this.active.set(this.activeAt({ row: 0, col: index }));
+    this.headerCellOf(press.columnId)?.focus({ preventScroll: true });
+  }
+
+  /** A gesture taken away (pointercancel, lost capture): a drag ends without a write. */
+  private onHandleCancel(event: PointerEvent): void {
+    const press = this.pressed;
+    if (press?.pointerId !== event.pointerId) {
+      return;
+    }
+    this.release();
+    if (press.dragging) {
+      this.finishResize();
+    }
+  }
+
+  /** Ends a press: its frame, its listeners and its pointer capture. */
+  private release(): void {
+    const press = this.pressed;
+    if (!press) {
+      return;
+    }
+    this.pressed = null;
+    cancelAnimationFrame(press.frame);
+    press.detach();
+    try {
+      if (press.handle.hasPointerCapture(press.pointerId)) {
+        press.handle.releasePointerCapture(press.pointerId);
+      }
+    } catch {
+      // The handle is gone with its column.
+    }
+  }
+
+  /** The width that puts a column's trailing edge at `clientX`, or null if it is not shown. */
+  private widthAt(columnId: string, clientX: number): number | null {
+    const column = this.resolved().find((c) => c.id === columnId);
+    const header = this.headerCellOf(columnId);
+    if (!column || !header) {
+      return null;
+    }
+    return pointerWidth(
+      clientX,
+      header.getBoundingClientRect(),
+      this.isRtl(),
+      this.rootFontSize(),
+      column.bounds,
+    );
+  }
+
+  private enterResizeMode(column: WjGridResolvedColumn<T>, width: number, byKey: boolean): void {
+    this.hideTooltip();
+    this.resizeMode = { columnId: column.id, original: width };
+    this.draft.set({ columnId: column.id, width, inMode: true });
+    const text = (): string =>
+      this.intl.texts().resizeStarted(column.header) +
+      ' ' +
+      this.intl.texts().columnWidth(column.header, this.share(width));
+    if (byKey) {
+      this.announce(text());
+    } else {
+      // A click is followed by the focus move, which a screen reader reads first.
+      this.announceLater(text);
+    }
+  }
+
+  /** A key in resize mode, through the key table (§ 4.3). */
+  private onResizeKey(event: KeyboardEvent): void {
+    const mode = this.resizeMode!;
+    const draft = this.draft();
+    const column = this.resolved().find((c) => c.id === mode.columnId);
+    if (!column || draft?.columnId !== mode.columnId) {
+      this.finishResize();
+      return;
+    }
+    const result = applyResizeKey({ ...mode, draft: draft.width }, event, {
+      rtl: this.isRtl(),
+      bounds: column.bounds,
+    });
+    if (result.preventDefault) {
+      event.preventDefault();
+    }
+    const texts = this.intl.texts();
+    const header = column.header;
+    const effect = result.effect;
+    switch (effect.kind) {
+      case 'step':
+      case 'limit': {
+        const width = result.state!.draft;
+        this.draft.set({ columnId: column.id, width, inMode: true });
+        if (effect.kind === 'step') {
+          this.announceLater(() => texts.columnWidth(header, this.share(width)));
+        } else {
+          this.announce(
+            effect.bound === 'min' ? texts.widthMinimum(header) : texts.widthMaximum(header),
+          );
+        }
+        this.revealEdge(column.id);
+        break;
+      }
+      case 'reset':
+        this.resetWidth(column);
+        break;
+      case 'confirm':
+        this.confirmResize();
+        break;
+      case 'cancel':
+        this.announce(texts.widthCancelled(header, this.share(mode.original)));
+        this.finishResize();
+        break;
+    }
+  }
+
+  /** Ends resize mode, writing the shown width if it changed. */
+  private confirmResize(): void {
+    const mode = this.resizeMode;
+    const draft = this.draft();
+    if (!mode) {
+      return;
+    }
+    if (draft?.columnId === mode.columnId) {
+      this.commit(mode.columnId, mode.original, draft.width);
+    } else {
+      this.finishResize();
+    }
+  }
+
+  /** Writes a finished resize to `widths`, once, and announces it; an unchanged width is silent. */
+  private commit(columnId: string, original: number, width: number): void {
+    if (width !== original) {
+      this.widths.update((widths) => ({ ...widths, [columnId]: width }));
+      this.announce(this.intl.texts().widthSet(this.headerOf(columnId), this.share(width)));
+    }
+    this.finishResize();
+  }
+
+  /** Removes a column's entry, so it goes back to its declared sizing. */
+  private resetWidth(column: WjGridResolvedColumn<T>): void {
+    const widths = this.widths();
+    if (Object.hasOwn(widths, column.id)) {
+      const rest = { ...widths };
+      delete rest[column.id];
+      this.widths.set(rest);
+    }
+    this.announce(this.intl.texts().widthReset(column.header));
+    this.finishResize();
+  }
+
+  /** Leaves Pressed, Dragging and resize mode, showing `widths` again. */
+  private finishResize(): void {
+    clearTimeout(this.announceTimer);
+    this.resizeMode = null;
+    this.placeClick = false;
+    this.draft.set(null);
+    // The tooltip was held back during the gesture: offer it again on the focused header.
+    afterNextRender(
+      () => {
+        const focused = this.host.ownerDocument.activeElement;
+        const cell = this.hasFocus ? this.ownCell(focused) : null;
+        const truncated = cell === focused ? this.tooltipTarget(cell) : null;
+        if (truncated && !this.draft()) {
+          this.showTooltip(truncated, true);
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** Scrolls the grid sideways so the edge of the column in resize mode stays in view (§ 4.3). */
+  private revealEdge(columnId: string): void {
+    afterNextRender(
+      {
+        write: () => {
+          const header = this.headerCellOf(columnId);
+          if (!header) {
+            return;
+          }
+          const box = this.host.getBoundingClientRect();
+          const rect = header.getBoundingClientRect();
+          const start = box.left + this.host.clientLeft;
+          if (this.isRtl()) {
+            const overflow = start - rect.left;
+            if (overflow > 0) {
+              this.host.scrollLeft -= overflow;
+            }
+          } else {
+            const overflow = rect.right - (start + this.host.clientWidth);
+            if (overflow > 0) {
+              this.host.scrollLeft += overflow;
+            }
+          }
+        },
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** A column's width now, in rem: its resized width, else its rendered one, clamped. */
+  private currentWidth(column: WjGridResolvedColumn<T>): number {
+    const resized = this.resizedWidth(column);
+    if (resized !== null) {
+      return resized;
+    }
+    const width = this.headerCellOf(column.id)?.getBoundingClientRect().width ?? 0;
+    return clampWidth(width / this.rootFontSize(), column.bounds);
+  }
+
+  /** A width as a fraction of the grid's visible width, for the announcements. */
+  private share(rem: number): number {
+    const width = this.host.clientWidth;
+    return width > 0 ? (rem * this.rootFontSize()) / width : 0;
+  }
+
+  private headerOf(columnId: string): string {
+    return this.columns().find((c) => c.id === columnId)?.header ?? columnId;
+  }
+
+  private headerCellOf(columnId: string): HTMLElement | null {
+    const index = this.resolved().findIndex((c) => c.id === columnId);
+    return index < 0 ? null : this.cellAt(0, index);
+  }
+
+  private isRtl(): boolean {
+    return getComputedStyle(this.host).direction === 'rtl';
   }
 
   /** The hint every sortable header is described by. */
@@ -640,11 +1195,22 @@ export class WjGrid<T = unknown> {
     return state.direction === 'asc' ? 'ascending' : 'descending';
   }
 
-  /** The description ids of a sortable header: the shared hint, and its position if secondary. */
-  protected describedBy(columnId: string): string {
-    const position = this.sortState().get(columnId)?.position ?? 0;
-    const hint = `${this.gridId}-sort-hint`;
-    return position > 1 ? `${hint} ${this.gridId}-sort-${columnId}` : hint;
+  /**
+   * The description ids of a sortable or resizable header: the shared hints, and its sort
+   * position if secondary.
+   */
+  protected describedBy(column: WjGridResolvedColumn<T>): string | null {
+    const ids: string[] = [];
+    if (column.source.sortable) {
+      ids.push(`${this.gridId}-sort-hint`);
+    }
+    if (column.source.resizable) {
+      ids.push(`${this.gridId}-resize-hint`);
+    }
+    if ((this.sortState().get(column.id)?.position ?? 0) > 1) {
+      ids.push(`${this.gridId}-sort-${column.id}`);
+    }
+    return ids.length > 0 ? ids.join(' ') : null;
   }
 
   /** The secondary sort keys, for their descriptions. */
@@ -738,6 +1304,10 @@ export class WjGrid<T = unknown> {
     if (active && (row !== active.row || col !== active.col)) {
       this.active.set(this.activeAt({ row, col }));
     }
+    if (this.draft()) {
+      // No tooltip during a resize: it would cover the edge (§ 6).
+      return;
+    }
     // Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once.
     const truncated = this.tooltipTarget(cell);
     if (truncated) {
@@ -756,6 +1326,11 @@ export class WjGrid<T = unknown> {
     // the effect by then, and a removed element is recovered by it.
     queueMicrotask(() => {
       const current = this.host.ownerDocument.activeElement;
+      const mode = this.resizeMode;
+      if (mode && current !== this.headerCellOf(mode.columnId)) {
+        // Focus left the header in resize mode: the width shown is kept (§ 4.1).
+        this.confirmResize();
+      }
       if (this.openCell && !this.openCell.contains(current) && target.isConnected) {
         // Focus left the open cell (a click elsewhere, or the content's own logic).
         this.closeCell();
@@ -771,6 +1346,9 @@ export class WjGrid<T = unknown> {
     if (this.tooltip().nativeElement.contains(event.target as Node)) {
       // The pointer moved onto the tooltip: it stays open.
       clearTimeout(this.hideTimer);
+      return;
+    }
+    if (this.draft()) {
       return;
     }
     if (this.tooltipByFocus && this.tooltipCell) {
@@ -868,7 +1446,7 @@ export class WjGrid<T = unknown> {
       { width: tip.offsetWidth, height: tip.offsetHeight },
       { width: page.clientWidth, height: page.clientHeight },
       4,
-      getComputedStyle(this.host).direction === 'rtl',
+      this.isRtl(),
     );
     tip.style.top = top + 'px';
     tip.style.left = left + 'px';
@@ -969,6 +1547,44 @@ export class WjGrid<T = unknown> {
       if (!duplicatesWarned && new Set(keys).size !== keys.length) {
         duplicatesWarned = true;
         console.warn('wj-grid: duplicate row keys; set a unique rowId.');
+      }
+    });
+    // Each problem with the widths once per column and value (#261, § 2).
+    const widthsWarned = new Set<string>();
+    const warnOnce = (key: string, message: string): void => {
+      if (!widthsWarned.has(key)) {
+        widthsWarned.add(key);
+        console.warn(message);
+      }
+    };
+    effect(() => {
+      const widths = this.widths();
+      for (const column of this.resolved()) {
+        const { id, source, bounds } = column;
+        if (!source.resizable) {
+          continue;
+        }
+        if (source.maxWidth !== undefined && source.maxWidth < bounds.min) {
+          warnOnce(
+            `${id}:max=${source.maxWidth}`,
+            `wj-grid: column "${id}" has a maxWidth below its minimum; the maximum is raised.`,
+          );
+        }
+        if (!Object.hasOwn(widths, id)) {
+          continue;
+        }
+        const value = widths[id];
+        if (!usableWidth(value)) {
+          warnOnce(
+            `${id}=${value}`,
+            `wj-grid: widths["${id}"] is not a positive number; it is ignored.`,
+          );
+        } else if (value < bounds.min || value > bounds.max) {
+          warnOnce(
+            `${id}=${value}`,
+            `wj-grid: column "${id}" has a width outside its bounds; it is clamped.`,
+          );
+        }
       }
     });
     afterNextRender(() => {

@@ -14,6 +14,7 @@
     class="row header"
     role="row"
     aria-rowindex="1"
+    [class.resize-mode]="draft()?.inMode"
     [style.--wj-grid-row-height.rem]="headerHeight()"
   >
     @for (column of resolved(); track column.id; let i = $index) {
@@ -25,13 +26,15 @@
         [attr.data-col]="i"
         [attr.aria-colindex]="i + 1"
         [tabindex]="tabIndexOf(0, i)"
-        [style.flex]="column.flex"
-        [style.min-width.rem]="column.minWidth"
-        [style.max-width.rem]="column.maxWidth"
+        [style.flex]="layout().get(column.id)!.flex"
+        [style.min-width.rem]="layout().get(column.id)!.minWidth"
+        [style.max-width.rem]="layout().get(column.id)!.maxWidth"
         [style.justify-content]="justifyOf(column.align)"
         [class.sortable]="column.source.sortable"
+        [class.resizable]="column.source.resizable"
+        [class.resizing]="draft()?.columnId === column.id"
         [attr.aria-sort]="column.source.sortable ? ariaSortOf(column.id) : null"
-        [attr.aria-describedby]="column.source.sortable ? describedBy(column.id) : null"
+        [attr.aria-describedby]="describedBy(column)"
       >
         <span class="header-text">{{ column.header }}</span>
         @if (column.source.sortable) {
@@ -43,6 +46,15 @@
             [attr.data-sort-position]="
               sortKeys().length > 1 ? sortState().get(column.id)?.position : null
             "
+          ></span>
+        }
+        @if (column.source.resizable) {
+          <!-- Pointer only: the keyboard resizes from the header (Ctrl+Enter, § 4.3). -->
+          <span
+            class="resize-handle"
+            data-wj-grid-no-sort
+            aria-hidden="true"
+            (pointerdown)="onHandlePointerDown($event, column.id)"
           ></span>
         }
       </div>
@@ -70,9 +82,9 @@
                 [attr.aria-colindex]="i + 1"
                 [tabindex]="tabIndexOf(entry.index + 1, i)"
                 [class]="classOfCell(column, entry.row)"
-                [style.flex]="column.flex"
-                [style.min-width.rem]="column.minWidth"
-                [style.max-width.rem]="column.maxWidth"
+                [style.flex]="layout().get(column.id)!.flex"
+                [style.min-width.rem]="layout().get(column.id)!.minWidth"
+                [style.max-width.rem]="layout().get(column.id)!.maxWidth"
                 [style.text-align]="column.align"
               >
                 @if (column.cell; as template) {
@@ -108,16 +120,22 @@
     }
   }
 </div>
-@if (anySortable()) {
-  <!-- What sortable headers are described by (aria-describedby): the hint, secondary keys. -->
+@if (anySortable() || anyResizable()) {
+  <!-- What headers are described by (aria-describedby): the hints, secondary keys. -->
   <div class="visually-hidden">
-    <span [id]="gridId + '-sort-hint'">{{ sortHint() }}</span>
-    @for (key of secondaryKeys(); track key.id) {
-      <span [id]="key.id">{{ key.text }}</span>
+    @if (anySortable()) {
+      <span [id]="gridId + '-sort-hint'">{{ sortHint() }}</span>
+      @for (key of secondaryKeys(); track key.id) {
+        <span [id]="key.id">{{ key.text }}</span>
+      }
+    }
+    @if (anyResizable()) {
+      <span [id]="gridId + '-resize-hint'">{{ resizeHint() }}</span>
     }
   </div>
 }
-<!-- Sorts made from the header (#260); there from the first render, as live regions must be. -->
+<!-- Sorts and resizes made from the header (#260, #261); there from the first render, as live
+     regions must be. -->
 <div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
 <!-- The full text of a truncated cell or header; the cell itself already carries it for screen readers. -->
 <div #tooltip class="tooltip" popover="manual" aria-hidden="true"></div>

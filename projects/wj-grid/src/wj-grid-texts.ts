@@ -30,6 +30,25 @@ export interface WjGridTexts {
   sortHint: string;
   /** The description of a secondary sort key's header: its position (2 or more) and direction. */
   sortKey: (position: number, direction: string) => string;
+  /** The description of every resizable header: how to resize by keyboard. */
+  resizeHint: string;
+  /** Announced when resize mode starts: the header and the keys of the mode. */
+  resizeStarted: (header: string) => string;
+  /**
+   * Announced after a width step: the header and the share of the grid's visible width the
+   * column takes, as a number (0.31 for 31%; it can exceed 1 on a narrow grid).
+   */
+  columnWidth: (header: string, share: number) => string;
+  /** Announced when a resize reaches the column's minimum width. */
+  widthMinimum: (header: string) => string;
+  /** Announced when a resize reaches the column's maximum width. */
+  widthMaximum: (header: string) => string;
+  /** Announced when a resize changed the width: the header and its share, as `columnWidth`. */
+  widthSet: (header: string, share: number) => string;
+  /** Announced when a resize is cancelled: the header and the share it is back to. */
+  widthCancelled: (header: string, share: number) => string;
+  /** Announced when a column's width is reset to its declared width. */
+  widthReset: (header: string) => string;
 }
 
 /** A complete set of texts, with the locale that formats dates and numbers alongside them. */
@@ -38,6 +57,9 @@ export interface WjGridTextSet {
   readonly locale: string;
   readonly texts: WjGridTexts;
 }
+
+const EN_PERCENT = new Intl.NumberFormat('en', { style: 'percent' });
+const IT_PERCENT = new Intl.NumberFormat('it', { style: 'percent' });
 
 /** English, the grid's default. */
 export const WJ_GRID_EN: WjGridTextSet = {
@@ -52,6 +74,17 @@ export const WJ_GRID_EN: WjGridTextSet = {
     notSorted: 'Not sorted',
     sortHint: 'Enter to sort, Shift+Enter to add a sort key',
     sortKey: (position, direction) => `sort key ${position}, ${direction}`,
+    resizeHint: 'Ctrl+Enter to resize',
+    resizeStarted: (header) =>
+      `Resizing ${header}. Left and Right arrows change the width, or click in the header to place the edge. Enter confirms, Delete resets, Escape cancels`,
+    columnWidth: (header, share) => `${header}, ${EN_PERCENT.format(share)} of the grid width`,
+    widthMinimum: (header) => `${header}, minimum width`,
+    widthMaximum: (header) => `${header}, maximum width`,
+    widthSet: (header, share) =>
+      `Width set: ${header}, ${EN_PERCENT.format(share)} of the grid width`,
+    widthCancelled: (header, share) =>
+      `Resize cancelled: ${header}, ${EN_PERCENT.format(share)} of the grid width`,
+    widthReset: (header) => `${header}, automatic width`,
   },
 };
 
@@ -68,5 +101,17 @@ export const WJ_GRID_IT: WjGridTextSet = {
     notSorted: 'Nessun ordinamento',
     sortHint: 'Invio per ordinare, Maiusc+Invio per aggiungere una chiave',
     sortKey: (position, direction) => `chiave di ordinamento ${position}, ${direction}`,
+    resizeHint: 'Ctrl+Invio per ridimensionare',
+    resizeStarted: (header) =>
+      `Ridimensionamento di ${header}. Frecce sinistra e destra per la larghezza, oppure clic nell'intestazione per posizionare il bordo. Invio per confermare, Canc per ripristinare, Esc per annullare`,
+    columnWidth: (header, share) =>
+      `${header}, ${IT_PERCENT.format(share)} della larghezza della griglia`,
+    widthMinimum: (header) => `${header}, larghezza minima`,
+    widthMaximum: (header) => `${header}, larghezza massima`,
+    widthSet: (header, share) =>
+      `Larghezza impostata: ${header}, ${IT_PERCENT.format(share)} della larghezza della griglia`,
+    widthCancelled: (header, share) =>
+      `Ridimensionamento annullato: ${header}, ${IT_PERCENT.format(share)} della larghezza della griglia`,
+    widthReset: (header) => `${header}, larghezza automatica`,
   },
 };

@@ -34,6 +34,28 @@ describe('GridMeasure', () => {
     expect(measure().generate(10, 4).rows).toEqual(measure().generate(10, 4).rows);
   });
 
+  it('drags a handle once per frame and ends with a release (#261)', async () => {
+    const handle = document.createElement('span');
+    document.body.append(handle);
+    const types: string[] = [];
+    const xs: number[] = [];
+    for (const type of ['pointerdown', 'pointermove', 'pointerup']) {
+      handle.addEventListener(type, (e) => {
+        types.push(type);
+        xs.push((e as PointerEvent).clientX);
+      });
+    }
+
+    const deltas = await measure().dragFrames(handle, 200);
+    handle.remove();
+
+    expect(deltas.length).toBeGreaterThan(0);
+    expect(types[0]).toBe('pointerdown');
+    expect(types.at(-1)).toBe('pointerup');
+    expect(types.filter((t) => t === 'pointermove').length).toBe(deltas.length + 1);
+    expect(xs[1] - xs[0]).toBe(4);
+  });
+
   it('reduces frame deltas to the dropped share, mean, p95 and max', () => {
     const deltas = [...Array.from({ length: 18 }, () => 16), 40, 50];
 

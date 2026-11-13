@@ -46,14 +46,33 @@ export interface WjGridColumn<T> {
   cell?: TemplateRef<WjGridCellContext<T>>;
   /** Alignment of header and cells; numbers default to `end`, the rest to `start`. */
   align?: WjGridAlign;
-  /** A fixed width in rem; wins over `flex`, `minWidth` and `maxWidth`. */
+  /**
+   * A fixed width in rem; wins over `flex`, `minWidth` and `maxWidth` while the column is not
+   * resized (see `resizable`).
+   */
   width?: number;
   /** The share of the free space the column takes, as in CSS `flex-grow`. Defaults to 1. */
   flex?: number;
-  /** The narrowest a flexible column gets, in rem. Defaults to 5. */
+  /**
+   * The narrowest a flexible column gets, in rem. Defaults to 5. On a resizable column it is also
+   * the narrowest the user can make it, with or without `width`; without it the floor is 5 rem, or
+   * `width` when narrower.
+   */
   minWidth?: number;
-  /** The widest a flexible column gets, in rem. */
+  /**
+   * The widest a flexible column gets, in rem. On a resizable column it is also the widest the
+   * user can make it, with or without `width`; without it the ceiling is 100 rem.
+   */
   maxWidth?: number;
+  /**
+   * The user can resize the column: drag the handle at the end of its header, or click the handle
+   * and then click in the header row where the edge should go; on the keyboard, Ctrl+Enter
+   * (Cmd+Enter on macOS) on its header. The result is written to the grid's `widths`, which wins
+   * over `width`, `flex`, `minWidth` and `maxWidth` and stays within `minWidth` and `maxWidth`.
+   * Pointer users cannot reset a width yet, and the handle is a small target, until the header
+   * menu lands. Off by default.
+   */
+  resizable?: boolean;
   /** Announces this column's cell as the row's header. Off by default. */
   rowHeader?: boolean;
   /**

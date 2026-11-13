@@ -49,4 +49,16 @@ describe('text sets', () => {
       }
     });
   }
+
+  it("formats a column's share with Intl on the set's own locale (D8)", () => {
+    const share = (locale: string) =>
+      new Intl.NumberFormat(locale, { style: 'percent' }).format(0.31);
+
+    expect(WJ_GRID_EN.texts.columnWidth('Name', 0.31)).toBe(
+      `Name, ${share('en')} of the grid width`,
+    );
+    expect(WJ_GRID_IT.texts.columnWidth('Nome', 0.31)).toBe(
+      `Nome, ${share('it')} della larghezza della griglia`,
+    );
+  });
 });

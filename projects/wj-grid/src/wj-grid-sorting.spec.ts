@@ -248,20 +248,24 @@ describe('WjGrid sorting', () => {
       expect(getComputedStyle(headerCell('Age')).userSelect).toBe('none');
     });
 
-    it('does not sort when the press started elsewhere, or on a no-sort part', async () => {
-      await setUp();
+    it('does not sort when the press started elsewhere, or on the resize handle', async () => {
+      await setUp((h) =>
+        h.columns.update((cs) => cs.map((c) => (c.id === 'name' ? { ...c, resizable: true } : c))),
+      );
       const header = headerCell('Name');
       grid
         .querySelector('[aria-rowindex="2"] [data-col="1"]')!
         .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       header.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-      const handle = document.createElement('span');
-      handle.setAttribute('data-wj-grid-no-sort', '');
-      header.append(handle);
-      handle.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      await settle();
+      expect(host.sort()).toEqual([]);
+
+      // A click on the handle (data-wj-grid-no-sort) enters resize mode instead (#261).
+      await userEvent.click(header.querySelector('.resize-handle')!);
       await settle();
 
       expect(host.sort()).toEqual([]);
+      expect(grid.querySelector('.header')!.classList).toContain('resize-mode');
     });
 
     it('sorts on a click with no press before it, as a screen reader sends', async () => {

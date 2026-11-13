@@ -1,0 +1,910 @@
+import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { WJ_GRID_EN, WjGrid, WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
+import { userEvent } from 'vitest/browser';
+
+/*
+ * Column resizing in a real browser (docs/designs/wj-grid-261-resizing.md): the pointer drag,
+ * the two clicks, resize mode by keyboard, bounds, announcements, and the gesture's lifecycle.
+ * The grid is 50 rem wide and 27.5 rem tall: Name is 10 rem, Age 8 rem, Joined and City share
+ * the rest.
+ */
+
+interface Person {
+  id: number;
+  name: string;
+  age: number;
+  joined: Date;
+  city: string;
+}
+
+const T = WJ_GRID_EN.texts;
+
+const PEOPLE: Person[] = [
+  { id: 0, name: 'Carla', age: 30, joined: new Date(2020, 0, 1), city: 'Roma' },
+  { id: 1, name: 'anna', age: 25, joined: new Date(2021, 5, 1), city: 'Milano' },
+  { id: 2, name: 'Bruno', age: 30, joined: new Date(2019, 2, 1), city: 'Bari' },
+];
+
+@Component({
+  imports: [WjGrid],
+  template: `
+    <div [attr.dir]="dir()">
+      <wj-grid
+        ariaLabel="People"
+        [style.height.rem]="27.5"
+        [style.width]="width()"
+        [columns]="columns()"
+        [rows]="rows()"
+        [rowId]="rowId"
+        [(sort)]="sort"
+        [widths]="widths()"
+        (widthsChange)="widthsChange($event)"
+      />
+    </div>
+  `,
+})
+class ResizeHost {
+  readonly ageCompare = vi.fn((a: unknown, b: unknown) => Number(a) - Number(b));
+  readonly columns = signal<readonly WjGridColumn<Person>[]>([
+    {
+      id: 'name',
+      header: 'Name',
+      field: 'name',
+      rowHeader: true,
+      sortable: true,
+      resizable: true,
+      width: 10,
+    },
+    {
+      id: 'age',
+      header: 'Age',
+      field: 'age',
+      type: 'number',
+      sortable: true,
+      resizable: true,
+      width: 8,
+      compare: (a, b) => this.ageCompare(a, b),
+    },
+    { id: 'joined', header: 'Joined', field: 'joined', type: 'date' },
+    { id: 'city', header: 'City', field: 'city', resizable: true, hideBelow: 30 },
+  ]);
+  readonly rows = signal<readonly Person[]>(PEOPLE);
+  readonly rowId = (row: Person): number => row.id;
+  readonly width = signal('50rem');
+  readonly dir = signal<'ltr' | 'rtl'>('ltr');
+  readonly sort = signal<readonly WjGridSortKey[]>([]);
+  readonly widths = signal<Readonly<Record<string, number>>>({});
+  readonly widthsChange = vi.fn((widths: Readonly<Record<string, number>>) =>
+    this.widths.set(widths),
+  );
+}
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+let fixture: ComponentFixture<ResizeHost>;
+let host: ResizeHost;
+let grid: HTMLElement;
+
+async function settle(): Promise<void> {
+  await fixture.whenStable();
+  await nextFrame();
+  await fixture.whenStable();
+  await nextFrame();
+  await fixture.whenStable();
+}
+
+async function setUp(configure: (h: ResizeHost) => void = () => undefined): Promise<void> {
+  fixture = TestBed.createComponent(ResizeHost);
+  host = fixture.componentInstance;
+  configure(host);
+  await settle();
+  grid = fixture.nativeElement.querySelector('wj-grid');
+}
+
+/** Makes only the given column changes, keeping the others. */
+function withColumn(h: ResizeHost, id: string, change: Partial<WjGridColumn<Person>>): void {
+  h.columns.update((cs) => cs.map((c) => (c.id === id ? { ...c, ...change } : c)));
+}
+
+function headerCell(name: string): HTMLElement {
+  return Array.from(grid.querySelectorAll<HTMLElement>('[role=columnheader]')).find(
+    (h) => h.textContent!.trim() === name,
+  )!;
+}
+
+function bodyCell(col: number): HTMLElement {
+  return grid.querySelector<HTMLElement>(`[aria-rowindex="2"] [data-col="${col}"]`)!;
+}
+
+function handle(name: string): HTMLElement {
+  return headerCell(name).querySelector<HTMLElement>('.resize-handle')!;
+}
+
+/** A header's width in px, as rendered. */
+function widthOf(name: string): number {
+  return headerCell(name).getBoundingClientRect().width;
+}
+
+function liveRegion(): Element {
+  return grid.querySelector('[aria-live="polite"][aria-atomic="true"]')!;
+}
+
+function announcement(): string {
+  return liveRegion().textContent!.trim();
+}
+
+function description(header: HTMLElement): string {
+  return header
+    .getAttribute('aria-describedby')!
+    .split(' ')
+    .map((id) => grid.querySelector(`[id="${id}"]`)!.textContent!.trim())
+    .join(' | ');
+}
+
+/** The share of the grid's visible width a width in rem takes, as announced. */
+function share(rem: number): number {
+  return (rem * 16) / grid.clientWidth;
+}
+
+function inMode(): boolean {
+  return grid.querySelector('.header')!.classList.contains('resize-mode');
+}
+
+function pointer(
+  target: Element,
+  type: string,
+  clientX: number,
+  init: PointerEventInit = {},
+): void {
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      isPrimary: true,
+      button: 0,
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientX,
+      ...init,
+    }),
+  );
+}
+
+/** The x of a header's leading edge: left in LTR, right in RTL. */
+function leading(name: string): number {
+  const rect = headerCell(name).getBoundingClientRect();
+  return host.dir() === 'rtl' ? rect.right : rect.left;
+}
+
+/** The x that many rem from a header's leading edge, towards its trailing edge. */
+function at(name: string, rem: number): number {
+  return leading(name) + (host.dir() === 'rtl' ? -rem : rem) * 16;
+}
+
+/** Presses a header's handle at its trailing edge and moves it to `toX`; does not release. */
+async function startDrag(name: string, toX: number): Promise<HTMLElement> {
+  const target = handle(name);
+  const rect = headerCell(name).getBoundingClientRect();
+  const from = host.dir() === 'rtl' ? rect.left + 2 : rect.right - 2;
+  pointer(target, 'pointerdown', from);
+  pointer(target, 'pointermove', toX);
+  await settle();
+  return target;
+}
+
+async function drag(name: string, toX: number): Promise<void> {
+  const target = await startDrag(name, toX);
+  pointer(target, 'pointerup', toX);
+  target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  await settle();
+}
+
+/** A click on a header's handle, without moving: enters resize mode. */
+async function clickHandle(name: string, init: PointerEventInit = {}): Promise<void> {
+  const target = handle(name);
+  const x = target.getBoundingClientRect().left + 2;
+  pointer(target, 'pointerdown', x, init);
+  pointer(target, 'pointerup', x, init);
+  target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  await settle();
+}
+
+/** Focuses a header by keyboard, from the first data cell, without clicking it. */
+async function focusHeader(col: number): Promise<void> {
+  await userEvent.click(bodyCell(0));
+  await userEvent.keyboard('{ArrowUp}');
+  for (let i = 0; i < col; i++) {
+    await userEvent.keyboard('{ArrowRight}');
+  }
+  await settle();
+}
+
+async function press(keys: string): Promise<void> {
+  await userEvent.keyboard(keys);
+  await settle();
+}
+
+const enterMode = (): Promise<void> => press('{Control>}{Enter}{/Control}');
+
+/** A keydown on the focused element, for what `userEvent` cannot type (a held key). */
+function keydown(init: KeyboardEventInit): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+  document.activeElement!.dispatchEvent(event);
+  return event;
+}
+
+describe('WjGrid resizing', () => {
+  describe('CUJ 1: drag the handle (Goals 2, 3, 4, D1)', () => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+      it(`follows the pointer and writes widths once on release, ${dir}`, async () => {
+        await setUp((h) => h.dir.set(dir));
+
+        const target = await startDrag('Name', at('Name', 12.5));
+        expect(grid.classList).toContain('wj-grid-dragging');
+        expect(widthOf('Name')).toBeCloseTo(200, 0);
+        expect(host.widthsChange).not.toHaveBeenCalled();
+
+        pointer(target, 'pointermove', at('Name', 14));
+        await settle();
+        expect(widthOf('Name')).toBeCloseTo(224, 0);
+
+        pointer(target, 'pointerup', at('Name', 14));
+        target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        await settle();
+
+        expect(host.widthsChange).toHaveBeenCalledTimes(1);
+        expect(host.widths()).toEqual({ name: 14 });
+        expect(widthOf('Name')).toBeCloseTo(224, 0);
+        expect(host.sort()).toEqual([]);
+        expect(grid.classList).not.toContain('wj-grid-dragging');
+        expect(announcement()).toBe(T.widthSet('Name', share(14)));
+      });
+    }
+
+    it('rounds to 1/16 rem, and keeps header and body edges together', async () => {
+      await setUp();
+
+      const target = await startDrag('Name', at('Name', 12.52));
+      const header = headerCell('Name').getBoundingClientRect();
+      const body = bodyCell(0).getBoundingClientRect();
+      expect(widthOf('Name')).toBeCloseTo(12.5 * 16, 1);
+      expect(Math.abs(header.right - body.right)).toBeLessThanOrEqual(0.5);
+      const ageHeader = headerCell('Age').getBoundingClientRect();
+      expect(Math.abs(ageHeader.right - bodyCell(1).getBoundingClientRect().right)).toBeLessThan(
+        0.5,
+      );
+
+      pointer(target, 'pointerup', at('Name', 12.52));
+      await settle();
+      expect(host.widths()).toEqual({ name: 12.5 });
+    });
+
+    it('does not drag below 4 px of movement', async () => {
+      await setUp();
+      const target = handle('Name');
+      const x = target.getBoundingClientRect().left + 2;
+
+      pointer(target, 'pointerdown', x);
+      pointer(target, 'pointermove', x + 3);
+      await settle();
+
+      expect(grid.classList).not.toContain('wj-grid-dragging');
+      expect(headerCell('Name').classList).not.toContain('resizing');
+      expect(widthOf('Name')).toBe(160);
+      pointer(target, 'pointercancel', x + 3);
+      await settle();
+      expect(host.widthsChange).not.toHaveBeenCalled();
+    });
+
+    for (const type of ['pointercancel', 'lostpointercapture']) {
+      it(`writes nothing when the gesture ends with ${type}`, async () => {
+        await setUp();
+
+        const target = await startDrag('Name', at('Name', 15));
+        pointer(target, type, at('Name', 15));
+        await settle();
+        pointer(target, 'pointerup', at('Name', 15));
+        await settle();
+
+        expect(host.widthsChange).not.toHaveBeenCalled();
+        expect(widthOf('Name')).toBe(160);
+        expect(grid.classList).not.toContain('wj-grid-dragging');
+        expect(inMode()).toBe(false);
+      });
+    }
+  });
+
+  describe('CUJ 2: click the handle, then place the edge', () => {
+    it('a click on the handle focuses the header and enters resize mode', async () => {
+      await setUp();
+
+      await clickHandle('Name');
+
+      expect(inMode()).toBe(true);
+      expect(document.activeElement).toBe(headerCell('Name'));
+      expect(headerCell('Name').classList).toContain('resizing');
+      expect(host.sort()).toEqual([]);
+      // Announced after the focus move, which a screen reader reads first.
+      expect(announcement()).toBe('');
+      await sleep(350);
+      expect(announcement()).toBe(`${T.resizeStarted('Name')} ${T.columnWidth('Name', share(10))}`);
+    });
+
+    it('a press in the header row places the edge and confirms, without sorting', async () => {
+      await setUp();
+      await clickHandle('Name');
+
+      const age = headerCell('Age');
+      pointer(age, 'pointerdown', at('Name', 13));
+      age.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      await settle();
+
+      expect(host.widths()).toEqual({ name: 13 });
+      expect(host.sort()).toEqual([]);
+      expect(inMode()).toBe(false);
+      expect(announcement()).toBe(T.widthSet('Name', share(13)));
+    });
+
+    it('a press before the leading edge sets the minimum', async () => {
+      await setUp();
+      await clickHandle('Age');
+
+      const name = headerCell('Name');
+      pointer(name, 'pointerdown', leading('Name') + 4);
+      name.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      await settle();
+
+      expect(host.widths()).toEqual({ age: 5 });
+      expect(host.sort()).toEqual([]);
+    });
+
+    it('a press on another handle confirms, and starts a new press', async () => {
+      await setUp();
+      await clickHandle('Name');
+      await press('{ArrowRight}');
+
+      await clickHandle('Age');
+
+      expect(host.widths()).toEqual({ name: 10.5 });
+      expect(inMode()).toBe(true);
+      expect(headerCell('Age').classList).toContain('resizing');
+      expect(document.activeElement).toBe(headerCell('Age'));
+    });
+
+    it('a touch press on a handle enters resize mode', async () => {
+      await setUp();
+
+      await clickHandle('Age', { pointerType: 'touch' });
+
+      expect(inMode()).toBe(true);
+      expect(document.activeElement).toBe(headerCell('Age'));
+    });
+
+    it('a press elsewhere in the grid confirms the shown width, without sorting', async () => {
+      await setUp();
+      await clickHandle('Name');
+      await press('{ArrowRight}');
+
+      await userEvent.click(bodyCell(1));
+      await settle();
+
+      expect(host.widths()).toEqual({ name: 10.5 });
+      expect(host.sort()).toEqual([]);
+      expect(inMode()).toBe(false);
+    });
+  });
+
+  describe('CUJ 4 and 6: resize mode by keyboard (WCAG 2.1.1, 4.1.3, D12)', () => {
+    it('Ctrl+Enter enters, arrows step, Enter confirms', async () => {
+      await setUp();
+      await focusHeader(0);
+
+      await enterMode();
+      expect(inMode()).toBe(true);
+      expect(announcement()).toBe(`${T.resizeStarted('Name')} ${T.columnWidth('Name', share(10))}`);
+
+      await press('{ArrowRight}');
+      expect(widthOf('Name')).toBe(168);
+      await press('{Shift>}{ArrowRight}{/Shift}');
+      expect(widthOf('Name')).toBe(232);
+      await press('{ArrowLeft}');
+      expect(widthOf('Name')).toBe(224);
+      expect(host.widthsChange).not.toHaveBeenCalled();
+
+      await press('{Enter}');
+
+      expect(host.widthsChange).toHaveBeenCalledTimes(1);
+      expect(host.widths()).toEqual({ name: 14 });
+      expect(host.sort()).toEqual([]);
+      expect(inMode()).toBe(false);
+      expect(document.activeElement).toBe(headerCell('Name'));
+      expect(announcement()).toBe(T.widthSet('Name', share(14)));
+    });
+
+    it('Cmd+Enter enters too; a header that does not resize ignores both', async () => {
+      await setUp();
+      await focusHeader(2);
+      await enterMode();
+      expect(inMode()).toBe(false);
+
+      await press('{ArrowLeft}{ArrowLeft}');
+      await press('{Meta>}{Enter}{/Meta}');
+      expect(inMode()).toBe(true);
+    });
+
+    it('steps in the other direction in RTL', async () => {
+      await setUp((h) => h.dir.set('rtl'));
+      await focusHeader(0);
+      await enterMode();
+
+      await press('{ArrowLeft}');
+      await press('{Enter}');
+
+      expect(host.widths()).toEqual({ name: 10.5 });
+    });
+
+    it('announces a step once, 300 ms after the last one', async () => {
+      await setUp();
+      await focusHeader(0);
+      await enterMode();
+      const entered = announcement();
+
+      await press('{ArrowRight}');
+      await press('{ArrowRight}');
+      expect(announcement()).toBe(entered);
+
+      await sleep(350);
+      expect(announcement()).toBe(T.columnWidth('Name', share(11)));
+    });
+
+    it('Home goes to the minimum and announces it at once', async () => {
+      await setUp();
+      await focusHeader(0);
+      await enterMode();
+
+      await press('{Home}');
+
+      expect(widthOf('Name')).toBe(80);
+      expect(announcement()).toBe(T.widthMinimum('Name'));
+      const first = liveRegion().textContent;
+      await press('{ArrowLeft}');
+      expect(widthOf('Name')).toBe(80);
+      // Changed, so it is read again; the same words.
+      expect(liveRegion().textContent).not.toBe(first);
+      expect(announcement()).toBe(T.widthMinimum('Name'));
+    });
+
+    it('announces the maximum at once', async () => {
+      await setUp((h) => withColumn(h, 'name', { maxWidth: 12 }));
+      await focusHeader(0);
+      await enterMode();
+
+      await press('{Shift>}{ArrowRight}{/Shift}');
+
+      expect(widthOf('Name')).toBe(192);
+      expect(announcement()).toBe(T.widthMaximum('Name'));
+    });
+
+    it('Delete resets the column to its declared width', async () => {
+      await setUp((h) => h.widths.set({ name: 15, age: 9 }));
+      await focusHeader(0);
+      await enterMode();
+
+      await press('{Delete}');
+
+      expect(host.widths()).toEqual({ age: 9 });
+      expect(widthOf('Name')).toBe(160);
+      expect(inMode()).toBe(false);
+      expect(announcement()).toBe(T.widthReset('Name'));
+    });
+
+    it('Escape cancels and announces the width it is back to', async () => {
+      await setUp((h) => h.widths.set({ name: 12 }));
+      await focusHeader(0);
+      await enterMode();
+      await press('{ArrowRight}');
+
+      await press('{Escape}');
+
+      expect(host.widthsChange).not.toHaveBeenCalled();
+      expect(widthOf('Name')).toBe(192);
+      expect(inMode()).toBe(false);
+      expect(announcement()).toBe(T.widthCancelled('Name', share(12)));
+    });
+
+    it('Tab confirms and lets focus leave the grid', async () => {
+      await setUp();
+      await focusHeader(0);
+      await enterMode();
+      await press('{ArrowRight}');
+      const seen: KeyboardEvent[] = [];
+      const listen = (event: KeyboardEvent): void => {
+        seen.push(event);
+      };
+      document.addEventListener('keydown', listen);
+      try {
+        await press('{Tab}');
+      } finally {
+        document.removeEventListener('keydown', listen);
+      }
+
+      expect(seen.find((e) => e.key === 'Tab')?.defaultPrevented).toBe(false);
+      expect(host.widths()).toEqual({ name: 10.5 });
+      expect(inMode()).toBe(false);
+    });
+
+    it('a held Ctrl+Enter does not confirm the mode it entered', async () => {
+      await setUp();
+      await focusHeader(0);
+      await enterMode();
+
+      const held = keydown({ key: 'Enter', ctrlKey: true, repeat: true });
+      await settle();
+
+      expect(held.defaultPrevented).toBe(true);
+      expect(inMode()).toBe(true);
+    });
+
+    it('ignores arrows and Home with Ctrl, Meta or Alt, and focus stays', async () => {
+      await setUp();
+      await focusHeader(0);
+      await enterMode();
+
+      await press('{Control>}{ArrowRight}{/Control}');
+      await press('{Alt>}{ArrowRight}{/Alt}');
+      await press('{Meta>}{Home}{/Meta}');
+
+      expect(widthOf('Name')).toBe(160);
+      expect(document.activeElement).toBe(headerCell('Name'));
+      expect(inMode()).toBe(true);
+    });
+
+    it('a confirm with no change writes and announces nothing', async () => {
+      await setUp();
+      await focusHeader(0);
+      await enterMode();
+      const entered = announcement();
+
+      await press('{Enter}');
+      await clickHandle('Name');
+      await userEvent.click(bodyCell(1));
+      await settle();
+      await sleep(350);
+
+      expect(host.widthsChange).not.toHaveBeenCalled();
+      expect(announcement()).toBe(entered);
+    });
+
+    it('focus leaving the header confirms', async () => {
+      await setUp();
+      await focusHeader(0);
+      await enterMode();
+      await press('{ArrowRight}');
+
+      (document.activeElement as HTMLElement).blur();
+      await settle();
+
+      expect(host.widths()).toEqual({ name: 10.5 });
+      expect(inMode()).toBe(false);
+    });
+  });
+
+  describe('keys while a handle is pressed (§ 4.1)', () => {
+    it('Escape while pressed returns to idle; other keys do nothing', async () => {
+      await setUp();
+      await userEvent.click(bodyCell(0));
+      const target = handle('Name');
+      const x = target.getBoundingClientRect().left + 2;
+      pointer(target, 'pointerdown', x);
+
+      const arrow = keydown({ key: 'ArrowRight' });
+      await settle();
+      expect(arrow.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(bodyCell(0));
+
+      keydown({ key: 'Escape' });
+      pointer(target, 'pointerup', x);
+      await settle();
+
+      expect(inMode()).toBe(false);
+      expect(host.widthsChange).not.toHaveBeenCalled();
+    });
+
+    it('Escape while dragging discards the width and announces it', async () => {
+      await setUp();
+      await userEvent.click(bodyCell(0));
+      const target = await startDrag('Name', at('Name', 15));
+
+      keydown({ key: 'Escape' });
+      await settle();
+      pointer(target, 'pointerup', at('Name', 15));
+      await settle();
+
+      expect(host.widthsChange).not.toHaveBeenCalled();
+      expect(widthOf('Name')).toBe(160);
+      expect(grid.classList).not.toContain('wj-grid-dragging');
+      expect(announcement()).toBe(T.widthCancelled('Name', share(10)));
+    });
+  });
+
+  describe('bounds and entries (§ 2, D4)', () => {
+    it('clamps a drag to the bounds', async () => {
+      await setUp((h) => withColumn(h, 'name', { minWidth: 6, maxWidth: 12 }));
+
+      await drag('Name', at('Name', 30));
+      expect(host.widths()).toEqual({ name: 12 });
+
+      await drag('Name', at('Name', 1));
+      expect(host.widths()).toEqual({ name: 6 });
+    });
+
+    it('renders a saved width out of bounds clamped, and never rewrites it', async () => {
+      await setUp((h) => {
+        h.width.set('200rem');
+        h.widths.set({ name: 10000, age: 2 });
+      });
+
+      expect(widthOf('Name')).toBe(1600);
+      expect(widthOf('Age')).toBe(80);
+      expect(host.widthsChange).not.toHaveBeenCalled();
+      expect(host.widths()).toEqual({ name: 10000, age: 2 });
+    });
+
+    it('keeps entries for hidden, unknown and non-resizable columns, without effect', async () => {
+      const widths = { city: 20, ghost: 7, joined: 30 };
+      await setUp((h) => {
+        h.width.set('25rem');
+        h.widths.set(widths);
+      });
+      const joined = widthOf('Joined');
+
+      host.width.set('50rem');
+      await settle();
+
+      expect(headerCell('City')).toBeDefined();
+      expect(widthOf('City')).toBe(320);
+      expect(joined).not.toBe(480);
+      expect(widthOf('Joined')).not.toBe(480);
+      expect(host.widths()).toBe(widths);
+    });
+
+    it('ignores a bad value and warns once', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      try {
+        await setUp((h) => h.widths.set({ name: -3 }));
+        host.widths.set({ name: -3, age: 9 });
+        await settle();
+
+        expect(widthOf('Name')).toBe(160);
+        expect(warn.mock.calls.filter(([m]) => String(m).includes('widths["name"]'))).toHaveLength(
+          1,
+        );
+      } finally {
+        warn.mockRestore();
+      }
+    });
+  });
+
+  describe('Goal 3: a width change does not sort or resolve again', () => {
+    it('calls no compare and builds no formatter', async () => {
+      await setUp((h) => h.sort.set([{ columnId: 'age', direction: 'asc' }]));
+      host.ageCompare.mockClear();
+      const numberFormat = vi.spyOn(Intl, 'NumberFormat');
+      const dateFormat = vi.spyOn(Intl, 'DateTimeFormat');
+      try {
+        host.widths.set({ name: 12 });
+        await settle();
+        await drag('Age', at('Age', 11));
+
+        expect(widthOf('Name')).toBe(192);
+        expect(host.widths()).toEqual({ name: 12, age: 11 });
+        expect(host.ageCompare).not.toHaveBeenCalled();
+        expect(numberFormat).not.toHaveBeenCalled();
+        expect(dateFormat).not.toHaveBeenCalled();
+      } finally {
+        numberFormat.mockRestore();
+        dateFormat.mockRestore();
+      }
+    });
+  });
+
+  describe('accessibility (§ 6, Goals 6 and 7)', () => {
+    it('makes the header 48 px of cell for a column that only resizes', async () => {
+      await setUp((h) =>
+        h.columns.update((cs) =>
+          cs.map((c) => ({ ...c, sortable: false, resizable: c.id === 'city' })),
+        ),
+      );
+      expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(49);
+
+      host.columns.update((cs) => cs.map((c) => ({ ...c, resizable: false })));
+      await settle();
+      expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(40);
+    });
+
+    it('describes a header by both hints', async () => {
+      await setUp();
+
+      expect(description(headerCell('Name'))).toBe(`${T.sortHint} | ${T.resizeHint}`);
+      expect(description(headerCell('City'))).toBe(T.resizeHint);
+      expect(headerCell('Joined').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('announces nothing for a write by the app', async () => {
+      await setUp();
+
+      host.widths.set({ name: 12 });
+      await settle();
+
+      expect(widthOf('Name')).toBe(192);
+      expect(announcement()).toBe('');
+    });
+
+    it('closes the tooltip during a resize; the first Escape cancels it', async () => {
+      const long = 'A header far too long for its column';
+      await setUp((h) => withColumn(h, 'name', { header: long, width: 5 }));
+      const tooltip = (): HTMLElement => grid.querySelector<HTMLElement>('.tooltip')!;
+      await focusHeader(0);
+      expect(tooltip().matches(':popover-open')).toBe(true);
+
+      await enterMode();
+      expect(tooltip().matches(':popover-open')).toBe(false);
+      await press('{ArrowRight}');
+      expect(tooltip().matches(':popover-open')).toBe(false);
+
+      await press('{Escape}');
+      expect(inMode()).toBe(false);
+      expect(announcement()).toBe(T.widthCancelled(long, share(5)));
+
+      await press('{Escape}');
+      await clickHandle(long);
+      expect(inMode()).toBe(true);
+      expect(tooltip().matches(':popover-open')).toBe(false);
+    });
+  });
+
+  describe('gesture lifecycle (§ 4.4)', () => {
+    it('ends silently when the column is removed', async () => {
+      await setUp();
+      await focusHeader(0);
+      await enterMode();
+      await press('{ArrowRight}');
+      const entered = announcement();
+
+      host.columns.update((cs) => cs.filter((c) => c.id !== 'name'));
+      await settle();
+
+      expect(inMode()).toBe(false);
+      expect(host.widthsChange).not.toHaveBeenCalled();
+      expect(announcement()).toBe(entered);
+    });
+
+    it('keeps running when the columns are replaced with the same ids', async () => {
+      await setUp();
+      await focusHeader(0);
+      await enterMode();
+      await press('{ArrowRight}');
+
+      host.columns.update((cs) => cs.map((c) => ({ ...c })));
+      await settle();
+      expect(inMode()).toBe(true);
+      await press('{Enter}');
+
+      expect(host.widths()).toEqual({ name: 10.5 });
+    });
+
+    it('ends silently when hideBelow hides the column', async () => {
+      await setUp();
+      await focusHeader(3);
+      await enterMode();
+      await press('{ArrowRight}');
+
+      host.width.set('25rem');
+      await settle();
+
+      expect(headerCell('City')).toBeUndefined();
+      expect(inMode()).toBe(false);
+      expect(host.widthsChange).not.toHaveBeenCalled();
+    });
+
+    it('returns to idle when the column is removed while pressed', async () => {
+      await setUp();
+      const target = handle('Name');
+      const x = target.getBoundingClientRect().left + 2;
+      pointer(target, 'pointerdown', x);
+
+      host.columns.update((cs) => cs.filter((c) => c.id !== 'name'));
+      await settle();
+      pointer(target, 'pointerup', x);
+      await settle();
+
+      expect(inMode()).toBe(false);
+      expect(host.widthsChange).not.toHaveBeenCalled();
+    });
+
+    it('merges a write by the app during a drag, and in resize mode', async () => {
+      await setUp();
+
+      const target = await startDrag('Name', at('Name', 12));
+      host.widths.set({ age: 9 });
+      await settle();
+      pointer(target, 'pointerup', at('Name', 12));
+      await settle();
+      expect(host.widths()).toEqual({ age: 9, name: 12 });
+
+      await focusHeader(0);
+      await enterMode();
+      await press('{ArrowRight}');
+      host.widths.set({ age: 9, city: 20 });
+      await settle();
+      await press('{Enter}');
+      expect(host.widths()).toEqual({ age: 9, city: 20, name: 12.5 });
+    });
+
+    it('lets a drag continue when the rows change', async () => {
+      await setUp();
+
+      const target = await startDrag('Name', at('Name', 12));
+      host.rows.set([...PEOPLE].reverse());
+      await settle();
+      pointer(target, 'pointermove', at('Name', 13));
+      await settle();
+      pointer(target, 'pointerup', at('Name', 13));
+      await settle();
+
+      expect(host.widths()).toEqual({ name: 13 });
+    });
+
+    it('still measures the grid during a drag', async () => {
+      await setUp();
+
+      const target = await startDrag('Name', at('Name', 12));
+      host.width.set('25rem');
+      await settle();
+      expect(headerCell('City')).toBeUndefined();
+
+      pointer(target, 'pointerup', at('Name', 12));
+      await settle();
+      expect(host.widths()).toEqual({ name: 12 });
+    });
+  });
+
+  describe('narrow grids (D7, D14, CUJ 8)', () => {
+    it('keeps the edge in view after a step', async () => {
+      await setUp((h) => {
+        h.width.set('22.5rem');
+        h.widths.set({ name: 20 });
+      });
+      await focusHeader(1);
+      await enterMode();
+
+      for (let i = 0; i < 3; i++) {
+        await press('{Shift>}{ArrowRight}{/Shift}');
+      }
+
+      const box = grid.getBoundingClientRect();
+      const edge = headerCell('Age').getBoundingClientRect().right;
+      expect(widthOf('Age')).toBe(320);
+      expect(edge).toBeLessThanOrEqual(box.left + grid.clientLeft + grid.clientWidth + 1);
+      expect(edge).toBeGreaterThan(box.left);
+    });
+
+    it('scrolls sideways with restored wide widths', async () => {
+      await setUp((h) => {
+        h.width.set('22.5rem');
+        h.widths.set({ name: 40 });
+      });
+
+      expect(widthOf('Name')).toBe(640);
+      expect(grid.scrollWidth).toBeGreaterThanOrEqual(640 + 128 + 80);
+      expect(grid.scrollWidth).toBeGreaterThan(grid.clientWidth);
+    });
+  });
+});

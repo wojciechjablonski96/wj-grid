@@ -97,4 +97,31 @@ describe('resolveColumn', () => {
     expect(custom.minWidth).toBe(3);
     expect(custom.maxWidth).toBe(12);
   });
+
+  describe('bounds of a resize (D4)', () => {
+    it('are 5 and 100 rem on a flexible column', () => {
+      expect(resolve({}).bounds).toEqual({ min: 5, max: 100 });
+    });
+
+    it('are minWidth and maxWidth when given, with or without width', () => {
+      expect(resolve({ minWidth: 3, maxWidth: 12 }).bounds).toEqual({ min: 3, max: 12 });
+      expect(resolve({ width: 8, minWidth: 2, maxWidth: 20 }).bounds).toEqual({ min: 2, max: 20 });
+    });
+
+    it('floor a fixed column at its width when narrower than 5 rem, else at 5 rem', () => {
+      expect(resolve({ width: 3 }).bounds).toEqual({ min: 3, max: 100 });
+      expect(resolve({ width: 8 }).bounds).toEqual({ min: 5, max: 100 });
+    });
+
+    it('raise the maximum to the minimum when maxWidth is below minWidth', () => {
+      expect(resolve({ minWidth: 10, maxWidth: 6 }).bounds).toEqual({ min: 10, max: 10 });
+    });
+
+    it('round the minimum up and the maximum down to 1/16 rem', () => {
+      expect(resolve({ minWidth: 5.01, maxWidth: 20.07 }).bounds).toEqual({
+        min: 5.0625,
+        max: 20.0625,
+      });
+    });
+  });
 });

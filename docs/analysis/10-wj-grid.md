@@ -99,10 +99,13 @@ Everything about the shape of the columns.
 
 - Sorting (#260, design in `docs/designs/wj-grid-260-sorting.md`): single and multi-column,
   per-type comparers, custom comparer, stable, accessible sort state in the header.
-- Resizing (pointer and keyboard), auto-size to content, double-click to fit.
+- Resizing (#261, design in `docs/designs/wj-grid-261-resizing.md`): pointer, keyboard and touch,
+  min/max, fit to the rendered content, reset.
 - Reordering by drag and by keyboard; show/hide; pinning left and right.
 - Column groups (multi-level headers) and collapsible groups.
-- Header menu with the above; column chooser.
+- Header menu with the above; column chooser. For resizing (#261), the menu (#265) offers Fit,
+  Reset width and Reset all widths to pointer users, with a target of at least 24 px. Phase 2 is
+  not done, and the package is not extracted, before #265 lands.
 - Defaults for every column and named, reusable column types (for example "money", "date"), merged
   under each column's own settings, so a grid does not repeat the same options on every column.
 - `WjGridState` save and restore for columns.
@@ -236,6 +239,31 @@ Everything about the shape of the columns.
   Rejected: an output-only sort, a button inside the header (Enter would enter it), Enter
   cycling through three states, sorting always by value or always by text, `aria-sort` on every
   key, a Web Worker, and server-side sorting now (phase 7).
+- **Resizing (taken, #261).** A column opts in with `resizable`; widths are a two-way `widths`
+  model keyed by column id, written once per finished resize. The handle is an 8 px element
+  inside the header cell that never sorts; from PR 3 the focused header's handle is 48 px wide
+  after a touch. Bounds are `minWidth` (else min(5 rem, `width`), else 5 rem) and `maxWidth`
+  (else 100 rem); the grid clamps when rendering and never writes clamped values back. Resize
+  mode is a private field, entered with Ctrl/Cmd+Enter or a click on the handle; arrows step,
+  Delete resets, Enter confirms, Escape cancels, and the edge is kept in view. A narrow grid shows
+  restored widths as they are and scrolls sideways; widths per breakpoint are left to #266.
+  Declared gap until #265: WCAG 2.5.8 for the 8 px handle, reset with a pointer, and fit on
+  touch; WCAG 2.5.7 is met by the two-click path.
+- **Header keys (#260, #261).** One table, which #262 and #265 extend:
+
+  | Key on a header | Effect |
+  | --- | --- |
+  | Enter | sort by this column alone, or reverse it (#260) |
+  | Shift+Enter | add, reverse or remove this column as a sort key (#260) |
+  | Ctrl/Cmd+Enter | enter resize mode on a resizable column (#261) |
+  | Arrows, Shift+arrows (resize mode) | narrow or widen by 0.5 rem, or 4 rem with Shift (#261) |
+  | Home, End (resize mode) | minimum; fit to the content (PR 2) (#261) |
+  | Delete, Backspace (resize mode) | reset to the configured width (#261) |
+  | Enter, Tab (resize mode) | confirm (#261) |
+  | Escape (resize mode) | cancel (#261) |
+
+- **Per-feature models.** Each feature keeps its own two-way model (`sort`, `widths`, later
+  filters and order); `WjGridState` (#266) composes them rather than replacing them.
 - **Phone layout (taken, #259).** A column hides below a width of the grid itself, not of the
   window (a grid in a narrow pane of a wide screen behaves like one on a phone), given in rem so
   it follows the user's font size. Hiding happens in the column model, so `aria-colcount`,

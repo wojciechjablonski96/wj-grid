@@ -5,6 +5,14 @@ import { WjGridAlign, WjGridCellContext, WjGridColumn } from './wj-grid-column';
 import { WjGridTexts } from './wj-grid-texts';
 
 export const DEFAULT_MIN_WIDTH = 5;
+/** The widest a resizable column gets without a `maxWidth`, in rem. */
+export const MAX_RESIZE_WIDTH = 100;
+
+/** The narrowest and widest a column can be resized to, in rem, on the 1/16 rem grid. */
+export interface WjGridBounds {
+  min: number;
+  max: number;
+}
 
 /** A column with its defaults applied and its formatter built once, ready for rendering. */
 export interface WjGridResolvedColumn<T> {
@@ -16,6 +24,8 @@ export interface WjGridResolvedColumn<T> {
   /** In rem, or `null` for none. */
   minWidth: number | null;
   maxWidth: number | null;
+  /** The bounds of a resize, whether or not the column is resizable. */
+  bounds: WjGridBounds;
   cell: TemplateRef<WjGridCellContext<T>> | undefined;
   /** The column's cells are `rowheader`s instead of `gridcell`s. */
   rowHeader: boolean;
@@ -46,6 +56,7 @@ export function resolveColumn<T>(
     flex: fixed ? `0 0 ${column.width}rem` : `${column.flex ?? 1} 1 0`,
     minWidth: fixed ? null : (column.minWidth ?? DEFAULT_MIN_WIDTH),
     maxWidth: fixed ? null : (column.maxWidth ?? null),
+    bounds: resizeBounds(column),
     cell: column.cell,
     rowHeader: column.rowHeader ?? false,
     source: column,
@@ -55,6 +66,16 @@ export function resolveColumn<T>(
       return column.format ? column.format(v, row) : defaultText(v);
     },
   };
+}
+
+/** The bounds of a resize: `min` rounded up and `max` down to 1/16 rem, `max` at least `min`. */
+function resizeBounds<T>(column: WjGridColumn<T>): WjGridBounds {
+  const min =
+    Math.ceil(
+      (column.minWidth ?? Math.min(DEFAULT_MIN_WIDTH, column.width ?? DEFAULT_MIN_WIDTH)) * 16,
+    ) / 16;
+  const max = Math.floor((column.maxWidth ?? MAX_RESIZE_WIDTH) * 16) / 16;
+  return { min, max: Math.max(min, max) };
 }
 
 function defaultFormat(

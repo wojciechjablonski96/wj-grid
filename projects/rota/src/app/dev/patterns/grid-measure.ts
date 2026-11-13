@@ -56,6 +56,8 @@ export class GridMeasure {
       value: (row) => row.cells[j],
       width: 8,
       sortable: true,
+      // The first column resizes, for the drag measurement (#261).
+      resizable: j === 0 ? true : undefined,
       // Columns 2-9 hide below 50 rem (#259): a 1280 px window shows them, a 600 px one does not.
       hideBelow: j >= 1 && j <= 8 ? HIDE_BELOW : undefined,
     }));
@@ -101,6 +103,50 @@ export class GridMeasure {
       }
       el.scrollTop = next;
     }
+    return deltas.slice(1);
+  }
+
+  /**
+   * Drags the resize handle `handle` (#261): a press at its centre, then one move per animation
+   * frame, 4 px at a time, to 160 px towards the inline end and back, for `durationMs`, then a
+   * release. Returns the frame deltas without the first one, as `scrollFrames`.
+   */
+  async dragFrames(handle: HTMLElement, durationMs = 4000): Promise<readonly number[]> {
+    const rect = handle.getBoundingClientRect();
+    const x0 = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const dir = getComputedStyle(handle).direction === 'rtl' ? -1 : 1;
+    const send = (type: string, x: number): void => {
+      handle.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          isPrimary: true,
+          button: 0,
+          pointerId: 1,
+          pointerType: 'mouse',
+          clientX: x,
+          clientY: y,
+        }),
+      );
+    };
+    send('pointerdown', x0);
+    const deltas: number[] = [];
+    let last = performance.now();
+    const end = last + durationMs;
+    let offset = 0;
+    let step = 4;
+    while (performance.now() < end) {
+      const now = await nextFrame();
+      deltas.push(now - last);
+      last = now;
+      offset += step;
+      if (offset >= 160 || offset <= 0) {
+        step = -step;
+      }
+      send('pointermove', x0 + dir * offset);
+    }
+    send('pointerup', x0 + dir * offset);
     return deltas.slice(1);
   }
 
