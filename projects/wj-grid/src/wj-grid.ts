@@ -113,6 +113,12 @@ interface Press {
   frame: number;
   lastX: number;
   dragging: boolean;
+  /**
+   * The press may drag (D1): a mouse or a pen always; a finger only on the focused header's wide
+   * handle, the one with `touch-action: none`. Elsewhere a finger that moves pans, and the press
+   * ends without a tap.
+   */
+  canDrag: boolean;
   /** Removes the gesture's listeners from the handle. */
   detach: () => void;
 }
@@ -178,6 +184,8 @@ interface RenderedRow<T> {
     tabindex: '-1',
     '[class.striped]': 'striped()',
     '[class.wj-grid-dragging]': 'draft()?.inMode === false',
+    // A finger was the last pointer on the grid: the focused header's handle widens (D1, § 3).
+    '[class.wj-grid-touch]': 'touchPointer()',
     // Keeps a revealed cell below the sticky header (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'headerHeight()',
     '(scroll)': 'onScroll()',
@@ -385,6 +393,12 @@ export class WjGrid<T = unknown> {
   protected readonly draft = signal<{ columnId: string; width: number; inMode: boolean } | null>(
     null,
   );
+
+  /**
+   * The last pointer pressed on the grid was a finger (#261, § 3). Set by every press, before the
+   * next touch starts, as the browser reads `touch-action` when a touch begins.
+   */
+  protected readonly touchPointer = signal(false);
 
   /** The hint every resizable header is described by. */
   protected readonly resizeHint = computed(() => this.intl.texts().resizeHint);
@@ -778,6 +792,7 @@ export class WjGrid<T = unknown> {
   private pressedCell: HTMLElement | null = null;
 
   protected onPointerDown(event: PointerEvent): void {
+    this.touchPointer.set(event.pointerType === 'touch');
     this.placeClick = false;
     const cell = this.ownCell(event.target);
     this.pressedCell = cell;
@@ -885,6 +900,11 @@ export class WjGrid<T = unknown> {
     if (this.resizeMode) {
       this.confirmResize();
     }
+    // Read before the host's pointerdown updates the pointer type: the handle a finger presses is
+    // wide only if it already was when the touch began.
+    const canDrag =
+      event.pointerType !== 'touch' ||
+      (this.touchPointer() && handle.parentElement?.matches(':focus') === true);
     try {
       handle.setPointerCapture(event.pointerId);
     } catch {
@@ -906,6 +926,7 @@ export class WjGrid<T = unknown> {
       frame: 0,
       lastX: event.clientX,
       dragging: false,
+      canDrag,
       detach: () => {
         handle.removeEventListener('pointermove', move);
         handle.removeEventListener('pointerup', up);
@@ -923,6 +944,11 @@ export class WjGrid<T = unknown> {
     press.lastX = event.clientX;
     if (!press.dragging) {
       if (Math.abs(event.clientX - press.startX) < DRAG_THRESHOLD) {
+        return;
+      }
+      if (!press.canDrag) {
+        // A finger on a narrow handle: a pan, not a tap and not a drag.
+        this.release();
         return;
       }
       press.dragging = true;

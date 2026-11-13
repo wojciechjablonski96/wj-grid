@@ -137,6 +137,12 @@ read, set or save it.
 - **Fit**: a double-click on the handle, or End in resize mode, sets the width that shows the
   header and the cells whole (rounded up to 1/16 rem, within the bounds). A double-click confirms
   at once; End leaves the mode open, so Escape still undoes it.
+- **Touch**: a tap on the handle enters resize mode and focuses the header, as a click does; a
+  second tap in the header row places the edge. After a finger, the focused header's handle is
+  48 px wide and can be dragged; the other handles stay 8 px, and a finger moving on them scrolls
+  the grid sideways. A mouse or pen press narrows the handle again. The first drag on a header
+  focused by mouse or keyboard scrolls instead, as the grid learns of the finger only from that
+  touch; the next drag resizes. A tap on the wide handle does not sort: tap the start of the header.
 - **Keys** on a resizable header:
 
 | Key                       | In resize mode                                               |
@@ -267,6 +273,7 @@ first rendered), possibly after yours:
 | `--wj-grid-resize-handle-width`        | width of a resize handle (default `0.5rem`)                                 |
 | `--wj-grid-resize-handle-color`        | resize handle line at rest                                                  |
 | `--wj-grid-resize-handle-active-color` | resize handle line on hover, while dragging and in resize mode              |
+| `--wj-grid-resize-handle-touch-width`  | width of the focused header's handle after a finger (default `3rem`)        |
 
 Breaking changes in `0.x` (phase 1, #258):
 

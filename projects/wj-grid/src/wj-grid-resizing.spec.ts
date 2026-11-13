@@ -414,6 +414,70 @@ describe('WjGrid resizing', () => {
     });
   });
 
+  describe('CUJ 7: a finger drags the focused header (D1, PR 3)', () => {
+    const TOUCH: PointerEventInit = { pointerType: 'touch' };
+
+    /** A finger pressed on a header's handle at its trailing edge, moved to `toX` and lifted. */
+    async function fingerDrag(name: string, toX: number): Promise<void> {
+      const target = handle(name);
+      const from = headerCell(name).getBoundingClientRect().right - 2;
+      pointer(target, 'pointerdown', from, TOUCH);
+      pointer(target, 'pointermove', toX, TOUCH);
+      await settle();
+      pointer(target, 'pointerup', toX, TOUCH);
+      await settle();
+    }
+
+    it("a tap on a handle widens the focused header's handle to 48 px, without panning", async () => {
+      await setUp();
+
+      await clickHandle('Name', TOUCH);
+
+      expect(grid.classList).toContain('wj-grid-touch');
+      expect(handle('Name').getBoundingClientRect().width).toBe(48);
+      expect(getComputedStyle(handle('Name')).touchAction).toBe('none');
+      expect(handle('Age').getBoundingClientRect().width).toBe(8);
+      expect(getComputedStyle(handle('Age')).touchAction).toBe('auto');
+    });
+
+    it('a mouse press narrows the handle again', async () => {
+      await setUp();
+      await clickHandle('Name', TOUCH);
+
+      pointer(bodyCell(1), 'pointerdown', bodyCell(1).getBoundingClientRect().left + 2);
+      await settle();
+
+      expect(grid.classList).not.toContain('wj-grid-touch');
+      expect(handle('Name').getBoundingClientRect().width).toBe(8);
+    });
+
+    it('a finger drag on the focused header resizes and writes once', async () => {
+      await setUp();
+      await clickHandle('Name', TOUCH);
+
+      await fingerDrag('Name', at('Name', 14));
+
+      expect(host.widths()).toEqual({ name: 14 });
+      expect(host.widthsChange).toHaveBeenCalledTimes(1);
+      expect(widthOf('Name')).toBeCloseTo(14 * 16, 1);
+      expect(inMode()).toBe(false);
+      expect(host.sort()).toEqual([]);
+    });
+
+    it("a finger drag on another header's narrow handle does not resize or enter the mode", async () => {
+      await setUp();
+      pointer(bodyCell(1), 'pointerdown', bodyCell(1).getBoundingClientRect().left + 2, TOUCH);
+      await settle();
+
+      await fingerDrag('Age', at('Age', 14));
+
+      expect(host.widthsChange).not.toHaveBeenCalled();
+      expect(widthOf('Age')).toBeCloseTo(8 * 16, 1);
+      expect(inMode()).toBe(false);
+      expect(handle('Age').getBoundingClientRect().width).toBe(8);
+    });
+  });
+
   describe('CUJ 3 and 5: fit (§ 5, D5)', () => {
     it('a double-click narrows to the rendered rows, writes once and does not sort', async () => {
       await setUp();

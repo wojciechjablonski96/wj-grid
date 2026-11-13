@@ -166,6 +166,13 @@ $resize-handle-active-color: light-dark(#46464f, #c7c6d0);
     color: var(--wj-grid-resize-handle-active-color, #{$resize-handle-active-color});
   }
 
+  // After a finger, the focused header's handle is a 48 px target a finger can drag (D1, PR 3);
+  // the other handles keep panning the header row. `:focus`, as a tap seldom shows focus-visible.
+  :host(.wj-grid-touch) .header .cell:focus > .resize-handle {
+    width: var(--wj-grid-resize-handle-touch-width, 3rem);
+    touch-action: none;
+  }
+
   // Resize mode and a drag: a dashed outline, a different shape from the focus ring, so the
   // mode is not shown by colour alone (D7).
   .header .cell.resizing {
