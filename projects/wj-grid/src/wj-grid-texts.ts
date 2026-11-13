@@ -51,6 +51,20 @@ export interface WjGridTexts {
   widthReset: (header: string) => string;
   /** Announced after a fit (End, or a double-click on the handle): the header and its share. */
   widthFitted: (header: string, share: number) => string;
+  /** Announced after Reset all widths in the header menu. */
+  widthsReset: string;
+  /** The accessible name of a header's menu: the header and the word for the menu. */
+  menuLabel: (header: string) => string;
+  /** The description of every header with a menu: the keys that open it. */
+  menuHint: string;
+  /** The menu item that starts resize mode on the column. */
+  menuResize: string;
+  /** The menu item that fits the column to its content. */
+  menuFit: string;
+  /** The menu item that resets the column to its declared width. */
+  menuResetWidth: string;
+  /** The menu item that resets every resizable column to its declared width. */
+  menuResetAllWidths: string;
 }
 
 /** A complete set of texts, with the locale that formats dates and numbers alongside them. */
@@ -89,6 +103,13 @@ export const WJ_GRID_EN: WjGridTextSet = {
     widthReset: (header) => `${header}, automatic width`,
     widthFitted: (header, share) =>
       `${header} fitted, ${EN_PERCENT.format(share)} of the grid width`,
+    widthsReset: 'All column widths reset',
+    menuLabel: (header) => `${header} column menu`,
+    menuHint: 'Alt+Down arrow or Shift+F10 for the column menu',
+    menuResize: 'Resize',
+    menuFit: 'Fit to content',
+    menuResetWidth: 'Reset width',
+    menuResetAllWidths: 'Reset all widths',
   },
 };
 
@@ -119,5 +140,12 @@ export const WJ_GRID_IT: WjGridTextSet = {
     widthReset: (header) => `${header}, larghezza automatica`,
     widthFitted: (header, share) =>
       `${header} adattata, ${IT_PERCENT.format(share)} della larghezza della griglia`,
+    widthsReset: 'Larghezze di tutte le colonne ripristinate',
+    menuLabel: (header) => `Menu della colonna ${header}`,
+    menuHint: 'Alt+Freccia giù o Maiusc+F10 per il menu della colonna',
+    menuResize: 'Ridimensiona',
+    menuFit: 'Adatta al contenuto',
+    menuResetWidth: 'Ripristina larghezza',
+    menuResetAllWidths: 'Ripristina tutte le larghezze',
   },
 };

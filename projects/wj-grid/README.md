@@ -36,14 +36,15 @@ next Tab leaves it. Name it with `ariaLabel` or `ariaLabelledby`; an `aria-label
 `<wj-grid>` itself does not name the grid (a dev-mode warning reminds you). A column with
 `rowHeader: true` announces its cell as the row's header.
 
-| Key               | Moves to                                                                    |
-| ----------------- | --------------------------------------------------------------------------- |
-| Arrow keys        | the next cell, stopping at the edges (left and right swap in right-to-left) |
-| Home / End        | the first / last cell of the row                                            |
-| Ctrl+Home         | the first header cell, with the view back at the top                        |
-| Ctrl+End          | the last cell of the last row                                               |
-| PageUp / PageDown | a page of fully visible rows minus one, in the same column                  |
-| Ctrl+Enter        | on a resizable header: resize mode (see [Resizing](#resizing))              |
+| Key                                    | Moves to                                                                    |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| Arrow keys                             | the next cell, stopping at the edges (left and right swap in right-to-left) |
+| Home / End                             | the first / last cell of the row                                            |
+| Ctrl+Home                              | the first header cell, with the view back at the top                        |
+| Ctrl+End                               | the last cell of the last row                                               |
+| PageUp / PageDown                      | a page of fully visible rows minus one, in the same column                  |
+| Ctrl+Enter                             | on a resizable header: resize mode (see [Resizing](#resizing))              |
+| Alt+Down arrow, Shift+F10, ContextMenu | on a resizable header: its menu (see [Header menu](#header-menu))           |
 
 Cmd counts as Ctrl on every platform. Space, Shift+Space and Shift with an arrow key are
 reserved for selection (a later phase): the grid stops them from scrolling and does nothing yet.
@@ -137,12 +138,11 @@ read, set or save it.
 - **Fit**: a double-click on the handle, or End in resize mode, sets the width that shows the
   header and the cells whole (rounded up to 1/16 rem, within the bounds). A double-click confirms
   at once; End leaves the mode open, so Escape still undoes it.
-- **Touch**: a tap on the handle enters resize mode and focuses the header, as a click does; a
-  second tap in the header row places the edge. After a finger, the focused header's handle is
-  48 px wide and can be dragged; the other handles stay 8 px, and a finger moving on them scrolls
-  the grid sideways. A mouse or pen press narrows the handle again. The first drag on a header
-  focused by mouse or keyboard scrolls instead, as the grid learns of the finger only from that
-  touch; the next drag resizes. A tap on the wide handle does not sort: tap the start of the header.
+- **Touch**: open the [header menu](#header-menu) with the glyph and choose Resize; a tap in the
+  header row then places the edge, as the second click does. The handles do not take a finger,
+  so a finger moving on a header scrolls the grid sideways.
+- **Menu**: Fit to content, Reset width and Reset all widths are also in the
+  [header menu](#header-menu), for every pointer.
 - **Keys** on a resizable header:
 
 | Key                       | In resize mode                                               |
@@ -164,16 +164,49 @@ read, set or save it.
   ignored, with a dev-mode warning.
 - The grid writes `widths` once per finished resize. A resize made by the user is announced, as
   a percentage of the grid's width; setting `widths` from code is silent. Resizable headers are
-  described by the hint (`resizeHint`). Reset all widths from the app with `widths.set({})`.
+  described by the hint (`resizeHint`). An app resets all widths with `widths.set({})`.
 - A fit measures only the rows rendered at that moment, not those scrolled out of view, so a
   longer value further down may still be truncated. A cell template is measured by its laid-out
   content: content that stretches to the cell (a block, `width: 100%`) has no width of its own
   to fit. A header fitted in one language may be truncated in another.
 - When every shown column is resized and they add up to less than the grid, the empty space
   stays at the end of the rows.
-- Known gaps until the header menu (#265): the 8 px handle is below the 24 px target size of
-  WCAG 2.5.8 and sits next to the sort target; a width can be reset only with the keyboard; fit
-  to content is not available on touch.
+- The 8 px handle is below the 24 px target size of WCAG 2.5.8; the header menu's 24 px glyph
+  (48 px after a finger) offers every width command as the alternative.
+
+## Header menu
+
+A header whose column is `resizable` has a menu, opened from the chevron glyph at its end (a
+click or a tap) or, on the focused header, with Alt+Down arrow, Shift+F10 or the ContextMenu key
+(Option+Down arrow on macOS). The glyph toggles the menu and never sorts. It opens while the grid
+is loading or shows an error. Its items:
+
+| Item             | Does                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------- |
+| Resize           | enters resize mode on the header, as Ctrl+Enter does                                                  |
+| Fit to content   | fits the column, the same width as End in resize mode, and confirms                                   |
+| Reset width      | removes the column's entry from `widths`; unavailable without one                                     |
+| Reset all widths | removes the entries of every resizable column, hidden ones too, in one write; unavailable without any |
+
+| Key in the menu | Does                                                       |
+| --------------- | ---------------------------------------------------------- |
+| Down / Up       | next / previous item, wrapping; unavailable items included |
+| Home / End      | first / last item                                          |
+| Enter, Space    | chooses the item, unless it is unavailable                 |
+| Escape, Alt+Up  | closes, back to the header                                 |
+| Tab, Shift+Tab  | closes and moves on from the header                        |
+
+- Reset all widths keeps the entries of unknown and non-resizable columns.
+- The menu opens on its first item and closes after a choice, with focus back on the header. A
+  press outside closes it and focus goes where the press went; a scroll of the grid or the page,
+  or a resize of the window, closes it onto the header. It stays open, and keeps focus on its
+  item, when `rows`, `sort`, `widths` or the language change.
+- After a finger the items are 48 px tall. The menu is a popover in the top layer, so no
+  scrolling ancestor clips it.
+- A header with a menu has `aria-haspopup="menu"`, its opener keys in `aria-keyshortcuts` and
+  the hint `menuHint` in its description. The menu is named by `menuLabel`; an unavailable item
+  has `aria-disabled` and stays focusable. A reset is announced (`widthReset`, `widthsReset`).
+- Columns that only sort get no menu yet: the sort items come next (#265, PR 2).
 
 ## Size and narrow screens
 
@@ -273,7 +306,10 @@ first rendered), possibly after yours:
 | `--wj-grid-resize-handle-width`        | width of a resize handle (default `0.5rem`)                                 |
 | `--wj-grid-resize-handle-color`        | resize handle line at rest                                                  |
 | `--wj-grid-resize-handle-active-color` | resize handle line on hover, while dragging and in resize mode              |
-| `--wj-grid-resize-handle-touch-width`  | width of the focused header's handle after a finger (default `3rem`)        |
+| `--wj-grid-menu-glyph-color`           | header menu glyph at rest (full header colour on hover and focus)           |
+| `--wj-grid-menu-background`            | header menu                                                                 |
+| `--wj-grid-menu-color`                 | header menu text                                                            |
+| `--wj-grid-menu-focus-background`      | focused item of the header menu                                             |
 
 Breaking changes in `0.x` (phase 1, #258):
 

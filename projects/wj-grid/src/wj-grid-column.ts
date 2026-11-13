@@ -67,14 +67,13 @@ export interface WjGridColumn<T> {
   /**
    * The user can resize the column: drag the handle at the end of its header, or click the handle
    * and then click in the header row where the edge should go; on the keyboard, Ctrl+Enter
-   * (Cmd+Enter on macOS) on its header. On touch, a tap on the handle focuses the header and widens
-   * its handle to 48 px, which a finger can then drag. A double-click on the handle, or End in resize mode,
-   * fits the column to its header and rendered cells; a cell template needs content with a width
-   * of its own (not stretched to the cell) to fit. The result is written to the grid's `widths`,
-   * which wins over `width`, `flex`, `minWidth` and `maxWidth` and stays within `minWidth` and
-   * `maxWidth`.
-   * Pointer users cannot reset a width yet, and the handle is a small target, until the header
-   * menu lands. Off by default.
+   * (Cmd+Enter on macOS) on its header. The header also gets a menu, opened from the glyph at its
+   * end or with Alt+ArrowDown, Shift+F10 or ContextMenu, with Resize, Fit to content, Reset width
+   * and Reset all widths; on touch, Resize in the menu is the way to resize. A double-click on the
+   * handle, End in resize mode, or Fit to content fits the column to its header and rendered
+   * cells; a cell template needs content with a width of its own (not stretched to the cell) to
+   * fit. The result is written to the grid's `widths`, which wins over `width`, `flex`, `minWidth`
+   * and `maxWidth` and stays within `minWidth` and `maxWidth`. Off by default.
    */
   resizable?: boolean;
   /** Announces this column's cell as the row's header. Off by default. */

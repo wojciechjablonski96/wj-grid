@@ -391,13 +391,13 @@ describe('WjGrid resizing', () => {
       expect(document.activeElement).toBe(headerCell('Age'));
     });
 
-    it('a touch press on a handle enters resize mode', async () => {
+    it('a touch press on a handle does nothing: a finger resizes through the menu (#265)', async () => {
       await setUp();
 
       await clickHandle('Age', { pointerType: 'touch' });
 
-      expect(inMode()).toBe(true);
-      expect(document.activeElement).toBe(headerCell('Age'));
+      expect(inMode()).toBe(false);
+      expect(host.widthsChange).not.toHaveBeenCalled();
     });
 
     it('a press elsewhere in the grid confirms the shown width, without sorting', async () => {
@@ -414,67 +414,85 @@ describe('WjGrid resizing', () => {
     });
   });
 
-  describe('CUJ 7: a finger drags the focused header (D1, PR 3)', () => {
+  describe('CUJ 7: a finger resizes through the header menu (#265)', () => {
     const TOUCH: PointerEventInit = { pointerType: 'touch' };
 
-    /** A finger pressed on a header's handle at its trailing edge, moved to `toX` and lifted. */
-    async function fingerDrag(name: string, toX: number): Promise<void> {
-      const target = handle(name);
-      const from = headerCell(name).getBoundingClientRect().right - 2;
-      pointer(target, 'pointerdown', from, TOUCH);
-      pointer(target, 'pointermove', toX, TOUCH);
-      await settle();
-      pointer(target, 'pointerup', toX, TOUCH);
+    function glyph(name: string): HTMLElement {
+      return headerCell(name).querySelector<HTMLElement>('.menu-glyph')!;
+    }
+
+    /** A finger tap: the pointer events, then the click the browser sends. */
+    async function tap(target: Element): Promise<void> {
+      const rect = target.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      pointer(target, 'pointerdown', x, TOUCH);
+      pointer(target, 'pointerup', x, TOUCH);
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
       await settle();
     }
 
-    it("a tap on a handle widens the focused header's handle to 48 px, without panning", async () => {
+    function item(label: string): HTMLElement {
+      return Array.from(grid.querySelectorAll<HTMLElement>('[role=menuitem]')).find(
+        (i) => i.textContent!.trim() === label,
+      )!;
+    }
+
+    it('a finger opens the menu, chooses Resize and places the edge by keys', async () => {
       await setUp();
 
-      await clickHandle('Name', TOUCH);
-
+      await tap(glyph('Name'));
       expect(grid.classList).toContain('wj-grid-touch');
-      expect(handle('Name').getBoundingClientRect().width).toBe(48);
-      expect(getComputedStyle(handle('Name')).touchAction).toBe('none');
-      expect(handle('Age').getBoundingClientRect().width).toBe(8);
-      expect(getComputedStyle(handle('Age')).touchAction).toBe('auto');
+      await tap(item(T.menuResize));
+
+      expect(grid.querySelector('[role=menu]')).toBeNull();
+      expect(inMode()).toBe(true);
+      expect(document.activeElement).toBe(headerCell('Name'));
+
+      await press('{ArrowRight}');
+      await press('{Enter}');
+
+      expect(host.widths()).toEqual({ name: 10.5 });
+      expect(host.widthsChange).toHaveBeenCalledTimes(1);
+      expect(inMode()).toBe(false);
+      expect(host.sort()).toEqual([]);
     });
 
-    it('a mouse press narrows the handle again', async () => {
+    it('after a finger the handles take no presses and the glyph is a 48 px target', async () => {
       await setUp();
-      await clickHandle('Name', TOUCH);
+      pointer(bodyCell(1), 'pointerdown', bodyCell(1).getBoundingClientRect().left + 2, TOUCH);
+      await settle();
+
+      expect(getComputedStyle(handle('Name')).pointerEvents).toBe('none');
+      const before = getComputedStyle(glyph('Name'), '::before');
+      expect(before.content).not.toBe('none');
+      const rect = glyph('Name').getBoundingClientRect();
+      expect(rect.width + 2 * parseFloat(before.left) * -1).toBe(48);
+    });
+
+    it('a mouse press gives the handles their presses back', async () => {
+      await setUp();
+      pointer(bodyCell(1), 'pointerdown', bodyCell(1).getBoundingClientRect().left + 2, TOUCH);
+      await settle();
 
       pointer(bodyCell(1), 'pointerdown', bodyCell(1).getBoundingClientRect().left + 2);
       await settle();
 
       expect(grid.classList).not.toContain('wj-grid-touch');
-      expect(handle('Name').getBoundingClientRect().width).toBe(8);
+      expect(getComputedStyle(handle('Name')).pointerEvents).toBe('auto');
     });
 
-    it('a finger drag on the focused header resizes and writes once', async () => {
+    it('a finger drag on a handle does not resize or enter the mode', async () => {
       await setUp();
-      await clickHandle('Name', TOUCH);
-
-      await fingerDrag('Name', at('Name', 14));
-
-      expect(host.widths()).toEqual({ name: 14 });
-      expect(host.widthsChange).toHaveBeenCalledTimes(1);
-      expect(widthOf('Name')).toBeCloseTo(14 * 16, 1);
-      expect(inMode()).toBe(false);
-      expect(host.sort()).toEqual([]);
-    });
-
-    it("a finger drag on another header's narrow handle does not resize or enter the mode", async () => {
-      await setUp();
-      pointer(bodyCell(1), 'pointerdown', bodyCell(1).getBoundingClientRect().left + 2, TOUCH);
+      const target = handle('Age');
+      const from = headerCell('Age').getBoundingClientRect().right - 2;
+      pointer(target, 'pointerdown', from, TOUCH);
+      pointer(target, 'pointermove', at('Age', 14), TOUCH);
+      pointer(target, 'pointerup', at('Age', 14), TOUCH);
       await settle();
-
-      await fingerDrag('Age', at('Age', 14));
 
       expect(host.widthsChange).not.toHaveBeenCalled();
       expect(widthOf('Age')).toBeCloseTo(8 * 16, 1);
       expect(inMode()).toBe(false);
-      expect(handle('Age').getBoundingClientRect().width).toBe(8);
     });
   });
 
@@ -901,11 +919,13 @@ describe('WjGrid resizing', () => {
       expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(40);
     });
 
-    it('describes a header by both hints', async () => {
+    it('describes a header by its hints, the menu keys included (#265)', async () => {
       await setUp();
 
-      expect(description(headerCell('Name'))).toBe(`${T.sortHint} | ${T.resizeHint}`);
-      expect(description(headerCell('City'))).toBe(T.resizeHint);
+      expect(description(headerCell('Name'))).toBe(
+        `${T.sortHint} | ${T.resizeHint} | ${T.menuHint}`,
+      );
+      expect(description(headerCell('City'))).toBe(`${T.resizeHint} | ${T.menuHint}`);
       expect(headerCell('Joined').hasAttribute('aria-describedby')).toBe(false);
     });
 

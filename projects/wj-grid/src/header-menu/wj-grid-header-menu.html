@@ -1,0 +1,29 @@
+<div
+  #root
+  class="menu"
+  popover="manual"
+  role="menu"
+  tabindex="-1"
+  [attr.aria-label]="label()"
+  (keydown)="onKeydown($event)"
+  (click)="onClick($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerdown)="onPointerDown($event)"
+>
+  @for (item of items(); track item.id; let i = $index) {
+    @if (startsGroup(i)) {
+      <div class="separator" role="separator"></div>
+    }
+    <div
+      class="item"
+      tabindex="-1"
+      [attr.role]="item.kind === 'radio' ? 'menuitemradio' : 'menuitem'"
+      [attr.aria-checked]="item.kind === 'radio' ? !!item.checked : null"
+      [attr.aria-disabled]="item.disabled ? 'true' : null"
+      [id]="itemId(item)"
+      [attr.data-index]="i"
+    >
+      {{ item.label }}
+    </div>
+  }
+</div>

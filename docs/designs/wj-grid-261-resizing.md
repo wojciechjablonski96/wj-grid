@@ -35,8 +35,8 @@ In short:
 - A resized column becomes fixed at its width, clamped to its bounds (minimum and maximum) when
   the grid renders. The model itself is never rewritten.
 - WCAG 2.5.7 (dragging movements) is met for resizing. WCAG 2.5.8 (target size), reset by
-  pointer and fit on touch wait for the header menu (#265). That gap is declared (D10), and
-  phase 2 does not close before #265.
+  pointer and fit on touch waited for the header menu: the gap declared in D10, closed by
+  [#265](./wj-grid-265-header-menu.md), whose menu offers Resize, Fit to content, Reset width and Reset all widths.
 
 ### Delivery
 
@@ -50,6 +50,10 @@ One design, three PRs, in this order:
 
 PR 1 works with a finger already: a tap on the narrow handle enters resize mode and a second tap
 in the header row places the edge. PR 3 adds dragging with a finger.
+
+**Superseded by [#265](./wj-grid-265-header-menu.md) (D6):** the touch drag of PR 3 and the tap on the handle are removed. After
+a finger the handle takes no presses; a finger resizes through Resize in the header menu, then a
+tap in the header row places the edge. `--wj-grid-resize-handle-touch-width` is removed.
 
 ### Terms
 
@@ -140,6 +144,7 @@ Line references are relative to `client/projects/wj-grid/src/`.
     - with a mouse or pen, by dragging its handle or by two clicks (handle, then a place in the
         header row);
     - with a finger, by two taps (PR 1) or by dragging the handle of the focused header (PR 3);
+        since #265, through Resize in the header menu instead;
     - by keyboard in resize mode.
 2.  `widths` is a JSON-serialisable two-way model. The grid writes it once per finished resize
     (the write triggers of D2), never during a gesture. Entries for hidden or unknown columns are
@@ -163,8 +168,9 @@ Line references are relative to `client/projects/wj-grid/src/`.
 ## Non-Goals
 
 - **Pointer reset and fit on touch** (menu entries "Fit", "Reset width", "Reset all widths"):
-  #265. Until then this is part of the declared gap of D10.
+  #265. Until then this is part of the declared gap of D10. Shipped by [#265](./wj-grid-265-header-menu.md).
 - **A 24 px target for the handle (WCAG 2.5.8):** #265 offers the same commands in its menu.
+  Shipped: the menu glyph is the alternative.
 - **Long press on a header:** left to #265 (context menu); #261 assigns it no meaning.
 - **A public `autoSize()` method or fit over all rows:** the app sets widths through `widths`;
   fit measures rendered rows only.
@@ -185,7 +191,7 @@ Taken by the author during the brainstorm and the review of
 
 | # | Decision |
 | --- | --- |
-| D1 | The handle never sorts: it carries `data-wj-grid-no-sort`, so its clicks and double-clicks never reach the sort. It sits inside the header cell at `inset-inline-end`, is `aria-hidden`, not focusable and has no text. Its width is 8 px (0.5 rem) on every resizable header. From PR 3, after a finger was the last pointer type used on the grid, the focused header's handle is 48 px wide and has `touch-action: none`, so a finger can drag it. The rule cannot be decided per gesture: the browser reads `touch-action` when the touch starts, before any `pointerdown` handler runs, so the width and `touch-action` must already be in place. A tap on any handle does not sort; the user taps the start of the header to sort. |
+| D1 | The handle never sorts: it carries `data-wj-grid-no-sort`, so its clicks and double-clicks never reach the sort. It sits inside the header cell at `inset-inline-end`, is `aria-hidden`, not focusable and has no text. Its width is 8 px (0.5 rem) on every resizable header. From PR 3, after a finger was the last pointer type used on the grid, the focused header's handle is 48 px wide and has `touch-action: none`, so a finger can drag it. The rule cannot be decided per gesture: the browser reads `touch-action` when the touch starts, before any `pointerdown` handler runs, so the width and `touch-action` must already be in place. A tap on any handle does not sort; the user taps the start of the header to sort. **Since #265 (D6):** no touch drag; after a finger, the handles take no presses (`pointer-events: none`) and the menu glyph has a 48 px hit area. |
 | D2 | During a drag or in resize mode the grid keeps a private draft width. It writes `widths` only on these triggers: pointer release after a drag; Enter or Ctrl/Cmd+Enter in resize mode; Tab or focus leaving the header in resize mode; in resize mode, a `pointerdown` elsewhere in the grid, a `pointerdown` on a handle, or a primary `pointerdown` in the header row that places the edge; fit by double-click (PR 2); Delete or Backspace (reset, written at once). Each confirm writes `widths` and announces `widthSet` only when the draft differs from the width before the gesture; otherwise it ends the mode silently. End in resize mode (PR 2) fits the draft only, so Escape after End restores the width. Escape, `pointercancel` and `lostpointercapture` write nothing. Other sections refer to these as "the write triggers of D2". |
 | D3 | Effective widths come from a separate `layout` computed keyed by column id. `resolved` and `columns()` do not change; `tableMinWidth` uses the effective widths; header and body cells read the same values. |
 | D4 | Bounds: `min` is `minWidth`, otherwise min(5 rem, `width`) when `width` is set, otherwise 5 rem; `max` is `maxWidth`, otherwise 100 rem (`MAX_RESIZE_WIDTH`). `resolveColumn` adds them to each resolved column and keeps its CSS output, so a column that is not resized renders as today; a configured `width` wins until the user resizes. The grid clamps when rendering and does not write clamped values back to `widths`. Entries for hidden or unknown ids, and for columns that are not resizable, stay in `widths` without effect (as [#260 D3](./wj-grid-260-sorting.md#decisions)). |
@@ -193,8 +199,8 @@ Taken by the author during the brainstorm and the review of
 | D6 | A dragged or placed width is the signed distance from the cell's current leading edge to the pointer, in the writing direction, not start width plus movement. Below zero it clamps to the minimum. A flexible column starts from its measured width. The handle captures the pointer at `pointerdown` and releases it on Escape, cancel or `pointerup`. |
 | D7 | Resize mode is a private field next to `draft`, not a third `GridMode`. It is entered with Ctrl+Enter (Cmd+Enter on macOS) on a resizable header, or with a click on its handle that moves less than 4 px. In the mode a primary `pointerdown` in the header row, outside a handle, places the edge at the pointer and confirms. The keys are in the key table of Technical Plan § 4.3. The tooltip is closed and suppressed during any resize. The mode has a visible indicator that is not colour alone (a dashed outline), and the header row shows `cursor: col-resize`. Resizable headers get a resize hint. The edge is kept in view. |
 | D8 | The `announcement` signal stays; a private `announce(text)` sets it, and sorting and resizing both call it. Widths are spoken as a percentage of the grid's visible width. Announced: entry with the keys, the width 300 ms after the last step, minimum or maximum reached, confirm, cancel, fit, reset. A pointer drag announces only its final width. Final wording after an NVDA and VoiceOver test. |
-| D9 | Reset is Delete or Backspace in resize mode; the pointer equivalent comes with the #265 menu. |
-| D10 | Declared gap until #265: WCAG 2.5.8 (the 8 px handle is below 24 px and sits next to the sort target), reset with a pointer, and fit on touch (a double-tap is not reliable under `touch-action: none`). WCAG 2.5.7 is met for resizing by the two-click path. The roadmap records #265's constraint (Fit, Reset width and Reset all widths in the header menu, with a target of at least 24 px) and a gate: phase 2 does not close and the package is not extracted before #265 lands. This is the only statement of the gap; other sections point here. |
+| D9 | Reset is Delete or Backspace in resize mode; the pointer equivalent comes with the #265 menu (shipped: Reset width and Reset all widths). |
+| D10 | Declared gap until #265: WCAG 2.5.8 (the 8 px handle is below 24 px and sits next to the sort target), reset with a pointer, and fit on touch (a double-tap is not reliable under `touch-action: none`). WCAG 2.5.7 is met for resizing by the two-click path. The roadmap records #265's constraint (Fit, Reset width and Reset all widths in the header menu, with a target of at least 24 px) and a gate: phase 2 does not close and the package is not extracted before #265 lands. This is the only statement of the gap; other sections point here. **Closed by [#265](./wj-grid-265-header-menu.md).** |
 | D11 | The roadmap's "auto-size to content" means the fit command of D5, not a public method. |
 | D12 | The handle is an element (`span.resize-handle`) inside each resizable header cell, not a hit-test on the cell's edge. The existing `data-wj-grid-no-sort` filter of `onClick` covers it unchanged; its look (hover, active, forced colours) is plain CSS. |
 | D13 | Effective widths reach the cells through one computed signal, `layout`, read by header and body cells alike. No CSS custom property per column and no direct style writes during a drag. The performance gate (Goal 8) checks the cost of a drag frame. |
@@ -262,7 +268,8 @@ Taken by the author during the brainstorm and the review of
 - **Given** several resized columns,
 - **when** the app sets `widths` to `{}` (the demo has a "Reset all widths" button),
 - **then** every column returns to its configuration and nothing is announced. Reset all has no
-    user gesture until #265.
+    user gesture until #265; since #265, Reset all widths in the header menu is that gesture,
+    and it is announced.
 
 ### CUJ 7: Resize on a phone (PR 1, PR 3)
 
@@ -273,6 +280,9 @@ Taken by the author during the brainstorm and the review of
 - **when** the user drags from its 48 px handle,
 - **then** the column resizes and the header does not scroll sideways; a drag on another header
     still scrolls the grid sideways.
+
+**Superseded by [#265](./wj-grid-265-header-menu.md) (D6):** a finger no longer presses the handle. The user taps the Name glyph,
+chooses Resize, then taps in the header row where the edge goes; a drag on any header pans.
 
 ### CUJ 8: Restore saved widths (PR 1)
 
@@ -620,7 +630,7 @@ untrusted storage; it is read as numbers only and clamped (row above).
 | #260 sorting | The handle carries `data-wj-grid-no-sort`. Enter outside the mode keeps sorting; Enter in the mode never sorts; a placing click never sorts. The header is at least 48 px tall when any column sorts or resizes. Descriptions compose. |
 | #262 reordering | A drag that starts on a handle resizes; #262 starts its drag elsewhere on the header, and must not start one in resize mode (a `pointerdown` in the header row places the edge). No general gesture classifier is built now; #262 extracts one when it adds the second gesture. |
 | #263 pinning, #264 groups | They add their own limits (a pinned area's maximum, a group's span) on top of the bounds. |
-| #265 header menu | Must add Fit, Reset width and Reset all widths for pointers, with a 24 px target (D10); its "Resize" entry enters the same resize mode; owns long press and Alt+ArrowDown / Shift+F10, which the mode ignores. |
+| #265 header menu | Shipped ([#265](./wj-grid-265-header-menu.md)): Resize, Fit to content, Reset width and Reset all widths, from a glyph with a 24 px target (48 px after a finger), closing D10; Resize enters the same resize mode; Alt+ArrowDown, Shift+F10 and ContextMenu open it, and the mode ignores them; the touch drag of PR 3 is removed. Long press is still unassigned. |
 | #266 state | `WjGridState` composes the existing models; `widths` is final as defined here. |
 | #267 column virtualisation | Needs widths in pixels in script; the rem model stays, the per-row flex layout may not. |
 | #307 column defaults | `resizable` is one of the options a default can set. |
@@ -731,6 +741,8 @@ the #265 menu).
     touch scope undone.
 - **Reason for rejection:** Rejected by author: one 8 px handle plus a 48 px handle on the
     focused header only costs one host class and keeps panning and sorting elsewhere (D1).
+- **Later:** [#265](./wj-grid-265-header-menu.md) (D6) took the last variant: no touch handle; a finger resizes through the
+    menu's Resize item.
 
 ### Alternative J: minus/plus buttons in the header
 
@@ -1134,7 +1146,7 @@ README: fit and its limits. The `resizable` TSDoc gains the fit clause.
 
 ### PR 3: touch
 
-Branch from `develop` after PR 2.
+Branch from `develop` after PR 2. Shipped, then removed by [#265](./wj-grid-265-header-menu.md) (D6).
 
 #### 1. `client/projects/wj-grid/src/wj-grid.ts` (Modify)
 

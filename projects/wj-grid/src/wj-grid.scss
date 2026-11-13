@@ -12,6 +12,7 @@ $tooltip-background: light-dark(#2f2f33, #e4e1e6);
 $tooltip-color: light-dark(#fff, #1b1b1f);
 $resize-handle-color: light-dark(#c7c6d0, #46464f);
 $resize-handle-active-color: light-dark(#46464f, #c7c6d0);
+$menu-glyph-color: light-dark(#46464f, #c7c6d0);
 
 // One layer for everything the package ships (docs/analysis/10-wj-grid.md, Cascade layer): any
 // app style outside a layer wins, with a plain selector.
@@ -166,11 +167,59 @@ $resize-handle-active-color: light-dark(#46464f, #c7c6d0);
     color: var(--wj-grid-resize-handle-active-color, #{$resize-handle-active-color});
   }
 
-  // After a finger, the focused header's handle is a 48 px target a finger can drag (D1, PR 3);
-  // the other handles keep panning the header row. `:focus`, as a tap seldom shows focus-visible.
-  :host(.wj-grid-touch) .header .cell:focus > .resize-handle {
-    width: var(--wj-grid-resize-handle-touch-width, 3rem);
-    touch-action: none;
+  // A finger resizes through the menu (#265): a press on a handle pans the header row.
+  :host(.wj-grid-touch) .resize-handle {
+    pointer-events: none;
+  }
+
+  // The header menu (#265, docs/designs/wj-grid-265-header-menu.md): a chevron before the
+  // handle opens it; the padding keeps the text and the sort indicator out from under both.
+  .header .cell.has-menu {
+    position: relative;
+    padding-inline-end: calc(var(--wj-grid-resize-handle-width, 0.5rem) + 1.5rem);
+  }
+
+  .menu-glyph {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: var(--wj-grid-resize-handle-width, 0.5rem);
+    width: 1.5rem;
+    height: 1.5rem;
+    translate: 0 -50%;
+    cursor: pointer;
+    color: var(--wj-grid-menu-glyph-color, #{$menu-glyph-color});
+
+    // A small chevron pointing down, drawn with two borders.
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 0.4rem;
+      inset-inline-start: 0.5rem;
+      width: 0.4rem;
+      height: 0.4rem;
+      border-block-end: 2px solid currentcolor;
+      border-inline-end: 2px solid currentcolor;
+      rotate: 45deg;
+    }
+  }
+
+  .header .cell:hover > .menu-glyph,
+  .header .cell:focus > .menu-glyph,
+  .header .cell:focus-within > .menu-glyph {
+    color: currentcolor;
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5): a larger, invisible hit area.
+  :host(.wj-grid-touch) .menu-glyph::before {
+    content: '';
+    position: absolute;
+    inset: -0.75rem;
+  }
+
+  // In resize mode the keys own the header: the glyph steps aside.
+  .header.resize-mode .menu-glyph {
+    pointer-events: none;
+    opacity: 0;
   }
 
   // Resize mode and a drag: a dashed outline, a different shape from the focus ring, so the
@@ -277,6 +326,14 @@ $resize-handle-active-color: light-dark(#46464f, #c7c6d0);
 
     .header .cell.resizing {
       outline-color: Highlight;
+    }
+
+    .menu-glyph {
+      color: ButtonText;
+    }
+
+    .header .cell:focus > .menu-glyph {
+      color: CanvasText;
     }
   }
 }

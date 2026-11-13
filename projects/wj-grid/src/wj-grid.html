@@ -32,9 +32,12 @@
         [style.justify-content]="justifyOf(column.align)"
         [class.sortable]="column.source.sortable"
         [class.resizable]="column.source.resizable"
+        [class.has-menu]="hasMenu(column)"
         [class.resizing]="draft()?.columnId === column.id"
         [attr.aria-sort]="column.source.sortable ? ariaSortOf(column.id) : null"
         [attr.aria-describedby]="describedBy(column)"
+        [attr.aria-haspopup]="hasMenu(column) ? 'menu' : null"
+        [attr.aria-keyshortcuts]="hasMenu(column) ? 'Alt+ArrowDown Shift+F10' : null"
       >
         <span class="header-text">{{ column.header }}</span>
         @if (column.source.sortable) {
@@ -48,8 +51,18 @@
             "
           ></span>
         }
+        @if (hasMenu(column)) {
+          <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10, #265). -->
+          <span
+            class="menu-glyph"
+            data-wj-grid-no-sort
+            aria-hidden="true"
+            (click)="openMenu(column.id)"
+          ></span>
+        }
         @if (column.source.resizable) {
-          <!-- Pointer only: the keyboard resizes from the header (Ctrl+Enter, § 4.3). -->
+          <!-- Mouse and pen only: the keyboard resizes from the header (Ctrl+Enter, § 4.3), a
+               finger through the menu (#265). -->
           <span
             class="resize-handle"
             data-wj-grid-no-sort
@@ -132,6 +145,7 @@
     }
     @if (anyResizable()) {
       <span [id]="gridId + '-resize-hint'">{{ resizeHint() }}</span>
+      <span [id]="gridId + '-menu-hint'">{{ menuHint() }}</span>
     }
   </div>
 }
@@ -140,3 +154,16 @@
 <div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
 <!-- The full text of a truncated cell or header; the cell itself already carries it for screen readers. -->
 <div #tooltip class="tooltip" popover="manual" aria-hidden="true"></div>
+<!-- The open header menu (#265): rendered only while open. -->
+@if (menuColumn(); as id) {
+  <wj-grid-header-menu
+    [column]="id"
+    [items]="menuItemsOf()"
+    [label]="menuLabel()"
+    [idPrefix]="gridId + '-menu'"
+    [anchor]="menuAnchor(id)"
+    [rtl]="isRtl()"
+    (choose)="runMenuCommand(id, $event)"
+    (closed)="onMenuClosed($event)"
+  />
+}

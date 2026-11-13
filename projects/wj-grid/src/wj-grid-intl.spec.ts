@@ -55,6 +55,11 @@ describe('text sets', () => {
     expect(WJ_GRID_IT.texts.resizeStarted('Nome')).toContain('Fine per adattare');
   });
 
+  it("names the column in its menu's label (#265, § 9)", () => {
+    expect(WJ_GRID_EN.texts.menuLabel('Name')).toBe('Name column menu');
+    expect(WJ_GRID_IT.texts.menuLabel('Nome')).toBe('Menu della colonna Nome');
+  });
+
   it("formats a column's share with Intl on the set's own locale (D8)", () => {
     const share = (locale: string) =>
       new Intl.NumberFormat(locale, { style: 'percent' }).format(0.31);

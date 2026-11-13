@@ -28,7 +28,8 @@ conventions.
 - **Accessible by construction.** A WAI-ARIA grid (own implementation, see "Focus model") with arrow-key, Home/End,
   Page Up/Down and Ctrl-based navigation; row and column headers announced; every pointer feature
   (resize, reorder, drag, pin) has a keyboard and menu equivalent, and works by touch (a long press
-  opens the context menu, resize and drag handles can be used with a finger). WCAG 2.2 AA, 48 px
+  opens the context menu, resize works by touch through the header menu, drag handles can be used
+  with a finger). WCAG 2.2 AA, 48 px
   touch targets, no information by colour alone, no text reachable only by hovering.
 - **Virtual by default.** Rows (and, from phase 3, columns) are rendered only when visible; the cost
   of a grid does not grow with its data.
@@ -101,11 +102,14 @@ Everything about the shape of the columns.
   per-type comparers, custom comparer, stable, accessible sort state in the header.
 - Resizing (#261, design in `docs/designs/wj-grid-261-resizing.md`): pointer, keyboard and touch,
   min/max, fit to the rendered content, reset.
-- Reordering by drag and by keyboard; show/hide; pinning left and right.
+- Reordering by drag and by keyboard; show/hide and the column chooser (#262); pinning left and
+  right.
 - Column groups (multi-level headers) and collapsible groups.
-- Header menu with the above; column chooser. For resizing (#261), the menu (#265) offers Fit,
-  Reset width and Reset all widths to pointer users, with a target of at least 24 px. Phase 2 is
-  not done, and the package is not extracted, before #265 lands.
+- Header menu (#265, design in `docs/designs/wj-grid-265-header-menu.md`): one menu per
+  column, opened from a glyph at the end of the header or with Alt+ArrowDown, Shift+F10 or
+  ContextMenu. PR 1 offers Resize, Fit to content, Reset width and Reset all widths, closing the
+  gap of #261 (WCAG 2.5.8, reset with a pointer, fit and resize on touch); PR 2 adds the sort
+  items. Phase 2 is not done, and the package is not extracted, before #265 lands.
 - Defaults for every column and named, reusable column types (for example "money", "date"), merged
   under each column's own settings, so a grid does not repeat the same options on every column.
 - `WjGridState` save and restore for columns.
@@ -241,21 +245,22 @@ Everything about the shape of the columns.
   key, a Web Worker, and server-side sorting now (phase 7).
 - **Resizing (taken, #261).** A column opts in with `resizable`; widths are a two-way `widths`
   model keyed by column id, written once per finished resize. The handle is an 8 px element
-  inside the header cell that never sorts; from PR 3 the focused header's handle is 48 px wide
-  after a touch. Bounds are `minWidth` (else min(5 rem, `width`), else 5 rem) and `maxWidth`
+  inside the header cell that never sorts; mouse and pen only: a finger resizes through Resize in
+  the header menu (#265, which removed the touch drag of #261 PR 3). Bounds are `minWidth` (else min(5 rem, `width`), else 5 rem) and `maxWidth`
   (else 100 rem); the grid clamps when rendering and never writes clamped values back. Resize
   mode is a private field, entered with Ctrl/Cmd+Enter or a click on the handle; arrows step,
   Delete resets, Enter confirms, Escape cancels, and the edge is kept in view. A narrow grid shows
   restored widths as they are and scrolls sideways; widths per breakpoint are left to #266.
-  Declared gap until #265: WCAG 2.5.8 for the 8 px handle, reset with a pointer, and fit on
-  touch; WCAG 2.5.7 is met by the two-click path.
-- **Header keys (#260, #261).** One table, which #262 and #265 extend:
+  The gap declared until #265 (WCAG 2.5.8 for the 8 px handle, reset with a pointer, fit on
+  touch) is closed by the header menu; WCAG 2.5.7 is met by the two-click path.
+- **Header keys (#260, #261, #265).** One table, which #262 extends:
 
   | Key on a header | Effect |
   | --- | --- |
   | Enter | sort by this column alone, or reverse it (#260) |
   | Shift+Enter | add, reverse or remove this column as a sort key (#260) |
   | Ctrl/Cmd+Enter | enter resize mode on a resizable column (#261) |
+  | Alt+Down arrow, Shift+F10, ContextMenu | open the header menu, on a column that has one (#265) |
   | Arrows, Shift+arrows (resize mode) | narrow or widen by 0.5 rem, or 4 rem with Shift (#261) |
   | Home, End (resize mode) | minimum; fit to the content (PR 2) (#261) |
   | Delete, Backspace (resize mode) | reset to the configured width (#261) |

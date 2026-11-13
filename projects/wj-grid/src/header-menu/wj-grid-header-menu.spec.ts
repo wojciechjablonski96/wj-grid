@@ -1,0 +1,295 @@
+import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { userEvent } from 'vitest/browser';
+
+import { MenuItem, MenuItemId } from './menu-item';
+import { MenuCloseReason, WjGridHeaderMenu } from './wj-grid-header-menu';
+
+/*
+ * The menu of one header on its own (docs/designs/wj-grid-265-header-menu.md § 1, § 4, § 9):
+ * placement, the ARIA menu keys, choosing and closing. The grid's wiring is in
+ * wj-grid-menu.spec.ts.
+ */
+
+const ITEMS: MenuItem[] = [
+  { id: 'resize', label: 'Resize', kind: 'command', group: 'width' },
+  { id: 'fit', label: 'Fit', kind: 'command', group: 'width' },
+  { id: 'reset-width', label: 'Reset', kind: 'command', group: 'width', disabled: true },
+  { id: 'reset-all-widths', label: 'Reset all', kind: 'command', group: 'width' },
+];
+
+@Component({
+  imports: [WjGridHeaderMenu],
+  template: `
+    <div class="header" #header>
+      Name
+      <span class="menu-glyph"></span>
+    </div>
+    <button type="button" class="outside">Outside</button>
+    @if (open()) {
+      <wj-grid-header-menu
+        column="name"
+        [items]="items()"
+        label="Name column menu"
+        idPrefix="g-menu"
+        [anchor]="anchor"
+        (choose)="choose($event)"
+        (closed)="closed($event)"
+      />
+    }
+  `,
+  styles: '.header { position: absolute; top: 2rem; left: 3rem; width: 10rem; height: 2.5rem; }',
+})
+class MenuHost {
+  readonly open = signal(true);
+  readonly items = signal<readonly MenuItem[]>(ITEMS);
+  readonly choose = vi.fn((id: MenuItemId) => id);
+  readonly closed = vi.fn((reason: MenuCloseReason) => reason);
+  readonly anchor = (): HTMLElement | null => document.querySelector<HTMLElement>('.header');
+}
+
+let fixture: ComponentFixture<MenuHost>;
+let host: MenuHost;
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+async function settle(): Promise<void> {
+  await fixture.whenStable();
+  await nextFrame();
+  await fixture.whenStable();
+}
+
+async function setUp(): Promise<void> {
+  fixture = TestBed.createComponent(MenuHost);
+  host = fixture.componentInstance;
+  await settle();
+}
+
+function menu(): HTMLElement {
+  return fixture.nativeElement.querySelector('[role=menu]');
+}
+
+function items(): HTMLElement[] {
+  return Array.from(menu().querySelectorAll<HTMLElement>('.item'));
+}
+
+function focused(): string {
+  return document.activeElement!.textContent!.trim();
+}
+
+function keydown(init: KeyboardEventInit): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+  document.activeElement!.dispatchEvent(event);
+  return event;
+}
+
+function pointerdown(target: Element): PointerEvent {
+  const event = new PointerEvent('pointerdown', {
+    bubbles: true,
+    cancelable: true,
+    isPrimary: true,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+describe('WjGridHeaderMenu', () => {
+  it('opens in the top layer, under its header, on the first enabled item', async () => {
+    await setUp();
+
+    expect(menu().matches(':popover-open')).toBe(true);
+    const header = host.anchor()!.getBoundingClientRect();
+    const box = menu().getBoundingClientRect();
+    expect(box.top).toBeCloseTo(header.bottom + 4, 0);
+    expect(box.left).toBeCloseTo(header.left, 0);
+    expect(focused()).toBe('Resize');
+  });
+
+  it('skips a disabled first item when it opens', async () => {
+    fixture = TestBed.createComponent(MenuHost);
+    host = fixture.componentInstance;
+    host.items.set([{ ...ITEMS[0], disabled: true }, ...ITEMS.slice(1)]);
+    await settle();
+
+    expect(focused()).toBe('Fit');
+  });
+
+  it('has the roles and states of the ARIA menu pattern (§ 9)', async () => {
+    await setUp();
+
+    expect(menu().getAttribute('aria-label')).toBe('Name column menu');
+    expect(items().map((i) => i.getAttribute('role'))).toEqual(Array(4).fill('menuitem'));
+    expect(items().map((i) => i.tabIndex)).toEqual([-1, -1, -1, -1]);
+    expect(items().map((i) => i.id)).toEqual([
+      'g-menu-resize',
+      'g-menu-fit',
+      'g-menu-reset-width',
+      'g-menu-reset-all-widths',
+    ]);
+    expect(items()[2].getAttribute('aria-disabled')).toBe('true');
+    expect(items()[2].hasAttribute('disabled')).toBe(false);
+    expect(items()[0].hasAttribute('aria-disabled')).toBe(false);
+    expect(items()[0].hasAttribute('aria-checked')).toBe(false);
+  });
+
+  it('shows a radio item as checked, and separates groups', async () => {
+    fixture = TestBed.createComponent(MenuHost);
+    host = fixture.componentInstance;
+    host.items.set([
+      { id: 'resize', label: 'Sorted', kind: 'radio', checked: true, group: 'sort' },
+      ...ITEMS,
+    ]);
+    await settle();
+
+    expect(items()[0].getAttribute('role')).toBe('menuitemradio');
+    expect(items()[0].getAttribute('aria-checked')).toBe('true');
+    expect(menu().querySelectorAll('[role=separator]').length).toBe(1);
+  });
+
+  describe('keys (§ 4)', () => {
+    it('the arrows move through every item, disabled ones too, and wrap', async () => {
+      await setUp();
+
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      expect(focused()).toBe('Reset');
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+      expect(focused()).toBe('Resize');
+      await userEvent.keyboard('{ArrowUp}');
+      expect(focused()).toBe('Reset all');
+    });
+
+    it('Home and End go to the first and the last item', async () => {
+      await setUp();
+
+      await userEvent.keyboard('{End}');
+      expect(focused()).toBe('Reset all');
+      await userEvent.keyboard('{Home}');
+      expect(focused()).toBe('Resize');
+    });
+
+    it('Enter and Space choose; a disabled item and a held key do not', async () => {
+      await setUp();
+
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('{ArrowDown}{ }');
+      await userEvent.keyboard('{ArrowDown}{Enter}');
+      keydown({ key: 'Enter', repeat: true });
+
+      expect(host.choose.mock.calls).toEqual([['resize'], ['fit']]);
+    });
+
+    it('Escape and Alt+ArrowUp close, prevented and kept from the page', async () => {
+      await setUp();
+      const page = vi.fn();
+      document.addEventListener('keydown', page);
+
+      const escape = keydown({ key: 'Escape' });
+      const altUp = keydown({ key: 'ArrowUp', altKey: true });
+      document.removeEventListener('keydown', page);
+
+      expect(host.closed.mock.calls).toEqual([['escape'], ['escape']]);
+      expect(escape.defaultPrevented).toBe(true);
+      expect(altUp.defaultPrevented).toBe(true);
+      expect(page).not.toHaveBeenCalled();
+    });
+
+    it('Tab and Shift+Tab close without being prevented', async () => {
+      await setUp();
+
+      const tab = keydown({ key: 'Tab' });
+      const back = keydown({ key: 'Tab', shiftKey: true });
+
+      expect(host.closed.mock.calls).toEqual([['tab'], ['tab']]);
+      expect(tab.defaultPrevented).toBe(false);
+      expect(back.defaultPrevented).toBe(false);
+    });
+
+    it('leaves other keys and keys with Ctrl or Meta alone', async () => {
+      await setUp();
+
+      expect(keydown({ key: 'a' }).defaultPrevented).toBe(false);
+      expect(keydown({ key: 'ArrowDown', ctrlKey: true }).defaultPrevented).toBe(false);
+      expect(keydown({ key: 'Escape', metaKey: true }).defaultPrevented).toBe(false);
+      expect(focused()).toBe('Resize');
+      expect(host.closed).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the pointer', () => {
+    it('a click chooses an enabled item; a disabled one does nothing', async () => {
+      await setUp();
+
+      // Playwright refuses to click an aria-disabled element: dispatch it.
+      items()[2].click();
+      await userEvent.click(items()[1]);
+
+      expect(host.choose.mock.calls).toEqual([['fit']]);
+    });
+
+    it('moving over an item focuses it', async () => {
+      await setUp();
+
+      await userEvent.hover(items()[3]);
+
+      expect(focused()).toBe('Reset all');
+    });
+
+    it('a press on the menu but not on an item keeps focus where it is', async () => {
+      await setUp();
+
+      const event = pointerdown(menu());
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(pointerdown(items()[1]).defaultPrevented).toBe(false);
+      expect(host.closed).not.toHaveBeenCalled();
+    });
+
+    it('a press outside closes; a press on the glyph is left to the glyph', async () => {
+      await setUp();
+
+      pointerdown(fixture.nativeElement.querySelector('.menu-glyph'));
+      expect(host.closed).not.toHaveBeenCalled();
+
+      const event = pointerdown(fixture.nativeElement.querySelector('.outside'));
+      expect(host.closed.mock.calls).toEqual([['outside']]);
+      expect(event.defaultPrevented).toBe(false);
+    });
+  });
+
+  describe('moves under the menu', () => {
+    it('a scroll outside the menu or a resize dismisses it; its own scroll does not', async () => {
+      await setUp();
+
+      menu().dispatchEvent(new Event('scroll'));
+      expect(host.closed).not.toHaveBeenCalled();
+
+      document.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('resize'));
+      expect(host.closed.mock.calls).toEqual([['dismiss'], ['dismiss']]);
+    });
+
+    it('removes its listeners when it goes', async () => {
+      await setUp();
+      host.open.set(false);
+      await settle();
+
+      document.dispatchEvent(new Event('scroll'));
+      pointerdown(fixture.nativeElement.querySelector('.outside'));
+
+      expect(host.closed).not.toHaveBeenCalled();
+    });
+  });
+
+  it('keeps focus on its item when the items change', async () => {
+    await setUp();
+    await userEvent.keyboard('{End}');
+
+    host.items.set(ITEMS.map((i) => ({ ...i, disabled: i.id === 'reset-all-widths' })));
+    await settle();
+
+    expect(focused()).toBe('Reset all');
+    expect(document.activeElement!.getAttribute('aria-disabled')).toBe('true');
+  });
+});

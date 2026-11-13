@@ -40,6 +40,8 @@ import { visibleRange } from './visible-range';
 import { WjGridAlign, WjGridColumn } from './wj-grid-column';
 import { WjGridIntl } from './wj-grid-intl';
 import { WjGridSortKey, applySortAction, effectiveKeys } from './wj-grid-sort';
+import { MenuCloseReason, WjGridHeaderMenu } from './header-menu/wj-grid-header-menu';
+import { MenuItem, MenuItemId, menuItems } from './header-menu/menu-item';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -113,14 +115,24 @@ interface Press {
   frame: number;
   lastX: number;
   dragging: boolean;
-  /**
-   * The press may drag (D1): a mouse or a pen always; a finger only on the focused header's wide
-   * handle, the one with `touch-action: none`. Elsewhere a finger that moves pans, and the press
-   * ends without a tap.
-   */
-  canDrag: boolean;
   /** Removes the gesture's listeners from the handle. */
   detach: () => void;
+}
+
+/**
+ * A key that opens a header's menu (#265, § 3): Alt+ArrowDown (Option on macOS), Shift+F10 or the
+ * ContextMenu key, with no other modifier.
+ */
+function isMenuKey(event: KeyboardEvent): boolean {
+  const { altKey: alt, ctrlKey: ctrl, metaKey: meta, shiftKey: shift } = event;
+  if (ctrl || meta) {
+    return false;
+  }
+  return (
+    (alt && !shift && event.key === 'ArrowDown') ||
+    (shift && !alt && event.key === 'F10') ||
+    (!alt && !shift && event.key === 'ContextMenu')
+  );
 }
 
 /** The effective keys as one string, to compare two sorts by value. */
@@ -155,17 +167,20 @@ interface RenderedRow<T> {
  * A column with `sortable` sorts: Enter or a click on its header sorts by it alone (again:
  * reversed); Shift+Enter or Shift+click adds it as a further key (again: reversed, then removed).
  * The sort is the two-way `sort` model; sorts made from the header are announced, and each
- * sortable header describes the keys to screen readers. Until the header menu (#265), sorting by
- * several columns needs a keyboard, and a primary key on a column hidden by `hideBelow` shows on
- * no header.
+ * sortable header describes the keys to screen readers. Until the header menu offers sorting
+ * (#265, PR 2), sorting by several columns needs a keyboard, and a primary key on a column hidden
+ * by `hideBelow` shows on no header.
  *
- * A column with `resizable` has a handle on the trailing edge of its header: drag it, or click it
- * and then click in the header row to place the edge. Ctrl+Enter (Cmd+Enter on macOS) on the
- * header enters the same resize mode: the arrows change the width (Shift: by 4 rem), Home goes to
- * the minimum, End fits the column to its header and rendered cells, Enter or Tab confirms, Delete
- * resets to the declared width and Escape cancels. A double-click on the handle fits and confirms.
- * The result is the two-way `widths` model. Until the header menu (#265), resetting with a pointer and
- * a 24 px pointer target are missing (docs/designs/wj-grid-261-resizing.md, D10).
+ * A column with `resizable` has a handle on the trailing edge of its header: drag it with a mouse
+ * or a pen, or click it and then click in the header row to place the edge. Ctrl+Enter (Cmd+Enter
+ * on macOS) on the header enters the same resize mode: the arrows change the width (Shift: by
+ * 4 rem), Home goes to the minimum, End fits the column to its header and rendered cells, Enter or
+ * Tab confirms, Delete resets to the declared width and Escape cancels. A double-click on the
+ * handle fits and confirms. The result is the two-way `widths` model.
+ *
+ * A resizable header also has a menu (docs/designs/wj-grid-265-header-menu.md): its glyph, or
+ * Alt+ArrowDown, Shift+F10 or the ContextMenu key, opens it. It resizes, fits, resets the column's
+ * width or every column's; on a touch screen it is the way to resize.
  *
  * States are content slots: project an element with `wjGridEmpty`, `wjGridLoading` or
  * `wjGridError` and the grid shows it when it applies. All three are created with the grid, shown
@@ -174,7 +189,7 @@ interface RenderedRow<T> {
  */
 @Component({
   selector: 'wj-grid',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, WjGridHeaderMenu],
   templateUrl: './wj-grid.html',
   styleUrl: './wj-grid.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -184,7 +199,8 @@ interface RenderedRow<T> {
     tabindex: '-1',
     '[class.striped]': 'striped()',
     '[class.wj-grid-dragging]': 'draft()?.inMode === false',
-    // A finger was the last pointer on the grid: the focused header's handle widens (D1, § 3).
+    // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
+    // handles take no presses (#265, D6).
     '[class.wj-grid-touch]': 'touchPointer()',
     // Keeps a revealed cell below the sticky header (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'headerHeight()',
@@ -197,6 +213,7 @@ interface RenderedRow<T> {
     '(pointerout)': 'onPointerOut($event)',
     '(pointerdown)': 'onPointerDown($event)',
     '(click)': 'onClick($event)',
+    '(contextmenu)': 'onContextMenu($event)',
   },
 })
 export class WjGrid<T = unknown> {
@@ -402,6 +419,28 @@ export class WjGrid<T = unknown> {
 
   /** The hint every resizable header is described by. */
   protected readonly resizeHint = computed(() => this.intl.texts().resizeHint);
+
+  /** The hint every header with a menu is described by (#265). */
+  protected readonly menuHint = computed(() => this.intl.texts().menuHint);
+
+  /** The id of the column whose header menu is open, or null (#265, § 1). */
+  protected readonly menuColumn = signal<string | null>(null);
+
+  /** The items of the open menu; none closes it (an effect in the constructor). */
+  protected readonly menuItemsOf = computed(() => {
+    const id = this.menuColumn();
+    const column = id === null ? undefined : this.resolved().find((c) => c.id === id);
+    return column ? this.itemsOf(column) : [];
+  });
+
+  /** The accessible name of the open menu. */
+  protected readonly menuLabel = computed(() => {
+    const id = this.menuColumn();
+    return id === null ? '' : this.intl.texts().menuLabel(this.headerOf(id));
+  });
+
+  /** The open menu's element, to know whether it holds focus when it closes. */
+  private readonly menuElement = viewChild(WjGridHeaderMenu, { read: ElementRef });
 
   /**
    * The CSS sizing of each shown column: its own, or fixed at its draft or `widths` entry. The
@@ -627,6 +666,19 @@ export class WjGrid<T = unknown> {
       });
     });
 
+    // The open menu closes when its column is no longer shown (focus falls to the active cell)
+    // or has no items left (to the header); rows, sort, widths and language leave it open (§ 5).
+    effect(() => {
+      const ids = new Set(this.resolved().map((c) => c.id));
+      const empty = this.menuItemsOf().length === 0;
+      untracked(() => {
+        const id = this.menuColumn();
+        if (id !== null && (!ids.has(id) || empty)) {
+          this.closeMenu(true);
+        }
+      });
+    });
+
     afterRenderEffect(() => {
       // Runs again when the rows, the columns or the state change the DOM under the active cell.
       this.resolved();
@@ -724,6 +776,14 @@ export class WjGrid<T = unknown> {
     }
     const noCommand = !event.ctrlKey && !event.metaKey && !event.altKey;
     const header = active.row === 0 ? this.resolved()[active.col] : undefined;
+    // Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it (#265, § 3).
+    if (header && this.hasMenu(header) && isMenuKey(event)) {
+      event.preventDefault();
+      if (!event.repeat) {
+        this.openMenu(header.id);
+      }
+      return;
+    }
     // Ctrl+Enter (Cmd+Enter) on a resizable header enters resize mode (#261, § 4.3).
     if (
       header?.source.resizable &&
@@ -883,11 +943,123 @@ export class WjGrid<T = unknown> {
     this.announceTimer = setTimeout(() => this.announce(text()), ANNOUNCE_DELAY);
   }
 
+  // ----- Header menu (#265, docs/designs/wj-grid-265-header-menu.md) -----
+
+  /** A header has a menu when it has items: in PR 1, when its column is resizable. */
+  protected hasMenu(column: WjGridResolvedColumn<T>): boolean {
+    return !!column.source.resizable;
+  }
+
+  private itemsOf(column: WjGridResolvedColumn<T>): MenuItem[] {
+    return menuItems(
+      column.source,
+      { columns: this.columns(), widths: this.widths() },
+      this.intl.texts(),
+    );
+  }
+
+  /**
+   * Opens a header's menu, or closes it when it is open (the glyph toggles). The header becomes
+   * the active cell, so focus comes back to it. Never in resize mode or during a press.
+   */
+  protected openMenu(columnId: string): void {
+    if (this.menuColumn() === columnId) {
+      this.closeMenu(true);
+      return;
+    }
+    if (this.resizeMode || this.pressed) {
+      return;
+    }
+    const index = this.resolved().findIndex((c) => c.id === columnId);
+    const column = this.resolved()[index];
+    if (!column || this.itemsOf(column).length === 0) {
+      return;
+    }
+    this.hideTooltip();
+    const active = this.active();
+    if (active?.row !== 0 || active.col !== index) {
+      this.active.set(this.activeAt({ row: 0, col: index }));
+    }
+    this.menuColumn.set(columnId);
+  }
+
+  /**
+   * Closes the open menu (§ 1, rule 3). Only when focus is in the menu does it move: to the
+   * header with `focusHeader`, or to the active cell when the header is gone. Runs before the
+   * menu is removed, so focus never falls to the body.
+   */
+  private closeMenu(focusHeader: boolean): void {
+    const id = this.menuColumn();
+    if (id === null) {
+      return;
+    }
+    const menu = this.menuElement()?.nativeElement as HTMLElement | undefined;
+    if (focusHeader && menu?.contains(this.host.ownerDocument.activeElement)) {
+      const header = this.headerCellOf(id);
+      if (header) {
+        header.focus({ preventScroll: true });
+      } else {
+        // The effect after the render focuses the active cell.
+        this.hasFocus = true;
+      }
+    }
+    this.menuColumn.set(null);
+  }
+
+  protected onMenuClosed(reason: MenuCloseReason): void {
+    this.closeMenu(reason !== 'outside');
+  }
+
+  /** Runs a chosen item: focus goes back to the header first (§ 6). */
+  protected runMenuCommand(columnId: string, item: MenuItemId): void {
+    this.closeMenu(true);
+    const column = this.resolved().find((c) => c.id === columnId);
+    if (!column) {
+      return;
+    }
+    switch (item) {
+      case 'resize':
+        this.enterResizeMode(column, this.currentWidth(column), true);
+        break;
+      case 'fit':
+        this.fitColumn(column, this.currentWidth(column), true);
+        break;
+      case 'reset-width':
+        this.resetWidth(column, true);
+        break;
+      case 'reset-all-widths':
+        this.resetAllWidths();
+        break;
+    }
+  }
+
+  /** The header the open menu is placed under, looked up when the menu needs it. */
+  protected menuAnchor(columnId: string): () => HTMLElement | null {
+    return () => this.headerCellOf(columnId);
+  }
+
+  /**
+   * Shift+F10 also fires `contextmenu` in some browsers: the browser's menu must not open over
+   * the grid's. A right-click elsewhere keeps the browser's menu.
+   */
+  protected onContextMenu(event: MouseEvent): void {
+    if (this.menuColumn() !== null) {
+      event.preventDefault();
+    }
+  }
+
   // ----- Resizing (#261, docs/designs/wj-grid-261-resizing.md § 4) -----
 
   /** A press on a resize handle: Pressed, then Dragging past the threshold, until it ends. */
   protected onHandlePointerDown(event: PointerEvent, columnId: string): void {
-    if (event.button !== 0 || !event.isPrimary || event.defaultPrevented || this.pressed) {
+    // A finger resizes through the header menu (#265, D6): on a handle it only pans.
+    if (
+      event.button !== 0 ||
+      !event.isPrimary ||
+      event.defaultPrevented ||
+      event.pointerType === 'touch' ||
+      this.pressed
+    ) {
       return;
     }
     const column = this.resolved().find((c) => c.id === columnId);
@@ -900,11 +1072,6 @@ export class WjGrid<T = unknown> {
     if (this.resizeMode) {
       this.confirmResize();
     }
-    // Read before the host's pointerdown updates the pointer type: the handle a finger presses is
-    // wide only if it already was when the touch began.
-    const canDrag =
-      event.pointerType !== 'touch' ||
-      (this.touchPointer() && handle.parentElement?.matches(':focus') === true);
     try {
       handle.setPointerCapture(event.pointerId);
     } catch {
@@ -926,7 +1093,6 @@ export class WjGrid<T = unknown> {
       frame: 0,
       lastX: event.clientX,
       dragging: false,
-      canDrag,
       detach: () => {
         handle.removeEventListener('pointermove', move);
         handle.removeEventListener('pointerup', up);
@@ -944,11 +1110,6 @@ export class WjGrid<T = unknown> {
     press.lastX = event.clientX;
     if (!press.dragging) {
       if (Math.abs(event.clientX - press.startX) < DRAG_THRESHOLD) {
-        return;
-      }
-      if (!press.canDrag) {
-        // A finger on a narrow handle: a pan, not a tap and not a drag.
-        this.release();
         return;
       }
       press.dragging = true;
@@ -997,18 +1158,35 @@ export class WjGrid<T = unknown> {
     if (!column || this.pressed || this.lastPressDragged || this.previousPressDragged) {
       return;
     }
+    const original =
+      this.resizeMode?.columnId === columnId ? this.resizeMode.original : this.currentWidth(column);
+    this.fitColumn(column, original, false);
+  }
+
+  /**
+   * Fits a column and writes the width if it differs from `original` (§ 5; #265, Goal 8: the same
+   * width as End in resize mode). Ends any gesture. `later` defers the announcement past a focus
+   * move, which a screen reader reads first.
+   */
+  private fitColumn(column: WjGridResolvedColumn<T>, original: number, later: boolean): void {
     const width = this.fitWidth(column);
     if (width === null) {
       return;
     }
-    const original =
-      this.resizeMode?.columnId === columnId ? this.resizeMode.original : this.currentWidth(column);
-    clearTimeout(this.announceTimer);
     if (width !== original) {
-      this.widths.update((widths) => ({ ...widths, [columnId]: width }));
+      this.widths.update((widths) => ({ ...widths, [column.id]: width }));
     }
-    this.announce(this.intl.texts().widthFitted(column.header, this.share(width)));
     this.finishResize();
+    this.say(() => this.intl.texts().widthFitted(column.header, this.share(width)), later);
+  }
+
+  /** Announces now, or after a pause when focus has just moved. */
+  private say(text: () => string, later: boolean): void {
+    if (later) {
+      this.announceLater(text);
+    } else {
+      this.announce(text());
+    }
   }
 
   /** A gesture taken away (pointercancel, lost capture): a drag ends without a write. */
@@ -1061,18 +1239,18 @@ export class WjGrid<T = unknown> {
 
   private enterResizeMode(column: WjGridResolvedColumn<T>, width: number, byKey: boolean): void {
     this.hideTooltip();
+    // An open menu closes without moving focus (#265, § 5).
+    this.menuColumn.set(null);
     this.resizeMode = { columnId: column.id, original: width };
     this.draft.set({ columnId: column.id, width, inMode: true });
-    const text = (): string =>
-      this.intl.texts().resizeStarted(column.header) +
-      ' ' +
-      this.intl.texts().columnWidth(column.header, this.share(width));
-    if (byKey) {
-      this.announce(text());
-    } else {
-      // A click is followed by the focus move, which a screen reader reads first.
-      this.announceLater(text);
-    }
+    // A click is followed by the focus move, which a screen reader reads first.
+    this.say(
+      () =>
+        this.intl.texts().resizeStarted(column.header) +
+        ' ' +
+        this.intl.texts().columnWidth(column.header, this.share(width)),
+      !byKey,
+    );
   }
 
   /** A key in resize mode, through the key table (§ 4.3). */
@@ -1157,15 +1335,35 @@ export class WjGrid<T = unknown> {
   }
 
   /** Removes a column's entry, so it goes back to its declared sizing. */
-  private resetWidth(column: WjGridResolvedColumn<T>): void {
+  private resetWidth(column: WjGridResolvedColumn<T>, later = false): void {
     const widths = this.widths();
     if (Object.hasOwn(widths, column.id)) {
       const rest = { ...widths };
       delete rest[column.id];
       this.widths.set(rest);
     }
-    this.announce(this.intl.texts().widthReset(column.header));
     this.finishResize();
+    this.say(() => this.intl.texts().widthReset(column.header), later);
+  }
+
+  /**
+   * Removes the entries of every declared resizable column, hidden ones included, in one write
+   * (#265, D12); entries of other ids stay, as the app may keep them for later.
+   */
+  private resetAllWidths(): void {
+    const ids = this.columns()
+      .filter((c) => c.resizable)
+      .map((c) => c.id);
+    const widths = this.widths();
+    if (ids.some((id) => Object.hasOwn(widths, id))) {
+      const rest = { ...widths };
+      for (const id of ids) {
+        delete rest[id];
+      }
+      this.widths.set(rest);
+    }
+    this.finishResize();
+    this.say(() => this.intl.texts().widthsReset, true);
   }
 
   /** Leaves Pressed, Dragging and resize mode, showing `widths` again. */
@@ -1259,7 +1457,7 @@ export class WjGrid<T = unknown> {
     return index < 0 ? null : this.cellAt(0, index);
   }
 
-  private isRtl(): boolean {
+  protected isRtl(): boolean {
     return getComputedStyle(this.host).direction === 'rtl';
   }
 
@@ -1294,6 +1492,9 @@ export class WjGrid<T = unknown> {
     }
     if (column.source.resizable) {
       ids.push(`${this.gridId}-resize-hint`);
+    }
+    if (this.hasMenu(column)) {
+      ids.push(`${this.gridId}-menu-hint`);
     }
     if ((this.sortState().get(column.id)?.position ?? 0) > 1) {
       ids.push(`${this.gridId}-sort-${column.id}`);
@@ -1496,6 +1697,10 @@ export class WjGrid<T = unknown> {
   }
 
   private showTooltip(cell: HTMLElement, byFocus: boolean): void {
+    if (this.menuColumn() !== null) {
+      // It would cover the menu or the header it belongs to (#265).
+      return;
+    }
     clearTimeout(this.showTimer);
     clearTimeout(this.hideTimer);
     this.pendingTooltipCell = null;

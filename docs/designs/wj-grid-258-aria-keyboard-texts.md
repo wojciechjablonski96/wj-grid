@@ -343,6 +343,9 @@ Pure functions decide what happens; the component only applies their results to 
 - Enter and F2 return `null`; they belong to the interaction mode (section 3). Alt
   combinations, and Ctrl with an arrow or PageUp/PageDown, return `null` and stay with the
   browser and the OS.
+- **Since #265** ([header menu](./wj-grid-265-header-menu.md), D1): on a header with a menu,
+  Alt+ArrowDown, Shift+F10 and the ContextMenu key open that menu, handled before the navigation
+  keys; on any other cell they still stay with the browser.
 - `pageRows` = ⌊(viewport height − header height) / row height in px⌋ − 1, minimum 1. The row
   and header height is `rowHeight()` × the existing `rootFontSize` signal; the viewport is the
   existing `viewportHeight` signal. Both follow the font size, so the result is right at 200 %.

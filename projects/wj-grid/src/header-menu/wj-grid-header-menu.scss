@@ -1,0 +1,87 @@
+// The menu inherits the grid's --wj-grid-* properties, `color-scheme` and `dir`: it is rendered
+// inside the grid, and the popover only lifts it to the top layer. Fallbacks as in wj-grid.scss.
+$menu-color: light-dark(#1b1b1f, #e4e1e6);
+$menu-background: light-dark(#f0f0f5, #2a2a2f);
+$menu-focus-background: light-dark(#dcdcea, #46464f);
+$menu-disabled-opacity: 0.38;
+
+@layer wj-grid {
+  :host {
+    display: contents;
+  }
+
+  // In the top layer, so the grid's scrolling box does not clip it; placed from code. It
+  // appears and disappears at once, with no animation.
+  .menu {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    min-inline-size: 12rem;
+    max-inline-size: calc(100vw - 2rem);
+    max-block-size: min(20rem, 100dvh - 2rem);
+    margin: 0;
+    padding: 0.25rem 0;
+    overflow: auto;
+    border: 0;
+    border-radius: 0.25rem;
+    color: var(--wj-grid-menu-color, #{$menu-color});
+    background: var(--wj-grid-menu-background, #{$menu-background});
+    box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+    font: var(--wj-grid-font, inherit);
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: 2rem;
+    padding: 0.25rem 1rem;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+
+    &:focus {
+      background: var(--wj-grid-menu-focus-background, #{$menu-focus-background});
+    }
+
+    &[aria-disabled='true'] {
+      cursor: default;
+      opacity: $menu-disabled-opacity;
+    }
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5).
+  :host-context(.wj-grid-touch) .item {
+    min-block-size: 3rem;
+  }
+
+  .separator {
+    block-size: 0;
+    margin: 0.25rem 0;
+    border-block-start: 1px solid currentcolor;
+    opacity: 0.2;
+  }
+
+  @media (forced-colors: active) {
+    .menu {
+      border: 1px solid CanvasText;
+      color: CanvasText;
+      background: Canvas;
+    }
+
+    .item:focus {
+      color: HighlightText;
+      background: Highlight;
+    }
+
+    .item[aria-disabled='true'] {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    .separator {
+      border-color: CanvasText;
+      opacity: 1;
+    }
+  }
+}
