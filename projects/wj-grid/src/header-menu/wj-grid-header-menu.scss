@@ -48,6 +48,33 @@ $menu-disabled-opacity: 0.38;
       cursor: default;
       opacity: $menu-disabled-opacity;
     }
+
+    // The check mark of the checked radio, drawn with borders so forced colours keep it; physical
+    // ones, so right-to-left does not mirror it.
+    &[aria-checked='true']::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 1rem;
+      inline-size: 0.3rem;
+      block-size: 0.6rem;
+      border-bottom: 2px solid currentcolor;
+      border-right: 2px solid currentcolor;
+      translate: 0 -60%;
+      rotate: 45deg;
+    }
+  }
+
+  .has-radio .item {
+    position: relative;
+    padding-inline-start: 2.25rem;
+  }
+
+  // Plain text, not an item: the arrows skip it and a press on it keeps focus.
+  .caption {
+    padding: 0.25rem 1rem;
+    font-size: 0.875em;
+    opacity: 0.8;
   }
 
   // A finger needs 48 px of target (WCAG 2.5.5).

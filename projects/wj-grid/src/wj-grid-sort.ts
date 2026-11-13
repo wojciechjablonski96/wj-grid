@@ -60,3 +60,50 @@ export function applySortAction(
   }
   return [...next, ...kept];
 }
+
+/** A sort item of the header menu (#265): set a direction, add the column, or remove it. */
+export type WjGridSortCommand = 'asc' | 'desc' | 'add' | 'remove';
+
+/**
+ * The sort after a sort item of a column's header menu, from the table of
+ * docs/designs/wj-grid-265-header-menu.md (§ 6). "Key" means an effective key.
+ *
+ * - `asc` / `desc`: on a key, sets its direction and keeps its position; on another column, makes
+ *   it the only effective key;
+ * - `add`: appends a column that is not a key, ascending;
+ * - `remove`: removes a key; the others keep their order.
+ *
+ * Keys of columns that are missing or not sortable stay where they are; repeated keys of sortable
+ * columns are dropped, as in `applySortAction`. A column that is not sortable changes nothing.
+ */
+export function applySortCommand(
+  sort: readonly WjGridSortKey[],
+  columnId: string,
+  command: WjGridSortCommand,
+  isSortable: (columnId: string) => boolean,
+): WjGridSortKey[] {
+  if (!isSortable(columnId)) {
+    return [...sort];
+  }
+  const effective = new Set(effectiveKeys(sort, isSortable));
+  const isKey = sort.some((key) => effective.has(key) && key.columnId === columnId);
+  if ((command === 'asc' || command === 'desc') && !isKey) {
+    return [{ columnId, direction: command }, ...sort.filter((key) => !isSortable(key.columnId))];
+  }
+  const next: WjGridSortKey[] = [];
+  for (const key of sort) {
+    if (!isSortable(key.columnId)) {
+      next.push(key);
+    } else if (!effective.has(key) || (key.columnId === columnId && command === 'remove')) {
+      continue;
+    } else if (key.columnId === columnId && (command === 'asc' || command === 'desc')) {
+      next.push({ columnId, direction: command });
+    } else {
+      next.push(key);
+    }
+  }
+  if (command === 'add' && !isKey) {
+    next.push({ columnId, direction: 'asc' });
+  }
+  return next;
+}

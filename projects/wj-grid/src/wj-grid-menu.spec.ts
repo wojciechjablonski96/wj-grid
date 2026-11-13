@@ -6,8 +6,9 @@ import { userEvent } from 'vitest/browser';
 /*
  * The header menu in the grid (docs/designs/wj-grid-265-header-menu.md): its openers, its
  * commands, every way it closes and where focus goes, ARIA on the headers, and touch. The menu
- * on its own is in header-menu/wj-grid-header-menu.spec.ts. Name is 10 rem, Age 8 rem; Joined
- * does not resize, so it has no menu; City hides below 30 rem.
+ * on its own is in header-menu/wj-grid-header-menu.spec.ts. Name sorts and is 10 rem, Age only
+ * resizes and is 8 rem; Joined neither sorts nor resizes, so it has no menu; City sorts and hides
+ * below 30 rem.
  */
 
 interface Person {
@@ -58,8 +59,8 @@ class MenuHost {
       width: 10,
     },
     { id: 'age', header: 'Age', field: 'age', type: 'number', resizable: true, width: 8 },
-    { id: 'joined', header: 'Joined', field: 'joined', type: 'date', sortable: true },
-    { id: 'city', header: 'City', field: 'city', resizable: true, hideBelow: 30 },
+    { id: 'joined', header: 'Joined', field: 'joined', type: 'date' },
+    { id: 'city', header: 'City', field: 'city', sortable: true, resizable: true, hideBelow: 30 },
   ]);
   readonly rows = signal<readonly Person[]>(PEOPLE);
   readonly rowId = (row: Person): number => row.id;
@@ -115,10 +116,19 @@ function menu(): HTMLElement | null {
   return grid.querySelector<HTMLElement>('[role=menu]');
 }
 
+/** A menu item, plain or radio, by its label. */
 function item(label: string): HTMLElement {
-  return Array.from(grid.querySelectorAll<HTMLElement>('[role=menuitem]')).find(
+  return Array.from(grid.querySelectorAll<HTMLElement>('[role^=menuitem]')).find(
     (i) => i.textContent!.trim() === label,
   )!;
+}
+
+function itemLabels(): string[] {
+  return Array.from(grid.querySelectorAll('[role^=menuitem]')).map((i) => i.textContent!.trim());
+}
+
+function caption(): string | undefined {
+  return grid.querySelector('[role=menu] .caption')?.textContent!.trim();
 }
 
 function focusedText(): string {
@@ -204,7 +214,7 @@ describe('WjGrid header menu', () => {
     await userEvent.click(glyph('Name'));
     await settle();
     expect(menu()).not.toBeNull();
-    expect(focusedText()).toBe(T.menuResize);
+    expect(focusedText()).toBe(T.menuSortAscending);
     expect(host.sort()).toEqual([]);
 
     await userEvent.click(item(T.menuResetWidth));
@@ -232,21 +242,21 @@ describe('WjGrid header menu', () => {
 
   it('CUJ 3: Resize enters resize mode on the header, announced at once', async () => {
     await setUp();
-    await openByKey(0);
+    await openByKey(1);
 
     await press('{Enter}');
 
     expect(menu()).toBeNull();
     expect(inMode()).toBe(true);
-    expect(document.activeElement).toBe(headerCell('Name'));
-    expect(announcement()).toContain(T.resizeStarted('Name'));
+    expect(document.activeElement).toBe(headerCell('Age'));
+    expect(announcement()).toContain(T.resizeStarted('Age'));
   });
 
   it('CUJ 4: the keyboard opens a named menu with the resets unavailable', async () => {
     await setUp();
-    await openByKey(0);
+    await openByKey(1);
 
-    expect(menu()!.getAttribute('aria-label')).toBe(T.menuLabel('Name'));
+    expect(menu()!.getAttribute('aria-label')).toBe(T.menuLabel('Age'));
     expect(focusedText()).toBe(T.menuResize);
     expect(item(T.menuResetWidth).getAttribute('aria-disabled')).toBe('true');
     expect(item(T.menuResetAllWidths).getAttribute('aria-disabled')).toBe('true');
@@ -254,7 +264,7 @@ describe('WjGrid header menu', () => {
     await press('{Escape}');
 
     expect(menu()).toBeNull();
-    expect(document.activeElement).toBe(headerCell('Name'));
+    expect(document.activeElement).toBe(headerCell('Age'));
   });
 
   describe('openers (§ 3)', () => {
@@ -459,7 +469,8 @@ describe('WjGrid header menu', () => {
     it('Fit to content gives the width End gives in resize mode (Goal 8)', async () => {
       await setUp();
       await openByKey(0);
-      await press('{ArrowDown}{Enter}');
+      // Sort ascending, Sort descending, Resize, Fit to content.
+      await press('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
       const fitted = host.widths()['name'];
       expect(fitted).toBeGreaterThan(0);
       await expect.poll(announcement).toContain('fitted');
@@ -486,6 +497,117 @@ describe('WjGrid header menu', () => {
       expect(host.widths()).toEqual({ joined: 7, gone: 3 });
       expect(document.activeElement).toBe(headerCell('Age'));
       await expect.poll(announcement).toBe(T.widthsReset);
+    });
+  });
+
+  describe('sort items (§ 6, D13, D14)', () => {
+    it('CUJ 6: Sort descending on the second key keeps its place, announced as a header sort', async () => {
+      await setUp((h) =>
+        h.sort.set([
+          { columnId: 'city', direction: 'asc' },
+          { columnId: 'name', direction: 'asc' },
+        ]),
+      );
+      await openByKey(0);
+
+      expect(caption()).toBe('Sorted by City, ascending, then by Name, ascending');
+      expect(itemLabels().slice(0, 3)).toEqual([
+        T.menuSortAscending,
+        T.menuSortDescending,
+        T.menuRemoveFromSort,
+      ]);
+      expect(item(T.menuSortAscending).getAttribute('aria-checked')).toBe('true');
+      expect(item(T.menuSortDescending).getAttribute('aria-checked')).toBe('false');
+
+      await press('{ArrowDown}{Enter}');
+
+      expect(menu()).toBeNull();
+      expect(host.sort()).toEqual([
+        { columnId: 'city', direction: 'asc' },
+        { columnId: 'name', direction: 'desc' },
+      ]);
+      expect(document.activeElement).toBe(headerCell('Name'));
+      await expect.poll(announcement).toBe('Sorted by City, ascending, then by Name, descending');
+    });
+
+    it('Sort ascending on a column that is not a key sorts by it alone', async () => {
+      await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'desc' }]));
+      await openByKey(0);
+
+      await press('{Enter}');
+
+      expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
+      await expect.poll(announcement).toBe('Sorted by Name, ascending');
+    });
+
+    it('CUJ 7: Add to sort appends a key, Remove from sort takes it out', async () => {
+      await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'asc' }]));
+      await tap(glyph('Name'));
+      expect(itemLabels()).toContain(T.menuAddToSort);
+      expect(itemLabels()).not.toContain(T.menuRemoveFromSort);
+
+      await tap(item(T.menuAddToSort));
+
+      expect(host.sort()).toEqual([
+        { columnId: 'city', direction: 'asc' },
+        { columnId: 'name', direction: 'asc' },
+      ]);
+      await expect.poll(announcement).toBe('Sorted by City, ascending, then by Name, ascending');
+
+      await tap(glyph('Name'));
+      await tap(item(T.menuRemoveFromSort));
+
+      expect(host.sort()).toEqual([{ columnId: 'city', direction: 'asc' }]);
+      await expect.poll(announcement).toBe('Sorted by City, ascending');
+    });
+
+    it('offers neither Add nor Remove, and shows Not sorted, when nothing is sorted', async () => {
+      await setUp();
+      await openByKey(0);
+
+      expect(caption()).toBe(T.notSorted);
+      expect(itemLabels()).not.toContain(T.menuAddToSort);
+      expect(itemLabels()).not.toContain(T.menuRemoveFromSort);
+    });
+
+    it('a checked radio changes nothing, closes the menu and announces nothing', async () => {
+      await setUp((h) => h.sort.set([{ columnId: 'name', direction: 'asc' }]));
+      await openByKey(0);
+
+      await press('{Enter}');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      expect(menu()).toBeNull();
+      expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
+      expect(announcement()).toBe('');
+    });
+
+    it('the caption names a key on a hidden column, and describes the radios', async () => {
+      await setUp((h) => {
+        h.width.set('25rem');
+        h.sort.set([{ columnId: 'city', direction: 'desc' }]);
+      });
+      expect(headerCell('City')).toBeUndefined();
+      await openByKey(0);
+
+      expect(caption()).toBe('Sorted by City, descending');
+      const id = grid.querySelector('[role=menu] .caption')!.id;
+      expect(item(T.menuSortAscending).getAttribute('aria-describedby')).toBe(id);
+      expect(item(T.menuSortDescending).getAttribute('aria-describedby')).toBe(id);
+      expect(item(T.menuAddToSort).hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('updates its items and caption in place when the app changes the sort', async () => {
+      await setUp();
+      await openByKey(0);
+
+      host.sort.set([{ columnId: 'name', direction: 'desc' }]);
+      await settle();
+
+      expect(menu()).not.toBeNull();
+      expect(caption()).toBe('Sorted by Name, descending');
+      expect(item(T.menuSortDescending).getAttribute('aria-checked')).toBe('true');
+      expect(itemLabels()).toContain(T.menuRemoveFromSort);
     });
   });
 
@@ -522,7 +644,7 @@ describe('WjGrid header menu', () => {
       expect(joined.hasAttribute('aria-haspopup')).toBe(false);
       expect(joined.hasAttribute('aria-keyshortcuts')).toBe(false);
       expect(joined.querySelector('.menu-glyph')).toBeNull();
-      expect(description(joined)).not.toContain(T.menuHint);
+      expect(joined.hasAttribute('aria-describedby')).toBe(false);
     });
   });
 

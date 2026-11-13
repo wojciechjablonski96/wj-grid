@@ -36,15 +36,15 @@ next Tab leaves it. Name it with `ariaLabel` or `ariaLabelledby`; an `aria-label
 `<wj-grid>` itself does not name the grid (a dev-mode warning reminds you). A column with
 `rowHeader: true` announces its cell as the row's header.
 
-| Key                                    | Moves to                                                                    |
-| -------------------------------------- | --------------------------------------------------------------------------- |
-| Arrow keys                             | the next cell, stopping at the edges (left and right swap in right-to-left) |
-| Home / End                             | the first / last cell of the row                                            |
-| Ctrl+Home                              | the first header cell, with the view back at the top                        |
-| Ctrl+End                               | the last cell of the last row                                               |
-| PageUp / PageDown                      | a page of fully visible rows minus one, in the same column                  |
-| Ctrl+Enter                             | on a resizable header: resize mode (see [Resizing](#resizing))              |
-| Alt+Down arrow, Shift+F10, ContextMenu | on a resizable header: its menu (see [Header menu](#header-menu))           |
+| Key                                    | Moves to                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| Arrow keys                             | the next cell, stopping at the edges (left and right swap in right-to-left)   |
+| Home / End                             | the first / last cell of the row                                              |
+| Ctrl+Home                              | the first header cell, with the view back at the top                          |
+| Ctrl+End                               | the last cell of the last row                                                 |
+| PageUp / PageDown                      | a page of fully visible rows minus one, in the same column                    |
+| Ctrl+Enter                             | on a resizable header: resize mode (see [Resizing](#resizing))                |
+| Alt+Down arrow, Shift+F10, ContextMenu | on a sortable or resizable header: its menu (see [Header menu](#header-menu)) |
 
 Cmd counts as Ctrl on every platform. Space, Shift+Space and Shift with an arrow key are
 reserved for selection (a later phase): the grid stops them from scrolling and does nothing yet.
@@ -117,8 +117,9 @@ A column with `sortable: true` sorts. The sort is the two-way `sort` model, a li
   (`sortHint`) and, for a secondary key, its position (`sortKey`). A sort made from the header
   is announced (`sortedBy`, `notSorted`); setting `sort` from code is silent.
 - With a sortable or resizable column the header row is at least 48 px tall (at a 16 px root).
-- Known gaps until the header menu: sorting by several columns needs a keyboard (Shift), and a
-  primary key on a column hidden by `hideBelow` shows on no header.
+- The [header menu](#header-menu) sorts with any pointer: Sort ascending, Sort descending, Add
+  to sort and Remove from sort, under a caption naming the whole sort, keys on columns hidden by
+  `hideBelow` included.
 
 ## Resizing
 
@@ -176,13 +177,17 @@ read, set or save it.
 
 ## Header menu
 
-A header whose column is `resizable` has a menu, opened from the chevron glyph at its end (a
+A header whose column is `sortable` or `resizable` has a menu, opened from the chevron glyph at its end (a
 click or a tap) or, on the focused header, with Alt+Down arrow, Shift+F10 or the ContextMenu key
 (Option+Down arrow on macOS). The glyph toggles the menu and never sorts. It opens while the grid
 is loading or shows an error. Its items:
 
 | Item             | Does                                                                                                  |
 | ---------------- | ----------------------------------------------------------------------------------------------------- |
+| Sort ascending   | a radio: sorts by the column ascending; a key keeps its place, else the column becomes the only key   |
+| Sort descending  | the same, descending                                                                                  |
+| Add to sort      | adds the column as the last key, ascending; only when the column is not a key and another one is      |
+| Remove from sort | removes the column's key; only when the column is a key                                               |
 | Resize           | enters resize mode on the header, as Ctrl+Enter does                                                  |
 | Fit to content   | fits the column, the same width as End in resize mode, and confirms                                   |
 | Reset width      | removes the column's entry from `widths`; unavailable without one                                     |
@@ -196,6 +201,10 @@ is loading or shows an error. Its items:
 | Escape, Alt+Up  | closes, back to the header                                 |
 | Tab, Shift+Tab  | closes and moves on from the header                        |
 
+- Sort items come first, on a sortable column, under a caption with the whole sort (`sortedBy`,
+  `notSorted`) that describes the two radios; the radio of the column's direction is checked, and
+  choosing it changes nothing. Keys of unknown or non-sortable columns stay in `sort`. A sort
+  from the menu is announced as one from the header.
 - Reset all widths keeps the entries of unknown and non-resizable columns.
 - The menu opens on its first item and closes after a choice, with focus back on the header. A
   press outside closes it and focus goes where the press went; a scroll of the grid or the page,
@@ -206,7 +215,6 @@ is loading or shows an error. Its items:
 - A header with a menu has `aria-haspopup="menu"`, its opener keys in `aria-keyshortcuts` and
   the hint `menuHint` in its description. The menu is named by `menuLabel`; an unavailable item
   has `aria-disabled` and stays focusable. A reset is announced (`widthReset`, `widthsReset`).
-- Columns that only sort get no menu yet: the sort items come next (#265, PR 2).
 
 ## Size and narrow screens
 

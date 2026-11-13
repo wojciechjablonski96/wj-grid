@@ -1,4 +1,4 @@
-import { Box, isTruncated, placeTooltip } from './grid-tooltip';
+import { Box, isTruncated, placeMenu, placeTooltip } from './grid-tooltip';
 
 function box(top: number, left: number, width: number, height: number): Box {
   return { top, left, right: left + width, bottom: top + height };
@@ -34,6 +34,56 @@ describe('placeTooltip', () => {
 
   it('aligns to the right edge of the anchor in right-to-left', () => {
     expect(placeTooltip(box(100, 500, 80, 40), tip, viewport, 4, true).left).toBe(380);
+  });
+});
+
+describe('placeMenu', () => {
+  const viewport = { width: 1280, height: 800 };
+
+  it('goes below the header at its full height when it fits', () => {
+    expect(placeMenu(box(100, 50, 80, 40), { width: 200, height: 300 }, viewport, 4)).toEqual({
+      top: 144,
+      left: 50,
+      maxHeight: 300,
+    });
+  });
+
+  it('is shortened to the room below so its end stays on screen (200 % font)', () => {
+    const short = { width: 360, height: 601 };
+    const { top, maxHeight } = placeMenu(
+      box(110, 0, 80, 48),
+      { width: 300, height: 537 },
+      short,
+      4,
+    );
+    expect(top).toBe(162);
+    expect(maxHeight).toBe(435);
+    expect(top + maxHeight).toBeLessThanOrEqual(short.height - 4);
+  });
+
+  it('goes above, shortened to the room there, when there is more room above', () => {
+    const { top, maxHeight } = placeMenu(
+      box(600, 50, 80, 40),
+      { width: 200, height: 700 },
+      viewport,
+      4,
+    );
+    expect(maxHeight).toBe(592);
+    expect(top).toBe(4);
+  });
+
+  it('goes above at its full height when it fits only there', () => {
+    expect(placeMenu(box(700, 50, 80, 40), { width: 200, height: 300 }, viewport, 4)).toEqual({
+      top: 396,
+      left: 50,
+      maxHeight: 300,
+    });
+  });
+
+  it('aligns to the right edge of the header in right-to-left', () => {
+    expect(
+      placeMenu(box(100, 500, 80, 40), { width: 200, height: 300 }, viewport, 4, true).left,
+    ).toBe(380);
   });
 });
 

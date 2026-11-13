@@ -39,7 +39,13 @@ import { SortColumn, sortColumn, sortRows } from './sort-rows';
 import { visibleRange } from './visible-range';
 import { WjGridAlign, WjGridColumn } from './wj-grid-column';
 import { WjGridIntl } from './wj-grid-intl';
-import { WjGridSortKey, applySortAction, effectiveKeys } from './wj-grid-sort';
+import {
+  WjGridSortCommand,
+  WjGridSortKey,
+  applySortAction,
+  applySortCommand,
+  effectiveKeys,
+} from './wj-grid-sort';
 import { MenuCloseReason, WjGridHeaderMenu } from './header-menu/wj-grid-header-menu';
 import { MenuItem, MenuItemId, menuItems } from './header-menu/menu-item';
 
@@ -167,9 +173,10 @@ interface RenderedRow<T> {
  * A column with `sortable` sorts: Enter or a click on its header sorts by it alone (again:
  * reversed); Shift+Enter or Shift+click adds it as a further key (again: reversed, then removed).
  * The sort is the two-way `sort` model; sorts made from the header are announced, and each
- * sortable header describes the keys to screen readers. Until the header menu offers sorting
- * (#265, PR 2), sorting by several columns needs a keyboard, and a primary key on a column hidden
- * by `hideBelow` shows on no header.
+ * sortable header describes the keys to screen readers. A sortable or resizable header has a
+ * menu (the glyph at its end, Alt+ArrowDown, Shift+F10 or ContextMenu): its sort items sort,
+ * reverse, add or remove a key with any pointer, and its caption names the whole sort, keys on
+ * hidden columns included.
  *
  * A column with `resizable` has a handle on the trailing edge of its header: drag it with a mouse
  * or a pen, or click it and then click in the header row to place the edge. Ctrl+Enter (Cmd+Enter
@@ -432,6 +439,14 @@ export class WjGrid<T = unknown> {
     const column = id === null ? undefined : this.resolved().find((c) => c.id === id);
     return column ? this.itemsOf(column) : [];
   });
+
+  /**
+   * The whole sort in words, at the start of the menu's sort group (D14): the sentence a sort
+   * from the header announces, so keys on hidden columns are named too.
+   */
+  protected readonly menuCaption = computed(() =>
+    this.menuColumn() === null ? '' : this.sortSentence(),
+  );
 
   /** The accessible name of the open menu. */
   protected readonly menuLabel = computed(() => {
@@ -918,16 +933,35 @@ export class WjGrid<T = unknown> {
   /** Applies a header action to the sort and announces the result. */
   private sortFromHeader(columnId: string, additive: boolean): void {
     const sortable = this.sortableIds();
-    const isSortable = (id: string): boolean => sortable.has(id);
-    const next = applySortAction(this.sort(), columnId, additive, isSortable);
-    this.sort.set(next);
+    this.sort.set(applySortAction(this.sort(), columnId, additive, (id) => sortable.has(id)));
+    this.announce(this.sortSentence());
+  }
+
+  /** The effective sort in words: `sortedBy` its keys, or `notSorted`. */
+  private sortSentence(): string {
     const texts = this.intl.texts();
-    const headers = new Map(this.columns().map((c) => [c.id, c.header]));
-    const keys = effectiveKeys(next, isSortable).map((key) => ({
-      header: headers.get(key.columnId) ?? key.columnId,
+    const keys = this.sortKeys().map((key) => ({
+      header: this.headerOf(key.columnId),
       direction: key.direction === 'asc' ? texts.sortAscending : texts.sortDescending,
     }));
-    this.announce(keys.length > 0 ? texts.sortedBy(keys) : texts.notSorted);
+    return keys.length > 0 ? texts.sortedBy(keys) : texts.notSorted;
+  }
+
+  /**
+   * Applies a sort item of the header menu (#265, § 6) and announces the result after focus is
+   * back on the header, as a sort from the header would. A checked radio changes nothing and
+   * announces nothing.
+   */
+  private sortFromMenu(columnId: string, command: WjGridSortCommand): void {
+    if (
+      (command === 'asc' || command === 'desc') &&
+      this.sortState().get(columnId)?.direction === command
+    ) {
+      return;
+    }
+    const sortable = this.sortableIds();
+    this.sort.set(applySortCommand(this.sort(), columnId, command, (id) => sortable.has(id)));
+    this.announceLater(() => this.sortSentence());
   }
 
   /** Writes the live region. */
@@ -945,15 +979,15 @@ export class WjGrid<T = unknown> {
 
   // ----- Header menu (#265, docs/designs/wj-grid-265-header-menu.md) -----
 
-  /** A header has a menu when it has items: in PR 1, when its column is resizable. */
+  /** A header has a menu when it has items: when its column sorts or resizes. */
   protected hasMenu(column: WjGridResolvedColumn<T>): boolean {
-    return !!column.source.resizable;
+    return !!(column.source.sortable || column.source.resizable);
   }
 
   private itemsOf(column: WjGridResolvedColumn<T>): MenuItem[] {
     return menuItems(
       column.source,
-      { columns: this.columns(), widths: this.widths() },
+      { columns: this.columns(), widths: this.widths(), sort: this.sortState() },
       this.intl.texts(),
     );
   }
@@ -1018,6 +1052,18 @@ export class WjGrid<T = unknown> {
       return;
     }
     switch (item) {
+      case 'sort-asc':
+        this.sortFromMenu(columnId, 'asc');
+        break;
+      case 'sort-desc':
+        this.sortFromMenu(columnId, 'desc');
+        break;
+      case 'sort-add':
+        this.sortFromMenu(columnId, 'add');
+        break;
+      case 'sort-remove':
+        this.sortFromMenu(columnId, 'remove');
+        break;
       case 'resize':
         this.enterResizeMode(column, this.currentWidth(column), true);
         break;

@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { placeTooltip } from '../grid-tooltip';
+import { placeMenu } from '../grid-tooltip';
 import { MenuItem, MenuItemId } from './menu-item';
 
 /** Why the menu asks to close: the grid returns focus to the header for all but `outside`. */
@@ -39,6 +39,8 @@ export class WjGridHeaderMenu {
   readonly label = input.required<string>();
   /** The id prefix of the items, unique per grid. */
   readonly idPrefix = input.required<string>();
+  /** The whole sort in words, shown at the start of the sort group (D14); empty for none. */
+  readonly caption = input('');
   /** The header cell the menu belongs to, looked up when needed (it can be re-created). */
   readonly anchor = input.required<() => HTMLElement | null>();
   readonly rtl = input(false);
@@ -97,6 +99,22 @@ export class WjGridHeaderMenu {
 
   protected itemId(item: MenuItem): string {
     return `${this.idPrefix()}-${item.id}`;
+  }
+
+  /** The id of the caption, which describes the radio items. */
+  protected captionId(): string {
+    return `${this.idPrefix()}-key`;
+  }
+
+  /** The caption goes before the first sort item. */
+  protected startsSort(index: number): boolean {
+    const items = this.items();
+    return items[index].group === 'sort' && (index === 0 || items[index - 1].group !== 'sort');
+  }
+
+  /** Radio items leave room at their start for the check mark, and the others align with them. */
+  protected hasRadio(): boolean {
+    return this.items().some((item) => item.kind === 'radio');
   }
 
   /** A separator goes before an item that starts a new group. */
@@ -190,7 +208,10 @@ export class WjGridHeaderMenu {
     return this.itemElements().filter((item) => item.getAttribute('aria-disabled') !== 'true');
   }
 
-  /** Under the header, aligned to its start edge; above it when there is no room below. */
+  /**
+   * Under the header, aligned to its start edge; above it when there is more room there. Never
+   * taller than the room on its side, so its last item stays on screen (it scrolls inside).
+   */
   private place(): void {
     const anchor = this.anchor()();
     if (!anchor) {
@@ -198,7 +219,8 @@ export class WjGridHeaderMenu {
     }
     const menu = this.root().nativeElement;
     const page = menu.ownerDocument.documentElement;
-    const { top, left } = placeTooltip(
+    menu.style.maxBlockSize = '';
+    const { top, left, maxHeight } = placeMenu(
       anchor.getBoundingClientRect(),
       { width: menu.offsetWidth, height: menu.offsetHeight },
       { width: page.clientWidth, height: page.clientHeight },
@@ -207,5 +229,6 @@ export class WjGridHeaderMenu {
     );
     menu.style.top = top + 'px';
     menu.style.left = left + 'px';
+    menu.style.maxBlockSize = maxHeight + 'px';
   }
 }

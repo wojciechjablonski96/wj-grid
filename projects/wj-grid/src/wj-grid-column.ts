@@ -69,7 +69,7 @@ export interface WjGridColumn<T> {
    * and then click in the header row where the edge should go; on the keyboard, Ctrl+Enter
    * (Cmd+Enter on macOS) on its header. The header also gets a menu, opened from the glyph at its
    * end or with Alt+ArrowDown, Shift+F10 or ContextMenu, with Resize, Fit to content, Reset width
-   * and Reset all widths; on touch, Resize in the menu is the way to resize. A double-click on the
+   * and Reset all widths (after the sort items of a sortable column); on touch, Resize in the menu is the way to resize. A double-click on the
    * handle, End in resize mode, or Fit to content fits the column to its header and rendered
    * cells; a cell template needs content with a width of its own (not stretched to the cell) to
    * fit. The result is written to the grid's `widths`, which wins over `width`, `flex`, `minWidth`
@@ -90,8 +90,11 @@ export interface WjGridColumn<T> {
   hideBelow?: number;
   /**
    * The column sorts: Enter or a click on its header sorts by it alone (again: reversed), and
-   * Shift+Enter or Shift+click adds it as a further key (again: reversed, then removed). A `text`
-   * column sorts by its text, as shown; the other types by their value. Off by default.
+   * Shift+Enter or Shift+click adds it as a further key (again: reversed, then removed). The
+   * header also gets a menu, opened from the glyph at its end or with Alt+ArrowDown, Shift+F10 or
+   * ContextMenu, with Sort ascending, Sort descending and Add to sort or Remove from sort, and the
+   * whole sort in words. A `text` column sorts by its text, as shown; the other types by their
+   * value. Off by default.
    */
   sortable?: boolean;
   /**

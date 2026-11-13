@@ -189,7 +189,8 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
     cursor: pointer;
     color: var(--wj-grid-menu-glyph-color, #{$menu-glyph-color});
 
-    // A small chevron pointing down, drawn with two borders.
+    // A small chevron pointing down, drawn with two borders; physical ones, so right-to-left does
+    // not mirror it into a chevron pointing sideways.
     &::after {
       content: '';
       position: absolute;
@@ -197,8 +198,8 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
       inset-inline-start: 0.5rem;
       width: 0.4rem;
       height: 0.4rem;
-      border-block-end: 2px solid currentcolor;
-      border-inline-end: 2px solid currentcolor;
+      border-bottom: 2px solid currentcolor;
+      border-right: 2px solid currentcolor;
       rotate: 45deg;
     }
   }

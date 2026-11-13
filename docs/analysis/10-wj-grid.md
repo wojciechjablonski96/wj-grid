@@ -108,8 +108,9 @@ Everything about the shape of the columns.
 - Header menu (#265, design in `docs/designs/wj-grid-265-header-menu.md`): one menu per
   column, opened from a glyph at the end of the header or with Alt+ArrowDown, Shift+F10 or
   ContextMenu. PR 1 offers Resize, Fit to content, Reset width and Reset all widths, closing the
-  gap of #261 (WCAG 2.5.8, reset with a pointer, fit and resize on touch); PR 2 adds the sort
-  items. Phase 2 is not done, and the package is not extracted, before #265 lands.
+  gap of #261 (WCAG 2.5.8, reset with a pointer, fit and resize on touch); PR 2 adds Sort
+  ascending, Sort descending, Add to sort and Remove from sort, under a caption with the whole
+  sort, closing the gaps of #260 (multi-sort on touch, a primary key on a hidden column). Phase 2 is not done, and the package is not extracted, before #265 lands.
 - Defaults for every column and named, reusable column types (for example "money", "date"), merged
   under each column's own settings, so a grid does not repeat the same options on every column.
 - `WjGridState` save and restore for columns.
@@ -239,7 +240,8 @@ Everything about the shape of the columns.
   last in both directions; ties keep the input order. `aria-sort` on the primary key's header
   only; every sortable header has a description (hint, and the position of a secondary key);
   sorts made from the header are announced. A header with a sortable column is at least 48 px
-  tall. Known gaps until #265: multi-sort on touch, and a primary key on a hidden column.
+  tall. The header menu (#265) closes the gaps of multi-sort on touch and of a primary key on
+  a hidden column: its sort items work with any pointer, and its caption names the whole sort.
   Rejected: an output-only sort, a button inside the header (Enter would enter it), Enter
   cycling through three states, sorting always by value or always by text, `aria-sort` on every
   key, a Web Worker, and server-side sorting now (phase 7).

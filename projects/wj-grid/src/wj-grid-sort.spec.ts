@@ -1,4 +1,4 @@
-import { WjGridSortKey, applySortAction, effectiveKeys } from './wj-grid-sort';
+import { WjGridSortKey, applySortAction, applySortCommand, effectiveKeys } from './wj-grid-sort';
 
 /* The state table of docs/designs/wj-grid-260-sorting.md, § 4 (Goal 1, D3, D4). */
 
@@ -78,5 +78,96 @@ describe('applySortAction', () => {
     it('drops repeated keys of a sortable column', () => {
       expect(applySortAction([asc('a'), desc('a')], 'a', true, sortable)).toEqual([desc('a')]);
     });
+  });
+});
+
+describe('applySortCommand (#265, § 6)', () => {
+  describe('asc and desc', () => {
+    it('sets the direction of a key and keeps its position', () => {
+      expect(applySortCommand([asc('a'), asc('b')], 'b', 'desc', sortable)).toEqual([
+        asc('a'),
+        desc('b'),
+      ]);
+      expect(applySortCommand([desc('a'), asc('b')], 'a', 'asc', sortable)).toEqual([
+        asc('a'),
+        asc('b'),
+      ]);
+    });
+
+    it('leaves a key already in that direction as it is', () => {
+      expect(applySortCommand([asc('a'), desc('b')], 'b', 'desc', sortable)).toEqual([
+        asc('a'),
+        desc('b'),
+      ]);
+    });
+
+    it('makes another column the only key', () => {
+      expect(applySortCommand([asc('a'), asc('b')], 'c', 'desc', sortable)).toEqual([desc('c')]);
+      expect(applySortCommand([], 'c', 'asc', sortable)).toEqual([asc('c')]);
+    });
+  });
+
+  describe('add', () => {
+    it('appends a column that is not a key, ascending', () => {
+      expect(applySortCommand([desc('a')], 'b', 'add', sortable)).toEqual([desc('a'), asc('b')]);
+    });
+
+    it('leaves a key unchanged', () => {
+      expect(applySortCommand([asc('a'), desc('b')], 'b', 'add', sortable)).toEqual([
+        asc('a'),
+        desc('b'),
+      ]);
+    });
+  });
+
+  describe('remove', () => {
+    it('removes a key; the others keep their order', () => {
+      expect(applySortCommand([asc('a'), desc('b'), asc('c')], 'b', 'remove', sortable)).toEqual([
+        asc('a'),
+        asc('c'),
+      ]);
+    });
+
+    it('leaves a column that is not a key unchanged', () => {
+      expect(applySortCommand([asc('a')], 'b', 'remove', sortable)).toEqual([asc('a')]);
+    });
+  });
+
+  describe('ineffective keys', () => {
+    it('keeps keys of missing or non-sortable columns in place', () => {
+      const sort = [asc('a'), asc('gone'), desc('b')];
+      expect(applySortCommand(sort, 'b', 'asc', sortable)).toEqual([
+        asc('a'),
+        asc('gone'),
+        asc('b'),
+      ]);
+      expect(applySortCommand(sort, 'a', 'remove', sortable)).toEqual([asc('gone'), desc('b')]);
+      expect(applySortCommand(sort, 'c', 'add', sortable)).toEqual([...sort, asc('c')]);
+      expect(applySortCommand(sort, 'c', 'desc', sortable)).toEqual([desc('c'), asc('gone')]);
+    });
+
+    it('acts on the effective key of a column, not a ghost before it', () => {
+      expect(applySortCommand([asc('ghost'), asc('a')], 'a', 'desc', sortable)).toEqual([
+        asc('ghost'),
+        desc('a'),
+      ]);
+    });
+
+    it('drops repeated keys of a sortable column', () => {
+      expect(applySortCommand([asc('a'), desc('a')], 'a', 'remove', sortable)).toEqual([]);
+    });
+
+    it('changes nothing for a column that is not sortable', () => {
+      expect(applySortCommand([asc('a')], 'ghost', 'add', sortable)).toEqual([asc('a')]);
+    });
+  });
+
+  it('does not change its input', () => {
+    const sort = Object.freeze([asc('a'), desc('b')]);
+    for (const command of ['asc', 'desc', 'add', 'remove'] as const) {
+      applySortCommand(sort, 'b', command, sortable);
+      applySortCommand(sort, 'c', command, sortable);
+    }
+    expect(sort).toEqual([asc('a'), desc('b')]);
   });
 });

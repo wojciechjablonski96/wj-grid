@@ -65,6 +65,14 @@ export interface WjGridTexts {
   menuResetWidth: string;
   /** The menu item that resets every resizable column to its declared width. */
   menuResetAllWidths: string;
+  /** The menu item, a radio, that sorts by the column ascending. */
+  menuSortAscending: string;
+  /** The menu item, a radio, that sorts by the column descending. */
+  menuSortDescending: string;
+  /** The menu item that appends the column to the sort, ascending. */
+  menuAddToSort: string;
+  /** The menu item that removes the column from the sort. */
+  menuRemoveFromSort: string;
 }
 
 /** A complete set of texts, with the locale that formats dates and numbers alongside them. */
@@ -110,6 +118,10 @@ export const WJ_GRID_EN: WjGridTextSet = {
     menuFit: 'Fit to content',
     menuResetWidth: 'Reset width',
     menuResetAllWidths: 'Reset all widths',
+    menuSortAscending: 'Sort ascending',
+    menuSortDescending: 'Sort descending',
+    menuAddToSort: 'Add to sort',
+    menuRemoveFromSort: 'Remove from sort',
   },
 };
 
@@ -147,5 +159,9 @@ export const WJ_GRID_IT: WjGridTextSet = {
     menuFit: 'Adatta al contenuto',
     menuResetWidth: 'Ripristina larghezza',
     menuResetAllWidths: 'Ripristina tutte le larghezze',
+    menuSortAscending: 'Ordina in modo crescente',
+    menuSortDescending: 'Ordina in modo decrescente',
+    menuAddToSort: "Aggiungi all'ordinamento",
+    menuRemoveFromSort: "Rimuovi dall'ordinamento",
   },
 };

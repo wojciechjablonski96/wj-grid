@@ -204,7 +204,7 @@ Line references are relative to `client/projects/wj-grid/src/` at `a96a09a`.
 | D7 | An item the column cannot do is left out; an item that would change nothing now is disabled but stays focusable and is read with its state. A column with no items has no menu, no glyph and no opener. | APG menu guidance; a disabled item tells the user why nothing happens instead of moving items around. |
 | D8 | Menu keys follow the WAI-ARIA APG menu pattern: ArrowDown and ArrowUp move and wrap; Home and End go to the first and last item; Enter and Space choose; Escape and Alt+ArrowUp close; Tab and Shift+Tab close and are not prevented. | Wrapping and Alt+ArrowUp are the pattern's common options. Tab is not prevented: focus is put back on the header synchronously, so the browser's Tab moves on from the header and leaves the grid, as a Tab from the header would. |
 | D9 | The menu does not open in resize mode, and the glyph takes no presses in resize mode. | In resize mode the arrows and Shift+F10 belong to the mode (Problem, point 4), and a press anywhere in the header row places the edge. |
-| D10 | The popup is one `popover="manual"` element per grid, placed with `placeTooltip` under the header, aligned to the header's start edge, with a maximum height and scrolling inside. The tooltip is hidden while the menu is open and does not open over it. | Top layer without a dependency; the same placement as the tooltip, including RTL and flipping above. |
+| D10 | The popup is one `popover="manual"` element per grid, placed with `placeMenu` under the header, aligned to the header's start edge (above it when there is more room there), with a maximum height capped by the room on its side and scrolling inside. The tooltip is hidden while the menu is open and does not open over it. | Top layer without a dependency; the tooltip's sideways placement, including RTL. Capping the height by the room keeps the last item on screen, which a fixed cap does not when the header is low (200 % font). |
 | D11 | Every opener calls `openMenu(columnId)`, which refuses only a column that is not resolved or has no items. While the menu is open, a `contextmenu` event inside the grid is prevented. | Goal 5. Other states cannot reach an opener: a press on a handle swallows header keys (`wj-grid.ts:696-712`), resize mode takes the keys (`wj-grid.ts:713-716`) and the glyph's presses (D9). |
 | D12 | Reset all widths removes the entry of every declared resizable column (`columns().filter(c => c.resizable)`, tested with `Object.hasOwn`), keeps every other entry, writes `widths` once, announces once, and is disabled when none of those columns has an entry. | Goal 7. This is the rule of [#261 D4](./wj-grid-261-resizing.md#decisions) applied to all columns at once: an entry belongs to its column, even while `hideBelow` hides it; entries the grid does not recognise are the app's. |
 | D13 | (PR 2) `applySortCommand(sort, columnId, command, isSortable)`, with `command` one of `asc`, `desc`, `add`, `remove`, is a new pure function next to `applySortAction`. It reads the effective keys (`effectiveKeys`) and keeps every entry it does not touch, as `applySortAction` does ([#260 D3](./wj-grid-260-sorting.md#decisions)). Sort ascending and Sort descending are radio items; Add to sort is offered only when the column is not an effective key and there is at least one effective key; Remove from sort only when the column is an effective key. | Goal 3: each item does what it says, whatever the state (Problem, point 1). |
@@ -478,8 +478,9 @@ are, in place.
   the handle. The menu uses `Canvas` and `CanvasText`, the focused item `Highlight` and
   `HighlightText`, with a 1 px `CanvasText` border.
 - **Menu:** `position: fixed`, `inset: auto`, `margin: 0`, `max-block-size: min(20rem, 100dvh -
-  2rem)`, `overflow-block: auto`, `font: var(--wj-grid-font, inherit)`; items at least `3rem` tall
-  in touch mode and `2rem` otherwise; text wraps (200 % font at 360 px). Colours come from
+  2rem)` (lowered from code to the room between the header and the viewport edge),
+  `overflow-block: auto`, `font: var(--wj-grid-font, inherit)`; items at least `3rem` tall in touch
+  mode and `2rem` otherwise; text wraps (200 % font at 360 px). Colours come from
   `--wj-grid-menu-background`, `--wj-grid-menu-color` and `--wj-grid-menu-focus-background`, with
   `light-dark()` defaults like the tooltip's (for example
   `light-dark(#fff, #2b2b2b)`). Everything stays in `@layer wj-grid`.
@@ -576,7 +577,7 @@ Fit from the menu and End in resize mode both call `fitWidth`, so they compute t
    and breaks the one-cell, one-stop rule.
 4. **CDK Menu or CDK Overlay.** Rejected by author: it adds `@angular/cdk` as a peer dependency
    of a package that today needs only `@angular/common` and `@angular/core`. The native
-   `popover` attribute and `placeTooltip` cover the placement this menu needs.
+   `popover` attribute and the tooltip's placement helpers cover the placement this menu needs.
 5. **A native `<select>` or `<dialog>`.** Rejected by author: a `<select>` cannot be anchored
    as a menu or hold radio items and commands together; a `<dialog>` is not a menu to screen
    readers and returns focus to the opener element, not to a header found by column id.
@@ -634,11 +635,13 @@ break) → grid specs → docs. Each step compiles and keeps the specs green.
 3. **Menu component** (D2, D8, D10, § 1, § 4, § 9).
    - New `client/projects/wj-grid/src/header-menu/wj-grid-header-menu.ts`, `.html`, `.scss`,
      `.spec.ts`; selector `wj-grid-header-menu`, standalone, `OnPush`, not exported. After first
-     render it calls `showPopover()`, places itself with `placeTooltip(header box, menu size,
-     viewport, 4, rtl)` using the header from the lookup input, and focuses the first enabled
-     item. It keeps the focused item id in a signal; when items change, focus stays on that id or
-     falls back to the first item. A capture `pointerdown` listener on `document` emits
-     `close('outside')` unless the press is inside the menu or on the open column's glyph.
+     render it calls `showPopover()`, places itself with `placeMenu(header box, menu size,
+     viewport, 4, rtl)` (next to `placeTooltip` in `grid-tooltip.ts`; it returns the top, the
+     left and a maximum height that the menu sets as its `max-block-size`) using the header from
+     the lookup input, and focuses the first enabled item. It keeps the focused item id in a
+     signal; when items change, focus stays on that id or falls back to the first item. A capture
+     `pointerdown` listener on `document` emits `close('outside')` unless the press is inside
+     the menu or on the open column's glyph.
      `pointerdown` on the root prevents default when the target is not an item.
    - Spec: the § 4 keys (wrap, Home/End, disabled items as stops, Enter and Space choose, a
      disabled item does not, Escape and Alt+ArrowUp emit `escape`, Tab emits `tab` and is not

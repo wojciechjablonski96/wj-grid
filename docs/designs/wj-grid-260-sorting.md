@@ -93,7 +93,8 @@ In short:
   model is the seam an app can already observe.
 - **A header menu with sort entries:** #265. Its menu opens with Alt+ArrowDown or Shift+F10;
   Enter on a header keeps sorting (D2).
-- **Multi-column sorting on touch:** without Shift there is no gesture for it until #265 (D8).
+- **Multi-column sorting on touch:** without Shift there is no gesture for it here; the #265
+  menu adds one (Add to sort, Remove from sort; D8).
 - **Saving and restoring the sort:** #266, with `sort` as defined here.
 - **Sorting grouped or tree rows:** phase 8.
 - **Defaults for every column** (`sortable` once for all): #307 merges defaults under column
@@ -107,12 +108,12 @@ Taken with the product owner after the EGM review.
 | --- | --- |
 | D1 | No `sortMode: 'external'` now; server-side sorting is designed with #283. |
 | D2 | Enter on a header always sorts, also after #265 (its menu: Alt+ArrowDown, Shift+F10). |
-| D3 | Ineffective keys stay in the model, after the effective ones; a user action moves them to the end (repeated keys of a sortable column are dropped by it). A hidden primary key is a known gap until #265. |
+| D3 | Ineffective keys stay in the model, after the effective ones; a user action moves them to the end (repeated keys of a sortable column are dropped by it). A hidden primary key shows on no header; the #265 menu names it in its caption. |
 | D4 | Plain Enter: an effective key's column reverses and becomes the only key; another column becomes the only key, ascending. Shift+Enter: add ascending, reverse, or remove. The input order comes back by removing the last key. |
 | D5 | A fixed description on each sortable header (hint, and position for secondary keys) plus the live announcement; the announcement's final form is decided by an NVDA and VoiceOver test (§ 5). |
 | D6 | `user-select: none` on sortable header cells, so Shift+click selects no text. |
 | D7 | Header at least 48 px whenever a column of `columns` is sortable; the unsorted arrow is always visible, faint, at 3:1 contrast or more. |
-| D8 | Multi-sort on touch is a known gap until #265. |
+| D8 | Multi-sort on touch is left to #265 (its menu's Add to sort and Remove from sort). |
 
 ## Resolved during drafting
 
@@ -362,8 +363,8 @@ direction keys are lowercase fragments.
 
 - **Hidden primary key (D3).** When the primary key's column is hidden by `hideBelow`, no shown
   header carries `aria-sort` and the shown secondary keys start from "2". The announcement still
-  names it. The #265 menu shows the whole sort.
-- **Multi-sort on touch (D8)** until #265.
+  names it. Closed by #265: the header menu's caption shows the whole sort.
+- **Multi-sort on touch (D8):** closed by #265, whose menu has Add to sort and Remove from sort.
 - **Members list adoption (#295)** needs server-side sorting (#283): its API takes one key and
   has no unsorted state.
 
@@ -377,7 +378,7 @@ direction keys are lowercase fragments.
 | #266 state | `sort` as defined here, ineffective keys included. |
 | #283 remote | Server-side sorting, a key limit, and what an empty sort means to a server (D1). |
 | #307 defaults | `sortable` and `compare` can be grid defaults or column types. |
-| #259 hidden columns | A hidden column keeps sorting; known gap § 6. |
+| #259 hidden columns | A hidden column keeps sorting; its key shows in the #265 menu's caption (§ 6). |
 
 ### 8. Demonstration (`/dev/patterns`)
 

@@ -4,6 +4,7 @@
   popover="manual"
   role="menu"
   tabindex="-1"
+  [class.has-radio]="hasRadio()"
   [attr.aria-label]="label()"
   (keydown)="onKeydown($event)"
   (click)="onClick($event)"
@@ -14,11 +15,16 @@
     @if (startsGroup(i)) {
       <div class="separator" role="separator"></div>
     }
+    @if (caption() && startsSort(i)) {
+      <!-- The whole sort, hidden keys included (D14): read through the radios' description. -->
+      <div class="caption" [id]="captionId()">{{ caption() }}</div>
+    }
     <div
       class="item"
       tabindex="-1"
       [attr.role]="item.kind === 'radio' ? 'menuitemradio' : 'menuitem'"
       [attr.aria-checked]="item.kind === 'radio' ? !!item.checked : null"
+      [attr.aria-describedby]="item.kind === 'radio' && caption() ? captionId() : null"
       [attr.aria-disabled]="item.disabled ? 'true' : null"
       [id]="itemId(item)"
       [attr.data-index]="i"

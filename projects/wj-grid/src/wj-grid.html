@@ -145,8 +145,8 @@
     }
     @if (anyResizable()) {
       <span [id]="gridId + '-resize-hint'">{{ resizeHint() }}</span>
-      <span [id]="gridId + '-menu-hint'">{{ menuHint() }}</span>
     }
+    <span [id]="gridId + '-menu-hint'">{{ menuHint() }}</span>
   </div>
 }
 <!-- Sorts and resizes made from the header (#260, #261); there from the first render, as live
@@ -160,6 +160,7 @@
     [column]="id"
     [items]="menuItemsOf()"
     [label]="menuLabel()"
+    [caption]="menuCaption()"
     [idPrefix]="gridId + '-menu'"
     [anchor]="menuAnchor(id)"
     [rtl]="isRtl()"

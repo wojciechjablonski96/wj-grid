@@ -1,5 +1,6 @@
 import { WjGridColumn } from '../wj-grid-column';
 import { WJ_GRID_EN } from '../wj-grid-texts';
+import { WjGridSortDirection } from '../wj-grid-sort';
 import { MenuItem, menuItems } from './menu-item';
 
 /* The items of a header's menu (docs/designs/wj-grid-265-header-menu.md § 2, D7). */
@@ -16,11 +17,27 @@ const COLUMNS: WjGridColumn<Row>[] = [
   { id: 'b', header: 'B', field: 'b', resizable: true },
   { id: 'plain', header: 'Plain', field: 'a' },
   { id: 'sorts', header: 'Sorts', field: 'a', sortable: true },
+  { id: 'both', header: 'Both', field: 'b', sortable: true, resizable: true },
 ];
 
-function itemsOf(id: string, widths: Record<string, number> = {}): MenuItem[] {
+function itemsOf(
+  id: string,
+  widths: Record<string, number> = {},
+  sort: Record<string, WjGridSortDirection> = {},
+): MenuItem[] {
   const column = COLUMNS.find((c) => c.id === id)!;
-  return menuItems(column, { columns: COLUMNS, widths }, T);
+  const keys = new Map(Object.entries(sort).map(([key, direction]) => [key, { direction }]));
+  return menuItems(column, { columns: COLUMNS, widths, sort: keys }, T);
+}
+
+function ids(items: MenuItem[]): string[] {
+  return items.map((i) => i.id);
+}
+
+function checked(items: MenuItem[]): Record<string, boolean> {
+  return Object.fromEntries(
+    items.filter((i) => i.kind === 'radio').map((i) => [i.id, !!i.checked]),
+  );
 }
 
 function disabled(items: MenuItem[]): Record<string, boolean> {
@@ -39,9 +56,53 @@ describe('menuItems', () => {
     ]);
   });
 
-  it('leaves the width group out on a column that does not resize: no menu', () => {
+  it('gives a column that neither sorts nor resizes no menu', () => {
     expect(itemsOf('plain')).toEqual([]);
-    expect(itemsOf('sorts')).toEqual([]);
+  });
+
+  it('lists the sort radios of a sortable column, alone when nothing is sorted', () => {
+    expect(itemsOf('sorts').map((i) => [i.id, i.label, i.kind, i.group])).toEqual([
+      ['sort-asc', T.menuSortAscending, 'radio', 'sort'],
+      ['sort-desc', T.menuSortDescending, 'radio', 'sort'],
+    ]);
+    expect(checked(itemsOf('sorts'))).toEqual({ 'sort-asc': false, 'sort-desc': false });
+  });
+
+  it('checks the direction of a key and offers Remove from sort', () => {
+    const items = itemsOf('sorts', {}, { a: 'asc', sorts: 'desc' });
+
+    expect(ids(items)).toEqual(['sort-asc', 'sort-desc', 'sort-remove']);
+    expect(checked(items)).toEqual({ 'sort-asc': false, 'sort-desc': true });
+    expect(items[2]).toEqual({
+      id: 'sort-remove',
+      label: T.menuRemoveFromSort,
+      kind: 'command',
+      group: 'sort',
+    });
+  });
+
+  it('offers Add to sort on a column that is not a key while another is', () => {
+    const items = itemsOf('sorts', {}, { a: 'asc' });
+
+    expect(ids(items)).toEqual(['sort-asc', 'sort-desc', 'sort-add']);
+    expect(checked(items)).toEqual({ 'sort-asc': false, 'sort-desc': false });
+    expect(items[2].label).toBe(T.menuAddToSort);
+  });
+
+  it('puts the sort group before the width group', () => {
+    expect(itemsOf('both', {}, { both: 'asc' }).map((i) => [i.id, i.group])).toEqual([
+      ['sort-asc', 'sort'],
+      ['sort-desc', 'sort'],
+      ['sort-remove', 'sort'],
+      ['resize', 'width'],
+      ['fit', 'width'],
+      ['reset-width', 'width'],
+      ['reset-all-widths', 'width'],
+    ]);
+  });
+
+  it('never disables a sort item', () => {
+    expect(itemsOf('sorts', {}, { a: 'asc' }).some((i) => i.disabled)).toBe(false);
   });
 
   it('disables both resets without any entry; Resize and Fit never', () => {

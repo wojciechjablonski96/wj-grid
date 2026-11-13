@@ -38,3 +38,24 @@ export function placeTooltip(
   const left = Math.min(Math.max(0, start), Math.max(0, viewport.width - tip.width));
   return { top, left };
 }
+
+/**
+ * Where the header menu goes, in viewport pixels, and how tall it may be: below the anchor when
+ * it fits there, else on the side with more room, shortened to that room so its last item is never
+ * past the viewport edge (the menu scrolls inside itself). Sideways as `placeTooltip`.
+ */
+export function placeMenu(
+  anchor: Box,
+  menu: Size,
+  viewport: Size,
+  gap: number,
+  rtl = false,
+): { top: number; left: number; maxHeight: number } {
+  const roomBelow = Math.max(0, viewport.height - anchor.bottom - 2 * gap);
+  const roomAbove = Math.max(0, anchor.top - 2 * gap);
+  const below = menu.height <= roomBelow || roomBelow >= roomAbove;
+  const maxHeight = Math.min(menu.height, below ? roomBelow : roomAbove);
+  const top = below ? anchor.bottom + gap : anchor.top - gap - maxHeight;
+  const { left } = placeTooltip(anchor, menu, viewport, gap, rtl);
+  return { top, left, maxHeight };
+}

@@ -194,10 +194,10 @@ describe('WjGrid sorting', () => {
       expect(headerCell('Name').hasAttribute('aria-sort')).toBe(false);
       const indicator = headerCell('Name').querySelector('.sort-indicator')!;
       expect(indicator.getAttribute('data-sort-position')).toBe('2');
-      expect(description(headerCell('Name'))).toBe(
-        'Enter to sort, Shift+Enter to add a sort key | sort key 2, ascending',
-      );
-      expect(description(headerCell('Age'))).toBe('Enter to sort, Shift+Enter to add a sort key');
+      // Sortable headers also have a menu (#265), so they carry its hint too.
+      const hints = 'Enter to sort, Shift+Enter to add a sort key | ' + WJ_GRID_EN.texts.menuHint;
+      expect(description(headerCell('Name'))).toBe(hints + ' | sort key 2, ascending');
+      expect(description(headerCell('Age'))).toBe(hints);
       // The digit is drawn by CSS: the header's text, and so its tooltip, stays the header.
       expect(headerCell('Name').textContent!.trim()).toBe('Name');
     });
