@@ -9,8 +9,16 @@
     --wj-grid-background: var(--mat-sys-surface);
     --wj-grid-header-background: var(--mat-sys-surface-container);
     --wj-grid-header-hover-background: var(--mat-sys-surface-container-highest);
+    --wj-grid-header-color: var(--mat-sys-on-surface-variant);
+    --wj-grid-header-sorted-color: var(--mat-sys-on-surface);
+    --wj-grid-header-font-weight: 500;
     --wj-grid-sort-indicator-color: var(--mat-sys-on-surface-variant);
+    --wj-grid-sort-indicator-active-color: var(--mat-sys-primary);
+    --wj-grid-cell-padding: 1rem;
+    --wj-grid-state-color: var(--mat-sys-on-surface-variant);
+    --wj-grid-scrollbar-color: var(--mat-sys-outline-variant) transparent;
     --wj-grid-border-color: var(--mat-sys-outline-variant);
+    --wj-grid-header-border-color: var(--mat-sys-outline);
     --wj-grid-row-hover-background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
     --wj-grid-row-stripe-background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
     --wj-grid-font: var(--mat-sys-body-medium);
@@ -23,5 +31,9 @@
     --wj-grid-menu-color: var(--mat-sys-on-surface);
     --wj-grid-menu-background: var(--mat-sys-surface-container);
     --wj-grid-menu-focus-background: var(--mat-sys-secondary-container);
+    --wj-grid-menu-shadow: var(--mat-sys-level2);
+    --wj-grid-dialog-shadow: var(--mat-sys-level3);
+    --wj-grid-dialog-border-radius: var(--mat-sys-corner-extra-large);
+    --wj-grid-accent-color: var(--mat-sys-primary);
   }
 }

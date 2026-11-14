@@ -194,7 +194,7 @@ read, set or save it.
 
 A header has a menu when its column is `sortable`, `resizable` or can be hidden, and on the
 always-shown column when the [column chooser](#column-chooser) is available. It opens from the
-chevron glyph at its end (a click or a tap) or, on the focused header, with Alt+Down arrow,
+three-dot glyph at its end (a click or a tap) or, on the focused header, with Alt+Down arrow,
 Shift+F10 or the ContextMenu key (Option+Down arrow on macOS). The glyph toggles the menu and never sorts. It opens while the grid
 is loading or shows an error. Its items:
 
@@ -404,30 +404,39 @@ first rendered), possibly after yours:
 @layer wj-grid, base, components, utilities;
 ```
 
-| Property                               | What                                                                        |
-| -------------------------------------- | --------------------------------------------------------------------------- |
-| `--wj-grid-color`                      | text                                                                        |
-| `--wj-grid-background`                 | body background                                                             |
-| `--wj-grid-font`                       | `font` shorthand (default `inherit`)                                        |
-| `--wj-grid-border-color`               | row lines                                                                   |
-| `--wj-grid-header-background`          | header row (opaque: rows scroll under it)                                   |
-| `--wj-grid-header-color`               | header text                                                                 |
-| `--wj-grid-header-font-weight`         | header weight (default `600`)                                               |
-| `--wj-grid-header-hover-background`    | hovered sortable header (opaque)                                            |
-| `--wj-grid-sort-indicator-color`       | sort arrow and key position (default `currentColor`)                        |
-| `--wj-grid-row-hover-background`       | hovered row                                                                 |
-| `--wj-grid-row-stripe-background`      | odd rows when `striped`                                                     |
-| `--wj-grid-cell-padding`               | inline padding of a cell (default `0.75rem`)                                |
-| `--wj-grid-focus-ring-color`           | focus ring of a cell (default `currentColor`; `Highlight` in forced colors) |
-| `--wj-grid-tooltip-background`         | tooltip of a truncated text                                                 |
-| `--wj-grid-tooltip-color`              | tooltip text                                                                |
-| `--wj-grid-resize-handle-width`        | width of a resize handle (default `0.5rem`)                                 |
-| `--wj-grid-resize-handle-color`        | resize handle line at rest                                                  |
-| `--wj-grid-resize-handle-active-color` | resize handle line on hover, while dragging and in resize mode              |
-| `--wj-grid-menu-glyph-color`           | header menu glyph at rest (full header colour on hover and focus)           |
-| `--wj-grid-menu-background`            | header menu                                                                 |
-| `--wj-grid-menu-color`                 | header menu text                                                            |
-| `--wj-grid-menu-focus-background`      | focused item of the header menu                                             |
+| Property                                | What                                                                        |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| `--wj-grid-color`                       | text                                                                        |
+| `--wj-grid-background`                  | body background                                                             |
+| `--wj-grid-font`                        | `font` shorthand (default `inherit`)                                        |
+| `--wj-grid-border-color`                | row lines                                                                   |
+| `--wj-grid-header-border-color`         | line under the header (stronger than the row lines)                         |
+| `--wj-grid-header-background`           | header row (opaque: rows scroll under it)                                   |
+| `--wj-grid-header-color`                | header text                                                                 |
+| `--wj-grid-header-font-weight`          | header weight (default `600`)                                               |
+| `--wj-grid-header-sorted-color`         | header text of a sorted column (default: the header text)                   |
+| `--wj-grid-header-hover-background`     | hovered sortable header (opaque)                                            |
+| `--wj-grid-sort-indicator-color`        | sort arrow and key position (default `currentColor`)                        |
+| `--wj-grid-sort-indicator-active-color` | sort arrow of a sorted column (default: `--wj-grid-sort-indicator-color`)   |
+| `--wj-grid-row-hover-background`        | hovered row                                                                 |
+| `--wj-grid-row-stripe-background`       | odd rows when `striped`                                                     |
+| `--wj-grid-cell-padding`                | inline padding of a cell (default `0.75rem`)                                |
+| `--wj-grid-state-color`                 | text of the empty, loading and error states                                 |
+| `--wj-grid-scrollbar-color`             | `scrollbar-color`: thumb and track (default `auto`)                         |
+| `--wj-grid-focus-ring-color`            | focus ring of a cell (default `currentColor`; `Highlight` in forced colors) |
+| `--wj-grid-tooltip-background`          | tooltip of a truncated text                                                 |
+| `--wj-grid-tooltip-color`               | tooltip text                                                                |
+| `--wj-grid-resize-handle-width`         | width of a resize handle (default `0.5rem`)                                 |
+| `--wj-grid-resize-handle-color`         | resize handle line at rest                                                  |
+| `--wj-grid-resize-handle-active-color`  | resize handle line on hover, while dragging and in resize mode              |
+| `--wj-grid-menu-glyph-color`            | header menu glyph at rest (full header colour on hover and focus)           |
+| `--wj-grid-menu-background`             | header menu                                                                 |
+| `--wj-grid-menu-color`                  | header menu text                                                            |
+| `--wj-grid-menu-focus-background`       | focused item of the header menu                                             |
+| `--wj-grid-menu-shadow`                 | `box-shadow` of the header menu                                             |
+| `--wj-grid-dialog-shadow`               | `box-shadow` of the column chooser                                          |
+| `--wj-grid-dialog-border-radius`        | corner radius of the column chooser (default `0.75rem`)                     |
+| `--wj-grid-accent-color`                | column chooser checkboxes and Reset/Done buttons (default: none)            |
 
 Breaking changes in `0.x` (phase 1, #258):
 

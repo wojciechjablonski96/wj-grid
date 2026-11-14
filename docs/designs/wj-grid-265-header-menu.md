@@ -465,7 +465,7 @@ are, in place.
   on every device.
 - **Glyph.** `span.menu-glyph` is absolutely positioned, vertically centred, at
   `inset-inline-end: var(--wj-grid-resize-handle-width, 0.5rem)`, `1.5rem` square (24 px), drawn
-  as a CSS chevron with `--wj-grid-menu-glyph-color` (3:1 against the header at rest), full
+  as three CSS dots (a chevron in the first version; #348 changed it, as it read as a sort arrow) with `--wj-grid-menu-glyph-color` (3:1 against the header at rest), full
   `currentColor` on `:hover`, `:focus` and `:focus-within` of the header. `cursor: pointer`.
 - **Touch mode** (`:host(.wj-grid-touch)` only). The glyph's `::before` is absolutely positioned
   and centred on it, `3rem` square (or the header's height), so the hit area is 48 px while the
