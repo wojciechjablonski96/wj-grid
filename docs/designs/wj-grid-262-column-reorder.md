@@ -459,11 +459,11 @@ A private component in `column-chooser/` (component, template, styles, spec), li
 
 ```text
 ┌─ Columns ────────────────────────────────────┐
-│   Name      Cannot be hidden       [↑] [↓]   │
-│ ☑ Date                             [↑] [↓]   │
-│ ☐ Notes                            [↑] [↓]   │
-│ ☑ Location  Hidden: not enough space         │
-│                                    [↑] [↓]   │
+│     Name      Cannot be hidden     [Up] [Dn] │
+│ [x] Date                           [Up] [Dn] │
+│ [ ] Notes                          [Up] [Dn] │
+│ [x] Location  Hidden: not enough space       │
+│                                    [Up] [Dn] │
 ├──────────────────────────────────────────────┤
 │ [Reset columns]                       [Done] │
 └──────────────────────────────────────────────┘
