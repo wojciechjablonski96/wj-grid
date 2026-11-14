@@ -11,7 +11,9 @@ export type MenuItemId =
   | 'resize'
   | 'fit'
   | 'reset-width'
-  | 'reset-all-widths';
+  | 'reset-all-widths'
+  | 'hide'
+  | 'columns';
 
 /** One item of a header's menu (docs/designs/wj-grid-265-header-menu.md). */
 export interface MenuItem {
@@ -23,7 +25,7 @@ export interface MenuItem {
   /** A disabled item is still a stop for the arrows, and does nothing when chosen. */
   disabled?: boolean;
   /** Items of different groups are separated. */
-  group: 'sort' | 'width';
+  group: 'sort' | 'width' | 'column';
 }
 
 /** What the items depend on besides the column. */
@@ -33,15 +35,26 @@ export interface MenuState<T> {
   widths: Readonly<Record<string, number>>;
   /** The effective keys of the sort, by column id; hidden columns included. */
   sort: ReadonlyMap<string, { direction: WjGridSortDirection }>;
+  /**
+   * The menu offers Columns…: the chooser is available and the column has a menu (#262 D10).
+   * The grid decides which columns have a menu, so a plain column never gets one for this item.
+   */
+  chooser: boolean;
+  /** The user can hide this column: it is `hideable` and not the always-shown column. */
+  hideable: boolean;
 }
 
-/** The items of a column's menu, in order: sort, then width; none means no menu. */
+/** The items of a column's menu, in order: sort, width, column; none means no menu. */
 export function menuItems<T>(
   column: WjGridColumn<T>,
   state: MenuState<T>,
   texts: WjGridTexts,
 ): MenuItem[] {
-  return [...sortItems(column, state, texts), ...widthItems(column, state, texts)];
+  return [
+    ...sortItems(column, state, texts),
+    ...widthItems(column, state, texts),
+    ...columnItems(state, texts),
+  ];
 }
 
 function sortItems<T>(
@@ -109,4 +122,16 @@ function widthItems<T>(
       disabled: !anySaved,
     },
   ];
+}
+
+/** Hide column and Columns… (#262 D10); PR 3 adds Move column first. */
+function columnItems<T>(state: MenuState<T>, texts: WjGridTexts): MenuItem[] {
+  const items: MenuItem[] = [];
+  if (state.hideable) {
+    items.push({ id: 'hide', label: texts.menuHide, kind: 'command', group: 'column' });
+  }
+  if (state.chooser) {
+    items.push({ id: 'columns', label: texts.menuColumns, kind: 'command', group: 'column' });
+  }
+  return items;
 }

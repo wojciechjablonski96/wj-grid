@@ -60,6 +60,12 @@ describe('text sets', () => {
     expect(WJ_GRID_IT.texts.menuLabel('Nome')).toBe('Menu della colonna Nome');
   });
 
+  it('names the column in the chooser buttons and positions (#262, § 10)', () => {
+    expect(WJ_GRID_EN.texts.chooserMoveUp('Date')).toBe('Move Date up');
+    expect(WJ_GRID_IT.texts.chooserMoveDown('Data')).toBe('Sposta Data giù');
+    expect(WJ_GRID_EN.texts.chooserPosition('Date', 2, 9)).toBe('Date, position 2 of 9');
+  });
+
   it("formats a column's share with Intl on the set's own locale (D8)", () => {
     const share = (locale: string) =>
       new Intl.NumberFormat(locale, { style: 'percent' }).format(0.31);

@@ -73,6 +73,32 @@ export interface WjGridTexts {
   menuAddToSort: string;
   /** The menu item that removes the column from the sort. */
   menuRemoveFromSort: string;
+  /** The menu item that hides the column. */
+  menuHide: string;
+  /** The menu item that opens the column chooser. */
+  menuColumns: string;
+  /** Announced after the user hid a column. */
+  columnHidden: (header: string) => string;
+  /** Announced after the user showed a column in the column chooser. */
+  columnShown: (header: string) => string;
+  /** Announced after Reset columns in the column chooser. */
+  columnsReset: string;
+  /** The title of the column chooser. */
+  chooserTitle: string;
+  /** The button that moves a column one place up the chooser's list. */
+  chooserMoveUp: (header: string) => string;
+  /** The button that moves a column one place down the chooser's list. */
+  chooserMoveDown: (header: string) => string;
+  /** Announced after a move in the chooser: the column and its place in the list. */
+  chooserPosition: (header: string, position: number, count: number) => string;
+  /** The reason next to a column the user cannot hide. */
+  chooserCannotHide: string;
+  /** The reason next to a column hidden because the grid is too narrow for it. */
+  chooserHiddenForSpace: string;
+  /** The chooser's button that puts back the declared order and visibility. */
+  chooserReset: string;
+  /** The button that closes the chooser. */
+  chooserDone: string;
 }
 
 /** A complete set of texts, with the locale that formats dates and numbers alongside them. */
@@ -122,6 +148,19 @@ export const WJ_GRID_EN: WjGridTextSet = {
     menuSortDescending: 'Sort descending',
     menuAddToSort: 'Add to sort',
     menuRemoveFromSort: 'Remove from sort',
+    menuHide: 'Hide column',
+    menuColumns: 'Columns…',
+    columnHidden: (header) => `${header} hidden`,
+    columnShown: (header) => `${header} shown`,
+    columnsReset: 'Columns reset',
+    chooserTitle: 'Columns',
+    chooserMoveUp: (header) => `Move ${header} up`,
+    chooserMoveDown: (header) => `Move ${header} down`,
+    chooserPosition: (header, position, count) => `${header}, position ${position} of ${count}`,
+    chooserCannotHide: 'Cannot be hidden',
+    chooserHiddenForSpace: 'Hidden: not enough space',
+    chooserReset: 'Reset columns',
+    chooserDone: 'Done',
   },
 };
 
@@ -163,5 +202,18 @@ export const WJ_GRID_IT: WjGridTextSet = {
     menuSortDescending: 'Ordina in modo decrescente',
     menuAddToSort: "Aggiungi all'ordinamento",
     menuRemoveFromSort: "Rimuovi dall'ordinamento",
+    menuHide: 'Nascondi colonna',
+    menuColumns: 'Colonne…',
+    columnHidden: (header) => `${header} nascosta`,
+    columnShown: (header) => `${header} mostrata`,
+    columnsReset: 'Colonne ripristinate',
+    chooserTitle: 'Colonne',
+    chooserMoveUp: (header) => `Sposta ${header} su`,
+    chooserMoveDown: (header) => `Sposta ${header} giù`,
+    chooserPosition: (header, position, count) => `${header}, posizione ${position} di ${count}`,
+    chooserCannotHide: 'Non può essere nascosta',
+    chooserHiddenForSpace: 'Nascosta: spazio insufficiente',
+    chooserReset: 'Ripristina colonne',
+    chooserDone: 'Fatto',
   },
 };

@@ -148,6 +148,33 @@ describe('WjGridHeaderMenu', () => {
     expect(menu().querySelectorAll('[role=separator]').length).toBe(1);
   });
 
+  it('#262 D10: separates three groups, sort, width and column, with two separators', async () => {
+    fixture = TestBed.createComponent(MenuHost);
+    host = fixture.componentInstance;
+    host.items.set([
+      { id: 'sort-asc', label: 'Ascending', kind: 'radio', group: 'sort' },
+      ...ITEMS,
+      { id: 'hide', label: 'Hide column', kind: 'command', group: 'column' },
+      { id: 'columns', label: 'Columns…', kind: 'command', group: 'column' },
+    ]);
+    await settle();
+
+    const children = Array.from(menu().children, (c) =>
+      c.getAttribute('role') === 'separator' ? '|' : c.textContent!.trim(),
+    );
+    expect(children).toEqual([
+      'Ascending',
+      '|',
+      'Resize',
+      'Fit',
+      'Reset',
+      'Reset all',
+      '|',
+      'Hide column',
+      'Columns…',
+    ]);
+  });
+
   describe('keys (§ 4)', () => {
     it('the arrows move through every item, disabled ones too, and wrap', async () => {
       await setUp();

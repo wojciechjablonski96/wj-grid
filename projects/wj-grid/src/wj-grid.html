@@ -134,7 +134,7 @@
     }
   }
 </div>
-@if (anySortable() || anyResizable()) {
+@if (anyMenu()) {
   <!-- What headers are described by (aria-describedby): the hints, secondary keys. -->
   <div class="visually-hidden">
     @if (anySortable()) {
@@ -166,5 +166,20 @@
     [rtl]="isRtl()"
     (choose)="runMenuCommand(id, $event)"
     (closed)="onMenuClosed($event)"
+  />
+}
+<!-- The column chooser (#262, § 8): a modal dialog, rendered only while open. -->
+@if (chooserOpen()) {
+  <wj-grid-column-chooser
+    [rows]="chooserRows()"
+    [moves]="reorderColumns()"
+    [canReset]="chooserCanReset()"
+    [announcement]="chooserAnnouncement()"
+    [texts]="texts()"
+    [idPrefix]="gridId"
+    (toggleColumn)="onChooserToggle($event)"
+    (moveColumn)="onChooserMove($event)"
+    (resetColumns)="onChooserReset()"
+    (closed)="onChooserClosed()"
   />
 }

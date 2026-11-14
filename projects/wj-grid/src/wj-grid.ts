@@ -17,6 +17,7 @@ import {
   isSignal,
   linkedSignal,
   model,
+  output,
   signal,
   untracked,
   viewChild,
@@ -33,7 +34,7 @@ import {
 } from './grid-navigation';
 import { isTruncated, placeTooltip } from './grid-tooltip';
 import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
-import { duplicateIds, effectiveOrder } from './column-order';
+import { duplicateIds, effectiveOrder, listStep, move } from './column-order';
 import { applyResizeKey, clampWidth, measureFit, pointerWidth } from './column-resize';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { SortColumn, sortColumn, sortRows } from './sort-rows';
@@ -49,6 +50,13 @@ import {
 } from './wj-grid-sort';
 import { MenuCloseReason, WjGridHeaderMenu } from './header-menu/wj-grid-header-menu';
 import { MenuItem, MenuItemId, menuItems } from './header-menu/menu-item';
+import {
+  ChooserAnnouncement,
+  ChooserDirection,
+  ChooserRow,
+  WjGridColumnChooser,
+} from './column-chooser/wj-grid-column-chooser';
+import { WjGridApi } from './wj-grid-api';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -56,7 +64,7 @@ export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
 /** A CSS class, or several, or nothing. */
 export type WjGridClass = string | string[] | null | undefined;
 
-/** Row heights in rem; the header row too, unless a column sorts or resizes (HEADER_MIN_HEIGHT). */
+/** Row heights in rem; the header row too, unless a header has a menu (HEADER_MIN_HEIGHT). */
 const ROW_HEIGHT: Record<WjGridDensity, number> = {
   compact: 2,
   comfortable: 2.5,
@@ -197,7 +205,7 @@ interface RenderedRow<T> {
  */
 @Component({
   selector: 'wj-grid',
-  imports: [NgTemplateOutlet, WjGridHeaderMenu],
+  imports: [NgTemplateOutlet, WjGridColumnChooser, WjGridHeaderMenu],
   templateUrl: './wj-grid.html',
   styleUrl: './wj-grid.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -291,6 +299,11 @@ export class WjGrid<T = unknown> {
   readonly ariaLabel = input<string>();
   /** The id of the element that names the grid, as an alternative to `ariaLabel`. */
   readonly ariaLabelledby = input<string>();
+  /**
+   * Emits the grid's commands once, after the first render (#262 D11): keep the object to open
+   * the column chooser from an app's own button.
+   */
+  readonly apiReady = output<WjGridApi<T>>();
 
   private readonly intl = inject(WjGridIntl);
   private readonly destroyRef = inject(DestroyRef);
@@ -314,6 +327,11 @@ export class WjGrid<T = unknown> {
     const columns = this.columns();
     return (columns.find((c) => c.rowHeader) ?? columns[0])?.id;
   });
+
+  /** The column chooser has something to offer: a column the user can hide, or moves (D10). */
+  private readonly chooserAvailable = computed(
+    () => this.reorderColumns() || this.columns().some((c) => this.canHide(c)),
+  );
 
   /**
    * The ids of the hidden columns, as one string: equal by value, so a resize that crosses no
@@ -441,6 +459,9 @@ export class WjGrid<T = unknown> {
   /** A column resizes: the header is tall enough for a finger too (#261, § 6); hidden ones count. */
   protected readonly anyResizable = computed(() => this.columns().some((c) => c.resizable));
 
+  /** A header has a menu (D10); hidden columns count, as for sorting and resizing. */
+  protected readonly anyMenu = computed(() => this.columns().some((c) => this.columnHasMenu(c)));
+
   /** Per-grid id prefix for the descriptions of sortable and resizable headers. */
   protected readonly gridId = `wj-grid-${nextGridId++}`;
 
@@ -466,6 +487,7 @@ export class WjGrid<T = unknown> {
 
   /** The hint every header with a menu is described by (#265). */
   protected readonly menuHint = computed(() => this.intl.texts().menuHint);
+  protected readonly texts = computed(() => this.intl.texts());
 
   /** The id of the column whose header menu is open, or null (#265, § 1). */
   protected readonly menuColumn = signal<string | null>(null);
@@ -579,13 +601,11 @@ export class WjGrid<T = unknown> {
   protected readonly rowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
   /**
-   * The header row's height in rem: the row height, and at least 48 px when a column sorts or
-   * resizes.
+   * The header row's height in rem: the row height, and at least 48 px when a header has a menu
+   * (D10): a column sorts, resizes or hides, or the column chooser is available.
    */
   protected readonly headerHeight = computed(() =>
-    this.anySortable() || this.anyResizable()
-      ? Math.max(this.rowHeight(), HEADER_MIN_HEIGHT)
-      : this.rowHeight(),
+    this.anyMenu() ? Math.max(this.rowHeight(), HEADER_MIN_HEIGHT) : this.rowHeight(),
   );
 
   /** What the body shows: the rows, or the slot of the state that replaces them. */
@@ -668,6 +688,7 @@ export class WjGrid<T = unknown> {
 
   constructor() {
     afterNextRender(() => {
+      this.apiReady.emit(this.api);
       this.measure();
       if (typeof ResizeObserver !== 'undefined') {
         const observer = new ResizeObserver((entries) => {
@@ -700,6 +721,7 @@ export class WjGrid<T = unknown> {
     });
 
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
       this.hideTooltip();
       clearTimeout(this.announceTimer);
       this.release();
@@ -1016,15 +1038,38 @@ export class WjGrid<T = unknown> {
 
   // ----- Header menu (#265, docs/designs/wj-grid-265-header-menu.md) -----
 
-  /** A header has a menu when it has items: when its column sorts or resizes. */
+  /** A header has a menu when it has items (#262 D10). */
   protected hasMenu(column: WjGridResolvedColumn<T>): boolean {
-    return !!(column.source.sortable || column.source.resizable);
+    return this.columnHasMenu(column.source);
+  }
+
+  /**
+   * The column sorts, resizes or can be hidden; or it is the always-shown column and the chooser
+   * is available, so Columns… stays reachable once every other column is hidden (D10).
+   */
+  private columnHasMenu(column: WjGridColumn<T>): boolean {
+    return (
+      !!(column.sortable || column.resizable) ||
+      this.canHide(column) ||
+      (column.id === this.alwaysShown() && this.chooserAvailable())
+    );
+  }
+
+  /** The user can hide this column: it is `hideable` and not the always-shown column (D4). */
+  private canHide(column: WjGridColumn<T>): boolean {
+    return !!column.hideable && column.id !== this.alwaysShown();
   }
 
   private itemsOf(column: WjGridResolvedColumn<T>): MenuItem[] {
     return menuItems(
       column.source,
-      { columns: this.columns(), widths: this.widths(), sort: this.sortState() },
+      {
+        columns: this.columns(),
+        widths: this.widths(),
+        sort: this.sortState(),
+        chooser: this.chooserAvailable() && this.columnHasMenu(column.source),
+        hideable: this.canHide(column.source),
+      },
       this.intl.texts(),
     );
   }
@@ -1038,7 +1083,7 @@ export class WjGrid<T = unknown> {
       this.closeMenu(true);
       return;
     }
-    if (this.resizeMode || this.pressed) {
+    if (this.resizeMode || this.pressed || this.chooserOpen()) {
       return;
     }
     const index = this.resolved().findIndex((c) => c.id === columnId);
@@ -1113,6 +1158,12 @@ export class WjGrid<T = unknown> {
       case 'reset-all-widths':
         this.resetAllWidths();
         break;
+      case 'hide':
+        this.hideFromMenu(columnId);
+        break;
+      case 'columns':
+        this.openChooser({ columnId });
+        break;
     }
   }
 
@@ -1126,8 +1177,191 @@ export class WjGrid<T = unknown> {
    * the grid's. A right-click elsewhere keeps the browser's menu.
    */
   protected onContextMenu(event: MouseEvent): void {
-    if (this.menuColumn() !== null) {
+    if (this.menuColumn() !== null || this.chooserOpen()) {
       event.preventDefault();
+    }
+  }
+
+  // ----- Column chooser and Hide column (#262, docs/designs/wj-grid-262-column-reorder.md § 8) -----
+
+  /**
+   * The open chooser, and where focus goes when it closes: the header its menu came from, or the
+   * element that had focus when the app opened it. Null while closed.
+   */
+  protected readonly chooserOpen = signal<
+    { columnId: string } | { element: HTMLElement | null } | null
+  >(null);
+
+  /** The chooser's last announcement: it has its own live region, as the modal makes ours inert. */
+  protected readonly chooserAnnouncement = signal<ChooserAnnouncement | null>(null);
+
+  /** Every declared column, in display order, as the chooser lists it (D12). */
+  protected readonly chooserRows = computed<ChooserRow[]>(() => {
+    const byId = new Map(this.columns().map((c) => [c.id, c]));
+    const width = this.widthRem();
+    const keep = this.alwaysShown();
+    const visibility = this.visibility();
+    const declared = this.displayOrder().flatMap((id) => byId.get(id) ?? []);
+    return declared.map((c, i) => {
+      const hideable = this.canHide(c);
+      const space = c.id !== keep && width < (c.hideBelow ?? 0);
+      return {
+        id: c.id,
+        header: c.header,
+        checked: hideable ? (visibility[c.id] ?? c.visible ?? true) : true,
+        hideable,
+        reason: space ? 'space' : hideable ? null : 'cannot-hide',
+        position: i + 1,
+        count: declared.length,
+      };
+    });
+  });
+
+  /** Reset columns would write something (D12): either model is not empty. */
+  protected readonly chooserCanReset = computed(
+    () => this.order().length > 0 || Object.keys(this.visibility()).length > 0,
+  );
+
+  private destroyed = false;
+  private chooserSeq = 0;
+
+  /** What `apiReady` emits (D11); calls after destroy do nothing. */
+  private readonly api: WjGridApi<T> = {
+    openColumnChooser: () => {
+      if (!this.destroyed) {
+        const element = this.host.ownerDocument.activeElement;
+        this.openChooser({ element: element instanceof HTMLElement ? element : null });
+      }
+    },
+  };
+
+  /**
+   * Opens the chooser (D11). A gesture ends first, keeping its width as a release would; then the
+   * menu and the tooltip close.
+   */
+  private openChooser(returnTo: { columnId: string } | { element: HTMLElement | null }): void {
+    if (this.chooserOpen()) {
+      return;
+    }
+    if (!this.chooserAvailable()) {
+      if (isDevMode()) {
+        console.warn(
+          'wj-grid: openColumnChooser() needs a hideable column or reorderColumns; ignored.',
+        );
+      }
+      return;
+    }
+    const press = this.pressed;
+    if (press) {
+      this.release();
+      if (press.dragging) {
+        const width = this.widthAt(press.columnId, press.lastX) ?? press.original;
+        this.commit(press.columnId, press.original, width);
+      }
+    }
+    this.confirmResize();
+    this.closeMenu(false);
+    this.hideTooltip();
+    this.chooserAnnouncement.set(null);
+    this.chooserOpen.set(returnTo);
+  }
+
+  /** Writes a column's visibility when the user can change it and it changes. */
+  private setVisible(columnId: string, visible: boolean): boolean {
+    const column = this.columns().find((c) => c.id === columnId);
+    if (!column || !this.canHide(column)) {
+      return false;
+    }
+    if ((this.visibility()[columnId] ?? column.visible ?? true) === visible) {
+      return false;
+    }
+    this.visibility.update((visibility) => ({ ...visibility, [columnId]: visible }));
+    return true;
+  }
+
+  /** Hide column (CUJ 1): focus moves to the header now in its place, else the previous one. */
+  private hideFromMenu(columnId: string): void {
+    const index = this.resolved().findIndex((c) => c.id === columnId);
+    if (index < 0 || !this.setVisible(columnId, false)) {
+      return;
+    }
+    const shown = this.resolved().length;
+    if (shown > 0) {
+      this.hasFocus = true;
+      this.active.set(this.activeAt({ row: 0, col: Math.min(index, shown - 1) }));
+    }
+    this.announceLater(() => this.intl.texts().columnHidden(this.headerOf(columnId)));
+  }
+
+  private chooserSay(text: string): void {
+    this.chooserAnnouncement.set({ text, seq: this.chooserSeq++ });
+  }
+
+  protected onChooserToggle({ id, visible }: { id: string; visible: boolean }): void {
+    if (this.setVisible(id, visible)) {
+      const texts = this.intl.texts();
+      const header = this.headerOf(id);
+      this.chooserSay(visible ? texts.columnShown(header) : texts.columnHidden(header));
+    }
+  }
+
+  /** One place up or down the list of declared columns (D13). */
+  protected onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
+    const order = this.displayOrder();
+    const declared = this.columns().map((c) => c.id);
+    const target = listStep(order, declared, id, direction === 'up' ? 'start' : 'end');
+    if (!target) {
+      return;
+    }
+    const next = move(order, id, target.anchorId, target.side);
+    if (next === order) {
+      return;
+    }
+    this.order.set(next);
+    const row = this.chooserRows().find((r) => r.id === id);
+    if (row) {
+      this.chooserSay(this.intl.texts().chooserPosition(row.header, row.position, row.count));
+    }
+  }
+
+  /** Reset columns (D12): order and visibility go back to the declared ones; widths stay. */
+  protected onChooserReset(): void {
+    if (!this.chooserCanReset()) {
+      return;
+    }
+    if (this.order().length > 0) {
+      this.order.set([]);
+    }
+    if (Object.keys(this.visibility()).length > 0) {
+      this.visibility.set({});
+    }
+    this.chooserSay(this.intl.texts().columnsReset);
+  }
+
+  /**
+   * The dialog closed (D11): focus goes to the header its menu came from, else to the element
+   * that had it when the app opened the chooser, else to the active cell.
+   */
+  protected onChooserClosed(): void {
+    const returnTo = this.chooserOpen();
+    this.chooserOpen.set(null);
+    if (!returnTo) {
+      return;
+    }
+    if ('columnId' in returnTo) {
+      const index = this.resolved().findIndex((c) => c.id === returnTo.columnId);
+      if (index >= 0) {
+        this.active.set(this.activeAt({ row: 0, col: index }));
+        this.headerCellOf(returnTo.columnId)?.focus({ preventScroll: true });
+        return;
+      }
+    } else if (returnTo.element?.isConnected) {
+      returnTo.element.focus({ preventScroll: true });
+      return;
+    }
+    const active = this.active();
+    if (active) {
+      this.cellAt(active.row, active.col)?.focus({ preventScroll: true });
     }
   }
 

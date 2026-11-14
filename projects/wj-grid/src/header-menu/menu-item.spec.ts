@@ -3,7 +3,10 @@ import { WJ_GRID_EN } from '../wj-grid-texts';
 import { WjGridSortDirection } from '../wj-grid-sort';
 import { MenuItem, menuItems } from './menu-item';
 
-/* The items of a header's menu (docs/designs/wj-grid-265-header-menu.md § 2, D7). */
+/*
+ * The items of a header's menu (docs/designs/wj-grid-265-header-menu.md § 2, D7; the column group:
+ * docs/designs/wj-grid-262-column-reorder.md D10).
+ */
 
 interface Row {
   a: string;
@@ -24,10 +27,21 @@ function itemsOf(
   id: string,
   widths: Record<string, number> = {},
   sort: Record<string, WjGridSortDirection> = {},
+  column: { chooser?: boolean; hideable?: boolean } = {},
 ): MenuItem[] {
-  const column = COLUMNS.find((c) => c.id === id)!;
+  const declared = COLUMNS.find((c) => c.id === id)!;
   const keys = new Map(Object.entries(sort).map(([key, direction]) => [key, { direction }]));
-  return menuItems(column, { columns: COLUMNS, widths, sort: keys }, T);
+  return menuItems(
+    declared,
+    {
+      columns: COLUMNS,
+      widths,
+      sort: keys,
+      chooser: column.chooser ?? false,
+      hideable: column.hideable ?? false,
+    },
+    T,
+  );
 }
 
 function ids(items: MenuItem[]): string[] {
@@ -98,6 +112,39 @@ describe('menuItems', () => {
       ['fit', 'width'],
       ['reset-width', 'width'],
       ['reset-all-widths', 'width'],
+    ]);
+  });
+
+  it('#262 D10: offers Hide column only when the column can be hidden', () => {
+    expect(ids(itemsOf('plain', {}, {}, { hideable: true }))).toEqual(['hide']);
+    expect(itemsOf('plain', {}, {}, { hideable: true })[0]).toEqual({
+      id: 'hide',
+      label: T.menuHide,
+      kind: 'command',
+      group: 'column',
+    });
+    expect(ids(itemsOf('sorts'))).not.toContain('hide');
+  });
+
+  it('#262 D10: offers Columns… only when the chooser is available', () => {
+    expect(itemsOf('plain', {}, {}, { chooser: true })).toEqual([
+      { id: 'columns', label: T.menuColumns, kind: 'command', group: 'column' },
+    ]);
+    expect(ids(itemsOf('a'))).not.toContain('columns');
+  });
+
+  it('#262 D10: puts the column group after sort and width, Hide before Columns…', () => {
+    const items = itemsOf('both', {}, {}, { chooser: true, hideable: true });
+
+    expect(items.map((i) => [i.id, i.group])).toEqual([
+      ['sort-asc', 'sort'],
+      ['sort-desc', 'sort'],
+      ['resize', 'width'],
+      ['fit', 'width'],
+      ['reset-width', 'width'],
+      ['reset-all-widths', 'width'],
+      ['hide', 'column'],
+      ['columns', 'column'],
     ]);
   });
 

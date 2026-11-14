@@ -5,7 +5,7 @@
 - **Date:** 2026-11-13
 - **Issue:** [#265](https://github.com/wojciechjablonski96/rota/issues/265)
 
---------------------------------------------------------------------------------
+---
 
 ## Overview
 
@@ -47,10 +47,10 @@ In short:
 
 One design, two PRs, in this order:
 
-| PR | Content |
-| --- | --- |
+| PR   | Content                                                                                                                                                                                                                                                       |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PR 1 | The menu shell (popup, keys, closing, focus return), the keyboard openers, the glyph with its touch hit area, the removal of the touch drag; width items: Resize, Fit, Reset width, Reset all widths. Closes [#261 D10](./wj-grid-261-resizing.md#decisions). |
-| PR 2 | Sort items: Sort ascending, Sort descending, Add to sort, Remove from sort, with `applySortCommand`, and the whole-sort caption. Closes [#260 D8](./wj-grid-260-sorting.md#decisions) and the hidden-key gap of #260 D3. |
+| PR 2 | Sort items: Sort ascending, Sort descending, Add to sort, Remove from sort, with `applySortCommand`, and the whole-sort caption. Closes [#260 D8](./wj-grid-260-sorting.md#decisions) and the hidden-key gap of #260 D3.                                      |
 
 ### Terms
 
@@ -170,8 +170,9 @@ Line references are relative to `client/projects/wj-grid/src/` at `a96a09a`.
 
 ## Non-Goals
 
-- **Hide, pin and the column chooser:** #262 and #263. They add item groups to this menu; the
-  chooser itself probably belongs in a panel or dialog, not in a per-column menu.
+- **Hide, pin and the column chooser:** #262 and #263. #262 delivered Hide column and Columns…
+  in a third `column` group, and the chooser as a modal dialog
+  ([#262 design](./wj-grid-262-column-reorder.md)); #263 adds pinning.
 - **Right-click and long-press on a header:** left to the phase 5 context menu, together with
   cells and rows. The native browser menu stays available on headers.
 - **Drag-to-resize on touch:** removed by this design (D6). Resize on touch goes through the
@@ -192,24 +193,24 @@ Line references are relative to `client/projects/wj-grid/src/` at `a96a09a`.
 
 ## Decisions
 
-| ID | Decision | Why |
-| --- | --- | --- |
-| D0 | Scope: #265 is the header menu only. The issue is retitled "header menu", the column chooser moves to #262, and the phase 2 gate in `10-wj-grid.md` is restated (§ 13). | The chooser lists every column; a per-column menu is the wrong place for it. Chosen by the author. |
-| D1 | Alt+ArrowDown, Shift+F10 and the ContextMenu key on a focused header open its menu; Enter, Shift+Enter and a click on the header text keep sorting. | Enter sorts since [#260 D2](./wj-grid-260-sorting.md#decisions); all three keys are free on a header (Problem, point 4) and are what menus in desktop grids use. |
-| D2 | The menu is a private child component, `WjGridHeaderMenu` (four files, not exported), and is outside the grid's focus model: it is not a cell; while it has focus, the grid does not (`hasFocus` is false); its items and root take `tabindex="-1"`; only `closeMenu` returns focus. | Keeps menu state and keys out of `wj-grid.ts` (Problem, point 8). `hasFocus` (`wj-grid.ts:433`) is read only by `finishResize` (tooltip) and `syncFocus`, and `syncFocus` with `hasFocus` false never steals focus, which is what the menu needs when the app writes `sort` or `widths` while it is open. Every grid handler already ignores events whose target is not one of its cells (`ownCell`). Chosen by the author. |
-| D3 | New text keys are required, in every set. This is a breaking change for an app that builds a full `WjGridTexts` at compile time. | The package is not published yet, #260 and #261 did the same, and `WjGridIntl.use(set, overrides)` already takes partial overrides. |
-| D4 | The menu opens while the grid shows its loading or error state. | Header clicks and resizing already work there; the header holds focus in both states. |
-| D5 | The glyph is a `span` with `aria-hidden="true"`, no `tabindex` and `data-wj-grid-no-sort`, absolutely positioned in the header's end padding, before the resize handle. It is always drawn, at 3:1 contrast or more against the header at rest, stronger while the header is hovered or focused; it is hidden with `opacity`, never `display`. | One tab stop and one grid cell per header (#260 Alt B); `measureFit` skips absolutely positioned children, so fits do not change with the glyph's state (Problem, point 6); always visible so a pointer user can find it (WCAG 1.4.11). |
-| D6 | No drag-to-resize on touch. A click on the glyph is the only pointer opener, in every mode. The header's end padding is 2 rem in every mode. In touch mode only, the glyph gets a 48 px hit area through an absolutely positioned `::before`, and the 8 px resize handle gets `pointer-events: none`. A finger resizes with menu → Resize → a tap where the edge should go (the existing touch placement of resize mode, `wj-grid.ts:807-827`). **Reversal:** this removes the continuous touch drag shipped in #335 ([#261 D1, PR 3, CUJ 7](./wj-grid-261-resizing.md#decisions)) and the 48 px focused-header handle. | A glyph and a drag zone cannot share the end of a touch header (Problem, point 5). #261 Alternative I rejected "no touch handle" only because touch then had no resize at all; the Resize item now gives it one. Padding that does not change with the pointer keeps fit widths and the room for header text the same on every device. Chosen by the author. |
-| D7 | An item the column cannot do is left out; an item that would change nothing now is disabled but stays focusable and is read with its state. A column with no items has no menu, no glyph and no opener. | APG menu guidance; a disabled item tells the user why nothing happens instead of moving items around. |
-| D8 | Menu keys follow the WAI-ARIA APG menu pattern: ArrowDown and ArrowUp move and wrap; Home and End go to the first and last item; Enter and Space choose; Escape and Alt+ArrowUp close; Tab and Shift+Tab close and are not prevented. | Wrapping and Alt+ArrowUp are the pattern's common options. Tab is not prevented: focus is put back on the header synchronously, so the browser's Tab moves on from the header and leaves the grid, as a Tab from the header would. |
-| D9 | The menu does not open in resize mode, and the glyph takes no presses in resize mode. | In resize mode the arrows and Shift+F10 belong to the mode (Problem, point 4), and a press anywhere in the header row places the edge. |
-| D10 | The popup is one `popover="manual"` element per grid, placed with `placeMenu` under the header, aligned to the header's start edge (above it when there is more room there), with a maximum height capped by the room on its side and scrolling inside. The tooltip is hidden while the menu is open and does not open over it. | Top layer without a dependency; the tooltip's sideways placement, including RTL. Capping the height by the room keeps the last item on screen, which a fixed cap does not when the header is low (200 % font). |
-| D11 | Every opener calls `openMenu(columnId)`, which refuses only a column that is not resolved or has no items. While the menu is open, a `contextmenu` event inside the grid is prevented. | Goal 5. Other states cannot reach an opener: a press on a handle swallows header keys (`wj-grid.ts:696-712`), resize mode takes the keys (`wj-grid.ts:713-716`) and the glyph's presses (D9). |
-| D12 | Reset all widths removes the entry of every declared resizable column (`columns().filter(c => c.resizable)`, tested with `Object.hasOwn`), keeps every other entry, writes `widths` once, announces once, and is disabled when none of those columns has an entry. | Goal 7. This is the rule of [#261 D4](./wj-grid-261-resizing.md#decisions) applied to all columns at once: an entry belongs to its column, even while `hideBelow` hides it; entries the grid does not recognise are the app's. |
-| D13 | (PR 2) `applySortCommand(sort, columnId, command, isSortable)`, with `command` one of `asc`, `desc`, `add`, `remove`, is a new pure function next to `applySortAction`. It reads the effective keys (`effectiveKeys`) and keeps every entry it does not touch, as `applySortAction` does ([#260 D3](./wj-grid-260-sorting.md#decisions)). Sort ascending and Sort descending are radio items; Add to sort is offered only when the column is not an effective key and there is at least one effective key; Remove from sort only when the column is an effective key. | Goal 3: each item does what it says, whatever the state (Problem, point 1). |
-| D14 | (PR 2) The sort group starts with a caption that reads the whole sort: the `sortedBy(keys)` or `notSorted` text built from `sortKeys`, the same sentence a header click announces. The caption is not focusable and is referenced by the radio items' `aria-describedby`. No new text key. | Closes the hidden-key gap of #260 D3 and `10-wj-grid.md:238` (Problem, point 9) by reuse. |
-| D15 | Headers with a menu get `aria-haspopup="menu"`, `aria-keyshortcuts="Alt+ArrowDown Shift+F10"` and a third hint in their description. They do not get `aria-expanded`. | Not every screen reader reads `aria-keyshortcuts`, so the hint carries the keys; `aria-expanded` would collide with row and group expansion in #264. |
+| ID  | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Why                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D0  | Scope: #265 is the header menu only. The issue is retitled "header menu", the column chooser moves to #262, and the phase 2 gate in `10-wj-grid.md` is restated (§ 13).                                                                                                                                                                                                                                                                                                                                                                                                                                                 | The chooser lists every column; a per-column menu is the wrong place for it. Chosen by the author.                                                                                                                                                                                                                                                                                                                          |
+| D1  | Alt+ArrowDown, Shift+F10 and the ContextMenu key on a focused header open its menu; Enter, Shift+Enter and a click on the header text keep sorting.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Enter sorts since [#260 D2](./wj-grid-260-sorting.md#decisions); all three keys are free on a header (Problem, point 4) and are what menus in desktop grids use.                                                                                                                                                                                                                                                            |
+| D2  | The menu is a private child component, `WjGridHeaderMenu` (four files, not exported), and is outside the grid's focus model: it is not a cell; while it has focus, the grid does not (`hasFocus` is false); its items and root take `tabindex="-1"`; only `closeMenu` returns focus.                                                                                                                                                                                                                                                                                                                                    | Keeps menu state and keys out of `wj-grid.ts` (Problem, point 8). `hasFocus` (`wj-grid.ts:433`) is read only by `finishResize` (tooltip) and `syncFocus`, and `syncFocus` with `hasFocus` false never steals focus, which is what the menu needs when the app writes `sort` or `widths` while it is open. Every grid handler already ignores events whose target is not one of its cells (`ownCell`). Chosen by the author. |
+| D3  | New text keys are required, in every set. This is a breaking change for an app that builds a full `WjGridTexts` at compile time.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | The package is not published yet, #260 and #261 did the same, and `WjGridIntl.use(set, overrides)` already takes partial overrides.                                                                                                                                                                                                                                                                                         |
+| D4  | The menu opens while the grid shows its loading or error state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Header clicks and resizing already work there; the header holds focus in both states.                                                                                                                                                                                                                                                                                                                                       |
+| D5  | The glyph is a `span` with `aria-hidden="true"`, no `tabindex` and `data-wj-grid-no-sort`, absolutely positioned in the header's end padding, before the resize handle. It is always drawn, at 3:1 contrast or more against the header at rest, stronger while the header is hovered or focused; it is hidden with `opacity`, never `display`.                                                                                                                                                                                                                                                                          | One tab stop and one grid cell per header (#260 Alt B); `measureFit` skips absolutely positioned children, so fits do not change with the glyph's state (Problem, point 6); always visible so a pointer user can find it (WCAG 1.4.11).                                                                                                                                                                                     |
+| D6  | No drag-to-resize on touch. A click on the glyph is the only pointer opener, in every mode. The header's end padding is 2 rem in every mode. In touch mode only, the glyph gets a 48 px hit area through an absolutely positioned `::before`, and the 8 px resize handle gets `pointer-events: none`. A finger resizes with menu → Resize → a tap where the edge should go (the existing touch placement of resize mode, `wj-grid.ts:807-827`). **Reversal:** this removes the continuous touch drag shipped in #335 ([#261 D1, PR 3, CUJ 7](./wj-grid-261-resizing.md#decisions)) and the 48 px focused-header handle. | A glyph and a drag zone cannot share the end of a touch header (Problem, point 5). #261 Alternative I rejected "no touch handle" only because touch then had no resize at all; the Resize item now gives it one. Padding that does not change with the pointer keeps fit widths and the room for header text the same on every device. Chosen by the author.                                                                |
+| D7  | An item the column cannot do is left out; an item that would change nothing now is disabled but stays focusable and is read with its state. A column with no items has no menu, no glyph and no opener.                                                                                                                                                                                                                                                                                                                                                                                                                 | APG menu guidance; a disabled item tells the user why nothing happens instead of moving items around.                                                                                                                                                                                                                                                                                                                       |
+| D8  | Menu keys follow the WAI-ARIA APG menu pattern: ArrowDown and ArrowUp move and wrap; Home and End go to the first and last item; Enter and Space choose; Escape and Alt+ArrowUp close; Tab and Shift+Tab close and are not prevented.                                                                                                                                                                                                                                                                                                                                                                                   | Wrapping and Alt+ArrowUp are the pattern's common options. Tab is not prevented: focus is put back on the header synchronously, so the browser's Tab moves on from the header and leaves the grid, as a Tab from the header would.                                                                                                                                                                                          |
+| D9  | The menu does not open in resize mode, and the glyph takes no presses in resize mode.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | In resize mode the arrows and Shift+F10 belong to the mode (Problem, point 4), and a press anywhere in the header row places the edge.                                                                                                                                                                                                                                                                                      |
+| D10 | The popup is one `popover="manual"` element per grid, placed with `placeMenu` under the header, aligned to the header's start edge (above it when there is more room there), with a maximum height capped by the room on its side and scrolling inside. The tooltip is hidden while the menu is open and does not open over it.                                                                                                                                                                                                                                                                                         | Top layer without a dependency; the tooltip's sideways placement, including RTL. Capping the height by the room keeps the last item on screen, which a fixed cap does not when the header is low (200 % font).                                                                                                                                                                                                              |
+| D11 | Every opener calls `openMenu(columnId)`, which refuses only a column that is not resolved or has no items. While the menu is open, a `contextmenu` event inside the grid is prevented.                                                                                                                                                                                                                                                                                                                                                                                                                                  | Goal 5. Other states cannot reach an opener: a press on a handle swallows header keys (`wj-grid.ts:696-712`), resize mode takes the keys (`wj-grid.ts:713-716`) and the glyph's presses (D9).                                                                                                                                                                                                                               |
+| D12 | Reset all widths removes the entry of every declared resizable column (`columns().filter(c => c.resizable)`, tested with `Object.hasOwn`), keeps every other entry, writes `widths` once, announces once, and is disabled when none of those columns has an entry.                                                                                                                                                                                                                                                                                                                                                      | Goal 7. This is the rule of [#261 D4](./wj-grid-261-resizing.md#decisions) applied to all columns at once: an entry belongs to its column, even while `hideBelow` hides it; entries the grid does not recognise are the app's.                                                                                                                                                                                              |
+| D13 | (PR 2) `applySortCommand(sort, columnId, command, isSortable)`, with `command` one of `asc`, `desc`, `add`, `remove`, is a new pure function next to `applySortAction`. It reads the effective keys (`effectiveKeys`) and keeps every entry it does not touch, as `applySortAction` does ([#260 D3](./wj-grid-260-sorting.md#decisions)). Sort ascending and Sort descending are radio items; Add to sort is offered only when the column is not an effective key and there is at least one effective key; Remove from sort only when the column is an effective key.                                                   | Goal 3: each item does what it says, whatever the state (Problem, point 1).                                                                                                                                                                                                                                                                                                                                                 |
+| D14 | (PR 2) The sort group starts with a caption that reads the whole sort: the `sortedBy(keys)` or `notSorted` text built from `sortKeys`, the same sentence a header click announces. The caption is not focusable and is referenced by the radio items' `aria-describedby`. No new text key.                                                                                                                                                                                                                                                                                                                              | Closes the hidden-key gap of #260 D3 and `10-wj-grid.md:238` (Problem, point 9) by reuse.                                                                                                                                                                                                                                                                                                                                   |
+| D15 | Headers with a menu get `aria-haspopup="menu"`, `aria-keyshortcuts="Alt+ArrowDown Shift+F10"` and a third hint in their description. They do not get `aria-expanded`.                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Not every screen reader reads `aria-keyshortcuts`, so the hint carries the keys; `aria-expanded` would collide with row and group expansion in #264.                                                                                                                                                                                                                                                                        |
 
 ## Critical User Journeys
 
@@ -312,12 +313,12 @@ without the DOM:
 
 ```ts
 interface MenuItem {
-  id: string;                    // 'resize' | 'fit' | 'reset-width' | 'reset-all-widths' | 'sort-asc' | …
-  label: string;                 // from WjGridTexts, title case
-  kind: 'command' | 'radio';
-  checked?: boolean;             // radio items only
+  id: string; // 'resize' | 'fit' | 'reset-width' | 'reset-all-widths' | 'sort-asc' | …
+  label: string; // from WjGridTexts, title case
+  kind: "command" | "radio";
+  checked?: boolean; // radio items only
   disabled?: boolean;
-  group: 'sort' | 'width';       // groups are separated by a role="separator"
+  group: "sort" | "width"; // groups are separated by a role="separator"
 }
 
 function menuItems(
@@ -330,21 +331,22 @@ function menuItems(
 // whether the column has a width entry, whether any declared resizable column has one.
 ```
 
-Group order: sort, then width. #262 and #263 add groups (`visibility`, `pin`) to this function;
+Group order: sort, width, then column (Hide column and Columns…, added by #262). #263 adds a
+`pin` group to this function;
 phase 5 may make the type public. Nothing here is exported from `public-api.ts`.
 
 Which items appear (D7):
 
-| Item | Appears when | Disabled when |
-| --- | --- | --- |
-| Sort ascending (radio, PR 2) | `sortable` | never; checked when the column is an effective key, ascending |
-| Sort descending (radio, PR 2) | `sortable` | never; checked when the column is an effective key, descending |
-| Add to sort (PR 2) | `sortable`, the column is not an effective key, at least one effective key exists | never |
-| Remove from sort (PR 2) | `sortable`, the column is an effective key | never |
-| Resize | `resizable` | never |
-| Fit to content | `resizable` | never; the width is measured only when the command runs |
-| Reset width | `resizable` | the column has no entry in `widths` |
-| Reset all widths | `resizable` | no declared resizable column has an entry in `widths` |
+| Item                          | Appears when                                                                      | Disabled when                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Sort ascending (radio, PR 2)  | `sortable`                                                                        | never; checked when the column is an effective key, ascending  |
+| Sort descending (radio, PR 2) | `sortable`                                                                        | never; checked when the column is an effective key, descending |
+| Add to sort (PR 2)            | `sortable`, the column is not an effective key, at least one effective key exists | never                                                          |
+| Remove from sort (PR 2)       | `sortable`, the column is an effective key                                        | never                                                          |
+| Resize                        | `resizable`                                                                       | never                                                          |
+| Fit to content                | `resizable`                                                                       | never; the width is measured only when the command runs        |
+| Reset width                   | `resizable`                                                                       | the column has no entry in `widths`                            |
+| Reset all widths              | `resizable`                                                                       | no declared resizable column has an entry in `widths`          |
 
 Choosing a checked radio item changes nothing, closes the menu and announces nothing.
 
@@ -377,14 +379,14 @@ Openers:
 
 Handled by `WjGridHeaderMenu` on its own element; every key below is prevented except Tab.
 
-| Key | Effect |
-| --- | --- |
+| Key                 | Effect                                                    |
+| ------------------- | --------------------------------------------------------- |
 | ArrowDown / ArrowUp | Next / previous item, wrapping; disabled items are stops. |
-| Home / End | First / last item. |
-| Enter, Space | Choose the focused item; nothing if it is disabled. |
-| Escape, Alt+ArrowUp | `close('escape')`. |
-| Tab, Shift+Tab | `close('tab')`, not prevented. |
-| Any other key | Ignored and not prevented. No typeahead. |
+| Home / End          | First / last item.                                        |
+| Enter, Space        | Choose the focused item; nothing if it is disabled.       |
+| Escape, Alt+ArrowUp | `close('escape')`.                                        |
+| Tab, Shift+Tab      | `close('tab')`, not prevented.                            |
+| Any other key       | Ignored and not prevented. No typeahead.                  |
 
 On macOS, Alt is Option: Option+ArrowDown opens and Option+ArrowUp closes. The event has
 `altKey` on both platforms, so the code needs no platform check. The hint says "Alt", which Mac
@@ -395,19 +397,19 @@ but the hint leads with Alt+ArrowDown.
 
 Every close goes through `closeMenu(policy)` (§ 1, rule 3), which sets `menuColumn` to `null`.
 
-| Trigger | Who notices | Focus policy |
-| --- | --- | --- |
-| Escape, Alt+ArrowUp | menu → `close('escape')` | the header |
-| Tab, Shift+Tab | menu → `close('tab')` | the header, synchronously in `keydown`; the browser's Tab then moves on from it |
-| Choosing an item | menu → `choose(id)` | the header, then the command runs (§ 6) |
-| Press outside the menu (not on the open glyph) | menu, capture `pointerdown` on `document` → `close('outside')` | none: focus goes where the press goes |
-| The grid, an ancestor or the page scrolls, except scrolls inside the menu | grid, capture `scroll` listener on `document` while open, ignoring events whose target is inside the menu | the header |
-| The window or visual viewport resizes | grid, `resize` on `window` and on `visualViewport` while open | the header |
-| The column is no longer resolved (`columns` change, `hideBelow`) | grid, `effect` on the menu's column and items | the active cell, as for any hidden column (#259) |
-| The column loses `sortable` and `resizable` | grid, same `effect`: items empty | the header |
-| Resize mode starts some other way | grid, `enterResizeMode` | none (the mode moves it) |
-| Another header's opener | grid, `openMenu` replaces the column | the new menu |
-| The grid is destroyed | Angular removes the component and its listeners | none |
+| Trigger                                                                   | Who notices                                                                                               | Focus policy                                                                    |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Escape, Alt+ArrowUp                                                       | menu → `close('escape')`                                                                                  | the header                                                                      |
+| Tab, Shift+Tab                                                            | menu → `close('tab')`                                                                                     | the header, synchronously in `keydown`; the browser's Tab then moves on from it |
+| Choosing an item                                                          | menu → `choose(id)`                                                                                       | the header, then the command runs (§ 6)                                         |
+| Press outside the menu (not on the open glyph)                            | menu, capture `pointerdown` on `document` → `close('outside')`                                            | none: focus goes where the press goes                                           |
+| The grid, an ancestor or the page scrolls, except scrolls inside the menu | grid, capture `scroll` listener on `document` while open, ignoring events whose target is inside the menu | the header                                                                      |
+| The window or visual viewport resizes                                     | grid, `resize` on `window` and on `visualViewport` while open                                             | the header                                                                      |
+| The column is no longer resolved (`columns` change, `hideBelow`)          | grid, `effect` on the menu's column and items                                                             | the active cell, as for any hidden column (#259)                                |
+| The column loses `sortable` and `resizable`                               | grid, same `effect`: items empty                                                                          | the header                                                                      |
+| Resize mode starts some other way                                         | grid, `enterResizeMode`                                                                                   | none (the mode moves it)                                                        |
+| Another header's opener                                                   | grid, `openMenu` replaces the column                                                                      | the new menu                                                                    |
+| The grid is destroyed                                                     | Angular removes the component and its listeners                                                           | none                                                                            |
 
 Focus that leaves the menu for something outside the grid without a press (a screen reader
 cursor, another window) does not close the menu; the next outside press, scroll or Escape does.
@@ -441,11 +443,11 @@ Announcements made while focus moves back to the header use `announceLater`
 effective key; entries that are not effective (unknown or non-sortable columns) are kept as they
 are, in place.
 
-| Command | Column is a key | Column is not a key |
-| --- | --- | --- |
+| Command        | Column is a key                      | Column is not a key                       |
+| -------------- | ------------------------------------ | ----------------------------------------- |
 | `asc` / `desc` | set its direction, keep its position | the column becomes the only effective key |
-| `add` | unchanged (not offered) | appended, ascending |
-| `remove` | removed; the others keep their order | unchanged (not offered) |
+| `add`          | unchanged (not offered)              | appended, ascending                       |
+| `remove`       | removed; the others keep their order | unchanged (not offered)                   |
 
 ### 7. The tooltip
 
@@ -478,7 +480,7 @@ are, in place.
   the handle. The menu uses `Canvas` and `CanvasText`, the focused item `Highlight` and
   `HighlightText`, with a 1 px `CanvasText` border.
 - **Menu:** `position: fixed`, `inset: auto`, `margin: 0`, `max-block-size: min(20rem, 100dvh -
-  2rem)` (lowered from code to the room between the header and the viewport edge),
+2rem)` (lowered from code to the room between the header and the viewport edge),
   `overflow-block: auto`, `font: var(--wj-grid-font, inherit)`; items at least `3rem` tall in touch
   mode and `2rem` otherwise; text wraps (200 % font at 360 px). Colours come from
   `--wj-grid-menu-background`, `--wj-grid-menu-color` and `--wj-grid-menu-focus-background`, with
@@ -509,19 +511,19 @@ are, in place.
 New required keys in `WjGridTexts`, `WJ_GRID_EN` and `WJ_GRID_IT`. Item labels are title case and
 separate from the lowercase fragments `sortAscending` and `sortDescending`, which stay as they are.
 
-| Key | PR | English | Italian |
-| --- | --- | --- | --- |
-| `menuLabel(header)` | 1 | `${header} column menu` | `Menu della colonna ${header}` |
-| `menuHint` | 1 | Alt+Down arrow or Shift+F10 for the column menu | Alt+Freccia giù o Maiusc+F10 per il menu della colonna |
-| `menuResize` | 1 | Resize | Ridimensiona |
-| `menuFit` | 1 | Fit to content | Adatta al contenuto |
-| `menuResetWidth` | 1 | Reset width | Ripristina larghezza |
-| `menuResetAllWidths` | 1 | Reset all widths | Ripristina tutte le larghezze |
-| `widthsReset` | 1 | All column widths reset | Larghezze di tutte le colonne ripristinate |
-| `menuSortAscending` | 2 | Sort ascending | Ordina in modo crescente |
-| `menuSortDescending` | 2 | Sort descending | Ordina in modo decrescente |
-| `menuAddToSort` | 2 | Add to sort | Aggiungi all'ordinamento |
-| `menuRemoveFromSort` | 2 | Remove from sort | Rimuovi dall'ordinamento |
+| Key                  | PR  | English                                         | Italian                                                |
+| -------------------- | --- | ----------------------------------------------- | ------------------------------------------------------ |
+| `menuLabel(header)`  | 1   | `${header} column menu`                         | `Menu della colonna ${header}`                         |
+| `menuHint`           | 1   | Alt+Down arrow or Shift+F10 for the column menu | Alt+Freccia giù o Maiusc+F10 per il menu della colonna |
+| `menuResize`         | 1   | Resize                                          | Ridimensiona                                           |
+| `menuFit`            | 1   | Fit to content                                  | Adatta al contenuto                                    |
+| `menuResetWidth`     | 1   | Reset width                                     | Ripristina larghezza                                   |
+| `menuResetAllWidths` | 1   | Reset all widths                                | Ripristina tutte le larghezze                          |
+| `widthsReset`        | 1   | All column widths reset                         | Larghezze di tutte le colonne ripristinate             |
+| `menuSortAscending`  | 2   | Sort ascending                                  | Ordina in modo crescente                               |
+| `menuSortDescending` | 2   | Sort descending                                 | Ordina in modo decrescente                             |
+| `menuAddToSort`      | 2   | Add to sort                                     | Aggiungi all'ordinamento                               |
+| `menuRemoveFromSort` | 2   | Remove from sort                                | Rimuovi dall'ordinamento                               |
 
 The caption (PR 2) reuses `sortedBy` and `notSorted`; it needs no key.
 
@@ -545,24 +547,24 @@ Fit from the menu and End in resize mode both call `fitWidth`, so they compute t
 
 ### 13. Documents to update
 
-| Where | Change | PR |
-| --- | --- | --- |
-| [#261](./wj-grid-261-resizing.md) D1, D9, D10, PR 3, Non-Goals, § 8, CUJ 7, Alternative I | The touch drag is removed (D6); touch resizes through the Resize item; pointer reset ships; D10's gap is closed. | 1 |
-| `wj-grid-column.ts`, `resizable` TSDoc | Describe the menu; drop the touch drag and "Pointer users cannot reset a width yet…". | 1 |
-| [#258](./wj-grid-258-aria-keyboard-texts.md) | Alt+ArrowDown, Shift+F10 and ContextMenu on a header open its menu. | 1 |
-| `10-wj-grid.md` | Phase 2 (lines 106-108): retitle #265, move the column chooser to #262, restate the gate. Resizing (line 244): no touch drag; the gap of line 250 closed. Line 30-31: "resize handles can be used with a finger" becomes "resize works by touch through the header menu". Header keys table: the three opener keys. | 1 |
-| [#260](./wj-grid-260-sorting.md) D3, D8, line 94, line 319, line 365, line 376 | D8's gap and the hidden-key gap closed by the menu caption. | 2 |
-| `wj-grid.ts:158-160`, `WjGrid` TSDoc; `sortable` TSDoc; [#259](./wj-grid-259-phone-layout.md); `10-wj-grid.md:238` | The whole sort is shown in the menu; mention the sort items. | 2 |
+| Where                                                                                                              | Change                                                                                                                                                                                                                                                                                                              | PR  |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
+| [#261](./wj-grid-261-resizing.md) D1, D9, D10, PR 3, Non-Goals, § 8, CUJ 7, Alternative I                          | The touch drag is removed (D6); touch resizes through the Resize item; pointer reset ships; D10's gap is closed.                                                                                                                                                                                                    | 1   |
+| `wj-grid-column.ts`, `resizable` TSDoc                                                                             | Describe the menu; drop the touch drag and "Pointer users cannot reset a width yet…".                                                                                                                                                                                                                               | 1   |
+| [#258](./wj-grid-258-aria-keyboard-texts.md)                                                                       | Alt+ArrowDown, Shift+F10 and ContextMenu on a header open its menu.                                                                                                                                                                                                                                                 | 1   |
+| `10-wj-grid.md`                                                                                                    | Phase 2 (lines 106-108): retitle #265, move the column chooser to #262, restate the gate. Resizing (line 244): no touch drag; the gap of line 250 closed. Line 30-31: "resize handles can be used with a finger" becomes "resize works by touch through the header menu". Header keys table: the three opener keys. | 1   |
+| [#260](./wj-grid-260-sorting.md) D3, D8, line 94, line 319, line 365, line 376                                     | D8's gap and the hidden-key gap closed by the menu caption.                                                                                                                                                                                                                                                         | 2   |
+| `wj-grid.ts:158-160`, `WjGrid` TSDoc; `sortable` TSDoc; [#259](./wj-grid-259-phone-layout.md); `10-wj-grid.md:238` | The whole sort is shown in the menu; mention the sort items.                                                                                                                                                                                                                                                        | 2   |
 
 ## Risks
 
-| Risk | Effect | Mitigation and owner |
-| --- | --- | --- |
+| Risk                                                                                               | Effect                                                                                | Mitigation and owner                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Screen reader users on touch cannot reach the glyph, which is `aria-hidden`, and have no keyboard. | They can sort with a double-tap on the header, but have no Add to sort, Fit or Reset. | Declared gap. Owner: the phase 5 context menu, which keeps long-press. Fallback for #262: one opener outside `role="grid"` that targets the active column (Alternative 8); not adopted because the VoiceOver iOS cursor may not move DOM focus, so `active()` may not follow it (unverified). |
-| Removing the touch drag (D6) is a reversal of #335. | A finger resize takes three taps instead of one drag. | Accepted by the author; restated in #261 and `10-wj-grid.md` (§ 13). |
-| A screen reader reads a header with `aria-haspopup` as a button. | The sort state may not be read. | Open Question; the attribute is dropped if so, and the hint carries the keys. |
-| The anchored menu does not fit at 360 px with 200 % font. | Items are cut off. | Maximum height and scrolling inside; if that fails, the bottom sheet follow-up (Alternative 9). |
-| A tap on the last 1.5 rem of a header's text area opens the menu instead of sorting (touch mode). | A user who meant to sort gets the menu. | The menu has the sort items (PR 2); Escape or an outside tap closes it. |
+| Removing the touch drag (D6) is a reversal of #335.                                                | A finger resize takes three taps instead of one drag.                                 | Accepted by the author; restated in #261 and `10-wj-grid.md` (§ 13).                                                                                                                                                                                                                          |
+| A screen reader reads a header with `aria-haspopup` as a button.                                   | The sort state may not be read.                                                       | Open Question; the attribute is dropped if so, and the hint carries the keys.                                                                                                                                                                                                                 |
+| The anchored menu does not fit at 360 px with 200 % font.                                          | Items are cut off.                                                                    | Maximum height and scrolling inside; if that fails, the bottom sheet follow-up (Alternative 9).                                                                                                                                                                                               |
+| A tap on the last 1.5 rem of a header's text area opens the menu instead of sorting (touch mode).  | A user who meant to sort gets the menu.                                               | The menu has the sort items (PR 2); Escape or an outside tap closes it.                                                                                                                                                                                                                       |
 
 ## Alternatives Considered
 
@@ -636,7 +638,7 @@ break) → grid specs → docs. Each step compiles and keeps the specs green.
    - New `client/projects/wj-grid/src/header-menu/wj-grid-header-menu.ts`, `.html`, `.scss`,
      `.spec.ts`; selector `wj-grid-header-menu`, standalone, `OnPush`, not exported. After first
      render it calls `showPopover()`, places itself with `placeMenu(header box, menu size,
-     viewport, 4, rtl)` (next to `placeTooltip` in `grid-tooltip.ts`; it returns the top, the
+viewport, 4, rtl)` (next to `placeTooltip` in `grid-tooltip.ts`; it returns the top, the
      left and a maximum height that the menu sets as its `max-block-size`) using the header from
      the lookup input, and focuses the first enabled item. It keeps the focused item id in a
      signal; when items change, focus stays on that id or falls back to the first item. A capture
@@ -705,7 +707,7 @@ break) → grid specs → docs. Each step compiles and keeps the specs green.
 ### PR 2: sort items
 
 1. `client/projects/wj-grid/src/wj-grid-sort.ts`: `applySortCommand(sort, columnId, command,
-   isSortable)` and its `WjGridSortCommand` type (not in `public-api.ts`).
+isSortable)` and its `WjGridSortCommand` type (not in `public-api.ts`).
    `client/projects/wj-grid/src/wj-grid-sort.spec.ts`: every cell of the § 6 table; entries of
    unknown and non-sortable columns kept in place; the input array is not changed.
 2. `client/projects/wj-grid/src/wj-grid-texts.ts`: `menuSortAscending`, `menuSortDescending`,
@@ -730,23 +732,23 @@ break) → grid specs → docs. Each step compiles and keeps the specs green.
 
 ### Target files
 
-| File | PR | New or changed |
-| --- | --- | --- |
-| `client/projects/wj-grid/src/header-menu/menu-item.ts`, `.spec.ts` | 1, 2 | new |
-| `client/projects/wj-grid/src/header-menu/wj-grid-header-menu.ts`, `.html`, `.scss`, `.spec.ts` | 1, 2 | new |
-| `client/projects/wj-grid/src/wj-grid-menu.spec.ts` | 1, 2 | new |
-| `client/projects/wj-grid/src/wj-grid.ts`, `.html`, `.scss` | 1, 2 | changed |
-| `client/projects/wj-grid/src/wj-grid-texts.ts` | 1, 2 | changed |
-| `client/projects/wj-grid/src/wj-grid-sort.ts`, `wj-grid-sort.spec.ts` | 2 | changed |
-| `client/projects/wj-grid/src/wj-grid-column.ts` | 1, 2 | changed (TSDoc) |
-| `client/projects/wj-grid/src/wj-grid-intl.spec.ts`, `wj-grid-resizing.spec.ts` | 1 | changed |
-| `client/projects/wj-grid/src/wj-grid-sorting.spec.ts` | 2 | changed |
-| `client/projects/wj-grid/theme/material.scss` | 1 | changed |
-| `client/projects/wj-grid/README.md` | 1, 2 | changed |
-| `docs/designs/wj-grid-265-header-menu.md` | 1 | new (this design) |
-| `docs/designs/wj-grid-258-aria-keyboard-texts.md`, `wj-grid-261-resizing.md` | 1 | changed |
-| `docs/designs/wj-grid-259-phone-layout.md`, `wj-grid-260-sorting.md` | 2 | changed |
-| `docs/analysis/10-wj-grid.md` | 1, 2 | changed |
+| File                                                                                           | PR   | New or changed    |
+| ---------------------------------------------------------------------------------------------- | ---- | ----------------- |
+| `client/projects/wj-grid/src/header-menu/menu-item.ts`, `.spec.ts`                             | 1, 2 | new               |
+| `client/projects/wj-grid/src/header-menu/wj-grid-header-menu.ts`, `.html`, `.scss`, `.spec.ts` | 1, 2 | new               |
+| `client/projects/wj-grid/src/wj-grid-menu.spec.ts`                                             | 1, 2 | new               |
+| `client/projects/wj-grid/src/wj-grid.ts`, `.html`, `.scss`                                     | 1, 2 | changed           |
+| `client/projects/wj-grid/src/wj-grid-texts.ts`                                                 | 1, 2 | changed           |
+| `client/projects/wj-grid/src/wj-grid-sort.ts`, `wj-grid-sort.spec.ts`                          | 2    | changed           |
+| `client/projects/wj-grid/src/wj-grid-column.ts`                                                | 1, 2 | changed (TSDoc)   |
+| `client/projects/wj-grid/src/wj-grid-intl.spec.ts`, `wj-grid-resizing.spec.ts`                 | 1    | changed           |
+| `client/projects/wj-grid/src/wj-grid-sorting.spec.ts`                                          | 2    | changed           |
+| `client/projects/wj-grid/theme/material.scss`                                                  | 1    | changed           |
+| `client/projects/wj-grid/README.md`                                                            | 1, 2 | changed           |
+| `docs/designs/wj-grid-265-header-menu.md`                                                      | 1    | new (this design) |
+| `docs/designs/wj-grid-258-aria-keyboard-texts.md`, `wj-grid-261-resizing.md`                   | 1    | changed           |
+| `docs/designs/wj-grid-259-phone-layout.md`, `wj-grid-260-sorting.md`                           | 2    | changed           |
+| `docs/analysis/10-wj-grid.md`                                                                  | 1, 2 | changed           |
 
 ### Verification plan
 
@@ -761,17 +763,17 @@ Automated, in every PR, from `client/`:
 By hand on `/dev/patterns` (`npx ng serve rota --port 4317`), per the roadmap's quality bars,
 recorded in the PR description:
 
-| Check | Expected | PR 1 | PR 2 |
-| --- | --- | --- | --- |
-| 360, 840 and 1280 px; 200 % font at 360 px | The menu fits, scrolling inside itself; scrolling it does not close it | ✓ | ✓ |
-| Keyboard only: CUJ 4, 5 (and 6), every close trigger of § 5 | Focus as in the § 5 table; Tab leaves the grid | ✓ | ✓ |
-| NVDA + Firefox and Chrome, JAWS + Chrome, VoiceOver + Safari on macOS: a menu header | The sort state is still read; `aria-haspopup` does not make it a button (Open Questions) | ✓ | |
-| Same screen readers: the menu | Menu name, item position, disabled state, radio state, caption, announcements | ✓ | ✓ |
-| Touch on a phone: CUJ 2, 3 (and 7) | The glyph opens the menu at the first tap; a drag on the header edge does not resize; a vertical pan over a header scrolls | ✓ | ✓ |
-| Mouse | The glyph target is at least 24 × 24 px; clicking the glyph never sorts | ✓ | |
-| Light and dark, forced colours (Windows contrast themes), English and Italian | Glyph and menu visible in every theme; focused item marked | ✓ | ✓ |
-| RTL | The menu aligns to the header's start edge (its right edge); the glyph sits at the inline end | ✓ | |
-| Shift+F10 and ContextMenu on Windows | One menu, no browser menu | ✓ | |
+| Check                                                                                | Expected                                                                                                                   | PR 1 | PR 2 |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ---- | ---- |
+| 360, 840 and 1280 px; 200 % font at 360 px                                           | The menu fits, scrolling inside itself; scrolling it does not close it                                                     | ✓    | ✓    |
+| Keyboard only: CUJ 4, 5 (and 6), every close trigger of § 5                          | Focus as in the § 5 table; Tab leaves the grid                                                                             | ✓    | ✓    |
+| NVDA + Firefox and Chrome, JAWS + Chrome, VoiceOver + Safari on macOS: a menu header | The sort state is still read; `aria-haspopup` does not make it a button (Open Questions)                                   | ✓    |      |
+| Same screen readers: the menu                                                        | Menu name, item position, disabled state, radio state, caption, announcements                                              | ✓    | ✓    |
+| Touch on a phone: CUJ 2, 3 (and 7)                                                   | The glyph opens the menu at the first tap; a drag on the header edge does not resize; a vertical pan over a header scrolls | ✓    | ✓    |
+| Mouse                                                                                | The glyph target is at least 24 × 24 px; clicking the glyph never sorts                                                    | ✓    |      |
+| Light and dark, forced colours (Windows contrast themes), English and Italian        | Glyph and menu visible in every theme; focused item marked                                                                 | ✓    | ✓    |
+| RTL                                                                                  | The menu aligns to the header's start edge (its right edge); the glyph sits at the inline end                              | ✓    |      |
+| Shift+F10 and ContextMenu on Windows                                                 | One menu, no browser menu                                                                                                  | ✓    |      |
 
 ### Non-functional requirements
 

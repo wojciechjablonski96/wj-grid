@@ -1,4 +1,5 @@
 export { WjGrid } from './wj-grid';
+export type { WjGridApi } from './wj-grid-api';
 export type { WjGridClass, WjGridDensity } from './wj-grid';
 export type {
   WjGridAlign,

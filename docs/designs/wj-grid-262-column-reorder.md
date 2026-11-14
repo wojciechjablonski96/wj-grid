@@ -5,7 +5,7 @@
 - **Date:** 2026-11-14
 - **Issue:** [#262](https://github.com/wojciechjablonski96/rota/issues/262)
 
---------------------------------------------------------------------------------
+---
 
 ## Overview
 
@@ -49,12 +49,12 @@ The design adds:
 
 One design, four PRs, in this order. Each PR leaves the grid usable and documented.
 
-| PR | Content |
-| --- | --- |
+| PR   | Content                                                                                                                                                                                                                                                                                                                              |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | PR 1 | Models and visibility: `order`, `visibility`, the `visible` and `hideable` column options, `reorderColumns`, the pure `column-order.ts` (effective order, move, steps) with table specs, the always-shown rule, dev-mode warnings, and the roadmap edits (touch, CDK, models). No new UI: an app can drive both models from outside. |
-| PR 2 | The column chooser, `WjGridApi` with `openColumnChooser()`, and the menu's Hide column and Columns… items: checkboxes, Move up and Move down, the reason texts, Reset columns. This is the first PR a user can see. |
-| PR 3 | Move mode: the Move column item, the move keys, click or tap on a header to place, the shared gesture state, RTL, the header keys table. |
-| PR 4 | Mouse drag: the drag threshold shared with resize, the drop position from measured headers, the drop line, edge auto-scroll, cancel by Escape, `pointercancel` or a grid resize, RTL. It may ship after #262 is closed. |
+| PR 2 | The column chooser, `WjGridApi` with `openColumnChooser()`, and the menu's Hide column and Columns… items: checkboxes, Move up and Move down, the reason texts, Reset columns. This is the first PR a user can see.                                                                                                                  |
+| PR 3 | Move mode: the Move column item, the move keys, click or tap on a header to place, the shared gesture state, RTL, the header keys table.                                                                                                                                                                                             |
+| PR 4 | Mouse drag: the drag threshold shared with resize, the drop position from measured headers, the drop line, edge auto-scroll, cancel by Escape, `pointercancel` or a grid resize, RTL. It may ship after #262 is closed.                                                                                                              |
 
 ### Terms
 
@@ -232,24 +232,24 @@ unless a path says otherwise.
 
 ## Decisions
 
-| ID | Decision | Why |
-| --- | --- | --- |
-| D0 | Scope: #262 delivers hide, show, move and the chooser, with no finger drag and no `@angular/cdk`. This reverses `10-wj-grid.md:30-31` (touch drag) and removes `10-wj-grid.md:228-229` (CDK "for drag and drop"); the issue's "Done when" is edited to match (§ 12). | A finger drag fights horizontal scrolling and long press is reserved for phase 5; the package peers only `@angular/core` and `@angular/common` (`10-wj-grid.md:213`). |
-| D1 | `order` is a two-way model of column ids, `[]` by default, meaning "the declared order". The grid reads it through `effectiveOrder` (§ 3) and never writes it on load or on a definition change. A confirmed move writes the full order, unknown ids kept, once. Invalid entries (duplicates) are ignored and kept, as `widths` does. | An empty default lets app reorders apply until the user's first move, and again after Reset columns. Writing the full order on a move makes the saved state self-contained. One model per feature (`10-wj-grid.md:272-273`). |
-| D2 | `visibility` is a sparse two-way record `{ [id]: boolean }`, `{}` by default. A missing entry means the column's declared `visible` (default `true`). Show and Hide always write an explicit entry. Unknown entries, and entries of a column that cannot be hidden, are ignored and kept. | Same shape and rules as `widths`. An explicit entry keeps the user's choice when the app later changes the declared default; a missing entry covers first load and new columns. A list of hidden ids cannot say "the user showed a column declared hidden". |
-| D3 | Merge rule, applied by `effectiveOrder` to each declared column missing from the saved order, in declaration order: after its nearest declared predecessor that is placed; else before its nearest declared successor that is placed; else at the end. Duplicate ids: the first wins, with a dev-mode warning. A column removed and added again finds its old entry, which wins. | A column the app adds between two related columns stays near them; processing in declaration order keeps several new adjacent columns in their declared relative order, including new columns at the start. |
-| D4 | Opt-in: `hideable: true` per column, `reorderColumns: true` per grid. The always-shown column (the `rowHeader`, else the first declared column, chosen from the declared order) is never hideable and ignores `hideBelow`, as today; it can be moved. A column that declares `visible: false` but cannot be hidden is shown, with a dev-mode warning. | Every feature so far is off by default (`10-wj-grid.md:19-21`). Making the always-shown column not hideable guarantees at least one shown column by construction (Problem, point 2), with no counter and no greyed-out last checkbox. A column the user cannot show again must not start hidden. |
-| D5 | Mouse drag is written with pointer events, pointer capture and one `requestAnimationFrame` loop, in the grid; no new dependency. The drop position comes from header boundaries measured at drag start (D6). | `@angular/cdk` would be a new peer dependency, which `10-wj-grid.md:213` refuses; the resize gesture (#261 § 4.1) already shows the pattern: threshold, capture, frame, cancel. Phase 3 (column virtualisation) will not render every header and replaces the measurement with a model of column widths (Risks). |
-| D6 | (PR 4) A primary press of a mouse (`pointerType === 'mouse'`) on a header of a grid with `reorderColumns`, outside no-sort parts, starts a press; past `DRAG_THRESHOLD` (4 px, measured on x only) it becomes a drag. The drop position is computed from header boundaries measured at drag start plus the scroll offset, shown as one drop line; the column moves only on release. Escape, `pointercancel`, lost capture and a grid resize cancel. The release of a drag never sorts. | Below the threshold a click sorts as today, so sorting and dragging share the header without a timer. Measuring once and adding `scrollLeft` keeps the position right while the grid auto-scrolls. A drop line, without moving body cells during the drag, avoids re-rendering every row on each frame. Pen users get move mode and the chooser: a pen press often drifts past 4 px while tapping to sort. |
-| D7 | No finger or pen drag. On touch a column moves through menu → Move column → a tap on another header, or through the chooser. A finger press on a header keeps panning and tapping to sort. | Three taps for any distance; tap to place and the chooser are also the single-pointer alternatives WCAG 2.5.7 asks for once mouse drag exists. |
-| D8 | (PR 3) Move mode is entered only from the Move column item. Its keys are a pure reducer, `applyMoveKey`, next to `move` (§ 6), with the result shape of `applyResizeKey`. The pending move is shown at once; Enter or Tab confirms and writes `order` if the order changed; Escape drops the pending move. While in move mode, a click on another header places the column before or after it by the half hit, and confirms; a click elsewhere confirms. A touch pan sends no click, so it neither moves the column nor ends the mode. | The same shape as resize mode (#261 § 4.3, `applyResizeKey`), so a user who knows one knows the other. Acting on `click`, not on `pointerdown`, lets a touch user pan to an off-screen header while the mode stays on (CUJ 4). Resize still acts on press; the two differ because a resize press is on a handle, not on a header the user may pan. No new header key: phases 5 and 6 need the free combinations; Ctrl/Cmd+Shift+Enter is the candidate. |
-| D9 | One move function, `move(order, id, anchorId, side)`, over the full order. Header moves count shown columns and pick a shown anchor; chooser moves count declared columns and pick a declared anchor; drag and tap pick the shown column under the pointer. Hidden and unknown ids never move unless they are the column being moved. | One rule for four inputs (Problem, point 1); the worked example of Goal 3 follows from it. |
-| D10 | The menu gets a third group, `column`, after `sort` and `width`: Move column (grid has `reorderColumns`; disabled when one column is shown), Hide column (column is hideable), Columns… (the chooser is available: some column is hideable or the grid has `reorderColumns`). A column has a menu when it is sortable, resizable or hideable, or when it is the always-shown column and the chooser is available. Columns… appears only in those menus; other columns move through the chooser or through the menu of a column that has one. | The always-shown column is never hidden, so Columns… stays reachable after the user hides every hideable column (Problem, point 5), without adding a menu and a taller header to every column. #263 adds a `pin` group after `column`. |
+| ID  | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D0  | Scope: #262 delivers hide, show, move and the chooser, with no finger drag and no `@angular/cdk`. This reverses `10-wj-grid.md:30-31` (touch drag) and removes `10-wj-grid.md:228-229` (CDK "for drag and drop"); the issue's "Done when" is edited to match (§ 12).                                                                                                                                                                                                                                                                                                                                                                                    | A finger drag fights horizontal scrolling and long press is reserved for phase 5; the package peers only `@angular/core` and `@angular/common` (`10-wj-grid.md:213`).                                                                                                                                                                                                                                                                                           |
+| D1  | `order` is a two-way model of column ids, `[]` by default, meaning "the declared order". The grid reads it through `effectiveOrder` (§ 3) and never writes it on load or on a definition change. A confirmed move writes the full order, unknown ids kept, once. Invalid entries (duplicates) are ignored and kept, as `widths` does.                                                                                                                                                                                                                                                                                                                   | An empty default lets app reorders apply until the user's first move, and again after Reset columns. Writing the full order on a move makes the saved state self-contained. One model per feature (`10-wj-grid.md:272-273`).                                                                                                                                                                                                                                    |
+| D2  | `visibility` is a sparse two-way record `{ [id]: boolean }`, `{}` by default. A missing entry means the column's declared `visible` (default `true`). Show and Hide always write an explicit entry. Unknown entries, and entries of a column that cannot be hidden, are ignored and kept.                                                                                                                                                                                                                                                                                                                                                               | Same shape and rules as `widths`. An explicit entry keeps the user's choice when the app later changes the declared default; a missing entry covers first load and new columns. A list of hidden ids cannot say "the user showed a column declared hidden".                                                                                                                                                                                                     |
+| D3  | Merge rule, applied by `effectiveOrder` to each declared column missing from the saved order, in declaration order: after its nearest declared predecessor that is placed; else before its nearest declared successor that is placed; else at the end. Duplicate ids: the first wins, with a dev-mode warning. A column removed and added again finds its old entry, which wins.                                                                                                                                                                                                                                                                        | A column the app adds between two related columns stays near them; processing in declaration order keeps several new adjacent columns in their declared relative order, including new columns at the start.                                                                                                                                                                                                                                                     |
+| D4  | Opt-in: `hideable: true` per column, `reorderColumns: true` per grid. The always-shown column (the `rowHeader`, else the first declared column, chosen from the declared order) is never hideable and ignores `hideBelow`, as today; it can be moved. A column that declares `visible: false` but cannot be hidden is shown, with a dev-mode warning.                                                                                                                                                                                                                                                                                                   | Every feature so far is off by default (`10-wj-grid.md:19-21`). Making the always-shown column not hideable guarantees at least one shown column by construction (Problem, point 2), with no counter and no greyed-out last checkbox. A column the user cannot show again must not start hidden.                                                                                                                                                                |
+| D5  | Mouse drag is written with pointer events, pointer capture and one `requestAnimationFrame` loop, in the grid; no new dependency. The drop position comes from header boundaries measured at drag start (D6).                                                                                                                                                                                                                                                                                                                                                                                                                                            | `@angular/cdk` would be a new peer dependency, which `10-wj-grid.md:213` refuses; the resize gesture (#261 § 4.1) already shows the pattern: threshold, capture, frame, cancel. Phase 3 (column virtualisation) will not render every header and replaces the measurement with a model of column widths (Risks).                                                                                                                                                |
+| D6  | (PR 4) A primary press of a mouse (`pointerType === 'mouse'`) on a header of a grid with `reorderColumns`, outside no-sort parts, starts a press; past `DRAG_THRESHOLD` (4 px, measured on x only) it becomes a drag. The drop position is computed from header boundaries measured at drag start plus the scroll offset, shown as one drop line; the column moves only on release. Escape, `pointercancel`, lost capture and a grid resize cancel. The release of a drag never sorts.                                                                                                                                                                  | Below the threshold a click sorts as today, so sorting and dragging share the header without a timer. Measuring once and adding `scrollLeft` keeps the position right while the grid auto-scrolls. A drop line, without moving body cells during the drag, avoids re-rendering every row on each frame. Pen users get move mode and the chooser: a pen press often drifts past 4 px while tapping to sort.                                                      |
+| D7  | No finger or pen drag. On touch a column moves through menu → Move column → a tap on another header, or through the chooser. A finger press on a header keeps panning and tapping to sort.                                                                                                                                                                                                                                                                                                                                                                                                                                                              | Three taps for any distance; tap to place and the chooser are also the single-pointer alternatives WCAG 2.5.7 asks for once mouse drag exists.                                                                                                                                                                                                                                                                                                                  |
+| D8  | (PR 3) Move mode is entered only from the Move column item. Its keys are a pure reducer, `applyMoveKey`, next to `move` (§ 6), with the result shape of `applyResizeKey`. The pending move is shown at once; Enter or Tab confirms and writes `order` if the order changed; Escape drops the pending move. While in move mode, a click on another header places the column before or after it by the half hit, and confirms; a click elsewhere confirms. A touch pan sends no click, so it neither moves the column nor ends the mode.                                                                                                                  | The same shape as resize mode (#261 § 4.3, `applyResizeKey`), so a user who knows one knows the other. Acting on `click`, not on `pointerdown`, lets a touch user pan to an off-screen header while the mode stays on (CUJ 4). Resize still acts on press; the two differ because a resize press is on a handle, not on a header the user may pan. No new header key: phases 5 and 6 need the free combinations; Ctrl/Cmd+Shift+Enter is the candidate.         |
+| D9  | One move function, `move(order, id, anchorId, side)`, over the full order. Header moves count shown columns and pick a shown anchor; chooser moves count declared columns and pick a declared anchor; drag and tap pick the shown column under the pointer. Hidden and unknown ids never move unless they are the column being moved.                                                                                                                                                                                                                                                                                                                   | One rule for four inputs (Problem, point 1); the worked example of Goal 3 follows from it.                                                                                                                                                                                                                                                                                                                                                                      |
+| D10 | The menu gets a third group, `column`, after `sort` and `width`: Move column (grid has `reorderColumns`; disabled when one column is shown), Hide column (column is hideable), Columns… (the chooser is available: some column is hideable or the grid has `reorderColumns`). A column has a menu when it is sortable, resizable or hideable, or when it is the always-shown column and the chooser is available. Columns… appears only in those menus; other columns move through the chooser or through the menu of a column that has one.                                                                                                            | The always-shown column is never hidden, so Columns… stays reachable after the user hides every hideable column (Problem, point 5), without adding a menu and a taller header to every column. #263 adds a `pin` group after `column`.                                                                                                                                                                                                                          |
 | D11 | (PR 2) The chooser is a private child component, `WjGridColumnChooser`, rendered in a native `<dialog>` opened with `showModal()`, outside `role="grid"`. It lists every declared column in effective order (§ 8). Every action applies at once; there is no Apply. It has its own live region. Openers: the Columns… item, and `openColumnChooser()` on the `WjGridApi` object that the grid emits through its `apiReady` output after first render. The grid alone returns focus on close: to the header the menu came from (by column id), else to the element that had focus when `openColumnChooser()` was called, else to the grid's active cell. | The platform gives the focus trap, Escape and the inert background. Applying at once matches every other grid command and keeps one write per action. A modal dialog makes the grid's live region inert, so the chooser announces from inside itself. An opener outside the grid is the fallback #265 recorded for screen reader users on touch. An API object matches the roadmap (`10-wj-grid.md:19-22`) and keeps commands off the component's public class. |
-| D12 | Reset columns, in the chooser only, writes `order = []` and `visibility = {}` (two writes), announces once, leaves `widths` and `sort`, and is disabled (focusable, `aria-disabled`) when both models are already empty. Emptiness is checked on the raw models, so `{ notes: true }` on a column declared visible still enables Reset. | Widths keep their own Reset all widths (#265 D12). Two writes are accepted until #266 composes the models. Checking the raw models keeps the rule simple: Reset is enabled whenever it would write. |
-| D13 | New text keys are required, in every set, as in #260, #261 and #265 D3 (§ 10). | The package is not published yet; `WjGridIntl.use(set, overrides)` takes partial overrides. |
-| D14 | `hideBelow` wins: a column too wide for the grid is not shown whatever `visibility` says, and the user's entry is kept. The chooser reports it with a reason text, not a third checkbox state. Declared gap, owner #328 (card layout). | `hideBelow` is the app's layout decision for narrow grids; a "show anyway" would need a third value and would travel from desktop to phone through saved state (#266). |
-| D15 | (PR 3) One private gesture state replaces `resizeMode`, `pressed` and the move and drag flags: `idle`, `resize-press`, `resize-mode`, `move-mode`, `move-press` (PR 4: a press that may become a drag). Only `idle` opens the menu or the chooser and starts a gesture. When the column of a gesture stops being shown, the gesture ends silently, as resize does today (`wj-grid.ts:671-682`). PR 3 moves resize onto it without changing its behaviour. | Each key and pointer handler checks one value instead of four flags (Problem, point 6); Escape, release and "the column left" share one path. |
+| D12 | Reset columns, in the chooser only, writes `order = []` and `visibility = {}` (two writes), announces once, leaves `widths` and `sort`, and is disabled (focusable, `aria-disabled`) when both models are already empty. Emptiness is checked on the raw models, so `{ notes: true }` on a column declared visible still enables Reset.                                                                                                                                                                                                                                                                                                                 | Widths keep their own Reset all widths (#265 D12). Two writes are accepted until #266 composes the models. Checking the raw models keeps the rule simple: Reset is enabled whenever it would write.                                                                                                                                                                                                                                                             |
+| D13 | New text keys are required, in every set, as in #260, #261 and #265 D3 (§ 10).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | The package is not published yet; `WjGridIntl.use(set, overrides)` takes partial overrides.                                                                                                                                                                                                                                                                                                                                                                     |
+| D14 | `hideBelow` wins: a column too wide for the grid is not shown whatever `visibility` says, and the user's entry is kept. The chooser reports it with a reason text, not a third checkbox state. Declared gap, owner #328 (card layout).                                                                                                                                                                                                                                                                                                                                                                                                                  | `hideBelow` is the app's layout decision for narrow grids; a "show anyway" would need a third value and would travel from desktop to phone through saved state (#266).                                                                                                                                                                                                                                                                                          |
+| D15 | (PR 3) One private gesture state replaces `resizeMode`, `pressed` and the move and drag flags: `idle`, `resize-press`, `resize-mode`, `move-mode`, `move-press` (PR 4: a press that may become a drag). Only `idle` opens the menu or the chooser and starts a gesture. When the column of a gesture stops being shown, the gesture ends silently, as resize does today (`wj-grid.ts:671-682`). PR 3 moves resize onto it without changing its behaviour.                                                                                                                                                                                               | Each key and pointer handler checks one value instead of four flags (Problem, point 6); Escape, release and "the column left" share one path.                                                                                                                                                                                                                                                                                                                   |
 
 ## Critical User Journeys
 
@@ -338,14 +338,14 @@ the Detailed Implementation Plan.
 
 ### 2. Public surface
 
-| Where | Addition |
-| --- | --- |
-| `WjGridColumn` | `visible?: boolean` (default `true`): shown until the user chooses otherwise. `hideable?: boolean` (default `false`): the user can hide it. |
-| `WjGrid` | `order = model<readonly string[]>([])`; `visibility = model<Readonly<Record<string, boolean>>>({})`; `reorderColumns = input(false, { transform: booleanAttribute })`; `apiReady = output<WjGridApi<T>>()` (PR 2), emitted once after first render. |
-| `WjGridApi<T>` (new, `wj-grid-api.ts`, exported) | `openColumnChooser(): void`. The type parameter is the row type, as in the roadmap; later phases add row members. |
-| `WjGrid` TSDoc | `columns`: "the declared columns; the display order is `order`" (was "in display order", `wj-grid.ts:227`). `order`: `[]` means declared order, unknown ids are kept, a partial order places missing columns by their declared neighbours (D3), a stale entry wins for a column added again. `visibility`: `{}` means declared visibility, unknown entries kept, `hideBelow` wins. |
-| `WjGridTexts` | The keys of § 10, required. |
-| Styles | The chooser uses the `--wj-grid-menu-*` custom properties of #265 (§ 8 there) for its surface; the drop line uses `--wj-grid-focus-ring-color`. No new custom property. |
+| Where                                            | Addition                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WjGridColumn`                                   | `visible?: boolean` (default `true`): shown until the user chooses otherwise. `hideable?: boolean` (default `false`): the user can hide it.                                                                                                                                                                                                                                        |
+| `WjGrid`                                         | `order = model<readonly string[]>([])`; `visibility = model<Readonly<Record<string, boolean>>>({})`; `reorderColumns = input(false, { transform: booleanAttribute })`; `apiReady = output<WjGridApi<T>>()` (PR 2), emitted once after first render.                                                                                                                                |
+| `WjGridApi<T>` (new, `wj-grid-api.ts`, exported) | `openColumnChooser(): void`. The type parameter is the row type, as in the roadmap; later phases add row members.                                                                                                                                                                                                                                                                  |
+| `WjGrid` TSDoc                                   | `columns`: "the declared columns; the display order is `order`" (was "in display order", `wj-grid.ts:227`). `order`: `[]` means declared order, unknown ids are kept, a partial order places missing columns by their declared neighbours (D3), a stale entry wins for a column added again. `visibility`: `{}` means declared visibility, unknown entries kept, `hideBelow` wins. |
+| `WjGridTexts`                                    | The keys of § 10, required.                                                                                                                                                                                                                                                                                                                                                        |
+| Styles                                           | The chooser uses the `--wj-grid-menu-*` custom properties of #265 (§ 8 there) for its surface; the drop line uses `--wj-grid-focus-ring-color`. No new custom property.                                                                                                                                                                                                            |
 
 `openColumnChooser()` does nothing, with a dev-mode warning, when the chooser is not available
 (no hideable column and no `reorderColumns`), and does nothing when the chooser is already open.
@@ -415,16 +415,16 @@ Entered by the Move column item: the menu closes with focus on the header, the h
 Enter keeps, Escape cancels" is announced later. The mode holds the column id and a target
 (`{ anchorId, side }` or none); `displayOrder` applies the target to the current effective order.
 
-| Key in move mode | Effect |
-| --- | --- |
-| ArrowLeft, ArrowRight | one shown position towards the start or the end (mirrored in RTL); held keys repeat; at the first or last position nothing moves and the position is announced again |
-| Home, End | to the first or last shown position |
-| Enter | confirm: write `order` if the displayed order differs from the effective order; held Enter (`repeat`) is ignored |
-| Tab, Shift+Tab | confirm; default not prevented, so focus leaves as usual |
-| Escape | cancel: drop the target, announce, write nothing |
-| Arrows with Shift, Ctrl, Meta or Alt; ArrowUp, ArrowDown, PageUp, PageDown, Space, F2, Shift+F10 | ignored, default prevented |
-| Alt+Enter | passed on (not handled by move mode, default not prevented), as in resize mode |
-| Any other key | passed on |
+| Key in move mode                                                                                 | Effect                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ArrowLeft, ArrowRight                                                                            | one shown position towards the start or the end (mirrored in RTL); held keys repeat; at the first or last position nothing moves and the position is announced again |
+| Home, End                                                                                        | to the first or last shown position                                                                                                                                  |
+| Enter                                                                                            | confirm: write `order` if the displayed order differs from the effective order; held Enter (`repeat`) is ignored                                                     |
+| Tab, Shift+Tab                                                                                   | confirm; default not prevented, so focus leaves as usual                                                                                                             |
+| Escape                                                                                           | cancel: drop the target, announce, write nothing                                                                                                                     |
+| Arrows with Shift, Ctrl, Meta or Alt; ArrowUp, ArrowDown, PageUp, PageDown, Space, F2, Shift+F10 | ignored, default prevented                                                                                                                                           |
+| Alt+Enter                                                                                        | passed on (not handled by move mode, default not prevented), as in resize mode                                                                                       |
+| Any other key                                                                                    | passed on                                                                                                                                                            |
 
 - Each step announces "Date, column 2 of 6" through `announceLater`; confirm announces "Date
   moved to column 2 of 6" when the order changed and nothing when it did not; cancel announces
@@ -514,26 +514,26 @@ New required keys in `WjGridTexts`, with English and Italian texts in `WJ_GRID_E
 `WJ_GRID_IT` (`wj-grid-texts.ts`). PR 2 adds the first group, PR 3 the move-mode group; PR 4 adds
 none.
 
-| Key | PR | English | Italian |
-| --- | --- | --- | --- |
-| `menuHide` | 2 | Hide column | Nascondi colonna |
-| `menuColumns` | 2 | Columns… | Colonne… |
-| `columnHidden(header)` | 2 | {header} hidden | {header} nascosta |
-| `columnShown(header)` | 2 | {header} shown | {header} mostrata |
-| `columnsReset` | 2 | Columns reset | Colonne ripristinate |
-| `chooserTitle` | 2 | Columns | Colonne |
-| `chooserMoveUp(header)` | 2 | Move {header} up | Sposta {header} su |
-| `chooserMoveDown(header)` | 2 | Move {header} down | Sposta {header} giù |
-| `chooserPosition(header, position, count)` | 2 | {header}, position {position} of {count} | {header}, posizione {position} di {count} |
-| `chooserCannotHide` | 2 | Cannot be hidden | Non può essere nascosta |
-| `chooserHiddenForSpace` | 2 | Hidden: not enough space | Nascosta: spazio insufficiente |
-| `chooserReset` | 2 | Reset columns | Ripristina colonne |
-| `chooserDone` | 2 | Done | Fatto |
-| `menuMove` | 3 | Move column | Sposta colonna |
-| `moveStarted(header, position, count)` | 3 | Moving {header}, column {position} of {count}. Arrows move, Enter keeps, Escape cancels | Spostamento di {header}, colonna {position} di {count}. Le frecce spostano, Invio conferma, Esc annulla |
-| `columnPosition(header, position, count)` | 3 | {header}, column {position} of {count} | {header}, colonna {position} di {count} |
-| `columnMoved(header, position, count)` | 3 | {header} moved to column {position} of {count} | {header} spostata alla colonna {position} di {count} |
-| `moveCancelled(header, position, count)` | 3 | Move cancelled, {header} stays in column {position} of {count} | Spostamento annullato, {header} resta nella colonna {position} di {count} |
+| Key                                        | PR  | English                                                                                 | Italian                                                                                                 |
+| ------------------------------------------ | --- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `menuHide`                                 | 2   | Hide column                                                                             | Nascondi colonna                                                                                        |
+| `menuColumns`                              | 2   | Columns…                                                                                | Colonne…                                                                                                |
+| `columnHidden(header)`                     | 2   | {header} hidden                                                                         | {header} nascosta                                                                                       |
+| `columnShown(header)`                      | 2   | {header} shown                                                                          | {header} mostrata                                                                                       |
+| `columnsReset`                             | 2   | Columns reset                                                                           | Colonne ripristinate                                                                                    |
+| `chooserTitle`                             | 2   | Columns                                                                                 | Colonne                                                                                                 |
+| `chooserMoveUp(header)`                    | 2   | Move {header} up                                                                        | Sposta {header} su                                                                                      |
+| `chooserMoveDown(header)`                  | 2   | Move {header} down                                                                      | Sposta {header} giù                                                                                     |
+| `chooserPosition(header, position, count)` | 2   | {header}, position {position} of {count}                                                | {header}, posizione {position} di {count}                                                               |
+| `chooserCannotHide`                        | 2   | Cannot be hidden                                                                        | Non può essere nascosta                                                                                 |
+| `chooserHiddenForSpace`                    | 2   | Hidden: not enough space                                                                | Nascosta: spazio insufficiente                                                                          |
+| `chooserReset`                             | 2   | Reset columns                                                                           | Ripristina colonne                                                                                      |
+| `chooserDone`                              | 2   | Done                                                                                    | Fatto                                                                                                   |
+| `menuMove`                                 | 3   | Move column                                                                             | Sposta colonna                                                                                          |
+| `moveStarted(header, position, count)`     | 3   | Moving {header}, column {position} of {count}. Arrows move, Enter keeps, Escape cancels | Spostamento di {header}, colonna {position} di {count}. Le frecce spostano, Invio conferma, Esc annulla |
+| `columnPosition(header, position, count)`  | 3   | {header}, column {position} of {count}                                                  | {header}, colonna {position} di {count}                                                                 |
+| `columnMoved(header, position, count)`     | 3   | {header} moved to column {position} of {count}                                          | {header} spostata alla colonna {position} di {count}                                                    |
+| `moveCancelled(header, position, count)`   | 3   | Move cancelled, {header} stays in column {position} of {count}                          | Spostamento annullato, {header} resta nella colonna {position} di {count}                               |
 
 "Up" and "down" match a vertical list; in the header the words are "column N of M". The Italian
 participles are feminine because they agree with "colonna".
@@ -548,19 +548,19 @@ always-shown column says "first declared column".
 
 ### 12. Documents to update
 
-| Where | Change | PR |
-| --- | --- | --- |
-| `docs/analysis/10-wj-grid.md:30-32` | Touch: columns move through move mode and the chooser; no finger drag (D0). | 1 |
-| `docs/analysis/10-wj-grid.md:105-106, 113, 116` | Phase 2 entry for #262: what it delivers, opt-in, no CDK. | 1 |
-| `docs/analysis/10-wj-grid.md:186` | Phase 9 tool panel: the chooser is a dialog, the panel may reuse it. | 1 |
-| `docs/analysis/10-wj-grid.md:213-229, 312` | Remove the optional CDK for drag and drop (`:228-229`); dependencies stay `@angular/core` and `@angular/common`. | 1 |
-| `docs/analysis/10-wj-grid.md:258-273` | Header keys table (`:258-270`): Move column via the menu and the move-mode keys; per-feature models list `order` and `visibility`. | 1, 3 |
-| `docs/analysis/10-wj-grid.md:94-95, 279` | "First column" means first declared column. | 1 |
-| `docs/analysis/10-wj-grid.md:19-22` | `WjGridApi<T>` exists, emitted by `apiReady`, with `openColumnChooser()` as its first member. | 2 |
-| `docs/analysis/10-wj-grid.md` Decisions | New entry: hide, move and chooser (D0, D4, D14). | 1 |
-| `docs/designs/wj-grid-265-header-menu.md:173, 333`, D7 | The menu's groups are sort, width, column; hide and chooser are delivered by #262. | 2 |
-| `docs/designs/wj-grid-261-resizing.md:178` | The gesture state now covers move and drag (D15). | 3 |
-| Issue #262 "Done when" | No finger drag, no CDK, the chooser as a dialog. | 1 |
+| Where                                                  | Change                                                                                                                             | PR   |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| `docs/analysis/10-wj-grid.md:30-32`                    | Touch: columns move through move mode and the chooser; no finger drag (D0).                                                        | 1    |
+| `docs/analysis/10-wj-grid.md:105-106, 113, 116`        | Phase 2 entry for #262: what it delivers, opt-in, no CDK.                                                                          | 1    |
+| `docs/analysis/10-wj-grid.md:186`                      | Phase 9 tool panel: the chooser is a dialog, the panel may reuse it.                                                               | 1    |
+| `docs/analysis/10-wj-grid.md:213-229, 312`             | Remove the optional CDK for drag and drop (`:228-229`); dependencies stay `@angular/core` and `@angular/common`.                   | 1    |
+| `docs/analysis/10-wj-grid.md:258-273`                  | Header keys table (`:258-270`): Move column via the menu and the move-mode keys; per-feature models list `order` and `visibility`. | 1, 3 |
+| `docs/analysis/10-wj-grid.md:94-95, 279`               | "First column" means first declared column.                                                                                        | 1    |
+| `docs/analysis/10-wj-grid.md:19-22`                    | `WjGridApi<T>` exists, emitted by `apiReady`, with `openColumnChooser()` as its first member.                                      | 2    |
+| `docs/analysis/10-wj-grid.md` Decisions                | New entry: hide, move and chooser (D0, D4, D14).                                                                                   | 1    |
+| `docs/designs/wj-grid-265-header-menu.md:173, 333`, D7 | The menu's groups are sort, width, column; hide and chooser are delivered by #262.                                                 | 2    |
+| `docs/designs/wj-grid-261-resizing.md:178`             | The gesture state now covers move and drag (D15).                                                                                  | 3    |
+| Issue #262 "Done when"                                 | No finger drag, no CDK, the chooser as a dialog.                                                                                   | 1    |
 
 ## Risks
 
@@ -766,9 +766,11 @@ Order of work: texts → menu items → chooser component → grid wiring → AP
     - New `src/column-chooser/wj-grid-column-chooser.ts`, `.html`, `.scss`, `.spec.ts`; selector
       `wj-grid-column-chooser`, standalone, `OnPush`, not exported.
       - Inputs: `rows` (`{ id, header, checked, hideable, reason: 'cannot-hide' | 'space' |
-        null, position, count }[]`), `moves` (boolean), `canReset` (boolean), `announcement`
+null, position, count }[]`), `moves` (boolean), `canReset` (boolean), `announcement`
         (`{ text, seq } | null`; a new `seq` repeats the same text), `texts`.
-      - Outputs: `toggle(id, visible)`, `move(id, 'up' | 'down')`, `reset()`, `closed()`.
+      - Outputs: `toggleColumn(id, visible)`, `moveColumn(id, 'up' | 'down')`, `resetColumns()`,
+        `closed()` (prefixed so they do not shadow native DOM events, lint
+        `no-output-native`).
       - After first render it calls `showModal()` and focuses the first enabled control, else
         Done. `cancel` (Escape) and Done call `close()`; the `close` event emits `closed`. The
         component does not move focus on close.
@@ -786,7 +788,7 @@ Order of work: texts → menu items → chooser component → grid wiring → AP
       `rgb(0 0 0 / 32%)`; forced-colours border `CanvasText`; buttons at least 24 × 24 px
       (WCAG 2.5.8). Units and breakpoints per `client-conventions`.
     - Spec: opens modal, focus on the first enabled control (Done when none); checkbox emits
-      `toggle`; non-hideable row has a checked `aria-disabled` checkbox and "Cannot be hidden";
+      `toggleColumn`; non-hideable row has a checked `aria-disabled` checkbox and "Cannot be hidden";
       `space` row shows "Hidden: not enough space" with the checkbox state of its user choice;
       both apply → `space`; move buttons on every row emit with direction, edges
       `aria-disabled` and still focusable, focus kept on the moved row; no move buttons when
@@ -883,6 +885,7 @@ can see that resize behaviour did not change.
       `:1664` (`onFocusOut`), the "column left" effect (`:671-682`, one switch over the kind),
       and the resize-mode class bindings. `draft` (`:417`) stays for widths; `placeClick`
       stays.
+
     - Every existing spec in `src/wj-grid-resizing.spec.ts`, `src/wj-grid-menu.spec.ts` and
       `src/wj-grid-focus.spec.ts` must pass unchanged at the end of this commit.
 2.  **Move key reducer** (D8, § 6).
@@ -905,7 +908,7 @@ can see that resize behaviour did not change.
       - `runMenuCommand('move')` → `enterMoveMode(columnId)`: after the shared `closeMenu(true)`,
         sets `move-mode` with no target, announces `moveStarted` later.
       - `displayOrder`: `target ? move(effective, columnId, target.anchorId, target.side) :
-        effective`.
+effective`.
       - `onKeydown` (`:756`): the move-mode branch next to the resize-mode branch, calling
         `applyMoveKey` and applying its effect; after a step set `revealPending = 'nearest'`
         and refocus the moved header in `afterNextRender`.
@@ -926,7 +929,7 @@ can see that resize behaviour did not change.
     - `src/wj-grid.html`: `[class.moving]` on the header in move mode; `[class.move-mode]` on the
       header row, like `resize-mode`.
     - `src/wj-grid.scss`: `.moving` outline as `.resizing` (`:229`); `.header.move-mode
-      .menu-glyph` joins the rule at `:221-224`; header cursor `pointer` in move mode.
+.menu-glyph` joins the rule at `:221-224`; header cursor `pointer` in move mode.
 6.  **Specs.** New `src/wj-grid-moving.spec.ts`: CUJ 2, 3 and 4; each key of § 6 on the grid;
     after each step `document.activeElement` is the moved header and the mode is still on
     (Risks); announcements for step, edge, confirm (none when unchanged), cancel; Tab confirms
@@ -1003,40 +1006,40 @@ By hand on `/dev/patterns` (`npx ng serve rota --port 4317`), recorded in each P
 
 PR 1:
 
-| Check | Expected |
-| --- | --- |
+| Check                                     | Expected                                               |
+| ----------------------------------------- | ------------------------------------------------------ |
 | Edit `order` and `visibility` in the demo | Headers and cells follow; nothing written back on load |
-| Measure grid, move and hide (Goal 13) | Before and after medians in the PR description |
+| Measure grid, move and hide (Goal 13)     | Before and after medians in the PR description         |
 
 PR 2:
 
-| Check | Expected |
-| --- | --- |
-| 360, 840 and 1280 px; 200 % text at 360 px | Chooser full width below 40 rem, list scrolls, row buttons wrap (WCAG 1.4.4, 1.4.10) |
-| Keyboard only: CUJ 1, 8 | Focus as described; Tab stays inside the chooser until it closes |
-| NVDA + Firefox and Chrome, JAWS + Chrome, VoiceOver + Safari: CUJ 1, 5 | Dialog name, checkbox states, reasons, move button names, announcements |
-| Focus return from `<dialog>` in Chrome, Firefox, Safari | To the opener header, or to the app button |
-| Touch on a phone: CUJ 5 | Chooser usable with taps; buttons at least 24 × 24 px |
-| Light and dark, forced colours, English and Italian | Chooser surface, borders and disabled controls visible |
+| Check                                                                  | Expected                                                                             |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 360, 840 and 1280 px; 200 % text at 360 px                             | Chooser full width below 40 rem, list scrolls, row buttons wrap (WCAG 1.4.4, 1.4.10) |
+| Keyboard only: CUJ 1, 8                                                | Focus as described; Tab stays inside the chooser until it closes                     |
+| NVDA + Firefox and Chrome, JAWS + Chrome, VoiceOver + Safari: CUJ 1, 5 | Dialog name, checkbox states, reasons, move button names, announcements              |
+| Focus return from `<dialog>` in Chrome, Firefox, Safari                | To the opener header, or to the app button                                           |
+| Touch on a phone: CUJ 5                                                | Chooser usable with taps; buttons at least 24 × 24 px                                |
+| Light and dark, forced colours, English and Italian                    | Chooser surface, borders and disabled controls visible                               |
 
 PR 3:
 
-| Check | Expected |
-| --- | --- |
-| Keyboard only: CUJ 2 | Focus stays on the moved header; Escape restores |
-| NVDA, JAWS, VoiceOver: CUJ 2 | Position announced once per step (Open Questions) |
-| Touch on a phone: CUJ 3, 4 | Tap to place does not sort; a pan scrolls and keeps the mode |
+| Check                          | Expected                                                          |
+| ------------------------------ | ----------------------------------------------------------------- |
+| Keyboard only: CUJ 2           | Focus stays on the moved header; Escape restores                  |
+| NVDA, JAWS, VoiceOver: CUJ 2   | Position announced once per step (Open Questions)                 |
+| Touch on a phone: CUJ 3, 4     | Tap to place does not sort; a pan scrolls and keeps the mode      |
 | Light and dark, forced colours | `moving` outline at 3:1 contrast against the header (WCAG 1.4.11) |
-| RTL | Arrows and tap halves mirrored |
+| RTL                            | Arrows and tap halves mirrored                                    |
 
 PR 4:
 
-| Check | Expected |
-| --- | --- |
-| Mouse: CUJ 6 | Line follows, edge auto-scroll, click never sorts after a drag, Escape cancels |
-| Pen and touch | A press never drags; tap sorts as before |
-| Light and dark, forced colours | Drop line at 3:1 contrast against header and body (WCAG 1.4.11) |
-| RTL | Drop halves and auto-scroll mirrored |
+| Check                          | Expected                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| Mouse: CUJ 6                   | Line follows, edge auto-scroll, click never sorts after a drag, Escape cancels |
+| Pen and touch                  | A press never drags; tap sorts as before                                       |
+| Light and dark, forced colours | Drop line at 3:1 contrast against header and body (WCAG 1.4.11)                |
+| RTL                            | Drop halves and auto-scroll mirrored                                           |
 
 ### Non-functional requirements
 

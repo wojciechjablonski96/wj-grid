@@ -1,9 +1,4 @@
-// The menu inherits the grid's --wj-grid-* properties, `color-scheme` and `dir`: it is rendered
-// inside the grid, and the popover only lifts it to the top layer. Fallbacks as in wj-grid.scss.
-$menu-color: light-dark(#1b1b1f, #e4e1e6);
-$menu-background: light-dark(#f0f0f5, #2a2a2f);
-$menu-focus-background: light-dark(#dcdcea, #46464f);
-$menu-disabled-opacity: 0.38;
+@use '../menu-tokens' as *;
 
 @layer wj-grid {
   :host {

@@ -1,0 +1,66 @@
+<dialog
+  #dialog
+  class="chooser"
+  tabindex="-1"
+  [attr.aria-labelledby]="titleId()"
+  (close)="closed.emit()"
+  (keydown)="onKeydown($event)"
+>
+  <h2 class="title" [id]="titleId()">{{ texts().chooserTitle }}</h2>
+  <ul class="list">
+    @for (row of rows(); track row.id) {
+      <li class="row" [attr.data-row]="row.id">
+        <label class="label">
+          <input
+            type="checkbox"
+            [checked]="row.checked"
+            [attr.aria-disabled]="row.hideable ? null : 'true'"
+            [attr.aria-describedby]="row.reason ? reasonId(row) : null"
+            (click)="onBoxClick($event, row)"
+            (change)="onToggle($event, row)"
+          />
+          <span class="header">{{ row.header }}</span>
+        </label>
+        @if (row.reason) {
+          <span class="reason" [id]="reasonId(row)">{{ reasonText(row) }}</span>
+        }
+        @if (moves()) {
+          <span class="moves">
+            <button
+              type="button"
+              class="move"
+              data-move="up"
+              [attr.aria-label]="texts().chooserMoveUp(row.header)"
+              [attr.aria-disabled]="atEdge(row, 'up') ? 'true' : null"
+              (click)="onMove($event, row, 'up')"
+            >
+              <span class="arrow up" aria-hidden="true"></span>
+            </button>
+            <button
+              type="button"
+              class="move"
+              data-move="down"
+              [attr.aria-label]="texts().chooserMoveDown(row.header)"
+              [attr.aria-disabled]="atEdge(row, 'down') ? 'true' : null"
+              (click)="onMove($event, row, 'down')"
+            >
+              <span class="arrow down" aria-hidden="true"></span>
+            </button>
+          </span>
+        }
+      </li>
+    }
+  </ul>
+  <div class="live" aria-live="polite">{{ liveText() }}</div>
+  <div class="actions">
+    <button
+      type="button"
+      class="action"
+      [attr.aria-disabled]="canReset() ? null : 'true'"
+      (click)="onReset()"
+    >
+      {{ texts().chooserReset }}
+    </button>
+    <button type="button" class="action done" (click)="close()">{{ texts().chooserDone }}</button>
+  </div>
+</dialog>

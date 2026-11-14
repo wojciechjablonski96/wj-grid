@@ -18,8 +18,9 @@ conventions.
 
 - **Declarative, typed API.** Columns are plain objects (`WjGridColumn<T>`) given with the rows as
   inputs; every feature is an input on the column or on the grid, off by default and switched on one
-  at a time. The programmatic interface is a small typed object (`WjGridApi<T>`) handed out through
-  an output; no stringly-typed option bags.
+  at a time. The programmatic interface is a small typed object (`WjGridApi<T>`) emitted once by the
+  `apiReady` output; its first member is `openColumnChooser()` (#262), and later phases add more.
+  No stringly-typed option bags.
 - **Grid state is data.** Sorting, filters, column order, widths, pinning and grouping live in one
   serialisable state object that can be read, saved and restored (`WjGridState`), so a view survives
   a reload and the app can persist it.
@@ -262,17 +263,17 @@ Everything about the shape of the columns.
   touch) is closed by the header menu; WCAG 2.5.7 is met by the two-click path.
 - **Header keys (#260, #261, #265).** One table, which #262 extends:
 
-  | Key on a header | Effect |
-  | --- | --- |
-  | Enter | sort by this column alone, or reverse it (#260) |
-  | Shift+Enter | add, reverse or remove this column as a sort key (#260) |
-  | Ctrl/Cmd+Enter | enter resize mode on a resizable column (#261) |
-  | Alt+Down arrow, Shift+F10, ContextMenu | open the header menu, on a column that has one (#265) |
-  | Arrows, Shift+arrows (resize mode) | narrow or widen by 0.5 rem, or 4 rem with Shift (#261) |
-  | Home, End (resize mode) | minimum; fit to the content (PR 2) (#261) |
-  | Delete, Backspace (resize mode) | reset to the configured width (#261) |
-  | Enter, Tab (resize mode) | confirm (#261) |
-  | Escape (resize mode) | cancel (#261) |
+  | Key on a header                        | Effect                                                  |
+  | -------------------------------------- | ------------------------------------------------------- |
+  | Enter                                  | sort by this column alone, or reverse it (#260)         |
+  | Shift+Enter                            | add, reverse or remove this column as a sort key (#260) |
+  | Ctrl/Cmd+Enter                         | enter resize mode on a resizable column (#261)          |
+  | Alt+Down arrow, Shift+F10, ContextMenu | open the header menu, on a column that has one (#265)   |
+  | Arrows, Shift+arrows (resize mode)     | narrow or widen by 0.5 rem, or 4 rem with Shift (#261)  |
+  | Home, End (resize mode)                | minimum; fit to the content (PR 2) (#261)               |
+  | Delete, Backspace (resize mode)        | reset to the configured width (#261)                    |
+  | Enter, Tab (resize mode)               | confirm (#261)                                          |
+  | Escape (resize mode)                   | cancel (#261)                                           |
 
 - **Per-feature models.** Each feature keeps its own two-way model (`sort`, `widths`, `order`,
   `visibility`, later filters); `WjGridState` (#266) composes them rather than replacing them.

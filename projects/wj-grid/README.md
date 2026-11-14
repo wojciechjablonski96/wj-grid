@@ -36,15 +36,15 @@ next Tab leaves it. Name it with `ariaLabel` or `ariaLabelledby`; an `aria-label
 `<wj-grid>` itself does not name the grid (a dev-mode warning reminds you). A column with
 `rowHeader: true` announces its cell as the row's header.
 
-| Key                                    | Moves to                                                                      |
-| -------------------------------------- | ----------------------------------------------------------------------------- |
-| Arrow keys                             | the next cell, stopping at the edges (left and right swap in right-to-left)   |
-| Home / End                             | the first / last cell of the row                                              |
-| Ctrl+Home                              | the first header cell, with the view back at the top                          |
-| Ctrl+End                               | the last cell of the last row                                                 |
-| PageUp / PageDown                      | a page of fully visible rows minus one, in the same column                    |
-| Ctrl+Enter                             | on a resizable header: resize mode (see [Resizing](#resizing))                |
-| Alt+Down arrow, Shift+F10, ContextMenu | on a sortable or resizable header: its menu (see [Header menu](#header-menu)) |
+| Key                                    | Moves to                                                                    |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| Arrow keys                             | the next cell, stopping at the edges (left and right swap in right-to-left) |
+| Home / End                             | the first / last cell of the row                                            |
+| Ctrl+Home                              | the first header cell, with the view back at the top                        |
+| Ctrl+End                               | the last cell of the last row                                               |
+| PageUp / PageDown                      | a page of fully visible rows minus one, in the same column                  |
+| Ctrl+Enter                             | on a resizable header: resize mode (see [Resizing](#resizing))              |
+| Alt+Down arrow, Shift+F10, ContextMenu | on a header with a menu: the menu (see [Header menu](#header-menu))         |
 
 Cmd counts as Ctrl on every platform. Space, Shift+Space and Shift with an arrow key are
 reserved for selection (a later phase): the grid stops them from scrolling and does nothing yet.
@@ -177,9 +177,10 @@ read, set or save it.
 
 ## Header menu
 
-A header whose column is `sortable` or `resizable` has a menu, opened from the chevron glyph at its end (a
-click or a tap) or, on the focused header, with Alt+Down arrow, Shift+F10 or the ContextMenu key
-(Option+Down arrow on macOS). The glyph toggles the menu and never sorts. It opens while the grid
+A header has a menu when its column is `sortable`, `resizable` or can be hidden, and on the
+always-shown column when the [column chooser](#column-chooser) is available. It opens from the
+chevron glyph at its end (a click or a tap) or, on the focused header, with Alt+Down arrow,
+Shift+F10 or the ContextMenu key (Option+Down arrow on macOS). The glyph toggles the menu and never sorts. It opens while the grid
 is loading or shows an error. Its items:
 
 | Item             | Does                                                                                                  |
@@ -192,6 +193,8 @@ is loading or shows an error. Its items:
 | Fit to content   | fits the column, the same width as End in resize mode, and confirms                                   |
 | Reset width      | removes the column's entry from `widths`; unavailable without one                                     |
 | Reset all widths | removes the entries of every resizable column, hidden ones too, in one write; unavailable without any |
+| Hide column      | hides the column (`visibility[id] = false`); only on a column the user can hide                       |
+| Columns…         | opens the [column chooser](#column-chooser); whenever the chooser is available                        |
 
 | Key in the menu | Does                                                       |
 | --------------- | ---------------------------------------------------------- |
@@ -206,6 +209,9 @@ is loading or shows an error. Its items:
   choosing it changes nothing. Keys of unknown or non-sortable columns stay in `sort`. A sort
   from the menu is announced as one from the header.
 - Reset all widths keeps the entries of unknown and non-resizable columns.
+- Items come in three groups, sort, width and column, with a separator between groups. Hide
+  column moves focus to the header now at the column's place, else the previous one, and
+  announces `columnHidden`.
 - The menu opens on its first item and closes after a choice, with focus back on the header. A
   press outside closes it and focus goes where the press went; a scroll of the grid or the page,
   or a resize of the window, closes it onto the header. It stays open, and keeps focus on its
@@ -249,9 +255,44 @@ visibility = signal<Readonly<Record<string, boolean>>>({}); // e.g. { notes: tru
 - The grid never writes `order` or `visibility` on load or when `columns` change, and changing
   them does not sort the rows again. Focus stays on its column when the order changes; on a
   column that hides it moves to the column now at its place, on the same row.
-- `reorderColumns` opts the grid into moving columns by the user. The menu items, the column
-  chooser and the gestures arrive in later versions; until then the models are driven from
-  outside.
+- `reorderColumns` opts the grid into moving columns by the user: Move up and Move down in the
+  column chooser. Moving from the header and by drag arrive in a later version.
+
+### Column chooser
+
+A modal dialog that lists every declared column, hidden ones too, in display order. It is
+available when a column can be hidden or `reorderColumns` is on, and opens from the Columns…
+item of a header menu or from the app (see [API](#api)).
+
+- Each column has a checkbox that shows or hides it at once; there is no Apply. A column that
+  cannot be hidden stays checked, `aria-disabled`, with the reason `chooserCannotHide`; a
+  column that `hideBelow` hides now says `chooserHiddenForSpace` and still keeps the user's
+  choice.
+- With `reorderColumns`, each row has Move up and Move down, which move the column one place
+  among all declared columns and announce its position (`chooserPosition`). Edge buttons are
+  `aria-disabled` and keep focus.
+- Reset columns writes `order = []` and `visibility = {}` in one step and leaves `widths` and
+  `sort`; it is `aria-disabled` when both are already empty.
+- Escape or Done closes it. Focus goes back to the header whose menu opened it, else to the
+  element that had focus when the app opened it, else to the grid's active cell. While it is
+  open no header menu opens. It announces from its own live region, as the modal makes the rest
+  of the page inert.
+
+## API
+
+The grid emits a small command object, `WjGridApi<T>`, once through its `apiReady` output after
+its first render. Keep it to open the column chooser from a button of the app, for example for
+screen reader users on touch, where the header menu is hard to reach:
+
+```html
+<button type="button" (click)="gridApi?.openColumnChooser()">Columns</button>
+<wj-grid [columns]="columns" [rows]="rows" (apiReady)="gridApi = $event" />
+```
+
+- `openColumnChooser()` ends a resize in progress (keeping its width) and closes an open menu
+  first. It does nothing while the chooser is open, and when no column can be hidden and
+  `reorderColumns` is off (a warning in dev mode).
+- Calls after the grid is destroyed do nothing.
 
 ## Size and narrow screens
 

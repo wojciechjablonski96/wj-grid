@@ -1,0 +1,7 @@
+// Fallbacks of the --wj-grid-menu-* properties, shared by the header menu and the column chooser.
+// Both inherit the grid's --wj-grid-* properties, `color-scheme` and `dir`: they are rendered
+// inside the grid, and the top layer only lifts them out of its scrolling box.
+$menu-color: light-dark(#1b1b1f, #e4e1e6);
+$menu-background: light-dark(#f0f0f5, #2a2a2f);
+$menu-focus-background: light-dark(#dcdcea, #46464f);
+$menu-disabled-opacity: 0.38;
