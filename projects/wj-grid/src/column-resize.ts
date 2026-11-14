@@ -79,7 +79,7 @@ function headerWidth(header: HTMLElement): number {
 
 /** The laid-out width of a node's contents, overflow included. */
 function rangeWidth(node: Node): number {
-  const range = document.createRange();
+  const range = (node.ownerDocument ?? document).createRange();
   range.selectNodeContents(node);
   return range.getBoundingClientRect().width;
 }
@@ -93,19 +93,19 @@ function inlinePadding(style: CSSStyleDeclaration): number {
 
 /** Resize mode: the column, its width before the mode (to cancel) and the width shown. */
 export interface ResizeModeState {
-  columnId: string;
-  original: number;
-  draft: number;
+  readonly columnId: string;
+  readonly original: number;
+  readonly draft: number;
 }
 
 /** The parts of a `keydown` the reducer reads. */
 export interface ResizeKey {
-  key: string;
-  shiftKey: boolean;
-  ctrlKey: boolean;
-  metaKey: boolean;
-  altKey: boolean;
-  repeat: boolean;
+  readonly key: string;
+  readonly shiftKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly altKey: boolean;
+  readonly repeat: boolean;
 }
 
 /** What the grid does after a key in resize mode. */
@@ -124,9 +124,9 @@ export type ResizeEffect =
  * default action is prevented.
  */
 export interface ResizeKeyResult {
-  state: ResizeModeState | null;
-  effect: ResizeEffect;
-  preventDefault: boolean;
+  readonly state: ResizeModeState | null;
+  readonly effect: ResizeEffect;
+  readonly preventDefault: boolean;
 }
 
 /** Keys that do nothing in resize and move mode but must not scroll or navigate (with Shift+F10). */

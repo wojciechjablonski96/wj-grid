@@ -14,8 +14,8 @@ export interface SortColumn<T> {
 
 /** A key of the sort with the column it sorts by. */
 export interface SortSpec<T> {
-  column: SortColumn<T>;
-  direction: WjGridSortDirection;
+  readonly column: SortColumn<T>;
+  readonly direction: WjGridSortDirection;
 }
 
 function isBlank(value: unknown): boolean {

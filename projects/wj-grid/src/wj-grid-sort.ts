@@ -3,8 +3,8 @@ export type WjGridSortDirection = 'asc' | 'desc';
 
 /** One key of the sort: a column and its direction. */
 export interface WjGridSortKey {
-  columnId: string;
-  direction: WjGridSortDirection;
+  readonly columnId: string;
+  readonly direction: WjGridSortDirection;
 }
 
 /**

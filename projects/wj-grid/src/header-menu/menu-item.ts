@@ -18,35 +18,35 @@ export type MenuItemId =
 
 /** One item of a header's menu (docs/designs/wj-grid-265-header-menu.md). */
 export interface MenuItem {
-  id: MenuItemId;
-  label: string;
+  readonly id: MenuItemId;
+  readonly label: string;
   /** A command runs and closes the menu; a radio shows a checked state (the sort direction). */
-  kind: 'command' | 'radio';
-  checked?: boolean;
+  readonly kind: 'command' | 'radio';
+  readonly checked?: boolean;
   /** A disabled item is still a stop for the arrows, and does nothing when chosen. */
-  disabled?: boolean;
+  readonly disabled?: boolean;
   /** Items of different groups are separated. */
-  group: 'sort' | 'width' | 'column';
+  readonly group: 'sort' | 'width' | 'column';
 }
 
 /** What the items depend on besides the column. */
 export interface MenuState<T> {
   /** Every declared column, hidden ones included. */
-  columns: readonly WjGridColumn<T>[];
-  widths: Readonly<Record<string, number>>;
+  readonly columns: readonly WjGridColumn<T>[];
+  readonly widths: Readonly<Record<string, number>>;
   /** The effective keys of the sort, by column id; hidden columns included. */
-  sort: ReadonlyMap<string, { direction: WjGridSortDirection }>;
+  readonly sort: ReadonlyMap<string, { direction: WjGridSortDirection }>;
   /**
    * The menu offers Columns…: the chooser is available and the column has a menu (#262 D10).
    * The grid decides which columns have a menu, so a plain column never gets one for this item.
    */
-  chooser: boolean;
+  readonly chooser: boolean;
   /** The user can hide this column: it is `hideable` and not the always-shown column. */
-  hideable: boolean;
+  readonly hideable: boolean;
   /** The grid has `reorderColumns`: the menu offers Move column (#262 D8, D10). */
-  reorder: boolean;
+  readonly reorder: boolean;
   /** How many columns are shown; Move column is disabled when only one is. */
-  shownCount: number;
+  readonly shownCount: number;
 }
 
 /** The items of a column's menu, in order: sort, width, column; none means no menu. */

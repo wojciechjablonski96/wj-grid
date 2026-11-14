@@ -9,11 +9,11 @@ export type WjGridAlign = 'start' | 'center' | 'end';
 /** The context of a column's `cell` template. */
 export interface WjGridCellContext<T> {
   /** The cell's value, before formatting (`let-value`). */
-  $implicit: unknown;
+  readonly $implicit: unknown;
   /** The row the cell belongs to. */
-  row: T;
+  readonly row: T;
   /** The column the cell belongs to. */
-  column: WjGridColumn<T>;
+  readonly column: WjGridColumn<T>;
 }
 
 /**
@@ -25,17 +25,17 @@ export interface WjGridCellContext<T> {
  */
 export interface WjGridColumn<T> {
   /** Unique among the columns; identifies the column in events and in the saved state. */
-  id: string;
+  readonly id: string;
   /** The header text, already translated by the app. */
-  header: string;
+  readonly header: string;
   /** The property of the row to show. */
-  field?: keyof T & string;
+  readonly field?: keyof T & string;
   /** A computed value, for what is not a single property; wins over `field`. */
-  value?: (row: T) => unknown;
+  readonly value?: (row: T) => unknown;
   /** Defaults to `text`. */
-  type?: WjGridColumnType;
+  readonly type?: WjGridColumnType;
   /** The cell's text; replaces the default format of `type`. */
-  format?: (value: unknown, row: T) => string;
+  readonly format?: (value: unknown, row: T) => string;
   /**
    * A template for the cell's content, for anything richer than text. Widgets in it (buttons,
    * links, inputs) stay out of the Tab order, so the grid remains one Tab stop: Enter or F2 on
@@ -43,27 +43,27 @@ export interface WjGridColumn<T> {
    * Escape (or F2 again) returns to the cell. A click on a widget enters the cell too. A key the
    * content handles itself is kept by calling `preventDefault()` on its `keydown`.
    */
-  cell?: TemplateRef<WjGridCellContext<T>>;
+  readonly cell?: TemplateRef<WjGridCellContext<T>>;
   /** Alignment of header and cells; numbers default to `end`, the rest to `start`. */
-  align?: WjGridAlign;
+  readonly align?: WjGridAlign;
   /**
    * A fixed width in rem; wins over `flex`, `minWidth` and `maxWidth` while the column is not
    * resized (see `resizable`).
    */
-  width?: number;
+  readonly width?: number;
   /** The share of the free space the column takes, as in CSS `flex-grow`. Defaults to 1. */
-  flex?: number;
+  readonly flex?: number;
   /**
    * The narrowest a flexible column gets, in rem. Defaults to 5. On a resizable column it is also
    * the narrowest the user can make it, with or without `width`; without it the floor is 5 rem, or
    * `width` when narrower.
    */
-  minWidth?: number;
+  readonly minWidth?: number;
   /**
    * The widest a flexible column gets, in rem. On a resizable column it is also the widest the
    * user can make it, with or without `width`; without it the ceiling is 100 rem.
    */
-  maxWidth?: number;
+  readonly maxWidth?: number;
   /**
    * The user can resize the column: drag the handle at the end of its header, or click the handle
    * and then click in the header row where the edge should go; on the keyboard, Ctrl+Enter
@@ -75,9 +75,9 @@ export interface WjGridColumn<T> {
    * fit. The result is written to the grid's `widths`, which wins over `width`, `flex`, `minWidth`
    * and `maxWidth` and stays within `minWidth` and `maxWidth`. Off by default.
    */
-  resizable?: boolean;
+  readonly resizable?: boolean;
   /** Announces this column's cell as the row's header. Off by default. */
-  rowHeader?: boolean;
+  readonly rowHeader?: boolean;
   /**
    * Hides the column while the grid is narrower than this, in rem of the grid's own width (not
    * the window's), so the same rule holds on a phone and in a narrow pane, and follows the
@@ -88,20 +88,20 @@ export interface WjGridColumn<T> {
    * `visibility`: a column narrower grids hide stays hidden whatever the user chose. A column with `hideBelow: 26` is hidden below
    * 26 rem, like a `width < 26rem` query. Assumes the app does not change the root font size.
    */
-  hideBelow?: number;
+  readonly hideBelow?: number;
   /**
    * The column is shown until the user chooses otherwise; `false` starts it hidden. The user's
    * choice, in the grid's `visibility`, wins over it. Only a `hideable` column can start hidden:
    * on any other column `false` is ignored, with a warning in development. Default `true`.
    */
-  visible?: boolean;
+  readonly visible?: boolean;
   /**
    * The user can hide the column and show it again; the choice is written to the grid's
    * `visibility`. Ignored on the row-header column (else the first declared column), which always
    * stays. `hideBelow` still hides the column on a narrow grid, whatever the user chose. Off by
    * default.
    */
-  hideable?: boolean;
+  readonly hideable?: boolean;
   /**
    * The column sorts: Enter or a click on its header sorts by it alone (again: reversed), and
    * Shift+Enter or Shift+click adds it as a further key (again: reversed, then removed). The
@@ -110,12 +110,12 @@ export interface WjGridColumn<T> {
    * whole sort in words. A `text` column sorts by its text, as shown; the other types by their
    * value. Off by default.
    */
-  sortable?: boolean;
+  readonly sortable?: boolean;
   /**
    * Compares two values of the column (`value(row)`, or `row[field]`) in ascending order, in
    * place of the default of its `type`. Empty values (`null`, `undefined`, `''`) never reach it:
    * the grid puts them last in both directions, applies the direction and keeps ties in the
    * order of the rows input.
    */
-  compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
+  readonly compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
 }

@@ -4,6 +4,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   input,
   output,
@@ -81,9 +82,7 @@ export class WjGridColumnChooser {
     });
   }
 
-  protected titleId(): string {
-    return `${this.idPrefix()}-chooser-title`;
-  }
+  protected readonly titleId = computed(() => `${this.idPrefix()}-chooser-title`);
 
   protected reasonId(row: ChooserRow): string {
     return `${this.idPrefix()}-chooser-${row.id}-reason`;
@@ -154,11 +153,11 @@ export class WjGridColumnChooser {
   }
 
   /** Repeated text gets a trailing no-break space on odd seqs, so it is read again. */
-  protected liveText(): string {
+  protected readonly liveText = computed(() => {
     const announcement = this.announcement();
     if (!announcement) {
       return '';
     }
     return announcement.seq % 2 ? announcement.text + ' ' : announcement.text;
-  }
+  });
 }

@@ -19,6 +19,8 @@
     [style.--wj-grid-row-height.rem]="headerHeight()"
   >
     @for (column of resolved(); track column.id; let i = $index) {
+      @let size = layout().get(column.id)!;
+      @let header = headers().get(column.id)!;
       <div
         class="cell"
         role="columnheader"
@@ -27,19 +29,19 @@
         [attr.data-col]="i"
         [attr.aria-colindex]="i + 1"
         [tabindex]="tabIndexOf(0, i)"
-        [style.flex]="layout().get(column.id)!.flex"
-        [style.min-width.rem]="layout().get(column.id)!.minWidth"
-        [style.max-width.rem]="layout().get(column.id)!.maxWidth"
-        [style.justify-content]="justifyOf(column.align)"
+        [style.flex]="size.flex"
+        [style.min-width.rem]="size.minWidth"
+        [style.max-width.rem]="size.maxWidth"
+        [style.justify-content]="header.justify"
         [class.sortable]="column.source.sortable"
         [class.resizable]="column.source.resizable"
-        [class.has-menu]="hasMenu(column)"
+        [class.has-menu]="header.menu"
         [class.resizing]="draft()?.columnId === column.id"
         [class.moving]="movingId() === column.id"
-        [attr.aria-sort]="column.source.sortable ? ariaSortOf(column.id) : null"
-        [attr.aria-describedby]="describedBy(column)"
-        [attr.aria-haspopup]="hasMenu(column) ? 'menu' : null"
-        [attr.aria-keyshortcuts]="hasMenu(column) ? 'Alt+ArrowDown Shift+F10' : null"
+        [attr.aria-sort]="header.ariaSort"
+        [attr.aria-describedby]="header.describedBy"
+        [attr.aria-haspopup]="header.menu ? 'menu' : null"
+        [attr.aria-keyshortcuts]="header.menu ? 'Alt+ArrowDown Shift+F10' : null"
       >
         <span class="header-text">{{ column.header }}</span>
         @if (column.source.sortable) {
@@ -47,13 +49,11 @@
           <span
             class="sort-indicator"
             aria-hidden="true"
-            [attr.data-sort]="sortState().get(column.id)?.direction ?? 'none'"
-            [attr.data-sort-position]="
-              sortKeys().length > 1 ? sortState().get(column.id)?.position : null
-            "
+            [attr.data-sort]="header.sort"
+            [attr.data-sort-position]="header.sortPosition"
           ></span>
         }
-        @if (hasMenu(column)) {
+        @if (header.menu) {
           <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10, #265). -->
           <span
             class="menu-glyph"
@@ -89,6 +89,7 @@
             [style.transform]="'translateY(' + entry.offset + 'rem)'"
           >
             @for (column of resolved(); track column.id; let i = $index) {
+              @let size = layout().get(column.id)!;
               <div
                 class="cell"
                 data-wj-grid-cell
@@ -98,9 +99,9 @@
                 [attr.aria-colindex]="i + 1"
                 [tabindex]="tabIndexOf(entry.index + 1, i)"
                 [class]="classOfCell(column, entry.row)"
-                [style.flex]="layout().get(column.id)!.flex"
-                [style.min-width.rem]="layout().get(column.id)!.minWidth"
-                [style.max-width.rem]="layout().get(column.id)!.maxWidth"
+                [style.flex]="size.flex"
+                [style.min-width.rem]="size.minWidth"
+                [style.max-width.rem]="size.maxWidth"
                 [style.text-align]="column.align"
               >
                 @if (column.cell; as template) {
@@ -140,15 +141,15 @@
   <!-- What headers are described by (aria-describedby): the hints, secondary keys. -->
   <div class="visually-hidden">
     @if (anySortable()) {
-      <span [id]="gridId + '-sort-hint'">{{ sortHint() }}</span>
+      <span [id]="gridId + '-sort-hint'">{{ texts().sortHint }}</span>
       @for (key of secondaryKeys(); track key.id) {
         <span [id]="key.id">{{ key.text }}</span>
       }
     }
     @if (anyResizable()) {
-      <span [id]="gridId + '-resize-hint'">{{ resizeHint() }}</span>
+      <span [id]="gridId + '-resize-hint'">{{ texts().resizeHint }}</span>
     }
-    <span [id]="gridId + '-menu-hint'">{{ menuHint() }}</span>
+    <span [id]="gridId + '-menu-hint'">{{ texts().menuHint }}</span>
   </div>
 }
 <!-- Where a dragged column will go (#262, § 9): rendered only while a drop would move it. -->

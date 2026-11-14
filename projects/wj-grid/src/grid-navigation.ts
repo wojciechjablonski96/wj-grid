@@ -11,31 +11,31 @@ export type GridMode = 'navigation' | 'interaction';
 
 export interface GridPosition {
   /** 0 is the header row. */
-  row: number;
-  col: number;
+  readonly row: number;
+  readonly col: number;
 }
 
 /** The active cell: the grid's single Tab stop, whether or not the grid has focus. */
 export interface ActiveCell extends GridPosition {
   /** The row's key, `null` on the header row. */
-  rowKey: unknown;
-  columnId: string;
-  mode: GridMode;
+  readonly rowKey: unknown;
+  readonly columnId: string;
+  readonly mode: GridMode;
 }
 
 export interface GridDims {
   /** Data rows; logical rows run from 0 to `rowCount`. */
-  rowCount: number;
-  colCount: number;
-  pageRows: number;
-  rtl: boolean;
+  readonly rowCount: number;
+  readonly colCount: number;
+  readonly pageRows: number;
+  readonly rtl: boolean;
 }
 
 export interface KeyMods {
-  ctrl: boolean;
-  meta: boolean;
-  shift: boolean;
-  alt: boolean;
+  readonly ctrl: boolean;
+  readonly meta: boolean;
+  readonly shift: boolean;
+  readonly alt: boolean;
 }
 
 /** A key the grid keeps for a later phase: its default is prevented and nothing moves. */

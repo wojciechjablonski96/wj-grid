@@ -10,26 +10,26 @@ export const MAX_RESIZE_WIDTH = 100;
 
 /** The narrowest and widest a column can be resized to, in rem, on the 1/16 rem grid. */
 export interface WjGridBounds {
-  min: number;
-  max: number;
+  readonly min: number;
+  readonly max: number;
 }
 
 /** A column with its defaults applied and its formatter built once, ready for rendering. */
 export interface WjGridResolvedColumn<T> {
-  id: string;
-  header: string;
-  align: WjGridAlign;
+  readonly id: string;
+  readonly header: string;
+  readonly align: WjGridAlign;
   /** The CSS `flex` shorthand. */
-  flex: string;
+  readonly flex: string;
   /** In rem, or `null` for none. */
-  minWidth: number | null;
-  maxWidth: number | null;
+  readonly minWidth: number | null;
+  readonly maxWidth: number | null;
   /** The bounds of a resize, whether or not the column is resizable. */
-  bounds: WjGridBounds;
-  cell: TemplateRef<WjGridCellContext<T>> | undefined;
+  readonly bounds: WjGridBounds;
+  readonly cell: TemplateRef<WjGridCellContext<T>> | undefined;
   /** The column's cells are `rowheader`s instead of `gridcell`s. */
-  rowHeader: boolean;
-  source: WjGridColumn<T>;
+  readonly rowHeader: boolean;
+  readonly source: WjGridColumn<T>;
   value(row: T): unknown;
   text(row: T): string;
 }

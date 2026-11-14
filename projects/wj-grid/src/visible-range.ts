@@ -1,7 +1,7 @@
 /** The rows to render: indexes `first` up to, not including, `end`. */
 export interface VisibleRange {
-  first: number;
-  end: number;
+  readonly first: number;
+  readonly end: number;
 }
 
 /**

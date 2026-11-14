@@ -1,9 +1,9 @@
 /** One key of the sort as the announcement names it. */
 export interface WjGridSortedKey {
   /** The column's header. */
-  header: string;
+  readonly header: string;
   /** The direction, already `sortAscending` or `sortDescending`. */
-  direction: string;
+  readonly direction: string;
 }
 
 /**
@@ -15,100 +15,100 @@ export interface WjGridSortedKey {
  */
 export interface WjGridTexts {
   /** A `boolean` column's `true`. */
-  yes: string;
+  readonly yes: string;
   /** A `boolean` column's `false`. */
-  no: string;
+  readonly no: string;
   /** Ascending, a lowercase fragment for `sortedBy` and `sortKey`. */
-  sortAscending: string;
+  readonly sortAscending: string;
   /** Descending, a lowercase fragment for `sortedBy` and `sortKey`. */
-  sortDescending: string;
+  readonly sortDescending: string;
   /** Announced after a sort from the header: every key, primary first. */
-  sortedBy: (keys: readonly WjGridSortedKey[]) => string;
+  readonly sortedBy: (keys: readonly WjGridSortedKey[]) => string;
   /** Announced when a sort from the header removed the last key. */
-  notSorted: string;
+  readonly notSorted: string;
   /** The description of every sortable header: how to sort by keyboard. */
-  sortHint: string;
+  readonly sortHint: string;
   /** The description of a secondary sort key's header: its position (2 or more) and direction. */
-  sortKey: (position: number, direction: string) => string;
+  readonly sortKey: (position: number, direction: string) => string;
   /** The description of every resizable header: how to resize by keyboard. */
-  resizeHint: string;
+  readonly resizeHint: string;
   /** Announced when resize mode starts: the header and the keys of the mode. */
-  resizeStarted: (header: string) => string;
+  readonly resizeStarted: (header: string) => string;
   /**
    * Announced after a width step: the header and the share of the grid's visible width the
    * column takes, as a number (0.31 for 31%; it can exceed 1 on a narrow grid).
    */
-  columnWidth: (header: string, share: number) => string;
+  readonly columnWidth: (header: string, share: number) => string;
   /** Announced when a resize reaches the column's minimum width. */
-  widthMinimum: (header: string) => string;
+  readonly widthMinimum: (header: string) => string;
   /** Announced when a resize reaches the column's maximum width. */
-  widthMaximum: (header: string) => string;
+  readonly widthMaximum: (header: string) => string;
   /** Announced when a resize changed the width: the header and its share, as `columnWidth`. */
-  widthSet: (header: string, share: number) => string;
+  readonly widthSet: (header: string, share: number) => string;
   /** Announced when a resize is cancelled: the header and the share it is back to. */
-  widthCancelled: (header: string, share: number) => string;
+  readonly widthCancelled: (header: string, share: number) => string;
   /** Announced when a column's width is reset to its declared width. */
-  widthReset: (header: string) => string;
+  readonly widthReset: (header: string) => string;
   /** Announced after a fit (End, or a double-click on the handle): the header and its share. */
-  widthFitted: (header: string, share: number) => string;
+  readonly widthFitted: (header: string, share: number) => string;
   /** Announced after Reset all widths in the header menu. */
-  widthsReset: string;
+  readonly widthsReset: string;
   /** The accessible name of a header's menu: the header and the word for the menu. */
-  menuLabel: (header: string) => string;
+  readonly menuLabel: (header: string) => string;
   /** The description of every header with a menu: the keys that open it. */
-  menuHint: string;
+  readonly menuHint: string;
   /** The menu item that starts resize mode on the column. */
-  menuResize: string;
+  readonly menuResize: string;
   /** The menu item that fits the column to its content. */
-  menuFit: string;
+  readonly menuFit: string;
   /** The menu item that resets the column to its declared width. */
-  menuResetWidth: string;
+  readonly menuResetWidth: string;
   /** The menu item that resets every resizable column to its declared width. */
-  menuResetAllWidths: string;
+  readonly menuResetAllWidths: string;
   /** The menu item, a radio, that sorts by the column ascending. */
-  menuSortAscending: string;
+  readonly menuSortAscending: string;
   /** The menu item, a radio, that sorts by the column descending. */
-  menuSortDescending: string;
+  readonly menuSortDescending: string;
   /** The menu item that appends the column to the sort, ascending. */
-  menuAddToSort: string;
+  readonly menuAddToSort: string;
   /** The menu item that removes the column from the sort. */
-  menuRemoveFromSort: string;
+  readonly menuRemoveFromSort: string;
   /** The menu item that starts move mode (#262 D8). */
-  menuMove: string;
+  readonly menuMove: string;
   /** Announced when move mode starts, with the column's position among the shown columns. */
-  moveStarted: (header: string, position: number, count: number) => string;
+  readonly moveStarted: (header: string, position: number, count: number) => string;
   /** Announced after each step in move mode, and again at the first or last position. */
-  columnPosition: (header: string, position: number, count: number) => string;
+  readonly columnPosition: (header: string, position: number, count: number) => string;
   /** Announced when move mode ends with the column at a new position. */
-  columnMoved: (header: string, position: number, count: number) => string;
+  readonly columnMoved: (header: string, position: number, count: number) => string;
   /** Announced when move mode is cancelled. */
-  moveCancelled: (header: string, position: number, count: number) => string;
+  readonly moveCancelled: (header: string, position: number, count: number) => string;
   /** The menu item that hides the column. */
-  menuHide: string;
+  readonly menuHide: string;
   /** The menu item that opens the column chooser. */
-  menuColumns: string;
+  readonly menuColumns: string;
   /** Announced after the user hid a column. */
-  columnHidden: (header: string) => string;
+  readonly columnHidden: (header: string) => string;
   /** Announced after the user showed a column in the column chooser. */
-  columnShown: (header: string) => string;
+  readonly columnShown: (header: string) => string;
   /** Announced after Reset columns in the column chooser. */
-  columnsReset: string;
+  readonly columnsReset: string;
   /** The title of the column chooser. */
-  chooserTitle: string;
+  readonly chooserTitle: string;
   /** The button that moves a column one place up the chooser's list. */
-  chooserMoveUp: (header: string) => string;
+  readonly chooserMoveUp: (header: string) => string;
   /** The button that moves a column one place down the chooser's list. */
-  chooserMoveDown: (header: string) => string;
+  readonly chooserMoveDown: (header: string) => string;
   /** Announced after a move in the chooser: the column and its place in the list. */
-  chooserPosition: (header: string, position: number, count: number) => string;
+  readonly chooserPosition: (header: string, position: number, count: number) => string;
   /** The reason next to a column the user cannot hide. */
-  chooserCannotHide: string;
+  readonly chooserCannotHide: string;
   /** The reason next to a column hidden because the grid is too narrow for it. */
-  chooserHiddenForSpace: string;
+  readonly chooserHiddenForSpace: string;
   /** The chooser's button that puts back the declared order and visibility. */
-  chooserReset: string;
+  readonly chooserReset: string;
   /** The button that closes the chooser. */
-  chooserDone: string;
+  readonly chooserDone: string;
 }
 
 /** A complete set of texts, with the locale that formats dates and numbers alongside them. */

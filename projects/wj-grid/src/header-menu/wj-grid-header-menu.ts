@@ -5,6 +5,7 @@ import {
   ElementRef,
   afterNextRender,
   afterRenderEffect,
+  computed,
   inject,
   input,
   output,
@@ -102,9 +103,7 @@ export class WjGridHeaderMenu {
   }
 
   /** The id of the caption, which describes the radio items. */
-  protected captionId(): string {
-    return `${this.idPrefix()}-key`;
-  }
+  protected readonly captionId = computed(() => `${this.idPrefix()}-key`);
 
   /** The caption goes before the first sort item. */
   protected startsSort(index: number): boolean {
@@ -113,9 +112,7 @@ export class WjGridHeaderMenu {
   }
 
   /** Radio items leave room at their start for the check mark, and the others align with them. */
-  protected hasRadio(): boolean {
-    return this.items().some((item) => item.kind === 'radio');
-  }
+  protected readonly hasRadio = computed(() => this.items().some((item) => item.kind === 'radio'));
 
   /** A separator goes before an item that starts a new group. */
   protected startsGroup(index: number): boolean {

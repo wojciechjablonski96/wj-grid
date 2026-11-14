@@ -54,6 +54,7 @@ import { WjGridAlign, WjGridColumn } from './wj-grid-column';
 import { WjGridIntl } from './wj-grid-intl';
 import {
   WjGridSortCommand,
+  WjGridSortDirection,
   WjGridSortKey,
   applySortAction,
   applySortCommand,
@@ -106,6 +107,12 @@ const DROP_LINE_HALF = 0.0625;
 /** The delay of a width announcement after the last step, and of a pointer entry, in ms. */
 const ANNOUNCE_DELAY = 300;
 
+/** How long the pointer rests on a truncated cell before its tooltip shows, in ms. */
+const TOOLTIP_SHOW_DELAY = 500;
+
+/** How long a tooltip stays after the pointer leaves, so the pointer can reach it, in ms. */
+const TOOLTIP_HIDE_DELAY = 300;
+
 /** Appended to an announcement that repeats the previous one, so it is read again. */
 const NO_BREAK_SPACE = String.fromCodePoint(0xa0);
 
@@ -119,9 +126,31 @@ function usableWidth(value: unknown): value is number {
 
 /** The CSS sizing of a shown column, as its header and body cells bind it. */
 interface ColumnLayout {
-  flex: string;
-  minWidth: number | null;
-  maxWidth: number | null;
+  readonly flex: string;
+  readonly minWidth: number | null;
+  readonly maxWidth: number | null;
+}
+
+/** What a shown header binds besides its column and size. */
+interface HeaderView {
+  /** Its alignment, as `justify-content`. */
+  readonly justify: string;
+  /** Whether it has a header menu. */
+  readonly menu: boolean;
+  readonly ariaSort: string | null;
+  readonly describedBy: string | null;
+  /** Its sort direction, or 'none', for the CSS-drawn indicator. */
+  readonly sort: WjGridSortDirection | 'none';
+  /** Its position among several sort keys, for the indicator; null with one key or none. */
+  readonly sortPosition: number | null;
+}
+
+/** A header cell is a flex row (text and sort indicator): its alignment as `justify-content`. */
+function justifyOf(align: WjGridAlign): string {
+  if (align === 'center') {
+    return 'center';
+  }
+  return align === 'end' ? 'flex-end' : 'flex-start';
 }
 
 /** Two layouts by value, so a write that changes no shown width leaves the cells alone. */
@@ -138,20 +167,24 @@ function sameLayout(a: Map<string, ColumnLayout>, b: Map<string, ColumnLayout>):
   return true;
 }
 
-/** A pointer pressed on a resize handle: Pressed, then Dragging once it moved far enough. */
+/**
+ * A pointer pressed on a resize handle: Pressed, then Dragging once it moved far enough. The
+ * fields a pointer move updates are writable: the gesture is a plain field, written in place on
+ * every move rather than copied.
+ */
 interface Press {
-  columnId: string;
-  pointerId: number;
-  startX: number;
+  readonly columnId: string;
+  readonly pointerId: number;
+  readonly startX: number;
   /** The column's width when the press began, in rem, to cancel a drag. */
-  original: number;
-  handle: HTMLElement;
+  readonly original: number;
+  readonly handle: HTMLElement;
   /** The pending animation frame of a drag, or 0. */
   frame: number;
   lastX: number;
   dragging: boolean;
   /** Removes the gesture's listeners from the handle. */
-  detach: () => void;
+  readonly detach: () => void;
 }
 
 /**
@@ -160,19 +193,22 @@ interface Press {
  * shown until the mode ends, or null while it stays in place (D8).
  */
 type Gesture =
-  | { kind: 'idle' }
-  | ({ kind: 'resize-press' } & Press)
-  | { kind: 'resize-mode'; columnId: string; original: number }
-  | { kind: 'move-mode'; columnId: string; target: MoveTarget | null }
-  | ({ kind: 'move-press' } & ColumnPress);
+  | { readonly kind: 'idle' }
+  | ({ readonly kind: 'resize-press' } & Press)
+  | { readonly kind: 'resize-mode'; readonly columnId: string; readonly original: number }
+  | { readonly kind: 'move-mode'; readonly columnId: string; readonly target: MoveTarget | null }
+  | ({ readonly kind: 'move-press' } & ColumnPress);
 
-/** A mouse pressed on a header (#262, § 9): Pressed, then Dragging once it moved far enough. */
+/**
+ * A mouse pressed on a header (#262, § 9): Pressed, then Dragging once it moved far enough. The
+ * fields a pointer move or a frame updates are writable, as in `Press`.
+ */
 interface ColumnPress {
-  columnId: string;
-  pointerId: number;
-  startX: number;
+  readonly columnId: string;
+  readonly pointerId: number;
+  readonly startX: number;
   lastX: number;
-  header: HTMLElement;
+  readonly header: HTMLElement;
   /** The pending animation frame of a drag, or 0. */
   frame: number;
   /** The time of the last frame of a drag, to scale the edge scroll. */
@@ -181,7 +217,7 @@ interface ColumnPress {
   /** The shown headers in content coordinates, measured once when the drag starts. */
   bounds: readonly HeaderBounds[];
   /** Removes the gesture's listeners from the header. */
-  detach: () => void;
+  readonly detach: () => void;
 }
 
 const IDLE: Gesture = { kind: 'idle' };
@@ -212,10 +248,10 @@ const OVERSCAN = 6;
 
 /** A rendered row: the item, its index in the data and its offset from the top of the body. */
 interface RenderedRow<T> {
-  row: T;
-  index: number;
+  readonly row: T;
+  readonly index: number;
   /** In rem. */
-  offset: number;
+  readonly offset: number;
 }
 
 /**
@@ -286,32 +322,42 @@ interface RenderedRow<T> {
   },
 })
 export class WjGrid<T = unknown> {
+  // ----- Inputs, models and outputs -----
+
   /** The declared columns; the display order is `order`. */
   readonly columns = input.required<readonly WjGridColumn<T>[]>();
+
   /** The rows: an array, or a signal of one. */
   readonly rows = input.required<readonly T[] | Signal<readonly T[]>>();
+
   /**
    * The identity of a row, stable across updates, so a row keeps its focus and its place when the
    * data is replaced. Without it a row is identified by the object itself.
    */
   readonly rowId = input<(row: T) => string | number>();
+
   /**
    * The row height. On touch screens prefer `spacious` (3.5 rem, 56 px at a 16 px root), so a
    * row is a comfortable target for a finger.
    */
   readonly density = input<WjGridDensity>('comfortable');
+
   /** Alternate row backgrounds. */
   readonly striped = input(false, { transform: booleanAttribute });
+
   /** The rows are being loaded. Shows the `wjGridLoading` slot while there are no rows yet. */
   readonly loading = input(false, { transform: booleanAttribute });
+
   /** The load failed. Shows the `wjGridError` slot instead of the rows. */
   readonly error = input(false, { transform: booleanAttribute });
+
   /**
    * The sort, primary key first; two-way (`[(sort)]`). Keys of a column that is not in `columns`
    * or not sortable, and repeated keys, are kept but have no effect. Only a sort made from the
    * header is announced, so setting it (a restored view) is silent.
    */
   readonly sort = model<readonly WjGridSortKey[]>([]);
+
   /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
    * column's `width`, `flex`, `minWidth` and `maxWidth` and is shown clamped to the column's
@@ -323,6 +369,7 @@ export class WjGrid<T = unknown> {
    * the end of the rows.
    */
   readonly widths = model<Readonly<Record<string, number>>>({});
+
   /**
    * The display order, as column ids; two-way (`[(order)]`). `[]` means the declared order of
    * `columns`. Unknown ids are kept and have no effect; of repeated ids the first wins. A declared
@@ -332,6 +379,7 @@ export class WjGrid<T = unknown> {
    * changes, so with `[]` a change of `columns` applies at once.
    */
   readonly order = model<readonly string[]>([]);
+
   /**
    * The user's choice of shown and hidden columns, by column id; two-way (`[(visibility)]`).
    * `{}` means each column's declared `visible`. Entries of unknown columns, and of columns that
@@ -339,35 +387,109 @@ export class WjGrid<T = unknown> {
    * wins: a column too wide for the grid stays hidden whatever its entry says.
    */
   readonly visibility = model<Readonly<Record<string, boolean>>>({});
+
   /** The user can move columns. Off by default. */
   readonly reorderColumns = input(false, { transform: booleanAttribute });
+
   /** CSS classes for a row, from the row and its index in the displayed order. */
   readonly rowClass = input<(row: T, index: number) => WjGridClass>();
+
   /** CSS classes for a cell, from its value, its row and its column. */
   readonly cellClass = input<(value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass>();
+
   /**
    * The grid's accessible name. It lands on the element with `role="grid"`; an `aria-label` on
    * `<wj-grid>` does not name the grid.
    */
   readonly ariaLabel = input<string>();
+
   /** The id of the element that names the grid, as an alternative to `ariaLabel`. */
   readonly ariaLabelledby = input<string>();
+
   /**
    * Emits the grid's commands once, after the first render (#262 D11): keep the object to open
    * the column chooser from an app's own button.
    */
   readonly apiReady = output<WjGridApi<T>>();
 
+  // ----- Dependencies and queries -----
+
   private readonly intl = inject(WjGridIntl);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
+
+  /** The open menu's element, to know whether it holds focus when it closes. */
+  private readonly menuElement = viewChild(WjGridHeaderMenu, { read: ElementRef });
+
+  /** One tooltip per grid: the full text of a truncated cell or header (§ 4 of the design). */
+  private readonly tooltip = viewChild.required<ElementRef<HTMLElement>>('tooltip');
+
+  // ----- State -----
 
   private readonly scrollTop = signal(0);
   private readonly viewportHeight = signal(0);
   private readonly rootFontSize = signal(16);
   /** The host's border-box width in px, from the resize observer; 0 until measured. */
   private readonly hostWidth = signal(0);
+
+  /**
+   * The gesture under way (D15). A press is mutated in place while it lasts, so identity tells
+   * whether a callback still belongs to it.
+   */
+  private readonly gesture = signal<Gesture>(IDLE);
+
+  /**
+   * The width shown while a column is dragged (`inMode` false) or in resize mode (`inMode` true),
+   * in rem; null otherwise (#261, § 4.1). Never written to `widths` before the gesture ends.
+   */
+  protected readonly draft = signal<{ columnId: string; width: number; inMode: boolean } | null>(
+    null,
+  );
+
+  /**
+   * A column drag under way (§ 9), with the content x of its drop line, or null while the drop
+   * would change nothing; null outside a drag.
+   */
+  protected readonly columnDrag = signal<{ line: number | null } | null>(null);
+
+  /**
+   * The last pointer pressed on the grid was a finger (#261, § 3). Set by every press, before the
+   * next touch starts, as the browser reads `touch-action` when a touch begins.
+   */
+  protected readonly touchPointer = signal(false);
+
+  /** The last sort or resize announced, read by the live region; never cleared. */
+  protected readonly announcement = signal('');
+
+  /** The id of the column whose header menu is open, or null (#265, § 1). */
+  protected readonly menuColumn = signal<string | null>(null);
+
+  /**
+   * The open chooser, and where focus goes when it closes: the header its menu came from, or the
+   * element that had focus when the app opened it. Null while closed.
+   */
+  protected readonly chooserOpen = signal<
+    { columnId: string } | { element: HTMLElement | null } | null
+  >(null);
+
+  /** The chooser's last announcement: it has its own live region, as the modal makes ours inert. */
+  protected readonly chooserAnnouncement = signal<ChooserAnnouncement | null>(null);
+
+  /**
+   * The active cell: the single Tab stop. Recovered in the same computation as the data, so the
+   * template never reads a stale position.
+   */
+  protected readonly active = linkedSignal<
+    { keys: readonly unknown[]; ids: readonly string[] },
+    ActiveCell | null
+  >({
+    source: () => ({ keys: this.keys(), ids: this.resolved().map((c) => c.id) }),
+    computation: (source, previous) =>
+      recoverFocus(previous?.value ?? null, source.keys, source.ids, this.moved),
+  });
+
+  // ----- Derived state -----
 
   /** The grid's width in rem; unbounded until measured, so the first paint hides nothing. */
   private readonly widthRem = computed(() => {
@@ -510,6 +632,8 @@ export class WjGrid<T = unknown> {
     );
   });
 
+  private readonly keys = computed(() => this.items().map((row) => this.rowKey(row)));
+
   /** The sort as the header shows it: each sorted column's direction and position (1-based). */
   protected readonly sortState = computed(
     () =>
@@ -529,156 +653,6 @@ export class WjGrid<T = unknown> {
 
   /** A header has a menu (D10); hidden columns count, as for sorting and resizing. */
   protected readonly anyMenu = computed(() => this.columns().some((c) => this.columnHasMenu(c)));
-
-  /** Per-grid id prefix for the descriptions of sortable and resizable headers. */
-  protected readonly gridId = `wj-grid-${nextGridId++}`;
-
-  /** The last sort or resize announced, read by the live region; never cleared. */
-  protected readonly announcement = signal('');
-
-  /**
-   * The width shown while a column is dragged (`inMode` false) or in resize mode (`inMode` true),
-   * in rem; null otherwise (#261, § 4.1). Never written to `widths` before the gesture ends.
-   */
-  protected readonly draft = signal<{ columnId: string; width: number; inMode: boolean } | null>(
-    null,
-  );
-
-  /**
-   * The last pointer pressed on the grid was a finger (#261, § 3). Set by every press, before the
-   * next touch starts, as the browser reads `touch-action` when a touch begins.
-   */
-  protected readonly touchPointer = signal(false);
-
-  /** The hint every resizable header is described by. */
-  protected readonly resizeHint = computed(() => this.intl.texts().resizeHint);
-
-  /** The hint every header with a menu is described by (#265). */
-  protected readonly menuHint = computed(() => this.intl.texts().menuHint);
-  protected readonly texts = computed(() => this.intl.texts());
-
-  /** The id of the column whose header menu is open, or null (#265, § 1). */
-  protected readonly menuColumn = signal<string | null>(null);
-
-  /** The items of the open menu; none closes it (an effect in the constructor). */
-  protected readonly menuItemsOf = computed(() => {
-    const id = this.menuColumn();
-    const column = id === null ? undefined : this.resolved().find((c) => c.id === id);
-    return column ? this.itemsOf(column) : [];
-  });
-
-  /**
-   * The whole sort in words, at the start of the menu's sort group (D14): the sentence a sort
-   * from the header announces, so keys on hidden columns are named too.
-   */
-  protected readonly menuCaption = computed(() =>
-    this.menuColumn() === null ? '' : this.sortSentence(),
-  );
-
-  /** The accessible name of the open menu. */
-  protected readonly menuLabel = computed(() => {
-    const id = this.menuColumn();
-    return id === null ? '' : this.intl.texts().menuLabel(this.headerOf(id));
-  });
-
-  /** The open menu's element, to know whether it holds focus when it closes. */
-  private readonly menuElement = viewChild(WjGridHeaderMenu, { read: ElementRef });
-
-  /**
-   * The CSS sizing of each shown column: its own, or fixed at its draft or `widths` entry. The
-   * cells read it instead of the resolved column, and nothing upstream reads it, so a width
-   * change neither resolves nor sorts again (Goal 3).
-   */
-  protected readonly layout = computed(
-    () =>
-      new Map<string, ColumnLayout>(
-        this.resolved().map((column) => {
-          const width = this.resizedWidth(column);
-          return [
-            column.id,
-            width === null
-              ? { flex: column.flex, minWidth: column.minWidth, maxWidth: column.maxWidth }
-              : { flex: `0 0 ${width}rem`, minWidth: null, maxWidth: null },
-          ];
-        }),
-      ),
-    { equal: sameLayout },
-  );
-
-  private readonly keys = computed(() => this.items().map((row) => this.rowKey(row)));
-
-  // Deliberately not signals: nothing renders from them.
-  /** The user has moved or focused a cell (keys, click, Tab entry). */
-  private moved = false;
-  /** The grid holds DOM focus, or held it when its focused element was removed. */
-  private hasFocus = false;
-  /** How the effect must reveal the active cell after a key moved it. */
-  private revealPending: 'top' | 'nearest' | null = null;
-  /** The cell whose widgets are back in the Tab order (interaction mode). */
-  private openCell: HTMLElement | null = null;
-  /** The element in a cell that last received focus, to restore it after a re-sort. */
-  private lastFocused: HTMLElement | null = null;
-  /**
-   * The gesture under way (D15). A press is mutated in place while it lasts, so identity tells
-   * whether a callback still belongs to it.
-   */
-  private readonly gesture = signal<Gesture>(IDLE);
-  /**
-   * Whether the last two presses on a handle reached Dragging (§ 4.1): a double-click that
-   * follows a drag does not fit.
-   */
-  private lastPressDragged = false;
-  private previousPressDragged = false;
-  /** The press placed an edge in resize mode, or dragged a column: its click does not sort. */
-  private placeClick = false;
-  /**
-   * A column drag under way (§ 9), with the content x of its drop line, or null while the drop
-   * would change nothing; null outside a drag.
-   */
-  protected readonly columnDrag = signal<{ line: number | null } | null>(null);
-  /** The drop line in rem: its offset from the content's left edge, its top and its height. */
-  protected readonly dropLine = computed(() => {
-    const line = this.columnDrag()?.line;
-    if (line === undefined || line === null) {
-      return null;
-    }
-    const rem = this.rootFontSize();
-    return { left: line / rem, top: this.scrollTop() / rem, height: this.viewportHeight() / rem };
-  });
-  /** A pending width or entry announcement. */
-  private announceTimer: ReturnType<typeof setTimeout> | undefined;
-
-  /** One tooltip per grid: the full text of a truncated cell or header (§ 4 of the design). */
-  private readonly tooltip = viewChild.required<ElementRef<HTMLElement>>('tooltip');
-  /** The cell whose text the open tooltip shows. */
-  private tooltipCell: HTMLElement | null = null;
-  /** Opened by focus (it follows the cell when the grid scrolls) or by the pointer. */
-  private tooltipByFocus = false;
-  /** The cell a pointer rests on, waiting for the show delay. */
-  private pendingTooltipCell: HTMLElement | null = null;
-  private showTimer: ReturnType<typeof setTimeout> | undefined;
-  private hideTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Escape closes the tooltip first, wherever focus is (WCAG 1.4.13); the next one goes on. */
-  private readonly onTooltipEscape = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.tooltipCell) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.hideTooltip();
-    }
-  };
-
-  /**
-   * The active cell: the single Tab stop. Recovered in the same computation as the data, so the
-   * template never reads a stale position.
-   */
-  protected readonly active = linkedSignal<
-    { keys: readonly unknown[]; ids: readonly string[] },
-    ActiveCell | null
-  >({
-    source: () => ({ keys: this.keys(), ids: this.resolved().map((c) => c.id) }),
-    computation: (source, previous) =>
-      recoverFocus(previous?.value ?? null, source.keys, source.ids, this.moved),
-  });
 
   /** The row height in rem. */
   protected readonly rowHeight = computed(() => ROW_HEIGHT[this.density()]);
@@ -743,6 +717,27 @@ export class WjGrid<T = unknown> {
     return rows;
   });
 
+  /**
+   * The CSS sizing of each shown column: its own, or fixed at its draft or `widths` entry. The
+   * cells read it instead of the resolved column, and nothing upstream reads it, so a width
+   * change neither resolves nor sorts again (Goal 3).
+   */
+  protected readonly layout = computed(
+    () =>
+      new Map<string, ColumnLayout>(
+        this.resolved().map((column) => {
+          const width = this.resizedWidth(column);
+          return [
+            column.id,
+            width === null
+              ? { flex: column.flex, minWidth: column.minWidth, maxWidth: column.maxWidth }
+              : { flex: `0 0 ${width}rem`, minWidth: null, maxWidth: null },
+          ];
+        }),
+      ),
+    { equal: sameLayout },
+  );
+
   /** The width below which the grid scrolls sideways, in rem: from the columns, not the content. */
   protected readonly tableMinWidth = computed(() =>
     this.resolved().reduce(
@@ -753,21 +748,192 @@ export class WjGrid<T = unknown> {
   );
 
   /**
-   * The width a resizable column is shown at, in rem: its draft, else its usable `widths` entry
-   * clamped to its bounds; null when neither applies.
+   * What each shown header binds besides its column, computed once per change rather than once
+   * per binding: whether it has a menu, its alignment, its sort indicator, `aria-sort` and
+   * `aria-describedby`.
    */
-  private resizedWidth(column: WjGridResolvedColumn<T>): number | null {
-    if (!column.source.resizable) {
+  protected readonly headers = computed(() => {
+    const sort = this.sortState();
+    const several = this.sortKeys().length > 1;
+    return new Map<string, HeaderView>(
+      this.resolved().map((column) => {
+        const state = sort.get(column.id);
+        const menu = this.hasMenu(column);
+        // The shared hints, and the sort position of a secondary key.
+        const ids = [
+          column.source.sortable ? `${this.gridId}-sort-hint` : null,
+          column.source.resizable ? `${this.gridId}-resize-hint` : null,
+          menu ? `${this.gridId}-menu-hint` : null,
+          (state?.position ?? 0) > 1 ? `${this.gridId}-sort-${column.id}` : null,
+        ].filter((id) => id !== null);
+        return [
+          column.id,
+          {
+            menu,
+            justify: justifyOf(column.align),
+            // Only the primary key's (WAI-ARIA: one header at a time).
+            ariaSort:
+              column.source.sortable && state?.position === 1
+                ? state.direction === 'asc'
+                  ? 'ascending'
+                  : 'descending'
+                : null,
+            describedBy: ids.length > 0 ? ids.join(' ') : null,
+            sort: state?.direction ?? 'none',
+            sortPosition: several ? (state?.position ?? null) : null,
+          },
+        ];
+      }),
+    );
+  });
+
+  /** The secondary sort keys, for their descriptions. */
+  protected readonly secondaryKeys = computed(() => {
+    const texts = this.intl.texts();
+    return this.sortKeys()
+      .slice(1)
+      .map((key, i) => ({
+        id: `${this.gridId}-sort-${key.columnId}`,
+        text: texts.sortKey(
+          i + 2,
+          key.direction === 'asc' ? texts.sortAscending : texts.sortDescending,
+        ),
+      }));
+  });
+
+  /** The texts in use, for the template and the column chooser. */
+  protected readonly texts = this.intl.texts;
+
+  /** The items of the open menu; none closes it (an effect in the constructor). */
+  protected readonly menuItemsOf = computed(() => {
+    const id = this.menuColumn();
+    const column = id === null ? undefined : this.resolved().find((c) => c.id === id);
+    return column ? this.itemsOf(column) : [];
+  });
+
+  /**
+   * The whole sort in words, at the start of the menu's sort group (D14): the sentence a sort
+   * from the header announces, so keys on hidden columns are named too.
+   */
+  protected readonly menuCaption = computed(() =>
+    this.menuColumn() === null ? '' : this.sortSentence(),
+  );
+
+  /** The accessible name of the open menu. */
+  protected readonly menuLabel = computed(() => {
+    const id = this.menuColumn();
+    return id === null ? '' : this.intl.texts().menuLabel(this.headerOf(id));
+  });
+
+  /** Every declared column, in display order, as the chooser lists it (D12). */
+  protected readonly chooserRows = computed<ChooserRow[]>(() => {
+    const byId = new Map(this.columns().map((c) => [c.id, c]));
+    const width = this.widthRem();
+    const keep = this.alwaysShown();
+    const visibility = this.visibility();
+    const declared = this.effectiveIds().flatMap((id) => byId.get(id) ?? []);
+    return declared.map((c, i) => {
+      const hideable = this.canHide(c);
+      const space = c.id !== keep && width < (c.hideBelow ?? 0);
+      return {
+        id: c.id,
+        header: c.header,
+        checked: hideable ? (visibility[c.id] ?? c.visible ?? true) : true,
+        hideable,
+        reason: space ? 'space' : hideable ? null : 'cannot-hide',
+        position: i + 1,
+        count: declared.length,
+      };
+    });
+  });
+
+  /** Reset columns would write something (D12): either model is not empty. */
+  protected readonly chooserCanReset = computed(
+    () => this.order().length > 0 || Object.keys(this.visibility()).length > 0,
+  );
+
+  /** The drop line in rem: its offset from the content's left edge, its top and its height. */
+  protected readonly dropLine = computed(() => {
+    const line = this.columnDrag()?.line;
+    if (line === undefined || line === null) {
       return null;
     }
-    const draft = this.draft();
-    if (draft?.columnId === column.id) {
-      return draft.width;
+    const rem = this.rootFontSize();
+    return { left: line / rem, top: this.scrollTop() / rem, height: this.viewportHeight() / rem };
+  });
+
+  // ----- Plain fields: not signals, as they never change or nothing renders from them -----
+
+  /** Per-grid id prefix for the descriptions of sortable and resizable headers. */
+  protected readonly gridId = `wj-grid-${nextGridId++}`;
+
+  /** What `apiReady` emits (D11); calls after destroy do nothing. */
+  private readonly api: WjGridApi<T> = {
+    openColumnChooser: () => {
+      if (!this.destroyed) {
+        const element = this.host.ownerDocument.activeElement;
+        this.openChooser({ element: element instanceof HTMLElement ? element : null });
+      }
+    },
+  };
+
+  private destroyed = false;
+
+  /** The user has moved or focused a cell (keys, click, Tab entry). */
+  private moved = false;
+
+  /** The grid holds DOM focus, or held it when its focused element was removed. */
+  private hasFocus = false;
+
+  /** How the effect must reveal the active cell after a key moved it. */
+  private revealPending: 'top' | 'nearest' | null = null;
+
+  /** The cell whose widgets are back in the Tab order (interaction mode). */
+  private openCell: HTMLElement | null = null;
+
+  /** The element in a cell that last received focus, to restore it after a re-sort. */
+  private lastFocused: HTMLElement | null = null;
+
+  /** The cell a press started on, so a drag that ends on a header does not sort it (#260, § 4). */
+  private pressedCell: HTMLElement | null = null;
+
+  /**
+   * Whether the last two presses on a handle reached Dragging (§ 4.1): a double-click that
+   * follows a drag does not fit.
+   */
+  private lastPressDragged = false;
+
+  private previousPressDragged = false;
+
+  /** The press placed an edge in resize mode, or dragged a column: its click does not sort. */
+  private placeClick = false;
+
+  /** A pending width or entry announcement. */
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
+
+  private chooserSeq = 0;
+
+  /** The cell whose text the open tooltip shows. */
+  private tooltipCell: HTMLElement | null = null;
+
+  /** Opened by focus (it follows the cell when the grid scrolls) or by the pointer. */
+  private tooltipByFocus = false;
+
+  /** The cell a pointer rests on, waiting for the show delay. */
+  private pendingTooltipCell: HTMLElement | null = null;
+
+  private showTimer: ReturnType<typeof setTimeout> | undefined;
+
+  private hideTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Escape closes the tooltip first, wherever focus is (WCAG 1.4.13); the next one goes on. */
+  private readonly onTooltipEscape = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.tooltipCell) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.hideTooltip();
     }
-    const widths = this.widths();
-    const entry: unknown = Object.hasOwn(widths, column.id) ? widths[column.id] : undefined;
-    return usableWidth(entry) ? clampWidth(entry, column.bounds) : null;
-  }
+  };
 
   constructor() {
     afterNextRender(() => {
@@ -1040,9 +1206,6 @@ export class WjGrid<T = unknown> {
     this.active.set(this.activeAt(result));
   }
 
-  /** The cell a press started on, so a drag that ends on a header does not sort it (#260, § 4). */
-  private pressedCell: HTMLElement | null = null;
-
   protected onPointerDown(event: PointerEvent): void {
     this.touchPointer.set(event.pointerType === 'touch');
     this.placeClick = false;
@@ -1313,57 +1476,6 @@ export class WjGrid<T = unknown> {
   }
 
   // ----- Column chooser and Hide column (#262, docs/designs/wj-grid-262-column-reorder.md § 8) -----
-
-  /**
-   * The open chooser, and where focus goes when it closes: the header its menu came from, or the
-   * element that had focus when the app opened it. Null while closed.
-   */
-  protected readonly chooserOpen = signal<
-    { columnId: string } | { element: HTMLElement | null } | null
-  >(null);
-
-  /** The chooser's last announcement: it has its own live region, as the modal makes ours inert. */
-  protected readonly chooserAnnouncement = signal<ChooserAnnouncement | null>(null);
-
-  /** Every declared column, in display order, as the chooser lists it (D12). */
-  protected readonly chooserRows = computed<ChooserRow[]>(() => {
-    const byId = new Map(this.columns().map((c) => [c.id, c]));
-    const width = this.widthRem();
-    const keep = this.alwaysShown();
-    const visibility = this.visibility();
-    const declared = this.effectiveIds().flatMap((id) => byId.get(id) ?? []);
-    return declared.map((c, i) => {
-      const hideable = this.canHide(c);
-      const space = c.id !== keep && width < (c.hideBelow ?? 0);
-      return {
-        id: c.id,
-        header: c.header,
-        checked: hideable ? (visibility[c.id] ?? c.visible ?? true) : true,
-        hideable,
-        reason: space ? 'space' : hideable ? null : 'cannot-hide',
-        position: i + 1,
-        count: declared.length,
-      };
-    });
-  });
-
-  /** Reset columns would write something (D12): either model is not empty. */
-  protected readonly chooserCanReset = computed(
-    () => this.order().length > 0 || Object.keys(this.visibility()).length > 0,
-  );
-
-  private destroyed = false;
-  private chooserSeq = 0;
-
-  /** What `apiReady` emits (D11); calls after destroy do nothing. */
-  private readonly api: WjGridApi<T> = {
-    openColumnChooser: () => {
-      if (!this.destroyed) {
-        const element = this.host.ownerDocument.activeElement;
-        this.openChooser({ element: element instanceof HTMLElement ? element : null });
-      }
-    },
-  };
 
   /**
    * Opens the chooser (D11). A gesture ends first, keeping its width as a release would; then the
@@ -2237,6 +2349,23 @@ export class WjGrid<T = unknown> {
     );
   }
 
+  /**
+   * The width a resizable column is shown at, in rem: its draft, else its usable `widths` entry
+   * clamped to its bounds; null when neither applies.
+   */
+  private resizedWidth(column: WjGridResolvedColumn<T>): number | null {
+    if (!column.source.resizable) {
+      return null;
+    }
+    const draft = this.draft();
+    if (draft?.columnId === column.id) {
+      return draft.width;
+    }
+    const widths = this.widths();
+    const entry: unknown = Object.hasOwn(widths, column.id) ? widths[column.id] : undefined;
+    return usableWidth(entry) ? clampWidth(entry, column.bounds) : null;
+  }
+
   /** A column's width now, in rem: its resized width, else its rendered one, clamped. */
   private currentWidth(column: WjGridResolvedColumn<T>): number {
     const resized = this.resizedWidth(column);
@@ -2282,61 +2411,6 @@ export class WjGrid<T = unknown> {
   protected isRtl(): boolean {
     return getComputedStyle(this.host).direction === 'rtl';
   }
-
-  /** The hint every sortable header is described by. */
-  protected readonly sortHint = computed(() => this.intl.texts().sortHint);
-
-  /** A header cell is a flex row (text and sort indicator): its alignment as `justify-content`. */
-  protected justifyOf(align: WjGridAlign): string {
-    if (align === 'center') {
-      return 'center';
-    }
-    return align === 'end' ? 'flex-end' : 'flex-start';
-  }
-
-  /** `aria-sort` of a header: only the primary key's (WAI-ARIA, one header at a time). */
-  protected ariaSortOf(columnId: string): string | null {
-    const state = this.sortState().get(columnId);
-    if (state?.position !== 1) {
-      return null;
-    }
-    return state.direction === 'asc' ? 'ascending' : 'descending';
-  }
-
-  /**
-   * The description ids of a sortable or resizable header: the shared hints, and its sort
-   * position if secondary.
-   */
-  protected describedBy(column: WjGridResolvedColumn<T>): string | null {
-    const ids: string[] = [];
-    if (column.source.sortable) {
-      ids.push(`${this.gridId}-sort-hint`);
-    }
-    if (column.source.resizable) {
-      ids.push(`${this.gridId}-resize-hint`);
-    }
-    if (this.hasMenu(column)) {
-      ids.push(`${this.gridId}-menu-hint`);
-    }
-    if ((this.sortState().get(column.id)?.position ?? 0) > 1) {
-      ids.push(`${this.gridId}-sort-${column.id}`);
-    }
-    return ids.length > 0 ? ids.join(' ') : null;
-  }
-
-  /** The secondary sort keys, for their descriptions. */
-  protected readonly secondaryKeys = computed(() => {
-    const texts = this.intl.texts();
-    return this.sortKeys()
-      .slice(1)
-      .map((key, i) => ({
-        id: `${this.gridId}-sort-${key.columnId}`,
-        text: texts.sortKey(
-          i + 2,
-          key.direction === 'asc' ? texts.sortAscending : texts.sortDescending,
-        ),
-      }));
-  });
 
   /**
    * Interaction mode: Tab and Shift+Tab cycle through the cell's widgets, wrapping (focus stays
@@ -2486,7 +2560,7 @@ export class WjGrid<T = unknown> {
     }
     clearTimeout(this.showTimer);
     this.pendingTooltipCell = cell;
-    this.showTimer = setTimeout(() => this.showTooltip(cell, false), 500);
+    this.showTimer = setTimeout(() => this.showTooltip(cell, false), TOOLTIP_SHOW_DELAY);
   }
 
   protected onPointerOut(event: PointerEvent): void {
@@ -2503,7 +2577,7 @@ export class WjGrid<T = unknown> {
     if (this.tooltipCell && !this.tooltipByFocus) {
       // A delay, so the pointer can move onto the tooltip and keep it open.
       clearTimeout(this.hideTimer);
-      this.hideTimer = setTimeout(() => this.hideTooltip(), 300);
+      this.hideTimer = setTimeout(() => this.hideTooltip(), TOOLTIP_HIDE_DELAY);
     }
   }
 

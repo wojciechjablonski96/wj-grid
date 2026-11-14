@@ -4,15 +4,15 @@
  */
 
 export interface Size {
-  width: number;
-  height: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 export interface Box {
-  top: number;
-  bottom: number;
-  left: number;
-  right: number;
+  readonly top: number;
+  readonly bottom: number;
+  readonly left: number;
+  readonly right: number;
 }
 
 /** The text of `el` does not fit its box: CSS cut it with an ellipsis. One layout read. */

@@ -13,8 +13,8 @@ export type MoveDirection = 'start' | 'end';
 
 /** The anchor and side that put a column at a new position, as `move` takes them. */
 export interface MoveTarget {
-  anchorId: string;
-  side: MoveSide;
+  readonly anchorId: string;
+  readonly side: MoveSide;
 }
 
 /**
@@ -159,9 +159,9 @@ export type MoveEffect = 'step' | 'limit' | 'confirm' | 'cancel' | 'ignore' | 'p
  * ends; the grid writes the order shown with `target` on confirm.
  */
 export interface MoveKeyResult {
-  target: MoveTarget | null;
-  effect: MoveEffect;
-  preventDefault: boolean;
+  readonly target: MoveTarget | null;
+  readonly effect: MoveEffect;
+  readonly preventDefault: boolean;
 }
 
 /**
@@ -229,9 +229,9 @@ export function applyMoveKey(
 
 /** A shown header's physical edges in the grid's content coordinates, `left < right`. */
 export interface HeaderBounds {
-  id: string;
-  left: number;
-  right: number;
+  readonly id: string;
+  readonly left: number;
+  readonly right: number;
 }
 
 /**
