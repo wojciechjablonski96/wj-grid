@@ -57,6 +57,9 @@ Move mode, entered with Move column in the header menu (see
 | Escape                        | cancels: the column goes back, nothing is written                     |
 | Up, Down, PageUp, PageDown, … | ignored                                                               |
 
+While a column is dragged with the mouse, Escape cancels the drag and every other key is
+ignored.
+
 Cmd counts as Ctrl on every platform. Space, Shift+Space and Shift with an arrow key are
 reserved for selection (a later phase): the grid stops them from scrolling and does nothing yet.
 Navigation works over all rows, rendered or not, and focus survives scrolling: the active row
@@ -96,8 +99,8 @@ column, a tooltip shows its full text:
   scrolls to reveal it, and a resting pointer does not take it over;
 - closed by Escape (which does nothing else that time, WCAG 1.4.13), by focus leaving, or by
   scrolling for a hover tooltip;
-- closed and suppressed while a column is resized or moved; Escape in resize mode cancels the
-  resize, in move mode the move.
+- closed and suppressed while a column is resized, moved or dragged; Escape in resize mode
+  cancels the resize, in move mode or during a drag the move.
 
 The tooltip is hidden from screen readers: the cell's accessible name already is its full text,
 since CSS truncation does not change the text. Cells with a `cell` template get no tooltip:
@@ -269,7 +272,7 @@ visibility = signal<Readonly<Record<string, boolean>>>({}); // e.g. { notes: tru
   them does not sort the rows again. Focus stays on its column when the order changes; on a
   column that hides it moves to the column now at its place, on the same row.
 - `reorderColumns` opts the grid into moving columns by the user: Move up and Move down in the
-  column chooser, and Move column in the header menu. Moving by drag arrives in a later version.
+  column chooser, Move column in the header menu, and a mouse drag of the header.
 - **Move mode** (Move column): the header is outlined and moves one shown position per arrow
   press, focus following it; hidden columns keep their place in `order`. Enter confirms, Escape
   cancels (see [Accessibility and keyboard](#accessibility-and-keyboard)). With a pointer or a
@@ -277,6 +280,13 @@ visibility = signal<Readonly<Record<string, boolean>>>({}); // e.g. { notes: tru
   hit, and confirms without sorting; a click anywhere else in the grid confirms. Panning the
   header row on touch keeps the mode on, so an off-screen header can be reached first. The
   order is written once, on confirm, and only when it changed.
+- **Mouse drag:** press a header and move the mouse sideways by 4 px or more: a line shows
+  where the column will go, before or after the header under the pointer by the half hit, and
+  near either edge of the grid it scrolls. Releasing writes `order` once, when it changed, and
+  does not sort; a smaller movement is a click and sorts as before. Escape cancels, and so does
+  a resize of the grid. Only a mouse drags: a finger or a pen pans the header row, and moves
+  columns through move mode and the column chooser. No drag starts from the menu glyph or the
+  resize handle.
 
 ### Column chooser
 

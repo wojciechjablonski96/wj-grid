@@ -370,8 +370,8 @@ contract the grid and its specs rely on.
   column; towards the start, before the previous one.
 - `listStep(order, declaredIds, id, direction)`: the same over declared ids, for the chooser.
 - `duplicateIds(ids)`: for the dev-mode warning.
-- PR 3 adds `applyMoveKey` (§ 6); PR 4 adds `dropTarget(boundaries, x, rtl, movingId)` and
-  `edgeScrollStep` (§ 9).
+- PR 3 adds `applyMoveKey` (§ 6); PR 4 adds `dropTarget(bounds, x, rtl, movingId)` and
+  `edgeScrollStep(x, left, right, zone, elapsedMs)` (§ 9).
 
 ### 4. Visibility
 
@@ -495,19 +495,23 @@ A private component in `column-chooser/` (component, template, styles, spec), li
 
 - Starts on a primary mouse press on a header cell when the state is `idle` and the grid has
   `reorderColumns`, outside no-sort parts. The header captures the pointer; Escape before the
-  threshold ends the press.
+  threshold ends the press, and its click does not sort either (the user gave the press up).
 - Below 4 px on x nothing changes: release, and the click sorts as today.
 - At 4 px: the header tooltip hides, the host gets a `wj-grid-moving-column` class (cursor
   `grabbing`, no text selection), the shown headers' start and end offsets are measured once in
   the grid's content coordinates, and the drop line appears. Keys are swallowed while dragging,
   except Escape, which cancels.
 - Each frame: the pointer's content x gives the header under it and the half hit, hence the
-  anchor and side. A target that leaves the order unchanged hides the line. Within 3 rem of the
+  anchor and side. A target that leaves the order unchanged hides the line. The line is kept
+  inside the header row (its centre at least half its width in from both ends), so it never
+  widens what scrolls. Within 3 rem of the
   scroll container's visible start or end edge the grid scrolls at a constant speed, scaled by
   the time since the last frame, and the target is recomputed.
 - A grid resize during the drag cancels it.
 - Release with a changed target writes `order` once through `move` and announces "Status moved
   to column N of M"; with no change it writes nothing. `placeClick` stops the click.
+- Opening the column chooser during a drag (through `WjGridApi`) drops the column where the
+  pointer is, as a release would. A removed column ends the drag without a word.
 - Escape, `pointercancel`, `lostpointercapture` and a grid resize cancel: the line goes, nothing
   is written, and "Move cancelled, Status stays in column N of M" is announced.
 
@@ -953,12 +957,15 @@ effective`.
 ### PR 4: mouse drag
 
 1.  **Drop geometry** (D6, § 9).
-    - `src/column-order.ts`: pure `dropTarget(boundaries, x, rtl, movingId)` with
-      `boundaries: readonly { id: string; start: number; end: number }[]`, returning
-      `{ anchorId, side } | null` (null when `move` would return the same array), and
-      `edgeScrollStep(x, start, end, rtl, elapsedMs)` returning pixels: 0 outside 3 rem of an
-      edge, else a constant speed (`EDGE_SCROLL_SPEED`, px per ms, 0.5) times `elapsedMs`,
-      signed by edge and RTL. `DRAG_THRESHOLD` (`wj-grid.ts:74-75`) stays where it is; the
+    - `src/column-order.ts`: pure `dropTarget(bounds, x, rtl, movingId)` with
+      `bounds: readonly HeaderBounds[]` (`{ id; left; right }`, physical edges in content
+      coordinates), returning `{ anchorId, side } | null` (null when `move` would return the
+      same array), and `edgeScrollStep(x, left, right, zone, elapsedMs)` returning pixels: 0
+      farther than `zone` (3 rem, passed in px) from both edges, else a constant speed
+      (`EDGE_SCROLL_SPEED`, px per ms, 0.5) times `elapsedMs`, negative near the left edge.
+      Physical left and right, not start and end: `getBoundingClientRect` gives physical edges,
+      and `scrollLeft` grows towards the right in both directions, so the scroll step needs no
+      `rtl`; only `dropTarget` mirrors the halves. `DRAG_THRESHOLD` (`wj-grid.ts:74-75`) stays where it is; the
       column press reads the same constant as the resize press.
     - `src/column-order.spec.ts`: hits on each half, before the first and after the last header,
       RTL, unchanged-order null; scroll step inside and outside 3 rem, both edges, RTL, scaled
@@ -968,15 +975,16 @@ effective`.
       (`pointerType === 'mouse'`): `header.setPointerCapture`, then `pointermove`, `pointerup`,
       `pointercancel` and `lostpointercapture` listeners on the header, removed by the
       gesture's `detach`, as `onHandlePointerDown` does (`:1126-1147`). Pointer data lives in
-      the plain `gesture` field; a small signal `dropLineOffset` drives the line. Past the
+      the plain `gesture` field; a small signal `columnDrag` (`{ line } | null`, null outside a
+      drag) drives the host class and the line. Past the
       threshold on x: measure header boundaries once (content coordinates), `hideTooltip()`,
       add `wj-grid-moving-column` to the host, start one `requestAnimationFrame` loop that reads
       the last pointer x, auto-scrolls by `edgeScrollStep`, recomputes the target and sets
-      `dropLineOffset`. `pointerup` writes via `move` and announces `columnMoved`; Escape
+      `columnDrag`. `pointerup` writes via `move` and announces `columnMoved`; Escape
       before the threshold ends the press, after it cancels; other keys are swallowed while
       dragging; `pointercancel`, `lostpointercapture` and the `ResizeObserver` callback
       (`:635-636`, new drag branch) cancel and announce `moveCancelled`. Every path ends through
-      one `endDrag` that clears the frame, listeners, class and line, and sets `placeClick` when
+      one `endColumnPress` that clears the frame, listeners, class and line, and sets `placeClick` when
       a drag happened.
     - `src/wj-grid.html`: one `div.drop-line` inside the scroll container, outside the rows,
       `aria-hidden="true"`, positioned by inline-start offset, rendered only while dragging.

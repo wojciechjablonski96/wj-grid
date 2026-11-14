@@ -151,6 +151,16 @@
     <span [id]="gridId + '-menu-hint'">{{ menuHint() }}</span>
   </div>
 }
+<!-- Where a dragged column will go (#262, § 9): rendered only while a drop would move it. -->
+@if (dropLine(); as line) {
+  <div
+    class="drop-line"
+    aria-hidden="true"
+    [style.left.rem]="line.left"
+    [style.top.rem]="line.top"
+    [style.height.rem]="line.height"
+  ></div>
+}
 <!-- Sorts and resizes made from the header (#260, #261); there from the first render, as live
      regions must be. -->
 <div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>

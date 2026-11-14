@@ -35,9 +35,12 @@ import {
 import { isTruncated, placeTooltip } from './grid-tooltip';
 import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
 import {
+  HeaderBounds,
   MoveTarget,
   applyMoveKey,
+  dropTarget,
   duplicateIds,
+  edgeScrollStep,
   effectiveOrder,
   listStep,
   move,
@@ -88,8 +91,17 @@ const HIDDEN_SEPARATOR = '\u0000';
  */
 const HEADER_MIN_HEIGHT = 3.0625;
 
-/** How far a pointer pressed on a resize handle moves before it drags, in px (#261, § 4.1). */
+/**
+ * How far a pointer pressed on a resize handle (#261, § 4.1) or a header (#262, § 9) moves before
+ * it drags, in px.
+ */
 const DRAG_THRESHOLD = 4;
+
+/** The band along each edge of the grid where a column drag scrolls it sideways, in rem (§ 9). */
+const EDGE_SCROLL_ZONE = 3;
+
+/** Half the width of the drop line of a column drag, in rem, as `.drop-line` draws it. */
+const DROP_LINE_HALF = 0.0625;
 
 /** The delay of a width announcement after the last step, and of a pointer entry, in ms. */
 const ANNOUNCE_DELAY = 300;
@@ -151,7 +163,26 @@ type Gesture =
   | { kind: 'idle' }
   | ({ kind: 'resize-press' } & Press)
   | { kind: 'resize-mode'; columnId: string; original: number }
-  | { kind: 'move-mode'; columnId: string; target: MoveTarget | null };
+  | { kind: 'move-mode'; columnId: string; target: MoveTarget | null }
+  | ({ kind: 'move-press' } & ColumnPress);
+
+/** A mouse pressed on a header (#262, § 9): Pressed, then Dragging once it moved far enough. */
+interface ColumnPress {
+  columnId: string;
+  pointerId: number;
+  startX: number;
+  lastX: number;
+  header: HTMLElement;
+  /** The pending animation frame of a drag, or 0. */
+  frame: number;
+  /** The time of the last frame of a drag, to scale the edge scroll. */
+  lastTime: number;
+  dragging: boolean;
+  /** The shown headers in content coordinates, measured once when the drag starts. */
+  bounds: readonly HeaderBounds[];
+  /** Removes the gesture's listeners from the header. */
+  detach: () => void;
+}
 
 const IDLE: Gesture = { kind: 'idle' };
 
@@ -236,6 +267,7 @@ interface RenderedRow<T> {
     tabindex: '-1',
     '[class.striped]': 'striped()',
     '[class.wj-grid-dragging]': 'draft()?.inMode === false',
+    '[class.wj-grid-moving-column]': 'columnDrag() !== null',
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses (#265, D6).
     '[class.wj-grid-touch]': 'touchPointer()',
@@ -597,8 +629,22 @@ export class WjGrid<T = unknown> {
    */
   private lastPressDragged = false;
   private previousPressDragged = false;
-  /** The press placed an edge in resize mode: its click does not sort. */
+  /** The press placed an edge in resize mode, or dragged a column: its click does not sort. */
   private placeClick = false;
+  /**
+   * A column drag under way (§ 9), with the content x of its drop line, or null while the drop
+   * would change nothing; null outside a drag.
+   */
+  protected readonly columnDrag = signal<{ line: number | null } | null>(null);
+  /** The drop line in rem: its offset from the content's left edge, its top and its height. */
+  protected readonly dropLine = computed(() => {
+    const line = this.columnDrag()?.line;
+    if (line === undefined || line === null) {
+      return null;
+    }
+    const rem = this.rootFontSize();
+    return { left: line / rem, top: this.scrollTop() / rem, height: this.viewportHeight() / rem };
+  });
   /** A pending width or entry announcement. */
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -736,6 +782,10 @@ export class WjGrid<T = unknown> {
               this.hostWidth.set(entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth);
             }
           }
+          // The header boundaries of a column drag no longer hold (§ 9).
+          if (this.movePress?.dragging) {
+            this.cancelColumnDrag();
+          }
           // A drag resizes the header row on every frame; nothing needs a new measure then.
           if (!this.pressed?.dragging) {
             this.measure();
@@ -762,6 +812,7 @@ export class WjGrid<T = unknown> {
       this.hideTooltip();
       clearTimeout(this.announceTimer);
       this.release();
+      this.endColumnPress();
     });
 
     // A gesture whose column left the shown columns (removed, or hidden by `hideBelow`) ends
@@ -778,6 +829,8 @@ export class WjGrid<T = unknown> {
           // The mode ends without a word: a pending step announcement goes too (§ 6).
           clearTimeout(this.announceTimer);
           this.gesture.set(IDLE);
+        } else if (gesture.kind === 'move-press') {
+          this.endColumnPress();
         } else {
           this.release();
           this.finishResize();
@@ -881,6 +934,22 @@ export class WjGrid<T = unknown> {
       }
       return;
     }
+    const columnPress = this.movePress;
+    if (columnPress) {
+      // A mouse is down on a header: Escape ends the press or cancels its drag, every other key
+      // waits (§ 9).
+      event.preventDefault();
+      if (event.key === 'Escape') {
+        if (columnPress.dragging) {
+          this.cancelColumnDrag();
+        } else {
+          this.endColumnPress();
+        }
+        // The press was given up: its click does not sort.
+        this.placeClick = true;
+      }
+      return;
+    }
     if (this.resizeMode) {
       this.onResizeKey(event);
       return;
@@ -979,6 +1048,9 @@ export class WjGrid<T = unknown> {
     this.placeClick = false;
     const cell = this.ownCell(event.target);
     this.pressedCell = cell;
+    if (cell && this.startColumnPress(event, cell)) {
+      return;
+    }
     const mode = this.resizeMode;
     if (!mode || (event.target as Element).closest('.resize-handle')) {
       // A press on a handle is the handle's own (onHandlePointerDown).
@@ -1317,6 +1389,15 @@ export class WjGrid<T = unknown> {
         this.commit(press.columnId, press.original, width);
       }
     }
+    const columnPress = this.movePress;
+    if (columnPress) {
+      // A drag drops where it is, as a release would.
+      const target = columnPress.dragging ? this.dropAt(columnPress, columnPress.lastX) : null;
+      this.endColumnPress();
+      if (target) {
+        this.dropColumn(columnPress.columnId, target);
+      }
+    }
     this.confirmResize();
     this.confirmMove();
     this.closeMenu(false);
@@ -1544,6 +1625,229 @@ export class WjGrid<T = unknown> {
     } else {
       clearTimeout(this.announceTimer);
     }
+  }
+
+  // ----- Mouse drag (#262, docs/designs/wj-grid-262-column-reorder.md § 9) -----
+
+  /** The mouse press on a header under way, or null. */
+  private get movePress(): Extract<Gesture, { kind: 'move-press' }> | null {
+    const gesture = this.gesture();
+    return gesture.kind === 'move-press' ? gesture : null;
+  }
+
+  /**
+   * Starts a press that can drag a column (D6): a primary mouse press on a header, outside its
+   * no-sort parts, with `reorderColumns` and no other gesture. Touch and pen move columns
+   * through move mode and the chooser. Returns whether it started.
+   */
+  private startColumnPress(event: PointerEvent, cell: HTMLElement): boolean {
+    const target = event.target as Element;
+    if (
+      event.pointerType !== 'mouse' ||
+      event.button !== 0 ||
+      !event.isPrimary ||
+      !this.reorderColumns() ||
+      this.gesture().kind !== 'idle' ||
+      cell.dataset['row'] !== '0' ||
+      target.closest('[data-wj-grid-no-sort], .resize-handle')
+    ) {
+      return false;
+    }
+    const column = this.resolved()[Number(cell.dataset['col'])];
+    if (!column) {
+      return false;
+    }
+    try {
+      cell.setPointerCapture(event.pointerId);
+    } catch {
+      // A pointer that is already gone: the listeners below still end the gesture.
+    }
+    const move = (e: PointerEvent): void => this.onColumnMove(e);
+    const up = (e: PointerEvent): void => this.onColumnUp(e);
+    const cancel = (e: PointerEvent): void => this.onColumnCancel(e);
+    cell.addEventListener('pointermove', move);
+    cell.addEventListener('pointerup', up);
+    cell.addEventListener('pointercancel', cancel);
+    cell.addEventListener('lostpointercapture', cancel);
+    this.gesture.set({
+      kind: 'move-press',
+      columnId: column.id,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      lastX: event.clientX,
+      header: cell,
+      frame: 0,
+      lastTime: 0,
+      dragging: false,
+      bounds: [],
+      detach: () => {
+        cell.removeEventListener('pointermove', move);
+        cell.removeEventListener('pointerup', up);
+        cell.removeEventListener('pointercancel', cancel);
+        cell.removeEventListener('lostpointercapture', cancel);
+      },
+    });
+    return true;
+  }
+
+  /** Past the threshold on x the press drags: one frame loop scrolls and places the line. */
+  private onColumnMove(event: PointerEvent): void {
+    const press = this.movePress;
+    if (press?.pointerId !== event.pointerId) {
+      return;
+    }
+    press.lastX = event.clientX;
+    if (press.dragging || Math.abs(event.clientX - press.startX) < DRAG_THRESHOLD) {
+      return;
+    }
+    press.dragging = true;
+    press.bounds = this.headerBounds();
+    press.lastTime = performance.now();
+    this.hideTooltip();
+    this.columnDrag.set({ line: null });
+    press.frame = requestAnimationFrame((time) => this.dragFrame(press, time));
+  }
+
+  /**
+   * One frame of a drag: near an edge the grid scrolls, by the time since the last frame, then
+   * the drop target is recomputed from the latest pointer x.
+   */
+  private dragFrame(press: ColumnPress, time: number): void {
+    press.frame = 0;
+    if (this.movePress !== press) {
+      return;
+    }
+    const { left, right } = this.visibleBox();
+    const elapsed = Math.max(0, time - press.lastTime);
+    press.lastTime = time;
+    const step = edgeScrollStep(
+      press.lastX,
+      left,
+      right,
+      EDGE_SCROLL_ZONE * this.rootFontSize(),
+      elapsed,
+    );
+    if (step !== 0) {
+      this.host.scrollLeft += step;
+    }
+    const target = this.dropAt(press, press.lastX);
+    const line = target ? this.lineAt(press.bounds, target) : null;
+    if (this.columnDrag()?.line !== line) {
+      this.columnDrag.set({ line });
+    }
+    press.frame = requestAnimationFrame((t) => this.dragFrame(press, t));
+  }
+
+  /** A release: a drag drops where the pointer is; a press without one lets its click sort. */
+  private onColumnUp(event: PointerEvent): void {
+    const press = this.movePress;
+    if (press?.pointerId !== event.pointerId) {
+      return;
+    }
+    const target = press.dragging ? this.dropAt(press, event.clientX) : null;
+    this.endColumnPress();
+    if (target) {
+      this.dropColumn(press.columnId, target);
+    }
+  }
+
+  /** A gesture taken away (pointercancel, lost capture): a drag ends without a write. */
+  private onColumnCancel(event: PointerEvent): void {
+    const press = this.movePress;
+    if (press?.pointerId !== event.pointerId) {
+      return;
+    }
+    if (press.dragging) {
+      this.cancelColumnDrag();
+    } else {
+      this.endColumnPress();
+    }
+  }
+
+  /** Ends a drag without a write and says the column stays where it is. */
+  private cancelColumnDrag(): void {
+    const press = this.endColumnPress();
+    if (press) {
+      this.announce(this.intl.texts().moveCancelled(...this.placeOf(press.columnId)));
+    }
+  }
+
+  /**
+   * Ends a press: its frame, its listeners, its pointer capture and the drop line. After a drag
+   * the click that follows does not sort. Returns the press, or null when none was under way.
+   */
+  private endColumnPress(): ColumnPress | null {
+    const press = this.movePress;
+    if (!press) {
+      return null;
+    }
+    this.gesture.set(IDLE);
+    this.columnDrag.set(null);
+    cancelAnimationFrame(press.frame);
+    press.detach();
+    try {
+      if (press.header.hasPointerCapture(press.pointerId)) {
+        press.header.releasePointerCapture(press.pointerId);
+      }
+    } catch {
+      // The header is gone with its column.
+    }
+    if (press.dragging) {
+      this.placeClick = true;
+    }
+    return press;
+  }
+
+  /** Writes the order with the column moved to `target`, once, and announces its place. */
+  private dropColumn(columnId: string, target: MoveTarget): void {
+    this.order.set([...move(this.effectiveIds(), columnId, target.anchorId, target.side)]);
+    this.announce(this.intl.texts().columnMoved(...this.placeOf(columnId)));
+  }
+
+  /** The drop target for a pointer at viewport x `clientX`, or null if nothing would change. */
+  private dropAt(press: ColumnPress, clientX: number): MoveTarget | null {
+    const x = clientX - this.visibleBox().left + this.host.scrollLeft;
+    return dropTarget(press.bounds, x, this.isRtl(), press.columnId);
+  }
+
+  /** The visible box of the grid in viewport x: its padding box, without the scrollbar. */
+  private visibleBox(): { left: number; right: number } {
+    const left = this.host.getBoundingClientRect().left + this.host.clientLeft;
+    return { left, right: left + this.host.clientWidth };
+  }
+
+  /**
+   * The shown headers' edges in content coordinates: x from the left edge of the grid's padding
+   * box at scroll 0, so they hold while the grid scrolls (and are negative past it in RTL, where
+   * `scrollLeft` is).
+   */
+  private headerBounds(): HeaderBounds[] {
+    const origin = this.visibleBox().left - this.host.scrollLeft;
+    const bounds: HeaderBounds[] = [];
+    for (const column of this.resolved()) {
+      const rect = this.headerCellOf(column.id)?.getBoundingClientRect();
+      if (rect) {
+        bounds.push({ id: column.id, left: rect.left - origin, right: rect.right - origin });
+      }
+    }
+    return bounds;
+  }
+
+  /**
+   * The content x of the drop line: the anchor's edge on the side of the drop, kept inside the
+   * header row so the line never widens what scrolls.
+   */
+  private lineAt(bounds: readonly HeaderBounds[], target: MoveTarget): number | null {
+    const anchor = bounds.find((b) => b.id === target.anchorId);
+    if (!anchor) {
+      return null;
+    }
+    const leading = target.side === 'before';
+    const edge = leading !== this.isRtl() ? anchor.left : anchor.right;
+    const half = DROP_LINE_HALF * this.rootFontSize();
+    const start = Math.min(...bounds.map((b) => b.left)) + half;
+    const end = Math.max(...bounds.map((b) => b.right)) - half;
+    return clamp(edge, start, end);
   }
 
   // ----- Resizing (#261, docs/designs/wj-grid-261-resizing.md § 4) -----
@@ -2111,8 +2415,8 @@ export class WjGrid<T = unknown> {
     if (active && (row !== active.row || col !== active.col)) {
       this.active.set(this.activeAt({ row, col }));
     }
-    if (this.draft() || this.moveMode) {
-      // No tooltip during a resize (it would cover the edge, § 6) or a move.
+    if (this.draft() || this.moveMode || this.columnDrag()) {
+      // No tooltip during a resize (it would cover the edge, § 6), a move or a column drag.
       return;
     }
     // Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once.
@@ -2159,7 +2463,7 @@ export class WjGrid<T = unknown> {
       clearTimeout(this.hideTimer);
       return;
     }
-    if (this.draft() || this.moveMode) {
+    if (this.draft() || this.moveMode || this.columnDrag()) {
       return;
     }
     if (this.tooltipByFocus && this.tooltipCell) {

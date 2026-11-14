@@ -177,8 +177,8 @@ Line references are relative to `client/projects/wj-grid/src/`.
 - **Widths per breakpoint** (desktop widths kept apart from phone widths): #266, if needed.
 - **Reordering columns by drag:** #262. The pointer handling written here is kept small so #262
   and #265 can add their gestures beside it. Shipped in part: #262 moved resize mode and the
-  handle drag into one gesture state (D15), which also holds move mode; the mouse drag joins it
-  later.
+  handle drag into one gesture state (D15), which also holds move mode and the mouse drag of a
+  header.
 - **Pinned areas and column groups:** #263 and #264 set their own limits.
 - **Column virtualisation:** #267. It will need widths in pixels in script; the rem model stays,
   the per-row flex layout may not.
@@ -919,7 +919,7 @@ Each phase is one commit and passes the first two Verification Plan rows (format
 
 - The eight PR 1 keys of § 6 (all but `widthFitted`) in `WjGridTexts`, `WJ_GRID_EN` and
   `WJ_GRID_IT`, with TSDoc. The share texts format with `new Intl.NumberFormat('en' | 'it', {
-  style: 'percent' })`, one formatter per set.
+style: 'percent' })`, one formatter per set.
 - Spec: `columnWidth('Nome', 0.31)` in Italian equals the string built from
   `Intl.NumberFormat('it', { style: 'percent' }).format(0.31)`; the same in English. The
   existing completeness spec covers the new keys.
@@ -1003,7 +1003,7 @@ Each phase is one commit and passes the first two Verification Plan rows (format
 #### 8. `client/projects/wj-grid/src/wj-grid.scss` (Modify)
 
 - `.header .cell.resizable`: `position: relative` and `padding-inline-end:
-  max(var(--wj-grid-cell-padding, 0.75rem), var(--wj-grid-resize-handle-width, 0.5rem))`.
+max(var(--wj-grid-cell-padding, 0.75rem), var(--wj-grid-resize-handle-width, 0.5rem))`.
   Every use of a new token carries its default as the `var()` fallback, as here; the same for
   the two colour tokens and, in PR 3, the touch width token.
 - `.resize-handle`: absolute placement, width, `cursor: col-resize`, a 1 px faint line through
@@ -1020,7 +1020,7 @@ Each phase is one commit and passes the first two Verification Plan rows (format
 In Chromium, with real layout. Specs read the DOM.
 
 - Synthetic pointer events are built as `{ bubbles: true, isPrimary: true, button: 0,
-  pointerId: 1, clientX }`; `pointermove` and `pointerup` are dispatched on the handle, since
+pointerId: 1, clientX }`; `pointermove` and `pointerup` are dispatched on the handle, since
   pointer capture fails for synthetic pointers.
 - CUJ 1: synthetic pointer events on the handle. The width follows the pointer within 1/16 rem,
   LTR and RTL (Goal 4). `widths` is written once on release (Goal 2). Nothing sorts (D1).
@@ -1069,7 +1069,7 @@ In Chromium, with real layout. Specs read the DOM.
 
 - Switch the synthetic no-sort spec (`wj-grid-sorting.spec.ts:251-259`) to the real
   `.resize-handle`: inside that spec only, `host.columns.update(cs => cs.map(c => c.id ===
-  'name' ? { ...c, resizable: true } : c))`, then click the handle. The shared `columns`
+'name' ? { ...c, resizable: true } : c))`, then click the handle. The shared `columns`
   signal stays unchanged, so the 40 px header expectation (line 309) still holds. No other
   change: the specs read the live region from the DOM.
 

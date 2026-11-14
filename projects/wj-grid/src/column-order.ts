@@ -227,6 +227,66 @@ export function applyMoveKey(
   return result('pass', false);
 }
 
+/** A shown header's physical edges in the grid's content coordinates, `left < right`. */
+export interface HeaderBounds {
+  id: string;
+  left: number;
+  right: number;
+}
+
+/**
+ * The drop target of a mouse drag (D6, § 9): the header under the content x `x`, or the nearest
+ * one when `x` is in a gap or beyond either end, and the half hit. The half towards the inline
+ * start places before it, the other after (mirrored when `rtl`). `null` when the move would
+ * leave the order of `bounds` unchanged, or `movingId` is not in it.
+ */
+export function dropTarget(
+  bounds: readonly HeaderBounds[],
+  x: number,
+  rtl: boolean,
+  movingId: string,
+): MoveTarget | null {
+  let hit: HeaderBounds | undefined;
+  let nearest = Infinity;
+  for (const header of bounds) {
+    const distance = Math.max(header.left - x, x - header.right, 0);
+    if (distance < nearest) {
+      hit = header;
+      nearest = distance;
+    }
+  }
+  if (hit === undefined) {
+    return null;
+  }
+  const leftHalf = x < (hit.left + hit.right) / 2;
+  const side: MoveSide = leftHalf !== rtl ? 'before' : 'after';
+  const order = bounds.map((header) => header.id);
+  return move(order, movingId, hit.id, side) === order ? null : { anchorId: hit.id, side };
+}
+
+/** The auto-scroll speed of a mouse drag near an edge, in px per ms (§ 9). */
+export const EDGE_SCROLL_SPEED = 0.5;
+
+/**
+ * The pixels to add to `scrollLeft` for a pointer at viewport x `x` over a scroll container
+ * whose visible box spans `left` to `right`: 0 farther than `zone` from both edges, else
+ * `EDGE_SCROLL_SPEED` times `elapsedMs`, negative near the left edge. `scrollLeft` grows towards
+ * the right in both directions, so right-to-left needs nothing more.
+ */
+export function edgeScrollStep(
+  x: number,
+  left: number,
+  right: number,
+  zone: number,
+  elapsedMs: number,
+): number {
+  const step = EDGE_SCROLL_SPEED * elapsedMs;
+  if (x < left + zone) {
+    return -step;
+  }
+  return x > right - zone ? step : 0;
+}
+
 /** Whether two orders show the shown ids in the same order. */
 export function sameShown(
   a: readonly string[],

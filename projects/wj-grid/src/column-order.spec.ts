@@ -2,8 +2,12 @@ import {
   MoveDirection,
   MoveSide,
   MoveTarget,
+  EDGE_SCROLL_SPEED,
+  HeaderBounds,
   applyMoveKey,
+  dropTarget,
   duplicateIds,
+  edgeScrollStep,
   effectiveOrder,
   listStep,
   move,
@@ -271,5 +275,86 @@ describe('duplicateIds', () => {
   it('lists each repeated id once', () => {
     expect(duplicateIds(ids('ABACAB'))).toEqual(ids('AB'));
     expect(duplicateIds(ids('ABC'))).toEqual([]);
+  });
+});
+
+describe('dropTarget (D6)', () => {
+  // A, B, C, D side by side, 100 px each, from x = 0 (left to right) or from the right.
+  const ltr: HeaderBounds[] = ids('ABCD').map((id, i) => ({
+    id,
+    left: i * 100,
+    right: i * 100 + 100,
+  }));
+  const rtl: HeaderBounds[] = ids('ABCD').map((id, i) => ({
+    id,
+    left: 300 - i * 100,
+    right: 400 - i * 100,
+  }));
+
+  it.each([
+    [310, 'D', 'before'],
+    [290, 'C', 'after'],
+    [10, 'A', 'before'],
+    [-50, 'A', 'before'],
+    [390, 'D', 'after'],
+    [900, 'D', 'after'],
+  ])('at x %d in left to right drops %s %s', (x, anchorId, side) => {
+    expect(dropTarget(ltr, x, false, 'B')).toEqual({ anchorId, side });
+  });
+
+  it.each([
+    [90, 'D', 'before'],
+    [110, 'C', 'after'],
+    [390, 'A', 'before'],
+    [500, 'A', 'before'],
+    [10, 'D', 'after'],
+    [-50, 'D', 'after'],
+  ])('at x %d in right to left drops %s %s', (x, anchorId, side) => {
+    expect(dropTarget(rtl, x, true, 'B')).toEqual({ anchorId, side });
+  });
+
+  it('takes the nearest header across a gap', () => {
+    const gap: HeaderBounds[] = [
+      { id: 'A', left: 0, right: 100 },
+      { id: 'B', left: 200, right: 300 },
+      { id: 'C', left: 300, right: 400 },
+    ];
+    expect(dropTarget(gap, 120, false, 'C')).toEqual({ anchorId: 'A', side: 'after' });
+    expect(dropTarget(gap, 180, false, 'C')).toEqual({ anchorId: 'B', side: 'before' });
+  });
+
+  it('is null when the order would not change', () => {
+    expect(dropTarget(ltr, 150, false, 'B')).toBeNull(); // on itself
+    expect(dropTarget(ltr, 90, false, 'B')).toBeNull(); // after A: where B is
+    expect(dropTarget(ltr, 210, false, 'B')).toBeNull(); // before C: where B is
+    expect(dropTarget(ltr, 210, false, 'C')).toBeNull(); // before itself
+    expect(dropTarget(ltr, 210, false, 'Z')).toBeNull(); // not shown
+    expect(dropTarget([], 10, false, 'B')).toBeNull();
+  });
+});
+
+describe('edgeScrollStep (D6)', () => {
+  // A container from 100 to 500 px, with a 48 px zone (3 rem at 16 px).
+  const step = (x: number, elapsed = 16) => edgeScrollStep(x, 100, 500, 48, elapsed);
+
+  it('is 0 outside the zones', () => {
+    expect(step(148)).toBe(0);
+    expect(step(300)).toBe(0);
+    expect(step(452)).toBe(0);
+  });
+
+  it('scrolls towards the left near the left edge, and beyond it', () => {
+    expect(step(147)).toBe(-EDGE_SCROLL_SPEED * 16);
+    expect(step(50)).toBe(-EDGE_SCROLL_SPEED * 16);
+  });
+
+  it('scrolls towards the right near the right edge, and beyond it', () => {
+    expect(step(453)).toBe(EDGE_SCROLL_SPEED * 16);
+    expect(step(600)).toBe(EDGE_SCROLL_SPEED * 16);
+  });
+
+  it('scales with the time since the last frame', () => {
+    expect(step(460, 32)).toBe(2 * step(460, 16));
+    expect(step(460, 0)).toBe(0);
   });
 });

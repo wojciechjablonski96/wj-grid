@@ -107,7 +107,7 @@ Everything about the shape of the columns.
 - Hiding, showing and moving columns, and the column chooser (#262, design in
   `docs/designs/wj-grid-262-column-reorder.md`): two-way `order` and `visibility` models
   (PR 1), the chooser as a native dialog (PR 2), move mode from the keyboard and the menu (PR 3),
-  mouse drag (PR 4). Opt-in per column (`hideable`) and per grid (`reorderColumns`); no finger
+  mouse drag (PR 4). All four PRs are done. Opt-in per column (`hideable`) and per grid (`reorderColumns`); no finger
   drag and no `@angular/cdk`.
 - Pinning left and right.
 - Column groups (multi-level headers) and collapsible groups.
@@ -278,6 +278,7 @@ Everything about the shape of the columns.
   | Home, End (move mode)                  | the first or last shown position (#262)                 |
   | Enter, Tab (move mode)                 | confirm, writing `order` if it changed (#262)           |
   | Escape (move mode)                     | cancel, writing nothing (#262)                          |
+  | Escape (mouse drag of a header)        | cancel the drag, writing nothing (#262)                 |
   | Escape (resize mode)                   | cancel (#261)                                           |
 
 - **Per-feature models.** Each feature keeps its own two-way model (`sort`, `widths`, `order`,

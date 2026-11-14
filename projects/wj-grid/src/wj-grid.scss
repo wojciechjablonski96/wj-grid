@@ -246,6 +246,24 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
     user-select: none;
   }
 
+  // A column drag (#262, § 9): the header under the pointer keeps the grab cursor too.
+  :host(.wj-grid-moving-column),
+  :host(.wj-grid-moving-column) .header .cell,
+  :host(.wj-grid-moving-column) .header .cell * {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  // Centred on the edge it marks; above the sticky header.
+  .drop-line {
+    position: absolute;
+    z-index: 2;
+    width: 0.125rem;
+    translate: -50%;
+    pointer-events: none;
+    background: var(--wj-grid-focus-ring-color, currentcolor);
+  }
+
   // Read by screen readers, not shown: the hints, key positions and announcements.
   .visually-hidden {
     position: absolute;
@@ -303,6 +321,10 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
   @media (forced-colors: active) {
     .tooltip {
       border: 1px solid CanvasText;
+    }
+
+    .drop-line {
+      background: Highlight;
     }
 
     .row {
