@@ -22,31 +22,16 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-
 import {
   ActiveCell,
   GridPosition,
   RESERVED,
-  clamp,
   nextCell,
   pageRows,
   recoverFocus,
 } from './grid-navigation';
-import { isTruncated, placeTooltip } from './grid-tooltip';
 import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
-import {
-  HeaderBounds,
-  MoveTarget,
-  applyMoveKey,
-  dropTarget,
-  duplicateIds,
-  edgeScrollStep,
-  effectiveOrder,
-  listStep,
-  move,
-  sameShown,
-} from './column-order';
-import { applyResizeKey, clampWidth, measureFit, pointerWidth } from './column-resize';
+import { duplicateIds, effectiveOrder, move } from './column-order';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { SortColumn, sortColumn, sortRows } from './sort-rows';
 import { visibleRange } from './visible-range';
@@ -60,15 +45,19 @@ import {
   applySortCommand,
   effectiveKeys,
 } from './wj-grid-sort';
-import { MenuCloseReason, WjGridHeaderMenu } from './header-menu/wj-grid-header-menu';
-import { MenuItem, MenuItemId, menuItems } from './header-menu/menu-item';
-import {
-  ChooserAnnouncement,
-  ChooserDirection,
-  ChooserRow,
-  WjGridColumnChooser,
-} from './column-chooser/wj-grid-column-chooser';
+import { WjGridHeaderMenu } from './header-menu/wj-grid-header-menu';
+import { WjGridColumnChooser } from './column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from './wj-grid-api';
+import { Gesture, IDLE } from './gesture';
+import { pointerWidth, usableWidth } from './column-resize';
+import { GridContext } from './grid-context';
+import { GridAnnouncer } from './grid-announcer';
+import { CellTooltip } from './cell-tooltip';
+import { ColumnResizing } from './column-resizing';
+import { MoveMode } from './move-mode';
+import { ColumnDrag } from './column-drag';
+import { HeaderMenuState } from './header-menu/header-menu-state';
+import { ColumnChooserState } from './column-chooser/column-chooser-state';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -92,37 +81,8 @@ const HIDDEN_SEPARATOR = '\u0000';
  */
 const HEADER_MIN_HEIGHT = 3.0625;
 
-/**
- * How far a pointer pressed on a resize handle (#261, § 4.1) or a header (#262, § 9) moves before
- * it drags, in px.
- */
-const DRAG_THRESHOLD = 4;
-
-/** The band along each edge of the grid where a column drag scrolls it sideways, in rem (§ 9). */
-const EDGE_SCROLL_ZONE = 3;
-
-/** Half the width of the drop line of a column drag, in rem, as `.drop-line` draws it. */
-const DROP_LINE_HALF = 0.0625;
-
-/** The delay of a width announcement after the last step, and of a pointer entry, in ms. */
-const ANNOUNCE_DELAY = 300;
-
-/** How long the pointer rests on a truncated cell before its tooltip shows, in ms. */
-const TOOLTIP_SHOW_DELAY = 500;
-
-/** How long a tooltip stays after the pointer leaves, so the pointer can reach it, in ms. */
-const TOOLTIP_HIDE_DELAY = 300;
-
-/** Appended to an announcement that repeats the previous one, so it is read again. */
-const NO_BREAK_SPACE = String.fromCodePoint(0xa0);
-
 /** Per-grid ids for the elements that describe sortable and resizable headers. */
 let nextGridId = 0;
-
-/** A `widths` entry the grid uses: a finite number above zero. */
-function usableWidth(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0;
-}
 
 /** The CSS sizing of a shown column, as its header and body cells bind it. */
 interface ColumnLayout {
@@ -166,61 +126,6 @@ function sameLayout(a: Map<string, ColumnLayout>, b: Map<string, ColumnLayout>):
   }
   return true;
 }
-
-/**
- * A pointer pressed on a resize handle: Pressed, then Dragging once it moved far enough. The
- * fields a pointer move updates are writable: the gesture is a plain field, written in place on
- * every move rather than copied.
- */
-interface Press {
-  readonly columnId: string;
-  readonly pointerId: number;
-  readonly startX: number;
-  /** The column's width when the press began, in rem, to cancel a drag. */
-  readonly original: number;
-  readonly handle: HTMLElement;
-  /** The pending animation frame of a drag, or 0. */
-  frame: number;
-  lastX: number;
-  dragging: boolean;
-  /** Removes the gesture's listeners from the handle. */
-  readonly detach: () => void;
-}
-
-/**
- * What the user is doing with a column (#262, D15): one gesture at a time, so a press on a
- * handle, resize mode and move mode never overlap. In move mode `target` is where the column is
- * shown until the mode ends, or null while it stays in place (D8).
- */
-type Gesture =
-  | { readonly kind: 'idle' }
-  | ({ readonly kind: 'resize-press' } & Press)
-  | { readonly kind: 'resize-mode'; readonly columnId: string; readonly original: number }
-  | { readonly kind: 'move-mode'; readonly columnId: string; readonly target: MoveTarget | null }
-  | ({ readonly kind: 'move-press' } & ColumnPress);
-
-/**
- * A mouse pressed on a header (#262, § 9): Pressed, then Dragging once it moved far enough. The
- * fields a pointer move or a frame updates are writable, as in `Press`.
- */
-interface ColumnPress {
-  readonly columnId: string;
-  readonly pointerId: number;
-  readonly startX: number;
-  lastX: number;
-  readonly header: HTMLElement;
-  /** The pending animation frame of a drag, or 0. */
-  frame: number;
-  /** The time of the last frame of a drag, to scale the edge scroll. */
-  lastTime: number;
-  dragging: boolean;
-  /** The shown headers in content coordinates, measured once when the drag starts. */
-  bounds: readonly HeaderBounds[];
-  /** Removes the gesture's listeners from the header. */
-  readonly detach: () => void;
-}
-
-const IDLE: Gesture = { kind: 'idle' };
 
 /**
  * A key that opens a header's menu (#265, § 3): Alt+ArrowDown (Option on macOS), Shift+F10 or the
@@ -302,8 +207,8 @@ interface RenderedRow<T> {
     // without tabbable content); focus on it is forwarded to the active cell.
     tabindex: '-1',
     '[class.striped]': 'striped()',
-    '[class.wj-grid-dragging]': 'draft()?.inMode === false',
-    '[class.wj-grid-moving-column]': 'columnDrag() !== null',
+    '[class.wj-grid-dragging]': 'resizing.draft()?.inMode === false',
+    '[class.wj-grid-moving-column]': 'drag.columnDrag() !== null',
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses (#265, D6).
     '[class.wj-grid-touch]': 'touchPointer()',
@@ -314,11 +219,11 @@ interface RenderedRow<T> {
     '(focusin)': 'onFocusIn($event)',
     '(focusout)': 'onFocusOut($event)',
     // Delegated: pointerenter and pointerleave do not bubble.
-    '(pointerover)': 'onPointerOver($event)',
-    '(pointerout)': 'onPointerOut($event)',
+    '(pointerover)': 'cellTooltip.onPointerOver($event)',
+    '(pointerout)': 'cellTooltip.onPointerOut($event)',
     '(pointerdown)': 'onPointerDown($event)',
     '(click)': 'onClick($event)',
-    '(contextmenu)': 'onContextMenu($event)',
+    '(contextmenu)': 'menu.onContextMenu($event)',
   },
 })
 export class WjGrid<T = unknown> {
@@ -440,41 +345,10 @@ export class WjGrid<T = unknown> {
   private readonly gesture = signal<Gesture>(IDLE);
 
   /**
-   * The width shown while a column is dragged (`inMode` false) or in resize mode (`inMode` true),
-   * in rem; null otherwise (#261, § 4.1). Never written to `widths` before the gesture ends.
-   */
-  protected readonly draft = signal<{ columnId: string; width: number; inMode: boolean } | null>(
-    null,
-  );
-
-  /**
-   * A column drag under way (§ 9), with the content x of its drop line, or null while the drop
-   * would change nothing; null outside a drag.
-   */
-  protected readonly columnDrag = signal<{ line: number | null } | null>(null);
-
-  /**
    * The last pointer pressed on the grid was a finger (#261, § 3). Set by every press, before the
    * next touch starts, as the browser reads `touch-action` when a touch begins.
    */
   protected readonly touchPointer = signal(false);
-
-  /** The last sort or resize announced, read by the live region; never cleared. */
-  protected readonly announcement = signal('');
-
-  /** The id of the column whose header menu is open, or null (#265, § 1). */
-  protected readonly menuColumn = signal<string | null>(null);
-
-  /**
-   * The open chooser, and where focus goes when it closes: the header its menu came from, or the
-   * element that had focus when the app opened it. Null while closed.
-   */
-  protected readonly chooserOpen = signal<
-    { columnId: string } | { element: HTMLElement | null } | null
-  >(null);
-
-  /** The chooser's last announcement: it has its own live region, as the modal makes ours inert. */
-  protected readonly chooserAnnouncement = signal<ChooserAnnouncement | null>(null);
 
   /**
    * The active cell: the single Tab stop. Recovered in the same computation as the data, so the
@@ -505,7 +379,7 @@ export class WjGrid<T = unknown> {
 
   /** The column chooser has something to offer: a column the user can hide, or moves (D10). */
   private readonly chooserAvailable = computed(
-    () => this.reorderColumns() || this.columns().some((c) => this.canHide(c)),
+    () => this.reorderColumns() || this.columns().some((c) => this.menu.canHide(c)),
   );
 
   /**
@@ -652,7 +526,9 @@ export class WjGrid<T = unknown> {
   protected readonly anyResizable = computed(() => this.columns().some((c) => c.resizable));
 
   /** A header has a menu (D10); hidden columns count, as for sorting and resizing. */
-  protected readonly anyMenu = computed(() => this.columns().some((c) => this.columnHasMenu(c)));
+  protected readonly anyMenu = computed(() =>
+    this.columns().some((c) => this.menu.columnHasMenu(c)),
+  );
 
   /** The row height in rem. */
   protected readonly rowHeight = computed(() => ROW_HEIGHT[this.density()]);
@@ -726,7 +602,7 @@ export class WjGrid<T = unknown> {
     () =>
       new Map<string, ColumnLayout>(
         this.resolved().map((column) => {
-          const width = this.resizedWidth(column);
+          const width = this.resizing.resizedWidth(column);
           return [
             column.id,
             width === null
@@ -742,7 +618,8 @@ export class WjGrid<T = unknown> {
   protected readonly tableMinWidth = computed(() =>
     this.resolved().reduce(
       (sum, c) =>
-        sum + (this.resizedWidth(c) ?? c.source.width ?? c.source.minWidth ?? DEFAULT_MIN_WIDTH),
+        sum +
+        (this.resizing.resizedWidth(c) ?? c.source.width ?? c.source.minWidth ?? DEFAULT_MIN_WIDTH),
       0,
     ),
   );
@@ -758,7 +635,7 @@ export class WjGrid<T = unknown> {
     return new Map<string, HeaderView>(
       this.resolved().map((column) => {
         const state = sort.get(column.id);
-        const menu = this.hasMenu(column);
+        const menu = this.menu.hasMenu(column);
         // The shared hints, and the sort position of a secondary key.
         const ids = [
           column.source.sortable ? `${this.gridId}-sort-hint` : null,
@@ -804,64 +681,6 @@ export class WjGrid<T = unknown> {
   /** The texts in use, for the template and the column chooser. */
   protected readonly texts = this.intl.texts;
 
-  /** The items of the open menu; none closes it (an effect in the constructor). */
-  protected readonly menuItemsOf = computed(() => {
-    const id = this.menuColumn();
-    const column = id === null ? undefined : this.resolved().find((c) => c.id === id);
-    return column ? this.itemsOf(column) : [];
-  });
-
-  /**
-   * The whole sort in words, at the start of the menu's sort group (D14): the sentence a sort
-   * from the header announces, so keys on hidden columns are named too.
-   */
-  protected readonly menuCaption = computed(() =>
-    this.menuColumn() === null ? '' : this.sortSentence(),
-  );
-
-  /** The accessible name of the open menu. */
-  protected readonly menuLabel = computed(() => {
-    const id = this.menuColumn();
-    return id === null ? '' : this.intl.texts().menuLabel(this.headerOf(id));
-  });
-
-  /** Every declared column, in display order, as the chooser lists it (D12). */
-  protected readonly chooserRows = computed<ChooserRow[]>(() => {
-    const byId = new Map(this.columns().map((c) => [c.id, c]));
-    const width = this.widthRem();
-    const keep = this.alwaysShown();
-    const visibility = this.visibility();
-    const declared = this.effectiveIds().flatMap((id) => byId.get(id) ?? []);
-    return declared.map((c, i) => {
-      const hideable = this.canHide(c);
-      const space = c.id !== keep && width < (c.hideBelow ?? 0);
-      return {
-        id: c.id,
-        header: c.header,
-        checked: hideable ? (visibility[c.id] ?? c.visible ?? true) : true,
-        hideable,
-        reason: space ? 'space' : hideable ? null : 'cannot-hide',
-        position: i + 1,
-        count: declared.length,
-      };
-    });
-  });
-
-  /** Reset columns would write something (D12): either model is not empty. */
-  protected readonly chooserCanReset = computed(
-    () => this.order().length > 0 || Object.keys(this.visibility()).length > 0,
-  );
-
-  /** The drop line in rem: its offset from the content's left edge, its top and its height. */
-  protected readonly dropLine = computed(() => {
-    const line = this.columnDrag()?.line;
-    if (line === undefined || line === null) {
-      return null;
-    }
-    const rem = this.rootFontSize();
-    return { left: line / rem, top: this.scrollTop() / rem, height: this.viewportHeight() / rem };
-  });
-
   // ----- Plain fields: not signals, as they never change or nothing renders from them -----
 
   /** Per-grid id prefix for the descriptions of sortable and resizable headers. */
@@ -872,7 +691,7 @@ export class WjGrid<T = unknown> {
     openColumnChooser: () => {
       if (!this.destroyed) {
         const element = this.host.ownerDocument.activeElement;
-        this.openChooser({ element: element instanceof HTMLElement ? element : null });
+        this.chooser.openChooser({ element: element instanceof HTMLElement ? element : null });
       }
     },
   };
@@ -897,43 +716,20 @@ export class WjGrid<T = unknown> {
   /** The cell a press started on, so a drag that ends on a header does not sort it (#260, § 4). */
   private pressedCell: HTMLElement | null = null;
 
-  /**
-   * Whether the last two presses on a handle reached Dragging (§ 4.1): a double-click that
-   * follows a drag does not fit.
-   */
-  private lastPressDragged = false;
-
-  private previousPressDragged = false;
-
   /** The press placed an edge in resize mode, or dragged a column: its click does not sort. */
   private placeClick = false;
 
-  /** A pending width or entry announcement. */
-  private announceTimer: ReturnType<typeof setTimeout> | undefined;
+  // ----- Features: their own state and handlers; they reach the grid through the context -----
 
-  private chooserSeq = 0;
+  private readonly context = WjGrid.contextOf(this);
 
-  /** The cell whose text the open tooltip shows. */
-  private tooltipCell: HTMLElement | null = null;
-
-  /** Opened by focus (it follows the cell when the grid scrolls) or by the pointer. */
-  private tooltipByFocus = false;
-
-  /** The cell a pointer rests on, waiting for the show delay. */
-  private pendingTooltipCell: HTMLElement | null = null;
-
-  private showTimer: ReturnType<typeof setTimeout> | undefined;
-
-  private hideTimer: ReturnType<typeof setTimeout> | undefined;
-
-  /** Escape closes the tooltip first, wherever focus is (WCAG 1.4.13); the next one goes on. */
-  private readonly onTooltipEscape = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.tooltipCell) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.hideTooltip();
-    }
-  };
+  protected readonly announcer = new GridAnnouncer();
+  protected readonly cellTooltip = new CellTooltip(this.context);
+  protected readonly resizing = new ColumnResizing(this.context);
+  private readonly moving = new MoveMode(this.context);
+  protected readonly drag = new ColumnDrag(this.context);
+  protected readonly menu = new HeaderMenuState(this.context);
+  protected readonly chooser = new ColumnChooserState(this.context);
 
   constructor() {
     afterNextRender(() => {
@@ -949,11 +745,11 @@ export class WjGrid<T = unknown> {
             }
           }
           // The header boundaries of a column drag no longer hold (§ 9).
-          if (this.movePress?.dragging) {
-            this.cancelColumnDrag();
+          if (this.drag.movePress?.dragging) {
+            this.drag.cancelColumnDrag();
           }
           // A drag resizes the header row on every frame; nothing needs a new measure then.
-          if (!this.pressed?.dragging) {
+          if (!this.resizing.pressed?.dragging) {
             this.measure();
           }
         });
@@ -975,10 +771,10 @@ export class WjGrid<T = unknown> {
 
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
-      this.hideTooltip();
-      clearTimeout(this.announceTimer);
-      this.release();
-      this.endColumnPress();
+      this.cellTooltip.hideTooltip();
+      this.announcer.cancel();
+      this.resizing.release();
+      this.drag.endColumnPress();
     });
 
     // A gesture whose column left the shown columns (removed, or hidden by `hideBelow`) ends
@@ -987,19 +783,19 @@ export class WjGrid<T = unknown> {
       const ids = new Set(this.resolved().map((c) => c.id));
       untracked(() => {
         const gesture = this.gesture();
-        const id = gesture.kind === 'idle' ? this.draft()?.columnId : gesture.columnId;
+        const id = gesture.kind === 'idle' ? this.resizing.draft()?.columnId : gesture.columnId;
         if (id === undefined || ids.has(id)) {
           return;
         }
         if (gesture.kind === 'move-mode') {
           // The mode ends without a word: a pending step announcement goes too (§ 6).
-          clearTimeout(this.announceTimer);
+          this.announcer.cancel();
           this.gesture.set(IDLE);
         } else if (gesture.kind === 'move-press') {
-          this.endColumnPress();
+          this.drag.endColumnPress();
         } else {
-          this.release();
-          this.finishResize();
+          this.resizing.release();
+          this.resizing.finishResize();
         }
       });
     });
@@ -1008,11 +804,11 @@ export class WjGrid<T = unknown> {
     // or has no items left (to the header); rows, sort, widths and language leave it open (§ 5).
     effect(() => {
       const ids = new Set(this.resolved().map((c) => c.id));
-      const empty = this.menuItemsOf().length === 0;
+      const empty = this.menu.menuItemsOf().length === 0;
       untracked(() => {
-        const id = this.menuColumn();
+        const id = this.menu.menuColumn();
         if (id !== null && (!ids.has(id) || empty)) {
-          this.closeMenu(true);
+          this.menu.closeMenu(true);
         }
       });
     });
@@ -1033,15 +829,18 @@ export class WjGrid<T = unknown> {
   protected onScroll(): void {
     this.scrollTop.set(this.host.scrollTop);
     this.viewportHeight.set(this.host.clientHeight);
-    clearTimeout(this.showTimer);
-    this.pendingTooltipCell = null;
-    if (this.tooltipCell) {
+    clearTimeout(this.cellTooltip.showTimer);
+    this.cellTooltip.pendingTooltipCell = null;
+    if (this.cellTooltip.tooltipCell) {
       // A tooltip opened by focus follows its cell (a reveal scroll just brought it in view);
       // one opened by the pointer, or a cell scrolled out of view, closes.
-      if (this.tooltipByFocus && this.inView(this.tooltipCell)) {
-        this.positionTooltip();
+      if (
+        this.cellTooltip.tooltipByFocus &&
+        this.cellTooltip.inView(this.cellTooltip.tooltipCell)
+      ) {
+        this.cellTooltip.positionTooltip();
       } else {
-        this.hideTooltip();
+        this.cellTooltip.hideTooltip();
       }
     }
   }
@@ -1083,45 +882,45 @@ export class WjGrid<T = unknown> {
     if (!active || !cell || event.defaultPrevented || event.isComposing) {
       return;
     }
-    if (this.pressed) {
+    if (this.resizing.pressed) {
       // A pointer is down on a handle: Escape cancels a drag, every other key waits (§ 4.1).
       event.preventDefault();
       if (event.key === 'Escape') {
-        const press = this.pressed;
-        this.release();
+        const press = this.resizing.pressed;
+        this.resizing.release();
         if (press.dragging) {
-          this.announce(
+          this.announcer.announce(
             this.intl
               .texts()
-              .widthCancelled(this.headerOf(press.columnId), this.share(press.original)),
+              .widthCancelled(this.headerOf(press.columnId), this.resizing.share(press.original)),
           );
-          this.finishResize();
+          this.resizing.finishResize();
         }
       }
       return;
     }
-    const columnPress = this.movePress;
+    const columnPress = this.drag.movePress;
     if (columnPress) {
       // A mouse is down on a header: Escape ends the press or cancels its drag, every other key
       // waits (§ 9).
       event.preventDefault();
       if (event.key === 'Escape') {
         if (columnPress.dragging) {
-          this.cancelColumnDrag();
+          this.drag.cancelColumnDrag();
         } else {
-          this.endColumnPress();
+          this.drag.endColumnPress();
         }
         // The press was given up: its click does not sort.
         this.placeClick = true;
       }
       return;
     }
-    if (this.resizeMode) {
-      this.onResizeKey(event);
+    if (this.resizing.resizeMode) {
+      this.resizing.onResizeKey(event);
       return;
     }
-    if (this.moveMode) {
-      this.onMoveKey(event);
+    if (this.moving.moveMode) {
+      this.moving.onMoveKey(event);
       return;
     }
     if (active.mode === 'interaction') {
@@ -1135,10 +934,10 @@ export class WjGrid<T = unknown> {
     const noCommand = !event.ctrlKey && !event.metaKey && !event.altKey;
     const header = active.row === 0 ? this.resolved()[active.col] : undefined;
     // Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it (#265, § 3).
-    if (header && this.hasMenu(header) && isMenuKey(event)) {
+    if (header && this.menu.hasMenu(header) && isMenuKey(event)) {
       event.preventDefault();
       if (!event.repeat) {
-        this.openMenu(header.id);
+        this.menu.openMenu(header.id);
       }
       return;
     }
@@ -1152,7 +951,7 @@ export class WjGrid<T = unknown> {
       !event.repeat
     ) {
       event.preventDefault();
-      this.enterResizeMode(header, this.currentWidth(header), true);
+      this.resizing.enterResizeMode(header, this.resizing.currentWidth(header), true);
       return;
     }
     // Enter on a sortable header sorts, from the active cell (it may be ahead of DOM focus);
@@ -1211,10 +1010,10 @@ export class WjGrid<T = unknown> {
     this.placeClick = false;
     const cell = this.ownCell(event.target);
     this.pressedCell = cell;
-    if (cell && this.startColumnPress(event, cell)) {
+    if (cell && this.drag.startColumnPress(event, cell)) {
       return;
     }
-    const mode = this.resizeMode;
+    const mode = this.resizing.resizeMode;
     if (!mode || (event.target as Element).closest('.resize-handle')) {
       // A press on a handle is the handle's own (onHandlePointerDown).
       return;
@@ -1226,7 +1025,7 @@ export class WjGrid<T = unknown> {
       const column = this.resolved().find((c) => c.id === mode.columnId);
       const header = this.headerCellOf(mode.columnId);
       if (column && header) {
-        this.draft.set({
+        this.resizing.draft.set({
           columnId: column.id,
           width: pointerWidth(
             event.clientX,
@@ -1240,7 +1039,7 @@ export class WjGrid<T = unknown> {
         placed = true;
       }
     }
-    this.confirmResize();
+    this.resizing.confirmResize();
     // After the confirm, which clears it: the click that follows this press must not sort.
     this.placeClick = placed;
   }
@@ -1258,8 +1057,8 @@ export class WjGrid<T = unknown> {
       this.placeClick = false;
       return;
     }
-    if (this.moveMode) {
-      this.onMoveClick(event, cell, pressed);
+    if (this.moving.moveMode) {
+      this.moving.onMoveClick(event, cell, pressed);
       return;
     }
     if (!cell || cell.dataset['row'] !== '0' || event.ctrlKey || event.metaKey || event.altKey) {
@@ -1281,7 +1080,7 @@ export class WjGrid<T = unknown> {
   private sortFromHeader(columnId: string, additive: boolean): void {
     const sortable = this.sortableIds();
     this.sort.set(applySortAction(this.sort(), columnId, additive, (id) => sortable.has(id)));
-    this.announce(this.sortSentence());
+    this.announcer.announce(this.sortSentence());
   }
 
   /** The effective sort in words: `sortedBy` its keys, or `notSorted`. */
@@ -1308,1095 +1107,7 @@ export class WjGrid<T = unknown> {
     }
     const sortable = this.sortableIds();
     this.sort.set(applySortCommand(this.sort(), columnId, command, (id) => sortable.has(id)));
-    this.announceLater(() => this.sortSentence());
-  }
-
-  /** Writes the live region. */
-  private announce(text: string): void {
-    clearTimeout(this.announceTimer);
-    // The same words twice in a row would not be read again: a trailing no-break space toggles.
-    this.announcement.update((previous) => (previous === text ? `${text}${NO_BREAK_SPACE}` : text));
-  }
-
-  /** Writes the live region after a pause, replacing a pending announcement. */
-  private announceLater(text: () => string): void {
-    clearTimeout(this.announceTimer);
-    this.announceTimer = setTimeout(() => this.announce(text()), ANNOUNCE_DELAY);
-  }
-
-  // ----- Header menu (#265, docs/designs/wj-grid-265-header-menu.md) -----
-
-  /** A header has a menu when it has items (#262 D10). */
-  protected hasMenu(column: WjGridResolvedColumn<T>): boolean {
-    return this.columnHasMenu(column.source);
-  }
-
-  /**
-   * The column sorts, resizes or can be hidden; or it is the always-shown column and the chooser
-   * is available, so Columns… stays reachable once every other column is hidden (D10).
-   */
-  private columnHasMenu(column: WjGridColumn<T>): boolean {
-    return (
-      !!(column.sortable || column.resizable) ||
-      this.canHide(column) ||
-      (column.id === this.alwaysShown() && this.chooserAvailable())
-    );
-  }
-
-  /** The user can hide this column: it is `hideable` and not the always-shown column (D4). */
-  private canHide(column: WjGridColumn<T>): boolean {
-    return !!column.hideable && column.id !== this.alwaysShown();
-  }
-
-  private itemsOf(column: WjGridResolvedColumn<T>): MenuItem[] {
-    return menuItems(
-      column.source,
-      {
-        columns: this.columns(),
-        widths: this.widths(),
-        sort: this.sortState(),
-        chooser: this.chooserAvailable() && this.columnHasMenu(column.source),
-        hideable: this.canHide(column.source),
-        reorder: this.reorderColumns(),
-        shownCount: this.resolved().length,
-      },
-      this.intl.texts(),
-    );
-  }
-
-  /**
-   * Opens a header's menu, or closes it when it is open (the glyph toggles). The header becomes
-   * the active cell, so focus comes back to it. Never in resize mode or during a press.
-   */
-  protected openMenu(columnId: string): void {
-    if (this.menuColumn() === columnId) {
-      this.closeMenu(true);
-      return;
-    }
-    if (this.gesture().kind !== 'idle' || this.chooserOpen()) {
-      return;
-    }
-    const index = this.resolved().findIndex((c) => c.id === columnId);
-    const column = this.resolved()[index];
-    if (!column || this.itemsOf(column).length === 0) {
-      return;
-    }
-    this.hideTooltip();
-    const active = this.active();
-    if (active?.row !== 0 || active.col !== index) {
-      this.active.set(this.activeAt({ row: 0, col: index }));
-    }
-    this.menuColumn.set(columnId);
-  }
-
-  /**
-   * Closes the open menu (§ 1, rule 3). Only when focus is in the menu does it move: to the
-   * header with `focusHeader`, or to the active cell when the header is gone. Runs before the
-   * menu is removed, so focus never falls to the body.
-   */
-  private closeMenu(focusHeader: boolean): void {
-    const id = this.menuColumn();
-    if (id === null) {
-      return;
-    }
-    const menu = this.menuElement()?.nativeElement as HTMLElement | undefined;
-    if (focusHeader && menu?.contains(this.host.ownerDocument.activeElement)) {
-      const header = this.headerCellOf(id);
-      if (header) {
-        header.focus({ preventScroll: true });
-      } else {
-        // The effect after the render focuses the active cell.
-        this.hasFocus = true;
-      }
-    }
-    this.menuColumn.set(null);
-  }
-
-  protected onMenuClosed(reason: MenuCloseReason): void {
-    this.closeMenu(reason !== 'outside');
-  }
-
-  /** Runs a chosen item: focus goes back to the header first (§ 6). */
-  protected runMenuCommand(columnId: string, item: MenuItemId): void {
-    this.closeMenu(true);
-    const column = this.resolved().find((c) => c.id === columnId);
-    if (!column) {
-      return;
-    }
-    switch (item) {
-      case 'sort-asc':
-        this.sortFromMenu(columnId, 'asc');
-        break;
-      case 'sort-desc':
-        this.sortFromMenu(columnId, 'desc');
-        break;
-      case 'sort-add':
-        this.sortFromMenu(columnId, 'add');
-        break;
-      case 'sort-remove':
-        this.sortFromMenu(columnId, 'remove');
-        break;
-      case 'resize':
-        this.enterResizeMode(column, this.currentWidth(column), true);
-        break;
-      case 'fit':
-        this.fitColumn(column, this.currentWidth(column), true);
-        break;
-      case 'reset-width':
-        this.resetWidth(column, true);
-        break;
-      case 'reset-all-widths':
-        this.resetAllWidths();
-        break;
-      case 'move':
-        this.enterMoveMode(columnId);
-        break;
-      case 'hide':
-        this.hideFromMenu(columnId);
-        break;
-      case 'columns':
-        this.openChooser({ columnId });
-        break;
-    }
-  }
-
-  /** The header the open menu is placed under, looked up when the menu needs it. */
-  protected menuAnchor(columnId: string): () => HTMLElement | null {
-    return () => this.headerCellOf(columnId);
-  }
-
-  /**
-   * Shift+F10 also fires `contextmenu` in some browsers: the browser's menu must not open over
-   * the grid's. A right-click elsewhere keeps the browser's menu.
-   */
-  protected onContextMenu(event: MouseEvent): void {
-    if (this.menuColumn() !== null || this.chooserOpen()) {
-      event.preventDefault();
-    }
-  }
-
-  // ----- Column chooser and Hide column (#262, docs/designs/wj-grid-262-column-reorder.md § 8) -----
-
-  /**
-   * Opens the chooser (D11). A gesture ends first, keeping its width as a release would; then the
-   * menu and the tooltip close.
-   */
-  private openChooser(returnTo: { columnId: string } | { element: HTMLElement | null }): void {
-    if (this.chooserOpen()) {
-      return;
-    }
-    if (!this.chooserAvailable()) {
-      if (isDevMode()) {
-        console.warn(
-          'wj-grid: openColumnChooser() needs a hideable column or reorderColumns; ignored.',
-        );
-      }
-      return;
-    }
-    const press = this.pressed;
-    if (press) {
-      this.release();
-      if (press.dragging) {
-        const width = this.widthAt(press.columnId, press.lastX) ?? press.original;
-        this.commit(press.columnId, press.original, width);
-      }
-    }
-    const columnPress = this.movePress;
-    if (columnPress) {
-      // A drag drops where it is, as a release would.
-      const target = columnPress.dragging ? this.dropAt(columnPress, columnPress.lastX) : null;
-      this.endColumnPress();
-      if (target) {
-        this.dropColumn(columnPress.columnId, target);
-      }
-    }
-    this.confirmResize();
-    this.confirmMove();
-    this.closeMenu(false);
-    this.hideTooltip();
-    this.chooserAnnouncement.set(null);
-    this.chooserOpen.set(returnTo);
-  }
-
-  /** Writes a column's visibility when the user can change it and it changes. */
-  private setVisible(columnId: string, visible: boolean): boolean {
-    const column = this.columns().find((c) => c.id === columnId);
-    if (!column || !this.canHide(column)) {
-      return false;
-    }
-    if ((this.visibility()[columnId] ?? column.visible ?? true) === visible) {
-      return false;
-    }
-    this.visibility.update((visibility) => ({ ...visibility, [columnId]: visible }));
-    return true;
-  }
-
-  /** Hide column (CUJ 1): focus moves to the header now in its place, else the previous one. */
-  private hideFromMenu(columnId: string): void {
-    const index = this.resolved().findIndex((c) => c.id === columnId);
-    if (index < 0 || !this.setVisible(columnId, false)) {
-      return;
-    }
-    const shown = this.resolved().length;
-    if (shown > 0) {
-      this.hasFocus = true;
-      this.active.set(this.activeAt({ row: 0, col: Math.min(index, shown - 1) }));
-    }
-    this.announceLater(() => this.intl.texts().columnHidden(this.headerOf(columnId)));
-  }
-
-  private chooserSay(text: string): void {
-    this.chooserAnnouncement.set({ text, seq: this.chooserSeq++ });
-  }
-
-  protected onChooserToggle({ id, visible }: { id: string; visible: boolean }): void {
-    if (this.setVisible(id, visible)) {
-      const texts = this.intl.texts();
-      const header = this.headerOf(id);
-      this.chooserSay(visible ? texts.columnShown(header) : texts.columnHidden(header));
-    }
-  }
-
-  /** One place up or down the list of declared columns (D13). */
-  protected onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
-    const order = this.effectiveIds();
-    const declared = this.columns().map((c) => c.id);
-    const target = listStep(order, declared, id, direction === 'up' ? 'start' : 'end');
-    if (!target) {
-      return;
-    }
-    const next = move(order, id, target.anchorId, target.side);
-    if (next === order) {
-      return;
-    }
-    this.order.set(next);
-    const row = this.chooserRows().find((r) => r.id === id);
-    if (row) {
-      this.chooserSay(this.intl.texts().chooserPosition(row.header, row.position, row.count));
-    }
-  }
-
-  /** Reset columns (D12): order and visibility go back to the declared ones; widths stay. */
-  protected onChooserReset(): void {
-    if (!this.chooserCanReset()) {
-      return;
-    }
-    if (this.order().length > 0) {
-      this.order.set([]);
-    }
-    if (Object.keys(this.visibility()).length > 0) {
-      this.visibility.set({});
-    }
-    this.chooserSay(this.intl.texts().columnsReset);
-  }
-
-  /**
-   * The dialog closed (D11): focus goes to the header its menu came from, else to the element
-   * that had it when the app opened the chooser, else to the active cell.
-   */
-  protected onChooserClosed(): void {
-    const returnTo = this.chooserOpen();
-    this.chooserOpen.set(null);
-    if (!returnTo) {
-      return;
-    }
-    if ('columnId' in returnTo) {
-      const index = this.resolved().findIndex((c) => c.id === returnTo.columnId);
-      if (index >= 0) {
-        this.active.set(this.activeAt({ row: 0, col: index }));
-        this.headerCellOf(returnTo.columnId)?.focus({ preventScroll: true });
-        return;
-      }
-    } else if (returnTo.element?.isConnected) {
-      returnTo.element.focus({ preventScroll: true });
-      return;
-    }
-    const active = this.active();
-    if (active) {
-      this.cellAt(active.row, active.col)?.focus({ preventScroll: true });
-    }
-  }
-
-  // ----- Move mode (#262, docs/designs/wj-grid-262-column-reorder.md § 6) -----
-
-  /** Move mode: the column and where it is shown until the mode ends (D8). */
-  private get moveMode(): Extract<Gesture, { kind: 'move-mode' }> | null {
-    const gesture = this.gesture();
-    return gesture.kind === 'move-mode' ? gesture : null;
-  }
-
-  /** The column's header, its shown position from 1 and the number of shown columns. */
-  private placeOf(columnId: string): [string, number, number] {
-    const resolved = this.resolved();
-    return [
-      this.headerOf(columnId),
-      resolved.findIndex((c) => c.id === columnId) + 1,
-      resolved.length,
-    ];
-  }
-
-  /** Move column (CUJ 2): focus is back on the header, which stays in place until a key. */
-  private enterMoveMode(columnId: string): void {
-    this.hideTooltip();
-    this.gesture.set({ kind: 'move-mode', columnId, target: null });
-    this.announceLater(() => this.intl.texts().moveStarted(...this.placeOf(columnId)));
-  }
-
-  /** A key in move mode, through the key table (§ 6). */
-  private onMoveKey(event: KeyboardEvent): void {
-    const mode = this.moveMode!;
-    const result = applyMoveKey(mode.target, event, {
-      order: this.effectiveIds(),
-      shownIds: new Set(this.resolved().map((c) => c.id)),
-      columnId: mode.columnId,
-      rtl: this.isRtl(),
-    });
-    if (result.preventDefault) {
-      event.preventDefault();
-    }
-    const texts = this.intl.texts();
-    switch (result.effect) {
-      case 'step':
-        this.showMoveAt(mode.columnId, result.target);
-        this.announceLater(() => texts.columnPosition(...this.placeOf(mode.columnId)));
-        break;
-      case 'limit':
-        this.announce(texts.columnPosition(...this.placeOf(mode.columnId)));
-        break;
-      case 'confirm':
-        this.confirmMove();
-        break;
-      case 'cancel':
-        this.showMoveAt(mode.columnId, null);
-        this.gesture.set(IDLE);
-        this.announce(texts.moveCancelled(...this.placeOf(mode.columnId)));
-        break;
-    }
-  }
-
-  /** Shows the column at `target`; focus follows its header, which is revealed. */
-  private showMoveAt(columnId: string, target: MoveTarget | null): void {
-    this.gesture.set({ kind: 'move-mode', columnId, target });
-    const col = this.resolved().findIndex((c) => c.id === columnId);
-    if (col >= 0) {
-      this.revealPending = 'nearest';
-      this.active.set(this.activeAt({ row: 0, col }));
-    }
-  }
-
-  /**
-   * A click in move mode (§ 6): on another header it places the column before or after it, by
-   * the half clicked, and confirms without sorting; anywhere else in the grid it confirms. A
-   * click whose press started on another cell (a pan) leaves the mode on.
-   */
-  private onMoveClick(
-    event: MouseEvent,
-    cell: HTMLElement | null,
-    pressed: HTMLElement | null,
-  ): void {
-    if (pressed && pressed !== cell) {
-      return;
-    }
-    // The click that chose Move column in the menu bubbles here once the mode is on.
-    if ((event.target as Element).closest('wj-grid-header-menu')) {
-      return;
-    }
-    const mode = this.moveMode!;
-    const column =
-      cell?.dataset['row'] === '0' ? this.resolved()[Number(cell.dataset['col'])] : undefined;
-    if (cell && column && column.id !== mode.columnId) {
-      const rect = cell.getBoundingClientRect();
-      const leftHalf = event.clientX < rect.left + rect.width / 2;
-      this.showMoveAt(mode.columnId, {
-        anchorId: column.id,
-        side: leftHalf !== this.isRtl() ? 'before' : 'after',
-      });
-    }
-    this.confirmMove();
-  }
-
-  /**
-   * Ends move mode, writing the order shown to `order` and announcing it when the shown columns
-   * changed places; otherwise nothing is written or said.
-   */
-  private confirmMove(): void {
-    const mode = this.moveMode;
-    if (!mode) {
-      return;
-    }
-    const shown = this.displayOrder();
-    const changed = !sameShown(
-      shown,
-      this.effectiveIds(),
-      new Set(this.resolved().map((c) => c.id)),
-    );
-    this.gesture.set(IDLE);
-    if (changed) {
-      this.order.set([...shown]);
-      this.announce(this.intl.texts().columnMoved(...this.placeOf(mode.columnId)));
-    } else {
-      clearTimeout(this.announceTimer);
-    }
-  }
-
-  // ----- Mouse drag (#262, docs/designs/wj-grid-262-column-reorder.md § 9) -----
-
-  /** The mouse press on a header under way, or null. */
-  private get movePress(): Extract<Gesture, { kind: 'move-press' }> | null {
-    const gesture = this.gesture();
-    return gesture.kind === 'move-press' ? gesture : null;
-  }
-
-  /**
-   * Starts a press that can drag a column (D6): a primary mouse press on a header, outside its
-   * no-sort parts, with `reorderColumns` and no other gesture. Touch and pen move columns
-   * through move mode and the chooser. Returns whether it started.
-   */
-  private startColumnPress(event: PointerEvent, cell: HTMLElement): boolean {
-    const target = event.target as Element;
-    if (
-      event.pointerType !== 'mouse' ||
-      event.button !== 0 ||
-      !event.isPrimary ||
-      !this.reorderColumns() ||
-      this.gesture().kind !== 'idle' ||
-      cell.dataset['row'] !== '0' ||
-      target.closest('[data-wj-grid-no-sort], .resize-handle')
-    ) {
-      return false;
-    }
-    const column = this.resolved()[Number(cell.dataset['col'])];
-    if (!column) {
-      return false;
-    }
-    try {
-      cell.setPointerCapture(event.pointerId);
-    } catch {
-      // A pointer that is already gone: the listeners below still end the gesture.
-    }
-    const move = (e: PointerEvent): void => this.onColumnMove(e);
-    const up = (e: PointerEvent): void => this.onColumnUp(e);
-    const cancel = (e: PointerEvent): void => this.onColumnCancel(e);
-    cell.addEventListener('pointermove', move);
-    cell.addEventListener('pointerup', up);
-    cell.addEventListener('pointercancel', cancel);
-    cell.addEventListener('lostpointercapture', cancel);
-    this.gesture.set({
-      kind: 'move-press',
-      columnId: column.id,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      lastX: event.clientX,
-      header: cell,
-      frame: 0,
-      lastTime: 0,
-      dragging: false,
-      bounds: [],
-      detach: () => {
-        cell.removeEventListener('pointermove', move);
-        cell.removeEventListener('pointerup', up);
-        cell.removeEventListener('pointercancel', cancel);
-        cell.removeEventListener('lostpointercapture', cancel);
-      },
-    });
-    return true;
-  }
-
-  /** Past the threshold on x the press drags: one frame loop scrolls and places the line. */
-  private onColumnMove(event: PointerEvent): void {
-    const press = this.movePress;
-    if (press?.pointerId !== event.pointerId) {
-      return;
-    }
-    press.lastX = event.clientX;
-    if (press.dragging || Math.abs(event.clientX - press.startX) < DRAG_THRESHOLD) {
-      return;
-    }
-    press.dragging = true;
-    press.bounds = this.headerBounds();
-    press.lastTime = performance.now();
-    this.hideTooltip();
-    this.columnDrag.set({ line: null });
-    press.frame = requestAnimationFrame((time) => this.dragFrame(press, time));
-  }
-
-  /**
-   * One frame of a drag: near an edge the grid scrolls, by the time since the last frame, then
-   * the drop target is recomputed from the latest pointer x.
-   */
-  private dragFrame(press: ColumnPress, time: number): void {
-    press.frame = 0;
-    if (this.movePress !== press) {
-      return;
-    }
-    const { left, right } = this.visibleBox();
-    const elapsed = Math.max(0, time - press.lastTime);
-    press.lastTime = time;
-    const step = edgeScrollStep(
-      press.lastX,
-      left,
-      right,
-      EDGE_SCROLL_ZONE * this.rootFontSize(),
-      elapsed,
-    );
-    if (step !== 0) {
-      this.host.scrollLeft += step;
-    }
-    const target = this.dropAt(press, press.lastX);
-    const line = target ? this.lineAt(press.bounds, target) : null;
-    if (this.columnDrag()?.line !== line) {
-      this.columnDrag.set({ line });
-    }
-    press.frame = requestAnimationFrame((t) => this.dragFrame(press, t));
-  }
-
-  /** A release: a drag drops where the pointer is; a press without one lets its click sort. */
-  private onColumnUp(event: PointerEvent): void {
-    const press = this.movePress;
-    if (press?.pointerId !== event.pointerId) {
-      return;
-    }
-    const target = press.dragging ? this.dropAt(press, event.clientX) : null;
-    this.endColumnPress();
-    if (target) {
-      this.dropColumn(press.columnId, target);
-    }
-  }
-
-  /** A gesture taken away (pointercancel, lost capture): a drag ends without a write. */
-  private onColumnCancel(event: PointerEvent): void {
-    const press = this.movePress;
-    if (press?.pointerId !== event.pointerId) {
-      return;
-    }
-    if (press.dragging) {
-      this.cancelColumnDrag();
-    } else {
-      this.endColumnPress();
-    }
-  }
-
-  /** Ends a drag without a write and says the column stays where it is. */
-  private cancelColumnDrag(): void {
-    const press = this.endColumnPress();
-    if (press) {
-      this.announce(this.intl.texts().moveCancelled(...this.placeOf(press.columnId)));
-    }
-  }
-
-  /**
-   * Ends a press: its frame, its listeners, its pointer capture and the drop line. After a drag
-   * the click that follows does not sort. Returns the press, or null when none was under way.
-   */
-  private endColumnPress(): ColumnPress | null {
-    const press = this.movePress;
-    if (!press) {
-      return null;
-    }
-    this.gesture.set(IDLE);
-    this.columnDrag.set(null);
-    cancelAnimationFrame(press.frame);
-    press.detach();
-    try {
-      if (press.header.hasPointerCapture(press.pointerId)) {
-        press.header.releasePointerCapture(press.pointerId);
-      }
-    } catch {
-      // The header is gone with its column.
-    }
-    if (press.dragging) {
-      this.placeClick = true;
-    }
-    return press;
-  }
-
-  /** Writes the order with the column moved to `target`, once, and announces its place. */
-  private dropColumn(columnId: string, target: MoveTarget): void {
-    this.order.set([...move(this.effectiveIds(), columnId, target.anchorId, target.side)]);
-    this.announce(this.intl.texts().columnMoved(...this.placeOf(columnId)));
-  }
-
-  /** The drop target for a pointer at viewport x `clientX`, or null if nothing would change. */
-  private dropAt(press: ColumnPress, clientX: number): MoveTarget | null {
-    const x = clientX - this.visibleBox().left + this.host.scrollLeft;
-    return dropTarget(press.bounds, x, this.isRtl(), press.columnId);
-  }
-
-  /** The visible box of the grid in viewport x: its padding box, without the scrollbar. */
-  private visibleBox(): { left: number; right: number } {
-    const left = this.host.getBoundingClientRect().left + this.host.clientLeft;
-    return { left, right: left + this.host.clientWidth };
-  }
-
-  /**
-   * The shown headers' edges in content coordinates: x from the left edge of the grid's padding
-   * box at scroll 0, so they hold while the grid scrolls (and are negative past it in RTL, where
-   * `scrollLeft` is).
-   */
-  private headerBounds(): HeaderBounds[] {
-    const origin = this.visibleBox().left - this.host.scrollLeft;
-    const bounds: HeaderBounds[] = [];
-    for (const column of this.resolved()) {
-      const rect = this.headerCellOf(column.id)?.getBoundingClientRect();
-      if (rect) {
-        bounds.push({ id: column.id, left: rect.left - origin, right: rect.right - origin });
-      }
-    }
-    return bounds;
-  }
-
-  /**
-   * The content x of the drop line: the anchor's edge on the side of the drop, kept inside the
-   * header row so the line never widens what scrolls.
-   */
-  private lineAt(bounds: readonly HeaderBounds[], target: MoveTarget): number | null {
-    const anchor = bounds.find((b) => b.id === target.anchorId);
-    if (!anchor) {
-      return null;
-    }
-    const leading = target.side === 'before';
-    const edge = leading !== this.isRtl() ? anchor.left : anchor.right;
-    const half = DROP_LINE_HALF * this.rootFontSize();
-    const start = Math.min(...bounds.map((b) => b.left)) + half;
-    const end = Math.max(...bounds.map((b) => b.right)) - half;
-    return clamp(edge, start, end);
-  }
-
-  // ----- Resizing (#261, docs/designs/wj-grid-261-resizing.md § 4) -----
-
-  /** The press on a resize handle under way, or null. */
-  private get pressed(): Extract<Gesture, { kind: 'resize-press' }> | null {
-    const gesture = this.gesture();
-    return gesture.kind === 'resize-press' ? gesture : null;
-  }
-
-  /** Resize mode: the column and its width before the mode, to cancel (#261, § 4.1). */
-  private get resizeMode(): Extract<Gesture, { kind: 'resize-mode' }> | null {
-    const gesture = this.gesture();
-    return gesture.kind === 'resize-mode' ? gesture : null;
-  }
-
-  /** A press on a resize handle: Pressed, then Dragging past the threshold, until it ends. */
-  protected onHandlePointerDown(event: PointerEvent, columnId: string): void {
-    // A finger resizes through the header menu (#265, D6): on a handle it only pans.
-    if (
-      event.button !== 0 ||
-      !event.isPrimary ||
-      event.defaultPrevented ||
-      event.pointerType === 'touch' ||
-      this.pressed
-    ) {
-      return;
-    }
-    const column = this.resolved().find((c) => c.id === columnId);
-    const handle = event.currentTarget as HTMLElement;
-    if (!column) {
-      return;
-    }
-    // A press on a handle in move mode only confirms the mode (§ 6).
-    if (this.moveMode) {
-      this.confirmMove();
-      return;
-    }
-    // A press on a handle in resize mode confirms the mode first (§ 4.1); the host's own
-    // pointerdown, which runs after this one, leaves handles alone.
-    if (this.resizeMode) {
-      this.confirmResize();
-    }
-    try {
-      handle.setPointerCapture(event.pointerId);
-    } catch {
-      // A pointer that is already gone: the listeners below still end the gesture.
-    }
-    const move = (e: PointerEvent): void => this.onHandleMove(e);
-    const up = (e: PointerEvent): void => this.onHandleUp(e);
-    const cancel = (e: PointerEvent): void => this.onHandleCancel(e);
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', up);
-    handle.addEventListener('pointercancel', cancel);
-    handle.addEventListener('lostpointercapture', cancel);
-    this.gesture.set({
-      kind: 'resize-press',
-      columnId,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      original: this.currentWidth(column),
-      handle,
-      frame: 0,
-      lastX: event.clientX,
-      dragging: false,
-      detach: () => {
-        handle.removeEventListener('pointermove', move);
-        handle.removeEventListener('pointerup', up);
-        handle.removeEventListener('pointercancel', cancel);
-        handle.removeEventListener('lostpointercapture', cancel);
-      },
-    });
-  }
-
-  private onHandleMove(event: PointerEvent): void {
-    const press = this.pressed;
-    if (press?.pointerId !== event.pointerId) {
-      return;
-    }
-    press.lastX = event.clientX;
-    if (!press.dragging) {
-      if (Math.abs(event.clientX - press.startX) < DRAG_THRESHOLD) {
-        return;
-      }
-      press.dragging = true;
-      this.hideTooltip();
-      this.draft.set({ columnId: press.columnId, width: press.original, inMode: false });
-    }
-    // One width per frame, from the latest pointer position.
-    press.frame ||= requestAnimationFrame(() => {
-      press.frame = 0;
-      const width = this.widthAt(press.columnId, press.lastX);
-      if (this.pressed === press && width !== null) {
-        this.draft.set({ columnId: press.columnId, width, inMode: false });
-      }
-    });
-  }
-
-  private onHandleUp(event: PointerEvent): void {
-    const press = this.pressed;
-    if (press?.pointerId !== event.pointerId) {
-      return;
-    }
-    this.release();
-    if (press.dragging) {
-      const width = this.widthAt(press.columnId, event.clientX) ?? press.original;
-      this.commit(press.columnId, press.original, width);
-      return;
-    }
-    // A click on the handle: resize mode, on the header that now holds focus.
-    const index = this.resolved().findIndex((c) => c.id === press.columnId);
-    if (index < 0) {
-      return;
-    }
-    // The mode first, so the focus move does not open the tooltip.
-    this.enterResizeMode(this.resolved()[index], press.original, false);
-    this.active.set(this.activeAt({ row: 0, col: index }));
-    this.headerCellOf(press.columnId)?.focus({ preventScroll: true });
-  }
-
-  /**
-   * A double-click on a handle fits the column and confirms (§ 5, CUJ 3). Its clicks entered
-   * resize mode, and the second confirmed the first: the entry announcement is dropped, so only
-   * the fit is announced. Ignored when either press dragged.
-   */
-  protected onHandleDblClick(columnId: string): void {
-    const column = this.resolved().find((c) => c.id === columnId);
-    if (!column || this.pressed || this.lastPressDragged || this.previousPressDragged) {
-      return;
-    }
-    const original =
-      this.resizeMode?.columnId === columnId ? this.resizeMode.original : this.currentWidth(column);
-    this.fitColumn(column, original, false);
-  }
-
-  /**
-   * Fits a column and writes the width if it differs from `original` (§ 5; #265, Goal 8: the same
-   * width as End in resize mode). Ends any gesture. `later` defers the announcement past a focus
-   * move, which a screen reader reads first.
-   */
-  private fitColumn(column: WjGridResolvedColumn<T>, original: number, later: boolean): void {
-    const width = this.fitWidth(column);
-    if (width === null) {
-      return;
-    }
-    if (width !== original) {
-      this.widths.update((widths) => ({ ...widths, [column.id]: width }));
-    }
-    this.finishResize();
-    this.say(() => this.intl.texts().widthFitted(column.header, this.share(width)), later);
-  }
-
-  /** Announces now, or after a pause when focus has just moved. */
-  private say(text: () => string, later: boolean): void {
-    if (later) {
-      this.announceLater(text);
-    } else {
-      this.announce(text());
-    }
-  }
-
-  /** A gesture taken away (pointercancel, lost capture): a drag ends without a write. */
-  private onHandleCancel(event: PointerEvent): void {
-    const press = this.pressed;
-    if (press?.pointerId !== event.pointerId) {
-      return;
-    }
-    this.release();
-    if (press.dragging) {
-      this.finishResize();
-    }
-  }
-
-  /** Ends a press: its frame, its listeners and its pointer capture. */
-  private release(): void {
-    const press = this.pressed;
-    if (!press) {
-      return;
-    }
-    this.gesture.set(IDLE);
-    this.previousPressDragged = this.lastPressDragged;
-    this.lastPressDragged = press.dragging;
-    cancelAnimationFrame(press.frame);
-    press.detach();
-    try {
-      if (press.handle.hasPointerCapture(press.pointerId)) {
-        press.handle.releasePointerCapture(press.pointerId);
-      }
-    } catch {
-      // The handle is gone with its column.
-    }
-  }
-
-  /** The width that puts a column's trailing edge at `clientX`, or null if it is not shown. */
-  private widthAt(columnId: string, clientX: number): number | null {
-    const column = this.resolved().find((c) => c.id === columnId);
-    const header = this.headerCellOf(columnId);
-    if (!column || !header) {
-      return null;
-    }
-    return pointerWidth(
-      clientX,
-      header.getBoundingClientRect(),
-      this.isRtl(),
-      this.rootFontSize(),
-      column.bounds,
-    );
-  }
-
-  private enterResizeMode(column: WjGridResolvedColumn<T>, width: number, byKey: boolean): void {
-    this.hideTooltip();
-    // An open menu closes without moving focus (#265, § 5).
-    this.menuColumn.set(null);
-    this.gesture.set({ kind: 'resize-mode', columnId: column.id, original: width });
-    this.draft.set({ columnId: column.id, width, inMode: true });
-    // A click is followed by the focus move, which a screen reader reads first.
-    this.say(
-      () =>
-        this.intl.texts().resizeStarted(column.header) +
-        ' ' +
-        this.intl.texts().columnWidth(column.header, this.share(width)),
-      !byKey,
-    );
-  }
-
-  /** A key in resize mode, through the key table (§ 4.3). */
-  private onResizeKey(event: KeyboardEvent): void {
-    const mode = this.resizeMode!;
-    const draft = this.draft();
-    const column = this.resolved().find((c) => c.id === mode.columnId);
-    if (!column || draft?.columnId !== mode.columnId) {
-      this.finishResize();
-      return;
-    }
-    const result = applyResizeKey({ ...mode, draft: draft.width }, event, {
-      rtl: this.isRtl(),
-      bounds: column.bounds,
-    });
-    if (result.preventDefault) {
-      event.preventDefault();
-    }
-    const texts = this.intl.texts();
-    const header = column.header;
-    const effect = result.effect;
-    switch (effect.kind) {
-      case 'step':
-      case 'limit': {
-        const width = result.state!.draft;
-        this.draft.set({ columnId: column.id, width, inMode: true });
-        if (effect.kind === 'step') {
-          this.announceLater(() => texts.columnWidth(header, this.share(width)));
-        } else {
-          this.announce(
-            effect.bound === 'min' ? texts.widthMinimum(header) : texts.widthMaximum(header),
-          );
-        }
-        this.revealEdge(column.id);
-        break;
-      }
-      case 'fit': {
-        // A draft, as a step: Escape still restores the width the mode began with.
-        const width = this.fitWidth(column);
-        if (width !== null) {
-          this.draft.set({ columnId: column.id, width, inMode: true });
-          clearTimeout(this.announceTimer);
-          this.announce(texts.widthFitted(header, this.share(width)));
-          this.revealEdge(column.id);
-        }
-        break;
-      }
-      case 'reset':
-        this.resetWidth(column);
-        break;
-      case 'confirm':
-        this.confirmResize();
-        break;
-      case 'cancel':
-        this.announce(texts.widthCancelled(header, this.share(mode.original)));
-        this.finishResize();
-        break;
-    }
-  }
-
-  /** Ends resize mode, writing the shown width if it changed. */
-  private confirmResize(): void {
-    const mode = this.resizeMode;
-    const draft = this.draft();
-    if (!mode) {
-      return;
-    }
-    if (draft?.columnId === mode.columnId) {
-      this.commit(mode.columnId, mode.original, draft.width);
-    } else {
-      this.finishResize();
-    }
-  }
-
-  /** Writes a finished resize to `widths`, once, and announces it; an unchanged width is silent. */
-  private commit(columnId: string, original: number, width: number): void {
-    if (width !== original) {
-      this.widths.update((widths) => ({ ...widths, [columnId]: width }));
-      this.announce(this.intl.texts().widthSet(this.headerOf(columnId), this.share(width)));
-    }
-    this.finishResize();
-  }
-
-  /** Removes a column's entry, so it goes back to its declared sizing. */
-  private resetWidth(column: WjGridResolvedColumn<T>, later = false): void {
-    const widths = this.widths();
-    if (Object.hasOwn(widths, column.id)) {
-      const rest = { ...widths };
-      delete rest[column.id];
-      this.widths.set(rest);
-    }
-    this.finishResize();
-    this.say(() => this.intl.texts().widthReset(column.header), later);
-  }
-
-  /**
-   * Removes the entries of every declared resizable column, hidden ones included, in one write
-   * (#265, D12); entries of other ids stay, as the app may keep them for later.
-   */
-  private resetAllWidths(): void {
-    const ids = this.columns()
-      .filter((c) => c.resizable)
-      .map((c) => c.id);
-    const widths = this.widths();
-    if (ids.some((id) => Object.hasOwn(widths, id))) {
-      const rest = { ...widths };
-      for (const id of ids) {
-        delete rest[id];
-      }
-      this.widths.set(rest);
-    }
-    this.finishResize();
-    this.say(() => this.intl.texts().widthsReset, true);
-  }
-
-  /** Leaves Pressed, Dragging and resize mode, showing `widths` again. */
-  private finishResize(): void {
-    clearTimeout(this.announceTimer);
-    if (this.resizeMode) {
-      this.gesture.set(IDLE);
-    }
-    this.placeClick = false;
-    this.draft.set(null);
-    // The tooltip was held back during the gesture: offer it again on the focused header.
-    afterNextRender(
-      () => {
-        const focused = this.host.ownerDocument.activeElement;
-        const cell = this.hasFocus ? this.ownCell(focused) : null;
-        const truncated = cell === focused ? this.tooltipTarget(cell) : null;
-        if (truncated && !this.draft()) {
-          this.showTooltip(truncated, true);
-        }
-      },
-      { injector: this.injector },
-    );
-  }
-
-  /** Scrolls the grid sideways so the edge of the column in resize mode stays in view (§ 4.3). */
-  private revealEdge(columnId: string): void {
-    afterNextRender(
-      {
-        write: () => {
-          const header = this.headerCellOf(columnId);
-          if (!header) {
-            return;
-          }
-          const box = this.host.getBoundingClientRect();
-          const rect = header.getBoundingClientRect();
-          const start = box.left + this.host.clientLeft;
-          if (this.isRtl()) {
-            const overflow = start - rect.left;
-            if (overflow > 0) {
-              this.host.scrollLeft -= overflow;
-            }
-          } else {
-            const overflow = rect.right - (start + this.host.clientWidth);
-            if (overflow > 0) {
-              this.host.scrollLeft += overflow;
-            }
-          }
-        },
-      },
-      { injector: this.injector },
-    );
-  }
-
-  /**
-   * The width a resizable column is shown at, in rem: its draft, else its usable `widths` entry
-   * clamped to its bounds; null when neither applies.
-   */
-  private resizedWidth(column: WjGridResolvedColumn<T>): number | null {
-    if (!column.source.resizable) {
-      return null;
-    }
-    const draft = this.draft();
-    if (draft?.columnId === column.id) {
-      return draft.width;
-    }
-    const widths = this.widths();
-    const entry: unknown = Object.hasOwn(widths, column.id) ? widths[column.id] : undefined;
-    return usableWidth(entry) ? clampWidth(entry, column.bounds) : null;
-  }
-
-  /** A column's width now, in rem: its resized width, else its rendered one, clamped. */
-  private currentWidth(column: WjGridResolvedColumn<T>): number {
-    const resized = this.resizedWidth(column);
-    if (resized !== null) {
-      return resized;
-    }
-    const width = this.headerCellOf(column.id)?.getBoundingClientRect().width ?? 0;
-    return clampWidth(width / this.rootFontSize(), column.bounds);
-  }
-
-  /**
-   * The width that shows a column's header and rendered cells whole (§ 5): measured, rounded up,
-   * then clamped to the bounds. Rows outside the rendered range are not measured.
-   */
-  private fitWidth(column: WjGridResolvedColumn<T>): number | null {
-    const index = this.resolved().indexOf(column);
-    const header = index < 0 ? null : this.cellAt(0, index);
-    if (!header) {
-      return null;
-    }
-    const cells = Array.from(
-      this.host.querySelectorAll<HTMLElement>(`[data-wj-grid-cell][data-col="${index}"]`),
-    ).filter((cell) => cell !== header && cell.closest('wj-grid') === this.host);
-    const width = measureFit(header, cells, this.rootFontSize());
-    return clamp(width, column.bounds.min, column.bounds.max);
-  }
-
-  /** A width as a fraction of the grid's visible width, for the announcements. */
-  private share(rem: number): number {
-    const width = this.host.clientWidth;
-    return width > 0 ? (rem * this.rootFontSize()) / width : 0;
+    this.announcer.announceLater(() => this.sortSentence());
   }
 
   private headerOf(columnId: string): string {
@@ -2489,36 +1200,40 @@ export class WjGrid<T = unknown> {
     if (active && (row !== active.row || col !== active.col)) {
       this.active.set(this.activeAt({ row, col }));
     }
-    if (this.draft() || this.moveMode || this.columnDrag()) {
+    if (this.resizing.draft() || this.moving.moveMode || this.drag.columnDrag()) {
       // No tooltip during a resize (it would cover the edge, § 6), a move or a column drag.
       return;
     }
     // Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once.
-    const truncated = this.tooltipTarget(cell);
+    const truncated = this.cellTooltip.tooltipTarget(cell);
     if (truncated) {
-      this.showTooltip(truncated, true);
-    } else if (this.tooltipCell) {
-      this.hideTooltip();
+      this.cellTooltip.showTooltip(truncated, true);
+    } else if (this.cellTooltip.tooltipCell) {
+      this.cellTooltip.hideTooltip();
     }
   }
 
   protected onFocusOut(event: FocusEvent): void {
     const target = event.target as Element;
-    if (this.tooltipCell) {
-      this.hideTooltip();
+    if (this.cellTooltip.tooltipCell) {
+      this.cellTooltip.hideTooltip();
     }
     // Decided after the render: a re-sort that moved the focused element has been refocused by
     // the effect by then, and a removed element is recovered by it.
     queueMicrotask(() => {
       const current = this.host.ownerDocument.activeElement;
-      const mode = this.resizeMode;
+      const mode = this.resizing.resizeMode;
       if (mode && current !== this.headerCellOf(mode.columnId)) {
         // Focus left the header in resize mode: the width shown is kept (§ 4.1).
-        this.confirmResize();
+        this.resizing.confirmResize();
       }
-      if (this.moveMode && target.isConnected && this.ownCell(current)?.dataset['row'] !== '0') {
+      if (
+        this.moving.moveMode &&
+        target.isConnected &&
+        this.ownCell(current)?.dataset['row'] !== '0'
+      ) {
         // Focus left the header row in move mode: the order shown is kept (§ 6).
-        this.confirmMove();
+        this.moving.confirmMove();
       }
       if (this.openCell && !this.openCell.contains(current) && target.isConnected) {
         // Focus left the open cell (a click elsewhere, or the content's own logic).
@@ -2529,131 +1244,6 @@ export class WjGrid<T = unknown> {
       }
       this.hasFocus = false;
     });
-  }
-
-  protected onPointerOver(event: PointerEvent): void {
-    if (this.tooltip().nativeElement.contains(event.target as Node)) {
-      // The pointer moved onto the tooltip: it stays open.
-      clearTimeout(this.hideTimer);
-      return;
-    }
-    if (this.draft() || this.moveMode || this.columnDrag()) {
-      return;
-    }
-    if (this.tooltipByFocus && this.tooltipCell) {
-      // Keyboard first: a tooltip opened by focus stays on its cell, even when scrolling slides
-      // another cell under a resting pointer (the browser then fires pointerover).
-      return;
-    }
-    const cell = this.tooltipTarget(event.target);
-    if (!cell) {
-      return;
-    }
-    clearTimeout(this.hideTimer);
-    if (cell === this.tooltipCell || cell === this.pendingTooltipCell) {
-      return;
-    }
-    if (this.tooltipCell) {
-      // Already open: follow the pointer to the next truncated cell at once.
-      this.showTooltip(cell, false);
-      return;
-    }
-    clearTimeout(this.showTimer);
-    this.pendingTooltipCell = cell;
-    this.showTimer = setTimeout(() => this.showTooltip(cell, false), TOOLTIP_SHOW_DELAY);
-  }
-
-  protected onPointerOut(event: PointerEvent): void {
-    const to = event.relatedTarget instanceof Node ? event.relatedTarget : null;
-    const inside = (element: HTMLElement | null): boolean => !!to && !!element?.contains(to);
-    if (inside(this.tooltip().nativeElement) || inside(this.tooltipCell)) {
-      return;
-    }
-    if (inside(this.pendingTooltipCell)) {
-      return;
-    }
-    clearTimeout(this.showTimer);
-    this.pendingTooltipCell = null;
-    if (this.tooltipCell && !this.tooltipByFocus) {
-      // A delay, so the pointer can move onto the tooltip and keep it open.
-      clearTimeout(this.hideTimer);
-      this.hideTimer = setTimeout(() => this.hideTooltip(), TOOLTIP_HIDE_DELAY);
-    }
-  }
-
-  /** A text cell (no template) or a header of this grid whose text is cut off, else null. */
-  private tooltipTarget(target: EventTarget | null): HTMLElement | null {
-    const cell = this.ownCell(target);
-    if (!cell) {
-      return null;
-    }
-    const header = cell.getAttribute('role') === 'columnheader';
-    if (!header && this.resolved()[Number(cell.dataset['col'])]?.cell) {
-      return null;
-    }
-    // A header's text sits in its own span, next to the sort indicator (#260): measure that.
-    const text = header ? cell.querySelector<HTMLElement>('.header-text') : null;
-    return isTruncated(text ?? cell) ? cell : null;
-  }
-
-  private showTooltip(cell: HTMLElement, byFocus: boolean): void {
-    if (this.menuColumn() !== null) {
-      // It would cover the menu or the header it belongs to (#265).
-      return;
-    }
-    clearTimeout(this.showTimer);
-    clearTimeout(this.hideTimer);
-    this.pendingTooltipCell = null;
-    const tip = this.tooltip().nativeElement;
-    tip.textContent = cell.textContent?.trim() ?? '';
-    if (!tip.matches(':popover-open')) {
-      tip.showPopover();
-    }
-    this.tooltipCell = cell;
-    this.tooltipByFocus = byFocus;
-    this.positionTooltip();
-    this.host.ownerDocument.addEventListener('keydown', this.onTooltipEscape, true);
-  }
-
-  private hideTooltip(): void {
-    clearTimeout(this.showTimer);
-    clearTimeout(this.hideTimer);
-    this.pendingTooltipCell = null;
-    this.tooltipCell = null;
-    this.host.ownerDocument.removeEventListener('keydown', this.onTooltipEscape, true);
-    const tip = this.tooltip().nativeElement;
-    if (tip.matches(':popover-open')) {
-      tip.hidePopover();
-    }
-  }
-
-  private positionTooltip(): void {
-    const cell = this.tooltipCell;
-    if (!cell) {
-      return;
-    }
-    const tip = this.tooltip().nativeElement;
-    const page = this.host.ownerDocument.documentElement;
-    const { top, left } = placeTooltip(
-      cell.getBoundingClientRect(),
-      { width: tip.offsetWidth, height: tip.offsetHeight },
-      { width: page.clientWidth, height: page.clientHeight },
-      4,
-      this.isRtl(),
-    );
-    tip.style.top = top + 'px';
-    tip.style.left = left + 'px';
-  }
-
-  private inView(cell: HTMLElement): boolean {
-    const box = this.host.getBoundingClientRect();
-    const rect = cell.getBoundingClientRect();
-    return (
-      rect.bottom > box.top &&
-      rect.top < box.bottom &&
-      rect.right > box.left &&
-      rect.left < box.right
-    );
   }
 
   /**
@@ -2814,5 +1404,82 @@ export class WjGrid<T = unknown> {
         );
       }
     });
+  }
+  /**
+   * The context the features share. Static so it can read private members without aliasing
+   * `this`; features are getters, as they are created after the context.
+   */
+  private static contextOf<U>(grid: WjGrid<U>): GridContext<U> {
+    return {
+      host: grid.host,
+      injector: grid.injector,
+      intl: grid.intl,
+      columns: grid.columns,
+      reorderColumns: grid.reorderColumns,
+      order: grid.order,
+      visibility: grid.visibility,
+      widths: grid.widths,
+      resolved: grid.resolved,
+      effectiveIds: grid.effectiveIds,
+      displayOrder: grid.displayOrder,
+      alwaysShown: grid.alwaysShown,
+      chooserAvailable: grid.chooserAvailable,
+      widthRem: grid.widthRem,
+      sortState: grid.sortState,
+      rootFontSize: grid.rootFontSize,
+      scrollTop: grid.scrollTop,
+      viewportHeight: grid.viewportHeight,
+      gesture: grid.gesture,
+      active: grid.active,
+      tooltip: grid.tooltip,
+      menuElement: grid.menuElement,
+      get hasFocus() {
+        return grid.hasFocus;
+      },
+      set hasFocus(value) {
+        grid.hasFocus = value;
+      },
+      get placeClick() {
+        return grid.placeClick;
+      },
+      set placeClick(value) {
+        grid.placeClick = value;
+      },
+      get revealPending() {
+        return grid.revealPending;
+      },
+      set revealPending(value) {
+        grid.revealPending = value;
+      },
+      activeAt: (position) => grid.activeAt(position),
+      cellAt: (row, col) => grid.cellAt(row, col),
+      headerCellOf: (columnId) => grid.headerCellOf(columnId),
+      headerOf: (columnId) => grid.headerOf(columnId),
+      ownCell: (target) => grid.ownCell(target),
+      isRtl: () => grid.isRtl(),
+      sortSentence: () => grid.sortSentence(),
+      sortFromMenu: (columnId, command) => grid.sortFromMenu(columnId, command),
+      get announcer() {
+        return grid.announcer;
+      },
+      get cellTooltip() {
+        return grid.cellTooltip;
+      },
+      get resizing() {
+        return grid.resizing;
+      },
+      get moving() {
+        return grid.moving;
+      },
+      get drag() {
+        return grid.drag;
+      },
+      get menu() {
+        return grid.menu;
+      },
+      get chooser() {
+        return grid.chooser;
+      },
+    };
   }
 }

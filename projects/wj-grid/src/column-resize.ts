@@ -202,3 +202,8 @@ export function applyResizeKey(
   }
   return stay({ kind: 'pass' }, false);
 }
+
+/** A `widths` entry the grid uses: a finite number above zero. */
+export function usableWidth(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
