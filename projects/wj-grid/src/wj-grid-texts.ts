@@ -73,6 +73,16 @@ export interface WjGridTexts {
   menuAddToSort: string;
   /** The menu item that removes the column from the sort. */
   menuRemoveFromSort: string;
+  /** The menu item that starts move mode (#262 D8). */
+  menuMove: string;
+  /** Announced when move mode starts, with the column's position among the shown columns. */
+  moveStarted: (header: string, position: number, count: number) => string;
+  /** Announced after each step in move mode, and again at the first or last position. */
+  columnPosition: (header: string, position: number, count: number) => string;
+  /** Announced when move mode ends with the column at a new position. */
+  columnMoved: (header: string, position: number, count: number) => string;
+  /** Announced when move mode is cancelled. */
+  moveCancelled: (header: string, position: number, count: number) => string;
   /** The menu item that hides the column. */
   menuHide: string;
   /** The menu item that opens the column chooser. */
@@ -148,6 +158,13 @@ export const WJ_GRID_EN: WjGridTextSet = {
     menuSortDescending: 'Sort descending',
     menuAddToSort: 'Add to sort',
     menuRemoveFromSort: 'Remove from sort',
+    menuMove: 'Move column',
+    moveStarted: (header, position, count) =>
+      `Moving ${header}, column ${position} of ${count}. Arrows move, Enter keeps, Escape cancels`,
+    columnPosition: (header, position, count) => `${header}, column ${position} of ${count}`,
+    columnMoved: (header, position, count) => `${header} moved to column ${position} of ${count}`,
+    moveCancelled: (header, position, count) =>
+      `Move cancelled, ${header} stays in column ${position} of ${count}`,
     menuHide: 'Hide column',
     menuColumns: 'Columns…',
     columnHidden: (header) => `${header} hidden`,
@@ -202,6 +219,14 @@ export const WJ_GRID_IT: WjGridTextSet = {
     menuSortDescending: 'Ordina in modo decrescente',
     menuAddToSort: "Aggiungi all'ordinamento",
     menuRemoveFromSort: "Rimuovi dall'ordinamento",
+    menuMove: 'Sposta colonna',
+    moveStarted: (header, position, count) =>
+      `Spostamento di ${header}, colonna ${position} di ${count}. Le frecce spostano, Invio conferma, Esc annulla`,
+    columnPosition: (header, position, count) => `${header}, colonna ${position} di ${count}`,
+    columnMoved: (header, position, count) =>
+      `${header} spostata alla colonna ${position} di ${count}`,
+    moveCancelled: (header, position, count) =>
+      `Spostamento annullato, ${header} resta nella colonna ${position} di ${count}`,
     menuHide: 'Nascondi colonna',
     menuColumns: 'Colonne…',
     columnHidden: (header) => `${header} nascosta`,

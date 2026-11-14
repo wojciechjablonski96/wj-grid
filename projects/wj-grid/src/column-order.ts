@@ -3,6 +3,8 @@
  * ids, shared by the grid, the chooser and the move gestures.
  */
 
+import { IGNORED, ResizeKey } from './column-resize';
+
 /** Where a moved column lands, next to its anchor. */
 export type MoveSide = 'before' | 'after';
 
@@ -146,4 +148,92 @@ export function duplicateIds(ids: readonly string[]): string[] {
     seen.add(id);
   }
   return [...repeated];
+}
+
+/** What the grid does after a key in move mode. */
+export type MoveEffect = 'step' | 'limit' | 'confirm' | 'cancel' | 'ignore' | 'pass';
+
+/**
+ * A key's result in move mode: the next target (`null` when the column stays where it is), the
+ * effect, and whether the key's default action is prevented. On `confirm` and `cancel` the mode
+ * ends; the grid writes the order shown with `target` on confirm.
+ */
+export interface MoveKeyResult {
+  target: MoveTarget | null;
+  effect: MoveEffect;
+  preventDefault: boolean;
+}
+
+/**
+ * The key table of move mode (§ 6). `order` is the effective order, without the pending target;
+ * steps are taken on the order shown with it applied. "Towards the end" is ArrowRight in LTR and
+ * ArrowLeft in RTL. Arrows act only without a modifier and repeat when held; any other held key
+ * is ignored, so held Enter does not confirm twice. A target that shows the columns in their
+ * effective order becomes `null`, so stepping back over a hidden column changes nothing.
+ */
+export function applyMoveKey(
+  target: MoveTarget | null,
+  key: ResizeKey,
+  context: {
+    order: readonly string[];
+    shownIds: ReadonlySet<string>;
+    columnId: string;
+    rtl: boolean;
+  },
+): MoveKeyResult {
+  const { order, shownIds, columnId } = context;
+  const shown = target ? move(order, columnId, target.anchorId, target.side) : order;
+  const result = (effect: MoveEffect, preventDefault = true): MoveKeyResult => ({
+    target,
+    effect,
+    preventDefault,
+  });
+  const to = (next: MoveTarget | null): MoveKeyResult => {
+    if (next === null) {
+      return result('limit');
+    }
+    const moved = move(order, columnId, next.anchorId, next.side);
+    const kept = sameShown(moved, order, shownIds) ? null : next;
+    return { target: kept, effect: 'step', preventDefault: true };
+  };
+  const modified = key.shiftKey || key.ctrlKey || key.metaKey || key.altKey;
+
+  if (key.key === 'ArrowLeft' || key.key === 'ArrowRight') {
+    if (modified) {
+      return result('ignore');
+    }
+    const towardsEnd = (key.key === 'ArrowRight') !== context.rtl;
+    return to(shownStep(shown, shownIds, columnId, towardsEnd ? 'end' : 'start'));
+  }
+  if (key.repeat) {
+    return result('ignore');
+  }
+  switch (key.key) {
+    case 'Home':
+    case 'End':
+      return modified
+        ? result('ignore')
+        : to(shownEdge(shown, shownIds, columnId, key.key === 'End' ? 'end' : 'start'));
+    case 'Enter':
+      return key.altKey ? result('pass', false) : result('confirm');
+    case 'Escape':
+      return { target: null, effect: 'cancel', preventDefault: true };
+    case 'Tab':
+      return result('confirm', false);
+  }
+  if (IGNORED.has(key.key) || (key.key === 'F10' && key.shiftKey)) {
+    return result('ignore');
+  }
+  return result('pass', false);
+}
+
+/** Whether two orders show the shown ids in the same order. */
+export function sameShown(
+  a: readonly string[],
+  b: readonly string[],
+  shownIds: ReadonlySet<string>,
+): boolean {
+  const left = a.filter((id) => shownIds.has(id));
+  const right = b.filter((id) => shownIds.has(id));
+  return left.every((id, i) => id === right[i]);
 }

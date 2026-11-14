@@ -34,7 +34,15 @@ import {
 } from './grid-navigation';
 import { isTruncated, placeTooltip } from './grid-tooltip';
 import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
-import { duplicateIds, effectiveOrder, listStep, move } from './column-order';
+import {
+  MoveTarget,
+  applyMoveKey,
+  duplicateIds,
+  effectiveOrder,
+  listStep,
+  move,
+  sameShown,
+} from './column-order';
 import { applyResizeKey, clampWidth, measureFit, pointerWidth } from './column-resize';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { SortColumn, sortColumn, sortRows } from './sort-rows';
@@ -133,6 +141,19 @@ interface Press {
   /** Removes the gesture's listeners from the handle. */
   detach: () => void;
 }
+
+/**
+ * What the user is doing with a column (#262, D15): one gesture at a time, so a press on a
+ * handle, resize mode and move mode never overlap. In move mode `target` is where the column is
+ * shown until the mode ends, or null while it stays in place (D8).
+ */
+type Gesture =
+  | { kind: 'idle' }
+  | ({ kind: 'resize-press' } & Press)
+  | { kind: 'resize-mode'; columnId: string; original: number }
+  | { kind: 'move-mode'; columnId: string; target: MoveTarget | null };
+
+const IDLE: Gesture = { kind: 'idle' };
 
 /**
  * A key that opens a header's menu (#265, § 3): Alt+ArrowDown (Option on macOS), Shift+F10 or the
@@ -352,13 +373,28 @@ export class WjGrid<T = unknown> {
       .join(HIDDEN_SEPARATOR);
   });
 
-  /** The ids of every declared column and every unknown id of `order`, in display order. */
-  private readonly displayOrder = computed(() =>
+  /** The ids of every declared column and every unknown id of `order`, in their saved order. */
+  private readonly effectiveIds = computed(() =>
     effectiveOrder(
       this.columns().map((c) => c.id),
       this.order(),
     ),
   );
+
+  /** The column in move mode, outlined in the header; null outside the mode. */
+  protected readonly movingId = computed(() => {
+    const gesture = this.gesture();
+    return gesture.kind === 'move-mode' ? gesture.columnId : null;
+  });
+
+  /** The order shown: the effective one, with the pending move of move mode applied (D8). */
+  private readonly displayOrder = computed(() => {
+    const gesture = this.gesture();
+    const ids = this.effectiveIds();
+    return gesture.kind === 'move-mode' && gesture.target
+      ? move(ids, gesture.columnId, gesture.target.anchorId, gesture.target.side)
+      : ids;
+  });
 
   /** The columns shown at the grid's current width, in display order. */
   private readonly shownColumns = computed(() => {
@@ -550,10 +586,11 @@ export class WjGrid<T = unknown> {
   private openCell: HTMLElement | null = null;
   /** The element in a cell that last received focus, to restore it after a re-sort. */
   private lastFocused: HTMLElement | null = null;
-  /** Resize mode: the column and its width before the mode, to cancel (#261, § 4.1). */
-  private resizeMode: { columnId: string; original: number } | null = null;
-  /** A pointer pressed on a resize handle. */
-  private pressed: Press | null = null;
+  /**
+   * The gesture under way (D15). A press is mutated in place while it lasts, so identity tells
+   * whether a callback still belongs to it.
+   */
+  private readonly gesture = signal<Gesture>(IDLE);
   /**
    * Whether the last two presses on a handle reached Dragging (§ 4.1): a double-click that
    * follows a drag does not fit.
@@ -732,8 +769,16 @@ export class WjGrid<T = unknown> {
     effect(() => {
       const ids = new Set(this.resolved().map((c) => c.id));
       untracked(() => {
-        const id = this.pressed?.columnId ?? this.resizeMode?.columnId ?? this.draft()?.columnId;
-        if (id !== undefined && !ids.has(id)) {
+        const gesture = this.gesture();
+        const id = gesture.kind === 'idle' ? this.draft()?.columnId : gesture.columnId;
+        if (id === undefined || ids.has(id)) {
+          return;
+        }
+        if (gesture.kind === 'move-mode') {
+          // The mode ends without a word: a pending step announcement goes too (§ 6).
+          clearTimeout(this.announceTimer);
+          this.gesture.set(IDLE);
+        } else {
           this.release();
           this.finishResize();
         }
@@ -838,6 +883,10 @@ export class WjGrid<T = unknown> {
     }
     if (this.resizeMode) {
       this.onResizeKey(event);
+      return;
+    }
+    if (this.moveMode) {
+      this.onMoveKey(event);
       return;
     }
     if (active.mode === 'interaction') {
@@ -974,6 +1023,10 @@ export class WjGrid<T = unknown> {
       this.placeClick = false;
       return;
     }
+    if (this.moveMode) {
+      this.onMoveClick(event, cell, pressed);
+      return;
+    }
     if (!cell || cell.dataset['row'] !== '0' || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
@@ -1069,6 +1122,8 @@ export class WjGrid<T = unknown> {
         sort: this.sortState(),
         chooser: this.chooserAvailable() && this.columnHasMenu(column.source),
         hideable: this.canHide(column.source),
+        reorder: this.reorderColumns(),
+        shownCount: this.resolved().length,
       },
       this.intl.texts(),
     );
@@ -1083,7 +1138,7 @@ export class WjGrid<T = unknown> {
       this.closeMenu(true);
       return;
     }
-    if (this.resizeMode || this.pressed || this.chooserOpen()) {
+    if (this.gesture().kind !== 'idle' || this.chooserOpen()) {
       return;
     }
     const index = this.resolved().findIndex((c) => c.id === columnId);
@@ -1158,6 +1213,9 @@ export class WjGrid<T = unknown> {
       case 'reset-all-widths':
         this.resetAllWidths();
         break;
+      case 'move':
+        this.enterMoveMode(columnId);
+        break;
       case 'hide':
         this.hideFromMenu(columnId);
         break;
@@ -1201,7 +1259,7 @@ export class WjGrid<T = unknown> {
     const width = this.widthRem();
     const keep = this.alwaysShown();
     const visibility = this.visibility();
-    const declared = this.displayOrder().flatMap((id) => byId.get(id) ?? []);
+    const declared = this.effectiveIds().flatMap((id) => byId.get(id) ?? []);
     return declared.map((c, i) => {
       const hideable = this.canHide(c);
       const space = c.id !== keep && width < (c.hideBelow ?? 0);
@@ -1260,6 +1318,7 @@ export class WjGrid<T = unknown> {
       }
     }
     this.confirmResize();
+    this.confirmMove();
     this.closeMenu(false);
     this.hideTooltip();
     this.chooserAnnouncement.set(null);
@@ -1307,7 +1366,7 @@ export class WjGrid<T = unknown> {
 
   /** One place up or down the list of declared columns (D13). */
   protected onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
-    const order = this.displayOrder();
+    const order = this.effectiveIds();
     const declared = this.columns().map((c) => c.id);
     const target = listStep(order, declared, id, direction === 'up' ? 'start' : 'end');
     if (!target) {
@@ -1365,7 +1424,141 @@ export class WjGrid<T = unknown> {
     }
   }
 
+  // ----- Move mode (#262, docs/designs/wj-grid-262-column-reorder.md § 6) -----
+
+  /** Move mode: the column and where it is shown until the mode ends (D8). */
+  private get moveMode(): Extract<Gesture, { kind: 'move-mode' }> | null {
+    const gesture = this.gesture();
+    return gesture.kind === 'move-mode' ? gesture : null;
+  }
+
+  /** The column's header, its shown position from 1 and the number of shown columns. */
+  private placeOf(columnId: string): [string, number, number] {
+    const resolved = this.resolved();
+    return [
+      this.headerOf(columnId),
+      resolved.findIndex((c) => c.id === columnId) + 1,
+      resolved.length,
+    ];
+  }
+
+  /** Move column (CUJ 2): focus is back on the header, which stays in place until a key. */
+  private enterMoveMode(columnId: string): void {
+    this.hideTooltip();
+    this.gesture.set({ kind: 'move-mode', columnId, target: null });
+    this.announceLater(() => this.intl.texts().moveStarted(...this.placeOf(columnId)));
+  }
+
+  /** A key in move mode, through the key table (§ 6). */
+  private onMoveKey(event: KeyboardEvent): void {
+    const mode = this.moveMode!;
+    const result = applyMoveKey(mode.target, event, {
+      order: this.effectiveIds(),
+      shownIds: new Set(this.resolved().map((c) => c.id)),
+      columnId: mode.columnId,
+      rtl: this.isRtl(),
+    });
+    if (result.preventDefault) {
+      event.preventDefault();
+    }
+    const texts = this.intl.texts();
+    switch (result.effect) {
+      case 'step':
+        this.showMoveAt(mode.columnId, result.target);
+        this.announceLater(() => texts.columnPosition(...this.placeOf(mode.columnId)));
+        break;
+      case 'limit':
+        this.announce(texts.columnPosition(...this.placeOf(mode.columnId)));
+        break;
+      case 'confirm':
+        this.confirmMove();
+        break;
+      case 'cancel':
+        this.showMoveAt(mode.columnId, null);
+        this.gesture.set(IDLE);
+        this.announce(texts.moveCancelled(...this.placeOf(mode.columnId)));
+        break;
+    }
+  }
+
+  /** Shows the column at `target`; focus follows its header, which is revealed. */
+  private showMoveAt(columnId: string, target: MoveTarget | null): void {
+    this.gesture.set({ kind: 'move-mode', columnId, target });
+    const col = this.resolved().findIndex((c) => c.id === columnId);
+    if (col >= 0) {
+      this.revealPending = 'nearest';
+      this.active.set(this.activeAt({ row: 0, col }));
+    }
+  }
+
+  /**
+   * A click in move mode (§ 6): on another header it places the column before or after it, by
+   * the half clicked, and confirms without sorting; anywhere else in the grid it confirms. A
+   * click whose press started on another cell (a pan) leaves the mode on.
+   */
+  private onMoveClick(
+    event: MouseEvent,
+    cell: HTMLElement | null,
+    pressed: HTMLElement | null,
+  ): void {
+    if (pressed && pressed !== cell) {
+      return;
+    }
+    // The click that chose Move column in the menu bubbles here once the mode is on.
+    if ((event.target as Element).closest('wj-grid-header-menu')) {
+      return;
+    }
+    const mode = this.moveMode!;
+    const column =
+      cell?.dataset['row'] === '0' ? this.resolved()[Number(cell.dataset['col'])] : undefined;
+    if (cell && column && column.id !== mode.columnId) {
+      const rect = cell.getBoundingClientRect();
+      const leftHalf = event.clientX < rect.left + rect.width / 2;
+      this.showMoveAt(mode.columnId, {
+        anchorId: column.id,
+        side: leftHalf !== this.isRtl() ? 'before' : 'after',
+      });
+    }
+    this.confirmMove();
+  }
+
+  /**
+   * Ends move mode, writing the order shown to `order` and announcing it when the shown columns
+   * changed places; otherwise nothing is written or said.
+   */
+  private confirmMove(): void {
+    const mode = this.moveMode;
+    if (!mode) {
+      return;
+    }
+    const shown = this.displayOrder();
+    const changed = !sameShown(
+      shown,
+      this.effectiveIds(),
+      new Set(this.resolved().map((c) => c.id)),
+    );
+    this.gesture.set(IDLE);
+    if (changed) {
+      this.order.set([...shown]);
+      this.announce(this.intl.texts().columnMoved(...this.placeOf(mode.columnId)));
+    } else {
+      clearTimeout(this.announceTimer);
+    }
+  }
+
   // ----- Resizing (#261, docs/designs/wj-grid-261-resizing.md § 4) -----
+
+  /** The press on a resize handle under way, or null. */
+  private get pressed(): Extract<Gesture, { kind: 'resize-press' }> | null {
+    const gesture = this.gesture();
+    return gesture.kind === 'resize-press' ? gesture : null;
+  }
+
+  /** Resize mode: the column and its width before the mode, to cancel (#261, § 4.1). */
+  private get resizeMode(): Extract<Gesture, { kind: 'resize-mode' }> | null {
+    const gesture = this.gesture();
+    return gesture.kind === 'resize-mode' ? gesture : null;
+  }
 
   /** A press on a resize handle: Pressed, then Dragging past the threshold, until it ends. */
   protected onHandlePointerDown(event: PointerEvent, columnId: string): void {
@@ -1382,6 +1575,11 @@ export class WjGrid<T = unknown> {
     const column = this.resolved().find((c) => c.id === columnId);
     const handle = event.currentTarget as HTMLElement;
     if (!column) {
+      return;
+    }
+    // A press on a handle in move mode only confirms the mode (§ 6).
+    if (this.moveMode) {
+      this.confirmMove();
       return;
     }
     // A press on a handle in resize mode confirms the mode first (§ 4.1); the host's own
@@ -1401,7 +1599,8 @@ export class WjGrid<T = unknown> {
     handle.addEventListener('pointerup', up);
     handle.addEventListener('pointercancel', cancel);
     handle.addEventListener('lostpointercapture', cancel);
-    this.pressed = {
+    this.gesture.set({
+      kind: 'resize-press',
       columnId,
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -1416,7 +1615,7 @@ export class WjGrid<T = unknown> {
         handle.removeEventListener('pointercancel', cancel);
         handle.removeEventListener('lostpointercapture', cancel);
       },
-    };
+    });
   }
 
   private onHandleMove(event: PointerEvent): void {
@@ -1524,7 +1723,7 @@ export class WjGrid<T = unknown> {
     if (!press) {
       return;
     }
-    this.pressed = null;
+    this.gesture.set(IDLE);
     this.previousPressDragged = this.lastPressDragged;
     this.lastPressDragged = press.dragging;
     cancelAnimationFrame(press.frame);
@@ -1558,7 +1757,7 @@ export class WjGrid<T = unknown> {
     this.hideTooltip();
     // An open menu closes without moving focus (#265, § 5).
     this.menuColumn.set(null);
-    this.resizeMode = { columnId: column.id, original: width };
+    this.gesture.set({ kind: 'resize-mode', columnId: column.id, original: width });
     this.draft.set({ columnId: column.id, width, inMode: true });
     // A click is followed by the focus move, which a screen reader reads first.
     this.say(
@@ -1686,7 +1885,9 @@ export class WjGrid<T = unknown> {
   /** Leaves Pressed, Dragging and resize mode, showing `widths` again. */
   private finishResize(): void {
     clearTimeout(this.announceTimer);
-    this.resizeMode = null;
+    if (this.resizeMode) {
+      this.gesture.set(IDLE);
+    }
     this.placeClick = false;
     this.draft.set(null);
     // The tooltip was held back during the gesture: offer it again on the focused header.
@@ -1910,8 +2111,8 @@ export class WjGrid<T = unknown> {
     if (active && (row !== active.row || col !== active.col)) {
       this.active.set(this.activeAt({ row, col }));
     }
-    if (this.draft()) {
-      // No tooltip during a resize: it would cover the edge (§ 6).
+    if (this.draft() || this.moveMode) {
+      // No tooltip during a resize (it would cover the edge, § 6) or a move.
       return;
     }
     // Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once.
@@ -1937,6 +2138,10 @@ export class WjGrid<T = unknown> {
         // Focus left the header in resize mode: the width shown is kept (§ 4.1).
         this.confirmResize();
       }
+      if (this.moveMode && target.isConnected && this.ownCell(current)?.dataset['row'] !== '0') {
+        // Focus left the header row in move mode: the order shown is kept (§ 6).
+        this.confirmMove();
+      }
       if (this.openCell && !this.openCell.contains(current) && target.isConnected) {
         // Focus left the open cell (a click elsewhere, or the content's own logic).
         this.closeCell();
@@ -1954,7 +2159,7 @@ export class WjGrid<T = unknown> {
       clearTimeout(this.hideTimer);
       return;
     }
-    if (this.draft()) {
+    if (this.draft() || this.moveMode) {
       return;
     }
     if (this.tooltipByFocus && this.tooltipCell) {

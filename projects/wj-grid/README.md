@@ -46,6 +46,17 @@ next Tab leaves it. Name it with `ariaLabel` or `ariaLabelledby`; an `aria-label
 | Ctrl+Enter                             | on a resizable header: resize mode (see [Resizing](#resizing))              |
 | Alt+Down arrow, Shift+F10, ContextMenu | on a header with a menu: the menu (see [Header menu](#header-menu))         |
 
+Move mode, entered with Move column in the header menu (see
+[Hiding and moving columns](#hiding-and-moving-columns)), takes these keys on the header:
+
+| Key in move mode              | Does                                                                  |
+| ----------------------------- | --------------------------------------------------------------------- |
+| Left / Right                  | one shown position towards the start / end (swapped in right-to-left) |
+| Home / End                    | the first / last shown position                                       |
+| Enter, Tab, focus leaving     | confirms: writes `order` when the columns changed places              |
+| Escape                        | cancels: the column goes back, nothing is written                     |
+| Up, Down, PageUp, PageDown, … | ignored                                                               |
+
 Cmd counts as Ctrl on every platform. Space, Shift+Space and Shift with an arrow key are
 reserved for selection (a later phase): the grid stops them from scrolling and does nothing yet.
 Navigation works over all rows, rendered or not, and focus survives scrolling: the active row
@@ -85,7 +96,8 @@ column, a tooltip shows its full text:
   scrolls to reveal it, and a resting pointer does not take it over;
 - closed by Escape (which does nothing else that time, WCAG 1.4.13), by focus leaving, or by
   scrolling for a hover tooltip;
-- closed and suppressed while a column is resized; Escape in resize mode cancels the resize.
+- closed and suppressed while a column is resized or moved; Escape in resize mode cancels the
+  resize, in move mode the move.
 
 The tooltip is hidden from screen readers: the cell's accessible name already is its full text,
 since CSS truncation does not change the text. Cells with a `cell` template get no tooltip:
@@ -193,6 +205,7 @@ is loading or shows an error. Its items:
 | Fit to content   | fits the column, the same width as End in resize mode, and confirms                                   |
 | Reset width      | removes the column's entry from `widths`; unavailable without one                                     |
 | Reset all widths | removes the entries of every resizable column, hidden ones too, in one write; unavailable without any |
+| Move column      | enters move mode on the header; only with `reorderColumns`, unavailable when one column is shown      |
 | Hide column      | hides the column (`visibility[id] = false`); only on a column the user can hide                       |
 | Columns…         | opens the [column chooser](#column-chooser); whenever the chooser is available                        |
 
@@ -256,7 +269,14 @@ visibility = signal<Readonly<Record<string, boolean>>>({}); // e.g. { notes: tru
   them does not sort the rows again. Focus stays on its column when the order changes; on a
   column that hides it moves to the column now at its place, on the same row.
 - `reorderColumns` opts the grid into moving columns by the user: Move up and Move down in the
-  column chooser. Moving from the header and by drag arrive in a later version.
+  column chooser, and Move column in the header menu. Moving by drag arrives in a later version.
+- **Move mode** (Move column): the header is outlined and moves one shown position per arrow
+  press, focus following it; hidden columns keep their place in `order`. Enter confirms, Escape
+  cancels (see [Accessibility and keyboard](#accessibility-and-keyboard)). With a pointer or a
+  finger, a click or tap on another header places the column before or after it, by the half
+  hit, and confirms without sorting; a click anywhere else in the grid confirms. Panning the
+  header row on touch keeps the mode on, so an off-screen header can be reached first. The
+  order is written once, on confirm, and only when it changed.
 
 ### Column chooser
 

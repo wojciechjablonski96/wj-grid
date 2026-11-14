@@ -129,8 +129,8 @@ export interface ResizeKeyResult {
   preventDefault: boolean;
 }
 
-/** Keys that do nothing in resize mode but must not scroll or navigate (Shift+F10 apart). */
-const IGNORED = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'F2']);
+/** Keys that do nothing in resize and move mode but must not scroll or navigate (with Shift+F10). */
+export const IGNORED = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'F2']);
 
 /**
  * The key table of resize mode (§ 4.3). "Towards the trailing edge" is ArrowRight in LTR and

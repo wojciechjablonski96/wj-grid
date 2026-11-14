@@ -12,6 +12,7 @@ export type MenuItemId =
   | 'fit'
   | 'reset-width'
   | 'reset-all-widths'
+  | 'move'
   | 'hide'
   | 'columns';
 
@@ -42,6 +43,10 @@ export interface MenuState<T> {
   chooser: boolean;
   /** The user can hide this column: it is `hideable` and not the always-shown column. */
   hideable: boolean;
+  /** The grid has `reorderColumns`: the menu offers Move column (#262 D8, D10). */
+  reorder: boolean;
+  /** How many columns are shown; Move column is disabled when only one is. */
+  shownCount: number;
 }
 
 /** The items of a column's menu, in order: sort, width, column; none means no menu. */
@@ -124,9 +129,18 @@ function widthItems<T>(
   ];
 }
 
-/** Hide column and Columns… (#262 D10); PR 3 adds Move column first. */
+/** Move column, Hide column and Columns… (#262 D10). */
 function columnItems<T>(state: MenuState<T>, texts: WjGridTexts): MenuItem[] {
   const items: MenuItem[] = [];
+  if (state.reorder) {
+    items.push({
+      id: 'move',
+      label: texts.menuMove,
+      kind: 'command',
+      group: 'column',
+      disabled: state.shownCount < 2,
+    });
+  }
   if (state.hideable) {
     items.push({ id: 'hide', label: texts.menuHide, kind: 'command', group: 'column' });
   }

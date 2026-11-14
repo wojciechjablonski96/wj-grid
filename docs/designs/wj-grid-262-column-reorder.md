@@ -436,12 +436,15 @@ Enter keeps, Escape cancels" is announced later. The mode holds the column id an
   confirms. The header click handler checks move mode before it sorts. A press on a resize
   handle confirms and starts nothing. A touch pan sends no click: nothing moves and the mode
   stays on.
+- A click that starts inside the header menu (the one that chose Move column) is ignored by
+  the move-mode click handling.
 - Focus that moves to another header of the same grid does not confirm (the click that follows
   places). Focus that leaves to a body cell or out of the grid confirms. A step that blurs the
   moved header while `@for` moves it does not confirm.
 - If the app writes `order` while the mode is active, the target is applied to the new effective
   order; if the anchor id is no longer in it, the target clears. Confirm writes the order the
-  user sees, once.
+  user sees, once. If the moving column is removed, the mode ends without a word and a pending
+  step announcement is dropped.
 
 ### 7. Header menu: the column group
 

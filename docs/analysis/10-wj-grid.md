@@ -261,7 +261,7 @@ Everything about the shape of the columns.
   restored widths as they are and scrolls sideways; widths per breakpoint are left to #266.
   The gap declared until #265 (WCAG 2.5.8 for the 8 px handle, reset with a pointer, fit on
   touch) is closed by the header menu; WCAG 2.5.7 is met by the two-click path.
-- **Header keys (#260, #261, #265).** One table, which #262 extends:
+- **Header keys (#260, #261, #262, #265).** One table:
 
   | Key on a header                        | Effect                                                  |
   | -------------------------------------- | ------------------------------------------------------- |
@@ -273,6 +273,11 @@ Everything about the shape of the columns.
   | Home, End (resize mode)                | minimum; fit to the content (PR 2) (#261)               |
   | Delete, Backspace (resize mode)        | reset to the configured width (#261)                    |
   | Enter, Tab (resize mode)               | confirm (#261)                                          |
+  | Menu → Move column                     | enter move mode, with `reorderColumns` (#262)           |
+  | Arrows (move mode)                     | one shown position towards the start or the end (#262)  |
+  | Home, End (move mode)                  | the first or last shown position (#262)                 |
+  | Enter, Tab (move mode)                 | confirm, writing `order` if it changed (#262)           |
+  | Escape (move mode)                     | cancel, writing nothing (#262)                          |
   | Escape (resize mode)                   | cancel (#261)                                           |
 
 - **Per-feature models.** Each feature keeps its own two-way model (`sort`, `widths`, `order`,

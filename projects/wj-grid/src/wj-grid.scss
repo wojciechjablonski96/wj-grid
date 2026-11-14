@@ -217,21 +217,28 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
     inset: -0.75rem;
   }
 
-  // In resize mode the keys own the header: the glyph steps aside.
-  .header.resize-mode .menu-glyph {
+  // In resize and move mode the keys own the header: the glyph steps aside.
+  .header.resize-mode .menu-glyph,
+  .header.move-mode .menu-glyph {
     pointer-events: none;
     opacity: 0;
   }
 
   // Resize mode and a drag: a dashed outline, a different shape from the focus ring, so the
   // mode is not shown by colour alone (D7).
-  .header .cell.resizing {
+  .header .cell.resizing,
+  .header .cell.moving {
     outline: 0.125rem dashed var(--wj-grid-focus-ring-color, currentcolor);
     outline-offset: -0.125rem;
   }
 
   .header.resize-mode {
     cursor: col-resize;
+  }
+
+  // Move mode (#262, § 6): a click on another header places the column there.
+  .header.move-mode .cell {
+    cursor: pointer;
   }
 
   :host(.wj-grid-dragging) {
@@ -325,7 +332,8 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
       color: Highlight;
     }
 
-    .header .cell.resizing {
+    .header .cell.resizing,
+    .header .cell.moving {
       outline-color: Highlight;
     }
 

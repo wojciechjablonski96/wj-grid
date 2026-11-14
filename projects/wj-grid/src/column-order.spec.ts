@@ -1,6 +1,8 @@
 import {
   MoveDirection,
   MoveSide,
+  MoveTarget,
+  applyMoveKey,
   duplicateIds,
   effectiveOrder,
   listStep,
@@ -111,6 +113,157 @@ describe('steps', () => {
     expect(listStep(order, declared, 'A', 'end')).toEqual({ anchorId: 'B', side: 'after' });
     expect(listStep(order, declared, 'A', 'start')).toBeNull();
     expect(listStep(order, declared, 'D', 'end')).toBeNull();
+  });
+});
+
+describe('applyMoveKey (D8, § 6)', () => {
+  /** B is hidden: C moves over it. */
+  const order = ids('ABCD');
+  const shownIds = new Set(ids('ACD'));
+
+  function press(
+    target: MoveTarget | null,
+    key: string,
+    extra: Partial<{
+      shiftKey: boolean;
+      ctrlKey: boolean;
+      metaKey: boolean;
+      altKey: boolean;
+      repeat: boolean;
+    }> = {},
+    { columnId = 'C', rtl = false } = {},
+  ) {
+    return applyMoveKey(
+      target,
+      {
+        key,
+        shiftKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        altKey: false,
+        repeat: false,
+        ...extra,
+      },
+      { order, shownIds, columnId, rtl },
+    );
+  }
+
+  it('steps one shown position, over hidden columns', () => {
+    expect(press(null, 'ArrowLeft')).toEqual({
+      target: { anchorId: 'A', side: 'before' },
+      effect: 'step',
+      preventDefault: true,
+    });
+    expect(press(null, 'ArrowRight')).toEqual({
+      target: { anchorId: 'D', side: 'after' },
+      effect: 'step',
+      preventDefault: true,
+    });
+  });
+
+  it('steps from the pending target, and drops a target that gives the order back', () => {
+    const first: MoveTarget = { anchorId: 'A', side: 'before' };
+
+    // C A B D: the next step towards the end shows A C D again, the effective order.
+    expect(press(first, 'ArrowRight')).toEqual({
+      target: null,
+      effect: 'step',
+      preventDefault: true,
+    });
+  });
+
+  it('repeats held arrows', () => {
+    expect(press(null, 'ArrowLeft', { repeat: true }).effect).toBe('step');
+  });
+
+  it('mirrors the arrows in RTL', () => {
+    expect(press(null, 'ArrowRight', {}, { rtl: true }).target).toEqual({
+      anchorId: 'A',
+      side: 'before',
+    });
+    expect(press(null, 'ArrowLeft', {}, { rtl: true }).target).toEqual({
+      anchorId: 'D',
+      side: 'after',
+    });
+  });
+
+  it('stays at an edge and reports a limit', () => {
+    const atStart: MoveTarget = { anchorId: 'A', side: 'before' };
+
+    expect(press(atStart, 'ArrowLeft')).toEqual({
+      target: atStart,
+      effect: 'limit',
+      preventDefault: true,
+    });
+    expect(press(null, 'ArrowRight', {}, { columnId: 'D' })).toEqual({
+      target: null,
+      effect: 'limit',
+      preventDefault: true,
+    });
+  });
+
+  it('goes to the first and last shown position with Home and End', () => {
+    expect(press(null, 'Home').target).toEqual({ anchorId: 'A', side: 'before' });
+    expect(press(null, 'End').target).toEqual({ anchorId: 'D', side: 'after' });
+    expect(press(null, 'Home', {}, { columnId: 'A' }).effect).toBe('limit');
+  });
+
+  it('confirms on Enter and Tab; only Tab keeps its default', () => {
+    const target: MoveTarget = { anchorId: 'A', side: 'before' };
+
+    expect(press(target, 'Enter')).toEqual({ target, effect: 'confirm', preventDefault: true });
+    expect(press(target, 'Tab')).toEqual({ target, effect: 'confirm', preventDefault: false });
+    expect(press(target, 'Tab', { shiftKey: true })).toEqual({
+      target,
+      effect: 'confirm',
+      preventDefault: false,
+    });
+  });
+
+  it('ignores held Enter and passes Alt+Enter on', () => {
+    expect(press(null, 'Enter', { repeat: true })).toEqual({
+      target: null,
+      effect: 'ignore',
+      preventDefault: true,
+    });
+    expect(press(null, 'Enter', { altKey: true })).toEqual({
+      target: null,
+      effect: 'pass',
+      preventDefault: false,
+    });
+  });
+
+  it('cancels on Escape and drops the target', () => {
+    expect(press({ anchorId: 'A', side: 'before' }, 'Escape')).toEqual({
+      target: null,
+      effect: 'cancel',
+      preventDefault: true,
+    });
+  });
+
+  it.each([
+    ['ArrowLeft', { shiftKey: true }],
+    ['ArrowRight', { ctrlKey: true }],
+    ['ArrowLeft', { metaKey: true }],
+    ['ArrowRight', { altKey: true }],
+    ['ArrowUp', {}],
+    ['ArrowDown', {}],
+    ['PageUp', {}],
+    ['PageDown', {}],
+    [' ', {}],
+    ['F2', {}],
+    ['F10', { shiftKey: true }],
+  ])('ignores %s %o and prevents its default', (key, extra) => {
+    expect(press(null, key, extra)).toEqual({
+      target: null,
+      effect: 'ignore',
+      preventDefault: true,
+    });
+  });
+
+  it('passes other keys on', () => {
+    expect(press(null, 'a')).toEqual({ target: null, effect: 'pass', preventDefault: false });
+    expect(press(null, 'F10')).toEqual({ target: null, effect: 'pass', preventDefault: false });
   });
 });
 

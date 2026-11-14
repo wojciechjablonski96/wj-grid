@@ -27,7 +27,7 @@ function itemsOf(
   id: string,
   widths: Record<string, number> = {},
   sort: Record<string, WjGridSortDirection> = {},
-  column: { chooser?: boolean; hideable?: boolean } = {},
+  column: { chooser?: boolean; hideable?: boolean; reorder?: boolean; shownCount?: number } = {},
 ): MenuItem[] {
   const declared = COLUMNS.find((c) => c.id === id)!;
   const keys = new Map(Object.entries(sort).map(([key, direction]) => [key, { direction }]));
@@ -39,6 +39,8 @@ function itemsOf(
       sort: keys,
       chooser: column.chooser ?? false,
       hideable: column.hideable ?? false,
+      reorder: column.reorder ?? false,
+      shownCount: column.shownCount ?? COLUMNS.length,
     },
     T,
   );
@@ -133,8 +135,18 @@ describe('menuItems', () => {
     expect(ids(itemsOf('a'))).not.toContain('columns');
   });
 
-  it('#262 D10: puts the column group after sort and width, Hide before Columns…', () => {
-    const items = itemsOf('both', {}, {}, { chooser: true, hideable: true });
+  it('#262 D8, D10: offers Move column only with reorderColumns, disabled for one shown column', () => {
+    expect(itemsOf('plain', {}, {}, { reorder: true })).toEqual([
+      { id: 'move', label: T.menuMove, kind: 'command', group: 'column', disabled: false },
+    ]);
+    expect(disabled(itemsOf('plain', {}, {}, { reorder: true, shownCount: 1 }))).toEqual({
+      move: true,
+    });
+    expect(ids(itemsOf('both'))).not.toContain('move');
+  });
+
+  it('#262 D10: puts the column group after sort and width: Move, Hide, Columns…', () => {
+    const items = itemsOf('both', {}, {}, { chooser: true, hideable: true, reorder: true });
 
     expect(items.map((i) => [i.id, i.group])).toEqual([
       ['sort-asc', 'sort'],
@@ -143,6 +155,7 @@ describe('menuItems', () => {
       ['fit', 'width'],
       ['reset-width', 'width'],
       ['reset-all-widths', 'width'],
+      ['move', 'column'],
       ['hide', 'column'],
       ['columns', 'column'],
     ]);
