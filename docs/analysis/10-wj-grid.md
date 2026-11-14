@@ -102,8 +102,8 @@ Everything about the shape of the columns.
   per-type comparers, custom comparer, stable, accessible sort state in the header.
 - Resizing (#261, design in `docs/designs/wj-grid-261-resizing.md`): pointer, keyboard and touch,
   min/max, fit to the rendered content, reset.
-- Reordering by drag and by keyboard; show/hide and the column chooser (#262); pinning left and
-  right.
+- Reordering by drag and by keyboard; show/hide and the column chooser (#262, design in
+  `docs/designs/wj-grid-262-column-reorder.md`); pinning left and right.
 - Column groups (multi-level headers) and collapsible groups.
 - Header menu (#265, design in `docs/designs/wj-grid-265-header-menu.md`): one menu per
   column, opened from a glyph at the end of the header or with Alt+ArrowDown, Shift+F10 or
