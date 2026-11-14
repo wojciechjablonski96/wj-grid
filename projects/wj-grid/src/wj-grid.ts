@@ -33,6 +33,7 @@ import {
 } from './grid-navigation';
 import { isTruncated, placeTooltip } from './grid-tooltip';
 import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
+import { duplicateIds, effectiveOrder } from './column-order';
 import { applyResizeKey, clampWidth, measureFit, pointerWidth } from './column-resize';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { SortColumn, sortColumn, sortRows } from './sort-rows';
@@ -224,7 +225,7 @@ interface RenderedRow<T> {
   },
 })
 export class WjGrid<T = unknown> {
-  /** The columns, in display order. */
+  /** The declared columns; the display order is `order`. */
   readonly columns = input.required<readonly WjGridColumn<T>[]>();
   /** The rows: an array, or a signal of one. */
   readonly rows = input.required<readonly T[] | Signal<readonly T[]>>();
@@ -261,6 +262,24 @@ export class WjGrid<T = unknown> {
    * the end of the rows.
    */
   readonly widths = model<Readonly<Record<string, number>>>({});
+  /**
+   * The display order, as column ids; two-way (`[(order)]`). `[]` means the declared order of
+   * `columns`. Unknown ids are kept and have no effect; of repeated ids the first wins. A declared
+   * column missing from it goes after its nearest declared predecessor that is in it, else before
+   * its nearest declared successor that is in it, else at the end; a column removed and declared
+   * again finds its old entry, which wins. The grid never writes it on load or when `columns`
+   * changes, so with `[]` a change of `columns` applies at once.
+   */
+  readonly order = model<readonly string[]>([]);
+  /**
+   * The user's choice of shown and hidden columns, by column id; two-way (`[(visibility)]`).
+   * `{}` means each column's declared `visible`. Entries of unknown columns, and of columns that
+   * are not `hideable` or always shown, are kept and have no effect. A column's `hideBelow`
+   * wins: a column too wide for the grid stays hidden whatever its entry says.
+   */
+  readonly visibility = model<Readonly<Record<string, boolean>>>({});
+  /** The user can move columns. Off by default. */
+  readonly reorderColumns = input(false, { transform: booleanAttribute });
   /** CSS classes for a row, from the row and its index in the displayed order. */
   readonly rowClass = input<(row: T, index: number) => WjGridClass>();
   /** CSS classes for a cell, from its value, its row and its column. */
@@ -290,7 +309,7 @@ export class WjGrid<T = unknown> {
     return width > 0 ? width / this.rootFontSize() : Infinity;
   });
 
-  /** The column that never hides: the row header, else the first column. */
+  /** The column that never hides: the row header, else the first declared column. */
   private readonly alwaysShown = computed(() => {
     const columns = this.columns();
     return (columns.find((c) => c.rowHeader) ?? columns[0])?.id;
@@ -303,17 +322,35 @@ export class WjGrid<T = unknown> {
   private readonly hiddenIds = computed(() => {
     const width = this.widthRem();
     const keep = this.alwaysShown();
+    const visibility = this.visibility();
     return this.columns()
-      .filter((c) => c.id !== keep && width < (c.hideBelow ?? 0))
+      .filter(
+        (c) =>
+          c.id !== keep &&
+          (width < (c.hideBelow ?? 0) ||
+            (c.hideable && (visibility[c.id] ?? c.visible ?? true) === false)),
+      )
       .map((c) => c.id)
       .join(HIDDEN_SEPARATOR);
   });
+
+  /** The ids of every declared column and every unknown id of `order`, in display order. */
+  private readonly displayOrder = computed(() =>
+    effectiveOrder(
+      this.columns().map((c) => c.id),
+      this.order(),
+    ),
+  );
 
   /** The columns shown at the grid's current width, in display order. */
   private readonly shownColumns = computed(() => {
     const ids = this.hiddenIds();
     const hidden = new Set(ids ? ids.split(HIDDEN_SEPARATOR) : []);
-    return this.columns().filter((c) => !hidden.has(c.id));
+    const byId = new Map(this.columns().map((c) => [c.id, c]));
+    return this.displayOrder().flatMap((id) => {
+      const column = byId.get(id);
+      return column && !hidden.has(id) ? [column] : [];
+    });
   });
 
   protected readonly resolved = computed(() =>
@@ -1888,11 +1925,11 @@ export class WjGrid<T = unknown> {
         console.warn('wj-grid: duplicate row keys; set a unique rowId.');
       }
     });
-    // Each problem with the widths once per column and value (#261, § 2).
-    const widthsWarned = new Set<string>();
+    // Each problem once per key: a column and value for the widths (#261, § 2).
+    const warned = new Set<string>();
     const warnOnce = (key: string, message: string): void => {
-      if (!widthsWarned.has(key)) {
-        widthsWarned.add(key);
+      if (!warned.has(key)) {
+        warned.add(key);
         console.warn(message);
       }
     };
@@ -1926,6 +1963,27 @@ export class WjGrid<T = unknown> {
         }
       }
     });
+    // Column order and visibility (#262, § 11).
+    effect(() => {
+      const repeated = duplicateIds(this.order());
+      if (repeated.length > 0) {
+        warnOnce(
+          'order-duplicates',
+          `wj-grid: order repeats ${repeated.map((id) => `"${id}"`).join(', ')}; the first wins.`,
+        );
+      }
+    });
+    effect(() => {
+      const keep = this.alwaysShown();
+      for (const c of this.columns()) {
+        if (c.visible === false && (!c.hideable || c.id === keep)) {
+          warnOnce(
+            'visible-not-hideable',
+            `wj-grid: column "${c.id}" has visible: false but the user cannot hide it; it is shown.`,
+          );
+        }
+      }
+    });
     afterNextRender(() => {
       if (!this.ariaLabel() && !this.ariaLabelledby()) {
         console.warn('wj-grid: the grid has no accessible name; set ariaLabel or ariaLabelledby.');
@@ -1933,7 +1991,8 @@ export class WjGrid<T = unknown> {
       const keep = this.columns().find((c) => c.id === this.alwaysShown());
       if (keep?.hideBelow !== undefined) {
         console.warn(
-          `wj-grid: column "${keep.id}" never hides (it is the row header, or the first column); ` +
+          `wj-grid: column "${keep.id}" never hides (it is the row header, or the first declared ` +
+            'column); ' +
             'its hideBelow is ignored.',
         );
       }

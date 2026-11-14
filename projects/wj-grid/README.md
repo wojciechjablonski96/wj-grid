@@ -216,6 +216,43 @@ is loading or shows an error. Its items:
   the hint `menuHint` in its description. The menu is named by `menuLabel`; an unavailable item
   has `aria-disabled` and stays focusable. A reset is announced (`widthReset`, `widthsReset`).
 
+## Hiding and moving columns
+
+The order of the columns and which ones the user hid are two two-way models, saved by the app
+like `sort` and `widths`:
+
+```html
+<wj-grid [columns]="columns" [rows]="rows" [(order)]="order" [(visibility)]="visibility" />
+```
+
+```ts
+columns = [
+  { id: 'name', header: 'Name', field: 'name', rowHeader: true },
+  { id: 'unit', header: 'Home unit', field: 'unit', hideable: true },
+  { id: 'notes', header: 'Notes', field: 'notes', hideable: true, visible: false },
+];
+order = signal<readonly string[]>([]); // e.g. ['unit', 'name', 'notes']
+visibility = signal<Readonly<Record<string, boolean>>>({}); // e.g. { notes: true }
+```
+
+- `order` lists column ids; `[]`, the default, means the declared order, so a change of
+  `columns` applies at once until the order is set. A declared column missing from `order` goes
+  after its nearest declared predecessor already placed, else before its nearest declared
+  successor, else at the end. Unknown ids stay in `order`, so a column that comes back finds its
+  place; a repeated id counts once, the first, with a dev-mode warning.
+- A column is hidden by the user only when it is `hideable`: `visibility[id]` wins, else the
+  column's `visible`, else it is shown. Entries of other or unknown columns stay in
+  `visibility` without effect. A column with `visible: false` that cannot be hidden is shown,
+  with a dev-mode warning.
+- The always-shown column (the row header, else the first declared column) is never hidden, even
+  when `hideable`; it can be moved.
+- The grid never writes `order` or `visibility` on load or when `columns` change, and changing
+  them does not sort the rows again. Focus stays on its column when the order changes; on a
+  column that hides it moves to the column now at its place, on the same row.
+- `reorderColumns` opts the grid into moving columns by the user. The menu items, the column
+  chooser and the gestures arrive in later versions; until then the models are driven from
+  outside.
+
 ## Size and narrow screens
 
 The grid takes its height **and its width** from its parent: give it a height, and in a flex row
@@ -237,8 +274,10 @@ columns = [
 - A hidden column is not rendered, not counted in `aria-colcount` and skipped by the arrow keys;
   `data-col` and `aria-colindex` count the shown columns only. Focus on a column that hides moves
   to the column now at its place, on the same row.
-- The row-header column (or the first column when none is) never hides; a `hideBelow` on it is
-  ignored with a dev-mode warning.
+- The row-header column (or the first declared column when none is) never hides; a `hideBelow`
+  on it is ignored with a dev-mode warning.
+- `hideBelow` wins over `visibility`: a column the user chose to show still hides on a narrow
+  grid.
 - Hide only what is secondary or shown elsewhere: the grid does not show hidden values anywhere.
 - On touch screens prefer `density="spacious"`, so rows are comfortable targets for a finger.
 - Restored `widths` are shown as they are: on a grid narrower than the resized columns, the grid

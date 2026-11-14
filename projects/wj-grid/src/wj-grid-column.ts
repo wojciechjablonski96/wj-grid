@@ -83,11 +83,25 @@ export interface WjGridColumn<T> {
    * the window's), so the same rule holds on a phone and in a narrow pane, and follows the
    * user's font size. A hidden column is not rendered, not counted in `aria-colcount` and not a
    * stop for the arrow keys; focus on it moves to the column now at its place. Hide only what is
-   * secondary or shown elsewhere. Ignored on the row-header column (else the first column), which
-   * always stays, so a row can be told apart. A column with `hideBelow: 26` is hidden below
+   * secondary or shown elsewhere. Ignored on the row-header column (else the first declared
+   * column), which always stays, so a row can be told apart. It wins over the grid's
+   * `visibility`: a column narrower grids hide stays hidden whatever the user chose. A column with `hideBelow: 26` is hidden below
    * 26 rem, like a `width < 26rem` query. Assumes the app does not change the root font size.
    */
   hideBelow?: number;
+  /**
+   * The column is shown until the user chooses otherwise; `false` starts it hidden. The user's
+   * choice, in the grid's `visibility`, wins over it. Only a `hideable` column can start hidden:
+   * on any other column `false` is ignored, with a warning in development. Default `true`.
+   */
+  visible?: boolean;
+  /**
+   * The user can hide the column and show it again; the choice is written to the grid's
+   * `visibility`. Ignored on the row-header column (else the first declared column), which always
+   * stays. `hideBelow` still hides the column on a narrow grid, whatever the user chose. Off by
+   * default.
+   */
+  hideable?: boolean;
   /**
    * The column sorts: Enter or a click on its header sorts by it alone (again: reversed), and
    * Shift+Enter or Shift+click adds it as a further key (again: reversed, then removed). The

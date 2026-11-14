@@ -28,8 +28,9 @@ conventions.
 - **Accessible by construction.** A WAI-ARIA grid (own implementation, see "Focus model") with arrow-key, Home/End,
   Page Up/Down and Ctrl-based navigation; row and column headers announced; every pointer feature
   (resize, reorder, drag, pin) has a keyboard and menu equivalent, and works by touch (a long press
-  opens the context menu, resize works by touch through the header menu, drag handles can be used
-  with a finger). WCAG 2.2 AA, 48 px
+  opens the context menu, resize works by touch through the header menu, columns move by touch
+  through move mode and the column chooser, never by a finger drag, which would fight horizontal
+  scrolling). WCAG 2.2 AA, 48 px
   touch targets, no information by colour alone, no text reachable only by hovering.
 - **Virtual by default.** Rows (and, from phase 3, columns) are rendered only when visible; the cost
   of a grid does not grow with its data.
@@ -102,8 +103,12 @@ Everything about the shape of the columns.
   per-type comparers, custom comparer, stable, accessible sort state in the header.
 - Resizing (#261, design in `docs/designs/wj-grid-261-resizing.md`): pointer, keyboard and touch,
   min/max, fit to the rendered content, reset.
-- Reordering by drag and by keyboard; show/hide and the column chooser (#262, design in
-  `docs/designs/wj-grid-262-column-reorder.md`); pinning left and right.
+- Hiding, showing and moving columns, and the column chooser (#262, design in
+  `docs/designs/wj-grid-262-column-reorder.md`): two-way `order` and `visibility` models
+  (PR 1), the chooser as a native dialog (PR 2), move mode from the keyboard and the menu (PR 3),
+  mouse drag (PR 4). Opt-in per column (`hideable`) and per grid (`reorderColumns`); no finger
+  drag and no `@angular/cdk`.
+- Pinning left and right.
 - Column groups (multi-level headers) and collapsible groups.
 - Header menu (#265, design in `docs/designs/wj-grid-265-header-menu.md`): one menu per
   column, opened from a glyph at the end of the header or with Alt+ArrowDown, Shift+F10 or
@@ -183,7 +188,7 @@ Everything about the shape of the columns.
 - Export of the current view (filtered, sorted, grouped) to CSV; XLSX only if it can be done
   without a dependency, otherwise left to the app.
 - Print layout (all rows, no virtualisation) through the browser.
-- Side panel for columns and filters; status bar with row counts, selection and aggregates.
+- Side panel for columns and filters (it may reuse the column chooser dialog of #262); status bar with row counts, selection and aggregates.
 - Out of scope: pivot, charts and sparklines, formulas and calculated columns, cell notes,
   editable headers, PDF export and AI features. The grid shows and edits data; it is not a
   spreadsheet or a reporting tool.
@@ -225,8 +230,8 @@ Everything about the shape of the columns.
   `{{name}}` template strings with a parser (no key needs parameters yet), a mutable class with a
   `Subject`, and keeping grid keys in `WjIntl` (which the grid cannot import).
 - **Material or not (decided).** The grid does not require Angular Material, so any project can
-  use it with any look. It depends on `@angular/core` and `@angular/common` only (the CDK is
-  optional, for drag and drop). All its styles read `--wj-grid-*` custom properties, whose defaults
+  use it with any look. It depends on `@angular/core` and `@angular/common` only (column drag
+  is written in the grid, #262). All its styles read `--wj-grid-*` custom properties, whose defaults
   are neutral values. Rota (and anyone who wants it) loads a small Material 3 theme file, shipped
   with the package, that maps those properties to the `--mat-sys-*` tokens, so the grid looks like
   Material and follows light, dark and density; other themes are the same file with other values.
@@ -269,14 +274,22 @@ Everything about the shape of the columns.
   | Enter, Tab (resize mode) | confirm (#261) |
   | Escape (resize mode) | cancel (#261) |
 
-- **Per-feature models.** Each feature keeps its own two-way model (`sort`, `widths`, later
-  filters and order); `WjGridState` (#266) composes them rather than replacing them.
+- **Per-feature models.** Each feature keeps its own two-way model (`sort`, `widths`, `order`,
+  `visibility`, later filters); `WjGridState` (#266) composes them rather than replacing them.
+- **Hiding and moving columns (taken, #262).** Scope: hide, show, move and the column chooser,
+  with no finger drag (it fights horizontal scrolling; long press is kept for phase 5) and no
+  `@angular/cdk` (D0). The order is a two-way `order` of ids, `[]` meaning the declared order;
+  the user's choice is a two-way `visibility` map, applied only to `hideable` columns over their
+  declared `visible`. Both are opt-in, never written on load, and keep unknown entries. The
+  always-shown column (the row header, else the first declared column) is never hideable, so
+  one column is always shown, and can be moved (D4). `hideBelow` wins over `visibility` (D14).
+  Details in `docs/designs/wj-grid-262-column-reorder.md`.
 - **Phone layout (taken, #259).** A column hides below a width of the grid itself, not of the
   window (a grid in a narrow pane of a wide screen behaves like one on a phone), given in rem so
   it follows the user's font size. Hiding happens in the column model, so `aria-colcount`,
   `aria-colindex` and keyboard navigation count only the shown columns. The host takes its width
   from its parent (`contain: inline-size`), so hiding a column cannot shrink the grid and hide
-  the next. The row-header column (or the first) never hides. Density stays the app's choice in
+  the next. The row-header column (or the first declared column) never hides. Density stays the app's choice in
   phase 1: rows are not action targets and the grid has no controls of its own yet, so the 48 px
   principle applies to the header controls of phase 2. The card layout is #328. Rejected: the
   window width (wrong in list-detail panes; the package cannot read the app's breakpoints), CSS

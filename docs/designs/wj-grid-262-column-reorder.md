@@ -742,8 +742,9 @@ docs. No UI changes; an app drives both models from outside.
 8.  **Measurement baseline** (Goal 13). Before the `shownColumns` change, record on the measure
     grid (50 000 rows × 30 columns, `patterns.ts:293`) the time from writing `order` (one column
     moved) and `visibility` (one column hidden) to the next frame, median of 5 runs; repeat
-    after. A new button "Measure move and hide" runs it (key `patterns.measureColumns`). Both
-    numbers go in the PR description.
+    after. A new button "Measure move and hide" runs it (keys `patterns.gridMeasure.columns` and
+    `.columnsResult`), through `columns` (the path before #262) and through `order` and
+    `visibility`. The numbers go in the PR description.
 
 ### PR 2: column chooser, `WjGridApi`, Hide column, Columns…
 

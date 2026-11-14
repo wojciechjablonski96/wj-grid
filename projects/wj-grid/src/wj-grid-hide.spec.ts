@@ -27,6 +27,7 @@ function people(count: number): Person[] {
       [style.height.rem]="27.5"
       [style.width]="width()"
       [columns]="columns()"
+      [order]="order()"
       [rows]="rows()"
       [rowId]="rowId"
     />
@@ -43,6 +44,7 @@ class HideHost {
   readonly rows = signal<readonly Person[]>(people(100));
   readonly rowId = (row: Person): number => row.id;
   readonly width = signal('50rem');
+  readonly order = signal<readonly string[]>([]);
 }
 
 function nextFrame(): Promise<void> {
@@ -124,6 +126,15 @@ describe('WjGrid hideBelow', () => {
       await resize('40rem');
 
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
+    });
+
+    it('#262 D14: still hides with a saved order', async () => {
+      await setUp((h) => {
+        h.width.set('30rem');
+        h.order.set(['city', 'id', 'age', 'name']);
+      });
+
+      expect(headers()).toEqual(['Id', 'Age', 'Name']);
     });
 
     it('counts and indexes only the shown columns', async () => {
