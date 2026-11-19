@@ -117,9 +117,10 @@ Everything about the shape of the columns.
   gap of #261 (WCAG 2.5.8, reset with a pointer, fit and resize on touch); PR 2 adds Sort
   ascending, Sort descending, Add to sort and Remove from sort, under a caption with the whole
   sort, closing the gaps of #260 (multi-sort on touch, a primary key on a hidden column). Phase 2 is not done, and the package is not extracted, before #265 lands.
-- Defaults for every column and named, reusable column types (for example "money", "date"), merged
-  under each column's own settings, so a grid does not repeat the same options on every column.
-- `WjGridState` save and restore for columns.
+- Column defaults and reusable column settings (#307): resolved without new API (column
+  presets); see Decisions to take.
+- `WjGridState` save and restore for columns. Revisit #307 (registry, `columnDefaults`) if the
+  state must store a preset by name or reset a column to its defaults.
 
 ### Phase 3: scale
 
@@ -140,7 +141,8 @@ Everything about the shape of the columns.
   `parse(text, row)` (from what the user types or pastes to a value) and a key or equality for
   object values (used by the set filter, grouping and selection of distinct values).
 - Per-column filters by type: text (contains, starts, ends, equals, not), number and date
-  (comparisons, range), boolean, set of values (with search and counts).
+  (comparisons, range), boolean, set of values (with search and counts). Revisit #307 (registry)
+  if a filter must be found by name.
 - Combination of conditions per column (and/or), floating filter row, filter menu in the header.
 - Quick filter over all columns; external filter function.
 - Filter model in `WjGridState`; active filters shown with a word and an icon.
@@ -157,6 +159,7 @@ Everything about the shape of the columns.
 
 - Inline cell editing: start on Enter, F2, typing or double click; stop on Enter, Tab, Escape.
 - Built-in editors: text, number, date, select, checkbox, large text; custom editors as slots.
+  Revisit #307 (registry) if a custom editor must be found by name.
 - Validation per cell with messages from the app; async validation; invalid cells marked by icon
   and text.
 - Full-row editing mode; batch editing with apply/discard; undo and redo.
@@ -203,7 +206,7 @@ Everything about the shape of the columns.
   set and locale from the user's language, and loads the Material 3 theme file (light and dark
   follow the app).
 - Documentation and a complete demonstration; API review before extracting the library into its own
-  repository.
+  repository. The API review revisits #307 (`columnDefaults`).
 
 ## Decisions to take
 
@@ -303,6 +306,15 @@ Everything about the shape of the columns.
   container queries (hidden columns stay in the ARIA counts and the navigation), priorities
   instead of thresholds (which columns show would depend on every column's width), letting
   every column hide (no Tab stop, no identifiable row), and hysteresis (nothing feeds back).
+- **Column defaults and types (taken, #307: no API).** The grid adds no column defaults, DI
+  provider or type registry. An app reuses settings with column presets (partial columns spread
+  into each column, checked with `satisfies`) and applies grid-wide defaults by mapping its typed
+  column list once; the recipe and its rules are in the TSDoc of `WjGridColumn`. Callbacks
+  receive the effective column, without a guarantee of object identity. "Type" stays
+  `WjGridColumnType`, which stays closed; a future registry uses another key. Four APIs are
+  deferred (`columnDefaults`, app-wide DI defaults, a named-preset registry, an exported
+  `ColumnPreset` alias); their triggers are in `docs/designs/wj-grid-307-column-presets.md`
+  (Future Improvements).
 - **Cascade layer (taken, #308).** Every style the package ships, the component styles and the
   theme files alike, sits in one layer named `wj-grid` (not nested). An app style outside any
   layer always wins over it, whatever its specificity, so an app sets `--wj-grid-*` or restyles

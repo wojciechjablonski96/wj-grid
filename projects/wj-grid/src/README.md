@@ -28,6 +28,8 @@ Public (`public-api.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
   `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `rowHeader`, `hideBelow`, `visible`,
   `hideable`, `sortable`, `compare`).
+- Column presets (spread, grid-wide `map`) are an app pattern documented in the TSDoc of
+  `WjGridColumn`, not package API.
 - `WjGridIntl` (`wj-grid-intl.ts`): root service with computed `texts` and `locale`, and
   `use(set, overrides?)`.
 - `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTextSet`, `WjGridTexts`, `WjGridSortedKey`
@@ -84,6 +86,9 @@ Internal pure helpers:
 - The always-shown column (`alwaysShown`: the first `rowHeader` column, else the first declared
   column) is never hidden; `hideBelow` hides a column below a grid width, then `visibility`
   applies.
+- `WjGridCellContext.column` and the `cellClass` column argument are the effective column;
+  identity with the declared column is not guaranteed. `WjGridResolvedColumn.source` is internal
+  and not covered.
 - In dev mode `WjGrid` warns (`console.warn`) when the grid has no accessible name (neither
   `ariaLabel` nor `ariaLabelledby`) and when the always-shown column sets `hideBelow`, which is
   ignored.

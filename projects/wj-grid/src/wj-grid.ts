@@ -299,7 +299,11 @@ export class WjGrid<T = unknown> {
   /** CSS classes for a row, from the row and its index in the displayed order. */
   readonly rowClass = input<(row: T, index: number) => WjGridClass>();
 
-  /** CSS classes for a cell, from its value, its row and its column. */
+  /**
+   * CSS classes for a cell, from its value, its row and its column. `WjGridCellContext.column`
+   * and the `cellClass` column argument are the effective column; identity with the declared
+   * column is not guaranteed.
+   */
   readonly cellClass = input<(value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass>();
 
   /**
