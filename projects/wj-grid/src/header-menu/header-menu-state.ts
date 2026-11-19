@@ -12,7 +12,7 @@ export class HeaderMenuState<T> {
   /** The id of the column whose header menu is open, or null (#265, § 1). */
   readonly menuColumn = signal<string | null>(null);
 
-  /** The items of the open menu; none closes it (an effect in the constructor). */
+  /** The items of the open menu; none closes it (an effect in WjGrid's constructor). */
   readonly menuItemsOf = computed(() => {
     const id = this.menuColumn();
     const column = id === null ? undefined : this.grid.resolved().find((c) => c.id === id);
