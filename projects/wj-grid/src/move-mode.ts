@@ -1,5 +1,6 @@
 import { Gesture, IDLE } from './gesture';
 import { MoveTarget, applyMoveKey, sameShown } from './column-order';
+import { groupOf } from './column-pinning';
 import type { GridContext } from './grid-context';
 
 /**
@@ -38,7 +39,8 @@ export class MoveMode<T> {
     const mode = this.moveMode!;
     const result = applyMoveKey(mode.target, event, {
       order: this.grid.effectiveIds(),
-      shownIds: new Set(this.grid.resolved().map((c) => c.id)),
+      // A column moves only among the shown columns of its pin group (#263, D6).
+      shownIds: this.shownGroupOf(mode.columnId),
       columnId: mode.columnId,
       rtl: this.grid.isRtl(),
     });
@@ -94,14 +96,40 @@ export class MoveMode<T> {
     const column =
       cell?.dataset['row'] === '0' ? this.grid.resolved()[Number(cell.dataset['col'])] : undefined;
     if (cell && column && column.id !== mode.columnId) {
-      const rect = cell.getBoundingClientRect();
-      const leftHalf = event.clientX < rect.left + rect.width / 2;
-      this.showMoveAt(mode.columnId, {
-        anchorId: column.id,
-        side: leftHalf !== this.grid.isRtl() ? 'before' : 'after',
-      });
+      const group = this.shownGroupOf(mode.columnId);
+      if (group.has(column.id)) {
+        const rect = cell.getBoundingClientRect();
+        const leftHalf = event.clientX < rect.left + rect.width / 2;
+        this.showMoveAt(mode.columnId, {
+          anchorId: column.id,
+          side: leftHalf !== this.grid.isRtl() ? 'before' : 'after',
+        });
+      } else {
+        this.showMoveAt(mode.columnId, this.groupEdgeToward(group, column.id));
+      }
     }
     this.confirmMove();
+  }
+
+  /** The shown columns of the column's pin group (#263, D6). */
+  private shownGroupOf(columnId: string): ReadonlySet<string> {
+    return groupOf(
+      this.grid.resolved().map((c) => c.id),
+      this.grid.chosenSides(),
+      columnId,
+    );
+  }
+
+  /**
+   * A header of another pin group was clicked (#263, D6): the column goes to its own group's edge
+   * nearest that header, as far as it can go toward it.
+   */
+  private groupEdgeToward(group: ReadonlySet<string>, clickedId: string): MoveTarget {
+    const ids = this.grid.resolved().map((c) => c.id);
+    const members = ids.filter((id) => group.has(id));
+    return ids.indexOf(clickedId) < ids.indexOf(members[0])
+      ? { anchorId: members[0], side: 'before' }
+      : { anchorId: members.at(-1)!, side: 'after' };
   }
 
   /**

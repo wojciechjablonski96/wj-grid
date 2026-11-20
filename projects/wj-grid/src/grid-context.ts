@@ -10,7 +10,8 @@ import type {
 import type { Gesture } from './gesture';
 import type { ActiveCell, GridPosition } from './grid-navigation';
 import type { WjGridResolvedColumn } from './resolve-column';
-import type { WjGridColumn } from './wj-grid-column';
+import type { PinLayout } from './column-pinning';
+import type { WjGridColumn, WjGridPin } from './wj-grid-column';
 import type { WjGridIntl } from './wj-grid-intl';
 import type { WjGridSortCommand, WjGridSortDirection } from './wj-grid-sort';
 import type { GridAnnouncer } from './grid-announcer';
@@ -36,10 +37,13 @@ export interface GridContext<T> {
   readonly order: ModelSignal<readonly string[]>;
   readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
   readonly widths: ModelSignal<Readonly<Record<string, number>>>;
+  readonly pinning: ModelSignal<Readonly<Record<string, WjGridPin>>>;
 
   readonly resolved: Signal<WjGridResolvedColumn<T>[]>;
   readonly effectiveIds: Signal<readonly string[]>;
   readonly displayOrder: Signal<readonly string[]>;
+  readonly chosenSides: Signal<ReadonlyMap<string, WjGridPin>>;
+  readonly pinLayout: Signal<PinLayout>;
   readonly alwaysShown: Signal<string>;
   readonly chooserAvailable: Signal<boolean>;
   readonly widthRem: Signal<number>;

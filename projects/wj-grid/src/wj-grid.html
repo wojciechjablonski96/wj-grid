@@ -33,6 +33,15 @@
         [style.min-width.rem]="size.minWidth"
         [style.max-width.rem]="size.maxWidth"
         [style.justify-content]="header.justify"
+        [class.stuck]="pinLayout().side.has(column.id)"
+        [class.pin-edge]="pinLayout().edges.has(column.id)"
+        [attr.data-pin]="pinLayout().side.get(column.id) ?? null"
+        [style.inset-inline-start.rem]="
+          pinLayout().side.get(column.id) === 'start' ? pinLayout().offset.get(column.id) : null
+        "
+        [style.inset-inline-end.rem]="
+          pinLayout().side.get(column.id) === 'end' ? pinLayout().offset.get(column.id) : null
+        "
         [class.sortable]="column.source.sortable"
         [class.resizable]="column.source.resizable"
         [class.has-menu]="header.menu"
@@ -103,6 +112,19 @@
                 [style.min-width.rem]="size.minWidth"
                 [style.max-width.rem]="size.maxWidth"
                 [style.text-align]="column.align"
+                [class.stuck]="pinLayout().side.has(column.id)"
+                [class.pin-edge]="pinLayout().edges.has(column.id)"
+                [attr.data-pin]="pinLayout().side.get(column.id) ?? null"
+                [style.inset-inline-start.rem]="
+                  pinLayout().side.get(column.id) === 'start'
+                    ? pinLayout().offset.get(column.id)
+                    : null
+                "
+                [style.inset-inline-end.rem]="
+                  pinLayout().side.get(column.id) === 'end'
+                    ? pinLayout().offset.get(column.id)
+                    : null
+                "
               >
                 @if (column.cell; as template) {
                   <ng-container

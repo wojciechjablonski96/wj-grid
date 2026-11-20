@@ -32,10 +32,11 @@ import {
 } from './grid-navigation';
 import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
 import { duplicateIds, effectiveOrder, move } from './column-order';
+import { chosenSides, pinGroups, pinLayout, samePinLayout } from './column-pinning';
 import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
 import { SortColumn, sortColumn, sortRows } from './sort-rows';
 import { visibleRange } from './visible-range';
-import { WjGridAlign, WjGridColumn } from './wj-grid-column';
+import { WjGridAlign, WjGridColumn, WjGridPin } from './wj-grid-column';
 import { WjGridIntl } from './wj-grid-intl';
 import {
   WjGridSortCommand,
@@ -214,6 +215,9 @@ interface RenderedRow<T> {
     '[class.wj-grid-touch]': 'touchPointer()',
     // Keeps a revealed cell below the sticky header (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'headerHeight()',
+    // ... and beside the stuck columns, never under them (#263, D12).
+    '[style.scroll-padding-inline-start.rem]': 'pinLayout().start',
+    '[style.scroll-padding-inline-end.rem]': 'pinLayout().end',
     '(scroll)': 'onScroll()',
     '(keydown)': 'onKeydown($event)',
     '(focusin)': 'onFocusIn($event)',
@@ -293,8 +297,21 @@ export class WjGrid<T = unknown> {
    */
   readonly visibility = model<Readonly<Record<string, boolean>>>({});
 
+  /**
+   * The user's pinned columns, by column id; two-way (`[(pinning)]`). `{}` means each column's
+   * declared `pinned`; `'none'` unpins a column declared pinned. Read only with `pinColumns`.
+   * Entries of unknown columns, and values that are not a side, are kept and have no effect.
+   * Pinning never writes `order`, and moves never write `pinning`: a column moves only among the
+   * columns of its side. The grid never writes it on load, nor when the pinned columns pause on a
+   * narrow grid.
+   */
+  readonly pinning = model<Readonly<Record<string, WjGridPin>>>({});
+
   /** The user can move columns. Off by default. */
   readonly reorderColumns = input(false, { transform: booleanAttribute });
+
+  /** The user can pin columns: the grid reads `pinning`. Off by default (declared sides only). */
+  readonly pinColumns = input(false, { transform: booleanAttribute });
 
   /** CSS classes for a row, from the row and its index in the displayed order. */
   readonly rowClass = input<(row: T, index: number) => WjGridClass>();
@@ -428,12 +445,20 @@ export class WjGrid<T = unknown> {
       : ids;
   });
 
-  /** The columns shown at the grid's current width, in display order. */
+  /**
+   * The side each declared column is pinned to (#263, D1, D2). It does not read the width, so a
+   * resize does not regroup.
+   */
+  private readonly chosenSides = computed(() =>
+    chosenSides(this.columns(), this.pinning(), this.pinColumns()),
+  );
+
+  /** The columns shown at the grid's current width, in display order, grouped by side (D3). */
   private readonly shownColumns = computed(() => {
     const ids = this.hiddenIds();
     const hidden = new Set(ids ? ids.split(HIDDEN_SEPARATOR) : []);
     const byId = new Map(this.columns().map((c) => [c.id, c]));
-    return this.displayOrder().flatMap((id) => {
+    return pinGroups(this.displayOrder(), this.chosenSides()).flatMap((id) => {
       const column = byId.get(id);
       return column && !hidden.has(id) ? [column] : [];
     });
@@ -603,10 +628,14 @@ export class WjGrid<T = unknown> {
    * change neither resolves nor sorts again (Goal 3).
    */
   protected readonly layout = computed(
-    () =>
-      new Map<string, ColumnLayout>(
+    () => {
+      const stuck = this.pinLayout().side;
+      return new Map<string, ColumnLayout>(
         this.resolved().map((column) => {
-          const width = this.resizing.resizedWidth(column);
+          // A stuck column is fixed, so the sticky insets are sums in rem (#263, D4).
+          const width = stuck.has(column.id)
+            ? this.pinnedWidth(column)
+            : this.resizing.resizedWidth(column);
           return [
             column.id,
             width === null
@@ -614,18 +643,28 @@ export class WjGrid<T = unknown> {
               : { flex: `0 0 ${width}rem`, minWidth: null, maxWidth: null },
           ];
         }),
-      ),
+      );
+    },
     { equal: sameLayout },
+  );
+
+  /**
+   * Where each shown column sticks at the grid's current width (#263, § 4, D5): its side, its
+   * inset and the inner edges, by value, so a resize that moves nothing stuck stops here.
+   */
+  protected readonly pinLayout = computed(
+    () =>
+      pinLayout(
+        this.resolved().map((c) => ({ id: c.id, width: this.pinnedWidth(c) })),
+        this.chosenSides(),
+        this.widthRem(),
+      ),
+    { equal: samePinLayout },
   );
 
   /** The width below which the grid scrolls sideways, in rem: from the columns, not the content. */
   protected readonly tableMinWidth = computed(() =>
-    this.resolved().reduce(
-      (sum, c) =>
-        sum +
-        (this.resizing.resizedWidth(c) ?? c.source.width ?? c.source.minWidth ?? DEFAULT_MIN_WIDTH),
-      0,
-    ),
+    this.resolved().reduce((sum, c) => sum + this.pinnedWidth(c), 0),
   );
 
   /**
@@ -1114,6 +1153,19 @@ export class WjGrid<T = unknown> {
     this.announcer.announceLater(() => this.sortSentence());
   }
 
+  /**
+   * The width a column takes while stuck, and its share of the table's minimum width, in rem:
+   * its resized width, else its `width`, else its `minWidth`, else the default (#263, D4).
+   */
+  private pinnedWidth(column: WjGridResolvedColumn<T>): number {
+    return (
+      this.resizing.resizedWidth(column) ??
+      column.source.width ??
+      column.source.minWidth ??
+      DEFAULT_MIN_WIDTH
+    );
+  }
+
   private headerOf(columnId: string): string {
     return this.columns().find((c) => c.id === columnId)?.header ?? columnId;
   }
@@ -1423,9 +1475,12 @@ export class WjGrid<T = unknown> {
       order: grid.order,
       visibility: grid.visibility,
       widths: grid.widths,
+      pinning: grid.pinning,
       resolved: grid.resolved,
       effectiveIds: grid.effectiveIds,
       displayOrder: grid.displayOrder,
+      chosenSides: grid.chosenSides,
+      pinLayout: grid.pinLayout,
       alwaysShown: grid.alwaysShown,
       chooserAvailable: grid.chooserAvailable,
       widthRem: grid.widthRem,

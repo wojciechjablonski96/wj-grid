@@ -24,13 +24,21 @@ function row(id: string, header: string, extra: Partial<ChooserRow> = {}): Choos
     reason: null,
     position: 1,
     count: 1,
+    groupStart: true,
+    groupEnd: true,
     ...extra,
   };
 }
 
 /** Positions follow the array. */
 function list(rows: ChooserRow[]): ChooserRow[] {
-  return rows.map((r, i) => ({ ...r, position: i + 1, count: rows.length }));
+  return rows.map((r, i) => ({
+    ...r,
+    position: i + 1,
+    count: rows.length,
+    groupStart: i === 0,
+    groupEnd: i === rows.length - 1,
+  }));
 }
 
 @Component({

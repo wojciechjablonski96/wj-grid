@@ -6,6 +6,12 @@ export type WjGridColumnType = 'text' | 'number' | 'date' | 'boolean';
 /** Where a column's text sits: `start` and `end` follow the writing direction. */
 export type WjGridAlign = 'start' | 'center' | 'end';
 
+/**
+ * The side a column is pinned to, in the grid's `pinning`: `start` and `end` follow the writing
+ * direction; `none` unpins a column declared `pinned`.
+ */
+export type WjGridPin = 'start' | 'end' | 'none';
+
 /** The context of a column's `cell` template. */
 export interface WjGridCellContext<T> {
   /** The cell's value, before formatting (`let-value`). */
@@ -74,7 +80,7 @@ export interface WjGridCellContext<T> {
  * - Safe as grid-wide defaults: keys that mean the same on every column (`sortable`,
  *   `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`). Not safe: keys that depend on a
  *   column's data or `type` (`field`, `value`, `format`, `compare`, `align`, `width`,
- *   `rowHeader`, `hideBelow`, `visible`). A grid-wide `sortable: true` also reaches columns with
+ *   `rowHeader`, `hideBelow`, `visible`, `pinned`). A grid-wide `sortable: true` also reaches columns with
  *   no `field` or `value`: turn it off there. `hideable` has no effect on the always-shown
  *   column.
  * - "Type" means `WjGridColumnType` only. Column definitions stored as JSON name their presets;
@@ -136,6 +142,16 @@ export interface WjGridColumn<T> {
    * and `maxWidth` and stays within `minWidth` and `maxWidth`. Off by default.
    */
   readonly resizable?: boolean;
+  /**
+   * The column is pinned to the start or the end side until the user chooses otherwise: it stays
+   * in view while the grid scrolls sideways, with the other pinned columns of its side. The
+   * user's choice, in the grid's `pinning`, wins over it when the grid has `pinColumns`. A pinned
+   * column has a fixed width (its resized width, else `width`, else `minWidth`, else 5 rem):
+   * `flex` and `maxWidth` apply only while it is not stuck. When the pinned columns take more than
+   * half of the grid, the end side, then the start side, stop sticking until the grid is wide
+   * enough again; nothing is written. Unpinned by default.
+   */
+  readonly pinned?: 'start' | 'end';
   /** Announces this column's cell as the row's header. Off by default. */
   readonly rowHeader?: boolean;
   /**

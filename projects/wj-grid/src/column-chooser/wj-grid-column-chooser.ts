@@ -26,6 +26,12 @@ export interface ChooserRow {
   /** 1-based place in the list, and the list's length. */
   readonly position: number;
   readonly count: number;
+  /**
+   * First and last of its pin group (#263, D9): moves stay inside it, so Move up and Move down
+   * are disabled there. Without pinned columns, the first and last of the list.
+   */
+  readonly groupStart: boolean;
+  readonly groupEnd: boolean;
 }
 
 export type ChooserDirection = 'up' | 'down';
@@ -113,7 +119,7 @@ export class WjGridColumnChooser {
   }
 
   protected atEdge(row: ChooserRow, direction: ChooserDirection): boolean {
-    return direction === 'up' ? row.position === 1 : row.position === row.count;
+    return direction === 'up' ? row.groupStart : row.groupEnd;
   }
 
   protected onMove(event: Event, row: ChooserRow, direction: ChooserDirection): void {

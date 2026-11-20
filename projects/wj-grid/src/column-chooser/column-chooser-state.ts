@@ -1,6 +1,7 @@
 import { computed, isDevMode, signal } from '@angular/core';
 import { ChooserAnnouncement, ChooserDirection, ChooserRow } from './wj-grid-column-chooser';
 import { listStep, move } from '../column-order';
+import { groupOf, pinGroups } from '../column-pinning';
 import type { GridContext } from '../grid-context';
 
 /**
@@ -19,13 +20,21 @@ export class ColumnChooserState<T> {
   /** The chooser's last announcement: it has its own live region, as the modal makes ours inert. */
   readonly chooserAnnouncement = signal<ChooserAnnouncement | null>(null);
 
-  /** Every declared column, in display order, as the chooser lists it (D12). */
+  /**
+   * Every declared column, in display order, as the chooser lists it (D12): grouped by pin side
+   * (#263, D9), each row marking the edges of its group.
+   */
   readonly chooserRows = computed<ChooserRow[]>(() => {
     const byId = new Map(this.grid.columns().map((c) => [c.id, c]));
     const width = this.grid.widthRem();
     const keep = this.grid.alwaysShown();
     const visibility = this.grid.visibility();
-    const declared = this.grid.effectiveIds().flatMap((id) => byId.get(id) ?? []);
+    const sides = this.grid.chosenSides();
+    const declared = pinGroups(this.grid.effectiveIds(), sides).flatMap((id) => byId.get(id) ?? []);
+    const sideOf = (index: number): string | undefined => {
+      const id = declared[index]?.id;
+      return id === undefined ? undefined : (sides.get(id) ?? 'none');
+    };
     return declared.map((c, i) => {
       const hideable = this.grid.menu.canHide(c);
       const space = c.id !== keep && width < (c.hideBelow ?? 0);
@@ -37,13 +46,18 @@ export class ColumnChooserState<T> {
         reason: space ? 'space' : hideable ? null : 'cannot-hide',
         position: i + 1,
         count: declared.length,
+        groupStart: sideOf(i - 1) !== sideOf(i),
+        groupEnd: sideOf(i + 1) !== sideOf(i),
       };
     });
   });
 
-  /** Reset columns would write something (D12): either model is not empty. */
+  /** Reset columns would write something (D12, #263 D10): a model is not empty. */
   readonly chooserCanReset = computed(
-    () => this.grid.order().length > 0 || Object.keys(this.grid.visibility()).length > 0,
+    () =>
+      this.grid.order().length > 0 ||
+      Object.keys(this.grid.visibility()).length > 0 ||
+      Object.keys(this.grid.pinning()).length > 0,
   );
 
   private chooserSeq = 0;
@@ -134,11 +148,15 @@ export class ColumnChooserState<T> {
     }
   }
 
-  /** One place up or down the list of declared columns (D13). */
+  /** One place up or down the declared columns of its pin group (D13, #263 D6). */
   onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
     const order = this.grid.effectiveIds();
-    const declared = this.grid.columns().map((c) => c.id);
-    const target = listStep(order, declared, id, direction === 'up' ? 'start' : 'end');
+    const declared = groupOf(
+      this.grid.columns().map((c) => c.id),
+      this.grid.chosenSides(),
+      id,
+    );
+    const target = listStep(order, [...declared], id, direction === 'up' ? 'start' : 'end');
     if (!target) {
       return;
     }
@@ -153,7 +171,10 @@ export class ColumnChooserState<T> {
     }
   }
 
-  /** Reset columns (D12): order and visibility go back to the declared ones; widths stay. */
+  /**
+   * Reset columns (D12, #263 D10): order, visibility and pinning go back to the declared ones;
+   * widths and sort stay.
+   */
   onChooserReset(): void {
     if (!this.chooserCanReset()) {
       return;
@@ -163,6 +184,9 @@ export class ColumnChooserState<T> {
     }
     if (Object.keys(this.grid.visibility()).length > 0) {
       this.grid.visibility.set({});
+    }
+    if (Object.keys(this.grid.pinning()).length > 0) {
+      this.grid.pinning.set({});
     }
     this.chooserSay(this.grid.intl.texts().columnsReset);
   }

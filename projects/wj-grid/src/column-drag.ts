@@ -54,6 +54,8 @@ export class ColumnDrag<T> {
       event.button !== 0 ||
       !event.isPrimary ||
       !this.grid.reorderColumns() ||
+      // Dragging across stuck columns comes with #263 PR 3; until then move mode and the chooser.
+      this.grid.pinLayout().side.size > 0 ||
       this.grid.gesture().kind !== 'idle' ||
       cell.dataset['row'] !== '0' ||
       target.closest('[data-wj-grid-no-sort], .resize-handle')

@@ -109,7 +109,12 @@ Everything about the shape of the columns.
   (PR 1), the chooser as a native dialog (PR 2), move mode from the keyboard and the menu (PR 3),
   mouse drag (PR 4). All four PRs are done. Opt-in per column (`hideable`) and per grid (`reorderColumns`); no finger
   drag and no `@angular/cdk`.
-- Pinning left and right.
+- Pinning left and right (#263, design in `docs/designs/wj-grid-263-column-pinning.md`): a
+  `pinned` column option and a two-way `pinning` model, sticky cells in the same rows, moves
+  kept inside each pin group, and a side paused when pinned columns pass half the grid's width
+  (WCAG 1.4.10). PR 1 model and layout (done:
+  `pinned`, `pinning`, `pinColumns`, groups in the chooser and move mode, Reset columns), PR 2
+  menu items, PR 3 mouse drag (off while a column is stuck until then). In progress.
 - Column groups (multi-level headers) and collapsible groups.
 - Header menu (#265, design in `docs/designs/wj-grid-265-header-menu.md`): one menu per
   column, opened from a glyph at the end of the header or with Alt+ArrowDown, Shift+F10 or

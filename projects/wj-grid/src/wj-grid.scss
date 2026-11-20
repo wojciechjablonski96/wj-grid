@@ -14,6 +14,7 @@ $tooltip-color: light-dark(#fff, #1b1b1f);
 $resize-handle-color: light-dark(#c7c6d0, #46464f);
 $resize-handle-active-color: light-dark(#46464f, #c7c6d0);
 $menu-glyph-color: light-dark(#46464f, #c7c6d0);
+$pinned-border-color: $header-border-color;
 
 // One layer for everything the package ships (docs/analysis/10-wj-grid.md, Cascade layer): any
 // app style outside a layer wins, with a plain selector.
@@ -91,6 +92,20 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  // Pinned columns (#263, docs/designs/wj-grid-263-column-pinning.md § 7): a stuck cell is opaque,
+  // so the cells scrolling under it do not show through. A body cell paints its row's tint over
+  // the grid's background; the row sets the tint (below), as its own background is behind the
+  // cell. Before the header's hover rule, which wins on a stuck header too.
+  .cell.stuck {
+    background:
+      linear-gradient(var(--wj-grid-row-tint-internal), var(--wj-grid-row-tint-internal)),
+      var(--wj-grid-background, #{$background});
+  }
+
+  .header .cell.stuck {
+    background: var(--wj-grid-header-background, #{$header-background});
   }
 
   // Shift+click adds a sort key: no text gets selected (#260, D6).
@@ -257,6 +272,23 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
     outline-offset: -0.125rem;
   }
 
+  // After the rules that make a header cell `relative`: a stuck cell stays sticky, which also
+  // places its handle and glyph. Above the cells that scroll under it, inside its row.
+  .cell.stuck,
+  .header .cell.stuck {
+    position: sticky;
+    z-index: 1;
+  }
+
+  // One line on the inner edge of each stuck group: where the scrolling columns go under.
+  .cell.pin-edge[data-pin='start'] {
+    border-inline-end: 1px solid var(--wj-grid-pinned-border-color, #{$pinned-border-color});
+  }
+
+  .cell.pin-edge[data-pin='end'] {
+    border-inline-start: 1px solid var(--wj-grid-pinned-border-color, #{$pinned-border-color});
+  }
+
   .header.resize-mode {
     cursor: col-resize;
   }
@@ -306,8 +338,16 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
     outline-offset: -0.125rem;
   }
 
+  // Each row state sets its colour once, as `--wj-grid-row-tint-internal`: the row paints it, and so do its
+  // stuck cells (#263).
+  .row {
+    --wj-grid-row-tint-internal: transparent;
+  }
+
   :host(.striped) .row.odd {
-    background: var(--wj-grid-row-stripe-background, #{$stripe-background});
+    --wj-grid-row-tint-internal: var(--wj-grid-row-stripe-background, #{$stripe-background});
+
+    background: var(--wj-grid-row-tint-internal);
   }
 
   // The row of the focused cell is tinted like a hovered one: the eye finds the row, the ring
@@ -316,7 +356,9 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
   .sizer .row:has(> .cell:focus-visible),
   :host(.striped) .row.odd:hover,
   :host(.striped) .row.odd:has(> .cell:focus-visible) {
-    background: var(--wj-grid-row-hover-background, #{$hover-background});
+    --wj-grid-row-tint-internal: var(--wj-grid-row-hover-background, #{$hover-background});
+
+    background: var(--wj-grid-row-tint-internal);
   }
 
   .state {
@@ -365,6 +407,16 @@ $menu-glyph-color: light-dark(#46464f, #c7c6d0);
 
     .cell:focus-visible {
       outline-color: Highlight;
+    }
+
+    // Opaque in the user's colours, with the edge as a line.
+    .cell.stuck,
+    .header .cell.stuck {
+      background: Canvas;
+    }
+
+    .cell.pin-edge {
+      border-color: CanvasText;
     }
 
     .sort-indicator {

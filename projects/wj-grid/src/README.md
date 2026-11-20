@@ -16,17 +16,20 @@ Public (`public-api.ts`):
 - `WjGrid<T>` (`wj-grid.ts`): selector `wj-grid`.
   - Inputs: `columns` and `rows` (required; `rows` is an array or a `Signal`), `rowId`, `density`
     (`WjGridDensity`, default `'comfortable'`), `striped`, `loading`, `error`, `reorderColumns`,
+    `pinColumns`,
     `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`.
   - Models: `sort` (`WjGridSortKey[]`, default `[]`), `widths` (rem by column id, `{}`), `order`
-    (column ids, `[]`), `visibility` (by column id, `{}`).
+    (column ids, `[]`), `visibility` (by column id, `{}`), `pinning` (`WjGridPin` by column id,
+    `{}`, read only with `pinColumns`).
   - Output: `apiReady` (`WjGridApi<T>`).
   - Content templates: `wjGridError`, `wjGridLoading`, `wjGridEmpty`.
 - `WjGridDensity`, `WjGridClass` (`wj-grid.ts`): the `density` values and the `rowClass` /
   `cellClass` return type.
 - `WjGridApi<T>` (`wj-grid-api.ts`): `openColumnChooser()`.
-- `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridCellContext` (`wj-grid-column.ts`):
+- `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
+  (`wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
-  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `rowHeader`, `hideBelow`, `visible`,
+  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowHeader`, `hideBelow`, `visible`,
   `hideable`, `sortable`, `compare`).
 - Column presets (spread, grid-wide `map`) are an app pattern documented in the TSDoc of
   `WjGridColumn`, not package API.
@@ -55,6 +58,8 @@ Internal pure helpers:
   `duplicateIds`, `applyMoveKey`, `dropTarget`, `edgeScrollStep`, `sameShown`,
   `EDGE_SCROLL_SPEED`; types `MoveTarget`, `MoveSide`, `MoveDirection`, `MoveEffect`,
   `MoveKeyResult`, `HeaderBounds`.
+- `column-pinning.ts`: `chosenSides`, `pinGroups`, `pinLayout`, `samePinLayout`, `wouldPause`,
+  `groupOf`, `PIN_SHARE`, `NO_PIN_LAYOUT`; types `PinSide`, `PinnedColumn`, `PinLayout`.
 - `column-resize.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`, `applyResizeKey`,
   `usableWidth`, `IGNORED`, and `measureFit` (reads the DOM); types `ResizeModeState`,
   `ResizeKey`, `ResizeEffect`, `ResizeKeyResult`.
@@ -72,10 +77,16 @@ Internal pure helpers:
 
 ## Invariants
 
-- The grid never writes `order` or `visibility` on its own: only user actions (move, drag,
-  chooser, Hide column) do, through `MoveMode`, `ColumnDrag` and `ColumnChooserState`. `widths`
+- The grid never writes `order`, `visibility` or `pinning` on its own: only user actions (move,
+  drag, chooser, Hide column) do, through `MoveMode`, `ColumnDrag` and `ColumnChooserState`. `widths`
   is written only when a resize ends with a width different from the original
   (`ColumnResizing.commit` / `fitColumn`), never during a drag (`draft`).
+- Pinning (#263): the display order is `pinGroups` of the order (start, unpinned and unknown,
+  end), so DOM order is visual order and `aria-colindex` follows it; `order` stays one list.
+  Moves (keys, click, chooser) stay inside the column's pin group (`groupOf`); mouse drag is off
+  while a column is stuck. A stuck column has a fixed width (`pinnedWidth`); when the stuck
+  widths pass `PIN_SHARE` of the grid the end side pauses, then the start side, without writing
+  `pinning`. Reset columns clears `pinning` with `order` and `visibility`.
 - One gesture at a time (`Gesture` in `gesture.ts`): resize press, resize mode, move mode and move
   press never overlap; a pointer drag starts only past `DRAG_THRESHOLD` (4 px).
 - Single Tab stop: one cell is tabbable (`active`, recovered after row or column changes by
@@ -123,7 +134,7 @@ Internal pure helpers:
   `keydown` listener so Escape closes it first.
 - `measureFit`, `isTruncated` and the feature classes read layout (`getBoundingClientRect`,
   `scrollWidth`, `clientWidth`, `getComputedStyle`, `Range`).
-- Writes to the `sort`, `widths`, `order` and `visibility` models reach the consumer through
+- Writes to the `sort`, `widths`, `order`, `visibility` and `pinning` models reach the consumer through
   two-way binding.
 
 ## Verification

@@ -28,8 +28,8 @@ alongside as a stylesheet.
 
 ## Global Side Effects
 
-- None at import time. A rendered `WjGrid` writes only its own `sort`, `widths`, `order` and
-  `visibility` models, its DOM and live region, and its own popovers and dialog (see
+- None at import time. A rendered `WjGrid` writes only its own `sort`, `widths`, `order`,
+  `visibility` and `pinning` models, its DOM and live region, and its own popovers and dialog (see
   [src](./src/README.md)).
 
 ## System Verification

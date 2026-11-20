@@ -6,6 +6,7 @@ export type {
   WjGridCellContext,
   WjGridColumn,
   WjGridColumnType,
+  WjGridPin,
 } from './wj-grid-column';
 export { WjGridIntl } from './wj-grid-intl';
 export { WJ_GRID_EN, WJ_GRID_IT } from './wj-grid-texts';
