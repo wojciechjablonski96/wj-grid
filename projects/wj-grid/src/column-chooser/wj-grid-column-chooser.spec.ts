@@ -22,6 +22,7 @@ function row(id: string, header: string, extra: Partial<ChooserRow> = {}): Choos
     checked: true,
     hideable: true,
     reason: null,
+    pinned: null,
     position: 1,
     count: 1,
     groupStart: true,
@@ -173,6 +174,26 @@ describe('WjGridColumnChooser (#262)', () => {
       });
 
       expect(active()).toBe(button('Done'));
+    });
+  });
+
+  describe('#263 D9: pinned columns', () => {
+    it('says the pinned side under the name, after the reason, read as the description', async () => {
+      await setUp((h) =>
+        h.rows.set(
+          list([
+            row('name', 'Name', { hideable: false, reason: 'cannot-hide', pinned: 'left' }),
+            row('date', 'Date', { pinned: 'right' }),
+            row('notes', 'Notes'),
+          ]),
+        ),
+      );
+
+      expect(description(box('name'))).toBe('Cannot be hidden · Pinned left');
+      expect(description(box('date'))).toBe('Pinned right');
+      expect(box('notes').hasAttribute('aria-describedby')).toBe(false);
+      const separator = rowOf('name').querySelector('.reason [aria-hidden="true"]');
+      expect(separator?.textContent).toBe(' · ');
     });
   });
 

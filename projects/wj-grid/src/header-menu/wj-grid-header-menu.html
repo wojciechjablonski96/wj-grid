@@ -24,12 +24,19 @@
       tabindex="-1"
       [attr.role]="item.kind === 'radio' ? 'menuitemradio' : 'menuitem'"
       [attr.aria-checked]="item.kind === 'radio' ? !!item.checked : null"
-      [attr.aria-describedby]="item.kind === 'radio' && caption() ? captionId() : null"
+      [attr.aria-labelledby]="item.hint ? itemId(item) + '-label' : null"
+      [attr.aria-describedby]="describedBy(item)"
       [attr.aria-disabled]="item.disabled ? 'true' : null"
       [id]="itemId(item)"
       [attr.data-index]="i"
     >
-      {{ item.label }}
+      @if (item.hint) {
+        <!-- The hint says why the item is disabled or paused (#263 D8): a description, not the name. -->
+        <span [id]="itemId(item) + '-label'">{{ item.label }}</span>
+        <span class="hint" [id]="itemId(item) + '-hint'">{{ item.hint }}</span>
+      } @else {
+        {{ item.label }}
+      }
     </div>
   }
 </div>

@@ -4,8 +4,8 @@ import { WJ_GRID_EN, WjGrid, WjGridApi, WjGridColumn, WjGridPin } from '@wojciec
 import { userEvent } from 'vitest/browser';
 
 /*
- * Column pinning in the grid (#263, PR 1; docs/designs/wj-grid-263-column-pinning.md, CUJ 1, 4-7,
- * D3-D6, D10, D12), in a real browser. The pure functions are in column-pinning.spec.ts.
+ * Column pinning in the grid (#263; docs/designs/wj-grid-263-column-pinning.md, CUJ 1-7, D3-D10,
+ * D12, D14), in a real browser. The pure functions are in column-pinning.spec.ts.
  */
 
 const T = WJ_GRID_EN.texts;
@@ -131,10 +131,30 @@ function chooserAnnouncement(): string {
   return grid.querySelector('dialog [aria-live=polite]')!.textContent!.trim();
 }
 
+/** A menu item by its label; an item with a hint is labelled by its label alone (#263 D8). */
 function item(label: string): HTMLElement | undefined {
-  return Array.from(grid.querySelectorAll<HTMLElement>('[role^=menuitem]')).find(
-    (i) => i.textContent!.trim() === label,
-  );
+  return Array.from(grid.querySelectorAll<HTMLElement>('[role^=menuitem]')).find((i) => {
+    const labelledBy = i.getAttribute('aria-labelledby');
+    const name = labelledBy ? i.querySelector(`#${labelledBy}`)!.textContent : i.textContent;
+    return name!.trim() === label;
+  });
+}
+
+function pinItems(): string[] {
+  return [T.menuPinLeft, T.menuPinRight, T.menuUnpin].filter((label) => item(label) !== undefined);
+}
+
+/** The hint describing an item, or '' (#263 D8). */
+function hintOf(menuItem: HTMLElement): string {
+  const id = menuItem.getAttribute('aria-describedby');
+  return id ? grid.querySelector(`#${id}`)!.textContent!.trim() : '';
+}
+
+/** Opens the header menu of `name` from the keyboard (Alt+ArrowDown). */
+async function openMenu(name: string): Promise<void> {
+  headerCell(name).focus();
+  await settle();
+  await press('{Alt>}{ArrowDown}{/Alt}');
 }
 
 async function press(keys: string): Promise<void> {
@@ -337,6 +357,137 @@ describe('WjGrid column pinning', () => {
       host.api!.openColumnChooser();
       await settle();
       expect(chooserButton(T.chooserReset).getAttribute('aria-disabled')).not.toBe('true');
+    });
+  });
+
+  describe('CUJ 2: pin a column with the keyboard (PR 2, D7, D14)', () => {
+    it('pins left, keeps focus on the header, announces and writes once', async () => {
+      await setUp();
+      await openMenu('A');
+      expect(pinItems()).toEqual([T.menuPinLeft, T.menuPinRight]);
+      expect(item(T.menuPinLeft)!.getAttribute('role')).toBe('menuitemradio');
+      expect(item(T.menuPinLeft)!.getAttribute('aria-checked')).toBe('false');
+
+      item(T.menuPinLeft)!.focus();
+      await press('{Enter}');
+
+      expect(host.pinning()).toEqual({ a: 'start' });
+      expect(host.writes).toEqual(['pinning']);
+      expect(stuck()).toEqual(['Name', 'A']);
+      expect(document.activeElement).toBe(headerCell('A'));
+      await expect.poll(announcement).toBe(T.columnPinnedLeft('A'));
+    });
+
+    it('offers Unpin on a pinned column, which goes back to its place in order', async () => {
+      await setUp((h) => h.pinning.set({ c: 'start' }));
+      expect(headers()).toEqual(['Name', 'C', 'A', 'B', 'D', 'Unit']);
+      await openMenu('C');
+      expect(pinItems()).toEqual([T.menuPinLeft, T.menuPinRight, T.menuUnpin]);
+      expect(item(T.menuPinLeft)!.getAttribute('aria-checked')).toBe('true');
+
+      await userEvent.click(item(T.menuUnpin)!);
+      await settle();
+
+      expect(host.pinning()).toEqual({ c: 'none' });
+      expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
+      expect(document.activeElement).toBe(headerCell('C'));
+      await expect.poll(announcement).toBe(T.columnUnpinned('C'));
+    });
+
+    it('does nothing for the checked side', async () => {
+      await setUp();
+      await openMenu('Name');
+      expect(item(T.menuPinLeft)!.getAttribute('aria-checked')).toBe('true');
+
+      await userEvent.click(item(T.menuPinLeft)!);
+      await settle();
+
+      expect(host.writes).toEqual([]);
+      expect(grid.querySelector('[role=menu]')).toBeNull();
+    });
+
+    it('offers no pin item without pinColumns (D2)', async () => {
+      await setUp((h) => h.pinColumns.set(false));
+      await openMenu('A');
+      expect(item(T.menuHide)).toBeDefined();
+      expect(pinItems()).toEqual([]);
+    });
+  });
+
+  describe('CUJ 3: pin from the glyph (PR 2)', () => {
+    it('pins right with a pointer', async () => {
+      await setUp();
+      await userEvent.click(headerCell('B').querySelector<HTMLElement>('.menu-glyph')!);
+      await settle();
+
+      await userEvent.click(item(T.menuPinRight)!);
+      await settle();
+
+      expect(host.pinning()).toEqual({ b: 'end' });
+      expect(headers()).toEqual(['Name', 'A', 'C', 'D', 'Unit', 'B']);
+      expect(stuck()).toEqual(['Name', 'B']);
+      await expect.poll(announcement).toBe(T.columnPinnedRight('B'));
+    });
+  });
+
+  describe('CUJ 4: the menu on a narrow grid (PR 2, D8)', () => {
+    it('shows a paused side on its checked radio, and disables a pin without room', async () => {
+      await setUp((h) => {
+        h.width.set(30);
+        h.pinning.set({ unit: 'end' });
+      });
+      await expect.poll(stuck).toEqual(['Name']);
+
+      await openMenu('Unit');
+      const right = item(T.menuPinRight)!;
+      expect(right.getAttribute('aria-checked')).toBe('true');
+      expect(right.hasAttribute('aria-disabled')).toBe(false);
+      expect(hintOf(right)).toBe(T.pinPaused);
+      expect(item(T.menuUnpin)).toBeDefined();
+      await press('{Escape}');
+
+      await openMenu('A');
+      for (const label of [T.menuPinLeft, T.menuPinRight]) {
+        expect(item(label)!.getAttribute('aria-disabled')).toBe('true');
+        expect(hintOf(item(label)!)).toBe(T.pinNoSpace);
+      }
+      await userEvent.click(item(T.menuPinLeft)!, { force: true });
+      await settle();
+      expect(host.writes).toEqual([]);
+    });
+  });
+
+  describe('right-to-left in the menu (PR 2, D7)', () => {
+    it('labels sides physically: Pin left writes end', async () => {
+      await setUp((h) => h.dir.set('rtl'));
+      await openMenu('Name');
+      expect(item(T.menuPinRight)!.getAttribute('aria-checked')).toBe('true');
+      await press('{Escape}');
+
+      await openMenu('A');
+      await userEvent.click(item(T.menuPinLeft)!);
+      await settle();
+
+      expect(host.pinning()).toEqual({ a: 'end' });
+      expect(headers().at(-1)).toBe('A');
+      await expect.poll(announcement).toBe(T.columnPinnedLeft('A'));
+    });
+  });
+
+  describe('the chooser (PR 2, D9)', () => {
+    it('says which side each pinned column sticks to', async () => {
+      await setUp((h) => h.pinning.set({ unit: 'end' }));
+      host.api!.openColumnChooser();
+      await settle();
+
+      const description = (id: string): string => {
+        const box = grid.querySelector(`dialog [data-row="${id}"] input`)!;
+        const ref = box.getAttribute('aria-describedby');
+        return ref ? grid.querySelector(`#${ref}`)!.textContent!.trim() : '';
+      };
+      expect(description('name')).toBe(`${T.chooserCannotHide} · ${T.chooserPinnedLeft}`);
+      expect(description('unit')).toBe(T.chooserPinnedRight);
+      expect(description('a')).toBe('');
     });
   });
 });

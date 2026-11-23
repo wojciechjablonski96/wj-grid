@@ -1,11 +1,12 @@
 import { WjGridColumn } from '../wj-grid-column';
 import { WJ_GRID_EN } from '../wj-grid-texts';
 import { WjGridSortDirection } from '../wj-grid-sort';
-import { MenuItem, menuItems } from './menu-item';
+import { MenuItem, MenuPinState, menuItems } from './menu-item';
 
 /*
  * The items of a header's menu (docs/designs/wj-grid-265-header-menu.md § 2, D7; the column group:
- * docs/designs/wj-grid-262-column-reorder.md D10).
+ * docs/designs/wj-grid-262-column-reorder.md D10; the pin group:
+ * docs/designs/wj-grid-263-column-pinning.md § 9, D7, D8).
  */
 
 interface Row {
@@ -27,7 +28,13 @@ function itemsOf(
   id: string,
   widths: Record<string, number> = {},
   sort: Record<string, WjGridSortDirection> = {},
-  column: { chooser?: boolean; hideable?: boolean; reorder?: boolean; shownCount?: number } = {},
+  column: {
+    chooser?: boolean;
+    hideable?: boolean;
+    reorder?: boolean;
+    shownCount?: number;
+    pin?: MenuPinState | null;
+  } = {},
 ): MenuItem[] {
   const declared = COLUMNS.find((c) => c.id === id)!;
   const keys = new Map(Object.entries(sort).map(([key, direction]) => [key, { direction }]));
@@ -41,6 +48,7 @@ function itemsOf(
       hideable: column.hideable ?? false,
       reorder: column.reorder ?? false,
       shownCount: column.shownCount ?? COLUMNS.length,
+      pin: column.pin ?? null,
     },
     T,
   );
@@ -187,5 +195,112 @@ describe('menuItems', () => {
     const items = itemsOf('a', { gone: 12, plain: 9 });
 
     expect(disabled(items)['reset-all-widths']).toBe(true);
+  });
+
+  describe('#263 pin group', () => {
+    const FREE = { start: true, end: true };
+
+    function pinOf(state: Partial<MenuPinState> = {}): MenuItem[] {
+      return itemsOf(
+        'plain',
+        {},
+        {},
+        {
+          pin: { side: 'none', paused: false, canPin: FREE, rtl: false, ...state },
+        },
+      ).filter((i) => i.group === 'pin');
+    }
+
+    it('#263 D2: offers no pin item without pinColumns', () => {
+      expect(itemsOf('both', {}, {}, { pin: null }).some((i) => i.group === 'pin')).toBe(false);
+    });
+
+    it('#263 D7: offers Pin left and Pin right, unchecked, on an unpinned column', () => {
+      expect(pinOf()).toEqual([
+        { id: 'pin-left', label: T.menuPinLeft, kind: 'radio', checked: false, group: 'pin' },
+        { id: 'pin-right', label: T.menuPinRight, kind: 'radio', checked: false, group: 'pin' },
+      ]);
+    });
+
+    it.each([
+      { side: 'start', rtl: false, left: true },
+      { side: 'end', rtl: false, left: false },
+      { side: 'start', rtl: true, left: false },
+      { side: 'end', rtl: true, left: true },
+    ] as const)(
+      '#263 D7: checks the physical side of $side (rtl: $rtl) and offers Unpin',
+      ({ side, rtl, left }) => {
+        const items = pinOf({ side, rtl });
+
+        expect(ids(items)).toEqual(['pin-left', 'pin-right', 'unpin']);
+        expect(checked(items)).toEqual({ 'pin-left': left, 'pin-right': !left });
+        expect(items[2]).toEqual({
+          id: 'unpin',
+          label: T.menuUnpin,
+          kind: 'command',
+          group: 'pin',
+        });
+      },
+    );
+
+    it.each([
+      { canPin: { start: false, end: true }, rtl: false, off: 'pin-left' },
+      { canPin: { start: true, end: false }, rtl: false, off: 'pin-right' },
+      { canPin: { start: false, end: true }, rtl: true, off: 'pin-right' },
+      { canPin: { start: true, end: false }, rtl: true, off: 'pin-left' },
+    ] as const)(
+      '#263 D8: disables a radio that would pause its side, with a hint ($off, rtl: $rtl)',
+      ({ canPin, rtl, off }) => {
+        const items = pinOf({ canPin, rtl });
+        const item = items.find((i) => i.id === off)!;
+        const other = items.find((i) => i.id !== off)!;
+
+        expect(item.disabled).toBe(true);
+        expect(item.hint).toBe(T.pinNoSpace);
+        expect(other.disabled).toBeFalsy();
+        expect(other.hint).toBeUndefined();
+      },
+    );
+
+    it('#263 D8: keeps the checked radio of a paused side enabled, with its hint, and Unpin', () => {
+      const items = pinOf({ side: 'end', paused: true, canPin: { start: true, end: false } });
+
+      expect(items.map((i) => [i.id, !!i.checked, !!i.disabled, i.hint])).toEqual([
+        ['pin-left', false, false, undefined],
+        ['pin-right', true, false, T.pinPaused],
+        ['unpin', false, false, undefined],
+      ]);
+    });
+
+    it('#263 D8: disables both radios when neither side has room', () => {
+      const items = pinOf({ canPin: { start: false, end: false } });
+
+      expect(disabled(items)).toEqual({ 'pin-left': true, 'pin-right': true });
+    });
+
+    it('#263 D7: puts the pin group between width and column', () => {
+      const items = itemsOf(
+        'both',
+        {},
+        {},
+        {
+          reorder: true,
+          pin: { side: 'start', paused: false, canPin: FREE, rtl: false },
+        },
+      );
+
+      expect(items.map((i) => i.group)).toEqual([
+        'sort',
+        'sort',
+        'width',
+        'width',
+        'width',
+        'width',
+        'pin',
+        'pin',
+        'pin',
+        'column',
+      ]);
+    });
   });
 });

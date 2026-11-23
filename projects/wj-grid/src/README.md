@@ -78,7 +78,8 @@ Internal pure helpers:
 ## Invariants
 
 - The grid never writes `order`, `visibility` or `pinning` on its own: only user actions (move,
-  drag, chooser, Hide column) do, through `MoveMode`, `ColumnDrag` and `ColumnChooserState`. `widths`
+  drag, chooser, Hide column, the pin items) do, through `MoveMode`, `ColumnDrag`,
+  `ColumnChooserState` and `HeaderMenuState`. `widths`
   is written only when a resize ends with a width different from the original
   (`ColumnResizing.commit` / `fitColumn`), never during a drag (`draft`).
 - Pinning (#263): the display order is `pinGroups` of the order (start, unpinned and unknown,
@@ -86,7 +87,9 @@ Internal pure helpers:
   Moves (keys, click, chooser) stay inside the column's pin group (`groupOf`); mouse drag is off
   while a column is stuck. A stuck column has a fixed width (`pinnedWidth`); when the stuck
   widths pass `PIN_SHARE` of the grid the end side pauses, then the start side, without writing
-  `pinning`. Reset columns clears `pinning` with `order` and `visibility`.
+  `pinning`. Reset columns clears `pinning` with `order` and `visibility`. With `pinColumns`, the
+  header menu's Pin left, Pin right and Unpin write `pinning` once per choice; a pin that would
+  pause its side is disabled.
 - One gesture at a time (`Gesture` in `gesture.ts`): resize press, resize mode, move mode and move
   press never overlap; a pointer drag starts only past `DRAG_THRESHOLD` (4 px).
 - Single Tab stop: one cell is tabbable (`active`, recovered after row or column changes by

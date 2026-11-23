@@ -27,7 +27,8 @@
 
   .item {
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    justify-content: center;
     box-sizing: border-box;
     min-block-size: 2.5rem;
     padding: 0.25rem 1rem;
@@ -58,6 +59,12 @@
       translate: 0 -60%;
       rotate: 45deg;
     }
+  }
+
+  // Why a pin item is disabled or paused (#263 D8), under its label.
+  .hint {
+    font-size: 0.875em;
+    opacity: 0.8;
   }
 
   .has-radio .item {

@@ -1,7 +1,8 @@
 import { computed, signal } from '@angular/core';
 import { WjGridResolvedColumn } from '../resolve-column';
-import { WjGridColumn } from '../wj-grid-column';
-import { MenuItem, MenuItemId, menuItems } from './menu-item';
+import { PinSide, wouldPause } from '../column-pinning';
+import { WjGridColumn, WjGridPin } from '../wj-grid-column';
+import { MenuItem, MenuItemId, MenuPinState, menuItems } from './menu-item';
 import { MenuCloseReason } from './wj-grid-header-menu';
 import type { GridContext } from '../grid-context';
 
@@ -68,8 +69,55 @@ export class HeaderMenuState<T> {
         hideable: this.canHide(column.source),
         reorder: this.grid.reorderColumns(),
         shownCount: this.grid.resolved().length,
+        pin: this.pinStateOf(column.id),
       },
       this.grid.intl.texts(),
+    );
+  }
+
+  /** The pin items' state (#263, § 9): null without `pinColumns` (D2). */
+  private pinStateOf(columnId: string): MenuPinState | null {
+    if (!this.grid.pinColumns()) {
+      return null;
+    }
+    const sides = this.grid.chosenSides();
+    const side = sides.get(columnId) ?? 'none';
+    const shown = this.grid.resolved().map((c) => ({ id: c.id, width: this.grid.pinnedWidth(c) }));
+    const width = this.grid.widthRem();
+    const canPin = (pin: PinSide): boolean =>
+      side === pin || !wouldPause(shown, sides, width, columnId, pin);
+    return {
+      side,
+      paused: side !== 'none' && !this.grid.pinLayout().side.has(columnId),
+      canPin: { start: canPin('start'), end: canPin('end') },
+      rtl: this.grid.isRtl(),
+    };
+  }
+
+  /**
+   * Pins or unpins a column from the menu (#263 D7, D14): one `pinning` write, focus stays on
+   * the column's header, which is revealed where it lands, and the change is announced. The
+   * checked side does nothing.
+   */
+  private pinFromMenu(columnId: string, pin: WjGridPin): void {
+    if ((this.grid.chosenSides().get(columnId) ?? 'none') === pin) {
+      return;
+    }
+    this.grid.pinning.update((pinning) => ({ ...pinning, [columnId]: pin }));
+    const col = this.grid.resolved().findIndex((c) => c.id === columnId);
+    if (col >= 0) {
+      this.grid.revealPending = 'nearest';
+      this.grid.active.set(this.grid.activeAt({ row: 0, col }));
+    }
+    const texts = this.grid.intl.texts();
+    const header = this.grid.headerOf(columnId);
+    const left = (pin === 'start') !== this.grid.isRtl();
+    this.grid.announcer.announceLater(() =>
+      pin === 'none'
+        ? texts.columnUnpinned(header)
+        : left
+          ? texts.columnPinnedLeft(header)
+          : texts.columnPinnedRight(header),
     );
   }
 
@@ -156,6 +204,15 @@ export class HeaderMenuState<T> {
         break;
       case 'reset-all-widths':
         this.grid.resizing.resetAllWidths();
+        break;
+      case 'pin-left':
+        this.pinFromMenu(columnId, this.grid.isRtl() ? 'end' : 'start');
+        break;
+      case 'pin-right':
+        this.pinFromMenu(columnId, this.grid.isRtl() ? 'start' : 'end');
+        break;
+      case 'unpin':
+        this.pinFromMenu(columnId, 'none');
         break;
       case 'move':
         this.grid.moving.enterMoveMode(columnId);

@@ -1,4 +1,5 @@
-import { WjGridColumn } from '../wj-grid-column';
+import type { PinSide } from '../column-pinning';
+import { WjGridColumn, WjGridPin } from '../wj-grid-column';
 import { WjGridSortDirection } from '../wj-grid-sort';
 import { WjGridTexts } from '../wj-grid-texts';
 
@@ -12,6 +13,9 @@ export type MenuItemId =
   | 'fit'
   | 'reset-width'
   | 'reset-all-widths'
+  | 'pin-left'
+  | 'pin-right'
+  | 'unpin'
   | 'move'
   | 'hide'
   | 'columns';
@@ -25,8 +29,22 @@ export interface MenuItem {
   readonly checked?: boolean;
   /** A disabled item is still a stop for the arrows, and does nothing when chosen. */
   readonly disabled?: boolean;
+  /** A short line under the label, read as the item's description (#263 D8). */
+  readonly hint?: string;
   /** Items of different groups are separated. */
-  readonly group: 'sort' | 'width' | 'column';
+  readonly group: 'sort' | 'width' | 'pin' | 'column';
+}
+
+/** What the pin items depend on (#263, § 9); sides are logical, labels physical. */
+export interface MenuPinState {
+  /** The column's chosen side. */
+  readonly side: WjGridPin;
+  /** The column is pinned, but its side does not stick: the grid is too narrow (D5). */
+  readonly paused: boolean;
+  /** Pinning the column to a side would not pause that side (D8). */
+  readonly canPin: Readonly<Record<PinSide, boolean>>;
+  /** Right-to-left: the start side is on the right. */
+  readonly rtl: boolean;
 }
 
 /** What the items depend on besides the column. */
@@ -47,9 +65,11 @@ export interface MenuState<T> {
   readonly reorder: boolean;
   /** How many columns are shown; Move column is disabled when only one is. */
   readonly shownCount: number;
+  /** The pin items' state; null when the grid does not let the user pin (#263 D2). */
+  readonly pin: MenuPinState | null;
 }
 
-/** The items of a column's menu, in order: sort, width, column; none means no menu. */
+/** The items of a column's menu, in order: sort, width, pin, column; none means no menu. */
 export function menuItems<T>(
   column: WjGridColumn<T>,
   state: MenuState<T>,
@@ -58,6 +78,7 @@ export function menuItems<T>(
   return [
     ...sortItems(column, state, texts),
     ...widthItems(column, state, texts),
+    ...(state.pin ? pinItems(state.pin, texts) : []),
     ...columnItems(state, texts),
   ];
 }
@@ -127,6 +148,47 @@ function widthItems<T>(
       disabled: !anySaved,
     },
   ];
+}
+
+/**
+ * Pin left and Pin right, radios with the current side checked, then Unpin for a pinned column
+ * (#263 D7). A radio that would pause its side is disabled with a hint; the checked radio of a
+ * paused side says so (D8).
+ */
+function pinItems(pin: MenuPinState, texts: WjGridTexts): MenuItem[] {
+  const left: PinSide = pin.rtl ? 'end' : 'start';
+  const right: PinSide = pin.rtl ? 'start' : 'end';
+  const radio = (id: 'pin-left' | 'pin-right', label: string, side: PinSide): MenuItem => {
+    if (pin.side === side) {
+      return {
+        id,
+        label,
+        kind: 'radio',
+        checked: true,
+        group: 'pin',
+        ...(pin.paused ? { hint: texts.pinPaused } : {}),
+      };
+    }
+    return pin.canPin[side]
+      ? { id, label, kind: 'radio', checked: false, group: 'pin' }
+      : {
+          id,
+          label,
+          kind: 'radio',
+          checked: false,
+          group: 'pin',
+          disabled: true,
+          hint: texts.pinNoSpace,
+        };
+  };
+  const items = [
+    radio('pin-left', texts.menuPinLeft, left),
+    radio('pin-right', texts.menuPinRight, right),
+  ];
+  if (pin.side !== 'none') {
+    items.push({ id: 'unpin', label: texts.menuUnpin, kind: 'command', group: 'pin' });
+  }
+  return items;
 }
 
 /** Move column, Hide column and Columns… (#262 D10). */

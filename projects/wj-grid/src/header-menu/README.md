@@ -12,13 +12,17 @@ through `GridContext` (`../grid-context.ts`).
 ## Interface
 
 - `menuItems<T>(column, state, texts)` (`menu-item.ts`): returns `MenuItem[]` (sort, then width,
-  then column items); an empty array means no menu.
+  then pin, then column items); an empty array means no menu.
 - `MenuItemId` (`menu-item.ts`): `'sort-asc' | 'sort-desc' | 'sort-add' | 'sort-remove' |
-  'resize' | 'fit' | 'reset-width' | 'reset-all-widths' | 'move' | 'hide' | 'columns'`.
+'resize' | 'fit' | 'reset-width' | 'reset-all-widths' | 'pin-left' | 'pin-right' | 'unpin' |
+'move' | 'hide' | 'columns'`.
 - `MenuItem` (`menu-item.ts`): `id`, `label`, `kind` (`'command' | 'radio'`), `checked?`,
-  `disabled?`, `group` (`'sort' | 'width' | 'column'`).
+  `disabled?`, `hint?` (a line under the label, read as the description), `group`
+  (`'sort' | 'width' | 'pin' | 'column'`).
 - `MenuState<T>` (`menu-item.ts`): `columns`, `widths`, `sort` (by column id), `chooser`,
-  `hideable`, `reorder`, `shownCount`.
+  `hideable`, `reorder`, `shownCount`, `pin` (`MenuPinState | null`, null without `pinColumns`).
+- `MenuPinState` (`menu-item.ts`): `side` (the chosen `WjGridPin`), `paused`, `canPin`
+  (`{ start, end }`), `rtl`.
 - `HeaderMenuState<T>` (`header-menu-state.ts`): controller built with a `GridContext<T>`.
   - Signals: `menuColumn` (open column id or `null`); computed `menuItemsOf`, `menuCaption`
     (the sort sentence) and `menuLabel` (`menuLabel` text).
@@ -34,13 +38,18 @@ through `GridContext` (`../grid-context.ts`).
 
 ## Invariants
 
-- `menuItems` keeps the group order sort, width, column:
+- `menuItems` keeps the group order sort, width, pin, column:
   - sort items only on a `sortable` column: the `sort-asc` and `sort-desc` radios (checked by the
     column's direction), then `sort-remove` if the column is a key, else `sort-add` if the sort
     has any key;
   - width items only on a `resizable` column: `resize`, `fit`, `reset-width` (disabled without
     an own `widths` entry), `reset-all-widths` (disabled unless some resizable column, hidden
     included, has an entry);
+  - pin items only with `pin` (#263 D7, D8): the `pin-left` and `pin-right` radios, labelled
+    physically (in RTL `pin-left` is the end side), the chosen side checked; an unchecked radio
+    whose `canPin` side is false is disabled with the hint `pinNoSpace`; the checked radio of a
+    `paused` side stays enabled with the hint `pinPaused`; then `unpin` when the side is not
+    `none`;
   - `move` only with `reorder` (disabled when `shownCount < 2`), `hide` only when `hideable`,
     `columns` only when `chooser`.
 - `HeaderMenuState.columnHasMenu`: a column has a menu when it is sortable, resizable or
@@ -54,6 +63,12 @@ through `GridContext` (`../grid-context.ts`).
   menu; every close reason except `'outside'` asks for it.
 - `runMenuCommand` closes the menu (focus back on the header) before the command runs, and runs
   nothing for a column no longer shown.
+- Pin items (#263 D14): choosing the checked side writes nothing; otherwise `pinning` is written
+  once with the column's entry (`'none'` for Unpin), the header stays the active cell and is
+  revealed where it lands (`revealPending = 'nearest'`), and the change is announced with the
+  physical side. `canPin` comes from `wouldPause` over the shown columns' pinned widths.
+- An item with a `hint` is named by its label (`aria-labelledby`) and described by its hint
+  (`aria-describedby`); the sort radios are also described by the caption.
 - `WjGridHeaderMenu` keys (Ctrl, Meta and IME composition ignored): Down/Up move through every
   item, disabled included, wrapping; Home/End go to the first/last; Enter/Space choose, not on
   key repeat; Escape and Alt+Up close (`'escape'`, propagation stopped); Tab closes (`'tab'`)
@@ -74,7 +89,8 @@ through `GridContext` (`../grid-context.ts`).
   focuses the active cell when the header is gone, before the menu is removed.
 - `runMenuCommand` calls `grid.sortFromMenu`, `grid.resizing.enterResizeMode` / `fitColumn` /
   `resetWidth` / `resetAllWidths`, `grid.moving.enterMoveMode`, `grid.chooser.hideFromMenu` or
-  `grid.chooser.openChooser`, which write the grid's `sort`, `widths`, `order` or `visibility`.
+  `grid.chooser.openChooser`, which write the grid's `sort`, `widths`, `order` or `visibility`;
+  the pin items write `grid.pinning` themselves and announce through `grid.announcer`.
 - `onContextMenu` calls `preventDefault` while a menu or the chooser is open.
 - `WjGridHeaderMenu` calls `showPopover()` (`popover="manual"`, top layer), writes inline `top`,
   `left` and `maxBlockSize`, and moves focus between items (also on pointer hover).

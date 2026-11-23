@@ -105,6 +105,15 @@ export class WjGridHeaderMenu {
   /** The id of the caption, which describes the radio items. */
   protected readonly captionId = computed(() => `${this.idPrefix()}-key`);
 
+  /** The sort radios are described by the caption (D14), an item with a hint by its hint (#263 D8). */
+  protected describedBy(item: MenuItem): string | null {
+    const ids = [
+      item.group === 'sort' && item.kind === 'radio' && this.caption() ? this.captionId() : null,
+      item.hint ? `${this.itemId(item)}-hint` : null,
+    ].filter((id) => id !== null);
+    return ids.length > 0 ? ids.join(' ') : null;
+  }
+
   /** The caption goes before the first sort item. */
   protected startsSort(index: number): boolean {
     const items = this.items();

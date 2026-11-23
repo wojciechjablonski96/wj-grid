@@ -34,6 +34,7 @@ export interface GridContext<T> {
 
   readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
   readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
+  readonly pinColumns: InputSignalWithTransform<boolean, unknown>;
   readonly order: ModelSignal<readonly string[]>;
   readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
   readonly widths: ModelSignal<Readonly<Record<string, number>>>;
@@ -64,6 +65,7 @@ export interface GridContext<T> {
   readonly cellAt: (row: number, col: number) => HTMLElement | null;
   readonly headerCellOf: (columnId: string) => HTMLElement | null;
   readonly headerOf: (columnId: string) => string;
+  readonly pinnedWidth: (column: WjGridResolvedColumn<T>) => number;
   readonly ownCell: (target: EventTarget | null) => HTMLElement | null;
   readonly isRtl: () => boolean;
   readonly sortSentence: () => string;

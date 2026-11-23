@@ -23,6 +23,8 @@ export interface ChooserRow {
   readonly hideable: boolean;
   /** Why the row reads as it does: `hideBelow` hides it, or it cannot be hidden. */
   readonly reason: 'cannot-hide' | 'space' | null;
+  /** The physical edge the column sticks to, when it is pinned (#263 D9). */
+  readonly pinned: 'left' | 'right' | null;
   /** 1-based place in the list, and the list's length. */
   readonly position: number;
   readonly count: number;
@@ -94,13 +96,21 @@ export class WjGridColumnChooser {
     return `${this.idPrefix()}-chooser-${row.id}-reason`;
   }
 
-  protected reasonText(row: ChooserRow): string {
+  /** The texts under the row's name: why it reads as it does, then its pinned side (#263 D9). */
+  protected notes(row: ChooserRow): string[] {
     const texts = this.texts();
-    return row.reason === 'space'
-      ? texts.chooserHiddenForSpace
-      : row.reason === 'cannot-hide'
-        ? texts.chooserCannotHide
-        : '';
+    const notes: string[] = [];
+    if (row.reason === 'space') {
+      notes.push(texts.chooserHiddenForSpace);
+    } else if (row.reason === 'cannot-hide') {
+      notes.push(texts.chooserCannotHide);
+    }
+    if (row.pinned === 'left') {
+      notes.push(texts.chooserPinnedLeft);
+    } else if (row.pinned === 'right') {
+      notes.push(texts.chooserPinnedRight);
+    }
+    return notes;
   }
 
   protected onToggle(event: Event, row: ChooserRow): void {

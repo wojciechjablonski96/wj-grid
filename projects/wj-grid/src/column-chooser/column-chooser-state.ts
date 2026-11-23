@@ -35,8 +35,10 @@ export class ColumnChooserState<T> {
       const id = declared[index]?.id;
       return id === undefined ? undefined : (sides.get(id) ?? 'none');
     };
+    const rtl = this.grid.isRtl();
     return declared.map((c, i) => {
       const hideable = this.grid.menu.canHide(c);
+      const side = sides.get(c.id);
       const space = c.id !== keep && width < (c.hideBelow ?? 0);
       return {
         id: c.id,
@@ -44,6 +46,12 @@ export class ColumnChooserState<T> {
         checked: hideable ? (visibility[c.id] ?? c.visible ?? true) : true,
         hideable,
         reason: space ? 'space' : hideable ? null : 'cannot-hide',
+        pinned:
+          side === 'start' || side === 'end'
+            ? (side === 'start') !== rtl
+              ? 'left'
+              : 'right'
+            : null,
         position: i + 1,
         count: declared.length,
         groupStart: sideOf(i - 1) !== sideOf(i),

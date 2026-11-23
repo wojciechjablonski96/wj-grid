@@ -1,7 +1,7 @@
 # wj-grid #263: column pinning
 
 - **Author:** Wojciech Jablonski
-- **Status:** Draft
+- **Status:** Accepted
 - **Date:** 2026-11-20
 - **Issue:** [#263](https://github.com/wojciechjablonski96/rota/issues/263)
 

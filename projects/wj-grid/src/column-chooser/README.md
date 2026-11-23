@@ -20,7 +20,8 @@ Nothing here is exported from `../public-api.ts`; it is used by `../wj-grid.ts` 
     `resetColumns`, `closed` (on Escape or Done).
 - `ChooserRow` (`wj-grid-column-chooser.ts`): one declared column: `id`, `header`, `checked`,
   `hideable`, `reason` (`'cannot-hide' | 'space' | null`), `position` (1-based), `count`,
-  `groupStart`, `groupEnd` (first and last of its pin group).
+  `groupStart`, `groupEnd` (first and last of its pin group), `pinned` (`'left' | 'right' |
+null`, the physical side of a pinned column).
 - `ChooserDirection` (`wj-grid-column-chooser.ts`): `'up' | 'down'`.
 - `ChooserAnnouncement` (`wj-grid-column-chooser.ts`): `{ text, seq }` for the chooser's own live
   region; a new `seq` reads the same text again.
@@ -41,7 +42,10 @@ Nothing here is exported from `../public-api.ts`; it is used by `../wj-grid.ts` 
   column that cannot be hidden is always `checked`; otherwise `checked` is
   `visibility[id] ?? column.visible ?? true`. `reason` is `'space'` when `hideBelow` hides the
   column now (never the always-shown column), else `'cannot-hide'` when not hideable.
-- `chooserRows` lists the declared columns grouped by pin side (start, unpinned, end).
+- `chooserRows` lists the declared columns grouped by pin side (start, unpinned, end). `pinned`
+  is the chosen side mapped to a physical one (RTL swaps them), also while the side is paused.
+- A row with a `reason` or `pinned` shows them under the name, reason first, joined by a
+  hidden `·`, and its checkbox is described by them (#263 D9).
 - `chooserCanReset` is true only when `order` is non-empty or `visibility` or `pinning` has a key.
 - `setVisible` writes nothing for an unknown column, a column `canHide` refuses, or a value equal
   to the effective visibility.

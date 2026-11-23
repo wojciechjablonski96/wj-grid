@@ -87,6 +87,22 @@ export interface WjGridTexts {
   readonly menuHide: string;
   /** The menu item that opens the column chooser. */
   readonly menuColumns: string;
+  /** The menu item, a radio, that pins the column to the left edge (#263 D7). */
+  readonly menuPinLeft: string;
+  /** The menu item, a radio, that pins the column to the right edge (#263 D7). */
+  readonly menuPinRight: string;
+  /** The menu item that unpins the column (#263 D7). */
+  readonly menuUnpin: string;
+  /** The hint under a pin item that would leave the unpinned columns too little room (D8). */
+  readonly pinNoSpace: string;
+  /** The hint under the checked pin item while its side is paused on a narrow grid (D8). */
+  readonly pinPaused: string;
+  /** Announced after the user pinned a column to the left edge (D14). */
+  readonly columnPinnedLeft: (header: string) => string;
+  /** Announced after the user pinned a column to the right edge (D14). */
+  readonly columnPinnedRight: (header: string) => string;
+  /** Announced after the user unpinned a column (D14). */
+  readonly columnUnpinned: (header: string) => string;
   /** Announced after the user hid a column. */
   readonly columnHidden: (header: string) => string;
   /** Announced after the user showed a column in the column chooser. */
@@ -105,6 +121,10 @@ export interface WjGridTexts {
   readonly chooserCannotHide: string;
   /** The reason next to a column hidden because the grid is too narrow for it. */
   readonly chooserHiddenForSpace: string;
+  /** The text next to a column pinned to the left edge (#263 D9). */
+  readonly chooserPinnedLeft: string;
+  /** The text next to a column pinned to the right edge (#263 D9). */
+  readonly chooserPinnedRight: string;
   /** The chooser's button that puts back the declared order and visibility. */
   readonly chooserReset: string;
   /** The button that closes the chooser. */
@@ -167,6 +187,14 @@ export const WJ_GRID_EN: WjGridTextSet = {
       `Move cancelled, ${header} stays in column ${position} of ${count}`,
     menuHide: 'Hide column',
     menuColumns: 'Columns…',
+    menuPinLeft: 'Pin left',
+    menuPinRight: 'Pin right',
+    menuUnpin: 'Unpin',
+    pinNoSpace: 'Not enough space',
+    pinPaused: 'Paused: not enough space',
+    columnPinnedLeft: (header) => `${header} pinned left`,
+    columnPinnedRight: (header) => `${header} pinned right`,
+    columnUnpinned: (header) => `${header} unpinned`,
     columnHidden: (header) => `${header} hidden`,
     columnShown: (header) => `${header} shown`,
     columnsReset: 'Columns reset',
@@ -176,6 +204,8 @@ export const WJ_GRID_EN: WjGridTextSet = {
     chooserPosition: (header, position, count) => `${header}, position ${position} of ${count}`,
     chooserCannotHide: 'Cannot be hidden',
     chooserHiddenForSpace: 'Hidden: not enough space',
+    chooserPinnedLeft: 'Pinned left',
+    chooserPinnedRight: 'Pinned right',
     chooserReset: 'Reset columns',
     chooserDone: 'Done',
   },
@@ -229,6 +259,14 @@ export const WJ_GRID_IT: WjGridTextSet = {
       `Spostamento annullato, ${header} resta nella colonna ${position} di ${count}`,
     menuHide: 'Nascondi colonna',
     menuColumns: 'Colonne…',
+    menuPinLeft: 'Fissa a sinistra',
+    menuPinRight: 'Fissa a destra',
+    menuUnpin: 'Sblocca',
+    pinNoSpace: 'Spazio insufficiente',
+    pinPaused: 'In pausa: spazio insufficiente',
+    columnPinnedLeft: (header) => `${header} fissata a sinistra`,
+    columnPinnedRight: (header) => `${header} fissata a destra`,
+    columnUnpinned: (header) => `${header} sbloccata`,
     columnHidden: (header) => `${header} nascosta`,
     columnShown: (header) => `${header} mostrata`,
     columnsReset: 'Colonne ripristinate',
@@ -238,6 +276,8 @@ export const WJ_GRID_IT: WjGridTextSet = {
     chooserPosition: (header, position, count) => `${header}, posizione ${position} di ${count}`,
     chooserCannotHide: 'Non può essere nascosta',
     chooserHiddenForSpace: 'Nascosta: spazio insufficiente',
+    chooserPinnedLeft: 'Fissata a sinistra',
+    chooserPinnedRight: 'Fissata a destra',
     chooserReset: 'Ripristina colonne',
     chooserDone: 'Fatto',
   },

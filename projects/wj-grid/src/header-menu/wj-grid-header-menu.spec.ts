@@ -148,6 +148,38 @@ describe('WjGridHeaderMenu', () => {
     expect(menu().querySelectorAll('[role=separator]').length).toBe(1);
   });
 
+  it('#263 D8: shows a hint under the label, read as the description, not the name', async () => {
+    fixture = TestBed.createComponent(MenuHost);
+    host = fixture.componentInstance;
+    host.items.set([
+      ...ITEMS,
+      { id: 'pin-left', label: 'Pin left', kind: 'radio', checked: false, group: 'pin' },
+      {
+        id: 'pin-right',
+        label: 'Pin right',
+        kind: 'radio',
+        checked: false,
+        group: 'pin',
+        disabled: true,
+        hint: 'Not enough space',
+      },
+    ]);
+    await settle();
+
+    const [left, right] = items().slice(4);
+    expect(left.hasAttribute('aria-labelledby')).toBe(false);
+    expect(left.hasAttribute('aria-describedby')).toBe(false);
+    expect(right.getAttribute('aria-disabled')).toBe('true');
+    const label = menu().querySelector(`#${right.getAttribute('aria-labelledby')}`);
+    const hint = menu().querySelector(`#${right.getAttribute('aria-describedby')}`);
+    expect(label?.textContent).toBe('Pin right');
+    expect(hint?.textContent).toBe('Not enough space');
+    expect(right.contains(hint)).toBe(true);
+    expect(hint!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      label!.getBoundingClientRect().bottom - 1,
+    );
+  });
+
   it('#262 D10: separates three groups, sort, width and column, with two separators', async () => {
     fixture = TestBed.createComponent(MenuHost);
     host = fixture.componentInstance;
