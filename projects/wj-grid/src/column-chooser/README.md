@@ -49,15 +49,15 @@ null`, the physical side of a pinned column).
 - `chooserCanReset` is true only when `order` is non-empty or `visibility` or `pinning` has a key.
 - `setVisible` writes nothing for an unknown column, a column `canHide` refuses, or a value equal
   to the effective visibility.
-- `onChooserMove` steps one place among the declared columns of its pin group (`listStep`) and writes nothing when
-  the order would not change.
-- `onChooserReset` clears `order`, `visibility` and `pinning` only when they are non-empty; `widths` and
-  `sort` are never touched.
+- `onChooserMove` steps one place among the declared columns of its pin group (`listStep`) and
+  writes nothing when the order would not change.
+- `onChooserReset` clears `order`, `visibility` and `pinning` only when they are non-empty;
+  `widths` and `sort` are never touched.
 - `onChooserClosed` returns focus to the header that opened it (if that column still exists),
   else to a still-connected saved element, else to the active cell.
 - `WjGridColumnChooser` never emits `toggleColumn` for a non-hideable row (its box stays checked
-  via `preventDefault`), `moveColumn` at a group edge (`atEdge`), or `resetColumns` when `canReset` is
-  false.
+  via `preventDefault`), `moveColumn` at a group edge (`atEdge`), or `resetColumns` when
+  `canReset` is false.
 - Unavailable controls use `aria-disabled="true"`, never `disabled`, so they stay focusable.
   Initial focus goes to the first control that is not `aria-disabled`.
 - `liveText` appends a no-break space on odd `seq`s so a repeated text is announced again.
@@ -70,7 +70,8 @@ null`, the physical side of a pinned column).
 - Escape's `keydown` is stopped from propagating; Done calls `dialog.close()`, and the native
   `close` event emits `closed`.
 - `ColumnChooserState` writes `grid.visibility` (toggle, hide from menu, reset) and `grid.order`
-  (move, reset), and `grid.pinning` (reset); `openChooser` may write `widths` or `order` while ending a gesture.
+  (move, reset), and `grid.pinning` (reset); `openChooser` may write `widths` or `order` while
+  ending a gesture.
 - `hideFromMenu` moves the active cell to the header now at the column's place (else the previous
   one) and announces `columnHidden` through the grid's announcer.
 - The chooser announces `columnShown`/`columnHidden`, `chooserPosition` and `columnsReset`.

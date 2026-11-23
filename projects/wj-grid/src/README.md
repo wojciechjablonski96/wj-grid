@@ -16,21 +16,22 @@ Public (`public-api.ts`):
 - `WjGrid<T>` (`wj-grid.ts`): selector `wj-grid`.
   - Inputs: `columns` and `rows` (required; `rows` is an array or a `Signal`), `rowId`, `density`
     (`WjGridDensity`, default `'comfortable'`), `striped`, `loading`, `error`, `reorderColumns`,
-    `pinColumns`,
-    `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`.
+    `pinColumns`, `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`.
   - Models: `sort` (`WjGridSortKey[]`, default `[]`), `widths` (rem by column id, `{}`), `order`
     (column ids, `[]`), `visibility` (by column id, `{}`), `pinning` (`WjGridPin` by column id,
     `{}`, read only with `pinColumns`).
   - Output: `apiReady` (`WjGridApi<T>`).
-  - Content templates: `wjGridError`, `wjGridLoading`, `wjGridEmpty`.
+  - Content slots (`ng-content`, by attribute): `[wjGridError]`, `[wjGridLoading]`,
+    `[wjGridEmpty]`: `error` shows the first even with rows; without rows, `loading` shows the
+    second, else the third.
 - `WjGridDensity`, `WjGridClass` (`wj-grid.ts`): the `density` values and the `rowClass` /
   `cellClass` return type.
 - `WjGridApi<T>` (`wj-grid-api.ts`): `openColumnChooser()`.
 - `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
   (`wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
-  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowHeader`, `hideBelow`, `visible`,
-  `hideable`, `sortable`, `compare`).
+  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowHeader`, `hideBelow`,
+  `visible`, `hideable`, `sortable`, `compare`).
 - Column presets (spread, grid-wide `map`) are an app pattern documented in the TSDoc of
   `WjGridColumn`, not package API.
 - `WjGridIntl` (`wj-grid-intl.ts`): root service with computed `texts` and `locale`, and
@@ -106,9 +107,15 @@ Internal pure helpers:
 - `WjGridCellContext.column` and the `cellClass` column argument are the effective column;
   identity with the declared column is not guaranteed. `WjGridResolvedColumn.source` is internal
   and not covered.
-- In dev mode `WjGrid` warns (`console.warn`) when the grid has no accessible name (neither
-  `ariaLabel` nor `ariaLabelledby`) and when the always-shown column sets `hideBelow`, which is
-  ignored.
+- In dev mode `WjGrid` warns (`console.warn`), each problem once, when:
+  - the grid has no accessible name (neither `ariaLabel` nor `ariaLabelledby`);
+  - the always-shown column sets `hideBelow`, which is ignored;
+  - row keys repeat (set a unique `rowId`);
+  - a resizable column's `maxWidth` is below its minimum (the maximum is raised);
+  - a `widths` entry is not a positive number (ignored) or lies outside the column's bounds
+    (clamped);
+  - `order` repeats an id (the first wins);
+  - a column has `visible: false` but the user cannot hide it (it is shown).
 - `effectiveOrder` keeps saved ids (deduplicated, unknown ids in place) and slots missing declared
   columns next to their declared neighbours. Every function in `column-order.ts`,
   `grid-navigation.ts`, `sort-rows.ts`, `visible-range.ts`, `to-date.ts` and `resolve-column.ts`
@@ -132,7 +139,8 @@ Internal pure helpers:
   (`ResizeObserver`), re-parks cell widgets when cells change (`MutationObserver`), and cleans
   up observers, listeners, timers and animation frames on destroy.
 - It moves DOM focus to the active cell and scrolls it into view; it writes the polite live region
-  (`aria-live="polite"`, `aria-atomic`) from `GridAnnouncer.announcement`.
+  (`aria-live="polite"`, `aria-atomic`) from `GridAnnouncer.announcement`; the error, loading and
+  empty slot sits in a second polite region, so a state change is read too.
 - Feature classes add pointer listeners with pointer capture during a gesture, use
   `requestAnimationFrame` for drag frames and edge auto-scroll (`host.scrollLeft`), and
   `setTimeout` for the tooltip (500 ms show, 300 ms hide) and delayed announcements.
@@ -140,8 +148,8 @@ Internal pure helpers:
   `keydown` listener so Escape closes it first.
 - `measureFit`, `isTruncated` and the feature classes read layout (`getBoundingClientRect`,
   `scrollWidth`, `clientWidth`, `getComputedStyle`, `Range`).
-- Writes to the `sort`, `widths`, `order`, `visibility` and `pinning` models reach the consumer through
-  two-way binding.
+- Writes to the `sort`, `widths`, `order`, `visibility` and `pinning` models reach the consumer
+  through two-way binding.
 
 ## Verification
 
