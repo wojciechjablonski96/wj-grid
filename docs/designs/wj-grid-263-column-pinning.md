@@ -311,7 +311,9 @@ All in `@layer wj-grid`, with `--wj-grid-*` tokens only:
 - Mouse drag (PR 3): bounds are measured for the moving column's group only. A stuck group does
   not scroll, so its bounds are in viewport coordinates and the drop line is placed at
   `scrollLeft` plus that x on each frame; an unpinned group keeps content coordinates. Edge
-  auto-scroll starts at the inner edges of the stuck areas, not at the host's edges. Until PR 3,
+  auto-scroll starts at the inner edges of the stuck areas, not at the host's edges; a stuck
+  group does not auto-scroll. The drop line of an unpinned group is kept out of the stuck areas,
+  which would cover the header it marks. Until PR 3,
   a press on a header does not start a drag while any side is stuck; move mode and the chooser
   still move columns.
 

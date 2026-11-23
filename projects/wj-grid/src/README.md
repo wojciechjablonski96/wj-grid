@@ -45,7 +45,8 @@ Internal feature classes (each built with the `GridContext<T>` of `grid-context.
 - `ColumnResizing` (`column-resizing.ts`): handle drag, double-click fit, keyboard resize mode,
   width resets; `draft` signal.
 - `MoveMode` (`move-mode.ts`): keyboard and click column move mode; `placeOf`, `confirmMove`.
-- `ColumnDrag` (`column-drag.ts`): mouse drag of a header; `columnDrag` and `dropLine` signals.
+- `ColumnDrag` (`column-drag.ts`): mouse drag of a header, inside its pin group; `columnDrag` and
+  `dropLine` signals.
 - `GridAnnouncer` (`grid-announcer.ts`): `announcement`, `announce`, `announceLater`, `cancel`.
 - Header menu: [header-menu](./header-menu/README.md) (`HeaderMenuState`, `WjGridHeaderMenu`,
   `menuItems`).
@@ -84,8 +85,10 @@ Internal pure helpers:
   (`ColumnResizing.commit` / `fitColumn`), never during a drag (`draft`).
 - Pinning (#263): the display order is `pinGroups` of the order (start, unpinned and unknown,
   end), so DOM order is visual order and `aria-colindex` follows it; `order` stays one list.
-  Moves (keys, click, chooser) stay inside the column's pin group (`groupOf`); mouse drag is off
-  while a column is stuck. A stuck column has a fixed width (`pinnedWidth`); when the stuck
+  Moves (keys, click, chooser, mouse drag) stay inside the column's pin group (`groupOf`). A drag
+  of a stuck column measures its group in visible-box coordinates and never scrolls the grid; a
+  drag of a scrolling column scrolls from the inner edges of the stuck areas, and its drop line
+  stays out of them. A stuck column has a fixed width (`pinnedWidth`); when the stuck
   widths pass `PIN_SHARE` of the grid the end side pauses, then the start side, without writing
   `pinning`. Reset columns clears `pinning` with `order` and `visibility`. With `pinColumns`, the
   header menu's Pin left, Pin right and Unpin write `pinning` once per choice; a pin that would

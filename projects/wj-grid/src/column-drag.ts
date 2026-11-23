@@ -2,6 +2,7 @@ import { computed, signal } from '@angular/core';
 import { ColumnPress, DRAG_THRESHOLD, Gesture, IDLE } from './gesture';
 import { HeaderBounds, MoveTarget, dropTarget, edgeScrollStep, move } from './column-order';
 import { clamp } from './grid-navigation';
+import { groupOf } from './column-pinning';
 import type { GridContext } from './grid-context';
 
 /** The band along each edge of the grid where a column drag scrolls it sideways, in rem (§ 9). */
@@ -11,7 +12,9 @@ const DROP_LINE_HALF = 0.0625;
 
 /**
  * Moving a column by dragging its header with the mouse (#262, § 9, D6): the threshold, the
- * drop line, edge scroll and every way a drag is cancelled.
+ * drop line, edge scroll and every way a drag is cancelled. With pinned columns (#263, § 8, D6)
+ * a drag stays inside the column's pin group, and the edge scroll starts at the inner edges of
+ * the stuck areas.
  */
 export class ColumnDrag<T> {
   /**
@@ -54,8 +57,6 @@ export class ColumnDrag<T> {
       event.button !== 0 ||
       !event.isPrimary ||
       !this.grid.reorderColumns() ||
-      // Dragging across stuck columns comes with #263 PR 3; until then move mode and the chooser.
-      this.grid.pinLayout().side.size > 0 ||
       this.grid.gesture().kind !== 'idle' ||
       cell.dataset['row'] !== '0' ||
       target.closest('[data-wj-grid-no-sort], .resize-handle')
@@ -89,6 +90,7 @@ export class ColumnDrag<T> {
       lastTime: 0,
       dragging: false,
       bounds: [],
+      stuck: false,
       detach: () => {
         cell.removeEventListener('pointermove', move);
         cell.removeEventListener('pointerup', up);
@@ -110,7 +112,8 @@ export class ColumnDrag<T> {
       return;
     }
     press.dragging = true;
-    press.bounds = this.headerBounds();
+    press.stuck = this.grid.pinLayout().side.has(press.columnId);
+    press.bounds = this.headerBounds(press.columnId, press.stuck);
     press.lastTime = performance.now();
     this.grid.cellTooltip.hideTooltip();
     this.columnDrag.set({ line: null });
@@ -118,29 +121,32 @@ export class ColumnDrag<T> {
   }
 
   /**
-   * One frame of a drag: near an edge the grid scrolls, by the time since the last frame, then
-   * the drop target is recomputed from the latest pointer x.
+   * One frame of a drag: near an inner edge the grid scrolls, by the time since the last frame,
+   * then the drop target is recomputed from the latest pointer x. A stuck group never scrolls
+   * the grid: its line follows the scroll instead.
    */
   private dragFrame(press: ColumnPress, time: number): void {
     press.frame = 0;
     if (this.movePress !== press) {
       return;
     }
-    const { left, right } = this.visibleBox();
     const elapsed = Math.max(0, time - press.lastTime);
     press.lastTime = time;
-    const step = edgeScrollStep(
-      press.lastX,
-      left,
-      right,
-      EDGE_SCROLL_ZONE * this.grid.rootFontSize(),
-      elapsed,
-    );
-    if (step !== 0) {
-      this.grid.host.scrollLeft += step;
+    if (!press.stuck) {
+      const { left, right } = this.scrollingBox();
+      const step = edgeScrollStep(
+        press.lastX,
+        left,
+        right,
+        EDGE_SCROLL_ZONE * this.grid.rootFontSize(),
+        elapsed,
+      );
+      if (step !== 0) {
+        this.grid.host.scrollLeft += step;
+      }
     }
     const target = this.dropAt(press, press.lastX);
-    const line = target ? this.lineAt(press.bounds, target) : null;
+    const line = target ? this.lineOf(press, target) : null;
     if (this.columnDrag()?.line !== line) {
       this.columnDrag.set({ line });
     }
@@ -221,7 +227,7 @@ export class ColumnDrag<T> {
 
   /** The drop target for a pointer at viewport x `clientX`, or null if nothing would change. */
   dropAt(press: ColumnPress, clientX: number): MoveTarget | null {
-    const x = clientX - this.visibleBox().left + this.grid.host.scrollLeft;
+    const x = clientX - this.visibleBox().left + (press.stuck ? 0 : this.grid.host.scrollLeft);
     return dropTarget(press.bounds, x, this.grid.isRtl(), press.columnId);
   }
 
@@ -232,14 +238,40 @@ export class ColumnDrag<T> {
   }
 
   /**
-   * The shown headers' edges in content coordinates: x from the left edge of the grid's padding
-   * box at scroll 0, so they hold while the grid scrolls (and are negative past it in RTL, where
-   * `scrollLeft` is).
+   * The part of the visible box the scrolling columns show in, in viewport x: inside the stuck
+   * areas (#263, § 8), so the edge scroll starts at their inner edges.
    */
-  private headerBounds(): HeaderBounds[] {
-    const origin = this.visibleBox().left - this.grid.host.scrollLeft;
+  private scrollingBox(): { left: number; right: number } {
+    const { left, right } = this.visibleBox();
+    const [start, end] = this.stuckInsets();
+    return { left: left + start, right: right - end };
+  }
+
+  /** The stuck widths at the left and at the right of the grid, in px. */
+  private stuckInsets(): [number, number] {
+    const layout = this.grid.pinLayout();
+    const rem = this.grid.rootFontSize();
+    const [left, right] = this.grid.isRtl()
+      ? [layout.end, layout.start]
+      : [layout.start, layout.end];
+    return [left * rem, right * rem];
+  }
+
+  /**
+   * The edges of the shown headers of the column's pin group (#263, D6), so a drag never leaves
+   * it: x from the left edge of the grid's padding box, at scroll 0 for a group that scrolls (so
+   * they hold while the grid scrolls, and are negative past it in RTL, where `scrollLeft` is), as
+   * seen for a stuck group.
+   */
+  private headerBounds(columnId: string, stuck: boolean): HeaderBounds[] {
+    const origin = this.visibleBox().left - (stuck ? 0 : this.grid.host.scrollLeft);
+    const ids = this.grid.resolved().map((c) => c.id);
+    const group = groupOf(ids, this.grid.chosenSides(), columnId);
     const bounds: HeaderBounds[] = [];
     for (const column of this.grid.resolved()) {
+      if (!group.has(column.id)) {
+        continue;
+      }
       const rect = this.grid.headerCellOf(column.id)?.getBoundingClientRect();
       if (rect) {
         bounds.push({ id: column.id, left: rect.left - origin, right: rect.right - origin });
@@ -249,8 +281,28 @@ export class ColumnDrag<T> {
   }
 
   /**
-   * The content x of the drop line: the anchor's edge on the side of the drop, kept inside the
-   * header row so the line never widens what scrolls.
+   * The content x of the drop line. A stuck group's line is placed where its headers are seen,
+   * at the current scroll; a scrolling group's line stays out of the stuck areas, which cover it.
+   */
+  private lineOf(press: ColumnPress, target: MoveTarget): number | null {
+    const line = this.lineAt(press.bounds, target);
+    const scroll = this.grid.host.scrollLeft;
+    if (line === null) {
+      return null;
+    }
+    if (press.stuck) {
+      return line + scroll;
+    }
+    const [left, right] = this.stuckInsets();
+    const half = DROP_LINE_HALF * this.grid.rootFontSize();
+    const min = left > 0 ? scroll + left + half : -Infinity;
+    const max = right > 0 ? scroll + this.grid.host.clientWidth - right - half : Infinity;
+    return clamp(line, min, max);
+  }
+
+  /**
+   * The x of the drop line in the bounds' coordinates: the anchor's edge on the side of the
+   * drop, kept inside the group's headers so the line never widens what scrolls.
    */
   private lineAt(bounds: readonly HeaderBounds[], target: MoveTarget): number | null {
     const anchor = bounds.find((b) => b.id === target.anchorId);

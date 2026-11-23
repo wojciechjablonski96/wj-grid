@@ -112,11 +112,11 @@ Everything about the shape of the columns.
 - Pinning left and right (#263, design in `docs/designs/wj-grid-263-column-pinning.md`): a
   `pinned` column option and a two-way `pinning` model, sticky cells in the same rows, moves
   kept inside each pin group, and a side paused when pinned columns pass half the grid's width
-  (WCAG 1.4.10). PR 1 model and layout (done:
-  `pinned`, `pinning`, `pinColumns`, groups in the chooser and move mode, Reset columns), PR 2
-  menu items (done: Pin left, Pin right and Unpin in the header menu, disabled with a hint when a
-  side would pause, the pinned side in the chooser), PR 3 mouse drag (off while a column is stuck
-  until then). In progress.
+  (WCAG 1.4.10). PR 1 model and layout (`pinned`, `pinning`, `pinColumns`, groups in the chooser
+  and move mode, Reset columns), PR 2 menu items (Pin left, Pin right and Unpin in the header
+  menu, disabled with a hint when a side would pause, the pinned side in the chooser), PR 3 mouse
+  drag inside each pin group (edge scroll from the inner edges of the stuck areas). All three PRs
+  are done.
 - Column groups (multi-level headers) and collapsible groups.
 - Header menu (#265, design in `docs/designs/wj-grid-265-header-menu.md`): one menu per
   column, opened from a glyph at the end of the header or with Alt+ArrowDown, Shift+F10 or

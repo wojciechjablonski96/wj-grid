@@ -53,8 +53,13 @@ export interface ColumnPress {
   /** The time of the last frame of a drag, to scale the edge scroll. */
   lastTime: number;
   dragging: boolean;
-  /** The shown headers in content coordinates, measured once when the drag starts. */
+  /**
+   * The shown headers of the column's pin group (#263, § 8), measured once when the drag starts:
+   * in content coordinates, or in visible-box coordinates for a stuck group, which never scrolls.
+   */
   bounds: readonly HeaderBounds[];
+  /** Whether the column's group is stuck when the drag starts. */
+  stuck: boolean;
   /** Removes the gesture's listeners from the header. */
   readonly detach: () => void;
 }

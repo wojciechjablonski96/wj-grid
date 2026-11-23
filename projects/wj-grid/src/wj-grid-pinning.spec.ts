@@ -299,22 +299,6 @@ describe('WjGrid column pinning', () => {
       await expect.poll(announcement).toBe(T.columnPosition('A', 2, 6));
       expect(host.pinning()).toEqual({ a: 'start' });
     });
-
-    it('does not start a mouse drag while a column is stuck', async () => {
-      await setUp();
-      const cell = headerCell('B');
-      const rect = cell.getBoundingClientRect();
-      const init = { bubbles: true, isPrimary: true, button: 0, pointerId: 1 };
-      const at = (x: number) => ({ ...init, pointerType: 'mouse', clientX: x });
-      cell.dispatchEvent(new PointerEvent('pointerdown', at(rect.left + 10)));
-      cell.dispatchEvent(new PointerEvent('pointermove', at(rect.right + 40)));
-      cell.dispatchEvent(new PointerEvent('pointermove', at(rect.right + 80)));
-      await settle();
-      expect(grid.querySelector('.drop-line')).toBeNull();
-      cell.dispatchEvent(new PointerEvent('pointerup', at(rect.right + 80)));
-      await settle();
-      expect(host.writes).toEqual([]);
-    });
   });
 
   describe('CUJ 6: right-to-left', () => {
