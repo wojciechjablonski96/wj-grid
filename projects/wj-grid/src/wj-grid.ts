@@ -1030,7 +1030,7 @@ export class WjGrid<T = unknown> {
       {
         rowCount: rows ? this.items().length : 0,
         colCount: this.resolved().length,
-        pageRows: pageRows(this.viewportHeight(), rowPx, this.headerHeight() * this.rootFontSize()),
+        pageRows: pageRows(this.viewportHeight(), this.headerHeight() * this.rootFontSize(), rowPx),
         rtl: this.isRtl(),
       },
     );

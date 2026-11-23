@@ -1,6 +1,6 @@
 import { Component, TemplateRef, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn, WjGridDensity } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
 
 /*
@@ -36,6 +36,7 @@ function people(count: number): Person[] {
       "
       [rows]="rows()"
       [rowId]="rowId"
+      [density]="density()"
       [loading]="loading()"
       [error]="error()"
     >
@@ -53,6 +54,7 @@ class FocusHost {
   ]);
   readonly rows = signal<readonly Person[]>(people(100));
   readonly rowId = (row: Person): number => row.id;
+  readonly density = signal<WjGridDensity>('comfortable');
   readonly loading = signal(false);
   readonly error = signal(false);
   readonly width = signal<number | null>(null);
@@ -240,6 +242,24 @@ describe('WjGrid focus', () => {
       expect(active().getAttribute('role')).toBe('columnheader');
       await press('{ArrowUp}{ArrowDown}{ArrowDown}');
       expect(active()).toBe(cell(3, 2));
+    });
+
+    it('counts the header and the rows at their own heights (#370)', async () => {
+      // Compact rows are 32 px, a header with a sort menu 49 px: a page of 440 px holds
+      // floor((440 - 49) / 32) - 1 = 11 rows; with the two heights swapped it would be 7.
+      await setUp((h) => {
+        h.rows.set(people(1000));
+        h.density.set('compact');
+        h.columns.set([
+          { id: 'name', header: 'Name', field: 'name', sortable: true },
+          { id: 'age', header: 'Age', field: 'age', type: 'number' },
+        ]);
+      });
+      await focusCell(cell(2, 0));
+
+      await press('{PageDown}');
+
+      expect(focusedRowIndex()).toBe(13); // logical row 1 + 11
     });
 
     it('keeps the same rows at 200 % font size', async () => {
