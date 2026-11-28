@@ -56,6 +56,7 @@ import { canHide } from '../core/logic/can-hide';
 import { pointerWidth, usableWidth } from '../core/logic/resize-width';
 import { GridContext } from './grid-context';
 import { GridFocus } from '../features/focus/grid-focus';
+import { ClickGate } from './click-gate';
 import { GridAnnouncer } from '../core/services/grid-announcer';
 import { CellTooltip } from '../features/tooltip/cell-tooltip';
 import { ColumnResizing } from '../features/resizing/column-resizing';
@@ -732,17 +733,12 @@ export class WjGrid<T = unknown> {
 
   private destroyed = false;
 
-  /** The cell a press started on, so a drag that ends on a header does not sort it (#260, § 4). */
-  private pressedCell: HTMLElement | null = null;
-
-  /** The press placed an edge in resize mode, or dragged a column: its click does not sort. */
-  private placeClick = false;
-
   // ----- Features: their own state and handlers; they reach the grid through the context -----
 
   private readonly context = WjGrid.contextOf(this);
 
   protected readonly announcer = new GridAnnouncer();
+  private readonly gate = new ClickGate();
   protected readonly focus = new GridFocus(this.context);
   protected readonly cellTooltip = new CellTooltip(this.context);
   protected readonly resizing = new ColumnResizing(this.context);
@@ -949,7 +945,7 @@ export class WjGrid<T = unknown> {
           this.drag.endColumnPress();
         }
         // The press was given up: its click does not sort.
-        this.placeClick = true;
+        this.gate.swallowNext();
       }
       return;
     }
@@ -1042,9 +1038,9 @@ export class WjGrid<T = unknown> {
 
   protected onPointerDown(event: PointerEvent): void {
     this.touchPointer.set(event.pointerType === 'touch');
-    this.placeClick = false;
+    this.gate.clear();
     const cell = this.ownCell(event.target);
-    this.pressedCell = cell;
+    this.gate.press(cell);
     if (cell && this.drag.startColumnPress(event, cell)) {
       return;
     }
@@ -1076,7 +1072,11 @@ export class WjGrid<T = unknown> {
     }
     this.resizing.confirmResize();
     // After the confirm, which clears it: the click that follows this press must not sort.
-    this.placeClick = placed;
+    if (placed) {
+      this.gate.swallowNext();
+    } else {
+      this.gate.clear();
+    }
   }
 
   /**
@@ -1086,10 +1086,8 @@ export class WjGrid<T = unknown> {
    */
   protected onClick(event: MouseEvent): void {
     const cell = this.ownCell(event.target);
-    const pressed = this.pressedCell;
-    this.pressedCell = null;
-    if (this.placeClick) {
-      this.placeClick = false;
+    const { swallowed, pressed } = this.gate.consume();
+    if (swallowed) {
       return;
     }
     if (this.moving.moveMode) {
@@ -1311,11 +1309,8 @@ export class WjGrid<T = unknown> {
       gesture: grid.gesture,
       tooltip: grid.tooltip,
       menuElement: grid.menuElement,
-      get placeClick() {
-        return grid.placeClick;
-      },
-      set placeClick(value) {
-        grid.placeClick = value;
+      get gate() {
+        return grid.gate;
       },
       activeAt: (position) => grid.activeAt(position),
       cellAt: (row, col) => grid.cellAt(row, col),

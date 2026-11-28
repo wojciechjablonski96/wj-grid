@@ -22,6 +22,7 @@ import type { MoveMode } from '../features/reordering/move-mode';
 import type { ColumnDrag } from '../features/reordering/column-drag';
 import type { HeaderMenuState } from '../features/header-menu/header-menu-state';
 import type { MenuStatus } from '../core/contracts/menu-status';
+import type { ClickGate } from './click-gate';
 import type { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
 
 /**
@@ -60,8 +61,6 @@ export interface GridContext<T> {
   readonly tooltip: Signal<ElementRef<HTMLElement>>;
   readonly menuElement: Signal<ElementRef | undefined>;
 
-  placeClick: boolean;
-
   readonly activeAt: (position: GridPosition) => ActiveCell;
   readonly cellAt: (row: number, col: number) => HTMLElement | null;
   readonly headerCellOf: (columnId: string) => HTMLElement | null;
@@ -75,6 +74,8 @@ export interface GridContext<T> {
   readonly endGesture: (how: 'commit' | 'cancel') => void;
 
   readonly announcer: GridAnnouncer;
+  /** Whether the click that ends a press may act. */
+  readonly gate: ClickGate;
   readonly focus: GridFocus<T>;
   readonly cellTooltip: CellTooltip<T>;
   readonly resizing: ColumnResizing<T>;

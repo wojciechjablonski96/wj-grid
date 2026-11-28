@@ -216,7 +216,7 @@ export class ColumnDrag<T> {
       // The header is gone with its column.
     }
     if (press.dragging) {
-      this.grid.placeClick = true;
+      this.grid.gate.swallowNext();
     }
     return press;
   }

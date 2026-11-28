@@ -1293,7 +1293,9 @@ squashed, so the `git mv` commit reaches `develop`.
 *   Context: + `gate` / − `placeClick`.
 *   Files changed: `grid/click-gate.ts`, `click-gate.spec.ts`, `grid/wj-grid.ts`,
     `grid/grid-context.ts`, `features/resizing/column-resizing.ts`,
-    `features/reordering/column-drag.ts`.
+    `features/reordering/column-drag.ts`, `grid/README.md`.
+*   `ClickGate` is a private field of the component, built before the features; the context
+    exposes it through a getter. The API report does not change (#407).
 
 **Stage 5: gesture ownership.** It comes before the router (stage 6), which sends keys to
 `gestures.current()`.

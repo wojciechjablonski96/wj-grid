@@ -3,8 +3,9 @@
 ## Overview
 
 The top layer of `@wojciechjablonski/grid` (ADR-0007): the `WjGrid` component (`wj-grid.ts`,
-`.html`, `.scss`), the `GridContext` it hands to features (`grid-context.ts`), and the DOM specs
-of the whole grid with their helpers (`testing/grid-dom.ts`, spec-only).
+`.html`, `.scss`), the `GridContext` it hands to features (`grid-context.ts`), `ClickGate`
+(`click-gate.ts`: whether the click that ends a press may sort, with its unit spec), and the
+DOM specs of the whole grid with their helpers (`testing/grid-dom.ts`, spec-only).
 
 ## Interface
 

@@ -375,7 +375,7 @@ export class ColumnResizing<T> {
     if (this.resizeMode) {
       this.grid.gesture.set(IDLE);
     }
-    this.grid.placeClick = false;
+    this.grid.gate.clear();
     this.draft.set(null);
     if (this.grid.injector.get(DestroyRef).destroyed) {
       // The grid is being destroyed (a gesture cancelled on destroy): nothing renders again.
