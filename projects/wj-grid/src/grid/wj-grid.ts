@@ -322,6 +322,11 @@ export class WjGrid<T = unknown> {
     return this.loading() ? 'loading' : 'empty';
   });
 
+  /** The header row, and the data rows when there are any. */
+  protected readonly ariaRowCount = computed(() =>
+    this.state() === 'rows' ? this.rowModel.items().length + 1 : 1,
+  );
+
   /** The texts in use, for the template and the column chooser. */
   protected readonly texts = this.intl.texts;
 

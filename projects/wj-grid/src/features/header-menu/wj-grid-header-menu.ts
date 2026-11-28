@@ -27,13 +27,41 @@ export interface MenuChoice {
   readonly id: string;
 }
 
-/** One rendered item, with its contributor and the id that names it in the DOM. */
+/** One rendered item, with its contributor, the id that names it in the DOM, and its ARIA. */
 interface MenuEntry {
   readonly item: MenuItem;
   readonly contributor: number;
   readonly domId: string;
-  /** The caption of the item's contributor, which describes its radios; else null. */
-  readonly captionId: string | null;
+  readonly role: 'menuitem' | 'menuitemradio';
+  /** A radio's state; null for the other items. */
+  readonly checked: boolean | null;
+  /** With a hint, the label and the hint have ids of their own: the label names, the hint describes. */
+  readonly labelId: string | null;
+  readonly hintId: string | null;
+  /** The radio's caption and the item's hint, as `aria-describedby` lists them; else null. */
+  readonly describedBy: string | null;
+}
+
+/** The entry of `item`; `captionId` is its contributor's caption, which describes its radios. */
+function toEntry(
+  item: MenuItem,
+  contributor: number,
+  domId: string,
+  captionId: string | null,
+): MenuEntry {
+  const radio = item.kind === 'radio';
+  const hintId = item.hint ? `${domId}-hint` : null;
+  const described = [radio ? captionId : null, hintId].filter((id) => id !== null);
+  return {
+    item,
+    contributor,
+    domId,
+    role: radio ? 'menuitemradio' : 'menuitem',
+    checked: radio ? !!item.checked : null,
+    labelId: item.hint ? `${domId}-label` : null,
+    hintId,
+    describedBy: described.length > 0 ? described.join(' ') : null,
+  };
 }
 
 /**
@@ -127,19 +155,10 @@ export class WjGridHeaderMenu {
         if (item.kind === 'caption') {
           captionId = domId;
         }
-        return { item, contributor, domId, captionId };
+        return toEntry(item, contributor, domId, captionId);
       });
     });
   });
-
-  /** Radios are described by their contributor's caption, an item with a hint by its hint. */
-  protected describedBy({ item, domId, captionId }: MenuEntry): string | null {
-    const ids = [
-      item.kind === 'radio' ? captionId : null,
-      item.hint ? `${domId}-hint` : null,
-    ].filter((id) => id !== null);
-    return ids.length > 0 ? ids.join(' ') : null;
-  }
 
   /** Radio items leave room at their start for the check mark, and the others align with them. */
   protected readonly hasRadio = computed(() =>

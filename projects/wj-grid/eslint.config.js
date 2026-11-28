@@ -83,8 +83,19 @@ module.exports = defineConfig([
       ],
     },
   },
+  // Readable templates (CODING_STANDARDS.md): the template binds values, the class computes them.
+  // Not enabled: `cyclomatic-complexity` counts the whole template, so it measures how many
+  // things a grid shows rather than how hard one binding is to read; `no-call-expression`
+  // rejects reading a signal.
   {
     files: ['**/*.html'],
-    rules: {},
+    rules: {
+      '@angular-eslint/template/conditional-complexity': ['error', { maxComplexity: 3 }],
+      '@angular-eslint/template/prefer-template-literal': 'error',
+      '@angular-eslint/template/prefer-contextual-for-variables': 'error',
+      '@angular-eslint/template/prefer-self-closing-tags': 'error',
+      '@angular-eslint/template/attributes-order': 'error',
+      '@angular-eslint/template/prefer-at-empty': 'error',
+    },
   },
 ]);

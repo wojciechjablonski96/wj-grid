@@ -55,8 +55,8 @@ const PEOPLE: Person[] = [
         [columns]="columns()"
         [rows]="rows()"
         [rowId]="rowId"
-        [(sort)]="sort"
         [widths]="widths()"
+        [(sort)]="sort"
         (widthsChange)="widthsChange($event)"
       />
     </div>

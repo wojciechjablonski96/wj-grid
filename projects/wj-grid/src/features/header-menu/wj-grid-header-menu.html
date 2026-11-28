@@ -11,9 +11,9 @@
   (pointermove)="onPointerMove($event)"
   (pointerdown)="onPointerDown($event)"
 >
-  @for (entry of entries(); track entry.domId; let i = $index) {
+  @for (entry of entries(); track entry.domId) {
     @let item = entry.item;
-    @if (startsGroup(i)) {
+    @if (startsGroup($index)) {
       <div class="separator" role="separator"></div>
     }
     @if (item.kind === 'caption') {
@@ -23,18 +23,18 @@
       <div
         class="item"
         tabindex="-1"
-        [attr.role]="item.kind === 'radio' ? 'menuitemradio' : 'menuitem'"
-        [attr.aria-checked]="item.kind === 'radio' ? !!item.checked : null"
-        [attr.aria-labelledby]="item.hint ? entry.domId + '-label' : null"
-        [attr.aria-describedby]="describedBy(entry)"
+        [attr.role]="entry.role"
+        [attr.aria-checked]="entry.checked"
+        [attr.aria-labelledby]="entry.labelId"
+        [attr.aria-describedby]="entry.describedBy"
         [attr.aria-disabled]="item.disabled ? 'true' : null"
         [id]="entry.domId"
-        [attr.data-index]="i"
+        [attr.data-index]="$index"
       >
         @if (item.hint) {
           <!-- The hint says why the item is disabled or paused: a description, not the name. -->
-          <span [id]="entry.domId + '-label'">{{ item.label }}</span>
-          <span class="hint" [id]="entry.domId + '-hint'">{{ item.hint }}</span>
+          <span [id]="entry.labelId">{{ item.label }}</span>
+          <span class="hint" [id]="entry.hintId">{{ item.hint }}</span>
         } @else {
           {{ item.label }}
         }

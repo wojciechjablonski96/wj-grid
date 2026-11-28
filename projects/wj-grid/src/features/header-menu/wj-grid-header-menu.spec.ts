@@ -21,7 +21,7 @@ const ITEMS: MenuItem[] = [
 @Component({
   imports: [WjGridHeaderMenu],
   template: `
-    <div class="header" #header>
+    <div #header class="header">
       Name
       <span class="menu-glyph"></span>
     </div>
@@ -29,9 +29,9 @@ const ITEMS: MenuItem[] = [
     @if (open()) {
       <wj-grid-header-menu
         column="name"
-        [contributions]="shown()"
         label="Name column menu"
         idPrefix="g-menu"
+        [contributions]="shown()"
         [anchor]="anchor"
         (choose)="choose($event)"
         (closed)="closed($event)"

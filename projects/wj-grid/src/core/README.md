@@ -15,7 +15,8 @@ here knows about a feature or about `WjGrid`.
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
   share (`mode-keys.ts`) and `capturePointer`.
 - `services/`: `GridAnnouncer`.
-- `styles/`: `_menu-tokens.scss`, shared by the header menu and the column chooser.
+- `styles/`: `_tokens.scss` (every `--wj-grid-*` property with its fallback) and `_a11y.scss`
+  (forced colours, visually hidden), used by the grid, the header menu and the column chooser.
 - `contracts/`: interface types; `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`
   (`gesture-owner.ts`), `KeyHandler` and `KeyOutcome` (`key-handler.ts`), `MenuContributor` and
   `MenuItem` (`menu-contributor.ts`), `MenuStatus` (`menu-status.ts`); the commands an owner

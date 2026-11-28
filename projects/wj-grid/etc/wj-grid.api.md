@@ -30,6 +30,7 @@ export class WjGrid<T = unknown> {
     readonly apiReady: OutputEmitterRef<WjGridApi<T>>;
     readonly ariaLabel: InputSignal<string | undefined>;
     readonly ariaLabelledby: InputSignal<string | undefined>;
+    protected readonly ariaRowCount: Signal<number>;
     readonly cellClass: InputSignal<((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined>;
     // (undocumented)
     protected readonly cellTooltip: CellTooltip<T>;

@@ -39,13 +39,13 @@ function people(count: number): Person[] {
     <div [attr.dir]="dir()">
       <wj-grid
         ariaLabel="People"
+        pinColumns
         [style.height.rem]="27.5"
         [style.width.rem]="width()"
         [columns]="columns()"
         [rows]="rows()"
         [rowId]="rowId"
         [reorderColumns]="reorder()"
-        pinColumns
         [(pinning)]="pinning"
         [(order)]="order"
         [(visibility)]="visibility"

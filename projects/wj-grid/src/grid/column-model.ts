@@ -7,7 +7,14 @@ import type {
 } from '../core/contracts/column-commands';
 import { canHide } from '../core/logic/can-hide';
 import { effectiveOrder, move } from '../core/logic/column-order';
-import { chosenSides, pinGroups, pinLayout, samePinLayout } from '../core/logic/pin-layout';
+import {
+  PinLayout,
+  PinSide,
+  chosenSides,
+  pinGroups,
+  pinLayout,
+  samePinLayout,
+} from '../core/logic/pin-layout';
 import { clampWidth, usableWidth } from '../core/logic/resize-width';
 import {
   DEFAULT_MIN_WIDTH,
@@ -20,21 +27,48 @@ import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 /** Joins the ids of hidden columns; a character no id is expected to contain. */
 const HIDDEN_SEPARATOR = '\u0000';
 
-/** The CSS sizing of a shown column, as its header and body cells bind it. */
+/**
+ * The size and place of a shown column, as its header and body cells bind it: each value is
+ * bound as it is, so the template decides nothing.
+ */
 export interface ColumnLayout {
+  /** The CSS `flex` shorthand. */
   readonly flex: string;
+  /** In rem, or null for none. */
   readonly minWidth: number | null;
   readonly maxWidth: number | null;
+  /** The side the column sticks to; null when it scrolls. */
+  readonly pin: PinSide | null;
+  /** The inner edge of its stuck group, where the scrolling columns go under. */
+  readonly pinEdge: boolean;
+  /** The sticky inset from the start or the end edge, in rem; null on the other side. */
+  readonly insetStart: number | null;
+  readonly insetEnd: number | null;
 }
 
-/** Two layouts by value, so a write that changes no shown width leaves the cells alone. */
+/** The CSS sizing of a shown column, without where it sticks. */
+type ColumnSize = Pick<ColumnLayout, 'flex' | 'minWidth' | 'maxWidth'>;
+
+function sameColumnLayout(x: ColumnLayout, y: ColumnLayout): boolean {
+  return (
+    x.flex === y.flex &&
+    x.minWidth === y.minWidth &&
+    x.maxWidth === y.maxWidth &&
+    x.pin === y.pin &&
+    x.pinEdge === y.pinEdge &&
+    x.insetStart === y.insetStart &&
+    x.insetEnd === y.insetEnd
+  );
+}
+
+/** Two layouts by value, so a write that changes no shown width or place leaves the cells alone. */
 function sameLayout(a: Map<string, ColumnLayout>, b: Map<string, ColumnLayout>): boolean {
   if (a.size !== b.size) {
     return false;
   }
   for (const [id, x] of a) {
     const y = b.get(id);
-    if (!y || x.flex !== y.flex || x.minWidth !== y.minWidth || x.maxWidth !== y.maxWidth) {
+    if (!y || !sameColumnLayout(x, y)) {
       return false;
     }
   }
@@ -183,24 +217,14 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   readonly anyResizable = computed(() => this.columns().some((c) => c.resizable));
 
   /**
-   * The CSS sizing of each shown column: its own, or fixed at its draft or `widths` entry. The
-   * cells read it instead of the resolved column, and nothing upstream reads it, so a width
-   * change neither resolves nor sorts again.
+   * The size and place of each shown column. The cells read it instead of the resolved column,
+   * and nothing upstream reads it, so a width change neither resolves nor sorts again.
    */
   readonly layout = computed(
     () => {
-      const stuck = this.pinLayout().side;
+      const pins = this.pinLayout();
       return new Map<string, ColumnLayout>(
-        this.resolved().map((column) => {
-          // A stuck column is fixed, so the sticky insets are sums in rem.
-          const width = stuck.has(column.id) ? this.pinnedWidth(column) : this.resizedWidth(column);
-          return [
-            column.id,
-            width === null
-              ? { flex: column.flex, minWidth: column.minWidth, maxWidth: column.maxWidth }
-              : { flex: `0 0 ${width}rem`, minWidth: null, maxWidth: null },
-          ];
-        }),
+        this.resolved().map((column) => [column.id, this.layoutOf(column, pins)]),
       );
     },
     { equal: sameLayout },
@@ -269,6 +293,31 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
       column.source.minWidth ??
       DEFAULT_MIN_WIDTH
     );
+  }
+
+  /** The size of `column` and where it sticks in `pins`. */
+  private layoutOf(column: WjGridResolvedColumn<T>, pins: PinLayout): ColumnLayout {
+    const pin = pins.side.get(column.id) ?? null;
+    const inset = pins.offset.get(column.id) ?? null;
+    return {
+      ...this.sizeOf(column, pin !== null),
+      pin,
+      pinEdge: pins.edges.has(column.id),
+      insetStart: pin === 'start' ? inset : null,
+      insetEnd: pin === 'end' ? inset : null,
+    };
+  }
+
+  /**
+   * The CSS sizing of `column`: its own, or fixed at its draft or `widths` entry. A stuck column
+   * is always fixed, so the sticky insets are sums in rem.
+   */
+  private sizeOf(column: WjGridResolvedColumn<T>, stuck: boolean): ColumnSize {
+    const width = stuck ? this.pinnedWidth(column) : this.resizedWidth(column);
+    if (width === null) {
+      return { flex: column.flex, minWidth: column.minWidth, maxWidth: column.maxWidth };
+    }
+    return { flex: `0 0 ${width}rem`, minWidth: null, maxWidth: null };
   }
 
   // ----- Commands -----

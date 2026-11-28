@@ -1,4 +1,5 @@
-@use '../../core/styles/menu-tokens' as *;
+@use '../../core/styles/a11y';
+@use '../../core/styles/tokens';
 
 @layer wj-grid {
   :host {
@@ -19,10 +20,16 @@
     overflow: auto;
     border: 0;
     border-radius: 0.25rem;
-    color: var(--wj-grid-menu-color, #{$menu-color});
-    background: var(--wj-grid-menu-background, #{$menu-background});
-    box-shadow: var(--wj-grid-menu-shadow, #{$menu-shadow});
-    font: var(--wj-grid-font, inherit);
+    color: tokens.$menu-color;
+    background: tokens.$menu-background;
+    box-shadow: tokens.$menu-shadow;
+    font: tokens.$font;
+
+    @include a11y.forced-colors {
+      border: 1px solid CanvasText;
+      color: CanvasText;
+      background: Canvas;
+    }
   }
 
   .item {
@@ -37,12 +44,22 @@
     outline: none;
 
     &:focus {
-      background: var(--wj-grid-menu-focus-background, #{$menu-focus-background});
+      background: tokens.$menu-focus-background;
+
+      @include a11y.forced-colors {
+        color: HighlightText;
+        background: Highlight;
+      }
     }
 
     &[aria-disabled='true'] {
       cursor: default;
-      opacity: $menu-disabled-opacity;
+      opacity: tokens.$disabled-opacity;
+
+      @include a11y.forced-colors {
+        color: GrayText;
+        opacity: 1;
+      }
     }
 
     // The check mark of the checked radio, drawn with borders so forced colours keep it; physical
@@ -61,15 +78,21 @@
     }
   }
 
+  // Radio items leave room at their start for the check mark, and the others align with them.
+  .has-radio .item {
+    position: relative;
+    padding-inline-start: 2.25rem;
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5).
+  :host-context(.wj-grid-touch) .item {
+    min-block-size: 3rem;
+  }
+
   // Why a pin item is disabled or paused, under its label.
   .hint {
     font-size: 0.875em;
     opacity: 0.8;
-  }
-
-  .has-radio .item {
-    position: relative;
-    padding-inline-start: 2.25rem;
   }
 
   // Plain text, not an item: the arrows skip it and a press on it keeps focus.
@@ -79,36 +102,13 @@
     opacity: 0.8;
   }
 
-  // A finger needs 48 px of target (WCAG 2.5.5).
-  :host-context(.wj-grid-touch) .item {
-    min-block-size: 3rem;
-  }
-
   .separator {
     block-size: 0;
     margin: 0.5rem 0;
     border-block-start: 1px solid currentcolor;
     opacity: 0.2;
-  }
 
-  @media (forced-colors: active) {
-    .menu {
-      border: 1px solid CanvasText;
-      color: CanvasText;
-      background: Canvas;
-    }
-
-    .item:focus {
-      color: HighlightText;
-      background: Highlight;
-    }
-
-    .item[aria-disabled='true'] {
-      color: GrayText;
-      opacity: 1;
-    }
-
-    .separator {
+    @include a11y.forced-colors {
       border-color: CanvasText;
       opacity: 1;
     }

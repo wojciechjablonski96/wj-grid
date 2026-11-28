@@ -89,6 +89,41 @@ A key handler checks its gating first (the modifiers its mode does not accept), 
 lookup object of closures whose only purpose is to lower the complexity score: a `switch` is
 easier to read and to step through.
 
+## Templates
+
+The template binds values; the class computes them (#437). Set in `eslint.config.js` for
+`**/*.html` and the specs' inline templates:
+
+| Rule (`@angular-eslint/template/…`) | Value |
+| :---------------------------------- | ----: |
+| `conditional-complexity`            |     3 |
+| `prefer-template-literal`           |    on |
+| `prefer-contextual-for-variables`   |    on |
+| `prefer-self-closing-tags`          |    on |
+| `attributes-order`                  |    on |
+| `prefer-at-empty`                   |    on |
+
+- A value the template would decide with a ternary over several fields (a cell's sticky inset, a
+  menu item's ARIA) is a field of the computed entry it renders: `ColumnLayout`, `MenuEntry`.
+- `@let` names a value read more than once in a block.
+- Not enabled: `cyclomatic-complexity` counts the whole template, so it measures how much a grid
+  shows rather than how hard one binding is; `no-call-expression` rejects reading a signal.
+
+## Styles
+
+Set in `client/stylelint.config.js`, checked by `npm run lint`:
+
+- Each `--wj-grid-*` property is read once, in `src/core/styles/_tokens.scss`, with its fallback;
+  the styles use the Sass variables (`tokens.$header-background`), never `var(--wj-grid-…)`.
+- Forced colours: `@include a11y.forced-colors { … }` inside the rule it adjusts, after its
+  declarations; hidden text: `@include a11y.visually-hidden` (`src/core/styles/_a11y.scss`, after
+  the CDK's mixins).
+- One level of nesting, three compound selectors at most, no ids, no qualifying type selectors:
+  a state is a class or an attribute on the element, so a rule does not depend on the markup
+  around it.
+- A rule never depends on its place in the file to win: two rules that set the same property on
+  the same element differ by selector (`:not(.has-menu)`), not by order.
+
 ## Order
 
 - The registration order of `effect`, `afterRenderEffect`, `afterNextRender` and `onDestroy`

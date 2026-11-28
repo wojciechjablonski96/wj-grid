@@ -1,0 +1,85 @@
+// The --wj-grid-* custom properties, each with its fallback, written once. Every look comes from
+// one of them: a theme sets the properties (theme/material.scss maps them to Material 3) and the
+// styles read these variables, never the property itself (Stylelint enforces it).
+
+// The colour fallbacks are neutral and follow `color-scheme`: the system's, or one forced on the
+// grid or an ancestor. The header menu and the column chooser inherit the grid's properties,
+// `color-scheme` and `dir`: they are rendered inside the grid, and the top layer only lifts them
+// out of its scrolling box.
+
+// ----- Grid -----
+
+$color: var(--wj-grid-color, light-dark(#1b1b1f, #e4e1e6));
+$background: var(--wj-grid-background, light-dark(#fff, #1b1b1f));
+$font: var(--wj-grid-font, inherit);
+$scrollbar-color: var(--wj-grid-scrollbar-color, auto);
+$border-color: var(--wj-grid-border-color, light-dark(#c7c6d0, #46464f));
+$focus-ring-color: var(--wj-grid-focus-ring-color, currentcolor);
+$cell-padding: var(--wj-grid-cell-padding, 0.75rem);
+
+// Set by the grid itself, on the table and on the header row, from `rowHeight` and the header's.
+$row-height: var(--wj-grid-row-height);
+
+// Header: its cells, and the line under it.
+$header-font-weight: var(--wj-grid-header-font-weight, 600);
+$header-color: var(--wj-grid-header-color, inherit);
+$header-background: var(--wj-grid-header-background, light-dark(#f0f0f5, #2a2a2f));
+$header-border-color: var(--wj-grid-header-border-color, light-dark(#77767f, #918f9a));
+$header-hover-background: var(--wj-grid-header-hover-background, light-dark(#e2e2e9, #38383e));
+$header-sorted-color: var(--wj-grid-header-sorted-color, inherit);
+
+// Body rows.
+$row-stripe-background: var(--wj-grid-row-stripe-background, light-dark(#f6f6fa, #232327));
+$row-hover-background: var(--wj-grid-row-hover-background, light-dark(#e8e8ee, #34343a));
+
+// Sort indicator; the active one is the plain one unless a theme sets it.
+$sort-indicator-color: var(--wj-grid-sort-indicator-color, currentcolor);
+$sort-indicator-active-color: var(--wj-grid-sort-indicator-active-color, #{$sort-indicator-color});
+
+// Resize handle.
+$resize-handle-width: var(--wj-grid-resize-handle-width, 0.5rem);
+$resize-handle-color: var(--wj-grid-resize-handle-color, light-dark(#c7c6d0, #46464f));
+$resize-handle-active-color: var(
+  --wj-grid-resize-handle-active-color,
+  light-dark(#46464f, #c7c6d0)
+);
+
+// Menu glyph, at rest; it takes the header's colour on hover and focus.
+$menu-glyph-color: var(--wj-grid-menu-glyph-color, light-dark(#46464f, #c7c6d0));
+
+// The header's line by default: the scrolling columns go under the stuck ones as under the header.
+$pinned-border-color: var(--wj-grid-pinned-border-color, light-dark(#77767f, #918f9a));
+
+// Loading, empty and error states.
+$state-color: var(--wj-grid-state-color, inherit);
+
+// Tooltip of a truncated cell or header.
+$tooltip-color: var(--wj-grid-tooltip-color, light-dark(#fff, #1b1b1f));
+$tooltip-background: var(--wj-grid-tooltip-background, light-dark(#2f2f33, #e4e1e6));
+
+// ----- Header menu and column chooser -----
+
+$menu-color: var(--wj-grid-menu-color, light-dark(#1b1b1f, #e4e1e6));
+$menu-background: var(--wj-grid-menu-background, light-dark(#f0f0f5, #2a2a2f));
+$menu-focus-background: var(--wj-grid-menu-focus-background, light-dark(#dcdcea, #46464f));
+
+// Two soft shadows, a near one and a far one: the menu floats a little, the dialog more.
+$menu-shadow: var(
+  --wj-grid-menu-shadow,
+  0 0.0625rem 0.125rem rgb(0 0 0 / 30%),
+  0 0.125rem 0.375rem 0.125rem rgb(0 0 0 / 15%)
+);
+$dialog-shadow: var(
+  --wj-grid-dialog-shadow,
+  0 0.0625rem 0.1875rem rgb(0 0 0 / 30%),
+  0 0.25rem 0.5rem 0.1875rem rgb(0 0 0 / 15%)
+);
+$dialog-border-radius: var(--wj-grid-dialog-border-radius, 0.75rem);
+
+// One property, two fallbacks: the browser's accent for the checkboxes, the inherited colour for
+// the chooser's buttons.
+$accent-color: var(--wj-grid-accent-color, auto);
+$accent-text-color: var(--wj-grid-accent-color, inherit);
+
+// Not a property: the opacity of a disabled item, box or button.
+$disabled-opacity: 0.38;

@@ -9,21 +9,24 @@
   <h2 class="title" [id]="titleId()">{{ texts().chooserTitle }}</h2>
   <ul class="list">
     @for (row of rows(); track row.id) {
+      @let rowNotes = notes(row);
+      @let notesId = rowNotes.length > 0 ? reasonId(row) : null;
       <li class="row" [attr.data-row]="row.id">
         <label class="label">
           <input
+            class="box"
             type="checkbox"
             [checked]="row.checked"
             [attr.aria-disabled]="row.hideable ? null : 'true'"
-            [attr.aria-describedby]="row.reason || row.pinned ? reasonId(row) : null"
+            [attr.aria-describedby]="notesId"
             (click)="onBoxClick($event, row)"
             (change)="onToggle($event, row)"
           />
           <span class="header">{{ row.header }}</span>
         </label>
-        @if (row.reason || row.pinned) {
-          <span class="reason" [id]="reasonId(row)">
-            @for (note of notes(row); track $index) {
+        @if (notesId) {
+          <span class="reason" [id]="notesId">
+            @for (note of rowNotes; track $index) {
               @if (!$first) {
                 <span aria-hidden="true"> · </span>
               }

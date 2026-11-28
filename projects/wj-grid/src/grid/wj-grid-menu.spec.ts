@@ -58,8 +58,8 @@ const PEOPLE: Person[] = [
       [rowId]="rowId"
       [loading]="loading()"
       [error]="error()"
-      [(sort)]="sort"
       [widths]="widths()"
+      [(sort)]="sort"
       (widthsChange)="widthsChange($event)"
     />
     <button type="button" class="after">After</button>

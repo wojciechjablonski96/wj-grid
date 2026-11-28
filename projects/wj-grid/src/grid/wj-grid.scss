@@ -1,24 +1,12 @@
-// Every look comes from a --wj-grid-* custom property; the fallbacks are neutral and follow
-// `color-scheme` (the system, or forced on the grid or an ancestor). A theme sets the properties:
-// theme/material.scss maps them to Material 3. The tokens are listed in the package README.
-$color: light-dark(#1b1b1f, #e4e1e6);
-$background: light-dark(#fff, #1b1b1f);
-$header-background: light-dark(#f0f0f5, #2a2a2f);
-$border-color: light-dark(#c7c6d0, #46464f);
-$header-border-color: light-dark(#77767f, #918f9a);
-$hover-background: light-dark(#e8e8ee, #34343a);
-$header-hover-background: light-dark(#e2e2e9, #38383e);
-$stripe-background: light-dark(#f6f6fa, #232327);
-$tooltip-background: light-dark(#2f2f33, #e4e1e6);
-$tooltip-color: light-dark(#fff, #1b1b1f);
-$resize-handle-color: light-dark(#c7c6d0, #46464f);
-$resize-handle-active-color: light-dark(#46464f, #c7c6d0);
-$menu-glyph-color: light-dark(#46464f, #c7c6d0);
-$pinned-border-color: $header-border-color;
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
 
 // One layer for everything the package ships (docs/analysis/10-wj-grid.md, Cascade layer): any
-// app style outside a layer wins, with a plain selector.
+// app style outside a layer wins, with a plain selector. The rules are grouped by element; each
+// forced-colours rule sits inside the rule it adjusts.
 @layer wj-grid {
+  // ----- Host -----
+
   :host {
     display: block;
     position: relative;
@@ -27,33 +15,31 @@ $pinned-border-color: $header-border-color;
     // The width comes from the parent, never from the columns: hiding a column (`hideBelow`)
     // must not shrink the grid and hide the next one.
     contain: inline-size;
-    color: var(--wj-grid-color, #{$color});
-    background: var(--wj-grid-background, #{$background});
-    font: var(--wj-grid-font, inherit);
+    color: tokens.$color;
+    background: tokens.$background;
+    font: tokens.$font;
 
     // After the `font` shorthand, which resets it: figures line up in a column.
     font-variant-numeric: tabular-nums;
-    scrollbar-color: var(--wj-grid-scrollbar-color, auto);
+    scrollbar-color: tokens.$scrollbar-color;
     scrollbar-width: thin;
   }
 
+  // ----- Rows -----
+
+  // Each row state sets its tint once, as `--wj-grid-row-tint-internal`: the row paints it, and so
+  // do its stuck cells, whose own background would hide the row's.
   .row {
+    --wj-grid-row-tint-internal: transparent;
+
     display: flex;
     box-sizing: border-box;
-    height: var(--wj-grid-row-height);
-    border-bottom: 1px solid var(--wj-grid-border-color, #{$border-color});
-  }
+    height: tokens.$row-height;
+    border-bottom: 1px solid tokens.$border-color;
 
-  .header {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    font-weight: var(--wj-grid-header-font-weight, 600);
-    color: var(--wj-grid-header-color, inherit);
-    background: var(--wj-grid-header-background, #{$header-background});
-
-    // A stronger line than between rows: the header stands apart from them.
-    border-bottom-color: var(--wj-grid-header-border-color, #{$header-border-color});
+    @include a11y.forced-colors {
+      border-bottom-color: CanvasText;
+    }
   }
 
   .sizer {
@@ -68,14 +54,69 @@ $pinned-border-color: $header-border-color;
     top: 0;
   }
 
+  :host(.striped) .row.odd {
+    --wj-grid-row-tint-internal: #{tokens.$row-stripe-background};
+
+    background: var(--wj-grid-row-tint-internal);
+  }
+
+  // The row of the focused cell is tinted like a hovered one: the eye finds the row, the ring
+  // the cell.
+  .sizer .row:hover,
+  .sizer .row:has(> .cell:focus-visible),
+  :host(.striped) .row.odd:hover,
+  :host(.striped) .row.odd:has(> .cell:focus-visible) {
+    --wj-grid-row-tint-internal: #{tokens.$row-hover-background};
+
+    background: var(--wj-grid-row-tint-internal);
+  }
+
+  .sizer .row:hover {
+    @include a11y.forced-colors {
+      outline: 1px solid Highlight;
+      outline-offset: -1px;
+    }
+  }
+
+  // ----- Cells -----
+
   .cell {
     box-sizing: border-box;
-    padding: 0 var(--wj-grid-cell-padding, 0.75rem);
+    padding: 0 tokens.$cell-padding;
     min-width: 0;
     overflow: hidden;
-    line-height: calc(var(--wj-grid-row-height) - 0.0625rem);
+    line-height: calc(#{tokens.$row-height} - 0.0625rem);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  // Inside the cell, so the neighbouring cells and rows do not paint over it; in rem, so it scales
+  // with the font size.
+  .cell:focus-visible {
+    outline: 0.125rem solid tokens.$focus-ring-color;
+    outline-offset: -0.125rem;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
+  }
+
+  // ----- Header -----
+
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    font-weight: tokens.$header-font-weight;
+    color: tokens.$header-color;
+    background: tokens.$header-background;
+
+    // A stronger line than between rows: the header stands apart from them.
+    border-bottom-color: tokens.$header-border-color;
+
+    @include a11y.forced-colors {
+      border-bottom-color: CanvasText;
+    }
   }
 
   // A header cell holds its text and, when the column sorts, the sort indicator; the text alone
@@ -94,18 +135,10 @@ $pinned-border-color: $header-border-color;
     white-space: nowrap;
   }
 
-  // Pinned columns: a stuck cell is opaque,
-  // so the cells scrolling under it do not show through. A body cell paints its row's tint over
-  // the grid's background; the row sets the tint (below), as its own background is behind the
-  // cell. Before the header's hover rule, which wins on a stuck header too.
-  .cell.stuck {
-    background:
-      linear-gradient(var(--wj-grid-row-tint-internal), var(--wj-grid-row-tint-internal)),
-      var(--wj-grid-background, #{$background});
-  }
-
-  .header .cell.stuck {
-    background: var(--wj-grid-header-background, #{$header-background});
+  // The resize handle and the menu glyph are placed from their cell; a stuck cell is already
+  // positioned, as sticky.
+  .header .cell:is(.resizable, .has-menu):not(.stuck) {
+    position: relative;
   }
 
   // Shift+click adds a sort key: no text gets selected.
@@ -114,10 +147,18 @@ $pinned-border-color: $header-border-color;
     user-select: none;
   }
 
-  // Opaque: the header is sticky over the rows.
+  // Opaque, a stuck header too: the header is sticky over the rows.
   .header .cell.sortable:hover {
-    background: var(--wj-grid-header-hover-background, #{$header-hover-background});
+    background: tokens.$header-hover-background;
   }
+
+  // The sorted columns' headers stand out from the others by their text too, not by the arrow's
+  // colour alone.
+  .header .cell:has(> .sort-indicator:not([data-sort='none'])) {
+    color: tokens.$header-sorted-color;
+  }
+
+  // ----- Sort indicator -----
 
   // An arrow drawn with two borders (no icon font, no text), and the key's position from
   // `data-sort-position` when the sort has several keys. Unsorted: the up arrow, faint but at
@@ -128,9 +169,13 @@ $pinned-border-color: $header-border-color;
     align-items: center;
     gap: 0.125rem;
     width: 1.25rem;
-    color: var(--wj-grid-sort-indicator-color, currentcolor);
+    color: tokens.$sort-indicator-color;
     font-size: 0.875em;
     line-height: 1;
+
+    @include a11y.forced-colors {
+      color: CanvasText;
+    }
 
     &::before {
       content: '';
@@ -142,6 +187,10 @@ $pinned-border-color: $header-border-color;
       transform: rotate(45deg);
     }
 
+    &::after {
+      content: attr(data-sort-position);
+    }
+
     &[data-sort='desc']::before {
       margin-block: 0 0.25em;
       transform: rotate(225deg);
@@ -149,45 +198,41 @@ $pinned-border-color: $header-border-color;
 
     &[data-sort='none'] {
       opacity: 0.6;
+
+      @include a11y.forced-colors {
+        opacity: 1;
+      }
     }
 
     &:not([data-sort='none']) {
-      color: var(
-        --wj-grid-sort-indicator-active-color,
-        var(--wj-grid-sort-indicator-color, currentcolor)
-      );
-    }
+      color: tokens.$sort-indicator-active-color;
 
-    &::after {
-      content: attr(data-sort-position);
+      @include a11y.forced-colors {
+        color: CanvasText;
+      }
     }
   }
 
-  // The sorted columns' headers stand out from the others by their text too, not by the arrow's
-  // colour alone.
-  .header .cell:has(> .sort-indicator:not([data-sort='none'])) {
-    color: var(--wj-grid-header-sorted-color, inherit);
-  }
+  // ----- Resize handle -----
 
-  // Resizing: the handle sits on the cell's
-  // trailing edge, inside it, so the cell's overflow does not clip it; the padding keeps the text
-  // and the sort indicator out from under it.
-  .header .cell.resizable {
-    position: relative;
-    padding-inline-end: max(
-      var(--wj-grid-cell-padding, 0.75rem),
-      var(--wj-grid-resize-handle-width, 0.5rem)
-    );
+  // The handle sits on the cell's trailing edge, inside it, so the cell's overflow does not clip
+  // it; the padding keeps the text and the sort indicator out from under it.
+  .header .cell.resizable:not(.has-menu) {
+    padding-inline-end: max(#{tokens.$cell-padding}, #{tokens.$resize-handle-width});
   }
 
   .resize-handle {
     position: absolute;
     inset-block: 0;
     inset-inline-end: 0;
-    width: var(--wj-grid-resize-handle-width, 0.5rem);
+    width: tokens.$resize-handle-width;
     cursor: col-resize;
     user-select: none; // a double-click fits: it selects no text
-    color: var(--wj-grid-resize-handle-color, #{$resize-handle-color});
+    color: tokens.$resize-handle-color;
+
+    @include a11y.forced-colors {
+      color: CanvasText;
+    }
 
     // A faint line on the edge at rest, as the faint sort arrow.
     &::after {
@@ -201,7 +246,11 @@ $pinned-border-color: $header-border-color;
 
   .resize-handle:hover,
   .cell.resizing .resize-handle {
-    color: var(--wj-grid-resize-handle-active-color, #{$resize-handle-active-color});
+    color: tokens.$resize-handle-active-color;
+
+    @include a11y.forced-colors {
+      color: Highlight;
+    }
   }
 
   // A finger resizes through the menu: a press on a handle pans the header row.
@@ -209,22 +258,29 @@ $pinned-border-color: $header-border-color;
     pointer-events: none;
   }
 
-  // The header menu: a glyph before the
-  // handle opens it; the padding keeps the text and the sort indicator out from under both.
+  // ----- Menu glyph -----
+
+  // The glyph sits before the handle; the padding keeps the text and the sort indicator out from
+  // under both.
   .header .cell.has-menu {
-    position: relative;
-    padding-inline-end: calc(var(--wj-grid-resize-handle-width, 0.5rem) + 1.5rem);
+    padding-inline-end: calc(#{tokens.$resize-handle-width} + 1.5rem);
   }
 
   .menu-glyph {
     position: absolute;
     inset-block-start: 50%;
-    inset-inline-end: var(--wj-grid-resize-handle-width, 0.5rem);
+    inset-inline-end: tokens.$resize-handle-width;
     width: 1.5rem;
     height: 1.5rem;
     translate: 0 -50%;
     cursor: pointer;
-    color: var(--wj-grid-menu-glyph-color, #{$menu-glyph-color});
+    color: tokens.$menu-glyph-color;
+
+    // Forced colours drop shadows and backgrounds: the dots keep theirs, in a system colour.
+    @include a11y.forced-colors {
+      forced-color-adjust: none;
+      color: ButtonText;
+    }
 
     // Three dots in a column ("more"), not a chevron, which reads as a sort arrow: the middle dot
     // is the box, the other two its shadows.
@@ -250,6 +306,12 @@ $pinned-border-color: $header-border-color;
     color: currentcolor;
   }
 
+  .header .cell:focus > .menu-glyph {
+    @include a11y.forced-colors {
+      color: CanvasText;
+    }
+  }
+
   // A finger needs 48 px of target (WCAG 2.5.5): a larger, invisible hit area.
   :host(.wj-grid-touch) .menu-glyph::before {
     content: '';
@@ -257,37 +319,46 @@ $pinned-border-color: $header-border-color;
     inset: -0.75rem;
   }
 
-  // In resize and move mode the keys own the header: the glyph steps aside.
-  .header.resize-mode .menu-glyph,
-  .header.move-mode .menu-glyph {
-    pointer-events: none;
-    opacity: 0;
-  }
+  // ----- Pinned columns -----
 
-  // Resize mode and a drag: a dashed outline, a different shape from the focus ring, so the
-  // mode is not shown by colour alone.
-  .header .cell.resizing,
-  .header .cell.moving {
-    outline: 0.125rem dashed var(--wj-grid-focus-ring-color, currentcolor);
-    outline-offset: -0.125rem;
-  }
-
-  // After the rules that make a header cell `relative`: a stuck cell stays sticky, which also
-  // places its handle and glyph. Above the cells that scroll under it, inside its row.
-  .cell.stuck,
-  .header .cell.stuck {
+  // A stuck cell is opaque, so the cells scrolling under it do not show through, and above them
+  // inside its row. A body cell paints its row's tint over the grid's background.
+  .cell.stuck {
     position: sticky;
     z-index: 1;
+    background:
+      linear-gradient(var(--wj-grid-row-tint-internal), var(--wj-grid-row-tint-internal)),
+      tokens.$background;
+
+    @include a11y.forced-colors {
+      background: Canvas;
+    }
+  }
+
+  .header .cell.stuck {
+    background: tokens.$header-background;
+
+    @include a11y.forced-colors {
+      background: Canvas;
+    }
   }
 
   // One line on the inner edge of each stuck group: where the scrolling columns go under.
   .cell.pin-edge[data-pin='start'] {
-    border-inline-end: 1px solid var(--wj-grid-pinned-border-color, #{$pinned-border-color});
+    border-inline-end: 1px solid tokens.$pinned-border-color;
   }
 
   .cell.pin-edge[data-pin='end'] {
-    border-inline-start: 1px solid var(--wj-grid-pinned-border-color, #{$pinned-border-color});
+    border-inline-start: 1px solid tokens.$pinned-border-color;
   }
+
+  .cell.pin-edge[data-pin] {
+    @include a11y.forced-colors {
+      border-color: CanvasText;
+    }
+  }
+
+  // ----- Resize mode, move mode and drags -----
 
   .header.resize-mode {
     cursor: col-resize;
@@ -298,6 +369,25 @@ $pinned-border-color: $header-border-color;
     cursor: pointer;
   }
 
+  // In resize and move mode the keys own the header: the glyph steps aside.
+  .header.resize-mode .menu-glyph,
+  .header.move-mode .menu-glyph {
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  // The column in resize or move mode: a dashed outline, a different shape from the focus ring,
+  // so the mode is not shown by colour alone.
+  .header .cell.resizing,
+  .header .cell.moving {
+    outline: 0.125rem dashed tokens.$focus-ring-color;
+    outline-offset: -0.125rem;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
+  }
+
   :host(.wj-grid-dragging) {
     cursor: col-resize;
     user-select: none;
@@ -305,68 +395,35 @@ $pinned-border-color: $header-border-color;
 
   // A column drag: the header under the pointer keeps the grab cursor too.
   :host(.wj-grid-moving-column),
-  :host(.wj-grid-moving-column) .header .cell,
-  :host(.wj-grid-moving-column) .header .cell * {
+  :host(.wj-grid-moving-column) .header * {
     cursor: grabbing;
     user-select: none;
   }
 
-  // Centred on the edge it marks; above the sticky header.
+  // Where a dragged column will go: centred on the edge it marks, above the sticky header.
   .drop-line {
     position: absolute;
     z-index: 2;
     width: 0.125rem;
     translate: -50%;
     pointer-events: none;
-    background: var(--wj-grid-focus-ring-color, currentcolor);
+    background: tokens.$focus-ring-color;
+
+    @include a11y.forced-colors {
+      background: Highlight;
+    }
   }
 
-  // Read by screen readers, not shown: the hints, key positions and announcements.
-  .visually-hidden {
-    position: absolute;
-    width: 0.0625rem;
-    height: 0.0625rem;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  // Inside the cell, so the neighbouring cells and rows do not paint over it; in rem, so it scales
-  // with the font size.
-  .cell:focus-visible {
-    outline: 0.125rem solid var(--wj-grid-focus-ring-color, currentcolor);
-    outline-offset: -0.125rem;
-  }
-
-  // Each row state sets its colour once, as `--wj-grid-row-tint-internal`: the row paints it, and so do its
-  // stuck cells.
-  .row {
-    --wj-grid-row-tint-internal: transparent;
-  }
-
-  :host(.striped) .row.odd {
-    --wj-grid-row-tint-internal: var(--wj-grid-row-stripe-background, #{$stripe-background});
-
-    background: var(--wj-grid-row-tint-internal);
-  }
-
-  // The row of the focused cell is tinted like a hovered one: the eye finds the row, the ring
-  // the cell.
-  .sizer .row:hover,
-  .sizer .row:has(> .cell:focus-visible),
-  :host(.striped) .row.odd:hover,
-  :host(.striped) .row.odd:has(> .cell:focus-visible) {
-    --wj-grid-row-tint-internal: var(--wj-grid-row-hover-background, #{$hover-background});
-
-    background: var(--wj-grid-row-tint-internal);
-  }
+  // ----- Loading, empty and error states -----
 
   .state {
     box-sizing: border-box;
-    color: var(--wj-grid-state-color, inherit);
+    color: tokens.$state-color;
     padding: 2rem 1rem;
     text-align: center;
   }
+
+  // ----- Tooltip and hidden texts -----
 
   // In the top layer (popover), so the grid's scrolling box does not clip it; placed from code.
   // It appears and disappears at once, with no animation.
@@ -379,73 +436,18 @@ $pinned-border-color: $header-border-color;
     padding: 0.25rem 0.5rem;
     border: 0;
     border-radius: 0.25rem;
-    color: var(--wj-grid-tooltip-color, #{$tooltip-color});
-    background: var(--wj-grid-tooltip-background, #{$tooltip-background});
-    font: var(--wj-grid-font, inherit);
+    color: tokens.$tooltip-color;
+    background: tokens.$tooltip-background;
+    font: tokens.$font;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
 
-  // High contrast: the user's colours replace ours; keep the structure visible with lines only.
-  @media (forced-colors: active) {
-    .tooltip {
+    @include a11y.forced-colors {
       border: 1px solid CanvasText;
     }
+  }
 
-    .drop-line {
-      background: Highlight;
-    }
-
-    .row {
-      border-bottom-color: CanvasText;
-    }
-
-    .sizer .row:hover {
-      outline: 1px solid Highlight;
-      outline-offset: -1px;
-    }
-
-    .cell:focus-visible {
-      outline-color: Highlight;
-    }
-
-    // Opaque in the user's colours, with the edge as a line.
-    .cell.stuck,
-    .header .cell.stuck {
-      background: Canvas;
-    }
-
-    .cell.pin-edge {
-      border-color: CanvasText;
-    }
-
-    .sort-indicator {
-      color: CanvasText;
-      opacity: 1;
-    }
-
-    .resize-handle {
-      color: CanvasText;
-    }
-
-    .resize-handle:hover,
-    .cell.resizing .resize-handle {
-      color: Highlight;
-    }
-
-    .header .cell.resizing,
-    .header .cell.moving {
-      outline-color: Highlight;
-    }
-
-    // Forced colours drop shadows and backgrounds: the dots keep theirs, in a system colour.
-    .menu-glyph {
-      forced-color-adjust: none;
-      color: ButtonText;
-    }
-
-    .header .cell:focus > .menu-glyph {
-      color: CanvasText;
-    }
+  .visually-hidden {
+    @include a11y.visually-hidden;
   }
 }

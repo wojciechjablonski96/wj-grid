@@ -1,0 +1,20 @@
+// Accessibility mixins, after the Angular CDK's `a11y-visually-hidden` and `high-contrast`.
+
+// Read by screen readers, not shown: hints, key positions and announcements.
+@mixin visually-hidden {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Forced colours (Windows High Contrast): the user's colours replace ours, so a rule here keeps
+// the structure visible with lines and system colours. Written inside the rule it adjusts, after
+// its declarations, so it wins over them at the same specificity.
+@mixin forced-colors {
+  @media (forced-colors: active) {
+    @content;
+  }
+}

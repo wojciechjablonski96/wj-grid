@@ -4,7 +4,7 @@
   aria-readonly="true"
   [attr.aria-label]="ariaLabel()"
   [attr.aria-labelledby]="ariaLabelledby()"
-  [attr.aria-rowcount]="state() === 'rows' ? rowModel.items().length + 1 : 1"
+  [attr.aria-rowcount]="ariaRowCount()"
   [attr.aria-colcount]="columnModel.resolved().length"
   [attr.aria-busy]="loading() || null"
   [style.--wj-grid-row-height.rem]="rowHeight()"
@@ -18,34 +18,26 @@
     [class.move-mode]="columnModel.movingId() !== null"
     [style.--wj-grid-row-height.rem]="headerHeight()"
   >
-    @for (column of columnModel.resolved(); track column.id; let i = $index) {
-      @let size = columnModel.layout().get(column.id)!;
+    @for (column of columnModel.resolved(); track column.id) {
+      @let layout = columnModel.layout().get(column.id)!;
       @let header = headers().get(column.id)!;
       <div
         class="cell"
         role="columnheader"
         data-wj-grid-cell
         data-row="0"
-        [attr.data-col]="i"
-        [attr.aria-colindex]="i + 1"
-        [tabindex]="tabIndexOf(0, i)"
-        [style.flex]="size.flex"
-        [style.min-width.rem]="size.minWidth"
-        [style.max-width.rem]="size.maxWidth"
+        [attr.data-col]="$index"
+        [attr.aria-colindex]="$index + 1"
+        [tabindex]="tabIndexOf(0, $index)"
+        [style.flex]="layout.flex"
+        [style.min-width.rem]="layout.minWidth"
+        [style.max-width.rem]="layout.maxWidth"
         [style.justify-content]="header.justify"
-        [class.stuck]="columnModel.pinLayout().side.has(column.id)"
-        [class.pin-edge]="columnModel.pinLayout().edges.has(column.id)"
-        [attr.data-pin]="columnModel.pinLayout().side.get(column.id) ?? null"
-        [style.inset-inline-start.rem]="
-          columnModel.pinLayout().side.get(column.id) === 'start'
-            ? columnModel.pinLayout().offset.get(column.id)
-            : null
-        "
-        [style.inset-inline-end.rem]="
-          columnModel.pinLayout().side.get(column.id) === 'end'
-            ? columnModel.pinLayout().offset.get(column.id)
-            : null
-        "
+        [class.stuck]="layout.pin !== null"
+        [class.pin-edge]="layout.pinEdge"
+        [attr.data-pin]="layout.pin"
+        [style.inset-inline-start.rem]="layout.insetStart"
+        [style.inset-inline-end.rem]="layout.insetEnd"
         [class.sortable]="column.source.sortable"
         [class.resizable]="column.source.resizable"
         [class.has-menu]="header.menu"
@@ -99,36 +91,28 @@
             [class]="classOfRow(entry.row, entry.index)"
             [class.odd]="entry.index % 2 === 1"
             [attr.aria-rowindex]="entry.index + 2"
-            [style.transform]="'translateY(' + entry.offset + 'rem)'"
+            [style.transform]="`translateY(${entry.offset}rem)`"
           >
-            @for (column of columnModel.resolved(); track column.id; let i = $index) {
-              @let size = columnModel.layout().get(column.id)!;
+            @for (column of columnModel.resolved(); track column.id) {
+              @let layout = columnModel.layout().get(column.id)!;
               <div
                 class="cell"
                 data-wj-grid-cell
                 [attr.role]="column.rowHeader ? 'rowheader' : 'gridcell'"
                 [attr.data-row]="entry.index + 1"
-                [attr.data-col]="i"
-                [attr.aria-colindex]="i + 1"
-                [tabindex]="tabIndexOf(entry.index + 1, i)"
+                [attr.data-col]="$index"
+                [attr.aria-colindex]="$index + 1"
+                [tabindex]="tabIndexOf(entry.index + 1, $index)"
                 [class]="classOfCell(column, entry.row)"
-                [style.flex]="size.flex"
-                [style.min-width.rem]="size.minWidth"
-                [style.max-width.rem]="size.maxWidth"
+                [style.flex]="layout.flex"
+                [style.min-width.rem]="layout.minWidth"
+                [style.max-width.rem]="layout.maxWidth"
                 [style.text-align]="column.align"
-                [class.stuck]="columnModel.pinLayout().side.has(column.id)"
-                [class.pin-edge]="columnModel.pinLayout().edges.has(column.id)"
-                [attr.data-pin]="columnModel.pinLayout().side.get(column.id) ?? null"
-                [style.inset-inline-start.rem]="
-                  columnModel.pinLayout().side.get(column.id) === 'start'
-                    ? columnModel.pinLayout().offset.get(column.id)
-                    : null
-                "
-                [style.inset-inline-end.rem]="
-                  columnModel.pinLayout().side.get(column.id) === 'end'
-                    ? columnModel.pinLayout().offset.get(column.id)
-                    : null
-                "
+                [class.stuck]="layout.pin !== null"
+                [class.pin-edge]="layout.pinEdge"
+                [attr.data-pin]="layout.pin"
+                [style.inset-inline-start.rem]="layout.insetStart"
+                [style.inset-inline-end.rem]="layout.insetEnd"
               >
                 @if (column.cell; as template) {
                   <ng-container
@@ -167,15 +151,15 @@
   <!-- What headers are described by (aria-describedby): the hints, secondary keys. -->
   <div class="visually-hidden">
     @if (columnModel.anySortable()) {
-      <span [id]="gridId + '-sort-hint'">{{ texts().sortHint }}</span>
+      <span [id]="`${gridId}-sort-hint`">{{ texts().sortHint }}</span>
       @for (key of rowModel.secondaryKeys(); track key.id) {
         <span [id]="key.id">{{ key.text }}</span>
       }
     }
     @if (columnModel.anyResizable()) {
-      <span [id]="gridId + '-resize-hint'">{{ texts().resizeHint }}</span>
+      <span [id]="`${gridId}-resize-hint`">{{ texts().resizeHint }}</span>
     }
-    <span [id]="gridId + '-menu-hint'">{{ texts().menuHint }}</span>
+    <span [id]="`${gridId}-menu-hint`">{{ texts().menuHint }}</span>
   </div>
 }
 <!-- Where a dragged column will go: rendered only while a drop would move it. -->
@@ -201,7 +185,7 @@
     [column]="id"
     [contributions]="menu.menuItemsOf()"
     [label]="menu.menuLabel()"
-    [idPrefix]="gridId + '-menu'"
+    [idPrefix]="`${gridId}-menu`"
     [anchor]="menu.menuAnchor(id)"
     [rtl]="isRtl()"
     (choose)="menu.runMenuItem(id, $event)"

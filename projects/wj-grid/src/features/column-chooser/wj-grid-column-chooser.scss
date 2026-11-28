@@ -1,4 +1,5 @@
-@use '../../core/styles/menu-tokens' as *;
+@use '../../core/styles/a11y';
+@use '../../core/styles/tokens';
 
 @layer wj-grid {
   :host {
@@ -12,11 +13,23 @@
     max-block-size: 80dvh;
     padding: 0;
     border: 0;
-    border-radius: var(--wj-grid-dialog-border-radius, #{$dialog-border-radius});
-    color: var(--wj-grid-menu-color, #{$menu-color});
-    background: var(--wj-grid-menu-background, #{$menu-background});
-    box-shadow: var(--wj-grid-dialog-shadow, #{$dialog-shadow});
-    font: var(--wj-grid-font, inherit);
+    border-radius: tokens.$dialog-border-radius;
+    color: tokens.$menu-color;
+    background: tokens.$menu-background;
+    box-shadow: tokens.$dialog-shadow;
+    font: tokens.$font;
+
+    @media (width < 40em) {
+      inline-size: 100%;
+      max-inline-size: 100%;
+      margin-inline: 0;
+    }
+
+    @include a11y.forced-colors {
+      border: 1px solid CanvasText;
+      color: CanvasText;
+      background: Canvas;
+    }
 
     &[open] {
       display: flex;
@@ -25,12 +38,6 @@
 
     &::backdrop {
       background: rgb(0 0 0 / 32%);
-    }
-
-    @media (width < 40em) {
-      inline-size: 100%;
-      max-inline-size: 100%;
-      margin-inline: 0;
     }
   }
 
@@ -73,16 +80,16 @@
     &:has([aria-disabled='true']) {
       cursor: default;
     }
+  }
 
-    input {
-      inline-size: 1.125rem;
-      block-size: 1.125rem;
-      margin: 0;
-      accent-color: var(--wj-grid-accent-color, auto);
-    }
+  .box {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    accent-color: tokens.$accent-color;
 
-    input[aria-disabled='true'] {
-      opacity: $menu-disabled-opacity;
+    &[aria-disabled='true'] {
+      opacity: tokens.$disabled-opacity;
     }
   }
 
@@ -115,20 +122,30 @@
     &:hover,
     &:focus-visible {
       background: color-mix(in srgb, currentcolor 10%, transparent);
+
+      @include a11y.forced-colors {
+        color: HighlightText;
+        background: Highlight;
+      }
     }
 
     &:focus-visible {
-      outline: 0.125rem solid var(--wj-grid-focus-ring-color, currentcolor);
+      outline: 0.125rem solid tokens.$focus-ring-color;
       outline-offset: 0.0625rem;
     }
 
     &[aria-disabled='true'] {
       cursor: default;
-      opacity: $menu-disabled-opacity;
+      opacity: tokens.$disabled-opacity;
 
-      &:hover {
-        background: transparent;
+      @include a11y.forced-colors {
+        color: GrayText;
+        opacity: 1;
       }
+    }
+
+    &[aria-disabled='true']:hover {
+      background: transparent;
     }
   }
 
@@ -143,8 +160,21 @@
   .action {
     padding: 0 0.75rem;
     border-radius: 1.25rem;
-    color: var(--wj-grid-accent-color, inherit);
+    color: tokens.$accent-text-color;
     font-weight: 500;
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5).
+  :host-context(.wj-grid-touch) {
+    .label,
+    .move,
+    .action {
+      min-block-size: 3rem;
+    }
+
+    .move {
+      min-inline-size: 3rem;
+    }
   }
 
   // A chevron drawn with borders, so forced colours keep it.
@@ -167,12 +197,7 @@
   }
 
   .live {
-    position: absolute;
-    width: 0.0625rem;
-    height: 0.0625rem;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    @include a11y.visually-hidden;
   }
 
   .actions {
@@ -183,39 +208,5 @@
     padding: 1rem 1.5rem 1.5rem;
     border-top: 1px solid currentcolor;
     border-top-color: color-mix(in srgb, currentcolor 20%, transparent);
-  }
-
-  :host-context(.wj-grid-touch) {
-    .label,
-    .move,
-    .action {
-      min-block-size: 3rem;
-    }
-
-    .move {
-      min-inline-size: 3rem;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .chooser {
-      border: 1px solid CanvasText;
-      color: CanvasText;
-      background: Canvas;
-    }
-
-    .move,
-    .action {
-      &:hover,
-      &:focus-visible {
-        color: HighlightText;
-        background: Highlight;
-      }
-
-      &[aria-disabled='true'] {
-        color: GrayText;
-        opacity: 1;
-      }
-    }
   }
 }
