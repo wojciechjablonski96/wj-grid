@@ -28,7 +28,10 @@ exported from `../../public-api.ts`; it is used by `../../grid/wj-grid.ts` throu
     (the sort sentence) and `menuLabel` (`menuLabel` text).
   - Methods: `hasMenu`, `columnHasMenu`, `canHide`, `openMenu(columnId)` (toggles),
     `closeMenu(focusHeader)`, `onMenuClosed(reason)`, `runMenuCommand(columnId, item)`,
-    `menuAnchor(columnId)`, `onContextMenu(event)`.
+    `menuAnchor(columnId)`, `onContextMenu(event)`, `onKey(event)` (a `KeyHandler` of the key
+    router: the menu key on the active header opens its menu).
+- `isMenuKey(event)` (`menu-key.ts`): Alt+ArrowDown, Shift+F10 or ContextMenu, with no other
+  modifier.
 - `WjGridHeaderMenu` (`wj-grid-header-menu.ts`): OnPush component, selector
   `wj-grid-header-menu`.
   - Inputs: `column`, `items`, `label`, `idPrefix`, `anchor` (`() => HTMLElement | null`), all

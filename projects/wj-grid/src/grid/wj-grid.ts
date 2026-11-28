@@ -21,14 +21,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import {
-  ActiveCell,
-  GridPosition,
-  RESERVED,
-  nextCell,
-  pageRows,
-} from '../core/logic/grid-navigation';
-import { widgetsOf } from '../core/logic/grid-widgets';
+import { ActiveCell, GridPosition, pageRows } from '../core/logic/grid-navigation';
 import { duplicateIds, effectiveOrder, move } from '../core/logic/column-order';
 import { chosenSides, pinGroups, pinLayout, samePinLayout } from '../core/logic/pin-layout';
 import {
@@ -57,6 +50,8 @@ import { GridContext } from './grid-context';
 import { GridFocus } from '../features/focus/grid-focus';
 import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
+import { KeyRouter } from './key-router';
+import { SortKeyHandler } from './sort-key-handler';
 import { GridAnnouncer } from '../core/services/grid-announcer';
 import { CellTooltip } from '../features/tooltip/cell-tooltip';
 import { ColumnResizing } from '../features/resizing/column-resizing';
@@ -131,22 +126,6 @@ function sameLayout(a: Map<string, ColumnLayout>, b: Map<string, ColumnLayout>):
     }
   }
   return true;
-}
-
-/**
- * A key that opens a header's menu (#265, § 3): Alt+ArrowDown (Option on macOS), Shift+F10 or the
- * ContextMenu key, with no other modifier.
- */
-function isMenuKey(event: KeyboardEvent): boolean {
-  const { altKey: alt, ctrlKey: ctrl, metaKey: meta, shiftKey: shift } = event;
-  if (ctrl || meta) {
-    return false;
-  }
-  return (
-    (alt && !shift && event.key === 'ArrowDown') ||
-    (shift && !alt && event.key === 'F10') ||
-    (!alt && !shift && event.key === 'ContextMenu')
-  );
 }
 
 /** The effective keys as one string, to compare two sorts by value. */
@@ -741,6 +720,18 @@ export class WjGrid<T = unknown> {
   protected readonly drag = new ColumnDrag(this.context);
   protected readonly menu = new HeaderMenuState(this.context);
   protected readonly chooser = new ColumnChooserState(this.context);
+  private readonly router = new KeyRouter({
+    ownCell: (target) => this.ownCell(target),
+    gestures: this.gestures,
+    focus: this.focus,
+    headerMenu: this.menu,
+    resizing: this.resizing,
+    sorting: new SortKeyHandler({
+      headerAt: (col) => this.resolved()[col],
+      active: this.focus.active,
+      sort: (id, additive) => this.sortFromHeader(id, additive),
+    }),
+  });
 
   constructor() {
     this.gestures.register([this.resizing, this.drag, this.moving]);
@@ -856,95 +847,7 @@ export class WjGrid<T = unknown> {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    const active = this.focus.active();
-    const cell = this.ownCell(event.target);
-    // A key the content handled with preventDefault() is never taken, in either mode.
-    if (!active || !cell || event.defaultPrevented || event.isComposing) {
-      return;
-    }
-    // TODO(stage 6): the key router sends keys to the running gesture, which takes them all.
-    const owner = this.gestures.current();
-    if (owner) {
-      owner.onKey(event, cell);
-      return;
-    }
-    if (active.mode === 'interaction') {
-      this.focus.onInteractionKey(event, cell);
-      return;
-    }
-    // In navigation mode a key typed into a widget inside the cell stays with the widget.
-    if (event.target !== cell) {
-      return;
-    }
-    const noCommand = !event.ctrlKey && !event.metaKey && !event.altKey;
-    const header = active.row === 0 ? this.resolved()[active.col] : undefined;
-    // Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it (#265, § 3).
-    if (header && this.menu.hasMenu(header) && isMenuKey(event)) {
-      event.preventDefault();
-      if (!event.repeat) {
-        this.menu.openMenu(header.id);
-      }
-      return;
-    }
-    // Ctrl+Enter (Cmd+Enter) on a resizable header enters resize mode (#261, § 4.3).
-    if (
-      header?.source.resizable &&
-      event.key === 'Enter' &&
-      (event.ctrlKey || event.metaKey) &&
-      !event.altKey &&
-      !event.shiftKey &&
-      !event.repeat
-    ) {
-      event.preventDefault();
-      this.resizing.enterResizeMode(header, this.resizing.currentWidth(header), true);
-      return;
-    }
-    // Enter on a sortable header sorts, from the active cell (it may be ahead of DOM focus);
-    // Shift adds a key. A held Enter sorts once (#260, § 4).
-    if (noCommand && event.key === 'Enter' && header?.source.sortable) {
-      event.preventDefault();
-      if (!event.repeat) {
-        this.sortFromHeader(header.id, event.shiftKey);
-      }
-      return;
-    }
-    const plain = noCommand && !event.shiftKey;
-    if (plain && (event.key === 'Enter' || event.key === 'F2')) {
-      // Into the active cell's widgets (it may be ahead of DOM focus when keys come fast); a
-      // cell without any ignores the key.
-      const target = this.cellAt(active.row, active.col) ?? cell;
-      const widgets = widgetsOf(target);
-      if (widgets.length > 0) {
-        event.preventDefault();
-        this.focus.openCellAt(target);
-        widgets[0].focus();
-      }
-      return;
-    }
-    const rows = this.state() === 'rows';
-    const rowPx = this.rowHeight() * this.rootFontSize();
-    const result = nextCell(
-      // From the active cell, not the focused element: keys pressed faster than the grid renders
-      // (key repeat) each move on from the previous one. Without rows, focus is on the header.
-      { row: rows ? active.row : 0, col: active.col },
-      event.key,
-      { ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey, alt: event.altKey },
-      {
-        rowCount: rows ? this.items().length : 0,
-        colCount: this.resolved().length,
-        pageRows: pageRows(this.viewportHeight(), this.headerHeight() * this.rootFontSize(), rowPx),
-        rtl: this.isRtl(),
-      },
-    );
-    if (result === null) {
-      return;
-    }
-    event.preventDefault();
-    if (result === RESERVED) {
-      return;
-    }
-    const ctrlHome = event.key === 'Home' && (event.ctrlKey || event.metaKey);
-    this.focus.activate(result, { reveal: ctrlHome ? 'top' : 'nearest', moved: true });
+    this.router.route(event);
   }
 
   protected onPointerDown(event: PointerEvent): void {
@@ -1195,6 +1098,14 @@ export class WjGrid<T = unknown> {
       scrollTop: grid.scrollTop,
       viewportHeight: grid.viewportHeight,
       rowKeys: grid.keys,
+      state: grid.state,
+      // TODO(stage 9): ViewMetrics.pageRows.
+      pageRows: () =>
+        pageRows(
+          grid.viewportHeight(),
+          grid.headerHeight() * grid.rootFontSize(),
+          grid.rowHeight() * grid.rootFontSize(),
+        ),
       tooltip: grid.tooltip,
       menuElement: grid.menuElement,
       get gate() {

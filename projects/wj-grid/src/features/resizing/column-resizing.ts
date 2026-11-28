@@ -65,10 +65,28 @@ export class ColumnResizing<T> extends GestureOwnerBase {
   }
 
   /**
-   * A key during a press or in resize mode, which takes every key. During a press Escape
-   * cancels a drag and every other key waits (§ 4.1); resize mode goes through the key table.
+   * Without a gesture, Ctrl+Enter (Cmd+Enter) on a resizable header enters resize mode (#261,
+   * § 4.3). A press and resize mode take every key: during a press Escape cancels a drag and
+   * every other key waits (§ 4.1); resize mode goes through the key table.
    */
   onKey(event: KeyboardEvent): KeyOutcome {
+    if (this.gesture() === null) {
+      const active = this.grid.focus.active();
+      const header = active?.row === 0 ? this.grid.resolved()[active.col] : undefined;
+      if (
+        !header?.source.resizable ||
+        event.key !== 'Enter' ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.shiftKey ||
+        event.repeat
+      ) {
+        return 'pass';
+      }
+      event.preventDefault();
+      this.enterResizeMode(header, this.currentWidth(header), true);
+      return 'stop';
+    }
     const press = this.pressed;
     if (!press) {
       this.onResizeKey(event);

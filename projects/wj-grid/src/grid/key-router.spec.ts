@@ -1,0 +1,157 @@
+import type { KeyHandler, KeyOutcome } from '../core/contracts/key-handler';
+import type { ActiveCell, GridMode } from '../core/logic/grid-navigation';
+import { KeyRouter } from './key-router';
+
+/** A handler that records its name when asked and answers `outcome`. */
+function handler(name: string, calls: string[], outcome: KeyOutcome = 'pass'): KeyHandler {
+  return {
+    onKey: vi.fn(() => {
+      calls.push(name);
+      return outcome;
+    }),
+  };
+}
+
+/**
+ * A grid with one cell holding a button, and a router over stub handlers. `outcomes` sets what
+ * each handler answers; `gesture` makes a gesture run; `mode` is the active cell's mode.
+ */
+function setUp(
+  options: {
+    outcomes?: Partial<Record<'menu' | 'resizing' | 'sorting' | 'focus', KeyOutcome>>;
+    gesture?: boolean;
+    mode?: GridMode;
+    active?: boolean;
+  } = {},
+) {
+  const calls: string[] = [];
+  const host = document.createElement('div');
+  const cell = document.createElement('div');
+  cell.setAttribute('role', 'gridcell');
+  const widget = document.createElement('button');
+  cell.append(widget);
+  host.append(cell);
+  const outside = document.createElement('span');
+  host.append(outside);
+
+  const active: ActiveCell = {
+    row: 1,
+    col: 0,
+    rowKey: 'a',
+    columnId: 'name',
+    mode: options.mode ?? 'navigation',
+  };
+  const gesture = handler('gesture', calls);
+  const focus = {
+    ...handler('focus', calls, options.outcomes?.focus),
+    active: () => (options.active === false ? null : active),
+    onInteractionKey: vi.fn(() => calls.push('interaction')),
+  };
+  const router = new KeyRouter({
+    ownCell: (target) =>
+      target instanceof Element ? target.closest<HTMLElement>('[role=gridcell]') : null,
+    gestures: { current: () => (options.gesture ? gesture : null) },
+    focus,
+    headerMenu: handler('menu', calls, options.outcomes?.menu),
+    resizing: handler('resizing', calls, options.outcomes?.resizing),
+    sorting: handler('sorting', calls, options.outcomes?.sorting),
+  });
+  host.addEventListener('keydown', (event) => router.route(event));
+
+  /** Dispatches a keydown on `target` (the cell by default) and returns it. */
+  const press = (target: Element = cell, init: KeyboardEventInit = {}): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    target.dispatchEvent(event);
+    return event;
+  };
+  return { calls, cell, widget, outside, press };
+}
+
+describe('KeyRouter', () => {
+  describe('guards: nothing is asked', () => {
+    it('without an active cell', () => {
+      const { calls, press } = setUp({ active: false });
+
+      press();
+
+      expect(calls).toEqual([]);
+    });
+
+    it('for a key from outside the grid cells', () => {
+      const { calls, outside, press } = setUp();
+
+      press(outside);
+
+      expect(calls).toEqual([]);
+    });
+
+    it('for a key the content already handled with preventDefault()', () => {
+      const { calls, cell, press } = setUp();
+      cell.addEventListener('keydown', (event) => event.preventDefault());
+
+      press();
+
+      expect(calls).toEqual([]);
+    });
+
+    it('for a key typed while composing (IME)', () => {
+      const { calls, press } = setUp();
+
+      press(undefined, { isComposing: true });
+
+      expect(calls).toEqual([]);
+    });
+  });
+
+  it('a running gesture takes every key, even one it passes, before interaction mode', () => {
+    const { calls, press } = setUp({ gesture: true, mode: 'interaction' });
+
+    press();
+
+    expect(calls).toEqual(['gesture']);
+  });
+
+  it('interaction mode takes every key, from the cell or a widget in it', () => {
+    const { calls, widget, press } = setUp({ mode: 'interaction' });
+
+    press();
+    press(widget);
+
+    expect(calls).toEqual(['interaction', 'interaction']);
+  });
+
+  it('in navigation mode, a key typed into a widget stays with the widget', () => {
+    const { calls, widget, press } = setUp();
+
+    press(widget);
+
+    expect(calls).toEqual([]);
+  });
+
+  it('asks the navigation handlers in the keyboard contract order', () => {
+    const { calls, press } = setUp();
+
+    press();
+
+    expect(calls).toEqual(['menu', 'resizing', 'sorting', 'focus']);
+  });
+
+  it('stops at the first handler that returns stop', () => {
+    const { calls, press } = setUp({ outcomes: { resizing: 'stop' } });
+
+    press();
+
+    expect(calls).toEqual(['menu', 'resizing']);
+  });
+
+  it('never prevents the default itself', () => {
+    const { press } = setUp({ outcomes: { focus: 'stop' } });
+
+    expect(press().defaultPrevented).toBe(false);
+  });
+});

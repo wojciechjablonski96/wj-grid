@@ -1,17 +1,19 @@
 import { computed, signal } from '@angular/core';
+import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import { MenuStatus } from '../../core/contracts/menu-status';
 import { canHide } from '../../core/logic/can-hide';
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { PinSide, wouldPause } from '../../core/logic/pin-layout';
 import { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
 import { MenuItem, MenuItemId, MenuPinState, menuItems } from './menu-item';
+import { isMenuKey } from './menu-key';
 import { MenuCloseReason } from './wj-grid-header-menu';
 import type { GridContext } from '../../grid/grid-context';
 
 /**
  * The header menu (#265): which column has it open, its items, and the commands they run.
  */
-export class HeaderMenuState<T> implements MenuStatus {
+export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** The id of the column whose header menu is open, or null (#265, § 1). */
   readonly menuColumn = signal<string | null>(null);
 
@@ -37,6 +39,20 @@ export class HeaderMenuState<T> implements MenuStatus {
   });
 
   constructor(private readonly grid: GridContext<T>) {}
+
+  /** Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it (#265, § 3). */
+  onKey(event: KeyboardEvent): KeyOutcome {
+    const active = this.grid.focus.active();
+    const header = active?.row === 0 ? this.grid.resolved()[active.col] : undefined;
+    if (!header || !this.hasMenu(header) || !isMenuKey(event)) {
+      return 'pass';
+    }
+    event.preventDefault();
+    if (!event.repeat) {
+      this.openMenu(header.id);
+    }
+    return 'stop';
+  }
 
   /** A header has a menu when it has items (#262 D10). */
   hasMenu(column: WjGridResolvedColumn<T>): boolean {

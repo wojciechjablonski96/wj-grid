@@ -1,0 +1,61 @@
+import type { KeyHandler } from '../core/contracts/key-handler';
+import type { ActiveCell } from '../core/logic/grid-navigation';
+
+/** What {@link KeyRouter} reads and calls. */
+export interface KeyRouterDeps {
+  /** The grid cell an event target belongs to, if it is one of this grid's. */
+  readonly ownCell: (target: EventTarget | null) => HTMLElement | null;
+  /** The running gesture, which takes every key. */
+  readonly gestures: { current(): KeyHandler | null };
+  /** The active cell and interaction mode; also the last navigation handler. */
+  readonly focus: KeyHandler & {
+    active(): ActiveCell | null;
+    onInteractionKey(event: KeyboardEvent, cell: HTMLElement): void;
+  };
+  readonly headerMenu: KeyHandler;
+  readonly resizing: KeyHandler;
+  readonly sorting: KeyHandler;
+}
+
+/**
+ * Where a key pressed on the grid goes (ADR-0007, the keyboard contract): guards, then two
+ * exclusive levels (the running gesture, interaction mode), then the navigation handlers in a
+ * fixed order until one returns `'stop'`. The router never calls `preventDefault()`; each
+ * handler does.
+ */
+export class KeyRouter {
+  /** The navigation handlers, in the order they are asked. */
+  private readonly handlers: readonly KeyHandler[];
+
+  constructor(private readonly deps: KeyRouterDeps) {
+    this.handlers = [deps.headerMenu, deps.resizing, deps.sorting, deps.focus];
+  }
+
+  route(event: KeyboardEvent): void {
+    const active = this.deps.focus.active();
+    const cell = this.deps.ownCell(event.target);
+    // A key the content handled with preventDefault() is never taken, in either mode.
+    if (!active || !cell || event.defaultPrevented || event.isComposing) {
+      return;
+    }
+    // A running gesture takes every key, including keys it ignores.
+    const gesture = this.deps.gestures.current();
+    if (gesture) {
+      gesture.onKey(event, cell);
+      return;
+    }
+    if (active.mode === 'interaction') {
+      this.deps.focus.onInteractionKey(event, cell);
+      return;
+    }
+    // In navigation mode a key typed into a widget inside the cell stays with the widget.
+    if (event.target !== cell) {
+      return;
+    }
+    for (const handler of this.handlers) {
+      if (handler.onKey(event, cell) === 'stop') {
+        return;
+      }
+    }
+  }
+}

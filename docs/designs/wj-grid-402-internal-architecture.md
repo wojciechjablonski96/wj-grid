@@ -1366,7 +1366,25 @@ squashed, so the `git mv` commit reaches `develop`.
 *   Files changed: `grid/key-router.ts`, `key-router.spec.ts`, `grid/sort-key-handler.ts`,
     `features/header-menu/menu-key.ts`, `grid/wj-grid.ts`,
     `features/header-menu/header-menu-state.ts`, `features/resizing/column-resizing.ts`,
-    `features/focus/grid-focus.ts`.
+    `features/focus/grid-focus.ts`; also `grid/grid-context.ts`, the specs below and the READMEs
+    of `src/`, `grid/` and `header-menu/`.
+*   Departures and details (#409):
+    *   Context: + `state`, `pageRows` / − none, not none / none. `GridFocus.onKey` needs the
+        row count only when rows are shown, and the page size; both are members of `FocusPort`
+        (step 8). `pageRows` is a function the component builds from `viewportHeight`,
+        `headerHeight`, `rowHeight` and `rootFontSize` (`TODO(stage 9)`: `ViewMetrics`). The
+        row count is `rowKeys().length`, which equals `items().length`.
+    *   `KeyRouter` takes its handlers by name (`headerMenu`, `resizing`, `sorting`, `focus`)
+        and builds the literal list `[headerMenu, resizing, sorting, focus]` in its constructor.
+        `focus` also gives `active()` and `onInteractionKey`; `gestures` gives `current()`.
+    *   `ColumnResizing.onKey` takes Ctrl/Cmd+Enter only while it has no gesture. The other
+        owners need no change: a gesture owner is asked at level 1 only while its gesture
+        runs.
+    *   The host listener still calls the protected `onKeydown`, now one line, so the API
+        report does not change.
+*   Specs: `grid/key-router.spec.ts` (the four guards, both exclusive levels, the widget target,
+    the handler order, the first `'stop'` ending routing, no `preventDefault()` from the
+    router), `grid/sort-key-handler.spec.ts` and `features/header-menu/menu-key.spec.ts`.
 
 **Stage 7: column, row and sort models.**
 

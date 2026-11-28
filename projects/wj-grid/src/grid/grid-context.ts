@@ -57,6 +57,10 @@ export interface GridContext<T> {
   readonly viewportHeight: WritableSignal<number>;
   // TODO(stage 9): RowModel's, through FocusPort.
   readonly rowKeys: Signal<readonly unknown[]>;
+  /** What the body shows: the rows, or the slot of the state that replaces them. */
+  readonly state: Signal<'error' | 'rows' | 'loading' | 'empty'>;
+  /** The rows in one page, for PageUp and PageDown. */
+  readonly pageRows: () => number;
   readonly tooltip: Signal<ElementRef<HTMLElement>>;
   readonly menuElement: Signal<ElementRef | undefined>;
 

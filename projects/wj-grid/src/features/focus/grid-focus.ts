@@ -1,5 +1,12 @@
 import { DestroyRef, Signal, linkedSignal } from '@angular/core';
-import { ActiveCell, GridPosition, recoverFocus } from '../../core/logic/grid-navigation';
+import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
+import {
+  ActiveCell,
+  GridPosition,
+  RESERVED,
+  nextCell,
+  recoverFocus,
+} from '../../core/logic/grid-navigation';
 import {
   parkWidgets,
   reparkWidgets,
@@ -24,7 +31,7 @@ export interface ActivateOptions {
  * the reveal the next render does. The only writer of that state (ADR-0007); the other features
  * call its commands.
  */
-export class GridFocus<T> {
+export class GridFocus<T> implements KeyHandler {
   /** The user has moved or focused a cell (keys, click, Tab entry). */
   private moved = false;
 
@@ -144,6 +151,52 @@ export class GridFocus<T> {
       this.closeCell();
       cell.focus({ preventScroll: true });
     }
+  }
+
+  /**
+   * A key in navigation mode, last of the router's handlers: Enter or F2 go into the active
+   * cell's widgets (a cell without any ignores the key); other keys move the active cell.
+   */
+  onKey(event: KeyboardEvent, cell: HTMLElement): KeyOutcome {
+    const active = this.current();
+    if (!active) {
+      return 'pass';
+    }
+    const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+    if (plain && (event.key === 'Enter' || event.key === 'F2')) {
+      // From the active cell, which may be ahead of DOM focus when keys come fast.
+      const target = this.grid.cellAt(active.row, active.col) ?? cell;
+      const widgets = widgetsOf(target);
+      if (widgets.length > 0) {
+        event.preventDefault();
+        this.openCellAt(target);
+        widgets[0].focus();
+      }
+      return 'stop';
+    }
+    const rows = this.grid.state() === 'rows';
+    const result = nextCell(
+      // From the active cell, not the focused element: keys pressed faster than the grid renders
+      // (key repeat) each move on from the previous one. Without rows, focus is on the header.
+      { row: rows ? active.row : 0, col: active.col },
+      event.key,
+      { ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey, alt: event.altKey },
+      {
+        rowCount: rows ? this.grid.rowKeys().length : 0,
+        colCount: this.grid.resolved().length,
+        pageRows: this.grid.pageRows(),
+        rtl: this.grid.isRtl(),
+      },
+    );
+    if (result === null) {
+      return 'pass';
+    }
+    event.preventDefault();
+    if (result !== RESERVED) {
+      const ctrlHome = event.key === 'Home' && (event.ctrlKey || event.metaKey);
+      this.activate(result, { reveal: ctrlHome ? 'top' : 'nearest', moved: true });
+    }
+    return 'stop';
   }
 
   onFocusIn(event: FocusEvent): void {
