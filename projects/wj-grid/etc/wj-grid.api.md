@@ -24,7 +24,6 @@ export const WJ_GRID_IT: WjGridTextSet;
 // @public
 export class WjGrid<T = unknown> {
     constructor();
-    protected readonly active: WritableSignal<ActiveCell | null>;
     // (undocumented)
     protected readonly announcer: GridAnnouncer;
     protected readonly anyMenu: Signal<boolean>;
@@ -47,6 +46,8 @@ export class WjGrid<T = unknown> {
     // (undocumented)
     protected readonly drag: ColumnDrag<T>;
     readonly error: InputSignalWithTransform<boolean, unknown>;
+    // (undocumented)
+    protected readonly focus: GridFocus<T>;
     protected readonly gridId: string;
     protected readonly headerHeight: Signal<number>;
     protected readonly headers: Signal<Map<string, HeaderView>>;
@@ -59,10 +60,6 @@ export class WjGrid<T = unknown> {
     protected readonly menu: HeaderMenuState<T>;
     protected readonly movingId: Signal<string | null>;
     protected onClick(event: MouseEvent): void;
-    // (undocumented)
-    protected onFocusIn(event: FocusEvent): void;
-    // (undocumented)
-    protected onFocusOut(event: FocusEvent): void;
     // (undocumented)
     protected onKeydown(event: KeyboardEvent): void;
     // (undocumented)

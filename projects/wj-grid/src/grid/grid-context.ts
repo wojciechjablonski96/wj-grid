@@ -16,6 +16,7 @@ import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridSortCommand, WjGridSortDirection } from '../core/model/wj-grid-sort';
 import type { GridAnnouncer } from '../core/services/grid-announcer';
 import type { CellTooltip } from '../features/tooltip/cell-tooltip';
+import type { GridFocus } from '../features/focus/grid-focus';
 import type { ColumnResizing } from '../features/resizing/column-resizing';
 import type { MoveMode } from '../features/reordering/move-mode';
 import type { ColumnDrag } from '../features/reordering/column-drag';
@@ -53,14 +54,13 @@ export interface GridContext<T> {
   readonly rootFontSize: WritableSignal<number>;
   readonly scrollTop: WritableSignal<number>;
   readonly viewportHeight: WritableSignal<number>;
+  // TODO(stage 9): RowModel's, through FocusPort.
+  readonly rowKeys: Signal<readonly unknown[]>;
   readonly gesture: WritableSignal<Gesture>;
-  readonly active: WritableSignal<ActiveCell | null>;
   readonly tooltip: Signal<ElementRef<HTMLElement>>;
   readonly menuElement: Signal<ElementRef | undefined>;
 
-  hasFocus: boolean;
   placeClick: boolean;
-  revealPending: 'top' | 'nearest' | null;
 
   readonly activeAt: (position: GridPosition) => ActiveCell;
   readonly cellAt: (row: number, col: number) => HTMLElement | null;
@@ -75,6 +75,7 @@ export interface GridContext<T> {
   readonly endGesture: (how: 'commit' | 'cancel') => void;
 
   readonly announcer: GridAnnouncer;
+  readonly focus: GridFocus<T>;
   readonly cellTooltip: CellTooltip<T>;
   readonly resizing: ColumnResizing<T>;
   readonly moving: MoveMode<T>;

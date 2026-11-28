@@ -118,8 +118,7 @@ export class ColumnChooserState<T> {
     }
     const shown = this.grid.resolved().length;
     if (shown > 0) {
-      this.grid.hasFocus = true;
-      this.grid.active.set(this.grid.activeAt({ row: 0, col: Math.min(index, shown - 1) }));
+      this.grid.focus.activate({ row: 0, col: Math.min(index, shown - 1) }, { claimFocus: true });
     }
     this.grid.announcer.announceLater(() =>
       this.grid.intl.texts().columnHidden(this.grid.headerOf(columnId)),
@@ -194,7 +193,7 @@ export class ColumnChooserState<T> {
     if ('columnId' in returnTo) {
       const index = this.grid.resolved().findIndex((c) => c.id === returnTo.columnId);
       if (index >= 0) {
-        this.grid.active.set(this.grid.activeAt({ row: 0, col: index }));
+        this.grid.focus.activate({ row: 0, col: index });
         this.grid.headerCellOf(returnTo.columnId)?.focus({ preventScroll: true });
         return;
       }
@@ -202,7 +201,7 @@ export class ColumnChooserState<T> {
       returnTo.element.focus({ preventScroll: true });
       return;
     }
-    const active = this.grid.active();
+    const active = this.grid.focus.active();
     if (active) {
       this.grid.cellAt(active.row, active.col)?.focus({ preventScroll: true });
     }

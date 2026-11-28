@@ -103,8 +103,7 @@ export class HeaderMenuState<T> implements MenuStatus {
     this.grid.pinning.update((pinning) => ({ ...pinning, [columnId]: pin }));
     const col = this.grid.resolved().findIndex((c) => c.id === columnId);
     if (col >= 0) {
-      this.grid.revealPending = 'nearest';
-      this.grid.active.set(this.grid.activeAt({ row: 0, col }));
+      this.grid.focus.activate({ row: 0, col }, { reveal: 'nearest' });
     }
     const texts = this.grid.intl.texts();
     const header = this.grid.headerOf(columnId);
@@ -136,9 +135,9 @@ export class HeaderMenuState<T> implements MenuStatus {
       return;
     }
     this.grid.cellTooltip.hideTooltip();
-    const active = this.grid.active();
+    const active = this.grid.focus.active();
     if (active?.row !== 0 || active.col !== index) {
-      this.grid.active.set(this.grid.activeAt({ row: 0, col: index }));
+      this.grid.focus.activate({ row: 0, col: index });
     }
     this.menuColumn.set(columnId);
   }
@@ -160,7 +159,7 @@ export class HeaderMenuState<T> implements MenuStatus {
         header.focus({ preventScroll: true });
       } else {
         // The effect after the render focuses the active cell.
-        this.grid.hasFocus = true;
+        this.grid.focus.reclaim();
       }
     }
     this.menuColumn.set(null);

@@ -74,8 +74,7 @@ export class MoveMode<T> {
     this.grid.gesture.set({ kind: 'move-mode', columnId, target });
     const col = this.grid.resolved().findIndex((c) => c.id === columnId);
     if (col >= 0) {
-      this.grid.revealPending = 'nearest';
-      this.grid.active.set(this.grid.activeAt({ row: 0, col }));
+      this.grid.focus.activate({ row: 0, col }, { reveal: 'nearest' });
     }
   }
 

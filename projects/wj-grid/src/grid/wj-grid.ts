@@ -15,7 +15,6 @@ import {
   input,
   isDevMode,
   isSignal,
-  linkedSignal,
   model,
   output,
   signal,
@@ -28,9 +27,8 @@ import {
   RESERVED,
   nextCell,
   pageRows,
-  recoverFocus,
 } from '../core/logic/grid-navigation';
-import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from '../core/logic/grid-widgets';
+import { widgetsOf } from '../core/logic/grid-widgets';
 import { duplicateIds, effectiveOrder, move } from '../core/logic/column-order';
 import { chosenSides, pinGroups, pinLayout, samePinLayout } from '../core/logic/pin-layout';
 import {
@@ -57,6 +55,7 @@ import { Gesture, IDLE } from '../core/contracts/gesture';
 import { canHide } from '../core/logic/can-hide';
 import { pointerWidth, usableWidth } from '../core/logic/resize-width';
 import { GridContext } from './grid-context';
+import { GridFocus } from '../features/focus/grid-focus';
 import { GridAnnouncer } from '../core/services/grid-announcer';
 import { CellTooltip } from '../features/tooltip/cell-tooltip';
 import { ColumnResizing } from '../features/resizing/column-resizing';
@@ -225,8 +224,8 @@ interface RenderedRow<T> {
     '[style.scroll-padding-inline-end.rem]': 'pinLayout().end',
     '(scroll)': 'onScroll()',
     '(keydown)': 'onKeydown($event)',
-    '(focusin)': 'onFocusIn($event)',
-    '(focusout)': 'onFocusOut($event)',
+    '(focusin)': 'focus.onFocusIn($event)',
+    '(focusout)': 'focus.onFocusOut($event)',
     // Delegated: pointerenter and pointerleave do not bubble.
     '(pointerover)': 'cellTooltip.onPointerOver($event)',
     '(pointerout)': 'cellTooltip.onPointerOut($event)',
@@ -375,19 +374,6 @@ export class WjGrid<T = unknown> {
    * next touch starts, as the browser reads `touch-action` when a touch begins.
    */
   protected readonly touchPointer = signal(false);
-
-  /**
-   * The active cell: the single Tab stop. Recovered in the same computation as the data, so the
-   * template never reads a stale position.
-   */
-  protected readonly active = linkedSignal<
-    { keys: readonly unknown[]; ids: readonly string[] },
-    ActiveCell | null
-  >({
-    source: () => ({ keys: this.keys(), ids: this.resolved().map((c) => c.id) }),
-    computation: (source, previous) =>
-      recoverFocus(previous?.value ?? null, source.keys, source.ids, this.moved),
-  });
 
   // ----- Derived state -----
 
@@ -612,7 +598,7 @@ export class WjGrid<T = unknown> {
       index,
       offset: index * height,
     });
-    const activeIndex = (this.active()?.row ?? 0) - 1;
+    const activeIndex = (this.focus.active()?.row ?? 0) - 1;
     const isDataRow = activeIndex >= 0 && activeIndex < items.length;
     const rows: RenderedRow<T>[] = [];
     if (isDataRow && activeIndex < first) {
@@ -746,21 +732,6 @@ export class WjGrid<T = unknown> {
 
   private destroyed = false;
 
-  /** The user has moved or focused a cell (keys, click, Tab entry). */
-  private moved = false;
-
-  /** The grid holds DOM focus, or held it when its focused element was removed. */
-  private hasFocus = false;
-
-  /** How the effect must reveal the active cell after a key moved it. */
-  private revealPending: 'top' | 'nearest' | null = null;
-
-  /** The cell whose widgets are back in the Tab order (interaction mode). */
-  private openCell: HTMLElement | null = null;
-
-  /** The element in a cell that last received focus, to restore it after a re-sort. */
-  private lastFocused: HTMLElement | null = null;
-
   /** The cell a press started on, so a drag that ends on a header does not sort it (#260, § 4). */
   private pressedCell: HTMLElement | null = null;
 
@@ -772,6 +743,7 @@ export class WjGrid<T = unknown> {
   private readonly context = WjGrid.contextOf(this);
 
   protected readonly announcer = new GridAnnouncer();
+  protected readonly focus = new GridFocus(this.context);
   protected readonly cellTooltip = new CellTooltip(this.context);
   protected readonly resizing = new ColumnResizing(this.context);
   private readonly moving = new MoveMode(this.context);
@@ -809,12 +781,7 @@ export class WjGrid<T = unknown> {
         }
         this.destroyRef.onDestroy(() => observer.disconnect());
       }
-      // Widgets in cells leave the Tab order as soon as they are in the DOM: with new rows, and
-      // with content a cell template renders later (@if, @defer, async data).
-      parkWidgets(this.host);
-      const widgets = new MutationObserver(() => parkWidgets(this.host));
-      widgets.observe(this.host, { childList: true, subtree: true });
-      this.destroyRef.onDestroy(() => widgets.disconnect());
+      this.focus.observeWidgets();
     });
 
     this.destroyRef.onDestroy(() => {
@@ -854,7 +821,8 @@ export class WjGrid<T = unknown> {
       this.resolved();
       this.rendered();
       this.state();
-      this.syncFocus(this.active());
+      // Reads the active cell too.
+      this.focus.sync();
     });
 
     if (isDevMode()) {
@@ -937,7 +905,7 @@ export class WjGrid<T = unknown> {
 
   /** 0 for the active cell, -1 for the others; no Tab stop while loading or failed. */
   protected tabIndexOf(row: number, col: number): number {
-    const active = this.active();
+    const active = this.focus.active();
     const state = this.state();
     if (!active || state === 'error' || state === 'loading') {
       return -1;
@@ -946,7 +914,7 @@ export class WjGrid<T = unknown> {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    const active = this.active();
+    const active = this.focus.active();
     const cell = this.ownCell(event.target);
     // A key the content handled with preventDefault() is never taken, in either mode.
     if (!active || !cell || event.defaultPrevented || event.isComposing) {
@@ -994,7 +962,7 @@ export class WjGrid<T = unknown> {
       return;
     }
     if (active.mode === 'interaction') {
-      this.onInteractionKey(event, cell);
+      this.focus.onInteractionKey(event, cell);
       return;
     }
     // In navigation mode a key typed into a widget inside the cell stays with the widget.
@@ -1041,7 +1009,7 @@ export class WjGrid<T = unknown> {
       const widgets = widgetsOf(target);
       if (widgets.length > 0) {
         event.preventDefault();
-        this.openCellAt(target);
+        this.focus.openCellAt(target);
         widgets[0].focus();
       }
       return;
@@ -1068,11 +1036,8 @@ export class WjGrid<T = unknown> {
     if (result === RESERVED) {
       return;
     }
-    this.moved = true;
     const ctrlHome = event.key === 'Home' && (event.ctrlKey || event.metaKey);
-    this.revealPending = ctrlHome ? 'top' : 'nearest';
-    // Always a new object, so the effect runs and reveals the cell even when it did not move.
-    this.active.set(this.activeAt(result));
+    this.focus.activate(result, { reveal: ctrlHome ? 'top' : 'nearest', moved: true });
   }
 
   protected onPointerDown(event: PointerEvent): void {
@@ -1206,174 +1171,6 @@ export class WjGrid<T = unknown> {
     return getComputedStyle(this.host).direction === 'rtl';
   }
 
-  /**
-   * Interaction mode: Tab and Shift+Tab cycle through the cell's widgets, wrapping (focus stays
-   * in the cell on purpose); Escape or F2 go back to the cell. Every other key is the content's.
-   */
-  private onInteractionKey(event: KeyboardEvent, cell: HTMLElement): void {
-    if (cell !== this.openCell) {
-      return;
-    }
-    if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const widgets = widgetsOf(cell);
-      if (widgets.length === 0) {
-        return;
-      }
-      event.preventDefault();
-      const step = event.shiftKey ? -1 : 1;
-      const index = widgets.findIndex((w) => w.contains(event.target as Node));
-      const next = index < 0 ? (step > 0 ? 0 : widgets.length - 1) : index + step;
-      widgets[(next + widgets.length) % widgets.length].focus();
-    } else if (event.key === 'Escape' || event.key === 'F2') {
-      event.preventDefault();
-      this.closeCell();
-      cell.focus({ preventScroll: true });
-    }
-  }
-
-  /** Gives the cell's widgets their Tab order back and switches to interaction mode. */
-  private openCellAt(cell: HTMLElement): void {
-    if (this.openCell && this.openCell !== cell) {
-      reparkWidgets(this.openCell);
-    }
-    unparkWidgets(cell);
-    this.openCell = cell;
-    this.active.set({ ...this.activeAt(this.positionOf(cell)), mode: 'interaction' });
-  }
-
-  /** Parks the open cell's widgets again and switches back to navigation mode. */
-  private closeCell(): void {
-    if (this.openCell?.isConnected) {
-      reparkWidgets(this.openCell);
-    }
-    this.openCell = null;
-    const active = this.active();
-    if (active?.mode === 'interaction') {
-      this.active.set({ ...active, mode: 'navigation' });
-    }
-  }
-
-  protected onFocusIn(event: FocusEvent): void {
-    if (event.target === this.host) {
-      const active = this.active();
-      if (active) {
-        this.cellAt(active.row, active.col)?.focus({ preventScroll: true });
-      }
-      return;
-    }
-    const cell = this.ownCell(event.target);
-    if (!this.active() || !cell) {
-      return;
-    }
-    this.hasFocus = true;
-    this.moved = true;
-    this.lastFocused = event.target as HTMLElement;
-    if (event.target !== cell) {
-      // A click on a widget, or the app focusing one: interaction mode in that cell.
-      if (cell !== this.openCell) {
-        this.openCellAt(cell);
-      }
-      return;
-    }
-    if (this.openCell) {
-      this.closeCell();
-    }
-    const active = this.active();
-    const { row, col } = this.positionOf(cell);
-    if (active && (row !== active.row || col !== active.col)) {
-      this.active.set(this.activeAt({ row, col }));
-    }
-    if (this.resizing.draft() || this.moving.moveMode || this.drag.columnDrag()) {
-      // No tooltip during a resize (it would cover the edge, § 6), a move or a column drag.
-      return;
-    }
-    // Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once.
-    const truncated = this.cellTooltip.tooltipTarget(cell);
-    if (truncated) {
-      this.cellTooltip.showTooltip(truncated, true);
-    } else {
-      this.cellTooltip.hideIfOpen();
-    }
-  }
-
-  protected onFocusOut(event: FocusEvent): void {
-    const target = event.target as Element;
-    this.cellTooltip.hideIfOpen();
-    // Decided after the render: a re-sort that moved the focused element has been refocused by
-    // the effect by then, and a removed element is recovered by it.
-    queueMicrotask(() => {
-      const current = this.host.ownerDocument.activeElement;
-      const mode = this.resizing.resizeMode;
-      if (mode && current !== this.headerCellOf(mode.columnId)) {
-        // Focus left the header in resize mode: the width shown is kept (§ 4.1).
-        this.resizing.confirmResize();
-      }
-      if (
-        this.moving.moveMode &&
-        target.isConnected &&
-        this.ownCell(current)?.dataset['row'] !== '0'
-      ) {
-        // Focus left the header row in move mode: the order shown is kept (§ 6).
-        this.moving.confirmMove();
-      }
-      if (this.openCell && !this.openCell.contains(current) && target.isConnected) {
-        // Focus left the open cell (a click elsewhere, or the content's own logic).
-        this.closeCell();
-      }
-      if (this.ownCell(current) || !target.isConnected) {
-        return;
-      }
-      this.hasFocus = false;
-    });
-  }
-
-  /**
-   * Moves DOM focus to the active cell when the grid holds focus, or to the header cell of its
-   * column when its row is not rendered (error, loading), then reveals it after a key.
-   */
-  private syncFocus(active: ActiveCell | null): void {
-    if (!active) {
-      return;
-    }
-    const target = this.cellAt(active.row, active.col) ?? this.cellAt(0, active.col);
-    if (!target) {
-      return;
-    }
-    const open = this.openCell;
-    if (open && (open !== target || active.mode !== 'interaction' || !open.isConnected)) {
-      // The data moved the active cell elsewhere (or switched the mode back): park the old one.
-      this.closeCell();
-    }
-    if (this.hasFocus) {
-      const doc = this.host.ownerDocument;
-      const current = doc.activeElement;
-      const lost = current === null || current === doc.body;
-      const last = this.lastFocused;
-      if (lost && this.openCell === target && last?.isConnected && target.contains(last)) {
-        // A re-sort moved the row with focus inside a widget: back to that widget.
-        last.focus({ preventScroll: true });
-      } else if (lost || (this.ownCell(current) && !target.contains(current))) {
-        // A template re-created under the focus: back to the cell, in navigation mode.
-        if (this.openCell) {
-          this.closeCell();
-        }
-        target.focus({ preventScroll: true });
-      } else if (!target.contains(current)) {
-        // Focus went elsewhere on the page: never take it back.
-        this.hasFocus = false;
-      }
-    }
-    const reveal = this.revealPending;
-    this.revealPending = null;
-    if (reveal === 'top') {
-      // A sticky header cell is always in view: show the top of the data too.
-      this.host.scrollTop = 0;
-    }
-    if (reveal) {
-      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
-  }
-
   private activeAt({ row, col }: GridPosition): ActiveCell {
     return {
       row,
@@ -1382,10 +1179,6 @@ export class WjGrid<T = unknown> {
       columnId: this.resolved()[col].id,
       mode: 'navigation',
     };
-  }
-
-  private positionOf(cell: HTMLElement): GridPosition {
-    return { row: Number(cell.dataset['row']), col: Number(cell.dataset['col']) };
   }
 
   /** The cell of this grid that contains `target`, ignoring the cells of a nested grid. */
@@ -1514,27 +1307,15 @@ export class WjGrid<T = unknown> {
       rootFontSize: grid.rootFontSize,
       scrollTop: grid.scrollTop,
       viewportHeight: grid.viewportHeight,
+      rowKeys: grid.keys,
       gesture: grid.gesture,
-      active: grid.active,
       tooltip: grid.tooltip,
       menuElement: grid.menuElement,
-      get hasFocus() {
-        return grid.hasFocus;
-      },
-      set hasFocus(value) {
-        grid.hasFocus = value;
-      },
       get placeClick() {
         return grid.placeClick;
       },
       set placeClick(value) {
         grid.placeClick = value;
-      },
-      get revealPending() {
-        return grid.revealPending;
-      },
-      set revealPending(value) {
-        grid.revealPending = value;
       },
       activeAt: (position) => grid.activeAt(position),
       cellAt: (row, col) => grid.cellAt(row, col),
@@ -1548,6 +1329,9 @@ export class WjGrid<T = unknown> {
       endGesture: (how) => grid.endGesture(how),
       get announcer() {
         return grid.announcer;
+      },
+      get focus() {
+        return grid.focus;
       },
       get cellTooltip() {
         return grid.cellTooltip;

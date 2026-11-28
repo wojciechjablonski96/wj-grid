@@ -144,7 +144,7 @@ export class ColumnResizing<T> {
     }
     // The mode first, so the focus move does not open the tooltip.
     this.enterResizeMode(this.grid.resolved()[index], press.original, false);
-    this.grid.active.set(this.grid.activeAt({ row: 0, col: index }));
+    this.grid.focus.activate({ row: 0, col: index });
     this.grid.headerCellOf(press.columnId)?.focus({ preventScroll: true });
   }
 
@@ -385,7 +385,7 @@ export class ColumnResizing<T> {
     afterNextRender(
       () => {
         const focused = this.grid.host.ownerDocument.activeElement;
-        const cell = this.grid.hasFocus ? this.grid.ownCell(focused) : null;
+        const cell = this.grid.focus.holds() ? this.grid.ownCell(focused) : null;
         const truncated = cell === focused ? this.grid.cellTooltip.tooltipTarget(cell) : null;
         if (truncated && !this.draft()) {
           this.grid.cellTooltip.showTooltip(truncated, true);

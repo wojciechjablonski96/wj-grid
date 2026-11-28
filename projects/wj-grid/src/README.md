@@ -46,6 +46,9 @@ Public (`public-api.ts`):
 
 Internal feature classes (each built with the `GridContext<T>` of `grid/grid-context.ts`):
 
+- `GridFocus` (`features/focus/grid-focus.ts`): the active cell and DOM focus, the only writer
+  of both; `active` (read only), `activate`, `reclaim`, `holds`, `openCellAt`, `closeCell`,
+  `sync`, `onFocusIn`, `onFocusOut`, `onInteractionKey`, `observeWidgets`.
 - `CellTooltip` (`features/tooltip/cell-tooltip.ts`): the truncated-text popover.
 - `ColumnResizing` (`features/resizing/column-resizing.ts`): handle drag, double-click fit, keyboard
   resize mode, width resets; `draft` signal.
@@ -104,8 +107,8 @@ Internal pure helpers:
   pause its side is disabled.
 - One gesture at a time (`Gesture` in `core/contracts/gesture.ts`): resize press, resize mode, move
   mode and move press never overlap; a pointer drag starts only past `DRAG_THRESHOLD` (4 px).
-- Single Tab stop: one cell is tabbable (`active`, recovered after row or column changes by
-  `recoverFocus`); widgets inside cells are parked out of the Tab order by
+- Single Tab stop: one cell is tabbable (`GridFocus.active`, recovered after row or column
+  changes by `recoverFocus`; only `GridFocus` writes it); widgets inside cells are parked out of the Tab order by
   `core/logic/grid-widgets.ts` (original `tabindex` kept in `data-wj-grid-tabindex`, `inert` never
   used).
 - `nextCell`: logical row 0 is the header; arrows clamp and never wrap, Left/Right swap in RTL;
@@ -145,9 +148,11 @@ Internal pure helpers:
 ## Side Effects
 
 - `WjGrid` emits `apiReady` once after the first render, observes the host and header size
-  (`ResizeObserver`), re-parks cell widgets when cells change (`MutationObserver`), and cleans
-  up observers, listeners, timers and animation frames on destroy.
-- It moves DOM focus to the active cell and scrolls it into view; it writes the polite live region
+  (`ResizeObserver`), and cleans up observers, listeners, timers and animation frames on destroy.
+- `GridFocus` re-parks cell widgets when cells change (`MutationObserver`, from the first render
+  to destroy), and, from the component's `afterRenderEffect`, moves DOM focus to the active cell
+  and scrolls it into view.
+- `WjGrid` writes the polite live region
   (`aria-live="polite"`, `aria-atomic`) from `GridAnnouncer.announcement`; the error, loading and
   empty slot sits in a second polite region, so a state change is read too.
 - Feature classes add pointer listeners with pointer capture during a gesture, use

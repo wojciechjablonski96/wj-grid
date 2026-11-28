@@ -1,0 +1,286 @@
+import { DestroyRef, Signal, linkedSignal } from '@angular/core';
+import { ActiveCell, GridPosition, recoverFocus } from '../../core/logic/grid-navigation';
+import {
+  parkWidgets,
+  reparkWidgets,
+  unparkWidgets,
+  widgetsOf,
+} from '../../core/logic/grid-widgets';
+import type { GridContext } from '../../grid/grid-context';
+
+/** How `activate` changes focus besides the active cell. */
+export interface ActivateOptions {
+  /** How the next `sync()` scrolls the cell into view; `null` (the default) leaves the scroll. */
+  readonly reveal?: 'top' | 'nearest' | null;
+  /** The grid takes DOM focus back on the next `sync()`, as when focus was in a menu. */
+  readonly claimFocus?: boolean;
+  /** The user moved the cell (keys): recovery after a data change follows it. */
+  readonly moved?: boolean;
+}
+
+/**
+ * The active cell (the single Tab stop) and DOM focus inside the grid: which cell is active and in
+ * which mode, whether the grid holds focus, the open cell of interaction mode and its widgets, and
+ * the reveal the next render does. The only writer of that state (ADR-0007); the other features
+ * call its commands.
+ */
+export class GridFocus<T> {
+  /** The user has moved or focused a cell (keys, click, Tab entry). */
+  private moved = false;
+
+  /** The grid holds DOM focus, or held it when its focused element was removed. */
+  private hasFocus = false;
+
+  /** How `sync()` must reveal the active cell after it moved. */
+  private revealPending: 'top' | 'nearest' | null = null;
+
+  /** The cell whose widgets are back in the Tab order (interaction mode). */
+  private openCell: HTMLElement | null = null;
+
+  /** The element in a cell that last received focus, to restore it after a re-sort. */
+  private lastFocused: HTMLElement | null = null;
+
+  private readonly current = linkedSignal<
+    { keys: readonly unknown[]; ids: readonly string[] },
+    ActiveCell | null
+  >({
+    source: () => ({ keys: this.grid.rowKeys(), ids: this.grid.resolved().map((c) => c.id) }),
+    computation: (source, previous) =>
+      recoverFocus(previous?.value ?? null, source.keys, source.ids, this.moved),
+  });
+
+  /**
+   * The active cell. Recovered in the same computation as the data, so the template never reads
+   * a stale position.
+   */
+  readonly active: Signal<ActiveCell | null> = this.current.asReadonly();
+
+  constructor(private readonly grid: GridContext<T>) {}
+
+  /**
+   * Makes the cell at `position` active, in navigation mode. Writes, in this order, the focus
+   * claim, `moved`, the reveal, then the cell, so `sync()` sees all three. Always a new object,
+   * so `sync()` runs and reveals the cell even when it did not move. A `reveal` left out keeps a
+   * pending one.
+   */
+  activate(position: GridPosition, options: ActivateOptions = {}): void {
+    if (options.claimFocus) {
+      this.hasFocus = true;
+    }
+    if (options.moved) {
+      this.moved = true;
+    }
+    if (options.reveal !== undefined) {
+      this.revealPending = options.reveal;
+    }
+    this.current.set(this.grid.activeAt(position));
+  }
+
+  /** The grid takes DOM focus back on the next `sync()` (focus was in a menu that closes). */
+  reclaim(): void {
+    this.hasFocus = true;
+  }
+
+  /** The grid holds DOM focus, or held it when its focused element was removed. */
+  holds(): boolean {
+    return this.hasFocus;
+  }
+
+  /** Gives the cell's widgets their Tab order back and switches to interaction mode. */
+  openCellAt(cell: HTMLElement): void {
+    if (this.openCell && this.openCell !== cell) {
+      reparkWidgets(this.openCell);
+    }
+    unparkWidgets(cell);
+    this.openCell = cell;
+    this.current.set({ ...this.grid.activeAt(positionOf(cell)), mode: 'interaction' });
+  }
+
+  /** Parks the open cell's widgets again and switches back to navigation mode. */
+  closeCell(): void {
+    if (this.openCell?.isConnected) {
+      reparkWidgets(this.openCell);
+    }
+    this.openCell = null;
+    const active = this.current();
+    if (active?.mode === 'interaction') {
+      this.current.set({ ...active, mode: 'navigation' });
+    }
+  }
+
+  /**
+   * Widgets in cells leave the Tab order as soon as they are in the DOM: with new rows, and with
+   * content a cell template renders later (@if, @defer, async data). Called once, after the first
+   * render; stops on destroy.
+   */
+  observeWidgets(): void {
+    const host = this.grid.host;
+    parkWidgets(host);
+    const widgets = new MutationObserver(() => parkWidgets(host));
+    widgets.observe(host, { childList: true, subtree: true });
+    this.grid.injector.get(DestroyRef).onDestroy(() => widgets.disconnect());
+  }
+
+  /**
+   * Interaction mode: Tab and Shift+Tab cycle through the cell's widgets, wrapping (focus stays
+   * in the cell on purpose); Escape or F2 go back to the cell. Every other key is the content's.
+   */
+  onInteractionKey(event: KeyboardEvent, cell: HTMLElement): void {
+    if (cell !== this.openCell) {
+      return;
+    }
+    if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const widgets = widgetsOf(cell);
+      if (widgets.length === 0) {
+        return;
+      }
+      event.preventDefault();
+      const step = event.shiftKey ? -1 : 1;
+      const index = widgets.findIndex((w) => w.contains(event.target as Node));
+      const next = index < 0 ? (step > 0 ? 0 : widgets.length - 1) : index + step;
+      widgets[(next + widgets.length) % widgets.length].focus();
+    } else if (event.key === 'Escape' || event.key === 'F2') {
+      event.preventDefault();
+      this.closeCell();
+      cell.focus({ preventScroll: true });
+    }
+  }
+
+  onFocusIn(event: FocusEvent): void {
+    if (event.target === this.grid.host) {
+      const active = this.current();
+      if (active) {
+        this.grid.cellAt(active.row, active.col)?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    const cell = this.grid.ownCell(event.target);
+    if (!this.current() || !cell) {
+      return;
+    }
+    this.hasFocus = true;
+    this.moved = true;
+    this.lastFocused = event.target as HTMLElement;
+    if (event.target !== cell) {
+      // A click on a widget, or the app focusing one: interaction mode in that cell.
+      if (cell !== this.openCell) {
+        this.openCellAt(cell);
+      }
+      return;
+    }
+    if (this.openCell) {
+      this.closeCell();
+    }
+    const active = this.current();
+    const { row, col } = positionOf(cell);
+    if (active && (row !== active.row || col !== active.col)) {
+      this.current.set(this.grid.activeAt({ row, col }));
+    }
+    // TODO(stage 5): read gestures.tooltipSuppressed() instead of the three features.
+    if (this.grid.resizing.draft() || this.grid.moving.moveMode || this.grid.drag.columnDrag()) {
+      // No tooltip during a resize (it would cover the edge, § 6), a move or a column drag.
+      return;
+    }
+    // Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once.
+    const tooltip = this.grid.cellTooltip;
+    const truncated = tooltip.tooltipTarget(cell);
+    if (truncated) {
+      tooltip.showTooltip(truncated, true);
+    } else {
+      tooltip.hideIfOpen();
+    }
+  }
+
+  onFocusOut(event: FocusEvent): void {
+    const target = event.target as Element;
+    this.grid.cellTooltip.hideIfOpen();
+    // Decided after the render: a re-sort that moved the focused element has been refocused by
+    // sync() by then, and a removed element is recovered by it.
+    queueMicrotask(() => {
+      const current = this.grid.host.ownerDocument.activeElement;
+      // TODO(stage 5): call gestures.current()?.onFocusLeft(current, target.isConnected).
+      const mode = this.grid.resizing.resizeMode;
+      if (mode && current !== this.grid.headerCellOf(mode.columnId)) {
+        // Focus left the header in resize mode: the width shown is kept (§ 4.1).
+        this.grid.resizing.confirmResize();
+      }
+      if (
+        this.grid.moving.moveMode &&
+        target.isConnected &&
+        this.grid.ownCell(current)?.dataset['row'] !== '0'
+      ) {
+        // Focus left the header row in move mode: the order shown is kept (§ 6).
+        this.grid.moving.confirmMove();
+      }
+      this.onFocusLeft(current, target.isConnected);
+    });
+  }
+
+  /**
+   * Moves DOM focus to the active cell when the grid holds focus, or to the header cell of its
+   * column when its row is not rendered (error, loading), then reveals it after a key. Run by
+   * the component's `afterRenderEffect`.
+   */
+  sync(): void {
+    const active = this.current();
+    if (!active) {
+      return;
+    }
+    const target = this.grid.cellAt(active.row, active.col) ?? this.grid.cellAt(0, active.col);
+    if (!target) {
+      return;
+    }
+    const open = this.openCell;
+    if (open && (open !== target || active.mode !== 'interaction' || !open.isConnected)) {
+      // The data moved the active cell elsewhere (or switched the mode back): park the old one.
+      this.closeCell();
+    }
+    if (this.hasFocus) {
+      const doc = this.grid.host.ownerDocument;
+      const current = doc.activeElement;
+      const lost = current === null || current === doc.body;
+      const last = this.lastFocused;
+      if (lost && this.openCell === target && last?.isConnected && target.contains(last)) {
+        // A re-sort moved the row with focus inside a widget: back to that widget.
+        last.focus({ preventScroll: true });
+      } else if (lost || (this.grid.ownCell(current) && !target.contains(current))) {
+        // A template re-created under the focus: back to the cell, in navigation mode.
+        if (this.openCell) {
+          this.closeCell();
+        }
+        target.focus({ preventScroll: true });
+      } else if (!target.contains(current)) {
+        // Focus went elsewhere on the page: never take it back.
+        this.hasFocus = false;
+      }
+    }
+    const reveal = this.revealPending;
+    this.revealPending = null;
+    if (reveal === 'top') {
+      // A sticky header cell is always in view: show the top of the data too.
+      this.grid.host.scrollTop = 0;
+    }
+    if (reveal) {
+      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
+  /**
+   * After a focus-out, once the gestures had their say: focus that left the open cell closes it
+   * (a click elsewhere, or the content's own logic), and focus that left the grid clears "holds
+   * focus". A removed element changes neither: `sync()` recovers it.
+   */
+  private onFocusLeft(focused: Element | null, targetConnected: boolean): void {
+    if (this.openCell && !this.openCell.contains(focused) && targetConnected) {
+      this.closeCell();
+    }
+    if (this.grid.ownCell(focused) || !targetConnected) {
+      return;
+    }
+    this.hasFocus = false;
+  }
+}
+
+function positionOf(cell: HTMLElement): GridPosition {
+  return { row: Number(cell.dataset['row']), col: Number(cell.dataset['col']) };
+}

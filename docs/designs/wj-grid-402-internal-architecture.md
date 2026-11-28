@@ -307,8 +307,9 @@ interface FocusCommands {
 }
 ```
 
-Defaults: `reveal: null`, `claimFocus: false`, `moved: false`. `activate` writes, in this
-order, `hasFocus` (when `claimFocus`), `moved` (when `moved`), the pending reveal, then
+Defaults: `claimFocus: false`, `moved: false`; `reveal` left out keeps any pending reveal.
+`activate` writes, in this order, `hasFocus` (when `claimFocus`), `moved` (when `moved`), the
+pending reveal (when `reveal` is given), then
 `active.set(activeAt(position))`, so `syncFocus` sees all three when the linked signal changes.
 Today's writes map as follows:
 
@@ -1255,6 +1256,16 @@ squashed, so the `git mv` commit reaches `develop`.
     signal and the plain `moved` field, `syncFocus` (renamed `sync()`, still registered with `afterRenderEffect`
     by the component), `onFocusIn`, `onFocusOut` and its microtask, `openCellAt`, `closeCell`,
     `onInteractionKey`, last focused, and widget parking.
+    *   Widget parking (the first `parkWidgets` and its `MutationObserver`) is
+        `GridFocus.observeWidgets()`, which the component calls from its `afterNextRender`. The
+        observer disconnects on the grid's `DestroyRef`, as before (#406).
+    *   The host listeners stay in the component's metadata and bind
+        `focus.onFocusIn($event)` and `focus.onFocusOut($event)`. In the API report, the
+        protected `active`, `onFocusIn` and `onFocusOut` give way to the protected `focus`.
+    *   The part of the focus-out microtask after the gestures is the private
+        `GridFocus.onFocusLeft(focused, targetConnected)`, the name the event flows use.
+    *   `activate` writes the pending reveal only when `reveal` is given: a call without it
+        keeps a pending one, as today's sites that set `active` without `revealPending` do.
 *   Every `hasFocus`, `revealPending` and `active.set` site maps as in "Focus commands". Touched:
     `features/resizing/column-resizing.ts`, `features/reordering/move-mode.ts`,
     `features/header-menu/header-menu-state.ts`,
@@ -1263,10 +1274,15 @@ squashed, so the `git mv` commit reaches `develop`.
     and `ctx.moving.confirmMove()`, and `onFocusIn` reads
     `ctx.resizing.draft() || ctx.moving.moveMode || ctx.drag.columnDrag()` (`TODO(stage 5)` on
     both).
+*   `features/focus/grid-focus.spec.ts`: unit specs over a stub context (recovery, `sync()`,
+    reveal, interaction mode, focus leaving the grid).
 *   Context: + `focus`, `rowKeys` (`TODO(stage 9)`) / − `active`, `hasFocus`, `revealPending`.
+    `rowKeys` is `Signal<readonly unknown[]>`, the type of today's `keys` and of
+    `recoverFocus`.
 *   Files changed: `features/focus/grid-focus.ts`, `grid-focus.spec.ts`, `grid/wj-grid.ts`,
-    `grid/wj-grid.html` (bindings that read `active`), `grid/grid-context.ts` and the four
-    feature files above.
+    `grid/grid-context.ts`, the four feature files above, `src/README.md` and
+    `features/README.md`. `grid/wj-grid.html` is unchanged: no binding reads `active`
+    (`tabIndexOf` and `rendered` read it in `wj-grid.ts`).
 
 **Stage 4: click gate.**
 
