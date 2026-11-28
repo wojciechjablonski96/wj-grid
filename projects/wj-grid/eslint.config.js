@@ -14,16 +14,17 @@ module.exports = defineConfig([
   {
     linterOptions: { reportUnusedDisableDirectives: 'error' },
   },
-  // Readable methods (CODING_STANDARDS.md): SonarSource's defaults for TypeScript.
+  // Readable methods (CODING_STANDARDS.md): SonarSource's defaults for TypeScript, specs and
+  // their helpers included (#439).
   {
     files: ['**/src/**/*.ts'],
-    ignores: ['**/*.spec.ts', '**/src/grid/testing/**'],
     plugins: { sonarjs },
     rules: {
       'sonarjs/cognitive-complexity': ['error', 15],
       'max-depth': ['error', 3],
       'max-params': ['error', 7],
       'max-lines-per-function': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
+      'sonarjs/no-identical-functions': 'error',
     },
   },
   {

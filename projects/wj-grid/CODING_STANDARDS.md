@@ -1,8 +1,8 @@
 # Coding standards of `@wojciechjablonski/grid`
 
-These rules apply to the production code of this library (`src/`, specs and `src/grid/testing/`
-excepted). They add to the client conventions
-(`client/.claude/skills/client-conventions/SKILL.md`) and the
+These rules apply to the code of this library (`src/`): the measured rules and the
+[Specs](#specs) section cover the specs and `src/grid/testing/` too. They add to the client
+conventions (`client/.claude/skills/client-conventions/SKILL.md`) and the
 [Angular style guide](https://angular.dev/style-guide); they do not repeat them. Design and
 reasons: `docs/designs/wj-grid-430-readable-code.md` (#430).
 
@@ -28,6 +28,7 @@ and by CI (`npm run lint`):
 | `max-depth`                                                 |     3 |
 | `max-params`                                                |     7 |
 | `max-lines-per-function` (blank lines and comments skipped) |   200 |
+| `sonarjs/no-identical-functions`                            |    on |
 
 An exception is one line, with a reason after `--`, right above the code it excuses:
 
@@ -123,6 +124,20 @@ Set in `client/stylelint.config.js`, checked by `npm run lint`:
   around it.
 - A rule never depends on its place in the file to win: two rules that set the same property on
   the same element differ by selector (`:not(.has-menu)`), not by order.
+
+## Specs
+
+The measured rules apply to the specs as well (#439). A spec reads as a list of behaviours:
+
+- **One top-level `describe` per topic.** When a file covers a unit with several topics, each
+  topic is its own top-level block titled `'<unit>: <topic>'` (`'WjGrid focus: Tab stop'`), not
+  a nested block inside one long `describe`: a `describe` callback is a function, and the
+  200-line limit applies to it.
+- **Helpers shared by several blocks live at file level**, below the test host and `setUp`;
+  helpers of one block stay inside it. A helper two spec files need goes to
+  `src/grid/testing/` (`grid-dom.ts` for reading the grid, `people.ts` for rows).
+- A test states its setup, its action and what it checks; a long scenario calls named helpers
+  rather than nesting conditions or loops.
 
 ## Order
 

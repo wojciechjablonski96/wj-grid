@@ -12,7 +12,8 @@ which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where
 `ColumnModel` (`column-model.ts`: the columns as shown, and the only writer of the four
 column models) and `RowModel` (`row-model.ts`: the rows as shown and the sort state), each
 with its unit spec; `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole grid
-with their helpers (`testing/grid-dom.ts`, spec-only).
+with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` builds rows;
+spec-only).
 
 ## Interface
 

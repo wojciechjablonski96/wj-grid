@@ -13,22 +13,13 @@ import {
   elapse,
   useGrid,
 } from './testing/grid-dom';
+import { Person, people } from './testing/people';
 
 /*
  * Focus and keyboard in a real browser: layout, scrolling and DOM focus
  * (WCAG 2.1.1, 2.4.3, 2.4.11).
  * The grid is 27.5 rem = 440 px tall; comfortable rows are 2.5 rem = 40 px, so a page is 9 rows.
  */
-
-interface Person {
-  id: number;
-  name: string;
-  age: number;
-}
-
-function people(count: number): Person[] {
-  return Array.from({ length: count }, (_, i) => ({ id: i, name: `P${i}`, age: i }));
-}
 
 @Component({
   imports: [WjGrid],
@@ -147,613 +138,631 @@ async function scrollToRow(index: number): Promise<void> {
   await settle();
 }
 
-describe('WjGrid focus', () => {
-  afterEach(() => fixture?.destroy());
+/** The cell of the actions column in the row with this `aria-rowindex`. */
+function actionsOf(ariaRowIndex: number): HTMLElement {
+  return cell(ariaRowIndex, 1);
+}
 
-  describe('Tab stop', () => {
-    it('is one Tab stop: in to the active cell, then out to the next control', async () => {
-      await setUp();
-      (document.getElementById('before') as HTMLElement).focus();
+function editOf(ariaRowIndex: number): HTMLElement {
+  return actionsOf(ariaRowIndex).querySelector<HTMLElement>('.edit')!;
+}
 
-      await press('{Tab}');
-      expect(active()).toBe(cell(2, 0));
+function deleteOf(ariaRowIndex: number): HTMLElement {
+  return actionsOf(ariaRowIndex).querySelector<HTMLElement>('.delete')!;
+}
 
-      await press('{Tab}');
-      expect(active().id).toBe('after');
-    });
+function tabbableWidgets(): HTMLElement[] {
+  return Array.from(grid.querySelectorAll<HTMLElement>('.edit, .delete')).filter(
+    (w) => w.tabIndex >= 0,
+  );
+}
 
-    it('is no Tab stop while loading or failed, even when the columns overflow sideways', async () => {
-      await setUp((h) => {
-        h.rows.set([]);
-        h.loading.set(true);
-        h.width.set(5);
-      });
-      (document.getElementById('before') as HTMLElement).focus();
-      await press('{Tab}');
-      expect(active().id).toBe('after');
+/** Dispatches a keydown on `target` and returns it, to read `defaultPrevented`. */
+function keydown(target: HTMLElement, key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+}
 
-      host.loading.set(false);
-      host.error.set(true);
-      await settle();
-      (document.getElementById('before') as HTMLElement).focus();
-      await press('{Tab}');
-      expect(active().id).toBe('retry');
-    });
+afterEach(() => fixture?.destroy());
 
-    it('forwards focus on the scrolling box to the active cell', async () => {
-      await setUp();
-      grid.focus();
-      await settle();
+describe('WjGrid focus: Tab stop', () => {
+  it('is one Tab stop: in to the active cell, then out to the next control', async () => {
+    await setUp();
+    (document.getElementById('before') as HTMLElement).focus();
 
-      expect(active()).toBe(cell(2, 0));
-    });
+    await press('{Tab}');
+    expect(active()).toBe(cell(2, 0));
+
+    await press('{Tab}');
+    expect(active().id).toBe('after');
   });
 
-  describe('move through a large grid by keyboard', () => {
-    it('reaches the last cell with Ctrl+End, below the sticky header', async () => {
-      await setUp((h) => h.rows.set(people(50_000)));
-      await focusCell(cell(2, 0));
-
-      await press('{Control>}{End}{/Control}');
-      const blurs = countFocusOut(active());
-      await settle();
-
-      expect(focusedRowIndex()).toBe(50_001);
-      expect(active().dataset['col']).toBe('2');
-      const box = grid.getBoundingClientRect();
-      const header = (grid.querySelector('.header') as HTMLElement).getBoundingClientRect();
-      const target = active().getBoundingClientRect();
-      expect(target.top).toBeGreaterThanOrEqual(header.bottom - 0.5);
-      expect(target.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
-      // The long jump never blurs the cell it lands on.
-      expect(blurs()).toBe(0);
+  it('is no Tab stop while loading or failed, even when the columns overflow sideways', async () => {
+    await setUp((h) => {
+      h.rows.set([]);
+      h.loading.set(true);
+      h.width.set(5);
     });
+    (document.getElementById('before') as HTMLElement).focus();
+    await press('{Tab}');
+    expect(active().id).toBe('after');
 
-    it('goes back to the first header cell and the top of the data with Ctrl+Home', async () => {
-      await setUp((h) => h.rows.set(people(50_000)));
-      await focusCell(cell(2, 1));
-      await press('{Control>}{End}{/Control}');
+    host.loading.set(false);
+    host.error.set(true);
+    await settle();
+    (document.getElementById('before') as HTMLElement).focus();
+    await press('{Tab}');
+    expect(active().id).toBe('retry');
+  });
 
-      await press('{Control>}{Home}{/Control}');
+  it('forwards focus on the scrolling box to the active cell', async () => {
+    await setUp();
+    grid.focus();
+    await settle();
 
-      expect(active().getAttribute('role')).toBe('columnheader');
-      expect(active().dataset['col']).toBe('0');
-      expect(grid.scrollTop).toBe(0);
+    expect(active()).toBe(cell(2, 0));
+  });
+});
+
+describe('WjGrid focus: move through a large grid by keyboard', () => {
+  it('reaches the last cell with Ctrl+End, below the sticky header', async () => {
+    await setUp((h) => h.rows.set(people(50_000)));
+    await focusCell(cell(2, 0));
+
+    await press('{Control>}{End}{/Control}');
+    const blurs = countFocusOut(active());
+    await settle();
+
+    expect(focusedRowIndex()).toBe(50_001);
+    expect(active().dataset['col']).toBe('2');
+    const box = grid.getBoundingClientRect();
+    const header = (grid.querySelector('.header') as HTMLElement).getBoundingClientRect();
+    const target = active().getBoundingClientRect();
+    expect(target.top).toBeGreaterThanOrEqual(header.bottom - 0.5);
+    expect(target.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
+    // The long jump never blurs the cell it lands on.
+    expect(blurs()).toBe(0);
+  });
+
+  it('goes back to the first header cell and the top of the data with Ctrl+Home', async () => {
+    await setUp((h) => h.rows.set(people(50_000)));
+    await focusCell(cell(2, 1));
+    await press('{Control>}{End}{/Control}');
+
+    await press('{Control>}{Home}{/Control}');
+
+    expect(active().getAttribute('role')).toBe('columnheader');
+    expect(active().dataset['col']).toBe('0');
+    expect(grid.scrollTop).toBe(0);
+  });
+
+  it('moves by a page of fully visible rows minus one with PageDown', async () => {
+    await setUp((h) => h.rows.set(people(50_000)));
+    await focusCell(cell(2, 0));
+
+    await press('{PageDown}');
+    expect(focusedRowIndex()).toBe(11); // logical row 1 + 9
+
+    await press('{Control>}{Home}{/Control}');
+    await press('{PageDown}');
+    expect(focusedRowIndex()).toBe(10); // from the header: logical row 9
+  });
+
+  it('moves with the arrows and Home/End, and stays at the edges', async () => {
+    await setUp();
+    await focusCell(cell(2, 0));
+
+    await press('{ArrowRight}{ArrowRight}{ArrowRight}');
+    expect(active()).toBe(cell(2, 2));
+    await press('{Home}');
+    expect(active()).toBe(cell(2, 0));
+    await press('{End}');
+    expect(active()).toBe(cell(2, 2));
+    await press('{ArrowUp}');
+    expect(active().getAttribute('role')).toBe('columnheader');
+    await press('{ArrowUp}{ArrowDown}{ArrowDown}');
+    expect(active()).toBe(cell(3, 2));
+  });
+
+  it('counts the header and the rows at their own heights', async () => {
+    // Compact rows are 32 px, a header with a sort menu 49 px: a page of 440 px holds
+    // floor((440 - 49) / 32) - 1 = 11 rows; with the two heights swapped it would be 7.
+    await setUp((h) => {
+      h.rows.set(people(1000));
+      h.density.set('compact');
+      h.columns.set([
+        { id: 'name', header: 'Name', field: 'name', sortable: true },
+        { id: 'age', header: 'Age', field: 'age', type: 'number' },
+      ]);
     });
+    await focusCell(cell(2, 0));
 
-    it('moves by a page of fully visible rows minus one with PageDown', async () => {
-      await setUp((h) => h.rows.set(people(50_000)));
+    await press('{PageDown}');
+
+    expect(focusedRowIndex()).toBe(13); // logical row 1 + 11
+  });
+
+  it('keeps the same rows at 200 % font size', async () => {
+    const root = document.documentElement;
+    const before = root.style.fontSize;
+    root.style.fontSize = '32px';
+    try {
+      await setUp((h) => h.rows.set(people(1000)));
       await focusCell(cell(2, 0));
 
       await press('{PageDown}');
-      expect(focusedRowIndex()).toBe(11); // logical row 1 + 9
-
-      await press('{Control>}{Home}{/Control}');
-      await press('{PageDown}');
-      expect(focusedRowIndex()).toBe(10); // from the header: logical row 9
-    });
-
-    it('moves with the arrows and Home/End, and stays at the edges', async () => {
-      await setUp();
-      await focusCell(cell(2, 0));
-
-      await press('{ArrowRight}{ArrowRight}{ArrowRight}');
-      expect(active()).toBe(cell(2, 2));
-      await press('{Home}');
-      expect(active()).toBe(cell(2, 0));
-      await press('{End}');
-      expect(active()).toBe(cell(2, 2));
-      await press('{ArrowUp}');
-      expect(active().getAttribute('role')).toBe('columnheader');
-      await press('{ArrowUp}{ArrowDown}{ArrowDown}');
-      expect(active()).toBe(cell(3, 2));
-    });
-
-    it('counts the header and the rows at their own heights', async () => {
-      // Compact rows are 32 px, a header with a sort menu 49 px: a page of 440 px holds
-      // floor((440 - 49) / 32) - 1 = 11 rows; with the two heights swapped it would be 7.
-      await setUp((h) => {
-        h.rows.set(people(1000));
-        h.density.set('compact');
-        h.columns.set([
-          { id: 'name', header: 'Name', field: 'name', sortable: true },
-          { id: 'age', header: 'Age', field: 'age', type: 'number' },
-        ]);
-      });
-      await focusCell(cell(2, 0));
-
-      await press('{PageDown}');
-
-      expect(focusedRowIndex()).toBe(13); // logical row 1 + 11
-    });
-
-    it('keeps the same rows at 200 % font size', async () => {
-      const root = document.documentElement;
-      const before = root.style.fontSize;
-      root.style.fontSize = '32px';
-      try {
-        await setUp((h) => h.rows.set(people(1000)));
-        await focusCell(cell(2, 0));
-
-        await press('{PageDown}');
-
-        expect(focusedRowIndex()).toBe(11);
-      } finally {
-        root.style.fontSize = before;
-      }
-    });
-
-    it('brings the last and the first column into view at 360 px (WCAG 2.4.11)', async () => {
-      const columns = Array.from({ length: 30 }, (_, j): WjGridColumn<Person> => ({
-        id: `c${j}`,
-        header: `C${j}`,
-        value: (row) => row.id + j,
-        width: 8,
-      }));
-      await setUp((h) => {
-        h.columns.set(columns);
-        h.width.set(22.5);
-      });
-      await focusCell(cell(2, 0));
-
-      await press('{End}');
-      const box = grid.getBoundingClientRect();
-      const last = active().getBoundingClientRect();
-      expect(active().dataset['col']).toBe('29');
-      expect(last.left).toBeGreaterThanOrEqual(box.left - 0.5);
-      expect(last.right).toBeLessThanOrEqual(box.right + 0.5);
-
-      await press('{Home}');
-      expect(active().dataset['col']).toBe('0');
-      expect(grid.scrollLeft).toBe(0);
-    });
-  });
-
-  describe('scroll away and come back', () => {
-    it('keeps the focused element through scrolling, and moves on from it', async () => {
-      await setUp((h) => h.rows.set(people(50_000)));
-      await scrollToRow(195);
-      const focused = cell(201, 0); // logical row 200
-      await focusCell(focused);
-      const blurs = countFocusOut(focused);
-
-      await scrollToRow(20_000);
-      expect(active()).toBe(focused);
-      await scrollToRow(190);
-      expect(active()).toBe(focused);
-      await scrollToRow(20_000);
-      expect(active()).toBe(focused);
-      expect(blurs()).toBe(0);
-
-      await press('{ArrowDown}');
-      expect(focusedRowIndex()).toBe(202);
-      const box = grid.getBoundingClientRect();
-      expect(active().getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom + 0.5);
-    });
-  });
-
-  describe('data replaced under the focus', () => {
-    it('follows the row by its key when the rows are reversed, without moving the view', async () => {
-      await setUp();
-      await focusCell(cell(11, 1)); // id 9
-      const scrollTop = grid.scrollTop;
-      const blurs = countFocusOut(active());
-
-      host.rows.set(people(100).reverse());
-      await settle();
-
-      const row = active().closest('[role=row]') as HTMLElement;
-      expect(row.querySelector('[data-col="0"]')?.textContent?.trim()).toBe('P9');
-      expect(focusedRowIndex()).toBe(92); // index 90 of the reversed list, rendered out of view
-      expect(grid.scrollTop).toBe(scrollTop);
-      // A moved element may cost one blur and focus pair ("Rows").
-      expect(blurs()).toBeLessThanOrEqual(1);
-    });
-
-    it('restores focus when a re-sort moves the focused row among rendered rows', async () => {
-      await setUp();
-      await focusCell(cell(11, 1)); // id 9 at index 9
-      const blurs = countFocusOut(active());
-      const moved = people(100);
-      moved.splice(3, 0, ...moved.splice(9, 1)); // id 9 to index 3
-
-      host.rows.set(moved);
-      await settle();
-
-      expect(focusedRowIndex()).toBe(5);
-      expect(active().textContent?.trim()).toBe('9'); // the age of id 9
-      // Angular moves the element (detach and insertBefore): one blur, refocused in the same render.
-      expect(blurs()).toBeLessThanOrEqual(1);
-    });
-
-    it('moves focus to the row now at the same position when the focused row is removed', async () => {
-      await setUp();
-      await focusCell(cell(11, 0)); // id 9
-
-      host.rows.set(people(100).filter((p) => p.id !== 9));
-      await settle();
 
       expect(focusedRowIndex()).toBe(11);
-      expect(active().textContent?.trim()).toBe('P10');
-    });
-
-    it('does not move focus that is outside the grid', async () => {
-      await setUp();
-      const outside = document.getElementById('outside') as HTMLElement;
-      outside.focus();
-
-      host.rows.set(people(50));
-      await settle();
-
-      expect(active()).toBe(outside);
-    });
-
-    it('does not take focus back after a click elsewhere on the page', async () => {
-      await setUp();
-      await focusCell(cell(5, 0));
-      // As a click on an area that cannot take focus: focus goes to <body>.
-      active().blur();
-      await settle();
-      expect(active()).toBe(document.body);
-
-      host.rows.set(people(50).reverse());
-      await settle();
-
-      expect(active()).toBe(document.body);
-    });
+    } finally {
+      root.style.fontSize = before;
+    }
   });
 
-  describe('error and loading states', () => {
-    it('moves focus to the header cell of the active column when an error replaces the rows', async () => {
-      await setUp();
-      await focusCell(cell(5, 1));
-
-      host.error.set(true);
-      await settle();
-
-      expect(active().getAttribute('role')).toBe('columnheader');
-      expect(active().dataset['col']).toBe('1');
+  it('brings the last and the first column into view at 360 px (WCAG 2.4.11)', async () => {
+    const columns = Array.from({ length: 30 }, (_, j): WjGridColumn<Person> => ({
+      id: `c${j}`,
+      header: `C${j}`,
+      value: (row) => row.id + j,
+      width: 8,
+    }));
+    await setUp((h) => {
+      h.columns.set(columns);
+      h.width.set(22.5);
     });
+    await focusCell(cell(2, 0));
 
-    it('moves focus to the header cell when the rows are cleared for a reload', async () => {
-      await setUp();
-      await focusCell(cell(5, 2));
+    await press('{End}');
+    const box = grid.getBoundingClientRect();
+    const last = active().getBoundingClientRect();
+    expect(active().dataset['col']).toBe('29');
+    expect(last.left).toBeGreaterThanOrEqual(box.left - 0.5);
+    expect(last.right).toBeLessThanOrEqual(box.right + 0.5);
 
-      host.rows.set([]);
-      host.loading.set(true);
-      await settle();
+    await press('{Home}');
+    expect(active().dataset['col']).toBe('0');
+    expect(grid.scrollLeft).toBe(0);
+  });
+});
 
-      expect(active().getAttribute('role')).toBe('columnheader');
-      expect(active().dataset['col']).toBe('2');
-    });
+describe('WjGrid focus: scroll away and come back', () => {
+  it('keeps the focused element through scrolling, and moves on from it', async () => {
+    await setUp((h) => h.rows.set(people(50_000)));
+    await scrollToRow(195);
+    const focused = cell(201, 0); // logical row 200
+    await focusCell(focused);
+    const blurs = countFocusOut(focused);
 
-    it('never takes focus back from a field outside the grid when the rows return', async () => {
-      await setUp();
-      await focusCell(cell(5, 1));
-      host.error.set(true);
-      await settle();
-      const outside = document.getElementById('outside') as HTMLElement;
-      await focusCell(outside);
+    await scrollToRow(20_000);
+    expect(active()).toBe(focused);
+    await scrollToRow(190);
+    expect(active()).toBe(focused);
+    await scrollToRow(20_000);
+    expect(active()).toBe(focused);
+    expect(blurs()).toBe(0);
 
-      host.error.set(false);
-      await settle();
+    await press('{ArrowDown}');
+    expect(focusedRowIndex()).toBe(202);
+    const box = grid.getBoundingClientRect();
+    expect(active().getBoundingClientRect().bottom).toBeLessThanOrEqual(box.bottom + 0.5);
+  });
+});
 
-      expect(active()).toBe(outside);
-    });
+describe('WjGrid focus: data replaced under the focus', () => {
+  it('follows the row by its key when the rows are reversed, without moving the view', async () => {
+    await setUp();
+    await focusCell(cell(11, 1)); // id 9
+    const scrollTop = grid.scrollTop;
+    const blurs = countFocusOut(active());
+
+    host.rows.set(people(100).reverse());
+    await settle();
+
+    const row = active().closest('[role=row]') as HTMLElement;
+    expect(row.querySelector('[data-col="0"]')?.textContent?.trim()).toBe('P9');
+    expect(focusedRowIndex()).toBe(92); // index 90 of the reversed list, rendered out of view
+    expect(grid.scrollTop).toBe(scrollTop);
+    // A moved element may cost one blur and focus pair ("Rows").
+    expect(blurs()).toBeLessThanOrEqual(1);
   });
 
-  describe('keys', () => {
-    function keydown(target: HTMLElement, key: string, init: KeyboardEventInit = {}): boolean {
-      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
-      target.dispatchEvent(event);
-      return event.defaultPrevented;
-    }
+  it('restores focus when a re-sort moves the focused row among rendered rows', async () => {
+    await setUp();
+    await focusCell(cell(11, 1)); // id 9 at index 9
+    const blurs = countFocusOut(active());
+    const moved = people(100);
+    moved.splice(3, 0, ...moved.splice(9, 1)); // id 9 to index 3
 
-    it('prevents the keys it handles and the reserved ones, and leaves the others', async () => {
-      await setUp();
-      await focusCell(cell(5, 1));
-      const focused = active();
+    host.rows.set(moved);
+    await settle();
 
-      expect(keydown(focused, 'ArrowDown')).toBe(true);
-      await settle();
-      expect(focusedRowIndex()).toBe(6);
-
-      expect(keydown(active(), ' ')).toBe(true);
-      expect(keydown(active(), 'ArrowDown', { shiftKey: true })).toBe(true);
-      await settle();
-      expect(focusedRowIndex()).toBe(6);
-
-      expect(keydown(active(), 'ArrowDown', { altKey: true })).toBe(false);
-      expect(keydown(active(), 'PageDown', { ctrlKey: true })).toBe(false);
-      expect(keydown(active(), 'a')).toBe(false);
-    });
-
-    it('ignores a key the content already handled', async () => {
-      await setUp();
-      await focusCell(cell(5, 1));
-      const event = new KeyboardEvent('keydown', {
-        key: 'ArrowDown',
-        bubbles: true,
-        cancelable: true,
-      });
-      event.preventDefault();
-
-      active().dispatchEvent(event);
-      await settle();
-
-      expect(focusedRowIndex()).toBe(5);
-    });
-
-    it('leaves alone the keys of an error slot button', async () => {
-      await setUp((h) => h.error.set(true));
-      const retry = document.getElementById('retry') as HTMLElement;
-
-      expect(keydown(retry, 'ArrowDown')).toBe(false);
-    });
+    expect(focusedRowIndex()).toBe(5);
+    expect(active().textContent?.trim()).toBe('9'); // the age of id 9
+    // Angular moves the element (detach and insertBefore): one blur, refocused in the same render.
+    expect(blurs()).toBeLessThanOrEqual(1);
   });
-  describe('interactive cells', () => {
-    const actionsOf = (ariaRowIndex: number): HTMLElement => cell(ariaRowIndex, 1);
 
-    function tabbableWidgets(): HTMLElement[] {
-      return Array.from(grid.querySelectorAll<HTMLElement>('.edit, .delete')).filter(
-        (w) => w.tabIndex >= 0,
-      );
-    }
+  it('moves focus to the row now at the same position when the focused row is removed', async () => {
+    await setUp();
+    await focusCell(cell(11, 0)); // id 9
 
-    it('keeps cell widgets out of the Tab order until the cell is entered', async () => {
-      await setUp((h) => h.withActions.set(true));
+    host.rows.set(people(100).filter((p) => p.id !== 9));
+    await settle();
 
-      expect(grid.querySelectorAll('.edit').length).toBeGreaterThan(10);
-      expect(tabbableWidgets()).toEqual([]);
-    });
-
-    it('enters with Enter, cycles with Tab, leaves with Escape, and Tab then leaves the grid', async () => {
-      await setUp((h) => h.withActions.set(true));
-      (document.getElementById('before') as HTMLElement).focus();
-      await press('{Tab}{ArrowRight}');
-      expect(active()).toBe(actionsOf(2));
-
-      await press('{Enter}');
-      expect(active().className).toBe('edit');
-      expect(active().textContent).toContain('P0');
-      await press('{Tab}');
-      expect(active().className).toBe('delete');
-      await press('{Tab}');
-      expect(active().className).toBe('edit');
-      await press('{Shift>}{Tab}{/Shift}');
-      expect(active().className).toBe('delete');
-
-      await press('{Escape}');
-      expect(active()).toBe(actionsOf(2));
-      expect(tabbableWidgets()).toEqual([]);
-
-      await press('{Tab}');
-      expect(active().id).toBe('after');
-    });
-
-    it('toggles with F2, and ignores Enter on a cell without widgets', async () => {
-      await setUp((h) => h.withActions.set(true));
-      await focusCell(cell(2, 0));
-
-      await press('{Enter}');
-      expect(active()).toBe(cell(2, 0));
-
-      await press('{ArrowRight}{F2}');
-      expect(active().className).toBe('edit');
-      await press('{F2}');
-      expect(active()).toBe(actionsOf(2));
-    });
-
-    it('lets the content keep a key with preventDefault, in both modes', async () => {
-      await setUp((h) => h.withActions.set(true));
-      // Focus the cell itself: a click in its middle would land on a widget.
-      actionsOf(3).focus();
-      await settle();
-      actionsOf(3).addEventListener('keydown', (e) => e.key === 'ArrowDown' && e.preventDefault());
-
-      await press('{ArrowDown}');
-      expect(active()).toBe(actionsOf(3));
-
-      await press('{Enter}');
-      active().addEventListener('keydown', (e) => e.key === 'Escape' && e.preventDefault());
-      await press('{Escape}');
-      expect(active().className).toBe('edit');
-    });
-
-    it('enters on a click on a widget, and goes back to navigation when focus leaves', async () => {
-      await setUp((h) => h.withActions.set(true));
-      const edit = actionsOf(4).querySelector('.edit') as HTMLElement;
-
-      await focusCell(edit);
-      expect(active()).toBe(edit);
-      expect(tabbableWidgets().length).toBe(2);
-
-      await focusCell(document.getElementById('outside') as HTMLElement);
-      expect(tabbableWidgets()).toEqual([]);
-
-      await focusCell(edit);
-      await press('{ArrowDown}');
-      expect(active()).toBe(edit); // the key belongs to the content in interaction mode
-    });
-
-    it('keeps focus on the widget when a re-sort moves its row', async () => {
-      await setUp((h) => h.withActions.set(true));
-      await focusCell(actionsOf(11).querySelector('.edit') as HTMLElement); // id 9
-      const moved = people(100);
-      moved.splice(3, 0, ...moved.splice(9, 1));
-
-      host.rows.set(moved);
-      await settle();
-
-      expect(active().className).toBe('edit');
-      expect(active().textContent).toContain('P9');
-      expect(focusedRowIndex()).toBe(5);
-    });
-
-    it('goes back to the cell in navigation mode when the rows under the focus are re-created', async () => {
-      await setUp((h) => h.withActions.set(true));
-      await focusCell(actionsOf(4).querySelector('.edit') as HTMLElement); // id 2
-
-      // New keys: Angular re-creates the rows, and the focused button with them.
-      host.rows.set(people(100).map((p) => ({ ...p, id: p.id + 1000 })));
-      await settle();
-
-      expect(active()).toBe(actionsOf(4));
-      expect(tabbableWidgets()).toEqual([]);
-      await press('{ArrowDown}');
-      expect(active()).toBe(actionsOf(5));
-    });
+    expect(focusedRowIndex()).toBe(11);
+    expect(active().textContent?.trim()).toBe('P10');
   });
-  describe('truncated text', () => {
-    const NOTE = 'A note about P0 that is much too long for eight rem';
 
-    function tooltip(): HTMLElement {
-      return grid.querySelector('.tooltip') as HTMLElement;
-    }
+  it('does not move focus that is outside the grid', async () => {
+    await setUp();
+    const outside = document.getElementById('outside') as HTMLElement;
+    outside.focus();
 
-    function open(): boolean {
-      return tooltip().matches(':popover-open');
-    }
+    host.rows.set(people(50));
+    await settle();
 
-    async function hover(target: HTMLElement): Promise<void> {
-      await userEvent.hover(target);
-      await elapse();
-    }
+    expect(active()).toBe(outside);
+  });
 
-    const note = (): HTMLElement => cell(2, 1);
+  it('does not take focus back after a click elsewhere on the page', async () => {
+    await setUp();
+    await focusCell(cell(5, 0));
+    // As a click on an area that cannot take focus: focus goes to <body>.
+    active().blur();
+    await settle();
+    expect(active()).toBe(document.body);
 
-    it('shows the full text after a short hover, and keeps it while the pointer is on it', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
+    host.rows.set(people(50).reverse());
+    await settle();
 
+    expect(active()).toBe(document.body);
+  });
+});
+
+describe('WjGrid focus: error and loading states', () => {
+  it('moves focus to the header cell of the active column when an error replaces the rows', async () => {
+    await setUp();
+    await focusCell(cell(5, 1));
+
+    host.error.set(true);
+    await settle();
+
+    expect(active().getAttribute('role')).toBe('columnheader');
+    expect(active().dataset['col']).toBe('1');
+  });
+
+  it('moves focus to the header cell when the rows are cleared for a reload', async () => {
+    await setUp();
+    await focusCell(cell(5, 2));
+
+    host.rows.set([]);
+    host.loading.set(true);
+    await settle();
+
+    expect(active().getAttribute('role')).toBe('columnheader');
+    expect(active().dataset['col']).toBe('2');
+  });
+
+  it('never takes focus back from a field outside the grid when the rows return', async () => {
+    await setUp();
+    await focusCell(cell(5, 1));
+    host.error.set(true);
+    await settle();
+    const outside = document.getElementById('outside') as HTMLElement;
+    await focusCell(outside);
+
+    host.error.set(false);
+    await settle();
+
+    expect(active()).toBe(outside);
+  });
+});
+
+describe('WjGrid focus: keys', () => {
+  function keydown(target: HTMLElement, key: string, init: KeyboardEventInit = {}): boolean {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it('prevents the keys it handles and the reserved ones, and leaves the others', async () => {
+    await setUp();
+    await focusCell(cell(5, 1));
+    const focused = active();
+
+    expect(keydown(focused, 'ArrowDown')).toBe(true);
+    await settle();
+    expect(focusedRowIndex()).toBe(6);
+
+    expect(keydown(active(), ' ')).toBe(true);
+    expect(keydown(active(), 'ArrowDown', { shiftKey: true })).toBe(true);
+    await settle();
+    expect(focusedRowIndex()).toBe(6);
+
+    expect(keydown(active(), 'ArrowDown', { altKey: true })).toBe(false);
+    expect(keydown(active(), 'PageDown', { ctrlKey: true })).toBe(false);
+    expect(keydown(active(), 'a')).toBe(false);
+  });
+
+  it('ignores a key the content already handled', async () => {
+    await setUp();
+    await focusCell(cell(5, 1));
+    const event = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+    });
+    event.preventDefault();
+
+    active().dispatchEvent(event);
+    await settle();
+
+    expect(focusedRowIndex()).toBe(5);
+  });
+
+  it('leaves alone the keys of an error slot button', async () => {
+    await setUp((h) => h.error.set(true));
+    const retry = document.getElementById('retry') as HTMLElement;
+
+    expect(keydown(retry, 'ArrowDown')).toBe(false);
+  });
+});
+
+describe('WjGrid focus: interactive cells', () => {
+  it('keeps cell widgets out of the Tab order until the cell is entered', async () => {
+    await setUp((h) => h.withActions.set(true));
+
+    expect(grid.querySelectorAll('.edit').length).toBeGreaterThan(10);
+    expect(tabbableWidgets()).toEqual([]);
+  });
+
+  it('enters with Enter, cycles with Tab, leaves with Escape, and Tab then leaves the grid', async () => {
+    await setUp((h) => h.withActions.set(true));
+    (document.getElementById('before') as HTMLElement).focus();
+    await press('{Tab}{ArrowRight}');
+    expect(active()).toBe(actionsOf(2));
+
+    await press('{Enter}');
+    expect(active().className).toBe('edit');
+    expect(active().textContent).toContain('P0');
+    await press('{Tab}');
+    expect(active().className).toBe('delete');
+    await press('{Tab}');
+    expect(active().className).toBe('edit');
+    await press('{Shift>}{Tab}{/Shift}');
+    expect(active().className).toBe('delete');
+
+    await press('{Escape}');
+    expect(active()).toBe(actionsOf(2));
+    expect(tabbableWidgets()).toEqual([]);
+
+    await press('{Tab}');
+    expect(active().id).toBe('after');
+  });
+
+  it('toggles with F2, and ignores Enter on a cell without widgets', async () => {
+    await setUp((h) => h.withActions.set(true));
+    await focusCell(cell(2, 0));
+
+    await press('{Enter}');
+    expect(active()).toBe(cell(2, 0));
+
+    await press('{ArrowRight}{F2}');
+    expect(active().className).toBe('edit');
+    await press('{F2}');
+    expect(active()).toBe(actionsOf(2));
+  });
+
+  it('lets the content keep a key with preventDefault, in both modes', async () => {
+    await setUp((h) => h.withActions.set(true));
+    // Focus the cell itself: a click in its middle would land on a widget.
+    actionsOf(3).focus();
+    await settle();
+    actionsOf(3).addEventListener('keydown', (e) => e.key === 'ArrowDown' && e.preventDefault());
+
+    await press('{ArrowDown}');
+    expect(active()).toBe(actionsOf(3));
+
+    await press('{Enter}');
+    active().addEventListener('keydown', (e) => e.key === 'Escape' && e.preventDefault());
+    await press('{Escape}');
+    expect(active().className).toBe('edit');
+  });
+
+  it('enters on a click on a widget, and goes back to navigation when focus leaves', async () => {
+    await setUp((h) => h.withActions.set(true));
+    const edit = actionsOf(4).querySelector('.edit') as HTMLElement;
+
+    await focusCell(edit);
+    expect(active()).toBe(edit);
+    expect(tabbableWidgets().length).toBe(2);
+
+    await focusCell(document.getElementById('outside') as HTMLElement);
+    expect(tabbableWidgets()).toEqual([]);
+
+    await focusCell(edit);
+    await press('{ArrowDown}');
+    expect(active()).toBe(edit); // the key belongs to the content in interaction mode
+  });
+
+  it('keeps focus on the widget when a re-sort moves its row', async () => {
+    await setUp((h) => h.withActions.set(true));
+    await focusCell(actionsOf(11).querySelector('.edit') as HTMLElement); // id 9
+    const moved = people(100);
+    moved.splice(3, 0, ...moved.splice(9, 1));
+
+    host.rows.set(moved);
+    await settle();
+
+    expect(active().className).toBe('edit');
+    expect(active().textContent).toContain('P9');
+    expect(focusedRowIndex()).toBe(5);
+  });
+
+  it('goes back to the cell in navigation mode when the rows under the focus are re-created', async () => {
+    await setUp((h) => h.withActions.set(true));
+    await focusCell(actionsOf(4).querySelector('.edit') as HTMLElement); // id 2
+
+    // New keys: Angular re-creates the rows, and the focused button with them.
+    host.rows.set(people(100).map((p) => ({ ...p, id: p.id + 1000 })));
+    await settle();
+
+    expect(active()).toBe(actionsOf(4));
+    expect(tabbableWidgets()).toEqual([]);
+    await press('{ArrowDown}');
+    expect(active()).toBe(actionsOf(5));
+  });
+});
+
+describe('WjGrid focus: truncated text', () => {
+  const NOTE = 'A note about P0 that is much too long for eight rem';
+
+  function tooltip(): HTMLElement {
+    return grid.querySelector('.tooltip') as HTMLElement;
+  }
+
+  function open(): boolean {
+    return tooltip().matches(':popover-open');
+  }
+
+  async function hover(target: HTMLElement): Promise<void> {
+    await userEvent.hover(target);
+    await elapse();
+  }
+
+  const note = (): HTMLElement => cell(2, 1);
+
+  it('shows the full text after a short hover, and keeps it while the pointer is on it', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+
+    await hover(note());
+    expect(open()).toBe(true);
+    expect(tooltip().textContent).toBe(NOTE);
+    const below = tooltip().getBoundingClientRect().top >= note().getBoundingClientRect().bottom;
+    expect(below).toBe(true);
+
+    await hover(tooltip());
+    expect(open()).toBe(true);
+
+    await hover(document.getElementById('after') as HTMLElement);
+    expect(open()).toBe(false);
+  });
+
+  it('closes on Escape, and lets the next Escape through', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    let escapes = 0;
+    const count = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') escapes++;
+    };
+    document.addEventListener('keydown', count);
+    try {
       await hover(note());
-      expect(open()).toBe(true);
-      expect(tooltip().textContent).toBe(NOTE);
-      const below = tooltip().getBoundingClientRect().top >= note().getBoundingClientRect().bottom;
-      expect(below).toBe(true);
-
-      await hover(tooltip());
-      expect(open()).toBe(true);
-
-      await hover(document.getElementById('after') as HTMLElement);
-      expect(open()).toBe(false);
-    });
-
-    it('closes on Escape, and lets the next Escape through', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      let escapes = 0;
-      const count = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') escapes++;
-      };
-      document.addEventListener('keydown', count);
-      try {
-        await hover(note());
-
-        await press('{Escape}');
-        expect(open()).toBe(false);
-        expect(escapes).toBe(0);
-
-        await press('{Escape}');
-        expect(escapes).toBe(1);
-      } finally {
-        document.removeEventListener('keydown', count);
-      }
-    });
-
-    it('opens at once when the keyboard reaches a truncated cell', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      await focusCell(cell(2, 0));
-      expect(open()).toBe(false);
-
-      await press('{ArrowRight}');
-
-      expect(open()).toBe(true);
-      expect(tooltip().textContent).toBe(NOTE);
-      await press('{ArrowLeft}');
-      expect(open()).toBe(false);
-    });
-
-    it('follows a cell revealed by scrolling instead of closing (PageDown)', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      await focusCell(note());
-
-      await press('{PageDown}{PageDown}');
-
-      expect(open()).toBe(true);
-      const tip = tooltip().getBoundingClientRect();
-      const anchor = active().getBoundingClientRect();
-      expect(Math.abs(tip.top - anchor.bottom) < 8 || Math.abs(tip.bottom - anchor.top) < 8).toBe(
-        true,
-      );
-    });
-
-    it('closes a hover tooltip when the grid scrolls', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      await hover(note());
-
-      grid.scrollTop = 200;
-      await nextFrame();
-      await settle();
-
-      expect(open()).toBe(false);
-    });
-
-    it('opens for a truncated header, and never for text that fits or a template cell', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-
-      await hover(cell(2, 0));
-      expect(open()).toBe(false);
-      await hover(cell(2, 2));
-      expect(open()).toBe(false);
-
-      await hover(grid.querySelector('[role=columnheader][data-col="1"]') as HTMLElement);
-      expect(open()).toBe(true);
-      expect(tooltip().textContent).toBe('A header far too long for its column');
-    });
-
-    it('keeps the full value as the accessible name of a truncated cell', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-
-      expect(note().textContent?.trim()).toBe(NOTE);
-      expect(note().hasAttribute('aria-label')).toBe(false);
-      expect(tooltip().getAttribute('aria-hidden')).toBe('true');
-    });
-
-    it('closes the tooltip before leaving interaction mode on Escape', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      await focusCell(cell(2, 0));
-      await press('{ArrowRight}{ArrowRight}{Enter}');
-      expect(active().className).toBe('edit');
-
-      await hover(cell(3, 1));
-      expect(open()).toBe(true);
 
       await press('{Escape}');
       expect(open()).toBe(false);
-      expect(active().className).toBe('edit');
+      expect(escapes).toBe(0);
 
       await press('{Escape}');
-      expect(active()).toBe(cell(2, 2));
-    });
+      expect(escapes).toBe(1);
+    } finally {
+      document.removeEventListener('keydown', count);
+    }
+  });
 
-    it('closes on Escape when focus is outside the grid', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      (document.getElementById('outside') as HTMLElement).focus();
+  it('opens at once when the keyboard reaches a truncated cell', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    await focusCell(cell(2, 0));
+    expect(open()).toBe(false);
 
-      await hover(note());
-      expect(open()).toBe(true);
+    await press('{ArrowRight}');
 
-      await press('{Escape}');
-      expect(open()).toBe(false);
-    });
+    expect(open()).toBe(true);
+    expect(tooltip().textContent).toBe(NOTE);
+    await press('{ArrowLeft}');
+    expect(open()).toBe(false);
+  });
+
+  it('follows a cell revealed by scrolling instead of closing (PageDown)', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    await focusCell(note());
+
+    await press('{PageDown}{PageDown}');
+
+    expect(open()).toBe(true);
+    const tip = tooltip().getBoundingClientRect();
+    const anchor = active().getBoundingClientRect();
+    expect(Math.abs(tip.top - anchor.bottom) < 8 || Math.abs(tip.bottom - anchor.top) < 8).toBe(
+      true,
+    );
+  });
+
+  it('closes a hover tooltip when the grid scrolls', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    await hover(note());
+
+    grid.scrollTop = 200;
+    await nextFrame();
+    await settle();
+
+    expect(open()).toBe(false);
+  });
+
+  it('opens for a truncated header, and never for text that fits or a template cell', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+
+    await hover(cell(2, 0));
+    expect(open()).toBe(false);
+    await hover(cell(2, 2));
+    expect(open()).toBe(false);
+
+    await hover(grid.querySelector('[role=columnheader][data-col="1"]') as HTMLElement);
+    expect(open()).toBe(true);
+    expect(tooltip().textContent).toBe('A header far too long for its column');
+  });
+
+  it('keeps the full value as the accessible name of a truncated cell', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+
+    expect(note().textContent?.trim()).toBe(NOTE);
+    expect(note().hasAttribute('aria-label')).toBe(false);
+    expect(tooltip().getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('closes the tooltip before leaving interaction mode on Escape', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    await focusCell(cell(2, 0));
+    await press('{ArrowRight}{ArrowRight}{Enter}');
+    expect(active().className).toBe('edit');
+
+    await hover(cell(3, 1));
+    expect(open()).toBe(true);
+
+    await press('{Escape}');
+    expect(open()).toBe(false);
+    expect(active().className).toBe('edit');
+
+    await press('{Escape}');
+    expect(active()).toBe(cell(2, 2));
+  });
+
+  it('closes on Escape when focus is outside the grid', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    (document.getElementById('outside') as HTMLElement).focus();
+
+    await hover(note());
+    expect(open()).toBe(true);
+
+    await press('{Escape}');
+    expect(open()).toBe(false);
   });
 });
 
@@ -762,330 +771,307 @@ describe('WjGrid focus', () => {
  * `preventDefault()` included, so a change to the classes behind the grid cannot change it
  * unnoticed.
  */
-describe('WjGrid focus, characterization', () => {
-  afterEach(() => fixture?.destroy());
+describe('WjGrid focus, characterization: guards', () => {
+  it('ignores a key typed while composing, and leaves its default', async () => {
+    await setUp();
+    await focusCell(cell(5, 1));
 
-  const actionsOf = (ariaRowIndex: number): HTMLElement => cell(ariaRowIndex, 1);
-  const editOf = (ariaRowIndex: number): HTMLElement =>
-    actionsOf(ariaRowIndex).querySelector('.edit') as HTMLElement;
-  const deleteOf = (ariaRowIndex: number): HTMLElement =>
-    actionsOf(ariaRowIndex).querySelector('.delete') as HTMLElement;
+    const event = keydown(active(), 'ArrowDown', { isComposing: true });
+    await settle();
 
-  function tabbableWidgets(): HTMLElement[] {
-    return Array.from(grid.querySelectorAll<HTMLElement>('.edit, .delete')).filter(
-      (w) => w.tabIndex >= 0,
+    expect(event.defaultPrevented).toBe(false);
+    expect(active()).toBe(cell(5, 1));
+  });
+});
+
+describe('WjGrid focus, characterization: navigation mode', () => {
+  it('moves with the arrows and leaves Tab to the browser on a cell with widgets', async () => {
+    await setUp((h) => h.withActions.set(true));
+    actionsOf(3).focus();
+    await settle();
+
+    expect(keydown(active(), 'Tab').defaultPrevented).toBe(false);
+    expect(tabbableWidgets()).toEqual([]);
+
+    await press('{ArrowRight}');
+    expect(active()).toBe(cell(3, 2));
+    await press('{ArrowLeft}{ArrowDown}');
+    expect(active()).toBe(actionsOf(4));
+    expect(tabbableWidgets()).toEqual([]);
+  });
+
+  it('leaves a key that reaches a widget of the active cell to the widget', async () => {
+    await setUp((h) => h.withActions.set(true));
+    actionsOf(3).focus();
+    await settle();
+
+    // Not focused, so not in interaction mode: the key still belongs to the widget.
+    const event = keydown(editOf(3), 'ArrowDown');
+    await settle();
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(active()).toBe(actionsOf(3));
+  });
+
+  it('opens the active cell on Enter or F2 when DOM focus has not caught up with it', async () => {
+    await setUp((h) => h.withActions.set(true));
+    await focusCell(cell(3, 0));
+
+    // Both keys before a render: the active cell is already the next one, DOM focus is not.
+    const arrow = keydown(active(), 'ArrowRight');
+    const enter = keydown(active(), 'Enter');
+    await settle();
+
+    expect(arrow.defaultPrevented).toBe(true);
+    expect(enter.defaultPrevented).toBe(true);
+    expect(active()).toBe(editOf(3));
+
+    await press('{Escape}{ArrowLeft}');
+    expect(active()).toBe(cell(3, 0));
+    keydown(active(), 'ArrowRight');
+    keydown(active(), 'F2');
+    await settle();
+    expect(active()).toBe(editOf(3));
+  });
+
+  it('moves along the header only when there are no rows', async () => {
+    await setUp((h) => h.rows.set([]));
+    await focusCell(cell(1, 0));
+
+    const down = keydown(active(), 'ArrowDown');
+    await settle();
+    expect(down.defaultPrevented).toBe(true);
+    expect(active()).toBe(cell(1, 0));
+
+    await press('{ArrowRight}');
+    expect(active()).toBe(cell(1, 1));
+    await press('{End}');
+    expect(active()).toBe(cell(1, 2));
+  });
+});
+
+describe('WjGrid focus, characterization: interaction mode', () => {
+  it('leaves an arrow key to the content: the active cell does not move', async () => {
+    await setUp((h) => h.withActions.set(true));
+    actionsOf(3).focus();
+    await settle();
+    await press('{Enter}');
+    expect(active()).toBe(editOf(3));
+
+    const event = keydown(active(), 'ArrowDown');
+    await settle();
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(active()).toBe(editOf(3));
+    await press('{Escape}');
+    expect(active()).toBe(actionsOf(3));
+  });
+
+  it('ignores a key that comes from another cell than the open one', async () => {
+    await setUp((h) => h.withActions.set(true));
+    await focusCell(editOf(3));
+
+    const event = keydown(cell(5, 0), 'Escape');
+    await settle();
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(active()).toBe(editOf(3));
+    expect(tabbableWidgets()).toEqual([editOf(3), deleteOf(3)]);
+  });
+
+  it('cycles from the cell itself to the first widget with Tab, the last with Shift+Tab', async () => {
+    await setUp((h) => h.withActions.set(true));
+    actionsOf(3).focus();
+    await settle();
+    await press('{Enter}{Tab}');
+    expect(active()).toBe(deleteOf(3));
+
+    // The key reaches the open cell itself, not one of its widgets.
+    expect(keydown(actionsOf(3), 'Tab').defaultPrevented).toBe(true);
+    await settle();
+    expect(active()).toBe(editOf(3));
+
+    expect(keydown(actionsOf(3), 'Tab', { shiftKey: true }).defaultPrevented).toBe(true);
+    await settle();
+    expect(active()).toBe(deleteOf(3));
+  });
+
+  it('leaves Tab to the browser in an open cell without any widget Tab can reach', async () => {
+    await setUp((h) => h.withQuiet.set(true));
+    const quiet = cell(3, 1).querySelector('.quiet') as HTMLElement;
+    await focusCell(quiet);
+    expect(active()).toBe(quiet);
+
+    expect(keydown(quiet, 'Tab').defaultPrevented).toBe(false);
+    await settle();
+    expect(active()).toBe(quiet);
+    expect(keydown(quiet, 'Escape').defaultPrevented).toBe(true);
+    await settle();
+    expect(active()).toBe(cell(3, 1));
+  });
+
+  it('parks the open cell when a widget of another cell takes focus', async () => {
+    await setUp((h) => h.withActions.set(true));
+    await focusCell(editOf(4));
+    expect(tabbableWidgets()).toEqual([editOf(4), deleteOf(4)]);
+
+    editOf(5).focus();
+    await settle();
+
+    expect(active()).toBe(editOf(5));
+    expect(tabbableWidgets()).toEqual([editOf(5), deleteOf(5)]);
+  });
+
+  it('goes back to navigation mode when a cell itself takes focus', async () => {
+    await setUp((h) => h.withActions.set(true));
+    await focusCell(editOf(4));
+
+    cell(6, 0).focus();
+    await settle();
+
+    expect(tabbableWidgets()).toEqual([]);
+    await press('{ArrowDown}');
+    expect(active()).toBe(cell(7, 0));
+  });
+
+  it('does not close the open cell on the focus-out of a removed widget; the render does', async () => {
+    await setUp((h) => h.withActions.set(true));
+    const edit = editOf(4);
+    await focusCell(edit);
+    expect(tabbableWidgets()).toEqual([edit, deleteOf(4)]);
+
+    // The browser fires focusout on removal; the focus-out is decided once the widget is gone,
+    // so it keeps the cell open, and the render that follows brings focus back to the cell.
+    edit.remove();
+    await settle();
+
+    expect(active()).toBe(actionsOf(4));
+    expect(tabbableWidgets()).toEqual([]);
+    await press('{ArrowDown}');
+    expect(active()).toBe(actionsOf(5));
+  });
+});
+
+describe('WjGrid focus, characterization: preventDefault per branch of the keyboard contract table', () => {
+  it('prevents the default only where the table says so', async () => {
+    await setUp((h) => h.withActions.set(true));
+    actionsOf(3).focus();
+    await settle();
+
+    // Navigation: a move and a reserved key are prevented, a key nextCell ignores is not.
+    expect(keydown(active(), 'a').defaultPrevented).toBe(false);
+    expect(keydown(active(), ' ').defaultPrevented).toBe(true);
+    expect(keydown(active(), 'ArrowLeft').defaultPrevented).toBe(true);
+    await settle();
+    expect(active()).toBe(cell(3, 0));
+
+    // Enter on a cell without widgets is taken but not prevented.
+    expect(keydown(active(), 'Enter').defaultPrevented).toBe(false);
+    await press('{ArrowRight}');
+
+    // Enter into a cell with widgets is prevented.
+    expect(keydown(active(), 'Enter').defaultPrevented).toBe(true);
+    await settle();
+    expect(active()).toBe(editOf(3));
+
+    // Interaction: Tab with widgets, Escape and F2 are prevented, any other key is not.
+    expect(keydown(active(), 'Tab').defaultPrevented).toBe(true);
+    await settle();
+    expect(active()).toBe(deleteOf(3));
+    expect(keydown(active(), 'a').defaultPrevented).toBe(false);
+    expect(keydown(active(), 'F2').defaultPrevented).toBe(true);
+    await settle();
+    expect(active()).toBe(actionsOf(3));
+  });
+});
+
+describe('WjGrid focus, characterization: tooltip', () => {
+  const NOTE_1 = 'A note about P1 that is much too long for eight rem';
+
+  function tooltip(): HTMLElement {
+    return grid.querySelector('.tooltip') as HTMLElement;
+  }
+
+  function open(): boolean {
+    return tooltip().matches(':popover-open');
+  }
+
+  /** Hovers `target` from outside the grid, whatever the last test left under the mouse. */
+  async function hover(target: HTMLElement): Promise<void> {
+    await userEvent.hover(document.getElementById('after') as HTMLElement);
+    await userEvent.hover(target);
+  }
+
+  function pointer(target: Element, type: string, init: PointerEventInit = {}): void {
+    target.dispatchEvent(
+      new PointerEvent(type, { bubbles: true, pointerType: 'mouse', isPrimary: true, ...init }),
     );
   }
 
-  /** Dispatches a keydown on `target` and returns it, to read `defaultPrevented`. */
-  function keydown(target: HTMLElement, key: string, init: KeyboardEventInit = {}): KeyboardEvent {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
-    target.dispatchEvent(event);
-    return event;
-  }
+  it('follows the pointer to the next truncated cell at once when already open', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    await hover(cell(2, 1));
+    await elapse(500);
+    expect(open()).toBe(true);
 
-  describe('guards', () => {
-    it('ignores a key typed while composing, and leaves its default', async () => {
-      await setUp();
-      await focusCell(cell(5, 1));
+    pointer(cell(6, 1), 'pointerover');
+    await settle();
 
-      const event = keydown(active(), 'ArrowDown', { isComposing: true });
-      await settle();
-
-      expect(event.defaultPrevented).toBe(false);
-      expect(active()).toBe(cell(5, 1));
-    });
+    expect(open()).toBe(true);
+    expect(tooltip().textContent).toBe('A note about P4 that is much too long for eight rem');
   });
 
-  describe('navigation mode', () => {
-    it('moves with the arrows and leaves Tab to the browser on a cell with widgets', async () => {
-      await setUp((h) => h.withActions.set(true));
-      actionsOf(3).focus();
-      await settle();
+  it('stays open when the pointer comes over its cell again', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    await hover(cell(3, 1));
+    await elapse(500);
 
-      expect(keydown(active(), 'Tab').defaultPrevented).toBe(false);
-      expect(tabbableWidgets()).toEqual([]);
+    pointer(cell(3, 1), 'pointerover');
+    await elapse(300);
 
-      await press('{ArrowRight}');
-      expect(active()).toBe(cell(3, 2));
-      await press('{ArrowLeft}{ArrowDown}');
-      expect(active()).toBe(actionsOf(4));
-      expect(tabbableWidgets()).toEqual([]);
-    });
-
-    it('leaves a key that reaches a widget of the active cell to the widget', async () => {
-      await setUp((h) => h.withActions.set(true));
-      actionsOf(3).focus();
-      await settle();
-
-      // Not focused, so not in interaction mode: the key still belongs to the widget.
-      const event = keydown(editOf(3), 'ArrowDown');
-      await settle();
-
-      expect(event.defaultPrevented).toBe(false);
-      expect(active()).toBe(actionsOf(3));
-    });
-
-    it('opens the active cell on Enter or F2 when DOM focus has not caught up with it', async () => {
-      await setUp((h) => h.withActions.set(true));
-      await focusCell(cell(3, 0));
-
-      // Both keys before a render: the active cell is already the next one, DOM focus is not.
-      const arrow = keydown(active(), 'ArrowRight');
-      const enter = keydown(active(), 'Enter');
-      await settle();
-
-      expect(arrow.defaultPrevented).toBe(true);
-      expect(enter.defaultPrevented).toBe(true);
-      expect(active()).toBe(editOf(3));
-
-      await press('{Escape}{ArrowLeft}');
-      expect(active()).toBe(cell(3, 0));
-      keydown(active(), 'ArrowRight');
-      keydown(active(), 'F2');
-      await settle();
-      expect(active()).toBe(editOf(3));
-    });
-
-    it('moves along the header only when there are no rows', async () => {
-      await setUp((h) => h.rows.set([]));
-      await focusCell(cell(1, 0));
-
-      const down = keydown(active(), 'ArrowDown');
-      await settle();
-      expect(down.defaultPrevented).toBe(true);
-      expect(active()).toBe(cell(1, 0));
-
-      await press('{ArrowRight}');
-      expect(active()).toBe(cell(1, 1));
-      await press('{End}');
-      expect(active()).toBe(cell(1, 2));
-    });
+    expect(open()).toBe(true);
+    expect(tooltip().textContent).toBe(NOTE_1);
   });
 
-  describe('interaction mode', () => {
-    it('leaves an arrow key to the content: the active cell does not move', async () => {
-      await setUp((h) => h.withActions.set(true));
-      actionsOf(3).focus();
-      await settle();
-      await press('{Enter}');
-      expect(active()).toBe(editOf(3));
+  it('keeps the pending show when the pointer moves inside the cell', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    const note = cell(3, 1);
 
-      const event = keydown(active(), 'ArrowDown');
-      await settle();
+    pointer(note, 'pointerover');
+    pointer(note, 'pointerout', { relatedTarget: note });
+    await elapse(500);
 
-      expect(event.defaultPrevented).toBe(false);
-      expect(active()).toBe(editOf(3));
-      await press('{Escape}');
-      expect(active()).toBe(actionsOf(3));
-    });
-
-    it('ignores a key that comes from another cell than the open one', async () => {
-      await setUp((h) => h.withActions.set(true));
-      await focusCell(editOf(3));
-
-      const event = keydown(cell(5, 0), 'Escape');
-      await settle();
-
-      expect(event.defaultPrevented).toBe(false);
-      expect(active()).toBe(editOf(3));
-      expect(tabbableWidgets()).toEqual([editOf(3), deleteOf(3)]);
-    });
-
-    it('cycles from the cell itself to the first widget with Tab, the last with Shift+Tab', async () => {
-      await setUp((h) => h.withActions.set(true));
-      actionsOf(3).focus();
-      await settle();
-      await press('{Enter}{Tab}');
-      expect(active()).toBe(deleteOf(3));
-
-      // The key reaches the open cell itself, not one of its widgets.
-      expect(keydown(actionsOf(3), 'Tab').defaultPrevented).toBe(true);
-      await settle();
-      expect(active()).toBe(editOf(3));
-
-      expect(keydown(actionsOf(3), 'Tab', { shiftKey: true }).defaultPrevented).toBe(true);
-      await settle();
-      expect(active()).toBe(deleteOf(3));
-    });
-
-    it('leaves Tab to the browser in an open cell without any widget Tab can reach', async () => {
-      await setUp((h) => h.withQuiet.set(true));
-      const quiet = cell(3, 1).querySelector('.quiet') as HTMLElement;
-      await focusCell(quiet);
-      expect(active()).toBe(quiet);
-
-      expect(keydown(quiet, 'Tab').defaultPrevented).toBe(false);
-      await settle();
-      expect(active()).toBe(quiet);
-      expect(keydown(quiet, 'Escape').defaultPrevented).toBe(true);
-      await settle();
-      expect(active()).toBe(cell(3, 1));
-    });
-
-    it('parks the open cell when a widget of another cell takes focus', async () => {
-      await setUp((h) => h.withActions.set(true));
-      await focusCell(editOf(4));
-      expect(tabbableWidgets()).toEqual([editOf(4), deleteOf(4)]);
-
-      editOf(5).focus();
-      await settle();
-
-      expect(active()).toBe(editOf(5));
-      expect(tabbableWidgets()).toEqual([editOf(5), deleteOf(5)]);
-    });
-
-    it('goes back to navigation mode when a cell itself takes focus', async () => {
-      await setUp((h) => h.withActions.set(true));
-      await focusCell(editOf(4));
-
-      cell(6, 0).focus();
-      await settle();
-
-      expect(tabbableWidgets()).toEqual([]);
-      await press('{ArrowDown}');
-      expect(active()).toBe(cell(7, 0));
-    });
-
-    it('does not close the open cell on the focus-out of a removed widget; the render does', async () => {
-      await setUp((h) => h.withActions.set(true));
-      const edit = editOf(4);
-      await focusCell(edit);
-      expect(tabbableWidgets()).toEqual([edit, deleteOf(4)]);
-
-      // The browser fires focusout on removal; the focus-out is decided once the widget is gone,
-      // so it keeps the cell open, and the render that follows brings focus back to the cell.
-      edit.remove();
-      await settle();
-
-      expect(active()).toBe(actionsOf(4));
-      expect(tabbableWidgets()).toEqual([]);
-      await press('{ArrowDown}');
-      expect(active()).toBe(actionsOf(5));
-    });
+    expect(open()).toBe(true);
   });
 
-  describe('preventDefault per branch of the keyboard contract table', () => {
-    it('prevents the default only where the table says so', async () => {
-      await setUp((h) => h.withActions.set(true));
-      actionsOf(3).focus();
-      await settle();
+  it('hides after a delay when the pointer leaves the page', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    await hover(cell(3, 1));
+    await elapse(500);
 
-      // Navigation: a move and a reserved key are prevented, a key nextCell ignores is not.
-      expect(keydown(active(), 'a').defaultPrevented).toBe(false);
-      expect(keydown(active(), ' ').defaultPrevented).toBe(true);
-      expect(keydown(active(), 'ArrowLeft').defaultPrevented).toBe(true);
-      await settle();
-      expect(active()).toBe(cell(3, 0));
+    pointer(cell(3, 1), 'pointerout');
+    expect(open()).toBe(true);
+    await elapse(300);
 
-      // Enter on a cell without widgets is taken but not prevented.
-      expect(keydown(active(), 'Enter').defaultPrevented).toBe(false);
-      await press('{ArrowRight}');
-
-      // Enter into a cell with widgets is prevented.
-      expect(keydown(active(), 'Enter').defaultPrevented).toBe(true);
-      await settle();
-      expect(active()).toBe(editOf(3));
-
-      // Interaction: Tab with widgets, Escape and F2 are prevented, any other key is not.
-      expect(keydown(active(), 'Tab').defaultPrevented).toBe(true);
-      await settle();
-      expect(active()).toBe(deleteOf(3));
-      expect(keydown(active(), 'a').defaultPrevented).toBe(false);
-      expect(keydown(active(), 'F2').defaultPrevented).toBe(true);
-      await settle();
-      expect(active()).toBe(actionsOf(3));
-    });
+    expect(open()).toBe(false);
   });
 
-  describe('tooltip', () => {
-    const NOTE_1 = 'A note about P1 that is much too long for eight rem';
+  it('closes a hover tooltip when focus comes from outside to a cell that fits', async () => {
+    await setUp((h) => h.withTooltips.set(true));
+    fakeDelays();
+    (document.getElementById('outside') as HTMLElement).focus();
+    await hover(cell(3, 1));
+    await elapse(500);
+    expect(open()).toBe(true);
 
-    function tooltip(): HTMLElement {
-      return grid.querySelector('.tooltip') as HTMLElement;
-    }
+    cell(4, 0).focus();
+    await settle();
 
-    function open(): boolean {
-      return tooltip().matches(':popover-open');
-    }
-
-    /** Hovers `target` from outside the grid, whatever the last test left under the mouse. */
-    async function hover(target: HTMLElement): Promise<void> {
-      await userEvent.hover(document.getElementById('after') as HTMLElement);
-      await userEvent.hover(target);
-    }
-
-    function pointer(target: Element, type: string, init: PointerEventInit = {}): void {
-      target.dispatchEvent(
-        new PointerEvent(type, { bubbles: true, pointerType: 'mouse', isPrimary: true, ...init }),
-      );
-    }
-
-    it('follows the pointer to the next truncated cell at once when already open', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      await hover(cell(2, 1));
-      await elapse(500);
-      expect(open()).toBe(true);
-
-      pointer(cell(6, 1), 'pointerover');
-      await settle();
-
-      expect(open()).toBe(true);
-      expect(tooltip().textContent).toBe('A note about P4 that is much too long for eight rem');
-    });
-
-    it('stays open when the pointer comes over its cell again', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      await hover(cell(3, 1));
-      await elapse(500);
-
-      pointer(cell(3, 1), 'pointerover');
-      await elapse(300);
-
-      expect(open()).toBe(true);
-      expect(tooltip().textContent).toBe(NOTE_1);
-    });
-
-    it('keeps the pending show when the pointer moves inside the cell', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      const note = cell(3, 1);
-
-      pointer(note, 'pointerover');
-      pointer(note, 'pointerout', { relatedTarget: note });
-      await elapse(500);
-
-      expect(open()).toBe(true);
-    });
-
-    it('hides after a delay when the pointer leaves the page', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      await hover(cell(3, 1));
-      await elapse(500);
-
-      pointer(cell(3, 1), 'pointerout');
-      expect(open()).toBe(true);
-      await elapse(300);
-
-      expect(open()).toBe(false);
-    });
-
-    it('closes a hover tooltip when focus comes from outside to a cell that fits', async () => {
-      await setUp((h) => h.withTooltips.set(true));
-      fakeDelays();
-      (document.getElementById('outside') as HTMLElement).focus();
-      await hover(cell(3, 1));
-      await elapse(500);
-      expect(open()).toBe(true);
-
-      cell(4, 0).focus();
-      await settle();
-
-      expect(open()).toBe(false);
-    });
+    expect(open()).toBe(false);
   });
 });
 

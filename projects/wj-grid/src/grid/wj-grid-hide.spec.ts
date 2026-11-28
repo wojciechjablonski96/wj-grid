@@ -3,22 +3,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
 import { settle, headers, cell, active, gridElement, useGrid } from './testing/grid-dom';
+import { Person, people } from './testing/people';
 
 /*
  * Columns that hide below a width of the grid,
  * in a real browser: the grid measures its own border box. The grid is 27.5 rem tall.
  */
-
-interface Person {
-  id: number;
-  name: string;
-  age: number;
-  city: string;
-}
-
-function people(count: number): Person[] {
-  return Array.from({ length: count }, (_, i) => ({ id: i, name: `P${i}`, age: i, city: `C${i}` }));
-}
 
 @Component({
   imports: [WjGrid],

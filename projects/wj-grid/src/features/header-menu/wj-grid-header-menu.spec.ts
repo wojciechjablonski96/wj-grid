@@ -109,7 +109,6 @@ describe('WjGridHeaderMenu', () => {
     expect(box.left).toBeCloseTo(header.left, 0);
     expect(focused()).toBe('Resize');
   });
-
   it('skips a disabled first item when it opens', async () => {
     fixture = TestBed.createComponent(MenuHost);
     host = fixture.componentInstance;
@@ -118,7 +117,6 @@ describe('WjGridHeaderMenu', () => {
 
     expect(focused()).toBe('Fit');
   });
-
   it('has the roles and states of the ARIA menu pattern', async () => {
     await setUp();
 
@@ -136,7 +134,6 @@ describe('WjGridHeaderMenu', () => {
     expect(items()[0].hasAttribute('aria-disabled')).toBe(false);
     expect(items()[0].hasAttribute('aria-checked')).toBe(false);
   });
-
   it('shows a radio item as checked, and separates groups', async () => {
     fixture = TestBed.createComponent(MenuHost);
     host = fixture.componentInstance;
@@ -150,7 +147,6 @@ describe('WjGridHeaderMenu', () => {
     expect(items()[0].getAttribute('aria-checked')).toBe('true');
     expect(menu().querySelectorAll('[role=separator]').length).toBe(1);
   });
-
   it('shows a hint under the label, read as the description, not the name', async () => {
     fixture = TestBed.createComponent(MenuHost);
     host = fixture.componentInstance;
@@ -182,91 +178,93 @@ describe('WjGridHeaderMenu', () => {
       label!.getBoundingClientRect().bottom - 1,
     );
   });
+});
 
-  describe('several contributors', () => {
-    const SORT: MenuItem[] = [
-      { id: 'sort-caption', label: 'Sorted by Name', kind: 'caption', group: 'sort' },
-      { id: 'sort-asc', label: 'Ascending', kind: 'radio', checked: true, group: 'sort' },
-      { id: 'sort-desc', label: 'Descending', kind: 'radio', checked: false, group: 'sort' },
-      { id: 'sort-add', label: 'Add to sort', kind: 'command', group: 'sort' },
-    ];
-    const PIN: MenuItem[] = [
-      { id: 'pin-left', label: 'Pin left', kind: 'radio', checked: false, group: 'pin' },
-    ];
+describe('WjGridHeaderMenu: several contributors', () => {
+  const SORT: MenuItem[] = [
+    { id: 'sort-caption', label: 'Sorted by Name', kind: 'caption', group: 'sort' },
+    { id: 'sort-asc', label: 'Ascending', kind: 'radio', checked: true, group: 'sort' },
+    { id: 'sort-desc', label: 'Descending', kind: 'radio', checked: false, group: 'sort' },
+    { id: 'sort-add', label: 'Add to sort', kind: 'command', group: 'sort' },
+  ];
+  const PIN: MenuItem[] = [
+    { id: 'pin-left', label: 'Pin left', kind: 'radio', checked: false, group: 'pin' },
+  ];
 
-    async function setUpSeveral(): Promise<void> {
-      fixture = TestBed.createComponent(MenuHost);
-      host = fixture.componentInstance;
-      host.contributions.set([SORT, ITEMS, PIN]);
-      await settle();
-    }
+  async function setUpSeveral(): Promise<void> {
+    fixture = TestBed.createComponent(MenuHost);
+    host = fixture.componentInstance;
+    host.contributions.set([SORT, ITEMS, PIN]);
+    await settle();
+  }
 
-    it('shows a caption as text, outside the items, and opens on the first item', async () => {
-      await setUpSeveral();
-      const caption = menu().querySelector<HTMLElement>('.caption')!;
+  it('shows a caption as text, outside the items, and opens on the first item', async () => {
+    await setUpSeveral();
+    const caption = menu().querySelector<HTMLElement>('.caption')!;
 
-      expect(caption.textContent!.trim()).toBe('Sorted by Name');
-      expect(caption.hasAttribute('role')).toBe(false);
-      expect(caption.hasAttribute('tabindex')).toBe(false);
-      expect(items().map((i) => i.textContent!.trim())[0]).toBe('Ascending');
-      expect(focused()).toBe('Ascending');
-    });
-
-    it("the caption describes its own contributor's radios only", async () => {
-      await setUpSeveral();
-      const caption = menu().querySelector<HTMLElement>('.caption')!;
-      const byText = (text: string) => items().find((i) => i.textContent!.trim() === text)!;
-
-      expect(byText('Ascending').getAttribute('aria-describedby')).toBe(caption.id);
-      expect(byText('Descending').getAttribute('aria-describedby')).toBe(caption.id);
-      expect(byText('Add to sort').hasAttribute('aria-describedby')).toBe(false);
-      expect(byText('Pin left').hasAttribute('aria-describedby')).toBe(false);
-    });
-
-    it('arrows skip the caption and wrap past it', async () => {
-      await setUpSeveral();
-
-      await userEvent.keyboard('{ArrowUp}');
-      expect(focused()).toBe('Pin left');
-      await userEvent.keyboard('{End}{ArrowDown}');
-      expect(focused()).toBe('Ascending');
-    });
-
-    it('gives ids per contributor and says which contributor a choice belongs to', async () => {
-      await setUpSeveral();
-
-      expect(items().map((i) => i.id)).toEqual([
-        'g-menu-0-sort-asc',
-        'g-menu-0-sort-desc',
-        'g-menu-0-sort-add',
-        'g-menu-1-resize',
-        'g-menu-1-fit',
-        'g-menu-1-reset-width',
-        'g-menu-1-reset-all-widths',
-        'g-menu-2-pin-left',
-      ]);
-      await userEvent.click(items()[2]);
-      await userEvent.click(items()[7]);
-
-      expect(host.choose.mock.calls).toEqual([
-        [{ contributor: 0, id: 'sort-add' }],
-        [{ contributor: 2, id: 'pin-left' }],
-      ]);
-    });
-
-    it('Enter chooses the focused item, not the one a caption shifts it onto', async () => {
-      await setUpSeveral();
-
-      await userEvent.keyboard('{Enter}');
-      await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
-
-      expect(host.choose.mock.calls).toEqual([
-        [{ contributor: 0, id: 'sort-asc' }],
-        [{ contributor: 1, id: 'resize' }],
-      ]);
-    });
+    expect(caption.textContent!.trim()).toBe('Sorted by Name');
+    expect(caption.hasAttribute('role')).toBe(false);
+    expect(caption.hasAttribute('tabindex')).toBe(false);
+    expect(items().map((i) => i.textContent!.trim())[0]).toBe('Ascending');
+    expect(focused()).toBe('Ascending');
   });
 
+  it("the caption describes its own contributor's radios only", async () => {
+    await setUpSeveral();
+    const caption = menu().querySelector<HTMLElement>('.caption')!;
+    const byText = (text: string) => items().find((i) => i.textContent!.trim() === text)!;
+
+    expect(byText('Ascending').getAttribute('aria-describedby')).toBe(caption.id);
+    expect(byText('Descending').getAttribute('aria-describedby')).toBe(caption.id);
+    expect(byText('Add to sort').hasAttribute('aria-describedby')).toBe(false);
+    expect(byText('Pin left').hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('arrows skip the caption and wrap past it', async () => {
+    await setUpSeveral();
+
+    await userEvent.keyboard('{ArrowUp}');
+    expect(focused()).toBe('Pin left');
+    await userEvent.keyboard('{End}{ArrowDown}');
+    expect(focused()).toBe('Ascending');
+  });
+
+  it('gives ids per contributor and says which contributor a choice belongs to', async () => {
+    await setUpSeveral();
+
+    expect(items().map((i) => i.id)).toEqual([
+      'g-menu-0-sort-asc',
+      'g-menu-0-sort-desc',
+      'g-menu-0-sort-add',
+      'g-menu-1-resize',
+      'g-menu-1-fit',
+      'g-menu-1-reset-width',
+      'g-menu-1-reset-all-widths',
+      'g-menu-2-pin-left',
+    ]);
+    await userEvent.click(items()[2]);
+    await userEvent.click(items()[7]);
+
+    expect(host.choose.mock.calls).toEqual([
+      [{ contributor: 0, id: 'sort-add' }],
+      [{ contributor: 2, id: 'pin-left' }],
+    ]);
+  });
+
+  it('Enter chooses the focused item, not the one a caption shifts it onto', async () => {
+    await setUpSeveral();
+
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
+
+    expect(host.choose.mock.calls).toEqual([
+      [{ contributor: 0, id: 'sort-asc' }],
+      [{ contributor: 1, id: 'resize' }],
+    ]);
+  });
+});
+
+describe('WjGridHeaderMenu', () => {
   it('separates three groups, sort, width and column, with two separators', async () => {
     fixture = TestBed.createComponent(MenuHost);
     host = fixture.componentInstance;
@@ -293,144 +291,146 @@ describe('WjGridHeaderMenu', () => {
       'Columns…',
     ]);
   });
+});
 
-  describe('keys', () => {
-    it('the arrows move through every item, disabled ones too, and wrap', async () => {
-      await setUp();
+describe('WjGridHeaderMenu: keys', () => {
+  it('the arrows move through every item, disabled ones too, and wrap', async () => {
+    await setUp();
 
-      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
-      expect(focused()).toBe('Reset');
-      await userEvent.keyboard('{ArrowDown}{ArrowDown}');
-      expect(focused()).toBe('Resize');
-      await userEvent.keyboard('{ArrowUp}');
-      expect(focused()).toBe('Reset all');
-    });
-
-    it('Home and End go to the first and the last item', async () => {
-      await setUp();
-
-      await userEvent.keyboard('{End}');
-      expect(focused()).toBe('Reset all');
-      await userEvent.keyboard('{Home}');
-      expect(focused()).toBe('Resize');
-    });
-
-    it('Enter and Space choose; a disabled item and a held key do not', async () => {
-      await setUp();
-
-      await userEvent.keyboard('{Enter}');
-      await userEvent.keyboard('{ArrowDown}{ }');
-      await userEvent.keyboard('{ArrowDown}{Enter}');
-      keydown({ key: 'Enter', repeat: true });
-
-      expect(host.choose.mock.calls).toEqual([
-        [{ contributor: 0, id: 'resize' }],
-        [{ contributor: 0, id: 'fit' }],
-      ]);
-    });
-
-    it('Escape and Alt+ArrowUp close, prevented and kept from the page', async () => {
-      await setUp();
-      const page = vi.fn();
-      document.addEventListener('keydown', page);
-
-      const escape = keydown({ key: 'Escape' });
-      const altUp = keydown({ key: 'ArrowUp', altKey: true });
-      document.removeEventListener('keydown', page);
-
-      expect(host.closed.mock.calls).toEqual([['escape'], ['escape']]);
-      expect(escape.defaultPrevented).toBe(true);
-      expect(altUp.defaultPrevented).toBe(true);
-      expect(page).not.toHaveBeenCalled();
-    });
-
-    it('Tab and Shift+Tab close without being prevented', async () => {
-      await setUp();
-
-      const tab = keydown({ key: 'Tab' });
-      const back = keydown({ key: 'Tab', shiftKey: true });
-
-      expect(host.closed.mock.calls).toEqual([['tab'], ['tab']]);
-      expect(tab.defaultPrevented).toBe(false);
-      expect(back.defaultPrevented).toBe(false);
-    });
-
-    it('leaves other keys and keys with Ctrl or Meta alone', async () => {
-      await setUp();
-
-      expect(keydown({ key: 'a' }).defaultPrevented).toBe(false);
-      expect(keydown({ key: 'ArrowDown', ctrlKey: true }).defaultPrevented).toBe(false);
-      expect(keydown({ key: 'Escape', metaKey: true }).defaultPrevented).toBe(false);
-      expect(focused()).toBe('Resize');
-      expect(host.closed).not.toHaveBeenCalled();
-    });
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(focused()).toBe('Reset');
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(focused()).toBe('Resize');
+    await userEvent.keyboard('{ArrowUp}');
+    expect(focused()).toBe('Reset all');
   });
 
-  describe('the pointer', () => {
-    it('a click chooses an enabled item; a disabled one does nothing', async () => {
-      await setUp();
+  it('Home and End go to the first and the last item', async () => {
+    await setUp();
 
-      // Playwright refuses to click an aria-disabled element: dispatch it.
-      items()[2].click();
-      await userEvent.click(items()[1]);
-
-      expect(host.choose.mock.calls).toEqual([[{ contributor: 0, id: 'fit' }]]);
-    });
-
-    it('moving over an item focuses it', async () => {
-      await setUp();
-
-      await userEvent.hover(items()[3]);
-
-      expect(focused()).toBe('Reset all');
-    });
-
-    it('a press on the menu but not on an item keeps focus where it is', async () => {
-      await setUp();
-
-      const event = pointerdown(menu());
-
-      expect(event.defaultPrevented).toBe(true);
-      expect(pointerdown(items()[1]).defaultPrevented).toBe(false);
-      expect(host.closed).not.toHaveBeenCalled();
-    });
-
-    it('a press outside closes; a press on the glyph is left to the glyph', async () => {
-      await setUp();
-
-      pointerdown(fixture.nativeElement.querySelector('.menu-glyph'));
-      expect(host.closed).not.toHaveBeenCalled();
-
-      const event = pointerdown(fixture.nativeElement.querySelector('.outside'));
-      expect(host.closed.mock.calls).toEqual([['outside']]);
-      expect(event.defaultPrevented).toBe(false);
-    });
+    await userEvent.keyboard('{End}');
+    expect(focused()).toBe('Reset all');
+    await userEvent.keyboard('{Home}');
+    expect(focused()).toBe('Resize');
   });
 
-  describe('moves under the menu', () => {
-    it('a scroll outside the menu or a resize dismisses it; its own scroll does not', async () => {
-      await setUp();
+  it('Enter and Space choose; a disabled item and a held key do not', async () => {
+    await setUp();
 
-      menu().dispatchEvent(new Event('scroll'));
-      expect(host.closed).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{ArrowDown}{ }');
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    keydown({ key: 'Enter', repeat: true });
 
-      document.dispatchEvent(new Event('scroll'));
-      window.dispatchEvent(new Event('resize'));
-      expect(host.closed.mock.calls).toEqual([['dismiss'], ['dismiss']]);
-    });
-
-    it('removes its listeners when it goes', async () => {
-      await setUp();
-      host.open.set(false);
-      await settle();
-
-      document.dispatchEvent(new Event('scroll'));
-      pointerdown(fixture.nativeElement.querySelector('.outside'));
-
-      expect(host.closed).not.toHaveBeenCalled();
-    });
+    expect(host.choose.mock.calls).toEqual([
+      [{ contributor: 0, id: 'resize' }],
+      [{ contributor: 0, id: 'fit' }],
+    ]);
   });
 
+  it('Escape and Alt+ArrowUp close, prevented and kept from the page', async () => {
+    await setUp();
+    const page = vi.fn();
+    document.addEventListener('keydown', page);
+
+    const escape = keydown({ key: 'Escape' });
+    const altUp = keydown({ key: 'ArrowUp', altKey: true });
+    document.removeEventListener('keydown', page);
+
+    expect(host.closed.mock.calls).toEqual([['escape'], ['escape']]);
+    expect(escape.defaultPrevented).toBe(true);
+    expect(altUp.defaultPrevented).toBe(true);
+    expect(page).not.toHaveBeenCalled();
+  });
+
+  it('Tab and Shift+Tab close without being prevented', async () => {
+    await setUp();
+
+    const tab = keydown({ key: 'Tab' });
+    const back = keydown({ key: 'Tab', shiftKey: true });
+
+    expect(host.closed.mock.calls).toEqual([['tab'], ['tab']]);
+    expect(tab.defaultPrevented).toBe(false);
+    expect(back.defaultPrevented).toBe(false);
+  });
+
+  it('leaves other keys and keys with Ctrl or Meta alone', async () => {
+    await setUp();
+
+    expect(keydown({ key: 'a' }).defaultPrevented).toBe(false);
+    expect(keydown({ key: 'ArrowDown', ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(keydown({ key: 'Escape', metaKey: true }).defaultPrevented).toBe(false);
+    expect(focused()).toBe('Resize');
+    expect(host.closed).not.toHaveBeenCalled();
+  });
+});
+
+describe('WjGridHeaderMenu: the pointer', () => {
+  it('a click chooses an enabled item; a disabled one does nothing', async () => {
+    await setUp();
+
+    // Playwright refuses to click an aria-disabled element: dispatch it.
+    items()[2].click();
+    await userEvent.click(items()[1]);
+
+    expect(host.choose.mock.calls).toEqual([[{ contributor: 0, id: 'fit' }]]);
+  });
+
+  it('moving over an item focuses it', async () => {
+    await setUp();
+
+    await userEvent.hover(items()[3]);
+
+    expect(focused()).toBe('Reset all');
+  });
+
+  it('a press on the menu but not on an item keeps focus where it is', async () => {
+    await setUp();
+
+    const event = pointerdown(menu());
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(pointerdown(items()[1]).defaultPrevented).toBe(false);
+    expect(host.closed).not.toHaveBeenCalled();
+  });
+
+  it('a press outside closes; a press on the glyph is left to the glyph', async () => {
+    await setUp();
+
+    pointerdown(fixture.nativeElement.querySelector('.menu-glyph'));
+    expect(host.closed).not.toHaveBeenCalled();
+
+    const event = pointerdown(fixture.nativeElement.querySelector('.outside'));
+    expect(host.closed.mock.calls).toEqual([['outside']]);
+    expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+describe('WjGridHeaderMenu: moves under the menu', () => {
+  it('a scroll outside the menu or a resize dismisses it; its own scroll does not', async () => {
+    await setUp();
+
+    menu().dispatchEvent(new Event('scroll'));
+    expect(host.closed).not.toHaveBeenCalled();
+
+    document.dispatchEvent(new Event('scroll'));
+    window.dispatchEvent(new Event('resize'));
+    expect(host.closed.mock.calls).toEqual([['dismiss'], ['dismiss']]);
+  });
+
+  it('removes its listeners when it goes', async () => {
+    await setUp();
+    host.open.set(false);
+    await settle();
+
+    document.dispatchEvent(new Event('scroll'));
+    pointerdown(fixture.nativeElement.querySelector('.outside'));
+
+    expect(host.closed).not.toHaveBeenCalled();
+  });
+});
+
+describe('WjGridHeaderMenu', () => {
   it('keeps focus on its item when the items change', async () => {
     await setUp();
     await userEvent.keyboard('{End}');

@@ -160,7 +160,6 @@ describe('WjGrid header menu', () => {
     expect(document.activeElement).toBe(headerCell('Name'));
     await expect.poll(announcement).toBe(T.widthReset('Name'));
   });
-
   it('a finger taps the glyph and fits the column', async () => {
     await setUp();
 
@@ -173,7 +172,6 @@ describe('WjGrid header menu', () => {
     expect(Object.keys(host.widths())).toEqual(['age']);
     expect(document.activeElement).toBe(headerCell('Age'));
   });
-
   it('Resize enters resize mode on the header, announced at once', async () => {
     await setUp();
     await openByKey(1);
@@ -185,7 +183,6 @@ describe('WjGrid header menu', () => {
     expect(document.activeElement).toBe(headerCell('Age'));
     expect(announcement()).toContain(T.resizeStarted('Age'));
   });
-
   it('the keyboard opens a named menu with the resets unavailable', async () => {
     await setUp();
     await openByKey(1);
@@ -200,358 +197,360 @@ describe('WjGrid header menu', () => {
     expect(menu()).toBeNull();
     expect(document.activeElement).toBe(headerCell('Age'));
   });
+});
 
-  describe('openers', () => {
-    for (const [name, init] of [
-      ['Alt+ArrowDown', { key: 'ArrowDown', altKey: true }],
-      ['Shift+F10', { key: 'F10', shiftKey: true }],
-      ['ContextMenu', { key: 'ContextMenu' }],
-    ] as const) {
-      it(`${name} on a header with a menu opens it, prevented`, async () => {
-        await setUp();
-        await focusHeader(1);
-
-        const event = keydown(init);
-        await settle();
-
-        expect(event.defaultPrevented).toBe(true);
-        expect(menu()!.getAttribute('aria-label')).toBe(T.menuLabel('Age'));
-      });
-    }
-
-    it('ignores a held opener and other modifiers', async () => {
+describe('WjGrid header menu: openers', () => {
+  for (const [name, init] of [
+    ['Alt+ArrowDown', { key: 'ArrowDown', altKey: true }],
+    ['Shift+F10', { key: 'F10', shiftKey: true }],
+    ['ContextMenu', { key: 'ContextMenu' }],
+  ] as const) {
+    it(`${name} on a header with a menu opens it, prevented`, async () => {
       await setUp();
       await focusHeader(1);
 
-      keydown({ key: 'ArrowDown', altKey: true, repeat: true });
-
+      const event = keydown(init);
       await settle();
-      keydown({ key: 'ArrowDown', altKey: true, ctrlKey: true });
-      await settle();
-      keydown({ key: 'F10', shiftKey: true, altKey: true });
-      await settle();
-
-      expect(menu()).toBeNull();
-    });
-
-    it('does not open on a header without a menu, or in resize mode', async () => {
-      await setUp();
-      await openByKey(2);
-      expect(menu()).toBeNull();
-
-      await focusHeader(0);
-      await press('{Control>}{Enter}{/Control}');
-      await altDown();
-      expect(menu()).toBeNull();
-      expect(inResizeMode()).toBe(true);
-    });
-
-    it('the glyph toggles the menu and never sorts', async () => {
-      await setUp();
-
-      await userEvent.click(glyph('Name')!);
-      await settle();
-      expect(menu()).not.toBeNull();
-
-      await userEvent.click(glyph('Name')!);
-      await settle();
-      expect(menu()).toBeNull();
-      expect(document.activeElement).toBe(headerCell('Name'));
-      expect(host.sort()).toEqual([]);
-    });
-
-    it('opens while the grid is loading and after an error', async () => {
-      await setUp((h) => h.loading.set(true));
-      await userEvent.click(glyph('Name')!);
-      await settle();
-      expect(menu()).not.toBeNull();
-
-      host.loading.set(false);
-      host.error.set(true);
-      await settle();
-      expect(menu()).not.toBeNull();
-    });
-
-    it('keeps the browser menu from opening over it after Shift+F10', async () => {
-      await setUp();
-      await focusHeader(0);
-      keydown({ key: 'F10', shiftKey: true });
-      await settle();
-
-      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
-      document.activeElement!.dispatchEvent(event);
 
       expect(event.defaultPrevented).toBe(true);
-    });
-
-    it('leaves the browser menu alone when no menu is open', async () => {
-      await setUp();
-
-      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
-      bodyCell(0).dispatchEvent(event);
-
-      expect(event.defaultPrevented).toBe(false);
-    });
-  });
-
-  describe('closing', () => {
-    it('Alt+ArrowUp closes and focuses the header', async () => {
-      await setUp();
-      await openByKey(1);
-
-      await press('{Alt>}{ArrowUp}{/Alt}');
-
-      expect(menu()).toBeNull();
-      expect(document.activeElement).toBe(headerCell('Age'));
-    });
-
-    it('Tab closes and moves focus past the grid; Shift+Tab before it', async () => {
-      await setUp();
-      await openByKey(1);
-      await press('{Tab}');
-      expect(menu()).toBeNull();
-      expect(document.activeElement!.className).toBe('after');
-
-      await openByKey(1);
-      await press('{Shift>}{Tab}{/Shift}');
-      expect(menu()).toBeNull();
-      expect(document.activeElement!.className).toBe('before');
-    });
-
-    it('a press elsewhere closes it and focus goes where it was pressed', async () => {
-      await setUp();
-      await openByKey(1);
-
-      await userEvent.click(fixture.nativeElement.querySelector('.after'));
-      await settle();
-
-      expect(menu()).toBeNull();
-      expect(document.activeElement!.className).toBe('after');
-    });
-
-    it("another header's glyph opens that header's menu", async () => {
-      await setUp();
-      await openByKey(0);
-
-      await userEvent.click(glyph('Age')!);
-      await settle();
-
       expect(menu()!.getAttribute('aria-label')).toBe(T.menuLabel('Age'));
-      expect(focusedText()).toBe(T.menuResize);
     });
+  }
 
-    it('a scroll of the grid or the page, or a resize, closes it onto the header', async () => {
-      await setUp();
-      for (const move of [
-        () => grid.dispatchEvent(new Event('scroll')),
-        () => document.dispatchEvent(new Event('scroll')),
-        () => window.dispatchEvent(new Event('resize')),
-      ]) {
-        await openByKey(1);
-        move();
-        await settle();
+  it('ignores a held opener and other modifiers', async () => {
+    await setUp();
+    await focusHeader(1);
 
-        expect(menu()).toBeNull();
-        expect(document.activeElement).toBe(headerCell('Age'));
-      }
-    });
+    keydown({ key: 'ArrowDown', altKey: true, repeat: true });
 
-    it('a scroll inside the menu keeps it open', async () => {
-      await setUp();
+    await settle();
+    keydown({ key: 'ArrowDown', altKey: true, ctrlKey: true });
+    await settle();
+    keydown({ key: 'F10', shiftKey: true, altKey: true });
+    await settle();
+
+    expect(menu()).toBeNull();
+  });
+
+  it('does not open on a header without a menu, or in resize mode', async () => {
+    await setUp();
+    await openByKey(2);
+    expect(menu()).toBeNull();
+
+    await focusHeader(0);
+    await press('{Control>}{Enter}{/Control}');
+    await altDown();
+    expect(menu()).toBeNull();
+    expect(inResizeMode()).toBe(true);
+  });
+
+  it('the glyph toggles the menu and never sorts', async () => {
+    await setUp();
+
+    await userEvent.click(glyph('Name')!);
+    await settle();
+    expect(menu()).not.toBeNull();
+
+    await userEvent.click(glyph('Name')!);
+    await settle();
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(headerCell('Name'));
+    expect(host.sort()).toEqual([]);
+  });
+
+  it('opens while the grid is loading and after an error', async () => {
+    await setUp((h) => h.loading.set(true));
+    await userEvent.click(glyph('Name')!);
+    await settle();
+    expect(menu()).not.toBeNull();
+
+    host.loading.set(false);
+    host.error.set(true);
+    await settle();
+    expect(menu()).not.toBeNull();
+  });
+
+  it('keeps the browser menu from opening over it after Shift+F10', async () => {
+    await setUp();
+    await focusHeader(0);
+    keydown({ key: 'F10', shiftKey: true });
+    await settle();
+
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    document.activeElement!.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('leaves the browser menu alone when no menu is open', async () => {
+    await setUp();
+
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    bodyCell(0).dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+  });
+});
+
+describe('WjGrid header menu: closing', () => {
+  it('Alt+ArrowUp closes and focuses the header', async () => {
+    await setUp();
+    await openByKey(1);
+
+    await press('{Alt>}{ArrowUp}{/Alt}');
+
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(headerCell('Age'));
+  });
+
+  it('Tab closes and moves focus past the grid; Shift+Tab before it', async () => {
+    await setUp();
+    await openByKey(1);
+    await press('{Tab}');
+    expect(menu()).toBeNull();
+    expect(document.activeElement!.className).toBe('after');
+
+    await openByKey(1);
+    await press('{Shift>}{Tab}{/Shift}');
+    expect(menu()).toBeNull();
+    expect(document.activeElement!.className).toBe('before');
+  });
+
+  it('a press elsewhere closes it and focus goes where it was pressed', async () => {
+    await setUp();
+    await openByKey(1);
+
+    await userEvent.click(fixture.nativeElement.querySelector('.after'));
+    await settle();
+
+    expect(menu()).toBeNull();
+    expect(document.activeElement!.className).toBe('after');
+  });
+
+  it("another header's glyph opens that header's menu", async () => {
+    await setUp();
+    await openByKey(0);
+
+    await userEvent.click(glyph('Age')!);
+    await settle();
+
+    expect(menu()!.getAttribute('aria-label')).toBe(T.menuLabel('Age'));
+    expect(focusedText()).toBe(T.menuResize);
+  });
+
+  it('a scroll of the grid or the page, or a resize, closes it onto the header', async () => {
+    await setUp();
+    for (const move of [
+      () => grid.dispatchEvent(new Event('scroll')),
+      () => document.dispatchEvent(new Event('scroll')),
+      () => window.dispatchEvent(new Event('resize')),
+    ]) {
       await openByKey(1);
-
-      menu()!.dispatchEvent(new Event('scroll'));
-      await settle();
-
-      expect(menu()).not.toBeNull();
-    });
-
-    it('closes onto the active cell when its column hides', async () => {
-      await setUp();
-      await openByKey(3);
-
-      host.width.set('25rem');
-      await settle();
-
-      expect(menu()).toBeNull();
-      expect(grid.contains(document.activeElement)).toBe(true);
-      expect(document.activeElement!.getAttribute('role')).toBe('columnheader');
-    });
-
-    it('closes onto the header when its column stops resizing', async () => {
-      await setUp();
-      await openByKey(1);
-
-      host.columns.update((cs) => cs.map((c) => (c.id === 'age' ? { ...c, resizable: false } : c)));
+      move();
       await settle();
 
       expect(menu()).toBeNull();
       expect(document.activeElement).toBe(headerCell('Age'));
-    });
-
-    it('stays open, with focus on its item, as rows, sort and widths change', async () => {
-      await setUp();
-      await openByKey(1);
-      await press('{End}');
-
-      host.rows.set(PEOPLE.slice(1));
-      host.sort.set([{ columnId: 'name', direction: 'desc' }]);
-      host.widths.set({ age: 12 });
-      await settle();
-
-      expect(menu()).not.toBeNull();
-      expect(focusedText()).toBe(T.menuResetAllWidths);
-      expect(item(T.menuResetWidth).hasAttribute('aria-disabled')).toBe(false);
-    });
+    }
   });
 
-  describe('commands', () => {
-    it('Fit to content gives the width End gives in resize mode', async () => {
-      await setUp();
-      await openByKey(0);
-      // Sort ascending, Sort descending, Resize, Fit to content.
-      await press('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
-      const fitted = host.widths()['name'];
-      expect(fitted).toBeGreaterThan(0);
-      await expect.poll(announcement).toContain('fitted');
+  it('a scroll inside the menu keeps it open', async () => {
+    await setUp();
+    await openByKey(1);
 
-      await setUp();
-      await focusHeader(0);
-      await press('{Control>}{Enter}{/Control}');
-      await press('{End}');
-      await press('{Enter}');
+    menu()!.dispatchEvent(new Event('scroll'));
+    await settle();
 
-      expect(host.widths()['name']).toBe(fitted);
-    });
-
-    it('Reset all removes every declared resizable entry, hidden ones too, in one write', async () => {
-      await setUp((h) => {
-        h.width.set('25rem');
-        h.widths.set({ name: 12, city: 9, joined: 7, gone: 3 });
-      });
-      await openByKey(1);
-
-      await press('{End}{Enter}');
-
-      expect(host.widthsChange).toHaveBeenCalledTimes(1);
-      expect(host.widths()).toEqual({ joined: 7, gone: 3 });
-      expect(document.activeElement).toBe(headerCell('Age'));
-      await expect.poll(announcement).toBe(T.widthsReset);
-    });
+    expect(menu()).not.toBeNull();
   });
 
-  describe('sort items', () => {
-    it('Sort descending on the second key keeps its place, announced as a header sort', async () => {
-      await setUp((h) =>
-        h.sort.set([
-          { columnId: 'city', direction: 'asc' },
-          { columnId: 'name', direction: 'asc' },
-        ]),
-      );
-      await openByKey(0);
+  it('closes onto the active cell when its column hides', async () => {
+    await setUp();
+    await openByKey(3);
 
-      expect(caption()).toBe('Sorted by City, ascending, then by Name, ascending');
-      expect(itemLabels().slice(0, 3)).toEqual([
-        T.menuSortAscending,
-        T.menuSortDescending,
-        T.menuRemoveFromSort,
-      ]);
-      expect(item(T.menuSortAscending).getAttribute('aria-checked')).toBe('true');
-      expect(item(T.menuSortDescending).getAttribute('aria-checked')).toBe('false');
+    host.width.set('25rem');
+    await settle();
 
-      await press('{ArrowDown}{Enter}');
+    expect(menu()).toBeNull();
+    expect(grid.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement!.getAttribute('role')).toBe('columnheader');
+  });
 
-      expect(menu()).toBeNull();
-      expect(host.sort()).toEqual([
-        { columnId: 'city', direction: 'asc' },
-        { columnId: 'name', direction: 'desc' },
-      ]);
-      expect(document.activeElement).toBe(headerCell('Name'));
-      await expect.poll(announcement).toBe('Sorted by City, ascending, then by Name, descending');
+  it('closes onto the header when its column stops resizing', async () => {
+    await setUp();
+    await openByKey(1);
+
+    host.columns.update((cs) => cs.map((c) => (c.id === 'age' ? { ...c, resizable: false } : c)));
+    await settle();
+
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(headerCell('Age'));
+  });
+
+  it('stays open, with focus on its item, as rows, sort and widths change', async () => {
+    await setUp();
+    await openByKey(1);
+    await press('{End}');
+
+    host.rows.set(PEOPLE.slice(1));
+    host.sort.set([{ columnId: 'name', direction: 'desc' }]);
+    host.widths.set({ age: 12 });
+    await settle();
+
+    expect(menu()).not.toBeNull();
+    expect(focusedText()).toBe(T.menuResetAllWidths);
+    expect(item(T.menuResetWidth).hasAttribute('aria-disabled')).toBe(false);
+  });
+});
+
+describe('WjGrid header menu: commands', () => {
+  it('Fit to content gives the width End gives in resize mode', async () => {
+    await setUp();
+    await openByKey(0);
+    // Sort ascending, Sort descending, Resize, Fit to content.
+    await press('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
+    const fitted = host.widths()['name'];
+    expect(fitted).toBeGreaterThan(0);
+    await expect.poll(announcement).toContain('fitted');
+
+    await setUp();
+    await focusHeader(0);
+    await press('{Control>}{Enter}{/Control}');
+    await press('{End}');
+    await press('{Enter}');
+
+    expect(host.widths()['name']).toBe(fitted);
+  });
+
+  it('Reset all removes every declared resizable entry, hidden ones too, in one write', async () => {
+    await setUp((h) => {
+      h.width.set('25rem');
+      h.widths.set({ name: 12, city: 9, joined: 7, gone: 3 });
     });
+    await openByKey(1);
 
-    it('Sort ascending on a column that is not a key sorts by it alone', async () => {
-      await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'desc' }]));
-      await openByKey(0);
+    await press('{End}{Enter}');
 
-      await press('{Enter}');
+    expect(host.widthsChange).toHaveBeenCalledTimes(1);
+    expect(host.widths()).toEqual({ joined: 7, gone: 3 });
+    expect(document.activeElement).toBe(headerCell('Age'));
+    await expect.poll(announcement).toBe(T.widthsReset);
+  });
+});
 
-      expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
-      await expect.poll(announcement).toBe('Sorted by Name, ascending');
-    });
-
-    it('Add to sort appends a key, Remove from sort takes it out', async () => {
-      await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'asc' }]));
-      await tap(glyph('Name')!);
-      expect(itemLabels()).toContain(T.menuAddToSort);
-      expect(itemLabels()).not.toContain(T.menuRemoveFromSort);
-
-      await tap(item(T.menuAddToSort));
-
-      expect(host.sort()).toEqual([
+describe('WjGrid header menu: sort items', () => {
+  it('Sort descending on the second key keeps its place, announced as a header sort', async () => {
+    await setUp((h) =>
+      h.sort.set([
         { columnId: 'city', direction: 'asc' },
         { columnId: 'name', direction: 'asc' },
-      ]);
-      await expect.poll(announcement).toBe('Sorted by City, ascending, then by Name, ascending');
+      ]),
+    );
+    await openByKey(0);
 
-      await tap(glyph('Name')!);
-      await tap(item(T.menuRemoveFromSort));
+    expect(caption()).toBe('Sorted by City, ascending, then by Name, ascending');
+    expect(itemLabels().slice(0, 3)).toEqual([
+      T.menuSortAscending,
+      T.menuSortDescending,
+      T.menuRemoveFromSort,
+    ]);
+    expect(item(T.menuSortAscending).getAttribute('aria-checked')).toBe('true');
+    expect(item(T.menuSortDescending).getAttribute('aria-checked')).toBe('false');
 
-      expect(host.sort()).toEqual([{ columnId: 'city', direction: 'asc' }]);
-      await expect.poll(announcement).toBe('Sorted by City, ascending');
-    });
+    await press('{ArrowDown}{Enter}');
 
-    it('offers neither Add nor Remove, and shows Not sorted, when nothing is sorted', async () => {
-      await setUp();
-      await openByKey(0);
-
-      expect(caption()).toBe(T.notSorted);
-      expect(itemLabels()).not.toContain(T.menuAddToSort);
-      expect(itemLabels()).not.toContain(T.menuRemoveFromSort);
-    });
-
-    it('a checked radio changes nothing, closes the menu and announces nothing', async () => {
-      await setUp((h) => h.sort.set([{ columnId: 'name', direction: 'asc' }]));
-      await openByKey(0);
-      fakeDelays();
-
-      await press('{Enter}');
-      await elapse();
-
-      expect(menu()).toBeNull();
-      expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
-      expect(announcement()).toBe('');
-    });
-
-    it('the caption names a key on a hidden column, and describes the radios', async () => {
-      await setUp((h) => {
-        h.width.set('25rem');
-        h.sort.set([{ columnId: 'city', direction: 'desc' }]);
-      });
-      expect(headers()).not.toContain('City');
-      await openByKey(0);
-
-      expect(caption()).toBe('Sorted by City, descending');
-      const id = grid.querySelector('[role=menu] .caption')!.id;
-      expect(item(T.menuSortAscending).getAttribute('aria-describedby')).toBe(id);
-      expect(item(T.menuSortDescending).getAttribute('aria-describedby')).toBe(id);
-      expect(item(T.menuAddToSort).hasAttribute('aria-describedby')).toBe(false);
-    });
-
-    it('updates its items and caption in place when the app changes the sort', async () => {
-      await setUp();
-      await openByKey(0);
-
-      host.sort.set([{ columnId: 'name', direction: 'desc' }]);
-      await settle();
-
-      expect(menu()).not.toBeNull();
-      expect(caption()).toBe('Sorted by Name, descending');
-      expect(item(T.menuSortDescending).getAttribute('aria-checked')).toBe('true');
-      expect(itemLabels()).toContain(T.menuRemoveFromSort);
-    });
+    expect(menu()).toBeNull();
+    expect(host.sort()).toEqual([
+      { columnId: 'city', direction: 'asc' },
+      { columnId: 'name', direction: 'desc' },
+    ]);
+    expect(document.activeElement).toBe(headerCell('Name'));
+    await expect.poll(announcement).toBe('Sorted by City, ascending, then by Name, descending');
   });
 
+  it('Sort ascending on a column that is not a key sorts by it alone', async () => {
+    await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'desc' }]));
+    await openByKey(0);
+
+    await press('{Enter}');
+
+    expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
+    await expect.poll(announcement).toBe('Sorted by Name, ascending');
+  });
+
+  it('Add to sort appends a key, Remove from sort takes it out', async () => {
+    await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'asc' }]));
+    await tap(glyph('Name')!);
+    expect(itemLabels()).toContain(T.menuAddToSort);
+    expect(itemLabels()).not.toContain(T.menuRemoveFromSort);
+
+    await tap(item(T.menuAddToSort));
+
+    expect(host.sort()).toEqual([
+      { columnId: 'city', direction: 'asc' },
+      { columnId: 'name', direction: 'asc' },
+    ]);
+    await expect.poll(announcement).toBe('Sorted by City, ascending, then by Name, ascending');
+
+    await tap(glyph('Name')!);
+    await tap(item(T.menuRemoveFromSort));
+
+    expect(host.sort()).toEqual([{ columnId: 'city', direction: 'asc' }]);
+    await expect.poll(announcement).toBe('Sorted by City, ascending');
+  });
+
+  it('offers neither Add nor Remove, and shows Not sorted, when nothing is sorted', async () => {
+    await setUp();
+    await openByKey(0);
+
+    expect(caption()).toBe(T.notSorted);
+    expect(itemLabels()).not.toContain(T.menuAddToSort);
+    expect(itemLabels()).not.toContain(T.menuRemoveFromSort);
+  });
+
+  it('a checked radio changes nothing, closes the menu and announces nothing', async () => {
+    await setUp((h) => h.sort.set([{ columnId: 'name', direction: 'asc' }]));
+    await openByKey(0);
+    fakeDelays();
+
+    await press('{Enter}');
+    await elapse();
+
+    expect(menu()).toBeNull();
+    expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
+    expect(announcement()).toBe('');
+  });
+
+  it('the caption names a key on a hidden column, and describes the radios', async () => {
+    await setUp((h) => {
+      h.width.set('25rem');
+      h.sort.set([{ columnId: 'city', direction: 'desc' }]);
+    });
+    expect(headers()).not.toContain('City');
+    await openByKey(0);
+
+    expect(caption()).toBe('Sorted by City, descending');
+    const id = grid.querySelector('[role=menu] .caption')!.id;
+    expect(item(T.menuSortAscending).getAttribute('aria-describedby')).toBe(id);
+    expect(item(T.menuSortDescending).getAttribute('aria-describedby')).toBe(id);
+    expect(item(T.menuAddToSort).hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('updates its items and caption in place when the app changes the sort', async () => {
+    await setUp();
+    await openByKey(0);
+
+    host.sort.set([{ columnId: 'name', direction: 'desc' }]);
+    await settle();
+
+    expect(menu()).not.toBeNull();
+    expect(caption()).toBe('Sorted by Name, descending');
+    expect(item(T.menuSortDescending).getAttribute('aria-checked')).toBe('true');
+    expect(itemLabels()).toContain(T.menuRemoveFromSort);
+  });
+});
+
+describe('WjGrid header menu', () => {
   it('holds the tooltip back while the menu is open', async () => {
     const long = 'A header far too long for its column';
     await setUp((h) =>
@@ -570,65 +569,65 @@ describe('WjGrid header menu', () => {
     await settle();
     expect(tooltip().matches(':popover-open')).toBe(false);
   });
+});
 
-  describe('ARIA on the headers', () => {
-    it('only a header with a menu has a popup, its keys and the hint', async () => {
-      await setUp();
+describe('WjGrid header menu: ARIA on the headers', () => {
+  it('only a header with a menu has a popup, its keys and the hint', async () => {
+    await setUp();
 
-      const name = headerCell('Name');
-      expect(name.getAttribute('aria-haspopup')).toBe('menu');
-      expect(name.getAttribute('aria-keyshortcuts')).toBe('Alt+ArrowDown Shift+F10');
-      expect(description(name)).toContain(T.menuHint);
-      expect(glyph('Name')!.getAttribute('aria-hidden')).toBe('true');
+    const name = headerCell('Name');
+    expect(name.getAttribute('aria-haspopup')).toBe('menu');
+    expect(name.getAttribute('aria-keyshortcuts')).toBe('Alt+ArrowDown Shift+F10');
+    expect(description(name)).toContain(T.menuHint);
+    expect(glyph('Name')!.getAttribute('aria-hidden')).toBe('true');
 
-      const joined = headerCell('Joined');
-      expect(joined.hasAttribute('aria-haspopup')).toBe(false);
-      expect(joined.hasAttribute('aria-keyshortcuts')).toBe(false);
-      expect(joined.querySelector('.menu-glyph')).toBeNull();
-      expect(joined.hasAttribute('aria-describedby')).toBe(false);
-    });
+    const joined = headerCell('Joined');
+    expect(joined.hasAttribute('aria-haspopup')).toBe(false);
+    expect(joined.hasAttribute('aria-keyshortcuts')).toBe(false);
+    expect(joined.querySelector('.menu-glyph')).toBeNull();
+    expect(joined.hasAttribute('aria-describedby')).toBe(false);
+  });
+});
+
+describe('WjGrid header menu: touch', () => {
+  it('leaves the same end padding for the glyph with a mouse and a finger', async () => {
+    await setUp();
+    const padding = (): string => getComputedStyle(headerCell('Name')).paddingInlineEnd;
+    expect(padding()).toBe('32px');
+
+    pointerOn(bodyCell(1), 'pointerdown', { pointerType: 'touch' });
+    await settle();
+
+    expect(grid.classList).toContain('wj-grid-touch');
+    expect(padding()).toBe('32px');
   });
 
-  describe('touch', () => {
-    it('leaves the same end padding for the glyph with a mouse and a finger', async () => {
-      await setUp();
-      const padding = (): string => getComputedStyle(headerCell('Name')).paddingInlineEnd;
-      expect(padding()).toBe('32px');
+  it('gives the glyph a 48 px hit area and takes presses off the handle after a finger', async () => {
+    await setUp();
+    const handle = headerCell('Name').querySelector('.resize-handle')!;
+    expect(getComputedStyle(handle).pointerEvents).not.toBe('none');
 
-      pointerOn(bodyCell(1), 'pointerdown', { pointerType: 'touch' });
-      await settle();
+    pointerOn(bodyCell(1), 'pointerdown', { pointerType: 'touch' });
+    await settle();
 
-      expect(grid.classList).toContain('wj-grid-touch');
-      expect(padding()).toBe('32px');
-    });
+    // The 24 px glyph grows by 12 px on every side: 48 px.
+    expect(glyph('Name')!.getBoundingClientRect().height).toBe(24);
+    const hit = getComputedStyle(glyph('Name')!, '::before');
+    expect(hit.position).toBe('absolute');
+    expect([hit.top, hit.right, hit.bottom, hit.left]).toEqual([
+      '-12px',
+      '-12px',
+      '-12px',
+      '-12px',
+    ]);
+    expect(getComputedStyle(handle).pointerEvents).toBe('none');
+  });
 
-    it('gives the glyph a 48 px hit area and takes presses off the handle after a finger', async () => {
-      await setUp();
-      const handle = headerCell('Name').querySelector('.resize-handle')!;
-      expect(getComputedStyle(handle).pointerEvents).not.toBe('none');
+  it('gives the items 48 px after a finger', async () => {
+    await setUp();
+    await tap(glyph('Name')!);
 
-      pointerOn(bodyCell(1), 'pointerdown', { pointerType: 'touch' });
-      await settle();
-
-      // The 24 px glyph grows by 12 px on every side: 48 px.
-      expect(glyph('Name')!.getBoundingClientRect().height).toBe(24);
-      const hit = getComputedStyle(glyph('Name')!, '::before');
-      expect(hit.position).toBe('absolute');
-      expect([hit.top, hit.right, hit.bottom, hit.left]).toEqual([
-        '-12px',
-        '-12px',
-        '-12px',
-        '-12px',
-      ]);
-      expect(getComputedStyle(handle).pointerEvents).toBe('none');
-    });
-
-    it('gives the items 48 px after a finger', async () => {
-      await setUp();
-      await tap(glyph('Name')!);
-
-      expect(item(T.menuResize).getBoundingClientRect().height).toBe(48);
-    });
+    expect(item(T.menuResize).getBoundingClientRect().height).toBe(48);
   });
 });
 

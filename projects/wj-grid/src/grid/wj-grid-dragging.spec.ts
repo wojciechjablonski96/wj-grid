@@ -14,6 +14,7 @@ import {
   inResizeMode,
   useGrid,
 } from './testing/grid-dom';
+import { Person, people } from './testing/people';
 
 /*
  * Moving a column by mouse drag, in a real browser, also with pinned columns. The drop target and the edge scroll on
@@ -21,17 +22,6 @@ import {
  */
 
 const T = WJ_GRID_EN.texts;
-
-interface Person {
-  id: number;
-  name: string;
-  age: number;
-  city: string;
-}
-
-function people(count: number): Person[] {
-  return Array.from({ length: count }, (_, i) => ({ id: i, name: `P${i}`, age: i, city: `C${i}` }));
-}
 
 @Component({
   imports: [WjGrid],
@@ -138,273 +128,273 @@ async function drag(name: string, x: number): Promise<void> {
   await release(await grab(name, x), x);
 }
 
+describe('WjGrid mouse drag: move a column with the mouse', () => {
+  it('a drop on the right half of a header places the column after it, once', async () => {
+    await setUp();
+    const cell = await grab('Name', quarter('City', 'right'));
+    expect(dragging()).toBe(true);
+    expect(dropLine()).not.toBeNull();
+    expect(host.writes).toEqual([]);
+
+    await release(cell, quarter('City', 'right'));
+    expect(headers()).toEqual(['Age', 'Id', 'City', 'Name']);
+    expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
+    expect(host.writes).toEqual(['order']);
+    expect(announcement()).toBe(T.columnMoved('Name', 4, 4));
+    expect(dragging()).toBe(false);
+    expect(dropLine()).toBeNull();
+  });
+
+  it('a drop on the left half of a header places the column before it', async () => {
+    await setUp();
+    await drag('City', quarter('Age', 'left'));
+    expect(headers()).toEqual(['Name', 'City', 'Age', 'Id']);
+    expect(announcement()).toBe(T.columnMoved('City', 2, 4));
+  });
+
+  it('the drop line sits on the edge the column would go to', async () => {
+    await setUp();
+    await grab('Name', quarter('City', 'left'));
+    const line = dropLine()!.getBoundingClientRect();
+    const city = headerCell('City').getBoundingClientRect();
+    expect(Math.abs((line.left + line.right) / 2 - city.left)).toBeLessThan(1);
+  });
+
+  it('the release after a drag does not sort', async () => {
+    await setUp();
+    await drag('Name', quarter('Id', 'right'));
+    expect(headerCell('Name').getAttribute('aria-sort')).not.toBe('ascending');
+  });
+
+  it('a drop that changes nothing writes nothing, says nothing and shows no line', async () => {
+    await setUp();
+    const cell = await grab('Name', quarter('Age', 'left'));
+    expect(dragging()).toBe(true);
+    expect(dropLine()).toBeNull();
+
+    await release(cell, quarter('Age', 'left'));
+    expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
+    expect(host.writes).toEqual([]);
+    expect(announcement()).toBe('');
+    expect(headerCell('Name').getAttribute('aria-sort')).not.toBe('ascending');
+  });
+
+  it('moves over hidden columns and keeps them in order', async () => {
+    await setUp((h) => h.visibility.set({ id: false }));
+    await drag('Name', quarter('City', 'right'));
+    expect(headers()).toEqual(['Age', 'City', 'Name']);
+    expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
+    expect(announcement()).toBe(T.columnMoved('Name', 3, 3));
+  });
+
+  it('in right to left, the left half of a header places after it', async () => {
+    await setUp((h) => h.dir.set('rtl'));
+    await drag('Name', quarter('City', 'left'));
+    expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
+  });
+});
+
+describe('WjGrid mouse drag: the threshold', () => {
+  it('below 4 px the press is a click, and sorts', async () => {
+    await setUp();
+    const cell = headerCell('Name');
+    const x = middle('Name');
+    pointer(cell, 'pointerdown', x);
+    pointer(cell, 'pointermove', x + 3);
+    await settle();
+    expect(dragging()).toBe(false);
+
+    await release(cell, x + 3);
+    expect(headerCell('Name').getAttribute('aria-sort')).toBe('ascending');
+    expect(host.writes).toEqual([]);
+  });
+
+  it('moving up and down alone never drags', async () => {
+    await setUp();
+    const cell = headerCell('Name');
+    const x = middle('Name');
+    pointer(cell, 'pointerdown', x, { clientY: 10 });
+    pointer(cell, 'pointermove', x, { clientY: 200 });
+    await settle();
+    expect(dragging()).toBe(false);
+    await release(cell, x);
+    expect(host.writes).toEqual([]);
+  });
+});
+
+describe('WjGrid mouse drag: cancelling', () => {
+  it('Escape cancels: nothing is written, the cancel is announced and the click does not sort', async () => {
+    await setUp();
+    await userEvent.click(bodyCell(0));
+    const cell = await grab('Name', quarter('City', 'right'));
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(dragging()).toBe(false);
+    expect(dropLine()).toBeNull();
+    expect(announcement()).toBe(T.moveCancelled('Name', 1, 4));
+
+    await release(cell, quarter('City', 'right'));
+    expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
+    expect(host.writes).toEqual([]);
+    expect(headerCell('Name').getAttribute('aria-sort')).not.toBe('ascending');
+  });
+
+  it('Escape before the threshold ends the press quietly, and its click does not sort', async () => {
+    await setUp();
+    await userEvent.click(bodyCell(0));
+    const cell = headerCell('Name');
+    pointer(cell, 'pointerdown', middle('Name'));
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(announcement()).toBe('');
+    await release(cell, middle('Name'));
+    expect(headerCell('Name').getAttribute('aria-sort')).not.toBe('ascending');
+  });
+
+  it.each(['pointercancel', 'lostpointercapture'])('%s cancels the drag', async (type) => {
+    await setUp();
+    const cell = await grab('Name', quarter('City', 'right'));
+    pointer(cell, type, quarter('City', 'right'));
+    await settle();
+    expect(dragging()).toBe(false);
+    expect(announcement()).toBe(T.moveCancelled('Name', 1, 4));
+    await release(cell, quarter('City', 'right'));
+    expect(host.writes).toEqual([]);
+  });
+
+  it('a resize of the grid cancels the drag', async () => {
+    await setUp();
+    const cell = await grab('Name', quarter('City', 'right'));
+    host.width.set(40);
+    await settle();
+    expect(dragging()).toBe(false);
+    expect(announcement()).toBe(T.moveCancelled('Name', 1, 4));
+    await release(cell, quarter('City', 'right'));
+    expect(host.writes).toEqual([]);
+  });
+
+  it('a removed column ends the drag without a word', async () => {
+    await setUp();
+    await grab('Name', quarter('City', 'right'));
+    host.columns.update((columns) => columns.filter((c) => c.id !== 'name'));
+    await settle();
+    expect(dragging()).toBe(false);
+    expect(dropLine()).toBeNull();
+    expect(host.writes).toEqual([]);
+    expect(announcement()).toBe('');
+  });
+
+  it('opening the column chooser drops the column where it is', async () => {
+    await setUp();
+    await grab('Name', quarter('City', 'right'));
+    host.api!.openColumnChooser();
+    await settle();
+    expect(dragging()).toBe(false);
+    expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
+    expect(host.writes).toEqual(['order']);
+  });
+});
+
+describe('WjGrid mouse drag: edge scroll', () => {
+  const wide = (h: DraggingHost): void => {
+    h.width.set(20);
+    h.columns.update((columns) => columns.map((c) => ({ ...c, width: 10 })));
+  };
+
+  it('near the right edge the grid scrolls and the target follows', async () => {
+    await setUp(wide);
+    const right = grid.getBoundingClientRect().left + grid.clientLeft + grid.clientWidth - 4;
+    const cell = await grab('Name', right);
+    await expect.poll(() => grid.scrollLeft).toBe(grid.scrollWidth - grid.clientWidth);
+
+    await release(cell, right);
+    expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
+  });
+
+  it('near the left edge the grid scrolls back', async () => {
+    await setUp(wide);
+    grid.scrollLeft = grid.scrollWidth;
+    await settle();
+    const start = grid.scrollLeft;
+    const left = grid.getBoundingClientRect().left + grid.clientLeft + 4;
+    const cell = await grab('City', left);
+    await expect.poll(() => grid.scrollLeft).toBeLessThan(start);
+    await release(cell, left);
+  });
+
+  it('in the middle the grid does not scroll', async () => {
+    await setUp(wide);
+    const box = grid.getBoundingClientRect();
+    const cell = await grab('Name', box.left + box.width / 2 + 10);
+    await frames(10);
+    expect(grid.scrollLeft).toBe(0);
+    await release(cell, box.left + box.width / 2 + 10);
+  });
+});
+
+describe('WjGrid mouse drag: when there is no drag', () => {
+  it('not from the menu glyph', async () => {
+    await setUp();
+    const cell = await grab('Name', quarter('City', 'right'), {}, '.menu-glyph');
+    expect(dragging()).toBe(false);
+    pointer(cell, 'pointerup', quarter('City', 'right'));
+    await settle();
+    expect(host.writes).toEqual([]);
+  });
+
+  it.each(['touch', 'pen'])('not with %s', async (pointerType) => {
+    await setUp();
+    const cell = await grab('Name', quarter('City', 'right'), { pointerType });
+    expect(dragging()).toBe(false);
+    pointer(cell, 'pointerup', quarter('City', 'right'), { pointerType });
+    await settle();
+    expect(host.writes).toEqual([]);
+  });
+
+  it('not with another button', async () => {
+    await setUp();
+    const cell = await grab('Name', quarter('City', 'right'), { button: 1 });
+    expect(dragging()).toBe(false);
+    pointer(cell, 'pointerup', quarter('City', 'right'));
+    await settle();
+  });
+
+  it('not without reorderColumns', async () => {
+    await setUp((h) => h.reorder.set(false));
+    await drag('Name', quarter('City', 'right'));
+    expect(host.writes).toEqual([]);
+    expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
+  });
+
+  it('not in resize mode', async () => {
+    await setUp();
+    await userEvent.click(bodyCell(0));
+    await userEvent.keyboard('{ArrowUp}{Control>}{Enter}{/Control}');
+    await settle();
+    expect(inResizeMode()).toBe(true);
+    const cell = await grab('Age', quarter('City', 'right'));
+    expect(dragging()).toBe(false);
+    await release(cell, quarter('City', 'right'));
+    expect(host.writes).toEqual([]);
+  });
+
+  it('not in move mode', async () => {
+    await setUp();
+    await userEvent.click(bodyCell(0));
+    await userEvent.keyboard('{ArrowUp}{Alt>}{ArrowDown}{/Alt}');
+    await settle();
+    const move = Array.from(grid.querySelectorAll<HTMLElement>('[role^=menuitem]')).find(
+      (i) => i.textContent!.trim() === T.menuMove,
+    )!;
+    await userEvent.click(move);
+    await settle();
+    expect(inMoveMode()).toBe(true);
+    await grab('Age', quarter('City', 'right'));
+    expect(dragging()).toBe(false);
+  });
+});
+
 describe('WjGrid mouse drag', () => {
-  describe('move a column with the mouse', () => {
-    it('a drop on the right half of a header places the column after it, once', async () => {
-      await setUp();
-      const cell = await grab('Name', quarter('City', 'right'));
-      expect(dragging()).toBe(true);
-      expect(dropLine()).not.toBeNull();
-      expect(host.writes).toEqual([]);
-
-      await release(cell, quarter('City', 'right'));
-      expect(headers()).toEqual(['Age', 'Id', 'City', 'Name']);
-      expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
-      expect(host.writes).toEqual(['order']);
-      expect(announcement()).toBe(T.columnMoved('Name', 4, 4));
-      expect(dragging()).toBe(false);
-      expect(dropLine()).toBeNull();
-    });
-
-    it('a drop on the left half of a header places the column before it', async () => {
-      await setUp();
-      await drag('City', quarter('Age', 'left'));
-      expect(headers()).toEqual(['Name', 'City', 'Age', 'Id']);
-      expect(announcement()).toBe(T.columnMoved('City', 2, 4));
-    });
-
-    it('the drop line sits on the edge the column would go to', async () => {
-      await setUp();
-      await grab('Name', quarter('City', 'left'));
-      const line = dropLine()!.getBoundingClientRect();
-      const city = headerCell('City').getBoundingClientRect();
-      expect(Math.abs((line.left + line.right) / 2 - city.left)).toBeLessThan(1);
-    });
-
-    it('the release after a drag does not sort', async () => {
-      await setUp();
-      await drag('Name', quarter('Id', 'right'));
-      expect(headerCell('Name').getAttribute('aria-sort')).not.toBe('ascending');
-    });
-
-    it('a drop that changes nothing writes nothing, says nothing and shows no line', async () => {
-      await setUp();
-      const cell = await grab('Name', quarter('Age', 'left'));
-      expect(dragging()).toBe(true);
-      expect(dropLine()).toBeNull();
-
-      await release(cell, quarter('Age', 'left'));
-      expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
-      expect(host.writes).toEqual([]);
-      expect(announcement()).toBe('');
-      expect(headerCell('Name').getAttribute('aria-sort')).not.toBe('ascending');
-    });
-
-    it('moves over hidden columns and keeps them in order', async () => {
-      await setUp((h) => h.visibility.set({ id: false }));
-      await drag('Name', quarter('City', 'right'));
-      expect(headers()).toEqual(['Age', 'City', 'Name']);
-      expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
-      expect(announcement()).toBe(T.columnMoved('Name', 3, 3));
-    });
-
-    it('in right to left, the left half of a header places after it', async () => {
-      await setUp((h) => h.dir.set('rtl'));
-      await drag('Name', quarter('City', 'left'));
-      expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
-    });
-  });
-
-  describe('the threshold', () => {
-    it('below 4 px the press is a click, and sorts', async () => {
-      await setUp();
-      const cell = headerCell('Name');
-      const x = middle('Name');
-      pointer(cell, 'pointerdown', x);
-      pointer(cell, 'pointermove', x + 3);
-      await settle();
-      expect(dragging()).toBe(false);
-
-      await release(cell, x + 3);
-      expect(headerCell('Name').getAttribute('aria-sort')).toBe('ascending');
-      expect(host.writes).toEqual([]);
-    });
-
-    it('moving up and down alone never drags', async () => {
-      await setUp();
-      const cell = headerCell('Name');
-      const x = middle('Name');
-      pointer(cell, 'pointerdown', x, { clientY: 10 });
-      pointer(cell, 'pointermove', x, { clientY: 200 });
-      await settle();
-      expect(dragging()).toBe(false);
-      await release(cell, x);
-      expect(host.writes).toEqual([]);
-    });
-  });
-
-  describe('cancelling', () => {
-    it('Escape cancels: nothing is written, the cancel is announced and the click does not sort', async () => {
-      await setUp();
-      await userEvent.click(bodyCell(0));
-      const cell = await grab('Name', quarter('City', 'right'));
-      await userEvent.keyboard('{Escape}');
-      await settle();
-      expect(dragging()).toBe(false);
-      expect(dropLine()).toBeNull();
-      expect(announcement()).toBe(T.moveCancelled('Name', 1, 4));
-
-      await release(cell, quarter('City', 'right'));
-      expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
-      expect(host.writes).toEqual([]);
-      expect(headerCell('Name').getAttribute('aria-sort')).not.toBe('ascending');
-    });
-
-    it('Escape before the threshold ends the press quietly, and its click does not sort', async () => {
-      await setUp();
-      await userEvent.click(bodyCell(0));
-      const cell = headerCell('Name');
-      pointer(cell, 'pointerdown', middle('Name'));
-      await userEvent.keyboard('{Escape}');
-      await settle();
-      expect(announcement()).toBe('');
-      await release(cell, middle('Name'));
-      expect(headerCell('Name').getAttribute('aria-sort')).not.toBe('ascending');
-    });
-
-    it.each(['pointercancel', 'lostpointercapture'])('%s cancels the drag', async (type) => {
-      await setUp();
-      const cell = await grab('Name', quarter('City', 'right'));
-      pointer(cell, type, quarter('City', 'right'));
-      await settle();
-      expect(dragging()).toBe(false);
-      expect(announcement()).toBe(T.moveCancelled('Name', 1, 4));
-      await release(cell, quarter('City', 'right'));
-      expect(host.writes).toEqual([]);
-    });
-
-    it('a resize of the grid cancels the drag', async () => {
-      await setUp();
-      const cell = await grab('Name', quarter('City', 'right'));
-      host.width.set(40);
-      await settle();
-      expect(dragging()).toBe(false);
-      expect(announcement()).toBe(T.moveCancelled('Name', 1, 4));
-      await release(cell, quarter('City', 'right'));
-      expect(host.writes).toEqual([]);
-    });
-
-    it('a removed column ends the drag without a word', async () => {
-      await setUp();
-      await grab('Name', quarter('City', 'right'));
-      host.columns.update((columns) => columns.filter((c) => c.id !== 'name'));
-      await settle();
-      expect(dragging()).toBe(false);
-      expect(dropLine()).toBeNull();
-      expect(host.writes).toEqual([]);
-      expect(announcement()).toBe('');
-    });
-
-    it('opening the column chooser drops the column where it is', async () => {
-      await setUp();
-      await grab('Name', quarter('City', 'right'));
-      host.api!.openColumnChooser();
-      await settle();
-      expect(dragging()).toBe(false);
-      expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
-      expect(host.writes).toEqual(['order']);
-    });
-  });
-
-  describe('edge scroll', () => {
-    const wide = (h: DraggingHost): void => {
-      h.width.set(20);
-      h.columns.update((columns) => columns.map((c) => ({ ...c, width: 10 })));
-    };
-
-    it('near the right edge the grid scrolls and the target follows', async () => {
-      await setUp(wide);
-      const right = grid.getBoundingClientRect().left + grid.clientLeft + grid.clientWidth - 4;
-      const cell = await grab('Name', right);
-      await expect.poll(() => grid.scrollLeft).toBe(grid.scrollWidth - grid.clientWidth);
-
-      await release(cell, right);
-      expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
-    });
-
-    it('near the left edge the grid scrolls back', async () => {
-      await setUp(wide);
-      grid.scrollLeft = grid.scrollWidth;
-      await settle();
-      const start = grid.scrollLeft;
-      const left = grid.getBoundingClientRect().left + grid.clientLeft + 4;
-      const cell = await grab('City', left);
-      await expect.poll(() => grid.scrollLeft).toBeLessThan(start);
-      await release(cell, left);
-    });
-
-    it('in the middle the grid does not scroll', async () => {
-      await setUp(wide);
-      const box = grid.getBoundingClientRect();
-      const cell = await grab('Name', box.left + box.width / 2 + 10);
-      await frames(10);
-      expect(grid.scrollLeft).toBe(0);
-      await release(cell, box.left + box.width / 2 + 10);
-    });
-  });
-
-  describe('when there is no drag', () => {
-    it('not from the menu glyph', async () => {
-      await setUp();
-      const cell = await grab('Name', quarter('City', 'right'), {}, '.menu-glyph');
-      expect(dragging()).toBe(false);
-      pointer(cell, 'pointerup', quarter('City', 'right'));
-      await settle();
-      expect(host.writes).toEqual([]);
-    });
-
-    it.each(['touch', 'pen'])('not with %s', async (pointerType) => {
-      await setUp();
-      const cell = await grab('Name', quarter('City', 'right'), { pointerType });
-      expect(dragging()).toBe(false);
-      pointer(cell, 'pointerup', quarter('City', 'right'), { pointerType });
-      await settle();
-      expect(host.writes).toEqual([]);
-    });
-
-    it('not with another button', async () => {
-      await setUp();
-      const cell = await grab('Name', quarter('City', 'right'), { button: 1 });
-      expect(dragging()).toBe(false);
-      pointer(cell, 'pointerup', quarter('City', 'right'));
-      await settle();
-    });
-
-    it('not without reorderColumns', async () => {
-      await setUp((h) => h.reorder.set(false));
-      await drag('Name', quarter('City', 'right'));
-      expect(host.writes).toEqual([]);
-      expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
-    });
-
-    it('not in resize mode', async () => {
-      await setUp();
-      await userEvent.click(bodyCell(0));
-      await userEvent.keyboard('{ArrowUp}{Control>}{Enter}{/Control}');
-      await settle();
-      expect(inResizeMode()).toBe(true);
-      const cell = await grab('Age', quarter('City', 'right'));
-      expect(dragging()).toBe(false);
-      await release(cell, quarter('City', 'right'));
-      expect(host.writes).toEqual([]);
-    });
-
-    it('not in move mode', async () => {
-      await setUp();
-      await userEvent.click(bodyCell(0));
-      await userEvent.keyboard('{ArrowUp}{Alt>}{ArrowDown}{/Alt}');
-      await settle();
-      const move = Array.from(grid.querySelectorAll<HTMLElement>('[role^=menuitem]')).find(
-        (i) => i.textContent!.trim() === T.menuMove,
-      )!;
-      await userEvent.click(move);
-      await settle();
-      expect(inMoveMode()).toBe(true);
-      await grab('Age', quarter('City', 'right'));
-      expect(dragging()).toBe(false);
-    });
-  });
-
   it('holds the tooltip back while dragging', async () => {
     const long = 'A header far too long for its column';
     await setUp((h) =>
@@ -425,135 +415,135 @@ describe('WjGrid mouse drag', () => {
     expect(tooltip().matches(':popover-open')).toBe(false);
     await release(cell, quarter('City', 'right'));
   });
+});
 
-  describe('with pinned columns', () => {
-    /** 42 rem of columns in 30 rem: Name and Age (12 rem) stick at the start, Id and City scroll. */
-    const narrow =
-      (pinning: Record<string, WjGridPin>) =>
-      (h: DraggingHost): void => {
-        h.width.set(30);
-        const widths: Record<string, number> = { name: 6, age: 6, id: 15, city: 15 };
-        h.columns.update((columns) => columns.map((c) => ({ ...c, width: widths[c.id] })));
-        h.pinning.set(pinning);
-      };
+describe('WjGrid mouse drag: with pinned columns', () => {
+  /** 42 rem of columns in 30 rem: Name and Age (12 rem) stick at the start, Id and City scroll. */
+  const narrow =
+    (pinning: Record<string, WjGridPin>) =>
+    (h: DraggingHost): void => {
+      h.width.set(30);
+      const widths: Record<string, number> = { name: 6, age: 6, id: 15, city: 15 };
+      h.columns.update((columns) => columns.map((c) => ({ ...c, width: widths[c.id] })));
+      h.pinning.set(pinning);
+    };
 
-    function stuck(): string[] {
-      return Array.from(grid.querySelectorAll('[role=columnheader].stuck'), (h) =>
-        h.textContent!.trim(),
+  function stuck(): string[] {
+    return Array.from(grid.querySelectorAll('[role=columnheader].stuck'), (h) =>
+      h.textContent!.trim(),
+    );
+  }
+
+  function box(): { left: number; right: number } {
+    const left = grid.getBoundingClientRect().left + grid.clientLeft;
+    return { left, right: left + grid.clientWidth };
+  }
+
+  it('moves a stuck column inside its group, and stops at its edge', async () => {
+    await setUp(narrow({ name: 'start', age: 'start' }));
+    expect(stuck()).toEqual(['Name', 'Age']);
+
+    await drag('Name', quarter('City', 'right'));
+
+    expect(headers()).toEqual(['Age', 'Name', 'Id', 'City']);
+    expect(host.order()).toEqual(['age', 'name', 'id', 'city']);
+    expect(host.writes).toEqual(['order']);
+    expect(host.pinning()).toEqual({ name: 'start', age: 'start' });
+    expect(announcement()).toBe(T.columnMoved('Name', 2, 4));
+  });
+
+  it('draws the line of a stuck group where its headers are seen, and does not scroll', async () => {
+    await setUp(narrow({ name: 'start', age: 'start' }));
+    grid.scrollLeft = 80;
+    await settle();
+
+    const cell = await grab('Name', quarter('Age', 'right'));
+    await frames(10);
+    await settle();
+    expect(grid.scrollLeft).toBe(80);
+    const line = dropLine()!.getBoundingClientRect();
+    const age = headerCell('Age').getBoundingClientRect();
+    expect(line.left + line.width / 2).toBeCloseTo(age.right - 1, -1);
+
+    await release(cell, quarter('Age', 'right'));
+    expect(headers()).toEqual(['Age', 'Name', 'Id', 'City']);
+  });
+
+  it('moves a scrolling column only among the scrolling ones', async () => {
+    await setUp(narrow({ name: 'start', city: 'end' }));
+    // Over the stuck Name: the start of the scrolling group, before Age.
+    await drag('Id', quarter('Name', 'left'));
+    expect(headers()).toEqual(['Name', 'Id', 'Age', 'City']);
+    expect(host.order()).toEqual(['name', 'id', 'age', 'city']);
+
+    // Over the stuck City: the end of the scrolling group, before City.
+    await drag('Id', quarter('City', 'right'));
+    expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
+    expect(host.writes).toEqual(['order', 'order']);
+  });
+
+  it('scrolls from the inner edge of the stuck area, and keeps the line out of it', async () => {
+    await setUp(narrow({ name: 'start', age: 'start' }));
+    grid.scrollLeft = grid.scrollWidth;
+    await settle();
+    const start = grid.scrollLeft;
+    // Inside the 3 rem band from the stuck area's inner edge, beyond the one from the grid's.
+    const x = headerCell('Age').getBoundingClientRect().right + 8;
+    expect(x - box().left).toBeGreaterThan(48);
+
+    const cell = await grab('City', x);
+    // Back to the start: x is then over Id's left half, so the drop goes before Id.
+    await expect.poll(() => grid.scrollLeft).toBe(0);
+    await settle();
+    expect(grid.scrollLeft).toBeLessThan(start);
+    const line = dropLine()!.getBoundingClientRect();
+    expect(line.left).toBeGreaterThanOrEqual(headerCell('Age').getBoundingClientRect().right - 1);
+    await release(cell, x);
+    expect(headers()).toEqual(['Name', 'Age', 'City', 'Id']);
+  });
+
+  it('does not scroll in the middle of the scrolling area', async () => {
+    await setUp(narrow({ name: 'start' }));
+    grid.scrollLeft = 40;
+    await settle();
+    const middleX = (box().left + 96 + box().right) / 2;
+
+    const cell = await grab('Id', middleX);
+    await frames(10);
+    await settle();
+    expect(grid.scrollLeft).toBe(40);
+    await release(cell, middleX);
+  });
+
+  describe('right to left', () => {
+    it('moves a stuck column inside its group, on the right', async () => {
+      await setUp((h) => {
+        narrow({ name: 'start', age: 'start' })(h);
+        h.dir.set('rtl');
+      });
+      expect(headerCell('Name').getBoundingClientRect().left).toBeGreaterThan(
+        headerCell('Age').getBoundingClientRect().left,
       );
-    }
 
-    function box(): { left: number; right: number } {
-      const left = grid.getBoundingClientRect().left + grid.clientLeft;
-      return { left, right: left + grid.clientWidth };
-    }
-
-    it('moves a stuck column inside its group, and stops at its edge', async () => {
-      await setUp(narrow({ name: 'start', age: 'start' }));
-      expect(stuck()).toEqual(['Name', 'Age']);
-
-      await drag('Name', quarter('City', 'right'));
+      await drag('Name', quarter('City', 'left'));
 
       expect(headers()).toEqual(['Age', 'Name', 'Id', 'City']);
-      expect(host.order()).toEqual(['age', 'name', 'id', 'city']);
-      expect(host.writes).toEqual(['order']);
-      expect(host.pinning()).toEqual({ name: 'start', age: 'start' });
-      expect(announcement()).toBe(T.columnMoved('Name', 2, 4));
     });
 
-    it('draws the line of a stuck group where its headers are seen, and does not scroll', async () => {
-      await setUp(narrow({ name: 'start', age: 'start' }));
-      grid.scrollLeft = 80;
-      await settle();
-
-      const cell = await grab('Name', quarter('Age', 'right'));
-      await frames(10);
-      await settle();
-      expect(grid.scrollLeft).toBe(80);
-      const line = dropLine()!.getBoundingClientRect();
-      const age = headerCell('Age').getBoundingClientRect();
-      expect(line.left + line.width / 2).toBeCloseTo(age.right - 1, -1);
-
-      await release(cell, quarter('Age', 'right'));
-      expect(headers()).toEqual(['Age', 'Name', 'Id', 'City']);
-    });
-
-    it('moves a scrolling column only among the scrolling ones', async () => {
-      await setUp(narrow({ name: 'start', city: 'end' }));
-      // Over the stuck Name: the start of the scrolling group, before Age.
-      await drag('Id', quarter('Name', 'left'));
-      expect(headers()).toEqual(['Name', 'Id', 'Age', 'City']);
-      expect(host.order()).toEqual(['name', 'id', 'age', 'city']);
-
-      // Over the stuck City: the end of the scrolling group, before City.
-      await drag('Id', quarter('City', 'right'));
-      expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
-      expect(host.writes).toEqual(['order', 'order']);
-    });
-
-    it('scrolls from the inner edge of the stuck area, and keeps the line out of it', async () => {
-      await setUp(narrow({ name: 'start', age: 'start' }));
-      grid.scrollLeft = grid.scrollWidth;
+    it('scrolls from the inner edge of the stuck area on the right', async () => {
+      await setUp((h) => {
+        narrow({ name: 'start', age: 'start' })(h);
+        h.dir.set('rtl');
+      });
+      grid.scrollLeft = -grid.scrollWidth;
       await settle();
       const start = grid.scrollLeft;
-      // Inside the 3 rem band from the stuck area's inner edge, beyond the one from the grid's.
-      const x = headerCell('Age').getBoundingClientRect().right + 8;
-      expect(x - box().left).toBeGreaterThan(48);
+      expect(start).toBeLessThan(0);
+      const x = headerCell('Age').getBoundingClientRect().left - 8;
 
       const cell = await grab('City', x);
-      // Back to the start: x is then over Id's left half, so the drop goes before Id.
-      await expect.poll(() => grid.scrollLeft).toBe(0);
-      await settle();
-      expect(grid.scrollLeft).toBeLessThan(start);
-      const line = dropLine()!.getBoundingClientRect();
-      expect(line.left).toBeGreaterThanOrEqual(headerCell('Age').getBoundingClientRect().right - 1);
+      await expect.poll(() => grid.scrollLeft).toBeGreaterThan(start);
       await release(cell, x);
-      expect(headers()).toEqual(['Name', 'Age', 'City', 'Id']);
-    });
-
-    it('does not scroll in the middle of the scrolling area', async () => {
-      await setUp(narrow({ name: 'start' }));
-      grid.scrollLeft = 40;
-      await settle();
-      const middleX = (box().left + 96 + box().right) / 2;
-
-      const cell = await grab('Id', middleX);
-      await frames(10);
-      await settle();
-      expect(grid.scrollLeft).toBe(40);
-      await release(cell, middleX);
-    });
-
-    describe('right to left', () => {
-      it('moves a stuck column inside its group, on the right', async () => {
-        await setUp((h) => {
-          narrow({ name: 'start', age: 'start' })(h);
-          h.dir.set('rtl');
-        });
-        expect(headerCell('Name').getBoundingClientRect().left).toBeGreaterThan(
-          headerCell('Age').getBoundingClientRect().left,
-        );
-
-        await drag('Name', quarter('City', 'left'));
-
-        expect(headers()).toEqual(['Age', 'Name', 'Id', 'City']);
-      });
-
-      it('scrolls from the inner edge of the stuck area on the right', async () => {
-        await setUp((h) => {
-          narrow({ name: 'start', age: 'start' })(h);
-          h.dir.set('rtl');
-        });
-        grid.scrollLeft = -grid.scrollWidth;
-        await settle();
-        const start = grid.scrollLeft;
-        expect(start).toBeLessThan(0);
-        const x = headerCell('Age').getBoundingClientRect().left - 8;
-
-        const cell = await grab('City', x);
-        await expect.poll(() => grid.scrollLeft).toBeGreaterThan(start);
-        await release(cell, x);
-      });
     });
   });
 });

@@ -4,22 +4,12 @@ import { WjGrid, WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
 import type { MockInstance } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { settle, headers, cell, active, gridElement, useGrid } from './testing/grid-dom';
+import { Person, people } from './testing/people';
 
 /*
  * The column order and the user's visibility, driven from outside, in a real
  * browser.
  */
-
-interface Person {
-  id: number;
-  name: string;
-  age: number;
-  city: string;
-}
-
-function people(count: number): Person[] {
-  return Array.from({ length: count }, (_, i) => ({ id: i, name: `P${i}`, age: i, city: `C${i}` }));
-}
 
 @Component({
   imports: [WjGrid],

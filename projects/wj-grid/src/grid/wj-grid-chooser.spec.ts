@@ -17,6 +17,7 @@ import {
   inResizeMode,
   useGrid,
 } from './testing/grid-dom';
+import { Person, people } from './testing/people';
 
 /*
  * Hide column, Columns… and the column chooser in the grid, in a real browser. The
@@ -24,17 +25,6 @@ import {
  */
 
 const T = WJ_GRID_EN.texts;
-
-interface Person {
-  id: number;
-  name: string;
-  age: number;
-  city: string;
-}
-
-function people(count: number): Person[] {
-  return Array.from({ length: count }, (_, i) => ({ id: i, name: `P${i}`, age: i, city: `C${i}` }));
-}
 
 @Component({
   imports: [WjGrid],

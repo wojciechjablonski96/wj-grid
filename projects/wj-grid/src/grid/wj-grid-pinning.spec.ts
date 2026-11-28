@@ -145,299 +145,297 @@ async function scrollTo(left: number): Promise<void> {
   await settle();
 }
 
-describe('WjGrid column pinning', () => {
-  describe('the app pins the row header', () => {
-    it('keeps the declared column in place in the header and the rows while scrolling', async () => {
-      await setUp();
-      expect(stuck()).toEqual(['Name']);
-      const name = headerCell('Name');
-      expect(name.classList).toContain('pin-edge');
-      expect(name.dataset['pin']).toBe('start');
-      expect(getComputedStyle(name).position).toBe('sticky');
+describe('WjGrid column pinning: the app pins the row header', () => {
+  it('keeps the declared column in place in the header and the rows while scrolling', async () => {
+    await setUp();
+    expect(stuck()).toEqual(['Name']);
+    const name = headerCell('Name');
+    expect(name.classList).toContain('pin-edge');
+    expect(name.dataset['pin']).toBe('start');
+    expect(getComputedStyle(name).position).toBe('sticky');
 
-      const headerBefore = name.getBoundingClientRect().left;
-      const cellBefore = bodyCell(0, 'Name').getBoundingClientRect().left;
-      const aBefore = headerCell('A').getBoundingClientRect().left;
-      await scrollTo(200);
+    const headerBefore = name.getBoundingClientRect().left;
+    const cellBefore = bodyCell(0, 'Name').getBoundingClientRect().left;
+    const aBefore = headerCell('A').getBoundingClientRect().left;
+    await scrollTo(200);
 
-      expect(grid.scrollLeft).toBe(200);
-      expect(name.getBoundingClientRect().left).toBeCloseTo(headerBefore, 0);
-      expect(bodyCell(0, 'Name').getBoundingClientRect().left).toBeCloseTo(cellBefore, 0);
-      expect(headerCell('A').getBoundingClientRect().left).toBeCloseTo(aBefore - 200, 0);
-    });
-
-    it('writes nothing on load', async () => {
-      await setUp((h) => h.pinning.set({ unit: 'end' }));
-      expect(stuck()).toEqual(['Name', 'Unit']);
-      expect(host.writes).toEqual([]);
-    });
-
-    it('pads the scroll by the stuck widths', async () => {
-      await setUp((h) => h.pinning.set({ unit: 'end' }));
-      expect(grid.style.scrollPaddingInlineStart).toBe('10rem');
-      expect(grid.style.scrollPaddingInlineEnd).toBe('8rem');
-    });
-
-    it('reveals a focused cell beside the stuck column, not under it', async () => {
-      await setUp();
-      await userEvent.click(bodyCell(0, 'Name'));
-      await scrollTo(grid.scrollWidth);
-      await press('{ArrowRight}');
-
-      const a = bodyCell(0, 'A');
-      expect(document.activeElement).toBe(a);
-      const nameRight = bodyCell(0, 'Name').getBoundingClientRect().right;
-      expect(a.getBoundingClientRect().left).toBeGreaterThanOrEqual(nameRight - 1);
-    });
+    expect(grid.scrollLeft).toBe(200);
+    expect(name.getBoundingClientRect().left).toBeCloseTo(headerBefore, 0);
+    expect(bodyCell(0, 'Name').getBoundingClientRect().left).toBeCloseTo(cellBefore, 0);
+    expect(headerCell('A').getBoundingClientRect().left).toBeCloseTo(aBefore - 200, 0);
   });
 
-  describe('groups', () => {
-    it('puts pinned columns first and last in the DOM, with aria-colindex following', async () => {
-      // 30 rem stuck: the grid needs 60 rem for both sides to stick.
-      await setUp((h) => {
-        h.width.set(60);
-        h.pinning.set({ c: 'start', a: 'end' });
-      });
-      expect(headers()).toEqual(['Name', 'C', 'B', 'D', 'Unit', 'A']);
-      expect(
-        Array.from(grid.querySelectorAll('[role=columnheader]'), (h) =>
-          h.getAttribute('aria-colindex'),
-        ),
-      ).toEqual(['1', '2', '3', '4', '5', '6']);
-      expect(stuck()).toEqual(['Name', 'C', 'A']);
-      expect(headerCell('C').classList).toContain('pin-edge');
-      expect(headerCell('Name').classList).not.toContain('pin-edge');
-      expect(headerCell('C').style.insetInlineStart).toBe('10rem');
-      expect(host.order()).toEqual([]);
-    });
-
-    it("unpins a declared column with 'none'", async () => {
-      await setUp((h) => h.order.set(['a', 'name', 'b', 'c', 'd', 'unit']));
-      expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
-      host.pinning.set({ name: 'none' });
-      await settle();
-      expect(headers()).toEqual(['A', 'Name', 'B', 'C', 'D', 'Unit']);
-      expect(stuck()).toEqual([]);
-    });
-
-    it('ignores pinning without pinColumns', async () => {
-      await setUp((h) => {
-        h.pinColumns.set(false);
-        h.pinning.set({ name: 'none', unit: 'start' });
-      });
-      expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
-      expect(stuck()).toEqual(['Name']);
-    });
+  it('writes nothing on load', async () => {
+    await setUp((h) => h.pinning.set({ unit: 'end' }));
+    expect(stuck()).toEqual(['Name', 'Unit']);
+    expect(host.writes).toEqual([]);
   });
 
-  describe('the grid becomes narrow', () => {
-    it('pauses the end side, then sticks it again, writing nothing', async () => {
-      await setUp((h) => h.pinning.set({ unit: 'end' }));
-      expect(stuck()).toEqual(['Name', 'Unit']);
-
-      host.width.set(30);
-      await settle();
-      await expect.poll(stuck).toEqual(['Name']);
-      expect(headers().at(-1)).toBe('Unit');
-      expect(grid.style.scrollPaddingInlineEnd).toBe('0rem');
-
-      host.width.set(40);
-      await settle();
-      await expect.poll(stuck).toEqual(['Name', 'Unit']);
-      expect(host.writes).toEqual([]);
-      expect(host.pinning()).toEqual({ unit: 'end' });
-    });
+  it('pads the scroll by the stuck widths', async () => {
+    await setUp((h) => h.pinning.set({ unit: 'end' }));
+    expect(grid.style.scrollPaddingInlineStart).toBe('10rem');
+    expect(grid.style.scrollPaddingInlineEnd).toBe('8rem');
   });
 
-  describe('move a pinned column', () => {
-    it('stays inside its pin group with the keyboard', async () => {
-      await setUp((h) => h.pinning.set({ a: 'start' }));
-      await startMove(1);
-      await press('{ArrowLeft}');
-      expect(headers()).toEqual(['A', 'Name', 'B', 'C', 'D', 'Unit']);
-      await press('{ArrowLeft}');
-      expect(headers()).toEqual(['A', 'Name', 'B', 'C', 'D', 'Unit']);
-      await expect.poll(announcement).toBe(T.columnPosition('A', 1, 6));
-      await press('{ArrowRight}');
-      await press('{ArrowRight}');
-      expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
-      await expect.poll(announcement).toBe(T.columnPosition('A', 2, 6));
-      expect(host.pinning()).toEqual({ a: 'start' });
+  it('reveals a focused cell beside the stuck column, not under it', async () => {
+    await setUp();
+    await userEvent.click(bodyCell(0, 'Name'));
+    await scrollTo(grid.scrollWidth);
+    await press('{ArrowRight}');
+
+    const a = bodyCell(0, 'A');
+    expect(document.activeElement).toBe(a);
+    const nameRight = bodyCell(0, 'Name').getBoundingClientRect().right;
+    expect(a.getBoundingClientRect().left).toBeGreaterThanOrEqual(nameRight - 1);
+  });
+});
+
+describe('WjGrid column pinning: groups', () => {
+  it('puts pinned columns first and last in the DOM, with aria-colindex following', async () => {
+    // 30 rem stuck: the grid needs 60 rem for both sides to stick.
+    await setUp((h) => {
+      h.width.set(60);
+      h.pinning.set({ c: 'start', a: 'end' });
     });
+    expect(headers()).toEqual(['Name', 'C', 'B', 'D', 'Unit', 'A']);
+    expect(
+      Array.from(grid.querySelectorAll('[role=columnheader]'), (h) =>
+        h.getAttribute('aria-colindex'),
+      ),
+    ).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(stuck()).toEqual(['Name', 'C', 'A']);
+    expect(headerCell('C').classList).toContain('pin-edge');
+    expect(headerCell('Name').classList).not.toContain('pin-edge');
+    expect(headerCell('C').style.insetInlineStart).toBe('10rem');
+    expect(host.order()).toEqual([]);
   });
 
-  describe('right-to-left', () => {
-    it('sticks the start side at the right edge', async () => {
-      await setUp((h) => h.dir.set('rtl'));
-      const name = headerCell('Name');
-      expect(name.getBoundingClientRect().left).toBeGreaterThan(
-        headerCell('A').getBoundingClientRect().left,
-      );
-      const before = name.getBoundingClientRect().right;
-      await scrollTo(-200);
-      expect(grid.scrollLeft).toBe(-200);
-      expect(name.getBoundingClientRect().right).toBeCloseTo(before, 0);
-    });
+  it("unpins a declared column with 'none'", async () => {
+    await setUp((h) => h.order.set(['a', 'name', 'b', 'c', 'd', 'unit']));
+    expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
+    host.pinning.set({ name: 'none' });
+    await settle();
+    expect(headers()).toEqual(['A', 'Name', 'B', 'C', 'D', 'Unit']);
+    expect(stuck()).toEqual([]);
   });
 
-  describe('Reset columns', () => {
-    it('clears pinning with order and visibility, announcing once', async () => {
-      await setUp((h) => {
-        h.pinning.set({ name: 'none', unit: 'start' });
-        h.visibility.set({ b: false });
-      });
-      expect(headers()).toEqual(['Unit', 'Name', 'A', 'C', 'D']);
-
-      host.api!.openColumnChooser();
-      await settle();
-      await userEvent.click(chooserButton(T.chooserReset));
-      await settle();
-
-      expect(host.pinning()).toEqual({});
-      expect(host.visibility()).toEqual({});
-      expect(host.writes.sort()).toEqual(['pinning', 'visibility']);
-      expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
-      expect(stuck()).toEqual(['Name']);
-      expect(chooserAnnouncement()).toBe(T.columnsReset);
+  it('ignores pinning without pinColumns', async () => {
+    await setUp((h) => {
+      h.pinColumns.set(false);
+      h.pinning.set({ name: 'none', unit: 'start' });
     });
+    expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
+    expect(stuck()).toEqual(['Name']);
+  });
+});
 
-    it('enables Reset when only pinning is set', async () => {
-      await setUp((h) => h.pinning.set({ a: 'end' }));
-      host.api!.openColumnChooser();
-      await settle();
-      expect(chooserButton(T.chooserReset).getAttribute('aria-disabled')).not.toBe('true');
+describe('WjGrid column pinning: the grid becomes narrow', () => {
+  it('pauses the end side, then sticks it again, writing nothing', async () => {
+    await setUp((h) => h.pinning.set({ unit: 'end' }));
+    expect(stuck()).toEqual(['Name', 'Unit']);
+
+    host.width.set(30);
+    await settle();
+    await expect.poll(stuck).toEqual(['Name']);
+    expect(headers().at(-1)).toBe('Unit');
+    expect(grid.style.scrollPaddingInlineEnd).toBe('0rem');
+
+    host.width.set(40);
+    await settle();
+    await expect.poll(stuck).toEqual(['Name', 'Unit']);
+    expect(host.writes).toEqual([]);
+    expect(host.pinning()).toEqual({ unit: 'end' });
+  });
+});
+
+describe('WjGrid column pinning: move a pinned column', () => {
+  it('stays inside its pin group with the keyboard', async () => {
+    await setUp((h) => h.pinning.set({ a: 'start' }));
+    await startMove(1);
+    await press('{ArrowLeft}');
+    expect(headers()).toEqual(['A', 'Name', 'B', 'C', 'D', 'Unit']);
+    await press('{ArrowLeft}');
+    expect(headers()).toEqual(['A', 'Name', 'B', 'C', 'D', 'Unit']);
+    await expect.poll(announcement).toBe(T.columnPosition('A', 1, 6));
+    await press('{ArrowRight}');
+    await press('{ArrowRight}');
+    expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
+    await expect.poll(announcement).toBe(T.columnPosition('A', 2, 6));
+    expect(host.pinning()).toEqual({ a: 'start' });
+  });
+});
+
+describe('WjGrid column pinning: right-to-left', () => {
+  it('sticks the start side at the right edge', async () => {
+    await setUp((h) => h.dir.set('rtl'));
+    const name = headerCell('Name');
+    expect(name.getBoundingClientRect().left).toBeGreaterThan(
+      headerCell('A').getBoundingClientRect().left,
+    );
+    const before = name.getBoundingClientRect().right;
+    await scrollTo(-200);
+    expect(grid.scrollLeft).toBe(-200);
+    expect(name.getBoundingClientRect().right).toBeCloseTo(before, 0);
+  });
+});
+
+describe('WjGrid column pinning: Reset columns', () => {
+  it('clears pinning with order and visibility, announcing once', async () => {
+    await setUp((h) => {
+      h.pinning.set({ name: 'none', unit: 'start' });
+      h.visibility.set({ b: false });
     });
+    expect(headers()).toEqual(['Unit', 'Name', 'A', 'C', 'D']);
+
+    host.api!.openColumnChooser();
+    await settle();
+    await userEvent.click(chooserButton(T.chooserReset));
+    await settle();
+
+    expect(host.pinning()).toEqual({});
+    expect(host.visibility()).toEqual({});
+    expect(host.writes.sort()).toEqual(['pinning', 'visibility']);
+    expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
+    expect(stuck()).toEqual(['Name']);
+    expect(chooserAnnouncement()).toBe(T.columnsReset);
   });
 
-  describe('pin a column with the keyboard', () => {
-    it('pins left, keeps focus on the header, announces and writes once', async () => {
-      await setUp();
-      await openMenu('A');
-      expect(pinItems()).toEqual([T.menuPinLeft, T.menuPinRight]);
-      expect(item(T.menuPinLeft).getAttribute('role')).toBe('menuitemradio');
-      expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('false');
+  it('enables Reset when only pinning is set', async () => {
+    await setUp((h) => h.pinning.set({ a: 'end' }));
+    host.api!.openColumnChooser();
+    await settle();
+    expect(chooserButton(T.chooserReset).getAttribute('aria-disabled')).not.toBe('true');
+  });
+});
 
-      item(T.menuPinLeft).focus();
-      await press('{Enter}');
+describe('WjGrid column pinning: pin a column with the keyboard', () => {
+  it('pins left, keeps focus on the header, announces and writes once', async () => {
+    await setUp();
+    await openMenu('A');
+    expect(pinItems()).toEqual([T.menuPinLeft, T.menuPinRight]);
+    expect(item(T.menuPinLeft).getAttribute('role')).toBe('menuitemradio');
+    expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('false');
 
-      expect(host.pinning()).toEqual({ a: 'start' });
-      expect(host.writes).toEqual(['pinning']);
-      expect(stuck()).toEqual(['Name', 'A']);
-      expect(document.activeElement).toBe(headerCell('A'));
-      await expect.poll(announcement).toBe(T.columnPinnedLeft('A'));
-    });
+    item(T.menuPinLeft).focus();
+    await press('{Enter}');
 
-    it('offers Unpin on a pinned column, which goes back to its place in order', async () => {
-      await setUp((h) => h.pinning.set({ c: 'start' }));
-      expect(headers()).toEqual(['Name', 'C', 'A', 'B', 'D', 'Unit']);
-      await openMenu('C');
-      expect(pinItems()).toEqual([T.menuPinLeft, T.menuPinRight, T.menuUnpin]);
-      expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('true');
-
-      await userEvent.click(item(T.menuUnpin));
-      await settle();
-
-      expect(host.pinning()).toEqual({ c: 'none' });
-      expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
-      expect(document.activeElement).toBe(headerCell('C'));
-      await expect.poll(announcement).toBe(T.columnUnpinned('C'));
-    });
-
-    it('does nothing for the checked side', async () => {
-      await setUp();
-      await openMenu('Name');
-      expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('true');
-
-      await userEvent.click(item(T.menuPinLeft));
-      await settle();
-
-      expect(host.writes).toEqual([]);
-      expect(grid.querySelector('[role=menu]')).toBeNull();
-    });
-
-    it('offers no pin item without pinColumns', async () => {
-      await setUp((h) => h.pinColumns.set(false));
-      await openMenu('A');
-      expect(findItem(T.menuHide)).toBeDefined();
-      expect(pinItems()).toEqual([]);
-    });
+    expect(host.pinning()).toEqual({ a: 'start' });
+    expect(host.writes).toEqual(['pinning']);
+    expect(stuck()).toEqual(['Name', 'A']);
+    expect(document.activeElement).toBe(headerCell('A'));
+    await expect.poll(announcement).toBe(T.columnPinnedLeft('A'));
   });
 
-  describe('pin from the glyph', () => {
-    it('pins right with a pointer', async () => {
-      await setUp();
-      await userEvent.click(headerCell('B').querySelector<HTMLElement>('.menu-glyph')!);
-      await settle();
+  it('offers Unpin on a pinned column, which goes back to its place in order', async () => {
+    await setUp((h) => h.pinning.set({ c: 'start' }));
+    expect(headers()).toEqual(['Name', 'C', 'A', 'B', 'D', 'Unit']);
+    await openMenu('C');
+    expect(pinItems()).toEqual([T.menuPinLeft, T.menuPinRight, T.menuUnpin]);
+    expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('true');
 
-      await userEvent.click(item(T.menuPinRight));
-      await settle();
+    await userEvent.click(item(T.menuUnpin));
+    await settle();
 
-      expect(host.pinning()).toEqual({ b: 'end' });
-      expect(headers()).toEqual(['Name', 'A', 'C', 'D', 'Unit', 'B']);
-      expect(stuck()).toEqual(['Name', 'B']);
-      await expect.poll(announcement).toBe(T.columnPinnedRight('B'));
-    });
+    expect(host.pinning()).toEqual({ c: 'none' });
+    expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
+    expect(document.activeElement).toBe(headerCell('C'));
+    await expect.poll(announcement).toBe(T.columnUnpinned('C'));
   });
 
-  describe('the menu on a narrow grid', () => {
-    it('shows a paused side on its checked radio, and disables a pin without room', async () => {
-      await setUp((h) => {
-        h.width.set(30);
-        h.pinning.set({ unit: 'end' });
-      });
-      await expect.poll(stuck).toEqual(['Name']);
+  it('does nothing for the checked side', async () => {
+    await setUp();
+    await openMenu('Name');
+    expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('true');
 
-      await openMenu('Unit');
-      const right = item(T.menuPinRight);
-      expect(right.getAttribute('aria-checked')).toBe('true');
-      expect(right.hasAttribute('aria-disabled')).toBe(false);
-      expect(hintOf(right)).toBe(T.pinPaused);
-      expect(findItem(T.menuUnpin)).toBeDefined();
-      await press('{Escape}');
+    await userEvent.click(item(T.menuPinLeft));
+    await settle();
 
-      await openMenu('A');
-      for (const label of [T.menuPinLeft, T.menuPinRight]) {
-        expect(item(label).getAttribute('aria-disabled')).toBe('true');
-        expect(hintOf(item(label))).toBe(T.pinNoSpace);
-      }
-      await userEvent.click(item(T.menuPinLeft), { force: true });
-      await settle();
-      expect(host.writes).toEqual([]);
-    });
+    expect(host.writes).toEqual([]);
+    expect(grid.querySelector('[role=menu]')).toBeNull();
   });
 
-  describe('right-to-left in the menu', () => {
-    it('labels sides physically: Pin left writes end', async () => {
-      await setUp((h) => h.dir.set('rtl'));
-      await openMenu('Name');
-      expect(item(T.menuPinRight).getAttribute('aria-checked')).toBe('true');
-      await press('{Escape}');
-
-      await openMenu('A');
-      await userEvent.click(item(T.menuPinLeft));
-      await settle();
-
-      expect(host.pinning()).toEqual({ a: 'end' });
-      expect(headers().at(-1)).toBe('A');
-      await expect.poll(announcement).toBe(T.columnPinnedLeft('A'));
-    });
+  it('offers no pin item without pinColumns', async () => {
+    await setUp((h) => h.pinColumns.set(false));
+    await openMenu('A');
+    expect(findItem(T.menuHide)).toBeDefined();
+    expect(pinItems()).toEqual([]);
   });
+});
 
-  describe('the chooser', () => {
-    it('says which side each pinned column sticks to', async () => {
-      await setUp((h) => h.pinning.set({ unit: 'end' }));
-      host.api!.openColumnChooser();
-      await settle();
+describe('WjGrid column pinning: pin from the glyph', () => {
+  it('pins right with a pointer', async () => {
+    await setUp();
+    await userEvent.click(headerCell('B').querySelector<HTMLElement>('.menu-glyph')!);
+    await settle();
 
-      const description = (id: string): string => {
-        const box = grid.querySelector(`dialog [data-row="${id}"] input`)!;
-        const ref = box.getAttribute('aria-describedby');
-        return ref ? grid.querySelector(`#${ref}`)!.textContent!.trim() : '';
-      };
-      expect(description('name')).toBe(`${T.chooserCannotHide} · ${T.chooserPinnedLeft}`);
-      expect(description('unit')).toBe(T.chooserPinnedRight);
-      expect(description('a')).toBe('');
+    await userEvent.click(item(T.menuPinRight));
+    await settle();
+
+    expect(host.pinning()).toEqual({ b: 'end' });
+    expect(headers()).toEqual(['Name', 'A', 'C', 'D', 'Unit', 'B']);
+    expect(stuck()).toEqual(['Name', 'B']);
+    await expect.poll(announcement).toBe(T.columnPinnedRight('B'));
+  });
+});
+
+describe('WjGrid column pinning: the menu on a narrow grid', () => {
+  it('shows a paused side on its checked radio, and disables a pin without room', async () => {
+    await setUp((h) => {
+      h.width.set(30);
+      h.pinning.set({ unit: 'end' });
     });
+    await expect.poll(stuck).toEqual(['Name']);
+
+    await openMenu('Unit');
+    const right = item(T.menuPinRight);
+    expect(right.getAttribute('aria-checked')).toBe('true');
+    expect(right.hasAttribute('aria-disabled')).toBe(false);
+    expect(hintOf(right)).toBe(T.pinPaused);
+    expect(findItem(T.menuUnpin)).toBeDefined();
+    await press('{Escape}');
+
+    await openMenu('A');
+    for (const label of [T.menuPinLeft, T.menuPinRight]) {
+      expect(item(label).getAttribute('aria-disabled')).toBe('true');
+      expect(hintOf(item(label))).toBe(T.pinNoSpace);
+    }
+    await userEvent.click(item(T.menuPinLeft), { force: true });
+    await settle();
+    expect(host.writes).toEqual([]);
+  });
+});
+
+describe('WjGrid column pinning: right-to-left in the menu', () => {
+  it('labels sides physically: Pin left writes end', async () => {
+    await setUp((h) => h.dir.set('rtl'));
+    await openMenu('Name');
+    expect(item(T.menuPinRight).getAttribute('aria-checked')).toBe('true');
+    await press('{Escape}');
+
+    await openMenu('A');
+    await userEvent.click(item(T.menuPinLeft));
+    await settle();
+
+    expect(host.pinning()).toEqual({ a: 'end' });
+    expect(headers().at(-1)).toBe('A');
+    await expect.poll(announcement).toBe(T.columnPinnedLeft('A'));
+  });
+});
+
+describe('WjGrid column pinning: the chooser', () => {
+  it('says which side each pinned column sticks to', async () => {
+    await setUp((h) => h.pinning.set({ unit: 'end' }));
+    host.api!.openColumnChooser();
+    await settle();
+
+    const description = (id: string): string => {
+      const box = grid.querySelector(`dialog [data-row="${id}"] input`)!;
+      const ref = box.getAttribute('aria-describedby');
+      return ref ? grid.querySelector(`#${ref}`)!.textContent!.trim() : '';
+    };
+    expect(description('name')).toBe(`${T.chooserCannotHide} · ${T.chooserPinnedLeft}`);
+    expect(description('unit')).toBe(T.chooserPinnedRight);
+    expect(description('a')).toBe('');
   });
 });
 

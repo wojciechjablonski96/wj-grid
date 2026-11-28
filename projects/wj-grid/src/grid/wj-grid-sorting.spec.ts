@@ -100,253 +100,249 @@ function names(): string[] {
     .map((row) => row.querySelector('[data-col="0"]')!.textContent!.trim());
 }
 
-describe('WjGrid sorting', () => {
-  describe('sort by keyboard (WCAG 2.1.1, 4.1.3)', () => {
-    it('Enter sorts ascending, again descending, focus stays on the header', async () => {
-      await setUp();
-      await focusHeader(0);
+describe('WjGrid sorting: sort by keyboard (WCAG 2.1.1, 4.1.3)', () => {
+  it('Enter sorts ascending, again descending, focus stays on the header', async () => {
+    await setUp();
+    await focusHeader(0);
 
-      await press('{Enter}');
-      expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
-      expect(names()).toEqual(['anna', 'Bruno', 'Carla', 'Dario']);
-      expect(headerCell('Name').getAttribute('aria-sort')).toBe('ascending');
-      expect(announcement()).toBe('Sorted by Name, ascending');
-      expect(document.activeElement).toBe(headerCell('Name'));
+    await press('{Enter}');
+    expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
+    expect(names()).toEqual(['anna', 'Bruno', 'Carla', 'Dario']);
+    expect(headerCell('Name').getAttribute('aria-sort')).toBe('ascending');
+    expect(announcement()).toBe('Sorted by Name, ascending');
+    expect(document.activeElement).toBe(headerCell('Name'));
 
-      await press('{Enter}');
-      expect(names()).toEqual(['Dario', 'Carla', 'Bruno', 'anna']);
-      expect(headerCell('Name').getAttribute('aria-sort')).toBe('descending');
-      expect(announcement()).toBe('Sorted by Name, descending');
-    });
-
-    it('a held Enter sorts once', async () => {
-      await setUp();
-      await focusHeader(0);
-      const header = headerCell('Name');
-
-      header.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      header.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true }),
-      );
-      await settle();
-
-      expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
-    });
-
-    it('Enter on a header that does not sort does nothing', async () => {
-      await setUp();
-      await focusHeader(2);
-
-      await press('{Enter}');
-
-      expect(host.sort()).toEqual([]);
-    });
+    await press('{Enter}');
+    expect(names()).toEqual(['Dario', 'Carla', 'Bruno', 'anna']);
+    expect(headerCell('Name').getAttribute('aria-sort')).toBe('descending');
+    expect(announcement()).toBe('Sorted by Name, descending');
   });
 
-  describe('several keys, then the input order (WCAG 1.3.1)', () => {
-    it('Shift+Enter adds a key, shows and describes its position', async () => {
-      await setUp();
-      await focusHeader(1);
-      await press('{Enter}');
-      await press('{ArrowLeft}');
+  it('a held Enter sorts once', async () => {
+    await setUp();
+    await focusHeader(0);
+    const header = headerCell('Name');
 
-      await press('{Shift>}{Enter}{/Shift}');
+    header.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    header.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true }),
+    );
+    await settle();
 
-      expect(host.sort()).toEqual([
-        { columnId: 'age', direction: 'asc' },
-        { columnId: 'name', direction: 'asc' },
+    expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
+  });
+
+  it('Enter on a header that does not sort does nothing', async () => {
+    await setUp();
+    await focusHeader(2);
+
+    await press('{Enter}');
+
+    expect(host.sort()).toEqual([]);
+  });
+});
+
+describe('WjGrid sorting: several keys, then the input order (WCAG 1.3.1)', () => {
+  it('Shift+Enter adds a key, shows and describes its position', async () => {
+    await setUp();
+    await focusHeader(1);
+    await press('{Enter}');
+    await press('{ArrowLeft}');
+
+    await press('{Shift>}{Enter}{/Shift}');
+
+    expect(host.sort()).toEqual([
+      { columnId: 'age', direction: 'asc' },
+      { columnId: 'name', direction: 'asc' },
+    ]);
+    expect(names()).toEqual(['anna', 'Bruno', 'Carla', 'Dario']);
+    expect(announcement()).toBe('Sorted by Age, ascending, then by Name, ascending');
+    expect(headerCell('Age').getAttribute('aria-sort')).toBe('ascending');
+    expect(headerCell('Name').hasAttribute('aria-sort')).toBe(false);
+    const indicator = headerCell('Name').querySelector('.sort-indicator')!;
+    expect(indicator.getAttribute('data-sort-position')).toBe('2');
+    // Sortable headers also have a menu, so they carry its hint too.
+    const hints = 'Enter to sort, Shift+Enter to add a sort key | ' + WJ_GRID_EN.texts.menuHint;
+    expect(description(headerCell('Name'))).toBe(hints + ' | sort key 2, ascending');
+    expect(description(headerCell('Age'))).toBe(hints);
+    // The digit is drawn by CSS: the header's text, and so its tooltip, stays the header.
+    expect(headerCell('Name').textContent!.trim()).toBe('Name');
+  });
+
+  it('removing the last key with Shift+Enter brings back the input order', async () => {
+    await setUp((h) => h.sort.set([{ columnId: 'name', direction: 'desc' }]));
+    await focusHeader(0);
+
+    await press('{Shift>}{Enter}{/Shift}');
+
+    expect(host.sort()).toEqual([]);
+    expect(names()).toEqual(['Carla', 'anna', 'Bruno', 'Dario']);
+    expect(announcement()).toBe('Not sorted');
+  });
+
+  it('announces the same sort again', async () => {
+    await setUp();
+    await focusHeader(0);
+    await press('{Enter}');
+    await press('{Enter}');
+    await press('{Enter}');
+    const first = announcement();
+    host.sort.set([]);
+    await settle();
+
+    await press('{Enter}');
+
+    expect(announcement()).toBe(first);
+    const region = grid.querySelector('[aria-atomic="true"]')!;
+    expect(region.textContent).not.toBe(first);
+  });
+});
+
+describe('WjGrid sorting: sort with the pointer', () => {
+  it('click and Shift+click sort, focus the header, select no text', async () => {
+    await setUp();
+
+    await userEvent.click(headerCell('Name'));
+    await userEvent.click(headerCell('Age'), { modifiers: ['Shift'] } as never);
+    await settle();
+
+    expect(host.sort()).toEqual([
+      { columnId: 'name', direction: 'asc' },
+      { columnId: 'age', direction: 'asc' },
+    ]);
+    expect(document.activeElement).toBe(headerCell('Age'));
+    expect(document.getSelection()?.toString()).toBe('');
+    expect(getComputedStyle(headerCell('Age')).userSelect).toBe('none');
+  });
+
+  it('does not sort when the press started elsewhere, or on the resize handle', async () => {
+    await setUp((h) =>
+      h.columns.update((cs) => cs.map((c) => (c.id === 'name' ? { ...c, resizable: true } : c))),
+    );
+    const header = headerCell('Name');
+    grid
+      .querySelector('[aria-rowindex="2"] [data-col="1"]')!
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    header.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await settle();
+    expect(host.sort()).toEqual([]);
+
+    // A click on the handle (data-wj-grid-no-sort) enters resize mode instead.
+    await userEvent.click(header.querySelector('.resize-handle')!);
+    await settle();
+
+    expect(host.sort()).toEqual([]);
+    expect(inResizeMode()).toBe(true);
+  });
+
+  it('sorts on a click with no press before it, as a screen reader sends', async () => {
+    await setUp();
+
+    headerCell('Name').click();
+    await settle();
+
+    expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
+  });
+});
+
+describe('WjGrid sorting: a focused row moves (WCAG 2.4.3)', () => {
+  it('keeps focus on the row by key, does not scroll, announces nothing', async () => {
+    await setUp();
+    await userEvent.click(grid.querySelector('[aria-rowindex="3"] [data-col="1"]')!);
+    await settle();
+    const scrollTop = grid.scrollTop;
+
+    host.sort.set([{ columnId: 'name', direction: 'desc' }]);
+    await settle();
+
+    // anna (id 1) was the second row; descending by name it is the last.
+    expect(document.activeElement!.closest('[role=row]')!.getAttribute('aria-rowindex')).toBe('5');
+    expect(document.activeElement!.textContent!.trim()).toBe('25');
+    expect(grid.scrollTop).toBe(scrollTop);
+    expect(announcement()).toBe('');
+  });
+});
+
+describe('WjGrid sorting: header height (WCAG 2.5.8)', () => {
+  it('is at least 48 px of cell with a sortable column, the row height otherwise', async () => {
+    await setUp();
+    expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(49);
+
+    host.density.set('spacious');
+    await settle();
+    expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(56);
+
+    host.density.set('comfortable');
+    host.columns.update((cs) => cs.map((c) => ({ ...c, sortable: false })));
+    await settle();
+    expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(40);
+  });
+
+  it('follows the root font size', async () => {
+    await setUp();
+    document.documentElement.style.fontSize = '32px';
+    await settle();
+    try {
+      expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(98);
+    } finally {
+      document.documentElement.style.fontSize = '';
+    }
+  });
+});
+
+describe('WjGrid sorting: when the rows are sorted', () => {
+  it('sorts by a column hidden by hideBelow', async () => {
+    await setUp((h) => {
+      h.width.set('20rem');
+      h.sort.set([{ columnId: 'city', direction: 'asc' }]);
+    });
+
+    expect(headers()).not.toContain('City');
+    expect(names()).toEqual(['Dario', 'Bruno', 'anna', 'Carla']);
+  });
+
+  it('does not re-sort on a resize across hideBelow, nor for an equal sort', async () => {
+    await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'asc' }]));
+    const calls = host.cityCompare.mock.calls.length;
+    expect(calls).toBeGreaterThan(0);
+
+    host.width.set('20rem');
+    await settle();
+    host.sort.set([
+      { columnId: 'city', direction: 'asc' },
+      { columnId: 'gone', direction: 'asc' },
+    ]);
+    await settle();
+
+    expect(host.cityCompare.mock.calls.length).toBe(calls);
+  });
+
+  it('re-sorts text columns when the locale changes', async () => {
+    await setUp((h) => {
+      h.rows.set([
+        { id: 0, name: 'Zeno', age: 1, city: '' },
+        { id: 1, name: 'Örtel', age: 2, city: '' },
       ]);
-      expect(names()).toEqual(['anna', 'Bruno', 'Carla', 'Dario']);
-      expect(announcement()).toBe('Sorted by Age, ascending, then by Name, ascending');
-      expect(headerCell('Age').getAttribute('aria-sort')).toBe('ascending');
-      expect(headerCell('Name').hasAttribute('aria-sort')).toBe(false);
-      const indicator = headerCell('Name').querySelector('.sort-indicator')!;
-      expect(indicator.getAttribute('data-sort-position')).toBe('2');
-      // Sortable headers also have a menu, so they carry its hint too.
-      const hints = 'Enter to sort, Shift+Enter to add a sort key | ' + WJ_GRID_EN.texts.menuHint;
-      expect(description(headerCell('Name'))).toBe(hints + ' | sort key 2, ascending');
-      expect(description(headerCell('Age'))).toBe(hints);
-      // The digit is drawn by CSS: the header's text, and so its tooltip, stays the header.
-      expect(headerCell('Name').textContent!.trim()).toBe('Name');
+      h.sort.set([{ columnId: 'name', direction: 'asc' }]);
     });
+    expect(names()).toEqual(['Örtel', 'Zeno']);
+    const intl = TestBed.inject(WjGridIntl);
 
-    it('removing the last key with Shift+Enter brings back the input order', async () => {
-      await setUp((h) => h.sort.set([{ columnId: 'name', direction: 'desc' }]));
-      await focusHeader(0);
-
-      await press('{Shift>}{Enter}{/Shift}');
-
-      expect(host.sort()).toEqual([]);
-      expect(names()).toEqual(['Carla', 'anna', 'Bruno', 'Dario']);
-      expect(announcement()).toBe('Not sorted');
-    });
-
-    it('announces the same sort again', async () => {
-      await setUp();
-      await focusHeader(0);
-      await press('{Enter}');
-      await press('{Enter}');
-      await press('{Enter}');
-      const first = announcement();
-      host.sort.set([]);
-      await settle();
-
-      await press('{Enter}');
-
-      expect(announcement()).toBe(first);
-      const region = grid.querySelector('[aria-atomic="true"]')!;
-      expect(region.textContent).not.toBe(first);
-    });
+    // Swedish puts Ö after Z.
+    intl.use({ locale: 'sv', texts: WJ_GRID_EN.texts });
+    await settle();
+    try {
+      expect(names()).toEqual(['Zeno', 'Örtel']);
+    } finally {
+      intl.use(WJ_GRID_EN);
+    }
   });
 
-  describe('sort with the pointer', () => {
-    it('click and Shift+click sort, focus the header, select no text', async () => {
-      await setUp();
+  it('describes no header and renders no hint without a sortable column', async () => {
+    await setUp((h) => h.columns.update((cs) => cs.map((c) => ({ ...c, sortable: false }))));
 
-      await userEvent.click(headerCell('Name'));
-      await userEvent.click(headerCell('Age'), { modifiers: ['Shift'] } as never);
-      await settle();
-
-      expect(host.sort()).toEqual([
-        { columnId: 'name', direction: 'asc' },
-        { columnId: 'age', direction: 'asc' },
-      ]);
-      expect(document.activeElement).toBe(headerCell('Age'));
-      expect(document.getSelection()?.toString()).toBe('');
-      expect(getComputedStyle(headerCell('Age')).userSelect).toBe('none');
-    });
-
-    it('does not sort when the press started elsewhere, or on the resize handle', async () => {
-      await setUp((h) =>
-        h.columns.update((cs) => cs.map((c) => (c.id === 'name' ? { ...c, resizable: true } : c))),
-      );
-      const header = headerCell('Name');
-      grid
-        .querySelector('[aria-rowindex="2"] [data-col="1"]')!
-        .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      header.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-      await settle();
-      expect(host.sort()).toEqual([]);
-
-      // A click on the handle (data-wj-grid-no-sort) enters resize mode instead.
-      await userEvent.click(header.querySelector('.resize-handle')!);
-      await settle();
-
-      expect(host.sort()).toEqual([]);
-      expect(inResizeMode()).toBe(true);
-    });
-
-    it('sorts on a click with no press before it, as a screen reader sends', async () => {
-      await setUp();
-
-      headerCell('Name').click();
-      await settle();
-
-      expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
-    });
-  });
-
-  describe('a focused row moves (WCAG 2.4.3)', () => {
-    it('keeps focus on the row by key, does not scroll, announces nothing', async () => {
-      await setUp();
-      await userEvent.click(grid.querySelector('[aria-rowindex="3"] [data-col="1"]')!);
-      await settle();
-      const scrollTop = grid.scrollTop;
-
-      host.sort.set([{ columnId: 'name', direction: 'desc' }]);
-      await settle();
-
-      // anna (id 1) was the second row; descending by name it is the last.
-      expect(document.activeElement!.closest('[role=row]')!.getAttribute('aria-rowindex')).toBe(
-        '5',
-      );
-      expect(document.activeElement!.textContent!.trim()).toBe('25');
-      expect(grid.scrollTop).toBe(scrollTop);
-      expect(announcement()).toBe('');
-    });
-  });
-
-  describe('header height (WCAG 2.5.8)', () => {
-    it('is at least 48 px of cell with a sortable column, the row height otherwise', async () => {
-      await setUp();
-      expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(49);
-
-      host.density.set('spacious');
-      await settle();
-      expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(56);
-
-      host.density.set('comfortable');
-      host.columns.update((cs) => cs.map((c) => ({ ...c, sortable: false })));
-      await settle();
-      expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(40);
-    });
-
-    it('follows the root font size', async () => {
-      await setUp();
-      document.documentElement.style.fontSize = '32px';
-      await settle();
-      try {
-        expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(98);
-      } finally {
-        document.documentElement.style.fontSize = '';
-      }
-    });
-  });
-
-  describe('when the rows are sorted', () => {
-    it('sorts by a column hidden by hideBelow', async () => {
-      await setUp((h) => {
-        h.width.set('20rem');
-        h.sort.set([{ columnId: 'city', direction: 'asc' }]);
-      });
-
-      expect(headers()).not.toContain('City');
-      expect(names()).toEqual(['Dario', 'Bruno', 'anna', 'Carla']);
-    });
-
-    it('does not re-sort on a resize across hideBelow, nor for an equal sort', async () => {
-      await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'asc' }]));
-      const calls = host.cityCompare.mock.calls.length;
-      expect(calls).toBeGreaterThan(0);
-
-      host.width.set('20rem');
-      await settle();
-      host.sort.set([
-        { columnId: 'city', direction: 'asc' },
-        { columnId: 'gone', direction: 'asc' },
-      ]);
-      await settle();
-
-      expect(host.cityCompare.mock.calls.length).toBe(calls);
-    });
-
-    it('re-sorts text columns when the locale changes', async () => {
-      await setUp((h) => {
-        h.rows.set([
-          { id: 0, name: 'Zeno', age: 1, city: '' },
-          { id: 1, name: 'Örtel', age: 2, city: '' },
-        ]);
-        h.sort.set([{ columnId: 'name', direction: 'asc' }]);
-      });
-      expect(names()).toEqual(['Örtel', 'Zeno']);
-      const intl = TestBed.inject(WjGridIntl);
-
-      // Swedish puts Ö after Z.
-      intl.use({ locale: 'sv', texts: WJ_GRID_EN.texts });
-      await settle();
-      try {
-        expect(names()).toEqual(['Zeno', 'Örtel']);
-      } finally {
-        intl.use(WJ_GRID_EN);
-      }
-    });
-
-    it('describes no header and renders no hint without a sortable column', async () => {
-      await setUp((h) => h.columns.update((cs) => cs.map((c) => ({ ...c, sortable: false }))));
-
-      expect(grid.querySelector('[aria-describedby]')).toBeNull();
-      expect(grid.querySelector('.sort-indicator')).toBeNull();
-    });
+    expect(grid.querySelector('[aria-describedby]')).toBeNull();
+    expect(grid.querySelector('.sort-indicator')).toBeNull();
   });
 });
 
