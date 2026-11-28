@@ -13,7 +13,9 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { placeMenu } from '../../core/logic/placement';
+import { wrapIndex } from '../../core/logic/wrap-index';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
 
 /** Why the menu asks to close: the grid returns focus to the header for all but `outside`. */
@@ -151,7 +153,7 @@ export class WjGridHeaderMenu {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.isComposing) {
+    if (isCtrlOrMeta(event) || event.isComposing) {
       return;
     }
     if (event.key === 'Escape' || (event.altKey && event.key === 'ArrowUp')) {
@@ -173,12 +175,11 @@ export class WjGridHeaderMenu {
     const index = items.indexOf(event.target as HTMLElement);
     switch (event.key) {
       case 'ArrowDown':
-      case 'ArrowUp': {
-        const step = event.key === 'ArrowDown' ? 1 : -1;
-        const from = index < 0 ? (step > 0 ? -1 : 0) : index;
-        items[(from + step + items.length) % items.length]?.focus();
+        focusNextItem(items, index, 1);
         break;
-      }
+      case 'ArrowUp':
+        focusNextItem(items, index, -1);
+        break;
       case 'Home':
         items[0]?.focus();
         break;
@@ -187,14 +188,19 @@ export class WjGridHeaderMenu {
         break;
       case 'Enter':
       case ' ':
-        if (!event.repeat && index >= 0) {
-          this.chooseAt(Number(items[index].dataset['index']));
-        }
+        this.chooseFocusedItem(event, items, index);
         break;
       default:
         return;
     }
     event.preventDefault();
+  }
+
+  /** Enter or Space on an item chooses it, once however long the key is held. */
+  private chooseFocusedItem(event: KeyboardEvent, items: HTMLElement[], index: number): void {
+    if (!event.repeat && index >= 0) {
+      this.chooseAt(Number(items[index].dataset['index']));
+    }
   }
 
   /** A click on an item chooses it; handled on the menu, next to its keys. */
@@ -259,4 +265,13 @@ export class WjGridHeaderMenu {
     menu.style.left = left + 'px';
     menu.style.maxBlockSize = maxHeight + 'px';
   }
+}
+
+/**
+ * Focuses the item one step down (1) or up (-1) from `index`, wrapping; from outside every item,
+ * down goes to the first one and up to the last one.
+ */
+function focusNextItem(items: HTMLElement[], index: number, step: 1 | -1): void {
+  const from = index < 0 && step < 0 ? 0 : index;
+  items[wrapIndex(from + step, items.length)]?.focus();
 }

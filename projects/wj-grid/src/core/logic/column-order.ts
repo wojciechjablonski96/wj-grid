@@ -3,7 +3,8 @@
  * ids, shared by the grid, the chooser and the move gestures.
  */
 
-import { IGNORED, ResizeKey } from './resize-width';
+import { hasAnyModifier } from './key-modifiers';
+import { ModeKey, isHorizontalArrow, isIgnoredInModalMode } from './mode-keys';
 
 /** Where a moved column lands, next to its anchor. */
 export type MoveSide = 'before' | 'after';
@@ -173,58 +174,81 @@ export interface MoveKeyResult {
  */
 export function applyMoveKey(
   target: MoveTarget | null,
-  key: ResizeKey,
-  context: {
-    order: readonly string[];
-    shownIds: ReadonlySet<string>;
-    columnId: string;
-    rtl: boolean;
-  },
+  key: ModeKey,
+  context: MoveContext,
 ): MoveKeyResult {
-  const { order, shownIds, columnId } = context;
-  const shown = target ? move(order, columnId, target.anchorId, target.side) : order;
-  const result = (effect: MoveEffect, preventDefault = true): MoveKeyResult => ({
-    target,
-    effect,
-    preventDefault,
-  });
-  const to = (next: MoveTarget | null): MoveKeyResult => {
-    if (next === null) {
-      return result('limit');
-    }
-    const moved = move(order, columnId, next.anchorId, next.side);
-    const kept = sameShown(moved, order, shownIds) ? null : next;
-    return { target: kept, effect: 'step', preventDefault: true };
-  };
-  const modified = key.shiftKey || key.ctrlKey || key.metaKey || key.altKey;
-
-  if (key.key === 'ArrowLeft' || key.key === 'ArrowRight') {
-    if (modified) {
-      return result('ignore');
-    }
+  // The same order of checks as resize mode (src/README.md, Keyboard contract), but arrows, Home
+  // and End are gated by any modifier, Shift included.
+  const gated = hasAnyModifier(key);
+  if (isHorizontalArrow(key)) {
     const towardsEnd = (key.key === 'ArrowRight') !== context.rtl;
-    return to(shownStep(shown, shownIds, columnId, towardsEnd ? 'end' : 'start'));
+    return gated
+      ? moveResult(target, 'ignore')
+      : moveTo(target, context, (shown) =>
+          shownStep(shown, context.shownIds, context.columnId, towardsEnd ? 'end' : 'start'),
+        );
   }
   if (key.repeat) {
-    return result('ignore');
+    return moveResult(target, 'ignore');
   }
   switch (key.key) {
     case 'Home':
     case 'End':
-      return modified
-        ? result('ignore')
-        : to(shownEdge(shown, shownIds, columnId, key.key === 'End' ? 'end' : 'start'));
+      return gated
+        ? moveResult(target, 'ignore')
+        : moveTo(target, context, (shown) =>
+            shownEdge(
+              shown,
+              context.shownIds,
+              context.columnId,
+              key.key === 'End' ? 'end' : 'start',
+            ),
+          );
     case 'Enter':
-      return key.altKey ? result('pass', false) : result('confirm');
+      return key.altKey ? moveResult(target, 'pass', false) : moveResult(target, 'confirm');
     case 'Escape':
-      return { target: null, effect: 'cancel', preventDefault: true };
+      return moveResult(null, 'cancel');
     case 'Tab':
-      return result('confirm', false);
+      return moveResult(target, 'confirm', false);
   }
-  if (IGNORED.has(key.key) || (key.key === 'F10' && key.shiftKey)) {
-    return result('ignore');
+  return isIgnoredInModalMode(key)
+    ? moveResult(target, 'ignore')
+    : moveResult(target, 'pass', false);
+}
+
+/** What `applyMoveKey` reads besides the key and the pending target. */
+interface MoveContext {
+  readonly order: readonly string[];
+  readonly shownIds: ReadonlySet<string>;
+  readonly columnId: string;
+  readonly rtl: boolean;
+}
+
+function moveResult(
+  target: MoveTarget | null,
+  effect: MoveEffect,
+  preventDefault = true,
+): MoveKeyResult {
+  return { target, effect, preventDefault };
+}
+
+/**
+ * A step to the target `nextTarget` picks on the order shown with the pending target applied: a
+ * limit when it picks none, else the new target, or `null` when it shows the effective order.
+ */
+function moveTo(
+  target: MoveTarget | null,
+  context: MoveContext,
+  nextTarget: (shown: readonly string[]) => MoveTarget | null,
+): MoveKeyResult {
+  const { order, shownIds, columnId } = context;
+  const shown = target ? move(order, columnId, target.anchorId, target.side) : order;
+  const next = nextTarget(shown);
+  if (next === null) {
+    return moveResult(target, 'limit');
   }
-  return result('pass', false);
+  const moved = move(order, columnId, next.anchorId, next.side);
+  return moveResult(sameShown(moved, order, shownIds) ? null : next, 'step');
 }
 
 /** A shown header's physical edges in the grid's content coordinates, `left < right`. */

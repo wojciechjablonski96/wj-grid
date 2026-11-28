@@ -8,6 +8,7 @@ import {
   edgeScrollStep,
   move,
 } from '../../core/logic/column-order';
+import { capturePointer } from '../../core/logic/capture-pointer';
 import { clamp } from '../../core/logic/clamp';
 import { groupOf } from '../../core/logic/pin-layout';
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
@@ -115,34 +116,14 @@ export class ColumnDrag<T> extends GestureOwnerBase {
    * through move mode and the chooser. Returns whether it started.
    */
   startColumnPress(event: PointerEvent, cell: HTMLElement): boolean {
-    const target = event.target as Element;
-    if (
-      event.pointerType !== 'mouse' ||
-      event.button !== 0 ||
-      !event.isPrimary ||
-      !this.port.reorderColumns() ||
-      this.port.gestures.busy() ||
-      cell.dataset['row'] !== '0' ||
-      target.closest('[data-wj-grid-no-sort], .resize-handle')
-    ) {
+    if (!this.canStartPress(event, cell)) {
       return false;
     }
     const column = this.port.columnModel.resolved()[Number(cell.dataset['col'])];
     if (!column) {
       return false;
     }
-    try {
-      cell.setPointerCapture(event.pointerId);
-    } catch {
-      // A pointer that is already gone: the listeners below still end the gesture.
-    }
-    const move = (e: PointerEvent): void => this.onColumnMove(e);
-    const up = (e: PointerEvent): void => this.onColumnUp(e);
-    const cancel = (e: PointerEvent): void => this.onColumnCancel(e);
-    cell.addEventListener('pointermove', move);
-    cell.addEventListener('pointerup', up);
-    cell.addEventListener('pointercancel', cancel);
-    cell.addEventListener('lostpointercapture', cancel);
+    capturePointer(cell, event.pointerId);
     this.press.set({
       columnId: column.id,
       pointerId: event.pointerId,
@@ -154,14 +135,42 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       dragging: false,
       bounds: [],
       stuck: false,
-      detach: () => {
-        cell.removeEventListener('pointermove', move);
-        cell.removeEventListener('pointerup', up);
-        cell.removeEventListener('pointercancel', cancel);
-        cell.removeEventListener('lostpointercapture', cancel);
-      },
+      detach: this.listenToPointer(cell),
     });
     return true;
+  }
+
+  /**
+   * A main-button mouse press on a header, outside its controls and resize handle, while the
+   * grid reorders columns and no other gesture runs.
+   */
+  private canStartPress(event: PointerEvent, cell: HTMLElement): boolean {
+    return (
+      event.pointerType === 'mouse' &&
+      event.button === 0 &&
+      event.isPrimary &&
+      this.port.reorderColumns() &&
+      !this.port.gestures.busy() &&
+      cell.dataset['row'] === '0' &&
+      !(event.target as Element).closest('[data-wj-grid-no-sort], .resize-handle')
+    );
+  }
+
+  /** Follows the pointer on the header; returns what removes the listeners. */
+  private listenToPointer(cell: HTMLElement): () => void {
+    const move = (e: PointerEvent): void => this.onColumnMove(e);
+    const up = (e: PointerEvent): void => this.onColumnUp(e);
+    const cancel = (e: PointerEvent): void => this.onColumnCancel(e);
+    cell.addEventListener('pointermove', move);
+    cell.addEventListener('pointerup', up);
+    cell.addEventListener('pointercancel', cancel);
+    cell.addEventListener('lostpointercapture', cancel);
+    return () => {
+      cell.removeEventListener('pointermove', move);
+      cell.removeEventListener('pointerup', up);
+      cell.removeEventListener('pointercancel', cancel);
+      cell.removeEventListener('lostpointercapture', cancel);
+    };
   }
 
   /** Past the threshold on x the press drags: one frame loop scrolls and places the line. */

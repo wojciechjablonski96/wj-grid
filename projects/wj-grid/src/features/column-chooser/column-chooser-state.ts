@@ -5,7 +5,7 @@ import { canHide } from '../../core/logic/can-hide';
 import { listStep, move } from '../../core/logic/column-order';
 import { groupOf, pinGroups } from '../../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
 import type { ColumnChooserPort } from '../../core/contracts/column-chooser-port';
 import { ColumnItemId, columnMenuItems } from './column-menu-items';
 
@@ -52,13 +52,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
         header: c.header,
         checked: hideable ? (visibility[c.id] ?? c.visible ?? true) : true,
         hideable,
-        reason: space ? 'space' : hideable ? null : 'cannot-hide',
-        pinned:
-          side === 'start' || side === 'end'
-            ? (side === 'start') !== rtl
-              ? 'left'
-              : 'right'
-            : null,
+        reason: reasonOf(space, hideable),
+        pinned: pinnedEdge(side, rtl),
         position: i + 1,
         count: declared.length,
         groupStart: sideOf(i - 1) !== sideOf(i),
@@ -236,4 +231,20 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       this.port.cellAt(active.row, active.col)?.focus({ preventScroll: true });
     }
   }
+}
+
+/** `hideBelow` hiding the column wins over a column that cannot be hidden. */
+function reasonOf(space: boolean, hideable: boolean): ChooserRow['reason'] {
+  if (space) {
+    return 'space';
+  }
+  return hideable ? null : 'cannot-hide';
+}
+
+/** The physical edge a pinned column sticks to: the start side is the left one in LTR. */
+function pinnedEdge(side: WjGridPin | undefined, rtl: boolean): ChooserRow['pinned'] {
+  if (side !== 'start' && side !== 'end') {
+    return null;
+  }
+  return (side === 'start') !== rtl ? 'left' : 'right';
 }

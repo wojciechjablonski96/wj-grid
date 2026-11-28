@@ -43,44 +43,75 @@ export function sortColumn<T>(
   compareText: (a: string, b: string) => number,
 ): SortColumn<T> {
   if (column.compare) {
-    const compare = column.compare;
-    return {
-      keyOf: (row) => {
-        const v = value(row);
-        return isBlank(v) ? EMPTY : v;
-      },
-      compare: (a, b, rowA, rowB) => compare(a, b, rowA, rowB),
-    };
+    return customKeyOf(column.compare, value);
   }
   const type: WjGridColumnType = column.type ?? 'text';
   switch (type) {
     case 'number':
-      return {
-        keyOf: (row) => {
-          const v = value(row);
-          return typeof v === 'bigint' || (typeof v === 'number' && !Number.isNaN(v)) ? v : EMPTY;
-        },
-        compare: compareOrdered,
-      };
+      return numberKeyOf(value);
     case 'date':
-      return {
-        keyOf: (row) => toDate(value(row))?.getTime() ?? EMPTY,
-        compare: compareOrdered,
-      };
+      return dateKeyOf(value);
     case 'boolean':
-      return {
-        keyOf: (row) => {
-          const v = value(row);
-          return typeof v === 'boolean' ? v : EMPTY;
-        },
-        compare: (a, b) => Number(a) - Number(b),
-      };
+      return booleanKeyOf(value);
     default:
-      return {
-        keyOf: (row) => (isBlank(value(row)) ? EMPTY : text(row)),
-        compare: (a, b) => compareText(a as string, b as string),
-      };
+      return textKeyOf(value, text, compareText);
   }
+}
+
+/** A column with its own `compare`: the value, empty when blank. */
+function customKeyOf<T>(
+  compare: NonNullable<WjGridColumn<T>['compare']>,
+  value: (row: T) => unknown,
+): SortColumn<T> {
+  return {
+    keyOf: (row) => {
+      const v = value(row);
+      return isBlank(v) ? EMPTY : v;
+    },
+    compare: (a, b, rowA, rowB) => compare(a, b, rowA, rowB),
+  };
+}
+
+/** A number or bigint; anything else, `NaN` included, is empty. */
+function numberKeyOf<T>(value: (row: T) => unknown): SortColumn<T> {
+  return {
+    keyOf: (row) => {
+      const v = value(row);
+      return typeof v === 'bigint' || (typeof v === 'number' && !Number.isNaN(v)) ? v : EMPTY;
+    },
+    compare: compareOrdered,
+  };
+}
+
+/** The time of a value `toDate` reads; anything else is empty. */
+function dateKeyOf<T>(value: (row: T) => unknown): SortColumn<T> {
+  return {
+    keyOf: (row) => toDate(value(row))?.getTime() ?? EMPTY,
+    compare: compareOrdered,
+  };
+}
+
+/** A boolean, false first; anything else is empty. */
+function booleanKeyOf<T>(value: (row: T) => unknown): SortColumn<T> {
+  return {
+    keyOf: (row) => {
+      const v = value(row);
+      return typeof v === 'boolean' ? v : EMPTY;
+    },
+    compare: (a, b) => Number(a) - Number(b),
+  };
+}
+
+/** The text shown, compared with `compareText`; empty when the value is blank. */
+function textKeyOf<T>(
+  value: (row: T) => unknown,
+  text: (row: T) => string,
+  compareText: (a: string, b: string) => number,
+): SortColumn<T> {
+  return {
+    keyOf: (row) => (isBlank(value(row)) ? EMPTY : text(row)),
+    compare: (a, b) => compareText(a as string, b as string),
+  };
 }
 
 /**
@@ -91,22 +122,30 @@ export function sortRows<T>(rows: readonly T[], specs: readonly SortSpec<T>[]): 
   const keys = specs.map((spec) => rows.map((row) => spec.column.keyOf(row)));
   const signs = specs.map((spec) => (spec.direction === 'desc' ? -1 : 1));
   const order = rows.map((_, index) => index);
+  const compareByKey = (k: number, i: number, j: number): number => {
+    const a = keys[k][i];
+    const b = keys[k][j];
+    if (a === EMPTY || b === EMPTY) {
+      return compareEmpty(a, b);
+    }
+    return signs[k] * Math.sign(specs[k].column.compare(a, b, rows[i], rows[j]));
+  };
   order.sort((i, j) => {
     for (let k = 0; k < specs.length; k++) {
-      const a = keys[k][i];
-      const b = keys[k][j];
-      if (a === EMPTY || b === EMPTY) {
-        if (a !== b) {
-          return a === EMPTY ? 1 : -1;
-        }
-        continue;
-      }
-      const result = specs[k].column.compare(a, b, rows[i], rows[j]);
+      const result = compareByKey(k, i, j);
       if (result !== 0) {
-        return signs[k] * Math.sign(result);
+        return result;
       }
     }
     return i - j;
   });
   return order.map((index) => rows[index]);
+}
+
+/** Two keys, one of them or both empty: an empty key comes last, whatever the direction. */
+function compareEmpty(a: unknown, b: unknown): number {
+  if (a === b) {
+    return 0;
+  }
+  return a === EMPTY ? 1 : -1;
 }

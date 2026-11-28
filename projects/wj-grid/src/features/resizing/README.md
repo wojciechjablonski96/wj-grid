@@ -43,14 +43,19 @@ mode. `ColumnModel` owns the width draft shown during the gesture and the `width
   - arrows step 0.5 rem, or 4 rem with Shift;
   - Home goes to the minimum and End fits;
   - Delete or Backspace reset;
-  - Enter and Tab confirm, Escape cancels.
+  - Enter and Tab confirm, Escape cancels;
+  - the keys in `IGNORED`, Shift+F10 and modified arrows do nothing (`isIgnoredInModalMode`,
+    `../../core/logic/mode-keys.ts`, shared with move mode).
+- `onResizeKey` is a `switch` over the key table's effect, one named step per row
+  (`applyStep`, `applyFit`, `resetWidth`, `confirmResize`, `cancelResize`).
 - Fit to content gives the width End gives in resize mode.
 - Announcement order: a commit announces, then `finishResize` cancels pending announcements.
 - No resize starts while another gesture runs (`busy`).
 
 ## Side Effects
 
-- Pointer capture and `requestAnimationFrame` during a drag.
+- Pointer capture (`capturePointer`, `../../core/logic/capture-pointer.ts`) and
+  `requestAnimationFrame` during a drag.
 - Reads layout to fit (`measureFit`) and to place the edge.
 - Writes `widths` through `ColumnModel`. Announces through `GridAnnouncer`. Closes the header
   menu when Resize runs from it.

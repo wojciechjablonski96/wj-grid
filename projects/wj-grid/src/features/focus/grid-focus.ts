@@ -15,6 +15,8 @@ import {
   widgetsOf,
 } from '../../core/logic/grid-widgets';
 import type { FocusPort } from '../../core/contracts/focus-port';
+import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
+import { wrapIndex } from '../../core/logic/wrap-index';
 
 /**
  * The active cell (the single Tab stop) and DOM focus inside the grid: which cell is active and in
@@ -130,21 +132,31 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (cell !== this.openCell) {
       return;
     }
-    if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const widgets = widgetsOf(cell);
-      if (widgets.length === 0) {
-        return;
-      }
-      event.preventDefault();
-      const step = event.shiftKey ? -1 : 1;
-      const index = widgets.findIndex((w) => w.contains(event.target as Node));
-      const next = index < 0 ? (step > 0 ? 0 : widgets.length - 1) : index + step;
-      widgets[(next + widgets.length) % widgets.length].focus();
+    if (event.key === 'Tab' && !hasCtrlMetaOrAlt(event)) {
+      this.cycleWidgets(event, cell);
     } else if (event.key === 'Escape' || event.key === 'F2') {
       event.preventDefault();
-      this.closeCell();
-      cell.focus({ preventScroll: true });
+      this.closeCellAndFocus(cell);
     }
+  }
+
+  /** Tab to the next widget, Shift+Tab to the previous one, wrapping; a cell without any lets Tab go. */
+  private cycleWidgets(event: KeyboardEvent, cell: HTMLElement): void {
+    const widgets = widgetsOf(cell);
+    if (widgets.length === 0) {
+      return;
+    }
+    event.preventDefault();
+    const step = event.shiftKey ? -1 : 1;
+    const focused = widgets.findIndex((w) => w.contains(event.target as Node));
+    // From outside every widget, Tab goes to the first one and Shift+Tab to the last one.
+    const from = focused < 0 && step < 0 ? 0 : focused;
+    widgets[wrapIndex(from + step, widgets.length)].focus();
+  }
+
+  private closeCellAndFocus(cell: HTMLElement): void {
+    this.closeCell();
+    cell.focus({ preventScroll: true });
   }
 
   /**
@@ -156,18 +168,27 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (!active) {
       return 'pass';
     }
-    const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
-    if (plain && (event.key === 'Enter' || event.key === 'F2')) {
-      // From the active cell, which may be ahead of DOM focus when keys come fast.
-      const target = this.port.cellAt(active.row, active.col) ?? cell;
-      const widgets = widgetsOf(target);
-      if (widgets.length > 0) {
-        event.preventDefault();
-        this.openCellAt(target);
-        widgets[0].focus();
-      }
+    if (!hasAnyModifier(event) && (event.key === 'Enter' || event.key === 'F2')) {
+      this.openActiveCell(event, active, cell);
       return 'stop';
     }
+    return this.moveActiveCell(event, active);
+  }
+
+  /** Into the widgets of the active cell; a cell without any ignores the key. */
+  private openActiveCell(event: KeyboardEvent, active: ActiveCell, cell: HTMLElement): void {
+    // From the active cell, which may be ahead of DOM focus when keys come fast.
+    const target = this.port.cellAt(active.row, active.col) ?? cell;
+    const widgets = widgetsOf(target);
+    if (widgets.length > 0) {
+      event.preventDefault();
+      this.openCellAt(target);
+      widgets[0].focus();
+    }
+  }
+
+  /** The cell the key moves to; Ctrl+Home also shows the top of the data. */
+  private moveActiveCell(event: KeyboardEvent, active: ActiveCell): KeyOutcome {
     const rows = this.port.state() === 'rows';
     const result = nextCell(
       // From the active cell, not the focused element: keys pressed faster than the grid renders
@@ -187,7 +208,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
     event.preventDefault();
     if (result !== RESERVED) {
-      const ctrlHome = event.key === 'Home' && (event.ctrlKey || event.metaKey);
+      const ctrlHome = event.key === 'Home' && isCtrlOrMeta(event);
       this.activate(result, { reveal: ctrlHome ? 'top' : 'nearest', moved: true });
     }
     return 'stop';
@@ -195,19 +216,14 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
   onFocusIn(event: FocusEvent): void {
     if (event.target === this.port.host) {
-      const active = this.current();
-      if (active) {
-        this.port.cellAt(active.row, active.col)?.focus({ preventScroll: true });
-      }
+      this.focusActiveCell();
       return;
     }
     const cell = this.port.ownCell(event.target);
     if (!this.current() || !cell) {
       return;
     }
-    this.hasFocus = true;
-    this.moved = true;
-    this.lastFocused = event.target as HTMLElement;
+    this.noteCellFocus(event.target as HTMLElement);
     if (event.target !== cell) {
       // A click on a widget, or the app focusing one: interaction mode in that cell.
       if (cell !== this.openCell) {
@@ -218,16 +234,39 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (this.openCell) {
       this.closeCell();
     }
+    this.activateFocusedCell(cell);
+    this.updateTooltip(cell);
+  }
+
+  /** Focus that lands on the host (Tab into the grid) goes on to the active cell. */
+  private focusActiveCell(): void {
+    const active = this.current();
+    if (active) {
+      this.port.cellAt(active.row, active.col)?.focus({ preventScroll: true });
+    }
+  }
+
+  private noteCellFocus(focused: HTMLElement): void {
+    this.hasFocus = true;
+    this.moved = true;
+    this.lastFocused = focused;
+  }
+
+  /** A cell focused by a click or by the app becomes the active cell. */
+  private activateFocusedCell(cell: HTMLElement): void {
     const active = this.current();
     const { row, col } = positionOf(cell);
     if (active && (row !== active.row || col !== active.col)) {
       this.current.set(this.port.activeAt({ row, col }));
     }
+  }
+
+  /** Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once. */
+  private updateTooltip(cell: HTMLElement): void {
     if (this.port.gestures.tooltipSuppressed()) {
       // No tooltip during a resize (it would cover the edge), a move or a column drag.
       return;
     }
-    // Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once.
     const tooltip = this.port.cellTooltip;
     const truncated = tooltip.tooltipTarget(cell);
     if (truncated) {
@@ -264,30 +303,55 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (!target) {
       return;
     }
+    // In this order: restoreFocus reads the open cell that closeStaleOpenCell may have closed.
+    this.closeStaleOpenCell(target, active);
+    if (this.hasFocus) {
+      this.restoreFocus(target);
+    }
+    this.revealTarget(target);
+  }
+
+  /** The data moved the active cell elsewhere (or switched the mode back): park the old one. */
+  private closeStaleOpenCell(target: HTMLElement, active: ActiveCell): void {
     const open = this.openCell;
     if (open && (open !== target || active.mode !== 'interaction' || !open.isConnected)) {
-      // The data moved the active cell elsewhere (or switched the mode back): park the old one.
       this.closeCell();
     }
-    if (this.hasFocus) {
-      const doc = this.port.host.ownerDocument;
-      const current = doc.activeElement;
-      const lost = current === null || current === doc.body;
-      const last = this.lastFocused;
-      if (lost && this.openCell === target && last?.isConnected && target.contains(last)) {
-        // A re-sort moved the row with focus inside a widget: back to that widget.
-        last.focus({ preventScroll: true });
-      } else if (lost || (this.port.ownCell(current) && !target.contains(current))) {
-        // A template re-created under the focus: back to the cell, in navigation mode.
-        if (this.openCell) {
-          this.closeCell();
-        }
-        target.focus({ preventScroll: true });
-      } else if (!target.contains(current)) {
-        // Focus went elsewhere on the page: never take it back.
-        this.hasFocus = false;
+  }
+
+  private restoreFocus(target: HTMLElement): void {
+    const doc = this.port.host.ownerDocument;
+    const current = doc.activeElement;
+    const lost = current === null || current === doc.body;
+    const last = this.lastFocused;
+    // A re-sort moved the row with focus inside a widget.
+    const shouldRefocusLastWidget =
+      lost &&
+      this.openCell === target &&
+      last !== null &&
+      last.isConnected &&
+      target.contains(last);
+    // A template re-created under the focus.
+    const shouldFocusTarget =
+      lost || (this.port.ownCell(current) !== null && !target.contains(current));
+    // Focus went elsewhere on the page.
+    const hasFocusLeftTarget = !target.contains(current);
+    if (shouldRefocusLastWidget) {
+      last.focus({ preventScroll: true });
+    } else if (shouldFocusTarget) {
+      // Back to the cell, in navigation mode.
+      if (this.openCell) {
+        this.closeCell();
       }
+      target.focus({ preventScroll: true });
+    } else if (hasFocusLeftTarget) {
+      // Never take it back.
+      this.hasFocus = false;
     }
+  }
+
+  /** The reveal a key asked for, once. */
+  private revealTarget(target: HTMLElement): void {
     const reveal = this.revealPending;
     this.revealPending = null;
     if (reveal === 'top') {

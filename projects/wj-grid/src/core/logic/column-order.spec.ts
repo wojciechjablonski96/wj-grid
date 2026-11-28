@@ -237,6 +237,12 @@ describe('applyMoveKey', () => {
     });
   });
 
+  it('ignores held Home and End, so a held key acts once', () => {
+    const ignored = { target: null, effect: 'ignore', preventDefault: true };
+    expect(press(null, 'Home', { repeat: true })).toEqual(ignored);
+    expect(press(null, 'End', { repeat: true })).toEqual(ignored);
+  });
+
   it('cancels on Escape and drops the target', () => {
     expect(press({ anchorId: 'A', side: 'before' }, 'Escape')).toEqual({
       target: null,

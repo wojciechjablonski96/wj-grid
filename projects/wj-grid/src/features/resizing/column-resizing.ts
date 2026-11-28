@@ -3,7 +3,10 @@ import { DRAG_THRESHOLD, GestureOwnerBase } from '../../core/contracts/gesture-o
 import type { KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import { capturePointer } from '../../core/logic/capture-pointer';
+import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import {
+  ResizeEffect,
   applyResizeKey,
   clampWidth,
   measureFit,
@@ -67,16 +70,8 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
    */
   onKey(event: KeyboardEvent): KeyOutcome {
     if (this.gesture() === null) {
-      const active = this.port.focus.active();
-      const header = active?.row === 0 ? this.port.columnModel.resolved()[active.col] : undefined;
-      if (
-        !header?.source.resizable ||
-        event.key !== 'Enter' ||
-        !(event.ctrlKey || event.metaKey) ||
-        event.altKey ||
-        event.shiftKey ||
-        event.repeat
-      ) {
+      const header = this.activeHeader();
+      if (!header?.source.resizable || !isResizeModeShortcut(event)) {
         return 'pass';
       }
       event.preventDefault();
@@ -90,20 +85,28 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     }
     event.preventDefault();
     if (event.key === 'Escape') {
-      this.release();
-      if (press.dragging) {
-        this.port.announcer.announce(
-          this.port.intl
-            .texts()
-            .widthCancelled(
-              this.port.columnModel.headerOf(press.columnId),
-              this.share(press.original),
-            ),
-        );
-        this.finishResize();
-      }
+      this.cancelPress(press);
     }
     return 'stop';
+  }
+
+  /** The column of the active cell when it is a header cell. */
+  private activeHeader(): WjGridResolvedColumn<T> | undefined {
+    const active = this.port.focus.active();
+    return active?.row === 0 ? this.port.columnModel.resolved()[active.col] : undefined;
+  }
+
+  /** Escape during a press: the press ends, and a drag puts the width back. */
+  private cancelPress(press: Extract<ResizeGesture, { kind: 'press' }>): void {
+    this.release();
+    if (!press.dragging) {
+      return;
+    }
+    const header = this.port.columnModel.headerOf(press.columnId);
+    this.port.announcer.announce(
+      this.port.intl.texts().widthCancelled(header, this.share(press.original)),
+    );
+    this.finishResize();
   }
 
   /**
@@ -182,42 +185,15 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   /** A press on a resize handle: Pressed, then Dragging past the threshold, until it ends. */
   onHandlePointerDown(event: PointerEvent, columnId: string): void {
     // A finger resizes through the header menu: on a handle it only pans.
-    if (
-      event.button !== 0 ||
-      !event.isPrimary ||
-      event.defaultPrevented ||
-      event.pointerType === 'touch' ||
-      this.pressed
-    ) {
+    if (!isPrimaryMousePress(event) || this.pressed) {
       return;
     }
     const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
+    if (!column || this.settleOtherGesture()) {
+      return;
+    }
     const handle = event.currentTarget as HTMLElement;
-    if (!column) {
-      return;
-    }
-    // A press on a handle during another gesture (move mode) only ends it.
-    if (this.port.gestures.busy() && !this.isActive()) {
-      this.port.gestures.endGesture('commit');
-      return;
-    }
-    // A press on a handle in resize mode confirms the mode first; the host's own
-    // pointerdown, which runs after this one, leaves handles alone.
-    if (this.resizeMode) {
-      this.confirmResize();
-    }
-    try {
-      handle.setPointerCapture(event.pointerId);
-    } catch {
-      // A pointer that is already gone: the listeners below still end the gesture.
-    }
-    const move = (e: PointerEvent): void => this.onHandleMove(e);
-    const up = (e: PointerEvent): void => this.onHandleUp(e);
-    const cancel = (e: PointerEvent): void => this.onHandleCancel(e);
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', up);
-    handle.addEventListener('pointercancel', cancel);
-    handle.addEventListener('lostpointercapture', cancel);
+    capturePointer(handle, event.pointerId);
     this.gesture.set({
       kind: 'press',
       columnId,
@@ -228,13 +204,41 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
       frame: 0,
       lastX: event.clientX,
       dragging: false,
-      detach: () => {
-        handle.removeEventListener('pointermove', move);
-        handle.removeEventListener('pointerup', up);
-        handle.removeEventListener('pointercancel', cancel);
-        handle.removeEventListener('lostpointercapture', cancel);
-      },
+      detach: this.listenToPointer(handle),
     });
+  }
+
+  /**
+   * Whether a press on a handle ended another gesture (move mode), which is all it does. A press in
+   * resize mode confirms the mode first, and goes on; the host's own pointerdown, which runs after
+   * this one, leaves handles alone.
+   */
+  private settleOtherGesture(): boolean {
+    if (this.port.gestures.busy() && !this.isActive()) {
+      this.port.gestures.endGesture('commit');
+      return true;
+    }
+    if (this.resizeMode) {
+      this.confirmResize();
+    }
+    return false;
+  }
+
+  /** Follows the pointer on the handle; returns what removes the listeners. */
+  private listenToPointer(handle: HTMLElement): () => void {
+    const move = (e: PointerEvent): void => this.onHandleMove(e);
+    const up = (e: PointerEvent): void => this.onHandleUp(e);
+    const cancel = (e: PointerEvent): void => this.onHandleCancel(e);
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', cancel);
+    handle.addEventListener('lostpointercapture', cancel);
+    return () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', cancel);
+      handle.removeEventListener('lostpointercapture', cancel);
+    };
   }
 
   private onHandleMove(event: PointerEvent): void {
@@ -416,35 +420,15 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     if (result.preventDefault) {
       event.preventDefault();
     }
-    const texts = this.port.intl.texts();
-    const header = column.header;
     const effect = result.effect;
     switch (effect.kind) {
       case 'step':
-      case 'limit': {
-        const width = result.state!.draft;
-        this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
-        if (effect.kind === 'step') {
-          this.port.announcer.announceLater(() => texts.columnWidth(header, this.share(width)));
-        } else {
-          this.port.announcer.announce(
-            effect.bound === 'min' ? texts.widthMinimum(header) : texts.widthMaximum(header),
-          );
-        }
-        this.revealEdge(column.id);
+      case 'limit':
+        this.applyStep(column, result.state!.draft, effect);
         break;
-      }
-      case 'fit': {
-        // A draft, as a step: Escape still restores the width the mode began with.
-        const width = this.fitWidth(column);
-        if (width !== null) {
-          this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
-          this.port.announcer.cancel();
-          this.port.announcer.announce(texts.widthFitted(header, this.share(width)));
-          this.revealEdge(column.id);
-        }
+      case 'fit':
+        this.applyFit(column);
         break;
-      }
       case 'reset':
         this.resetWidth(column);
         break;
@@ -452,10 +436,49 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
         this.confirmResize();
         break;
       case 'cancel':
-        this.port.announcer.announce(texts.widthCancelled(header, this.share(mode.original)));
-        this.finishResize();
+        this.cancelResize(column, mode.original);
         break;
     }
+  }
+
+  /** Shows the stepped width; a step is announced after the keys stop, a limit at once. */
+  private applyStep(
+    column: WjGridResolvedColumn<T>,
+    width: number,
+    effect: Extract<ResizeEffect, { kind: 'step' | 'limit' }>,
+  ): void {
+    const texts = this.port.intl.texts();
+    const header = column.header;
+    this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
+    if (effect.kind === 'step') {
+      this.port.announcer.announceLater(() => texts.columnWidth(header, this.share(width)));
+    } else {
+      this.port.announcer.announce(
+        effect.bound === 'min' ? texts.widthMinimum(header) : texts.widthMaximum(header),
+      );
+    }
+    this.revealEdge(column.id);
+  }
+
+  /** A draft, as a step: Escape still restores the width the mode began with. */
+  private applyFit(column: WjGridResolvedColumn<T>): void {
+    const width = this.fitWidth(column);
+    if (width === null) {
+      return;
+    }
+    this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
+    this.port.announcer.cancel();
+    this.port.announcer.announce(
+      this.port.intl.texts().widthFitted(column.header, this.share(width)),
+    );
+    this.revealEdge(column.id);
+  }
+
+  private cancelResize(column: WjGridResolvedColumn<T>, original: number): void {
+    this.port.announcer.announce(
+      this.port.intl.texts().widthCancelled(column.header, this.share(original)),
+    );
+    this.finishResize();
   }
 
   /** Ends resize mode, writing the shown width if it changed. */
@@ -625,4 +648,25 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     const width = this.port.host.clientWidth;
     return width > 0 ? (rem * this.port.rootFontSize()) / width : 0;
   }
+}
+
+/** Ctrl+Enter (Cmd+Enter on macOS), not held, with no other modifier. */
+function isResizeModeShortcut(event: KeyboardEvent): boolean {
+  return (
+    event.key === 'Enter' &&
+    isCtrlOrMeta(event) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    !event.repeat
+  );
+}
+
+/** A press of the main mouse or pen button that nothing has handled yet; not a finger. */
+function isPrimaryMousePress(event: PointerEvent): boolean {
+  return (
+    event.button === 0 &&
+    event.isPrimary &&
+    !event.defaultPrevented &&
+    event.pointerType !== 'touch'
+  );
 }

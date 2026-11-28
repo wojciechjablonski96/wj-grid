@@ -36,7 +36,9 @@ Behaviour that must not move:
 - The resize handle's `pointerdown` runs before the host's, as the handle is a child of the
   header cell.
 - The effect that ends the gesture of a column no longer shown is registered before the effect
-  that closes the menu of such a column, so a gesture ends before the menu closes.
+  that closes the menu of such a column, so a gesture ends before the menu closes. A comment
+  above the `WjGrid` constructor points here, and `registration-order.spec.ts` fails if the two
+  are swapped.
 - The custom `equal` functions stay as they are: `sameLayout` and `samePinLayout` in
   `column-model.ts`, and the sort signature and the visible range in `row-model.ts`. They stop
   a change that gives the same result from rendering again.

@@ -10,8 +10,7 @@
  * `T` is the row type, as on the grid; later phases add members that use it. Calls after the
  * grid is destroyed do nothing.
  */
-// T is unused until a later phase adds a member that takes rows; it keeps the type stable.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- T is unused until a later phase adds a member that takes rows; it keeps the type stable.
 export interface WjGridApi<T> {
   /**
    * Opens the column chooser, as the Columns… menu item does. It ends a resize in progress and

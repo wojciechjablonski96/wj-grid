@@ -1,0 +1,167 @@
+# Coding standards of `@wojciechjablonski/grid`
+
+These rules apply to the production code of this library (`src/`, specs and `src/grid/testing/`
+excepted). They add to the client conventions
+(`client/.claude/skills/client-conventions/SKILL.md`) and the
+[Angular style guide](https://angular.dev/style-guide); they do not repeat them. Design and
+reasons: `docs/designs/wj-grid-430-readable-code.md` (#430).
+
+## Sources
+
+- SonarSource rules [S3776](https://rules.sonarsource.com/typescript/RSPEC-3776/) (cognitive
+  complexity), [S134](https://rules.sonarsource.com/typescript/RSPEC-134/) (nesting),
+  [S107](https://rules.sonarsource.com/typescript/RSPEC-107/) (parameters) and
+  [S138](https://rules.sonarsource.com/typescript/RSPEC-138/) (function length), at their default
+  values.
+- Angular Components'
+  [`CODING_STANDARDS.md`](https://github.com/angular/components/blob/main/CODING_STANDARDS.md)
+  for the rules a tool cannot measure.
+
+## Measured rules
+
+Set in `eslint.config.js`, all at `error`, checked by `ng lint wj-grid`, by the pre-commit hook
+and by CI (`npm run lint`):
+
+| Rule                                                        | Value |
+| :---------------------------------------------------------- | ----: |
+| `sonarjs/cognitive-complexity`                              |    15 |
+| `max-depth`                                                 |     3 |
+| `max-params`                                                |     7 |
+| `max-lines-per-function` (blank lines and comments skipped) |   200 |
+
+An exception is one line, with a reason after `--`, right above the code it excuses:
+
+```ts
+// eslint-disable-next-line max-params -- mirrors the browser's own five-argument signature
+```
+
+Never a block or file-wide disable. A disable that no longer excuses anything fails lint
+(`reportUnusedDisableDirectives`). The reason is checked in review.
+
+## Methods
+
+- **One job per method, one level of detail.** A method that finds a target, decides what to do
+  and does it is three methods. The caller reads as a list of steps; each step's body holds the
+  detail.
+- **Action names** for methods (`closeStaleOpenCell`, not `handleStale`).
+- **No boolean parameter that switches extra work on** (`render(true)`). Write two methods, or
+  pass a named value.
+- **A side effect never sits inside a condition.** Call first, name the result, then test it:
+  the `if` only reads.
+- **Accessors stay short.** A getter or `computed` whose logic is longer than three lines calls a
+  named method or function.
+- **No `try/catch` for control flow.** The one accepted case is `setPointerCapture`, which throws
+  when the pointer is already gone.
+- Extracted helpers of a class are `private` methods placed directly below their first caller;
+  extracted helpers of a module are non-exported functions of the same file, until a second file
+  needs them.
+
+## Names
+
+- Booleans read as a question: `is…`, `has…`, `can…`, `should…`.
+- Full words, no abbreviations a reader has to decode (`column`, not `col`, in new code).
+- A boolean on the public API has JsDoc starting with "Whether…".
+
+## Domain conditions
+
+A compound condition that has a meaning in the grid's domain gets a name: a `const` just above
+the `if`, or a predicate function when two places need it. The comment that used to explain the
+condition becomes the name.
+
+## Key modifiers
+
+Read Ctrl, Meta, Alt and Shift only through `src/core/logic/key-modifiers.ts`:
+
+| Function           | True when                        |
+| :----------------- | :------------------------------- |
+| `isCtrlOrMeta`     | Ctrl or Meta                     |
+| `hasCtrlMetaOrAlt` | Ctrl, Meta or Alt                |
+| `hasAnyModifier`   | Ctrl, Meta, Alt or Shift         |
+| `isShiftF10`       | the key is F10 and Shift is held |
+
+Two reads stay inline: `shiftKey` used as a direction or a choice (Shift+Tab goes back, Shift
+adds a sort key, Shift selects the bigger step), and building `KeyMods` for `nextCell`.
+
+## Key tables
+
+A key handler checks its gating first (the modifiers its mode does not accept), then runs a flat
+`switch` with one line per key. A row that needs more than a `return` calls a named helper. No
+lookup object of closures whose only purpose is to lower the complexity score: a `switch` is
+easier to read and to step through.
+
+## Order
+
+- The registration order of `effect`, `afterRenderEffect`, `afterNextRender` and `onDestroy`
+  callbacks never changes: Angular runs them in that order, and some depend on it (a gesture
+  ends before a menu closes). Why: [`src/grid/README.md`](./src/grid/README.md).
+- Fields are never reordered: field initialisers run in order and some read earlier ones.
+
+## Comments
+
+- A comment says _why_: a browser quirk, an order dependency, a rule from the WAI-ARIA pattern.
+  A comment that says _what_ the next lines do is a missing name.
+- New files aim at 200 to 300 lines. A file above 400 lines is split when a change adds a new job
+  to it, not by this rule alone.
+- Lines up to 100 columns (Prettier).
+
+## Before and after
+
+Taken from #430; the "before" code is what `develop` had.
+
+**A side effect inside a condition** (`src/grid/wj-grid.ts`, `onPointerDown`):
+
+```ts
+// Before: whether the press started is decided inside the test.
+if (cell && this.drag.startColumnPress(event, cell)) {
+  return;
+}
+
+// After: call first, name the result, then test it.
+const pressStarted = cell !== null && this.drag.startColumnPress(event, cell);
+if (pressStarted) {
+  return;
+}
+```
+
+**A domain condition with a name** (`src/features/reordering/move-mode.ts`, `onMoveClick`):
+
+```ts
+// Before: a bare condition, and a comment that explains another one.
+if (pressed && pressed !== cell) {
+  return;
+}
+// The click that chose Move column in the menu bubbles here once the mode is on.
+if ((event.target as Element).closest('wj-grid-header-menu')) {
+  return;
+}
+
+// After: the comment moved to the JsDoc of isInsideMenu; the names say the rest.
+const isPan = pressed !== null && pressed !== cell;
+if (isPan || isInsideMenu(event)) {
+  return;
+}
+```
+
+**Key modifiers through the shared helpers** (`src/features/sorting/grid-sorting.ts`):
+
+```ts
+// Before: a negated name, negated again in the test.
+const noCommand = !event.ctrlKey && !event.metaKey && !event.altKey;
+if (!noCommand || event.key !== 'Enter' || !header?.source.sortable) {
+  return 'pass';
+}
+
+// After
+if (hasCtrlMetaOrAlt(event) || event.key !== 'Enter' || !header?.source.sortable) {
+  return 'pass';
+}
+```
+
+**Nesting replaced by early returns** (`move-mode.ts`, `placeFromHeaderClick`): an `if` three
+levels deep, with the click position read in the innermost branch, became a method that returns
+as soon as the click is not on another header, handles another pin group, then places the column
+by the half clicked.
+
+**One job per method** (`src/features/focus/grid-focus.ts`, `sync`): one method that closed a
+stale open cell, restored focus and revealed the target became three steps the caller lists in
+order: `closeStaleOpenCell`, `restoreFocus`, `revealTarget`.

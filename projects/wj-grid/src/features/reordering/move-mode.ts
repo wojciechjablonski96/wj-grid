@@ -157,32 +157,39 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
    * click whose press started on another cell (a pan) leaves the mode on.
    */
   onMoveClick(event: MouseEvent, cell: HTMLElement | null, pressed: HTMLElement | null): void {
-    if (pressed && pressed !== cell) {
+    const isPan = pressed !== null && pressed !== cell;
+    if (isPan || isInsideMenu(event)) {
       return;
     }
-    // The click that chose Move column in the menu bubbles here once the mode is on.
-    if ((event.target as Element).closest('wj-grid-header-menu')) {
-      return;
-    }
-    const mode = this.moveMode!;
-    const column =
-      cell?.dataset['row'] === '0'
-        ? this.port.columnModel.resolved()[Number(cell.dataset['col'])]
-        : undefined;
-    if (cell && column && column.id !== mode.columnId) {
-      const group = this.shownGroupOf(mode.columnId);
-      if (group.has(column.id)) {
-        const rect = cell.getBoundingClientRect();
-        const leftHalf = event.clientX < rect.left + rect.width / 2;
-        this.showMoveAt(mode.columnId, {
-          anchorId: column.id,
-          side: leftHalf !== this.port.isRtl() ? 'before' : 'after',
-        });
-      } else {
-        this.showMoveAt(mode.columnId, this.groupEdgeToward(group, column.id));
-      }
+    if (cell) {
+      this.placeFromHeaderClick(event, cell, this.moveMode!.columnId);
     }
     this.confirmMove();
+  }
+
+  /**
+   * A click on another header shows the column next to it, by the half clicked; a header of
+   * another pin group sends it to its own group's edge. Any other cell leaves it where it is.
+   */
+  private placeFromHeaderClick(event: MouseEvent, cell: HTMLElement, columnId: string): void {
+    const column =
+      cell.dataset['row'] === '0'
+        ? this.port.columnModel.resolved()[Number(cell.dataset['col'])]
+        : undefined;
+    if (!column || column.id === columnId) {
+      return;
+    }
+    const group = this.shownGroupOf(columnId);
+    if (!group.has(column.id)) {
+      this.showMoveAt(columnId, this.groupEdgeToward(group, column.id));
+      return;
+    }
+    const rect = cell.getBoundingClientRect();
+    const leftHalf = event.clientX < rect.left + rect.width / 2;
+    this.showMoveAt(columnId, {
+      anchorId: column.id,
+      side: leftHalf !== this.port.isRtl() ? 'before' : 'after',
+    });
   }
 
   /** Ends move mode and its preview, without writing or saying anything. */
@@ -237,4 +244,9 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
       this.port.announcer.cancel();
     }
   }
+}
+
+/** The click that chose Move column in the menu bubbles to the grid once the mode is on. */
+function isInsideMenu(event: MouseEvent): boolean {
+  return (event.target as Element).closest('wj-grid-header-menu') !== null;
 }

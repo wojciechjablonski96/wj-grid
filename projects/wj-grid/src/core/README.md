@@ -11,7 +11,9 @@ here knows about a feature or about `WjGrid`.
 - `model/`: the public types (`WjGridColumn`, `WjGridApi`, `WjGridSortKey`) and the sort helpers.
 - `i18n/`: `WjGridIntl` and the text sets.
 - `logic/`: pure functions (order, pin layout, resize maths, navigation, sorting, visible range,
-  dates, placement, `clamp`, widget parking).
+  dates, placement, `clamp`, `wrapIndex`, widget parking), the key-modifier predicates every
+  key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
+  share (`mode-keys.ts`) and `capturePointer`.
 - `services/`: `GridAnnouncer`.
 - `styles/`: `_menu-tokens.scss`, shared by the header menu and the column chooser.
 - `contracts/`: interface types; `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`
@@ -33,7 +35,8 @@ What each file exports is listed in [src](../README.md).
 ## Side Effects
 
 - None at import time. `GridAnnouncer` writes the grid's live region. `placement.ts` and
-  `grid-widgets.ts` read and write the DOM elements they are given. Everything else is pure.
+  `grid-widgets.ts` read and write the DOM elements they are given; `capture-pointer.ts`
+  captures a pointer on the element given. Everything else is pure.
 
 ## Verification
 

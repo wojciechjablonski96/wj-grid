@@ -8,7 +8,7 @@
 
 import { clamp } from './clamp';
 
-/** Navigation moves between cells; interaction keeps the keys inside a cell's widgets (a2). */
+/** Navigation moves between cells; interaction keeps the keys inside a cell's widgets. */
 export type GridMode = 'navigation' | 'interaction';
 
 export interface GridPosition {
@@ -55,23 +55,22 @@ export function nextCell(
   mods: KeyMods,
   dims: GridDims,
 ): GridPosition | typeof RESERVED | null {
-  const ctrl = mods.ctrl || mods.meta;
+  // The order is the contract (src/README.md, Keyboard contract): Alt leaves every key alone,
+  // Space and Shift+arrows are reserved, other Shift keys and Ctrl keys only jump, then the moves.
   if (mods.alt) {
     return null;
   }
-  if (key === ' ' || (mods.shift && ARROWS.has(key))) {
+  const ctrl = mods.ctrl || mods.meta;
+  if (isReservedKey(key, mods)) {
     return ctrl ? null : RESERVED;
   }
   if (mods.shift) {
     return null;
   }
-  const lastCol = dims.colCount - 1;
   if (ctrl) {
-    if (key === 'Home') {
-      return { row: 0, col: 0 };
-    }
-    return key === 'End' ? { row: dims.rowCount, col: lastCol } : null;
+    return ctrlJump(key, dims);
   }
+  const lastCol = dims.colCount - 1;
   const back = dims.rtl ? 1 : -1;
   switch (key) {
     case 'ArrowUp':
@@ -95,6 +94,23 @@ export function nextCell(
   }
 }
 
+/** Space and Shift+arrows, which the grid keeps for a later phase. */
+function isReservedKey(key: string, mods: KeyMods): boolean {
+  return key === ' ' || (mods.shift && ARROWS.has(key));
+}
+
+/** Ctrl+Home goes to the first header cell, Ctrl+End to the last cell; other Ctrl keys are left. */
+function ctrlJump(key: string, dims: GridDims): GridPosition | null {
+  switch (key) {
+    case 'Home':
+      return { row: 0, col: 0 };
+    case 'End':
+      return { row: dims.rowCount, col: dims.colCount - 1 };
+    default:
+      return null;
+  }
+}
+
 /**
  * The active cell after the rows or the columns changed. The row is found by its key, else at
  * its old index clamped to the new count; the column by its id, else clamped. `moved` tells
@@ -112,23 +128,34 @@ export function recoverFocus(
     return null;
   }
   if (active === null) {
-    const row = rowKeys.length > 0 ? 1 : 0;
-    return cellAt(row, 0, rowKeys, columnIds, 'navigation');
+    return cellAt(rowKeys.length > 0 ? 1 : 0, 0, rowKeys, columnIds, 'navigation');
   }
-  let row: number;
-  if (active.row === 0) {
-    row = !moved && rowKeys.length > 0 ? 1 : 0;
-  } else {
-    const index = rowKeys.indexOf(active.rowKey);
-    row = index >= 0 ? index + 1 : Math.min(active.row, rowKeys.length);
-  }
-  const found = columnIds.indexOf(active.columnId);
-  const col = found >= 0 ? found : Math.min(active.col, columnIds.length - 1);
+  const row = recoveredRow(active, rowKeys, moved);
+  const col = recoveredColumn(active, columnIds);
   const next = cellAt(row, col, rowKeys, columnIds, active.mode);
-  if (next.rowKey !== active.rowKey || next.columnId !== active.columnId) {
+  const sameCell = next.rowKey === active.rowKey && next.columnId === active.columnId;
+  if (!sameCell) {
     return { ...next, mode: 'navigation' };
   }
   return next.row === active.row && next.col === active.col ? active : next;
+}
+
+/**
+ * The header stays the header, unless rows arrived before the user moved; a data row is found by
+ * its key, else kept at its index clamped to the new count.
+ */
+function recoveredRow(active: ActiveCell, rowKeys: readonly unknown[], moved: boolean): number {
+  if (active.row === 0) {
+    return !moved && rowKeys.length > 0 ? 1 : 0;
+  }
+  const index = rowKeys.indexOf(active.rowKey);
+  return index >= 0 ? index + 1 : Math.min(active.row, rowKeys.length);
+}
+
+/** The column found by its id, else kept at its index clamped to the new count. */
+function recoveredColumn(active: ActiveCell, columnIds: readonly string[]): number {
+  const index = columnIds.indexOf(active.columnId);
+  return index >= 0 ? index : Math.min(active.col, columnIds.length - 1);
 }
 
 /** Data rows that fit below the header, minus one, so a page keeps one row of context. */

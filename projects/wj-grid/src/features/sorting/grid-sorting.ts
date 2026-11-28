@@ -2,6 +2,7 @@ import type { WritableSignal } from '@angular/core';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { SortingPort } from '../../core/contracts/sorting-port';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
+import { hasCtrlMetaOrAlt } from '../../core/logic/key-modifiers';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import {
@@ -28,8 +29,7 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
   onKey(event: KeyboardEvent): KeyOutcome {
     const active = this.port.focus.active();
     const header = active?.row === 0 ? this.port.columnModel.resolved()[active.col] : undefined;
-    const noCommand = !event.ctrlKey && !event.metaKey && !event.altKey;
-    if (!noCommand || event.key !== 'Enter' || !header?.source.sortable) {
+    if (hasCtrlMetaOrAlt(event) || event.key !== 'Enter' || !header?.source.sortable) {
       return 'pass';
     }
     event.preventDefault();

@@ -85,22 +85,22 @@ export function applySortCommand(
   }
   const effective = new Set(effectiveKeys(sort, isSortable));
   const isKey = sort.some((key) => effective.has(key) && key.columnId === columnId);
-  if ((command === 'asc' || command === 'desc') && !isKey) {
-    return [{ columnId, direction: command }, ...sort.filter((key) => !isSortable(key.columnId))];
+  const direction = command === 'asc' || command === 'desc' ? command : null;
+  if (direction !== null && !isKey) {
+    return [{ columnId, direction }, ...sort.filter((key) => !isSortable(key.columnId))];
   }
-  const next: WjGridSortKey[] = [];
-  for (const key of sort) {
-    if (!isSortable(key.columnId)) {
-      next.push(key);
-    } else if (!effective.has(key) || (key.columnId === columnId && command === 'remove')) {
-      continue;
-    } else if (key.columnId === columnId && (command === 'asc' || command === 'desc')) {
-      next.push({ columnId, direction: command });
-    } else {
-      next.push(key);
-    }
-  }
-  if (command === 'add' && !isKey) {
+  // Keys of columns that are not sortable stay; a key that is not effective goes, and so does
+  // this column's key on remove.
+  const isDropped = (key: WjGridSortKey): boolean =>
+    isSortable(key.columnId) &&
+    (!effective.has(key) || (key.columnId === columnId && command === 'remove'));
+  const next = sort
+    .filter((key) => !isDropped(key))
+    .map((key) =>
+      direction !== null && key.columnId === columnId ? { columnId, direction } : key,
+    );
+  const isAppended = command === 'add' && !isKey;
+  if (isAppended) {
     next.push({ columnId, direction: 'asc' });
   }
   return next;

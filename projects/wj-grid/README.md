@@ -84,3 +84,5 @@ From `client/`:
 - `ng test wj-grid`
 - `ng lint wj-grid`
 - `npm run build:grid`
+
+Coding rules, measured and not: [CODING_STANDARDS.md](./CODING_STANDARDS.md).

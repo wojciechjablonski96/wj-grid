@@ -67,6 +67,19 @@ function justifyOf(align: WjGridAlign): string {
 }
 
 /**
+ * `aria-sort` of a header: only the primary sort key's has one (WAI-ARIA: one header at a time).
+ */
+function ariaSortOf(
+  sortable: boolean | undefined,
+  state: { direction: WjGridSortDirection; position: number } | undefined,
+): 'ascending' | 'descending' | null {
+  if (!sortable || state?.position !== 1) {
+    return null;
+  }
+  return state.direction === 'asc' ? 'ascending' : 'descending';
+}
+
+/**
  * What the template renders besides the models (ADR-0007): the rows in the DOM, what each header
  * binds, and the header row's height. Built last, as it reads the header menu.
  */
@@ -135,13 +148,7 @@ export class GridView<T> implements ViewMetrics {
           {
             menu,
             justify: justifyOf(column.align),
-            // Only the primary key's (WAI-ARIA: one header at a time).
-            ariaSort:
-              column.source.sortable && state?.position === 1
-                ? state.direction === 'asc'
-                  ? 'ascending'
-                  : 'descending'
-                : null,
+            ariaSort: ariaSortOf(column.source.sortable, state),
             describedBy: ids.length > 0 ? ids.join(' ') : null,
             sort: state?.direction ?? 'none',
             sortPosition: several ? (state?.position ?? null) : null,

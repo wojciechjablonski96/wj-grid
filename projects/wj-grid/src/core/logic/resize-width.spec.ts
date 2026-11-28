@@ -1,5 +1,5 @@
+import { ModeKey } from './mode-keys';
 import {
-  ResizeKey,
   ResizeModeState,
   applyResizeKey,
   clampWidth,
@@ -14,7 +14,7 @@ const state: ResizeModeState = { columnId: 'name', original: 10, draft: 10 };
 
 function press(
   key: string,
-  modifiers: Partial<Omit<ResizeKey, 'key'>> = {},
+  modifiers: Partial<Omit<ModeKey, 'key'>> = {},
   options: { rtl?: boolean; from?: number } = {},
 ) {
   return applyResizeKey(
@@ -274,6 +274,13 @@ describe('applyResizeKey', () => {
     expect(press('Enter', { ctrlKey: true, repeat: true })).toEqual(ignored);
     expect(press('Escape', { repeat: true })).toEqual(ignored);
     expect(press('a', { repeat: true })).toEqual(ignored);
+  });
+
+  it('ignores held Home, End, Delete and Backspace, so a held key acts once', () => {
+    expect(press('Home', { repeat: true })).toEqual(ignored);
+    expect(press('End', { repeat: true })).toEqual(ignored);
+    expect(press('Delete', { repeat: true })).toEqual(ignored);
+    expect(press('Backspace', { repeat: true })).toEqual(ignored);
   });
 
   it('passes any other key through, for screen reader keys', () => {

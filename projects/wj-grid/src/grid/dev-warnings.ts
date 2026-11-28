@@ -25,6 +25,31 @@ export interface DevWarningInputs<T> {
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
+  warnOfDuplicateKeys(inputs);
+  // Each problem once per key: a column and value for the widths.
+  const warned = new Set<string>();
+  const warnOnce: WarnOnce = (key, message) => {
+    if (!warned.has(key)) {
+      warned.add(key);
+      console.warn(message);
+    }
+  };
+  warnOfBadWidths(inputs, warnOnce);
+  warnOfRepeatedOrder(inputs, warnOnce);
+  warnOfUnhideableHiddenColumn(inputs, warnOnce);
+  warnAfterFirstRender(inputs);
+}
+
+/** Logs `message` the first time `key` is seen. */
+type WarnOnce = (key: string, message: string) => void;
+
+/** A warning and the key that logs it once. */
+interface Warning {
+  readonly key: string;
+  readonly message: string;
+}
+
+function warnOfDuplicateKeys<T>(inputs: DevWarningInputs<T>): void {
   let duplicatesWarned = false;
   effect(() => {
     const keys = inputs.keys();
@@ -33,45 +58,60 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
       console.warn('wj-grid: duplicate row keys; set a unique rowId.');
     }
   });
-  // Each problem once per key: a column and value for the widths.
-  const warned = new Set<string>();
-  const warnOnce = (key: string, message: string): void => {
-    if (!warned.has(key)) {
-      warned.add(key);
-      console.warn(message);
-    }
-  };
+}
+
+/** A resizable column's `maxWidth` below its minimum, and a `widths` entry ignored or clamped. */
+function warnOfBadWidths<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   effect(() => {
     const widths = inputs.widths();
     for (const column of inputs.resolved()) {
-      const { id, source, bounds } = column;
-      if (!source.resizable) {
+      if (!column.source.resizable) {
         continue;
       }
-      if (source.maxWidth !== undefined && source.maxWidth < bounds.min) {
-        warnOnce(
-          `${id}:max=${source.maxWidth}`,
-          `wj-grid: column "${id}" has a maxWidth below its minimum; the maximum is raised.`,
-        );
-      }
-      if (!Object.hasOwn(widths, id)) {
-        continue;
-      }
-      const value = widths[id];
-      if (!usableWidth(value)) {
-        warnOnce(
-          `${id}=${value}`,
-          `wj-grid: widths["${id}"] is not a positive number; it is ignored.`,
-        );
-      } else if (value < bounds.min || value > bounds.max) {
-        warnOnce(
-          `${id}=${value}`,
-          `wj-grid: column "${id}" has a width outside its bounds; it is clamped.`,
-        );
+      const problems = [maxWidthProblemOf(column), widthProblemOf(column, widths)];
+      for (const problem of problems) {
+        if (problem) {
+          warnOnce(problem.key, problem.message);
+        }
       }
     }
   });
-  // Column order and visibility.
+}
+
+function maxWidthProblemOf<T>({ id, source, bounds }: WjGridResolvedColumn<T>): Warning | null {
+  if (source.maxWidth === undefined || source.maxWidth >= bounds.min) {
+    return null;
+  }
+  return {
+    key: `${id}:max=${source.maxWidth}`,
+    message: `wj-grid: column "${id}" has a maxWidth below its minimum; the maximum is raised.`,
+  };
+}
+
+function widthProblemOf<T>(
+  { id, bounds }: WjGridResolvedColumn<T>,
+  widths: Readonly<Record<string, number>>,
+): Warning | null {
+  if (!Object.hasOwn(widths, id)) {
+    return null;
+  }
+  const value = widths[id];
+  if (!usableWidth(value)) {
+    return {
+      key: `${id}=${value}`,
+      message: `wj-grid: widths["${id}"] is not a positive number; it is ignored.`,
+    };
+  }
+  if (value < bounds.min || value > bounds.max) {
+    return {
+      key: `${id}=${value}`,
+      message: `wj-grid: column "${id}" has a width outside its bounds; it is clamped.`,
+    };
+  }
+  return null;
+}
+
+function warnOfRepeatedOrder<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   effect(() => {
     const repeated = duplicateIds(inputs.order());
     if (repeated.length > 0) {
@@ -81,6 +121,10 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
       );
     }
   });
+}
+
+/** A column declared hidden that the user cannot show again. */
+function warnOfUnhideableHiddenColumn<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   effect(() => {
     const keep = inputs.alwaysShown();
     for (const c of inputs.columns()) {
@@ -92,6 +136,10 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
       }
     }
   });
+}
+
+/** No accessible name, and a `hideBelow` on the column that never hides. */
+function warnAfterFirstRender<T>(inputs: DevWarningInputs<T>): void {
   afterNextRender(() => {
     if (!inputs.ariaLabel() && !inputs.ariaLabelledby()) {
       console.warn('wj-grid: the grid has no accessible name; set ariaLabel or ariaLabelledby.');

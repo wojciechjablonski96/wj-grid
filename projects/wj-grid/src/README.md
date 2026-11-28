@@ -21,6 +21,9 @@ any import that breaks this:
 - [grid](./grid/README.md): the component, the models it owns, the key router and the gesture
   list, and the DOM specs. It imports from `core/` and `features/`.
 
+The other coding rules, and the size and complexity limits lint checks, are in
+[CODING_STANDARDS.md](../CODING_STANDARDS.md).
+
 ## Subdirectories & System Boundaries
 
 - [core](./core/README.md): `model/`, `i18n/`, `logic/`, `services/`, `styles/`, `contracts/`.
@@ -125,8 +128,14 @@ Internal pure helpers:
   `wouldPause`, `groupOf`, `PIN_SHARE`, `NO_PIN_LAYOUT`; types `PinSide`, `PinnedColumn`,
   `PinLayout`.
 - `core/logic/resize-width.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`,
-  `applyResizeKey`, `usableWidth`, `IGNORED`, and `measureFit` (reads the DOM); types
-  `ResizeModeState`, `ResizeKey`, `ResizeEffect`, `ResizeKeyResult`.
+  `applyResizeKey`, `usableWidth`, and `measureFit` (reads the DOM); types `ResizeModeState`,
+  `ResizeEffect`, `ResizeKeyResult`.
+- `core/logic/mode-keys.ts`: `IGNORED`, `isHorizontalArrow`, `isIgnoredInModalMode`; type
+  `ModeKey` (the key rules resize and move mode share).
+- `core/logic/key-modifiers.ts`: `isCtrlOrMeta`, `hasCtrlMetaOrAlt`, `hasAnyModifier`,
+  `isShiftF10`; type `ModifierFlags` (CODING_STANDARDS.md, Key modifiers).
+- `core/logic/wrap-index.ts`: `wrapIndex`. `core/logic/capture-pointer.ts`: `capturePointer`
+  (`setPointerCapture` that ignores a pointer already gone).
 - `core/contracts/gesture-owner.ts`: `GestureOwner`, `GestureOwnerBase`, `DRAG_THRESHOLD`.
 - `core/contracts/key-handler.ts`: `KeyHandler`, `KeyOutcome`.
 - `core/logic/grid-navigation.ts`: `nextCell`, `recoverFocus`, `pageRows`, `RESERVED`; types

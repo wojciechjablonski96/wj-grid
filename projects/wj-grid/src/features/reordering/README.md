@@ -41,7 +41,11 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
 - Move mode goes through `applyMoveKey` (`../../core/logic/column-order.ts`):
   - arrows step one shown column, and Home and End go to the edge of the group;
   - Enter and Tab confirm, Escape cancels;
-  - Space, Shift+F10 and modified keys do nothing.
+  - Space, Shift+F10 and modified keys do nothing (`isIgnoredInModalMode`,
+    `../../core/logic/mode-keys.ts`, shared with resize mode).
+- A click in move mode that ends a pan (`isPan`) or chose Move column in the menu
+  (`isInsideMenu`) leaves the mode on; any other click places the column
+  (`placeFromHeaderClick`) and confirms.
 - A mouse press on a header drags only past `DRAG_THRESHOLD` (4 px).
 - During a press Escape ends the press, or cancels its drag with an announcement. Either way the
   click that follows does not sort. A host resize also cancels a drag.
@@ -51,7 +55,7 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
 
 ## Side Effects
 
-- Pointer capture, `requestAnimationFrame` and `host.scrollLeft` during a drag, for the frames
+- Pointer capture (`capturePointer`, `../../core/logic/capture-pointer.ts`), `requestAnimationFrame` and `host.scrollLeft` during a drag, for the frames
   and the edge scroll.
 - Writes `order` through `ColumnModel`. Announces through `GridAnnouncer`.
 

@@ -24,7 +24,10 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
   interaction mode.
 - Called by `WjGrid`:
   - `onFocusIn` and `onFocusOut`, from the host listeners;
-  - `sync`, from the `afterRenderEffect`;
+  - `sync`, from the `afterRenderEffect`. It runs three steps in this order:
+    `closeStaleOpenCell` (the open cell is no longer the active one), `restoreFocus` (a
+    re-render took focus from a grid that held it) and `revealTarget` (scrolls the cell
+    `activate` asked to reveal);
   - `observeWidgets`, after the first render;
   - `openCellAt` and `closeCell`.
 

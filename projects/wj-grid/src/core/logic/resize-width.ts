@@ -1,4 +1,6 @@
 import { clamp } from './clamp';
+import { hasCtrlMetaOrAlt } from './key-modifiers';
+import { ModeKey, isHorizontalArrow, isIgnoredInModalMode } from './mode-keys';
 import { WjGridBounds } from './resolve-column';
 
 /** The width steps of the keyboard, in rem. */
@@ -98,16 +100,6 @@ export interface ResizeModeState {
   readonly draft: number;
 }
 
-/** The parts of a `keydown` the reducer reads. */
-export interface ResizeKey {
-  readonly key: string;
-  readonly shiftKey: boolean;
-  readonly ctrlKey: boolean;
-  readonly metaKey: boolean;
-  readonly altKey: boolean;
-  readonly repeat: boolean;
-}
-
 /** What the grid does after a key in resize mode. */
 export type ResizeEffect =
   | { kind: 'step' }
@@ -129,8 +121,8 @@ export interface ResizeKeyResult {
   readonly preventDefault: boolean;
 }
 
-/** Keys that do nothing in resize and move mode but must not scroll or navigate (with Shift+F10). */
-export const IGNORED = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'F2']);
+const IGNORE: ResizeEffect = { kind: 'ignore' };
+const PASS: ResizeEffect = { kind: 'pass' };
 
 /**
  * The key table of resize mode. "Towards the trailing edge" is ArrowRight in LTR and
@@ -141,66 +133,84 @@ export const IGNORED = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' 
  */
 export function applyResizeKey(
   state: ResizeModeState,
-  key: ResizeKey,
+  key: ModeKey,
   context: { rtl: boolean; bounds: WjGridBounds },
 ): ResizeKeyResult {
-  const modified = key.ctrlKey || key.metaKey || key.altKey;
-  const stay = (effect: ResizeEffect, preventDefault = true): ResizeKeyResult => ({
-    state,
-    effect,
-    preventDefault,
-  });
-  const end = (effect: ResizeEffect, preventDefault = true): ResizeKeyResult => ({
-    state: null,
-    effect,
-    preventDefault,
-  });
-  const { bounds } = context;
-
-  if (key.key === 'ArrowLeft' || key.key === 'ArrowRight') {
-    if (modified) {
-      return stay({ kind: 'ignore' });
-    }
-    const towardsTrailing = (key.key === 'ArrowRight') !== context.rtl;
-    const step = (key.shiftKey ? SHIFT_STEP : STEP) * (towardsTrailing ? 1 : -1);
-    const draft = clampWidth(state.draft + step, bounds);
-    const next = { ...state, draft };
-    if (draft === bounds.max && towardsTrailing) {
-      return { state: next, effect: { kind: 'limit', bound: 'max' }, preventDefault: true };
-    }
-    if (draft === bounds.min && !towardsTrailing) {
-      return { state: next, effect: { kind: 'limit', bound: 'min' }, preventDefault: true };
-    }
-    return { state: next, effect: { kind: 'step' }, preventDefault: true };
+  // The order of the checks is the contract (src/README.md, Keyboard contract): arrows, held
+  // keys, the mode's own keys, the rows shared with move mode, then the ignored keys. Only
+  // arrows, Home and End are gated by Ctrl, Meta and Alt.
+  const gated = hasCtrlMetaOrAlt(key);
+  if (isHorizontalArrow(key)) {
+    return gated ? keepResizing(state, IGNORE) : steppedWidth(state, key, context);
   }
   if (key.repeat) {
-    return stay({ kind: 'ignore' });
+    return keepResizing(state, IGNORE);
   }
   switch (key.key) {
     case 'Home':
-      return modified
-        ? stay({ kind: 'ignore' })
-        : {
-            state: { ...state, draft: bounds.min },
-            effect: { kind: 'limit', bound: 'min' },
-            preventDefault: true,
-          };
+      return gated ? keepResizing(state, IGNORE) : minimumWidth(state, context.bounds);
     case 'End':
-      return stay({ kind: modified ? 'ignore' : 'fit' });
+      return keepResizing(state, gated ? IGNORE : { kind: 'fit' });
     case 'Delete':
     case 'Backspace':
-      return end({ kind: 'reset' });
+      return endResize({ kind: 'reset' });
     case 'Enter':
-      return key.altKey ? stay({ kind: 'pass' }, false) : end({ kind: 'confirm' });
+      return key.altKey ? keepResizing(state, PASS, false) : endResize({ kind: 'confirm' });
     case 'Escape':
-      return end({ kind: 'cancel' });
+      return endResize({ kind: 'cancel' });
     case 'Tab':
-      return end({ kind: 'confirm' }, false);
+      return endResize({ kind: 'confirm' }, false);
   }
-  if (IGNORED.has(key.key) || (key.key === 'F10' && key.shiftKey)) {
-    return stay({ kind: 'ignore' });
+  return isIgnoredInModalMode(key) ? keepResizing(state, IGNORE) : keepResizing(state, PASS, false);
+}
+
+/** An arrow's step: 0.5 rem, or 4 rem with Shift, then clamped; a step that hits a bound says so. */
+function steppedWidth(
+  state: ResizeModeState,
+  key: ModeKey,
+  context: { rtl: boolean; bounds: WjGridBounds },
+): ResizeKeyResult {
+  const towardsTrailing = (key.key === 'ArrowRight') !== context.rtl;
+  const size = key.shiftKey ? SHIFT_STEP : STEP;
+  const draft = clampWidth(state.draft + (towardsTrailing ? size : -size), context.bounds);
+  return {
+    state: { ...state, draft },
+    effect: stepEffect(draft, towardsTrailing, context.bounds),
+    preventDefault: true,
+  };
+}
+
+/** A limit when the step reached the bound it was going towards, else a plain step. */
+function stepEffect(draft: number, towardsTrailing: boolean, bounds: WjGridBounds): ResizeEffect {
+  if (towardsTrailing && draft === bounds.max) {
+    return { kind: 'limit', bound: 'max' };
   }
-  return stay({ kind: 'pass' }, false);
+  if (!towardsTrailing && draft === bounds.min) {
+    return { kind: 'limit', bound: 'min' };
+  }
+  return { kind: 'step' };
+}
+
+function minimumWidth(state: ResizeModeState, bounds: WjGridBounds): ResizeKeyResult {
+  return {
+    state: { ...state, draft: bounds.min },
+    effect: { kind: 'limit', bound: 'min' },
+    preventDefault: true,
+  };
+}
+
+/** The mode goes on with the same state. */
+function keepResizing(
+  state: ResizeModeState,
+  effect: ResizeEffect,
+  preventDefault = true,
+): ResizeKeyResult {
+  return { state, effect, preventDefault };
+}
+
+/** The mode ends. */
+function endResize(effect: ResizeEffect, preventDefault = true): ResizeKeyResult {
+  return { state: null, effect, preventDefault };
 }
 
 /** A `widths` entry the grid uses: a finite number above zero. */

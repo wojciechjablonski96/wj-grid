@@ -23,6 +23,7 @@ import {
 import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
 import { ActiveCell, GridPosition } from '../core/logic/grid-navigation';
+import { hasCtrlMetaOrAlt } from '../core/logic/key-modifiers';
 import { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
@@ -487,11 +488,16 @@ export class WjGrid<T = unknown> {
   /** What each shown header binds besides its column. */
   protected readonly headers = this.view.headers;
 
+  // The registrations below run in this order, which is fixed: an effect registered first runs
+  // first, so the gesture of a removed column ends before its menu closes and takes focus. See
+  // "Behaviour that must not move" in src/grid/README.md.
   constructor() {
+    // Bindings: the ports that read state built after them.
     this.menuStatus.bind(this.menu);
     this.viewMetrics.bind(this.view);
     this.gestures.register([this.resizing, this.drag, this.moving]);
 
+    // After the first render: the API, the first measure, the size observer, widget focus.
     afterNextRender(() => {
       this.apiReady.emit(this.api);
       this.measure();
@@ -505,7 +511,8 @@ export class WjGrid<T = unknown> {
             }
           }
           // A column drag is cancelled; a width drag needs no new measure.
-          if (this.gestures.current()?.onHostResize() ?? true) {
+          const shouldMeasure = this.gestures.current()?.onHostResize() ?? true;
+          if (shouldMeasure) {
             this.measure();
           }
         });
@@ -520,6 +527,7 @@ export class WjGrid<T = unknown> {
       this.focus.observeWidgets();
     });
 
+    // On destroy: nothing is left running or pending.
     this.destroyRef.onDestroy(() => {
       this.destroyed = true;
       this.cellTooltip.hideTooltip();
@@ -561,6 +569,7 @@ export class WjGrid<T = unknown> {
       });
     });
 
+    // Focus follows the active cell after each render that changes the DOM under it.
     afterRenderEffect(() => {
       // Runs again when the rows, the columns or the state change the DOM under the active cell.
       this.columnModel.resolved();
@@ -570,6 +579,7 @@ export class WjGrid<T = unknown> {
       this.focus.sync();
     });
 
+    // Dev warnings: inputs a developer should fix.
     if (isDevMode()) {
       warnInDevMode({
         columns: this.columns,
@@ -629,7 +639,8 @@ export class WjGrid<T = unknown> {
     this.gate.clear();
     const cell = this.ownCell(event.target);
     this.gate.press(cell);
-    if (cell && this.drag.startColumnPress(event, cell)) {
+    const pressStarted = cell !== null && this.drag.startColumnPress(event, cell);
+    if (pressStarted) {
       return;
     }
     const owner = this.gestures.current();
@@ -638,7 +649,8 @@ export class WjGrid<T = unknown> {
     }
     // Resize mode places the edge or confirms. After the confirm, which clears it: the click
     // that follows a press that placed something must not sort.
-    if (owner.onPointerDownElsewhere(event)) {
+    const placed = owner.onPointerDownElsewhere(event);
+    if (placed) {
       this.gate.swallowNext();
     } else {
       this.gate.clear();
@@ -660,13 +672,7 @@ export class WjGrid<T = unknown> {
       this.moving.onMoveClick(event, cell, pressed);
       return;
     }
-    if (!cell || cell.dataset['row'] !== '0' || event.ctrlKey || event.metaKey || event.altKey) {
-      return;
-    }
-    if (
-      (pressed && pressed !== cell) ||
-      (event.target as Element).closest('[data-wj-grid-no-sort]')
-    ) {
+    if (!cell || !isSortClick(event, cell, pressed)) {
       return;
     }
     const column = this.columnModel.resolved()[Number(cell.dataset['col'])];
@@ -709,4 +715,17 @@ export class WjGrid<T = unknown> {
     );
     return Array.from(cells).find((cell) => cell.closest('wj-grid') === this.host) ?? null;
   }
+}
+
+/**
+ * A click that may sort: on a header, without Ctrl, Meta or Alt, after a press on that same
+ * header or no press at all, and not on a part marked `data-wj-grid-no-sort`.
+ */
+function isSortClick(event: MouseEvent, cell: HTMLElement, pressed: HTMLElement | null): boolean {
+  return (
+    cell.dataset['row'] === '0' &&
+    !hasCtrlMetaOrAlt(event) &&
+    (pressed === null || pressed === cell) &&
+    !(event.target as Element).closest('[data-wj-grid-no-sort]')
+  );
 }

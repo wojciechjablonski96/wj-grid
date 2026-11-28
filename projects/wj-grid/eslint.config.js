@@ -1,5 +1,6 @@
 // @ts-check
 const { defineConfig } = require('eslint/config');
+const sonarjs = require('eslint-plugin-sonarjs');
 const rootConfig = require('../../eslint.config.js');
 
 /** Nothing below `grid/` may import the package through its own alias. */
@@ -10,6 +11,21 @@ const PACKAGE_ALIAS = {
 
 module.exports = defineConfig([
   ...rootConfig,
+  {
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+  },
+  // Readable methods (CODING_STANDARDS.md): SonarSource's defaults for TypeScript.
+  {
+    files: ['**/src/**/*.ts'],
+    ignores: ['**/*.spec.ts', '**/src/grid/testing/**'],
+    plugins: { sonarjs },
+    rules: {
+      'sonarjs/cognitive-complexity': ['error', 15],
+      'max-depth': ['error', 3],
+      'max-params': ['error', 7],
+      'max-lines-per-function': ['error', { max: 200, skipBlankLines: true, skipComments: true }],
+    },
+  },
   {
     files: ['**/*.ts'],
     rules: {
