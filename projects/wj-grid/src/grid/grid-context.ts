@@ -7,7 +7,6 @@ import type {
   Signal,
   WritableSignal,
 } from '@angular/core';
-import type { Gesture } from '../core/contracts/gesture';
 import type { ActiveCell, GridPosition } from '../core/logic/grid-navigation';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { PinLayout } from '../core/logic/pin-layout';
@@ -23,6 +22,7 @@ import type { ColumnDrag } from '../features/reordering/column-drag';
 import type { HeaderMenuState } from '../features/header-menu/header-menu-state';
 import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ClickGate } from './click-gate';
+import type { GestureList } from './gestures';
 import type { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
 
 /**
@@ -57,7 +57,6 @@ export interface GridContext<T> {
   readonly viewportHeight: WritableSignal<number>;
   // TODO(stage 9): RowModel's, through FocusPort.
   readonly rowKeys: Signal<readonly unknown[]>;
-  readonly gesture: WritableSignal<Gesture>;
   readonly tooltip: Signal<ElementRef<HTMLElement>>;
   readonly menuElement: Signal<ElementRef | undefined>;
 
@@ -76,6 +75,8 @@ export interface GridContext<T> {
   readonly announcer: GridAnnouncer;
   /** Whether the click that ends a press may act. */
   readonly gate: ClickGate;
+  /** The gesture owners: which one runs, and the one exit. */
+  readonly gestures: GestureList;
   readonly focus: GridFocus<T>;
   readonly cellTooltip: CellTooltip<T>;
   readonly resizing: ColumnResizing<T>;

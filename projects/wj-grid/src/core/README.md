@@ -14,8 +14,9 @@ here knows about a feature or about `WjGrid`.
   dates, placement, `clamp`, widget parking).
 - `services/`: `GridAnnouncer`.
 - `styles/`: `_menu-tokens.scss`, shared by the header menu and the column chooser.
-- `contracts/`: interface types; today `Gesture`, `Press`, `ColumnPress`, `IDLE` and
-  `DRAG_THRESHOLD` (`gesture.ts`).
+- `contracts/`: interface types; today `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`
+  (`gesture-owner.ts`), `KeyHandler` and `KeyOutcome` (`key-handler.ts`), `MenuStatus`
+  (`menu-status.ts`).
 
 What each file exports is listed in [src](../README.md).
 

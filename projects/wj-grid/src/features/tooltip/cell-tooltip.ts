@@ -41,7 +41,7 @@ export class CellTooltip<T> {
       clearTimeout(this.hideTimer);
       return;
     }
-    if (this.grid.resizing.draft() || this.grid.moving.moveMode || this.grid.drag.columnDrag()) {
+    if (this.grid.gestures.tooltipSuppressed()) {
       return;
     }
     if (this.tooltipByFocus && this.tooltipCell) {

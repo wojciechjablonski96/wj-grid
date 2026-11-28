@@ -1,4 +1,6 @@
-import { Gesture, IDLE } from '../../core/contracts/gesture';
+import { signal } from '@angular/core';
+import { GestureOwnerBase } from '../../core/contracts/gesture-owner';
+import type { KeyOutcome } from '../../core/contracts/key-handler';
 import { MoveTarget, applyMoveKey, sameShown } from '../../core/logic/column-order';
 import { groupOf } from '../../core/logic/pin-layout';
 import type { GridContext } from '../../grid/grid-context';
@@ -6,13 +8,60 @@ import type { GridContext } from '../../grid/grid-context';
 /**
  * Keyboard move mode (#262, § 6): moving the focused column with the arrow keys.
  */
-export class MoveMode<T> {
-  constructor(private readonly grid: GridContext<T>) {}
+export class MoveMode<T> extends GestureOwnerBase {
+  /** Move mode: the column and where it is shown until the mode ends (D8), or null. */
+  private readonly mode = signal<{
+    readonly columnId: string;
+    readonly target: MoveTarget | null;
+  } | null>(null);
+
+  // TODO(stage 7): ColumnModel holds the preview.
+  /** Move mode, read by the shown order and the outlined header. */
+  readonly preview = this.mode.asReadonly();
+
+  constructor(private readonly grid: GridContext<T>) {
+    super();
+  }
 
   /** Move mode: the column and where it is shown until the mode ends (D8). */
-  get moveMode(): Extract<Gesture, { kind: 'move-mode' }> | null {
-    const gesture = this.grid.gesture();
-    return gesture.kind === 'move-mode' ? gesture : null;
+  get moveMode(): { readonly columnId: string; readonly target: MoveTarget | null } | null {
+    return this.mode();
+  }
+
+  isActive(): boolean {
+    return this.mode() !== null;
+  }
+
+  columnId(): string | null {
+    return this.mode()?.columnId ?? null;
+  }
+
+  /** Move mode takes every key. */
+  onKey(event: KeyboardEvent): KeyOutcome {
+    this.onMoveKey(event);
+    return 'stop';
+  }
+
+  /** `commit` writes the order shown and announces it; `cancel` leaves the mode silently. */
+  end(how: 'commit' | 'cancel'): void {
+    if (how === 'commit') {
+      this.confirmMove();
+    } else if (this.mode()) {
+      this.grid.announcer.cancel();
+      this.mode.set(null);
+    }
+  }
+
+  /** Focus left the header row in move mode: the order shown is kept (§ 6). */
+  override onFocusLeft(focused: Element | null, targetConnected: boolean): void {
+    if (this.mode() && targetConnected && this.grid.ownCell(focused)?.dataset['row'] !== '0') {
+      this.confirmMove();
+    }
+  }
+
+  /** No tooltip in move mode. */
+  override suppressesTooltip(): boolean {
+    return this.mode() !== null;
   }
 
   /** The column's header, its shown position from 1 and the number of shown columns. */
@@ -28,7 +77,7 @@ export class MoveMode<T> {
   /** Move column (CUJ 2): focus is back on the header, which stays in place until a key. */
   enterMoveMode(columnId: string): void {
     this.grid.cellTooltip.hideTooltip();
-    this.grid.gesture.set({ kind: 'move-mode', columnId, target: null });
+    this.mode.set({ columnId, target: null });
     this.grid.announcer.announceLater(() =>
       this.grid.intl.texts().moveStarted(...this.placeOf(columnId)),
     );
@@ -63,7 +112,7 @@ export class MoveMode<T> {
         break;
       case 'cancel':
         this.showMoveAt(mode.columnId, null);
-        this.grid.gesture.set(IDLE);
+        this.mode.set(null);
         this.grid.announcer.announce(texts.moveCancelled(...this.placeOf(mode.columnId)));
         break;
     }
@@ -71,7 +120,7 @@ export class MoveMode<T> {
 
   /** Shows the column at `target`; focus follows its header, which is revealed. */
   private showMoveAt(columnId: string, target: MoveTarget | null): void {
-    this.grid.gesture.set({ kind: 'move-mode', columnId, target });
+    this.mode.set({ columnId, target });
     const col = this.grid.resolved().findIndex((c) => c.id === columnId);
     if (col >= 0) {
       this.grid.focus.activate({ row: 0, col }, { reveal: 'nearest' });
@@ -146,7 +195,7 @@ export class MoveMode<T> {
       this.grid.effectiveIds(),
       new Set(this.grid.resolved().map((c) => c.id)),
     );
-    this.grid.gesture.set(IDLE);
+    this.mode.set(null);
     if (changed) {
       this.grid.order.set([...shown]);
       this.grid.announcer.announce(

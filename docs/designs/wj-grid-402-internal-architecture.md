@@ -1327,7 +1327,28 @@ squashed, so the `git mv` commit reaches `develop`.
 *   Files changed: the new files of stage 5, `grid/wj-grid.ts`, `grid/grid-context.ts`,
     `features/resizing/column-resizing.ts`, `features/reordering/move-mode.ts`,
     `features/reordering/column-drag.ts`, `features/header-menu/header-menu-state.ts`,
-    `features/tooltip/cell-tooltip.ts`, `features/focus/grid-focus.ts`.
+    `features/tooltip/cell-tooltip.ts`, `features/focus/grid-focus.ts`, the specs of
+    `GridFocus` and `CellTooltip` (their context stubs), and the READMEs of `src/`, `core/`,
+    `grid/` and `header-menu/`.
+*   Departures and details (#408):
+    *   `ColumnResizing` keeps one private signal for both phases (press, resize mode). On a
+        click on a handle, `onHandleUp` detaches the press without clearing the signal, and
+        resize mode replaces it, so the owner stays active across that step.
+    *   `GestureList` takes the component's `Injector` for its dev-mode effect. Both dev-mode
+        checks throw with `wj-grid:` messages.
+    *   `GestureOwnerBase` keeps the parameters of `onPointerDownElsewhere` and `onFocusLeft`
+        so owners can override them; two `eslint-disable-next-line` comments allow the unused
+        names.
+    *   `context.endGesture` stays, now calling `gestures.endGesture(how)`; the component's
+        own `endGesture` method is removed.
+    *   The component registers the owners in the order resizing, drag, move mode, at the start
+        of its constructor. Its pointer-down handler calls `gate.clear()` again when the current
+        owner placed nothing; the gate was already cleared at the start of the press, so this
+        changes nothing.
+    *   The API report does not change.
+*   Specs: `grid/gestures.spec.ts` (idle, current, `endGesture`, tooltip suppression, default
+    hooks, the dev-mode throws and warning). A `GridFocus` spec checks that focus leaving is
+    handed to the running gesture after a microtask.
 
 **Stage 6: keyboard router.**
 

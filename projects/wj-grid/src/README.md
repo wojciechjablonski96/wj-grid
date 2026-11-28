@@ -51,11 +51,16 @@ Internal feature classes (each built with the `GridContext<T>` of `grid/grid-con
   `sync`, `onFocusIn`, `onFocusOut`, `onInteractionKey`, `observeWidgets`.
 - `CellTooltip` (`features/tooltip/cell-tooltip.ts`): the truncated-text popover.
 - `ColumnResizing` (`features/resizing/column-resizing.ts`): handle drag, double-click fit, keyboard
-  resize mode, width resets; `draft` signal.
+  resize mode, width resets; `draft` signal; a `GestureOwner`. Its press is `Press`
+  (`features/resizing/press.ts`).
 - `MoveMode` (`features/reordering/move-mode.ts`): keyboard and click column move mode; `placeOf`,
-  `confirmMove`.
+  `confirmMove`, `preview` (read only); a `GestureOwner`.
 - `ColumnDrag` (`features/reordering/column-drag.ts`): mouse drag of a header, inside its pin group;
-  `columnDrag` and `dropLine` signals.
+  `columnDrag` and `dropLine` signals; a `GestureOwner`. Its press is `ColumnPress`
+  (`features/reordering/column-press.ts`).
+- `GestureList` (`grid/gestures.ts`): the three gesture owners; `register`, `current`, `busy`,
+  `tooltipSuppressed`, `endGesture`. `ClickGate` (`grid/click-gate.ts`): `press`,
+  `swallowNext`, `clear`, `consume`.
 - `GridAnnouncer` (`core/services/grid-announcer.ts`): `announcement`, `announce`, `announceLater`,
   `cancel`.
 - Header menu: [header-menu](./features/header-menu/README.md) (`HeaderMenuState`,
@@ -75,7 +80,8 @@ Internal pure helpers:
 - `core/logic/resize-width.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`,
   `applyResizeKey`, `usableWidth`, `IGNORED`, and `measureFit` (reads the DOM); types
   `ResizeModeState`, `ResizeKey`, `ResizeEffect`, `ResizeKeyResult`.
-- `core/contracts/gesture.ts`: `Gesture`, `Press`, `ColumnPress`, `IDLE`, `DRAG_THRESHOLD`.
+- `core/contracts/gesture-owner.ts`: `GestureOwner`, `GestureOwnerBase`, `DRAG_THRESHOLD`.
+- `core/contracts/key-handler.ts`: `KeyHandler`, `KeyOutcome`.
 - `core/logic/grid-navigation.ts`: `nextCell`, `recoverFocus`, `pageRows`, `RESERVED`; types
   `GridMode`, `GridPosition`, `ActiveCell`, `GridDims`, `KeyMods`.
 - `core/logic/placement.ts`: `isTruncated`, `placeTooltip`, `placeMenu`; types `Size`, `Box`.
@@ -105,8 +111,10 @@ Internal pure helpers:
   `pinning`. Reset columns clears `pinning` with `order` and `visibility`. With `pinColumns`, the
   header menu's Pin left, Pin right and Unpin write `pinning` once per choice; a pin that would
   pause its side is disabled.
-- One gesture at a time (`Gesture` in `core/contracts/gesture.ts`): resize press, resize mode, move
-  mode and move press never overlap; a pointer drag starts only past `DRAG_THRESHOLD` (4 px).
+- One gesture at a time: each owner (`ColumnResizing`, `ColumnDrag`, `MoveMode`) keeps its own
+  mode, and none starts while `GestureList.busy()`, so resize press, resize mode, move mode and
+  move press never overlap (dev mode warns if two are active); a pointer drag starts only past
+  `DRAG_THRESHOLD` (4 px).
 - Single Tab stop: one cell is tabbable (`GridFocus.active`, recovered after row or column
   changes by `recoverFocus`; only `GridFocus` writes it); widgets inside cells are parked out of the Tab order by
   `core/logic/grid-widgets.ts` (original `tabindex` kept in `data-wj-grid-tabindex`, `inert` never

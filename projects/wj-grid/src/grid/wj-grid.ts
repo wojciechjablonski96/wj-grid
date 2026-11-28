@@ -51,12 +51,12 @@ import {
 import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/model/wj-grid-api';
-import { Gesture, IDLE } from '../core/contracts/gesture';
 import { canHide } from '../core/logic/can-hide';
-import { pointerWidth, usableWidth } from '../core/logic/resize-width';
+import { usableWidth } from '../core/logic/resize-width';
 import { GridContext } from './grid-context';
 import { GridFocus } from '../features/focus/grid-focus';
 import { ClickGate } from './click-gate';
+import { GestureList } from './gestures';
 import { GridAnnouncer } from '../core/services/grid-announcer';
 import { CellTooltip } from '../features/tooltip/cell-tooltip';
 import { ColumnResizing } from '../features/resizing/column-resizing';
@@ -365,12 +365,6 @@ export class WjGrid<T = unknown> {
   private readonly hostWidth = signal(0);
 
   /**
-   * The gesture under way (D15). A press is mutated in place while it lasts, so identity tells
-   * whether a callback still belongs to it.
-   */
-  private readonly gesture = signal<Gesture>(IDLE);
-
-  /**
    * The last pointer pressed on the grid was a finger (#261, § 3). Set by every press, before the
    * next touch starts, as the browser reads `touch-action` when a touch begins.
    */
@@ -423,17 +417,16 @@ export class WjGrid<T = unknown> {
   );
 
   /** The column in move mode, outlined in the header; null outside the mode. */
-  protected readonly movingId = computed(() => {
-    const gesture = this.gesture();
-    return gesture.kind === 'move-mode' ? gesture.columnId : null;
-  });
+  // TODO(stage 7): read from ColumnModel's preview.
+  protected readonly movingId = computed(() => this.moving.preview()?.columnId ?? null);
 
   /** The order shown: the effective one, with the pending move of move mode applied (D8). */
+  // TODO(stage 7): ColumnModel applies its own preview.
   private readonly displayOrder = computed(() => {
-    const gesture = this.gesture();
+    const preview = this.moving.preview();
     const ids = this.effectiveIds();
-    return gesture.kind === 'move-mode' && gesture.target
-      ? move(ids, gesture.columnId, gesture.target.anchorId, gesture.target.side)
+    return preview?.target
+      ? move(ids, preview.columnId, preview.target.anchorId, preview.target.side)
       : ids;
   });
 
@@ -739,6 +732,8 @@ export class WjGrid<T = unknown> {
 
   protected readonly announcer = new GridAnnouncer();
   private readonly gate = new ClickGate();
+  /** Empty until the constructor registers the three owners built below. */
+  private readonly gestures = new GestureList(this.injector);
   protected readonly focus = new GridFocus(this.context);
   protected readonly cellTooltip = new CellTooltip(this.context);
   protected readonly resizing = new ColumnResizing(this.context);
@@ -748,6 +743,8 @@ export class WjGrid<T = unknown> {
   protected readonly chooser = new ColumnChooserState(this.context);
 
   constructor() {
+    this.gestures.register([this.resizing, this.drag, this.moving]);
+
     afterNextRender(() => {
       this.apiReady.emit(this.api);
       this.measure();
@@ -760,12 +757,8 @@ export class WjGrid<T = unknown> {
               this.hostWidth.set(entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth);
             }
           }
-          // The header boundaries of a column drag no longer hold (§ 9).
-          if (this.drag.movePress?.dragging) {
-            this.drag.cancelColumnDrag();
-          }
-          // A drag resizes the header row on every frame; nothing needs a new measure then.
-          if (!this.resizing.pressed?.dragging) {
+          // A column drag is cancelled; a width drag needs no new measure (§ 4.1, § 9).
+          if (this.gestures.current()?.onHostResize() ?? true) {
             this.measure();
           }
         });
@@ -784,7 +777,7 @@ export class WjGrid<T = unknown> {
       this.destroyed = true;
       this.cellTooltip.hideTooltip();
       this.announcer.cancel();
-      this.endGesture('cancel');
+      this.gestures.endGesture('cancel');
     });
 
     // A gesture whose column left the shown columns (removed, or hidden by `hideBelow`) ends
@@ -792,9 +785,9 @@ export class WjGrid<T = unknown> {
     effect(() => {
       const ids = new Set(this.resolved().map((c) => c.id));
       untracked(() => {
-        const gesture = this.gesture();
-        if (gesture.kind !== 'idle' && !ids.has(gesture.columnId)) {
-          this.endGesture('cancel');
+        const id = this.gestures.current()?.columnId();
+        if (id != null && !ids.has(id)) {
+          this.gestures.endGesture('cancel');
         }
       });
     });
@@ -832,58 +825,11 @@ export class WjGrid<T = unknown> {
     this.cellTooltip.onScroll();
   }
 
-  /**
-   * Ends the gesture under way, the one exit every caller shares (ADR-0007): `commit` keeps what
-   * it shows, as a release or a confirm would, and announces as they do; `cancel` drops it
-   * without a word, a pending step announcement included (§ 6). Neither enters resize mode nor
-   * sorts. Idle does nothing.
-   */
-  private endGesture(how: 'commit' | 'cancel'): void {
-    const gesture = this.gesture();
-    switch (gesture.kind) {
-      case 'resize-press':
-        this.resizing.release();
-        if (how === 'cancel') {
-          this.resizing.finishResize();
-        } else if (gesture.dragging) {
-          const width = this.resizing.widthAt(gesture.columnId, gesture.lastX) ?? gesture.original;
-          this.resizing.commit(gesture.columnId, gesture.original, width);
-        }
-        break;
-      case 'resize-mode':
-        if (how === 'commit') {
-          this.resizing.confirmResize();
-        } else {
-          this.resizing.finishResize();
-        }
-        break;
-      case 'move-press': {
-        const target =
-          how === 'commit' && gesture.dragging ? this.drag.dropAt(gesture, gesture.lastX) : null;
-        this.drag.endColumnPress();
-        if (target) {
-          this.drag.dropColumn(gesture.columnId, target);
-        }
-        break;
-      }
-      case 'move-mode':
-        if (how === 'commit') {
-          this.moving.confirmMove();
-        } else {
-          this.announcer.cancel();
-          this.gesture.set(IDLE);
-        }
-        break;
-      case 'idle':
-        break;
-    }
-  }
-
   /** Reads the scroll position, the size of the box that scrolls and the root font size. */
   private measure(): void {
     this.onScroll();
     this.rootFontSize.set(
-      parseFloat(getComputedStyle(this.host.ownerDocument.documentElement).fontSize) || 16,
+      Number.parseFloat(getComputedStyle(this.host.ownerDocument.documentElement).fontSize) || 16,
     );
   }
 
@@ -916,45 +862,10 @@ export class WjGrid<T = unknown> {
     if (!active || !cell || event.defaultPrevented || event.isComposing) {
       return;
     }
-    if (this.resizing.pressed) {
-      // A pointer is down on a handle: Escape cancels a drag, every other key waits (§ 4.1).
-      event.preventDefault();
-      if (event.key === 'Escape') {
-        const press = this.resizing.pressed;
-        this.resizing.release();
-        if (press.dragging) {
-          this.announcer.announce(
-            this.intl
-              .texts()
-              .widthCancelled(this.headerOf(press.columnId), this.resizing.share(press.original)),
-          );
-          this.resizing.finishResize();
-        }
-      }
-      return;
-    }
-    const columnPress = this.drag.movePress;
-    if (columnPress) {
-      // A mouse is down on a header: Escape ends the press or cancels its drag, every other key
-      // waits (§ 9).
-      event.preventDefault();
-      if (event.key === 'Escape') {
-        if (columnPress.dragging) {
-          this.drag.cancelColumnDrag();
-        } else {
-          this.drag.endColumnPress();
-        }
-        // The press was given up: its click does not sort.
-        this.gate.swallowNext();
-      }
-      return;
-    }
-    if (this.resizing.resizeMode) {
-      this.resizing.onResizeKey(event);
-      return;
-    }
-    if (this.moving.moveMode) {
-      this.moving.onMoveKey(event);
+    // TODO(stage 6): the key router sends keys to the running gesture, which takes them all.
+    const owner = this.gestures.current();
+    if (owner) {
+      owner.onKey(event, cell);
       return;
     }
     if (active.mode === 'interaction') {
@@ -1044,35 +955,13 @@ export class WjGrid<T = unknown> {
     if (cell && this.drag.startColumnPress(event, cell)) {
       return;
     }
-    const mode = this.resizing.resizeMode;
-    if (!mode || (event.target as Element).closest('.resize-handle')) {
-      // A press on a handle is the handle's own (onHandlePointerDown).
+    const owner = this.gestures.current();
+    if (!owner) {
       return;
     }
-    // In resize mode a primary press in the header row places the edge there and confirms; any
-    // other press confirms (§ 4.1).
-    let placed = false;
-    if (cell?.dataset['row'] === '0' && event.button === 0 && event.isPrimary) {
-      const column = this.resolved().find((c) => c.id === mode.columnId);
-      const header = this.headerCellOf(mode.columnId);
-      if (column && header) {
-        this.resizing.draft.set({
-          columnId: column.id,
-          width: pointerWidth(
-            event.clientX,
-            header.getBoundingClientRect(),
-            this.isRtl(),
-            this.rootFontSize(),
-            column.bounds,
-          ),
-          inMode: true,
-        });
-        placed = true;
-      }
-    }
-    this.resizing.confirmResize();
-    // After the confirm, which clears it: the click that follows this press must not sort.
-    if (placed) {
+    // Resize mode places the edge or confirms. After the confirm, which clears it: the click
+    // that follows a press that placed something must not sort.
+    if (owner.onPointerDownElsewhere(event)) {
       this.gate.swallowNext();
     } else {
       this.gate.clear();
@@ -1306,11 +1195,13 @@ export class WjGrid<T = unknown> {
       scrollTop: grid.scrollTop,
       viewportHeight: grid.viewportHeight,
       rowKeys: grid.keys,
-      gesture: grid.gesture,
       tooltip: grid.tooltip,
       menuElement: grid.menuElement,
       get gate() {
         return grid.gate;
+      },
+      get gestures() {
+        return grid.gestures;
       },
       activeAt: (position) => grid.activeAt(position),
       cellAt: (row, col) => grid.cellAt(row, col),
@@ -1321,7 +1212,7 @@ export class WjGrid<T = unknown> {
       isRtl: () => grid.isRtl(),
       sortSentence: () => grid.sortSentence(),
       sortFromMenu: (columnId, command) => grid.sortFromMenu(columnId, command),
-      endGesture: (how) => grid.endGesture(how),
+      endGesture: (how) => grid.gestures.endGesture(how),
       get announcer() {
         return grid.announcer;
       },

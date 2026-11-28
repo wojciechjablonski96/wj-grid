@@ -58,7 +58,7 @@ exported from `../../public-api.ts`; it is used by `../../grid/wj-grid.ts` throu
 - `WjGrid` (`../../grid/wj-grid.ts`) closes the open menu (`closeMenu(true)`) when its column is no
   longer shown or `menuItemsOf` becomes empty; rows, sort, widths and language changes leave it
   open.
-- `openMenu` on the open column closes it. It does nothing while a gesture is not idle, while
+- `openMenu` on the open column closes it. It does nothing while a gesture runs (`gestures.busy()`), while
   the chooser is open, for a column not shown, or for a column with no items.
 - `closeMenu` moves focus to the header only when `focusHeader` is true and focus is inside the
   menu; every close reason except `'outside'` asks for it.

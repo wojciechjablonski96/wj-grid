@@ -33,6 +33,7 @@ function setUp() {
   const rowKeys = signal<readonly unknown[]>(['a', 'b']);
   const ids = ['name', 'role'];
   const destroyCallbacks: (() => void)[] = [];
+  const gesture = { onFocusLeft: vi.fn() };
   const grid = {
     host,
     injector: { get: () => ({ onDestroy: (fn: () => void) => destroyCallbacks.push(fn) }) },
@@ -49,9 +50,7 @@ function setUp() {
     headerCellOf: () => null,
     ownCell: (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLElement>('[data-wj-grid-cell]') : null,
-    resizing: { draft: () => null, resizeMode: null },
-    moving: { moveMode: null },
-    drag: { columnDrag: () => null },
+    gestures: { tooltipSuppressed: () => false, current: () => gesture },
     cellTooltip: { tooltipTarget: () => null, showTooltip: vi.fn(), hideIfOpen: vi.fn() },
   } as unknown as Context;
   const focus = new GridFocus(grid);
@@ -63,6 +62,7 @@ function setUp() {
     outside,
     focus,
     rowKeys,
+    gesture,
     first,
     second,
     widgetCell,
@@ -254,6 +254,16 @@ describe('GridFocus', () => {
       await Promise.resolve();
 
       expect(t.focus.holds()).toBe(true);
+    });
+
+    it('tells the running gesture where focus went, after a microtask', async () => {
+      t.cell(0, 0).focus();
+      t.cell(1, 0).focus();
+      expect(t.gesture.onFocusLeft).not.toHaveBeenCalled();
+
+      await Promise.resolve();
+
+      expect(t.gesture.onFocusLeft).toHaveBeenCalledWith(t.cell(1, 0), true);
     });
   });
 });

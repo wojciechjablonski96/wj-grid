@@ -126,7 +126,7 @@ export class HeaderMenuState<T> implements MenuStatus {
       this.closeMenu(true);
       return;
     }
-    if (this.grid.gesture().kind !== 'idle' || this.grid.chooser.chooserOpen()) {
+    if (this.grid.gestures.busy() || this.grid.chooser.chooserOpen()) {
       return;
     }
     const index = this.grid.resolved().findIndex((c) => c.id === columnId);

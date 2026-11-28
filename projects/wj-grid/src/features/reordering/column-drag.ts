@@ -1,5 +1,6 @@
 import { computed, signal } from '@angular/core';
-import { ColumnPress, DRAG_THRESHOLD, Gesture, IDLE } from '../../core/contracts/gesture';
+import { DRAG_THRESHOLD, GestureOwnerBase } from '../../core/contracts/gesture-owner';
+import type { KeyOutcome } from '../../core/contracts/key-handler';
 import {
   HeaderBounds,
   MoveTarget,
@@ -10,6 +11,7 @@ import {
 import { clamp } from '../../core/logic/clamp';
 import { groupOf } from '../../core/logic/pin-layout';
 import type { GridContext } from '../../grid/grid-context';
+import type { ColumnPress } from './column-press';
 
 /** The band along each edge of the grid where a column drag scrolls it sideways, in rem (§ 9). */
 const EDGE_SCROLL_ZONE = 3;
@@ -22,7 +24,7 @@ const DROP_LINE_HALF = 0.0625;
  * a drag stays inside the column's pin group, and the edge scroll starts at the inner edges of
  * the stuck areas.
  */
-export class ColumnDrag<T> {
+export class ColumnDrag<T> extends GestureOwnerBase {
   /**
    * A column drag under way (§ 9), with the content x of its drop line, or null while the drop
    * would change nothing; null outside a drag.
@@ -43,12 +45,68 @@ export class ColumnDrag<T> {
     };
   });
 
-  constructor(private readonly grid: GridContext<T>) {}
+  /** The mouse press on a header under way. Mutated in place, so identity tells it is the same. */
+  private readonly press = signal<ColumnPress | null>(null);
+
+  constructor(private readonly grid: GridContext<T>) {
+    super();
+  }
 
   /** The mouse press on a header under way, or null. */
-  get movePress(): Extract<Gesture, { kind: 'move-press' }> | null {
-    const gesture = this.grid.gesture();
-    return gesture.kind === 'move-press' ? gesture : null;
+  get movePress(): ColumnPress | null {
+    return this.press();
+  }
+
+  isActive(): boolean {
+    return this.press() !== null;
+  }
+
+  columnId(): string | null {
+    return this.press()?.columnId ?? null;
+  }
+
+  /**
+   * A mouse is down on a header: Escape ends the press or cancels its drag, every other key waits
+   * (§ 9). The press given up with Escape does not sort.
+   */
+  onKey(event: KeyboardEvent): KeyOutcome {
+    const press = this.press();
+    event.preventDefault();
+    if (event.key === 'Escape' && press) {
+      if (press.dragging) {
+        this.cancelColumnDrag();
+      } else {
+        this.endColumnPress();
+      }
+      this.grid.gate.swallowNext();
+    }
+    return 'stop';
+  }
+
+  /** `commit` drops a drag where the pointer is, as a release would; `cancel` drops nothing. */
+  end(how: 'commit' | 'cancel'): void {
+    const press = this.press();
+    if (!press) {
+      return;
+    }
+    const target = how === 'commit' && press.dragging ? this.dropAt(press, press.lastX) : null;
+    this.endColumnPress();
+    if (target) {
+      this.dropColumn(press.columnId, target);
+    }
+  }
+
+  /** The header boundaries of a column drag no longer hold (§ 9): the drag is cancelled. */
+  override onHostResize(): boolean {
+    if (this.press()?.dragging) {
+      this.cancelColumnDrag();
+    }
+    return true;
+  }
+
+  /** No tooltip while a column drag is shown. */
+  override suppressesTooltip(): boolean {
+    return this.columnDrag() !== null;
   }
 
   /**
@@ -63,7 +121,7 @@ export class ColumnDrag<T> {
       event.button !== 0 ||
       !event.isPrimary ||
       !this.grid.reorderColumns() ||
-      this.grid.gesture().kind !== 'idle' ||
+      this.grid.gestures.busy() ||
       cell.dataset['row'] !== '0' ||
       target.closest('[data-wj-grid-no-sort], .resize-handle')
     ) {
@@ -85,8 +143,7 @@ export class ColumnDrag<T> {
     cell.addEventListener('pointerup', up);
     cell.addEventListener('pointercancel', cancel);
     cell.addEventListener('lostpointercapture', cancel);
-    this.grid.gesture.set({
-      kind: 'move-press',
+    this.press.set({
       columnId: column.id,
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -204,7 +261,7 @@ export class ColumnDrag<T> {
     if (!press) {
       return null;
     }
-    this.grid.gesture.set(IDLE);
+    this.press.set(null);
     this.columnDrag.set(null);
     cancelAnimationFrame(press.frame);
     press.detach();

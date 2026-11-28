@@ -1,5 +1,6 @@
 import { DestroyRef, afterNextRender, signal } from '@angular/core';
-import { DRAG_THRESHOLD, Gesture, IDLE } from '../../core/contracts/gesture';
+import { DRAG_THRESHOLD, GestureOwnerBase } from '../../core/contracts/gesture-owner';
+import type { KeyOutcome } from '../../core/contracts/key-handler';
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import {
   applyResizeKey,
@@ -10,12 +11,18 @@ import {
 } from '../../core/logic/resize-width';
 import { clamp } from '../../core/logic/clamp';
 import type { GridContext } from '../../grid/grid-context';
+import type { Press } from './press';
+
+/** The resize gesture: a press on a handle, or resize mode with the width it began with. */
+type ResizeGesture =
+  | ({ readonly kind: 'press' } & Press)
+  | { readonly kind: 'mode'; readonly columnId: string; readonly original: number };
 
 /**
  * Column resizing (#261): dragging a header edge, the double-click fit, keyboard resize mode
  * (Ctrl+Enter, § 4.3), and the resets the header menu offers.
  */
-export class ColumnResizing<T> {
+export class ColumnResizing<T> extends GestureOwnerBase {
   /**
    * The width shown while a column is dragged (`inMode` false) or in resize mode (`inMode` true),
    * in rem; null otherwise (#261, § 4.1). Never written to `widths` before the gesture ends.
@@ -30,18 +37,129 @@ export class ColumnResizing<T> {
 
   private previousPressDragged = false;
 
-  constructor(private readonly grid: GridContext<T>) {}
+  /** The gesture under way. A press is mutated in place, so identity tells a callback is its. */
+  private readonly gesture = signal<ResizeGesture | null>(null);
+
+  constructor(private readonly grid: GridContext<T>) {
+    super();
+  }
 
   /** The press on a resize handle under way, or null. */
-  get pressed(): Extract<Gesture, { kind: 'resize-press' }> | null {
-    const gesture = this.grid.gesture();
-    return gesture.kind === 'resize-press' ? gesture : null;
+  get pressed(): Extract<ResizeGesture, { kind: 'press' }> | null {
+    const gesture = this.gesture();
+    return gesture?.kind === 'press' ? gesture : null;
   }
 
   /** Resize mode: the column and its width before the mode, to cancel (#261, § 4.1). */
-  get resizeMode(): Extract<Gesture, { kind: 'resize-mode' }> | null {
-    const gesture = this.grid.gesture();
-    return gesture.kind === 'resize-mode' ? gesture : null;
+  get resizeMode(): Extract<ResizeGesture, { kind: 'mode' }> | null {
+    const gesture = this.gesture();
+    return gesture?.kind === 'mode' ? gesture : null;
+  }
+
+  isActive(): boolean {
+    return this.gesture() !== null;
+  }
+
+  columnId(): string | null {
+    return this.gesture()?.columnId ?? null;
+  }
+
+  /**
+   * A key during a press or in resize mode, which takes every key. During a press Escape
+   * cancels a drag and every other key waits (§ 4.1); resize mode goes through the key table.
+   */
+  onKey(event: KeyboardEvent): KeyOutcome {
+    const press = this.pressed;
+    if (!press) {
+      this.onResizeKey(event);
+      return 'stop';
+    }
+    event.preventDefault();
+    if (event.key === 'Escape') {
+      this.release();
+      if (press.dragging) {
+        this.grid.announcer.announce(
+          this.grid.intl
+            .texts()
+            .widthCancelled(this.grid.headerOf(press.columnId), this.share(press.original)),
+        );
+        this.finishResize();
+      }
+    }
+    return 'stop';
+  }
+
+  /**
+   * `commit` keeps what the gesture shows, as a release or a confirm would; `cancel` drops it
+   * silently. Neither enters resize mode.
+   */
+  end(how: 'commit' | 'cancel'): void {
+    const press = this.pressed;
+    if (press) {
+      this.release();
+      if (how === 'cancel') {
+        this.finishResize();
+      } else if (press.dragging) {
+        const width = this.widthAt(press.columnId, press.lastX) ?? press.original;
+        this.commit(press.columnId, press.original, width);
+      }
+    } else if (how === 'commit') {
+      this.confirmResize();
+    } else {
+      this.finishResize();
+    }
+  }
+
+  /**
+   * A press in resize mode, off the handles (§ 4.1): a primary press in the header row places
+   * the edge there and confirms; any other press confirms. A press on a handle is the handle's
+   * own (`onHandlePointerDown`). Returns whether the edge was placed.
+   */
+  override onPointerDownElsewhere(event: PointerEvent): boolean {
+    const mode = this.resizeMode;
+    if (!mode || (event.target as Element).closest('.resize-handle')) {
+      return false;
+    }
+    let placed = false;
+    const cell = this.grid.ownCell(event.target);
+    if (cell?.dataset['row'] === '0' && event.button === 0 && event.isPrimary) {
+      const column = this.grid.resolved().find((c) => c.id === mode.columnId);
+      const header = this.grid.headerCellOf(mode.columnId);
+      if (column && header) {
+        this.draft.set({
+          columnId: column.id,
+          width: pointerWidth(
+            event.clientX,
+            header.getBoundingClientRect(),
+            this.grid.isRtl(),
+            this.grid.rootFontSize(),
+            column.bounds,
+          ),
+          inMode: true,
+        });
+        placed = true;
+      }
+    }
+    this.confirmResize();
+    return placed;
+  }
+
+  /** A drag resizes the header row on every frame: nothing needs a new measure then. */
+  override onHostResize(): boolean {
+    return !this.pressed?.dragging;
+  }
+
+  /** Focus left the header in resize mode: the width shown is kept (§ 4.1). */
+  override onFocusLeft(focused: Element | null): void {
+    const mode = this.resizeMode;
+    if (mode && focused !== this.grid.headerCellOf(mode.columnId)) {
+      this.confirmResize();
+    }
+  }
+
+  /** No tooltip while a width draft is shown: it would cover the edge (§ 6). */
+  override suppressesTooltip(): boolean {
+    return this.draft() !== null;
   }
 
   /** A press on a resize handle: Pressed, then Dragging past the threshold, until it ends. */
@@ -61,8 +179,8 @@ export class ColumnResizing<T> {
     if (!column) {
       return;
     }
-    // A press on a handle in move mode only confirms the mode (§ 6).
-    if (this.grid.moving.moveMode) {
+    // A press on a handle during another gesture (move mode, § 6) only ends it.
+    if (this.grid.gestures.busy() && !this.isActive()) {
       this.grid.endGesture('commit');
       return;
     }
@@ -83,8 +201,8 @@ export class ColumnResizing<T> {
     handle.addEventListener('pointerup', up);
     handle.addEventListener('pointercancel', cancel);
     handle.addEventListener('lostpointercapture', cancel);
-    this.grid.gesture.set({
-      kind: 'resize-press',
+    this.gesture.set({
+      kind: 'press',
       columnId,
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -131,8 +249,10 @@ export class ColumnResizing<T> {
     if (press?.pointerId !== event.pointerId) {
       return;
     }
-    this.release();
+    // The gesture stays active until resize mode replaces it, so no reader sees it idle.
+    this.detachPress(press);
     if (press.dragging) {
+      this.gesture.set(null);
       const width = this.widthAt(press.columnId, event.clientX) ?? press.original;
       this.commit(press.columnId, press.original, width);
       return;
@@ -140,6 +260,7 @@ export class ColumnResizing<T> {
     // A click on the handle: resize mode, on the header that now holds focus.
     const index = this.grid.resolved().findIndex((c) => c.id === press.columnId);
     if (index < 0) {
+      this.gesture.set(null);
       return;
     }
     // The mode first, so the focus move does not open the tooltip.
@@ -207,7 +328,12 @@ export class ColumnResizing<T> {
     if (!press) {
       return;
     }
-    this.grid.gesture.set(IDLE);
+    this.gesture.set(null);
+    this.detachPress(press);
+  }
+
+  /** A press's frame, listeners and pointer capture; the gesture itself is left as it is. */
+  private detachPress(press: Press): void {
     this.previousPressDragged = this.lastPressDragged;
     this.lastPressDragged = press.dragging;
     cancelAnimationFrame(press.frame);
@@ -241,7 +367,7 @@ export class ColumnResizing<T> {
     this.grid.cellTooltip.hideTooltip();
     // An open menu closes without moving focus (#265, § 5).
     this.grid.menuStatus.close();
-    this.grid.gesture.set({ kind: 'resize-mode', columnId: column.id, original: width });
+    this.gesture.set({ kind: 'mode', columnId: column.id, original: width });
     this.draft.set({ columnId: column.id, width, inMode: true });
     // A click is followed by the focus move, which a screen reader reads first.
     this.say(
@@ -373,7 +499,7 @@ export class ColumnResizing<T> {
   finishResize(): void {
     this.grid.announcer.cancel();
     if (this.resizeMode) {
-      this.grid.gesture.set(IDLE);
+      this.gesture.set(null);
     }
     this.grid.gate.clear();
     this.draft.set(null);

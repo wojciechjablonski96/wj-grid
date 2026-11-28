@@ -176,8 +176,7 @@ export class GridFocus<T> {
     if (active && (row !== active.row || col !== active.col)) {
       this.current.set(this.grid.activeAt({ row, col }));
     }
-    // TODO(stage 5): read gestures.tooltipSuppressed() instead of the three features.
-    if (this.grid.resizing.draft() || this.grid.moving.moveMode || this.grid.drag.columnDrag()) {
+    if (this.grid.gestures.tooltipSuppressed()) {
       // No tooltip during a resize (it would cover the edge, § 6), a move or a column drag.
       return;
     }
@@ -198,20 +197,8 @@ export class GridFocus<T> {
     // sync() by then, and a removed element is recovered by it.
     queueMicrotask(() => {
       const current = this.grid.host.ownerDocument.activeElement;
-      // TODO(stage 5): call gestures.current()?.onFocusLeft(current, target.isConnected).
-      const mode = this.grid.resizing.resizeMode;
-      if (mode && current !== this.grid.headerCellOf(mode.columnId)) {
-        // Focus left the header in resize mode: the width shown is kept (§ 4.1).
-        this.grid.resizing.confirmResize();
-      }
-      if (
-        this.grid.moving.moveMode &&
-        target.isConnected &&
-        this.grid.ownCell(current)?.dataset['row'] !== '0'
-      ) {
-        // Focus left the header row in move mode: the order shown is kept (§ 6).
-        this.grid.moving.confirmMove();
-      }
+      // Resize mode keeps the width shown, move mode the order shown (§ 4.1, § 6).
+      this.grid.gestures.current()?.onFocusLeft(current, target.isConnected);
       this.onFocusLeft(current, target.isConnected);
     });
   }

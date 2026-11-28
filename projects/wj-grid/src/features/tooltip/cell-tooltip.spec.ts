@@ -29,9 +29,7 @@ function setUp() {
     resolved: () => [{}],
     isRtl: () => false,
     menuStatus: { isOpen: () => menuOpen, close: () => (menuOpen = false) },
-    resizing: { draft: () => null },
-    moving: { moveMode: null },
-    drag: { columnDrag: () => null },
+    gestures: { tooltipSuppressed: () => false },
   } as unknown as Context;
   const tooltip = new CellTooltip(grid);
   host.addEventListener('pointerover', (e) => tooltip.onPointerOver(e));
