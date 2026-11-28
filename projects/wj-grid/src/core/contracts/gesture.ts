@@ -1,4 +1,4 @@
-import { HeaderBounds, MoveTarget } from './column-order';
+import { HeaderBounds, MoveTarget } from '../logic/column-order';
 
 /**
  * How far a pointer pressed on a resize handle (#261, § 4.1) or a header (#262, § 9) moves before

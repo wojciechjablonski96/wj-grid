@@ -1,6 +1,6 @@
 import { SortSpec, sortColumn, sortRows } from './sort-rows';
-import { WjGridColumn } from './wj-grid-column';
-import { WjGridSortDirection } from './wj-grid-sort';
+import { WjGridColumn } from '../model/wj-grid-column';
+import { WjGridSortDirection } from '../model/wj-grid-sort';
 
 /* Comparers, empty values and stability (docs/designs/wj-grid-260-sorting.md, Goal 2, CUJ 5). */
 

@@ -1,7 +1,7 @@
-import { Gesture, IDLE } from './gesture';
-import { MoveTarget, applyMoveKey, sameShown } from './column-order';
-import { groupOf } from './column-pinning';
-import type { GridContext } from './grid-context';
+import { Gesture, IDLE } from '../../core/contracts/gesture';
+import { MoveTarget, applyMoveKey, sameShown } from '../../core/logic/column-order';
+import { groupOf } from '../../core/logic/pin-layout';
+import type { GridContext } from '../../grid/grid-context';
 
 /**
  * Keyboard move mode (#262, § 6): moving the focused column with the arrow keys.

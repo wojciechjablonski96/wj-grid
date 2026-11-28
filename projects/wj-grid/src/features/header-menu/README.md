@@ -2,12 +2,12 @@
 
 ## Overview
 
-The grid's internal per-column header menu. `menuItems` is a pure function that builds the
-ordered item list from a column and a state snapshot; `HeaderMenuState` is the grid-side
-controller that tracks the open menu and turns a chosen item into a grid command;
-`WjGridHeaderMenu` is the presentational popover with the WAI-ARIA menu pattern, placement and
-dismissal. Nothing here is exported from `../public-api.ts`; it is used by `../wj-grid.ts`
-through `GridContext` (`../grid-context.ts`).
+The grid's internal per-column header menu. `menuItems` is a pure function that builds the ordered
+item list from a column and a state snapshot; `HeaderMenuState` is the grid-side controller that
+tracks the open menu and turns a chosen item into a grid command; `WjGridHeaderMenu` is the
+presentational popover with the WAI-ARIA menu pattern, placement and dismissal. Nothing here is
+exported from `../../public-api.ts`; it is used by `../../grid/wj-grid.ts` through `GridContext`
+(`../../grid/grid-context.ts`).
 
 ## Interface
 
@@ -55,8 +55,9 @@ through `GridContext` (`../grid-context.ts`).
 - `HeaderMenuState.columnHasMenu`: a column has a menu when it is sortable, resizable or
   `canHide`; the always-shown column also has one when the chooser is available. `canHide` is
   `hideable` and not the always-shown column, so being always shown only removes Hide column.
-- `WjGrid` (`../wj-grid.ts`) closes the open menu (`closeMenu(true)`) when its column is no longer
-  shown or `menuItemsOf` becomes empty; rows, sort, widths and language changes leave it open.
+- `WjGrid` (`../../grid/wj-grid.ts`) closes the open menu (`closeMenu(true)`) when its column is no
+  longer shown or `menuItemsOf` becomes empty; rows, sort, widths and language changes leave it
+  open.
 - `openMenu` on the open column closes it. It does nothing while a gesture is not idle, while
   the chooser is open, for a column not shown, or for a column with no items.
 - `closeMenu` moves focus to the header only when `focusHeader` is true and focus is inside the

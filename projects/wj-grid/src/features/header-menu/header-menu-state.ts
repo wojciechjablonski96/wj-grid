@@ -1,10 +1,10 @@
 import { computed, signal } from '@angular/core';
-import { WjGridResolvedColumn } from '../resolve-column';
-import { PinSide, wouldPause } from '../column-pinning';
-import { WjGridColumn, WjGridPin } from '../wj-grid-column';
+import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import { PinSide, wouldPause } from '../../core/logic/pin-layout';
+import { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
 import { MenuItem, MenuItemId, MenuPinState, menuItems } from './menu-item';
 import { MenuCloseReason } from './wj-grid-header-menu';
-import type { GridContext } from '../grid-context';
+import type { GridContext } from '../../grid/grid-context';
 
 /**
  * The header menu (#265): which column has it open, its items, and the commands they run.

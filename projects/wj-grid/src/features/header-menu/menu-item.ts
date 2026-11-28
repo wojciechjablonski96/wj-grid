@@ -1,7 +1,7 @@
-import type { PinSide } from '../column-pinning';
-import { WjGridColumn, WjGridPin } from '../wj-grid-column';
-import { WjGridSortDirection } from '../wj-grid-sort';
-import { WjGridTexts } from '../wj-grid-texts';
+import type { PinSide } from '../../core/logic/pin-layout';
+import { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
+import { WjGridSortDirection } from '../../core/model/wj-grid-sort';
+import { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 
 /** The commands of the header menu, one id per item. */
 export type MenuItemId =

@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { userEvent } from 'vitest/browser';
 
-import { WJ_GRID_EN } from '../wj-grid-texts';
+import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
 import {
   ChooserAnnouncement,
   ChooserDirection,

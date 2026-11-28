@@ -6,8 +6,8 @@ The grid's internal column chooser: a modal `<dialog>` that lists every declared
 show/hide checkbox and, with `reorderColumns`, Move up and Move down buttons, plus Reset columns
 and Done. The component only reports what the user asked for; `ColumnChooserState` owns every
 write to the grid's `order` and `visibility` models, every announcement and every focus return.
-Nothing here is exported from `../public-api.ts`; it is used by `../wj-grid.ts` through
-`GridContext` (`../grid-context.ts`).
+Nothing here is exported from `../../public-api.ts`; it is used by `../../grid/wj-grid.ts` through
+`GridContext` (`../../grid/grid-context.ts`).
 
 ## Interface
 

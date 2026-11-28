@@ -1,5 +1,5 @@
-import { isTruncated, placeTooltip } from './grid-tooltip';
-import type { GridContext } from './grid-context';
+import { isTruncated, placeTooltip } from '../../core/logic/placement';
+import type { GridContext } from '../../grid/grid-context';
 
 /** How long the pointer rests on a truncated cell before its tooltip shows, in ms. */
 const TOOLTIP_SHOW_DELAY = 500;

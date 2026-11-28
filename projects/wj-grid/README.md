@@ -11,8 +11,8 @@ alongside as a stylesheet.
 ## Subdirectories & System Boundaries
 
 - [src](./src/README.md): the `WjGrid` component, its feature classes and pure helpers; links to
-  the internal [header-menu](./src/header-menu/README.md) and
-  [column-chooser](./src/column-chooser/README.md) contracts.
+  the internal [header-menu](./src/features/header-menu/README.md) and
+  [column-chooser](./src/features/column-chooser/README.md) contracts.
 - `theme/material.scss`: optional Material 3 values for the `--wj-grid-*` properties, in the
   `wj-grid` cascade layer; no code.
 

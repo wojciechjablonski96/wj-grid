@@ -1,9 +1,15 @@
 import { afterNextRender, signal } from '@angular/core';
-import { DRAG_THRESHOLD, Gesture, IDLE } from './gesture';
-import { WjGridResolvedColumn } from './resolve-column';
-import { applyResizeKey, clampWidth, measureFit, pointerWidth, usableWidth } from './column-resize';
-import { clamp } from './grid-navigation';
-import type { GridContext } from './grid-context';
+import { DRAG_THRESHOLD, Gesture, IDLE } from '../../core/contracts/gesture';
+import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import {
+  applyResizeKey,
+  clampWidth,
+  measureFit,
+  pointerWidth,
+  usableWidth,
+} from '../../core/logic/resize-width';
+import { clamp } from '../../core/logic/clamp';
+import type { GridContext } from '../../grid/grid-context';
 
 /**
  * Column resizing (#261): dragging a header edge, the double-click fit, keyboard resize mode

@@ -7,20 +7,20 @@ import type {
   Signal,
   WritableSignal,
 } from '@angular/core';
-import type { Gesture } from './gesture';
-import type { ActiveCell, GridPosition } from './grid-navigation';
-import type { WjGridResolvedColumn } from './resolve-column';
-import type { PinLayout } from './column-pinning';
-import type { WjGridColumn, WjGridPin } from './wj-grid-column';
-import type { WjGridIntl } from './wj-grid-intl';
-import type { WjGridSortCommand, WjGridSortDirection } from './wj-grid-sort';
-import type { GridAnnouncer } from './grid-announcer';
-import type { CellTooltip } from './cell-tooltip';
-import type { ColumnResizing } from './column-resizing';
-import type { MoveMode } from './move-mode';
-import type { ColumnDrag } from './column-drag';
-import type { HeaderMenuState } from './header-menu/header-menu-state';
-import type { ColumnChooserState } from './column-chooser/column-chooser-state';
+import type { Gesture } from '../core/contracts/gesture';
+import type { ActiveCell, GridPosition } from '../core/logic/grid-navigation';
+import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { PinLayout } from '../core/logic/pin-layout';
+import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
+import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import type { WjGridSortCommand, WjGridSortDirection } from '../core/model/wj-grid-sort';
+import type { GridAnnouncer } from '../core/services/grid-announcer';
+import type { CellTooltip } from '../features/tooltip/cell-tooltip';
+import type { ColumnResizing } from '../features/resizing/column-resizing';
+import type { MoveMode } from '../features/reordering/move-mode';
+import type { ColumnDrag } from '../features/reordering/column-drag';
+import type { HeaderMenuState } from '../features/header-menu/header-menu-state';
+import type { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
 
 /**
  * What the grid's features (resizing, move mode, mouse drag, header menu, column chooser, cell

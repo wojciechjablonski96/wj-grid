@@ -3,7 +3,7 @@
  * ids, shared by the grid, the chooser and the move gestures.
  */
 
-import { IGNORED, ResizeKey } from './column-resize';
+import { IGNORED, ResizeKey } from './resize-width';
 
 /** Where a moved column lands, next to its anchor. */
 export type MoveSide = 'before' | 'after';

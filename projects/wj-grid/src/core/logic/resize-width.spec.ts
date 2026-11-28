@@ -7,7 +7,7 @@ import {
   pointerWidth,
   roundNearest,
   roundUp,
-} from './column-resize';
+} from './resize-width';
 
 const bounds = { min: 5, max: 20 };
 const state: ResizeModeState = { columnId: 'name', original: 10, draft: 10 };

@@ -7,8 +7,8 @@ import {
   pinLayout,
   samePinLayout,
   wouldPause,
-} from './column-pinning';
-import type { WjGridPin } from './wj-grid-column';
+} from './pin-layout';
+import type { WjGridPin } from '../model/wj-grid-column';
 
 /** Ids as one string per letter, so the tables stay readable: 'ABC' is ['A', 'B', 'C']. */
 function ids(letters: string): string[] {

@@ -1,6 +1,6 @@
 import { toDate } from './to-date';
-import { WjGridColumn, WjGridColumnType } from './wj-grid-column';
-import { WjGridSortDirection } from './wj-grid-sort';
+import { WjGridColumn, WjGridColumnType } from '../model/wj-grid-column';
+import { WjGridSortDirection } from '../model/wj-grid-sort';
 
 /** Marks an empty value: it sorts last in both directions. */
 const EMPTY = Symbol('empty');

@@ -1,6 +1,6 @@
-import { WjGridColumn } from '../wj-grid-column';
-import { WJ_GRID_EN } from '../wj-grid-texts';
-import { WjGridSortDirection } from '../wj-grid-sort';
+import { WjGridColumn } from '../../core/model/wj-grid-column';
+import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
+import { WjGridSortDirection } from '../../core/model/wj-grid-sort';
 import { MenuItem, MenuPinState, menuItems } from './menu-item';
 
 /*

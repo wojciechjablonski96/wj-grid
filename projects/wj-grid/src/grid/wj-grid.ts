@@ -29,15 +29,19 @@ import {
   nextCell,
   pageRows,
   recoverFocus,
-} from './grid-navigation';
-import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from './grid-widgets';
-import { duplicateIds, effectiveOrder, move } from './column-order';
-import { chosenSides, pinGroups, pinLayout, samePinLayout } from './column-pinning';
-import { DEFAULT_MIN_WIDTH, WjGridResolvedColumn, resolveColumn } from './resolve-column';
-import { SortColumn, sortColumn, sortRows } from './sort-rows';
-import { visibleRange } from './visible-range';
-import { WjGridAlign, WjGridColumn, WjGridPin } from './wj-grid-column';
-import { WjGridIntl } from './wj-grid-intl';
+} from '../core/logic/grid-navigation';
+import { parkWidgets, reparkWidgets, unparkWidgets, widgetsOf } from '../core/logic/grid-widgets';
+import { duplicateIds, effectiveOrder, move } from '../core/logic/column-order';
+import { chosenSides, pinGroups, pinLayout, samePinLayout } from '../core/logic/pin-layout';
+import {
+  DEFAULT_MIN_WIDTH,
+  WjGridResolvedColumn,
+  resolveColumn,
+} from '../core/logic/resolve-column';
+import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
+import { visibleRange } from '../core/logic/visible-range';
+import { WjGridAlign, WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
+import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import {
   WjGridSortCommand,
   WjGridSortDirection,
@@ -45,20 +49,20 @@ import {
   applySortAction,
   applySortCommand,
   effectiveKeys,
-} from './wj-grid-sort';
-import { WjGridHeaderMenu } from './header-menu/wj-grid-header-menu';
-import { WjGridColumnChooser } from './column-chooser/wj-grid-column-chooser';
-import { WjGridApi } from './wj-grid-api';
-import { Gesture, IDLE } from './gesture';
-import { pointerWidth, usableWidth } from './column-resize';
+} from '../core/model/wj-grid-sort';
+import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
+import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
+import { WjGridApi } from '../core/model/wj-grid-api';
+import { Gesture, IDLE } from '../core/contracts/gesture';
+import { pointerWidth, usableWidth } from '../core/logic/resize-width';
 import { GridContext } from './grid-context';
-import { GridAnnouncer } from './grid-announcer';
-import { CellTooltip } from './cell-tooltip';
-import { ColumnResizing } from './column-resizing';
-import { MoveMode } from './move-mode';
-import { ColumnDrag } from './column-drag';
-import { HeaderMenuState } from './header-menu/header-menu-state';
-import { ColumnChooserState } from './column-chooser/column-chooser-state';
+import { GridAnnouncer } from '../core/services/grid-announcer';
+import { CellTooltip } from '../features/tooltip/cell-tooltip';
+import { ColumnResizing } from '../features/resizing/column-resizing';
+import { MoveMode } from '../features/reordering/move-mode';
+import { ColumnDrag } from '../features/reordering/column-drag';
+import { HeaderMenuState } from '../features/header-menu/header-menu-state';
+import { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';

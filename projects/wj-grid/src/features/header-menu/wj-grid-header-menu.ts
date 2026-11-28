@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { placeMenu } from '../grid-tooltip';
+import { placeMenu } from '../../core/logic/placement';
 import { MenuItem, MenuItemId } from './menu-item';
 
 /** Why the menu asks to close: the grid returns focus to the header for all but `outside`. */

@@ -6,6 +6,8 @@
  * `aria-rowindex` `i + 2`.
  */
 
+import { clamp } from './clamp';
+
 /** Navigation moves between cells; interaction keeps the keys inside a cell's widgets (a2). */
 export type GridMode = 'navigation' | 'interaction';
 
@@ -145,8 +147,4 @@ function cellAt(
   mode: GridMode,
 ): ActiveCell {
   return { row, col, rowKey: row > 0 ? rowKeys[row - 1] : null, columnId: columnIds[col], mode };
-}
-
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }

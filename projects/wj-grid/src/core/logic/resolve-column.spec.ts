@@ -1,6 +1,6 @@
 import { resolveColumn } from './resolve-column';
-import { WjGridColumn } from './wj-grid-column';
-import { WJ_GRID_EN, WJ_GRID_IT, WjGridTexts } from './wj-grid-texts';
+import { WjGridColumn } from '../model/wj-grid-column';
+import { WJ_GRID_EN, WJ_GRID_IT, WjGridTexts } from '../i18n/wj-grid-texts';
 
 interface Person {
   name: string;

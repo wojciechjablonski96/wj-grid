@@ -11,7 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { WjGridTexts } from '../wj-grid-texts';
+import { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 
 /** One declared column in the chooser's list, in the grid's effective order. */
 export interface ChooserRow {

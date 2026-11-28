@@ -1,4 +1,4 @@
-import { Box, isTruncated, placeMenu, placeTooltip } from './grid-tooltip';
+import { Box, isTruncated, placeMenu, placeTooltip } from './placement';
 
 function box(top: number, left: number, width: number, height: number): Box {
   return { top, left, right: left + width, bottom: top + height };

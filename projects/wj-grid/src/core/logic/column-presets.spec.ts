@@ -1,8 +1,8 @@
 import { TemplateRef } from '@angular/core';
 
 import { resolveColumn } from './resolve-column';
-import { WjGridCellContext, WjGridColumn } from './wj-grid-column';
-import { WJ_GRID_EN } from './wj-grid-texts';
+import { WjGridCellContext, WjGridColumn } from '../model/wj-grid-column';
+import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
 
 // The recipe of the TSDoc of WjGridColumn ("Reusing column settings"), with the same names:
 // keep the two in sync.

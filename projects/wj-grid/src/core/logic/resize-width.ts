@@ -1,4 +1,4 @@
-import { clamp } from './grid-navigation';
+import { clamp } from './clamp';
 import { WjGridBounds } from './resolve-column';
 
 /** The width steps of the keyboard, in rem (docs/designs/wj-grid-261-resizing.md, § 4.3). */

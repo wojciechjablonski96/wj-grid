@@ -1,8 +1,8 @@
 import { TemplateRef } from '@angular/core';
 
 import { toDate } from './to-date';
-import { WjGridAlign, WjGridCellContext, WjGridColumn } from './wj-grid-column';
-import { WjGridTexts } from './wj-grid-texts';
+import { WjGridAlign, WjGridCellContext, WjGridColumn } from '../model/wj-grid-column';
+import { WjGridTexts } from '../i18n/wj-grid-texts';
 
 export const DEFAULT_MIN_WIDTH = 5;
 /** The widest a resizable column gets without a `maxWidth`, in rem. */

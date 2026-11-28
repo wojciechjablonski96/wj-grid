@@ -1,9 +1,15 @@
 import { computed, signal } from '@angular/core';
-import { ColumnPress, DRAG_THRESHOLD, Gesture, IDLE } from './gesture';
-import { HeaderBounds, MoveTarget, dropTarget, edgeScrollStep, move } from './column-order';
-import { clamp } from './grid-navigation';
-import { groupOf } from './column-pinning';
-import type { GridContext } from './grid-context';
+import { ColumnPress, DRAG_THRESHOLD, Gesture, IDLE } from '../../core/contracts/gesture';
+import {
+  HeaderBounds,
+  MoveTarget,
+  dropTarget,
+  edgeScrollStep,
+  move,
+} from '../../core/logic/column-order';
+import { clamp } from '../../core/logic/clamp';
+import { groupOf } from '../../core/logic/pin-layout';
+import type { GridContext } from '../../grid/grid-context';
 
 /** The band along each edge of the grid where a column drag scrolls it sideways, in rem (§ 9). */
 const EDGE_SCROLL_ZONE = 3;

@@ -1,8 +1,8 @@
 import { computed, isDevMode, signal } from '@angular/core';
 import { ChooserAnnouncement, ChooserDirection, ChooserRow } from './wj-grid-column-chooser';
-import { listStep, move } from '../column-order';
-import { groupOf, pinGroups } from '../column-pinning';
-import type { GridContext } from '../grid-context';
+import { listStep, move } from '../../core/logic/column-order';
+import { groupOf, pinGroups } from '../../core/logic/pin-layout';
+import type { GridContext } from '../../grid/grid-context';
 
 /**
  * The column chooser dialog (#262, § 8): its rows, showing, hiding and moving columns from it,

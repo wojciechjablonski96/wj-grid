@@ -3,7 +3,7 @@
  * ids and widths, shared by the grid, the chooser and the move gestures.
  */
 
-import type { WjGridPin } from './wj-grid-column';
+import type { WjGridPin } from '../model/wj-grid-column';
 
 /** The share of the grid's width the stuck columns may take before a side pauses (D5). */
 export const PIN_SHARE = 0.5;
