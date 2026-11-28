@@ -95,7 +95,7 @@ export class WjGrid<T = unknown> {
         direction: WjGridSortDirection;
         position: number;
     }>>;
-    protected readonly state: Signal<"empty" | "error" | "rows" | "loading">;
+    protected readonly state: Signal<"error" | "rows" | "loading" | "empty">;
     readonly striped: InputSignalWithTransform<boolean, unknown>;
     protected tabIndexOf(row: number, col: number): number;
     protected readonly tableMinWidth: Signal<number>;

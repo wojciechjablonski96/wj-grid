@@ -12,15 +12,15 @@ const TOOLTIP_HIDE_DELAY = 300;
  */
 export class CellTooltip<T> {
   /** The cell whose text the open tooltip shows. */
-  tooltipCell: HTMLElement | null = null;
+  private tooltipCell: HTMLElement | null = null;
 
   /** Opened by focus (it follows the cell when the grid scrolls) or by the pointer. */
-  tooltipByFocus = false;
+  private tooltipByFocus = false;
 
   /** The cell a pointer rests on, waiting for the show delay. */
-  pendingTooltipCell: HTMLElement | null = null;
+  private pendingTooltipCell: HTMLElement | null = null;
 
-  showTimer: ReturnType<typeof setTimeout> | undefined;
+  private showTimer: ReturnType<typeof setTimeout> | undefined;
 
   private hideTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -101,7 +101,7 @@ export class CellTooltip<T> {
   }
 
   showTooltip(cell: HTMLElement, byFocus: boolean): void {
-    if (this.grid.menu.menuColumn() !== null) {
+    if (this.grid.menuStatus.isOpen()) {
       // It would cover the menu or the header it belongs to (#265).
       return;
     }
@@ -131,7 +131,32 @@ export class CellTooltip<T> {
     }
   }
 
-  positionTooltip(): void {
+  /** Closes the tooltip when one is open; nothing otherwise. */
+  hideIfOpen(): void {
+    if (this.tooltipCell) {
+      this.hideTooltip();
+    }
+  }
+
+  /**
+   * The grid scrolled: a pending show is dropped. A tooltip opened by focus follows its cell (a
+   * reveal scroll just brought it in view); one opened by the pointer, or a cell scrolled out of
+   * view, closes.
+   */
+  onScroll(): void {
+    clearTimeout(this.showTimer);
+    this.pendingTooltipCell = null;
+    if (!this.tooltipCell) {
+      return;
+    }
+    if (this.tooltipByFocus && this.inView(this.tooltipCell)) {
+      this.positionTooltip();
+    } else {
+      this.hideTooltip();
+    }
+  }
+
+  private positionTooltip(): void {
     const cell = this.tooltipCell;
     if (!cell) {
       return;
@@ -149,7 +174,7 @@ export class CellTooltip<T> {
     tip.style.left = left + 'px';
   }
 
-  inView(cell: HTMLElement): boolean {
+  private inView(cell: HTMLElement): boolean {
     const box = this.grid.host.getBoundingClientRect();
     const rect = cell.getBoundingClientRect();
     return (

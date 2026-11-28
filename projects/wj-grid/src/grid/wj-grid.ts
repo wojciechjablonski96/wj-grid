@@ -54,6 +54,7 @@ import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/model/wj-grid-api';
 import { Gesture, IDLE } from '../core/contracts/gesture';
+import { canHide } from '../core/logic/can-hide';
 import { pointerWidth, usableWidth } from '../core/logic/resize-width';
 import { GridContext } from './grid-context';
 import { GridAnnouncer } from '../core/services/grid-announcer';
@@ -404,7 +405,7 @@ export class WjGrid<T = unknown> {
 
   /** The column chooser has something to offer: a column the user can hide, or moves (D10). */
   private readonly chooserAvailable = computed(
-    () => this.reorderColumns() || this.columns().some((c) => this.menu.canHide(c)),
+    () => this.reorderColumns() || this.columns().some((c) => canHide(c, this.alwaysShown())),
   );
 
   /**
@@ -820,8 +821,7 @@ export class WjGrid<T = unknown> {
       this.destroyed = true;
       this.cellTooltip.hideTooltip();
       this.announcer.cancel();
-      this.resizing.release();
-      this.drag.endColumnPress();
+      this.endGesture('cancel');
     });
 
     // A gesture whose column left the shown columns (removed, or hidden by `hideBelow`) ends
@@ -830,19 +830,8 @@ export class WjGrid<T = unknown> {
       const ids = new Set(this.resolved().map((c) => c.id));
       untracked(() => {
         const gesture = this.gesture();
-        const id = gesture.kind === 'idle' ? this.resizing.draft()?.columnId : gesture.columnId;
-        if (id === undefined || ids.has(id)) {
-          return;
-        }
-        if (gesture.kind === 'move-mode') {
-          // The mode ends without a word: a pending step announcement goes too (§ 6).
-          this.announcer.cancel();
-          this.gesture.set(IDLE);
-        } else if (gesture.kind === 'move-press') {
-          this.drag.endColumnPress();
-        } else {
-          this.resizing.release();
-          this.resizing.finishResize();
+        if (gesture.kind !== 'idle' && !ids.has(gesture.columnId)) {
+          this.endGesture('cancel');
         }
       });
     });
@@ -876,19 +865,53 @@ export class WjGrid<T = unknown> {
   protected onScroll(): void {
     this.scrollTop.set(this.host.scrollTop);
     this.viewportHeight.set(this.host.clientHeight);
-    clearTimeout(this.cellTooltip.showTimer);
-    this.cellTooltip.pendingTooltipCell = null;
-    if (this.cellTooltip.tooltipCell) {
-      // A tooltip opened by focus follows its cell (a reveal scroll just brought it in view);
-      // one opened by the pointer, or a cell scrolled out of view, closes.
-      if (
-        this.cellTooltip.tooltipByFocus &&
-        this.cellTooltip.inView(this.cellTooltip.tooltipCell)
-      ) {
-        this.cellTooltip.positionTooltip();
-      } else {
-        this.cellTooltip.hideTooltip();
+    this.cellTooltip.onScroll();
+  }
+
+  /**
+   * Ends the gesture under way, the one exit every caller shares (ADR-0007): `commit` keeps what
+   * it shows, as a release or a confirm would, and announces as they do; `cancel` drops it
+   * without a word, a pending step announcement included (§ 6). Neither enters resize mode nor
+   * sorts. Idle does nothing.
+   */
+  private endGesture(how: 'commit' | 'cancel'): void {
+    const gesture = this.gesture();
+    switch (gesture.kind) {
+      case 'resize-press':
+        this.resizing.release();
+        if (how === 'cancel') {
+          this.resizing.finishResize();
+        } else if (gesture.dragging) {
+          const width = this.resizing.widthAt(gesture.columnId, gesture.lastX) ?? gesture.original;
+          this.resizing.commit(gesture.columnId, gesture.original, width);
+        }
+        break;
+      case 'resize-mode':
+        if (how === 'commit') {
+          this.resizing.confirmResize();
+        } else {
+          this.resizing.finishResize();
+        }
+        break;
+      case 'move-press': {
+        const target =
+          how === 'commit' && gesture.dragging ? this.drag.dropAt(gesture, gesture.lastX) : null;
+        this.drag.endColumnPress();
+        if (target) {
+          this.drag.dropColumn(gesture.columnId, target);
+        }
+        break;
       }
+      case 'move-mode':
+        if (how === 'commit') {
+          this.moving.confirmMove();
+        } else {
+          this.announcer.cancel();
+          this.gesture.set(IDLE);
+        }
+        break;
+      case 'idle':
+        break;
     }
   }
 
@@ -1268,16 +1291,14 @@ export class WjGrid<T = unknown> {
     const truncated = this.cellTooltip.tooltipTarget(cell);
     if (truncated) {
       this.cellTooltip.showTooltip(truncated, true);
-    } else if (this.cellTooltip.tooltipCell) {
-      this.cellTooltip.hideTooltip();
+    } else {
+      this.cellTooltip.hideIfOpen();
     }
   }
 
   protected onFocusOut(event: FocusEvent): void {
     const target = event.target as Element;
-    if (this.cellTooltip.tooltipCell) {
-      this.cellTooltip.hideTooltip();
-    }
+    this.cellTooltip.hideIfOpen();
     // Decided after the render: a re-sort that moved the focused element has been refocused by
     // the effect by then, and a removed element is recovered by it.
     queueMicrotask(() => {
@@ -1524,6 +1545,7 @@ export class WjGrid<T = unknown> {
       isRtl: () => grid.isRtl(),
       sortSentence: () => grid.sortSentence(),
       sortFromMenu: (columnId, command) => grid.sortFromMenu(columnId, command),
+      endGesture: (how) => grid.endGesture(how),
       get announcer() {
         return grid.announcer;
       },
@@ -1540,6 +1562,9 @@ export class WjGrid<T = unknown> {
         return grid.drag;
       },
       get menu() {
+        return grid.menu;
+      },
+      get menuStatus() {
         return grid.menu;
       },
       get chooser() {

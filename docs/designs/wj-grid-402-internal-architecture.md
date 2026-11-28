@@ -1235,11 +1235,19 @@ squashed, so the `git mv` commit reaches `develop`.
     `end` table. The context gets an `endGesture` member. The four sites call it:
     `column-chooser-state.ts:91–111`, `column-resizing.ts:58–62`, the destroy hook and the
     column-removed effect in `wj-grid.ts`.
+    *   The column-removed effect reads the column of a non-idle gesture only. Its idle branch,
+        which read `resizing.draft()`, is unreachable: every path that sets `IDLE` clears the
+        draft in the same synchronous call, before an effect can run.
+    *   `finishResize()` skips its after-render tooltip step once the grid's `DestroyRef` is
+        destroyed: the destroy hook now runs it through `endGesture('cancel')`, and
+        `afterNextRender` on a destroyed view throws NG0911 (#405).
+*   `features/tooltip/cell-tooltip.spec.ts` and `core/logic/can-hide.spec.ts`: unit specs.
 *   Context: + `menuStatus`, `endGesture` / − none.
 *   Files changed: `grid/wj-grid.ts`, `grid/grid-context.ts`,
     `features/resizing/column-resizing.ts`, `features/column-chooser/column-chooser-state.ts`,
-    `features/tooltip/cell-tooltip.ts`, `features/header-menu/header-menu-state.ts`,
-    `core/logic/can-hide.ts`, `core/contracts/menu-status.ts`.
+    `features/tooltip/cell-tooltip.ts`, `features/tooltip/cell-tooltip.spec.ts`,
+    `features/header-menu/header-menu-state.ts`, `core/logic/can-hide.ts`,
+    `core/logic/can-hide.spec.ts`, `core/contracts/menu-status.ts`.
 
 **Stage 3: focus owner.**
 

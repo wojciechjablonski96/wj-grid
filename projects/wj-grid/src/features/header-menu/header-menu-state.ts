@@ -1,4 +1,6 @@
 import { computed, signal } from '@angular/core';
+import { MenuStatus } from '../../core/contracts/menu-status';
+import { canHide } from '../../core/logic/can-hide';
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { PinSide, wouldPause } from '../../core/logic/pin-layout';
 import { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
@@ -9,7 +11,7 @@ import type { GridContext } from '../../grid/grid-context';
 /**
  * The header menu (#265): which column has it open, its items, and the commands they run.
  */
-export class HeaderMenuState<T> {
+export class HeaderMenuState<T> implements MenuStatus {
   /** The id of the column whose header menu is open, or null (#265, § 1). */
   readonly menuColumn = signal<string | null>(null);
 
@@ -48,14 +50,9 @@ export class HeaderMenuState<T> {
   columnHasMenu(column: WjGridColumn<T>): boolean {
     return (
       !!(column.sortable || column.resizable) ||
-      this.canHide(column) ||
+      canHide(column, this.grid.alwaysShown()) ||
       (column.id === this.grid.alwaysShown() && this.grid.chooserAvailable())
     );
-  }
-
-  /** The user can hide this column: it is `hideable` and not the always-shown column (D4). */
-  canHide(column: WjGridColumn<T>): boolean {
-    return !!column.hideable && column.id !== this.grid.alwaysShown();
   }
 
   private itemsOf(column: WjGridResolvedColumn<T>): MenuItem[] {
@@ -66,7 +63,7 @@ export class HeaderMenuState<T> {
         widths: this.grid.widths(),
         sort: this.grid.sortState(),
         chooser: this.grid.chooserAvailable() && this.columnHasMenu(column.source),
-        hideable: this.canHide(column.source),
+        hideable: canHide(column.source, this.grid.alwaysShown()),
         reorder: this.grid.reorderColumns(),
         shownCount: this.grid.resolved().length,
         pin: this.pinStateOf(column.id),
@@ -167,6 +164,14 @@ export class HeaderMenuState<T> {
       }
     }
     this.menuColumn.set(null);
+  }
+
+  isOpen(): boolean {
+    return this.menuColumn() !== null;
+  }
+
+  close(): void {
+    this.closeMenu(false);
   }
 
   onMenuClosed(reason: MenuCloseReason): void {

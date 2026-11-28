@@ -20,6 +20,7 @@ import type { ColumnResizing } from '../features/resizing/column-resizing';
 import type { MoveMode } from '../features/reordering/move-mode';
 import type { ColumnDrag } from '../features/reordering/column-drag';
 import type { HeaderMenuState } from '../features/header-menu/header-menu-state';
+import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
 
 /**
@@ -70,6 +71,8 @@ export interface GridContext<T> {
   readonly isRtl: () => boolean;
   readonly sortSentence: () => string;
   readonly sortFromMenu: (columnId: string, command: WjGridSortCommand) => void;
+  /** Ends the gesture under way: `commit` keeps what it shows, `cancel` drops it silently. */
+  readonly endGesture: (how: 'commit' | 'cancel') => void;
 
   readonly announcer: GridAnnouncer;
   readonly cellTooltip: CellTooltip<T>;
@@ -77,5 +80,7 @@ export interface GridContext<T> {
   readonly moving: MoveMode<T>;
   readonly drag: ColumnDrag<T>;
   readonly menu: HeaderMenuState<T>;
+  /** The header menu as the other features see it. */
+  readonly menuStatus: MenuStatus;
   readonly chooser: ColumnChooserState<T>;
 }

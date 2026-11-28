@@ -1,4 +1,4 @@
-import { afterNextRender, signal } from '@angular/core';
+import { DestroyRef, afterNextRender, signal } from '@angular/core';
 import { DRAG_THRESHOLD, Gesture, IDLE } from '../../core/contracts/gesture';
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import {
@@ -63,7 +63,7 @@ export class ColumnResizing<T> {
     }
     // A press on a handle in move mode only confirms the mode (§ 6).
     if (this.grid.moving.moveMode) {
-      this.grid.moving.confirmMove();
+      this.grid.endGesture('commit');
       return;
     }
     // A press on a handle in resize mode confirms the mode first (§ 4.1); the host's own
@@ -240,7 +240,7 @@ export class ColumnResizing<T> {
   enterResizeMode(column: WjGridResolvedColumn<T>, width: number, byKey: boolean): void {
     this.grid.cellTooltip.hideTooltip();
     // An open menu closes without moving focus (#265, § 5).
-    this.grid.menu.menuColumn.set(null);
+    this.grid.menuStatus.close();
     this.grid.gesture.set({ kind: 'resize-mode', columnId: column.id, original: width });
     this.draft.set({ columnId: column.id, width, inMode: true });
     // A click is followed by the focus move, which a screen reader reads first.
@@ -377,6 +377,10 @@ export class ColumnResizing<T> {
     }
     this.grid.placeClick = false;
     this.draft.set(null);
+    if (this.grid.injector.get(DestroyRef).destroyed) {
+      // The grid is being destroyed (a gesture cancelled on destroy): nothing renders again.
+      return;
+    }
     // The tooltip was held back during the gesture: offer it again on the focused header.
     afterNextRender(
       () => {

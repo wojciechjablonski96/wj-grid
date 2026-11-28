@@ -1,5 +1,6 @@
 import { computed, isDevMode, signal } from '@angular/core';
 import { ChooserAnnouncement, ChooserDirection, ChooserRow } from './wj-grid-column-chooser';
+import { canHide } from '../../core/logic/can-hide';
 import { listStep, move } from '../../core/logic/column-order';
 import { groupOf, pinGroups } from '../../core/logic/pin-layout';
 import type { GridContext } from '../../grid/grid-context';
@@ -37,7 +38,7 @@ export class ColumnChooserState<T> {
     };
     const rtl = this.grid.isRtl();
     return declared.map((c, i) => {
-      const hideable = this.grid.menu.canHide(c);
+      const hideable = canHide(c, keep);
       const side = sides.get(c.id);
       const space = c.id !== keep && width < (c.hideBelow ?? 0);
       return {
@@ -88,28 +89,9 @@ export class ColumnChooserState<T> {
       }
       return;
     }
-    const press = this.grid.resizing.pressed;
-    if (press) {
-      this.grid.resizing.release();
-      if (press.dragging) {
-        const width = this.grid.resizing.widthAt(press.columnId, press.lastX) ?? press.original;
-        this.grid.resizing.commit(press.columnId, press.original, width);
-      }
-    }
-    const columnPress = this.grid.drag.movePress;
-    if (columnPress) {
-      // A drag drops where it is, as a release would.
-      const target = columnPress.dragging
-        ? this.grid.drag.dropAt(columnPress, columnPress.lastX)
-        : null;
-      this.grid.drag.endColumnPress();
-      if (target) {
-        this.grid.drag.dropColumn(columnPress.columnId, target);
-      }
-    }
-    this.grid.resizing.confirmResize();
-    this.grid.moving.confirmMove();
-    this.grid.menu.closeMenu(false);
+    // A drag drops or commits where it is, as a release would; a mode is confirmed.
+    this.grid.endGesture('commit');
+    this.grid.menuStatus.close();
     this.grid.cellTooltip.hideTooltip();
     this.chooserAnnouncement.set(null);
     this.chooserOpen.set(returnTo);
@@ -118,7 +100,7 @@ export class ColumnChooserState<T> {
   /** Writes a column's visibility when the user can change it and it changes. */
   private setVisible(columnId: string, visible: boolean): boolean {
     const column = this.grid.columns().find((c) => c.id === columnId);
-    if (!column || !this.grid.menu.canHide(column)) {
+    if (!column || !canHide(column, this.grid.alwaysShown())) {
       return false;
     }
     if ((this.grid.visibility()[columnId] ?? column.visible ?? true) === visible) {
