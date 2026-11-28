@@ -2,6 +2,24 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WJ_GRID_EN, WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
+import {
+  settle,
+  headers,
+  headerCell,
+  active,
+  announcement,
+  inMoveMode,
+  findItem,
+  item,
+  press,
+  pointer,
+  focusHeader,
+  gridElement,
+  fakeDelays,
+  elapse,
+  inResizeMode,
+  useGrid,
+} from './testing/grid-dom';
 
 /*
  * Move mode in the grid (#262, PR 3; docs/designs/wj-grid-262-column-reorder.md § 6, D8, D15,
@@ -58,99 +76,29 @@ class MovingHost {
   readonly writes: string[] = [];
 }
 
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 let fixture: ComponentFixture<MovingHost>;
 let host: MovingHost;
 let grid: HTMLElement;
 
-async function settle(): Promise<void> {
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-}
-
 async function setUp(configure: (h: MovingHost) => void = () => undefined): Promise<void> {
   fixture = TestBed.createComponent(MovingHost);
+  useGrid(fixture);
   host = fixture.componentInstance;
   configure(host);
   await settle();
-  grid = fixture.nativeElement.querySelector('wj-grid');
-}
-
-function headers(): string[] {
-  return Array.from(grid.querySelectorAll('[role=columnheader]'), (h) => h.textContent!.trim());
-}
-
-function headerCell(name: string): HTMLElement {
-  return Array.from(grid.querySelectorAll<HTMLElement>('[role=columnheader]')).find(
-    (h) => h.textContent!.trim() === name,
-  )!;
+  grid = gridElement();
 }
 
 function bodyCell(row: number): HTMLElement {
   return grid.querySelector<HTMLElement>(`[role=gridcell][data-row="${row + 1}"]`)!;
 }
 
-function item(label: string): HTMLElement | undefined {
-  return Array.from(grid.querySelectorAll<HTMLElement>('[role^=menuitem]')).find(
-    (i) => i.textContent!.trim() === label,
-  );
-}
-
-function announcement(): string {
-  return grid.querySelector('[aria-live="polite"][aria-atomic="true"]')!.textContent!.trim();
-}
-
-function active(): HTMLElement {
-  return document.activeElement as HTMLElement;
-}
-
-function inMode(): boolean {
-  return grid.querySelector('.header')!.classList.contains('move-mode');
-}
-
-async function press(keys: string): Promise<void> {
-  await userEvent.keyboard(keys);
-  await settle();
-}
-
-/** Focuses a header by keyboard, from the first data cell, without clicking it. */
-async function focusHeader(col: number): Promise<void> {
-  await userEvent.click(bodyCell(0));
-  await userEvent.keyboard('{ArrowUp}');
-  const next = host.dir() === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}';
-  for (let i = 0; i < col; i++) {
-    await userEvent.keyboard(next);
-  }
-  await settle();
-}
-
 /** Move column from the header menu, opened by keyboard on the header at `col` (CUJ 2). */
 async function startMove(col: number): Promise<void> {
   await focusHeader(col);
   await press('{Alt>}{ArrowDown}{/Alt}');
-  await userEvent.click(item(T.menuMove)!);
+  await userEvent.click(item(T.menuMove));
   await settle();
-}
-
-function pointer(target: Element, type: string, clientX: number, init: PointerEventInit = {}) {
-  target.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      isPrimary: true,
-      button: 0,
-      pointerId: 1,
-      pointerType: 'mouse',
-      clientX,
-      ...init,
-    }),
-  );
 }
 
 /** A tap on a header, a quarter of its width in from its left or right edge. */
@@ -164,16 +112,12 @@ async function tap(name: string, half: 'left' | 'right'): Promise<void> {
   await settle();
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 describe('WjGrid move mode', () => {
   describe('CUJ 2: move a column with the keyboard', () => {
     it('Move column outlines the header, keeps focus on it and announces the mode', async () => {
       await setUp();
       await startMove(2);
-      expect(inMode()).toBe(true);
+      expect(inMoveMode()).toBe(true);
       expect(headerCell('Id').classList).toContain('moving');
       expect(active()).toBe(headerCell('Id'));
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
@@ -186,7 +130,7 @@ describe('WjGrid move mode', () => {
       await press('{ArrowLeft}');
       expect(headers()).toEqual(['Name', 'Id', 'Age', 'City']);
       expect(active()).toBe(headerCell('Id'));
-      expect(inMode()).toBe(true);
+      expect(inMoveMode()).toBe(true);
       await expect.poll(announcement).toBe(T.columnPosition('Id', 2, 4));
       await press('{ArrowLeft}');
       expect(headers()).toEqual(['Id', 'Name', 'Age', 'City']);
@@ -195,7 +139,7 @@ describe('WjGrid move mode', () => {
       expect(host.writes).toEqual([]);
 
       await press('{Enter}');
-      expect(inMode()).toBe(false);
+      expect(inMoveMode()).toBe(false);
       expect(headerCell('Id').classList).not.toContain('moving');
       expect(host.order()).toEqual(['id', 'name', 'age', 'city']);
       expect(host.writes).toEqual(['order']);
@@ -223,7 +167,7 @@ describe('WjGrid move mode', () => {
       await press('{ArrowLeft}');
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
       expect(announcement()).toBe(T.columnPosition('Name', 1, 4));
-      expect(inMode()).toBe(true);
+      expect(inMoveMode()).toBe(true);
     });
 
     it('Escape puts the column back, says so and writes nothing', async () => {
@@ -232,7 +176,7 @@ describe('WjGrid move mode', () => {
       await press('{ArrowLeft}{ArrowLeft}');
       await press('{Escape}');
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
-      expect(inMode()).toBe(false);
+      expect(inMoveMode()).toBe(false);
       expect(announcement()).toBe(T.moveCancelled('Id', 3, 4));
       expect(host.writes).toEqual([]);
       expect(active()).toBe(headerCell('Id'));
@@ -242,9 +186,10 @@ describe('WjGrid move mode', () => {
       await setUp();
       await startMove(2);
       await press('{ArrowLeft}{ArrowRight}');
+      fakeDelays();
       await press('{Enter}');
-      expect(inMode()).toBe(false);
-      await delay(400);
+      expect(inMoveMode()).toBe(false);
+      await elapse();
       expect(host.writes).toEqual([]);
       expect(announcement()).toBe('');
     });
@@ -254,7 +199,7 @@ describe('WjGrid move mode', () => {
       await startMove(2);
       await press('{ArrowRight}');
       await press('{Tab}');
-      expect(inMode()).toBe(false);
+      expect(inMoveMode()).toBe(false);
       expect(host.order()).toEqual(['name', 'age', 'city', 'id']);
       expect(host.writes).toEqual(['order']);
       expect(active()).not.toBe(headerCell('Id'));
@@ -264,8 +209,8 @@ describe('WjGrid move mode', () => {
       await setUp();
       await startMove(1);
       await press('{Alt>}{ArrowDown}{/Alt}');
-      expect(item(T.menuMove)).toBeUndefined();
-      expect(inMode()).toBe(true);
+      expect(findItem(T.menuMove)).toBeUndefined();
+      expect(inMoveMode()).toBe(true);
     });
   });
 
@@ -275,7 +220,7 @@ describe('WjGrid move mode', () => {
       await startMove(3);
       await tap('Name', 'right');
       expect(headers()).toEqual(['Name', 'City', 'Age', 'Id']);
-      expect(inMode()).toBe(false);
+      expect(inMoveMode()).toBe(false);
       expect(host.order()).toEqual(['name', 'city', 'age', 'id']);
       expect(host.writes).toEqual(['order']);
       expect(headerCell('Name').getAttribute('aria-sort')).not.toBe('ascending');
@@ -299,7 +244,7 @@ describe('WjGrid move mode', () => {
       pointer(name, 'pointermove', x - 40, { pointerType: 'touch' });
       pointer(name, 'pointercancel', x - 40, { pointerType: 'touch' });
       await settle();
-      expect(inMode()).toBe(true);
+      expect(inMoveMode()).toBe(true);
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
       expect(host.writes).toEqual([]);
     });
@@ -310,7 +255,7 @@ describe('WjGrid move mode', () => {
       await press('{ArrowRight}');
       await userEvent.click(headerCell('Age'));
       await settle();
-      expect(inMode()).toBe(false);
+      expect(inMoveMode()).toBe(false);
       expect(host.order()).toEqual(['name', 'id', 'age', 'city']);
       expect(headerCell('Age').getAttribute('aria-sort')).not.toBe('ascending');
     });
@@ -321,7 +266,7 @@ describe('WjGrid move mode', () => {
       await press('{ArrowLeft}');
       await userEvent.click(bodyCell(3));
       await settle();
-      expect(inMode()).toBe(false);
+      expect(inMoveMode()).toBe(false);
       expect(host.order()).toEqual(['name', 'id', 'age', 'city']);
       expect(host.writes).toEqual(['order']);
     });
@@ -336,9 +281,9 @@ describe('WjGrid move mode', () => {
       pointer(handle, 'pointermove', x + 60);
       pointer(handle, 'pointerup', x + 60);
       await settle();
-      expect(inMode()).toBe(false);
+      expect(inMoveMode()).toBe(false);
       expect(host.order()).toEqual(['age', 'name', 'id', 'city']);
-      expect(grid.querySelector('.header')!.classList).not.toContain('resize-mode');
+      expect(inResizeMode()).toBe(false);
       expect(host.writes).toEqual(['order']);
     });
   });
@@ -357,10 +302,11 @@ describe('WjGrid move mode', () => {
     it('ends without a word when the app removes the column', async () => {
       await setUp();
       await startMove(3);
+      fakeDelays();
       host.columns.update((columns) => columns.filter((c) => c.id !== 'city'));
       await settle();
-      expect(inMode()).toBe(false);
-      await delay(400);
+      expect(inMoveMode()).toBe(false);
+      await elapse();
       expect(announcement()).toBe('');
       expect(host.writes).toEqual([]);
     });
@@ -371,7 +317,7 @@ describe('WjGrid move mode', () => {
       await press('{ArrowLeft}');
       host.order.set(['city', 'name', 'age', 'id']);
       await settle();
-      expect(inMode()).toBe(true);
+      expect(inMoveMode()).toBe(true);
       expect(headers()).toEqual(['City', 'Name', 'Id', 'Age']);
       await press('{Enter}');
       expect(host.order()).toEqual(['city', 'name', 'id', 'age']);
@@ -388,5 +334,138 @@ describe('WjGrid move mode', () => {
       await tap('Name', 'left');
       expect(headers()).toEqual(['Name', 'City', 'Age', 'Id']);
     });
+  });
+});
+
+/*
+ * Characterization of today's move mode before the internal refactor (#403,
+ * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ */
+describe('WjGrid move mode, characterization (#403)', () => {
+  function keydown(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    active().dispatchEvent(event);
+    return event;
+  }
+
+  it('commits the order shown when focus leaves by script', async () => {
+    await setUp();
+    await startMove(2);
+    await press('{ArrowLeft}');
+    expect(headers()).toEqual(['Name', 'Id', 'Age', 'City']);
+
+    active().blur();
+    await settle();
+
+    expect(inMoveMode()).toBe(false);
+    expect(host.order()).toEqual(['name', 'id', 'age', 'city']);
+    expect(host.writes).toEqual(['order']);
+  });
+
+  it('stays in move mode when the header that lost focus is no longer in the page', async () => {
+    await setUp();
+    await startMove(2);
+    await press('{ArrowLeft}');
+
+    headerCell('Id').remove();
+    await settle();
+
+    expect(inMoveMode()).toBe(true);
+    expect(host.writes).toEqual([]);
+  });
+
+  it('keeps the mode on a click whose press started on another header', async () => {
+    await setUp();
+    await startMove(3);
+    const name = headerCell('Name');
+    const age = headerCell('Age');
+    const x = name.getBoundingClientRect().left + 8;
+    pointer(name, 'pointerdown', x, { pointerType: 'touch' });
+    pointer(name, 'pointerup', x, { pointerType: 'touch' });
+    age.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: x }));
+    await settle();
+
+    expect(inMoveMode()).toBe(true);
+    expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
+    expect(host.writes).toEqual([]);
+  });
+
+  it('commits the order shown on a click on a data cell that leaves focus on the header', async () => {
+    await setUp();
+    await startMove(2);
+    await press('{ArrowLeft}');
+
+    bodyCell(3).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await settle();
+
+    expect(inMoveMode()).toBe(false);
+    expect(host.order()).toEqual(['name', 'id', 'age', 'city']);
+  });
+
+  it('sends the column to the near edge of its own group on a tap in another pin group', async () => {
+    await setUp((h) =>
+      h.columns.update((cs) =>
+        cs.map((c) =>
+          c.id === 'name'
+            ? { ...c, pinned: 'start' as const }
+            : c.id === 'city'
+              ? { ...c, pinned: 'end' as const }
+              : c,
+        ),
+      ),
+    );
+    await startMove(2);
+    expect(active()).toBe(headerCell('Id'));
+
+    await tap('Name', 'right');
+    expect(headers()).toEqual(['Name', 'Id', 'Age', 'City']);
+    expect(host.order()).toEqual(['name', 'id', 'age', 'city']);
+
+    await startMove(1);
+    expect(active()).toBe(headerCell('Id'));
+    await tap('City', 'left');
+    expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
+    expect(host.order()).toEqual(['name', 'age', 'id', 'city']);
+  });
+
+  it('ends move mode without a write when the column is removed', async () => {
+    await setUp();
+    await startMove(2);
+    await press('{ArrowLeft}');
+
+    host.columns.update((cs) => cs.filter((c) => c.id !== 'id'));
+    await settle();
+
+    expect(inMoveMode()).toBe(false);
+    expect(host.writes).toEqual([]);
+    expect(headers()).toEqual(['Name', 'Age', 'City']);
+  });
+
+  it('prevents the default of every move-mode key except Tab, Alt+Enter and keys it passes on', async () => {
+    await setUp();
+    await startMove(1);
+
+    expect(keydown('ArrowRight').defaultPrevented).toBe(true);
+    await settle();
+    expect(keydown('ArrowLeft', { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(keydown('ArrowUp').defaultPrevented).toBe(true);
+    expect(keydown(' ').defaultPrevented).toBe(true);
+    expect(keydown('Home', { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(keydown('F10', { shiftKey: true }).defaultPrevented).toBe(true);
+    expect(keydown('a').defaultPrevented).toBe(false);
+    expect(keydown('Enter', { altKey: true }).defaultPrevented).toBe(false);
+    expect(inMoveMode()).toBe(true);
+
+    expect(keydown('Escape').defaultPrevented).toBe(true);
+    await settle();
+    expect(inMoveMode()).toBe(false);
+
+    await startMove(1);
+    expect(keydown('Enter').defaultPrevented).toBe(true);
+    await settle();
+    expect(inMoveMode()).toBe(false);
+
+    await startMove(1);
+    expect(keydown('Tab').defaultPrevented).toBe(false);
   });
 });

@@ -9,6 +9,18 @@ import {
   WjGridSortKey,
 } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
+import {
+  settle,
+  headerCell,
+  announcement,
+  description,
+  press,
+  focusHeader,
+  headers,
+  gridElement,
+  inResizeMode,
+  useGrid,
+} from './testing/grid-dom';
 
 /*
  * Sorting in a real browser (docs/designs/wj-grid-260-sorting.md): header keys and pointer,
@@ -67,34 +79,17 @@ class SortHost {
   readonly sort = signal<readonly WjGridSortKey[]>([]);
 }
 
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 let fixture: ComponentFixture<SortHost>;
 let host: SortHost;
 let grid: HTMLElement;
 
-async function settle(): Promise<void> {
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-}
-
 async function setUp(configure: (h: SortHost) => void = () => undefined): Promise<void> {
   fixture = TestBed.createComponent(SortHost);
+  useGrid(fixture);
   host = fixture.componentInstance;
   configure(host);
   await settle();
-  grid = fixture.nativeElement.querySelector('wj-grid');
-}
-
-function headerCell(name: string): HTMLElement {
-  return Array.from(grid.querySelectorAll<HTMLElement>('[role=columnheader]')).find(
-    (h) => h.textContent!.trim() === name,
-  )!;
+  grid = gridElement();
 }
 
 function names(): string[] {
@@ -103,33 +98,6 @@ function names(): string[] {
       (a, b) => Number(a.getAttribute('aria-rowindex')) - Number(b.getAttribute('aria-rowindex')),
     )
     .map((row) => row.querySelector('[data-col="0"]')!.textContent!.trim());
-}
-
-function announcement(): string {
-  return grid.querySelector('[aria-live="polite"][aria-atomic="true"]')!.textContent!.trim();
-}
-
-function description(header: HTMLElement): string {
-  return header
-    .getAttribute('aria-describedby')!
-    .split(' ')
-    .map((id) => grid.querySelector(`[id="${id}"]`)!.textContent!.trim())
-    .join(' | ');
-}
-
-/** Focuses a header by keyboard, from the first data cell, without clicking it. */
-async function focusHeader(col: number): Promise<void> {
-  await userEvent.click(grid.querySelector('[aria-rowindex="2"] [data-col="0"]')!);
-  await userEvent.keyboard('{ArrowUp}');
-  for (let i = 0; i < col; i++) {
-    await userEvent.keyboard('{ArrowRight}');
-  }
-  await settle();
-}
-
-async function press(keys: string): Promise<void> {
-  await userEvent.keyboard(keys);
-  await settle();
 }
 
 describe('WjGrid sorting', () => {
@@ -265,7 +233,7 @@ describe('WjGrid sorting', () => {
       await settle();
 
       expect(host.sort()).toEqual([]);
-      expect(grid.querySelector('.header')!.classList).toContain('resize-mode');
+      expect(inResizeMode()).toBe(true);
     });
 
     it('sorts on a click with no press before it, as a screen reader sends', async () => {
@@ -332,7 +300,7 @@ describe('WjGrid sorting', () => {
         h.sort.set([{ columnId: 'city', direction: 'asc' }]);
       });
 
-      expect(headerCell('City')).toBeUndefined();
+      expect(headers()).not.toContain('City');
       expect(names()).toEqual(['Dario', 'Bruno', 'anna', 'Carla']);
     });
 
@@ -379,5 +347,22 @@ describe('WjGrid sorting', () => {
       expect(grid.querySelector('[aria-describedby]')).toBeNull();
       expect(grid.querySelector('.sort-indicator')).toBeNull();
     });
+  });
+});
+
+/*
+ * Characterization of today's sorting before the internal refactor (#403,
+ * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ */
+describe('WjGrid sorting, characterization (#403)', () => {
+  it('a click on a header that cannot sort does not sort', async () => {
+    await setUp();
+
+    await userEvent.click(headerCell('Id'));
+    await settle();
+
+    expect(host.sort()).toEqual([]);
+    expect(names()).toEqual(['Carla', 'anna', 'Bruno', 'Dario']);
+    expect(announcement()).toBe('');
   });
 });

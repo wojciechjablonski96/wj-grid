@@ -151,6 +151,32 @@ Internal pure helpers:
 - Writes to the `sort`, `widths`, `order`, `visibility` and `pinning` models reach the consumer
   through two-way binding.
 
+## Keyboard contract
+
+`WjGrid.onKeydown` (host `keydown`) takes a key in the levels below, top to bottom; the first
+level that applies ends it. Before it, out of band: `CellTooltip`'s capture listener on the
+document takes Escape while a tooltip is open, and `WjGridHeaderMenu` and `WjGridColumnChooser`
+handle the keys inside their own popovers. The refactor of #402
+(`docs/designs/wj-grid-402-internal-architecture.md`) keeps this table; the specs marked
+"characterization (#403)" pin each row's `preventDefault()`.
+
+| Level | Guard | Effect | `preventDefault()` |
+| :--- | :--- | :--- | :--- |
+| guards | no active cell, target not one of this grid's cells (a nested grid's cell is not), `defaultPrevented`, or `isComposing` | none | no |
+| resize press | a pointer is down on a resize handle | Escape releases the press; after a drag it also restores the width and announces the cancel. Every other key waits | every key |
+| column press | a mouse is down on a header (`ColumnDrag`) | Escape ends the press, or cancels its drag with an announcement; either way the click that follows does not sort. Every other key waits | every key |
+| resize mode | `ColumnResizing.resizeMode` | `onResizeKey`, through `applyResizeKey`: arrows step, Home goes to the minimum, End fits, Delete or Backspace reset, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys, Shift+F10 and modified arrows do nothing. Exclusive, whatever the key | as `applyResizeKey` says: every key but Tab, Alt+Enter and the keys it passes on (letters, for one) |
+| move mode | `MoveMode.moveMode` | `onMoveKey`, through `applyMoveKey`: arrows step, Home/End go to the group's edge, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys (Space among them), Shift+F10 and modified keys do nothing. Exclusive, whatever the key | as `applyMoveKey` says: every key but Tab, Alt+Enter and the keys it passes on |
+| interaction mode | the active cell is open | from the open cell only (a key from another cell is ignored): Tab and Shift+Tab cycle the cell's widgets, wrapping; Escape or F2 close the cell and focus it. Every other key is the content's | Tab when the cell has widgets, Escape, F2 |
+| widget target | navigation mode, the target is inside the cell, not the cell | none: the key stays with the widget | no |
+| menu key | a header with a menu, and Alt+ArrowDown, Shift+F10 or ContextMenu | opens the header menu (not on a repeat) | yes |
+| Ctrl/Cmd+Enter | a resizable header, no Alt or Shift, not a repeat | enters resize mode, announced at once | yes |
+| Enter | a sortable header, no Ctrl, Cmd or Alt | sorts from the active cell (Shift adds a key; not on a repeat) | yes |
+| Enter or F2 | no modifier | opens the active cell (from `active`, which may be ahead of DOM focus) and focuses its first widget; a cell without widgets ignores the key | only when the cell has widgets |
+| `nextCell` returns `null` | a key `nextCell` does not take (Tab, letters, Alt+key) | none | no |
+| `nextCell` returns `RESERVED` | a key the grid reserves without moving | none; the active cell stays | yes |
+| a move | an arrow, Home/End, Ctrl+Home/End, PageUp/PageDown; from the active cell, header only when there are no rows | moves the active cell and reveals it (Ctrl+Home to the top) | yes |
+
 ## Verification
 
 - Run (from `client/`): `ng test wj-grid`

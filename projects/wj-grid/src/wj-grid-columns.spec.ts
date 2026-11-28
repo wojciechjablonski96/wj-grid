@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WjGrid, WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
 import type { MockInstance } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { settle, headers, cell, active, gridElement, useGrid } from './testing/grid-dom';
 
 /*
  * The column order and the user's visibility, driven from outside (#262, PR 1;
@@ -54,46 +55,21 @@ class ColumnsHost {
   readonly writes: string[] = [];
 }
 
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 let fixture: ComponentFixture<ColumnsHost>;
 let host: ColumnsHost;
 let grid: HTMLElement;
 
-async function settle(): Promise<void> {
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-}
-
 async function setUp(configure: (h: ColumnsHost) => void = () => undefined): Promise<void> {
   fixture = TestBed.createComponent(ColumnsHost);
+  useGrid(fixture);
   host = fixture.componentInstance;
   configure(host);
   await settle();
-  grid = fixture.nativeElement.querySelector('wj-grid');
-}
-
-function headers(): string[] {
-  return Array.from(grid.querySelectorAll('[role=columnheader]'), (h) => h.textContent!.trim());
+  grid = gridElement();
 }
 
 function table(): HTMLElement {
   return grid.querySelector('[role=grid]') as HTMLElement;
-}
-
-function active(): HTMLElement {
-  return document.activeElement as HTMLElement;
-}
-
-function cell(ariaRowIndex: number, col: number): HTMLElement {
-  return grid.querySelector(
-    `[aria-rowindex="${ariaRowIndex}"] [data-wj-grid-cell][data-col="${col}"]`,
-  ) as HTMLElement;
 }
 
 /** The first data row's cells, as [aria-colindex, text], in DOM order. */

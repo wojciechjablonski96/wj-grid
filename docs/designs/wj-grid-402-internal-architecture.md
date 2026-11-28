@@ -130,8 +130,8 @@ parts are not written down or checked anywhere.
 
 ## Open Questions
 
-*   **Naming of stateful classes**: the rule in Detailed Implementation ("Naming rules applied
-    in this plan") is applied by this plan. The author confirms or changes it before stage 1.
+*   **Naming of stateful classes**: confirmed by the author with stage 0 (#403); the rule in
+    Detailed Implementation ("Naming rules applied in this plan") holds for stages 1–9.
 
 The manual checks each stage requires are listed in the Verification Plan.
 
@@ -561,7 +561,7 @@ Today's branches of `onKeydown` and their outcomes (the keyboard contract table)
 | column press (:945–960) | `ColumnDrag.onKey` (Escape also calls `gate.swallowNext()`) | every key | exclusive |
 | resize mode (:961–964) | `ColumnResizing.onKey` (today `onResizeKey`) | only when `applyResizeKey` says so | exclusive |
 | move mode (:965–968) | `MoveMode.onKey` (today `onMoveKey`) | as `onMoveKey` does | exclusive |
-| interaction mode (:969–972) | `GridFocus.onInteractionKey` | as `onInteractionKey` does (Tab is not prevented) | exclusive |
+| interaction mode (:969–972) | `GridFocus.onInteractionKey` | as `onInteractionKey` does (Tab and Shift+Tab when the cell has widgets, Escape, F2) | exclusive |
 | widget target (:973–975) | router | no | return |
 | menu key (:979–986) | `HeaderMenuState.onKey` | yes | `'stop'` |
 | Ctrl/Cmd+Enter (:987–999) | `ColumnResizing.onKey` | yes | `'stop'` |
@@ -1156,18 +1156,18 @@ interim carry `TODO(stage 9)`. The context members change as follows (names from
     | Nested grid | `wj-grid-focus.spec.ts` | the outer grid ignores keys from the inner one |
     | Move mode, programmatic focus-out | `wj-grid-moving.spec.ts` | the committed order equals the preview shown before focus left |
     | Focus-out with a removed target (`isConnected` false), move mode | `wj-grid-moving.spec.ts` | move mode stays |
-    | Focus-out with a removed target (`isConnected` false), open cell | `wj-grid-focus.spec.ts` | the open cell stays |
+    | Focus-out with a removed target (`isConnected` false), open cell | `wj-grid-focus.spec.ts` | the focus-out keeps the cell open; the render that follows closes it and focuses the cell |
     | Arrow keys and Tab with no open cell | `wj-grid-focus.spec.ts` | navigation, not interaction |
     | Interaction mode, an arrow key | `wj-grid-focus.spec.ts` | the active cell does not move |
     | Enter/F2 pressed while `active` points to a cell that does not yet hold DOM focus | `wj-grid-focus.spec.ts` | the active cell opens |
-    | Re-sort with focus in a widget | `wj-grid-sorting.spec.ts` | focus stays in the widget |
-    | Opener header gone when the menu closes | `wj-grid-menu.spec.ts` | focus goes to the active cell |
+    | Re-sort with focus in a widget | `wj-grid-focus.spec.ts` | focus stays in the widget |
+    | Opener header gone when the menu closes (its column removed) | `wj-grid-menu.spec.ts` | the menu closes; focus goes to the header now in its place |
     | Tooltip on focusin during an undragged resize press, and during a column press below `DRAG_THRESHOLD` | `wj-grid-resizing.spec.ts`, `wj-grid-dragging.spec.ts` | the tooltip shows |
     | Open the chooser during an undragged resize press, and during an undragged column press | `wj-grid-chooser.spec.ts` | no resize mode, no width change, no sort |
     | Open the chooser during a dragged resize press, and a dragged column press | `wj-grid-chooser.spec.ts` | the width or order where the pointer is, kept |
-    | Column removed during each gesture kind and phase | `wj-grid-columns.spec.ts` | the gesture ends silently; no announcement |
+    | Column removed during each gesture kind and phase | `wj-grid-resizing.spec.ts`, `wj-grid-dragging.spec.ts`, `wj-grid-moving.spec.ts` | the gesture ends silently; no announcement |
     | Destroy during an undragged resize press, a dragged resize press, and in resize mode | `wj-grid-resizing.spec.ts` | no error, no focus moved |
-    | A column whose only menu items are Move column or the Pin items | `wj-grid-menu.spec.ts` | no menu glyph, no menu |
+    | A column whose only menu items are Move column or the Pin items | `wj-grid-pinning.spec.ts` | no menu glyph, no menu |
     | Escape on a column press, then the click | `wj-grid-dragging.spec.ts` | the click does not sort |
     | `preventDefault` per branch of the keyboard contract table | `wj-grid-focus.spec.ts`, `wj-grid-resizing.spec.ts`, `wj-grid-moving.spec.ts` | `defaultPrevented` as in the table |
 
@@ -1179,15 +1179,20 @@ interim carry `TODO(stage 9)`. The context members change as follows (names from
     the committed baseline `client/projects/wj-grid/etc/wj-grid.api.md`. `api-extractor.json`
     sets:
     *   `mainEntryPointFilePath: "<projectFolder>/../../dist/wj-grid/types/wojciechjablonski-grid.d.ts"`;
-    *   `compiler.tsconfigFilePath: "<projectFolder>/tsconfig.lib.json"`;
+    *   `compiler.overrideTsconfig` with `files` set to that `.d.ts` only, and no `paths`
+        (stage 0, #403: `tsconfig.lib.json` makes API Extractor read the `.ts` sources, which
+        fails with `ae-wrong-input-file-type`, and the root `paths` map the package name back to
+        `src/`);
     *   `apiReport.enabled: true`, `apiReport.reportFolder: "<projectFolder>/etc/"`,
         `apiReport.reportFileName: "wj-grid"`;
     *   `docModel.enabled: false`, `dtsRollup.enabled: false`;
-    *   `messages.extractorMessageReporting["ae-forgotten-export"]: { logLevel: "none",
-        addToApiReportFile: false }`.
+    *   `messages.extractorMessageReporting["ae-forgotten-export"]` and
+        `["ae-missing-release-tag"]`: `{ logLevel: "none", addToApiReportFile: false }` (the
+        library uses no release tags), and `tsdocMessageReporting.default.logLevel: "none"` (its
+        comments are JSDoc, not TSDoc).
 
     Stage 0 also confirms that API Extractor runs cleanly on this TypeScript version
-    (`client/package.json`: `~6.0.2`). If it cannot, record that in the issue and fall back to
+    (`client/package.json`: `~6.0.2`; confirmed with API Extractor 7.60.1, which bundles 6.0.3). If it cannot, record that in the issue and fall back to
     diffing the built `.d.ts` file.
 *   Record the baseline in the issue: line counts and coverage.
 

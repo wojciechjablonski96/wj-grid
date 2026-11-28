@@ -2,6 +2,18 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WJ_GRID_EN, WjGrid, WjGridApi, WjGridColumn, WjGridPin } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
+import {
+  settle,
+  headers,
+  headerCell,
+  announcement,
+  pointer,
+  gridElement,
+  frames,
+  inMoveMode,
+  inResizeMode,
+  useGrid,
+} from './testing/grid-dom';
 
 /*
  * Moving a column by mouse drag (#262, PR 4; docs/designs/wj-grid-262-column-reorder.md § 9, D6,
@@ -64,50 +76,21 @@ class DraggingHost {
   api: WjGridApi<Person> | undefined;
 }
 
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 let fixture: ComponentFixture<DraggingHost>;
 let host: DraggingHost;
 let grid: HTMLElement;
 
-async function settle(): Promise<void> {
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-}
-
 async function setUp(configure: (h: DraggingHost) => void = () => undefined): Promise<void> {
   fixture = TestBed.createComponent(DraggingHost);
+  useGrid(fixture);
   host = fixture.componentInstance;
   configure(host);
   await settle();
-  grid = fixture.nativeElement.querySelector('wj-grid');
-}
-
-function headers(): string[] {
-  return Array.from(grid.querySelectorAll('[role=columnheader]'), (h) => h.textContent!.trim());
-}
-
-function headerCell(name: string): HTMLElement {
-  return Array.from(grid.querySelectorAll<HTMLElement>('[role=columnheader]')).find(
-    (h) => h.textContent!.trim() === name,
-  )!;
+  grid = gridElement();
 }
 
 function bodyCell(row: number): HTMLElement {
   return grid.querySelector<HTMLElement>(`[role=gridcell][data-row="${row + 1}"]`)!;
-}
-
-function announcement(): string {
-  return grid.querySelector('[aria-live="polite"][aria-atomic="true"]')!.textContent!.trim();
 }
 
 function dragging(): boolean {
@@ -116,21 +99,6 @@ function dragging(): boolean {
 
 function dropLine(): HTMLElement | null {
   return grid.querySelector<HTMLElement>('.drop-line');
-}
-
-function pointer(target: Element, type: string, clientX: number, init: PointerEventInit = {}) {
-  target.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      isPrimary: true,
-      button: 0,
-      pointerId: 1,
-      pointerType: 'mouse',
-      clientX,
-      ...init,
-    }),
-  );
 }
 
 /** The x a quarter of a header's width in from its left or right edge. */
@@ -350,9 +318,7 @@ describe('WjGrid mouse drag', () => {
       await setUp(wide);
       const right = grid.getBoundingClientRect().left + grid.clientLeft + grid.clientWidth - 4;
       const cell = await grab('Name', right);
-      await delay(1000);
-      await settle();
-      expect(grid.scrollLeft).toBe(grid.scrollWidth - grid.clientWidth);
+      await expect.poll(() => grid.scrollLeft).toBe(grid.scrollWidth - grid.clientWidth);
 
       await release(cell, right);
       expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
@@ -365,9 +331,7 @@ describe('WjGrid mouse drag', () => {
       const start = grid.scrollLeft;
       const left = grid.getBoundingClientRect().left + grid.clientLeft + 4;
       const cell = await grab('City', left);
-      await delay(200);
-      await settle();
-      expect(grid.scrollLeft).toBeLessThan(start);
+      await expect.poll(() => grid.scrollLeft).toBeLessThan(start);
       await release(cell, left);
     });
 
@@ -375,7 +339,7 @@ describe('WjGrid mouse drag', () => {
       await setUp(wide);
       const box = grid.getBoundingClientRect();
       const cell = await grab('Name', box.left + box.width / 2 + 10);
-      await delay(200);
+      await frames(10);
       expect(grid.scrollLeft).toBe(0);
       await release(cell, box.left + box.width / 2 + 10);
     });
@@ -420,7 +384,7 @@ describe('WjGrid mouse drag', () => {
       await userEvent.click(bodyCell(0));
       await userEvent.keyboard('{ArrowUp}{Control>}{Enter}{/Control}');
       await settle();
-      expect(grid.querySelector('.header')!.classList).toContain('resize-mode');
+      expect(inResizeMode()).toBe(true);
       const cell = await grab('Age', quarter('City', 'right'));
       expect(dragging()).toBe(false);
       await release(cell, quarter('City', 'right'));
@@ -437,7 +401,7 @@ describe('WjGrid mouse drag', () => {
       )!;
       await userEvent.click(move);
       await settle();
-      expect(grid.querySelector('.header')!.classList).toContain('move-mode');
+      expect(inMoveMode()).toBe(true);
       await grab('Age', quarter('City', 'right'));
       expect(dragging()).toBe(false);
     });
@@ -505,7 +469,7 @@ describe('WjGrid mouse drag', () => {
       await settle();
 
       const cell = await grab('Name', quarter('Age', 'right'));
-      await delay(200);
+      await frames(10);
       await settle();
       expect(grid.scrollLeft).toBe(80);
       const line = dropLine()!.getBoundingClientRect();
@@ -539,8 +503,8 @@ describe('WjGrid mouse drag', () => {
       expect(x - box().left).toBeGreaterThan(48);
 
       const cell = await grab('City', x);
-      // Long enough to scroll back to Id's left half: the drop then goes before Id.
-      await delay(500);
+      // Back to the start: x is then over Id's left half, so the drop goes before Id.
+      await expect.poll(() => grid.scrollLeft).toBe(0);
       await settle();
       expect(grid.scrollLeft).toBeLessThan(start);
       const line = dropLine()!.getBoundingClientRect();
@@ -556,7 +520,7 @@ describe('WjGrid mouse drag', () => {
       const middleX = (box().left + 96 + box().right) / 2;
 
       const cell = await grab('Id', middleX);
-      await delay(200);
+      await frames(10);
       await settle();
       expect(grid.scrollLeft).toBe(40);
       await release(cell, middleX);
@@ -589,11 +553,109 @@ describe('WjGrid mouse drag', () => {
         const x = headerCell('Age').getBoundingClientRect().left - 8;
 
         const cell = await grab('City', x);
-        await delay(100);
-        await settle();
-        expect(grid.scrollLeft).toBeGreaterThan(start);
+        await expect.poll(() => grid.scrollLeft).toBeGreaterThan(start);
         await release(cell, x);
       });
     });
+  });
+});
+
+/*
+ * Characterization of today's column drag before the internal refactor (#403,
+ * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ */
+describe('WjGrid mouse drag, characterization (#403)', () => {
+  function keydown(init: KeyboardEventInit): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    (document.activeElement ?? grid).dispatchEvent(event);
+    return event;
+  }
+
+  it('shows the tooltip on focusin during a press below the threshold', async () => {
+    await setUp((h) =>
+      h.rows.set([{ id: 0, name: 'N'.repeat(400), age: 0, city: 'C0' }, ...people(5).slice(1)]),
+    );
+    const cell = headerCell('Age');
+    pointer(cell, 'pointerdown', middle('Age'));
+
+    bodyCell(0).focus();
+    await settle();
+
+    expect(grid.querySelector('.tooltip')!.matches(':popover-open')).toBe(true);
+    pointer(cell, 'pointerup', middle('Age'));
+    await settle();
+  });
+
+  it('prevents a key other than Escape during a press, and the press goes on', async () => {
+    await setUp();
+    await userEvent.click(bodyCell(0));
+    const cell = headerCell('Name');
+    pointer(cell, 'pointerdown', middle('Name'));
+
+    expect(keydown({ key: 'a' }).defaultPrevented).toBe(true);
+    expect(keydown({ key: 'ArrowDown' }).defaultPrevented).toBe(true);
+    expect(keydown({ key: 'Tab' }).defaultPrevented).toBe(true);
+    await settle();
+    expect(document.activeElement).toBe(bodyCell(0));
+
+    pointer(cell, 'pointermove', middle('Name') + 2);
+    pointer(cell, 'pointermove', quarter('City', 'right'));
+    await settle();
+    expect(dragging()).toBe(true);
+    expect(keydown({ key: 'Escape' }).defaultPrevented).toBe(true);
+    await settle();
+    expect(dragging()).toBe(false);
+    await release(cell, quarter('City', 'right'));
+    expect(host.writes).toEqual([]);
+  });
+
+  it('ignores another pointer during a press and during a drag', async () => {
+    await setUp();
+    const cell = headerCell('Name');
+    pointer(cell, 'pointerdown', middle('Name'));
+    pointer(cell, 'pointermove', quarter('City', 'right'), { pointerId: 2 });
+    await settle();
+    expect(dragging()).toBe(false);
+
+    pointer(cell, 'pointermove', middle('Name') + 2);
+    pointer(cell, 'pointermove', quarter('City', 'right'));
+    await settle();
+    pointer(cell, 'pointerup', quarter('Age', 'left'), { pointerId: 2 });
+    pointer(cell, 'pointercancel', quarter('Age', 'left'), { pointerId: 2 });
+    await settle();
+    expect(dragging()).toBe(true);
+
+    await release(cell, quarter('City', 'right'));
+    expect(headers()).toEqual(['Age', 'Id', 'City', 'Name']);
+  });
+
+  it('a pointercancel before the threshold ends the press without a word, and a later click sorts', async () => {
+    await setUp();
+    const cell = headerCell('Name');
+    pointer(cell, 'pointerdown', middle('Name'));
+    pointer(cell, 'pointercancel', middle('Name'));
+    await settle();
+    expect(announcement()).toBe('');
+
+    await userEvent.click(cell);
+    await settle();
+    expect(headerCell('Name').getAttribute('aria-sort')).toBe('ascending');
+    expect(host.writes).toEqual([]);
+  });
+
+  it('a removed column ends a press below the threshold without a word', async () => {
+    await setUp();
+    const cell = headerCell('Name');
+    pointer(cell, 'pointerdown', middle('Name'));
+
+    host.columns.update((columns) => columns.filter((c) => c.id !== 'name'));
+    await settle();
+    pointer(cell, 'pointermove', quarter('City', 'right'));
+    pointer(cell, 'pointerup', quarter('City', 'right'));
+    await settle();
+
+    expect(dragging()).toBe(false);
+    expect(host.writes).toEqual([]);
+    expect(announcement()).toBe('');
   });
 });

@@ -39,6 +39,13 @@ describe('resolveColumn', () => {
     expect(resolve({ field: 'age', type: 'number' }, 'it-IT').text(row)).toBe('1234,5');
   });
 
+  it('formats a bigint as a number, and shows a value that is not a number as text (#403)', () => {
+    expect(resolve({ type: 'number', value: () => 12345678901234567890n }).text(row)).toBe(
+      '12,345,678,901,234,567,890',
+    );
+    expect(resolve({ type: 'number', value: () => 'n/a' }).text(row)).toBe('n/a');
+  });
+
   it('formats dates from a date-only string as that day, whatever the time zone', () => {
     expect(resolve({ field: 'born', type: 'date' }).text(row)).toBe('Mar 9, 2026');
     expect(resolve({ field: 'born', type: 'date' }, 'it-IT').text(row)).toBe('9 mar 2026');

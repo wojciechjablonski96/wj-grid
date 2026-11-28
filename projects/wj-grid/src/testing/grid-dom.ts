@@ -1,0 +1,261 @@
+import { ComponentFixture } from '@angular/core/testing';
+import { userEvent } from 'vitest/browser';
+
+/*
+ * DOM helpers shared by the wj-grid component specs. They read the grid the way a user and an
+ * assistive technology do (roles, accessible names, the live region, focus), never the grid's
+ * private state, so the specs survive the internal refactor of #402.
+ *
+ * A spec calls `useGrid(fixture)` once its host is created; every helper then works on the
+ * grid inside it. After each test the grid is forgotten and real timers are back.
+ */
+
+let current: ComponentFixture<unknown> | null = null;
+
+afterEach(() => {
+  current = null;
+  vi.useRealTimers();
+});
+
+/** Makes the helpers work on the `wj-grid` inside `fixture`. Call it right after creating it. */
+export function useGrid(fixture: ComponentFixture<unknown>): void {
+  current = fixture;
+}
+
+function fixture(): ComponentFixture<unknown> {
+  if (!current) {
+    throw new Error('Call useGrid(fixture) before the grid helpers');
+  }
+  return current;
+}
+
+/** The `wj-grid` element of the fixture given to `useGrid`. */
+export function gridElement(): HTMLElement {
+  return found(
+    (fixture().nativeElement as HTMLElement).querySelector<HTMLElement>('wj-grid'),
+    'the <wj-grid> (has the fixture rendered?)',
+  );
+}
+
+const grid = gridElement;
+
+function found<E extends Element>(element: E | null | undefined, what: string): E {
+  if (!element) {
+    throw new Error(`Not found: ${what}`);
+  }
+  return element;
+}
+
+// Waiting
+
+export function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+/** Waits `count` animation frames: room for a frame-driven effect (edge scroll) to happen. */
+export async function frames(count: number): Promise<void> {
+  for (let i = 0; i < count; i++) {
+    await nextFrame();
+  }
+}
+
+/**
+ * Lets Angular render, then the frame after it, twice: the grid measures and re-renders after
+ * layout (column widths, sticky offsets, focus restored after a render).
+ */
+export async function settle(): Promise<void> {
+  const f = fixture();
+  await f.whenStable();
+  await nextFrame();
+  await f.whenStable();
+  await nextFrame();
+  await f.whenStable();
+}
+
+/**
+ * Replaces the timers behind the grid's delays (announcements, tooltips) with fake ones, so a
+ * spec states "after the delay" exactly instead of sleeping. Animation frames stay real.
+ */
+export function fakeDelays(): void {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+}
+
+/** With `fakeDelays()`: moves time on by `ms`, or past every pending delay, then settles. */
+export async function elapse(ms?: number): Promise<void> {
+  if (ms === undefined) {
+    vi.runOnlyPendingTimers();
+  } else {
+    vi.advanceTimersByTime(ms);
+  }
+  await settle();
+}
+
+// Reading
+
+/** The column headers' texts, in visual order. */
+export function headers(): string[] {
+  return Array.from(grid().querySelectorAll('[role=columnheader]'), (h) => h.textContent!.trim());
+}
+
+/** The column header whose text is `name`. */
+export function headerCell(name: string): HTMLElement {
+  return found(
+    Array.from(grid().querySelectorAll<HTMLElement>('[role=columnheader]')).find(
+      (h) => h.textContent!.trim() === name,
+    ),
+    `header "${name}"`,
+  );
+}
+
+/** The cell at `aria-rowindex` `ariaRowIndex` (the header row is 1) and column index `col`. */
+export function cell(ariaRowIndex: number, col: number): HTMLElement {
+  return found(
+    grid().querySelector<HTMLElement>(
+      `[aria-rowindex="${ariaRowIndex}"] [data-wj-grid-cell][data-col="${col}"]`,
+    ),
+    `cell ${ariaRowIndex}, ${col}`,
+  );
+}
+
+/** The element with DOM focus. */
+export function active(): HTMLElement {
+  return document.activeElement as HTMLElement;
+}
+
+/** The grid's live region text, as written: a repeat differs from the first by an invisible mark. */
+export function liveRegionText(): string {
+  return found(
+    grid().querySelector('[aria-live="polite"][aria-atomic="true"]'),
+    'the grid live region',
+  ).textContent!;
+}
+
+/** The grid's live region text, trimmed. */
+export function announcement(): string {
+  return liveRegionText().trim();
+}
+
+/** The texts `aria-describedby` points at, joined by ` | `. */
+export function description(element: HTMLElement): string {
+  return (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter((id) => id !== '')
+    .map((id) => found(grid().querySelector(`[id="${id}"]`), `#${id}`).textContent!.trim())
+    .join(' | ');
+}
+
+export function inResizeMode(): boolean {
+  return found(grid().querySelector('.header'), 'the header row').classList.contains('resize-mode');
+}
+
+export function inMoveMode(): boolean {
+  return found(grid().querySelector('.header'), 'the header row').classList.contains('move-mode');
+}
+
+/** The menu glyph of header `name`, or null when its column has no menu. */
+export function glyph(name: string): HTMLElement | null {
+  return headerCell(name).querySelector<HTMLElement>('.menu-glyph');
+}
+
+function accessibleName(element: HTMLElement): string {
+  const labelledBy = element.getAttribute('aria-labelledby');
+  const label = labelledBy ? element.querySelector(`[id="${labelledBy}"]`) : null;
+  return (label ?? element).textContent!.trim();
+}
+
+/** The open header menu's item named `label`, or undefined when the menu has none. */
+export function findItem(label: string): HTMLElement | undefined {
+  return Array.from(grid().querySelectorAll<HTMLElement>('[role^=menuitem]')).find(
+    (i) => accessibleName(i) === label,
+  );
+}
+
+/** The open header menu's item named `label`. */
+export function item(label: string): HTMLElement {
+  return found(findItem(label), `menu item "${label}"`);
+}
+
+/** The column chooser's action button with text `text`. */
+export function chooserButton(text: string): HTMLButtonElement {
+  return found(
+    Array.from(grid().querySelectorAll<HTMLButtonElement>('dialog .action')).find(
+      (b) => b.textContent!.trim() === text,
+    ),
+    `chooser button "${text}"`,
+  );
+}
+
+/** The column chooser's live region text. */
+export function chooserAnnouncement(): string {
+  return found(
+    grid().querySelector('dialog [aria-live=polite]'),
+    'the chooser live region',
+  ).textContent!.trim();
+}
+
+// Acting
+
+/** Types `keys` (user-event syntax) on the focused element, then settles. */
+export async function press(keys: string): Promise<void> {
+  await userEvent.keyboard(keys);
+  await settle();
+}
+
+/**
+ * Dispatches a synthetic `keydown` on `target` (the focused element by default) and returns it,
+ * to read `defaultPrevented` or to send a key user-event cannot (`repeat`, `isComposing`).
+ */
+export function keydown(init: KeyboardEventInit, target: Element = active()): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+  target.dispatchEvent(event);
+  return event;
+}
+
+const MOUSE: PointerEventInit = {
+  bubbles: true,
+  cancelable: true,
+  isPrimary: true,
+  button: 0,
+  pointerId: 1,
+  pointerType: 'mouse',
+};
+
+/**
+ * Dispatches a synthetic mouse `PointerEvent` at the viewport x `clientX`. Synthetic, because a
+ * resize or column drag needs exact coordinates and several moves within one press.
+ */
+export function pointer(
+  target: Element,
+  type: string,
+  clientX: number,
+  init: PointerEventInit = {},
+): void {
+  target.dispatchEvent(new PointerEvent(type, { ...MOUSE, clientX, ...init }));
+}
+
+/** Like `pointer`, at the centre of `target`. */
+export function pointerOn(target: Element, type: string, init: PointerEventInit = {}): void {
+  const rect = target.getBoundingClientRect();
+  target.dispatchEvent(
+    new PointerEvent(type, {
+      ...MOUSE,
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2,
+      ...init,
+    }),
+  );
+}
+
+/**
+ * Focuses header `col` (0-based, in reading order) by keyboard: a click on the first body cell,
+ * ArrowUp, then the arrow towards the inline end.
+ */
+export async function focusHeader(col: number): Promise<void> {
+  await userEvent.click(cell(2, 0));
+  await userEvent.keyboard('{ArrowUp}');
+  const towardsEnd = getComputedStyle(grid()).direction === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}';
+  for (let i = 0; i < col; i++) {
+    await userEvent.keyboard(towardsEnd);
+  }
+  await settle();
+}

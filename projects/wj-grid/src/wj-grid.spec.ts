@@ -1,6 +1,7 @@
 import { Component, Signal, TemplateRef, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WJ_GRID_IT, WjGrid, WjGridColumn, WjGridIntl } from '@wojciechjablonski/grid';
+import { nextFrame } from './testing/grid-dom';
 
 interface Person {
   id: number;
@@ -133,10 +134,6 @@ function people(count: number): Person[] {
   return Array.from({ length: count }, (_, i) => ({ id: i, name: `P${i}`, age: i }));
 }
 
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 /** Scrolls the grid for real and waits until the browser has fired `scroll` and the grid rendered. */
 async function scrollTo(
   fixture: ComponentFixture<unknown>,
@@ -160,6 +157,22 @@ describe('WjGrid', () => {
 
     expect(texts(root, '[role=columnheader]')).toEqual(['Name', 'Age']);
     expect(texts(root, '[role=gridcell]')).toEqual(['Ada', '36', 'Alan', '41']);
+  });
+
+  it('aligns each header as its column: start, center, end (#403)', async () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.componentInstance.columns = [
+      { id: 'name', header: 'Name', field: 'name' },
+      { id: 'id', header: 'Id', field: 'id', align: 'center' },
+      { id: 'age', header: 'Age', field: 'age', type: 'number' },
+    ];
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+
+    const justify = Array.from(root.querySelectorAll<HTMLElement>('[role=columnheader]')).map(
+      (h) => h.style.justifyContent,
+    );
+    expect(justify).toEqual(['flex-start', 'center', 'flex-end']);
   });
 
   it('accepts the rows as a signal', async () => {

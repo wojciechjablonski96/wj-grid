@@ -2,6 +2,24 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WJ_GRID_EN, WjGrid, WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
+import {
+  settle,
+  headerCell,
+  announcement,
+  description,
+  inResizeMode,
+  glyph,
+  item,
+  press,
+  keydown,
+  pointerOn,
+  focusHeader,
+  headers,
+  gridElement,
+  fakeDelays,
+  elapse,
+  useGrid,
+} from './testing/grid-dom';
 
 /*
  * The header menu in the grid (docs/designs/wj-grid-265-header-menu.md): its openers, its
@@ -74,53 +92,25 @@ class MenuHost {
   );
 }
 
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 let fixture: ComponentFixture<MenuHost>;
 let host: MenuHost;
 let grid: HTMLElement;
 
-async function settle(): Promise<void> {
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-}
-
 async function setUp(configure: (h: MenuHost) => void = () => undefined): Promise<void> {
   fixture = TestBed.createComponent(MenuHost);
+  useGrid(fixture);
   host = fixture.componentInstance;
   configure(host);
   await settle();
-  grid = fixture.nativeElement.querySelector('wj-grid');
-}
-
-function headerCell(name: string): HTMLElement {
-  return Array.from(grid.querySelectorAll<HTMLElement>('[role=columnheader]')).find(
-    (h) => h.textContent!.trim() === name,
-  )!;
+  grid = gridElement();
 }
 
 function bodyCell(col: number): HTMLElement {
   return grid.querySelector<HTMLElement>(`[aria-rowindex="2"] [data-col="${col}"]`)!;
 }
 
-function glyph(name: string): HTMLElement {
-  return headerCell(name).querySelector<HTMLElement>('.menu-glyph')!;
-}
-
 function menu(): HTMLElement | null {
   return grid.querySelector<HTMLElement>('[role=menu]');
-}
-
-/** A menu item, plain or radio, by its label. */
-function item(label: string): HTMLElement {
-  return Array.from(grid.querySelectorAll<HTMLElement>('[role^=menuitem]')).find(
-    (i) => i.textContent!.trim() === label,
-  )!;
 }
 
 function itemLabels(): string[] {
@@ -135,46 +125,7 @@ function focusedText(): string {
   return document.activeElement!.textContent!.trim();
 }
 
-function announcement(): string {
-  return grid.querySelector('[aria-live="polite"][aria-atomic="true"]')!.textContent!.trim();
-}
-
-function inMode(): boolean {
-  return grid.querySelector('.header')!.classList.contains('resize-mode');
-}
-
-function description(header: HTMLElement): string {
-  return header
-    .getAttribute('aria-describedby')!
-    .split(' ')
-    .map((id) => grid.querySelector(`[id="${id}"]`)!.textContent!.trim())
-    .join(' | ');
-}
-
-async function press(keys: string): Promise<void> {
-  await userEvent.keyboard(keys);
-  await settle();
-}
-
 const altDown = (): Promise<void> => press('{Alt>}{ArrowDown}{/Alt}');
-
-/** A keydown on the focused element, for keys `userEvent` cannot type or the browser keeps. */
-async function keydown(init: KeyboardEventInit): Promise<KeyboardEvent> {
-  const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
-  document.activeElement!.dispatchEvent(event);
-  await settle();
-  return event;
-}
-
-/** Focuses a header by keyboard, from the first data cell, without clicking it. */
-async function focusHeader(col: number): Promise<void> {
-  await userEvent.click(bodyCell(0));
-  await userEvent.keyboard('{ArrowUp}');
-  for (let i = 0; i < col; i++) {
-    await userEvent.keyboard('{ArrowRight}');
-  }
-  await settle();
-}
 
 /** Opens a header's menu by keyboard. */
 async function openByKey(col: number): Promise<void> {
@@ -182,27 +133,10 @@ async function openByKey(col: number): Promise<void> {
   await altDown();
 }
 
-function pointer(target: Element, type: string, init: PointerEventInit = {}): void {
-  const rect = target.getBoundingClientRect();
-  target.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      isPrimary: true,
-      button: 0,
-      pointerId: 1,
-      pointerType: 'mouse',
-      clientX: rect.left + rect.width / 2,
-      clientY: rect.top + rect.height / 2,
-      ...init,
-    }),
-  );
-}
-
 /** A finger tap: the pointer events, then the click the browser sends. */
 async function tap(target: Element): Promise<void> {
-  pointer(target, 'pointerdown', { pointerType: 'touch' });
-  pointer(target, 'pointerup', { pointerType: 'touch' });
+  pointerOn(target, 'pointerdown', { pointerType: 'touch' });
+  pointerOn(target, 'pointerup', { pointerType: 'touch' });
   target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
   await settle();
 }
@@ -211,7 +145,7 @@ describe('WjGrid header menu', () => {
   it('CUJ 1: the mouse opens the menu from the glyph and resets a width', async () => {
     await setUp((h) => h.widths.set({ name: 14 }));
 
-    await userEvent.click(glyph('Name'));
+    await userEvent.click(glyph('Name')!);
     await settle();
     expect(menu()).not.toBeNull();
     expect(focusedText()).toBe(T.menuSortAscending);
@@ -230,7 +164,7 @@ describe('WjGrid header menu', () => {
   it('CUJ 2: a finger taps the glyph and fits the column', async () => {
     await setUp();
 
-    await tap(glyph('Age'));
+    await tap(glyph('Age')!);
     expect(grid.classList).toContain('wj-grid-touch');
     await tap(item(T.menuFit));
 
@@ -247,7 +181,7 @@ describe('WjGrid header menu', () => {
     await press('{Enter}');
 
     expect(menu()).toBeNull();
-    expect(inMode()).toBe(true);
+    expect(inResizeMode()).toBe(true);
     expect(document.activeElement).toBe(headerCell('Age'));
     expect(announcement()).toContain(T.resizeStarted('Age'));
   });
@@ -277,7 +211,8 @@ describe('WjGrid header menu', () => {
         await setUp();
         await focusHeader(1);
 
-        const event = await keydown(init);
+        const event = keydown(init);
+        await settle();
 
         expect(event.defaultPrevented).toBe(true);
         expect(menu()!.getAttribute('aria-label')).toBe(T.menuLabel('Age'));
@@ -288,9 +223,13 @@ describe('WjGrid header menu', () => {
       await setUp();
       await focusHeader(1);
 
-      await keydown({ key: 'ArrowDown', altKey: true, repeat: true });
-      await keydown({ key: 'ArrowDown', altKey: true, ctrlKey: true });
-      await keydown({ key: 'F10', shiftKey: true, altKey: true });
+      keydown({ key: 'ArrowDown', altKey: true, repeat: true });
+
+      await settle();
+      keydown({ key: 'ArrowDown', altKey: true, ctrlKey: true });
+      await settle();
+      keydown({ key: 'F10', shiftKey: true, altKey: true });
+      await settle();
 
       expect(menu()).toBeNull();
     });
@@ -304,17 +243,17 @@ describe('WjGrid header menu', () => {
       await press('{Control>}{Enter}{/Control}');
       await altDown();
       expect(menu()).toBeNull();
-      expect(inMode()).toBe(true);
+      expect(inResizeMode()).toBe(true);
     });
 
     it('the glyph toggles the menu and never sorts', async () => {
       await setUp();
 
-      await userEvent.click(glyph('Name'));
+      await userEvent.click(glyph('Name')!);
       await settle();
       expect(menu()).not.toBeNull();
 
-      await userEvent.click(glyph('Name'));
+      await userEvent.click(glyph('Name')!);
       await settle();
       expect(menu()).toBeNull();
       expect(document.activeElement).toBe(headerCell('Name'));
@@ -323,7 +262,7 @@ describe('WjGrid header menu', () => {
 
     it('opens while the grid is loading and after an error (D4)', async () => {
       await setUp((h) => h.loading.set(true));
-      await userEvent.click(glyph('Name'));
+      await userEvent.click(glyph('Name')!);
       await settle();
       expect(menu()).not.toBeNull();
 
@@ -336,7 +275,8 @@ describe('WjGrid header menu', () => {
     it('keeps the browser menu from opening over it after Shift+F10', async () => {
       await setUp();
       await focusHeader(0);
-      await keydown({ key: 'F10', shiftKey: true });
+      keydown({ key: 'F10', shiftKey: true });
+      await settle();
 
       const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
       document.activeElement!.dispatchEvent(event);
@@ -393,7 +333,7 @@ describe('WjGrid header menu', () => {
       await setUp();
       await openByKey(0);
 
-      await userEvent.click(glyph('Age'));
+      await userEvent.click(glyph('Age')!);
       await settle();
 
       expect(menu()!.getAttribute('aria-label')).toBe(T.menuLabel('Age'));
@@ -542,7 +482,7 @@ describe('WjGrid header menu', () => {
 
     it('CUJ 7: Add to sort appends a key, Remove from sort takes it out', async () => {
       await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'asc' }]));
-      await tap(glyph('Name'));
+      await tap(glyph('Name')!);
       expect(itemLabels()).toContain(T.menuAddToSort);
       expect(itemLabels()).not.toContain(T.menuRemoveFromSort);
 
@@ -554,7 +494,7 @@ describe('WjGrid header menu', () => {
       ]);
       await expect.poll(announcement).toBe('Sorted by City, ascending, then by Name, ascending');
 
-      await tap(glyph('Name'));
+      await tap(glyph('Name')!);
       await tap(item(T.menuRemoveFromSort));
 
       expect(host.sort()).toEqual([{ columnId: 'city', direction: 'asc' }]);
@@ -573,9 +513,10 @@ describe('WjGrid header menu', () => {
     it('a checked radio changes nothing, closes the menu and announces nothing', async () => {
       await setUp((h) => h.sort.set([{ columnId: 'name', direction: 'asc' }]));
       await openByKey(0);
+      fakeDelays();
 
       await press('{Enter}');
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await elapse();
 
       expect(menu()).toBeNull();
       expect(host.sort()).toEqual([{ columnId: 'name', direction: 'asc' }]);
@@ -587,7 +528,7 @@ describe('WjGrid header menu', () => {
         h.width.set('25rem');
         h.sort.set([{ columnId: 'city', direction: 'desc' }]);
       });
-      expect(headerCell('City')).toBeUndefined();
+      expect(headers()).not.toContain('City');
       await openByKey(0);
 
       expect(caption()).toBe('Sorted by City, descending');
@@ -638,7 +579,7 @@ describe('WjGrid header menu', () => {
       expect(name.getAttribute('aria-haspopup')).toBe('menu');
       expect(name.getAttribute('aria-keyshortcuts')).toBe('Alt+ArrowDown Shift+F10');
       expect(description(name)).toContain(T.menuHint);
-      expect(glyph('Name').getAttribute('aria-hidden')).toBe('true');
+      expect(glyph('Name')!.getAttribute('aria-hidden')).toBe('true');
 
       const joined = headerCell('Joined');
       expect(joined.hasAttribute('aria-haspopup')).toBe(false);
@@ -654,7 +595,7 @@ describe('WjGrid header menu', () => {
       const padding = (): string => getComputedStyle(headerCell('Name')).paddingInlineEnd;
       expect(padding()).toBe('32px');
 
-      pointer(bodyCell(1), 'pointerdown', { pointerType: 'touch' });
+      pointerOn(bodyCell(1), 'pointerdown', { pointerType: 'touch' });
       await settle();
 
       expect(grid.classList).toContain('wj-grid-touch');
@@ -666,12 +607,12 @@ describe('WjGrid header menu', () => {
       const handle = headerCell('Name').querySelector('.resize-handle')!;
       expect(getComputedStyle(handle).pointerEvents).not.toBe('none');
 
-      pointer(bodyCell(1), 'pointerdown', { pointerType: 'touch' });
+      pointerOn(bodyCell(1), 'pointerdown', { pointerType: 'touch' });
       await settle();
 
       // The 24 px glyph grows by 12 px on every side: 48 px.
-      expect(glyph('Name').getBoundingClientRect().height).toBe(24);
-      const hit = getComputedStyle(glyph('Name'), '::before');
+      expect(glyph('Name')!.getBoundingClientRect().height).toBe(24);
+      const hit = getComputedStyle(glyph('Name')!, '::before');
       expect(hit.position).toBe('absolute');
       expect([hit.top, hit.right, hit.bottom, hit.left]).toEqual([
         '-12px',
@@ -684,9 +625,58 @@ describe('WjGrid header menu', () => {
 
     it('gives the items 48 px after a finger', async () => {
       await setUp();
-      await tap(glyph('Name'));
+      await tap(glyph('Name')!);
 
       expect(item(T.menuResize).getBoundingClientRect().height).toBe(48);
     });
+  });
+});
+
+/*
+ * Characterization of today's header menu before the internal refactor (#403,
+ * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ */
+describe('WjGrid header menu, characterization (#403)', () => {
+  function keyOn(target: Element, key: string): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  it('closes, and focus goes to the header now in its place, when its column is removed', async () => {
+    await setUp();
+    await openByKey(1);
+    expect(menu()).not.toBeNull();
+    expect(menu()!.contains(document.activeElement)).toBe(true);
+
+    host.columns.update((columns) => columns.filter((c) => c.id !== 'age'));
+    await settle();
+
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(headerCell('Joined'));
+  });
+
+  it('an arrow on the menu itself focuses the first or the last item', async () => {
+    await setUp();
+    await openByKey(0);
+    const items = Array.from(grid.querySelectorAll<HTMLElement>('[role^=menuitem]'));
+
+    expect(keyOn(menu()!, 'ArrowDown').defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(items[0]);
+
+    keyOn(menu()!, 'ArrowUp');
+    expect(document.activeElement).toBe(items.at(-1));
+  });
+
+  it('a click on the menu but not on an item chooses nothing', async () => {
+    await setUp();
+    await openByKey(0);
+
+    menu()!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await settle();
+
+    expect(menu()).not.toBeNull();
+    expect(host.sort()).toEqual([]);
+    expect(host.widthsChange).not.toHaveBeenCalled();
   });
 });

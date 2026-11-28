@@ -2,6 +2,19 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WJ_GRID_EN, WjGrid, WjGridApi, WjGridColumn, WjGridPin } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
+import {
+  settle,
+  headers,
+  headerCell,
+  findItem,
+  item,
+  chooserButton,
+  chooserAnnouncement,
+  press,
+  announcement,
+  gridElement,
+  useGrid,
+} from './testing/grid-dom';
 
 /*
  * Column pinning in the grid (#263; docs/designs/wj-grid-263-column-pinning.md, CUJ 1-7, D3-D10,
@@ -71,38 +84,17 @@ class PinningHost {
   api: WjGridApi<Item> | undefined;
 }
 
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 let fixture: ComponentFixture<PinningHost>;
 let host: PinningHost;
 let grid: HTMLElement;
 
-async function settle(): Promise<void> {
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-}
-
 async function setUp(configure: (h: PinningHost) => void = () => undefined): Promise<void> {
   fixture = TestBed.createComponent(PinningHost);
+  useGrid(fixture);
   host = fixture.componentInstance;
   configure(host);
   await settle();
-  grid = fixture.nativeElement.querySelector('wj-grid');
-}
-
-function headers(): string[] {
-  return Array.from(grid.querySelectorAll('[role=columnheader]'), (h) => h.textContent!.trim());
-}
-
-function headerCell(name: string): HTMLElement {
-  return Array.from(grid.querySelectorAll<HTMLElement>('[role=columnheader]')).find(
-    (h) => h.textContent!.trim() === name,
-  )!;
+  grid = gridElement();
 }
 
 /** The cell of `row` (0-based) under the header `name`. */
@@ -117,31 +109,10 @@ function stuck(): string[] {
   );
 }
 
-function announcement(): string {
-  return grid.querySelector('[aria-live="polite"][aria-atomic="true"]')!.textContent!.trim();
-}
-
-function chooserButton(text: string): HTMLButtonElement {
-  return Array.from(grid.querySelectorAll<HTMLButtonElement>('dialog .action')).find(
-    (b) => b.textContent!.trim() === text,
-  )!;
-}
-
-function chooserAnnouncement(): string {
-  return grid.querySelector('dialog [aria-live=polite]')!.textContent!.trim();
-}
-
-/** A menu item by its label; an item with a hint is labelled by its label alone (#263 D8). */
-function item(label: string): HTMLElement | undefined {
-  return Array.from(grid.querySelectorAll<HTMLElement>('[role^=menuitem]')).find((i) => {
-    const labelledBy = i.getAttribute('aria-labelledby');
-    const name = labelledBy ? i.querySelector(`#${labelledBy}`)!.textContent : i.textContent;
-    return name!.trim() === label;
-  });
-}
-
 function pinItems(): string[] {
-  return [T.menuPinLeft, T.menuPinRight, T.menuUnpin].filter((label) => item(label) !== undefined);
+  return [T.menuPinLeft, T.menuPinRight, T.menuUnpin].filter(
+    (label) => findItem(label) !== undefined,
+  );
 }
 
 /** The hint describing an item, or '' (#263 D8). */
@@ -157,11 +128,6 @@ async function openMenu(name: string): Promise<void> {
   await press('{Alt>}{ArrowDown}{/Alt}');
 }
 
-async function press(keys: string): Promise<void> {
-  await userEvent.keyboard(keys);
-  await settle();
-}
-
 /** Move column from the header menu, opened by keyboard on the header at `col`. */
 async function startMove(col: number): Promise<void> {
   await userEvent.click(bodyCell(0, 'Name'));
@@ -170,7 +136,7 @@ async function startMove(col: number): Promise<void> {
     await userEvent.keyboard('{ArrowRight}');
   }
   await press('{Alt>}{ArrowDown}{/Alt}');
-  await userEvent.click(item(T.menuMove)!);
+  await userEvent.click(item(T.menuMove));
   await settle();
 }
 
@@ -349,10 +315,10 @@ describe('WjGrid column pinning', () => {
       await setUp();
       await openMenu('A');
       expect(pinItems()).toEqual([T.menuPinLeft, T.menuPinRight]);
-      expect(item(T.menuPinLeft)!.getAttribute('role')).toBe('menuitemradio');
-      expect(item(T.menuPinLeft)!.getAttribute('aria-checked')).toBe('false');
+      expect(item(T.menuPinLeft).getAttribute('role')).toBe('menuitemradio');
+      expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('false');
 
-      item(T.menuPinLeft)!.focus();
+      item(T.menuPinLeft).focus();
       await press('{Enter}');
 
       expect(host.pinning()).toEqual({ a: 'start' });
@@ -367,9 +333,9 @@ describe('WjGrid column pinning', () => {
       expect(headers()).toEqual(['Name', 'C', 'A', 'B', 'D', 'Unit']);
       await openMenu('C');
       expect(pinItems()).toEqual([T.menuPinLeft, T.menuPinRight, T.menuUnpin]);
-      expect(item(T.menuPinLeft)!.getAttribute('aria-checked')).toBe('true');
+      expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('true');
 
-      await userEvent.click(item(T.menuUnpin)!);
+      await userEvent.click(item(T.menuUnpin));
       await settle();
 
       expect(host.pinning()).toEqual({ c: 'none' });
@@ -381,9 +347,9 @@ describe('WjGrid column pinning', () => {
     it('does nothing for the checked side', async () => {
       await setUp();
       await openMenu('Name');
-      expect(item(T.menuPinLeft)!.getAttribute('aria-checked')).toBe('true');
+      expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('true');
 
-      await userEvent.click(item(T.menuPinLeft)!);
+      await userEvent.click(item(T.menuPinLeft));
       await settle();
 
       expect(host.writes).toEqual([]);
@@ -393,7 +359,7 @@ describe('WjGrid column pinning', () => {
     it('offers no pin item without pinColumns (D2)', async () => {
       await setUp((h) => h.pinColumns.set(false));
       await openMenu('A');
-      expect(item(T.menuHide)).toBeDefined();
+      expect(findItem(T.menuHide)).toBeDefined();
       expect(pinItems()).toEqual([]);
     });
   });
@@ -404,7 +370,7 @@ describe('WjGrid column pinning', () => {
       await userEvent.click(headerCell('B').querySelector<HTMLElement>('.menu-glyph')!);
       await settle();
 
-      await userEvent.click(item(T.menuPinRight)!);
+      await userEvent.click(item(T.menuPinRight));
       await settle();
 
       expect(host.pinning()).toEqual({ b: 'end' });
@@ -423,19 +389,19 @@ describe('WjGrid column pinning', () => {
       await expect.poll(stuck).toEqual(['Name']);
 
       await openMenu('Unit');
-      const right = item(T.menuPinRight)!;
+      const right = item(T.menuPinRight);
       expect(right.getAttribute('aria-checked')).toBe('true');
       expect(right.hasAttribute('aria-disabled')).toBe(false);
       expect(hintOf(right)).toBe(T.pinPaused);
-      expect(item(T.menuUnpin)).toBeDefined();
+      expect(findItem(T.menuUnpin)).toBeDefined();
       await press('{Escape}');
 
       await openMenu('A');
       for (const label of [T.menuPinLeft, T.menuPinRight]) {
-        expect(item(label)!.getAttribute('aria-disabled')).toBe('true');
-        expect(hintOf(item(label)!)).toBe(T.pinNoSpace);
+        expect(item(label).getAttribute('aria-disabled')).toBe('true');
+        expect(hintOf(item(label))).toBe(T.pinNoSpace);
       }
-      await userEvent.click(item(T.menuPinLeft)!, { force: true });
+      await userEvent.click(item(T.menuPinLeft), { force: true });
       await settle();
       expect(host.writes).toEqual([]);
     });
@@ -445,11 +411,11 @@ describe('WjGrid column pinning', () => {
     it('labels sides physically: Pin left writes end', async () => {
       await setUp((h) => h.dir.set('rtl'));
       await openMenu('Name');
-      expect(item(T.menuPinRight)!.getAttribute('aria-checked')).toBe('true');
+      expect(item(T.menuPinRight).getAttribute('aria-checked')).toBe('true');
       await press('{Escape}');
 
       await openMenu('A');
-      await userEvent.click(item(T.menuPinLeft)!);
+      await userEvent.click(item(T.menuPinLeft));
       await settle();
 
       expect(host.pinning()).toEqual({ a: 'end' });
@@ -473,5 +439,37 @@ describe('WjGrid column pinning', () => {
       expect(description('unit')).toBe(T.chooserPinnedRight);
       expect(description('a')).toBe('');
     });
+  });
+});
+
+/*
+ * Characterization of today's pinning before the internal refactor (#403,
+ * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ */
+describe('WjGrid pinning, characterization (#403)', () => {
+  it('Pin right writes start in right-to-left', async () => {
+    await setUp((h) => h.dir.set('rtl'));
+    await openMenu('A');
+
+    await userEvent.click(item(T.menuPinRight));
+    await settle();
+
+    expect(host.pinning()).toEqual({ a: 'start' });
+    await expect.poll(announcement).toBe(T.columnPinnedRight('A'));
+  });
+
+  it('gives no glyph and no menu to a column whose only items are Move column and the Pin items', async () => {
+    await setUp((h) =>
+      h.columns.update((cs) => cs.map((c) => (c.id === 'c' ? { ...c, hideable: false } : c))),
+    );
+    expect(headerCell('C').querySelector('.menu-glyph')).toBeNull();
+
+    await userEvent.click(bodyCell(0, 'C'));
+    await press('{ArrowUp}');
+    expect(document.activeElement).toBe(headerCell('C'));
+    await press('{Alt>}{ArrowDown}{/Alt}');
+    expect(grid.querySelector('[role=menu]')).toBeNull();
+    await press('{Shift>}{F10}{/Shift}');
+    expect(grid.querySelector('[role=menu]')).toBeNull();
   });
 });

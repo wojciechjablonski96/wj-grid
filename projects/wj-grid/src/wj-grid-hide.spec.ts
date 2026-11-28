@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
+import { settle, headers, cell, active, gridElement, useGrid } from './testing/grid-dom';
 
 /*
  * Columns that hide below a width of the grid (docs/designs/wj-grid-259-phone-layout.md),
@@ -47,29 +48,17 @@ class HideHost {
   readonly order = signal<readonly string[]>([]);
 }
 
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
-}
-
 let fixture: ComponentFixture<HideHost>;
 let host: HideHost;
 let grid: HTMLElement;
 
-/** Lets the resize observer report and the grid render what it reported. */
-async function settle(): Promise<void> {
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-  await nextFrame();
-  await fixture.whenStable();
-}
-
 async function setUp(configure: (h: HideHost) => void = () => undefined): Promise<void> {
   fixture = TestBed.createComponent(HideHost);
+  useGrid(fixture);
   host = fixture.componentInstance;
   configure(host);
   await settle();
-  grid = fixture.nativeElement.querySelector('wj-grid');
+  grid = gridElement();
 }
 
 async function resize(width: string): Promise<void> {
@@ -77,22 +66,8 @@ async function resize(width: string): Promise<void> {
   await settle();
 }
 
-function headers(): string[] {
-  return Array.from(grid.querySelectorAll('[role=columnheader]'), (h) => h.textContent!.trim());
-}
-
 function table(): HTMLElement {
   return grid.querySelector('[role=grid]') as HTMLElement;
-}
-
-function active(): HTMLElement {
-  return document.activeElement as HTMLElement;
-}
-
-function cell(ariaRowIndex: number, col: number): HTMLElement {
-  return grid.querySelector(
-    `[aria-rowindex="${ariaRowIndex}"] [data-wj-grid-cell][data-col="${col}"]`,
-  ) as HTMLElement;
 }
 
 describe('WjGrid hideBelow', () => {
