@@ -127,7 +127,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     ) {
       return false;
     }
-    const column = this.grid.resolved()[Number(cell.dataset['col'])];
+    const column = this.grid.columnModel.resolved()[Number(cell.dataset['col'])];
     if (!column) {
       return false;
     }
@@ -175,7 +175,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       return;
     }
     press.dragging = true;
-    press.stuck = this.grid.pinLayout().side.has(press.columnId);
+    press.stuck = this.grid.columnModel.pinLayout().side.has(press.columnId);
     press.bounds = this.headerBounds(press.columnId, press.stuck);
     press.lastTime = performance.now();
     this.grid.cellTooltip.hideTooltip();
@@ -280,8 +280,8 @@ export class ColumnDrag<T> extends GestureOwnerBase {
 
   /** Writes the order with the column moved to `target`, once, and announces its place. */
   dropColumn(columnId: string, target: MoveTarget): void {
-    this.grid.order.set([
-      ...move(this.grid.effectiveIds(), columnId, target.anchorId, target.side),
+    this.grid.columnModel.move([
+      ...move(this.grid.columnModel.effectiveIds(), columnId, target.anchorId, target.side),
     ]);
     this.grid.announcer.announce(
       this.grid.intl.texts().columnMoved(...this.grid.moving.placeOf(columnId)),
@@ -312,7 +312,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
 
   /** The stuck widths at the left and at the right of the grid, in px. */
   private stuckInsets(): [number, number] {
-    const layout = this.grid.pinLayout();
+    const layout = this.grid.columnModel.pinLayout();
     const rem = this.grid.rootFontSize();
     const [left, right] = this.grid.isRtl()
       ? [layout.end, layout.start]
@@ -328,10 +328,10 @@ export class ColumnDrag<T> extends GestureOwnerBase {
    */
   private headerBounds(columnId: string, stuck: boolean): HeaderBounds[] {
     const origin = this.visibleBox().left - (stuck ? 0 : this.grid.host.scrollLeft);
-    const ids = this.grid.resolved().map((c) => c.id);
-    const group = groupOf(ids, this.grid.chosenSides(), columnId);
+    const ids = this.grid.columnModel.resolved().map((c) => c.id);
+    const group = groupOf(ids, this.grid.columnModel.chosenSides(), columnId);
     const bounds: HeaderBounds[] = [];
-    for (const column of this.grid.resolved()) {
+    for (const column of this.grid.columnModel.resolved()) {
       if (!group.has(column.id)) {
         continue;
       }

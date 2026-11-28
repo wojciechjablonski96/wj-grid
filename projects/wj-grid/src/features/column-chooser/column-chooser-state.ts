@@ -27,11 +27,13 @@ export class ColumnChooserState<T> {
    */
   readonly chooserRows = computed<ChooserRow[]>(() => {
     const byId = new Map(this.grid.columns().map((c) => [c.id, c]));
-    const width = this.grid.widthRem();
-    const keep = this.grid.alwaysShown();
-    const visibility = this.grid.visibility();
-    const sides = this.grid.chosenSides();
-    const declared = pinGroups(this.grid.effectiveIds(), sides).flatMap((id) => byId.get(id) ?? []);
+    const width = this.grid.columnModel.widthRem();
+    const keep = this.grid.columnModel.alwaysShown();
+    const visibility = this.grid.columnModel.visibility();
+    const sides = this.grid.columnModel.chosenSides();
+    const declared = pinGroups(this.grid.columnModel.effectiveIds(), sides).flatMap(
+      (id) => byId.get(id) ?? [],
+    );
     const sideOf = (index: number): string | undefined => {
       const id = declared[index]?.id;
       return id === undefined ? undefined : (sides.get(id) ?? 'none');
@@ -64,9 +66,9 @@ export class ColumnChooserState<T> {
   /** Reset columns would write something (D12, #263 D10): a model is not empty. */
   readonly chooserCanReset = computed(
     () =>
-      this.grid.order().length > 0 ||
-      Object.keys(this.grid.visibility()).length > 0 ||
-      Object.keys(this.grid.pinning()).length > 0,
+      this.grid.columnModel.order().length > 0 ||
+      Object.keys(this.grid.columnModel.visibility()).length > 0 ||
+      Object.keys(this.grid.columnModel.pinning()).length > 0,
   );
 
   private chooserSeq = 0;
@@ -81,7 +83,7 @@ export class ColumnChooserState<T> {
     if (this.chooserOpen()) {
       return;
     }
-    if (!this.grid.chooserAvailable()) {
+    if (!this.grid.columnModel.chooserAvailable()) {
       if (isDevMode()) {
         console.warn(
           'wj-grid: openColumnChooser() needs a hideable column or reorderColumns; ignored.',
@@ -100,28 +102,28 @@ export class ColumnChooserState<T> {
   /** Writes a column's visibility when the user can change it and it changes. */
   private setVisible(columnId: string, visible: boolean): boolean {
     const column = this.grid.columns().find((c) => c.id === columnId);
-    if (!column || !canHide(column, this.grid.alwaysShown())) {
+    if (!column || !canHide(column, this.grid.columnModel.alwaysShown())) {
       return false;
     }
-    if ((this.grid.visibility()[columnId] ?? column.visible ?? true) === visible) {
+    if ((this.grid.columnModel.visibility()[columnId] ?? column.visible ?? true) === visible) {
       return false;
     }
-    this.grid.visibility.update((visibility) => ({ ...visibility, [columnId]: visible }));
+    this.grid.columnModel.setVisible(columnId, visible);
     return true;
   }
 
   /** Hide column (CUJ 1): focus moves to the header now in its place, else the previous one. */
   hideFromMenu(columnId: string): void {
-    const index = this.grid.resolved().findIndex((c) => c.id === columnId);
+    const index = this.grid.columnModel.resolved().findIndex((c) => c.id === columnId);
     if (index < 0 || !this.setVisible(columnId, false)) {
       return;
     }
-    const shown = this.grid.resolved().length;
+    const shown = this.grid.columnModel.resolved().length;
     if (shown > 0) {
       this.grid.focus.activate({ row: 0, col: Math.min(index, shown - 1) }, { claimFocus: true });
     }
     this.grid.announcer.announceLater(() =>
-      this.grid.intl.texts().columnHidden(this.grid.headerOf(columnId)),
+      this.grid.intl.texts().columnHidden(this.grid.columnModel.headerOf(columnId)),
     );
   }
 
@@ -132,17 +134,17 @@ export class ColumnChooserState<T> {
   onChooserToggle({ id, visible }: { id: string; visible: boolean }): void {
     if (this.setVisible(id, visible)) {
       const texts = this.grid.intl.texts();
-      const header = this.grid.headerOf(id);
+      const header = this.grid.columnModel.headerOf(id);
       this.chooserSay(visible ? texts.columnShown(header) : texts.columnHidden(header));
     }
   }
 
   /** One place up or down the declared columns of its pin group (D13, #263 D6). */
   onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
-    const order = this.grid.effectiveIds();
+    const order = this.grid.columnModel.effectiveIds();
     const declared = groupOf(
       this.grid.columns().map((c) => c.id),
-      this.grid.chosenSides(),
+      this.grid.columnModel.chosenSides(),
       id,
     );
     const target = listStep(order, [...declared], id, direction === 'up' ? 'start' : 'end');
@@ -153,7 +155,7 @@ export class ColumnChooserState<T> {
     if (next === order) {
       return;
     }
-    this.grid.order.set(next);
+    this.grid.columnModel.move(next);
     const row = this.chooserRows().find((r) => r.id === id);
     if (row) {
       this.chooserSay(this.grid.intl.texts().chooserPosition(row.header, row.position, row.count));
@@ -168,15 +170,7 @@ export class ColumnChooserState<T> {
     if (!this.chooserCanReset()) {
       return;
     }
-    if (this.grid.order().length > 0) {
-      this.grid.order.set([]);
-    }
-    if (Object.keys(this.grid.visibility()).length > 0) {
-      this.grid.visibility.set({});
-    }
-    if (Object.keys(this.grid.pinning()).length > 0) {
-      this.grid.pinning.set({});
-    }
+    this.grid.columnModel.resetColumns();
     this.chooserSay(this.grid.intl.texts().columnsReset);
   }
 
@@ -191,7 +185,7 @@ export class ColumnChooserState<T> {
       return;
     }
     if ('columnId' in returnTo) {
-      const index = this.grid.resolved().findIndex((c) => c.id === returnTo.columnId);
+      const index = this.grid.columnModel.resolved().findIndex((c) => c.id === returnTo.columnId);
       if (index >= 0) {
         this.grid.focus.activate({ row: 0, col: index });
         this.grid.headerCellOf(returnTo.columnId)?.focus({ preventScroll: true });

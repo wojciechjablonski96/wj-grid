@@ -1,0 +1,159 @@
+import { computed, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
+import { ColumnModel } from './column-model';
+
+interface Row {
+  name: string;
+}
+
+const NAME: WjGridColumn<Row> = { id: 'name', header: 'Name', resizable: true, sortable: true };
+const CITY: WjGridColumn<Row> = { id: 'city', header: 'City', hideable: true, resizable: true };
+const NOTE: WjGridColumn<Row> = { id: 'note', header: 'Note', hideBelow: 40 };
+
+function setUp(columns: WjGridColumn<Row>[] = [NAME, CITY, NOTE]) {
+  const order = signal<readonly string[]>([]);
+  const visibility = signal<Readonly<Record<string, boolean>>>({});
+  const pinning = signal<Readonly<Record<string, WjGridPin>>>({});
+  const widths = signal<Readonly<Record<string, number>>>({});
+  const hostWidth = signal(0);
+  const model = new ColumnModel<Row>(
+    {
+      columns: signal(columns),
+      reorderColumns: signal(true),
+      pinColumns: signal(true),
+      hostWidth,
+      rootFontSize: signal(16),
+      intl: TestBed.inject(WjGridIntl),
+    },
+    { order, visibility, pinning, widths },
+  );
+  const shownIds = () => model.resolved().map((c) => c.id);
+  return { model, order, visibility, pinning, widths, hostWidth, shownIds };
+}
+
+describe('ColumnModel', () => {
+  describe('shown columns', () => {
+    it('shows every column until the grid is measured, then hides below hideBelow', () => {
+      const { model, hostWidth, shownIds } = setUp();
+      expect(model.widthRem()).toBe(Infinity);
+      expect(shownIds()).toEqual(['name', 'city', 'note']);
+
+      hostWidth.set(320);
+
+      expect(model.widthRem()).toBe(20);
+      expect(shownIds()).toEqual(['name', 'city']);
+    });
+
+    it('a resize that crosses no hideBelow does not resolve the columns again', () => {
+      const { model, hostWidth } = setUp();
+      hostWidth.set(320);
+      const before = model.resolved();
+
+      hostWidth.set(400);
+
+      expect(model.resolved()).toBe(before);
+    });
+
+    it('never hides the row header, else the first declared column', () => {
+      const { model, visibility, shownIds } = setUp([{ ...CITY }, NAME]);
+      expect(model.alwaysShown()).toBe('city');
+
+      visibility.set({ city: false });
+
+      expect(shownIds()).toEqual(['city', 'name']);
+    });
+  });
+
+  describe('commands', () => {
+    it('move, setVisible and pin write the models', () => {
+      const { model, order, visibility, pinning, shownIds } = setUp();
+
+      model.move(['note', 'name', 'city']);
+      model.setVisible('city', false);
+      model.pin('name', 'end');
+
+      expect(order()).toEqual(['note', 'name', 'city']);
+      expect(visibility()).toEqual({ city: false });
+      expect(pinning()).toEqual({ name: 'end' });
+      expect(shownIds()).toEqual(['note', 'name']);
+    });
+
+    it('resize writes the width; resetWidth removes it, and writes nothing without an entry', () => {
+      const { model, widths } = setUp();
+      model.resize('name', 12);
+      expect(widths()).toEqual({ name: 12 });
+
+      model.resetWidth('name');
+      const empty = widths();
+      model.resetWidth('name');
+
+      expect(empty).toEqual({});
+      expect(widths()).toBe(empty);
+    });
+
+    it('resetAllWidths drops the declared resizable columns only, in one write', () => {
+      const { model, widths } = setUp();
+      widths.set({ name: 12, city: 8, gone: 4 });
+
+      model.resetAllWidths();
+      const kept = widths();
+      model.resetAllWidths();
+
+      expect(kept).toEqual({ gone: 4 });
+      expect(widths()).toBe(kept);
+    });
+
+    it('resetColumns writes only the models that have entries', () => {
+      const { model, order, visibility, pinning } = setUp();
+      visibility.set({ city: false });
+      const emptyOrder = order();
+      const emptyPinning = pinning();
+
+      model.resetColumns();
+
+      expect(visibility()).toEqual({});
+      expect(order()).toBe(emptyOrder);
+      expect(pinning()).toBe(emptyPinning);
+    });
+  });
+
+  describe('drafts', () => {
+    it('the width draft wins over the widths entry, and is never written to widths', () => {
+      const { model, widths } = setUp();
+      widths.set({ name: 12 });
+      const layout = computed(() => model.layout().get('name')?.flex);
+      expect(layout()).toBe('0 0 12rem');
+
+      model.setDraft({ columnId: 'name', width: 20, inMode: true });
+      expect(layout()).toBe('0 0 20rem');
+      expect(widths()).toEqual({ name: 12 });
+
+      model.clearDraft();
+      expect(layout()).toBe('0 0 12rem');
+    });
+
+    it('the move preview reorders the shown columns until it is cleared', () => {
+      const { model, order, shownIds } = setUp();
+
+      model.previewMove({ columnId: 'note', target: { anchorId: 'name', side: 'before' } });
+
+      expect(model.movingId()).toBe('note');
+      expect(shownIds()).toEqual(['note', 'name', 'city']);
+      expect(order()).toEqual([]);
+
+      model.clearPreview();
+
+      expect(model.movingId()).toBeNull();
+      expect(shownIds()).toEqual(['name', 'city', 'note']);
+    });
+  });
+
+  it('headerOf falls back to the id of an unknown column', () => {
+    const { model } = setUp();
+
+    expect(model.headerOf('city')).toBe('City');
+    expect(model.headerOf('gone')).toBe('gone');
+  });
+});

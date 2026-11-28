@@ -1424,6 +1424,30 @@ squashed, so the `git mv` commit reaches `develop`.
 *   Files changed: the new files of stage 7, `grid/wj-grid.ts`, `grid/wj-grid.html`, the
     `host` metadata (`[class.wj-grid-dragging]` reads `columnModel.draft()`),
     `grid/grid-context.ts`, and every feature file that writes the four models.
+*   Departures and details (#410):
+    *   `currentWidth` stays in `ColumnResizing`: it measures the header cell in the DOM,
+        which a model must not do. It reads `columnModel.resizedWidth` first.
+    *   `RowModel` takes `rowHeight` (rem) as a signal from the component instead of the
+        density and an exported `ROW_HEIGHT` (`TODO(stage 9)`: `GridView` owns it). It also
+        takes the grid's id as `idPrefix`, for the ids of the secondary sort keys.
+    *   `GridSorting` takes the `sort` model and a `SortingDeps` interface (`resolved`,
+        `sortableIds`, `headerOf`, `sortKeys`, `sortState`, `intl`, `announcer`,
+        `active`), so it imports nothing from `grid/`.
+    *   `MoveMode` keeps the column in move mode in a private signal; the target is
+        `ColumnModel.preview()`, and `moveMode` combines the two.
+    *   `resetColumns` writes each model only when it has entries, and `resetWidth` /
+        `resetAllWidths` write only when an entry goes, so the model outputs emit as before.
+    *   The column-removed effect: with a gesture, a missing column cancels it; without one, a
+        width draft of a missing column calls `finishResize()`.
+    *   API report: the protected template members `anyResizable`, `anySortable`, `items`,
+        `layout`, `movingId`, `pinLayout`, `resolved`, `secondaryKeys`, `sortKeys`,
+        `sortState` and `tableMinWidth` go; `columnModel` and `rowModel` come in.
+*   Specs: `grid/column-model.spec.ts` (hiding by width and visibility, equal-by-value
+    `resolved`, the commands and their no-op cases, the width draft, the move preview,
+    `headerOf`), `grid/row-model.spec.ts` (input order, rows as a signal, collation,
+    effective keys compared by value, `sortState`, `secondaryKeys`, `range`) and
+    `features/sorting/grid-sorting.spec.ts` (the cases of the removed `sort-key-handler.spec.ts`,
+    header and menu sorts with their announcements, `sortSentence`).
 
 **Stage 8: menu contributors.**
 

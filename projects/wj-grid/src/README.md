@@ -51,18 +51,26 @@ Internal feature classes (each built with the `GridContext<T>` of `grid/grid-con
   `sync`, `onFocusIn`, `onFocusOut`, `onInteractionKey`, `onKey`, `observeWidgets`.
 - `CellTooltip` (`features/tooltip/cell-tooltip.ts`): the truncated-text popover.
 - `ColumnResizing` (`features/resizing/column-resizing.ts`): handle drag, double-click fit, keyboard
-  resize mode, width resets; `draft` signal; a `GestureOwner`. Its press is `Press`
+  resize mode, width resets; a `GestureOwner`. Its press is `Press`
   (`features/resizing/press.ts`).
 - `MoveMode` (`features/reordering/move-mode.ts`): keyboard and click column move mode; `placeOf`,
-  `confirmMove`, `preview` (read only); a `GestureOwner`.
+  `confirmMove`; a `GestureOwner`.
 - `ColumnDrag` (`features/reordering/column-drag.ts`): mouse drag of a header, inside its pin group;
   `columnDrag` and `dropLine` signals; a `GestureOwner`. Its press is `ColumnPress`
   (`features/reordering/column-press.ts`).
 - `GestureList` (`grid/gestures.ts`): the three gesture owners; `register`, `current`, `busy`,
   `tooltipSuppressed`, `endGesture`. `ClickGate` (`grid/click-gate.ts`): `press`,
   `swallowNext`, `clear`, `consume`.
-- `KeyRouter` (`grid/key-router.ts`): `route`, the keyboard contract below. `SortKeyHandler`
-  (`grid/sort-key-handler.ts`): Enter on a sortable header.
+- `KeyRouter` (`grid/key-router.ts`): `route`, the keyboard contract below.
+- `ColumnModel` (`grid/column-model.ts`): the columns as shown (`resolved`, `layout`,
+  `pinLayout`, `displayOrder`…), the width draft and the move preview; the only writer of
+  `order`, `visibility`, `pinning` and `widths` (`move`, `setVisible`, `pin`, `resize`,
+  `resetWidth`, `resetAllWidths`, `resetColumns`).
+- `RowModel` (`grid/row-model.ts`): the rows as shown (`items`, `keys`), the effective sort
+  keys, `sortState`, `secondaryKeys` and the rendered `range`.
+- `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
+  `sortFromHeader`, `sortFromMenu`, `sortSentence`, and `onKey` (Enter on a sortable header).
+- `warnInDevMode` (`grid/dev-warnings.ts`): the dev-mode warnings about corrected inputs.
 - `GridAnnouncer` (`core/services/grid-announcer.ts`): `announcement`, `announce`, `announceLater`,
   `cancel`.
 - Header menu: [header-menu](./features/header-menu/README.md) (`HeaderMenuState`,
@@ -149,7 +157,7 @@ Internal pure helpers:
   `undefined`, `''`) last in both directions; a custom `compare` only sees non-empty values.
   `toDate` reads a `YYYY-MM-DD` string as a local date.
 - Only header and menu sorts are announced; `aria-sort` is set on the primary key only.
-- `visibleRange` renders the visible rows plus overscan (`OVERSCAN` 6 in `grid/wj-grid.ts`) and
+- `visibleRange` renders the visible rows plus overscan (`OVERSCAN` 6 in `grid/row-model.ts`) and
   keeps the active row rendered; a stale scroll position still fills the viewport.
 - `GridAnnouncer.announce` appends a no-break space to repeat the same text; `announceLater`
   waits 300 ms and replaces any pending announcement.
@@ -181,7 +189,7 @@ Internal pure helpers:
 which takes it in the levels below, top to bottom; the first level that applies ends it. The
 guards, the widget target and the order are the router's; each row below is the `onKey` of the
 handler named in brackets: a running gesture (`gestures.current()`) and interaction mode take
-every key, then `HeaderMenuState`, `ColumnResizing`, `SortKeyHandler` and `GridFocus` are asked
+every key, then `HeaderMenuState`, `ColumnResizing`, `GridSorting` and `GridFocus` are asked
 in turn until one returns `'stop'`. The router never calls `preventDefault()`. Before it, out of band: `CellTooltip`'s capture listener on the
 document takes Escape while a tooltip is open, and `WjGridHeaderMenu` and `WjGridColumnChooser`
 handle the keys inside their own popovers. The refactor of #402
@@ -199,7 +207,7 @@ handle the keys inside their own popovers. The refactor of #402
 | widget target | navigation mode, the target is inside the cell, not the cell | none: the key stays with the widget | no |
 | menu key (`HeaderMenuState`) | a header with a menu, and Alt+ArrowDown, Shift+F10 or ContextMenu | opens the header menu (not on a repeat) | yes |
 | Ctrl/Cmd+Enter (`ColumnResizing`) | a resizable header, no Alt or Shift, not a repeat | enters resize mode, announced at once | yes |
-| Enter (`SortKeyHandler`) | a sortable header, no Ctrl, Cmd or Alt | sorts from the active cell (Shift adds a key; not on a repeat) | yes |
+| Enter (`GridSorting`) | a sortable header, no Ctrl, Cmd or Alt | sorts from the active cell (Shift adds a key; not on a repeat) | yes |
 | Enter or F2 (`GridFocus`) | no modifier | opens the active cell (from `active`, which may be ahead of DOM focus) and focuses its first widget; a cell without widgets ignores the key | only when the cell has widgets |
 | `nextCell` returns `null` | a key `nextCell` does not take (Tab, letters, Alt+key) | none | no |
 | `nextCell` returns `RESERVED` | a key the grid reserves without moving | none; the active cell stays | yes |

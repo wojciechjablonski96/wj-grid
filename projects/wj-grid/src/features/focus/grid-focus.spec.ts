@@ -38,7 +38,7 @@ function setUp() {
     host,
     injector: { get: () => ({ onDestroy: (fn: () => void) => destroyCallbacks.push(fn) }) },
     rowKeys,
-    resolved: () => ids.map((id) => ({ id })),
+    columnModel: { resolved: () => ids.map((id) => ({ id })) },
     activeAt: ({ row, col }: { row: number; col: number }) => ({
       row,
       col,

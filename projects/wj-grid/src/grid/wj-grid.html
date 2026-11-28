@@ -4,22 +4,22 @@
   aria-readonly="true"
   [attr.aria-label]="ariaLabel()"
   [attr.aria-labelledby]="ariaLabelledby()"
-  [attr.aria-rowcount]="state() === 'rows' ? items().length + 1 : 1"
-  [attr.aria-colcount]="resolved().length"
+  [attr.aria-rowcount]="state() === 'rows' ? rowModel.items().length + 1 : 1"
+  [attr.aria-colcount]="columnModel.resolved().length"
   [attr.aria-busy]="loading() || null"
   [style.--wj-grid-row-height.rem]="rowHeight()"
-  [style.min-width.rem]="tableMinWidth()"
+  [style.min-width.rem]="columnModel.tableMinWidth()"
 >
   <div
     class="row header"
     role="row"
     aria-rowindex="1"
-    [class.resize-mode]="resizing.draft()?.inMode"
-    [class.move-mode]="movingId() !== null"
+    [class.resize-mode]="columnModel.draft()?.inMode"
+    [class.move-mode]="columnModel.movingId() !== null"
     [style.--wj-grid-row-height.rem]="headerHeight()"
   >
-    @for (column of resolved(); track column.id; let i = $index) {
-      @let size = layout().get(column.id)!;
+    @for (column of columnModel.resolved(); track column.id; let i = $index) {
+      @let size = columnModel.layout().get(column.id)!;
       @let header = headers().get(column.id)!;
       <div
         class="cell"
@@ -33,20 +33,24 @@
         [style.min-width.rem]="size.minWidth"
         [style.max-width.rem]="size.maxWidth"
         [style.justify-content]="header.justify"
-        [class.stuck]="pinLayout().side.has(column.id)"
-        [class.pin-edge]="pinLayout().edges.has(column.id)"
-        [attr.data-pin]="pinLayout().side.get(column.id) ?? null"
+        [class.stuck]="columnModel.pinLayout().side.has(column.id)"
+        [class.pin-edge]="columnModel.pinLayout().edges.has(column.id)"
+        [attr.data-pin]="columnModel.pinLayout().side.get(column.id) ?? null"
         [style.inset-inline-start.rem]="
-          pinLayout().side.get(column.id) === 'start' ? pinLayout().offset.get(column.id) : null
+          columnModel.pinLayout().side.get(column.id) === 'start'
+            ? columnModel.pinLayout().offset.get(column.id)
+            : null
         "
         [style.inset-inline-end.rem]="
-          pinLayout().side.get(column.id) === 'end' ? pinLayout().offset.get(column.id) : null
+          columnModel.pinLayout().side.get(column.id) === 'end'
+            ? columnModel.pinLayout().offset.get(column.id)
+            : null
         "
         [class.sortable]="column.source.sortable"
         [class.resizable]="column.source.resizable"
         [class.has-menu]="header.menu"
-        [class.resizing]="resizing.draft()?.columnId === column.id"
-        [class.moving]="movingId() === column.id"
+        [class.resizing]="columnModel.draft()?.columnId === column.id"
+        [class.moving]="columnModel.movingId() === column.id"
         [attr.aria-sort]="header.ariaSort"
         [attr.aria-describedby]="header.describedBy"
         [attr.aria-haspopup]="header.menu ? 'menu' : null"
@@ -87,7 +91,7 @@
   </div>
   @switch (state()) {
     @case ('rows') {
-      <div class="sizer" role="rowgroup" [style.height.rem]="items().length * rowHeight()">
+      <div class="sizer" role="rowgroup" [style.height.rem]="rowModel.items().length * rowHeight()">
         @for (entry of rendered(); track rowKey(entry.row)) {
           <div
             class="row"
@@ -97,8 +101,8 @@
             [attr.aria-rowindex]="entry.index + 2"
             [style.transform]="'translateY(' + entry.offset + 'rem)'"
           >
-            @for (column of resolved(); track column.id; let i = $index) {
-              @let size = layout().get(column.id)!;
+            @for (column of columnModel.resolved(); track column.id; let i = $index) {
+              @let size = columnModel.layout().get(column.id)!;
               <div
                 class="cell"
                 data-wj-grid-cell
@@ -112,17 +116,17 @@
                 [style.min-width.rem]="size.minWidth"
                 [style.max-width.rem]="size.maxWidth"
                 [style.text-align]="column.align"
-                [class.stuck]="pinLayout().side.has(column.id)"
-                [class.pin-edge]="pinLayout().edges.has(column.id)"
-                [attr.data-pin]="pinLayout().side.get(column.id) ?? null"
+                [class.stuck]="columnModel.pinLayout().side.has(column.id)"
+                [class.pin-edge]="columnModel.pinLayout().edges.has(column.id)"
+                [attr.data-pin]="columnModel.pinLayout().side.get(column.id) ?? null"
                 [style.inset-inline-start.rem]="
-                  pinLayout().side.get(column.id) === 'start'
-                    ? pinLayout().offset.get(column.id)
+                  columnModel.pinLayout().side.get(column.id) === 'start'
+                    ? columnModel.pinLayout().offset.get(column.id)
                     : null
                 "
                 [style.inset-inline-end.rem]="
-                  pinLayout().side.get(column.id) === 'end'
-                    ? pinLayout().offset.get(column.id)
+                  columnModel.pinLayout().side.get(column.id) === 'end'
+                    ? columnModel.pinLayout().offset.get(column.id)
                     : null
                 "
               >
@@ -162,13 +166,13 @@
 @if (anyMenu()) {
   <!-- What headers are described by (aria-describedby): the hints, secondary keys. -->
   <div class="visually-hidden">
-    @if (anySortable()) {
+    @if (columnModel.anySortable()) {
       <span [id]="gridId + '-sort-hint'">{{ texts().sortHint }}</span>
-      @for (key of secondaryKeys(); track key.id) {
+      @for (key of rowModel.secondaryKeys(); track key.id) {
         <span [id]="key.id">{{ key.text }}</span>
       }
     }
-    @if (anyResizable()) {
+    @if (columnModel.anyResizable()) {
       <span [id]="gridId + '-resize-hint'">{{ texts().resizeHint }}</span>
     }
     <span [id]="gridId + '-menu-hint'">{{ texts().menuHint }}</span>

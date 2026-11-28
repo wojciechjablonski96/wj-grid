@@ -3,16 +3,12 @@ import type {
   InputSignal,
   InputSignalWithTransform,
   Injector,
-  ModelSignal,
   Signal,
   WritableSignal,
 } from '@angular/core';
 import type { ActiveCell, GridPosition } from '../core/logic/grid-navigation';
-import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
-import type { PinLayout } from '../core/logic/pin-layout';
-import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
+import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
-import type { WjGridSortCommand, WjGridSortDirection } from '../core/model/wj-grid-sort';
 import type { GridAnnouncer } from '../core/services/grid-announcer';
 import type { CellTooltip } from '../features/tooltip/cell-tooltip';
 import type { GridFocus } from '../features/focus/grid-focus';
@@ -24,6 +20,9 @@ import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ClickGate } from './click-gate';
 import type { GestureList } from './gestures';
 import type { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
+import type { GridSorting } from '../features/sorting/grid-sorting';
+import type { ColumnModel } from './column-model';
+import type { RowModel } from './row-model';
 
 /**
  * What the grid's features (resizing, move mode, mouse drag, header menu, column chooser, cell
@@ -38,20 +37,11 @@ export interface GridContext<T> {
   readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
   readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
   readonly pinColumns: InputSignalWithTransform<boolean, unknown>;
-  readonly order: ModelSignal<readonly string[]>;
-  readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
-  readonly widths: ModelSignal<Readonly<Record<string, number>>>;
-  readonly pinning: ModelSignal<Readonly<Record<string, WjGridPin>>>;
 
-  readonly resolved: Signal<WjGridResolvedColumn<T>[]>;
-  readonly effectiveIds: Signal<readonly string[]>;
-  readonly displayOrder: Signal<readonly string[]>;
-  readonly chosenSides: Signal<ReadonlyMap<string, WjGridPin>>;
-  readonly pinLayout: Signal<PinLayout>;
-  readonly alwaysShown: Signal<string>;
-  readonly chooserAvailable: Signal<boolean>;
-  readonly widthRem: Signal<number>;
-  readonly sortState: Signal<Map<string, { direction: WjGridSortDirection; position: number }>>;
+  /** The columns as shown, and the commands that change the four column models. */
+  readonly columnModel: ColumnModel<T>;
+  /** The rows as shown, and the sort state. */
+  readonly rowModel: RowModel<T>;
   readonly rootFontSize: WritableSignal<number>;
   readonly scrollTop: WritableSignal<number>;
   readonly viewportHeight: WritableSignal<number>;
@@ -67,12 +57,8 @@ export interface GridContext<T> {
   readonly activeAt: (position: GridPosition) => ActiveCell;
   readonly cellAt: (row: number, col: number) => HTMLElement | null;
   readonly headerCellOf: (columnId: string) => HTMLElement | null;
-  readonly headerOf: (columnId: string) => string;
-  readonly pinnedWidth: (column: WjGridResolvedColumn<T>) => number;
   readonly ownCell: (target: EventTarget | null) => HTMLElement | null;
   readonly isRtl: () => boolean;
-  readonly sortSentence: () => string;
-  readonly sortFromMenu: (columnId: string, command: WjGridSortCommand) => void;
   /** Ends the gesture under way: `commit` keeps what it shows, `cancel` drops it silently. */
   readonly endGesture: (how: 'commit' | 'cancel') => void;
 
@@ -82,6 +68,7 @@ export interface GridContext<T> {
   /** The gesture owners: which one runs, and the one exit. */
   readonly gestures: GestureList;
   readonly focus: GridFocus<T>;
+  readonly sorting: GridSorting<T>;
   readonly cellTooltip: CellTooltip<T>;
   readonly resizing: ColumnResizing<T>;
   readonly moving: MoveMode<T>;

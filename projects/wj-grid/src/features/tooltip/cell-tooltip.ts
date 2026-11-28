@@ -92,7 +92,7 @@ export class CellTooltip<T> {
       return null;
     }
     const header = cell.getAttribute('role') === 'columnheader';
-    if (!header && this.grid.resolved()[Number(cell.dataset['col'])]?.cell) {
+    if (!header && this.grid.columnModel.resolved()[Number(cell.dataset['col'])]?.cell) {
       return null;
     }
     // A header's text sits in its own span, next to the sort indicator (#260): measure that.

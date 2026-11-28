@@ -14,7 +14,6 @@ import {
   inject,
   input,
   isDevMode,
-  isSignal,
   model,
   output,
   signal,
@@ -22,36 +21,21 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActiveCell, GridPosition, pageRows } from '../core/logic/grid-navigation';
-import { duplicateIds, effectiveOrder, move } from '../core/logic/column-order';
-import { chosenSides, pinGroups, pinLayout, samePinLayout } from '../core/logic/pin-layout';
-import {
-  DEFAULT_MIN_WIDTH,
-  WjGridResolvedColumn,
-  resolveColumn,
-} from '../core/logic/resolve-column';
-import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
-import { visibleRange } from '../core/logic/visible-range';
+import { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import { WjGridAlign, WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
-import {
-  WjGridSortCommand,
-  WjGridSortDirection,
-  WjGridSortKey,
-  applySortAction,
-  applySortCommand,
-  effectiveKeys,
-} from '../core/model/wj-grid-sort';
+import { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
 import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/model/wj-grid-api';
-import { canHide } from '../core/logic/can-hide';
-import { usableWidth } from '../core/logic/resize-width';
 import { GridContext } from './grid-context';
+import { ColumnModel } from './column-model';
+import { RowModel } from './row-model';
+import { warnInDevMode } from './dev-warnings';
 import { GridFocus } from '../features/focus/grid-focus';
 import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
 import { KeyRouter } from './key-router';
-import { SortKeyHandler } from './sort-key-handler';
 import { GridAnnouncer } from '../core/services/grid-announcer';
 import { CellTooltip } from '../features/tooltip/cell-tooltip';
 import { ColumnResizing } from '../features/resizing/column-resizing';
@@ -59,6 +43,7 @@ import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
 import { HeaderMenuState } from '../features/header-menu/header-menu-state';
 import { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
+import { GridSorting } from '../features/sorting/grid-sorting';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -73,9 +58,6 @@ const ROW_HEIGHT: Record<WjGridDensity, number> = {
   spacious: 3.5,
 };
 
-/** Joins the ids of hidden columns; a character no id is expected to contain. */
-const HIDDEN_SEPARATOR = '\u0000';
-
 /**
  * The least height of the header row when a column sorts or resizes, in rem: 48 px of cell at a
  * 16 px root, plus the row's 1 px bottom border, which sits inside its height (#260, D7).
@@ -84,13 +66,6 @@ const HEADER_MIN_HEIGHT = 3.0625;
 
 /** Per-grid ids for the elements that describe sortable and resizable headers. */
 let nextGridId = 0;
-
-/** The CSS sizing of a shown column, as its header and body cells bind it. */
-interface ColumnLayout {
-  readonly flex: string;
-  readonly minWidth: number | null;
-  readonly maxWidth: number | null;
-}
 
 /** What a shown header binds besides its column and size. */
 interface HeaderView {
@@ -113,28 +88,6 @@ function justifyOf(align: WjGridAlign): string {
   }
   return align === 'end' ? 'flex-end' : 'flex-start';
 }
-
-/** Two layouts by value, so a write that changes no shown width leaves the cells alone. */
-function sameLayout(a: Map<string, ColumnLayout>, b: Map<string, ColumnLayout>): boolean {
-  if (a.size !== b.size) {
-    return false;
-  }
-  for (const [id, x] of a) {
-    const y = b.get(id);
-    if (!y || x.flex !== y.flex || x.minWidth !== y.minWidth || x.maxWidth !== y.maxWidth) {
-      return false;
-    }
-  }
-  return true;
-}
-
-/** The effective keys as one string, to compare two sorts by value. */
-function sortSignature(keys: readonly WjGridSortKey[]): string {
-  return keys.map((k) => `${k.columnId}:${k.direction}`).join(HIDDEN_SEPARATOR);
-}
-
-/** Rows rendered above and below the viewport, so a fast scroll does not show blanks. */
-const OVERSCAN = 6;
 
 /** A rendered row: the item, its index in the data and its offset from the top of the body. */
 interface RenderedRow<T> {
@@ -192,7 +145,7 @@ interface RenderedRow<T> {
     // without tabbable content); focus on it is forwarded to the active cell.
     tabindex: '-1',
     '[class.striped]': 'striped()',
-    '[class.wj-grid-dragging]': 'resizing.draft()?.inMode === false',
+    '[class.wj-grid-dragging]': 'columnModel.draft()?.inMode === false',
     '[class.wj-grid-moving-column]': 'drag.columnDrag() !== null',
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses (#265, D6).
@@ -200,8 +153,8 @@ interface RenderedRow<T> {
     // Keeps a revealed cell below the sticky header (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'headerHeight()',
     // ... and beside the stuck columns, never under them (#263, D12).
-    '[style.scroll-padding-inline-start.rem]': 'pinLayout().start',
-    '[style.scroll-padding-inline-end.rem]': 'pinLayout().end',
+    '[style.scroll-padding-inline-start.rem]': 'columnModel.pinLayout().start',
+    '[style.scroll-padding-inline-end.rem]': 'columnModel.pinLayout().end',
     '(scroll)': 'onScroll()',
     '(keydown)': 'onKeydown($event)',
     '(focusin)': 'focus.onFocusIn($event)',
@@ -349,182 +302,52 @@ export class WjGrid<T = unknown> {
    */
   protected readonly touchPointer = signal(false);
 
+  /** Per-grid id prefix for the descriptions of sortable and resizable headers. */
+  protected readonly gridId = `wj-grid-${nextGridId++}`;
+
+  // ----- Models: the columns and rows as shown -----
+
+  /** The row height in rem. */
+  protected readonly rowHeight = computed(() => ROW_HEIGHT[this.density()]);
+
+  /** The only writer of `order`, `visibility`, `pinning` and `widths`. */
+  protected readonly columnModel = new ColumnModel<T>(
+    {
+      columns: this.columns,
+      reorderColumns: this.reorderColumns,
+      pinColumns: this.pinColumns,
+      hostWidth: this.hostWidth,
+      rootFontSize: this.rootFontSize,
+      intl: this.intl,
+    },
+    { order: this.order, visibility: this.visibility, pinning: this.pinning, widths: this.widths },
+  );
+
+  /** The rows as shown: sorted, keyed, and the range in view. Reads `sort`, never writes it. */
+  protected readonly rowModel = new RowModel<T>(
+    {
+      rows: this.rows,
+      rowKey: (row) => this.rowKey(row),
+      sort: this.sort,
+      columns: this.columns,
+      sortableIds: this.columnModel.sortableIds,
+      scrollTop: this.scrollTop,
+      viewportHeight: this.viewportHeight,
+      rowHeight: this.rowHeight,
+      rootFontSize: this.rootFontSize,
+      intl: this.intl,
+    },
+    this.gridId,
+  );
+
   // ----- Derived state -----
 
-  /** The grid's width in rem; unbounded until measured, so the first paint hides nothing. */
-  private readonly widthRem = computed(() => {
-    const width = this.hostWidth();
-    return width > 0 ? width / this.rootFontSize() : Infinity;
-  });
-
-  /** The column that never hides: the row header, else the first declared column. */
-  private readonly alwaysShown = computed(() => {
-    const columns = this.columns();
-    return (columns.find((c) => c.rowHeader) ?? columns[0])?.id;
-  });
-
-  /** The column chooser has something to offer: a column the user can hide, or moves (D10). */
-  private readonly chooserAvailable = computed(
-    () => this.reorderColumns() || this.columns().some((c) => canHide(c, this.alwaysShown())),
-  );
-
-  /**
-   * The ids of the hidden columns, as one string: equal by value, so a resize that crosses no
-   * `hideBelow` stops here and nothing downstream runs again.
-   */
-  private readonly hiddenIds = computed(() => {
-    const width = this.widthRem();
-    const keep = this.alwaysShown();
-    const visibility = this.visibility();
-    return this.columns()
-      .filter(
-        (c) =>
-          c.id !== keep &&
-          (width < (c.hideBelow ?? 0) ||
-            (c.hideable && (visibility[c.id] ?? c.visible ?? true) === false)),
-      )
-      .map((c) => c.id)
-      .join(HIDDEN_SEPARATOR);
-  });
-
-  /** The ids of every declared column and every unknown id of `order`, in their saved order. */
-  private readonly effectiveIds = computed(() =>
-    effectiveOrder(
-      this.columns().map((c) => c.id),
-      this.order(),
-    ),
-  );
-
-  /** The column in move mode, outlined in the header; null outside the mode. */
-  // TODO(stage 7): read from ColumnModel's preview.
-  protected readonly movingId = computed(() => this.moving.preview()?.columnId ?? null);
-
-  /** The order shown: the effective one, with the pending move of move mode applied (D8). */
-  // TODO(stage 7): ColumnModel applies its own preview.
-  private readonly displayOrder = computed(() => {
-    const preview = this.moving.preview();
-    const ids = this.effectiveIds();
-    return preview?.target
-      ? move(ids, preview.columnId, preview.target.anchorId, preview.target.side)
-      : ids;
-  });
-
-  /**
-   * The side each declared column is pinned to (#263, D1, D2). It does not read the width, so a
-   * resize does not regroup.
-   */
-  private readonly chosenSides = computed(() =>
-    chosenSides(this.columns(), this.pinning(), this.pinColumns()),
-  );
-
-  /** The columns shown at the grid's current width, in display order, grouped by side (D3). */
-  private readonly shownColumns = computed(() => {
-    const ids = this.hiddenIds();
-    const hidden = new Set(ids ? ids.split(HIDDEN_SEPARATOR) : []);
-    const byId = new Map(this.columns().map((c) => [c.id, c]));
-    return pinGroups(this.displayOrder(), this.chosenSides()).flatMap((id) => {
-      const column = byId.get(id);
-      return column && !hidden.has(id) ? [column] : [];
-    });
-  });
-
-  protected readonly resolved = computed(() =>
-    this.shownColumns().map((column) =>
-      resolveColumn(column, this.intl.locale(), this.intl.texts()),
-    ),
-  );
-
-  /** The rows in input order. */
-  private readonly source = computed(() => {
-    const rows = this.rows();
-    return isSignal(rows) ? rows() : rows;
-  });
-
-  /** The ids of the sortable columns, shown or hidden. */
-  private readonly sortableIds = computed(
-    () =>
-      new Set(
-        this.columns()
-          .filter((c) => c.sortable)
-          .map((c) => c.id),
-      ),
-  );
-
-  /**
-   * The keys that take effect, compared by value: a new but equal `sort`, or a key without effect
-   * added, does not re-sort (docs/designs/wj-grid-260-sorting.md, § 2).
-   */
-  protected readonly sortKeys = computed(
-    () => {
-      const sortable = this.sortableIds();
-      return effectiveKeys(this.sort(), (id) => sortable.has(id));
-    },
-    { equal: (a, b) => sortSignature(a) === sortSignature(b) },
-  );
-
-  /** One collator per locale: text columns sort as the reader's language does. */
-  private readonly compareText = computed(
-    () => new Intl.Collator(this.intl.locale(), { numeric: true, sensitivity: 'base' }).compare,
-  );
-
-  /**
-   * How every sortable column sorts, hidden ones included; never read from `resolved`, so a
-   * resize across a `hideBelow` does not re-sort.
-   */
-  private readonly sortColumns = computed(() => {
-    const locale = this.intl.locale();
-    const texts = this.intl.texts();
-    const compareText = this.compareText();
-    const map = new Map<string, SortColumn<T>>();
-    for (const column of this.columns()) {
-      if (column.sortable) {
-        const resolved = resolveColumn(column, locale, texts);
-        map.set(column.id, sortColumn(column, resolved.value, resolved.text, compareText));
-      }
-    }
-    return map;
-  });
-
-  /** The rows in displayed order: sorted by the effective keys, else the input itself. */
-  protected readonly items = computed(() => {
-    const rows = this.source();
-    const keys = this.sortKeys();
-    if (keys.length === 0) {
-      return rows;
-    }
-    const columns = this.sortColumns();
-    return sortRows(
-      rows,
-      keys.map((key) => ({ column: columns.get(key.columnId)!, direction: key.direction })),
-    );
-  });
-
-  private readonly keys = computed(() => this.items().map((row) => this.rowKey(row)));
-
-  /** The sort as the header shows it: each sorted column's direction and position (1-based). */
-  protected readonly sortState = computed(
-    () =>
-      new Map(
-        this.sortKeys().map((key, i) => [
-          key.columnId,
-          { direction: key.direction, position: i + 1 },
-        ]),
-      ),
-  );
-
-  /** A column sorts: the header is tall enough for a finger (#260 D7); hidden columns count too. */
-  protected readonly anySortable = computed(() => this.sortableIds().size > 0);
-
-  /** A column resizes: the header is tall enough for a finger too (#261, § 6); hidden ones count. */
-  protected readonly anyResizable = computed(() => this.columns().some((c) => c.resizable));
+  // TODO(stage 9): anyMenu, headerHeight, rendered and headers move to GridView.
 
   /** A header has a menu (D10); hidden columns count, as for sorting and resizing. */
   protected readonly anyMenu = computed(() =>
     this.columns().some((c) => this.menu.columnHasMenu(c)),
   );
-
-  /** The row height in rem. */
-  protected readonly rowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
   /**
    * The header row's height in rem: the row height, and at least 48 px when a header has a menu
@@ -539,32 +362,19 @@ export class WjGrid<T = unknown> {
     if (this.error()) {
       return 'error';
     }
-    if (this.items().length > 0) {
+    if (this.rowModel.items().length > 0) {
       return 'rows';
     }
     return this.loading() ? 'loading' : 'empty';
   });
-
-  // Equal by value, so a scroll that does not change the rows leaves the rendered cells alone.
-  private readonly range = computed(
-    () =>
-      visibleRange(
-        this.scrollTop(),
-        this.viewportHeight(),
-        this.rowHeight() * this.rootFontSize(),
-        this.items().length,
-        OVERSCAN,
-      ),
-    { equal: (a, b) => a.first === b.first && a.end === b.end },
-  );
 
   /**
    * The rows to render, in data order: the rows in view, plus the active row when it is outside
    * them, so the element that holds focus is never destroyed by scrolling.
    */
   protected readonly rendered = computed(() => {
-    const { first, end } = this.range();
-    const items = this.items();
+    const { first, end } = this.rowModel.range();
+    const items = this.rowModel.items();
     const height = this.rowHeight();
     const entry = (index: number): RenderedRow<T> => ({
       row: items[index],
@@ -587,60 +397,15 @@ export class WjGrid<T = unknown> {
   });
 
   /**
-   * The CSS sizing of each shown column: its own, or fixed at its draft or `widths` entry. The
-   * cells read it instead of the resolved column, and nothing upstream reads it, so a width
-   * change neither resolves nor sorts again (Goal 3).
-   */
-  protected readonly layout = computed(
-    () => {
-      const stuck = this.pinLayout().side;
-      return new Map<string, ColumnLayout>(
-        this.resolved().map((column) => {
-          // A stuck column is fixed, so the sticky insets are sums in rem (#263, D4).
-          const width = stuck.has(column.id)
-            ? this.pinnedWidth(column)
-            : this.resizing.resizedWidth(column);
-          return [
-            column.id,
-            width === null
-              ? { flex: column.flex, minWidth: column.minWidth, maxWidth: column.maxWidth }
-              : { flex: `0 0 ${width}rem`, minWidth: null, maxWidth: null },
-          ];
-        }),
-      );
-    },
-    { equal: sameLayout },
-  );
-
-  /**
-   * Where each shown column sticks at the grid's current width (#263, § 4, D5): its side, its
-   * inset and the inner edges, by value, so a resize that moves nothing stuck stops here.
-   */
-  protected readonly pinLayout = computed(
-    () =>
-      pinLayout(
-        this.resolved().map((c) => ({ id: c.id, width: this.pinnedWidth(c) })),
-        this.chosenSides(),
-        this.widthRem(),
-      ),
-    { equal: samePinLayout },
-  );
-
-  /** The width below which the grid scrolls sideways, in rem: from the columns, not the content. */
-  protected readonly tableMinWidth = computed(() =>
-    this.resolved().reduce((sum, c) => sum + this.pinnedWidth(c), 0),
-  );
-
-  /**
    * What each shown header binds besides its column, computed once per change rather than once
    * per binding: whether it has a menu, its alignment, its sort indicator, `aria-sort` and
    * `aria-describedby`.
    */
   protected readonly headers = computed(() => {
-    const sort = this.sortState();
-    const several = this.sortKeys().length > 1;
+    const sort = this.rowModel.sortState();
+    const several = this.rowModel.sortKeys().length > 1;
     return new Map<string, HeaderView>(
-      this.resolved().map((column) => {
+      this.columnModel.resolved().map((column) => {
         const state = sort.get(column.id);
         const menu = this.menu.hasMenu(column);
         // The shared hints, and the sort position of a secondary key.
@@ -671,27 +436,10 @@ export class WjGrid<T = unknown> {
     );
   });
 
-  /** The secondary sort keys, for their descriptions. */
-  protected readonly secondaryKeys = computed(() => {
-    const texts = this.intl.texts();
-    return this.sortKeys()
-      .slice(1)
-      .map((key, i) => ({
-        id: `${this.gridId}-sort-${key.columnId}`,
-        text: texts.sortKey(
-          i + 2,
-          key.direction === 'asc' ? texts.sortAscending : texts.sortDescending,
-        ),
-      }));
-  });
-
   /** The texts in use, for the template and the column chooser. */
   protected readonly texts = this.intl.texts;
 
   // ----- Plain fields: not signals, as they never change or nothing renders from them -----
-
-  /** Per-grid id prefix for the descriptions of sortable and resizable headers. */
-  protected readonly gridId = `wj-grid-${nextGridId++}`;
 
   /** What `apiReady` emits (D11); calls after destroy do nothing. */
   private readonly api: WjGridApi<T> = {
@@ -714,6 +462,16 @@ export class WjGrid<T = unknown> {
   /** Empty until the constructor registers the three owners built below. */
   private readonly gestures = new GestureList(this.injector);
   protected readonly focus = new GridFocus(this.context);
+  private readonly sorting = new GridSorting<T>(this.sort, {
+    resolved: this.columnModel.resolved,
+    sortableIds: this.columnModel.sortableIds,
+    headerOf: (columnId) => this.columnModel.headerOf(columnId),
+    sortKeys: this.rowModel.sortKeys,
+    sortState: this.rowModel.sortState,
+    intl: this.intl,
+    announcer: this.announcer,
+    active: this.focus.active,
+  });
   protected readonly cellTooltip = new CellTooltip(this.context);
   protected readonly resizing = new ColumnResizing(this.context);
   private readonly moving = new MoveMode(this.context);
@@ -726,11 +484,7 @@ export class WjGrid<T = unknown> {
     focus: this.focus,
     headerMenu: this.menu,
     resizing: this.resizing,
-    sorting: new SortKeyHandler({
-      headerAt: (col) => this.resolved()[col],
-      active: this.focus.active,
-      sort: (id, additive) => this.sortFromHeader(id, additive),
-    }),
+    sorting: this.sorting,
   });
 
   constructor() {
@@ -774,11 +528,20 @@ export class WjGrid<T = unknown> {
     // A gesture whose column left the shown columns (removed, or hidden by `hideBelow`) ends
     // silently; columns replaced with the same ids leave it running (§ 4.4).
     effect(() => {
-      const ids = new Set(this.resolved().map((c) => c.id));
+      const ids = new Set(this.columnModel.resolved().map((c) => c.id));
       untracked(() => {
-        const id = this.gestures.current()?.columnId();
-        if (id != null && !ids.has(id)) {
-          this.gestures.endGesture('cancel');
+        const owner = this.gestures.current();
+        if (owner) {
+          const id = owner.columnId();
+          if (id !== null && !ids.has(id)) {
+            this.gestures.endGesture('cancel');
+          }
+          return;
+        }
+        // Not expected: every path that releases a dragged press finishes it in the same step.
+        const draft = this.columnModel.draft();
+        if (draft && !ids.has(draft.columnId)) {
+          this.resizing.finishResize();
         }
       });
     });
@@ -786,7 +549,7 @@ export class WjGrid<T = unknown> {
     // The open menu closes when its column is no longer shown (focus falls to the active cell)
     // or has no items left (to the header); rows, sort, widths and language leave it open (§ 5).
     effect(() => {
-      const ids = new Set(this.resolved().map((c) => c.id));
+      const ids = new Set(this.columnModel.resolved().map((c) => c.id));
       const empty = this.menu.menuItemsOf().length === 0;
       untracked(() => {
         const id = this.menu.menuColumn();
@@ -798,7 +561,7 @@ export class WjGrid<T = unknown> {
 
     afterRenderEffect(() => {
       // Runs again when the rows, the columns or the state change the DOM under the active cell.
-      this.resolved();
+      this.columnModel.resolved();
       this.rendered();
       this.state();
       // Reads the active cell too.
@@ -806,7 +569,16 @@ export class WjGrid<T = unknown> {
     });
 
     if (isDevMode()) {
-      this.warnInDevMode();
+      warnInDevMode({
+        columns: this.columns,
+        order: this.order,
+        widths: this.widths,
+        ariaLabel: this.ariaLabel,
+        ariaLabelledby: this.ariaLabelledby,
+        keys: this.rowModel.keys,
+        resolved: this.columnModel.resolved,
+        alwaysShown: this.columnModel.alwaysShown,
+      });
     }
   }
 
@@ -895,65 +667,14 @@ export class WjGrid<T = unknown> {
     ) {
       return;
     }
-    const column = this.resolved()[Number(cell.dataset['col'])];
+    const column = this.columnModel.resolved()[Number(cell.dataset['col'])];
     if (column?.source.sortable) {
-      this.sortFromHeader(column.id, event.shiftKey);
+      this.sorting.sortFromHeader(column.id, event.shiftKey);
     }
-  }
-
-  /** Applies a header action to the sort and announces the result. */
-  private sortFromHeader(columnId: string, additive: boolean): void {
-    const sortable = this.sortableIds();
-    this.sort.set(applySortAction(this.sort(), columnId, additive, (id) => sortable.has(id)));
-    this.announcer.announce(this.sortSentence());
-  }
-
-  /** The effective sort in words: `sortedBy` its keys, or `notSorted`. */
-  private sortSentence(): string {
-    const texts = this.intl.texts();
-    const keys = this.sortKeys().map((key) => ({
-      header: this.headerOf(key.columnId),
-      direction: key.direction === 'asc' ? texts.sortAscending : texts.sortDescending,
-    }));
-    return keys.length > 0 ? texts.sortedBy(keys) : texts.notSorted;
-  }
-
-  /**
-   * Applies a sort item of the header menu (#265, § 6) and announces the result after focus is
-   * back on the header, as a sort from the header would. A checked radio changes nothing and
-   * announces nothing.
-   */
-  private sortFromMenu(columnId: string, command: WjGridSortCommand): void {
-    if (
-      (command === 'asc' || command === 'desc') &&
-      this.sortState().get(columnId)?.direction === command
-    ) {
-      return;
-    }
-    const sortable = this.sortableIds();
-    this.sort.set(applySortCommand(this.sort(), columnId, command, (id) => sortable.has(id)));
-    this.announcer.announceLater(() => this.sortSentence());
-  }
-
-  /**
-   * The width a column takes while stuck, and its share of the table's minimum width, in rem:
-   * its resized width, else its `width`, else its `minWidth`, else the default (#263, D4).
-   */
-  private pinnedWidth(column: WjGridResolvedColumn<T>): number {
-    return (
-      this.resizing.resizedWidth(column) ??
-      column.source.width ??
-      column.source.minWidth ??
-      DEFAULT_MIN_WIDTH
-    );
-  }
-
-  private headerOf(columnId: string): string {
-    return this.columns().find((c) => c.id === columnId)?.header ?? columnId;
   }
 
   private headerCellOf(columnId: string): HTMLElement | null {
-    const index = this.resolved().findIndex((c) => c.id === columnId);
+    const index = this.columnModel.resolved().findIndex((c) => c.id === columnId);
     return index < 0 ? null : this.cellAt(0, index);
   }
 
@@ -965,8 +686,8 @@ export class WjGrid<T = unknown> {
     return {
       row,
       col,
-      rowKey: row > 0 ? this.keys()[row - 1] : null,
-      columnId: this.resolved()[col].id,
+      rowKey: row > 0 ? this.rowModel.keys()[row - 1] : null,
+      columnId: this.columnModel.resolved()[col].id,
       mode: 'navigation',
     };
   }
@@ -987,88 +708,6 @@ export class WjGrid<T = unknown> {
     return Array.from(cells).find((cell) => cell.closest('wj-grid') === this.host) ?? null;
   }
 
-  private warnInDevMode(): void {
-    let duplicatesWarned = false;
-    effect(() => {
-      const keys = this.keys();
-      if (!duplicatesWarned && new Set(keys).size !== keys.length) {
-        duplicatesWarned = true;
-        console.warn('wj-grid: duplicate row keys; set a unique rowId.');
-      }
-    });
-    // Each problem once per key: a column and value for the widths (#261, § 2).
-    const warned = new Set<string>();
-    const warnOnce = (key: string, message: string): void => {
-      if (!warned.has(key)) {
-        warned.add(key);
-        console.warn(message);
-      }
-    };
-    effect(() => {
-      const widths = this.widths();
-      for (const column of this.resolved()) {
-        const { id, source, bounds } = column;
-        if (!source.resizable) {
-          continue;
-        }
-        if (source.maxWidth !== undefined && source.maxWidth < bounds.min) {
-          warnOnce(
-            `${id}:max=${source.maxWidth}`,
-            `wj-grid: column "${id}" has a maxWidth below its minimum; the maximum is raised.`,
-          );
-        }
-        if (!Object.hasOwn(widths, id)) {
-          continue;
-        }
-        const value = widths[id];
-        if (!usableWidth(value)) {
-          warnOnce(
-            `${id}=${value}`,
-            `wj-grid: widths["${id}"] is not a positive number; it is ignored.`,
-          );
-        } else if (value < bounds.min || value > bounds.max) {
-          warnOnce(
-            `${id}=${value}`,
-            `wj-grid: column "${id}" has a width outside its bounds; it is clamped.`,
-          );
-        }
-      }
-    });
-    // Column order and visibility (#262, § 11).
-    effect(() => {
-      const repeated = duplicateIds(this.order());
-      if (repeated.length > 0) {
-        warnOnce(
-          'order-duplicates',
-          `wj-grid: order repeats ${repeated.map((id) => `"${id}"`).join(', ')}; the first wins.`,
-        );
-      }
-    });
-    effect(() => {
-      const keep = this.alwaysShown();
-      for (const c of this.columns()) {
-        if (c.visible === false && (!c.hideable || c.id === keep)) {
-          warnOnce(
-            'visible-not-hideable',
-            `wj-grid: column "${c.id}" has visible: false but the user cannot hide it; it is shown.`,
-          );
-        }
-      }
-    });
-    afterNextRender(() => {
-      if (!this.ariaLabel() && !this.ariaLabelledby()) {
-        console.warn('wj-grid: the grid has no accessible name; set ariaLabel or ariaLabelledby.');
-      }
-      const keep = this.columns().find((c) => c.id === this.alwaysShown());
-      if (keep?.hideBelow !== undefined) {
-        console.warn(
-          `wj-grid: column "${keep.id}" never hides (it is the row header, or the first declared ` +
-            'column); ' +
-            'its hideBelow is ignored.',
-        );
-      }
-    });
-  }
   /**
    * The context the features share. Static so it can read private members without aliasing
    * `this`; features are getters, as they are created after the context.
@@ -1081,23 +720,12 @@ export class WjGrid<T = unknown> {
       columns: grid.columns,
       reorderColumns: grid.reorderColumns,
       pinColumns: grid.pinColumns,
-      order: grid.order,
-      visibility: grid.visibility,
-      widths: grid.widths,
-      pinning: grid.pinning,
-      resolved: grid.resolved,
-      effectiveIds: grid.effectiveIds,
-      displayOrder: grid.displayOrder,
-      chosenSides: grid.chosenSides,
-      pinLayout: grid.pinLayout,
-      alwaysShown: grid.alwaysShown,
-      chooserAvailable: grid.chooserAvailable,
-      widthRem: grid.widthRem,
-      sortState: grid.sortState,
+      columnModel: grid.columnModel,
+      rowModel: grid.rowModel,
       rootFontSize: grid.rootFontSize,
       scrollTop: grid.scrollTop,
       viewportHeight: grid.viewportHeight,
-      rowKeys: grid.keys,
+      rowKeys: grid.rowModel.keys,
       state: grid.state,
       // TODO(stage 9): ViewMetrics.pageRows.
       pageRows: () =>
@@ -1117,18 +745,17 @@ export class WjGrid<T = unknown> {
       activeAt: (position) => grid.activeAt(position),
       cellAt: (row, col) => grid.cellAt(row, col),
       headerCellOf: (columnId) => grid.headerCellOf(columnId),
-      headerOf: (columnId) => grid.headerOf(columnId),
-      pinnedWidth: (column) => grid.pinnedWidth(column),
       ownCell: (target) => grid.ownCell(target),
       isRtl: () => grid.isRtl(),
-      sortSentence: () => grid.sortSentence(),
-      sortFromMenu: (columnId, command) => grid.sortFromMenu(columnId, command),
       endGesture: (how) => grid.gestures.endGesture(how),
       get announcer() {
         return grid.announcer;
       },
       get focus() {
         return grid.focus;
+      },
+      get sorting() {
+        return grid.sorting;
       },
       get cellTooltip() {
         return grid.cellTooltip;

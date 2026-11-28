@@ -7,7 +7,6 @@ import {
   clampWidth,
   measureFit,
   pointerWidth,
-  usableWidth,
 } from '../../core/logic/resize-width';
 import { clamp } from '../../core/logic/clamp';
 import type { GridContext } from '../../grid/grid-context';
@@ -23,12 +22,6 @@ type ResizeGesture =
  * (Ctrl+Enter, § 4.3), and the resets the header menu offers.
  */
 export class ColumnResizing<T> extends GestureOwnerBase {
-  /**
-   * The width shown while a column is dragged (`inMode` false) or in resize mode (`inMode` true),
-   * in rem; null otherwise (#261, § 4.1). Never written to `widths` before the gesture ends.
-   */
-  readonly draft = signal<{ columnId: string; width: number; inMode: boolean } | null>(null);
-
   /**
    * Whether the last two presses on a handle reached Dragging (§ 4.1): a double-click that
    * follows a drag does not fit.
@@ -72,7 +65,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
   onKey(event: KeyboardEvent): KeyOutcome {
     if (this.gesture() === null) {
       const active = this.grid.focus.active();
-      const header = active?.row === 0 ? this.grid.resolved()[active.col] : undefined;
+      const header = active?.row === 0 ? this.grid.columnModel.resolved()[active.col] : undefined;
       if (
         !header?.source.resizable ||
         event.key !== 'Enter' ||
@@ -99,7 +92,10 @@ export class ColumnResizing<T> extends GestureOwnerBase {
         this.grid.announcer.announce(
           this.grid.intl
             .texts()
-            .widthCancelled(this.grid.headerOf(press.columnId), this.share(press.original)),
+            .widthCancelled(
+              this.grid.columnModel.headerOf(press.columnId),
+              this.share(press.original),
+            ),
         );
         this.finishResize();
       }
@@ -141,10 +137,10 @@ export class ColumnResizing<T> extends GestureOwnerBase {
     let placed = false;
     const cell = this.grid.ownCell(event.target);
     if (cell?.dataset['row'] === '0' && event.button === 0 && event.isPrimary) {
-      const column = this.grid.resolved().find((c) => c.id === mode.columnId);
+      const column = this.grid.columnModel.resolved().find((c) => c.id === mode.columnId);
       const header = this.grid.headerCellOf(mode.columnId);
       if (column && header) {
-        this.draft.set({
+        this.grid.columnModel.setDraft({
           columnId: column.id,
           width: pointerWidth(
             event.clientX,
@@ -177,7 +173,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
 
   /** No tooltip while a width draft is shown: it would cover the edge (§ 6). */
   override suppressesTooltip(): boolean {
-    return this.draft() !== null;
+    return this.grid.columnModel.draft() !== null;
   }
 
   /** A press on a resize handle: Pressed, then Dragging past the threshold, until it ends. */
@@ -192,7 +188,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
     ) {
       return;
     }
-    const column = this.grid.resolved().find((c) => c.id === columnId);
+    const column = this.grid.columnModel.resolved().find((c) => c.id === columnId);
     const handle = event.currentTarget as HTMLElement;
     if (!column) {
       return;
@@ -250,14 +246,18 @@ export class ColumnResizing<T> extends GestureOwnerBase {
       }
       press.dragging = true;
       this.grid.cellTooltip.hideTooltip();
-      this.draft.set({ columnId: press.columnId, width: press.original, inMode: false });
+      this.grid.columnModel.setDraft({
+        columnId: press.columnId,
+        width: press.original,
+        inMode: false,
+      });
     }
     // One width per frame, from the latest pointer position.
     press.frame ||= requestAnimationFrame(() => {
       press.frame = 0;
       const width = this.widthAt(press.columnId, press.lastX);
       if (this.pressed === press && width !== null) {
-        this.draft.set({ columnId: press.columnId, width, inMode: false });
+        this.grid.columnModel.setDraft({ columnId: press.columnId, width, inMode: false });
       }
     });
   }
@@ -276,13 +276,13 @@ export class ColumnResizing<T> extends GestureOwnerBase {
       return;
     }
     // A click on the handle: resize mode, on the header that now holds focus.
-    const index = this.grid.resolved().findIndex((c) => c.id === press.columnId);
+    const index = this.grid.columnModel.resolved().findIndex((c) => c.id === press.columnId);
     if (index < 0) {
       this.gesture.set(null);
       return;
     }
     // The mode first, so the focus move does not open the tooltip.
-    this.enterResizeMode(this.grid.resolved()[index], press.original, false);
+    this.enterResizeMode(this.grid.columnModel.resolved()[index], press.original, false);
     this.grid.focus.activate({ row: 0, col: index });
     this.grid.headerCellOf(press.columnId)?.focus({ preventScroll: true });
   }
@@ -293,7 +293,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
    * the fit is announced. Ignored when either press dragged.
    */
   onHandleDblClick(columnId: string): void {
-    const column = this.grid.resolved().find((c) => c.id === columnId);
+    const column = this.grid.columnModel.resolved().find((c) => c.id === columnId);
     if (!column || this.pressed || this.lastPressDragged || this.previousPressDragged) {
       return;
     }
@@ -313,7 +313,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
       return;
     }
     if (width !== original) {
-      this.grid.widths.update((widths) => ({ ...widths, [column.id]: width }));
+      this.grid.columnModel.resize(column.id, width);
     }
     this.finishResize();
     this.say(() => this.grid.intl.texts().widthFitted(column.header, this.share(width)), later);
@@ -367,7 +367,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
 
   /** The width that puts a column's trailing edge at `clientX`, or null if it is not shown. */
   widthAt(columnId: string, clientX: number): number | null {
-    const column = this.grid.resolved().find((c) => c.id === columnId);
+    const column = this.grid.columnModel.resolved().find((c) => c.id === columnId);
     const header = this.grid.headerCellOf(columnId);
     if (!column || !header) {
       return null;
@@ -386,7 +386,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
     // An open menu closes without moving focus (#265, § 5).
     this.grid.menuStatus.close();
     this.gesture.set({ kind: 'mode', columnId: column.id, original: width });
-    this.draft.set({ columnId: column.id, width, inMode: true });
+    this.grid.columnModel.setDraft({ columnId: column.id, width, inMode: true });
     // A click is followed by the focus move, which a screen reader reads first.
     this.say(
       () =>
@@ -400,8 +400,8 @@ export class ColumnResizing<T> extends GestureOwnerBase {
   /** A key in resize mode, through the key table (§ 4.3). */
   onResizeKey(event: KeyboardEvent): void {
     const mode = this.resizeMode!;
-    const draft = this.draft();
-    const column = this.grid.resolved().find((c) => c.id === mode.columnId);
+    const draft = this.grid.columnModel.draft();
+    const column = this.grid.columnModel.resolved().find((c) => c.id === mode.columnId);
     if (!column || draft?.columnId !== mode.columnId) {
       this.finishResize();
       return;
@@ -420,7 +420,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
       case 'step':
       case 'limit': {
         const width = result.state!.draft;
-        this.draft.set({ columnId: column.id, width, inMode: true });
+        this.grid.columnModel.setDraft({ columnId: column.id, width, inMode: true });
         if (effect.kind === 'step') {
           this.grid.announcer.announceLater(() => texts.columnWidth(header, this.share(width)));
         } else {
@@ -435,7 +435,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
         // A draft, as a step: Escape still restores the width the mode began with.
         const width = this.fitWidth(column);
         if (width !== null) {
-          this.draft.set({ columnId: column.id, width, inMode: true });
+          this.grid.columnModel.setDraft({ columnId: column.id, width, inMode: true });
           this.grid.announcer.cancel();
           this.grid.announcer.announce(texts.widthFitted(header, this.share(width)));
           this.revealEdge(column.id);
@@ -458,7 +458,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
   /** Ends resize mode, writing the shown width if it changed. */
   confirmResize(): void {
     const mode = this.resizeMode;
-    const draft = this.draft();
+    const draft = this.grid.columnModel.draft();
     if (!mode) {
       return;
     }
@@ -472,9 +472,11 @@ export class ColumnResizing<T> extends GestureOwnerBase {
   /** Writes a finished resize to `widths`, once, and announces it; an unchanged width is silent. */
   commit(columnId: string, original: number, width: number): void {
     if (width !== original) {
-      this.grid.widths.update((widths) => ({ ...widths, [columnId]: width }));
+      this.grid.columnModel.resize(columnId, width);
       this.grid.announcer.announce(
-        this.grid.intl.texts().widthSet(this.grid.headerOf(columnId), this.share(width)),
+        this.grid.intl
+          .texts()
+          .widthSet(this.grid.columnModel.headerOf(columnId), this.share(width)),
       );
     }
     this.finishResize();
@@ -482,12 +484,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
 
   /** Removes a column's entry, so it goes back to its declared sizing. */
   resetWidth(column: WjGridResolvedColumn<T>, later = false): void {
-    const widths = this.grid.widths();
-    if (Object.hasOwn(widths, column.id)) {
-      const rest = { ...widths };
-      delete rest[column.id];
-      this.grid.widths.set(rest);
-    }
+    this.grid.columnModel.resetWidth(column.id);
     this.finishResize();
     this.say(() => this.grid.intl.texts().widthReset(column.header), later);
   }
@@ -497,18 +494,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
    * (#265, D12); entries of other ids stay, as the app may keep them for later.
    */
   resetAllWidths(): void {
-    const ids = this.grid
-      .columns()
-      .filter((c) => c.resizable)
-      .map((c) => c.id);
-    const widths = this.grid.widths();
-    if (ids.some((id) => Object.hasOwn(widths, id))) {
-      const rest = { ...widths };
-      for (const id of ids) {
-        delete rest[id];
-      }
-      this.grid.widths.set(rest);
-    }
+    this.grid.columnModel.resetAllWidths();
     this.finishResize();
     this.say(() => this.grid.intl.texts().widthsReset, true);
   }
@@ -520,7 +506,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
       this.gesture.set(null);
     }
     this.grid.gate.clear();
-    this.draft.set(null);
+    this.grid.columnModel.clearDraft();
     if (this.grid.injector.get(DestroyRef).destroyed) {
       // The grid is being destroyed (a gesture cancelled on destroy): nothing renders again.
       return;
@@ -531,7 +517,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
         const focused = this.grid.host.ownerDocument.activeElement;
         const cell = this.grid.focus.holds() ? this.grid.ownCell(focused) : null;
         const truncated = cell === focused ? this.grid.cellTooltip.tooltipTarget(cell) : null;
-        if (truncated && !this.draft()) {
+        if (truncated && !this.grid.columnModel.draft()) {
           this.grid.cellTooltip.showTooltip(truncated, true);
         }
       },
@@ -568,26 +554,9 @@ export class ColumnResizing<T> extends GestureOwnerBase {
     );
   }
 
-  /**
-   * The width a resizable column is shown at, in rem: its draft, else its usable `widths` entry
-   * clamped to its bounds; null when neither applies.
-   */
-  resizedWidth(column: WjGridResolvedColumn<T>): number | null {
-    if (!column.source.resizable) {
-      return null;
-    }
-    const draft = this.draft();
-    if (draft?.columnId === column.id) {
-      return draft.width;
-    }
-    const widths = this.grid.widths();
-    const entry: unknown = Object.hasOwn(widths, column.id) ? widths[column.id] : undefined;
-    return usableWidth(entry) ? clampWidth(entry, column.bounds) : null;
-  }
-
   /** A column's width now, in rem: its resized width, else its rendered one, clamped. */
   currentWidth(column: WjGridResolvedColumn<T>): number {
-    const resized = this.resizedWidth(column);
+    const resized = this.grid.columnModel.resizedWidth(column);
     if (resized !== null) {
       return resized;
     }
@@ -600,7 +569,7 @@ export class ColumnResizing<T> extends GestureOwnerBase {
    * then clamped to the bounds. Rows outside the rendered range are not measured.
    */
   private fitWidth(column: WjGridResolvedColumn<T>): number | null {
-    const index = this.grid.resolved().indexOf(column);
+    const index = this.grid.columnModel.resolved().indexOf(column);
     const header = index < 0 ? null : this.grid.cellAt(0, index);
     if (!header) {
       return null;

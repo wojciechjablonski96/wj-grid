@@ -51,7 +51,10 @@ export class GridFocus<T> implements KeyHandler {
     { keys: readonly unknown[]; ids: readonly string[] },
     ActiveCell | null
   >({
-    source: () => ({ keys: this.grid.rowKeys(), ids: this.grid.resolved().map((c) => c.id) }),
+    source: () => ({
+      keys: this.grid.rowKeys(),
+      ids: this.grid.columnModel.resolved().map((c) => c.id),
+    }),
     computation: (source, previous) =>
       recoverFocus(previous?.value ?? null, source.keys, source.ids, this.moved),
   });
@@ -183,7 +186,7 @@ export class GridFocus<T> implements KeyHandler {
       { ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey, alt: event.altKey },
       {
         rowCount: rows ? this.grid.rowKeys().length : 0,
-        colCount: this.grid.resolved().length,
+        colCount: this.grid.columnModel.resolved().length,
         pageRows: this.grid.pageRows(),
         rtl: this.grid.isRtl(),
       },

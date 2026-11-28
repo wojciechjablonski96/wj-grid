@@ -27,8 +27,6 @@ export class WjGrid<T = unknown> {
     // (undocumented)
     protected readonly announcer: GridAnnouncer;
     protected readonly anyMenu: Signal<boolean>;
-    protected readonly anyResizable: Signal<boolean>;
-    protected readonly anySortable: Signal<boolean>;
     readonly apiReady: OutputEmitterRef<WjGridApi<T>>;
     readonly ariaLabel: InputSignal<string | undefined>;
     readonly ariaLabelledby: InputSignal<string | undefined>;
@@ -41,6 +39,7 @@ export class WjGrid<T = unknown> {
     protected classOfCell(column: WjGridResolvedColumn<T>, row: T): WjGridClass;
     // (undocumented)
     protected classOfRow(row: T, index: number): WjGridClass;
+    protected readonly columnModel: ColumnModel<T>;
     readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
     readonly density: InputSignal<WjGridDensity>;
     // (undocumented)
@@ -53,12 +52,9 @@ export class WjGrid<T = unknown> {
     protected readonly headers: Signal<Map<string, HeaderView>>;
     // (undocumented)
     protected isRtl(): boolean;
-    protected readonly items: Signal<readonly T[]>;
-    protected readonly layout: Signal<Map<string, ColumnLayout>>;
     readonly loading: InputSignalWithTransform<boolean, unknown>;
     // (undocumented)
     protected readonly menu: HeaderMenuState<T>;
-    protected readonly movingId: Signal<string | null>;
     protected onClick(event: MouseEvent): void;
     // (undocumented)
     protected onKeydown(event: KeyboardEvent): void;
@@ -68,34 +64,22 @@ export class WjGrid<T = unknown> {
     protected onScroll(): void;
     readonly order: ModelSignal<readonly string[]>;
     readonly pinColumns: InputSignalWithTransform<boolean, unknown>;
-    protected readonly pinLayout: Signal<PinLayout>;
     readonly pinning: ModelSignal<Readonly<Record<string, WjGridPin>>>;
     protected readonly rendered: Signal<RenderedRow<T>[]>;
     readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
     // (undocumented)
     protected readonly resizing: ColumnResizing<T>;
-    // (undocumented)
-    protected readonly resolved: Signal<WjGridResolvedColumn<T>[]>;
     readonly rowClass: InputSignal<((row: T, index: number) => WjGridClass) | undefined>;
     protected readonly rowHeight: Signal<number>;
     readonly rowId: InputSignal<((row: T) => string | number) | undefined>;
     // (undocumented)
     protected rowKey(row: T): unknown;
+    protected readonly rowModel: RowModel<T>;
     readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
-    protected readonly secondaryKeys: Signal<{
-        id: string;
-        text: string;
-    }[]>;
     readonly sort: ModelSignal<readonly WjGridSortKey[]>;
-    protected readonly sortKeys: Signal<WjGridSortKey[]>;
-    protected readonly sortState: Signal<Map<string, {
-        direction: WjGridSortDirection;
-        position: number;
-    }>>;
     protected readonly state: Signal<"error" | "rows" | "loading" | "empty">;
     readonly striped: InputSignalWithTransform<boolean, unknown>;
     protected tabIndexOf(row: number, col: number): number;
-    protected readonly tableMinWidth: Signal<number>;
     protected readonly texts: Signal<WjGridTexts>;
     protected readonly touchPointer: WritableSignal<boolean>;
     readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;

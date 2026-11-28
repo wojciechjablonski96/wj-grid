@@ -26,7 +26,7 @@ function setUp() {
     tooltip: () => new ElementRef(tip),
     ownCell: (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLElement>('[data-col]') : null,
-    resolved: () => [{}],
+    columnModel: { resolved: () => [{}] },
     isRtl: () => false,
     menuStatus: { isOpen: () => menuOpen, close: () => (menuOpen = false) },
     gestures: { tooltipSuppressed: () => false },

@@ -20,7 +20,8 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** The items of the open menu; none closes it (an effect in WjGrid's constructor). */
   readonly menuItemsOf = computed(() => {
     const id = this.menuColumn();
-    const column = id === null ? undefined : this.grid.resolved().find((c) => c.id === id);
+    const column =
+      id === null ? undefined : this.grid.columnModel.resolved().find((c) => c.id === id);
     return column ? this.itemsOf(column) : [];
   });
 
@@ -29,13 +30,13 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
    * from the header announces, so keys on hidden columns are named too.
    */
   readonly menuCaption = computed(() =>
-    this.menuColumn() === null ? '' : this.grid.sortSentence(),
+    this.menuColumn() === null ? '' : this.grid.sorting.sortSentence(),
   );
 
   /** The accessible name of the open menu. */
   readonly menuLabel = computed(() => {
     const id = this.menuColumn();
-    return id === null ? '' : this.grid.intl.texts().menuLabel(this.grid.headerOf(id));
+    return id === null ? '' : this.grid.intl.texts().menuLabel(this.grid.columnModel.headerOf(id));
   });
 
   constructor(private readonly grid: GridContext<T>) {}
@@ -43,7 +44,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it (#265, § 3). */
   onKey(event: KeyboardEvent): KeyOutcome {
     const active = this.grid.focus.active();
-    const header = active?.row === 0 ? this.grid.resolved()[active.col] : undefined;
+    const header = active?.row === 0 ? this.grid.columnModel.resolved()[active.col] : undefined;
     if (!header || !this.hasMenu(header) || !isMenuKey(event)) {
       return 'pass';
     }
@@ -66,8 +67,9 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   columnHasMenu(column: WjGridColumn<T>): boolean {
     return (
       !!(column.sortable || column.resizable) ||
-      canHide(column, this.grid.alwaysShown()) ||
-      (column.id === this.grid.alwaysShown() && this.grid.chooserAvailable())
+      canHide(column, this.grid.columnModel.alwaysShown()) ||
+      (column.id === this.grid.columnModel.alwaysShown() &&
+        this.grid.columnModel.chooserAvailable())
     );
   }
 
@@ -76,12 +78,12 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
       column.source,
       {
         columns: this.grid.columns(),
-        widths: this.grid.widths(),
-        sort: this.grid.sortState(),
-        chooser: this.grid.chooserAvailable() && this.columnHasMenu(column.source),
-        hideable: canHide(column.source, this.grid.alwaysShown()),
+        widths: this.grid.columnModel.widths(),
+        sort: this.grid.rowModel.sortState(),
+        chooser: this.grid.columnModel.chooserAvailable() && this.columnHasMenu(column.source),
+        hideable: canHide(column.source, this.grid.columnModel.alwaysShown()),
         reorder: this.grid.reorderColumns(),
-        shownCount: this.grid.resolved().length,
+        shownCount: this.grid.columnModel.resolved().length,
         pin: this.pinStateOf(column.id),
       },
       this.grid.intl.texts(),
@@ -93,15 +95,17 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     if (!this.grid.pinColumns()) {
       return null;
     }
-    const sides = this.grid.chosenSides();
+    const sides = this.grid.columnModel.chosenSides();
     const side = sides.get(columnId) ?? 'none';
-    const shown = this.grid.resolved().map((c) => ({ id: c.id, width: this.grid.pinnedWidth(c) }));
-    const width = this.grid.widthRem();
+    const shown = this.grid.columnModel
+      .resolved()
+      .map((c) => ({ id: c.id, width: this.grid.columnModel.pinnedWidth(c) }));
+    const width = this.grid.columnModel.widthRem();
     const canPin = (pin: PinSide): boolean =>
       side === pin || !wouldPause(shown, sides, width, columnId, pin);
     return {
       side,
-      paused: side !== 'none' && !this.grid.pinLayout().side.has(columnId),
+      paused: side !== 'none' && !this.grid.columnModel.pinLayout().side.has(columnId),
       canPin: { start: canPin('start'), end: canPin('end') },
       rtl: this.grid.isRtl(),
     };
@@ -113,16 +117,16 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
    * checked side does nothing.
    */
   private pinFromMenu(columnId: string, pin: WjGridPin): void {
-    if ((this.grid.chosenSides().get(columnId) ?? 'none') === pin) {
+    if ((this.grid.columnModel.chosenSides().get(columnId) ?? 'none') === pin) {
       return;
     }
-    this.grid.pinning.update((pinning) => ({ ...pinning, [columnId]: pin }));
-    const col = this.grid.resolved().findIndex((c) => c.id === columnId);
+    this.grid.columnModel.pin(columnId, pin);
+    const col = this.grid.columnModel.resolved().findIndex((c) => c.id === columnId);
     if (col >= 0) {
       this.grid.focus.activate({ row: 0, col }, { reveal: 'nearest' });
     }
     const texts = this.grid.intl.texts();
-    const header = this.grid.headerOf(columnId);
+    const header = this.grid.columnModel.headerOf(columnId);
     const left = (pin === 'start') !== this.grid.isRtl();
     this.grid.announcer.announceLater(() =>
       pin === 'none'
@@ -145,8 +149,8 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     if (this.grid.gestures.busy() || this.grid.chooser.chooserOpen()) {
       return;
     }
-    const index = this.grid.resolved().findIndex((c) => c.id === columnId);
-    const column = this.grid.resolved()[index];
+    const index = this.grid.columnModel.resolved().findIndex((c) => c.id === columnId);
+    const column = this.grid.columnModel.resolved()[index];
     if (!column || this.itemsOf(column).length === 0) {
       return;
     }
@@ -196,22 +200,22 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** Runs a chosen item: focus goes back to the header first (§ 6). */
   runMenuCommand(columnId: string, item: MenuItemId): void {
     this.closeMenu(true);
-    const column = this.grid.resolved().find((c) => c.id === columnId);
+    const column = this.grid.columnModel.resolved().find((c) => c.id === columnId);
     if (!column) {
       return;
     }
     switch (item) {
       case 'sort-asc':
-        this.grid.sortFromMenu(columnId, 'asc');
+        this.grid.sorting.sortFromMenu(columnId, 'asc');
         break;
       case 'sort-desc':
-        this.grid.sortFromMenu(columnId, 'desc');
+        this.grid.sorting.sortFromMenu(columnId, 'desc');
         break;
       case 'sort-add':
-        this.grid.sortFromMenu(columnId, 'add');
+        this.grid.sorting.sortFromMenu(columnId, 'add');
         break;
       case 'sort-remove':
-        this.grid.sortFromMenu(columnId, 'remove');
+        this.grid.sorting.sortFromMenu(columnId, 'remove');
         break;
       case 'resize':
         this.grid.resizing.enterResizeMode(column, this.grid.resizing.currentWidth(column), true);
