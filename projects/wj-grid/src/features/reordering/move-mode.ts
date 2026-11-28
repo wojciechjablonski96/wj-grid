@@ -57,7 +57,8 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
 
   /** Focus left the header row in move mode: the order shown is kept. */
   override onFocusLeft(focused: Element | null, targetConnected: boolean): void {
-    if (this.mode() && targetConnected && this.port.ownCell(focused)?.dataset['row'] !== '0') {
+    const focusLeftHeaderRow = this.port.ownCell(focused)?.dataset['row'] !== '0';
+    if (this.mode() && targetConnected && focusLeftHeaderRow) {
       this.confirmMove();
     }
   }

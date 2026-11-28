@@ -96,14 +96,14 @@ describe('CellTooltip', () => {
     });
 
     it('shows at once on focus', () => {
-      t.tooltip.showTooltip(t.cell, true);
+      t.tooltip.showTooltip(t.cell, 'focus');
 
       expect(t.open()).toBe(true);
     });
 
     it('does not show while a header menu is open', () => {
       t.openMenu();
-      t.tooltip.showTooltip(t.cell, true);
+      t.tooltip.showTooltip(t.cell, 'focus');
 
       expect(t.open()).toBe(false);
     });
@@ -111,7 +111,7 @@ describe('CellTooltip', () => {
 
   describe('hideIfOpen()', () => {
     it('closes an open tooltip', () => {
-      t.tooltip.showTooltip(t.cell, true);
+      t.tooltip.showTooltip(t.cell, 'focus');
       t.tooltip.hideIfOpen();
 
       expect(t.open()).toBe(false);
@@ -133,7 +133,7 @@ describe('CellTooltip', () => {
     });
 
     it('keeps a tooltip opened by focus on its cell while the cell is in view', () => {
-      t.tooltip.showTooltip(t.cell, true);
+      t.tooltip.showTooltip(t.cell, 'focus');
       t.tip.style.top = '';
       t.tooltip.onScroll();
 
@@ -142,7 +142,7 @@ describe('CellTooltip', () => {
     });
 
     it('closes a tooltip opened by focus once its cell is out of view', () => {
-      t.tooltip.showTooltip(t.cell, true);
+      t.tooltip.showTooltip(t.cell, 'focus');
       t.cell.style.marginTop = '10rem';
       t.tooltip.onScroll();
 

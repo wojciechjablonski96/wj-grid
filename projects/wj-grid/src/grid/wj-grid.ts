@@ -569,7 +569,7 @@ export class WjGrid<T = unknown> {
       untracked(() => {
         const id = this.menu.menuColumn();
         if (id !== null && (!ids.has(id) || empty)) {
-          this.menu.closeMenu(true);
+          this.menu.closeMenu();
         }
       });
     });

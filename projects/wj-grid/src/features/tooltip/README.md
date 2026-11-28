@@ -15,7 +15,7 @@ tooltip popover and its timers.
   - `MenuStatus.isOpen`, which is late-bound to the header menu;
   - `isRtl` and `ownCell`.
 - Implements `TooltipCommands` (`../../core/contracts/tooltip-commands.ts`): `tooltipTarget`,
-  `showTooltip(cell, byFocus)`, `hideTooltip`, `hideIfOpen`.
+  `showTooltip(cell, source)` (`TooltipSource`: `focus` or `pointer`), `hideTooltip`, `hideIfOpen`.
 - `onPointerOver`, `onPointerOut` and `onScroll` are called from the host listeners.
 
 ## Invariants

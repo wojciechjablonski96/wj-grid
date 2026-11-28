@@ -8,7 +8,7 @@ import {
   edgeScrollStep,
   move,
 } from '../../core/logic/column-order';
-import { capturePointer } from '../../core/logic/capture-pointer';
+import { capturePointer, releasePointer } from '../../core/logic/capture-pointer';
 import { clamp } from '../../core/logic/clamp';
 import { groupOf } from '../../core/logic/pin-layout';
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
@@ -274,13 +274,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     this.columnDrag.set(null);
     cancelAnimationFrame(press.frame);
     press.detach();
-    try {
-      if (press.header.hasPointerCapture(press.pointerId)) {
-        press.header.releasePointerCapture(press.pointerId);
-      }
-    } catch {
-      // The header is gone with its column.
-    }
+    releasePointer(press.header, press.pointerId);
     if (press.dragging) {
       this.port.gate.swallowNext();
     }

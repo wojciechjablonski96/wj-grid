@@ -33,6 +33,18 @@ export interface RenderedRow<T> {
   readonly offset: number;
 }
 
+/** A sorted column's direction and position among the sort keys, from 1. */
+interface ColumnSort {
+  readonly direction: WjGridSortDirection;
+  readonly position: number;
+}
+
+/** The rows in view, plus a few: `[first, end)`. */
+interface RowRange {
+  readonly first: number;
+  readonly end: number;
+}
+
 /** What {@link GridView} reads. */
 export interface GridViewInputs<T> {
   /** The declared columns. */
@@ -42,11 +54,9 @@ export interface GridViewInputs<T> {
   /** The sorted rows. */
   readonly items: Signal<readonly T[]>;
   /** The rows in view, plus a few: `[first, end)`. */
-  readonly range: Signal<{ readonly first: number; readonly end: number }>;
+  readonly range: Signal<RowRange>;
   readonly sortKeys: Signal<readonly WjGridSortKey[]>;
-  readonly sortState: Signal<
-    ReadonlyMap<string, { direction: WjGridSortDirection; position: number }>
-  >;
+  readonly sortState: Signal<ReadonlyMap<string, ColumnSort>>;
   readonly active: Signal<ActiveCell | null>;
   readonly hasMenu: (column: WjGridColumn<T>) => boolean;
   /** The row height in rem. */
@@ -71,12 +81,41 @@ function justifyOf(align: WjGridAlign): string {
  */
 function ariaSortOf(
   sortable: boolean | undefined,
-  state: { direction: WjGridSortDirection; position: number } | undefined,
+  state: ColumnSort | undefined,
 ): 'ascending' | 'descending' | null {
   if (!sortable || state?.position !== 1) {
     return null;
   }
   return state.direction === 'asc' ? 'ascending' : 'descending';
+}
+
+/**
+ * The rows of `range`, plus the active data row when it is outside them, in data order.
+ * `activeIndex` is the active row's index in `items`, negative on the header row.
+ */
+function renderedRows<T>(
+  items: readonly T[],
+  range: RowRange,
+  activeIndex: number,
+  rowHeight: number,
+): RenderedRow<T>[] {
+  const entry = (index: number): RenderedRow<T> => ({
+    row: items[index],
+    index,
+    offset: index * rowHeight,
+  });
+  const isDataRow = activeIndex >= 0 && activeIndex < items.length;
+  const rows: RenderedRow<T>[] = [];
+  if (isDataRow && activeIndex < range.first) {
+    rows.push(entry(activeIndex));
+  }
+  for (let index = range.first; index < range.end; index++) {
+    rows.push(entry(index));
+  }
+  if (isDataRow && activeIndex >= range.end) {
+    rows.push(entry(activeIndex));
+  }
+  return rows;
 }
 
 /**
@@ -100,27 +139,14 @@ export class GridView<T> implements ViewMetrics {
    * them, so the element that holds focus is never destroyed by scrolling.
    */
   readonly rendered = computed(() => {
-    const { first, end } = this.inputs.range();
-    const items = this.inputs.items();
-    const height = this.inputs.rowHeight();
-    const entry = (index: number): RenderedRow<T> => ({
-      row: items[index],
-      index,
-      offset: index * height,
-    });
+    // Row 0 is the header row: data row n is item n - 1.
     const activeIndex = (this.inputs.active()?.row ?? 0) - 1;
-    const isDataRow = activeIndex >= 0 && activeIndex < items.length;
-    const rows: RenderedRow<T>[] = [];
-    if (isDataRow && activeIndex < first) {
-      rows.push(entry(activeIndex));
-    }
-    for (let index = first; index < end; index++) {
-      rows.push(entry(index));
-    }
-    if (isDataRow && activeIndex >= end) {
-      rows.push(entry(activeIndex));
-    }
-    return rows;
+    return renderedRows(
+      this.inputs.items(),
+      this.inputs.range(),
+      activeIndex,
+      this.inputs.rowHeight(),
+    );
   });
 
   /**
@@ -129,36 +155,48 @@ export class GridView<T> implements ViewMetrics {
    * `aria-describedby`.
    */
   readonly headers = computed(() => {
-    const gridId = this.inputs.gridId;
     const sort = this.inputs.sortState();
-    const several = this.inputs.sortKeys().length > 1;
+    const severalKeys = this.inputs.sortKeys().length > 1;
     return new Map<string, HeaderView>(
-      this.inputs.resolved().map((column) => {
-        const state = sort.get(column.id);
-        const menu = this.inputs.hasMenu(column.source);
-        // The shared hints, and the sort position of a secondary key.
-        const ids = [
-          column.source.sortable ? `${gridId}-sort-hint` : null,
-          column.source.resizable ? `${gridId}-resize-hint` : null,
-          menu ? `${gridId}-menu-hint` : null,
-          (state?.position ?? 0) > 1 ? `${gridId}-sort-${column.id}` : null,
-        ].filter((id) => id !== null);
-        return [
-          column.id,
-          {
-            menu,
-            justify: justifyOf(column.align),
-            ariaSort: ariaSortOf(column.source.sortable, state),
-            describedBy: ids.length > 0 ? ids.join(' ') : null,
-            sort: state?.direction ?? 'none',
-            sortPosition: several ? (state?.position ?? null) : null,
-          },
-        ];
-      }),
+      this.inputs
+        .resolved()
+        .map((column) => [column.id, this.headerView(column, sort.get(column.id), severalKeys)]),
     );
   });
 
   constructor(private readonly inputs: GridViewInputs<T>) {}
+
+  private headerView(
+    column: WjGridResolvedColumn<T>,
+    sort: ColumnSort | undefined,
+    severalKeys: boolean,
+  ): HeaderView {
+    const menu = this.inputs.hasMenu(column.source);
+    return {
+      menu,
+      justify: justifyOf(column.align),
+      ariaSort: ariaSortOf(column.source.sortable, sort),
+      describedBy: this.describedBy(column, sort, menu),
+      sort: sort?.direction ?? 'none',
+      sortPosition: severalKeys ? (sort?.position ?? null) : null,
+    };
+  }
+
+  /** The shared hints a header has, and the sort position of a secondary key. */
+  private describedBy(
+    column: WjGridResolvedColumn<T>,
+    sort: ColumnSort | undefined,
+    menu: boolean,
+  ): string | null {
+    const gridId = this.inputs.gridId;
+    const ids = [
+      column.source.sortable ? `${gridId}-sort-hint` : null,
+      column.source.resizable ? `${gridId}-resize-hint` : null,
+      menu ? `${gridId}-menu-hint` : null,
+      (sort?.position ?? 0) > 1 ? `${gridId}-sort-${column.id}` : null,
+    ].filter((id) => id !== null);
+    return ids.length > 0 ? ids.join(' ') : null;
+  }
 
   /** The rows in one page, for PageUp and PageDown. */
   pageRows(): number {

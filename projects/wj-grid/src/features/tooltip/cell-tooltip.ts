@@ -1,4 +1,4 @@
-import type { TooltipCommands } from '../../core/contracts/tooltip-commands';
+import type { TooltipCommands, TooltipSource } from '../../core/contracts/tooltip-commands';
 import { isTruncated, placeTooltip } from '../../core/logic/placement';
 import type { TooltipPort } from '../../core/contracts/tooltip-port';
 
@@ -60,12 +60,12 @@ export class CellTooltip<T> implements TooltipCommands {
     }
     if (this.tooltipCell) {
       // Already open: follow the pointer to the next truncated cell at once.
-      this.showTooltip(cell, false);
+      this.showTooltip(cell, 'pointer');
       return;
     }
     clearTimeout(this.showTimer);
     this.pendingTooltipCell = cell;
-    this.showTimer = setTimeout(() => this.showTooltip(cell, false), TOOLTIP_SHOW_DELAY);
+    this.showTimer = setTimeout(() => this.showTooltip(cell, 'pointer'), TOOLTIP_SHOW_DELAY);
   }
 
   onPointerOut(event: PointerEvent): void {
@@ -101,7 +101,7 @@ export class CellTooltip<T> implements TooltipCommands {
     return isTruncated(text ?? cell) ? cell : null;
   }
 
-  showTooltip(cell: HTMLElement, byFocus: boolean): void {
+  showTooltip(cell: HTMLElement, source: TooltipSource): void {
     if (this.port.menuStatus.isOpen()) {
       // It would cover the menu or the header it belongs to.
       return;
@@ -115,7 +115,7 @@ export class CellTooltip<T> implements TooltipCommands {
       tip.showPopover();
     }
     this.tooltipCell = cell;
-    this.tooltipByFocus = byFocus;
+    this.tooltipByFocus = source === 'focus';
     this.positionTooltip();
     this.port.host.ownerDocument.addEventListener('keydown', this.onTooltipEscape, true);
   }

@@ -3,7 +3,7 @@ import { DRAG_THRESHOLD, GestureOwnerBase } from '../../core/contracts/gesture-o
 import type { KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
-import { capturePointer } from '../../core/logic/capture-pointer';
+import { capturePointer, releasePointer } from '../../core/logic/capture-pointer';
 import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import {
   ResizeEffect,
@@ -19,6 +19,12 @@ import type { Press } from './press';
 import { WidthItemId, widthMenuItems } from './width-menu-items';
 
 /** The resize gesture: a press on a handle, or resize mode with the width it began with. */
+/**
+ * When a width change is announced: at once, or after the focus move that follows it, which a
+ * screen reader reads first.
+ */
+export type AnnounceTiming = 'now' | 'after-focus-move';
+
 type ResizeGesture =
   | ({ readonly kind: 'press' } & Press)
   | { readonly kind: 'mode'; readonly columnId: string; readonly original: number };
@@ -75,7 +81,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
         return 'pass';
       }
       event.preventDefault();
-      this.enterResizeMode(header, this.currentWidth(header), true);
+      this.enterResizeMode(header, this.currentWidth(header), 'now');
       return 'stop';
     }
     const press = this.pressed;
@@ -189,7 +195,11 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
       return;
     }
     const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
-    if (!column || this.settleOtherGesture()) {
+    if (!column) {
+      return;
+    }
+    const endedOtherGesture = this.settleOtherGesture();
+    if (endedOtherGesture) {
       return;
     }
     const handle = event.currentTarget as HTMLElement;
@@ -289,7 +299,8 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
       return;
     }
     // The mode first, so the focus move does not open the tooltip.
-    this.enterResizeMode(this.port.columnModel.resolved()[index], press.original, false);
+    const column = this.port.columnModel.resolved()[index];
+    this.enterResizeMode(column, press.original, 'after-focus-move');
     this.port.focus.activate({ row: 0, col: index });
     this.port.headerCellOf(press.columnId)?.focus({ preventScroll: true });
   }
@@ -301,20 +312,20 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
    */
   onHandleDblClick(columnId: string): void {
     const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
-    if (!column || this.pressed || this.lastPressDragged || this.previousPressDragged) {
+    const eitherPressDragged = this.lastPressDragged || this.previousPressDragged;
+    if (!column || this.pressed || eitherPressDragged) {
       return;
     }
     const original =
       this.resizeMode?.columnId === columnId ? this.resizeMode.original : this.currentWidth(column);
-    this.fitColumn(column, original, false);
+    this.fitColumn(column, original, 'now');
   }
 
   /**
    * Fits a column and writes the width if it differs from `original` (the same
-   * width as End in resize mode). Ends any gesture. `later` defers the announcement past a focus
-   * move, which a screen reader reads first.
+   * width as End in resize mode). Ends any gesture.
    */
-  fitColumn(column: WjGridResolvedColumn<T>, original: number, later: boolean): void {
+  fitColumn(column: WjGridResolvedColumn<T>, original: number, announce: AnnounceTiming): void {
     const width = this.fitWidth(column);
     if (width === null) {
       return;
@@ -323,12 +334,11 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
       this.port.columnModel.resize(column.id, width);
     }
     this.finishResize();
-    this.say(() => this.port.intl.texts().widthFitted(column.header, this.share(width)), later);
+    this.say(() => this.port.intl.texts().widthFitted(column.header, this.share(width)), announce);
   }
 
-  /** Announces now, or after a pause when focus has just moved. */
-  private say(text: () => string, later: boolean): void {
-    if (later) {
+  private say(text: () => string, timing: AnnounceTiming): void {
+    if (timing === 'after-focus-move') {
       this.port.announcer.announceLater(text);
     } else {
       this.port.announcer.announce(text());
@@ -363,13 +373,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     this.lastPressDragged = press.dragging;
     cancelAnimationFrame(press.frame);
     press.detach();
-    try {
-      if (press.handle.hasPointerCapture(press.pointerId)) {
-        press.handle.releasePointerCapture(press.pointerId);
-      }
-    } catch {
-      // The handle is gone with its column.
-    }
+    releasePointer(press.handle, press.pointerId);
   }
 
   /** The width that puts a column's trailing edge at `clientX`, or null if it is not shown. */
@@ -388,19 +392,18 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     );
   }
 
-  enterResizeMode(column: WjGridResolvedColumn<T>, width: number, byKey: boolean): void {
+  enterResizeMode(column: WjGridResolvedColumn<T>, width: number, announce: AnnounceTiming): void {
     this.port.cellTooltip.hideTooltip();
     // An open menu closes without moving focus.
     this.port.menuStatus.close();
     this.gesture.set({ kind: 'mode', columnId: column.id, original: width });
     this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
-    // A click is followed by the focus move, which a screen reader reads first.
     this.say(
       () =>
         this.port.intl.texts().resizeStarted(column.header) +
         ' ' +
         this.port.intl.texts().columnWidth(column.header, this.share(width)),
-      !byKey,
+      announce,
     );
   }
 
@@ -509,10 +512,10 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /** Removes a column's entry, so it goes back to its declared sizing. */
-  resetWidth(column: WjGridResolvedColumn<T>, later = false): void {
+  resetWidth(column: WjGridResolvedColumn<T>, announce: AnnounceTiming = 'now'): void {
     this.port.columnModel.resetWidth(column.id);
     this.finishResize();
-    this.say(() => this.port.intl.texts().widthReset(column.header), later);
+    this.say(() => this.port.intl.texts().widthReset(column.header), announce);
   }
 
   /**
@@ -522,7 +525,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   resetAllWidths(): void {
     this.port.columnModel.resetAllWidths();
     this.finishResize();
-    this.say(() => this.port.intl.texts().widthsReset, true);
+    this.say(() => this.port.intl.texts().widthsReset, 'after-focus-move');
   }
 
   offersItems(column: WjGridColumn<T>): boolean {
@@ -547,13 +550,13 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     }
     switch (id as WidthItemId) {
       case 'resize':
-        this.enterResizeMode(column, this.currentWidth(column), true);
+        this.enterResizeMode(column, this.currentWidth(column), 'now');
         break;
       case 'fit':
-        this.fitColumn(column, this.currentWidth(column), true);
+        this.fitColumn(column, this.currentWidth(column), 'after-focus-move');
         break;
       case 'reset-width':
-        this.resetWidth(column, true);
+        this.resetWidth(column, 'after-focus-move');
         break;
       case 'reset-all-widths':
         this.resetAllWidths();
@@ -580,7 +583,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
         const cell = this.port.focus.holds() ? this.port.ownCell(focused) : null;
         const truncated = cell === focused ? this.port.cellTooltip.tooltipTarget(cell) : null;
         if (truncated && !this.port.columnModel.draft()) {
-          this.port.cellTooltip.showTooltip(truncated, true);
+          this.port.cellTooltip.showTooltip(truncated, 'focus');
         }
       },
       { injector: this.port.injector },

@@ -49,6 +49,21 @@ export interface ColumnLayout {
 /** The CSS sizing of a shown column, without where it sticks. */
 type ColumnSize = Pick<ColumnLayout, 'flex' | 'minWidth' | 'maxWidth'>;
 
+/**
+ * The window is narrower than the column's `hideBelow`, or the user hid a column that can be
+ * hidden.
+ */
+function isHidden<T>(
+  column: WjGridColumn<T>,
+  widthRem: number,
+  visibility: Readonly<Record<string, boolean>>,
+): boolean {
+  const tooNarrow = widthRem < (column.hideBelow ?? 0);
+  const hiddenByUser =
+    column.hideable === true && (visibility[column.id] ?? column.visible ?? true) === false;
+  return tooNarrow || hiddenByUser;
+}
+
 function sameColumnLayout(x: ColumnLayout, y: ColumnLayout): boolean {
   return (
     x.flex === y.flex &&
@@ -144,13 +159,8 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     const keep = this.alwaysShown();
     const visibility = this.visibility();
     return this.columns()
-      .filter(
-        (c) =>
-          c.id !== keep &&
-          (width < (c.hideBelow ?? 0) ||
-            (c.hideable && (visibility[c.id] ?? c.visible ?? true) === false)),
-      )
-      .map((c) => c.id)
+      .filter((column) => column.id !== keep && isHidden(column, width, visibility))
+      .map((column) => column.id)
       .join(HIDDEN_SEPARATOR);
   });
 

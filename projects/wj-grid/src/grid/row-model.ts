@@ -4,6 +4,7 @@ import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
 import { visibleRange } from '../core/logic/visible-range';
 import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 
 /** Joins sort keys into one string; a character no id is expected to contain. */
@@ -11,6 +12,23 @@ const KEY_SEPARATOR = '\u0000';
 
 /** Rows rendered above and below the viewport, so a fast scroll does not show blanks. */
 const OVERSCAN = 6;
+
+/** How each sortable column sorts, by column id. */
+function sortColumnsOf<T>(
+  columns: readonly WjGridColumn<T>[],
+  locale: string,
+  texts: WjGridTexts,
+  compareText: (a: string, b: string) => number,
+): Map<string, SortColumn<T>> {
+  const sortColumns = new Map<string, SortColumn<T>>();
+  for (const column of columns) {
+    if (column.sortable) {
+      const resolved = resolveColumn(column, locale, texts);
+      sortColumns.set(column.id, sortColumn(column, resolved.value, resolved.text, compareText));
+    }
+  }
+  return sortColumns;
+}
 
 /** The effective keys as one string, to compare two sorts by value. */
 function sortSignature(keys: readonly WjGridSortKey[]): string {
@@ -66,19 +84,14 @@ export class RowModel<T> {
    * How every sortable column sorts, hidden ones included; never read from `resolved`, so a
    * resize across a `hideBelow` does not re-sort.
    */
-  private readonly sortColumns = computed(() => {
-    const locale = this.inputs.intl.locale();
-    const texts = this.inputs.intl.texts();
-    const compareText = this.compareText();
-    const map = new Map<string, SortColumn<T>>();
-    for (const column of this.inputs.columns()) {
-      if (column.sortable) {
-        const resolved = resolveColumn(column, locale, texts);
-        map.set(column.id, sortColumn(column, resolved.value, resolved.text, compareText));
-      }
-    }
-    return map;
-  });
+  private readonly sortColumns = computed(() =>
+    sortColumnsOf(
+      this.inputs.columns(),
+      this.inputs.intl.locale(),
+      this.inputs.intl.texts(),
+      this.compareText(),
+    ),
+  );
 
   /** The rows in displayed order: sorted by the effective keys, else the input itself. */
   readonly items = computed(() => {

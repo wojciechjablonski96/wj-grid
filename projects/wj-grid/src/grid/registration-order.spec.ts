@@ -40,7 +40,7 @@ describe('WjGrid effect registration order (ADR-0007)', () => {
     await settle();
     const grid = fixture.debugElement.query(By.directive(WjGrid)).componentInstance as WjGrid<Row>;
     const name = grid['columnModel'].resolved()[0];
-    grid['resizing'].enterResizeMode(name, 10, true);
+    grid['resizing'].enterResizeMode(name, 10, 'now');
     grid['menu'].menuColumn.set(name.id);
     const endGesture = vi.spyOn(GestureList.prototype, 'endGesture');
     const closeMenu = vi.spyOn(HeaderMenuState.prototype, 'closeMenu');

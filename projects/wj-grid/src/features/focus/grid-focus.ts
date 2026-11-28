@@ -270,7 +270,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     const tooltip = this.port.cellTooltip;
     const truncated = tooltip.tooltipTarget(cell);
     if (truncated) {
-      tooltip.showTooltip(truncated, true);
+      tooltip.showTooltip(truncated, 'focus');
     } else {
       tooltip.hideIfOpen();
     }
@@ -369,7 +369,8 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
    * focus". A removed element changes neither: `sync()` recovers it.
    */
   private onFocusLeft(focused: Element | null, targetConnected: boolean): void {
-    if (this.openCell && !this.openCell.contains(focused) && targetConnected) {
+    const focusLeftOpenCell = this.openCell !== null && !this.openCell.contains(focused);
+    if (focusLeftOpenCell && targetConnected) {
       this.closeCell();
     }
     if (this.port.ownCell(focused) || !targetConnected) {

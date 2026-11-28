@@ -71,7 +71,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
    */
   openMenu(columnId: string): void {
     if (this.menuColumn() === columnId) {
-      this.closeMenu(true);
+      this.closeMenu();
       return;
     }
     if (this.port.gestures.busy() || this.port.chooser.chooserOpen()) {
@@ -91,26 +91,34 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   }
 
   /**
-   * Closes the open menu. Only when focus is in the menu does it move: to the
-   * header with `focusHeader`, or to the active cell when the header is gone. Runs before the
-   * menu is removed, so focus never falls to the body.
+   * Closes the open menu and, when focus is in it, returns focus to its header, or to the active
+   * cell when the header is gone. Runs before the menu is removed, so focus never falls to the
+   * body.
    */
-  closeMenu(focusHeader: boolean): void {
+  closeMenu(): void {
     const id = this.menuColumn();
     if (id === null) {
       return;
     }
-    const menu = this.port.menuElement()?.nativeElement as HTMLElement | undefined;
-    if (focusHeader && menu?.contains(this.port.host.ownerDocument.activeElement)) {
-      const header = this.port.headerCellOf(id);
-      if (header) {
-        header.focus({ preventScroll: true });
-      } else {
-        // The effect after the render focuses the active cell.
-        this.port.focus.reclaim();
-      }
+    if (this.menuHoldsFocus()) {
+      this.focusHeaderOf(id);
     }
     this.menuColumn.set(null);
+  }
+
+  private menuHoldsFocus(): boolean {
+    const menu = this.port.menuElement()?.nativeElement as HTMLElement | undefined;
+    return menu?.contains(this.port.host.ownerDocument.activeElement) ?? false;
+  }
+
+  private focusHeaderOf(columnId: string): void {
+    const header = this.port.headerCellOf(columnId);
+    if (header) {
+      header.focus({ preventScroll: true });
+    } else {
+      // The effect after the render focuses the active cell.
+      this.port.focus.reclaim();
+    }
   }
 
   isOpen(): boolean {
@@ -118,16 +126,21 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   }
 
   close(): void {
-    this.closeMenu(false);
+    this.menuColumn.set(null);
   }
 
+  /** A click outside leaves focus where it landed; every other close returns it to the header. */
   onMenuClosed(reason: MenuCloseReason): void {
-    this.closeMenu(reason !== 'outside');
+    if (reason === 'outside') {
+      this.close();
+    } else {
+      this.closeMenu();
+    }
   }
 
   /** Runs a chosen item through its contributor: focus goes back to the header first. */
   runMenuItem(columnId: string, { contributor, id }: MenuChoice): void {
-    this.closeMenu(true);
+    this.closeMenu();
     if (this.port.columnModel.resolved().some((c) => c.id === columnId)) {
       this.contributors[contributor]?.runMenuItem(columnId, id);
     }

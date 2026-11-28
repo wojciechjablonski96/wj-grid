@@ -5,6 +5,6 @@
 export interface MenuStatus {
   /** A header menu is open. */
   isOpen(): boolean;
-  /** Closes the open menu without moving focus (`closeMenu(false)`); nothing when none is open. */
+  /** Closes the open menu without moving focus; nothing when none is open. */
   close(): void;
 }

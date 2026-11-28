@@ -146,7 +146,11 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   /** Hide column: focus moves to the header now in its place, else the previous one. */
   hideFromMenu(columnId: string): void {
     const index = this.port.columnModel.resolved().findIndex((c) => c.id === columnId);
-    if (index < 0 || !this.setVisible(columnId, false)) {
+    if (index < 0) {
+      return;
+    }
+    const hidden = this.setVisible(columnId, false);
+    if (!hidden) {
       return;
     }
     const shown = this.port.columnModel.resolved().length;

@@ -42,6 +42,11 @@ interface MenuEntry {
   readonly describedBy: string | null;
 }
 
+/** A caption or a disabled item does nothing when chosen. */
+function isChoosable(entry: MenuEntry): boolean {
+  return entry.item.kind !== 'caption' && !entry.item.disabled;
+}
+
 /** The entry of `item`; `captionId` is its contributor's caption, which describes its radios. */
 function toEntry(
   item: MenuItem,
@@ -248,7 +253,7 @@ export class WjGridHeaderMenu {
   /** Chooses the entry at `index`, an index of `entries` (captions count) as `data-index` gives. */
   private chooseAt(index: number): void {
     const entry = this.entries()[index];
-    if (entry && entry.item.kind !== 'caption' && !entry.item.disabled) {
+    if (entry && isChoosable(entry)) {
       this.choose.emit({ contributor: entry.contributor, id: entry.item.id });
     }
   }

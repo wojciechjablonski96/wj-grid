@@ -25,7 +25,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   - Signals: `menuColumn` (open column id or `null`); computed `menuItemsOf` (one item list per
     contributor) and `menuLabel` (`menuLabel` text).
   - Methods: `hasMenu(column)`, `canHide`, `openMenu(columnId)` (toggles),
-    `closeMenu(focusHeader)`, `onMenuClosed(reason)`, `runMenuItem(columnId, choice)`,
+    `closeMenu()`, `close()`, `onMenuClosed(reason)`, `runMenuItem(columnId, choice)`,
     `menuAnchor(columnId)`, `onContextMenu(event)`, `onKey(event)` (a `KeyHandler` of the key
     router: the menu key on the active header opens its menu).
 - `isMenuKey(event)` (`menu-key.ts`): Alt+ArrowDown, Shift+F10 or ContextMenu, with no other
@@ -58,13 +58,13 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   available. Pinning and moving never give a column a menu on their own; without one,
   `menuItemsOf` is empty. `canHide` is
   `hideable` and not the always-shown column, so being always shown only removes Hide column.
-- `WjGrid` (`../../grid/wj-grid.ts`) closes the open menu (`closeMenu(true)`) when its column is no
+- `WjGrid` (`../../grid/wj-grid.ts`) closes the open menu (`closeMenu()`) when its column is no
   longer shown or every list of `menuItemsOf` becomes empty; rows, sort, widths and language changes leave it
   open.
 - `openMenu` on the open column closes it. It does nothing while a gesture runs (`gestures.busy()`), while
   the chooser is open, for a column not shown, or for a column with no items.
-- `closeMenu` moves focus to the header only when `focusHeader` is true and focus is inside the
-  menu; every close reason except `'outside'` asks for it.
+- `closeMenu` moves focus to the header only when focus is inside the menu; `close` (the
+  `MenuStatus` method) never moves it. Every close reason except `'outside'` uses `closeMenu`.
 - `runMenuItem` closes the menu (focus back on the header) before the contributor runs the item,
   and runs nothing for a column no longer shown.
 - Pin items: choosing the checked side writes nothing; otherwise `pinning` is written
