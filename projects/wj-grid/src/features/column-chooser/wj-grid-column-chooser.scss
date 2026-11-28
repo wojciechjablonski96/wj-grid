@@ -1,0 +1,221 @@
+@use '../../core/styles/menu-tokens' as *;
+
+@layer wj-grid {
+  :host {
+    display: contents;
+  }
+
+  // A modal dialog in the top layer; it appears and disappears at once, with no animation.
+  .chooser {
+    box-sizing: border-box;
+    inline-size: min(30rem, 100% - 2rem);
+    max-block-size: 80dvh;
+    padding: 0;
+    border: 0;
+    border-radius: var(--wj-grid-dialog-border-radius, #{$dialog-border-radius});
+    color: var(--wj-grid-menu-color, #{$menu-color});
+    background: var(--wj-grid-menu-background, #{$menu-background});
+    box-shadow: var(--wj-grid-dialog-shadow, #{$dialog-shadow});
+    font: var(--wj-grid-font, inherit);
+
+    &[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    &::backdrop {
+      background: rgb(0 0 0 / 32%);
+    }
+
+    @media (width < 40em) {
+      inline-size: 100%;
+      max-inline-size: 100%;
+      margin-inline: 0;
+    }
+  }
+
+  .title {
+    margin: 0;
+    padding: 1.5rem 1.5rem 1rem;
+    font-size: 1.5em;
+    font-weight: 400;
+    line-height: 1.333;
+  }
+
+  .list {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    margin: 0;
+    padding: 0 1rem;
+    overflow: auto;
+    list-style: none;
+  }
+
+  // The buttons sit at the end of the label's line and the reason on the next line, under the
+  // name; at large text sizes the buttons wrap under the label. Only the order on screen changes:
+  // the reason is not focusable, so the tab order stays label, buttons.
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .label {
+    display: flex;
+    flex: 1 1 8rem;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.5rem;
+    cursor: pointer;
+
+    &:has([aria-disabled='true']) {
+      cursor: default;
+    }
+
+    input {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      margin: 0;
+      accent-color: var(--wj-grid-accent-color, auto);
+    }
+
+    input[aria-disabled='true'] {
+      opacity: $menu-disabled-opacity;
+    }
+  }
+
+  // Under the name: past the checkbox (1.125rem) and the label's gap (0.5rem).
+  .reason {
+    flex: 1 0 100%;
+    order: 1;
+    margin-block-start: -0.5rem;
+    padding-inline-start: 1.625rem;
+    font-size: 0.875em;
+    opacity: 0.8;
+  }
+
+  .moves {
+    display: flex;
+    margin-inline-start: auto;
+  }
+
+  // Borderless buttons with a tint of their own colour on hover and focus. The transparent
+  // border shows in forced colours, where the system draws it.
+  .move,
+  .action {
+    min-block-size: 2.5rem;
+    border: 1px solid transparent;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, currentcolor 10%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 0.125rem solid var(--wj-grid-focus-ring-color, currentcolor);
+      outline-offset: 0.0625rem;
+    }
+
+    &[aria-disabled='true'] {
+      cursor: default;
+      opacity: $menu-disabled-opacity;
+
+      &:hover {
+        background: transparent;
+      }
+    }
+  }
+
+  .move {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 2.5rem;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .action {
+    padding: 0 0.75rem;
+    border-radius: 1.25rem;
+    color: var(--wj-grid-accent-color, inherit);
+    font-weight: 500;
+  }
+
+  // A chevron drawn with borders, so forced colours keep it.
+  .arrow {
+    display: inline-block;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-top: 2px solid currentcolor;
+    border-left: 2px solid currentcolor;
+
+    &.up {
+      rotate: 45deg;
+      translate: 0 0.125rem;
+    }
+
+    &.down {
+      rotate: 225deg;
+      translate: 0 -0.125rem;
+    }
+  }
+
+  .live {
+    position: absolute;
+    width: 0.0625rem;
+    height: 0.0625rem;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem 1.5rem;
+    border-top: 1px solid currentcolor;
+    border-top-color: color-mix(in srgb, currentcolor 20%, transparent);
+  }
+
+  :host-context(.wj-grid-touch) {
+    .label,
+    .move,
+    .action {
+      min-block-size: 3rem;
+    }
+
+    .move {
+      min-inline-size: 3rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .chooser {
+      border: 1px solid CanvasText;
+      color: CanvasText;
+      background: Canvas;
+    }
+
+    .move,
+    .action {
+      &:hover,
+      &:focus-visible {
+        color: HighlightText;
+        background: Highlight;
+      }
+
+      &[aria-disabled='true'] {
+        color: GrayText;
+        opacity: 1;
+      }
+    }
+  }
+}

@@ -1,0 +1,112 @@
+import { TemplateRef } from '@angular/core';
+
+import { toDate } from './to-date';
+import { WjGridAlign, WjGridCellContext, WjGridColumn } from '../model/wj-grid-column';
+import { WjGridTexts } from '../i18n/wj-grid-texts';
+
+export const DEFAULT_MIN_WIDTH = 5;
+/** The widest a resizable column gets without a `maxWidth`, in rem. */
+export const MAX_RESIZE_WIDTH = 100;
+
+/** The narrowest and widest a column can be resized to, in rem, on the 1/16 rem grid. */
+export interface WjGridBounds {
+  readonly min: number;
+  readonly max: number;
+}
+
+/** A column with its defaults applied and its formatter built once, ready for rendering. */
+export interface WjGridResolvedColumn<T> {
+  readonly id: string;
+  readonly header: string;
+  readonly align: WjGridAlign;
+  /** The CSS `flex` shorthand. */
+  readonly flex: string;
+  /** In rem, or `null` for none. */
+  readonly minWidth: number | null;
+  readonly maxWidth: number | null;
+  /** The bounds of a resize, whether or not the column is resizable. */
+  readonly bounds: WjGridBounds;
+  readonly cell: TemplateRef<WjGridCellContext<T>> | undefined;
+  /** The column's cells are `rowheader`s instead of `gridcell`s. */
+  readonly rowHeader: boolean;
+  readonly source: WjGridColumn<T>;
+  value(row: T): unknown;
+  text(row: T): string;
+}
+
+/** Applies the defaults of a column; `locale` and `texts` give its default format. */
+export function resolveColumn<T>(
+  column: WjGridColumn<T>,
+  locale: string,
+  texts: WjGridTexts,
+): WjGridResolvedColumn<T> {
+  const type = column.type ?? 'text';
+  const value = (row: T): unknown => {
+    if (column.value) {
+      return column.value(row);
+    }
+    return column.field ? row[column.field] : undefined;
+  };
+  const defaultText = defaultFormat(type, locale, texts);
+  const fixed = column.width !== undefined;
+  return {
+    id: column.id,
+    header: column.header,
+    align: column.align ?? (type === 'number' ? 'end' : 'start'),
+    flex: fixed ? `0 0 ${column.width}rem` : `${column.flex ?? 1} 1 0`,
+    minWidth: fixed ? null : (column.minWidth ?? DEFAULT_MIN_WIDTH),
+    maxWidth: fixed ? null : (column.maxWidth ?? null),
+    bounds: resizeBounds(column),
+    cell: column.cell,
+    rowHeader: column.rowHeader ?? false,
+    source: column,
+    value,
+    text: (row) => {
+      const v = value(row);
+      return column.format ? column.format(v, row) : defaultText(v);
+    },
+  };
+}
+
+/** The bounds of a resize: `min` rounded up and `max` down to 1/16 rem, `max` at least `min`. */
+function resizeBounds<T>(column: WjGridColumn<T>): WjGridBounds {
+  const min =
+    Math.ceil(
+      (column.minWidth ?? Math.min(DEFAULT_MIN_WIDTH, column.width ?? DEFAULT_MIN_WIDTH)) * 16,
+    ) / 16;
+  const max = Math.floor((column.maxWidth ?? MAX_RESIZE_WIDTH) * 16) / 16;
+  return { min, max: Math.max(min, max) };
+}
+
+function defaultFormat(
+  type: string,
+  locale: string,
+  texts: WjGridTexts,
+): (value: unknown) => string {
+  switch (type) {
+    case 'number': {
+      const numbers = new Intl.NumberFormat(locale);
+      return (v) => (typeof v === 'number' || typeof v === 'bigint' ? numbers.format(v) : plain(v));
+    }
+    case 'date': {
+      const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+      return (v) => {
+        const date = toDate(v);
+        return date ? dates.format(date) : plain(v);
+      };
+    }
+    case 'boolean':
+      return (v) => {
+        if (v === true) {
+          return texts.yes;
+        }
+        return v === false ? texts.no : plain(v);
+      };
+    default:
+      return plain;
+  }
+}
+
+function plain(value: unknown): string {
+  return value === null || value === undefined ? '' : String(value);
+}

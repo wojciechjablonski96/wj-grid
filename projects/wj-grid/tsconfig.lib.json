@@ -9,5 +9,5 @@
     "types": []
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["**/*.spec.ts", "src/testing/**"]
+  "exclude": ["**/*.spec.ts", "src/grid/testing/**"]
 }

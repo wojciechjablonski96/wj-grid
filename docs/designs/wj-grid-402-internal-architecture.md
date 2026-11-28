@@ -1212,6 +1212,10 @@ squashed, so the `git mv` commit reaches `develop`.
 *   The PR shows, for each block, one deliberate bad import reported by `ng lint wj-grid`
     (run from `client/`), then removed.
 *   Verify that the only warnings are the feature imports of `grid/grid-context.ts`.
+*   `client/lint-staged.config.js`: the pre-commit ESLint run (`--max-warnings 0`) gets
+    `--rule "no-restricted-imports: off"`, with `TODO(stage 9)`: the warnings are the list of
+    couplings left and must not block a commit that touches a feature. `ng lint` still reports
+    them.
 
 **Stage 2: encapsulation, no new feature types.**
 
@@ -1388,6 +1392,7 @@ squashed, so the `git mv` commit reaches `develop`.
 *   `grid/wj-grid.ts` replaces `contextOf` and its lazy getters with the construction block of
     "Ports and construction order".
 *   Delete `grid/grid-context.ts`. Turn `no-restricted-imports` to `error`.
+*   Remove: the `no-restricted-imports` override in `client/lint-staged.config.js` (stage 1).
 *   `grid/ports.spec.ts` holds one `it('<Port> holds no writable signal', …)` per port, each
     calling `expectTypeOf<XPort>().toExtend<NoWritable<XPort>>()` (Vitest). The helper type is
     recursive:

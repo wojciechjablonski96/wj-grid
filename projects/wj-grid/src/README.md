@@ -2,18 +2,22 @@
 
 ## Overview
 
-The source of `@wojciechjablonski/grid`. `WjGrid` (`wj-grid.ts`) is the only component consumers
-use: an OnPush, signal-based, virtualized WAI-ARIA data grid. It builds one `GridContext` and
-hands it to feature classes (tooltip, resizing, move mode, mouse drag, header menu, column
-chooser), each owning one interaction. Pure helpers hold the logic that can be tested without a
-DOM (order, resize keys, navigation, sorting, virtual range, placement). `public-api.ts` is the
-package entry point; everything it does not export is internal.
+The source of `@wojciechjablonski/grid`. `WjGrid` (`grid/wj-grid.ts`) is the only component
+consumers use: an OnPush, signal-based, virtualized WAI-ARIA data grid. It builds one `GridContext`
+and hands it to feature classes (tooltip, resizing, move mode, mouse drag, header menu, column
+chooser), each owning one interaction. Pure helpers hold the logic that can be tested without a DOM
+(order, resize keys, navigation, sorting, virtual range, placement). `public-api.ts` is the package
+entry point; everything it does not export is internal.
+
+The files sit in three layers, each with what it may import: [core](./core/README.md) (types,
+texts, pure logic), [features](./features/README.md) (one folder per interaction) and
+[grid](./grid/README.md) (the component and its DOM specs).
 
 ## Interface
 
 Public (`public-api.ts`):
 
-- `WjGrid<T>` (`wj-grid.ts`): selector `wj-grid`.
+- `WjGrid<T>` (`grid/wj-grid.ts`): selector `wj-grid`.
   - Inputs: `columns` and `rows` (required; `rows` is an array or a `Signal`), `rowId`, `density`
     (`WjGridDensity`, default `'comfortable'`), `striped`, `loading`, `error`, `reorderColumns`,
     `pinColumns`, `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`.
@@ -24,58 +28,62 @@ Public (`public-api.ts`):
   - Content slots (`ng-content`, by attribute): `[wjGridError]`, `[wjGridLoading]`,
     `[wjGridEmpty]`: `error` shows the first even with rows; without rows, `loading` shows the
     second, else the third.
-- `WjGridDensity`, `WjGridClass` (`wj-grid.ts`): the `density` values and the `rowClass` /
+- `WjGridDensity`, `WjGridClass` (`grid/wj-grid.ts`): the `density` values and the `rowClass` /
   `cellClass` return type.
-- `WjGridApi<T>` (`wj-grid-api.ts`): `openColumnChooser()`.
+- `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`.
 - `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
-  (`wj-grid-column.ts`):
+  (`core/model/wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
   `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowHeader`, `hideBelow`,
   `visible`, `hideable`, `sortable`, `compare`).
 - Column presets (spread, grid-wide `map`) are an app pattern documented in the TSDoc of
   `WjGridColumn`, not package API.
-- `WjGridIntl` (`wj-grid-intl.ts`): root service with computed `texts` and `locale`, and
+- `WjGridIntl` (`core/i18n/wj-grid-intl.ts`): root service with computed `texts` and `locale`, and
   `use(set, overrides?)`.
 - `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTextSet`, `WjGridTexts`, `WjGridSortedKey`
-  (`wj-grid-texts.ts`).
-- `WjGridSortKey`, `WjGridSortDirection` (`wj-grid-sort.ts`).
+  (`core/i18n/wj-grid-texts.ts`).
+- `WjGridSortKey`, `WjGridSortDirection` (`core/model/wj-grid-sort.ts`).
 
-Internal feature classes (each built with the `GridContext<T>` of `grid-context.ts`):
+Internal feature classes (each built with the `GridContext<T>` of `grid/grid-context.ts`):
 
-- `CellTooltip` (`cell-tooltip.ts`): the truncated-text popover.
-- `ColumnResizing` (`column-resizing.ts`): handle drag, double-click fit, keyboard resize mode,
-  width resets; `draft` signal.
-- `MoveMode` (`move-mode.ts`): keyboard and click column move mode; `placeOf`, `confirmMove`.
-- `ColumnDrag` (`column-drag.ts`): mouse drag of a header, inside its pin group; `columnDrag` and
-  `dropLine` signals.
-- `GridAnnouncer` (`grid-announcer.ts`): `announcement`, `announce`, `announceLater`, `cancel`.
-- Header menu: [header-menu](./header-menu/README.md) (`HeaderMenuState`, `WjGridHeaderMenu`,
-  `menuItems`).
-- Column chooser: [column-chooser](./column-chooser/README.md) (`ColumnChooserState`,
+- `CellTooltip` (`features/tooltip/cell-tooltip.ts`): the truncated-text popover.
+- `ColumnResizing` (`features/resizing/column-resizing.ts`): handle drag, double-click fit, keyboard
+  resize mode, width resets; `draft` signal.
+- `MoveMode` (`features/reordering/move-mode.ts`): keyboard and click column move mode; `placeOf`,
+  `confirmMove`.
+- `ColumnDrag` (`features/reordering/column-drag.ts`): mouse drag of a header, inside its pin group;
+  `columnDrag` and `dropLine` signals.
+- `GridAnnouncer` (`core/services/grid-announcer.ts`): `announcement`, `announce`, `announceLater`,
+  `cancel`.
+- Header menu: [header-menu](./features/header-menu/README.md) (`HeaderMenuState`,
+  `WjGridHeaderMenu`, `menuItems`).
+- Column chooser: [column-chooser](./features/column-chooser/README.md) (`ColumnChooserState`,
   `WjGridColumnChooser`).
 
 Internal pure helpers:
 
-- `column-order.ts`: `effectiveOrder`, `move`, `shownStep`, `shownEdge`, `listStep`,
+- `core/logic/column-order.ts`: `effectiveOrder`, `move`, `shownStep`, `shownEdge`, `listStep`,
   `duplicateIds`, `applyMoveKey`, `dropTarget`, `edgeScrollStep`, `sameShown`,
   `EDGE_SCROLL_SPEED`; types `MoveTarget`, `MoveSide`, `MoveDirection`, `MoveEffect`,
   `MoveKeyResult`, `HeaderBounds`.
-- `column-pinning.ts`: `chosenSides`, `pinGroups`, `pinLayout`, `samePinLayout`, `wouldPause`,
-  `groupOf`, `PIN_SHARE`, `NO_PIN_LAYOUT`; types `PinSide`, `PinnedColumn`, `PinLayout`.
-- `column-resize.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`, `applyResizeKey`,
-  `usableWidth`, `IGNORED`, and `measureFit` (reads the DOM); types `ResizeModeState`,
-  `ResizeKey`, `ResizeEffect`, `ResizeKeyResult`.
-- `gesture.ts`: `Gesture`, `Press`, `ColumnPress`, `IDLE`, `DRAG_THRESHOLD`.
-- `grid-navigation.ts`: `nextCell`, `recoverFocus`, `pageRows`, `clamp`, `RESERVED`; types
+- `core/logic/pin-layout.ts`: `chosenSides`, `pinGroups`, `pinLayout`, `samePinLayout`,
+  `wouldPause`, `groupOf`, `PIN_SHARE`, `NO_PIN_LAYOUT`; types `PinSide`, `PinnedColumn`,
+  `PinLayout`.
+- `core/logic/resize-width.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`,
+  `applyResizeKey`, `usableWidth`, `IGNORED`, and `measureFit` (reads the DOM); types
+  `ResizeModeState`, `ResizeKey`, `ResizeEffect`, `ResizeKeyResult`.
+- `core/contracts/gesture.ts`: `Gesture`, `Press`, `ColumnPress`, `IDLE`, `DRAG_THRESHOLD`.
+- `core/logic/grid-navigation.ts`: `nextCell`, `recoverFocus`, `pageRows`, `RESERVED`; types
   `GridMode`, `GridPosition`, `ActiveCell`, `GridDims`, `KeyMods`.
-- `grid-tooltip.ts`: `isTruncated`, `placeTooltip`, `placeMenu`; types `Size`, `Box`.
-- `grid-widgets.ts`: `parkWidgets`, `widgetsOf`, `unparkWidgets`, `reparkWidgets`.
-- `resolve-column.ts`: `resolveColumn`, `WjGridResolvedColumn`, `WjGridBounds`,
+- `core/logic/placement.ts`: `isTruncated`, `placeTooltip`, `placeMenu`; types `Size`, `Box`.
+- `core/logic/grid-widgets.ts`: `parkWidgets`, `widgetsOf`, `unparkWidgets`, `reparkWidgets`.
+- `core/logic/resolve-column.ts`: `resolveColumn`, `WjGridResolvedColumn`, `WjGridBounds`,
   `DEFAULT_MIN_WIDTH`, `MAX_RESIZE_WIDTH`.
-- `sort-rows.ts`: `sortColumn`, `sortRows`, `SortColumn`, `SortSpec`.
-- `wj-grid-sort.ts` (internal part): `effectiveKeys`, `applySortAction`, `applySortCommand`,
-  `WjGridSortCommand`.
-- `to-date.ts`: `toDate`. `visible-range.ts`: `visibleRange`, `VisibleRange`.
+- `core/logic/sort-rows.ts`: `sortColumn`, `sortRows`, `SortColumn`, `SortSpec`.
+- `core/model/wj-grid-sort.ts` (internal part): `effectiveKeys`, `applySortAction`,
+  `applySortCommand`, `WjGridSortCommand`.
+- `core/logic/clamp.ts`: `clamp`.
+- `core/logic/to-date.ts`: `toDate`. `core/logic/visible-range.ts`: `visibleRange`, `VisibleRange`.
 
 ## Invariants
 
@@ -94,11 +102,12 @@ Internal pure helpers:
   `pinning`. Reset columns clears `pinning` with `order` and `visibility`. With `pinColumns`, the
   header menu's Pin left, Pin right and Unpin write `pinning` once per choice; a pin that would
   pause its side is disabled.
-- One gesture at a time (`Gesture` in `gesture.ts`): resize press, resize mode, move mode and move
-  press never overlap; a pointer drag starts only past `DRAG_THRESHOLD` (4 px).
+- One gesture at a time (`Gesture` in `core/contracts/gesture.ts`): resize press, resize mode, move
+  mode and move press never overlap; a pointer drag starts only past `DRAG_THRESHOLD` (4 px).
 - Single Tab stop: one cell is tabbable (`active`, recovered after row or column changes by
-  `recoverFocus`); widgets inside cells are parked out of the Tab order by `grid-widgets.ts`
-  (original `tabindex` kept in `data-wj-grid-tabindex`, `inert` never used).
+  `recoverFocus`); widgets inside cells are parked out of the Tab order by
+  `core/logic/grid-widgets.ts` (original `tabindex` kept in `data-wj-grid-tabindex`, `inert` never
+  used).
 - `nextCell`: logical row 0 is the header; arrows clamp and never wrap, Left/Right swap in RTL;
   Alt+key is left to the content; PageUp never goes from a data row to the header.
 - The always-shown column (`alwaysShown`: the first `rowHeader` column, else the first declared
@@ -117,9 +126,9 @@ Internal pure helpers:
   - `order` repeats an id (the first wins);
   - a column has `visible: false` but the user cannot hide it (it is shown).
 - `effectiveOrder` keeps saved ids (deduplicated, unknown ids in place) and slots missing declared
-  columns next to their declared neighbours. Every function in `column-order.ts`,
-  `grid-navigation.ts`, `sort-rows.ts`, `visible-range.ts`, `to-date.ts` and `resolve-column.ts`
-  is pure.
+  columns next to their declared neighbours. Every function in `core/logic/column-order.ts`,
+  `core/logic/grid-navigation.ts`, `core/logic/sort-rows.ts`, `core/logic/visible-range.ts`,
+  `core/logic/to-date.ts` and `core/logic/resolve-column.ts` is pure.
 - Widths are rem on a 1/16 rem grid, clamped to the column's `bounds` (`resolveColumn`: min
   `DEFAULT_MIN_WIDTH` 5 rem unless set, max `MAX_RESIZE_WIDTH` 100 rem unless set); a keyboard step
   is 0.5 rem, 4 rem with Shift.
@@ -127,8 +136,8 @@ Internal pure helpers:
   `undefined`, `''`) last in both directions; a custom `compare` only sees non-empty values.
   `toDate` reads a `YYYY-MM-DD` string as a local date.
 - Only header and menu sorts are announced; `aria-sort` is set on the primary key only.
-- `visibleRange` renders the visible rows plus overscan (`OVERSCAN` 6 in `wj-grid.ts`) and keeps
-  the active row rendered; a stale scroll position still fills the viewport.
+- `visibleRange` renders the visible rows plus overscan (`OVERSCAN` 6 in `grid/wj-grid.ts`) and
+  keeps the active row rendered; a stale scroll position still fills the viewport.
 - `GridAnnouncer.announce` appends a no-break space to repeat the same text; `announceLater`
   waits 300 ms and replaces any pending announcement.
 - Nothing outside `public-api.ts` is part of the package's API.

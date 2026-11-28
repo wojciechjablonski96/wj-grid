@@ -1,0 +1,81 @@
+import type {
+  ElementRef,
+  InputSignal,
+  InputSignalWithTransform,
+  Injector,
+  ModelSignal,
+  Signal,
+  WritableSignal,
+} from '@angular/core';
+import type { Gesture } from '../core/contracts/gesture';
+import type { ActiveCell, GridPosition } from '../core/logic/grid-navigation';
+import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { PinLayout } from '../core/logic/pin-layout';
+import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
+import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import type { WjGridSortCommand, WjGridSortDirection } from '../core/model/wj-grid-sort';
+import type { GridAnnouncer } from '../core/services/grid-announcer';
+import type { CellTooltip } from '../features/tooltip/cell-tooltip';
+import type { ColumnResizing } from '../features/resizing/column-resizing';
+import type { MoveMode } from '../features/reordering/move-mode';
+import type { ColumnDrag } from '../features/reordering/column-drag';
+import type { HeaderMenuState } from '../features/header-menu/header-menu-state';
+import type { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
+
+/**
+ * What the grid's features (resizing, move mode, mouse drag, header menu, column chooser, cell
+ * tooltip, announcements) read and call on the grid and on one another. Internal: the component
+ * builds it once and hands it to each feature; it is not part of the public API.
+ */
+export interface GridContext<T> {
+  readonly host: HTMLElement;
+  readonly injector: Injector;
+  readonly intl: WjGridIntl;
+
+  readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
+  readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
+  readonly pinColumns: InputSignalWithTransform<boolean, unknown>;
+  readonly order: ModelSignal<readonly string[]>;
+  readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
+  readonly widths: ModelSignal<Readonly<Record<string, number>>>;
+  readonly pinning: ModelSignal<Readonly<Record<string, WjGridPin>>>;
+
+  readonly resolved: Signal<WjGridResolvedColumn<T>[]>;
+  readonly effectiveIds: Signal<readonly string[]>;
+  readonly displayOrder: Signal<readonly string[]>;
+  readonly chosenSides: Signal<ReadonlyMap<string, WjGridPin>>;
+  readonly pinLayout: Signal<PinLayout>;
+  readonly alwaysShown: Signal<string>;
+  readonly chooserAvailable: Signal<boolean>;
+  readonly widthRem: Signal<number>;
+  readonly sortState: Signal<Map<string, { direction: WjGridSortDirection; position: number }>>;
+  readonly rootFontSize: WritableSignal<number>;
+  readonly scrollTop: WritableSignal<number>;
+  readonly viewportHeight: WritableSignal<number>;
+  readonly gesture: WritableSignal<Gesture>;
+  readonly active: WritableSignal<ActiveCell | null>;
+  readonly tooltip: Signal<ElementRef<HTMLElement>>;
+  readonly menuElement: Signal<ElementRef | undefined>;
+
+  hasFocus: boolean;
+  placeClick: boolean;
+  revealPending: 'top' | 'nearest' | null;
+
+  readonly activeAt: (position: GridPosition) => ActiveCell;
+  readonly cellAt: (row: number, col: number) => HTMLElement | null;
+  readonly headerCellOf: (columnId: string) => HTMLElement | null;
+  readonly headerOf: (columnId: string) => string;
+  readonly pinnedWidth: (column: WjGridResolvedColumn<T>) => number;
+  readonly ownCell: (target: EventTarget | null) => HTMLElement | null;
+  readonly isRtl: () => boolean;
+  readonly sortSentence: () => string;
+  readonly sortFromMenu: (columnId: string, command: WjGridSortCommand) => void;
+
+  readonly announcer: GridAnnouncer;
+  readonly cellTooltip: CellTooltip<T>;
+  readonly resizing: ColumnResizing<T>;
+  readonly moving: MoveMode<T>;
+  readonly drag: ColumnDrag<T>;
+  readonly menu: HeaderMenuState<T>;
+  readonly chooser: ColumnChooserState<T>;
+}
