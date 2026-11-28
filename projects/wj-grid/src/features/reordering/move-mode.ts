@@ -1,14 +1,16 @@
 import { computed, signal } from '@angular/core';
 import { GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
+import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { MoveTarget, applyMoveKey, sameShown } from '../../core/logic/column-order';
 import { groupOf } from '../../core/logic/pin-layout';
 import type { GridContext } from '../../grid/grid-context';
+import { MoveItemId, moveMenuItems } from './move-menu-items';
 
 /**
  * Keyboard move mode (#262, § 6): moving the focused column with the arrow keys.
  */
-export class MoveMode<T> extends GestureOwnerBase {
+export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> {
   /** The column in move mode, or null. Where it is shown is `ColumnModel`'s move preview. */
   private readonly columnInMode = signal<string | null>(null);
 
@@ -73,6 +75,26 @@ export class MoveMode<T> extends GestureOwnerBase {
       resolved.findIndex((c) => c.id === columnId) + 1,
       resolved.length,
     ];
+  }
+
+  /** Move column never gives a column a menu on its own (#262 D10). */
+  offersItems(): boolean {
+    return false;
+  }
+
+  /** Move column, with `reorderColumns` (D8, D10). */
+  menuItems(): readonly MenuItem[] {
+    return moveMenuItems(
+      this.grid.reorderColumns(),
+      this.grid.columnModel.resolved().length,
+      this.grid.intl.texts(),
+    );
+  }
+
+  runMenuItem(columnId: string, id: string): void {
+    if ((id as MoveItemId) === 'move') {
+      this.enterMoveMode(columnId);
+    }
   }
 
   /** Move column (CUJ 2): focus is back on the header, which stays in place until a key. */

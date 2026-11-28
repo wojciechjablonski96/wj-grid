@@ -1,0 +1,55 @@
+import type { MenuItem } from '../../core/contracts/menu-contributor';
+import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
+import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridSortDirection } from '../../core/model/wj-grid-sort';
+
+/** The ids of the sort items. */
+export type SortItemId = 'sort-caption' | 'sort-asc' | 'sort-desc' | 'sort-add' | 'sort-remove';
+
+/**
+ * The sort items of a column's menu (#265, § 2, D14): the whole sort in words as a caption, the
+ * two direction radios, then Remove from sort for a key, or Add to sort while another column is
+ * one. None for a column that does not sort.
+ *
+ * @param sort the effective keys by column id, hidden columns included.
+ * @param sentence the whole sort in words, as a sort from the header announces it.
+ */
+export function sortMenuItems<T>(
+  column: WjGridColumn<T>,
+  sort: ReadonlyMap<string, { direction: WjGridSortDirection }>,
+  sentence: string,
+  texts: WjGridTexts,
+): MenuItem[] {
+  if (!column.sortable) {
+    return [];
+  }
+  const key = sort.get(column.id);
+  const items: MenuItem[] = [
+    { id: 'sort-caption', label: sentence, kind: 'caption', group: 'sort' },
+    {
+      id: 'sort-asc',
+      label: texts.menuSortAscending,
+      kind: 'radio',
+      checked: key?.direction === 'asc',
+      group: 'sort',
+    },
+    {
+      id: 'sort-desc',
+      label: texts.menuSortDescending,
+      kind: 'radio',
+      checked: key?.direction === 'desc',
+      group: 'sort',
+    },
+  ];
+  if (key) {
+    items.push({
+      id: 'sort-remove',
+      label: texts.menuRemoveFromSort,
+      kind: 'command',
+      group: 'sort',
+    });
+  } else if (sort.size > 0) {
+    items.push({ id: 'sort-add', label: texts.menuAddToSort, kind: 'command', group: 'sort' });
+  }
+  return items;
+}

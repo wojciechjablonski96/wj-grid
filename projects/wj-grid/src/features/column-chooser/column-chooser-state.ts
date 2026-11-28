@@ -1,15 +1,19 @@
 import { computed, isDevMode, signal } from '@angular/core';
 import { ChooserAnnouncement, ChooserDirection, ChooserRow } from './wj-grid-column-chooser';
+import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { canHide } from '../../core/logic/can-hide';
 import { listStep, move } from '../../core/logic/column-order';
 import { groupOf, pinGroups } from '../../core/logic/pin-layout';
+import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import type { GridContext } from '../../grid/grid-context';
+import { ColumnItemId, columnMenuItems } from './column-menu-items';
 
 /**
  * The column chooser dialog (#262, § 8): its rows, showing, hiding and moving columns from it,
- * and the "Hide column" menu command.
+ * and the Hide column and Columns… menu items.
  */
-export class ColumnChooserState<T> {
+export class ColumnChooserState<T> implements MenuContributor<T> {
   /**
    * The open chooser, and where focus goes when it closes: the header its menu came from, or the
    * element that had focus when the app opened it. Null while closed.
@@ -110,6 +114,38 @@ export class ColumnChooserState<T> {
     }
     this.grid.columnModel.setVisible(columnId, visible);
     return true;
+  }
+
+  /**
+   * The column can be hidden; or it is the always-shown column and the chooser is available, so
+   * Columns… stays reachable once every other column is hidden (#262 D10).
+   */
+  offersItems(column: WjGridColumn<T>): boolean {
+    const alwaysShown = this.grid.columnModel.alwaysShown();
+    return (
+      canHide(column, alwaysShown) ||
+      (column.id === alwaysShown && this.grid.columnModel.chooserAvailable())
+    );
+  }
+
+  /** Hide column and Columns…, the last items of the menu (D10). */
+  menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
+    return columnMenuItems(
+      canHide(column.source, this.grid.columnModel.alwaysShown()),
+      this.grid.columnModel.chooserAvailable(),
+      this.grid.intl.texts(),
+    );
+  }
+
+  runMenuItem(columnId: string, id: string): void {
+    switch (id as ColumnItemId) {
+      case 'hide':
+        this.hideFromMenu(columnId);
+        break;
+      case 'columns':
+        this.openChooser({ columnId });
+        break;
+    }
   }
 
   /** Hide column (CUJ 1): focus moves to the header now in its place, else the previous one. */

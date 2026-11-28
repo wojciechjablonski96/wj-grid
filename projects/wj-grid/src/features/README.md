@@ -4,7 +4,8 @@
 
 One folder per interaction of `@wojciechjablonski/grid` (ADR-0007): `focus/` (the active cell
 and DOM focus), `tooltip/`, `resizing/`, `reordering/` (move mode and mouse drag),
-`sorting/` (the only writer of `sort`), `header-menu/` and `column-chooser/`. Each holds the
+`sorting/` (the only writer of `sort`), `pinning/` (the pin items of the header menu),
+`header-menu/` and `column-chooser/`. Each holds the
 class that owns that interaction and, when it has one, its Angular component.
 
 ## Interface

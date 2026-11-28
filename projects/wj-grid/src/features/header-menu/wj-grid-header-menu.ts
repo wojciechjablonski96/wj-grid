@@ -14,10 +14,25 @@ import {
 } from '@angular/core';
 
 import { placeMenu } from '../../core/logic/placement';
-import { MenuItem, MenuItemId } from './menu-item';
+import type { MenuItem } from '../../core/contracts/menu-contributor';
 
 /** Why the menu asks to close: the grid returns focus to the header for all but `outside`. */
 export type MenuCloseReason = 'escape' | 'tab' | 'outside' | 'dismiss';
+
+/** A chosen item: the index of its contributor in the menu, and its id there. */
+export interface MenuChoice {
+  readonly contributor: number;
+  readonly id: string;
+}
+
+/** One rendered item, with its contributor and the id that names it in the DOM. */
+interface MenuEntry {
+  readonly item: MenuItem;
+  readonly contributor: number;
+  readonly domId: string;
+  /** The caption of the item's contributor, which describes its radios (D14); else null. */
+  readonly captionId: string | null;
+}
 
 /**
  * The menu of one header (docs/designs/wj-grid-265-header-menu.md): a popover in the top layer,
@@ -35,19 +50,18 @@ export type MenuCloseReason = 'escape' | 'tab' | 'outside' | 'dismiss';
 export class WjGridHeaderMenu {
   /** The column the menu is open on; a new column places it again and focuses its first item. */
   readonly column = input.required<string>();
-  readonly items = input.required<readonly MenuItem[]>();
+  /** The items of each contributor, in menu order. */
+  readonly contributions = input.required<readonly (readonly MenuItem[])[]>();
   /** The accessible name of the menu. */
   readonly label = input.required<string>();
   /** The id prefix of the items, unique per grid. */
   readonly idPrefix = input.required<string>();
-  /** The whole sort in words, shown at the start of the sort group (D14); empty for none. */
-  readonly caption = input('');
   /** The header cell the menu belongs to, looked up when needed (it can be re-created). */
   readonly anchor = input.required<() => HTMLElement | null>();
   readonly rtl = input(false);
 
   /** An enabled item was chosen. */
-  readonly choose = output<MenuItemId>();
+  readonly choose = output<MenuChoice>();
   readonly closed = output<MenuCloseReason>();
 
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
@@ -98,35 +112,42 @@ export class WjGridHeaderMenu {
     });
   }
 
-  protected itemId(item: MenuItem): string {
-    return `${this.idPrefix()}-${item.id}`;
-  }
+  /**
+   * Every item in menu order. Ids are unique per contributor only, so the DOM id holds the
+   * contributor's index too.
+   */
+  protected readonly entries = computed<readonly MenuEntry[]>(() => {
+    const prefix = this.idPrefix();
+    return this.contributions().flatMap((items, contributor) => {
+      let captionId: string | null = null;
+      return items.map((item) => {
+        const domId = `${prefix}-${contributor}-${item.id}`;
+        if (item.kind === 'caption') {
+          captionId = domId;
+        }
+        return { item, contributor, domId, captionId };
+      });
+    });
+  });
 
-  /** The id of the caption, which describes the radio items. */
-  protected readonly captionId = computed(() => `${this.idPrefix()}-key`);
-
-  /** The sort radios are described by the caption (D14), an item with a hint by its hint (#263 D8). */
-  protected describedBy(item: MenuItem): string | null {
+  /** Radios are described by their contributor's caption (D14), an item with a hint by its hint (#263 D8). */
+  protected describedBy({ item, domId, captionId }: MenuEntry): string | null {
     const ids = [
-      item.group === 'sort' && item.kind === 'radio' && this.caption() ? this.captionId() : null,
-      item.hint ? `${this.itemId(item)}-hint` : null,
+      item.kind === 'radio' ? captionId : null,
+      item.hint ? `${domId}-hint` : null,
     ].filter((id) => id !== null);
     return ids.length > 0 ? ids.join(' ') : null;
   }
 
-  /** The caption goes before the first sort item. */
-  protected startsSort(index: number): boolean {
-    const items = this.items();
-    return items[index].group === 'sort' && (index === 0 || items[index - 1].group !== 'sort');
-  }
-
   /** Radio items leave room at their start for the check mark, and the others align with them. */
-  protected readonly hasRadio = computed(() => this.items().some((item) => item.kind === 'radio'));
+  protected readonly hasRadio = computed(() =>
+    this.entries().some(({ item }) => item.kind === 'radio'),
+  );
 
   /** A separator goes before an item that starts a new group. */
   protected startsGroup(index: number): boolean {
-    const items = this.items();
-    return index > 0 && items[index].group !== items[index - 1].group;
+    const entries = this.entries();
+    return index > 0 && entries[index].item.group !== entries[index - 1].item.group;
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -167,7 +188,7 @@ export class WjGridHeaderMenu {
       case 'Enter':
       case ' ':
         if (!event.repeat && index >= 0) {
-          this.chooseAt(index);
+          this.chooseAt(Number(items[index].dataset['index']));
         }
         break;
       default:
@@ -199,10 +220,11 @@ export class WjGridHeaderMenu {
     }
   }
 
+  /** Chooses the entry at `index`, an index of `entries` (captions count) as `data-index` gives. */
   private chooseAt(index: number): void {
-    const item = this.items()[index];
-    if (item && !item.disabled) {
-      this.choose.emit(item.id);
+    const entry = this.entries()[index];
+    if (entry && entry.item.kind !== 'caption' && !entry.item.disabled) {
+      this.choose.emit({ contributor: entry.contributor, id: entry.item.id });
     }
   }
 

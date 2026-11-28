@@ -1,9 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { userEvent } from 'vitest/browser';
 
-import { MenuItem, MenuItemId } from './menu-item';
-import { MenuCloseReason, WjGridHeaderMenu } from './wj-grid-header-menu';
+import type { MenuItem } from '../../core/contracts/menu-contributor';
+import { MenuChoice, MenuCloseReason, WjGridHeaderMenu } from './wj-grid-header-menu';
 
 /*
  * The menu of one header on its own (docs/designs/wj-grid-265-header-menu.md § 1, § 4, § 9):
@@ -29,7 +29,7 @@ const ITEMS: MenuItem[] = [
     @if (open()) {
       <wj-grid-header-menu
         column="name"
-        [items]="items()"
+        [contributions]="shown()"
         label="Name column menu"
         idPrefix="g-menu"
         [anchor]="anchor"
@@ -42,8 +42,11 @@ const ITEMS: MenuItem[] = [
 })
 class MenuHost {
   readonly open = signal(true);
+  /** One contributor's items, unless a test sets several. */
   readonly items = signal<readonly MenuItem[]>(ITEMS);
-  readonly choose = vi.fn((id: MenuItemId) => id);
+  readonly contributions = signal<readonly (readonly MenuItem[])[] | null>(null);
+  readonly shown = computed(() => this.contributions() ?? [this.items()]);
+  readonly choose = vi.fn((choice: MenuChoice) => choice);
   readonly closed = vi.fn((reason: MenuCloseReason) => reason);
   readonly anchor = (): HTMLElement | null => document.querySelector<HTMLElement>('.header');
 }
@@ -123,10 +126,10 @@ describe('WjGridHeaderMenu', () => {
     expect(items().map((i) => i.getAttribute('role'))).toEqual(Array(4).fill('menuitem'));
     expect(items().map((i) => i.tabIndex)).toEqual([-1, -1, -1, -1]);
     expect(items().map((i) => i.id)).toEqual([
-      'g-menu-resize',
-      'g-menu-fit',
-      'g-menu-reset-width',
-      'g-menu-reset-all-widths',
+      'g-menu-0-resize',
+      'g-menu-0-fit',
+      'g-menu-0-reset-width',
+      'g-menu-0-reset-all-widths',
     ]);
     expect(items()[2].getAttribute('aria-disabled')).toBe('true');
     expect(items()[2].hasAttribute('disabled')).toBe(false);
@@ -178,6 +181,90 @@ describe('WjGridHeaderMenu', () => {
     expect(hint!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       label!.getBoundingClientRect().bottom - 1,
     );
+  });
+
+  describe('several contributors', () => {
+    const SORT: MenuItem[] = [
+      { id: 'sort-caption', label: 'Sorted by Name', kind: 'caption', group: 'sort' },
+      { id: 'sort-asc', label: 'Ascending', kind: 'radio', checked: true, group: 'sort' },
+      { id: 'sort-desc', label: 'Descending', kind: 'radio', checked: false, group: 'sort' },
+      { id: 'sort-add', label: 'Add to sort', kind: 'command', group: 'sort' },
+    ];
+    const PIN: MenuItem[] = [
+      { id: 'pin-left', label: 'Pin left', kind: 'radio', checked: false, group: 'pin' },
+    ];
+
+    async function setUpSeveral(): Promise<void> {
+      fixture = TestBed.createComponent(MenuHost);
+      host = fixture.componentInstance;
+      host.contributions.set([SORT, ITEMS, PIN]);
+      await settle();
+    }
+
+    it('D14: shows a caption as text, outside the items, and opens on the first item', async () => {
+      await setUpSeveral();
+      const caption = menu().querySelector<HTMLElement>('.caption')!;
+
+      expect(caption.textContent!.trim()).toBe('Sorted by Name');
+      expect(caption.hasAttribute('role')).toBe(false);
+      expect(caption.hasAttribute('tabindex')).toBe(false);
+      expect(items().map((i) => i.textContent!.trim())[0]).toBe('Ascending');
+      expect(focused()).toBe('Ascending');
+    });
+
+    it("D14: the caption describes its own contributor's radios only", async () => {
+      await setUpSeveral();
+      const caption = menu().querySelector<HTMLElement>('.caption')!;
+      const byText = (text: string) => items().find((i) => i.textContent!.trim() === text)!;
+
+      expect(byText('Ascending').getAttribute('aria-describedby')).toBe(caption.id);
+      expect(byText('Descending').getAttribute('aria-describedby')).toBe(caption.id);
+      expect(byText('Add to sort').hasAttribute('aria-describedby')).toBe(false);
+      expect(byText('Pin left').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('arrows skip the caption and wrap past it', async () => {
+      await setUpSeveral();
+
+      await userEvent.keyboard('{ArrowUp}');
+      expect(focused()).toBe('Pin left');
+      await userEvent.keyboard('{End}{ArrowDown}');
+      expect(focused()).toBe('Ascending');
+    });
+
+    it('gives ids per contributor and says which contributor a choice belongs to', async () => {
+      await setUpSeveral();
+
+      expect(items().map((i) => i.id)).toEqual([
+        'g-menu-0-sort-asc',
+        'g-menu-0-sort-desc',
+        'g-menu-0-sort-add',
+        'g-menu-1-resize',
+        'g-menu-1-fit',
+        'g-menu-1-reset-width',
+        'g-menu-1-reset-all-widths',
+        'g-menu-2-pin-left',
+      ]);
+      await userEvent.click(items()[2]);
+      await userEvent.click(items()[7]);
+
+      expect(host.choose.mock.calls).toEqual([
+        [{ contributor: 0, id: 'sort-add' }],
+        [{ contributor: 2, id: 'pin-left' }],
+      ]);
+    });
+
+    it('Enter chooses the focused item, not the one a caption shifts it onto', async () => {
+      await setUpSeveral();
+
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
+
+      expect(host.choose.mock.calls).toEqual([
+        [{ contributor: 0, id: 'sort-asc' }],
+        [{ contributor: 1, id: 'resize' }],
+      ]);
+    });
   });
 
   it('#262 D10: separates three groups, sort, width and column, with two separators', async () => {
@@ -236,7 +323,10 @@ describe('WjGridHeaderMenu', () => {
       await userEvent.keyboard('{ArrowDown}{Enter}');
       keydown({ key: 'Enter', repeat: true });
 
-      expect(host.choose.mock.calls).toEqual([['resize'], ['fit']]);
+      expect(host.choose.mock.calls).toEqual([
+        [{ contributor: 0, id: 'resize' }],
+        [{ contributor: 0, id: 'fit' }],
+      ]);
     });
 
     it('Escape and Alt+ArrowUp close, prevented and kept from the page', async () => {
@@ -284,7 +374,7 @@ describe('WjGridHeaderMenu', () => {
       items()[2].click();
       await userEvent.click(items()[1]);
 
-      expect(host.choose.mock.calls).toEqual([['fit']]);
+      expect(host.choose.mock.calls).toEqual([[{ contributor: 0, id: 'fit' }]]);
     });
 
     it('moving over an item focuses it', async () => {

@@ -199,13 +199,12 @@
 @if (menu.menuColumn(); as id) {
   <wj-grid-header-menu
     [column]="id"
-    [items]="menu.menuItemsOf()"
+    [contributions]="menu.menuItemsOf()"
     [label]="menu.menuLabel()"
-    [caption]="menu.menuCaption()"
     [idPrefix]="gridId + '-menu'"
     [anchor]="menu.menuAnchor(id)"
     [rtl]="isRtl()"
-    (choose)="menu.runMenuCommand(id, $event)"
+    (choose)="menu.runMenuItem(id, $event)"
     (closed)="menu.onMenuClosed($event)"
   />
 }

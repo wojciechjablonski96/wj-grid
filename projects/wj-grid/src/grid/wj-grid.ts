@@ -43,6 +43,7 @@ import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
 import { HeaderMenuState } from '../features/header-menu/header-menu-state';
 import { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
+import { ColumnPinning } from '../features/pinning/column-pinning';
 import { GridSorting } from '../features/sorting/grid-sorting';
 
 /** How much room a row takes: the row height is fixed per density. */
@@ -345,9 +346,7 @@ export class WjGrid<T = unknown> {
   // TODO(stage 9): anyMenu, headerHeight, rendered and headers move to GridView.
 
   /** A header has a menu (D10); hidden columns count, as for sorting and resizing. */
-  protected readonly anyMenu = computed(() =>
-    this.columns().some((c) => this.menu.columnHasMenu(c)),
-  );
+  protected readonly anyMenu = computed(() => this.columns().some((c) => this.menu.hasMenu(c)));
 
   /**
    * The header row's height in rem: the row height, and at least 48 px when a header has a menu
@@ -407,7 +406,7 @@ export class WjGrid<T = unknown> {
     return new Map<string, HeaderView>(
       this.columnModel.resolved().map((column) => {
         const state = sort.get(column.id);
-        const menu = this.menu.hasMenu(column);
+        const menu = this.menu.hasMenu(column.source);
         // The shared hints, and the sort position of a secondary key.
         const ids = [
           column.source.sortable ? `${this.gridId}-sort-hint` : null,
@@ -476,8 +475,16 @@ export class WjGrid<T = unknown> {
   protected readonly resizing = new ColumnResizing(this.context);
   private readonly moving = new MoveMode(this.context);
   protected readonly drag = new ColumnDrag(this.context);
-  protected readonly menu = new HeaderMenuState(this.context);
+  private readonly pinningFeature = new ColumnPinning(this.context);
   protected readonly chooser = new ColumnChooserState(this.context);
+  /** The menu's contributors, in menu order: sort, width, pin, then Move, Hide and Columns…. */
+  protected readonly menu = new HeaderMenuState(this.context, [
+    this.sorting,
+    this.resizing,
+    this.pinningFeature,
+    this.moving,
+    this.chooser,
+  ]);
   private readonly router = new KeyRouter({
     ownCell: (target) => this.ownCell(target),
     gestures: this.gestures,
@@ -550,7 +557,7 @@ export class WjGrid<T = unknown> {
     // or has no items left (to the header); rows, sort, widths and language leave it open (§ 5).
     effect(() => {
       const ids = new Set(this.columnModel.resolved().map((c) => c.id));
-      const empty = this.menu.menuItemsOf().length === 0;
+      const empty = this.menu.menuItemsOf().every((items) => items.length === 0);
       untracked(() => {
         const id = this.menu.menuColumn();
         if (id !== null && (!ids.has(id) || empty)) {

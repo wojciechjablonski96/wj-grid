@@ -1,6 +1,7 @@
 import { DestroyRef, afterNextRender, signal } from '@angular/core';
 import { DRAG_THRESHOLD, GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
+import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import {
   applyResizeKey,
@@ -9,8 +10,10 @@ import {
   pointerWidth,
 } from '../../core/logic/resize-width';
 import { clamp } from '../../core/logic/clamp';
+import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import type { GridContext } from '../../grid/grid-context';
 import type { Press } from './press';
+import { WidthItemId, widthMenuItems } from './width-menu-items';
 
 /** The resize gesture: a press on a handle, or resize mode with the width it began with. */
 type ResizeGesture =
@@ -21,7 +24,7 @@ type ResizeGesture =
  * Column resizing (#261): dragging a header edge, the double-click fit, keyboard resize mode
  * (Ctrl+Enter, § 4.3), and the resets the header menu offers.
  */
-export class ColumnResizing<T> extends GestureOwnerBase {
+export class ColumnResizing<T> extends GestureOwnerBase implements MenuContributor<T> {
   /**
    * Whether the last two presses on a handle reached Dragging (§ 4.1): a double-click that
    * follows a drag does not fit.
@@ -497,6 +500,42 @@ export class ColumnResizing<T> extends GestureOwnerBase {
     this.grid.columnModel.resetAllWidths();
     this.finishResize();
     this.say(() => this.grid.intl.texts().widthsReset, true);
+  }
+
+  offersItems(column: WjGridColumn<T>): boolean {
+    return !!column.resizable;
+  }
+
+  /** Resize, Fit, Reset width and Reset all widths (#265, § 2, D7). */
+  menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
+    return widthMenuItems(
+      column.source,
+      this.grid.columns(),
+      this.grid.columnModel.widths(),
+      this.grid.intl.texts(),
+    );
+  }
+
+  /** The width items, announced after focus is back on the header (#265, § 6). */
+  runMenuItem(columnId: string, id: string): void {
+    const column = this.grid.columnModel.resolved().find((c) => c.id === columnId);
+    if (!column) {
+      return;
+    }
+    switch (id as WidthItemId) {
+      case 'resize':
+        this.enterResizeMode(column, this.currentWidth(column), true);
+        break;
+      case 'fit':
+        this.fitColumn(column, this.currentWidth(column), true);
+        break;
+      case 'reset-width':
+        this.resetWidth(column, true);
+        break;
+      case 'reset-all-widths':
+        this.resetAllWidths();
+        break;
+    }
   }
 
   /** Leaves Pressed, Dragging and resize mode, showing `widths` again. */

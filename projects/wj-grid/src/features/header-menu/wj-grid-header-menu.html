@@ -11,32 +11,34 @@
   (pointermove)="onPointerMove($event)"
   (pointerdown)="onPointerDown($event)"
 >
-  @for (item of items(); track item.id; let i = $index) {
+  @for (entry of entries(); track entry.domId; let i = $index) {
+    @let item = entry.item;
     @if (startsGroup(i)) {
       <div class="separator" role="separator"></div>
     }
-    @if (caption() && startsSort(i)) {
+    @if (item.kind === 'caption') {
       <!-- The whole sort, hidden keys included (D14): read through the radios' description. -->
-      <div class="caption" [id]="captionId()">{{ caption() }}</div>
+      <div class="caption" [id]="entry.domId">{{ item.label }}</div>
+    } @else {
+      <div
+        class="item"
+        tabindex="-1"
+        [attr.role]="item.kind === 'radio' ? 'menuitemradio' : 'menuitem'"
+        [attr.aria-checked]="item.kind === 'radio' ? !!item.checked : null"
+        [attr.aria-labelledby]="item.hint ? entry.domId + '-label' : null"
+        [attr.aria-describedby]="describedBy(entry)"
+        [attr.aria-disabled]="item.disabled ? 'true' : null"
+        [id]="entry.domId"
+        [attr.data-index]="i"
+      >
+        @if (item.hint) {
+          <!-- The hint says why the item is disabled or paused (#263 D8): a description, not the name. -->
+          <span [id]="entry.domId + '-label'">{{ item.label }}</span>
+          <span class="hint" [id]="entry.domId + '-hint'">{{ item.hint }}</span>
+        } @else {
+          {{ item.label }}
+        }
+      </div>
     }
-    <div
-      class="item"
-      tabindex="-1"
-      [attr.role]="item.kind === 'radio' ? 'menuitemradio' : 'menuitem'"
-      [attr.aria-checked]="item.kind === 'radio' ? !!item.checked : null"
-      [attr.aria-labelledby]="item.hint ? itemId(item) + '-label' : null"
-      [attr.aria-describedby]="describedBy(item)"
-      [attr.aria-disabled]="item.disabled ? 'true' : null"
-      [id]="itemId(item)"
-      [attr.data-index]="i"
-    >
-      @if (item.hint) {
-        <!-- The hint says why the item is disabled or paused (#263 D8): a description, not the name. -->
-        <span [id]="itemId(item) + '-label'">{{ item.label }}</span>
-        <span class="hint" [id]="itemId(item) + '-hint'">{{ item.hint }}</span>
-      } @else {
-        {{ item.label }}
-      }
-    </div>
   }
 </div>

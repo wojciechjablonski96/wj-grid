@@ -53,7 +53,6 @@ export class WjGrid<T = unknown> {
     // (undocumented)
     protected isRtl(): boolean;
     readonly loading: InputSignalWithTransform<boolean, unknown>;
-    // (undocumented)
     protected readonly menu: HeaderMenuState<T>;
     protected onClick(event: MouseEvent): void;
     // (undocumented)

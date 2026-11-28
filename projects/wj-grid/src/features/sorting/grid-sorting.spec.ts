@@ -120,6 +120,57 @@ describe('GridSorting', () => {
     });
   });
 
+  describe('menu contributor', () => {
+    const column = (id: string, sortable: boolean) =>
+      ({ id, source: { id, header: id, sortable } }) as WjGridResolvedColumn<unknown>;
+
+    it('offers items on a sortable column only', () => {
+      const { sorting } = setUp();
+
+      expect(sorting.offersItems(column('name', true).source)).toBe(true);
+      expect(sorting.offersItems(column('note', false).source)).toBe(false);
+    });
+
+    it('D14: puts the sort sentence first, as the caption of the radios', () => {
+      const { sorting } = setUp([{ columnId: 'age', direction: 'desc' }]);
+
+      const items = sorting.menuItems(column('age', true));
+
+      expect(items.map((i) => [i.id, i.kind])).toEqual([
+        ['sort-caption', 'caption'],
+        ['sort-asc', 'radio'],
+        ['sort-desc', 'radio'],
+        ['sort-remove', 'command'],
+      ]);
+      expect(items[0].label).toBe('Sorted by Age, descending');
+      expect(items[2].checked).toBe(true);
+    });
+
+    it.each([
+      ['sort-asc', [{ columnId: 'name', direction: 'asc' }]],
+      ['sort-desc', [{ columnId: 'name', direction: 'desc' }]],
+      [
+        'sort-add',
+        [
+          { columnId: 'age', direction: 'asc' },
+          { columnId: 'name', direction: 'asc' },
+        ],
+      ],
+      ['sort-remove', []],
+    ] as const)('runs %s as a menu sort', (id, expected) => {
+      const { sorting, sort } = setUp([{ columnId: 'age', direction: 'asc' }]);
+      if (id === 'sort-remove') {
+        sort.set([{ columnId: 'name', direction: 'asc' }]);
+      } else if (id !== 'sort-add') {
+        sort.set([]);
+      }
+
+      sorting.runMenuItem('name', id);
+
+      expect(sort()).toEqual(expected);
+    });
+  });
+
   it('sortSentence names every key in order, or says the grid is not sorted', () => {
     const { sorting, sort } = setUp([
       { columnId: 'name', direction: 'asc' },

@@ -1466,6 +1466,21 @@ squashed, so the `git mv` commit reaches `develop`.
     `features/header-menu/header-menu-state.ts`, `features/header-menu/wj-grid-header-menu.*`
     (`menuCaption` is replaced by the caption item; the `(runMenuCommand)` output becomes
     `{ contributor, id }`), `grid/wj-grid.ts`, `grid/wj-grid.html`, `grid/grid-context.ts`.
+*   Departures and details (#411):
+    *   Context: no `pinningFeature` member. Nothing reads `ColumnPinning` through the
+        context, so `WjGrid` keeps it as a private field and hands it to `HeaderMenuState`
+        only; `grid/grid-context.ts` does not change.
+    *   `items` and `menuItemsOf` are gated on `hasMenu`: a column with no contributor
+        offering items has no item at all. Before, the pin items alone kept an open menu
+        open when its column stopped being sortable, resizable and hideable; now that menu
+        closes onto the header, as the frozen spec for a column that stops resizing expects.
+    *   Item DOM ids carry the contributor index (`<prefix>-<contributor>-<id>`), and the
+        caption is the sort contributor's `sort-caption` item instead of the `-key` element.
+        No frozen spec reads the ids. The caption still describes only the sort radios.
+    *   `MenuChoice` lives in `wj-grid-header-menu.ts`, next to the output that emits it.
+    *   `data-index` is an index of the flattened entries, captions included; Enter maps the
+        focused item to it, as a click does.
+    *   API report: only the doc comment of the protected `menu` member changes.
 
 **Stage 9: ports, view, and `GridContext` deleted.**
 

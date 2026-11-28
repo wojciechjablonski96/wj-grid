@@ -1,8 +1,10 @@
 import type { Signal, WritableSignal } from '@angular/core';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
+import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import type { WjGridIntl } from '../../core/i18n/wj-grid-intl';
 import type { ActiveCell } from '../../core/logic/grid-navigation';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import {
   WjGridSortCommand,
   WjGridSortDirection,
@@ -11,6 +13,7 @@ import {
   applySortCommand,
 } from '../../core/model/wj-grid-sort';
 import type { GridAnnouncer } from '../../core/services/grid-announcer';
+import { SortItemId, sortMenuItems } from './sort-menu-items';
 
 /** What {@link GridSorting} reads and calls; the `sort` model is a separate argument. */
 export interface SortingDeps<T> {
@@ -32,7 +35,7 @@ export interface SortingDeps<T> {
  * Sorting (#260): from a header (Enter or a click), from the header menu's sort items (#265,
  * § 6), and the sort in words. It owns the `sort` model; `RowModel` only reads it.
  */
-export class GridSorting<T> implements KeyHandler {
+export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
   constructor(
     private readonly sort: WritableSignal<readonly WjGridSortKey[]>,
     private readonly deps: SortingDeps<T>,
@@ -78,6 +81,37 @@ export class GridSorting<T> implements KeyHandler {
     const sortable = this.deps.sortableIds();
     this.sort.set(applySortCommand(this.sort(), columnId, command, (id) => sortable.has(id)));
     this.deps.announcer.announceLater(() => this.sortSentence());
+  }
+
+  offersItems(column: WjGridColumn<T>): boolean {
+    return !!column.sortable;
+  }
+
+  /** The sort caption, the direction radios, and Add to or Remove from sort (#265, § 2, D14). */
+  menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
+    return sortMenuItems(
+      column.source,
+      this.deps.sortState(),
+      this.sortSentence(),
+      this.deps.intl.texts(),
+    );
+  }
+
+  runMenuItem(columnId: string, id: string): void {
+    switch (id as SortItemId) {
+      case 'sort-asc':
+        this.sortFromMenu(columnId, 'asc');
+        break;
+      case 'sort-desc':
+        this.sortFromMenu(columnId, 'desc');
+        break;
+      case 'sort-add':
+        this.sortFromMenu(columnId, 'add');
+        break;
+      case 'sort-remove':
+        this.sortFromMenu(columnId, 'remove');
+        break;
+    }
   }
 
   /** The effective sort in words: `sortedBy` its keys, or `notSorted`. */
