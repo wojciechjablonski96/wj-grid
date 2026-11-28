@@ -13,20 +13,20 @@ import { groupOf } from '../../core/logic/pin-layout';
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
 import type { ColumnPress } from './column-press';
 
-/** The band along each edge of the grid where a column drag scrolls it sideways, in rem (§ 9). */
+/** The band along each edge of the grid where a column drag scrolls it sideways, in rem. */
 const EDGE_SCROLL_ZONE = 3;
 /** Half the width of the drop line of a column drag, in rem, as `.drop-line` draws it. */
 const DROP_LINE_HALF = 0.0625;
 
 /**
- * Moving a column by dragging its header with the mouse (#262, § 9, D6): the threshold, the
- * drop line, edge scroll and every way a drag is cancelled. With pinned columns (#263, § 8, D6)
+ * Moving a column by dragging its header with the mouse: the threshold, the
+ * drop line, edge scroll and every way a drag is cancelled. With pinned columns
  * a drag stays inside the column's pin group, and the edge scroll starts at the inner edges of
  * the stuck areas.
  */
 export class ColumnDrag<T> extends GestureOwnerBase {
   /**
-   * A column drag under way (§ 9), with the content x of its drop line, or null while the drop
+   * A column drag under way, with the content x of its drop line, or null while the drop
    * would change nothing; null outside a drag.
    */
   readonly columnDrag = signal<{ line: number | null } | null>(null);
@@ -66,8 +66,8 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   }
 
   /**
-   * A mouse is down on a header: Escape ends the press or cancels its drag, every other key waits
-   * (§ 9). The press given up with Escape does not sort.
+   * A mouse is down on a header: Escape ends the press or cancels its drag, every other key waits.
+   * The press given up with Escape does not sort.
    */
   onKey(event: KeyboardEvent): KeyOutcome {
     const press = this.press();
@@ -96,7 +96,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     }
   }
 
-  /** The header boundaries of a column drag no longer hold (§ 9): the drag is cancelled. */
+  /** The header boundaries of a column drag no longer hold: the drag is cancelled. */
   override onHostResize(): boolean {
     if (this.press()?.dragging) {
       this.cancelColumnDrag();
@@ -110,7 +110,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   }
 
   /**
-   * Starts a press that can drag a column (D6): a primary mouse press on a header, outside its
+   * Starts a press that can drag a column: a primary mouse press on a header, outside its
    * no-sort parts, with `reorderColumns` and no other gesture. Touch and pen move columns
    * through move mode and the chooser. Returns whether it started.
    */
@@ -302,7 +302,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
 
   /**
    * The part of the visible box the scrolling columns show in, in viewport x: inside the stuck
-   * areas (#263, § 8), so the edge scroll starts at their inner edges.
+   * areas, so the edge scroll starts at their inner edges.
    */
   private scrollingBox(): { left: number; right: number } {
     const { left, right } = this.visibleBox();
@@ -321,7 +321,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   }
 
   /**
-   * The edges of the shown headers of the column's pin group (#263, D6), so a drag never leaves
+   * The edges of the shown headers of the column's pin group, so a drag never leaves
    * it: x from the left edge of the grid's padding box, at scroll 0 for a group that scrolls (so
    * they hold while the grid scrolls, and are negative past it in RTL, where `scrollLeft` is), as
    * seen for a stuck group.

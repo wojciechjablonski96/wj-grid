@@ -46,7 +46,7 @@ export class RowModel<T> {
 
   /**
    * The keys that take effect, compared by value: a new but equal `sort`, or a key without effect
-   * added, does not re-sort (docs/designs/wj-grid-260-sorting.md, § 2).
+   * added, does not re-sort.
    */
   readonly sortKeys = computed(
     () => {

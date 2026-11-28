@@ -3,7 +3,7 @@ import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import type { WjGridSortDirection } from '../../core/model/wj-grid-sort';
 import { sortMenuItems } from './sort-menu-items';
 
-/* The sort items of a header's menu (docs/designs/wj-grid-265-header-menu.md § 2, D14). */
+/* The sort items of a header's menu. */
 
 interface Row {
   a: string;
@@ -26,7 +26,7 @@ describe('sortMenuItems', () => {
     expect(itemsOf(PLAIN, { sorts: 'asc' })).toEqual([]);
   });
 
-  it('D14: starts with the whole sort in words, as a caption', () => {
+  it('starts with the whole sort in words, as a caption', () => {
     expect(itemsOf(SORTS)[0]).toEqual({
       id: 'sort-caption',
       label: SENTENCE,

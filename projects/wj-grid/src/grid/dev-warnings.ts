@@ -33,7 +33,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
       console.warn('wj-grid: duplicate row keys; set a unique rowId.');
     }
   });
-  // Each problem once per key: a column and value for the widths (#261, § 2).
+  // Each problem once per key: a column and value for the widths.
   const warned = new Set<string>();
   const warnOnce = (key: string, message: string): void => {
     if (!warned.has(key)) {
@@ -71,7 +71,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
       }
     }
   });
-  // Column order and visibility (#262, § 11).
+  // Column order and visibility.
   effect(() => {
     const repeated = duplicateIds(inputs.order());
     if (repeated.length > 0) {

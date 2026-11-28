@@ -1,5 +1,5 @@
 /**
- * The column order (docs/designs/wj-grid-262-column-reorder.md, § 3): pure functions over column
+ * The column order: pure functions over column
  * ids, shared by the grid, the chooser and the move gestures.
  */
 
@@ -18,7 +18,7 @@ export interface MoveTarget {
 }
 
 /**
- * The order the grid shows (D1, D3): the saved ids first, without repeats (the first wins), unknown
+ * The order the grid shows: the saved ids first, without repeats (the first wins), unknown
  * ids kept in place; then each declared id missing from them, in declaration order, after its
  * nearest declared predecessor already placed, else before its nearest declared successor already
  * placed, else at the end. A column removed and declared again finds its old entry, which wins.
@@ -165,7 +165,7 @@ export interface MoveKeyResult {
 }
 
 /**
- * The key table of move mode (§ 6). `order` is the effective order, without the pending target;
+ * The key table of move mode. `order` is the effective order, without the pending target;
  * steps are taken on the order shown with it applied. "Towards the end" is ArrowRight in LTR and
  * ArrowLeft in RTL. Arrows act only without a modifier and repeat when held; any other held key
  * is ignored, so held Enter does not confirm twice. A target that shows the columns in their
@@ -235,7 +235,7 @@ export interface HeaderBounds {
 }
 
 /**
- * The drop target of a mouse drag (D6, § 9): the header under the content x `x`, or the nearest
+ * The drop target of a mouse drag: the header under the content x `x`, or the nearest
  * one when `x` is in a gap or beyond either end, and the half hit. The half towards the inline
  * start places before it, the other after (mirrored when `rtl`). `null` when the move would
  * leave the order of `bounds` unchanged, or `movingId` is not in it.
@@ -264,7 +264,7 @@ export function dropTarget(
   return move(order, movingId, hit.id, side) === order ? null : { anchorId: hit.id, side };
 }
 
-/** The auto-scroll speed of a mouse drag near an edge, in px per ms (§ 9). */
+/** The auto-scroll speed of a mouse drag near an edge, in px per ms. */
 export const EDGE_SCROLL_SPEED = 0.5;
 
 /**

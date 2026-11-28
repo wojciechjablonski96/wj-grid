@@ -23,13 +23,13 @@ export interface ChooserRow {
   readonly hideable: boolean;
   /** Why the row reads as it does: `hideBelow` hides it, or it cannot be hidden. */
   readonly reason: 'cannot-hide' | 'space' | null;
-  /** The physical edge the column sticks to, when it is pinned (#263 D9). */
+  /** The physical edge the column sticks to, when it is pinned. */
   readonly pinned: 'left' | 'right' | null;
   /** 1-based place in the list, and the list's length. */
   readonly position: number;
   readonly count: number;
   /**
-   * First and last of its pin group (#263, D9): moves stay inside it, so Move up and Move down
+   * First and last of its pin group: moves stay inside it, so Move up and Move down
    * are disabled there. Without pinned columns, the first and last of the list.
    */
   readonly groupStart: boolean;
@@ -45,7 +45,7 @@ export interface ChooserAnnouncement {
 }
 
 /**
- * The column chooser (docs/designs/wj-grid-262-column-reorder.md, § 8, D11-D13): a modal dialog
+ * The column chooser: a modal dialog
  * listing every declared column, with a checkbox to show or hide it and, with `moves`, buttons to
  * move it one place. The grid renders it only while open and owns every write; the chooser only
  * reports what the user asked for. Not part of the public API.
@@ -96,7 +96,7 @@ export class WjGridColumnChooser {
     return `${this.idPrefix()}-chooser-${row.id}-reason`;
   }
 
-  /** The texts under the row's name: why it reads as it does, then its pinned side (#263 D9). */
+  /** The texts under the row's name: why it reads as it does, then its pinned side. */
   protected notes(row: ChooserRow): string[] {
     const texts = this.texts();
     const notes: string[] = [];

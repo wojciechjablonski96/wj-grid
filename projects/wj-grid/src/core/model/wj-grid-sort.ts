@@ -9,7 +9,7 @@ export interface WjGridSortKey {
 
 /**
  * The keys that take effect: the first key of each column that is in the grid's columns and is
- * sortable, in order (docs/designs/wj-grid-260-sorting.md, Terms). The others stay in the model
+ * sortable, in order (Terms). The others stay in the model
  * but are ignored.
  */
 export function effectiveKeys(
@@ -28,8 +28,7 @@ export function effectiveKeys(
 }
 
 /**
- * The sort after Enter or a click on a sortable header (`additive` for Shift), from the state
- * table of the design (§ 4):
+ * The sort after Enter or a click on a sortable header (`additive` for Shift):
  *
  * - plain: a column already sorted reverses and becomes the only key; another column becomes
  *   the only key, ascending;
@@ -61,12 +60,11 @@ export function applySortAction(
   return [...next, ...kept];
 }
 
-/** A sort item of the header menu (#265): set a direction, add the column, or remove it. */
+/** A sort item of the header menu: set a direction, add the column, or remove it. */
 export type WjGridSortCommand = 'asc' | 'desc' | 'add' | 'remove';
 
 /**
- * The sort after a sort item of a column's header menu, from the table of
- * docs/designs/wj-grid-265-header-menu.md (§ 6). "Key" means an effective key.
+ * The sort after a sort item of a column's header menu. "Key" means an effective key.
  *
  * - `asc` / `desc`: on a key, sets its direction and keeps its position; on another column, makes
  *   it the only effective key;

@@ -6,8 +6,8 @@ import { userEvent } from 'vitest/browser';
 import { settle, headers, cell, active, gridElement, useGrid } from './testing/grid-dom';
 
 /*
- * The column order and the user's visibility, driven from outside (#262, PR 1;
- * docs/designs/wj-grid-262-column-reorder.md, D1-D4, D14), in a real browser.
+ * The column order and the user's visibility, driven from outside, in a real
+ * browser.
  */
 
 interface Person {
@@ -81,8 +81,8 @@ function firstRow(): string[][] {
   ]);
 }
 
-describe('WjGrid order and visibility (#262)', () => {
-  describe('D1, D3: order', () => {
+describe('WjGrid order and visibility', () => {
+  describe('order', () => {
     it('shows the declared order when order is empty', async () => {
       await setUp();
 
@@ -110,7 +110,7 @@ describe('WjGrid order and visibility (#262)', () => {
       expect(headers()).toEqual(['City', 'Id', 'Age', 'Name']);
     });
 
-    it('CUJ 7: places a new declared column by its declared neighbours', async () => {
+    it('places a new declared column by its declared neighbours', async () => {
       await setUp((h) => h.order.set(['city', 'age', 'name']));
       // Id, missing, goes after Age, its declared predecessor.
       expect(headers()).toEqual(['City', 'Age', 'Id', 'Name']);
@@ -139,7 +139,7 @@ describe('WjGrid order and visibility (#262)', () => {
     });
   });
 
-  describe('D2, D4, D14: visibility', () => {
+  describe('visibility', () => {
     it('hides a hideable column declared visible: false', async () => {
       await setUp((h) =>
         h.columns.update((columns) =>
@@ -188,7 +188,7 @@ describe('WjGrid order and visibility (#262)', () => {
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
     });
 
-    it('D14: hideBelow wins over a choice to show', async () => {
+    it('hideBelow wins over a choice to show', async () => {
       await setUp((h) => {
         h.width.set('30rem');
         h.columns.update((columns) =>
@@ -249,7 +249,7 @@ describe('WjGrid order and visibility (#262)', () => {
     });
   });
 
-  describe('dev-mode warnings (§ 11)', () => {
+  describe('dev-mode warnings', () => {
     let warn: MockInstance<typeof console.warn>;
 
     beforeEach(() => {

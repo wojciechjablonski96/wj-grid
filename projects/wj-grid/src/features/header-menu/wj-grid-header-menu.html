@@ -17,7 +17,7 @@
       <div class="separator" role="separator"></div>
     }
     @if (item.kind === 'caption') {
-      <!-- The whole sort, hidden keys included (D14): read through the radios' description. -->
+      <!-- The whole sort, hidden keys included: read through the radios' description. -->
       <div class="caption" [id]="entry.domId">{{ item.label }}</div>
     } @else {
       <div
@@ -32,7 +32,7 @@
         [attr.data-index]="i"
       >
         @if (item.hint) {
-          <!-- The hint says why the item is disabled or paused (#263 D8): a description, not the name. -->
+          <!-- The hint says why the item is disabled or paused: a description, not the name. -->
           <span [id]="entry.domId + '-label'">{{ item.label }}</span>
           <span class="hint" [id]="entry.domId + '-hint'">{{ item.hint }}</span>
         } @else {

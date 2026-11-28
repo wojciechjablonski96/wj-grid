@@ -95,7 +95,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     return (columns.find((c) => c.rowHeader) ?? columns[0])?.id;
   });
 
-  /** The column chooser has something to offer: a column the user can hide, or moves (D10). */
+  /** The column chooser has something to offer: a column the user can hide, or moves. */
   readonly chooserAvailable = computed(
     () =>
       this.inputs.reorderColumns() || this.columns().some((c) => canHide(c, this.alwaysShown())),
@@ -131,7 +131,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** The column in move mode, outlined in the header; null outside the mode. */
   readonly movingId = computed(() => this.preview()?.columnId ?? null);
 
-  /** The order shown: the effective one, with the pending move of move mode applied (D8). */
+  /** The order shown: the effective one, with the pending move of move mode applied. */
   readonly displayOrder = computed(() => {
     const preview = this.preview();
     const ids = this.effectiveIds();
@@ -141,14 +141,14 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   });
 
   /**
-   * The side each declared column is pinned to (#263, D1, D2). It does not read the width, so a
+   * The side each declared column is pinned to. It does not read the width, so a
    * resize does not regroup.
    */
   readonly chosenSides = computed(() =>
     chosenSides(this.columns(), this.pinning(), this.inputs.pinColumns()),
   );
 
-  /** The columns shown at the grid's current width, in display order, grouped by side (D3). */
+  /** The columns shown at the grid's current width, in display order, grouped by side. */
   private readonly shownColumns = computed(() => {
     const ids = this.hiddenIds();
     const hidden = new Set(ids ? ids.split(HIDDEN_SEPARATOR) : []);
@@ -176,23 +176,23 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
       ),
   );
 
-  /** A column sorts: the header is tall enough for a finger (#260 D7); hidden columns count too. */
+  /** A column sorts: the header is tall enough for a finger; hidden columns count too. */
   readonly anySortable = computed(() => this.sortableIds().size > 0);
 
-  /** A column resizes: the header is tall enough for a finger too (#261, § 6); hidden ones count. */
+  /** A column resizes: the header is tall enough for a finger too; hidden ones count. */
   readonly anyResizable = computed(() => this.columns().some((c) => c.resizable));
 
   /**
    * The CSS sizing of each shown column: its own, or fixed at its draft or `widths` entry. The
    * cells read it instead of the resolved column, and nothing upstream reads it, so a width
-   * change neither resolves nor sorts again (Goal 3).
+   * change neither resolves nor sorts again.
    */
   readonly layout = computed(
     () => {
       const stuck = this.pinLayout().side;
       return new Map<string, ColumnLayout>(
         this.resolved().map((column) => {
-          // A stuck column is fixed, so the sticky insets are sums in rem (#263, D4).
+          // A stuck column is fixed, so the sticky insets are sums in rem.
           const width = stuck.has(column.id) ? this.pinnedWidth(column) : this.resizedWidth(column);
           return [
             column.id,
@@ -207,7 +207,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   );
 
   /**
-   * Where each shown column sticks at the grid's current width (#263, § 4, D5): its side, its
+   * Where each shown column sticks at the grid's current width: its side, its
    * inset and the inner edges, by value, so a resize that moves nothing stuck stops here.
    */
   readonly pinLayout = computed(
@@ -260,7 +260,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /**
    * The width a column takes while stuck, and its share of the table's minimum width, in rem:
-   * its resized width, else its `width`, else its `minWidth`, else the default (#263, D4).
+   * its resized width, else its `width`, else its `minWidth`, else the default.
    */
   pinnedWidth(column: WjGridResolvedColumn<T>): number {
     return (
@@ -304,8 +304,8 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   }
 
   /**
-   * Removes the entries of every declared resizable column, hidden ones included, in one write
-   * (#265, D12); entries of other ids stay, as the app may keep them for later.
+   * Removes the entries of every declared resizable column, hidden ones included, in one write;
+   * entries of other ids stay, as the app may keep them for later.
    */
   resetAllWidths(): void {
     const ids = this.columns()

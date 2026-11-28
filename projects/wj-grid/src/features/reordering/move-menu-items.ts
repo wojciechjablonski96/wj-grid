@@ -5,7 +5,7 @@ import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 export type MoveItemId = 'move';
 
 /**
- * Move column, with `reorderColumns` only (#262 D8, D10); disabled while one column is shown,
+ * Move column, with `reorderColumns` only; disabled while one column is shown,
  * as there is nowhere to move it.
  */
 export function moveMenuItems(

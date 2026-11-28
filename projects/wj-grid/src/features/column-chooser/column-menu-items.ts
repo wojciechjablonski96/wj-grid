@@ -5,8 +5,8 @@ import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 export type ColumnItemId = 'hide' | 'columns';
 
 /**
- * Hide column, when the user can hide the column, and Columns…, when the chooser is available
- * (#262 D10). Columns… is the last item of the menu.
+ * Hide column, when the user can hide the column, and Columns…, when the chooser is available.
+ * Columns… is the last item of the menu.
  *
  * @param hideable the column is `hideable` and not the always-shown column.
  * @param chooser the chooser is available.

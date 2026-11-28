@@ -16,7 +16,7 @@ import {
 
 /*
  * Focus and keyboard in a real browser: layout, scrolling and DOM focus
- * (docs/designs/wj-grid-258-aria-keyboard-texts.md, CUJ 1-3, WCAG 2.1.1, 2.4.3, 2.4.11).
+ * (WCAG 2.1.1, 2.4.3, 2.4.11).
  * The grid is 27.5 rem = 440 px tall; comfortable rows are 2.5 rem = 40 px, so a page is 9 rows.
  */
 
@@ -189,7 +189,7 @@ describe('WjGrid focus', () => {
     });
   });
 
-  describe('CUJ 1: move through a large grid by keyboard', () => {
+  describe('move through a large grid by keyboard', () => {
     it('reaches the last cell with Ctrl+End, below the sticky header', async () => {
       await setUp((h) => h.rows.set(people(50_000)));
       await focusCell(cell(2, 0));
@@ -249,7 +249,7 @@ describe('WjGrid focus', () => {
       expect(active()).toBe(cell(3, 2));
     });
 
-    it('counts the header and the rows at their own heights (#370)', async () => {
+    it('counts the header and the rows at their own heights', async () => {
       // Compact rows are 32 px, a header with a sort menu 49 px: a page of 440 px holds
       // floor((440 - 49) / 32) - 1 = 11 rows; with the two heights swapped it would be 7.
       await setUp((h) => {
@@ -309,7 +309,7 @@ describe('WjGrid focus', () => {
     });
   });
 
-  describe('CUJ 2: scroll away and come back', () => {
+  describe('scroll away and come back', () => {
     it('keeps the focused element through scrolling, and moves on from it', async () => {
       await setUp((h) => h.rows.set(people(50_000)));
       await scrollToRow(195);
@@ -332,7 +332,7 @@ describe('WjGrid focus', () => {
     });
   });
 
-  describe('CUJ 3: data replaced under the focus', () => {
+  describe('data replaced under the focus', () => {
     it('follows the row by its key when the rows are reversed, without moving the view', async () => {
       await setUp();
       await focusCell(cell(11, 1)); // id 9
@@ -346,7 +346,7 @@ describe('WjGrid focus', () => {
       expect(row.querySelector('[data-col="0"]')?.textContent?.trim()).toBe('P9');
       expect(focusedRowIndex()).toBe(92); // index 90 of the reversed list, rendered out of view
       expect(grid.scrollTop).toBe(scrollTop);
-      // A moved element may cost one blur and focus pair (§ 2, "Rows").
+      // A moved element may cost one blur and focus pair ("Rows").
       expect(blurs()).toBeLessThanOrEqual(1);
     });
 
@@ -491,7 +491,7 @@ describe('WjGrid focus', () => {
       expect(keydown(retry, 'ArrowDown')).toBe(false);
     });
   });
-  describe('interactive cells (CUJ 4)', () => {
+  describe('interactive cells', () => {
     const actionsOf = (ariaRowIndex: number): HTMLElement => cell(ariaRowIndex, 1);
 
     function tabbableWidgets(): HTMLElement[] {
@@ -604,7 +604,7 @@ describe('WjGrid focus', () => {
       expect(active()).toBe(actionsOf(5));
     });
   });
-  describe('truncated text (CUJ 5)', () => {
+  describe('truncated text', () => {
     const NOTE = 'A note about P0 that is much too long for eight rem';
 
     function tooltip(): HTMLElement {
@@ -758,11 +758,11 @@ describe('WjGrid focus', () => {
 });
 
 /*
- * Characterization of today's keyboard and focus behaviour before the internal refactor (#403,
- * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007). These pin what the code
- * does now, including the branches the refactor moves.
+ * Characterization of the keyboard and focus behaviour: what the code does today, each
+ * `preventDefault()` included, so a change to the classes behind the grid cannot change it
+ * unnoticed.
  */
-describe('WjGrid focus, characterization (#403)', () => {
+describe('WjGrid focus, characterization', () => {
   afterEach(() => fixture?.destroy());
 
   const actionsOf = (ariaRowIndex: number): HTMLElement => cell(ariaRowIndex, 1);
@@ -1090,7 +1090,7 @@ describe('WjGrid focus, characterization (#403)', () => {
 });
 
 /*
- * A grid in a cell template of another grid (#403): each grid takes only the keys and the focus
+ * A grid in a cell template of another grid: each grid takes only the keys and the focus
  * of its own cells.
  */
 @Component({
@@ -1124,7 +1124,7 @@ class NestedHost {
   }
 }
 
-describe('WjGrid focus, nested grid (#403)', () => {
+describe('WjGrid focus, nested grid', () => {
   let nested: ComponentFixture<NestedHost>;
 
   afterEach(() => nested?.destroy());

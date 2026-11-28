@@ -10,8 +10,10 @@ class that owns that interaction and, when it has one, its Angular component.
 
 ## Interface
 
-- What each class exposes is listed in [src](../README.md); the two features with a component
-  have their own contract: [header-menu](./header-menu/README.md),
+- Each folder has a README with its port, what it owns, its invariants and its side effects:
+  [focus](./focus/README.md), [tooltip](./tooltip/README.md), [sorting](./sorting/README.md),
+  [resizing](./resizing/README.md), [reordering](./reordering/README.md),
+  [pinning](./pinning/README.md), [header-menu](./header-menu/README.md),
   [column-chooser](./column-chooser/README.md).
 
 ## Invariants
@@ -22,6 +24,11 @@ class that owns that interaction and, when it has one, its Angular component.
   `core/`, and the package alias `@wojciechjablonski/grid`.
 - The rule is at `error`, in the pre-commit hook too. A feature reaches the grid only through
   its port (`core/contracts/*-port.ts`), which the component builds.
+
+## Side Effects
+
+- Listed in each folder's README. A feature writes only the state it owns, and other state only
+  through the commands its port gives it.
 
 ## Verification
 

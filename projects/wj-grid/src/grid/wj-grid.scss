@@ -25,7 +25,7 @@ $pinned-border-color: $header-border-color;
     overflow: auto;
 
     // The width comes from the parent, never from the columns: hiding a column (`hideBelow`)
-    // must not shrink the grid and hide the next one (docs/designs/wj-grid-259-phone-layout.md).
+    // must not shrink the grid and hide the next one.
     contain: inline-size;
     color: var(--wj-grid-color, #{$color});
     background: var(--wj-grid-background, #{$background});
@@ -94,7 +94,7 @@ $pinned-border-color: $header-border-color;
     white-space: nowrap;
   }
 
-  // Pinned columns (#263, docs/designs/wj-grid-263-column-pinning.md § 7): a stuck cell is opaque,
+  // Pinned columns: a stuck cell is opaque,
   // so the cells scrolling under it do not show through. A body cell paints its row's tint over
   // the grid's background; the row sets the tint (below), as its own background is behind the
   // cell. Before the header's hover rule, which wins on a stuck header too.
@@ -108,7 +108,7 @@ $pinned-border-color: $header-border-color;
     background: var(--wj-grid-header-background, #{$header-background});
   }
 
-  // Shift+click adds a sort key: no text gets selected (#260, D6).
+  // Shift+click adds a sort key: no text gets selected.
   .header .cell.sortable {
     cursor: pointer;
     user-select: none;
@@ -169,7 +169,7 @@ $pinned-border-color: $header-border-color;
     color: var(--wj-grid-header-sorted-color, inherit);
   }
 
-  // Resizing (#261, docs/designs/wj-grid-261-resizing.md § 3): the handle sits on the cell's
+  // Resizing: the handle sits on the cell's
   // trailing edge, inside it, so the cell's overflow does not clip it; the padding keeps the text
   // and the sort indicator out from under it.
   .header .cell.resizable {
@@ -186,7 +186,7 @@ $pinned-border-color: $header-border-color;
     inset-inline-end: 0;
     width: var(--wj-grid-resize-handle-width, 0.5rem);
     cursor: col-resize;
-    user-select: none; // a double-click fits (§ 5): it selects no text
+    user-select: none; // a double-click fits: it selects no text
     color: var(--wj-grid-resize-handle-color, #{$resize-handle-color});
 
     // A faint line on the edge at rest, as the faint sort arrow.
@@ -204,12 +204,12 @@ $pinned-border-color: $header-border-color;
     color: var(--wj-grid-resize-handle-active-color, #{$resize-handle-active-color});
   }
 
-  // A finger resizes through the menu (#265): a press on a handle pans the header row.
+  // A finger resizes through the menu: a press on a handle pans the header row.
   :host(.wj-grid-touch) .resize-handle {
     pointer-events: none;
   }
 
-  // The header menu (#265, docs/designs/wj-grid-265-header-menu.md): a glyph before the
+  // The header menu: a glyph before the
   // handle opens it; the padding keeps the text and the sort indicator out from under both.
   .header .cell.has-menu {
     position: relative;
@@ -265,7 +265,7 @@ $pinned-border-color: $header-border-color;
   }
 
   // Resize mode and a drag: a dashed outline, a different shape from the focus ring, so the
-  // mode is not shown by colour alone (D7).
+  // mode is not shown by colour alone.
   .header .cell.resizing,
   .header .cell.moving {
     outline: 0.125rem dashed var(--wj-grid-focus-ring-color, currentcolor);
@@ -293,7 +293,7 @@ $pinned-border-color: $header-border-color;
     cursor: col-resize;
   }
 
-  // Move mode (#262, § 6): a click on another header places the column there.
+  // Move mode: a click on another header places the column there.
   .header.move-mode .cell {
     cursor: pointer;
   }
@@ -303,7 +303,7 @@ $pinned-border-color: $header-border-color;
     user-select: none;
   }
 
-  // A column drag (#262, § 9): the header under the pointer keeps the grab cursor too.
+  // A column drag: the header under the pointer keeps the grab cursor too.
   :host(.wj-grid-moving-column),
   :host(.wj-grid-moving-column) .header .cell,
   :host(.wj-grid-moving-column) .header .cell * {
@@ -339,7 +339,7 @@ $pinned-border-color: $header-border-color;
   }
 
   // Each row state sets its colour once, as `--wj-grid-row-tint-internal`: the row paints it, and so do its
-  // stuck cells (#263).
+  // stuck cells.
   .row {
     --wj-grid-row-tint-internal: transparent;
   }

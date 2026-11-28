@@ -22,7 +22,7 @@ import {
 } from './testing/grid-dom';
 
 /*
- * Column resizing in a real browser (docs/designs/wj-grid-261-resizing.md): the pointer drag,
+ * Column resizing in a real browser: the pointer drag,
  * the two clicks, resize mode by keyboard, bounds, announcements, and the gesture's lifecycle.
  * The grid is 50 rem wide and 27.5 rem tall: Name is 10 rem, Age 8 rem, Joined and City share
  * the rest.
@@ -189,7 +189,7 @@ function truncated(element: Element): boolean {
 const enterMode = (): Promise<void> => press('{Control>}{Enter}{/Control}');
 
 describe('WjGrid resizing', () => {
-  describe('CUJ 1: drag the handle (Goals 2, 3, 4, D1)', () => {
+  describe('drag the handle', () => {
     for (const dir of ['ltr', 'rtl'] as const) {
       it(`follows the pointer and writes widths once on release, ${dir}`, async () => {
         await setUp((h) => h.dir.set(dir));
@@ -269,7 +269,7 @@ describe('WjGrid resizing', () => {
     }
   });
 
-  describe('CUJ 2: click the handle, then place the edge', () => {
+  describe('click the handle, then place the edge', () => {
     it('a click on the handle focuses the header and enters resize mode', async () => {
       await setUp();
 
@@ -327,7 +327,7 @@ describe('WjGrid resizing', () => {
       expect(document.activeElement).toBe(headerCell('Age'));
     });
 
-    it('a touch press on a handle does nothing: a finger resizes through the menu (#265)', async () => {
+    it('a touch press on a handle does nothing: a finger resizes through the menu', async () => {
       await setUp();
 
       await clickHandle('Age', { pointerType: 'touch' });
@@ -350,7 +350,7 @@ describe('WjGrid resizing', () => {
     });
   });
 
-  describe('CUJ 7: a finger resizes through the header menu (#265)', () => {
+  describe('a finger resizes through the header menu', () => {
     const TOUCH: PointerEventInit = { pointerType: 'touch' };
 
     function glyph(name: string): HTMLElement {
@@ -432,7 +432,7 @@ describe('WjGrid resizing', () => {
     });
   });
 
-  describe('CUJ 3 and 5: fit (§ 5, D5)', () => {
+  describe('fit', () => {
     it('a double-click narrows to the rendered rows, writes once and does not sort', async () => {
       await setUp();
 
@@ -528,7 +528,7 @@ describe('WjGrid resizing', () => {
     });
   });
 
-  describe('CUJ 4 and 6: resize mode by keyboard (WCAG 2.1.1, 4.1.3, D12)', () => {
+  describe('resize mode by keyboard (WCAG 2.1.1, 4.1.3)', () => {
     it('Ctrl+Enter enters, arrows step, Enter confirms', async () => {
       await setUp();
       await focusHeader(0);
@@ -725,7 +725,7 @@ describe('WjGrid resizing', () => {
     });
   });
 
-  describe('keys while a handle is pressed (§ 4.1)', () => {
+  describe('keys while a handle is pressed', () => {
     it('Escape while pressed returns to idle; other keys do nothing', async () => {
       await setUp();
       await userEvent.click(bodyCell(0));
@@ -763,7 +763,7 @@ describe('WjGrid resizing', () => {
     });
   });
 
-  describe('bounds and entries (§ 2, D4)', () => {
+  describe('bounds and entries', () => {
     it('clamps a drag to the bounds', async () => {
       await setUp((h) => withColumn(h, 'name', { minWidth: 6, maxWidth: 12 }));
 
@@ -821,7 +821,7 @@ describe('WjGrid resizing', () => {
     });
   });
 
-  describe('Goal 3: a width change does not sort or resolve again', () => {
+  describe('a width change does not sort or resolve again', () => {
     it('calls no compare and builds no formatter', async () => {
       await setUp((h) => h.sort.set([{ columnId: 'age', direction: 'asc' }]));
       host.ageCompare.mockClear();
@@ -844,7 +844,7 @@ describe('WjGrid resizing', () => {
     });
   });
 
-  describe('accessibility (§ 6, Goals 6 and 7)', () => {
+  describe('accessibility', () => {
     it('makes the header 48 px of cell for a column that only resizes', async () => {
       await setUp((h) =>
         h.columns.update((cs) =>
@@ -858,7 +858,7 @@ describe('WjGrid resizing', () => {
       expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(40);
     });
 
-    it('describes a header by its hints, the menu keys included (#265)', async () => {
+    it('describes a header by its hints, the menu keys included', async () => {
       await setUp();
 
       expect(description(headerCell('Name'))).toBe(
@@ -901,7 +901,7 @@ describe('WjGrid resizing', () => {
     });
   });
 
-  describe('gesture lifecycle (§ 4.4)', () => {
+  describe('gesture lifecycle', () => {
     it('ends silently when the column is removed', async () => {
       await setUp();
       await focusHeader(0);
@@ -1007,7 +1007,7 @@ describe('WjGrid resizing', () => {
     });
   });
 
-  describe('narrow grids (D7, D14, CUJ 8)', () => {
+  describe('narrow grids', () => {
     it('keeps the edge in view after a step', async () => {
       await setUp((h) => {
         h.width.set('22.5rem');
@@ -1041,10 +1041,10 @@ describe('WjGrid resizing', () => {
 });
 
 /*
- * Characterization of today's resizing before the internal refactor (#403,
- * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ * Characterization of the resizing: what the code does today, each `preventDefault()`
+ * included, so a change to the classes behind the grid cannot change it unnoticed.
  */
-describe('WjGrid resizing, characterization (#403)', () => {
+describe('WjGrid resizing, characterization', () => {
   const LONG = 'A name far too long to fit in ten rem of width';
 
   function tooltipOpen(): boolean {

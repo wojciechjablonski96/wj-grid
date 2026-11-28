@@ -1,8 +1,7 @@
 /**
  * Widgets inside cells (buttons, links, inputs of a cell template) are kept out of the Tab order
  * while the grid is in navigation mode, so the grid stays a single Tab stop; entering a cell
- * gives its widgets their own `tabindex` back (docs/designs/wj-grid-258-aria-keyboard-texts.md,
- * § 3). `inert` is not used: it would hide the content from assistive technology.
+ * gives its widgets their own `tabindex` back. `inert` is not used: it would hide the content from assistive technology.
  */
 
 /** Holds a parked widget's original `tabindex`: `""` when it had none. */

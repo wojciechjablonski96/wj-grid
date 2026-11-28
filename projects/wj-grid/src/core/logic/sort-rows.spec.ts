@@ -2,7 +2,7 @@ import { SortSpec, sortColumn, sortRows } from './sort-rows';
 import { WjGridColumn } from '../model/wj-grid-column';
 import { WjGridSortDirection } from '../model/wj-grid-sort';
 
-/* Comparers, empty values and stability (docs/designs/wj-grid-260-sorting.md, Goal 2, CUJ 5). */
+/* Comparers, empty values and stability. */
 
 interface Row {
   id: number;
@@ -35,7 +35,7 @@ function ids(sorted: Row[]): number[] {
 }
 
 describe('sortRows', () => {
-  describe('text (CUJ 5)', () => {
+  describe('text', () => {
     it('compares with the collator: base letters, numeric, ties keep the input order', () => {
       const input = rows('Zeno', 'Ávila', 'andrea', 'avila', 'Örtel', 'item 10', 'item 2');
       const sorted = sortRows(input, [spec({}, 'asc', 'v', 'it')]);

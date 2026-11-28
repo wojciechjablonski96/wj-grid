@@ -5,7 +5,7 @@ import { userEvent } from 'vitest/browser';
 import { settle, headers, cell, active, gridElement, useGrid } from './testing/grid-dom';
 
 /*
- * Columns that hide below a width of the grid (docs/designs/wj-grid-259-phone-layout.md),
+ * Columns that hide below a width of the grid,
  * in a real browser: the grid measures its own border box. The grid is 27.5 rem tall.
  */
 
@@ -75,7 +75,7 @@ describe('WjGrid hideBelow', () => {
     document.documentElement.style.fontSize = '';
   });
 
-  describe('Goal 1 / CUJ 1: a column hides below its width (WCAG 1.3.1, 1.4.10)', () => {
+  describe('a column hides below its width (WCAG 1.3.1, 1.4.10)', () => {
     it('shows every column when the grid is wide enough', async () => {
       await setUp();
 
@@ -103,7 +103,7 @@ describe('WjGrid hideBelow', () => {
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
     });
 
-    it('#262 D14: still hides with a saved order', async () => {
+    it('still hides with a saved order', async () => {
       await setUp((h) => {
         h.width.set('30rem');
         h.order.set(['city', 'id', 'age', 'name']);
@@ -142,7 +142,7 @@ describe('WjGrid hideBelow', () => {
     });
   });
 
-  describe('Goal 2 / CUJ 3: the width is in rem (WCAG 1.4.4)', () => {
+  describe('the width is in rem (WCAG 1.4.4)', () => {
     it('hides by rem when the root font size doubles at the same pixel width', async () => {
       await setUp((h) => h.width.set('640px'));
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
@@ -178,7 +178,7 @@ describe('WjGrid hideBelow', () => {
     });
   });
 
-  describe('Goal 3 / CUJ 2: focus survives a column hiding (WCAG 2.4.3, 2.4.11)', () => {
+  describe('focus survives a column hiding (WCAG 2.4.3, 2.4.11)', () => {
     it('moves focus to the column now at its place, on the same row, without scrolling', async () => {
       await setUp();
       await userEvent.click(cell(6, 3));
@@ -209,7 +209,7 @@ describe('WjGrid hideBelow', () => {
     });
   });
 
-  describe('CUJ 4: keys skip hidden columns (WCAG 2.1.1)', () => {
+  describe('keys skip hidden columns (WCAG 2.1.1)', () => {
     it('moves with End and ArrowLeft over the shown columns only', async () => {
       await setUp((h) => h.width.set('20rem'));
       await userEvent.click(cell(2, 0));
@@ -224,7 +224,7 @@ describe('WjGrid hideBelow', () => {
     });
   });
 
-  describe('Goal 4: the grid never loses all its columns', () => {
+  describe('the grid never loses all its columns', () => {
     it('keeps the row-header column when every threshold is above the width', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       await setUp((h) => {

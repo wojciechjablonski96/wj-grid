@@ -159,7 +159,7 @@ describe('WjGrid', () => {
     expect(texts(root, '[role=gridcell]')).toEqual(['Ada', '36', 'Alan', '41']);
   });
 
-  it('aligns each header as its column: start, center, end (#403)', async () => {
+  it('aligns each header as its column: start, center, end', async () => {
     const fixture = TestBed.createComponent(Host);
     fixture.componentInstance.columns = [
       { id: 'name', header: 'Name', field: 'name' },
@@ -221,7 +221,7 @@ describe('WjGrid', () => {
     expect(cell.textContent.trim()).toBe('Edsger (7)');
   });
 
-  it('switches texts and locale of open grids at runtime (CUJ 6)', async () => {
+  it('switches texts and locale of open grids at runtime', async () => {
     const first = TestBed.createComponent(FormatsHost);
     const second = TestBed.createComponent(FormatsHost);
     await first.whenStable();
@@ -392,7 +392,7 @@ describe('WjGrid', () => {
     });
   });
 
-  describe('cascade layer (#308)', () => {
+  describe('cascade layer', () => {
     /** Adds app styles outside any layer, as an app's global stylesheet would. */
     function appStyles(css: string): HTMLStyleElement {
       const style = document.createElement('style');

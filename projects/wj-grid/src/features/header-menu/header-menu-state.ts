@@ -8,11 +8,11 @@ import type { MenuChoice, MenuCloseReason } from './wj-grid-header-menu';
 import type { HeaderMenuPort } from '../../core/contracts/header-menu-port';
 
 /**
- * The header menu (#265): which column has it open, and its items, which the contributors build
+ * The header menu: which column has it open, and its items, which the contributors build
  * and run (ADR-0007).
  */
 export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
-  /** The id of the column whose header menu is open, or null (#265, § 1). */
+  /** The id of the column whose header menu is open, or null. */
   readonly menuColumn = signal<string | null>(null);
 
   /**
@@ -42,7 +42,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     private readonly contributors: readonly MenuContributor<T>[],
   ) {}
 
-  /** Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it (#265, § 3). */
+  /** Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it. */
   onKey(event: KeyboardEvent): KeyOutcome {
     const active = this.port.focus.active();
     const header = active?.row === 0 ? this.port.columnModel.resolved()[active.col] : undefined;
@@ -57,7 +57,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   }
 
   /**
-   * A declared column, hidden or not, has a menu when a contributor offers it items (#262 D10):
+   * A declared column, hidden or not, has a menu when a contributor offers it items:
    * it sorts, resizes or can be hidden, or it is the always-shown column and the chooser is
    * available. Pin and Move items alone never make a menu.
    */
@@ -91,7 +91,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   }
 
   /**
-   * Closes the open menu (§ 1, rule 3). Only when focus is in the menu does it move: to the
+   * Closes the open menu. Only when focus is in the menu does it move: to the
    * header with `focusHeader`, or to the active cell when the header is gone. Runs before the
    * menu is removed, so focus never falls to the body.
    */
@@ -125,7 +125,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     this.closeMenu(reason !== 'outside');
   }
 
-  /** Runs a chosen item through its contributor: focus goes back to the header first (§ 6). */
+  /** Runs a chosen item through its contributor: focus goes back to the header first. */
   runMenuItem(columnId: string, { contributor, id }: MenuChoice): void {
     this.closeMenu(true);
     if (this.port.columnModel.resolved().some((c) => c.id === columnId)) {

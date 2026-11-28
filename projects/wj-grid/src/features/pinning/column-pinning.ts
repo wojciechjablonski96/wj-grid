@@ -6,8 +6,8 @@ import type { PinningPort } from '../../core/contracts/pinning-port';
 import { PinItemId, PinMenuState, pinMenuItems } from './pin-menu-items';
 
 /**
- * Pinning from the header menu (#263, § 9): the pin items, and the pin they run. The pin items
- * never give a column a menu on their own (D7).
+ * Pinning from the header menu: the pin items, and the pin they run. The pin items
+ * never give a column a menu on their own.
  */
 export class ColumnPinning<T> implements MenuContributor<T> {
   constructor(private readonly port: PinningPort<T>) {}
@@ -16,7 +16,7 @@ export class ColumnPinning<T> implements MenuContributor<T> {
     return false;
   }
 
-  /** None without `pinColumns` (D2). */
+  /** None without `pinColumns`. */
   menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
     return this.port.pinColumns()
       ? pinMenuItems(this.pinStateOf(column.id), this.port.intl.texts())
@@ -55,7 +55,7 @@ export class ColumnPinning<T> implements MenuContributor<T> {
   }
 
   /**
-   * Pins or unpins a column (#263 D7, D14): one `pinning` write, focus stays on the column's
+   * Pins or unpins a column: one `pinning` write, focus stays on the column's
    * header, which is revealed where it lands, and the change is announced. The checked side
    * does nothing.
    */

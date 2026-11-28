@@ -1,7 +1,7 @@
 import { clamp } from './clamp';
 import { WjGridBounds } from './resolve-column';
 
-/** The width steps of the keyboard, in rem (docs/designs/wj-grid-261-resizing.md, § 4.3). */
+/** The width steps of the keyboard, in rem. */
 const STEP = 0.5;
 const SHIFT_STEP = 4;
 
@@ -21,7 +21,7 @@ export function clampWidth(rem: number, bounds: WjGridBounds): number {
 }
 
 /**
- * The width that puts a column's trailing edge under the pointer (§ 4.2): the signed distance
+ * The width that puts a column's trailing edge under the pointer: the signed distance
  * from the cell's leading edge (`left` in LTR, `right` in RTL), in rem, rounded and clamped, so a
  * pointer before the leading edge gives the minimum.
  */
@@ -37,7 +37,7 @@ export function pointerWidth(
 }
 
 /**
- * The width that shows a column's content whole (§ 5, D5), in rem, rounded up to 1/16 rem and not
+ * The width that shows a column's content whole, in rem, rounded up to 1/16 rem and not
  * clamped: the largest of the header's and the body cells' content widths. `cells` are the
  * rendered body cells of the column, and may be empty.
  *
@@ -133,10 +133,10 @@ export interface ResizeKeyResult {
 export const IGNORED = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' ', 'F2']);
 
 /**
- * The key table of resize mode (§ 4.3). "Towards the trailing edge" is ArrowRight in LTR and
+ * The key table of resize mode. "Towards the trailing edge" is ArrowRight in LTR and
  * ArrowLeft in RTL. Arrows and Home act only without Ctrl, Meta or Alt (Shift makes an arrow's
  * step 4 rem); a held key other than an arrow is ignored, so the repeats of the key that entered
- * the mode do not end it. End, without Ctrl, Meta or Alt, asks for a fit (§ 5) and stays in the
+ * the mode do not end it. End, without Ctrl, Meta or Alt, asks for a fit and stays in the
  * mode: the grid measures and sets the draft, as the reducer cannot read the DOM.
  */
 export function applyResizeKey(

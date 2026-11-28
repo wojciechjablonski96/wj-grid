@@ -10,7 +10,7 @@ import type { ColumnChooserPort } from '../../core/contracts/column-chooser-port
 import { ColumnItemId, columnMenuItems } from './column-menu-items';
 
 /**
- * The column chooser dialog (#262, § 8): its rows, showing, hiding and moving columns from it,
+ * The column chooser dialog: its rows, showing, hiding and moving columns from it,
  * and the Hide column and Columns… menu items.
  */
 export class ColumnChooserState<T> implements MenuContributor<T> {
@@ -26,8 +26,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   readonly chooserAnnouncement = signal<ChooserAnnouncement | null>(null);
 
   /**
-   * Every declared column, in display order, as the chooser lists it (D12): grouped by pin side
-   * (#263, D9), each row marking the edges of its group.
+   * Every declared column, in display order, as the chooser lists it: grouped by pin side,
+   * each row marking the edges of its group.
    */
   readonly chooserRows = computed<ChooserRow[]>(() => {
     const byId = new Map(this.port.columns().map((c) => [c.id, c]));
@@ -67,7 +67,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     });
   });
 
-  /** Reset columns would write something (D12, #263 D10): a model is not empty. */
+  /** Reset columns would write something: a model is not empty. */
   readonly chooserCanReset = computed(
     () =>
       this.port.columnModel.order().length > 0 ||
@@ -80,7 +80,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   constructor(private readonly port: ColumnChooserPort<T>) {}
 
   /**
-   * Opens the chooser (D11). A gesture ends first, keeping its width as a release would; then the
+   * Opens the chooser. A gesture ends first, keeping its width as a release would; then the
    * menu and the tooltip close.
    */
   openChooser(returnTo: { columnId: string } | { element: HTMLElement | null }): void {
@@ -118,7 +118,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
 
   /**
    * The column can be hidden; or it is the always-shown column and the chooser is available, so
-   * Columns… stays reachable once every other column is hidden (#262 D10).
+   * Columns… stays reachable once every other column is hidden.
    */
   offersItems(column: WjGridColumn<T>): boolean {
     const alwaysShown = this.port.columnModel.alwaysShown();
@@ -128,7 +128,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     );
   }
 
-  /** Hide column and Columns…, the last items of the menu (D10). */
+  /** Hide column and Columns…, the last items of the menu. */
   menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
     return columnMenuItems(
       canHide(column.source, this.port.columnModel.alwaysShown()),
@@ -148,7 +148,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     }
   }
 
-  /** Hide column (CUJ 1): focus moves to the header now in its place, else the previous one. */
+  /** Hide column: focus moves to the header now in its place, else the previous one. */
   hideFromMenu(columnId: string): void {
     const index = this.port.columnModel.resolved().findIndex((c) => c.id === columnId);
     if (index < 0 || !this.setVisible(columnId, false)) {
@@ -175,7 +175,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     }
   }
 
-  /** One place up or down the declared columns of its pin group (D13, #263 D6). */
+  /** One place up or down the declared columns of its pin group. */
   onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
     const order = this.port.columnModel.effectiveIds();
     const declared = groupOf(
@@ -199,7 +199,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   }
 
   /**
-   * Reset columns (D12, #263 D10): order, visibility and pinning go back to the declared ones;
+   * Reset columns: order, visibility and pinning go back to the declared ones;
    * widths and sort stay.
    */
   onChooserReset(): void {
@@ -211,7 +211,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   }
 
   /**
-   * The dialog closed (D11): focus goes to the header its menu came from, else to the element
+   * The dialog closed: focus goes to the header its menu came from, else to the element
    * that had it when the app opened the chooser, else to the active cell.
    */
   onChooserClosed(): void {

@@ -39,7 +39,7 @@ describe('resolveColumn', () => {
     expect(resolve({ field: 'age', type: 'number' }, 'it-IT').text(row)).toBe('1234,5');
   });
 
-  it('formats a bigint as a number, and shows a value that is not a number as text (#403)', () => {
+  it('formats a bigint as a number, and shows a value that is not a number as text', () => {
     expect(resolve({ type: 'number', value: () => 12345678901234567890n }).text(row)).toBe(
       '12,345,678,901,234,567,890',
     );
@@ -105,7 +105,7 @@ describe('resolveColumn', () => {
     expect(custom.maxWidth).toBe(12);
   });
 
-  describe('bounds of a resize (D4)', () => {
+  describe('bounds of a resize', () => {
     it('are 5 and 100 rem on a flexible column', () => {
       expect(resolve({}).bounds).toEqual({ min: 5, max: 100 });
     });

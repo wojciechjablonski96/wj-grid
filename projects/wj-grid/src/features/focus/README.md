@@ -1,0 +1,62 @@
+# focus
+
+## Overview
+
+`GridFocus` (`grid-focus.ts`) owns the active cell and DOM focus. The active cell is the
+grid's single Tab stop. `GridFocus` also owns its mode (navigation or interaction), whether the
+grid holds focus, the open cell and its widgets, the last focused element, `moved`, and the
+reveal the next render does. It is the only writer of that state: other features call its
+commands. Terms are defined in the [src glossary](../../README.md#glossary).
+
+## Interface
+
+- Built with `FocusPort<T>` (`../../core/contracts/focus-port.ts`):
+  - the host, the injector, `state` and the row keys;
+  - the resolved columns;
+  - the running gesture and whether the tooltip is suppressed;
+  - the tooltip commands it shows and hides;
+  - the DOM accessors (`cellAt`, `ownCell`, `activeAt`, `isRtl`);
+  - `pageRows`, which is late-bound to `GridView`.
+- Implements `FocusCommands` (`../../core/contracts/focus-commands.ts`): `active` (read only),
+  `activate(position, options)`, `reclaim`, `holds`.
+- Implements `KeyHandler`. Its `onKey` is the last navigation handler: Enter or F2 opens a cell
+  with widgets, and every other key goes to `nextCell`. `onInteractionKey` takes every key in
+  interaction mode.
+- Called by `WjGrid`:
+  - `onFocusIn` and `onFocusOut`, from the host listeners;
+  - `sync`, from the `afterRenderEffect`;
+  - `observeWidgets`, after the first render;
+  - `openCellAt` and `closeCell`.
+
+## Invariants
+
+- One cell is tabbable, the active one, and only `GridFocus` writes it. After rows or columns
+  change, `recoverFocus` finds it again: the row by its key, the column by its id.
+- `activate` writes, in this order, the focus claim, `moved` and the reveal, then the cell, so
+  `sync` sees all of them together. Each write is a new object, so the same position still
+  triggers a render.
+- `moved` stays a plain field, read inside the `active` linked signal. It is not a signal.
+- `onFocusIn` shows the tooltip of a truncated cell synchronously, unless a gesture suppresses
+  it.
+- The focus-out work runs in a microtask, after `afterRenderEffect` has run `sync`. In that
+  microtask the running gesture gets `onFocusLeft` first, then `GridFocus` closes the open cell
+  and clears "holds focus". A removed element changes neither: `sync` recovers it.
+- `sync` never takes focus back from outside the grid. It gives focus back only when the grid
+  held it and a re-render took it away.
+- In navigation mode the widgets in cells are parked out of the Tab order
+  (`../../core/logic/grid-widgets.ts`). Opening a cell gives its widgets their `tabindex` back,
+  and closing the cell parks them again.
+
+## Side Effects
+
+- Moves DOM focus (`focus({ preventScroll: true })`) and scrolls the active cell into view.
+  Ctrl+Home also sets `scrollTop` to 0.
+- From the first render until destroy, a `MutationObserver` parks the widgets of new cells.
+- Writes `tabindex` and `data-wj-grid-tabindex` on the widgets inside cells.
+
+## Verification
+
+- `grid-focus.spec.ts`
+- The DOM specs `../../grid/wj-grid-focus.spec.ts` and `../../grid/wj-grid-hide.spec.ts`
+- Run (from `client/`): `ng test wj-grid --include='**/features/focus/**/*.spec.ts'`
+- By hand, on the demo grid: a keyboard-only pass.

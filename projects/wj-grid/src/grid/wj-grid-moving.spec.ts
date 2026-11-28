@@ -22,8 +22,7 @@ import {
 } from './testing/grid-dom';
 
 /*
- * Move mode in the grid (#262, PR 3; docs/designs/wj-grid-262-column-reorder.md § 6, D8, D15,
- * CUJ 2-4), in a real browser. The key table on its own is in column-order.spec.ts.
+ * Move mode in the grid, in a real browser. The key table on its own is in column-order.spec.ts.
  */
 
 const T = WJ_GRID_EN.texts;
@@ -93,7 +92,7 @@ function bodyCell(row: number): HTMLElement {
   return grid.querySelector<HTMLElement>(`[role=gridcell][data-row="${row + 1}"]`)!;
 }
 
-/** Move column from the header menu, opened by keyboard on the header at `col` (CUJ 2). */
+/** Move column from the header menu, opened by keyboard on the header at `col`. */
 async function startMove(col: number): Promise<void> {
   await focusHeader(col);
   await press('{Alt>}{ArrowDown}{/Alt}');
@@ -113,7 +112,7 @@ async function tap(name: string, half: 'left' | 'right'): Promise<void> {
 }
 
 describe('WjGrid move mode', () => {
-  describe('CUJ 2: move a column with the keyboard', () => {
+  describe('move a column with the keyboard', () => {
     it('Move column outlines the header, keeps focus on it and announces the mode', async () => {
       await setUp();
       await startMove(2);
@@ -214,7 +213,7 @@ describe('WjGrid move mode', () => {
     });
   });
 
-  describe('CUJ 3 and 4: tap to place', () => {
+  describe('tap to place', () => {
     it('a tap on the right half of another header places the column after it, without sorting', async () => {
       await setUp();
       await startMove(3);
@@ -289,7 +288,7 @@ describe('WjGrid move mode', () => {
   });
 
   describe('the order around the mode', () => {
-    it('moves across a hidden column (Goal 3)', async () => {
+    it('moves across a hidden column', async () => {
       await setUp((h) => h.visibility.set({ id: false }));
       await startMove(2);
       await press('{ArrowLeft}');
@@ -338,10 +337,10 @@ describe('WjGrid move mode', () => {
 });
 
 /*
- * Characterization of today's move mode before the internal refactor (#403,
- * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ * Characterization of the move mode: what the code does today, each `preventDefault()`
+ * included, so a change to the classes behind the grid cannot change it unnoticed.
  */
-describe('WjGrid move mode, characterization (#403)', () => {
+describe('WjGrid move mode, characterization', () => {
   function keydown(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
     active().dispatchEvent(event);

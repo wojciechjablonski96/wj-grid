@@ -1,5 +1,5 @@
 /**
- * Commands an app can send to a grid (docs/designs/wj-grid-262-column-reorder.md, D11). The grid
+ * Commands an app can send to a grid. The grid
  * emits this object once, through its `apiReady` output, after its first render:
  *
  * ```html

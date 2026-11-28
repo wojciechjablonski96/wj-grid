@@ -1,5 +1,5 @@
 /**
- * A key that opens a header's menu (#265, § 3): Alt+ArrowDown (Option on macOS), Shift+F10 or the
+ * A key that opens a header's menu: Alt+ArrowDown (Option on macOS), Shift+F10 or the
  * ContextMenu key, with no other modifier.
  */
 export function isMenuKey(event: KeyboardEvent): boolean {

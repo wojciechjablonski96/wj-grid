@@ -8,13 +8,13 @@ import type { MoveModePort } from '../../core/contracts/move-mode-port';
 import { MoveItemId, moveMenuItems } from './move-menu-items';
 
 /**
- * Keyboard move mode (#262, § 6): moving the focused column with the arrow keys.
+ * Keyboard move mode: moving the focused column with the arrow keys.
  */
 export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> {
   /** The column in move mode, or null. Where it is shown is `ColumnModel`'s move preview. */
   private readonly columnInMode = signal<string | null>(null);
 
-  /** Move mode: the column and where it is shown until the mode ends (D8), or null. */
+  /** Move mode: the column and where it is shown until the mode ends, or null. */
   private readonly mode = computed(() => {
     const columnId = this.columnInMode();
     return columnId === null
@@ -26,7 +26,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     super();
   }
 
-  /** Move mode: the column and where it is shown until the mode ends (D8). */
+  /** Move mode: the column and where it is shown until the mode ends. */
   get moveMode(): { readonly columnId: string; readonly target: MoveTarget | null } | null {
     return this.mode();
   }
@@ -55,7 +55,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     }
   }
 
-  /** Focus left the header row in move mode: the order shown is kept (§ 6). */
+  /** Focus left the header row in move mode: the order shown is kept. */
   override onFocusLeft(focused: Element | null, targetConnected: boolean): void {
     if (this.mode() && targetConnected && this.port.ownCell(focused)?.dataset['row'] !== '0') {
       this.confirmMove();
@@ -77,12 +77,12 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     ];
   }
 
-  /** Move column never gives a column a menu on its own (#262 D10). */
+  /** Move column never gives a column a menu on its own. */
   offersItems(): boolean {
     return false;
   }
 
-  /** Move column, with `reorderColumns` (D8, D10). */
+  /** Move column, with `reorderColumns`. */
   menuItems(): readonly MenuItem[] {
     return moveMenuItems(
       this.port.reorderColumns(),
@@ -97,7 +97,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     }
   }
 
-  /** Move column (CUJ 2): focus is back on the header, which stays in place until a key. */
+  /** Move column: focus is back on the header, which stays in place until a key. */
   enterMoveMode(columnId: string): void {
     this.port.cellTooltip.hideTooltip();
     this.columnInMode.set(columnId);
@@ -107,12 +107,12 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     );
   }
 
-  /** A key in move mode, through the key table (§ 6). */
+  /** A key in move mode, through the key table. */
   onMoveKey(event: KeyboardEvent): void {
     const mode = this.moveMode!;
     const result = applyMoveKey(mode.target, event, {
       order: this.port.columnModel.effectiveIds(),
-      // A column moves only among the shown columns of its pin group (#263, D6).
+      // A column moves only among the shown columns of its pin group.
       shownIds: this.shownGroupOf(mode.columnId),
       columnId: mode.columnId,
       rtl: this.port.isRtl(),
@@ -152,7 +152,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   }
 
   /**
-   * A click in move mode (§ 6): on another header it places the column before or after it, by
+   * A click in move mode: on another header it places the column before or after it, by
    * the half clicked, and confirms without sorting; anywhere else in the grid it confirms. A
    * click whose press started on another cell (a pan) leaves the mode on.
    */
@@ -191,7 +191,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     this.port.columnModel.clearPreview();
   }
 
-  /** The shown columns of the column's pin group (#263, D6). */
+  /** The shown columns of the column's pin group. */
   private shownGroupOf(columnId: string): ReadonlySet<string> {
     return groupOf(
       this.port.columnModel.resolved().map((c) => c.id),
@@ -201,7 +201,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   }
 
   /**
-   * A header of another pin group was clicked (#263, D6): the column goes to its own group's edge
+   * A header of another pin group was clicked: the column goes to its own group's edge
    * nearest that header, as far as it can go toward it.
    */
   private groupEdgeToward(group: ReadonlySet<string>, clickedId: string): MoveTarget {

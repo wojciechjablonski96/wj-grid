@@ -30,6 +30,11 @@ What each file exports is listed in [src](../README.md).
   reports any path matching `^(\.\./){2,}`, which leaves `core/`, and the package alias
   `@wojciechjablonski/grid`.
 
+## Side Effects
+
+- None at import time. `GridAnnouncer` writes the grid's live region. `placement.ts` and
+  `grid-widgets.ts` read and write the DOM elements they are given. Everything else is pure.
+
 ## Verification
 
 - Run (from `client/`): `ng lint wj-grid`, `ng test wj-grid --include='**/core/**/*.spec.ts'`

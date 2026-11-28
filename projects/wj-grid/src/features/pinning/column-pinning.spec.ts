@@ -11,7 +11,7 @@ type Context = ConstructorParameters<typeof ColumnPinning<unknown>>[0];
 const HEADERS: Record<string, string> = { name: 'Name', age: 'Age' };
 
 /**
- * Two shown columns of 4rem; the grid 20rem wide, so one side holds up to 10rem (#263 D5). The
+ * Two shown columns of 4rem; the grid 20rem wide, so one side holds up to 10rem. The
  * stub's pin writes the chosen side, and a chosen side sticks unless `paused` says otherwise.
  */
 function setUp({ pinColumns = true, rtl = false, width = 20 } = {}) {
@@ -46,11 +46,11 @@ function setUp({ pinColumns = true, rtl = false, width = 20 } = {}) {
 }
 
 describe('ColumnPinning', () => {
-  it('#263 D7: never gives a column a menu on its own', () => {
+  it('never gives a column a menu on its own', () => {
     expect(setUp().pinning.offersItems()).toBe(false);
   });
 
-  it('#263 D2: offers no pin item without pinColumns', () => {
+  it('offers no pin item without pinColumns', () => {
     const { pinning, column } = setUp({ pinColumns: false });
 
     expect(pinning.menuItems(column)).toEqual([]);
@@ -67,7 +67,7 @@ describe('ColumnPinning', () => {
     ]);
   });
 
-  it('#263 D8: says a pinned column is paused, and disables a side without room', () => {
+  it('says a pinned column is paused, and disables a side without room', () => {
     const narrow = setUp({ width: 6 });
     narrow.sides.set(new Map([['age', 'end']]));
     narrow.paused.set(new Set(['age']));
@@ -79,7 +79,7 @@ describe('ColumnPinning', () => {
     expect(items.find((i) => i.id === 'pin-left')!.disabled).toBe(true);
   });
 
-  it('#263 D7, D14: pins, keeps focus on the header, revealed, and announces the side', () => {
+  it('pins, keeps focus on the header, revealed, and announces the side', () => {
     const { pinning, columnModel, focus, announced } = setUp();
 
     pinning.runMenuItem('age', 'pin-left');

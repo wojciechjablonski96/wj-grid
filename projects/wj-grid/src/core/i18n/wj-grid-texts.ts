@@ -73,7 +73,7 @@ export interface WjGridTexts {
   readonly menuAddToSort: string;
   /** The menu item that removes the column from the sort. */
   readonly menuRemoveFromSort: string;
-  /** The menu item that starts move mode (#262 D8). */
+  /** The menu item that starts move mode. */
   readonly menuMove: string;
   /** Announced when move mode starts, with the column's position among the shown columns. */
   readonly moveStarted: (header: string, position: number, count: number) => string;
@@ -87,21 +87,21 @@ export interface WjGridTexts {
   readonly menuHide: string;
   /** The menu item that opens the column chooser. */
   readonly menuColumns: string;
-  /** The menu item, a radio, that pins the column to the left edge (#263 D7). */
+  /** The menu item, a radio, that pins the column to the left edge. */
   readonly menuPinLeft: string;
-  /** The menu item, a radio, that pins the column to the right edge (#263 D7). */
+  /** The menu item, a radio, that pins the column to the right edge. */
   readonly menuPinRight: string;
-  /** The menu item that unpins the column (#263 D7). */
+  /** The menu item that unpins the column. */
   readonly menuUnpin: string;
-  /** The hint under a pin item that would leave the unpinned columns too little room (D8). */
+  /** The hint under a pin item that would leave the unpinned columns too little room. */
   readonly pinNoSpace: string;
-  /** The hint under the checked pin item while its side is paused on a narrow grid (D8). */
+  /** The hint under the checked pin item while its side is paused on a narrow grid. */
   readonly pinPaused: string;
-  /** Announced after the user pinned a column to the left edge (D14). */
+  /** Announced after the user pinned a column to the left edge. */
   readonly columnPinnedLeft: (header: string) => string;
-  /** Announced after the user pinned a column to the right edge (D14). */
+  /** Announced after the user pinned a column to the right edge. */
   readonly columnPinnedRight: (header: string) => string;
-  /** Announced after the user unpinned a column (D14). */
+  /** Announced after the user unpinned a column. */
   readonly columnUnpinned: (header: string) => string;
   /** Announced after the user hid a column. */
   readonly columnHidden: (header: string) => string;
@@ -121,9 +121,9 @@ export interface WjGridTexts {
   readonly chooserCannotHide: string;
   /** The reason next to a column hidden because the grid is too narrow for it. */
   readonly chooserHiddenForSpace: string;
-  /** The text next to a column pinned to the left edge (#263 D9). */
+  /** The text next to a column pinned to the left edge. */
   readonly chooserPinnedLeft: string;
-  /** The text next to a column pinned to the right edge (#263 D9). */
+  /** The text next to a column pinned to the right edge. */
   readonly chooserPinnedRight: string;
   /** The chooser's button that puts back the declared order and visibility. */
   readonly chooserReset: string;

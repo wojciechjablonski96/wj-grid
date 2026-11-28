@@ -96,14 +96,14 @@ export class CellTooltip<T> implements TooltipCommands {
     if (!header && this.port.columnModel.resolved()[Number(cell.dataset['col'])]?.cell) {
       return null;
     }
-    // A header's text sits in its own span, next to the sort indicator (#260): measure that.
+    // A header's text sits in its own span, next to the sort indicator: measure that.
     const text = header ? cell.querySelector<HTMLElement>('.header-text') : null;
     return isTruncated(text ?? cell) ? cell : null;
   }
 
   showTooltip(cell: HTMLElement, byFocus: boolean): void {
     if (this.port.menuStatus.isOpen()) {
-      // It would cover the menu or the header it belongs to (#265).
+      // It would cover the menu or the header it belongs to.
       return;
     }
     clearTimeout(this.showTimer);

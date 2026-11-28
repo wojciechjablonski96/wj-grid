@@ -1,0 +1,64 @@
+# reordering
+
+## Overview
+
+Two ways to move a column, both only with `reorderColumns`:
+
+- `MoveMode` (`move-mode.ts`) is move mode. Move column in the header menu enters it. Arrows
+  or a click then place the column, and Enter, Tab or a focus-out confirm.
+- `ColumnDrag` (`column-drag.ts`) drags a header with the mouse. It handles the threshold, the
+  drop line, edge scroll and every way a drag is cancelled. Its press is `ColumnPress`
+  (`column-press.ts`).
+
+Each owns its gesture. `ColumnModel` owns the move preview and the `order` model.
+`moveMenuItems` (`move-menu-items.ts`) builds the Move column item.
+
+## Interface
+
+- `MoveMode`:
+  - built with `MoveModePort<T>` (`../../core/contracts/move-mode-port.ts`): the texts, the
+    announcer, `reorderColumns`, the column reads and the commands `move`, `previewMove` and
+    `clearPreview`, `hideTooltip`, `activate`, `ownCell` and `isRtl`;
+  - a `GestureOwner`: `moveMode`, `onKey`, `end`, `onFocusLeft` (confirms) and
+    `onPointerDownElsewhere`;
+  - `enterMoveMode`, `onMoveClick`, `confirmMove`, and `placeOf`, the place of a column as it is
+    announced;
+  - a `MenuContributor`, fourth in menu order: Move column.
+- `ColumnDrag`:
+  - built with `ColumnDragPort<T>` (`../../core/contracts/column-drag-port.ts`): the host, the
+    texts, the announcer, `reorderColumns`, the root font size, the scroll position, the
+    viewport height, the column reads and `move`, `busy`, the gate's `swallowNext`,
+    `hideTooltip`, `moving.placeOf`, `headerCellOf` and `isRtl`;
+  - a `GestureOwner`: `movePress`, `onKey`, `end`, `onHostResize` (cancels a drag) and
+    `suppressesTooltip`;
+  - `startColumnPress`, called by the host's `pointerdown`;
+  - the `columnDrag` and `dropLine` signals the template draws.
+
+## Invariants
+
+- Moves stay inside the column's pin group (`groupOf`), by keys, click, chooser or drag.
+- `order` is written once per confirmed move, never during move mode or a drag.
+- Move mode goes through `applyMoveKey` (`../../core/logic/column-order.ts`):
+  - arrows step one shown column, and Home and End go to the edge of the group;
+  - Enter and Tab confirm, Escape cancels;
+  - Space, Shift+F10 and modified keys do nothing.
+- A mouse press on a header drags only past `DRAG_THRESHOLD` (4 px).
+- During a press Escape ends the press, or cancels its drag with an announcement. Either way the
+  click that follows does not sort. A host resize also cancels a drag.
+- A drag of a stuck column never scrolls the grid. A drag of a scrolling column scrolls from the
+  inner edges of the stuck areas, and its drop line stays out of them.
+- No move starts while another gesture runs.
+
+## Side Effects
+
+- Pointer capture, `requestAnimationFrame` and `host.scrollLeft` during a drag, for the frames
+  and the edge scroll.
+- Writes `order` through `ColumnModel`. Announces through `GridAnnouncer`.
+
+## Verification
+
+- `move-menu-items.spec.ts`
+- The DOM specs `../../grid/wj-grid-moving.spec.ts` and `../../grid/wj-grid-dragging.spec.ts`
+- `../../core/logic/column-order.spec.ts`
+- Run (from `client/`): `ng test wj-grid --include='**/features/reordering/**/*.spec.ts'`
+- By hand, on the demo grid: a screen reader pass of move mode.

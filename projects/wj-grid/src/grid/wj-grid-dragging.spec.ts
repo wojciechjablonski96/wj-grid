@@ -16,9 +16,7 @@ import {
 } from './testing/grid-dom';
 
 /*
- * Moving a column by mouse drag (#262, PR 4; docs/designs/wj-grid-262-column-reorder.md § 9, D6,
- * D15, CUJ 6), in a real browser; with pinned columns (#263, PR 3;
- * docs/designs/wj-grid-263-column-pinning.md § 8, D6). The drop target and the edge scroll on
+ * Moving a column by mouse drag, in a real browser, also with pinned columns. The drop target and the edge scroll on
  * their own are in column-order.spec.ts.
  */
 
@@ -141,7 +139,7 @@ async function drag(name: string, x: number): Promise<void> {
 }
 
 describe('WjGrid mouse drag', () => {
-  describe('CUJ 6: move a column with the mouse', () => {
+  describe('move a column with the mouse', () => {
     it('a drop on the right half of a header places the column after it, once', async () => {
       await setUp();
       const cell = await grab('Name', quarter('City', 'right'));
@@ -207,7 +205,7 @@ describe('WjGrid mouse drag', () => {
     });
   });
 
-  describe('the threshold (§ 9)', () => {
+  describe('the threshold', () => {
     it('below 4 px the press is a click, and sorts', async () => {
       await setUp();
       const cell = headerCell('Name');
@@ -428,7 +426,7 @@ describe('WjGrid mouse drag', () => {
     await release(cell, quarter('City', 'right'));
   });
 
-  describe('#263 D6: with pinned columns', () => {
+  describe('with pinned columns', () => {
     /** 42 rem of columns in 30 rem: Name and Age (12 rem) stick at the start, Id and City scroll. */
     const narrow =
       (pinning: Record<string, WjGridPin>) =>
@@ -561,10 +559,10 @@ describe('WjGrid mouse drag', () => {
 });
 
 /*
- * Characterization of today's column drag before the internal refactor (#403,
- * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ * Characterization of the column drag: what the code does today, each `preventDefault()`
+ * included, so a change to the classes behind the grid cannot change it unnoticed.
  */
-describe('WjGrid mouse drag, characterization (#403)', () => {
+describe('WjGrid mouse drag, characterization', () => {
   function keydown(init: KeyboardEventInit): KeyboardEvent {
     const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
     (document.activeElement ?? grid).dispatchEvent(event);

@@ -224,7 +224,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       this.current.set(this.port.activeAt({ row, col }));
     }
     if (this.port.gestures.tooltipSuppressed()) {
-      // No tooltip during a resize (it would cover the edge, § 6), a move or a column drag.
+      // No tooltip during a resize (it would cover the edge), a move or a column drag.
       return;
     }
     // Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once.
@@ -244,7 +244,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     // sync() by then, and a removed element is recovered by it.
     queueMicrotask(() => {
       const current = this.port.host.ownerDocument.activeElement;
-      // Resize mode keeps the width shown, move mode the order shown (§ 4.1, § 6).
+      // Resize mode keeps the width shown, move mode the order shown.
       this.port.gestures.current()?.onFocusLeft(current, target.isConnected);
       this.onFocusLeft(current, target.isConnected);
     });

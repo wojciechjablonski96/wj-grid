@@ -8,11 +8,56 @@ point `src/public-api.ts` (`WjGrid`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` an
 types). ng-packagr builds it into `dist/wj-grid` (`ng-package.json`); `theme/material.scss` ships
 alongside as a stylesheet.
 
+## Usage
+
+```ts
+import { WjGrid, type WjGridColumn, type WjGridSortKey } from '@wojciechjablonski/grid';
+
+@Component({
+  imports: [WjGrid],
+  template: `
+    <wj-grid
+      [columns]="columns"
+      [rows]="people()"
+      [rowId]="idOf"
+      [(sort)]="sort"
+      [(widths)]="widths"
+      reorderColumns
+      pinColumns
+      ariaLabel="People"
+    />
+  `,
+})
+export class People {
+  readonly people = input.required<readonly Person[]>();
+  readonly columns: readonly WjGridColumn<Person>[] = [
+    { id: 'name', header: 'Name', field: 'name', sortable: true, rowHeader: true },
+    { id: 'born', header: 'Born', field: 'born', type: 'date', sortable: true },
+  ];
+  readonly idOf = (p: Person) => p.id;
+  readonly sort = signal<readonly WjGridSortKey[]>([]);
+  readonly widths = signal<Readonly<Record<string, number>>>({});
+}
+```
+
+- Inputs: `columns` and `rows` (required), `rowId`, `density`, `striped`, `loading`,
+  `error`, `reorderColumns`, `pinColumns`, `rowClass`, `cellClass`, `ariaLabel`,
+  `ariaLabelledby`.
+- Two-way models, which the grid writes once per finished user action: `sort`, `widths`,
+  `order`, `visibility`, `pinning`. Bind them to keep the state, for example in storage.
+- Output: `apiReady` gives a `WjGridApi`.
+- Texts: English by default. `inject(WjGridIntl).use(WJ_GRID_IT)` switches them at runtime, and
+  `use({ ...WJ_GRID_EN, ...overrides })` replaces some of them.
+- Theme: set the `--wj-grid-*` properties, or import `theme/material.scss` in an app that uses
+  Material 3.
+
 ## Subdirectories & System Boundaries
 
-- [src](./src/README.md): the `WjGrid` component, its feature classes and pure helpers; links to
-  the internal [header-menu](./src/features/header-menu/README.md) and
-  [column-chooser](./src/features/column-chooser/README.md) contracts.
+- [src](./src/README.md): the architecture (owners, ports, event flows, keyboard map,
+  glossary). Its three layers have their own READMEs:
+  - [core](./src/core/README.md): public types, texts, pure logic and the contracts;
+  - [features](./src/features/README.md): one folder per interaction, each with its README;
+  - [grid](./src/grid/README.md): the `WjGrid` component and the models it builds.
 - `theme/material.scss`: optional Material 3 values for the `--wj-grid-*` properties, in the
   `wj-grid` cascade layer; no code.
 

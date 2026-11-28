@@ -21,12 +21,12 @@ type ResizeGesture =
   | { readonly kind: 'mode'; readonly columnId: string; readonly original: number };
 
 /**
- * Column resizing (#261): dragging a header edge, the double-click fit, keyboard resize mode
- * (Ctrl+Enter, § 4.3), and the resets the header menu offers.
+ * Column resizing: dragging a header edge, the double-click fit, keyboard resize mode
+ * (Ctrl+Enter), and the resets the header menu offers.
  */
 export class ColumnResizing<T> extends GestureOwnerBase implements MenuContributor<T> {
   /**
-   * Whether the last two presses on a handle reached Dragging (§ 4.1): a double-click that
+   * Whether the last two presses on a handle reached Dragging: a double-click that
    * follows a drag does not fit.
    */
   private lastPressDragged = false;
@@ -46,7 +46,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     return gesture?.kind === 'press' ? gesture : null;
   }
 
-  /** Resize mode: the column and its width before the mode, to cancel (#261, § 4.1). */
+  /** Resize mode: the column and its width before the mode, to cancel. */
   get resizeMode(): Extract<ResizeGesture, { kind: 'mode' }> | null {
     const gesture = this.gesture();
     return gesture?.kind === 'mode' ? gesture : null;
@@ -61,9 +61,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /**
-   * Without a gesture, Ctrl+Enter (Cmd+Enter) on a resizable header enters resize mode (#261,
-   * § 4.3). A press and resize mode take every key: during a press Escape cancels a drag and
-   * every other key waits (§ 4.1); resize mode goes through the key table.
+   * Without a gesture, Ctrl+Enter (Cmd+Enter) on a resizable header enters resize mode. A
+   * press and resize mode take every key: during a press Escape cancels a drag and
+   * every other key waits; resize mode goes through the key table.
    */
   onKey(event: KeyboardEvent): KeyOutcome {
     if (this.gesture() === null) {
@@ -128,7 +128,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /**
-   * A press in resize mode, off the handles (§ 4.1): a primary press in the header row places
+   * A press in resize mode, off the handles: a primary press in the header row places
    * the edge there and confirms; any other press confirms. A press on a handle is the handle's
    * own (`onHandlePointerDown`). Returns whether the edge was placed.
    */
@@ -166,7 +166,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     return !this.pressed?.dragging;
   }
 
-  /** Focus left the header in resize mode: the width shown is kept (§ 4.1). */
+  /** Focus left the header in resize mode: the width shown is kept. */
   override onFocusLeft(focused: Element | null): void {
     const mode = this.resizeMode;
     if (mode && focused !== this.port.headerCellOf(mode.columnId)) {
@@ -174,14 +174,14 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     }
   }
 
-  /** No tooltip while a width draft is shown: it would cover the edge (§ 6). */
+  /** No tooltip while a width draft is shown: it would cover the edge. */
   override suppressesTooltip(): boolean {
     return this.port.columnModel.draft() !== null;
   }
 
   /** A press on a resize handle: Pressed, then Dragging past the threshold, until it ends. */
   onHandlePointerDown(event: PointerEvent, columnId: string): void {
-    // A finger resizes through the header menu (#265, D6): on a handle it only pans.
+    // A finger resizes through the header menu: on a handle it only pans.
     if (
       event.button !== 0 ||
       !event.isPrimary ||
@@ -196,12 +196,12 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     if (!column) {
       return;
     }
-    // A press on a handle during another gesture (move mode, § 6) only ends it.
+    // A press on a handle during another gesture (move mode) only ends it.
     if (this.port.gestures.busy() && !this.isActive()) {
       this.port.gestures.endGesture('commit');
       return;
     }
-    // A press on a handle in resize mode confirms the mode first (§ 4.1); the host's own
+    // A press on a handle in resize mode confirms the mode first; the host's own
     // pointerdown, which runs after this one, leaves handles alone.
     if (this.resizeMode) {
       this.confirmResize();
@@ -291,7 +291,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /**
-   * A double-click on a handle fits the column and confirms (§ 5, CUJ 3). Its clicks entered
+   * A double-click on a handle fits the column and confirms. Its clicks entered
    * resize mode, and the second confirmed the first: the entry announcement is dropped, so only
    * the fit is announced. Ignored when either press dragged.
    */
@@ -306,7 +306,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /**
-   * Fits a column and writes the width if it differs from `original` (§ 5; #265, Goal 8: the same
+   * Fits a column and writes the width if it differs from `original` (the same
    * width as End in resize mode). Ends any gesture. `later` defers the announcement past a focus
    * move, which a screen reader reads first.
    */
@@ -386,7 +386,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
 
   enterResizeMode(column: WjGridResolvedColumn<T>, width: number, byKey: boolean): void {
     this.port.cellTooltip.hideTooltip();
-    // An open menu closes without moving focus (#265, § 5).
+    // An open menu closes without moving focus.
     this.port.menuStatus.close();
     this.gesture.set({ kind: 'mode', columnId: column.id, original: width });
     this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
@@ -400,7 +400,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     );
   }
 
-  /** A key in resize mode, through the key table (§ 4.3). */
+  /** A key in resize mode, through the key table. */
   onResizeKey(event: KeyboardEvent): void {
     const mode = this.resizeMode!;
     const draft = this.port.columnModel.draft();
@@ -493,8 +493,8 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /**
-   * Removes the entries of every declared resizable column, hidden ones included, in one write
-   * (#265, D12); entries of other ids stay, as the app may keep them for later.
+   * Removes the entries of every declared resizable column, hidden ones included, in one write;
+   * entries of other ids stay, as the app may keep them for later.
    */
   resetAllWidths(): void {
     this.port.columnModel.resetAllWidths();
@@ -506,7 +506,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     return !!column.resizable;
   }
 
-  /** Resize, Fit, Reset width and Reset all widths (#265, § 2, D7). */
+  /** Resize, Fit, Reset width and Reset all widths. */
   menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
     return widthMenuItems(
       column.source,
@@ -516,7 +516,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     );
   }
 
-  /** The width items, announced after focus is back on the header (#265, § 6). */
+  /** The width items, announced after focus is back on the header. */
   runMenuItem(columnId: string, id: string): void {
     const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
     if (!column) {
@@ -564,7 +564,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     );
   }
 
-  /** Scrolls the grid sideways so the edge of the column in resize mode stays in view (§ 4.3). */
+  /** Scrolls the grid sideways so the edge of the column in resize mode stays in view. */
   private revealEdge(columnId: string): void {
     afterNextRender(
       {
@@ -604,7 +604,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /**
-   * The width that shows a column's header and rendered cells whole (§ 5): measured, rounded up,
+   * The width that shows a column's header and rendered cells whole: measured, rounded up,
    * then clamped to the bounds. Rows outside the rendered range are not measured.
    */
   private fitWidth(column: WjGridResolvedColumn<T>): number | null {

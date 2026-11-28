@@ -1,6 +1,6 @@
 import { WjGridSortKey, applySortAction, applySortCommand, effectiveKeys } from './wj-grid-sort';
 
-/* The state table of docs/designs/wj-grid-260-sorting.md, § 4 (Goal 1, D3, D4). */
+/* The sort after a header sort, plain and additive, and after a sort item of the header menu. */
 
 const sortable = (id: string): boolean => ['a', 'b', 'c'].includes(id);
 const asc = (columnId: string): WjGridSortKey => ({ columnId, direction: 'asc' });
@@ -55,7 +55,7 @@ describe('applySortAction', () => {
     });
   });
 
-  describe('ineffective keys (D3)', () => {
+  describe('ineffective keys', () => {
     it('keeps keys of missing or non-sortable columns after the effective ones', () => {
       expect(applySortAction([asc('gone'), asc('a')], 'b', true, sortable)).toEqual([
         asc('a'),
@@ -81,7 +81,7 @@ describe('applySortAction', () => {
   });
 });
 
-describe('applySortCommand (#265, § 6)', () => {
+describe('applySortCommand', () => {
   describe('asc and desc', () => {
     it('sets the direction of a key and keeps its position', () => {
       expect(applySortCommand([asc('a'), asc('b')], 'b', 'desc', sortable)).toEqual([

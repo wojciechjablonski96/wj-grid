@@ -128,7 +128,7 @@ describe('GridSorting', () => {
       expect(sorting.offersItems(column('note', false).source)).toBe(false);
     });
 
-    it('D14: puts the sort sentence first, as the caption of the radios', () => {
+    it('puts the sort sentence first, as the caption of the radios', () => {
       const { sorting } = setUp([{ columnId: 'age', direction: 'desc' }]);
 
       const items = sorting.menuItems(column('age', true));

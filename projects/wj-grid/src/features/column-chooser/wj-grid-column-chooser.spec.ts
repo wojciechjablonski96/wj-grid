@@ -11,8 +11,7 @@ import {
 } from './wj-grid-column-chooser';
 
 /*
- * The column chooser on its own (#262, § 8; docs/designs/wj-grid-262-column-reorder.md, D11-D13),
- * in a real browser.
+ * The column chooser on its own, in a real browser.
  */
 
 function row(id: string, header: string, extra: Partial<ChooserRow> = {}): ChooserRow {
@@ -142,7 +141,7 @@ function description(control: Element): string {
   return id ? root.querySelector(`#${id}`)!.textContent!.trim() : '';
 }
 
-describe('WjGridColumnChooser (#262)', () => {
+describe('WjGridColumnChooser', () => {
   afterEach(() => {
     if (dialog()?.open) {
       dialog().close();
@@ -177,7 +176,7 @@ describe('WjGridColumnChooser (#262)', () => {
     });
   });
 
-  describe('#263 D9: pinned columns', () => {
+  describe('pinned columns', () => {
     it('says the pinned side under the name, after the reason, read as the description', async () => {
       await setUp((h) =>
         h.rows.set(
@@ -197,7 +196,7 @@ describe('WjGridColumnChooser (#262)', () => {
     });
   });
 
-  describe('checkboxes (D12)', () => {
+  describe('checkboxes', () => {
     it('emits toggle with the new visibility', async () => {
       await setUp();
 
@@ -242,7 +241,7 @@ describe('WjGridColumnChooser (#262)', () => {
     });
   });
 
-  describe('moves (D13)', () => {
+  describe('moves', () => {
     it('names the column on its buttons', async () => {
       await setUp();
 

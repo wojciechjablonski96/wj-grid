@@ -27,7 +27,7 @@ function actions<T>(cell: TemplateRef<WjGridCellContext<T>>): ColumnPreset<T> {
 
 const resolve = (column: WjGridColumn<Order>) => resolveColumn(column, 'en-US', WJ_GRID_EN.texts);
 
-describe('column presets (#307)', () => {
+describe('column presets', () => {
   it('combine as grid defaults < preset < column, over the defaults of type', () => {
     const declared: readonly WjGridColumn<Order>[] = [
       { ...MONEY, id: 'total', header: 'Total', field: 'total' },

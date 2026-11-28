@@ -92,7 +92,7 @@ describe('recoverFocus', () => {
     expect(recoverFocus(null, [], ids, false)).toEqual(cell(0, 0, null));
   });
 
-  it('follows the row key to its new index (CUJ 3)', () => {
+  it('follows the row key to its new index', () => {
     expect(recoverFocus(cell(7, 1, 'k7'), ['x', 'y', 'k7'], ids, true)).toEqual(cell(3, 1, 'k7'));
   });
 

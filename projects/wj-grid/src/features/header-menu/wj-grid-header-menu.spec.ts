@@ -6,7 +6,7 @@ import type { MenuItem } from '../../core/contracts/menu-contributor';
 import { MenuChoice, MenuCloseReason, WjGridHeaderMenu } from './wj-grid-header-menu';
 
 /*
- * The menu of one header on its own (docs/designs/wj-grid-265-header-menu.md § 1, § 4, § 9):
+ * The menu of one header on its own:
  * placement, the ARIA menu keys, choosing and closing. The grid's wiring is in
  * wj-grid-menu.spec.ts.
  */
@@ -119,7 +119,7 @@ describe('WjGridHeaderMenu', () => {
     expect(focused()).toBe('Fit');
   });
 
-  it('has the roles and states of the ARIA menu pattern (§ 9)', async () => {
+  it('has the roles and states of the ARIA menu pattern', async () => {
     await setUp();
 
     expect(menu().getAttribute('aria-label')).toBe('Name column menu');
@@ -151,7 +151,7 @@ describe('WjGridHeaderMenu', () => {
     expect(menu().querySelectorAll('[role=separator]').length).toBe(1);
   });
 
-  it('#263 D8: shows a hint under the label, read as the description, not the name', async () => {
+  it('shows a hint under the label, read as the description, not the name', async () => {
     fixture = TestBed.createComponent(MenuHost);
     host = fixture.componentInstance;
     host.items.set([
@@ -201,7 +201,7 @@ describe('WjGridHeaderMenu', () => {
       await settle();
     }
 
-    it('D14: shows a caption as text, outside the items, and opens on the first item', async () => {
+    it('shows a caption as text, outside the items, and opens on the first item', async () => {
       await setUpSeveral();
       const caption = menu().querySelector<HTMLElement>('.caption')!;
 
@@ -212,7 +212,7 @@ describe('WjGridHeaderMenu', () => {
       expect(focused()).toBe('Ascending');
     });
 
-    it("D14: the caption describes its own contributor's radios only", async () => {
+    it("the caption describes its own contributor's radios only", async () => {
       await setUpSeveral();
       const caption = menu().querySelector<HTMLElement>('.caption')!;
       const byText = (text: string) => items().find((i) => i.textContent!.trim() === text)!;
@@ -267,7 +267,7 @@ describe('WjGridHeaderMenu', () => {
     });
   });
 
-  it('#262 D10: separates three groups, sort, width and column, with two separators', async () => {
+  it('separates three groups, sort, width and column, with two separators', async () => {
     fixture = TestBed.createComponent(MenuHost);
     host = fixture.componentInstance;
     host.items.set([
@@ -294,7 +294,7 @@ describe('WjGridHeaderMenu', () => {
     ]);
   });
 
-  describe('keys (§ 4)', () => {
+  describe('keys', () => {
     it('the arrows move through every item, disabled ones too, and wrap', async () => {
       await setUp();
 

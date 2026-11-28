@@ -22,7 +22,7 @@ import {
 } from './testing/grid-dom';
 
 /*
- * The header menu in the grid (docs/designs/wj-grid-265-header-menu.md): its openers, its
+ * The header menu in the grid: its openers, its
  * commands, every way it closes and where focus goes, ARIA on the headers, and touch. The menu
  * on its own is in header-menu/wj-grid-header-menu.spec.ts. Name sorts and is 10 rem, Age only
  * resizes and is 8 rem; Joined neither sorts nor resizes, so it has no menu; City sorts and hides
@@ -142,7 +142,7 @@ async function tap(target: Element): Promise<void> {
 }
 
 describe('WjGrid header menu', () => {
-  it('CUJ 1: the mouse opens the menu from the glyph and resets a width', async () => {
+  it('the mouse opens the menu from the glyph and resets a width', async () => {
     await setUp((h) => h.widths.set({ name: 14 }));
 
     await userEvent.click(glyph('Name')!);
@@ -161,7 +161,7 @@ describe('WjGrid header menu', () => {
     await expect.poll(announcement).toBe(T.widthReset('Name'));
   });
 
-  it('CUJ 2: a finger taps the glyph and fits the column', async () => {
+  it('a finger taps the glyph and fits the column', async () => {
     await setUp();
 
     await tap(glyph('Age')!);
@@ -174,7 +174,7 @@ describe('WjGrid header menu', () => {
     expect(document.activeElement).toBe(headerCell('Age'));
   });
 
-  it('CUJ 3: Resize enters resize mode on the header, announced at once', async () => {
+  it('Resize enters resize mode on the header, announced at once', async () => {
     await setUp();
     await openByKey(1);
 
@@ -186,7 +186,7 @@ describe('WjGrid header menu', () => {
     expect(announcement()).toContain(T.resizeStarted('Age'));
   });
 
-  it('CUJ 4: the keyboard opens a named menu with the resets unavailable', async () => {
+  it('the keyboard opens a named menu with the resets unavailable', async () => {
     await setUp();
     await openByKey(1);
 
@@ -201,7 +201,7 @@ describe('WjGrid header menu', () => {
     expect(document.activeElement).toBe(headerCell('Age'));
   });
 
-  describe('openers (§ 3)', () => {
+  describe('openers', () => {
     for (const [name, init] of [
       ['Alt+ArrowDown', { key: 'ArrowDown', altKey: true }],
       ['Shift+F10', { key: 'F10', shiftKey: true }],
@@ -260,7 +260,7 @@ describe('WjGrid header menu', () => {
       expect(host.sort()).toEqual([]);
     });
 
-    it('opens while the grid is loading and after an error (D4)', async () => {
+    it('opens while the grid is loading and after an error', async () => {
       await setUp((h) => h.loading.set(true));
       await userEvent.click(glyph('Name')!);
       await settle();
@@ -294,7 +294,7 @@ describe('WjGrid header menu', () => {
     });
   });
 
-  describe('closing (§ 5)', () => {
+  describe('closing', () => {
     it('Alt+ArrowUp closes and focuses the header', async () => {
       await setUp();
       await openByKey(1);
@@ -389,7 +389,7 @@ describe('WjGrid header menu', () => {
       expect(document.activeElement).toBe(headerCell('Age'));
     });
 
-    it('stays open, with focus on its item, as rows, sort and widths change (D4)', async () => {
+    it('stays open, with focus on its item, as rows, sort and widths change', async () => {
       await setUp();
       await openByKey(1);
       await press('{End}');
@@ -405,8 +405,8 @@ describe('WjGrid header menu', () => {
     });
   });
 
-  describe('commands (§ 6)', () => {
-    it('Fit to content gives the width End gives in resize mode (Goal 8)', async () => {
+  describe('commands', () => {
+    it('Fit to content gives the width End gives in resize mode', async () => {
       await setUp();
       await openByKey(0);
       // Sort ascending, Sort descending, Resize, Fit to content.
@@ -424,7 +424,7 @@ describe('WjGrid header menu', () => {
       expect(host.widths()['name']).toBe(fitted);
     });
 
-    it('Reset all removes every declared resizable entry, hidden ones too, in one write (D12)', async () => {
+    it('Reset all removes every declared resizable entry, hidden ones too, in one write', async () => {
       await setUp((h) => {
         h.width.set('25rem');
         h.widths.set({ name: 12, city: 9, joined: 7, gone: 3 });
@@ -440,8 +440,8 @@ describe('WjGrid header menu', () => {
     });
   });
 
-  describe('sort items (§ 6, D13, D14)', () => {
-    it('CUJ 6: Sort descending on the second key keeps its place, announced as a header sort', async () => {
+  describe('sort items', () => {
+    it('Sort descending on the second key keeps its place, announced as a header sort', async () => {
       await setUp((h) =>
         h.sort.set([
           { columnId: 'city', direction: 'asc' },
@@ -480,7 +480,7 @@ describe('WjGrid header menu', () => {
       await expect.poll(announcement).toBe('Sorted by Name, ascending');
     });
 
-    it('CUJ 7: Add to sort appends a key, Remove from sort takes it out', async () => {
+    it('Add to sort appends a key, Remove from sort takes it out', async () => {
       await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'asc' }]));
       await tap(glyph('Name')!);
       expect(itemLabels()).toContain(T.menuAddToSort);
@@ -571,7 +571,7 @@ describe('WjGrid header menu', () => {
     expect(tooltip().matches(':popover-open')).toBe(false);
   });
 
-  describe('ARIA on the headers (§ 9)', () => {
+  describe('ARIA on the headers', () => {
     it('only a header with a menu has a popup, its keys and the hint', async () => {
       await setUp();
 
@@ -589,7 +589,7 @@ describe('WjGrid header menu', () => {
     });
   });
 
-  describe('touch (D6)', () => {
+  describe('touch', () => {
     it('leaves the same end padding for the glyph with a mouse and a finger', async () => {
       await setUp();
       const padding = (): string => getComputedStyle(headerCell('Name')).paddingInlineEnd;
@@ -633,10 +633,10 @@ describe('WjGrid header menu', () => {
 });
 
 /*
- * Characterization of today's header menu before the internal refactor (#403,
- * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ * Characterization of the header menu: what the code does today, each `preventDefault()`
+ * included, so a change to the classes behind the grid cannot change it unnoticed.
  */
-describe('WjGrid header menu, characterization (#403)', () => {
+describe('WjGrid header menu, characterization', () => {
   function keyOn(target: Element, key: string): KeyboardEvent {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
     target.dispatchEvent(event);

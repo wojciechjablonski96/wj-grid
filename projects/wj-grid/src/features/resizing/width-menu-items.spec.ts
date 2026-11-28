@@ -2,7 +2,7 @@ import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import { widthMenuItems } from './width-menu-items';
 
-/* The width items of a header's menu (docs/designs/wj-grid-265-header-menu.md § 2, D7). */
+/* The width items of a header's menu. */
 
 interface Row {
   a: string;

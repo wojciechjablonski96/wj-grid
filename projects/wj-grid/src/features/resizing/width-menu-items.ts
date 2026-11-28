@@ -6,7 +6,7 @@ import type { WjGridColumn } from '../../core/model/wj-grid-column';
 export type WidthItemId = 'resize' | 'fit' | 'reset-width' | 'reset-all-widths';
 
 /**
- * The width items of a column's menu (#265, § 2, D7): Resize, Fit, Reset width (disabled
+ * The width items of a column's menu: Resize, Fit, Reset width (disabled
  * without the column's own entry) and Reset all widths (disabled without an entry of any
  * declared resizable column). None for a column that does not resize.
  *

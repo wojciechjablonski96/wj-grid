@@ -1,6 +1,5 @@
 /**
- * Helpers of the tooltip that shows the full text of a cell or header cut off with an ellipsis
- * (docs/designs/wj-grid-258-aria-keyboard-texts.md, § 4).
+ * Helpers of the tooltip that shows the full text of a cell or header cut off with an ellipsis.
  */
 
 export interface Size {

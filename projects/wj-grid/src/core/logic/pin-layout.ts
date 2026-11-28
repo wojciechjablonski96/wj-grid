@@ -1,11 +1,11 @@
 /**
- * Column pinning (docs/designs/wj-grid-263-column-pinning.md, § 3): pure functions over column
+ * Column pinning: pure functions over column
  * ids and widths, shared by the grid, the chooser and the move gestures.
  */
 
 import type { WjGridPin } from '../model/wj-grid-column';
 
-/** The share of the grid's width the stuck columns may take before a side pauses (D5). */
+/** The share of the grid's width the stuck columns may take before a side pauses. */
 export const PIN_SHARE = 0.5;
 
 /** A side columns stick to. */
@@ -17,7 +17,7 @@ export interface PinnedColumn {
   readonly width: number;
 }
 
-/** Where each shown column sticks, at the grid's current width (§ 4, § 5). */
+/** Where each shown column sticks, at the grid's current width. */
 export interface PinLayout {
   /** The stuck columns and their side; a column of a paused side, or unpinned, is absent. */
   readonly side: ReadonlyMap<string, PinSide>;
@@ -41,7 +41,7 @@ export const NO_PIN_LAYOUT: PinLayout = {
 };
 
 /**
- * The side each declared column is pinned to (D1, D2): its `pinning` entry when the grid lets the
+ * The side each declared column is pinned to: its `pinning` entry when the grid lets the
  * user pin and the entry is a side, else its declared `pinned`, else `none`.
  */
 export function chosenSides(
@@ -58,7 +58,7 @@ export function chosenSides(
 }
 
 /**
- * The display order (D3): the ids of `order` with the start ones first, then the unpinned and
+ * The display order: the ids of `order` with the start ones first, then the unpinned and
  * unknown ones, then the end ones, each group in its order. Returns `order` itself when nothing
  * moves, so the computeds downstream stop there.
  */
@@ -77,7 +77,7 @@ export function pinGroups(
 
 /**
  * The stuck side, offset and edge of each shown column, in display order, at a grid `widthRem`
- * wide (§ 5): when both sides take more than `PIN_SHARE` of the grid, the end side pauses; when
+ * wide: when both sides take more than `PIN_SHARE` of the grid, the end side pauses; when
  * the start side alone still does, it pauses too. A paused side's columns are absent from the
  * result, so they lay out as unpinned columns. `Infinity` (the grid not yet measured) pauses
  * nothing.
@@ -132,7 +132,7 @@ export function samePinLayout(a: PinLayout, b: PinLayout): boolean {
   );
 }
 
-/** Whether pinning `id` to `side` would leave that side paused at `widthRem` (D8). */
+/** Whether pinning `id` to `side` would leave that side paused at `widthRem`. */
 export function wouldPause(
   columns: readonly PinnedColumn[],
   sides: ReadonlyMap<string, WjGridPin>,
@@ -146,7 +146,7 @@ export function wouldPause(
   return side === 'start' ? !startSticks : !endSticks;
 }
 
-/** The ids of `ids` on the same side as `id`, for the move functions (D6). */
+/** The ids of `ids` on the same side as `id`, for the move functions. */
 export function groupOf(
   ids: readonly string[],
   sides: ReadonlyMap<string, WjGridPin>,
@@ -156,7 +156,7 @@ export function groupOf(
   return new Set(ids.filter((other) => groupKey(sides.get(other)) === side));
 }
 
-/** Whether the start and the end side stick, by their widths and the grid's (D5). */
+/** Whether the start and the end side stick, by their widths and the grid's. */
 function sticking(start: number, end: number, widthRem: number): [boolean, boolean] {
   const limit = widthRem * PIN_SHARE;
   const endSticks = start + end <= limit;

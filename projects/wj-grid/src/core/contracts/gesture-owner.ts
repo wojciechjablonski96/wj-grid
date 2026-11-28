@@ -1,7 +1,7 @@
 import type { KeyHandler, KeyOutcome } from './key-handler';
 
 /**
- * How far a pointer pressed on a resize handle (#261, § 4.1) or a header (#262, § 9) moves before
+ * How far a pointer pressed on a resize handle or a header moves before
  * it drags, in px.
  */
 export const DRAG_THRESHOLD = 4;

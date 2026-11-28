@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser';
 /*
  * DOM helpers shared by the wj-grid component specs. They read the grid the way a user and an
  * assistive technology do (roles, accessible names, the live region, focus), never the grid's
- * private state, so the specs survive the internal refactor of #402.
+ * private state, so the specs survive any change to the classes behind it.
  *
  * A spec calls `useGrid(fixture)` once its host is created; every helper then works on the
  * grid inside it. After each test the grid is forgotten and real timers are back.

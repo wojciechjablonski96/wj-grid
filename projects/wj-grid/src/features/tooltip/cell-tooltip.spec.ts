@@ -101,7 +101,7 @@ describe('CellTooltip', () => {
       expect(t.open()).toBe(true);
     });
 
-    it('does not show while a header menu is open (#265)', () => {
+    it('does not show while a header menu is open', () => {
       t.openMenu();
       t.tooltip.showTooltip(t.cell, true);
 

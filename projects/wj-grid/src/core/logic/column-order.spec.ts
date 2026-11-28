@@ -20,7 +20,7 @@ function ids(letters: string): string[] {
   return letters.split('');
 }
 
-describe('effectiveOrder (D1, D3)', () => {
+describe('effectiveOrder', () => {
   const cases: [string, string, string, string][] = [
     ['empty saved gives the declared order', 'ABC', '', 'ABC'],
     ['a complete saved order wins', 'ABC', 'CAB', 'CAB'],
@@ -33,7 +33,7 @@ describe('effectiveOrder (D1, D3)', () => {
     ['two new columns at the start keep their declared order', 'XYAB', 'BA', 'BXYA'],
     ['a new column whose predecessor is new follows it', 'AXYB', 'B', 'AXYB'],
     ['no placed neighbour: at the end', 'XY', 'Z', 'ZXY'],
-    ['CUJ 7: a column declared again finds its stale entry', 'ABC', 'CBXA', 'CBXA'],
+    ['a column declared again finds its stale entry', 'ABC', 'CBXA', 'CBXA'],
   ];
 
   it.each(cases)('%s', (_, declared, saved, expected) => {
@@ -54,12 +54,12 @@ describe('effectiveOrder (D1, D3)', () => {
   });
 });
 
-describe('move (D1, D9)', () => {
+describe('move', () => {
   const cases: [string, string, string, string, MoveSide, string][] = [
     ['before an anchor', 'ABCD', 'D', 'B', 'before', 'ADBC'],
     ['after an anchor', 'ABCD', 'A', 'C', 'after', 'BCAD'],
     ['unknown and hidden ids keep their relative places', 'AZBC', 'C', 'A', 'before', 'CAZB'],
-    ['Goal 3: A B(hidden) C, C one shown step left', 'ABC', 'C', 'A', 'before', 'CAB'],
+    ['A B(hidden) C, C one shown step left', 'ABC', 'C', 'A', 'before', 'CAB'],
   ];
 
   it.each(cases)('%s', (_, order, id, anchor, side, expected) => {
@@ -120,7 +120,7 @@ describe('steps', () => {
   });
 });
 
-describe('applyMoveKey (D8, § 6)', () => {
+describe('applyMoveKey', () => {
   /** B is hidden: C moves over it. */
   const order = ids('ABCD');
   const shownIds = new Set(ids('ACD'));
@@ -278,7 +278,7 @@ describe('duplicateIds', () => {
   });
 });
 
-describe('dropTarget (D6)', () => {
+describe('dropTarget', () => {
   // A, B, C, D side by side, 100 px each, from x = 0 (left to right) or from the right.
   const ltr: HeaderBounds[] = ids('ABCD').map((id, i) => ({
     id,
@@ -333,7 +333,7 @@ describe('dropTarget (D6)', () => {
   });
 });
 
-describe('edgeScrollStep (D6)', () => {
+describe('edgeScrollStep', () => {
   // A container from 100 to 500 px, with a 48 px zone (3 rem at 16 px).
   const step = (x: number, elapsed = 16) => edgeScrollStep(x, 100, 500, 48, elapsed);
 

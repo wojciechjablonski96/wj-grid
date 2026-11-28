@@ -6,7 +6,7 @@ const NO_BREAK_SPACE = String.fromCodePoint(0xa0);
 const ANNOUNCE_DELAY = 300;
 
 /**
- * The grid's polite live region for sorts, resizes and column moves (#260, #261, #262): what it
+ * The grid's polite live region for sorts, resizes and column moves: what it
  * reads, and the one pending delayed announcement.
  */
 export class GridAnnouncer {

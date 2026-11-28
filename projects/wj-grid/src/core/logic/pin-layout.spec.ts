@@ -26,7 +26,7 @@ function columnsOf(...widths: number[]): PinnedColumn[] {
   return widths.map((width, i) => ({ id: String.fromCodePoint(65 + i), width }));
 }
 
-describe('chosenSides (D1, D2)', () => {
+describe('chosenSides', () => {
   const columns = [
     { id: 'A', pinned: 'start' as const },
     { id: 'B' },
@@ -61,7 +61,7 @@ describe('chosenSides (D1, D2)', () => {
   });
 });
 
-describe('pinGroups (D3)', () => {
+describe('pinGroups', () => {
   const cases: [string, string, string, string, string][] = [
     ['no pins keeps the order', 'ABCD', 'ABCD', '----', 'ABCD'],
     ['start ones go first, in their order', 'ABCD', 'ABCD', '-s-s', 'BDAC'],
@@ -80,7 +80,7 @@ describe('pinGroups (D3)', () => {
   });
 });
 
-describe('pinLayout (§ 4, D5)', () => {
+describe('pinLayout', () => {
   it('sticks nothing without pins', () => {
     expect(pinLayout(columnsOf(5, 5), sidesOf('AB', '--'), 100)).toBe(NO_PIN_LAYOUT);
   });
@@ -131,7 +131,7 @@ describe('pinLayout (§ 4, D5)', () => {
   });
 });
 
-describe('wouldPause (D8)', () => {
+describe('wouldPause', () => {
   const columns = columnsOf(8, 8, 8);
 
   it('is false while the side still fits', () => {
@@ -151,7 +151,7 @@ describe('wouldPause (D8)', () => {
   });
 });
 
-describe('groupOf (D6)', () => {
+describe('groupOf', () => {
   const sides = sidesOf('ABCDE', 's--ee');
 
   it('gives the ids of the same side', () => {

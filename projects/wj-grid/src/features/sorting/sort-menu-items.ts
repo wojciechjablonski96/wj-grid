@@ -7,7 +7,7 @@ import type { WjGridSortDirection } from '../../core/model/wj-grid-sort';
 export type SortItemId = 'sort-caption' | 'sort-asc' | 'sort-desc' | 'sort-add' | 'sort-remove';
 
 /**
- * The sort items of a column's menu (#265, § 2, D14): the whole sort in words as a caption, the
+ * The sort items of a column's menu: the whole sort in words as a caption, the
  * two direction radios, then Remove from sort for a key, or Add to sort while another column is
  * one. None for a column that does not sort.
  *

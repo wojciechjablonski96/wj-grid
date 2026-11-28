@@ -1,6 +1,6 @@
 /**
  * The grid's keyboard model and focus recovery: pure functions over row and column indices, so
- * they work on all rows, rendered or not (docs/designs/wj-grid-258-aria-keyboard-texts.md, § 2).
+ * they work on all rows, rendered or not.
  *
  * Logical rows: 0 is the header row, data row `i` (0-based) is logical row `i + 1`, which is
  * `aria-rowindex` `i + 2`.

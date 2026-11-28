@@ -13,8 +13,7 @@ import {
 import { SortItemId, sortMenuItems } from './sort-menu-items';
 
 /**
- * Sorting (#260): from a header (Enter or a click), from the header menu's sort items (#265,
- * § 6), and the sort in words. It owns the `sort` model; `RowModel` only reads it.
+ * Sorting: from a header (Enter or a click), from the header menu's sort items, and the sort in words. It owns the `sort` model; `RowModel` only reads it.
  */
 export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
   constructor(
@@ -24,7 +23,7 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
 
   /**
    * Enter on a sortable header sorts, from the active cell (it may be ahead of DOM focus); Shift
-   * adds a key. A held Enter sorts once (#260, § 4).
+   * adds a key. A held Enter sorts once.
    */
   onKey(event: KeyboardEvent): KeyOutcome {
     const active = this.port.focus.active();
@@ -48,7 +47,7 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
   }
 
   /**
-   * Applies a sort item of the header menu (#265, § 6) and announces the result after focus is
+   * Applies a sort item of the header menu and announces the result after focus is
    * back on the header, as a sort from the header would. A checked radio changes nothing and
    * announces nothing.
    */
@@ -68,7 +67,7 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
     return !!column.sortable;
   }
 
-  /** The sort caption, the direction radios, and Add to or Remove from sort (#265, § 2, D14). */
+  /** The sort caption, the direction radios, and Add to or Remove from sort. */
   menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
     return sortMenuItems(
       column.source,

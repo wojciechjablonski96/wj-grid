@@ -23,7 +23,7 @@ import {
 } from './testing/grid-dom';
 
 /*
- * Sorting in a real browser (docs/designs/wj-grid-260-sorting.md): header keys and pointer,
+ * Sorting in a real browser: header keys and pointer,
  * aria-sort, descriptions, announcements, header height, and when the rows are re-sorted.
  * The grid is 27.5 rem tall.
  */
@@ -101,7 +101,7 @@ function names(): string[] {
 }
 
 describe('WjGrid sorting', () => {
-  describe('CUJ 1: sort by keyboard (WCAG 2.1.1, 4.1.3)', () => {
+  describe('sort by keyboard (WCAG 2.1.1, 4.1.3)', () => {
     it('Enter sorts ascending, again descending, focus stays on the header', async () => {
       await setUp();
       await focusHeader(0);
@@ -143,7 +143,7 @@ describe('WjGrid sorting', () => {
     });
   });
 
-  describe('CUJ 2: several keys, then the input order (WCAG 1.3.1)', () => {
+  describe('several keys, then the input order (WCAG 1.3.1)', () => {
     it('Shift+Enter adds a key, shows and describes its position', async () => {
       await setUp();
       await focusHeader(1);
@@ -162,7 +162,7 @@ describe('WjGrid sorting', () => {
       expect(headerCell('Name').hasAttribute('aria-sort')).toBe(false);
       const indicator = headerCell('Name').querySelector('.sort-indicator')!;
       expect(indicator.getAttribute('data-sort-position')).toBe('2');
-      // Sortable headers also have a menu (#265), so they carry its hint too.
+      // Sortable headers also have a menu, so they carry its hint too.
       const hints = 'Enter to sort, Shift+Enter to add a sort key | ' + WJ_GRID_EN.texts.menuHint;
       expect(description(headerCell('Name'))).toBe(hints + ' | sort key 2, ascending');
       expect(description(headerCell('Age'))).toBe(hints);
@@ -199,7 +199,7 @@ describe('WjGrid sorting', () => {
     });
   });
 
-  describe('CUJ 3: sort with the pointer (D6)', () => {
+  describe('sort with the pointer', () => {
     it('click and Shift+click sort, focus the header, select no text', async () => {
       await setUp();
 
@@ -228,7 +228,7 @@ describe('WjGrid sorting', () => {
       await settle();
       expect(host.sort()).toEqual([]);
 
-      // A click on the handle (data-wj-grid-no-sort) enters resize mode instead (#261).
+      // A click on the handle (data-wj-grid-no-sort) enters resize mode instead.
       await userEvent.click(header.querySelector('.resize-handle')!);
       await settle();
 
@@ -246,7 +246,7 @@ describe('WjGrid sorting', () => {
     });
   });
 
-  describe('CUJ 4 / Goal 5: a focused row moves (WCAG 2.4.3)', () => {
+  describe('a focused row moves (WCAG 2.4.3)', () => {
     it('keeps focus on the row by key, does not scroll, announces nothing', async () => {
       await setUp();
       await userEvent.click(grid.querySelector('[aria-rowindex="3"] [data-col="1"]')!);
@@ -266,7 +266,7 @@ describe('WjGrid sorting', () => {
     });
   });
 
-  describe('Goal 6: header height (D7, WCAG 2.5.8)', () => {
+  describe('header height (WCAG 2.5.8)', () => {
     it('is at least 48 px of cell with a sortable column, the row height otherwise', async () => {
       await setUp();
       expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(49);
@@ -293,7 +293,7 @@ describe('WjGrid sorting', () => {
     });
   });
 
-  describe('Goal 2 and § 2: when the rows are sorted', () => {
+  describe('when the rows are sorted', () => {
     it('sorts by a column hidden by hideBelow', async () => {
       await setUp((h) => {
         h.width.set('20rem');
@@ -320,7 +320,7 @@ describe('WjGrid sorting', () => {
       expect(host.cityCompare.mock.calls.length).toBe(calls);
     });
 
-    it('re-sorts text columns when the locale changes (CUJ 5)', async () => {
+    it('re-sorts text columns when the locale changes', async () => {
       await setUp((h) => {
         h.rows.set([
           { id: 0, name: 'Zeno', age: 1, city: '' },
@@ -351,10 +351,10 @@ describe('WjGrid sorting', () => {
 });
 
 /*
- * Characterization of today's sorting before the internal refactor (#403,
- * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ * Characterization of the sorting: what the code does today, each `preventDefault()`
+ * included, so a change to the classes behind the grid cannot change it unnoticed.
  */
-describe('WjGrid sorting, characterization (#403)', () => {
+describe('WjGrid sorting, characterization', () => {
   it('a click on a header that cannot sort does not sort', async () => {
     await setUp();
 

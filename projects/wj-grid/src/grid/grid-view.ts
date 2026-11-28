@@ -7,7 +7,7 @@ import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-s
 
 /**
  * The least height of the header row when a column sorts or resizes, in rem: 48 px of cell at a
- * 16 px root, plus the row's 1 px bottom border, which sits inside its height (#260, D7).
+ * 16 px root, plus the row's 1 px bottom border, which sits inside its height.
  */
 const HEADER_MIN_HEIGHT = 3.0625;
 
@@ -71,12 +71,12 @@ function justifyOf(align: WjGridAlign): string {
  * binds, and the header row's height. Built last, as it reads the header menu.
  */
 export class GridView<T> implements ViewMetrics {
-  /** A header has a menu (D10); hidden columns count, as for sorting and resizing. */
+  /** A header has a menu; hidden columns count, as for sorting and resizing. */
   readonly anyMenu = computed(() => this.inputs.columns().some((c) => this.inputs.hasMenu(c)));
 
   /**
-   * The header row's height in rem: the row height, and at least 48 px when a header has a menu
-   * (D10): a column sorts, resizes or hides, or the column chooser is available.
+   * The header row's height in rem: the row height, and at least 48 px when a header has a menu:
+   * a column sorts, resizes or hides, or the column chooser is available.
    */
   readonly headerHeight = computed(() =>
     this.anyMenu() ? Math.max(this.inputs.rowHeight(), HEADER_MIN_HEIGHT) : this.inputs.rowHeight(),

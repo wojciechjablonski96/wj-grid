@@ -1,7 +1,7 @@
 import { HeaderBounds } from '../../core/logic/column-order';
 
 /**
- * A mouse pressed on a header (#262, § 9): Pressed, then Dragging once it moved far enough. The
+ * A mouse pressed on a header: Pressed, then Dragging once it moved far enough. The
  * fields a pointer move or a frame updates are writable, as in `Press`; it never leaves
  * `ColumnDrag`.
  */
@@ -17,7 +17,7 @@ export interface ColumnPress {
   lastTime: number;
   dragging: boolean;
   /**
-   * The shown headers of the column's pin group (#263, § 8), measured once when the drag starts:
+   * The shown headers of the column's pin group, measured once when the drag starts:
    * in content coordinates, or in visible-box coordinates for a stuck group, which never scrolls.
    */
   bounds: readonly HeaderBounds[];

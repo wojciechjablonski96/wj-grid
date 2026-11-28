@@ -40,13 +40,13 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 ## Invariants
 
 - The contributor order keeps the group order sort, width, pin, column:
-  - sort items only on a `sortable` column: the `sort-caption` caption (the whole sort in words,
-    D14), the `sort-asc` and `sort-desc` radios (checked by the column's direction), then `sort-remove` if the column is a key, else `sort-add` if the sort
+  - sort items only on a `sortable` column: the `sort-caption` caption (the whole sort in words),
+    the `sort-asc` and `sort-desc` radios (checked by the column's direction), then `sort-remove` if the column is a key, else `sort-add` if the sort
     has any key;
   - width items only on a `resizable` column: `resize`, `fit`, `reset-width` (disabled without
     an own `widths` entry), `reset-all-widths` (disabled unless some resizable column, hidden
     included, has an entry);
-  - pin items only with `pinColumns` (#263 D7, D8): the `pin-left` and `pin-right` radios, labelled
+  - pin items only with `pinColumns`: the `pin-left` and `pin-right` radios, labelled
     physically (in RTL `pin-left` is the end side), the chosen side checked; an unchecked radio
     whose `canPin` side is false is disabled with the hint `pinNoSpace`; the checked radio of a
     `paused` side stays enabled with the hint `pinPaused`; then `unpin` when the side is not
@@ -67,7 +67,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   menu; every close reason except `'outside'` asks for it.
 - `runMenuItem` closes the menu (focus back on the header) before the contributor runs the item,
   and runs nothing for a column no longer shown.
-- Pin items (#263 D14): choosing the checked side writes nothing; otherwise `pinning` is written
+- Pin items: choosing the checked side writes nothing; otherwise `pinning` is written
   once with the column's entry (`'none'` for Unpin), the header stays the active cell and is
   revealed where it lands (`revealPending = 'nearest'`), and the change is announced with the
   physical side. `canPin` comes from `wouldPause` over the shown columns' pinned widths.

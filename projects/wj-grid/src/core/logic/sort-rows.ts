@@ -31,7 +31,7 @@ function compareOrdered(a: unknown, b: unknown): number {
 }
 
 /**
- * How a column sorts (docs/designs/wj-grid-260-sorting.md, "What a column sorts by" and "Empty
+ * How a column sorts ("What a column sorts by" and "Empty
  * values"). Emptiness is judged on the value, before any format. A `text` column compares its
  * text (`text(row)`) with `compareText`; the other types compare their value. A column's own
  * `compare` receives the values and never an empty one.

@@ -1,6 +1,6 @@
 /**
  * Decides whether the click that ends a pointer sequence may act (sort, a move-mode click). A
- * press records its cell, so a drag that ends on another header does not sort it (#260, § 4); a
+ * press records its cell, so a drag that ends on another header does not sort it; a
  * press that placed an edge in resize mode, dragged a column or was given up with Escape swallows
  * its click. The only writer of both values (ADR-0007).
  */

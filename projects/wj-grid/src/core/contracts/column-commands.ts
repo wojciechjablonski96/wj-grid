@@ -6,7 +6,7 @@ import type { WjGridColumn, WjGridPin } from '../model/wj-grid-column';
 
 /**
  * The width shown while a column is dragged (`inMode` false) or in resize mode (`inMode` true),
- * in rem (#261, § 4.1). Never written to `widths` before the gesture ends.
+ * in rem. Never written to `widths` before the gesture ends.
  */
 export interface WidthDraft {
   readonly columnId: string;
@@ -14,7 +14,7 @@ export interface WidthDraft {
   readonly inMode: boolean;
 }
 
-/** Move mode: the column, and where it is shown until the mode ends (#262, D8). */
+/** Move mode: the column, and where it is shown until the mode ends. */
 export interface MovePreview {
   readonly columnId: string;
   readonly target: MoveTarget | null;

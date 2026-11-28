@@ -45,7 +45,7 @@ null`, the physical side of a pinned column).
 - `chooserRows` lists the declared columns grouped by pin side (start, unpinned, end). `pinned`
   is the chosen side mapped to a physical one (RTL swaps them), also while the side is paused.
 - A row with a `reason` or `pinned` shows them under the name, reason first, joined by a
-  hidden `·`, and its checkbox is described by them (#263 D9).
+  hidden `·`, and its checkbox is described by them.
 - `chooserCanReset` is true only when `order` is non-empty or `visibility` or `pinning` has a key.
 - `setVisible` writes nothing for an unknown column, a column `canHide` refuses, or a value equal
   to the effective visibility.

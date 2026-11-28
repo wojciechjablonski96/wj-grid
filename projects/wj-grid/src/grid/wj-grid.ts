@@ -93,7 +93,7 @@ let nextGridId = 0;
  * Tab confirms, Delete resets to the declared width and Escape cancels. A double-click on the
  * handle fits and confirms. The result is the two-way `widths` model.
  *
- * A resizable header also has a menu (docs/designs/wj-grid-265-header-menu.md): its glyph, or
+ * A resizable header also has a menu: its glyph, or
  * Alt+ArrowDown, Shift+F10 or the ContextMenu key, opens it. It resizes, fits, resets the column's
  * width or every column's; on a touch screen it is the way to resize.
  *
@@ -116,11 +116,11 @@ let nextGridId = 0;
     '[class.wj-grid-dragging]': 'columnModel.draft()?.inMode === false',
     '[class.wj-grid-moving-column]': 'drag.columnDrag() !== null',
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
-    // handles take no presses (#265, D6).
+    // handles take no presses.
     '[class.wj-grid-touch]': 'touchPointer()',
     // Keeps a revealed cell below the sticky header (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'headerHeight()',
-    // ... and beside the stuck columns, never under them (#263, D12).
+    // ... and beside the stuck columns, never under them.
     '[style.scroll-padding-inline-start.rem]': 'columnModel.pinLayout().start',
     '[style.scroll-padding-inline-end.rem]': 'columnModel.pinLayout().end',
     '(scroll)': 'onScroll()',
@@ -238,7 +238,7 @@ export class WjGrid<T = unknown> {
   readonly ariaLabelledby = input<string>();
 
   /**
-   * Emits the grid's commands once, after the first render (#262 D11): keep the object to open
+   * Emits the grid's commands once, after the first render: keep the object to open
    * the column chooser from an app's own button.
    */
   readonly apiReady = output<WjGridApi<T>>();
@@ -253,7 +253,7 @@ export class WjGrid<T = unknown> {
   /** The open menu's element, to know whether it holds focus when it closes. */
   private readonly menuElement = viewChild(WjGridHeaderMenu, { read: ElementRef });
 
-  /** One tooltip per grid: the full text of a truncated cell or header (§ 4 of the design). */
+  /** One tooltip per grid: the full text of a truncated cell or header. */
   private readonly tooltip = viewChild.required<ElementRef<HTMLElement>>('tooltip');
 
   // ----- State -----
@@ -265,7 +265,7 @@ export class WjGrid<T = unknown> {
   private readonly hostWidth = signal(0);
 
   /**
-   * The last pointer pressed on the grid was a finger (#261, § 3). Set by every press, before the
+   * The last pointer pressed on the grid was a finger. Set by every press, before the
    * next touch starts, as the browser reads `touch-action` when a touch begins.
    */
   protected readonly touchPointer = signal(false);
@@ -326,7 +326,7 @@ export class WjGrid<T = unknown> {
 
   // ----- Plain fields: not signals, as they never change or nothing renders from them -----
 
-  /** What `apiReady` emits (D11); calls after destroy do nothing. */
+  /** What `apiReady` emits; calls after destroy do nothing. */
   private readonly api: WjGridApi<T> = {
     openColumnChooser: () => {
       if (!this.destroyed) {
@@ -478,7 +478,7 @@ export class WjGrid<T = unknown> {
 
   // ----- What the template renders, from GridView -----
 
-  /** A header has a menu (D10). */
+  /** A header has a menu. */
   protected readonly anyMenu = this.view.anyMenu;
   /** The header row's height in rem. */
   protected readonly headerHeight = this.view.headerHeight;
@@ -504,7 +504,7 @@ export class WjGrid<T = unknown> {
               this.hostWidth.set(entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth);
             }
           }
-          // A column drag is cancelled; a width drag needs no new measure (§ 4.1, § 9).
+          // A column drag is cancelled; a width drag needs no new measure.
           if (this.gestures.current()?.onHostResize() ?? true) {
             this.measure();
           }
@@ -528,7 +528,7 @@ export class WjGrid<T = unknown> {
     });
 
     // A gesture whose column left the shown columns (removed, or hidden by `hideBelow`) ends
-    // silently; columns replaced with the same ids leave it running (§ 4.4).
+    // silently; columns replaced with the same ids leave it running.
     effect(() => {
       const ids = new Set(this.columnModel.resolved().map((c) => c.id));
       untracked(() => {
@@ -549,7 +549,7 @@ export class WjGrid<T = unknown> {
     });
 
     // The open menu closes when its column is no longer shown (focus falls to the active cell)
-    // or has no items left (to the header); rows, sort, widths and language leave it open (§ 5).
+    // or has no items left (to the header); rows, sort, widths and language leave it open.
     effect(() => {
       const ids = new Set(this.columnModel.resolved().map((c) => c.id));
       const empty = this.menu.menuItemsOf().every((items) => items.length === 0);

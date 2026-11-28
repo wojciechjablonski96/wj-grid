@@ -19,8 +19,7 @@ import {
 } from './testing/grid-dom';
 
 /*
- * Hide column, Columns… and the column chooser in the grid (#262, PR 2;
- * docs/designs/wj-grid-262-column-reorder.md, D10-D13, CUJ 1, 5, 8), in a real browser. The
+ * Hide column, Columns… and the column chooser in the grid, in a real browser. The
  * chooser on its own is in column-chooser/wj-grid-column-chooser.spec.ts.
  */
 
@@ -106,14 +105,14 @@ async function choose(header: string, label: string): Promise<void> {
   await settle();
 }
 
-describe('WjGrid column chooser (#262)', () => {
+describe('WjGrid column chooser', () => {
   afterEach(() => {
     if (dialog()?.open) {
       dialog()!.close();
     }
   });
 
-  describe('D10: which headers have a menu', () => {
+  describe('which headers have a menu', () => {
     it('gives a menu to hideable columns and to the always-shown one', async () => {
       await setUp();
 
@@ -152,7 +151,7 @@ describe('WjGrid column chooser (#262)', () => {
     });
   });
 
-  describe('CUJ 1: Hide column, then Columns… to show it again', () => {
+  describe('Hide column, then Columns… to show it again', () => {
     it('hides, moves focus to the next header and announces', async () => {
       await setUp();
 
@@ -223,7 +222,7 @@ describe('WjGrid column chooser (#262)', () => {
     });
   });
 
-  describe('CUJ 5: the chooser from the app, on a narrow screen', () => {
+  describe('the chooser from the app, on a narrow screen', () => {
     it('says when hideBelow hides a column, writes the choice, returns focus to the button', async () => {
       await setUp((h) => h.width.set('22.5rem'));
       const open = fixture.nativeElement.querySelector('#open') as HTMLButtonElement;
@@ -255,7 +254,7 @@ describe('WjGrid column chooser (#262)', () => {
     });
   });
 
-  describe('D11: the API', () => {
+  describe('the API', () => {
     it('emits apiReady once', async () => {
       await setUp();
       host.rows.set(people(5));
@@ -310,7 +309,7 @@ describe('WjGrid column chooser (#262)', () => {
     });
   });
 
-  describe('D13: moves', () => {
+  describe('moves', () => {
     it('moves a column one place and announces its position', async () => {
       await setUp((h) => h.reorder.set(true));
 
@@ -325,7 +324,7 @@ describe('WjGrid column chooser (#262)', () => {
     });
   });
 
-  describe('CUJ 8: Reset columns', () => {
+  describe('Reset columns', () => {
     it('clears order and visibility in one step, keeps widths, announces once', async () => {
       await setUp((h) => {
         h.reorder.set(true);
@@ -352,10 +351,10 @@ describe('WjGrid column chooser (#262)', () => {
 });
 
 /*
- * Characterization of today's chooser before the internal refactor (#403,
- * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ * Characterization of the chooser: what the code does today, each `preventDefault()`
+ * included, so a change to the classes behind the grid cannot change it unnoticed.
  */
-describe('WjGrid column chooser, characterization (#403)', () => {
+describe('WjGrid column chooser, characterization', () => {
   afterEach(() => {
     if (dialog()?.open) {
       dialog()!.close();

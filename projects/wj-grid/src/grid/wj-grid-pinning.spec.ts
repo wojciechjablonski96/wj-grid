@@ -17,8 +17,7 @@ import {
 } from './testing/grid-dom';
 
 /*
- * Column pinning in the grid (#263; docs/designs/wj-grid-263-column-pinning.md, CUJ 1-7, D3-D10,
- * D12, D14), in a real browser. The pure functions are in column-pinning.spec.ts.
+ * Column pinning in the grid, in a real browser. The pure functions are in column-pinning.spec.ts.
  */
 
 const T = WJ_GRID_EN.texts;
@@ -115,7 +114,7 @@ function pinItems(): string[] {
   );
 }
 
-/** The hint describing an item, or '' (#263 D8). */
+/** The hint describing an item, or ''. */
 function hintOf(menuItem: HTMLElement): string {
   const id = menuItem.getAttribute('aria-describedby');
   return id ? grid.querySelector(`#${id}`)!.textContent!.trim() : '';
@@ -147,7 +146,7 @@ async function scrollTo(left: number): Promise<void> {
 }
 
 describe('WjGrid column pinning', () => {
-  describe('CUJ 1: the app pins the row header', () => {
+  describe('the app pins the row header', () => {
     it('keeps the declared column in place in the header and the rows while scrolling', async () => {
       await setUp();
       expect(stuck()).toEqual(['Name']);
@@ -173,7 +172,7 @@ describe('WjGrid column pinning', () => {
       expect(host.writes).toEqual([]);
     });
 
-    it('pads the scroll by the stuck widths (D12)', async () => {
+    it('pads the scroll by the stuck widths', async () => {
       await setUp((h) => h.pinning.set({ unit: 'end' }));
       expect(grid.style.scrollPaddingInlineStart).toBe('10rem');
       expect(grid.style.scrollPaddingInlineEnd).toBe('8rem');
@@ -192,7 +191,7 @@ describe('WjGrid column pinning', () => {
     });
   });
 
-  describe('groups (D3)', () => {
+  describe('groups', () => {
     it('puts pinned columns first and last in the DOM, with aria-colindex following', async () => {
       // 30 rem stuck: the grid needs 60 rem for both sides to stick.
       await setUp((h) => {
@@ -221,7 +220,7 @@ describe('WjGrid column pinning', () => {
       expect(stuck()).toEqual([]);
     });
 
-    it('ignores pinning without pinColumns (D2)', async () => {
+    it('ignores pinning without pinColumns', async () => {
       await setUp((h) => {
         h.pinColumns.set(false);
         h.pinning.set({ name: 'none', unit: 'start' });
@@ -231,7 +230,7 @@ describe('WjGrid column pinning', () => {
     });
   });
 
-  describe('CUJ 4: the grid becomes narrow (D5)', () => {
+  describe('the grid becomes narrow', () => {
     it('pauses the end side, then sticks it again, writing nothing', async () => {
       await setUp((h) => h.pinning.set({ unit: 'end' }));
       expect(stuck()).toEqual(['Name', 'Unit']);
@@ -250,7 +249,7 @@ describe('WjGrid column pinning', () => {
     });
   });
 
-  describe('CUJ 5: move a pinned column (D6)', () => {
+  describe('move a pinned column', () => {
     it('stays inside its pin group with the keyboard', async () => {
       await setUp((h) => h.pinning.set({ a: 'start' }));
       await startMove(1);
@@ -267,7 +266,7 @@ describe('WjGrid column pinning', () => {
     });
   });
 
-  describe('CUJ 6: right-to-left', () => {
+  describe('right-to-left', () => {
     it('sticks the start side at the right edge', async () => {
       await setUp((h) => h.dir.set('rtl'));
       const name = headerCell('Name');
@@ -281,7 +280,7 @@ describe('WjGrid column pinning', () => {
     });
   });
 
-  describe('CUJ 7: Reset columns (D10)', () => {
+  describe('Reset columns', () => {
     it('clears pinning with order and visibility, announcing once', async () => {
       await setUp((h) => {
         h.pinning.set({ name: 'none', unit: 'start' });
@@ -310,7 +309,7 @@ describe('WjGrid column pinning', () => {
     });
   });
 
-  describe('CUJ 2: pin a column with the keyboard (PR 2, D7, D14)', () => {
+  describe('pin a column with the keyboard', () => {
     it('pins left, keeps focus on the header, announces and writes once', async () => {
       await setUp();
       await openMenu('A');
@@ -356,7 +355,7 @@ describe('WjGrid column pinning', () => {
       expect(grid.querySelector('[role=menu]')).toBeNull();
     });
 
-    it('offers no pin item without pinColumns (D2)', async () => {
+    it('offers no pin item without pinColumns', async () => {
       await setUp((h) => h.pinColumns.set(false));
       await openMenu('A');
       expect(findItem(T.menuHide)).toBeDefined();
@@ -364,7 +363,7 @@ describe('WjGrid column pinning', () => {
     });
   });
 
-  describe('CUJ 3: pin from the glyph (PR 2)', () => {
+  describe('pin from the glyph', () => {
     it('pins right with a pointer', async () => {
       await setUp();
       await userEvent.click(headerCell('B').querySelector<HTMLElement>('.menu-glyph')!);
@@ -380,7 +379,7 @@ describe('WjGrid column pinning', () => {
     });
   });
 
-  describe('CUJ 4: the menu on a narrow grid (PR 2, D8)', () => {
+  describe('the menu on a narrow grid', () => {
     it('shows a paused side on its checked radio, and disables a pin without room', async () => {
       await setUp((h) => {
         h.width.set(30);
@@ -407,7 +406,7 @@ describe('WjGrid column pinning', () => {
     });
   });
 
-  describe('right-to-left in the menu (PR 2, D7)', () => {
+  describe('right-to-left in the menu', () => {
     it('labels sides physically: Pin left writes end', async () => {
       await setUp((h) => h.dir.set('rtl'));
       await openMenu('Name');
@@ -424,7 +423,7 @@ describe('WjGrid column pinning', () => {
     });
   });
 
-  describe('the chooser (PR 2, D9)', () => {
+  describe('the chooser', () => {
     it('says which side each pinned column sticks to', async () => {
       await setUp((h) => h.pinning.set({ unit: 'end' }));
       host.api!.openColumnChooser();
@@ -443,10 +442,10 @@ describe('WjGrid column pinning', () => {
 });
 
 /*
- * Characterization of today's pinning before the internal refactor (#403,
- * docs/designs/wj-grid-402-internal-architecture.md, stage 0; ADR-0007).
+ * Characterization of the pinning: what the code does today, each `preventDefault()`
+ * included, so a change to the classes behind the grid cannot change it unnoticed.
  */
-describe('WjGrid pinning, characterization (#403)', () => {
+describe('WjGrid pinning, characterization', () => {
   it('Pin right writes start in right-to-left', async () => {
     await setUp((h) => h.dir.set('rtl'));
     await openMenu('A');

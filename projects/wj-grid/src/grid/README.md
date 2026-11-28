@@ -29,6 +29,26 @@ with their helpers (`testing/grid-dom.ts`, spec-only).
 - No port holds a `WritableSignal`, at any depth: `ports.spec.ts` checks each of them at
   compile time, so only an owner writes its state (ADR-0007).
 
+Behaviour that must not move:
+
+- Class fields are created in declaration order, so in `WjGrid` the construction block comes
+  after every field it reads.
+- The resize handle's `pointerdown` runs before the host's, as the handle is a child of the
+  header cell.
+- The effect that ends the gesture of a column no longer shown is registered before the effect
+  that closes the menu of such a column, so a gesture ends before the menu closes.
+- The custom `equal` functions stay as they are: `sameLayout` and `samePinLayout` in
+  `column-model.ts`, and the sort signature and the visible range in `row-model.ts`. They stop
+  a change that gives the same result from rendering again.
+
+## Side Effects
+
+- `WjGrid` registers the host listeners (keys, pointer, focus, scroll, context menu), a
+  `ResizeObserver` on the host and the `afterRenderEffect` that syncs focus.
+- `ColumnModel` writes `widths`, `order`, `visibility` and `pinning`. `GridSorting`, built
+  here, writes `sort`.
+- `warnInDevMode` logs to the console in dev mode only.
+
 ## Verification
 
 - Run (from `client/`): `ng test wj-grid --include='**/grid/**/*.spec.ts'`

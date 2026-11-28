@@ -4,7 +4,7 @@ import type { WjGridColumn } from '../model/wj-grid-column';
 /** Items of different groups are separated in the header menu. */
 export type MenuGroup = 'sort' | 'width' | 'pin' | 'column';
 
-/** One item of a header's menu (docs/designs/wj-grid-265-header-menu.md). */
+/** One item of a header's menu. */
 export interface MenuItem {
   /** Unique within its contributor, e.g. `'sort-asc'`. */
   readonly id: string;
@@ -19,7 +19,7 @@ export interface MenuItem {
   readonly checked?: boolean;
   /** A disabled item is still a stop for the arrows, and does nothing when chosen. */
   readonly disabled?: boolean;
-  /** A short line under the label, read as the item's description (#263 D8). */
+  /** A short line under the label, read as the item's description. */
   readonly hint?: string;
 }
 

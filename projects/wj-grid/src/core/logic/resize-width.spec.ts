@@ -32,7 +32,7 @@ function press(
   );
 }
 
-describe('rounding and clamping (§ 2)', () => {
+describe('rounding and clamping', () => {
   it('rounds to the nearest 1/16 rem, or up for a fitted width', () => {
     expect(roundNearest(10.04)).toBe(10.0625);
     expect(roundNearest(10.02)).toBe(10);
@@ -47,7 +47,7 @@ describe('rounding and clamping (§ 2)', () => {
   });
 });
 
-describe('pointerWidth (§ 4.2, Goal 4)', () => {
+describe('pointerWidth', () => {
   const cell = { left: 100, right: 260 };
 
   it('measures from the left edge in LTR', () => {
@@ -71,7 +71,7 @@ describe('pointerWidth (§ 4.2, Goal 4)', () => {
   });
 });
 
-describe('measureFit (§ 5, D5)', () => {
+describe('measureFit', () => {
   const LONG = 'A rather long piece of text that overflows';
   const SHORT = 'Short';
   let root: HTMLElement;
@@ -169,7 +169,7 @@ describe('measureFit (§ 5, D5)', () => {
   });
 });
 
-describe('applyResizeKey (§ 4.3)', () => {
+describe('applyResizeKey', () => {
   const ignored = { state, effect: { kind: 'ignore' }, preventDefault: true };
 
   it('steps 0.5 rem towards the trailing edge and back, in LTR and RTL', () => {
@@ -222,7 +222,7 @@ describe('applyResizeKey (§ 4.3)', () => {
     });
   });
 
-  it('asks for a fit on End, staying in the mode (§ 5)', () => {
+  it('asks for a fit on End, staying in the mode', () => {
     expect(press('End')).toEqual({ state, effect: { kind: 'fit' }, preventDefault: true });
   });
 

@@ -30,12 +30,12 @@ interface MenuEntry {
   readonly item: MenuItem;
   readonly contributor: number;
   readonly domId: string;
-  /** The caption of the item's contributor, which describes its radios (D14); else null. */
+  /** The caption of the item's contributor, which describes its radios; else null. */
   readonly captionId: string | null;
 }
 
 /**
- * The menu of one header (docs/designs/wj-grid-265-header-menu.md): a popover in the top layer,
+ * The menu of one header: a popover in the top layer,
  * placed under its header, with the ARIA menu pattern's keys. It lives only while open: the grid
  * renders it for the open column and removes it to close it. Not part of the public API.
  *
@@ -130,7 +130,7 @@ export class WjGridHeaderMenu {
     });
   });
 
-  /** Radios are described by their contributor's caption (D14), an item with a hint by its hint (#263 D8). */
+  /** Radios are described by their contributor's caption, an item with a hint by its hint. */
   protected describedBy({ item, domId, captionId }: MenuEntry): string | null {
     const ids = [
       item.kind === 'radio' ? captionId : null,

@@ -7,7 +7,7 @@ const column = (id: string, hideable?: boolean): WjGridColumn<unknown> => ({
   hideable,
 });
 
-describe('canHide (#262, D4)', () => {
+describe('canHide', () => {
   it('allows a hideable column that is not the always-shown one', () => {
     expect(canHide(column('b', true), 'a')).toBe(true);
   });
