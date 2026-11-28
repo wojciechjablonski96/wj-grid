@@ -20,8 +20,8 @@ class that owns that interaction and, when it has one, its Angular component.
   `no-restricted-imports` (`eslint.config.js`, `files: ['**/src/features/**/*.ts']`) reports
   any path matching `^\.\./(?!\.\./core/)`, which leaves the feature folder for anywhere but
   `core/`, and the package alias `@wojciechjablonski/grid`.
-- The rule is at `warn` while features still take `GridContext` from `grid/grid-context.ts`:
-  each of those imports is one warning, and the warnings are the list of couplings left.
+- The rule is at `error`, in the pre-commit hook too. A feature reaches the grid only through
+  its port (`core/contracts/*-port.ts`), which the component builds.
 
 ## Verification
 

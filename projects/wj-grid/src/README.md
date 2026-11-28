@@ -3,9 +3,10 @@
 ## Overview
 
 The source of `@wojciechjablonski/grid`. `WjGrid` (`grid/wj-grid.ts`) is the only component
-consumers use: an OnPush, signal-based, virtualized WAI-ARIA data grid. It builds one `GridContext`
-and hands it to feature classes (tooltip, resizing, move mode, mouse drag, header menu, column
-chooser), each owning one interaction. Pure helpers hold the logic that can be tested without a DOM
+consumers use: an OnPush, signal-based, virtualized WAI-ARIA data grid. It builds its owners in
+dependency order and hands each feature class (tooltip, focus, sorting, resizing, move mode, mouse
+drag, pinning, header menu, column chooser) its own port, a narrow interface in `core/contracts/`;
+each feature owns one interaction. Pure helpers hold the logic that can be tested without a DOM
 (order, resize keys, navigation, sorting, virtual range, placement). `public-api.ts` is the package
 entry point; everything it does not export is internal.
 
@@ -44,7 +45,8 @@ Public (`public-api.ts`):
   (`core/i18n/wj-grid-texts.ts`).
 - `WjGridSortKey`, `WjGridSortDirection` (`core/model/wj-grid-sort.ts`).
 
-Internal feature classes (each built with the `GridContext<T>` of `grid/grid-context.ts`):
+Internal feature classes (each built with its port from `core/contracts/`, e.g. `FocusPort<T>`
+for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 
 - `GridFocus` (`features/focus/grid-focus.ts`): the active cell and DOM focus, the only writer
   of both; `active` (read only), `activate`, `reclaim`, `holds`, `openCellAt`, `closeCell`,
@@ -71,6 +73,11 @@ Internal feature classes (each built with the `GridContext<T>` of `grid/grid-con
 - `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
   `sortFromHeader`, `sortFromMenu`, `sortSentence`, `onKey` (Enter on a sortable header), and the
   sort items of the header menu.
+- `GridView` (`grid/grid-view.ts`): what the template renders besides the models (`rendered`,
+  `headers`, `anyMenu`, `headerHeight`) and `pageRows`, the `ViewMetrics` of `GridFocus`.
+- `LateBound` (`grid/late-bound.ts`): a holder bound once in the constructor, for the two values
+  built after their readers (`MenuStatus`, `ViewMetrics`); reading it before `bind` throws in dev
+  mode.
 - `warnInDevMode` (`grid/dev-warnings.ts`): the dev-mode warnings about corrected inputs.
 - `GridAnnouncer` (`core/services/grid-announcer.ts`): `announcement`, `announce`, `announceLater`,
   `cancel`.

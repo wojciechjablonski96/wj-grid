@@ -11,7 +11,7 @@ import {
 } from '../../core/logic/resize-width';
 import { clamp } from '../../core/logic/clamp';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
-import type { GridContext } from '../../grid/grid-context';
+import type { ResizingPort } from '../../core/contracts/resizing-port';
 import type { Press } from './press';
 import { WidthItemId, widthMenuItems } from './width-menu-items';
 
@@ -36,7 +36,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   /** The gesture under way. A press is mutated in place, so identity tells a callback is its. */
   private readonly gesture = signal<ResizeGesture | null>(null);
 
-  constructor(private readonly grid: GridContext<T>) {
+  constructor(private readonly port: ResizingPort<T>) {
     super();
   }
 
@@ -67,8 +67,8 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
    */
   onKey(event: KeyboardEvent): KeyOutcome {
     if (this.gesture() === null) {
-      const active = this.grid.focus.active();
-      const header = active?.row === 0 ? this.grid.columnModel.resolved()[active.col] : undefined;
+      const active = this.port.focus.active();
+      const header = active?.row === 0 ? this.port.columnModel.resolved()[active.col] : undefined;
       if (
         !header?.source.resizable ||
         event.key !== 'Enter' ||
@@ -92,11 +92,11 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     if (event.key === 'Escape') {
       this.release();
       if (press.dragging) {
-        this.grid.announcer.announce(
-          this.grid.intl
+        this.port.announcer.announce(
+          this.port.intl
             .texts()
             .widthCancelled(
-              this.grid.columnModel.headerOf(press.columnId),
+              this.port.columnModel.headerOf(press.columnId),
               this.share(press.original),
             ),
         );
@@ -138,18 +138,18 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
       return false;
     }
     let placed = false;
-    const cell = this.grid.ownCell(event.target);
+    const cell = this.port.ownCell(event.target);
     if (cell?.dataset['row'] === '0' && event.button === 0 && event.isPrimary) {
-      const column = this.grid.columnModel.resolved().find((c) => c.id === mode.columnId);
-      const header = this.grid.headerCellOf(mode.columnId);
+      const column = this.port.columnModel.resolved().find((c) => c.id === mode.columnId);
+      const header = this.port.headerCellOf(mode.columnId);
       if (column && header) {
-        this.grid.columnModel.setDraft({
+        this.port.columnModel.setDraft({
           columnId: column.id,
           width: pointerWidth(
             event.clientX,
             header.getBoundingClientRect(),
-            this.grid.isRtl(),
-            this.grid.rootFontSize(),
+            this.port.isRtl(),
+            this.port.rootFontSize(),
             column.bounds,
           ),
           inMode: true,
@@ -169,14 +169,14 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   /** Focus left the header in resize mode: the width shown is kept (§ 4.1). */
   override onFocusLeft(focused: Element | null): void {
     const mode = this.resizeMode;
-    if (mode && focused !== this.grid.headerCellOf(mode.columnId)) {
+    if (mode && focused !== this.port.headerCellOf(mode.columnId)) {
       this.confirmResize();
     }
   }
 
   /** No tooltip while a width draft is shown: it would cover the edge (§ 6). */
   override suppressesTooltip(): boolean {
-    return this.grid.columnModel.draft() !== null;
+    return this.port.columnModel.draft() !== null;
   }
 
   /** A press on a resize handle: Pressed, then Dragging past the threshold, until it ends. */
@@ -191,14 +191,14 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     ) {
       return;
     }
-    const column = this.grid.columnModel.resolved().find((c) => c.id === columnId);
+    const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
     const handle = event.currentTarget as HTMLElement;
     if (!column) {
       return;
     }
     // A press on a handle during another gesture (move mode, § 6) only ends it.
-    if (this.grid.gestures.busy() && !this.isActive()) {
-      this.grid.endGesture('commit');
+    if (this.port.gestures.busy() && !this.isActive()) {
+      this.port.gestures.endGesture('commit');
       return;
     }
     // A press on a handle in resize mode confirms the mode first (§ 4.1); the host's own
@@ -248,8 +248,8 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
         return;
       }
       press.dragging = true;
-      this.grid.cellTooltip.hideTooltip();
-      this.grid.columnModel.setDraft({
+      this.port.cellTooltip.hideTooltip();
+      this.port.columnModel.setDraft({
         columnId: press.columnId,
         width: press.original,
         inMode: false,
@@ -260,7 +260,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
       press.frame = 0;
       const width = this.widthAt(press.columnId, press.lastX);
       if (this.pressed === press && width !== null) {
-        this.grid.columnModel.setDraft({ columnId: press.columnId, width, inMode: false });
+        this.port.columnModel.setDraft({ columnId: press.columnId, width, inMode: false });
       }
     });
   }
@@ -279,15 +279,15 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
       return;
     }
     // A click on the handle: resize mode, on the header that now holds focus.
-    const index = this.grid.columnModel.resolved().findIndex((c) => c.id === press.columnId);
+    const index = this.port.columnModel.resolved().findIndex((c) => c.id === press.columnId);
     if (index < 0) {
       this.gesture.set(null);
       return;
     }
     // The mode first, so the focus move does not open the tooltip.
-    this.enterResizeMode(this.grid.columnModel.resolved()[index], press.original, false);
-    this.grid.focus.activate({ row: 0, col: index });
-    this.grid.headerCellOf(press.columnId)?.focus({ preventScroll: true });
+    this.enterResizeMode(this.port.columnModel.resolved()[index], press.original, false);
+    this.port.focus.activate({ row: 0, col: index });
+    this.port.headerCellOf(press.columnId)?.focus({ preventScroll: true });
   }
 
   /**
@@ -296,7 +296,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
    * the fit is announced. Ignored when either press dragged.
    */
   onHandleDblClick(columnId: string): void {
-    const column = this.grid.columnModel.resolved().find((c) => c.id === columnId);
+    const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
     if (!column || this.pressed || this.lastPressDragged || this.previousPressDragged) {
       return;
     }
@@ -316,18 +316,18 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
       return;
     }
     if (width !== original) {
-      this.grid.columnModel.resize(column.id, width);
+      this.port.columnModel.resize(column.id, width);
     }
     this.finishResize();
-    this.say(() => this.grid.intl.texts().widthFitted(column.header, this.share(width)), later);
+    this.say(() => this.port.intl.texts().widthFitted(column.header, this.share(width)), later);
   }
 
   /** Announces now, or after a pause when focus has just moved. */
   private say(text: () => string, later: boolean): void {
     if (later) {
-      this.grid.announcer.announceLater(text);
+      this.port.announcer.announceLater(text);
     } else {
-      this.grid.announcer.announce(text());
+      this.port.announcer.announce(text());
     }
   }
 
@@ -370,32 +370,32 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
 
   /** The width that puts a column's trailing edge at `clientX`, or null if it is not shown. */
   widthAt(columnId: string, clientX: number): number | null {
-    const column = this.grid.columnModel.resolved().find((c) => c.id === columnId);
-    const header = this.grid.headerCellOf(columnId);
+    const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
+    const header = this.port.headerCellOf(columnId);
     if (!column || !header) {
       return null;
     }
     return pointerWidth(
       clientX,
       header.getBoundingClientRect(),
-      this.grid.isRtl(),
-      this.grid.rootFontSize(),
+      this.port.isRtl(),
+      this.port.rootFontSize(),
       column.bounds,
     );
   }
 
   enterResizeMode(column: WjGridResolvedColumn<T>, width: number, byKey: boolean): void {
-    this.grid.cellTooltip.hideTooltip();
+    this.port.cellTooltip.hideTooltip();
     // An open menu closes without moving focus (#265, § 5).
-    this.grid.menuStatus.close();
+    this.port.menuStatus.close();
     this.gesture.set({ kind: 'mode', columnId: column.id, original: width });
-    this.grid.columnModel.setDraft({ columnId: column.id, width, inMode: true });
+    this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
     // A click is followed by the focus move, which a screen reader reads first.
     this.say(
       () =>
-        this.grid.intl.texts().resizeStarted(column.header) +
+        this.port.intl.texts().resizeStarted(column.header) +
         ' ' +
-        this.grid.intl.texts().columnWidth(column.header, this.share(width)),
+        this.port.intl.texts().columnWidth(column.header, this.share(width)),
       !byKey,
     );
   }
@@ -403,31 +403,31 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   /** A key in resize mode, through the key table (§ 4.3). */
   onResizeKey(event: KeyboardEvent): void {
     const mode = this.resizeMode!;
-    const draft = this.grid.columnModel.draft();
-    const column = this.grid.columnModel.resolved().find((c) => c.id === mode.columnId);
+    const draft = this.port.columnModel.draft();
+    const column = this.port.columnModel.resolved().find((c) => c.id === mode.columnId);
     if (!column || draft?.columnId !== mode.columnId) {
       this.finishResize();
       return;
     }
     const result = applyResizeKey({ ...mode, draft: draft.width }, event, {
-      rtl: this.grid.isRtl(),
+      rtl: this.port.isRtl(),
       bounds: column.bounds,
     });
     if (result.preventDefault) {
       event.preventDefault();
     }
-    const texts = this.grid.intl.texts();
+    const texts = this.port.intl.texts();
     const header = column.header;
     const effect = result.effect;
     switch (effect.kind) {
       case 'step':
       case 'limit': {
         const width = result.state!.draft;
-        this.grid.columnModel.setDraft({ columnId: column.id, width, inMode: true });
+        this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
         if (effect.kind === 'step') {
-          this.grid.announcer.announceLater(() => texts.columnWidth(header, this.share(width)));
+          this.port.announcer.announceLater(() => texts.columnWidth(header, this.share(width)));
         } else {
-          this.grid.announcer.announce(
+          this.port.announcer.announce(
             effect.bound === 'min' ? texts.widthMinimum(header) : texts.widthMaximum(header),
           );
         }
@@ -438,9 +438,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
         // A draft, as a step: Escape still restores the width the mode began with.
         const width = this.fitWidth(column);
         if (width !== null) {
-          this.grid.columnModel.setDraft({ columnId: column.id, width, inMode: true });
-          this.grid.announcer.cancel();
-          this.grid.announcer.announce(texts.widthFitted(header, this.share(width)));
+          this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
+          this.port.announcer.cancel();
+          this.port.announcer.announce(texts.widthFitted(header, this.share(width)));
           this.revealEdge(column.id);
         }
         break;
@@ -452,7 +452,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
         this.confirmResize();
         break;
       case 'cancel':
-        this.grid.announcer.announce(texts.widthCancelled(header, this.share(mode.original)));
+        this.port.announcer.announce(texts.widthCancelled(header, this.share(mode.original)));
         this.finishResize();
         break;
     }
@@ -461,7 +461,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   /** Ends resize mode, writing the shown width if it changed. */
   confirmResize(): void {
     const mode = this.resizeMode;
-    const draft = this.grid.columnModel.draft();
+    const draft = this.port.columnModel.draft();
     if (!mode) {
       return;
     }
@@ -475,11 +475,11 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   /** Writes a finished resize to `widths`, once, and announces it; an unchanged width is silent. */
   commit(columnId: string, original: number, width: number): void {
     if (width !== original) {
-      this.grid.columnModel.resize(columnId, width);
-      this.grid.announcer.announce(
-        this.grid.intl
+      this.port.columnModel.resize(columnId, width);
+      this.port.announcer.announce(
+        this.port.intl
           .texts()
-          .widthSet(this.grid.columnModel.headerOf(columnId), this.share(width)),
+          .widthSet(this.port.columnModel.headerOf(columnId), this.share(width)),
       );
     }
     this.finishResize();
@@ -487,9 +487,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
 
   /** Removes a column's entry, so it goes back to its declared sizing. */
   resetWidth(column: WjGridResolvedColumn<T>, later = false): void {
-    this.grid.columnModel.resetWidth(column.id);
+    this.port.columnModel.resetWidth(column.id);
     this.finishResize();
-    this.say(() => this.grid.intl.texts().widthReset(column.header), later);
+    this.say(() => this.port.intl.texts().widthReset(column.header), later);
   }
 
   /**
@@ -497,9 +497,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
    * (#265, D12); entries of other ids stay, as the app may keep them for later.
    */
   resetAllWidths(): void {
-    this.grid.columnModel.resetAllWidths();
+    this.port.columnModel.resetAllWidths();
     this.finishResize();
-    this.say(() => this.grid.intl.texts().widthsReset, true);
+    this.say(() => this.port.intl.texts().widthsReset, true);
   }
 
   offersItems(column: WjGridColumn<T>): boolean {
@@ -510,15 +510,15 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
     return widthMenuItems(
       column.source,
-      this.grid.columns(),
-      this.grid.columnModel.widths(),
-      this.grid.intl.texts(),
+      this.port.columns(),
+      this.port.columnModel.widths(),
+      this.port.intl.texts(),
     );
   }
 
   /** The width items, announced after focus is back on the header (#265, § 6). */
   runMenuItem(columnId: string, id: string): void {
-    const column = this.grid.columnModel.resolved().find((c) => c.id === columnId);
+    const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
     if (!column) {
       return;
     }
@@ -540,27 +540,27 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
 
   /** Leaves Pressed, Dragging and resize mode, showing `widths` again. */
   finishResize(): void {
-    this.grid.announcer.cancel();
+    this.port.announcer.cancel();
     if (this.resizeMode) {
       this.gesture.set(null);
     }
-    this.grid.gate.clear();
-    this.grid.columnModel.clearDraft();
-    if (this.grid.injector.get(DestroyRef).destroyed) {
+    this.port.gate.clear();
+    this.port.columnModel.clearDraft();
+    if (this.port.injector.get(DestroyRef).destroyed) {
       // The grid is being destroyed (a gesture cancelled on destroy): nothing renders again.
       return;
     }
     // The tooltip was held back during the gesture: offer it again on the focused header.
     afterNextRender(
       () => {
-        const focused = this.grid.host.ownerDocument.activeElement;
-        const cell = this.grid.focus.holds() ? this.grid.ownCell(focused) : null;
-        const truncated = cell === focused ? this.grid.cellTooltip.tooltipTarget(cell) : null;
-        if (truncated && !this.grid.columnModel.draft()) {
-          this.grid.cellTooltip.showTooltip(truncated, true);
+        const focused = this.port.host.ownerDocument.activeElement;
+        const cell = this.port.focus.holds() ? this.port.ownCell(focused) : null;
+        const truncated = cell === focused ? this.port.cellTooltip.tooltipTarget(cell) : null;
+        if (truncated && !this.port.columnModel.draft()) {
+          this.port.cellTooltip.showTooltip(truncated, true);
         }
       },
-      { injector: this.grid.injector },
+      { injector: this.port.injector },
     );
   }
 
@@ -569,38 +569,38 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     afterNextRender(
       {
         write: () => {
-          const header = this.grid.headerCellOf(columnId);
+          const header = this.port.headerCellOf(columnId);
           if (!header) {
             return;
           }
-          const box = this.grid.host.getBoundingClientRect();
+          const box = this.port.host.getBoundingClientRect();
           const rect = header.getBoundingClientRect();
-          const start = box.left + this.grid.host.clientLeft;
-          if (this.grid.isRtl()) {
+          const start = box.left + this.port.host.clientLeft;
+          if (this.port.isRtl()) {
             const overflow = start - rect.left;
             if (overflow > 0) {
-              this.grid.host.scrollLeft -= overflow;
+              this.port.host.scrollLeft -= overflow;
             }
           } else {
-            const overflow = rect.right - (start + this.grid.host.clientWidth);
+            const overflow = rect.right - (start + this.port.host.clientWidth);
             if (overflow > 0) {
-              this.grid.host.scrollLeft += overflow;
+              this.port.host.scrollLeft += overflow;
             }
           }
         },
       },
-      { injector: this.grid.injector },
+      { injector: this.port.injector },
     );
   }
 
   /** A column's width now, in rem: its resized width, else its rendered one, clamped. */
   currentWidth(column: WjGridResolvedColumn<T>): number {
-    const resized = this.grid.columnModel.resizedWidth(column);
+    const resized = this.port.columnModel.resizedWidth(column);
     if (resized !== null) {
       return resized;
     }
-    const width = this.grid.headerCellOf(column.id)?.getBoundingClientRect().width ?? 0;
-    return clampWidth(width / this.grid.rootFontSize(), column.bounds);
+    const width = this.port.headerCellOf(column.id)?.getBoundingClientRect().width ?? 0;
+    return clampWidth(width / this.port.rootFontSize(), column.bounds);
   }
 
   /**
@@ -608,21 +608,21 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
    * then clamped to the bounds. Rows outside the rendered range are not measured.
    */
   private fitWidth(column: WjGridResolvedColumn<T>): number | null {
-    const index = this.grid.columnModel.resolved().indexOf(column);
-    const header = index < 0 ? null : this.grid.cellAt(0, index);
+    const index = this.port.columnModel.resolved().indexOf(column);
+    const header = index < 0 ? null : this.port.cellAt(0, index);
     if (!header) {
       return null;
     }
     const cells = Array.from(
-      this.grid.host.querySelectorAll<HTMLElement>(`[data-wj-grid-cell][data-col="${index}"]`),
-    ).filter((cell) => cell !== header && cell.closest('wj-grid') === this.grid.host);
-    const width = measureFit(header, cells, this.grid.rootFontSize());
+      this.port.host.querySelectorAll<HTMLElement>(`[data-wj-grid-cell][data-col="${index}"]`),
+    ).filter((cell) => cell !== header && cell.closest('wj-grid') === this.port.host);
+    const width = measureFit(header, cells, this.port.rootFontSize());
     return clamp(width, column.bounds.min, column.bounds.max);
   }
 
   /** A width as a fraction of the grid's visible width, for the announcements. */
   share(rem: number): number {
-    const width = this.grid.host.clientWidth;
-    return width > 0 ? (rem * this.grid.rootFontSize()) / width : 0;
+    const width = this.port.host.clientWidth;
+    return width > 0 ? (rem * this.port.rootFontSize()) / width : 0;
   }
 }

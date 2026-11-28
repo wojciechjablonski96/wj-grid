@@ -1,0 +1,34 @@
+import type { Injector, Signal } from '@angular/core';
+import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridColumn } from '../model/wj-grid-column';
+import type { GridAnnouncer } from '../services/grid-announcer';
+import type { ColumnCommands, ColumnReads } from './column-commands';
+import type { FocusCommands } from './focus-commands';
+import type { GestureCommands } from './gesture-commands';
+import type { MenuStatus } from './menu-status';
+import type { TooltipCommands } from './tooltip-commands';
+
+/** What `ColumnResizing` reads of the grid and calls on other owners (ADR-0007). */
+export interface ResizingPort<T> {
+  readonly host: HTMLElement;
+  readonly injector: Injector;
+  readonly intl: Pick<WjGridIntl, 'texts'>;
+  readonly announcer: Pick<GridAnnouncer, 'announce' | 'announceLater' | 'cancel'>;
+  readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  readonly rootFontSize: Signal<number>;
+  readonly columnModel: Pick<
+    ColumnReads<T>,
+    'resolved' | 'widths' | 'draft' | 'headerOf' | 'resizedWidth'
+  > &
+    Pick<ColumnCommands, 'resize' | 'resetWidth' | 'resetAllWidths' | 'setDraft' | 'clearDraft'>;
+  readonly gestures: Pick<GestureCommands, 'busy' | 'endGesture'>;
+  readonly gate: { clear(): void };
+  readonly cellTooltip: Pick<TooltipCommands, 'tooltipTarget' | 'showTooltip' | 'hideTooltip'>;
+  readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'holds'>;
+  /** Late-bound: the header menu is built after resizing. */
+  readonly menuStatus: Pick<MenuStatus, 'close'>;
+  cellAt(row: number, col: number): HTMLElement | null;
+  headerCellOf(columnId: string): HTMLElement | null;
+  ownCell(target: EventTarget | null): HTMLElement | null;
+  isRtl(): boolean;
+}

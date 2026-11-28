@@ -1,5 +1,6 @@
+import type { TooltipCommands } from '../../core/contracts/tooltip-commands';
 import { isTruncated, placeTooltip } from '../../core/logic/placement';
-import type { GridContext } from '../../grid/grid-context';
+import type { TooltipPort } from '../../core/contracts/tooltip-port';
 
 /** How long the pointer rests on a truncated cell before its tooltip shows, in ms. */
 const TOOLTIP_SHOW_DELAY = 500;
@@ -10,7 +11,7 @@ const TOOLTIP_HIDE_DELAY = 300;
  * The tooltip that shows the full text of a truncated cell or header: on pointer rest, on focus,
  * and held back while a resize, a move or a menu is in progress.
  */
-export class CellTooltip<T> {
+export class CellTooltip<T> implements TooltipCommands {
   /** The cell whose text the open tooltip shows. */
   private tooltipCell: HTMLElement | null = null;
 
@@ -33,15 +34,15 @@ export class CellTooltip<T> {
     }
   };
 
-  constructor(private readonly grid: GridContext<T>) {}
+  constructor(private readonly port: TooltipPort<T>) {}
 
   onPointerOver(event: PointerEvent): void {
-    if (this.grid.tooltip().nativeElement.contains(event.target as Node)) {
+    if (this.port.tooltip().nativeElement.contains(event.target as Node)) {
       // The pointer moved onto the tooltip: it stays open.
       clearTimeout(this.hideTimer);
       return;
     }
-    if (this.grid.gestures.tooltipSuppressed()) {
+    if (this.port.gestures.tooltipSuppressed()) {
       return;
     }
     if (this.tooltipByFocus && this.tooltipCell) {
@@ -70,7 +71,7 @@ export class CellTooltip<T> {
   onPointerOut(event: PointerEvent): void {
     const to = event.relatedTarget instanceof Node ? event.relatedTarget : null;
     const inside = (element: HTMLElement | null): boolean => !!to && !!element?.contains(to);
-    if (inside(this.grid.tooltip().nativeElement) || inside(this.tooltipCell)) {
+    if (inside(this.port.tooltip().nativeElement) || inside(this.tooltipCell)) {
       return;
     }
     if (inside(this.pendingTooltipCell)) {
@@ -87,12 +88,12 @@ export class CellTooltip<T> {
 
   /** A text cell (no template) or a header of this grid whose text is cut off, else null. */
   tooltipTarget(target: EventTarget | null): HTMLElement | null {
-    const cell = this.grid.ownCell(target);
+    const cell = this.port.ownCell(target);
     if (!cell) {
       return null;
     }
     const header = cell.getAttribute('role') === 'columnheader';
-    if (!header && this.grid.columnModel.resolved()[Number(cell.dataset['col'])]?.cell) {
+    if (!header && this.port.columnModel.resolved()[Number(cell.dataset['col'])]?.cell) {
       return null;
     }
     // A header's text sits in its own span, next to the sort indicator (#260): measure that.
@@ -101,14 +102,14 @@ export class CellTooltip<T> {
   }
 
   showTooltip(cell: HTMLElement, byFocus: boolean): void {
-    if (this.grid.menuStatus.isOpen()) {
+    if (this.port.menuStatus.isOpen()) {
       // It would cover the menu or the header it belongs to (#265).
       return;
     }
     clearTimeout(this.showTimer);
     clearTimeout(this.hideTimer);
     this.pendingTooltipCell = null;
-    const tip = this.grid.tooltip().nativeElement;
+    const tip = this.port.tooltip().nativeElement;
     tip.textContent = cell.textContent?.trim() ?? '';
     if (!tip.matches(':popover-open')) {
       tip.showPopover();
@@ -116,7 +117,7 @@ export class CellTooltip<T> {
     this.tooltipCell = cell;
     this.tooltipByFocus = byFocus;
     this.positionTooltip();
-    this.grid.host.ownerDocument.addEventListener('keydown', this.onTooltipEscape, true);
+    this.port.host.ownerDocument.addEventListener('keydown', this.onTooltipEscape, true);
   }
 
   hideTooltip(): void {
@@ -124,8 +125,8 @@ export class CellTooltip<T> {
     clearTimeout(this.hideTimer);
     this.pendingTooltipCell = null;
     this.tooltipCell = null;
-    this.grid.host.ownerDocument.removeEventListener('keydown', this.onTooltipEscape, true);
-    const tip = this.grid.tooltip().nativeElement;
+    this.port.host.ownerDocument.removeEventListener('keydown', this.onTooltipEscape, true);
+    const tip = this.port.tooltip().nativeElement;
     if (tip.matches(':popover-open')) {
       tip.hidePopover();
     }
@@ -161,21 +162,21 @@ export class CellTooltip<T> {
     if (!cell) {
       return;
     }
-    const tip = this.grid.tooltip().nativeElement;
-    const page = this.grid.host.ownerDocument.documentElement;
+    const tip = this.port.tooltip().nativeElement;
+    const page = this.port.host.ownerDocument.documentElement;
     const { top, left } = placeTooltip(
       cell.getBoundingClientRect(),
       { width: tip.offsetWidth, height: tip.offsetHeight },
       { width: page.clientWidth, height: page.clientHeight },
       4,
-      this.grid.isRtl(),
+      this.port.isRtl(),
     );
     tip.style.top = top + 'px';
     tip.style.left = left + 'px';
   }
 
   private inView(cell: HTMLElement): boolean {
-    const box = this.grid.host.getBoundingClientRect();
+    const box = this.port.host.getBoundingClientRect();
     const rect = cell.getBoundingClientRect();
     return (
       rect.bottom > box.top &&

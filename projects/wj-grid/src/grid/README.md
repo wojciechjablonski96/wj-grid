@@ -3,7 +3,10 @@
 ## Overview
 
 The top layer of `@wojciechjablonski/grid` (ADR-0007): the `WjGrid` component (`wj-grid.ts`,
-`.html`, `.scss`), the `GridContext` it hands to features (`grid-context.ts`), `ClickGate`
+`.html`, `.scss`), which builds every owner in dependency order and hands each feature its
+port, `GridView` (`grid-view.ts`: what the template renders, and `pageRows`), `LateBound`
+(`late-bound.ts`: the holders of `MenuStatus` and `ViewMetrics`, built after their readers),
+`ClickGate`
 (`click-gate.ts`: whether the click that ends a press may sort), `GestureList` (`gestures.ts`:
 which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where a key goes),
 `ColumnModel` (`column-model.ts`: the columns as shown, and the only writer of the four
@@ -23,6 +26,8 @@ with their helpers (`testing/grid-dom.ts`, spec-only).
 - The DOM specs import the grid only through `@wojciechjablonski/grid`, so moving a file never
   changes them.
 - `testing/` is excluded from the library build (`tsconfig.lib.json`).
+- No port holds a `WritableSignal`, at any depth: `ports.spec.ts` checks each of them at
+  compile time, so only an owner writes its state (ADR-0007).
 
 ## Verification
 

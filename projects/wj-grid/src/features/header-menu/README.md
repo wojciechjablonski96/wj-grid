@@ -9,8 +9,8 @@ builder next to it (`sort-menu-items.ts`, `width-menu-items.ts`, `pin-menu-items
 `move-menu-items.ts`, `column-menu-items.ts`) and running its own items. `HeaderMenuState` is the
 grid-side controller that tracks the open menu and hands a chosen item to its contributor;
 `WjGridHeaderMenu` is the presentational popover with the WAI-ARIA menu pattern, placement and dismissal. Nothing here is
-exported from `../../public-api.ts`; it is used by `../../grid/wj-grid.ts` through `GridContext`
-(`../../grid/grid-context.ts`).
+exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with its
+`HeaderMenuPort` (`../../core/contracts/header-menu-port.ts`).
 
 ## Interface
 
@@ -20,7 +20,7 @@ exported from `../../public-api.ts`; it is used by `../../grid/wj-grid.ts` throu
   (`'sort' | 'width' | 'pin' | 'column'`).
 - `MenuContributor<T>` (same file): `offersItems(column)` (whether the column has a menu because
   of this contributor), `menuItems(column)`, `runMenuItem(columnId, id)`.
-- `HeaderMenuState<T>` (`header-menu-state.ts`): controller built with a `GridContext<T>` and the
+- `HeaderMenuState<T>` (`header-menu-state.ts`): controller built with a `HeaderMenuPort<T>` and the
   contributor list, in menu order.
   - Signals: `menuColumn` (open column id or `null`); computed `menuItemsOf` (one item list per
     contributor) and `menuLabel` (`menuLabel` text).

@@ -4,7 +4,6 @@ import { WjGridIntl } from '../../core/i18n/wj-grid-intl';
 import type { ActiveCell } from '../../core/logic/grid-navigation';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { WjGridSortKey, effectiveKeys } from '../../core/model/wj-grid-sort';
-import type { GridAnnouncer } from '../../core/services/grid-announcer';
 import { GridSorting } from './grid-sorting';
 
 const HEADERS: Record<string, string> = { name: 'Name', age: 'Age', note: 'Note' };
@@ -28,17 +27,15 @@ function setUp(sortKeys: WjGridSortKey[] = []) {
   const keys = computed(() => effectiveKeys(sort(), (id) => sortableIds().has(id)));
   const announcer = { announce: vi.fn(), announceLater: vi.fn() };
   const sorting = new GridSorting(sort, {
-    resolved,
-    sortableIds,
-    headerOf: (id) => HEADERS[id] ?? id,
+    columnModel: { resolved, sortableIds, headerOf: (id) => HEADERS[id] ?? id },
     sortKeys: keys,
     sortState: computed(
       () =>
         new Map(keys().map((k, i) => [k.columnId, { direction: k.direction, position: i + 1 }])),
     ),
     intl: TestBed.inject(WjGridIntl),
-    announcer: announcer as unknown as GridAnnouncer,
-    active,
+    announcer,
+    focus: { active },
   });
   const enter = (init: KeyboardEventInit = {}) =>
     new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, ...init });

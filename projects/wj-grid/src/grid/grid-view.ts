@@ -1,0 +1,165 @@
+import { Signal, computed } from '@angular/core';
+import type { ViewMetrics } from '../core/contracts/view-metrics';
+import { ActiveCell, pageRows } from '../core/logic/grid-navigation';
+import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
+import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
+
+/**
+ * The least height of the header row when a column sorts or resizes, in rem: 48 px of cell at a
+ * 16 px root, plus the row's 1 px bottom border, which sits inside its height (#260, D7).
+ */
+const HEADER_MIN_HEIGHT = 3.0625;
+
+/** What a shown header binds besides its column and size. */
+export interface HeaderView {
+  /** Its alignment, as `justify-content`. */
+  readonly justify: string;
+  /** Whether it has a header menu. */
+  readonly menu: boolean;
+  readonly ariaSort: string | null;
+  readonly describedBy: string | null;
+  /** Its sort direction, or 'none', for the CSS-drawn indicator. */
+  readonly sort: WjGridSortDirection | 'none';
+  /** Its position among several sort keys, for the indicator; null with one key or none. */
+  readonly sortPosition: number | null;
+}
+
+/** A rendered row: the item, its index in the data and its offset from the top of the body. */
+export interface RenderedRow<T> {
+  readonly row: T;
+  readonly index: number;
+  /** In rem. */
+  readonly offset: number;
+}
+
+/** What {@link GridView} reads. */
+export interface GridViewInputs<T> {
+  /** The declared columns. */
+  readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  /** The shown columns, by position. */
+  readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
+  /** The sorted rows. */
+  readonly items: Signal<readonly T[]>;
+  /** The rows in view, plus a few: `[first, end)`. */
+  readonly range: Signal<{ readonly first: number; readonly end: number }>;
+  readonly sortKeys: Signal<readonly WjGridSortKey[]>;
+  readonly sortState: Signal<
+    ReadonlyMap<string, { direction: WjGridSortDirection; position: number }>
+  >;
+  readonly active: Signal<ActiveCell | null>;
+  readonly hasMenu: (column: WjGridColumn<T>) => boolean;
+  /** The row height in rem. */
+  readonly rowHeight: Signal<number>;
+  readonly rootFontSize: Signal<number>;
+  /** The height of the box that scrolls, in px. */
+  readonly viewportHeight: Signal<number>;
+  /** Per-grid id prefix for the descriptions of headers. */
+  readonly gridId: string;
+}
+
+/** A header cell is a flex row (text and sort indicator): its alignment as `justify-content`. */
+function justifyOf(align: WjGridAlign): string {
+  if (align === 'center') {
+    return 'center';
+  }
+  return align === 'end' ? 'flex-end' : 'flex-start';
+}
+
+/**
+ * What the template renders besides the models (ADR-0007): the rows in the DOM, what each header
+ * binds, and the header row's height. Built last, as it reads the header menu.
+ */
+export class GridView<T> implements ViewMetrics {
+  /** A header has a menu (D10); hidden columns count, as for sorting and resizing. */
+  readonly anyMenu = computed(() => this.inputs.columns().some((c) => this.inputs.hasMenu(c)));
+
+  /**
+   * The header row's height in rem: the row height, and at least 48 px when a header has a menu
+   * (D10): a column sorts, resizes or hides, or the column chooser is available.
+   */
+  readonly headerHeight = computed(() =>
+    this.anyMenu() ? Math.max(this.inputs.rowHeight(), HEADER_MIN_HEIGHT) : this.inputs.rowHeight(),
+  );
+
+  /**
+   * The rows to render, in data order: the rows in view, plus the active row when it is outside
+   * them, so the element that holds focus is never destroyed by scrolling.
+   */
+  readonly rendered = computed(() => {
+    const { first, end } = this.inputs.range();
+    const items = this.inputs.items();
+    const height = this.inputs.rowHeight();
+    const entry = (index: number): RenderedRow<T> => ({
+      row: items[index],
+      index,
+      offset: index * height,
+    });
+    const activeIndex = (this.inputs.active()?.row ?? 0) - 1;
+    const isDataRow = activeIndex >= 0 && activeIndex < items.length;
+    const rows: RenderedRow<T>[] = [];
+    if (isDataRow && activeIndex < first) {
+      rows.push(entry(activeIndex));
+    }
+    for (let index = first; index < end; index++) {
+      rows.push(entry(index));
+    }
+    if (isDataRow && activeIndex >= end) {
+      rows.push(entry(activeIndex));
+    }
+    return rows;
+  });
+
+  /**
+   * What each shown header binds besides its column, computed once per change rather than once
+   * per binding: whether it has a menu, its alignment, its sort indicator, `aria-sort` and
+   * `aria-describedby`.
+   */
+  readonly headers = computed(() => {
+    const gridId = this.inputs.gridId;
+    const sort = this.inputs.sortState();
+    const several = this.inputs.sortKeys().length > 1;
+    return new Map<string, HeaderView>(
+      this.inputs.resolved().map((column) => {
+        const state = sort.get(column.id);
+        const menu = this.inputs.hasMenu(column.source);
+        // The shared hints, and the sort position of a secondary key.
+        const ids = [
+          column.source.sortable ? `${gridId}-sort-hint` : null,
+          column.source.resizable ? `${gridId}-resize-hint` : null,
+          menu ? `${gridId}-menu-hint` : null,
+          (state?.position ?? 0) > 1 ? `${gridId}-sort-${column.id}` : null,
+        ].filter((id) => id !== null);
+        return [
+          column.id,
+          {
+            menu,
+            justify: justifyOf(column.align),
+            // Only the primary key's (WAI-ARIA: one header at a time).
+            ariaSort:
+              column.source.sortable && state?.position === 1
+                ? state.direction === 'asc'
+                  ? 'ascending'
+                  : 'descending'
+                : null,
+            describedBy: ids.length > 0 ? ids.join(' ') : null,
+            sort: state?.direction ?? 'none',
+            sortPosition: several ? (state?.position ?? null) : null,
+          },
+        ];
+      }),
+    );
+  });
+
+  constructor(private readonly inputs: GridViewInputs<T>) {}
+
+  /** The rows in one page, for PageUp and PageDown. */
+  pageRows(): number {
+    const rem = this.inputs.rootFontSize();
+    return pageRows(
+      this.inputs.viewportHeight(),
+      this.headerHeight() * rem,
+      this.inputs.rowHeight() * rem,
+    );
+  }
+}

@@ -1,0 +1,17 @@
+import type { ElementRef, Signal } from '@angular/core';
+import type { ColumnReads } from './column-commands';
+import type { GestureCommands } from './gesture-commands';
+import type { MenuStatus } from './menu-status';
+
+/** What `CellTooltip` reads of the grid (ADR-0007). */
+export interface TooltipPort<T> {
+  readonly host: HTMLElement;
+  /** The tooltip element, a popover in the grid's template. */
+  readonly tooltip: Signal<ElementRef<HTMLElement>>;
+  readonly columnModel: Pick<ColumnReads<T>, 'resolved'>;
+  readonly gestures: Pick<GestureCommands, 'tooltipSuppressed'>;
+  /** Late-bound: the header menu is built after the tooltip. */
+  readonly menuStatus: Pick<MenuStatus, 'isOpen'>;
+  isRtl(): boolean;
+  ownCell(target: EventTarget | null): HTMLElement | null;
+}

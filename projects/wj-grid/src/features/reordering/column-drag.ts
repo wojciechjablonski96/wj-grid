@@ -10,7 +10,7 @@ import {
 } from '../../core/logic/column-order';
 import { clamp } from '../../core/logic/clamp';
 import { groupOf } from '../../core/logic/pin-layout';
-import type { GridContext } from '../../grid/grid-context';
+import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
 import type { ColumnPress } from './column-press';
 
 /** The band along each edge of the grid where a column drag scrolls it sideways, in rem (§ 9). */
@@ -37,18 +37,18 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     if (line === undefined || line === null) {
       return null;
     }
-    const rem = this.grid.rootFontSize();
+    const rem = this.port.rootFontSize();
     return {
       left: line / rem,
-      top: this.grid.scrollTop() / rem,
-      height: this.grid.viewportHeight() / rem,
+      top: this.port.scrollTop() / rem,
+      height: this.port.viewportHeight() / rem,
     };
   });
 
   /** The mouse press on a header under way. Mutated in place, so identity tells it is the same. */
   private readonly press = signal<ColumnPress | null>(null);
 
-  constructor(private readonly grid: GridContext<T>) {
+  constructor(private readonly port: ColumnDragPort<T>) {
     super();
   }
 
@@ -78,7 +78,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       } else {
         this.endColumnPress();
       }
-      this.grid.gate.swallowNext();
+      this.port.gate.swallowNext();
     }
     return 'stop';
   }
@@ -120,14 +120,14 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       event.pointerType !== 'mouse' ||
       event.button !== 0 ||
       !event.isPrimary ||
-      !this.grid.reorderColumns() ||
-      this.grid.gestures.busy() ||
+      !this.port.reorderColumns() ||
+      this.port.gestures.busy() ||
       cell.dataset['row'] !== '0' ||
       target.closest('[data-wj-grid-no-sort], .resize-handle')
     ) {
       return false;
     }
-    const column = this.grid.columnModel.resolved()[Number(cell.dataset['col'])];
+    const column = this.port.columnModel.resolved()[Number(cell.dataset['col'])];
     if (!column) {
       return false;
     }
@@ -175,10 +175,10 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       return;
     }
     press.dragging = true;
-    press.stuck = this.grid.columnModel.pinLayout().side.has(press.columnId);
+    press.stuck = this.port.columnModel.pinLayout().side.has(press.columnId);
     press.bounds = this.headerBounds(press.columnId, press.stuck);
     press.lastTime = performance.now();
-    this.grid.cellTooltip.hideTooltip();
+    this.port.cellTooltip.hideTooltip();
     this.columnDrag.set({ line: null });
     press.frame = requestAnimationFrame((time) => this.dragFrame(press, time));
   }
@@ -201,11 +201,11 @@ export class ColumnDrag<T> extends GestureOwnerBase {
         press.lastX,
         left,
         right,
-        EDGE_SCROLL_ZONE * this.grid.rootFontSize(),
+        EDGE_SCROLL_ZONE * this.port.rootFontSize(),
         elapsed,
       );
       if (step !== 0) {
-        this.grid.host.scrollLeft += step;
+        this.port.host.scrollLeft += step;
       }
     }
     const target = this.dropAt(press, press.lastX);
@@ -246,8 +246,8 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   cancelColumnDrag(): void {
     const press = this.endColumnPress();
     if (press) {
-      this.grid.announcer.announce(
-        this.grid.intl.texts().moveCancelled(...this.grid.moving.placeOf(press.columnId)),
+      this.port.announcer.announce(
+        this.port.intl.texts().moveCancelled(...this.port.moving.placeOf(press.columnId)),
       );
     }
   }
@@ -273,31 +273,31 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       // The header is gone with its column.
     }
     if (press.dragging) {
-      this.grid.gate.swallowNext();
+      this.port.gate.swallowNext();
     }
     return press;
   }
 
   /** Writes the order with the column moved to `target`, once, and announces its place. */
   dropColumn(columnId: string, target: MoveTarget): void {
-    this.grid.columnModel.move([
-      ...move(this.grid.columnModel.effectiveIds(), columnId, target.anchorId, target.side),
+    this.port.columnModel.move([
+      ...move(this.port.columnModel.effectiveIds(), columnId, target.anchorId, target.side),
     ]);
-    this.grid.announcer.announce(
-      this.grid.intl.texts().columnMoved(...this.grid.moving.placeOf(columnId)),
+    this.port.announcer.announce(
+      this.port.intl.texts().columnMoved(...this.port.moving.placeOf(columnId)),
     );
   }
 
   /** The drop target for a pointer at viewport x `clientX`, or null if nothing would change. */
   dropAt(press: ColumnPress, clientX: number): MoveTarget | null {
-    const x = clientX - this.visibleBox().left + (press.stuck ? 0 : this.grid.host.scrollLeft);
-    return dropTarget(press.bounds, x, this.grid.isRtl(), press.columnId);
+    const x = clientX - this.visibleBox().left + (press.stuck ? 0 : this.port.host.scrollLeft);
+    return dropTarget(press.bounds, x, this.port.isRtl(), press.columnId);
   }
 
   /** The visible box of the grid in viewport x: its padding box, without the scrollbar. */
   private visibleBox(): { left: number; right: number } {
-    const left = this.grid.host.getBoundingClientRect().left + this.grid.host.clientLeft;
-    return { left, right: left + this.grid.host.clientWidth };
+    const left = this.port.host.getBoundingClientRect().left + this.port.host.clientLeft;
+    return { left, right: left + this.port.host.clientWidth };
   }
 
   /**
@@ -312,9 +312,9 @@ export class ColumnDrag<T> extends GestureOwnerBase {
 
   /** The stuck widths at the left and at the right of the grid, in px. */
   private stuckInsets(): [number, number] {
-    const layout = this.grid.columnModel.pinLayout();
-    const rem = this.grid.rootFontSize();
-    const [left, right] = this.grid.isRtl()
+    const layout = this.port.columnModel.pinLayout();
+    const rem = this.port.rootFontSize();
+    const [left, right] = this.port.isRtl()
       ? [layout.end, layout.start]
       : [layout.start, layout.end];
     return [left * rem, right * rem];
@@ -327,15 +327,15 @@ export class ColumnDrag<T> extends GestureOwnerBase {
    * seen for a stuck group.
    */
   private headerBounds(columnId: string, stuck: boolean): HeaderBounds[] {
-    const origin = this.visibleBox().left - (stuck ? 0 : this.grid.host.scrollLeft);
-    const ids = this.grid.columnModel.resolved().map((c) => c.id);
-    const group = groupOf(ids, this.grid.columnModel.chosenSides(), columnId);
+    const origin = this.visibleBox().left - (stuck ? 0 : this.port.host.scrollLeft);
+    const ids = this.port.columnModel.resolved().map((c) => c.id);
+    const group = groupOf(ids, this.port.columnModel.chosenSides(), columnId);
     const bounds: HeaderBounds[] = [];
-    for (const column of this.grid.columnModel.resolved()) {
+    for (const column of this.port.columnModel.resolved()) {
       if (!group.has(column.id)) {
         continue;
       }
-      const rect = this.grid.headerCellOf(column.id)?.getBoundingClientRect();
+      const rect = this.port.headerCellOf(column.id)?.getBoundingClientRect();
       if (rect) {
         bounds.push({ id: column.id, left: rect.left - origin, right: rect.right - origin });
       }
@@ -349,7 +349,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
    */
   private lineOf(press: ColumnPress, target: MoveTarget): number | null {
     const line = this.lineAt(press.bounds, target);
-    const scroll = this.grid.host.scrollLeft;
+    const scroll = this.port.host.scrollLeft;
     if (line === null) {
       return null;
     }
@@ -357,9 +357,9 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       return line + scroll;
     }
     const [left, right] = this.stuckInsets();
-    const half = DROP_LINE_HALF * this.grid.rootFontSize();
+    const half = DROP_LINE_HALF * this.port.rootFontSize();
     const min = left > 0 ? scroll + left + half : -Infinity;
-    const max = right > 0 ? scroll + this.grid.host.clientWidth - right - half : Infinity;
+    const max = right > 0 ? scroll + this.port.host.clientWidth - right - half : Infinity;
     return clamp(line, min, max);
   }
 
@@ -373,8 +373,8 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       return null;
     }
     const leading = target.side === 'before';
-    const edge = leading !== this.grid.isRtl() ? anchor.left : anchor.right;
-    const half = DROP_LINE_HALF * this.grid.rootFontSize();
+    const edge = leading !== this.port.isRtl() ? anchor.left : anchor.right;
+    const half = DROP_LINE_HALF * this.port.rootFontSize();
     const start = Math.min(...bounds.map((b) => b.left)) + half;
     const end = Math.max(...bounds.map((b) => b.right)) - half;
     return clamp(edge, start, end);

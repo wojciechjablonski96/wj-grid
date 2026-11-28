@@ -1,4 +1,5 @@
 import { DestroyRef, Signal, linkedSignal } from '@angular/core';
+import type { ActivateOptions, FocusCommands } from '../../core/contracts/focus-commands';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import {
   ActiveCell,
@@ -13,17 +14,7 @@ import {
   unparkWidgets,
   widgetsOf,
 } from '../../core/logic/grid-widgets';
-import type { GridContext } from '../../grid/grid-context';
-
-/** How `activate` changes focus besides the active cell. */
-export interface ActivateOptions {
-  /** How the next `sync()` scrolls the cell into view; `null` (the default) leaves the scroll. */
-  readonly reveal?: 'top' | 'nearest' | null;
-  /** The grid takes DOM focus back on the next `sync()`, as when focus was in a menu. */
-  readonly claimFocus?: boolean;
-  /** The user moved the cell (keys): recovery after a data change follows it. */
-  readonly moved?: boolean;
-}
+import type { FocusPort } from '../../core/contracts/focus-port';
 
 /**
  * The active cell (the single Tab stop) and DOM focus inside the grid: which cell is active and in
@@ -31,7 +22,7 @@ export interface ActivateOptions {
  * the reveal the next render does. The only writer of that state (ADR-0007); the other features
  * call its commands.
  */
-export class GridFocus<T> implements KeyHandler {
+export class GridFocus<T> implements KeyHandler, FocusCommands {
   /** The user has moved or focused a cell (keys, click, Tab entry). */
   private moved = false;
 
@@ -52,8 +43,8 @@ export class GridFocus<T> implements KeyHandler {
     ActiveCell | null
   >({
     source: () => ({
-      keys: this.grid.rowKeys(),
-      ids: this.grid.columnModel.resolved().map((c) => c.id),
+      keys: this.port.rowKeys(),
+      ids: this.port.columnModel.resolved().map((c) => c.id),
     }),
     computation: (source, previous) =>
       recoverFocus(previous?.value ?? null, source.keys, source.ids, this.moved),
@@ -65,7 +56,7 @@ export class GridFocus<T> implements KeyHandler {
    */
   readonly active: Signal<ActiveCell | null> = this.current.asReadonly();
 
-  constructor(private readonly grid: GridContext<T>) {}
+  constructor(private readonly port: FocusPort<T>) {}
 
   /**
    * Makes the cell at `position` active, in navigation mode. Writes, in this order, the focus
@@ -83,7 +74,7 @@ export class GridFocus<T> implements KeyHandler {
     if (options.reveal !== undefined) {
       this.revealPending = options.reveal;
     }
-    this.current.set(this.grid.activeAt(position));
+    this.current.set(this.port.activeAt(position));
   }
 
   /** The grid takes DOM focus back on the next `sync()` (focus was in a menu that closes). */
@@ -103,7 +94,7 @@ export class GridFocus<T> implements KeyHandler {
     }
     unparkWidgets(cell);
     this.openCell = cell;
-    this.current.set({ ...this.grid.activeAt(positionOf(cell)), mode: 'interaction' });
+    this.current.set({ ...this.port.activeAt(positionOf(cell)), mode: 'interaction' });
   }
 
   /** Parks the open cell's widgets again and switches back to navigation mode. */
@@ -124,11 +115,11 @@ export class GridFocus<T> implements KeyHandler {
    * render; stops on destroy.
    */
   observeWidgets(): void {
-    const host = this.grid.host;
+    const host = this.port.host;
     parkWidgets(host);
     const widgets = new MutationObserver(() => parkWidgets(host));
     widgets.observe(host, { childList: true, subtree: true });
-    this.grid.injector.get(DestroyRef).onDestroy(() => widgets.disconnect());
+    this.port.injector.get(DestroyRef).onDestroy(() => widgets.disconnect());
   }
 
   /**
@@ -168,7 +159,7 @@ export class GridFocus<T> implements KeyHandler {
     const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
     if (plain && (event.key === 'Enter' || event.key === 'F2')) {
       // From the active cell, which may be ahead of DOM focus when keys come fast.
-      const target = this.grid.cellAt(active.row, active.col) ?? cell;
+      const target = this.port.cellAt(active.row, active.col) ?? cell;
       const widgets = widgetsOf(target);
       if (widgets.length > 0) {
         event.preventDefault();
@@ -177,7 +168,7 @@ export class GridFocus<T> implements KeyHandler {
       }
       return 'stop';
     }
-    const rows = this.grid.state() === 'rows';
+    const rows = this.port.state() === 'rows';
     const result = nextCell(
       // From the active cell, not the focused element: keys pressed faster than the grid renders
       // (key repeat) each move on from the previous one. Without rows, focus is on the header.
@@ -185,10 +176,10 @@ export class GridFocus<T> implements KeyHandler {
       event.key,
       { ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey, alt: event.altKey },
       {
-        rowCount: rows ? this.grid.rowKeys().length : 0,
-        colCount: this.grid.columnModel.resolved().length,
-        pageRows: this.grid.pageRows(),
-        rtl: this.grid.isRtl(),
+        rowCount: rows ? this.port.rowKeys().length : 0,
+        colCount: this.port.columnModel.resolved().length,
+        pageRows: this.port.pageRows(),
+        rtl: this.port.isRtl(),
       },
     );
     if (result === null) {
@@ -203,14 +194,14 @@ export class GridFocus<T> implements KeyHandler {
   }
 
   onFocusIn(event: FocusEvent): void {
-    if (event.target === this.grid.host) {
+    if (event.target === this.port.host) {
       const active = this.current();
       if (active) {
-        this.grid.cellAt(active.row, active.col)?.focus({ preventScroll: true });
+        this.port.cellAt(active.row, active.col)?.focus({ preventScroll: true });
       }
       return;
     }
-    const cell = this.grid.ownCell(event.target);
+    const cell = this.port.ownCell(event.target);
     if (!this.current() || !cell) {
       return;
     }
@@ -230,14 +221,14 @@ export class GridFocus<T> implements KeyHandler {
     const active = this.current();
     const { row, col } = positionOf(cell);
     if (active && (row !== active.row || col !== active.col)) {
-      this.current.set(this.grid.activeAt({ row, col }));
+      this.current.set(this.port.activeAt({ row, col }));
     }
-    if (this.grid.gestures.tooltipSuppressed()) {
+    if (this.port.gestures.tooltipSuppressed()) {
       // No tooltip during a resize (it would cover the edge, § 6), a move or a column drag.
       return;
     }
     // Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once.
-    const tooltip = this.grid.cellTooltip;
+    const tooltip = this.port.cellTooltip;
     const truncated = tooltip.tooltipTarget(cell);
     if (truncated) {
       tooltip.showTooltip(truncated, true);
@@ -248,13 +239,13 @@ export class GridFocus<T> implements KeyHandler {
 
   onFocusOut(event: FocusEvent): void {
     const target = event.target as Element;
-    this.grid.cellTooltip.hideIfOpen();
+    this.port.cellTooltip.hideIfOpen();
     // Decided after the render: a re-sort that moved the focused element has been refocused by
     // sync() by then, and a removed element is recovered by it.
     queueMicrotask(() => {
-      const current = this.grid.host.ownerDocument.activeElement;
+      const current = this.port.host.ownerDocument.activeElement;
       // Resize mode keeps the width shown, move mode the order shown (§ 4.1, § 6).
-      this.grid.gestures.current()?.onFocusLeft(current, target.isConnected);
+      this.port.gestures.current()?.onFocusLeft(current, target.isConnected);
       this.onFocusLeft(current, target.isConnected);
     });
   }
@@ -269,7 +260,7 @@ export class GridFocus<T> implements KeyHandler {
     if (!active) {
       return;
     }
-    const target = this.grid.cellAt(active.row, active.col) ?? this.grid.cellAt(0, active.col);
+    const target = this.port.cellAt(active.row, active.col) ?? this.port.cellAt(0, active.col);
     if (!target) {
       return;
     }
@@ -279,14 +270,14 @@ export class GridFocus<T> implements KeyHandler {
       this.closeCell();
     }
     if (this.hasFocus) {
-      const doc = this.grid.host.ownerDocument;
+      const doc = this.port.host.ownerDocument;
       const current = doc.activeElement;
       const lost = current === null || current === doc.body;
       const last = this.lastFocused;
       if (lost && this.openCell === target && last?.isConnected && target.contains(last)) {
         // A re-sort moved the row with focus inside a widget: back to that widget.
         last.focus({ preventScroll: true });
-      } else if (lost || (this.grid.ownCell(current) && !target.contains(current))) {
+      } else if (lost || (this.port.ownCell(current) && !target.contains(current))) {
         // A template re-created under the focus: back to the cell, in navigation mode.
         if (this.openCell) {
           this.closeCell();
@@ -301,7 +292,7 @@ export class GridFocus<T> implements KeyHandler {
     this.revealPending = null;
     if (reveal === 'top') {
       // A sticky header cell is always in view: show the top of the data too.
-      this.grid.host.scrollTop = 0;
+      this.port.host.scrollTop = 0;
     }
     if (reveal) {
       target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -317,7 +308,7 @@ export class GridFocus<T> implements KeyHandler {
     if (this.openCell && !this.openCell.contains(focused) && targetConnected) {
       this.closeCell();
     }
-    if (this.grid.ownCell(focused) || !targetConnected) {
+    if (this.port.ownCell(focused) || !targetConnected) {
       return;
     }
     this.hasFocus = false;

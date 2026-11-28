@@ -1513,6 +1513,38 @@ squashed, so the `git mv` commit reaches `develop`.
     compiles the specs with the Angular compiler and fails on a type error, so a failing
     assertion fails `ng test`; no separate `tsc` step is needed.
 
+*   Departures and details (#412):
+    *   Ports are grouped, not flat: a feature reads `port.columnModel.resolved()`,
+        `port.focus.activate(…)`, `port.gestures.endGesture(…)`, so the feature code kept the
+        member names it had on the context. Each group is a `Pick` of an owner's interface,
+        and the component passes the owner itself.
+    *   `core/contracts/column-commands.ts` holds `ColumnReads<T>` besides `ColumnCommands`:
+        the reads a port picks from `ColumnModel`. `WidthDraft` and `MovePreview` move there.
+        `ActivateOptions` moves to `focus-commands.ts`.
+    *   `GestureCommands` holds `current`, `busy` and `tooltipSuppressed` besides
+        `endGesture`: the focus and the tooltip read them.
+    *   `intl` and `announcer` are passed as `Pick<WjGridIntl, 'texts'>` and
+        `Pick<GridAnnouncer, …>`, not as `texts` and `announce` members: the announcer's
+        `announcement` is a public `WritableSignal`, which the `Pick` leaves out.
+    *   `HeaderMenuState` keeps the contributor list as its second constructor argument, and
+        `GridSorting` keeps the `sort` model as its first: they are not reads, they are what
+        the class owns or runs.
+    *   Members that differ from "Port contents", each read by the class after stages 2–8:
+        `FocusPort` has `rowKeys`, `state` and `activeAt`; `ResizingPort` has `columns`,
+        `resizedWidth` and `headerOf`; `MoveModePort` and `ColumnDragPort` have
+        `reorderColumns`; `MoveModePort` has `preview`; `ColumnDragPort` has
+        `moving.placeOf`; `ColumnChooserPort` has `columns` and `alwaysShown`.
+    *   `MenuStatus` reaches the tooltip, resizing and the chooser through adapters that read
+        the `LateBound` on each call (`isOpen: () => menuStatus.get().isOpen()`), so a port
+        never holds the holder itself. `GridFocus` reads `pageRows` the same way.
+    *   `rowHeight` stays in the component, as an input of `RowModel` and `GridView`. The
+        template keeps `anyMenu`, `headerHeight`, `rendered` and `headers` as protected
+        aliases of the `GridView` signals, so the template does not change.
+    *   `ports.spec.ts` also checks that `NoWritable` rejects a nested `WritableSignal`, so
+        the nine checks cannot pass vacuously.
+    *   API report: only the order of the inferred `state` union changes (`"empty"` first), as
+        `state` is now read by the `GridFocus` port before the template.
+
 **Stage 10: documentation.**
 
 *   `src/README.md` follows the package README's sections: System Overview, Subdirectories &

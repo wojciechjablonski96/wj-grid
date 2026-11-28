@@ -37,7 +37,7 @@ module.exports = defineConfig([
     files: ['**/src/core/**/*.ts'],
     rules: {
       'no-restricted-imports': [
-        'warn',
+        'error',
         {
           paths: [PACKAGE_ALIAS],
           patterns: [
@@ -54,7 +54,7 @@ module.exports = defineConfig([
     files: ['**/src/features/**/*.ts'],
     rules: {
       'no-restricted-imports': [
-        'warn',
+        'error',
         {
           paths: [PACKAGE_ALIAS],
           patterns: [

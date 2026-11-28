@@ -1,0 +1,19 @@
+import type { Signal } from '@angular/core';
+import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { ActiveCell } from '../logic/grid-navigation';
+import type { WjGridSortDirection, WjGridSortKey } from '../model/wj-grid-sort';
+import type { GridAnnouncer } from '../services/grid-announcer';
+import type { ColumnReads } from './column-commands';
+
+/** What `GridSorting` reads of the grid (ADR-0007); the `sort` model is a separate argument. */
+export interface SortingPort<T> {
+  readonly intl: Pick<WjGridIntl, 'texts'>;
+  readonly announcer: Pick<GridAnnouncer, 'announce' | 'announceLater'>;
+  readonly columnModel: Pick<ColumnReads<T>, 'resolved' | 'sortableIds' | 'headerOf'>;
+  /** The keys that take effect. */
+  readonly sortKeys: Signal<readonly WjGridSortKey[]>;
+  readonly sortState: Signal<
+    ReadonlyMap<string, { direction: WjGridSortDirection; position: number }>
+  >;
+  readonly focus: { readonly active: Signal<ActiveCell | null> };
+}

@@ -76,7 +76,7 @@ export class WjGrid<T = unknown> {
     protected readonly rowModel: RowModel<T>;
     readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
     readonly sort: ModelSignal<readonly WjGridSortKey[]>;
-    protected readonly state: Signal<"error" | "rows" | "loading" | "empty">;
+    protected readonly state: Signal<"empty" | "error" | "rows" | "loading">;
     readonly striped: InputSignalWithTransform<boolean, unknown>;
     protected tabIndexOf(row: number, col: number): number;
     protected readonly texts: Signal<WjGridTexts>;

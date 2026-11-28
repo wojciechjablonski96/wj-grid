@@ -5,7 +5,7 @@ import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contri
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import { isMenuKey } from './menu-key';
 import type { MenuChoice, MenuCloseReason } from './wj-grid-header-menu';
-import type { GridContext } from '../../grid/grid-context';
+import type { HeaderMenuPort } from '../../core/contracts/header-menu-port';
 
 /**
  * The header menu (#265): which column has it open, and its items, which the contributors build
@@ -22,7 +22,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   readonly menuItemsOf = computed<readonly (readonly MenuItem[])[]>(() => {
     const id = this.menuColumn();
     const column =
-      id === null ? undefined : this.grid.columnModel.resolved().find((c) => c.id === id);
+      id === null ? undefined : this.port.columnModel.resolved().find((c) => c.id === id);
     return column && this.hasMenu(column.source)
       ? this.contributors.map((contributor) => contributor.menuItems(column))
       : [];
@@ -31,21 +31,21 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** The accessible name of the open menu. */
   readonly menuLabel = computed(() => {
     const id = this.menuColumn();
-    return id === null ? '' : this.grid.intl.texts().menuLabel(this.grid.columnModel.headerOf(id));
+    return id === null ? '' : this.port.intl.texts().menuLabel(this.port.columnModel.headerOf(id));
   });
 
   /**
    * @param contributors the parts of the grid that put items in the menu, in menu order.
    */
   constructor(
-    private readonly grid: GridContext<T>,
+    private readonly port: HeaderMenuPort<T>,
     private readonly contributors: readonly MenuContributor<T>[],
   ) {}
 
   /** Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it (#265, § 3). */
   onKey(event: KeyboardEvent): KeyOutcome {
-    const active = this.grid.focus.active();
-    const header = active?.row === 0 ? this.grid.columnModel.resolved()[active.col] : undefined;
+    const active = this.port.focus.active();
+    const header = active?.row === 0 ? this.port.columnModel.resolved()[active.col] : undefined;
     if (!header || !this.hasMenu(header.source) || !isMenuKey(event)) {
       return 'pass';
     }
@@ -74,18 +74,18 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
       this.closeMenu(true);
       return;
     }
-    if (this.grid.gestures.busy() || this.grid.chooser.chooserOpen()) {
+    if (this.port.gestures.busy() || this.port.chooser.chooserOpen()) {
       return;
     }
-    const index = this.grid.columnModel.resolved().findIndex((c) => c.id === columnId);
-    const column = this.grid.columnModel.resolved()[index];
+    const index = this.port.columnModel.resolved().findIndex((c) => c.id === columnId);
+    const column = this.port.columnModel.resolved()[index];
     if (!column || !this.hasMenu(column.source)) {
       return;
     }
-    this.grid.cellTooltip.hideTooltip();
-    const active = this.grid.focus.active();
+    this.port.cellTooltip.hideTooltip();
+    const active = this.port.focus.active();
     if (active?.row !== 0 || active.col !== index) {
-      this.grid.focus.activate({ row: 0, col: index });
+      this.port.focus.activate({ row: 0, col: index });
     }
     this.menuColumn.set(columnId);
   }
@@ -100,14 +100,14 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     if (id === null) {
       return;
     }
-    const menu = this.grid.menuElement()?.nativeElement as HTMLElement | undefined;
-    if (focusHeader && menu?.contains(this.grid.host.ownerDocument.activeElement)) {
-      const header = this.grid.headerCellOf(id);
+    const menu = this.port.menuElement()?.nativeElement as HTMLElement | undefined;
+    if (focusHeader && menu?.contains(this.port.host.ownerDocument.activeElement)) {
+      const header = this.port.headerCellOf(id);
       if (header) {
         header.focus({ preventScroll: true });
       } else {
         // The effect after the render focuses the active cell.
-        this.grid.focus.reclaim();
+        this.port.focus.reclaim();
       }
     }
     this.menuColumn.set(null);
@@ -128,14 +128,14 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** Runs a chosen item through its contributor: focus goes back to the header first (§ 6). */
   runMenuItem(columnId: string, { contributor, id }: MenuChoice): void {
     this.closeMenu(true);
-    if (this.grid.columnModel.resolved().some((c) => c.id === columnId)) {
+    if (this.port.columnModel.resolved().some((c) => c.id === columnId)) {
       this.contributors[contributor]?.runMenuItem(columnId, id);
     }
   }
 
   /** The header the open menu is placed under, looked up when the menu needs it. */
   menuAnchor(columnId: string): () => HTMLElement | null {
-    return () => this.grid.headerCellOf(columnId);
+    return () => this.port.headerCellOf(columnId);
   }
 
   /**
@@ -143,7 +143,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
    * the grid's. A right-click elsewhere keeps the browser's menu.
    */
   onContextMenu(event: MouseEvent): void {
-    if (this.menuColumn() !== null || this.grid.chooser.chooserOpen()) {
+    if (this.menuColumn() !== null || this.port.chooser.chooserOpen()) {
       event.preventDefault();
     }
   }

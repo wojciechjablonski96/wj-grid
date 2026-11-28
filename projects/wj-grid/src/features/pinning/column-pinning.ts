@@ -2,7 +2,7 @@ import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contri
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { PinSide, wouldPause } from '../../core/logic/pin-layout';
 import type { WjGridPin } from '../../core/model/wj-grid-column';
-import type { GridContext } from '../../grid/grid-context';
+import type { PinningPort } from '../../core/contracts/pinning-port';
 import { PinItemId, PinMenuState, pinMenuItems } from './pin-menu-items';
 
 /**
@@ -10,7 +10,7 @@ import { PinItemId, PinMenuState, pinMenuItems } from './pin-menu-items';
  * never give a column a menu on their own (D7).
  */
 export class ColumnPinning<T> implements MenuContributor<T> {
-  constructor(private readonly grid: GridContext<T>) {}
+  constructor(private readonly port: PinningPort<T>) {}
 
   offersItems(): boolean {
     return false;
@@ -18,13 +18,13 @@ export class ColumnPinning<T> implements MenuContributor<T> {
 
   /** None without `pinColumns` (D2). */
   menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
-    return this.grid.pinColumns()
-      ? pinMenuItems(this.pinStateOf(column.id), this.grid.intl.texts())
+    return this.port.pinColumns()
+      ? pinMenuItems(this.pinStateOf(column.id), this.port.intl.texts())
       : [];
   }
 
   runMenuItem(columnId: string, id: string): void {
-    const rtl = this.grid.isRtl();
+    const rtl = this.port.isRtl();
     switch (id as PinItemId) {
       case 'pin-left':
         this.pin(columnId, rtl ? 'end' : 'start');
@@ -39,7 +39,7 @@ export class ColumnPinning<T> implements MenuContributor<T> {
   }
 
   private pinStateOf(columnId: string): PinMenuState {
-    const model = this.grid.columnModel;
+    const model = this.port.columnModel;
     const sides = model.chosenSides();
     const side = sides.get(columnId) ?? 'none';
     const shown = model.resolved().map((c) => ({ id: c.id, width: model.pinnedWidth(c) }));
@@ -50,7 +50,7 @@ export class ColumnPinning<T> implements MenuContributor<T> {
       side,
       paused: side !== 'none' && !model.pinLayout().side.has(columnId),
       canPin: { start: canPin('start'), end: canPin('end') },
-      rtl: this.grid.isRtl(),
+      rtl: this.port.isRtl(),
     };
   }
 
@@ -60,19 +60,19 @@ export class ColumnPinning<T> implements MenuContributor<T> {
    * does nothing.
    */
   private pin(columnId: string, pin: WjGridPin): void {
-    const model = this.grid.columnModel;
+    const model = this.port.columnModel;
     if ((model.chosenSides().get(columnId) ?? 'none') === pin) {
       return;
     }
     model.pin(columnId, pin);
     const col = model.resolved().findIndex((c) => c.id === columnId);
     if (col >= 0) {
-      this.grid.focus.activate({ row: 0, col }, { reveal: 'nearest' });
+      this.port.focus.activate({ row: 0, col }, { reveal: 'nearest' });
     }
-    const texts = this.grid.intl.texts();
+    const texts = this.port.intl.texts();
     const header = model.headerOf(columnId);
-    const left = (pin === 'start') !== this.grid.isRtl();
-    this.grid.announcer.announceLater(() =>
+    const left = (pin === 'start') !== this.port.isRtl();
+    this.port.announcer.announceLater(() =>
       pin === 'none'
         ? texts.columnUnpinned(header)
         : left

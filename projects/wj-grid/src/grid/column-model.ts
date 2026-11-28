@@ -1,6 +1,12 @@
 import { Signal, WritableSignal, computed, signal } from '@angular/core';
+import type {
+  ColumnCommands,
+  ColumnReads,
+  MovePreview,
+  WidthDraft,
+} from '../core/contracts/column-commands';
 import { canHide } from '../core/logic/can-hide';
-import { MoveTarget, effectiveOrder, move } from '../core/logic/column-order';
+import { effectiveOrder, move } from '../core/logic/column-order';
 import { chosenSides, pinGroups, pinLayout, samePinLayout } from '../core/logic/pin-layout';
 import { clampWidth, usableWidth } from '../core/logic/resize-width';
 import {
@@ -19,22 +25,6 @@ export interface ColumnLayout {
   readonly flex: string;
   readonly minWidth: number | null;
   readonly maxWidth: number | null;
-}
-
-/**
- * The width shown while a column is dragged (`inMode` false) or in resize mode (`inMode` true),
- * in rem (#261, § 4.1). Never written to `widths` before the gesture ends.
- */
-export interface WidthDraft {
-  readonly columnId: string;
-  readonly width: number;
-  readonly inMode: boolean;
-}
-
-/** Move mode: the column, and where it is shown until the mode ends (#262, D8). */
-export interface MovePreview {
-  readonly columnId: string;
-  readonly target: MoveTarget | null;
 }
 
 /** Two layouts by value, so a write that changes no shown width leaves the cells alone. */
@@ -77,7 +67,7 @@ export interface ColumnModels {
  * draft of a resize and the move preview of move mode, which the features write through
  * commands so the model never reads a feature (ADR-0007).
  */
-export class ColumnModel<T> {
+export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   readonly order: Signal<readonly string[]>;
   readonly visibility: Signal<Readonly<Record<string, boolean>>>;

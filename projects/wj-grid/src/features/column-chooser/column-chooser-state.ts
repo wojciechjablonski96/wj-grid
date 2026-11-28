@@ -6,7 +6,7 @@ import { listStep, move } from '../../core/logic/column-order';
 import { groupOf, pinGroups } from '../../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
-import type { GridContext } from '../../grid/grid-context';
+import type { ColumnChooserPort } from '../../core/contracts/column-chooser-port';
 import { ColumnItemId, columnMenuItems } from './column-menu-items';
 
 /**
@@ -30,19 +30,19 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
    * (#263, D9), each row marking the edges of its group.
    */
   readonly chooserRows = computed<ChooserRow[]>(() => {
-    const byId = new Map(this.grid.columns().map((c) => [c.id, c]));
-    const width = this.grid.columnModel.widthRem();
-    const keep = this.grid.columnModel.alwaysShown();
-    const visibility = this.grid.columnModel.visibility();
-    const sides = this.grid.columnModel.chosenSides();
-    const declared = pinGroups(this.grid.columnModel.effectiveIds(), sides).flatMap(
+    const byId = new Map(this.port.columns().map((c) => [c.id, c]));
+    const width = this.port.columnModel.widthRem();
+    const keep = this.port.columnModel.alwaysShown();
+    const visibility = this.port.columnModel.visibility();
+    const sides = this.port.columnModel.chosenSides();
+    const declared = pinGroups(this.port.columnModel.effectiveIds(), sides).flatMap(
       (id) => byId.get(id) ?? [],
     );
     const sideOf = (index: number): string | undefined => {
       const id = declared[index]?.id;
       return id === undefined ? undefined : (sides.get(id) ?? 'none');
     };
-    const rtl = this.grid.isRtl();
+    const rtl = this.port.isRtl();
     return declared.map((c, i) => {
       const hideable = canHide(c, keep);
       const side = sides.get(c.id);
@@ -70,14 +70,14 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   /** Reset columns would write something (D12, #263 D10): a model is not empty. */
   readonly chooserCanReset = computed(
     () =>
-      this.grid.columnModel.order().length > 0 ||
-      Object.keys(this.grid.columnModel.visibility()).length > 0 ||
-      Object.keys(this.grid.columnModel.pinning()).length > 0,
+      this.port.columnModel.order().length > 0 ||
+      Object.keys(this.port.columnModel.visibility()).length > 0 ||
+      Object.keys(this.port.columnModel.pinning()).length > 0,
   );
 
   private chooserSeq = 0;
 
-  constructor(private readonly grid: GridContext<T>) {}
+  constructor(private readonly port: ColumnChooserPort<T>) {}
 
   /**
    * Opens the chooser (D11). A gesture ends first, keeping its width as a release would; then the
@@ -87,7 +87,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     if (this.chooserOpen()) {
       return;
     }
-    if (!this.grid.columnModel.chooserAvailable()) {
+    if (!this.port.columnModel.chooserAvailable()) {
       if (isDevMode()) {
         console.warn(
           'wj-grid: openColumnChooser() needs a hideable column or reorderColumns; ignored.',
@@ -96,23 +96,23 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       return;
     }
     // A drag drops or commits where it is, as a release would; a mode is confirmed.
-    this.grid.endGesture('commit');
-    this.grid.menuStatus.close();
-    this.grid.cellTooltip.hideTooltip();
+    this.port.gestures.endGesture('commit');
+    this.port.menuStatus.close();
+    this.port.cellTooltip.hideTooltip();
     this.chooserAnnouncement.set(null);
     this.chooserOpen.set(returnTo);
   }
 
   /** Writes a column's visibility when the user can change it and it changes. */
   private setVisible(columnId: string, visible: boolean): boolean {
-    const column = this.grid.columns().find((c) => c.id === columnId);
-    if (!column || !canHide(column, this.grid.columnModel.alwaysShown())) {
+    const column = this.port.columns().find((c) => c.id === columnId);
+    if (!column || !canHide(column, this.port.columnModel.alwaysShown())) {
       return false;
     }
-    if ((this.grid.columnModel.visibility()[columnId] ?? column.visible ?? true) === visible) {
+    if ((this.port.columnModel.visibility()[columnId] ?? column.visible ?? true) === visible) {
       return false;
     }
-    this.grid.columnModel.setVisible(columnId, visible);
+    this.port.columnModel.setVisible(columnId, visible);
     return true;
   }
 
@@ -121,19 +121,19 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
    * Columns… stays reachable once every other column is hidden (#262 D10).
    */
   offersItems(column: WjGridColumn<T>): boolean {
-    const alwaysShown = this.grid.columnModel.alwaysShown();
+    const alwaysShown = this.port.columnModel.alwaysShown();
     return (
       canHide(column, alwaysShown) ||
-      (column.id === alwaysShown && this.grid.columnModel.chooserAvailable())
+      (column.id === alwaysShown && this.port.columnModel.chooserAvailable())
     );
   }
 
   /** Hide column and Columns…, the last items of the menu (D10). */
   menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
     return columnMenuItems(
-      canHide(column.source, this.grid.columnModel.alwaysShown()),
-      this.grid.columnModel.chooserAvailable(),
-      this.grid.intl.texts(),
+      canHide(column.source, this.port.columnModel.alwaysShown()),
+      this.port.columnModel.chooserAvailable(),
+      this.port.intl.texts(),
     );
   }
 
@@ -150,16 +150,16 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
 
   /** Hide column (CUJ 1): focus moves to the header now in its place, else the previous one. */
   hideFromMenu(columnId: string): void {
-    const index = this.grid.columnModel.resolved().findIndex((c) => c.id === columnId);
+    const index = this.port.columnModel.resolved().findIndex((c) => c.id === columnId);
     if (index < 0 || !this.setVisible(columnId, false)) {
       return;
     }
-    const shown = this.grid.columnModel.resolved().length;
+    const shown = this.port.columnModel.resolved().length;
     if (shown > 0) {
-      this.grid.focus.activate({ row: 0, col: Math.min(index, shown - 1) }, { claimFocus: true });
+      this.port.focus.activate({ row: 0, col: Math.min(index, shown - 1) }, { claimFocus: true });
     }
-    this.grid.announcer.announceLater(() =>
-      this.grid.intl.texts().columnHidden(this.grid.columnModel.headerOf(columnId)),
+    this.port.announcer.announceLater(() =>
+      this.port.intl.texts().columnHidden(this.port.columnModel.headerOf(columnId)),
     );
   }
 
@@ -169,18 +169,18 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
 
   onChooserToggle({ id, visible }: { id: string; visible: boolean }): void {
     if (this.setVisible(id, visible)) {
-      const texts = this.grid.intl.texts();
-      const header = this.grid.columnModel.headerOf(id);
+      const texts = this.port.intl.texts();
+      const header = this.port.columnModel.headerOf(id);
       this.chooserSay(visible ? texts.columnShown(header) : texts.columnHidden(header));
     }
   }
 
   /** One place up or down the declared columns of its pin group (D13, #263 D6). */
   onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
-    const order = this.grid.columnModel.effectiveIds();
+    const order = this.port.columnModel.effectiveIds();
     const declared = groupOf(
-      this.grid.columns().map((c) => c.id),
-      this.grid.columnModel.chosenSides(),
+      this.port.columns().map((c) => c.id),
+      this.port.columnModel.chosenSides(),
       id,
     );
     const target = listStep(order, [...declared], id, direction === 'up' ? 'start' : 'end');
@@ -191,10 +191,10 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     if (next === order) {
       return;
     }
-    this.grid.columnModel.move(next);
+    this.port.columnModel.move(next);
     const row = this.chooserRows().find((r) => r.id === id);
     if (row) {
-      this.chooserSay(this.grid.intl.texts().chooserPosition(row.header, row.position, row.count));
+      this.chooserSay(this.port.intl.texts().chooserPosition(row.header, row.position, row.count));
     }
   }
 
@@ -206,8 +206,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     if (!this.chooserCanReset()) {
       return;
     }
-    this.grid.columnModel.resetColumns();
-    this.chooserSay(this.grid.intl.texts().columnsReset);
+    this.port.columnModel.resetColumns();
+    this.chooserSay(this.port.intl.texts().columnsReset);
   }
 
   /**
@@ -221,19 +221,19 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       return;
     }
     if ('columnId' in returnTo) {
-      const index = this.grid.columnModel.resolved().findIndex((c) => c.id === returnTo.columnId);
+      const index = this.port.columnModel.resolved().findIndex((c) => c.id === returnTo.columnId);
       if (index >= 0) {
-        this.grid.focus.activate({ row: 0, col: index });
-        this.grid.headerCellOf(returnTo.columnId)?.focus({ preventScroll: true });
+        this.port.focus.activate({ row: 0, col: index });
+        this.port.headerCellOf(returnTo.columnId)?.focus({ preventScroll: true });
         return;
       }
     } else if (returnTo.element?.isConnected) {
       returnTo.element.focus({ preventScroll: true });
       return;
     }
-    const active = this.grid.focus.active();
+    const active = this.port.focus.active();
     if (active) {
-      this.grid.cellAt(active.row, active.col)?.focus({ preventScroll: true });
+      this.port.cellAt(active.row, active.col)?.focus({ preventScroll: true });
     }
   }
 }

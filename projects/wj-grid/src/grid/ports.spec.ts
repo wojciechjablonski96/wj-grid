@@ -1,0 +1,70 @@
+import type { WritableSignal } from '@angular/core';
+import type { ColumnChooserPort } from '../core/contracts/column-chooser-port';
+import type { ColumnDragPort } from '../core/contracts/column-drag-port';
+import type { FocusPort } from '../core/contracts/focus-port';
+import type { HeaderMenuPort } from '../core/contracts/header-menu-port';
+import type { MoveModePort } from '../core/contracts/move-mode-port';
+import type { PinningPort } from '../core/contracts/pinning-port';
+import type { ResizingPort } from '../core/contracts/resizing-port';
+import type { SortingPort } from '../core/contracts/sorting-port';
+import type { TooltipPort } from '../core/contracts/tooltip-port';
+
+/**
+ * `P` with every writable signal turned into `never`, at any depth: `P` extends it only when no
+ * member is a `WritableSignal` (a `ModelSignal` is one too).
+ */
+type NoWritable<P> = {
+  [K in keyof P]: P[K] extends WritableSignal<unknown>
+    ? never
+    : P[K] extends (...args: never[]) => unknown
+      ? P[K]
+      : P[K] extends object
+        ? NoWritable<P[K]>
+        : P[K];
+};
+
+describe('ports (ADR-0007: only the owner writes its state)', () => {
+  it('NoWritable rejects a port with a writable signal, at any depth', () => {
+    interface Leaky {
+      readonly inner: { readonly count: WritableSignal<number> };
+    }
+
+    expectTypeOf<Leaky>().not.toExtend<NoWritable<Leaky>>();
+  });
+
+  it('TooltipPort holds no writable signal', () => {
+    expectTypeOf<TooltipPort<unknown>>().toExtend<NoWritable<TooltipPort<unknown>>>();
+  });
+
+  it('FocusPort holds no writable signal', () => {
+    expectTypeOf<FocusPort<unknown>>().toExtend<NoWritable<FocusPort<unknown>>>();
+  });
+
+  it('SortingPort holds no writable signal', () => {
+    expectTypeOf<SortingPort<unknown>>().toExtend<NoWritable<SortingPort<unknown>>>();
+  });
+
+  it('ResizingPort holds no writable signal', () => {
+    expectTypeOf<ResizingPort<unknown>>().toExtend<NoWritable<ResizingPort<unknown>>>();
+  });
+
+  it('MoveModePort holds no writable signal', () => {
+    expectTypeOf<MoveModePort<unknown>>().toExtend<NoWritable<MoveModePort<unknown>>>();
+  });
+
+  it('ColumnDragPort holds no writable signal', () => {
+    expectTypeOf<ColumnDragPort<unknown>>().toExtend<NoWritable<ColumnDragPort<unknown>>>();
+  });
+
+  it('PinningPort holds no writable signal', () => {
+    expectTypeOf<PinningPort<unknown>>().toExtend<NoWritable<PinningPort<unknown>>>();
+  });
+
+  it('ColumnChooserPort holds no writable signal', () => {
+    expectTypeOf<ColumnChooserPort<unknown>>().toExtend<NoWritable<ColumnChooserPort<unknown>>>();
+  });
+
+  it('HeaderMenuPort holds no writable signal', () => {
+    expectTypeOf<HeaderMenuPort<unknown>>().toExtend<NoWritable<HeaderMenuPort<unknown>>>();
+  });
+});

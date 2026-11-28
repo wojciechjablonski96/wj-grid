@@ -20,15 +20,18 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { ActiveCell, GridPosition, pageRows } from '../core/logic/grid-navigation';
+import type { MenuStatus } from '../core/contracts/menu-status';
+import type { ViewMetrics } from '../core/contracts/view-metrics';
+import { ActiveCell, GridPosition } from '../core/logic/grid-navigation';
 import { WjGridResolvedColumn } from '../core/logic/resolve-column';
-import { WjGridAlign, WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
+import { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
-import { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
+import { WjGridSortKey } from '../core/model/wj-grid-sort';
 import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/model/wj-grid-api';
-import { GridContext } from './grid-context';
+import { GridView } from './grid-view';
+import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
 import { RowModel } from './row-model';
 import { warnInDevMode } from './dev-warnings';
@@ -59,44 +62,8 @@ const ROW_HEIGHT: Record<WjGridDensity, number> = {
   spacious: 3.5,
 };
 
-/**
- * The least height of the header row when a column sorts or resizes, in rem: 48 px of cell at a
- * 16 px root, plus the row's 1 px bottom border, which sits inside its height (#260, D7).
- */
-const HEADER_MIN_HEIGHT = 3.0625;
-
 /** Per-grid ids for the elements that describe sortable and resizable headers. */
 let nextGridId = 0;
-
-/** What a shown header binds besides its column and size. */
-interface HeaderView {
-  /** Its alignment, as `justify-content`. */
-  readonly justify: string;
-  /** Whether it has a header menu. */
-  readonly menu: boolean;
-  readonly ariaSort: string | null;
-  readonly describedBy: string | null;
-  /** Its sort direction, or 'none', for the CSS-drawn indicator. */
-  readonly sort: WjGridSortDirection | 'none';
-  /** Its position among several sort keys, for the indicator; null with one key or none. */
-  readonly sortPosition: number | null;
-}
-
-/** A header cell is a flex row (text and sort indicator): its alignment as `justify-content`. */
-function justifyOf(align: WjGridAlign): string {
-  if (align === 'center') {
-    return 'center';
-  }
-  return align === 'end' ? 'flex-end' : 'flex-start';
-}
-
-/** A rendered row: the item, its index in the data and its offset from the top of the body. */
-interface RenderedRow<T> {
-  readonly row: T;
-  readonly index: number;
-  /** In rem. */
-  readonly offset: number;
-}
 
 /**
  * The data grid. Rows have a fixed height and only the rows in view (plus a few) are in the DOM,
@@ -343,19 +310,6 @@ export class WjGrid<T = unknown> {
 
   // ----- Derived state -----
 
-  // TODO(stage 9): anyMenu, headerHeight, rendered and headers move to GridView.
-
-  /** A header has a menu (D10); hidden columns count, as for sorting and resizing. */
-  protected readonly anyMenu = computed(() => this.columns().some((c) => this.menu.hasMenu(c)));
-
-  /**
-   * The header row's height in rem: the row height, and at least 48 px when a header has a menu
-   * (D10): a column sorts, resizes or hides, or the column chooser is available.
-   */
-  protected readonly headerHeight = computed(() =>
-    this.anyMenu() ? Math.max(this.rowHeight(), HEADER_MIN_HEIGHT) : this.rowHeight(),
-  );
-
   /** What the body shows: the rows, or the slot of the state that replaces them. */
   protected readonly state = computed(() => {
     if (this.error()) {
@@ -365,74 +319,6 @@ export class WjGrid<T = unknown> {
       return 'rows';
     }
     return this.loading() ? 'loading' : 'empty';
-  });
-
-  /**
-   * The rows to render, in data order: the rows in view, plus the active row when it is outside
-   * them, so the element that holds focus is never destroyed by scrolling.
-   */
-  protected readonly rendered = computed(() => {
-    const { first, end } = this.rowModel.range();
-    const items = this.rowModel.items();
-    const height = this.rowHeight();
-    const entry = (index: number): RenderedRow<T> => ({
-      row: items[index],
-      index,
-      offset: index * height,
-    });
-    const activeIndex = (this.focus.active()?.row ?? 0) - 1;
-    const isDataRow = activeIndex >= 0 && activeIndex < items.length;
-    const rows: RenderedRow<T>[] = [];
-    if (isDataRow && activeIndex < first) {
-      rows.push(entry(activeIndex));
-    }
-    for (let index = first; index < end; index++) {
-      rows.push(entry(index));
-    }
-    if (isDataRow && activeIndex >= end) {
-      rows.push(entry(activeIndex));
-    }
-    return rows;
-  });
-
-  /**
-   * What each shown header binds besides its column, computed once per change rather than once
-   * per binding: whether it has a menu, its alignment, its sort indicator, `aria-sort` and
-   * `aria-describedby`.
-   */
-  protected readonly headers = computed(() => {
-    const sort = this.rowModel.sortState();
-    const several = this.rowModel.sortKeys().length > 1;
-    return new Map<string, HeaderView>(
-      this.columnModel.resolved().map((column) => {
-        const state = sort.get(column.id);
-        const menu = this.menu.hasMenu(column.source);
-        // The shared hints, and the sort position of a secondary key.
-        const ids = [
-          column.source.sortable ? `${this.gridId}-sort-hint` : null,
-          column.source.resizable ? `${this.gridId}-resize-hint` : null,
-          menu ? `${this.gridId}-menu-hint` : null,
-          (state?.position ?? 0) > 1 ? `${this.gridId}-sort-${column.id}` : null,
-        ].filter((id) => id !== null);
-        return [
-          column.id,
-          {
-            menu,
-            justify: justifyOf(column.align),
-            // Only the primary key's (WAI-ARIA: one header at a time).
-            ariaSort:
-              column.source.sortable && state?.position === 1
-                ? state.direction === 'asc'
-                  ? 'ascending'
-                  : 'descending'
-                : null,
-            describedBy: ids.length > 0 ? ids.join(' ') : null,
-            sort: state?.direction ?? 'none',
-            sortPosition: several ? (state?.position ?? null) : null,
-          },
-        ];
-      }),
-    );
   });
 
   /** The texts in use, for the template and the column chooser. */
@@ -452,39 +338,135 @@ export class WjGrid<T = unknown> {
 
   private destroyed = false;
 
-  // ----- Features: their own state and handlers; they reach the grid through the context -----
-
-  private readonly context = WjGrid.contextOf(this);
+  // ----- Owners, built in dependency order (ADR-0007): each takes its port -----
 
   protected readonly announcer = new GridAnnouncer();
   private readonly gate = new ClickGate();
   /** Empty until the constructor registers the three owners built below. */
   private readonly gestures = new GestureList(this.injector);
-  protected readonly focus = new GridFocus(this.context);
+  /** Bound in the constructor: the header menu and the view are built after their readers. */
+  private readonly menuStatus = new LateBound<MenuStatus>('MenuStatus');
+  private readonly viewMetrics = new LateBound<ViewMetrics>('ViewMetrics');
+  /** The component's DOM accessors, as the ports name them. */
+  private readonly dom = {
+    host: this.host,
+    isRtl: () => this.isRtl(),
+    ownCell: (target: EventTarget | null) => this.ownCell(target),
+    cellAt: (row: number, col: number) => this.cellAt(row, col),
+    headerCellOf: (columnId: string) => this.headerCellOf(columnId),
+    activeAt: (position: GridPosition) => this.activeAt(position),
+  };
+  private readonly menuClose = { close: () => this.menuStatus.get().close() };
+
+  protected readonly cellTooltip = new CellTooltip<T>({
+    ...this.dom,
+    tooltip: this.tooltip,
+    columnModel: this.columnModel,
+    gestures: this.gestures,
+    menuStatus: { isOpen: () => this.menuStatus.get().isOpen() },
+  });
+  protected readonly focus = new GridFocus<T>({
+    ...this.dom,
+    injector: this.injector,
+    state: this.state,
+    rowKeys: this.rowModel.keys,
+    columnModel: this.columnModel,
+    gestures: this.gestures,
+    cellTooltip: this.cellTooltip,
+    pageRows: () => this.viewMetrics.get().pageRows(),
+  });
   private readonly sorting = new GridSorting<T>(this.sort, {
-    resolved: this.columnModel.resolved,
-    sortableIds: this.columnModel.sortableIds,
-    headerOf: (columnId) => this.columnModel.headerOf(columnId),
-    sortKeys: this.rowModel.sortKeys,
-    sortState: this.rowModel.sortState,
     intl: this.intl,
     announcer: this.announcer,
-    active: this.focus.active,
+    columnModel: this.columnModel,
+    sortKeys: this.rowModel.sortKeys,
+    sortState: this.rowModel.sortState,
+    focus: this.focus,
   });
-  protected readonly cellTooltip = new CellTooltip(this.context);
-  protected readonly resizing = new ColumnResizing(this.context);
-  private readonly moving = new MoveMode(this.context);
-  protected readonly drag = new ColumnDrag(this.context);
-  private readonly pinningFeature = new ColumnPinning(this.context);
-  protected readonly chooser = new ColumnChooserState(this.context);
+  protected readonly resizing = new ColumnResizing<T>({
+    ...this.dom,
+    injector: this.injector,
+    intl: this.intl,
+    announcer: this.announcer,
+    columns: this.columns,
+    rootFontSize: this.rootFontSize,
+    columnModel: this.columnModel,
+    gestures: this.gestures,
+    gate: this.gate,
+    cellTooltip: this.cellTooltip,
+    focus: this.focus,
+    menuStatus: this.menuClose,
+  });
+  private readonly moving = new MoveMode<T>({
+    ...this.dom,
+    intl: this.intl,
+    announcer: this.announcer,
+    reorderColumns: this.reorderColumns,
+    columnModel: this.columnModel,
+    cellTooltip: this.cellTooltip,
+    focus: this.focus,
+  });
+  protected readonly drag = new ColumnDrag<T>({
+    ...this.dom,
+    intl: this.intl,
+    announcer: this.announcer,
+    reorderColumns: this.reorderColumns,
+    rootFontSize: this.rootFontSize,
+    scrollTop: this.scrollTop,
+    viewportHeight: this.viewportHeight,
+    columnModel: this.columnModel,
+    gestures: this.gestures,
+    gate: this.gate,
+    cellTooltip: this.cellTooltip,
+    moving: this.moving,
+  });
+  private readonly pinningFeature = new ColumnPinning<T>({
+    ...this.dom,
+    intl: this.intl,
+    announcer: this.announcer,
+    pinColumns: this.pinColumns,
+    columnModel: this.columnModel,
+    focus: this.focus,
+  });
+  protected readonly chooser = new ColumnChooserState<T>({
+    ...this.dom,
+    intl: this.intl,
+    announcer: this.announcer,
+    columns: this.columns,
+    columnModel: this.columnModel,
+    gestures: this.gestures,
+    cellTooltip: this.cellTooltip,
+    focus: this.focus,
+    menuStatus: this.menuClose,
+  });
   /** The menu's contributors, in menu order: sort, width, pin, then Move, Hide and Columns…. */
-  protected readonly menu = new HeaderMenuState(this.context, [
-    this.sorting,
-    this.resizing,
-    this.pinningFeature,
-    this.moving,
-    this.chooser,
-  ]);
+  protected readonly menu = new HeaderMenuState<T>(
+    {
+      ...this.dom,
+      intl: this.intl,
+      menuElement: this.menuElement,
+      columnModel: this.columnModel,
+      gestures: this.gestures,
+      cellTooltip: this.cellTooltip,
+      focus: this.focus,
+      chooser: this.chooser,
+    },
+    [this.sorting, this.resizing, this.pinningFeature, this.moving, this.chooser],
+  );
+  private readonly view = new GridView<T>({
+    columns: this.columns,
+    resolved: this.columnModel.resolved,
+    items: this.rowModel.items,
+    range: this.rowModel.range,
+    sortKeys: this.rowModel.sortKeys,
+    sortState: this.rowModel.sortState,
+    active: this.focus.active,
+    hasMenu: (column) => this.menu.hasMenu(column),
+    rowHeight: this.rowHeight,
+    rootFontSize: this.rootFontSize,
+    viewportHeight: this.viewportHeight,
+    gridId: this.gridId,
+  });
   private readonly router = new KeyRouter({
     ownCell: (target) => this.ownCell(target),
     gestures: this.gestures,
@@ -494,7 +476,20 @@ export class WjGrid<T = unknown> {
     sorting: this.sorting,
   });
 
+  // ----- What the template renders, from GridView -----
+
+  /** A header has a menu (D10). */
+  protected readonly anyMenu = this.view.anyMenu;
+  /** The header row's height in rem. */
+  protected readonly headerHeight = this.view.headerHeight;
+  /** The rows to render, in data order. */
+  protected readonly rendered = this.view.rendered;
+  /** What each shown header binds besides its column. */
+  protected readonly headers = this.view.headers;
+
   constructor() {
+    this.menuStatus.bind(this.menu);
+    this.viewMetrics.bind(this.view);
     this.gestures.register([this.resizing, this.drag, this.moving]);
 
     afterNextRender(() => {
@@ -713,78 +708,5 @@ export class WjGrid<T = unknown> {
       `[data-wj-grid-cell][data-row="${row}"][data-col="${col}"]`,
     );
     return Array.from(cells).find((cell) => cell.closest('wj-grid') === this.host) ?? null;
-  }
-
-  /**
-   * The context the features share. Static so it can read private members without aliasing
-   * `this`; features are getters, as they are created after the context.
-   */
-  private static contextOf<U>(grid: WjGrid<U>): GridContext<U> {
-    return {
-      host: grid.host,
-      injector: grid.injector,
-      intl: grid.intl,
-      columns: grid.columns,
-      reorderColumns: grid.reorderColumns,
-      pinColumns: grid.pinColumns,
-      columnModel: grid.columnModel,
-      rowModel: grid.rowModel,
-      rootFontSize: grid.rootFontSize,
-      scrollTop: grid.scrollTop,
-      viewportHeight: grid.viewportHeight,
-      rowKeys: grid.rowModel.keys,
-      state: grid.state,
-      // TODO(stage 9): ViewMetrics.pageRows.
-      pageRows: () =>
-        pageRows(
-          grid.viewportHeight(),
-          grid.headerHeight() * grid.rootFontSize(),
-          grid.rowHeight() * grid.rootFontSize(),
-        ),
-      tooltip: grid.tooltip,
-      menuElement: grid.menuElement,
-      get gate() {
-        return grid.gate;
-      },
-      get gestures() {
-        return grid.gestures;
-      },
-      activeAt: (position) => grid.activeAt(position),
-      cellAt: (row, col) => grid.cellAt(row, col),
-      headerCellOf: (columnId) => grid.headerCellOf(columnId),
-      ownCell: (target) => grid.ownCell(target),
-      isRtl: () => grid.isRtl(),
-      endGesture: (how) => grid.gestures.endGesture(how),
-      get announcer() {
-        return grid.announcer;
-      },
-      get focus() {
-        return grid.focus;
-      },
-      get sorting() {
-        return grid.sorting;
-      },
-      get cellTooltip() {
-        return grid.cellTooltip;
-      },
-      get resizing() {
-        return grid.resizing;
-      },
-      get moving() {
-        return grid.moving;
-      },
-      get drag() {
-        return grid.drag;
-      },
-      get menu() {
-        return grid.menu;
-      },
-      get menuStatus() {
-        return grid.menu;
-      },
-      get chooser() {
-        return grid.chooser;
-      },
-    };
   }
 }

@@ -6,8 +6,8 @@ The grid's internal column chooser: a modal `<dialog>` that lists every declared
 show/hide checkbox and, with `reorderColumns`, Move up and Move down buttons, plus Reset columns
 and Done. The component only reports what the user asked for; `ColumnChooserState` owns every
 write to the grid's `order` and `visibility` models, every announcement and every focus return.
-Nothing here is exported from `../../public-api.ts`; it is used by `../../grid/wj-grid.ts` through
-`GridContext` (`../../grid/grid-context.ts`).
+Nothing here is exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
+its `ColumnChooserPort` (`../../core/contracts/column-chooser-port.ts`).
 
 ## Interface
 
@@ -25,7 +25,7 @@ null`, the physical side of a pinned column).
 - `ChooserDirection` (`wj-grid-column-chooser.ts`): `'up' | 'down'`.
 - `ChooserAnnouncement` (`wj-grid-column-chooser.ts`): `{ text, seq }` for the chooser's own live
   region; a new `seq` reads the same text again.
-- `ColumnChooserState<T>` (`column-chooser-state.ts`): controller built with a `GridContext<T>`.
+- `ColumnChooserState<T>` (`column-chooser-state.ts`): controller built with a `ColumnChooserPort<T>`.
   - Signals: `chooserOpen` (`{ columnId } | { element } | null`), `chooserAnnouncement`, computed
     `chooserRows` and `chooserCanReset`.
   - Methods: `openChooser(returnTo)`, `hideFromMenu(columnId)` (the header menu's Hide column),

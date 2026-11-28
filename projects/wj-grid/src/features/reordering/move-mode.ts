@@ -4,7 +4,7 @@ import type { KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { MoveTarget, applyMoveKey, sameShown } from '../../core/logic/column-order';
 import { groupOf } from '../../core/logic/pin-layout';
-import type { GridContext } from '../../grid/grid-context';
+import type { MoveModePort } from '../../core/contracts/move-mode-port';
 import { MoveItemId, moveMenuItems } from './move-menu-items';
 
 /**
@@ -19,10 +19,10 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     const columnId = this.columnInMode();
     return columnId === null
       ? null
-      : { columnId, target: this.grid.columnModel.preview()?.target ?? null };
+      : { columnId, target: this.port.columnModel.preview()?.target ?? null };
   });
 
-  constructor(private readonly grid: GridContext<T>) {
+  constructor(private readonly port: MoveModePort<T>) {
     super();
   }
 
@@ -50,14 +50,14 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     if (how === 'commit') {
       this.confirmMove();
     } else if (this.mode()) {
-      this.grid.announcer.cancel();
+      this.port.announcer.cancel();
       this.leave();
     }
   }
 
   /** Focus left the header row in move mode: the order shown is kept (§ 6). */
   override onFocusLeft(focused: Element | null, targetConnected: boolean): void {
-    if (this.mode() && targetConnected && this.grid.ownCell(focused)?.dataset['row'] !== '0') {
+    if (this.mode() && targetConnected && this.port.ownCell(focused)?.dataset['row'] !== '0') {
       this.confirmMove();
     }
   }
@@ -69,9 +69,9 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
 
   /** The column's header, its shown position from 1 and the number of shown columns. */
   placeOf(columnId: string): [string, number, number] {
-    const resolved = this.grid.columnModel.resolved();
+    const resolved = this.port.columnModel.resolved();
     return [
-      this.grid.columnModel.headerOf(columnId),
+      this.port.columnModel.headerOf(columnId),
       resolved.findIndex((c) => c.id === columnId) + 1,
       resolved.length,
     ];
@@ -85,9 +85,9 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   /** Move column, with `reorderColumns` (D8, D10). */
   menuItems(): readonly MenuItem[] {
     return moveMenuItems(
-      this.grid.reorderColumns(),
-      this.grid.columnModel.resolved().length,
-      this.grid.intl.texts(),
+      this.port.reorderColumns(),
+      this.port.columnModel.resolved().length,
+      this.port.intl.texts(),
     );
   }
 
@@ -99,11 +99,11 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
 
   /** Move column (CUJ 2): focus is back on the header, which stays in place until a key. */
   enterMoveMode(columnId: string): void {
-    this.grid.cellTooltip.hideTooltip();
+    this.port.cellTooltip.hideTooltip();
     this.columnInMode.set(columnId);
-    this.grid.columnModel.previewMove({ columnId, target: null });
-    this.grid.announcer.announceLater(() =>
-      this.grid.intl.texts().moveStarted(...this.placeOf(columnId)),
+    this.port.columnModel.previewMove({ columnId, target: null });
+    this.port.announcer.announceLater(() =>
+      this.port.intl.texts().moveStarted(...this.placeOf(columnId)),
     );
   }
 
@@ -111,25 +111,25 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   onMoveKey(event: KeyboardEvent): void {
     const mode = this.moveMode!;
     const result = applyMoveKey(mode.target, event, {
-      order: this.grid.columnModel.effectiveIds(),
+      order: this.port.columnModel.effectiveIds(),
       // A column moves only among the shown columns of its pin group (#263, D6).
       shownIds: this.shownGroupOf(mode.columnId),
       columnId: mode.columnId,
-      rtl: this.grid.isRtl(),
+      rtl: this.port.isRtl(),
     });
     if (result.preventDefault) {
       event.preventDefault();
     }
-    const texts = this.grid.intl.texts();
+    const texts = this.port.intl.texts();
     switch (result.effect) {
       case 'step':
         this.showMoveAt(mode.columnId, result.target);
-        this.grid.announcer.announceLater(() =>
+        this.port.announcer.announceLater(() =>
           texts.columnPosition(...this.placeOf(mode.columnId)),
         );
         break;
       case 'limit':
-        this.grid.announcer.announce(texts.columnPosition(...this.placeOf(mode.columnId)));
+        this.port.announcer.announce(texts.columnPosition(...this.placeOf(mode.columnId)));
         break;
       case 'confirm':
         this.confirmMove();
@@ -137,17 +137,17 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
       case 'cancel':
         this.showMoveAt(mode.columnId, null);
         this.leave();
-        this.grid.announcer.announce(texts.moveCancelled(...this.placeOf(mode.columnId)));
+        this.port.announcer.announce(texts.moveCancelled(...this.placeOf(mode.columnId)));
         break;
     }
   }
 
   /** Shows the column at `target`; focus follows its header, which is revealed. */
   private showMoveAt(columnId: string, target: MoveTarget | null): void {
-    this.grid.columnModel.previewMove({ columnId, target });
-    const col = this.grid.columnModel.resolved().findIndex((c) => c.id === columnId);
+    this.port.columnModel.previewMove({ columnId, target });
+    const col = this.port.columnModel.resolved().findIndex((c) => c.id === columnId);
     if (col >= 0) {
-      this.grid.focus.activate({ row: 0, col }, { reveal: 'nearest' });
+      this.port.focus.activate({ row: 0, col }, { reveal: 'nearest' });
     }
   }
 
@@ -167,7 +167,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     const mode = this.moveMode!;
     const column =
       cell?.dataset['row'] === '0'
-        ? this.grid.columnModel.resolved()[Number(cell.dataset['col'])]
+        ? this.port.columnModel.resolved()[Number(cell.dataset['col'])]
         : undefined;
     if (cell && column && column.id !== mode.columnId) {
       const group = this.shownGroupOf(mode.columnId);
@@ -176,7 +176,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
         const leftHalf = event.clientX < rect.left + rect.width / 2;
         this.showMoveAt(mode.columnId, {
           anchorId: column.id,
-          side: leftHalf !== this.grid.isRtl() ? 'before' : 'after',
+          side: leftHalf !== this.port.isRtl() ? 'before' : 'after',
         });
       } else {
         this.showMoveAt(mode.columnId, this.groupEdgeToward(group, column.id));
@@ -188,14 +188,14 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   /** Ends move mode and its preview, without writing or saying anything. */
   private leave(): void {
     this.columnInMode.set(null);
-    this.grid.columnModel.clearPreview();
+    this.port.columnModel.clearPreview();
   }
 
   /** The shown columns of the column's pin group (#263, D6). */
   private shownGroupOf(columnId: string): ReadonlySet<string> {
     return groupOf(
-      this.grid.columnModel.resolved().map((c) => c.id),
-      this.grid.columnModel.chosenSides(),
+      this.port.columnModel.resolved().map((c) => c.id),
+      this.port.columnModel.chosenSides(),
       columnId,
     );
   }
@@ -205,7 +205,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
    * nearest that header, as far as it can go toward it.
    */
   private groupEdgeToward(group: ReadonlySet<string>, clickedId: string): MoveTarget {
-    const ids = this.grid.columnModel.resolved().map((c) => c.id);
+    const ids = this.port.columnModel.resolved().map((c) => c.id);
     const members = ids.filter((id) => group.has(id));
     return ids.indexOf(clickedId) < ids.indexOf(members[0])
       ? { anchorId: members[0], side: 'before' }
@@ -221,20 +221,20 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     if (!mode) {
       return;
     }
-    const shown = this.grid.columnModel.displayOrder();
+    const shown = this.port.columnModel.displayOrder();
     const changed = !sameShown(
       shown,
-      this.grid.columnModel.effectiveIds(),
-      new Set(this.grid.columnModel.resolved().map((c) => c.id)),
+      this.port.columnModel.effectiveIds(),
+      new Set(this.port.columnModel.resolved().map((c) => c.id)),
     );
     this.leave();
     if (changed) {
-      this.grid.columnModel.move([...shown]);
-      this.grid.announcer.announce(
-        this.grid.intl.texts().columnMoved(...this.placeOf(mode.columnId)),
+      this.port.columnModel.move([...shown]);
+      this.port.announcer.announce(
+        this.port.intl.texts().columnMoved(...this.placeOf(mode.columnId)),
       );
     } else {
-      this.grid.announcer.cancel();
+      this.port.announcer.cancel();
     }
   }
 }
