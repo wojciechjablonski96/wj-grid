@@ -2,6 +2,7 @@
 
 *   **Author:** Wojciech Jablonski
 *   **Status:** Implemented (revised after an EGM review; card layout split into #328)
+*   **Later changes:** `syncFocus` is now `GridFocus.sync` ([design 402](./wj-grid-402-internal-architecture.md)).
 *   **Date:** 2026-11-12
 
 --------------------------------------------------------------------------------

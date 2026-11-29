@@ -9,6 +9,38 @@ const PACKAGE_ALIAS = {
   message: 'Import the file itself with a relative path; the alias is for consumers.',
 };
 
+/** A feature's imports: only core/ and its own folder. */
+const FEATURE_LAYER = {
+  regex: '^\.\./(?!\.\./core/)',
+  message: 'A feature may import only from core/ and from its own folder.',
+};
+
+/**
+ * The parts of resizing import down only (features/resizing/README.md): never the facade
+ * `ColumnResizing`, nor a part beside them. Flat config replaces a rule's options instead of
+ * merging them, so each block repeats the layer rules.
+ */
+function resizingPart(file, forbidden) {
+  return {
+    files: [`**/src/features/resizing/${file}`],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            PACKAGE_ALIAS,
+            ...forbidden.map((name) => ({
+              name,
+              message: 'A resizing part may not import the facade or another part.',
+            })),
+          ],
+          patterns: [FEATURE_LAYER],
+        },
+      ],
+    },
+  };
+}
+
 module.exports = defineConfig([
   ...rootConfig,
   {
@@ -74,16 +106,19 @@ module.exports = defineConfig([
         'error',
         {
           paths: [PACKAGE_ALIAS],
-          patterns: [
-            {
-              regex: '^\.\./(?!\.\./core/)',
-              message: 'A feature may import only from core/ and from its own folder.',
-            },
-          ],
+          patterns: [FEATURE_LAYER],
         },
       ],
     },
   },
+  resizingPart('handle-drag.ts', ['./column-resizing', './resize-mode']),
+  resizingPart('resize-mode.ts', ['./column-resizing', './handle-drag', './press']),
+  resizingPart('resize-widths.ts', [
+    './column-resizing',
+    './handle-drag',
+    './resize-mode',
+    './press',
+  ]),
   // Readable templates (CODING_STANDARDS.md): the template binds values, the class computes them.
   // Not enabled: `cyclomatic-complexity` counts the whole template, so it measures how many
   // things a grid shows rather than how hard one binding is to read; `no-call-expression`

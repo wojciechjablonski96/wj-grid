@@ -1,7 +1,7 @@
 /**
  * A pointer pressed on a resize handle: Pressed, then Dragging once it moved far enough. The
  * fields a pointer move updates are writable: the press is written in place on every move rather
- * than copied, and never leaves `ColumnResizing`.
+ * than copied, and never leaves `HandleDrag`.
  */
 export interface Press {
   readonly columnId: string;

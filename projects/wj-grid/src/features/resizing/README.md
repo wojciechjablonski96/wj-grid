@@ -2,15 +2,38 @@
 
 ## Overview
 
-`ColumnResizing` (`column-resizing.ts`) resizes columns in four ways: dragging a header edge,
-double-clicking it to fit, keyboard resize mode (Ctrl+Enter or Cmd+Enter), and the width items of
-the header menu. It owns the resize gesture: a press on a handle (`Press`, `press.ts`) or resize
-mode. `ColumnModel` owns the width draft shown during the gesture and the `widths` model.
+Design: [`wj-grid-445-split-column-resizing.md`](../../../../../../docs/designs/wj-grid-445-split-column-resizing.md).
+
+Columns are resized in four ways: dragging a header edge, double-clicking it to fit, keyboard
+resize mode (Ctrl+Enter or Cmd+Enter), and the width items of the header menu. Four classes share
+the work:
+
+- `ColumnResizing` (`column-resizing.ts`) is the one gesture owner and menu contributor the grid
+  registers. It keeps no gesture state of its own: it builds the three parts below, asks the press
+  first and the mode second in every hook, and holds what involves both, as named methods: the
+  click that hands a press over to resize mode (`handOverToMode`), the press that confirms resize
+  mode first (`settleBeforePress`), and the double-click fit (`onHandleDblClick`). It writes the
+  width (`commit`) and ends every resize (`finishResize`).
+- `HandleDrag` (`handle-drag.ts`) is the pointer press on a handle (`Press`, `press.ts`): its
+  listeners, its animation frame, Escape during the press, and the two flags that tell whether
+  the last two presses dragged. It reaches `ColumnResizing` through `DragCallbacks`, since its
+  work starts in pointer listeners, and clears its own press on every path.
+- `ResizeMode` (`resize-mode.ts`) is keyboard resize mode, the Ctrl+Enter that enters it
+  included: the key switch, steps, the fit draft, cancel, confirm and placing the edge. It returns
+  a `ModeOutcome` (none, finish, commit, reset) that `ColumnResizing` carries out.
+- `ResizeWidths` (`resize-widths.ts`) holds the width operations all three use, with no state:
+  `columnOf`, `currentWidth`, `fitWidth`, `widthAt`, `share` and `say`.
+
+`ColumnModel` owns the width draft shown during a gesture and the `widths` model.
 `widthMenuItems` (`width-menu-items.ts`) builds the width items.
+
+Reordering registers two owners (`ColumnDrag`, `MoveMode`) because its drag and move mode never
+pass control to each other. Resizing registers one: a click on a handle turns the press into
+resize mode with no idle moment between them, which only one owner can do.
 
 ## Interface
 
-- Built with `ResizingPort<T>` (`../../core/contracts/resizing-port.ts`):
+- Built with `ResizingPort<T>` (`../../core/contracts/resizing-port.ts`); each part takes it too:
   - the host, the injector, the texts, the announcer, the declared columns and the root font
     size;
   - the column reads (`resolved`, `widths`, `draft`, `headerOf`, `resizedWidth`) and commands
@@ -20,11 +43,11 @@ mode. `ColumnModel` owns the width draft shown during the gesture and the `width
   - `MenuStatus.close`, which is late-bound to the header menu;
   - the DOM accessors.
 - A `GestureOwner` (`GestureOwnerBase`):
-  - `pressed` and `resizeMode`;
+  - `isActive` and `columnId`, derived from the two parts' signals;
   - `onKey`, which takes every key during a press or in resize mode, and Ctrl+Enter on a
     resizable header otherwise;
   - `end`, `onPointerDownElsewhere` (resize mode places the edge), `onHostResize`,
-    `onFocusLeft` (resize mode confirms), `suppressesTooltip` and `columnId`.
+    `onFocusLeft` (resize mode confirms) and `suppressesTooltip`.
 - From the template: `onHandlePointerDown`, `onHandleDblClick`.
 - Commands: `enterResizeMode`, `confirmResize`, `fitColumn`, `resetWidth`, `resetAllWidths`,
   `finishResize`.
@@ -46,10 +69,20 @@ mode. `ColumnModel` owns the width draft shown during the gesture and the `width
   - Enter and Tab confirm, Escape cancels;
   - the keys in `IGNORED`, Shift+F10 and modified arrows do nothing (`isIgnoredInModalMode`,
     `../../core/logic/mode-keys.ts`, shared with move mode).
-- `onResizeKey` is a `switch` over the key table's effect, one named step per row
-  (`applyStep`, `applyFit`, `resetWidth`, `confirmResize`, `cancelResize`).
+- `ResizeMode.onKey` is a `switch` over the key table's effect, one named step per row
+  (`applyStep`, `applyFit`, `cancel`), returning a `ModeOutcome` that `ColumnResizing` runs
+  (reset, confirm, finish).
 - Fit to content gives the width End gives in resize mode.
-- Announcement order: a commit announces, then `finishResize` cancels pending announcements.
+- At most one of press and resize mode is on, except inside `handOverToMode`, where both are on
+  the same column for one synchronous step: the mode is entered, the header is focused, then the
+  press is cleared. In dev mode an effect warns if both stay on.
+- A press always starts with resize mode off: `settleBeforePress` confirms it first.
+- Each press shifts the dragged flags once: detaching a press shifts them, clearing it does not.
+- A finished resize writes, announces, cancels pending announcements, leaves the mode, clears
+  the gate, then clears the draft. `announcer.cancel()` drops only a delayed announcement, so
+  the width just announced stays. Detaching a press runs before releasing the pointer capture.
+- The parts import down only: `HandleDrag` and `ResizeMode` import `ResizeWidths`, none imports
+  `ColumnResizing` or another part (`no-restricted-imports` in `../../../eslint.config.js`).
 - No resize starts while another gesture runs (`busy`).
 
 ## Side Effects
@@ -63,6 +96,10 @@ mode. `ColumnModel` owns the width draft shown during the gesture and the `width
 ## Verification
 
 - `width-menu-items.spec.ts`
-- The DOM specs `../../grid/wj-grid-resizing.spec.ts` and `../../grid/wj-grid-menu.spec.ts`
+- The DOM specs `../../grid/wj-grid-resizing.spec.ts` and `../../grid/wj-grid-menu.spec.ts`. In
+  the describe block "hand-offs between press and mode", two tests pin the hand-offs:
+  - "a click on the handle of a truncated header enters resize mode without opening the
+    tooltip" (the order of the click hand-off);
+  - "a double-click after a click then a drag does not fit" (the dragged flags).
 - Run (from `client/`): `ng test wj-grid --include='**/features/resizing/**/*.spec.ts'`
 - By hand, on the demo grid: a screen reader pass of resize mode.

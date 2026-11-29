@@ -1,7 +1,12 @@
 # wj-grid #261: column resizing
 
 - **Author:** Wojciech Jablonski
-- **Status:** Draft
+- **Status:** Implemented
+- **Later changes:** [design 402](./wj-grid-402-internal-architecture.md) moved resizing to `features/resizing/` (`column-resize.ts` is
+  `column-resizing.ts`; `pressedCell` and `placeClick` are the `ClickGate`; `syncFocus` is
+  `GridFocus.sync`). [design 445](./wj-grid-445-split-column-resizing.md) split it into `ColumnResizing`, `HandleDrag` (the press),
+  `ResizeMode` (`resizeMode`) and `ResizeWidths` (`autoSize` and `measureText` are
+  `fitWidth` and `measureFit`).
 - **Date:** 2026-11-13
 - **Issue:** [#261](https://github.com/wojciechjablonski96/rota/issues/261)
 

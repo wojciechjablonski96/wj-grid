@@ -1251,3 +1251,39 @@ describe('WjGrid resizing, characterization', () => {
     });
   });
 });
+
+/*
+ * The steps where a press on a handle and resize mode pass control to each other (#445): their
+ * order is not visible in the end state, so these pin it before the classes behind them change.
+ */
+describe('WjGrid resizing, hand-offs between press and mode', () => {
+  const LONG_HEADER = 'A header far too long to fit in ten rem of width';
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('a double-click after a click then a drag does not fit', async () => {
+    await setUp();
+    await clickHandle('Name');
+    await drag('Name', at('Name', 14));
+
+    handle('Name').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
+    await settle();
+
+    expect(host.widthsChange).toHaveBeenCalledTimes(1);
+    expect(host.widths()).toEqual({ name: 14 });
+  });
+
+  it('a click on the handle of a truncated header enters resize mode without opening the tooltip', async () => {
+    await setUp((host) => withColumn(host, 'name', { header: LONG_HEADER }));
+    expect(truncated(headerCell(LONG_HEADER).querySelector('.header-text')!)).toBe(true);
+    bodyCell(1).focus();
+    await settle();
+    const showPopover = vi.spyOn(HTMLElement.prototype, 'showPopover');
+
+    await clickHandle(LONG_HEADER);
+
+    expect(document.activeElement).toBe(headerCell(LONG_HEADER));
+    expect(inResizeMode()).toBe(true);
+    expect(showPopover).not.toHaveBeenCalled();
+  });
+});

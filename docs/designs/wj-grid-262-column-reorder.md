@@ -1,7 +1,12 @@
 # wj-grid #262: column reordering, visibility and column chooser
 
 - **Author:** Wojciech Jablonski
-- **Status:** Draft
+- **Status:** Implemented
+- **Later changes:** [design 402](./wj-grid-402-internal-architecture.md) replaced the shared `Gesture` (`gestureView`, `setGesture`) with
+  `GestureList` and one `GestureOwner` per feature (`ColumnDrag`, `MoveMode`), `placeClick`
+  with the `ClickGate`, and `menu-item.ts` (`MenuItemId`, `columnItems`, `widthItems`,
+  `runMenuCommand`) with `MenuContributor` and `*-menu-items.ts` per feature; `MenuState` is
+  `HeaderMenuState`. `ResizeKey` is `ModeKey` (#430); resizing is in [design 445](./wj-grid-445-split-column-resizing.md).
 - **Date:** 2026-11-14
 - **Issue:** [#262](https://github.com/wojciechjablonski96/rota/issues/262)
 

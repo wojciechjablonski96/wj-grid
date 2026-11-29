@@ -1,7 +1,7 @@
 # wj-grid #307: column presets instead of column defaults and types
 
 - **Author:** Wojciech Jablonski
-- **Status:** Draft
+- **Status:** Implemented
 - **Date:** 2026-11-19
 
 ---

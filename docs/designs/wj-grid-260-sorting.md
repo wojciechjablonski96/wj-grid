@@ -2,6 +2,8 @@
 
 *   **Author:** Wojciech Jablonski
 *   **Status:** Implemented (revised after an EGM review; decisions D1–D8 taken)
+*   **Later changes:** the effective keys are `effectiveKeys` in `core/model/wj-grid-sort.ts` (no
+    `isEffective`); sorting is the `GridSorting` feature of [design 402](./wj-grid-402-internal-architecture.md).
 *   **Date:** 2026-11-12
 
 --------------------------------------------------------------------------------

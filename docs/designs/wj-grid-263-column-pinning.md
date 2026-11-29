@@ -1,7 +1,9 @@
 # wj-grid #263: column pinning
 
 - **Author:** Wojciech Jablonski
-- **Status:** Accepted
+- **Status:** Implemented
+- **Later changes:** the pin items are `features/pinning/pin-menu-items.ts` and `MenuState` is
+  `HeaderMenuState` ([design 402](./wj-grid-402-internal-architecture.md)).
 - **Date:** 2026-11-20
 - **Issue:** [#263](https://github.com/wojciechjablonski96/rota/issues/263)
 

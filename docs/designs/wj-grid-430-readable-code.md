@@ -1,7 +1,8 @@
 # wj-grid: readable methods by SonarSource and Angular Components rules (#430)
 
 *   **Author:** Wojciech Jablonski
-*   **Status:** Draft
+*   **Status:** Implemented (later split of `ColumnResizing`:
+    [design 445](./wj-grid-445-split-column-resizing.md))
 *   **Date:** 2026-11-28
 *   **Issue:** [#430](https://github.com/wojciechjablonski96/rota/issues/430)
 *   **Baseline:** commit `44e6d28` (branch `413-wj-grid-docs`); every line number below refers to it.
@@ -707,6 +708,12 @@ The code took these names and shapes; the behaviour is the one planned.
 | `pinned` "same treatment" | Module function `pinnedEdge(side, rtl)` | It was nested |
 | `widthProblemOf(column, widths)` | `maxWidthProblemOf(column)` and `widthProblemOf(column, widths)`, each returning `{ key, message }` or `null` | Two checks with two keys |
 | `ariaSortOf(column, state)` | `ariaSortOf(sortable, state)` | It needs only the flag |
+| `isArrow(key)` in `applyResizeKey` | `isHorizontalArrow(key)` | Up and Down are not resize keys |
+| `isDirectionCommand` in `applySortCommand` | `const direction` (asc, desc or `null`) and `direction !== null` | The direction is needed after the check too |
+| `openCellWidgets(...)` in `GridFocus.onKey` | `openActiveCell(event, active, cell)` | An action name for what Enter or F2 does |
+| `noCommand` in `grid-sorting.ts` | Not added: one `if` with `hasCtrlMetaOrAlt` | The guard is one line |
+| `onFocusIn` steps `closeOpenCell`, `updateCurrent` | `closeCell()` inline; the update is in `activateFocusedCell` | `closeCell` already names the step |
+| `ColumnResizing.onResizeKey`, one method per effect (`cancelResize`…) | `ResizeMode.onKey` with `applyStep`, `applyFit`, `cancel`, returning a `ModeOutcome` | Moved by [#445](./wj-grid-445-split-column-resizing.md) |
 
 ### Verification Plan
 

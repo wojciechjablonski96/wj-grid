@@ -1,7 +1,11 @@
 # wj-grid #265: header menu
 
 - **Author:** Wojciech Jablonski
-- **Status:** Draft
+- **Status:** Implemented
+- **Later changes:** [design 402](./wj-grid-402-internal-architecture.md) replaced `menu-item.ts` (`itemId`, `runMenuCommand`) with
+  `MenuContributor` (`core/contracts/menu-contributor.ts`), `*-menu-items.ts` per feature and
+  `runMenuItem`; `MenuState` is `HeaderMenuState`, `syncFocus` is `GridFocus.sync`,
+  `column-resize.ts` is `column-resizing.ts` ([design 445](./wj-grid-445-split-column-resizing.md)).
 - **Date:** 2026-11-13
 - **Issue:** [#265](https://github.com/wojciechjablonski96/rota/issues/265)
 

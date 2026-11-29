@@ -1,7 +1,11 @@
 # wj-grid #258: ARIA grid, keyboard navigation, texts and truncated-text tooltips
 
 *   **Author:** Wojciech Jablonski
-*   **Status:** In progress (b′ merged, #311; revised after an EGM review before a1)
+*   **Status:** Implemented (b′ merged, #311; revised after an EGM review before a1)
+*   **Later changes:** [design 402](./wj-grid-402-internal-architecture.md) moved the code into layers. `grid-tooltip.ts` is now
+    `features/tooltip/cell-tooltip.ts`; the helpers named here (`activeCell`, `colCount`,
+    `inOwnCell`, `measureScroll`, `offsetOf`, `windowTop`, `moveBefore`) live in `GridFocus`,
+    `ViewMetrics` and the grid component under other names.
 *   **Date:** 2026-11-10
 
 --------------------------------------------------------------------------------

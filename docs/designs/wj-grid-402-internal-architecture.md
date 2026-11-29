@@ -9,6 +9,9 @@
     implementation-readiness findings were resolved on 2026-11-25 (the
     [consolidated review report](https://github.com/wojciechjablonski96/rota/issues/402#issuecomment-7156771905)
     is attached to the issue).
+*   **Later changes:** [design 430](./wj-grid-430-readable-code.md) renamed several helpers;
+    [design 445](./wj-grid-445-split-column-resizing.md) split `ColumnResizing` into a facade over `HandleDrag`, `ResizeMode` and
+    `ResizeWidths`.
 
 --------------------------------------------------------------------------------
 
@@ -727,6 +730,11 @@ authoritative once it lands; this table is not kept in sync after that. "Read" i
 `Signal` or a pure accessor; "command" changes state of another owner; "service" is the
 announcer or the texts; "DOM" is a component accessor; "late" is a late-bound adapter. The step
 is the construction step of the owner (C = component method, available from the start).
+
+Names changed since: `cancelAnnouncements` is `announcer.cancel`, `clearClick` is `gate.clear`,
+`swallowClick` is `ClickGate.swallowNext`, `currentGesture` is `GestureList.current`,
+`closeMenu` is `menuStatus.close`. `ResizingPort` also has `columns`, `resizedWidth` and
+`focus.active`, and no `activeAt`. The ports in `src/core/contracts/` are the reference.
 
 **`TooltipPort`** (`CellTooltip`, step 7)
 
