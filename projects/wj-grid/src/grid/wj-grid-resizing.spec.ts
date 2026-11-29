@@ -113,11 +113,13 @@ async function setUp(configure: (h: ResizeHost) => void = () => undefined): Prom
 
 /** Makes only the given column changes, keeping the others. */
 function withColumn(h: ResizeHost, id: string, change: Partial<WjGridColumn<Person>>): void {
-  h.columns.update((cs) => cs.map((c) => (c.id === id ? { ...c, ...change } : c)));
+  h.columns.update((cs) =>
+    cs.map((column) => (column.id === id ? { ...column, ...change } : column)),
+  );
 }
 
-function bodyCell(col: number): HTMLElement {
-  return grid.querySelector<HTMLElement>(`[aria-rowindex="2"] [data-col="${col}"]`)!;
+function bodyCell(column: number): HTMLElement {
+  return grid.querySelector<HTMLElement>(`[aria-rowindex="2"] [data-col="${column}"]`)!;
 }
 
 function handle(name: string): HTMLElement {
@@ -191,7 +193,7 @@ const enterMode = (): Promise<void> => press('{Control>}{Enter}{/Control}');
 describe('WjGrid resizing: drag the handle', () => {
   for (const dir of ['ltr', 'rtl'] as const) {
     it(`follows the pointer and writes widths once on release, ${dir}`, async () => {
-      await setUp((h) => h.dir.set(dir));
+      await setUp((host) => host.dir.set(dir));
 
       const target = await startDrag('Name', at('Name', 12.5));
       expect(grid.classList).toContain('wj-grid-dragging');
@@ -366,7 +368,7 @@ describe('WjGrid resizing: a finger resizes through the header menu', () => {
 
   function item(label: string): HTMLElement {
     return Array.from(grid.querySelectorAll<HTMLElement>('[role=menuitem]')).find(
-      (i) => i.textContent!.trim() === label,
+      (element) => element.textContent!.trim() === label,
     )!;
   }
 
@@ -447,8 +449,8 @@ describe('WjGrid resizing: fit', () => {
   });
 
   it('a double-click widens to a long cell', async () => {
-    await setUp((h) =>
-      h.rows.set([{ ...PEOPLE[0], name: 'A rather long name that overflows the column' }]),
+    await setUp((host) =>
+      host.rows.set([{ ...PEOPLE[0], name: 'A rather long name that overflows the column' }]),
     );
     expect(truncated(bodyCell(0))).toBe(true);
 
@@ -459,7 +461,7 @@ describe('WjGrid resizing: fit', () => {
   });
 
   it('a truncated header ends whole', async () => {
-    await setUp((h) => withColumn(h, 'age', { header: 'Age in completed years' }));
+    await setUp((host) => withColumn(host, 'age', { header: 'Age in completed years' }));
     const text = (): Element => headerCell('Age in completed years').querySelector('.header-text')!;
     expect(truncated(text())).toBe(true);
 
@@ -491,7 +493,7 @@ describe('WjGrid resizing: fit', () => {
   });
 
   it('End fits in resize mode; Escape restores the width and writes nothing', async () => {
-    await setUp((h) => h.widths.set({ name: 12 }));
+    await setUp((host) => host.widths.set({ name: 12 }));
     await focusHeader(0);
     await enterMode();
 
@@ -563,7 +565,7 @@ describe('WjGrid resizing: resize mode by keyboard (WCAG 2.1.1, 4.1.3)', () => {
   });
 
   it('steps in the other direction in RTL', async () => {
-    await setUp((h) => h.dir.set('rtl'));
+    await setUp((host) => host.dir.set('rtl'));
     await focusHeader(0);
     await enterMode();
 
@@ -607,7 +609,7 @@ describe('WjGrid resizing: resize mode by keyboard (WCAG 2.1.1, 4.1.3)', () => {
   });
 
   it('announces the maximum at once', async () => {
-    await setUp((h) => withColumn(h, 'name', { maxWidth: 12 }));
+    await setUp((host) => withColumn(host, 'name', { maxWidth: 12 }));
     await focusHeader(0);
     await enterMode();
 
@@ -618,7 +620,7 @@ describe('WjGrid resizing: resize mode by keyboard (WCAG 2.1.1, 4.1.3)', () => {
   });
 
   it('Delete resets the column to its declared width', async () => {
-    await setUp((h) => h.widths.set({ name: 15, age: 9 }));
+    await setUp((host) => host.widths.set({ name: 15, age: 9 }));
     await focusHeader(0);
     await enterMode();
 
@@ -631,7 +633,7 @@ describe('WjGrid resizing: resize mode by keyboard (WCAG 2.1.1, 4.1.3)', () => {
   });
 
   it('Escape cancels and announces the width it is back to', async () => {
-    await setUp((h) => h.widths.set({ name: 12 }));
+    await setUp((host) => host.widths.set({ name: 12 }));
     await focusHeader(0);
     await enterMode();
     await press('{ArrowRight}');
@@ -660,7 +662,7 @@ describe('WjGrid resizing: resize mode by keyboard (WCAG 2.1.1, 4.1.3)', () => {
       document.removeEventListener('keydown', listen);
     }
 
-    expect(seen.find((e) => e.key === 'Tab')?.defaultPrevented).toBe(false);
+    expect(seen.find((event) => event.key === 'Tab')?.defaultPrevented).toBe(false);
     expect(host.widths()).toEqual({ name: 10.5 });
     expect(inResizeMode()).toBe(false);
   });
@@ -761,7 +763,7 @@ describe('WjGrid resizing: keys while a handle is pressed', () => {
 
 describe('WjGrid resizing: bounds and entries', () => {
   it('clamps a drag to the bounds', async () => {
-    await setUp((h) => withColumn(h, 'name', { minWidth: 6, maxWidth: 12 }));
+    await setUp((host) => withColumn(host, 'name', { minWidth: 6, maxWidth: 12 }));
 
     await drag('Name', at('Name', 30));
     expect(host.widths()).toEqual({ name: 12 });
@@ -771,9 +773,9 @@ describe('WjGrid resizing: bounds and entries', () => {
   });
 
   it('renders a saved width out of bounds clamped, and never rewrites it', async () => {
-    await setUp((h) => {
-      h.width.set('200rem');
-      h.widths.set({ name: 10000, age: 2 });
+    await setUp((host) => {
+      host.width.set('200rem');
+      host.widths.set({ name: 10000, age: 2 });
     });
 
     expect(widthOf('Name')).toBe(1600);
@@ -784,9 +786,9 @@ describe('WjGrid resizing: bounds and entries', () => {
 
   it('keeps entries for hidden, unknown and non-resizable columns, without effect', async () => {
     const widths = { city: 20, ghost: 7, joined: 30 };
-    await setUp((h) => {
-      h.width.set('25rem');
-      h.widths.set(widths);
+    await setUp((host) => {
+      host.width.set('25rem');
+      host.widths.set(widths);
     });
     const joined = widthOf('Joined');
 
@@ -803,7 +805,7 @@ describe('WjGrid resizing: bounds and entries', () => {
   it('ignores a bad value and warns once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      await setUp((h) => h.widths.set({ name: -3 }));
+      await setUp((host) => host.widths.set({ name: -3 }));
       host.widths.set({ name: -3, age: 9 });
       await settle();
 
@@ -817,7 +819,7 @@ describe('WjGrid resizing: bounds and entries', () => {
 
 describe('WjGrid resizing: a width change does not sort or resolve again', () => {
   it('calls no compare and builds no formatter', async () => {
-    await setUp((h) => h.sort.set([{ columnId: 'age', direction: 'asc' }]));
+    await setUp((host) => host.sort.set([{ columnId: 'age', direction: 'asc' }]));
     host.ageCompare.mockClear();
     const numberFormat = vi.spyOn(Intl, 'NumberFormat');
     const dateFormat = vi.spyOn(Intl, 'DateTimeFormat');
@@ -840,14 +842,14 @@ describe('WjGrid resizing: a width change does not sort or resolve again', () =>
 
 describe('WjGrid resizing: accessibility', () => {
   it('makes the header 48 px of cell for a column that only resizes', async () => {
-    await setUp((h) =>
-      h.columns.update((cs) =>
-        cs.map((c) => ({ ...c, sortable: false, resizable: c.id === 'city' })),
+    await setUp((host) =>
+      host.columns.update((cs) =>
+        cs.map((column) => ({ ...column, sortable: false, resizable: column.id === 'city' })),
       ),
     );
     expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(49);
 
-    host.columns.update((cs) => cs.map((c) => ({ ...c, resizable: false })));
+    host.columns.update((cs) => cs.map((column) => ({ ...column, resizable: false })));
     await settle();
     expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(40);
   });
@@ -872,7 +874,7 @@ describe('WjGrid resizing: accessibility', () => {
 
   it('closes the tooltip during a resize; the first Escape cancels it', async () => {
     const long = 'A header far too long for its column';
-    await setUp((h) => withColumn(h, 'name', { header: long, width: 5 }));
+    await setUp((host) => withColumn(host, 'name', { header: long, width: 5 }));
     const tooltip = (): HTMLElement => grid.querySelector<HTMLElement>('.tooltip')!;
     await focusHeader(0);
     expect(tooltip().matches(':popover-open')).toBe(true);
@@ -901,7 +903,7 @@ describe('WjGrid resizing: gesture lifecycle', () => {
     await press('{ArrowRight}');
     const entered = announcement();
 
-    host.columns.update((cs) => cs.filter((c) => c.id !== 'name'));
+    host.columns.update((cs) => cs.filter((column) => column.id !== 'name'));
     await settle();
 
     expect(inResizeMode()).toBe(false);
@@ -915,7 +917,7 @@ describe('WjGrid resizing: gesture lifecycle', () => {
     await enterMode();
     await press('{ArrowRight}');
 
-    host.columns.update((cs) => cs.map((c) => ({ ...c })));
+    host.columns.update((cs) => cs.map((column) => ({ ...column })));
     await settle();
     expect(inResizeMode()).toBe(true);
     await press('{Enter}');
@@ -943,7 +945,7 @@ describe('WjGrid resizing: gesture lifecycle', () => {
     const x = target.getBoundingClientRect().left + 2;
     pointer(target, 'pointerdown', x);
 
-    host.columns.update((cs) => cs.filter((c) => c.id !== 'name'));
+    host.columns.update((cs) => cs.filter((column) => column.id !== 'name'));
     await settle();
     pointer(target, 'pointerup', x);
     await settle();
@@ -1001,9 +1003,9 @@ describe('WjGrid resizing: gesture lifecycle', () => {
 
 describe('WjGrid resizing: narrow grids', () => {
   it('keeps the edge in view after a step', async () => {
-    await setUp((h) => {
-      h.width.set('22.5rem');
-      h.widths.set({ name: 20 });
+    await setUp((host) => {
+      host.width.set('22.5rem');
+      host.widths.set({ name: 20 });
     });
     await focusHeader(1);
     await enterMode();
@@ -1020,9 +1022,9 @@ describe('WjGrid resizing: narrow grids', () => {
   });
 
   it('scrolls sideways with restored wide widths', async () => {
-    await setUp((h) => {
-      h.width.set('22.5rem');
-      h.widths.set({ name: 40 });
+    await setUp((host) => {
+      host.width.set('22.5rem');
+      host.widths.set({ name: 40 });
     });
 
     expect(widthOf('Name')).toBe(640);
@@ -1051,7 +1053,7 @@ describe('WjGrid resizing, characterization', () => {
   }
 
   it('shows the tooltip on focusin during a press that has not dragged', async () => {
-    await setUp((h) => h.rows.set([{ ...PEOPLE[0], name: LONG }, ...PEOPLE.slice(1)]));
+    await setUp((host) => host.rows.set([{ ...PEOPLE[0], name: LONG }, ...PEOPLE.slice(1)]));
     pressHandle('Age');
 
     bodyCell(0).focus();
@@ -1163,7 +1165,7 @@ describe('WjGrid resizing, characterization', () => {
   });
 
   it('scrolls the grid to keep the edge in view in LTR', async () => {
-    await setUp((h) => h.width.set('30rem'));
+    await setUp((host) => host.width.set('30rem'));
     await focusHeader(1);
     await enterMode();
     expect(grid.scrollLeft).toBe(0);
@@ -1177,7 +1179,7 @@ describe('WjGrid resizing, characterization', () => {
 
   it('warns once when a maxWidth is below the minimum', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    await setUp((h) => withColumn(h, 'age', { minWidth: 6, maxWidth: 4 }));
+    await setUp((host) => withColumn(host, 'age', { minWidth: 6, maxWidth: 4 }));
     host.rows.set(PEOPLE.slice(0, 2));
     await settle();
 
@@ -1192,7 +1194,7 @@ describe('WjGrid resizing, characterization', () => {
     const before = announcement();
     const x = at('Name', 16);
 
-    host.columns.update((cs) => cs.filter((c) => c.id !== 'name'));
+    host.columns.update((cs) => cs.filter((column) => column.id !== 'name'));
     await settle();
     pointer(target, 'pointerup', x);
     await settle();

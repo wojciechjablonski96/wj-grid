@@ -14,10 +14,10 @@ const CTRL: KeyMods = { ...NONE, ctrl: true };
 const CMD: KeyMods = { ...NONE, meta: true };
 const SHIFT: KeyMods = { ...NONE, shift: true };
 const ALT: KeyMods = { ...NONE, alt: true };
-const DIMS: GridDims = { rowCount: 100, colCount: 5, pageRows: 9, rtl: false };
+const DIMS: GridDims = { rowCount: 100, columnCount: 5, pageRows: 9, rtl: false };
 
-function at(row: number, col: number): GridPosition {
-  return { row, col };
+function at(row: number, column: number): GridPosition {
+  return { row, column };
 }
 
 describe('nextCell', () => {
@@ -76,11 +76,11 @@ describe('recoverFocus', () => {
 
   function cell(
     row: number,
-    col: number,
+    column: number,
     rowKey: unknown,
     mode: ActiveCell['mode'] = 'navigation',
   ) {
-    return { row, col, rowKey, columnId: ids[col], mode } satisfies ActiveCell;
+    return { row, column, rowKey, columnId: ids[column], mode } satisfies ActiveCell;
   }
 
   it('has no active cell without columns', () => {

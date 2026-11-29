@@ -99,7 +99,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   /** The column of the active cell when it is a header cell. */
   private activeHeader(): WjGridResolvedColumn<T> | undefined {
     const active = this.port.focus.active();
-    return active?.row === 0 ? this.port.columnModel.resolved()[active.col] : undefined;
+    return active?.row === 0 ? this.port.columnModel.resolved()[active.column] : undefined;
   }
 
   /** Escape during a press: the press ends, and a drag puts the width back. */
@@ -149,7 +149,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     let placed = false;
     const cell = this.port.ownCell(event.target);
     if (cell?.dataset['row'] === '0' && event.button === 0 && event.isPrimary) {
-      const column = this.port.columnModel.resolved().find((c) => c.id === mode.columnId);
+      const column = this.port.columnModel
+        .resolved()
+        .find((candidate) => candidate.id === mode.columnId);
       const header = this.port.headerCellOf(mode.columnId);
       if (column && header) {
         this.port.columnModel.setDraft({
@@ -194,7 +196,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     if (!isPrimaryMousePress(event) || this.pressed) {
       return;
     }
-    const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
+    const column = this.port.columnModel.resolved().find((candidate) => candidate.id === columnId);
     if (!column) {
       return;
     }
@@ -236,9 +238,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
 
   /** Follows the pointer on the handle; returns what removes the listeners. */
   private listenToPointer(handle: HTMLElement): () => void {
-    const move = (e: PointerEvent): void => this.onHandleMove(e);
-    const up = (e: PointerEvent): void => this.onHandleUp(e);
-    const cancel = (e: PointerEvent): void => this.onHandleCancel(e);
+    const move = (event: PointerEvent): void => this.onHandleMove(event);
+    const up = (event: PointerEvent): void => this.onHandleUp(event);
+    const cancel = (event: PointerEvent): void => this.onHandleCancel(event);
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', up);
     handle.addEventListener('pointercancel', cancel);
@@ -293,7 +295,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
       return;
     }
     // A click on the handle: resize mode, on the header that now holds focus.
-    const index = this.port.columnModel.resolved().findIndex((c) => c.id === press.columnId);
+    const index = this.port.columnModel
+      .resolved()
+      .findIndex((column) => column.id === press.columnId);
     if (index < 0) {
       this.gesture.set(null);
       return;
@@ -301,7 +305,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     // The mode first, so the focus move does not open the tooltip.
     const column = this.port.columnModel.resolved()[index];
     this.enterResizeMode(column, press.original, 'after-focus-move');
-    this.port.focus.activate({ row: 0, col: index });
+    this.port.focus.activate({ row: 0, column: index });
     this.port.headerCellOf(press.columnId)?.focus({ preventScroll: true });
   }
 
@@ -311,7 +315,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
    * the fit is announced. Ignored when either press dragged.
    */
   onHandleDblClick(columnId: string): void {
-    const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
+    const column = this.port.columnModel.resolved().find((candidate) => candidate.id === columnId);
     const eitherPressDragged = this.lastPressDragged || this.previousPressDragged;
     if (!column || this.pressed || eitherPressDragged) {
       return;
@@ -378,7 +382,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
 
   /** The width that puts a column's trailing edge at `clientX`, or null if it is not shown. */
   widthAt(columnId: string, clientX: number): number | null {
-    const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
+    const column = this.port.columnModel.resolved().find((candidate) => candidate.id === columnId);
     const header = this.port.headerCellOf(columnId);
     if (!column || !header) {
       return null;
@@ -411,7 +415,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   onResizeKey(event: KeyboardEvent): void {
     const mode = this.resizeMode!;
     const draft = this.port.columnModel.draft();
-    const column = this.port.columnModel.resolved().find((c) => c.id === mode.columnId);
+    const column = this.port.columnModel
+      .resolved()
+      .find((candidate) => candidate.id === mode.columnId);
     if (!column || draft?.columnId !== mode.columnId) {
       this.finishResize();
       return;
@@ -544,7 +550,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
 
   /** The width items, announced after focus is back on the header. */
   runMenuItem(columnId: string, id: string): void {
-    const column = this.port.columnModel.resolved().find((c) => c.id === columnId);
+    const column = this.port.columnModel.resolved().find((candidate) => candidate.id === columnId);
     if (!column) {
       return;
     }

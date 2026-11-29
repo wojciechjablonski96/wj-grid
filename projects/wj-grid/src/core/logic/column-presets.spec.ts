@@ -34,7 +34,7 @@ describe('column presets', () => {
       { ...MONEY, id: 'tax', header: 'Tax', field: 'tax', width: 6 },
       { id: 'note', header: 'Note', field: 'note', sortable: false },
     ];
-    const [total, tax, note] = declared.map((c) => ({ ...GRID_DEFAULTS, ...c }));
+    const [total, tax, note] = declared.map((column) => ({ ...GRID_DEFAULTS, ...column }));
 
     expect(resolve(total).align).toBe('end'); // built-in default of type 'number'
     expect(resolve(total).flex).toBe('0 0 8rem'); // the preset's width
@@ -55,8 +55,8 @@ describe('column presets', () => {
       id: 'x',
       sortable: true,
     } satisfies ColumnPreset;
-    const tooMuch = <T>(c: TemplateRef<WjGridCellContext<T>>): ColumnPreset<T> => ({
-      cell: c,
+    const tooMuch = <T>(column: TemplateRef<WjGridCellContext<T>>): ColumnPreset<T> => ({
+      cell: column,
       // @ts-expect-error -- a factory must not set id
       id: 'x',
     });
@@ -66,7 +66,7 @@ describe('column presets', () => {
     // @ts-expect-error -- a column needs its own id
     const noId: WjGridColumn<Order> = { ...MONEY, header: 'N' };
     const raw = [{ id: 'u', header: 'U', field: 'total' }];
-    const untyped = raw.map((c) => ({ ...GRID_DEFAULTS, ...c }));
+    const untyped = raw.map((column) => ({ ...GRID_DEFAULTS, ...column }));
     // @ts-expect-error -- a list not typed before the map widens field to string
     const fromUntyped: readonly WjGridColumn<Order>[] = untyped;
     const anyRow = null as unknown as TemplateRef<WjGridCellContext<unknown>>;

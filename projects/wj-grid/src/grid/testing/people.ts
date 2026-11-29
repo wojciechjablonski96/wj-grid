@@ -8,5 +8,10 @@ export interface Person {
 
 /** `count` people with predictable values: row `i` has id `i`, name `Pi`, age `i`, city `Ci`. */
 export function people(count: number): Person[] {
-  return Array.from({ length: count }, (_, i) => ({ id: i, name: `P${i}`, age: i, city: `C${i}` }));
+  return Array.from({ length: count }, (_, index) => ({
+    id: index,
+    name: `P${index}`,
+    age: index,
+    city: `C${index}`,
+  }));
 }

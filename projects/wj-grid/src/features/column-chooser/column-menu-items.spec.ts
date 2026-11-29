@@ -17,6 +17,6 @@ describe('columnMenuItems', () => {
     expect(columnMenuItems(false, true, T)).toEqual([
       { id: 'columns', label: T.menuColumns, kind: 'command', group: 'column' },
     ]);
-    expect(columnMenuItems(true, true, T).map((i) => i.id)).toEqual(['hide', 'columns']);
+    expect(columnMenuItems(true, true, T).map((item) => item.id)).toEqual(['hide', 'columns']);
   });
 });

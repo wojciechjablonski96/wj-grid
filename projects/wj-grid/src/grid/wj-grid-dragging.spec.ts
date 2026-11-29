@@ -180,7 +180,7 @@ describe('WjGrid mouse drag: move a column with the mouse', () => {
   });
 
   it('moves over hidden columns and keeps them in order', async () => {
-    await setUp((h) => h.visibility.set({ id: false }));
+    await setUp((host) => host.visibility.set({ id: false }));
     await drag('Name', quarter('City', 'right'));
     expect(headers()).toEqual(['Age', 'City', 'Name']);
     expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
@@ -188,7 +188,7 @@ describe('WjGrid mouse drag: move a column with the mouse', () => {
   });
 
   it('in right to left, the left half of a header places after it', async () => {
-    await setUp((h) => h.dir.set('rtl'));
+    await setUp((host) => host.dir.set('rtl'));
     await drag('Name', quarter('City', 'left'));
     expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
   });
@@ -276,7 +276,7 @@ describe('WjGrid mouse drag: cancelling', () => {
   it('a removed column ends the drag without a word', async () => {
     await setUp();
     await grab('Name', quarter('City', 'right'));
-    host.columns.update((columns) => columns.filter((c) => c.id !== 'name'));
+    host.columns.update((columns) => columns.filter((column) => column.id !== 'name'));
     await settle();
     expect(dragging()).toBe(false);
     expect(dropLine()).toBeNull();
@@ -296,9 +296,9 @@ describe('WjGrid mouse drag: cancelling', () => {
 });
 
 describe('WjGrid mouse drag: edge scroll', () => {
-  const wide = (h: DraggingHost): void => {
-    h.width.set(20);
-    h.columns.update((columns) => columns.map((c) => ({ ...c, width: 10 })));
+  const wide = (host: DraggingHost): void => {
+    host.width.set(20);
+    host.columns.update((columns) => columns.map((column) => ({ ...column, width: 10 })));
   };
 
   it('near the right edge the grid scrolls and the target follows', async () => {
@@ -360,7 +360,7 @@ describe('WjGrid mouse drag: when there is no drag', () => {
   });
 
   it('not without reorderColumns', async () => {
-    await setUp((h) => h.reorder.set(false));
+    await setUp((host) => host.reorder.set(false));
     await drag('Name', quarter('City', 'right'));
     expect(host.writes).toEqual([]);
     expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
@@ -384,7 +384,7 @@ describe('WjGrid mouse drag: when there is no drag', () => {
     await userEvent.keyboard('{ArrowUp}{Alt>}{ArrowDown}{/Alt}');
     await settle();
     const move = Array.from(grid.querySelectorAll<HTMLElement>('[role^=menuitem]')).find(
-      (i) => i.textContent!.trim() === T.menuMove,
+      (element) => element.textContent!.trim() === T.menuMove,
     )!;
     await userEvent.click(move);
     await settle();
@@ -397,9 +397,9 @@ describe('WjGrid mouse drag: when there is no drag', () => {
 describe('WjGrid mouse drag', () => {
   it('holds the tooltip back while dragging', async () => {
     const long = 'A header far too long for its column';
-    await setUp((h) =>
-      h.columns.update((cs) =>
-        cs.map((c) => (c.id === 'name' ? { ...c, header: long, width: 5 } : c)),
+    await setUp((host) =>
+      host.columns.update((cs) =>
+        cs.map((column) => (column.id === 'name' ? { ...column, header: long, width: 5 } : column)),
       ),
     );
     const tooltip = (): HTMLElement => grid.querySelector<HTMLElement>('.tooltip')!;
@@ -421,16 +421,18 @@ describe('WjGrid mouse drag: with pinned columns', () => {
   /** 42 rem of columns in 30 rem: Name and Age (12 rem) stick at the start, Id and City scroll. */
   const narrow =
     (pinning: Record<string, WjGridPin>) =>
-    (h: DraggingHost): void => {
-      h.width.set(30);
+    (host: DraggingHost): void => {
+      host.width.set(30);
       const widths: Record<string, number> = { name: 6, age: 6, id: 15, city: 15 };
-      h.columns.update((columns) => columns.map((c) => ({ ...c, width: widths[c.id] })));
-      h.pinning.set(pinning);
+      host.columns.update((columns) =>
+        columns.map((column) => ({ ...column, width: widths[column.id] })),
+      );
+      host.pinning.set(pinning);
     };
 
   function stuck(): string[] {
-    return Array.from(grid.querySelectorAll('[role=columnheader].stuck'), (h) =>
-      h.textContent!.trim(),
+    return Array.from(grid.querySelectorAll('[role=columnheader].stuck'), (header) =>
+      header.textContent!.trim(),
     );
   }
 
@@ -517,9 +519,9 @@ describe('WjGrid mouse drag: with pinned columns', () => {
 
   describe('right to left', () => {
     it('moves a stuck column inside its group, on the right', async () => {
-      await setUp((h) => {
-        narrow({ name: 'start', age: 'start' })(h);
-        h.dir.set('rtl');
+      await setUp((host) => {
+        narrow({ name: 'start', age: 'start' })(host);
+        host.dir.set('rtl');
       });
       expect(headerCell('Name').getBoundingClientRect().left).toBeGreaterThan(
         headerCell('Age').getBoundingClientRect().left,
@@ -531,9 +533,9 @@ describe('WjGrid mouse drag: with pinned columns', () => {
     });
 
     it('scrolls from the inner edge of the stuck area on the right', async () => {
-      await setUp((h) => {
-        narrow({ name: 'start', age: 'start' })(h);
-        h.dir.set('rtl');
+      await setUp((host) => {
+        narrow({ name: 'start', age: 'start' })(host);
+        host.dir.set('rtl');
       });
       grid.scrollLeft = -grid.scrollWidth;
       await settle();
@@ -560,8 +562,8 @@ describe('WjGrid mouse drag, characterization', () => {
   }
 
   it('shows the tooltip on focusin during a press below the threshold', async () => {
-    await setUp((h) =>
-      h.rows.set([{ id: 0, name: 'N'.repeat(400), age: 0, city: 'C0' }, ...people(5).slice(1)]),
+    await setUp((host) =>
+      host.rows.set([{ id: 0, name: 'N'.repeat(400), age: 0, city: 'C0' }, ...people(5).slice(1)]),
     );
     const cell = headerCell('Age');
     pointer(cell, 'pointerdown', middle('Age'));
@@ -636,7 +638,7 @@ describe('WjGrid mouse drag, characterization', () => {
     const cell = headerCell('Name');
     pointer(cell, 'pointerdown', middle('Name'));
 
-    host.columns.update((columns) => columns.filter((c) => c.id !== 'name'));
+    host.columns.update((columns) => columns.filter((column) => column.id !== 'name'));
     await settle();
     pointer(cell, 'pointermove', quarter('City', 'right'));
     pointer(cell, 'pointerup', quarter('City', 'right'));

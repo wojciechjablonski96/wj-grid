@@ -74,7 +74,7 @@ describe('WjGrid hideBelow', () => {
     });
 
     it('hides at a width just below the threshold, not at the threshold', async () => {
-      await setUp((h) => h.width.set('38rem'));
+      await setUp((host) => host.width.set('38rem'));
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
 
       await resize('37.9rem');
@@ -85,7 +85,7 @@ describe('WjGrid hideBelow', () => {
     });
 
     it('shows the columns again when the grid widens', async () => {
-      await setUp((h) => h.width.set('20rem'));
+      await setUp((host) => host.width.set('20rem'));
       expect(headers()).toEqual(['Name', 'Id']);
 
       await resize('40rem');
@@ -94,22 +94,22 @@ describe('WjGrid hideBelow', () => {
     });
 
     it('still hides with a saved order', async () => {
-      await setUp((h) => {
-        h.width.set('30rem');
-        h.order.set(['city', 'id', 'age', 'name']);
+      await setUp((host) => {
+        host.width.set('30rem');
+        host.order.set(['city', 'id', 'age', 'name']);
       });
 
       expect(headers()).toEqual(['Id', 'Age', 'Name']);
     });
 
     it('counts and indexes only the shown columns', async () => {
-      await setUp((h) => h.width.set('30rem'));
+      await setUp((host) => host.width.set('30rem'));
 
       expect(table().getAttribute('aria-colcount')).toBe('3');
       const row = grid.querySelector('[aria-rowindex="2"]')!;
-      const indices = Array.from(row.querySelectorAll('[data-wj-grid-cell]'), (c) => [
-        c.getAttribute('aria-colindex'),
-        c.textContent!.trim(),
+      const indices = Array.from(row.querySelectorAll('[data-wj-grid-cell]'), (child) => [
+        child.getAttribute('aria-colindex'),
+        child.textContent!.trim(),
       ]);
       expect(indices).toEqual([
         ['1', 'P0'],
@@ -119,7 +119,7 @@ describe('WjGrid hideBelow', () => {
     });
 
     it('sizes the table from the shown columns only', async () => {
-      await setUp((h) => h.width.set('20rem'));
+      await setUp((host) => host.width.set('20rem'));
 
       // Name and Id at the default minimum width of 5 rem each.
       expect(table().style.minWidth).toBe('10rem');
@@ -134,7 +134,7 @@ describe('WjGrid hideBelow', () => {
 
   describe('the width is in rem (WCAG 1.4.4)', () => {
     it('hides by rem when the root font size doubles at the same pixel width', async () => {
-      await setUp((h) => h.width.set('640px'));
+      await setUp((host) => host.width.set('640px'));
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
 
       document.documentElement.style.fontSize = '32px';
@@ -145,9 +145,9 @@ describe('WjGrid hideBelow', () => {
     });
 
     it('does not cross a threshold when the vertical scrollbar appears', async () => {
-      await setUp((h) => {
-        h.width.set('38rem');
-        h.rows.set(people(1));
+      await setUp((host) => {
+        host.width.set('38rem');
+        host.rows.set(people(1));
       });
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
 
@@ -159,7 +159,7 @@ describe('WjGrid hideBelow', () => {
     });
 
     it('keeps the rendered cells when a resize crosses no threshold', async () => {
-      await setUp((h) => h.width.set('45rem'));
+      await setUp((host) => host.width.set('45rem'));
       const before = cell(2, 3);
 
       await resize('42rem');
@@ -201,7 +201,7 @@ describe('WjGrid hideBelow', () => {
 
   describe('keys skip hidden columns (WCAG 2.1.1)', () => {
     it('moves with End and ArrowLeft over the shown columns only', async () => {
-      await setUp((h) => h.width.set('20rem'));
+      await setUp((host) => host.width.set('20rem'));
       await userEvent.click(cell(2, 0));
       await settle();
 
@@ -217,9 +217,9 @@ describe('WjGrid hideBelow', () => {
   describe('the grid never loses all its columns', () => {
     it('keeps the row-header column when every threshold is above the width', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      await setUp((h) => {
-        h.width.set('20rem');
-        h.columns.set([
+      await setUp((host) => {
+        host.width.set('20rem');
+        host.columns.set([
           { id: 'age', header: 'Age', field: 'age', hideBelow: 50 },
           { id: 'name', header: 'Name', field: 'name', rowHeader: true, hideBelow: 50 },
         ]);
@@ -231,9 +231,9 @@ describe('WjGrid hideBelow', () => {
     });
 
     it('keeps the first column when no column is a row header', async () => {
-      await setUp((h) => {
-        h.width.set('20rem');
-        h.columns.set([
+      await setUp((host) => {
+        host.width.set('20rem');
+        host.columns.set([
           { id: 'age', header: 'Age', field: 'age', hideBelow: 50 },
           { id: 'name', header: 'Name', field: 'name', hideBelow: 50 },
         ]);

@@ -36,7 +36,7 @@ function setUp(
 
   const active: ActiveCell = {
     row: 1,
-    col: 0,
+    column: 0,
     rowKey: 'a',
     columnId: 'name',
     mode: options.mode ?? 'navigation',

@@ -27,11 +27,11 @@ function spec(
 }
 
 function rows(...values: unknown[]): Row[] {
-  return values.map((v, id) => ({ id, v }));
+  return values.map((value, id) => ({ id, v: value }));
 }
 
 function ids(sorted: Row[]): number[] {
-  return sorted.map((r) => r.id);
+  return sorted.map((row) => row.id);
 }
 
 describe('sortRows', () => {
@@ -39,7 +39,7 @@ describe('sortRows', () => {
     it('compares with the collator: base letters, numeric, ties keep the input order', () => {
       const input = rows('Zeno', 'Ávila', 'andrea', 'avila', 'Örtel', 'item 10', 'item 2');
       const sorted = sortRows(input, [spec({}, 'asc', 'v', 'it')]);
-      expect(sorted.map((r) => r.v)).toEqual([
+      expect(sorted.map((row) => row.v)).toEqual([
         'andrea',
         'Ávila',
         'avila',
@@ -52,14 +52,16 @@ describe('sortRows', () => {
 
     it('sorts by the formatted text, what the reader sees', () => {
       const labels: Record<string, string> = { b: 'Apple', a: 'Pear' };
-      const sorted = sortRows(rows('a', 'b'), [spec({ format: (v) => labels[v as string] })]);
-      expect(sorted.map((r) => r.v)).toEqual(['b', 'a']);
+      const sorted = sortRows(rows('a', 'b'), [
+        spec({ format: (value) => labels[value as string] }),
+      ]);
+      expect(sorted.map((row) => row.v)).toEqual(['b', 'a']);
     });
   });
 
   it('compares numbers, bigint included, without subtraction', () => {
     const sorted = sortRows(rows(10, 2n, -1, 3.5), [spec({ type: 'number' })]);
-    expect(sorted.map((r) => r.v)).toEqual([-1, 2n, 3.5, 10]);
+    expect(sorted.map((row) => row.v)).toEqual([-1, 2n, 3.5, 10]);
   });
 
   it('compares dates by time, date-only strings as local days', () => {
@@ -68,7 +70,7 @@ describe('sortRows', () => {
   });
 
   it('puts false before true', () => {
-    expect(sortRows(rows(true, false), [spec({ type: 'boolean' })]).map((r) => r.v)).toEqual([
+    expect(sortRows(rows(true, false), [spec({ type: 'boolean' })]).map((row) => row.v)).toEqual([
       false,
       true,
     ]);
@@ -88,8 +90,8 @@ describe('sortRows', () => {
     ];
     for (const [type, column, values, ascending] of cases) {
       it(type, () => {
-        const up = sortRows(rows(...values), [spec(column, 'asc')]).map((r) => r.v);
-        const down = sortRows(rows(...values), [spec(column, 'desc')]).map((r) => r.v);
+        const up = sortRows(rows(...values), [spec(column, 'asc')]).map((row) => row.v);
+        const down = sortRows(rows(...values), [spec(column, 'desc')]).map((row) => row.v);
         expect(up.slice(0, ascending.length)).toEqual(ascending);
         expect(down.slice(0, ascending.length)).toEqual([...ascending].reverse());
         expect(up.length).toBe(values.length);
@@ -98,9 +100,9 @@ describe('sortRows', () => {
 
     it('judges emptiness on the value, before the format', () => {
       const sorted = sortRows(rows(null, 'b', 'a'), [
-        spec({ format: (v) => (v ?? '—') as string }),
+        spec({ format: (value) => (value ?? '—') as string }),
       ]);
-      expect(sorted.map((r) => r.v)).toEqual(['a', 'b', null]);
+      expect(sorted.map((row) => row.v)).toEqual(['a', 'b', null]);
     });
   });
 
@@ -128,7 +130,7 @@ describe('sortRows', () => {
       return (a as string).length - (b as string).length;
     };
     const sorted = sortRows(rows('ccc', null, 'a', 'bb'), [spec({ compare }, 'desc')]);
-    expect(sorted.map((r) => r.v)).toEqual(['ccc', 'bb', 'a', null]);
+    expect(sorted.map((row) => row.v)).toEqual(['ccc', 'bb', 'a', null]);
     expect(seen).not.toContain(null);
   });
 

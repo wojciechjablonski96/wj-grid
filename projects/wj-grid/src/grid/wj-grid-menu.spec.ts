@@ -105,8 +105,8 @@ async function setUp(configure: (h: MenuHost) => void = () => undefined): Promis
   grid = gridElement();
 }
 
-function bodyCell(col: number): HTMLElement {
-  return grid.querySelector<HTMLElement>(`[aria-rowindex="2"] [data-col="${col}"]`)!;
+function bodyCell(column: number): HTMLElement {
+  return grid.querySelector<HTMLElement>(`[aria-rowindex="2"] [data-col="${column}"]`)!;
 }
 
 function menu(): HTMLElement | null {
@@ -114,7 +114,9 @@ function menu(): HTMLElement | null {
 }
 
 function itemLabels(): string[] {
-  return Array.from(grid.querySelectorAll('[role^=menuitem]')).map((i) => i.textContent!.trim());
+  return Array.from(grid.querySelectorAll('[role^=menuitem]')).map((element) =>
+    element.textContent!.trim(),
+  );
 }
 
 function caption(): string | undefined {
@@ -128,8 +130,8 @@ function focusedText(): string {
 const altDown = (): Promise<void> => press('{Alt>}{ArrowDown}{/Alt}');
 
 /** Opens a header's menu by keyboard. */
-async function openByKey(col: number): Promise<void> {
-  await focusHeader(col);
+async function openByKey(column: number): Promise<void> {
+  await focusHeader(column);
   await altDown();
 }
 
@@ -143,7 +145,7 @@ async function tap(target: Element): Promise<void> {
 
 describe('WjGrid header menu', () => {
   it('the mouse opens the menu from the glyph and resets a width', async () => {
-    await setUp((h) => h.widths.set({ name: 14 }));
+    await setUp((host) => host.widths.set({ name: 14 }));
 
     await userEvent.click(glyph('Name')!);
     await settle();
@@ -259,7 +261,7 @@ describe('WjGrid header menu: openers', () => {
   });
 
   it('opens while the grid is loading and after an error', async () => {
-    await setUp((h) => h.loading.set(true));
+    await setUp((host) => host.loading.set(true));
     await userEvent.click(glyph('Name')!);
     await settle();
     expect(menu()).not.toBeNull();
@@ -380,7 +382,9 @@ describe('WjGrid header menu: closing', () => {
     await setUp();
     await openByKey(1);
 
-    host.columns.update((cs) => cs.map((c) => (c.id === 'age' ? { ...c, resizable: false } : c)));
+    host.columns.update((cs) =>
+      cs.map((column) => (column.id === 'age' ? { ...column, resizable: false } : column)),
+    );
     await settle();
 
     expect(menu()).toBeNull();
@@ -423,9 +427,9 @@ describe('WjGrid header menu: commands', () => {
   });
 
   it('Reset all removes every declared resizable entry, hidden ones too, in one write', async () => {
-    await setUp((h) => {
-      h.width.set('25rem');
-      h.widths.set({ name: 12, city: 9, joined: 7, gone: 3 });
+    await setUp((host) => {
+      host.width.set('25rem');
+      host.widths.set({ name: 12, city: 9, joined: 7, gone: 3 });
     });
     await openByKey(1);
 
@@ -440,8 +444,8 @@ describe('WjGrid header menu: commands', () => {
 
 describe('WjGrid header menu: sort items', () => {
   it('Sort descending on the second key keeps its place, announced as a header sort', async () => {
-    await setUp((h) =>
-      h.sort.set([
+    await setUp((host) =>
+      host.sort.set([
         { columnId: 'city', direction: 'asc' },
         { columnId: 'name', direction: 'asc' },
       ]),
@@ -469,7 +473,7 @@ describe('WjGrid header menu: sort items', () => {
   });
 
   it('Sort ascending on a column that is not a key sorts by it alone', async () => {
-    await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'desc' }]));
+    await setUp((host) => host.sort.set([{ columnId: 'city', direction: 'desc' }]));
     await openByKey(0);
 
     await press('{Enter}');
@@ -479,7 +483,7 @@ describe('WjGrid header menu: sort items', () => {
   });
 
   it('Add to sort appends a key, Remove from sort takes it out', async () => {
-    await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'asc' }]));
+    await setUp((host) => host.sort.set([{ columnId: 'city', direction: 'asc' }]));
     await tap(glyph('Name')!);
     expect(itemLabels()).toContain(T.menuAddToSort);
     expect(itemLabels()).not.toContain(T.menuRemoveFromSort);
@@ -509,7 +513,7 @@ describe('WjGrid header menu: sort items', () => {
   });
 
   it('a checked radio changes nothing, closes the menu and announces nothing', async () => {
-    await setUp((h) => h.sort.set([{ columnId: 'name', direction: 'asc' }]));
+    await setUp((host) => host.sort.set([{ columnId: 'name', direction: 'asc' }]));
     await openByKey(0);
     fakeDelays();
 
@@ -522,9 +526,9 @@ describe('WjGrid header menu: sort items', () => {
   });
 
   it('the caption names a key on a hidden column, and describes the radios', async () => {
-    await setUp((h) => {
-      h.width.set('25rem');
-      h.sort.set([{ columnId: 'city', direction: 'desc' }]);
+    await setUp((host) => {
+      host.width.set('25rem');
+      host.sort.set([{ columnId: 'city', direction: 'desc' }]);
     });
     expect(headers()).not.toContain('City');
     await openByKey(0);
@@ -553,9 +557,9 @@ describe('WjGrid header menu: sort items', () => {
 describe('WjGrid header menu', () => {
   it('holds the tooltip back while the menu is open', async () => {
     const long = 'A header far too long for its column';
-    await setUp((h) =>
-      h.columns.update((cs) =>
-        cs.map((c) => (c.id === 'name' ? { ...c, header: long, width: 5 } : c)),
+    await setUp((host) =>
+      host.columns.update((cs) =>
+        cs.map((column) => (column.id === 'name' ? { ...column, header: long, width: 5 } : column)),
       ),
     );
     const tooltip = (): HTMLElement => grid.querySelector<HTMLElement>('.tooltip')!;
@@ -648,7 +652,7 @@ describe('WjGrid header menu, characterization', () => {
     expect(menu()).not.toBeNull();
     expect(menu()!.contains(document.activeElement)).toBe(true);
 
-    host.columns.update((columns) => columns.filter((c) => c.id !== 'age'));
+    host.columns.update((columns) => columns.filter((column) => column.id !== 'age'));
     await settle();
 
     expect(menu()).toBeNull();

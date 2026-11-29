@@ -28,7 +28,7 @@ interface Item {
 }
 
 function items(count: number): Item[] {
-  return Array.from({ length: count }, (_, i) => ({ id: i, name: `N${i}` }));
+  return Array.from({ length: count }, (_, index) => ({ id: index, name: `N${index}` }));
 }
 
 function column(id: string, header: string, width: number): WjGridColumn<Item> {
@@ -98,13 +98,13 @@ async function setUp(configure: (h: PinningHost) => void = () => undefined): Pro
 
 /** The cell of `row` (0-based) under the header `name`. */
 function bodyCell(row: number, name: string): HTMLElement {
-  const col = headerCell(name).dataset['col'];
-  return grid.querySelector<HTMLElement>(`[data-row="${row + 1}"][data-col="${col}"]`)!;
+  const column = headerCell(name).dataset['col'];
+  return grid.querySelector<HTMLElement>(`[data-row="${row + 1}"][data-col="${column}"]`)!;
 }
 
 function stuck(): string[] {
-  return Array.from(grid.querySelectorAll('[role=columnheader].stuck'), (h) =>
-    h.textContent!.trim(),
+  return Array.from(grid.querySelectorAll('[role=columnheader].stuck'), (header) =>
+    header.textContent!.trim(),
   );
 }
 
@@ -127,11 +127,11 @@ async function openMenu(name: string): Promise<void> {
   await press('{Alt>}{ArrowDown}{/Alt}');
 }
 
-/** Move column from the header menu, opened by keyboard on the header at `col`. */
-async function startMove(col: number): Promise<void> {
+/** Move column from the header menu, opened by keyboard on the header at `column`. */
+async function startMove(column: number): Promise<void> {
   await userEvent.click(bodyCell(0, 'Name'));
   await userEvent.keyboard('{ArrowUp}');
-  for (let i = 0; i < col; i++) {
+  for (let i = 0; i < column; i++) {
     await userEvent.keyboard('{ArrowRight}');
   }
   await press('{Alt>}{ArrowDown}{/Alt}');
@@ -166,13 +166,13 @@ describe('WjGrid column pinning: the app pins the row header', () => {
   });
 
   it('writes nothing on load', async () => {
-    await setUp((h) => h.pinning.set({ unit: 'end' }));
+    await setUp((host) => host.pinning.set({ unit: 'end' }));
     expect(stuck()).toEqual(['Name', 'Unit']);
     expect(host.writes).toEqual([]);
   });
 
   it('pads the scroll by the stuck widths', async () => {
-    await setUp((h) => h.pinning.set({ unit: 'end' }));
+    await setUp((host) => host.pinning.set({ unit: 'end' }));
     expect(grid.style.scrollPaddingInlineStart).toBe('10rem');
     expect(grid.style.scrollPaddingInlineEnd).toBe('8rem');
   });
@@ -193,14 +193,14 @@ describe('WjGrid column pinning: the app pins the row header', () => {
 describe('WjGrid column pinning: groups', () => {
   it('puts pinned columns first and last in the DOM, with aria-colindex following', async () => {
     // 30 rem stuck: the grid needs 60 rem for both sides to stick.
-    await setUp((h) => {
-      h.width.set(60);
-      h.pinning.set({ c: 'start', a: 'end' });
+    await setUp((host) => {
+      host.width.set(60);
+      host.pinning.set({ c: 'start', a: 'end' });
     });
     expect(headers()).toEqual(['Name', 'C', 'B', 'D', 'Unit', 'A']);
     expect(
-      Array.from(grid.querySelectorAll('[role=columnheader]'), (h) =>
-        h.getAttribute('aria-colindex'),
+      Array.from(grid.querySelectorAll('[role=columnheader]'), (header) =>
+        header.getAttribute('aria-colindex'),
       ),
     ).toEqual(['1', '2', '3', '4', '5', '6']);
     expect(stuck()).toEqual(['Name', 'C', 'A']);
@@ -211,7 +211,7 @@ describe('WjGrid column pinning: groups', () => {
   });
 
   it("unpins a declared column with 'none'", async () => {
-    await setUp((h) => h.order.set(['a', 'name', 'b', 'c', 'd', 'unit']));
+    await setUp((host) => host.order.set(['a', 'name', 'b', 'c', 'd', 'unit']));
     expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
     host.pinning.set({ name: 'none' });
     await settle();
@@ -220,9 +220,9 @@ describe('WjGrid column pinning: groups', () => {
   });
 
   it('ignores pinning without pinColumns', async () => {
-    await setUp((h) => {
-      h.pinColumns.set(false);
-      h.pinning.set({ name: 'none', unit: 'start' });
+    await setUp((host) => {
+      host.pinColumns.set(false);
+      host.pinning.set({ name: 'none', unit: 'start' });
     });
     expect(headers()).toEqual(['Name', 'A', 'B', 'C', 'D', 'Unit']);
     expect(stuck()).toEqual(['Name']);
@@ -231,7 +231,7 @@ describe('WjGrid column pinning: groups', () => {
 
 describe('WjGrid column pinning: the grid becomes narrow', () => {
   it('pauses the end side, then sticks it again, writing nothing', async () => {
-    await setUp((h) => h.pinning.set({ unit: 'end' }));
+    await setUp((host) => host.pinning.set({ unit: 'end' }));
     expect(stuck()).toEqual(['Name', 'Unit']);
 
     host.width.set(30);
@@ -250,7 +250,7 @@ describe('WjGrid column pinning: the grid becomes narrow', () => {
 
 describe('WjGrid column pinning: move a pinned column', () => {
   it('stays inside its pin group with the keyboard', async () => {
-    await setUp((h) => h.pinning.set({ a: 'start' }));
+    await setUp((host) => host.pinning.set({ a: 'start' }));
     await startMove(1);
     await press('{ArrowLeft}');
     expect(headers()).toEqual(['A', 'Name', 'B', 'C', 'D', 'Unit']);
@@ -267,7 +267,7 @@ describe('WjGrid column pinning: move a pinned column', () => {
 
 describe('WjGrid column pinning: right-to-left', () => {
   it('sticks the start side at the right edge', async () => {
-    await setUp((h) => h.dir.set('rtl'));
+    await setUp((host) => host.dir.set('rtl'));
     const name = headerCell('Name');
     expect(name.getBoundingClientRect().left).toBeGreaterThan(
       headerCell('A').getBoundingClientRect().left,
@@ -281,9 +281,9 @@ describe('WjGrid column pinning: right-to-left', () => {
 
 describe('WjGrid column pinning: Reset columns', () => {
   it('clears pinning with order and visibility, announcing once', async () => {
-    await setUp((h) => {
-      h.pinning.set({ name: 'none', unit: 'start' });
-      h.visibility.set({ b: false });
+    await setUp((host) => {
+      host.pinning.set({ name: 'none', unit: 'start' });
+      host.visibility.set({ b: false });
     });
     expect(headers()).toEqual(['Unit', 'Name', 'A', 'C', 'D']);
 
@@ -301,7 +301,7 @@ describe('WjGrid column pinning: Reset columns', () => {
   });
 
   it('enables Reset when only pinning is set', async () => {
-    await setUp((h) => h.pinning.set({ a: 'end' }));
+    await setUp((host) => host.pinning.set({ a: 'end' }));
     host.api!.openColumnChooser();
     await settle();
     expect(chooserButton(T.chooserReset).getAttribute('aria-disabled')).not.toBe('true');
@@ -327,7 +327,7 @@ describe('WjGrid column pinning: pin a column with the keyboard', () => {
   });
 
   it('offers Unpin on a pinned column, which goes back to its place in order', async () => {
-    await setUp((h) => h.pinning.set({ c: 'start' }));
+    await setUp((host) => host.pinning.set({ c: 'start' }));
     expect(headers()).toEqual(['Name', 'C', 'A', 'B', 'D', 'Unit']);
     await openMenu('C');
     expect(pinItems()).toEqual([T.menuPinLeft, T.menuPinRight, T.menuUnpin]);
@@ -355,7 +355,7 @@ describe('WjGrid column pinning: pin a column with the keyboard', () => {
   });
 
   it('offers no pin item without pinColumns', async () => {
-    await setUp((h) => h.pinColumns.set(false));
+    await setUp((host) => host.pinColumns.set(false));
     await openMenu('A');
     expect(findItem(T.menuHide)).toBeDefined();
     expect(pinItems()).toEqual([]);
@@ -380,9 +380,9 @@ describe('WjGrid column pinning: pin from the glyph', () => {
 
 describe('WjGrid column pinning: the menu on a narrow grid', () => {
   it('shows a paused side on its checked radio, and disables a pin without room', async () => {
-    await setUp((h) => {
-      h.width.set(30);
-      h.pinning.set({ unit: 'end' });
+    await setUp((host) => {
+      host.width.set(30);
+      host.pinning.set({ unit: 'end' });
     });
     await expect.poll(stuck).toEqual(['Name']);
 
@@ -407,7 +407,7 @@ describe('WjGrid column pinning: the menu on a narrow grid', () => {
 
 describe('WjGrid column pinning: right-to-left in the menu', () => {
   it('labels sides physically: Pin left writes end', async () => {
-    await setUp((h) => h.dir.set('rtl'));
+    await setUp((host) => host.dir.set('rtl'));
     await openMenu('Name');
     expect(item(T.menuPinRight).getAttribute('aria-checked')).toBe('true');
     await press('{Escape}');
@@ -424,7 +424,7 @@ describe('WjGrid column pinning: right-to-left in the menu', () => {
 
 describe('WjGrid column pinning: the chooser', () => {
   it('says which side each pinned column sticks to', async () => {
-    await setUp((h) => h.pinning.set({ unit: 'end' }));
+    await setUp((host) => host.pinning.set({ unit: 'end' }));
     host.api!.openColumnChooser();
     await settle();
 
@@ -445,7 +445,7 @@ describe('WjGrid column pinning: the chooser', () => {
  */
 describe('WjGrid pinning, characterization', () => {
   it('Pin right writes start in right-to-left', async () => {
-    await setUp((h) => h.dir.set('rtl'));
+    await setUp((host) => host.dir.set('rtl'));
     await openMenu('A');
 
     await userEvent.click(item(T.menuPinRight));
@@ -456,8 +456,10 @@ describe('WjGrid pinning, characterization', () => {
   });
 
   it('gives no glyph and no menu to a column whose only items are Move column and the Pin items', async () => {
-    await setUp((h) =>
-      h.columns.update((cs) => cs.map((c) => (c.id === 'c' ? { ...c, hideable: false } : c))),
+    await setUp((host) =>
+      host.columns.update((cs) =>
+        cs.map((column) => (column.id === 'c' ? { ...column, hideable: false } : column)),
+      ),
     );
     expect(headerCell('C').querySelector('.menu-glyph')).toBeNull();
 

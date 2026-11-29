@@ -9,7 +9,7 @@ function render(html: string): HTMLElement {
 
 /** The `tabindex` attributes of the elements matching `selector`, `null` when absent. */
 function tabIndexes(root: HTMLElement, selector: string): (string | null)[] {
-  return Array.from(root.querySelectorAll(selector), (e) => e.getAttribute('tabindex'));
+  return Array.from(root.querySelectorAll(selector), (element) => element.getAttribute('tabindex'));
 }
 
 describe('grid widgets', () => {
@@ -71,6 +71,6 @@ describe('grid widgets', () => {
     const cell = root.querySelector<HTMLElement>('[data-wj-grid-cell]')!;
     parkWidgets(root);
 
-    expect(widgetsOf(cell).map((w) => w.id)).toEqual(['ok', 'field']);
+    expect(widgetsOf(cell).map((widget) => widget.id)).toEqual(['ok', 'field']);
   });
 });

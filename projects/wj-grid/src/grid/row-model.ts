@@ -32,7 +32,7 @@ function sortColumnsOf<T>(
 
 /** The effective keys as one string, to compare two sorts by value. */
 function sortSignature(keys: readonly WjGridSortKey[]): string {
-  return keys.map((k) => `${k.columnId}:${k.direction}`).join(KEY_SEPARATOR);
+  return keys.map((key) => `${key.columnId}:${key.direction}`).join(KEY_SEPARATOR);
 }
 
 /** What {@link RowModel} reads: inputs, the sort, the columns and the measures of the host. */
@@ -114,9 +114,9 @@ export class RowModel<T> {
   readonly sortState = computed(
     () =>
       new Map(
-        this.sortKeys().map((key, i) => [
+        this.sortKeys().map((key, index) => [
           key.columnId,
-          { direction: key.direction, position: i + 1 },
+          { direction: key.direction, position: index + 1 },
         ]),
       ),
   );
@@ -126,10 +126,10 @@ export class RowModel<T> {
     const texts = this.inputs.intl.texts();
     return this.sortKeys()
       .slice(1)
-      .map((key, i) => ({
+      .map((key, index) => ({
         id: `${this.idPrefix}-sort-${key.columnId}`,
         text: texts.sortKey(
-          i + 2,
+          index + 2,
           key.direction === 'asc' ? texts.sortAscending : texts.sortDescending,
         ),
       }));

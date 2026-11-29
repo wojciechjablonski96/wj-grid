@@ -150,7 +150,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     sortAscending: 'ascending',
     sortDescending: 'descending',
     sortedBy: (keys) =>
-      `Sorted by ${keys.map((k) => `${k.header}, ${k.direction}`).join(', then by ')}`,
+      `Sorted by ${keys.map((key) => `${key.header}, ${key.direction}`).join(', then by ')}`,
     notSorted: 'Not sorted',
     sortHint: 'Enter to sort, Shift+Enter to add a sort key',
     sortKey: (position, direction) => `sort key ${position}, ${direction}`,
@@ -220,7 +220,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     sortAscending: 'crescente',
     sortDescending: 'decrescente',
     sortedBy: (keys) =>
-      `Ordinamento per ${keys.map((k) => `${k.header}, ${k.direction}`).join(', poi per ')}`,
+      `Ordinamento per ${keys.map((key) => `${key.header}, ${key.direction}`).join(', poi per ')}`,
     notSorted: 'Nessun ordinamento',
     sortHint: 'Invio per ordinare, Maiusc+Invio per aggiungere una chiave',
     sortKey: (position, direction) => `chiave di ordinamento ${position}, ${direction}`,

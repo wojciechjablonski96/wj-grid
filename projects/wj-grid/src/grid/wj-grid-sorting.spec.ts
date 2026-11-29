@@ -170,7 +170,7 @@ describe('WjGrid sorting: several keys, then the input order (WCAG 1.3.1)', () =
   });
 
   it('removing the last key with Shift+Enter brings back the input order', async () => {
-    await setUp((h) => h.sort.set([{ columnId: 'name', direction: 'desc' }]));
+    await setUp((host) => host.sort.set([{ columnId: 'name', direction: 'desc' }]));
     await focusHeader(0);
 
     await press('{Shift>}{Enter}{/Shift}');
@@ -216,8 +216,10 @@ describe('WjGrid sorting: sort with the pointer', () => {
   });
 
   it('does not sort when the press started elsewhere, or on the resize handle', async () => {
-    await setUp((h) =>
-      h.columns.update((cs) => cs.map((c) => (c.id === 'name' ? { ...c, resizable: true } : c))),
+    await setUp((host) =>
+      host.columns.update((cs) =>
+        cs.map((column) => (column.id === 'name' ? { ...column, resizable: true } : column)),
+      ),
     );
     const header = headerCell('Name');
     grid
@@ -273,7 +275,7 @@ describe('WjGrid sorting: header height (WCAG 2.5.8)', () => {
     expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(56);
 
     host.density.set('comfortable');
-    host.columns.update((cs) => cs.map((c) => ({ ...c, sortable: false })));
+    host.columns.update((cs) => cs.map((column) => ({ ...column, sortable: false })));
     await settle();
     expect(grid.querySelector<HTMLElement>('.header')!.offsetHeight).toBe(40);
   });
@@ -292,9 +294,9 @@ describe('WjGrid sorting: header height (WCAG 2.5.8)', () => {
 
 describe('WjGrid sorting: when the rows are sorted', () => {
   it('sorts by a column hidden by hideBelow', async () => {
-    await setUp((h) => {
-      h.width.set('20rem');
-      h.sort.set([{ columnId: 'city', direction: 'asc' }]);
+    await setUp((host) => {
+      host.width.set('20rem');
+      host.sort.set([{ columnId: 'city', direction: 'asc' }]);
     });
 
     expect(headers()).not.toContain('City');
@@ -302,7 +304,7 @@ describe('WjGrid sorting: when the rows are sorted', () => {
   });
 
   it('does not re-sort on a resize across hideBelow, nor for an equal sort', async () => {
-    await setUp((h) => h.sort.set([{ columnId: 'city', direction: 'asc' }]));
+    await setUp((host) => host.sort.set([{ columnId: 'city', direction: 'asc' }]));
     const calls = host.cityCompare.mock.calls.length;
     expect(calls).toBeGreaterThan(0);
 
@@ -318,12 +320,12 @@ describe('WjGrid sorting: when the rows are sorted', () => {
   });
 
   it('re-sorts text columns when the locale changes', async () => {
-    await setUp((h) => {
-      h.rows.set([
+    await setUp((host) => {
+      host.rows.set([
         { id: 0, name: 'Zeno', age: 1, city: '' },
         { id: 1, name: 'Örtel', age: 2, city: '' },
       ]);
-      h.sort.set([{ columnId: 'name', direction: 'asc' }]);
+      host.sort.set([{ columnId: 'name', direction: 'asc' }]);
     });
     expect(names()).toEqual(['Örtel', 'Zeno']);
     const intl = TestBed.inject(WjGridIntl);
@@ -339,7 +341,9 @@ describe('WjGrid sorting: when the rows are sorted', () => {
   });
 
   it('describes no header and renders no hint without a sortable column', async () => {
-    await setUp((h) => h.columns.update((cs) => cs.map((c) => ({ ...c, sortable: false }))));
+    await setUp((host) =>
+      host.columns.update((cs) => cs.map((column) => ({ ...column, sortable: false }))),
+    );
 
     expect(grid.querySelector('[aria-describedby]')).toBeNull();
     expect(grid.querySelector('.sort-indicator')).toBeNull();

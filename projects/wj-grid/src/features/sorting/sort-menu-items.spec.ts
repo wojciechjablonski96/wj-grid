@@ -51,7 +51,7 @@ describe('sortMenuItems', () => {
   it('checks the direction of a key and offers Remove from sort', () => {
     const items = itemsOf(SORTS, { a: 'asc', sorts: 'desc' });
 
-    expect(items.map((i) => [i.id, i.checked])).toEqual([
+    expect(items.map((item) => [item.id, item.checked])).toEqual([
       ['sort-caption', undefined],
       ['sort-asc', false],
       ['sort-desc', true],
@@ -68,11 +68,16 @@ describe('sortMenuItems', () => {
   it('offers Add to sort on a column that is not a key while another is', () => {
     const items = itemsOf(SORTS, { a: 'asc' });
 
-    expect(items.map((i) => i.id)).toEqual(['sort-caption', 'sort-asc', 'sort-desc', 'sort-add']);
+    expect(items.map((item) => item.id)).toEqual([
+      'sort-caption',
+      'sort-asc',
+      'sort-desc',
+      'sort-add',
+    ]);
     expect(items[3].label).toBe(T.menuAddToSort);
   });
 
   it('never disables a sort item', () => {
-    expect(itemsOf(SORTS, { a: 'asc' }).some((i) => i.disabled)).toBe(false);
+    expect(itemsOf(SORTS, { a: 'asc' }).some((item) => item.disabled)).toBe(false);
   });
 });

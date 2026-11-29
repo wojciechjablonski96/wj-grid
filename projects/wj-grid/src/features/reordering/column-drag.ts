@@ -158,9 +158,9 @@ export class ColumnDrag<T> extends GestureOwnerBase {
 
   /** Follows the pointer on the header; returns what removes the listeners. */
   private listenToPointer(cell: HTMLElement): () => void {
-    const move = (e: PointerEvent): void => this.onColumnMove(e);
-    const up = (e: PointerEvent): void => this.onColumnUp(e);
-    const cancel = (e: PointerEvent): void => this.onColumnCancel(e);
+    const move = (event: PointerEvent): void => this.onColumnMove(event);
+    const up = (event: PointerEvent): void => this.onColumnUp(event);
+    const cancel = (event: PointerEvent): void => this.onColumnCancel(event);
     cell.addEventListener('pointermove', move);
     cell.addEventListener('pointerup', up);
     cell.addEventListener('pointercancel', cancel);
@@ -222,7 +222,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     if (this.columnDrag()?.line !== line) {
       this.columnDrag.set({ line });
     }
-    press.frame = requestAnimationFrame((t) => this.dragFrame(press, t));
+    press.frame = requestAnimationFrame((time) => this.dragFrame(press, time));
   }
 
   /** A release: a drag drops where the pointer is; a press without one lets its click sort. */
@@ -331,7 +331,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
    */
   private headerBounds(columnId: string, stuck: boolean): HeaderBounds[] {
     const origin = this.visibleBox().left - (stuck ? 0 : this.port.host.scrollLeft);
-    const ids = this.port.columnModel.resolved().map((c) => c.id);
+    const ids = this.port.columnModel.resolved().map((column) => column.id);
     const group = groupOf(ids, this.port.columnModel.chosenSides(), columnId);
     const bounds: HeaderBounds[] = [];
     for (const column of this.port.columnModel.resolved()) {
@@ -371,15 +371,15 @@ export class ColumnDrag<T> extends GestureOwnerBase {
    * drop, kept inside the group's headers so the line never widens what scrolls.
    */
   private lineAt(bounds: readonly HeaderBounds[], target: MoveTarget): number | null {
-    const anchor = bounds.find((b) => b.id === target.anchorId);
+    const anchor = bounds.find((bound) => bound.id === target.anchorId);
     if (!anchor) {
       return null;
     }
     const leading = target.side === 'before';
     const edge = leading !== this.port.isRtl() ? anchor.left : anchor.right;
     const half = DROP_LINE_HALF * this.port.rootFontSize();
-    const start = Math.min(...bounds.map((b) => b.left)) + half;
-    const end = Math.max(...bounds.map((b) => b.right)) - half;
+    const start = Math.min(...bounds.map((bound) => bound.left)) + half;
+    const end = Math.max(...bounds.map((bound) => bound.right)) - half;
     return clamp(edge, start, end);
   }
 }

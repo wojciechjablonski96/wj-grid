@@ -153,7 +153,7 @@ function deleteOf(ariaRowIndex: number): HTMLElement {
 
 function tabbableWidgets(): HTMLElement[] {
   return Array.from(grid.querySelectorAll<HTMLElement>('.edit, .delete')).filter(
-    (w) => w.tabIndex >= 0,
+    (widget) => widget.tabIndex >= 0,
   );
 }
 
@@ -179,10 +179,10 @@ describe('WjGrid focus: Tab stop', () => {
   });
 
   it('is no Tab stop while loading or failed, even when the columns overflow sideways', async () => {
-    await setUp((h) => {
-      h.rows.set([]);
-      h.loading.set(true);
-      h.width.set(5);
+    await setUp((host) => {
+      host.rows.set([]);
+      host.loading.set(true);
+      host.width.set(5);
     });
     (document.getElementById('before') as HTMLElement).focus();
     await press('{Tab}');
@@ -207,7 +207,7 @@ describe('WjGrid focus: Tab stop', () => {
 
 describe('WjGrid focus: move through a large grid by keyboard', () => {
   it('reaches the last cell with Ctrl+End, below the sticky header', async () => {
-    await setUp((h) => h.rows.set(people(50_000)));
+    await setUp((host) => host.rows.set(people(50_000)));
     await focusCell(cell(2, 0));
 
     await press('{Control>}{End}{/Control}');
@@ -226,7 +226,7 @@ describe('WjGrid focus: move through a large grid by keyboard', () => {
   });
 
   it('goes back to the first header cell and the top of the data with Ctrl+Home', async () => {
-    await setUp((h) => h.rows.set(people(50_000)));
+    await setUp((host) => host.rows.set(people(50_000)));
     await focusCell(cell(2, 1));
     await press('{Control>}{End}{/Control}');
 
@@ -238,7 +238,7 @@ describe('WjGrid focus: move through a large grid by keyboard', () => {
   });
 
   it('moves by a page of fully visible rows minus one with PageDown', async () => {
-    await setUp((h) => h.rows.set(people(50_000)));
+    await setUp((host) => host.rows.set(people(50_000)));
     await focusCell(cell(2, 0));
 
     await press('{PageDown}');
@@ -268,10 +268,10 @@ describe('WjGrid focus: move through a large grid by keyboard', () => {
   it('counts the header and the rows at their own heights', async () => {
     // Compact rows are 32 px, a header with a sort menu 49 px: a page of 440 px holds
     // floor((440 - 49) / 32) - 1 = 11 rows; with the two heights swapped it would be 7.
-    await setUp((h) => {
-      h.rows.set(people(1000));
-      h.density.set('compact');
-      h.columns.set([
+    await setUp((host) => {
+      host.rows.set(people(1000));
+      host.density.set('compact');
+      host.columns.set([
         { id: 'name', header: 'Name', field: 'name', sortable: true },
         { id: 'age', header: 'Age', field: 'age', type: 'number' },
       ]);
@@ -288,7 +288,7 @@ describe('WjGrid focus: move through a large grid by keyboard', () => {
     const before = root.style.fontSize;
     root.style.fontSize = '32px';
     try {
-      await setUp((h) => h.rows.set(people(1000)));
+      await setUp((host) => host.rows.set(people(1000)));
       await focusCell(cell(2, 0));
 
       await press('{PageDown}');
@@ -300,15 +300,15 @@ describe('WjGrid focus: move through a large grid by keyboard', () => {
   });
 
   it('brings the last and the first column into view at 360 px (WCAG 2.4.11)', async () => {
-    const columns = Array.from({ length: 30 }, (_, j): WjGridColumn<Person> => ({
-      id: `c${j}`,
-      header: `C${j}`,
-      value: (row) => row.id + j,
+    const columns = Array.from({ length: 30 }, (_, index): WjGridColumn<Person> => ({
+      id: `c${index}`,
+      header: `C${index}`,
+      value: (row) => row.id + index,
       width: 8,
     }));
-    await setUp((h) => {
-      h.columns.set(columns);
-      h.width.set(22.5);
+    await setUp((host) => {
+      host.columns.set(columns);
+      host.width.set(22.5);
     });
     await focusCell(cell(2, 0));
 
@@ -327,7 +327,7 @@ describe('WjGrid focus: move through a large grid by keyboard', () => {
 
 describe('WjGrid focus: scroll away and come back', () => {
   it('keeps the focused element through scrolling, and moves on from it', async () => {
-    await setUp((h) => h.rows.set(people(50_000)));
+    await setUp((host) => host.rows.set(people(50_000)));
     await scrollToRow(195);
     const focused = cell(201, 0); // logical row 200
     await focusCell(focused);
@@ -386,7 +386,7 @@ describe('WjGrid focus: data replaced under the focus', () => {
     await setUp();
     await focusCell(cell(11, 0)); // id 9
 
-    host.rows.set(people(100).filter((p) => p.id !== 9));
+    host.rows.set(people(100).filter((person) => person.id !== 9));
     await settle();
 
     expect(focusedRowIndex()).toBe(11);
@@ -501,7 +501,7 @@ describe('WjGrid focus: keys', () => {
   });
 
   it('leaves alone the keys of an error slot button', async () => {
-    await setUp((h) => h.error.set(true));
+    await setUp((host) => host.error.set(true));
     const retry = document.getElementById('retry') as HTMLElement;
 
     expect(keydown(retry, 'ArrowDown')).toBe(false);
@@ -510,14 +510,14 @@ describe('WjGrid focus: keys', () => {
 
 describe('WjGrid focus: interactive cells', () => {
   it('keeps cell widgets out of the Tab order until the cell is entered', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
 
     expect(grid.querySelectorAll('.edit').length).toBeGreaterThan(10);
     expect(tabbableWidgets()).toEqual([]);
   });
 
   it('enters with Enter, cycles with Tab, leaves with Escape, and Tab then leaves the grid', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     (document.getElementById('before') as HTMLElement).focus();
     await press('{Tab}{ArrowRight}');
     expect(active()).toBe(actionsOf(2));
@@ -541,7 +541,7 @@ describe('WjGrid focus: interactive cells', () => {
   });
 
   it('toggles with F2, and ignores Enter on a cell without widgets', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     await focusCell(cell(2, 0));
 
     await press('{Enter}');
@@ -554,23 +554,29 @@ describe('WjGrid focus: interactive cells', () => {
   });
 
   it('lets the content keep a key with preventDefault, in both modes', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     // Focus the cell itself: a click in its middle would land on a widget.
     actionsOf(3).focus();
     await settle();
-    actionsOf(3).addEventListener('keydown', (e) => e.key === 'ArrowDown' && e.preventDefault());
+    actionsOf(3).addEventListener(
+      'keydown',
+      (event) => event.key === 'ArrowDown' && event.preventDefault(),
+    );
 
     await press('{ArrowDown}');
     expect(active()).toBe(actionsOf(3));
 
     await press('{Enter}');
-    active().addEventListener('keydown', (e) => e.key === 'Escape' && e.preventDefault());
+    active().addEventListener(
+      'keydown',
+      (event) => event.key === 'Escape' && event.preventDefault(),
+    );
     await press('{Escape}');
     expect(active().className).toBe('edit');
   });
 
   it('enters on a click on a widget, and goes back to navigation when focus leaves', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     const edit = actionsOf(4).querySelector('.edit') as HTMLElement;
 
     await focusCell(edit);
@@ -586,7 +592,7 @@ describe('WjGrid focus: interactive cells', () => {
   });
 
   it('keeps focus on the widget when a re-sort moves its row', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     await focusCell(actionsOf(11).querySelector('.edit') as HTMLElement); // id 9
     const moved = people(100);
     moved.splice(3, 0, ...moved.splice(9, 1));
@@ -600,11 +606,11 @@ describe('WjGrid focus: interactive cells', () => {
   });
 
   it('goes back to the cell in navigation mode when the rows under the focus are re-created', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     await focusCell(actionsOf(4).querySelector('.edit') as HTMLElement); // id 2
 
     // New keys: Angular re-creates the rows, and the focused button with them.
-    host.rows.set(people(100).map((p) => ({ ...p, id: p.id + 1000 })));
+    host.rows.set(people(100).map((person) => ({ ...person, id: person.id + 1000 })));
     await settle();
 
     expect(active()).toBe(actionsOf(4));
@@ -633,7 +639,7 @@ describe('WjGrid focus: truncated text', () => {
   const note = (): HTMLElement => cell(2, 1);
 
   it('shows the full text after a short hover, and keeps it while the pointer is on it', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
 
     await hover(note());
@@ -650,11 +656,11 @@ describe('WjGrid focus: truncated text', () => {
   });
 
   it('closes on Escape, and lets the next Escape through', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     let escapes = 0;
-    const count = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') escapes++;
+    const count = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') escapes++;
     };
     document.addEventListener('keydown', count);
     try {
@@ -672,7 +678,7 @@ describe('WjGrid focus: truncated text', () => {
   });
 
   it('opens at once when the keyboard reaches a truncated cell', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     await focusCell(cell(2, 0));
     expect(open()).toBe(false);
@@ -686,7 +692,7 @@ describe('WjGrid focus: truncated text', () => {
   });
 
   it('follows a cell revealed by scrolling instead of closing (PageDown)', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     await focusCell(note());
 
@@ -701,7 +707,7 @@ describe('WjGrid focus: truncated text', () => {
   });
 
   it('closes a hover tooltip when the grid scrolls', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     await hover(note());
 
@@ -713,7 +719,7 @@ describe('WjGrid focus: truncated text', () => {
   });
 
   it('opens for a truncated header, and never for text that fits or a template cell', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
 
     await hover(cell(2, 0));
@@ -727,7 +733,7 @@ describe('WjGrid focus: truncated text', () => {
   });
 
   it('keeps the full value as the accessible name of a truncated cell', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
 
     expect(note().textContent?.trim()).toBe(NOTE);
@@ -736,7 +742,7 @@ describe('WjGrid focus: truncated text', () => {
   });
 
   it('closes the tooltip before leaving interaction mode on Escape', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     await focusCell(cell(2, 0));
     await press('{ArrowRight}{ArrowRight}{Enter}');
@@ -754,7 +760,7 @@ describe('WjGrid focus: truncated text', () => {
   });
 
   it('closes on Escape when focus is outside the grid', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     (document.getElementById('outside') as HTMLElement).focus();
 
@@ -786,7 +792,7 @@ describe('WjGrid focus, characterization: guards', () => {
 
 describe('WjGrid focus, characterization: navigation mode', () => {
   it('moves with the arrows and leaves Tab to the browser on a cell with widgets', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     actionsOf(3).focus();
     await settle();
 
@@ -801,7 +807,7 @@ describe('WjGrid focus, characterization: navigation mode', () => {
   });
 
   it('leaves a key that reaches a widget of the active cell to the widget', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     actionsOf(3).focus();
     await settle();
 
@@ -814,7 +820,7 @@ describe('WjGrid focus, characterization: navigation mode', () => {
   });
 
   it('opens the active cell on Enter or F2 when DOM focus has not caught up with it', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     await focusCell(cell(3, 0));
 
     // Both keys before a render: the active cell is already the next one, DOM focus is not.
@@ -835,7 +841,7 @@ describe('WjGrid focus, characterization: navigation mode', () => {
   });
 
   it('moves along the header only when there are no rows', async () => {
-    await setUp((h) => h.rows.set([]));
+    await setUp((host) => host.rows.set([]));
     await focusCell(cell(1, 0));
 
     const down = keydown(active(), 'ArrowDown');
@@ -852,7 +858,7 @@ describe('WjGrid focus, characterization: navigation mode', () => {
 
 describe('WjGrid focus, characterization: interaction mode', () => {
   it('leaves an arrow key to the content: the active cell does not move', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     actionsOf(3).focus();
     await settle();
     await press('{Enter}');
@@ -868,7 +874,7 @@ describe('WjGrid focus, characterization: interaction mode', () => {
   });
 
   it('ignores a key that comes from another cell than the open one', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     await focusCell(editOf(3));
 
     const event = keydown(cell(5, 0), 'Escape');
@@ -880,7 +886,7 @@ describe('WjGrid focus, characterization: interaction mode', () => {
   });
 
   it('cycles from the cell itself to the first widget with Tab, the last with Shift+Tab', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     actionsOf(3).focus();
     await settle();
     await press('{Enter}{Tab}');
@@ -897,7 +903,7 @@ describe('WjGrid focus, characterization: interaction mode', () => {
   });
 
   it('leaves Tab to the browser in an open cell without any widget Tab can reach', async () => {
-    await setUp((h) => h.withQuiet.set(true));
+    await setUp((host) => host.withQuiet.set(true));
     const quiet = cell(3, 1).querySelector('.quiet') as HTMLElement;
     await focusCell(quiet);
     expect(active()).toBe(quiet);
@@ -911,7 +917,7 @@ describe('WjGrid focus, characterization: interaction mode', () => {
   });
 
   it('parks the open cell when a widget of another cell takes focus', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     await focusCell(editOf(4));
     expect(tabbableWidgets()).toEqual([editOf(4), deleteOf(4)]);
 
@@ -923,7 +929,7 @@ describe('WjGrid focus, characterization: interaction mode', () => {
   });
 
   it('goes back to navigation mode when a cell itself takes focus', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     await focusCell(editOf(4));
 
     cell(6, 0).focus();
@@ -935,7 +941,7 @@ describe('WjGrid focus, characterization: interaction mode', () => {
   });
 
   it('does not close the open cell on the focus-out of a removed widget; the render does', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     const edit = editOf(4);
     await focusCell(edit);
     expect(tabbableWidgets()).toEqual([edit, deleteOf(4)]);
@@ -954,7 +960,7 @@ describe('WjGrid focus, characterization: interaction mode', () => {
 
 describe('WjGrid focus, characterization: preventDefault per branch of the keyboard contract table', () => {
   it('prevents the default only where the table says so', async () => {
-    await setUp((h) => h.withActions.set(true));
+    await setUp((host) => host.withActions.set(true));
     actionsOf(3).focus();
     await settle();
 
@@ -1009,7 +1015,7 @@ describe('WjGrid focus, characterization: tooltip', () => {
   }
 
   it('follows the pointer to the next truncated cell at once when already open', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     await hover(cell(2, 1));
     await elapse(500);
@@ -1023,7 +1029,7 @@ describe('WjGrid focus, characterization: tooltip', () => {
   });
 
   it('stays open when the pointer comes over its cell again', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     await hover(cell(3, 1));
     await elapse(500);
@@ -1036,7 +1042,7 @@ describe('WjGrid focus, characterization: tooltip', () => {
   });
 
   it('keeps the pending show when the pointer moves inside the cell', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     const note = cell(3, 1);
 
@@ -1048,7 +1054,7 @@ describe('WjGrid focus, characterization: tooltip', () => {
   });
 
   it('hides after a delay when the pointer leaves the page', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     await hover(cell(3, 1));
     await elapse(500);
@@ -1061,7 +1067,7 @@ describe('WjGrid focus, characterization: tooltip', () => {
   });
 
   it('closes a hover tooltip when focus comes from outside to a cell that fits', async () => {
-    await setUp((h) => h.withTooltips.set(true));
+    await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     (document.getElementById('outside') as HTMLElement).focus();
     await hover(cell(3, 1));
@@ -1124,13 +1130,13 @@ describe('WjGrid focus, nested grid', () => {
   /** The cells of `owner` itself, not of a grid inside it. */
   function ownCells(owner: HTMLElement): HTMLElement[] {
     return Array.from(owner.querySelectorAll<HTMLElement>('[data-wj-grid-cell]')).filter(
-      (c) => c.closest('wj-grid') === owner,
+      (child) => child.closest('wj-grid') === owner,
     );
   }
 
-  function ownCell(owner: HTMLElement, row: number, col: number): HTMLElement {
+  function ownCell(owner: HTMLElement, row: number, column: number): HTMLElement {
     return ownCells(owner).find(
-      (c) => c.dataset['row'] === String(row) && c.dataset['col'] === String(col),
+      (child) => child.dataset['row'] === String(row) && child.dataset['col'] === String(column),
     )!;
   }
 
@@ -1139,7 +1145,7 @@ describe('WjGrid focus, nested grid', () => {
     await settleNested();
     const outer: HTMLElement = nested.nativeElement.querySelector('wj-grid');
     const inner = outer.querySelector('wj-grid') as HTMLElement;
-    const outerStop = ownCells(outer).filter((c) => c.tabIndex === 0);
+    const outerStop = ownCells(outer).filter((child) => child.tabIndex === 0);
     expect(outerStop.length).toBe(1);
 
     ownCell(inner, 1, 0).focus();
@@ -1148,13 +1154,13 @@ describe('WjGrid focus, nested grid', () => {
     await settleNested();
 
     expect(document.activeElement).toBe(ownCell(inner, 2, 1));
-    expect(ownCells(outer).filter((c) => c.tabIndex === 0)).toEqual(outerStop);
+    expect(ownCells(outer).filter((child) => child.tabIndex === 0)).toEqual(outerStop);
 
     const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
     ownCell(inner, 2, 1).dispatchEvent(enter);
     await settleNested();
     expect(enter.defaultPrevented).toBe(false);
     expect(document.activeElement).toBe(ownCell(inner, 2, 1));
-    expect(ownCells(outer).filter((c) => c.tabIndex === 0)).toEqual(outerStop);
+    expect(ownCells(outer).filter((child) => child.tabIndex === 0)).toEqual(outerStop);
   });
 });

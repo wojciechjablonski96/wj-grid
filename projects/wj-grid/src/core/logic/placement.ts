@@ -15,8 +15,8 @@ export interface Box {
 }
 
 /** The text of `el` does not fit its box: CSS cut it with an ellipsis. One layout read. */
-export function isTruncated(el: HTMLElement): boolean {
-  return el.scrollWidth > el.clientWidth;
+export function isTruncated(element: HTMLElement): boolean {
+  return element.scrollWidth > element.clientWidth;
 }
 
 /**

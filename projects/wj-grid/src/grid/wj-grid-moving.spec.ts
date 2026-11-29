@@ -82,9 +82,9 @@ function bodyCell(row: number): HTMLElement {
   return grid.querySelector<HTMLElement>(`[role=gridcell][data-row="${row + 1}"]`)!;
 }
 
-/** Move column from the header menu, opened by keyboard on the header at `col`. */
-async function startMove(col: number): Promise<void> {
-  await focusHeader(col);
+/** Move column from the header menu, opened by keyboard on the header at `column`. */
+async function startMove(column: number): Promise<void> {
+  await focusHeader(column);
   await press('{Alt>}{ArrowDown}{/Alt}');
   await userEvent.click(item(T.menuMove));
   await settle();
@@ -278,7 +278,7 @@ describe('WjGrid move mode: tap to place', () => {
 
 describe('WjGrid move mode: the order around the mode', () => {
   it('moves across a hidden column', async () => {
-    await setUp((h) => h.visibility.set({ id: false }));
+    await setUp((host) => host.visibility.set({ id: false }));
     await startMove(2);
     await press('{ArrowLeft}');
     expect(headers()).toEqual(['Name', 'City', 'Age']);
@@ -291,7 +291,7 @@ describe('WjGrid move mode: the order around the mode', () => {
     await setUp();
     await startMove(3);
     fakeDelays();
-    host.columns.update((columns) => columns.filter((c) => c.id !== 'city'));
+    host.columns.update((columns) => columns.filter((column) => column.id !== 'city'));
     await settle();
     expect(inMoveMode()).toBe(false);
     await elapse();
@@ -312,7 +312,7 @@ describe('WjGrid move mode: the order around the mode', () => {
   });
 
   it('mirrors the arrows and the halves in RTL', async () => {
-    await setUp((h) => h.dir.set('rtl'));
+    await setUp((host) => host.dir.set('rtl'));
     await startMove(2);
     await press('{ArrowLeft}');
     expect(headers()).toEqual(['Name', 'Age', 'City', 'Id']);
@@ -390,14 +390,14 @@ describe('WjGrid move mode, characterization', () => {
   });
 
   it('sends the column to the near edge of its own group on a tap in another pin group', async () => {
-    await setUp((h) =>
-      h.columns.update((cs) =>
-        cs.map((c) =>
-          c.id === 'name'
-            ? { ...c, pinned: 'start' as const }
-            : c.id === 'city'
-              ? { ...c, pinned: 'end' as const }
-              : c,
+    await setUp((host) =>
+      host.columns.update((cs) =>
+        cs.map((column) =>
+          column.id === 'name'
+            ? { ...column, pinned: 'start' as const }
+            : column.id === 'city'
+              ? { ...column, pinned: 'end' as const }
+              : column,
         ),
       ),
     );
@@ -420,7 +420,7 @@ describe('WjGrid move mode, characterization', () => {
     await startMove(2);
     await press('{ArrowLeft}');
 
-    host.columns.update((cs) => cs.filter((c) => c.id !== 'id'));
+    host.columns.update((cs) => cs.filter((column) => column.id !== 'id'));
     await settle();
 
     expect(inMoveMode()).toBe(false);

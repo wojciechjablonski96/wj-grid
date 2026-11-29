@@ -65,9 +65,9 @@ function table(): HTMLElement {
 /** The first data row's cells, as [aria-colindex, text], in DOM order. */
 function firstRow(): string[][] {
   const row = grid.querySelector('[aria-rowindex="2"]')!;
-  return Array.from(row.querySelectorAll('[data-wj-grid-cell]'), (c) => [
-    c.getAttribute('aria-colindex')!,
-    c.textContent!.trim(),
+  return Array.from(row.querySelectorAll('[data-wj-grid-cell]'), (child) => [
+    child.getAttribute('aria-colindex')!,
+    child.textContent!.trim(),
   ]);
 }
 
@@ -80,7 +80,7 @@ describe('WjGrid order and visibility', () => {
     });
 
     it('reorders headers and cells, DOM order and aria-colindex', async () => {
-      await setUp((h) => h.order.set(['city', 'name', 'id', 'age']));
+      await setUp((host) => host.order.set(['city', 'name', 'id', 'age']));
 
       expect(headers()).toEqual(['City', 'Name', 'Id', 'Age']);
       expect(firstRow()).toEqual([
@@ -101,7 +101,7 @@ describe('WjGrid order and visibility', () => {
     });
 
     it('places a new declared column by its declared neighbours', async () => {
-      await setUp((h) => h.order.set(['city', 'age', 'name']));
+      await setUp((host) => host.order.set(['city', 'age', 'name']));
       // Id, missing, goes after Age, its declared predecessor.
       expect(headers()).toEqual(['City', 'Age', 'Id', 'Name']);
 
@@ -117,9 +117,9 @@ describe('WjGrid order and visibility', () => {
     });
 
     it('never writes order or visibility on load or on a definition change', async () => {
-      await setUp((h) => {
-        h.order.set(['city', 'age']);
-        h.visibility.set({ city: false });
+      await setUp((host) => {
+        host.order.set(['city', 'age']);
+        host.visibility.set({ city: false });
       });
 
       host.columns.update((columns) => columns.slice(1));
@@ -131,9 +131,9 @@ describe('WjGrid order and visibility', () => {
 
   describe('visibility', () => {
     it('hides a hideable column declared visible: false', async () => {
-      await setUp((h) =>
-        h.columns.update((columns) =>
-          columns.map((c) => (c.id === 'city' ? { ...c, visible: false } : c)),
+      await setUp((host) =>
+        host.columns.update((columns) =>
+          columns.map((column) => (column.id === 'city' ? { ...column, visible: false } : column)),
         ),
       );
 
@@ -142,18 +142,18 @@ describe('WjGrid order and visibility', () => {
     });
 
     it('shows a column declared hidden when the user chose to show it', async () => {
-      await setUp((h) => {
-        h.columns.update((columns) =>
-          columns.map((c) => (c.id === 'city' ? { ...c, visible: false } : c)),
+      await setUp((host) => {
+        host.columns.update((columns) =>
+          columns.map((column) => (column.id === 'city' ? { ...column, visible: false } : column)),
         );
-        h.visibility.set({ city: true });
+        host.visibility.set({ city: true });
       });
 
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
     });
 
     it('hides a column the user hid, and counts only the shown columns', async () => {
-      await setUp((h) => h.visibility.set({ id: false }));
+      await setUp((host) => host.visibility.set({ id: false }));
 
       expect(headers()).toEqual(['Name', 'Age', 'City']);
       expect(table().getAttribute('aria-colcount')).toBe('3');
@@ -161,30 +161,30 @@ describe('WjGrid order and visibility', () => {
 
     it('ignores and keeps entries of columns that cannot be hidden, and of unknown ids', async () => {
       const visibility = { name: false, age: false, ghost: false };
-      await setUp((h) => h.visibility.set(visibility));
+      await setUp((host) => host.visibility.set(visibility));
 
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
       expect(host.visibility()).toBe(visibility);
     });
 
     it('never hides the always-shown column, even when hideable', async () => {
-      await setUp((h) => {
-        h.columns.update((columns) =>
-          columns.map((c) => (c.id === 'name' ? { ...c, hideable: true } : c)),
+      await setUp((host) => {
+        host.columns.update((columns) =>
+          columns.map((column) => (column.id === 'name' ? { ...column, hideable: true } : column)),
         );
-        h.visibility.set({ name: false });
+        host.visibility.set({ name: false });
       });
 
       expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
     });
 
     it('hideBelow wins over a choice to show', async () => {
-      await setUp((h) => {
-        h.width.set('30rem');
-        h.columns.update((columns) =>
-          columns.map((c) => (c.id === 'city' ? { ...c, hideBelow: 40 } : c)),
+      await setUp((host) => {
+        host.width.set('30rem');
+        host.columns.update((columns) =>
+          columns.map((column) => (column.id === 'city' ? { ...column, hideBelow: 40 } : column)),
         );
-        h.visibility.set({ city: true });
+        host.visibility.set({ city: true });
       });
 
       expect(headers()).toEqual(['Name', 'Age', 'Id']);
@@ -223,9 +223,11 @@ describe('WjGrid order and visibility', () => {
   describe('sorting', () => {
     it('does not compare the rows again when the order or the visibility changes', async () => {
       const compare = vi.fn((a: unknown, b: unknown) => (a as number) - (b as number));
-      await setUp((h) => {
-        h.columns.update((columns) => columns.map((c) => (c.id === 'age' ? { ...c, compare } : c)));
-        h.sort.set([{ columnId: 'age', direction: 'desc' }]);
+      await setUp((host) => {
+        host.columns.update((columns) =>
+          columns.map((column) => (column.id === 'age' ? { ...column, compare } : column)),
+        );
+        host.sort.set([{ columnId: 'age', direction: 'desc' }]);
       });
       expect(compare).toHaveBeenCalled();
       compare.mockClear();
@@ -256,7 +258,7 @@ describe('WjGrid order and visibility', () => {
     }
 
     it('warns once about repeated ids in order', async () => {
-      await setUp((h) => h.order.set(['age', 'name', 'age']));
+      await setUp((host) => host.order.set(['age', 'name', 'age']));
 
       host.order.set(['age', 'age', 'name', 'name']);
       await settle();
@@ -265,9 +267,11 @@ describe('WjGrid order and visibility', () => {
     });
 
     it('warns once about visible: false on a column the user cannot hide', async () => {
-      await setUp((h) =>
-        h.columns.update((columns) =>
-          columns.map((c) => (c.id === 'age' || c.id === 'name' ? { ...c, visible: false } : c)),
+      await setUp((host) =>
+        host.columns.update((columns) =>
+          columns.map((column) =>
+            column.id === 'age' || column.id === 'name' ? { ...column, visible: false } : column,
+          ),
         ),
       );
 
@@ -276,10 +280,10 @@ describe('WjGrid order and visibility', () => {
     });
 
     it('does not warn for a valid definition', async () => {
-      await setUp((h) => {
-        h.order.set(['city', 'name']);
-        h.columns.update((columns) =>
-          columns.map((c) => (c.id === 'city' ? { ...c, visible: false } : c)),
+      await setUp((host) => {
+        host.order.set(['city', 'name']);
+        host.columns.update((columns) =>
+          columns.map((column) => (column.id === 'city' ? { ...column, visible: false } : column)),
         );
       });
 

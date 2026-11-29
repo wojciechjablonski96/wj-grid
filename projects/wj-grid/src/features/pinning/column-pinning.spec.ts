@@ -26,7 +26,9 @@ function setUp({ pinColumns = true, rtl = false, width = 20 } = {}) {
     pinLayout: () => ({
       side: new Set([...sides().keys()].filter((id) => !paused().has(id))),
     }),
-    pin: vi.fn((id: string, pin: WjGridPin) => sides.update((s) => new Map(s).set(id, pin))),
+    pin: vi.fn((id: string, pin: WjGridPin) =>
+      sides.update((sides) => new Map(sides).set(id, pin)),
+    ),
     headerOf: (id: string) => HEADERS[id] ?? id,
   };
   const focus = { activate: vi.fn() };
@@ -60,7 +62,9 @@ describe('ColumnPinning', () => {
     const { pinning, sides, column } = setUp();
     sides.set(new Map([['age', 'end']]));
 
-    expect(pinning.menuItems(column).map((i) => [i.id, !!i.checked, !!i.disabled])).toEqual([
+    expect(
+      pinning.menuItems(column).map((item) => [item.id, !!item.checked, !!item.disabled]),
+    ).toEqual([
       ['pin-left', false, false],
       ['pin-right', true, false],
       ['unpin', false, false],
@@ -73,10 +77,10 @@ describe('ColumnPinning', () => {
     narrow.paused.set(new Set(['age']));
     const items = narrow.pinning.menuItems(narrow.column);
 
-    expect(items.find((i) => i.id === 'pin-right')!.hint).toBe(
+    expect(items.find((item) => item.id === 'pin-right')!.hint).toBe(
       TestBed.inject(WjGridIntl).texts().pinPaused,
     );
-    expect(items.find((i) => i.id === 'pin-left')!.disabled).toBe(true);
+    expect(items.find((item) => item.id === 'pin-left')!.disabled).toBe(true);
   });
 
   it('pins, keeps focus on the header, revealed, and announces the side', () => {
@@ -85,7 +89,7 @@ describe('ColumnPinning', () => {
     pinning.runMenuItem('age', 'pin-left');
 
     expect(columnModel.pin).toHaveBeenCalledWith('age', 'start');
-    expect(focus.activate).toHaveBeenCalledWith({ row: 0, col: 1 }, { reveal: 'nearest' });
+    expect(focus.activate).toHaveBeenCalledWith({ row: 0, column: 1 }, { reveal: 'nearest' });
     expect(announced()).toEqual(['Age pinned left']);
   });
 

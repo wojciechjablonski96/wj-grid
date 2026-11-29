@@ -85,7 +85,7 @@ export function move(
   const result = order.filter((other) => other !== id);
   const anchor = result.indexOf(anchorId);
   result.splice(side === 'before' ? anchor : anchor + 1, 0, id);
-  return result.every((other, i) => other === order[i]) ? order : result;
+  return result.every((other, index) => other === order[index]) ? order : result;
 }
 
 /**
@@ -319,5 +319,5 @@ export function sameShown(
 ): boolean {
   const left = a.filter((id) => shownIds.has(id));
   const right = b.filter((id) => shownIds.has(id));
-  return left.every((id, i) => id === right[i]);
+  return left.every((id, index) => id === right[index]);
 }

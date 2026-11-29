@@ -121,9 +121,11 @@ describe('WjGridHeaderMenu', () => {
     await setUp();
 
     expect(menu().getAttribute('aria-label')).toBe('Name column menu');
-    expect(items().map((i) => i.getAttribute('role'))).toEqual(Array(4).fill('menuitem'));
-    expect(items().map((i) => i.tabIndex)).toEqual([-1, -1, -1, -1]);
-    expect(items().map((i) => i.id)).toEqual([
+    expect(items().map((element) => element.getAttribute('role'))).toEqual(
+      Array(4).fill('menuitem'),
+    );
+    expect(items().map((element) => element.tabIndex)).toEqual([-1, -1, -1, -1]);
+    expect(items().map((element) => element.id)).toEqual([
       'g-menu-0-resize',
       'g-menu-0-fit',
       'g-menu-0-reset-width',
@@ -205,14 +207,15 @@ describe('WjGridHeaderMenu: several contributors', () => {
     expect(caption.textContent!.trim()).toBe('Sorted by Name');
     expect(caption.hasAttribute('role')).toBe(false);
     expect(caption.hasAttribute('tabindex')).toBe(false);
-    expect(items().map((i) => i.textContent!.trim())[0]).toBe('Ascending');
+    expect(items().map((element) => element.textContent!.trim())[0]).toBe('Ascending');
     expect(focused()).toBe('Ascending');
   });
 
   it("the caption describes its own contributor's radios only", async () => {
     await setUpSeveral();
     const caption = menu().querySelector<HTMLElement>('.caption')!;
-    const byText = (text: string) => items().find((i) => i.textContent!.trim() === text)!;
+    const byText = (text: string) =>
+      items().find((element) => element.textContent!.trim() === text)!;
 
     expect(byText('Ascending').getAttribute('aria-describedby')).toBe(caption.id);
     expect(byText('Descending').getAttribute('aria-describedby')).toBe(caption.id);
@@ -232,7 +235,7 @@ describe('WjGridHeaderMenu: several contributors', () => {
   it('gives ids per contributor and says which contributor a choice belongs to', async () => {
     await setUpSeveral();
 
-    expect(items().map((i) => i.id)).toEqual([
+    expect(items().map((element) => element.id)).toEqual([
       'g-menu-0-sort-asc',
       'g-menu-0-sort-desc',
       'g-menu-0-sort-add',
@@ -276,8 +279,8 @@ describe('WjGridHeaderMenu', () => {
     ]);
     await settle();
 
-    const children = Array.from(menu().children, (c) =>
-      c.getAttribute('role') === 'separator' ? '|' : c.textContent!.trim(),
+    const children = Array.from(menu().children, (child) =>
+      child.getAttribute('role') === 'separator' ? '|' : child.textContent!.trim(),
     );
     expect(children).toEqual([
       'Ascending',
@@ -435,7 +438,7 @@ describe('WjGridHeaderMenu', () => {
     await setUp();
     await userEvent.keyboard('{End}');
 
-    host.items.set(ITEMS.map((i) => ({ ...i, disabled: i.id === 'reset-all-widths' })));
+    host.items.set(ITEMS.map((item) => ({ ...item, disabled: item.id === 'reset-all-widths' })));
     await settle();
 
     expect(focused()).toBe('Reset all');

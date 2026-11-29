@@ -16,7 +16,7 @@ export interface FocusPort<T> {
   readonly gestures: Pick<GestureCommands, 'current' | 'tooltipSuppressed'>;
   readonly cellTooltip: Pick<TooltipCommands, 'tooltipTarget' | 'showTooltip' | 'hideIfOpen'>;
   activeAt(position: GridPosition): ActiveCell;
-  cellAt(row: number, col: number): HTMLElement | null;
+  cellAt(row: number, column: number): HTMLElement | null;
   ownCell(target: EventTarget | null): HTMLElement | null;
   isRtl(): boolean;
   /** Late-bound (`ViewMetrics`): the rows in one page, for PageUp and PageDown. */

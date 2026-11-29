@@ -79,7 +79,7 @@ export class WjGrid<T = unknown> {
     readonly sort: ModelSignal<readonly WjGridSortKey[]>;
     protected readonly state: Signal<"empty" | "error" | "rows" | "loading">;
     readonly striped: InputSignalWithTransform<boolean, unknown>;
-    protected tabIndexOf(row: number, col: number): number;
+    protected tabIndexOf(row: number, column: number): number;
     protected readonly texts: Signal<WjGridTexts>;
     protected readonly touchPointer: WritableSignal<boolean>;
     readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;

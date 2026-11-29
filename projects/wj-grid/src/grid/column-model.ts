@@ -141,13 +141,14 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** The column that never hides: the row header, else the first declared column. */
   readonly alwaysShown = computed(() => {
     const columns = this.columns();
-    return (columns.find((c) => c.rowHeader) ?? columns[0])?.id;
+    return (columns.find((column) => column.rowHeader) ?? columns[0])?.id;
   });
 
   /** The column chooser has something to offer: a column the user can hide, or moves. */
   readonly chooserAvailable = computed(
     () =>
-      this.inputs.reorderColumns() || this.columns().some((c) => canHide(c, this.alwaysShown())),
+      this.inputs.reorderColumns() ||
+      this.columns().some((column) => canHide(column, this.alwaysShown())),
   );
 
   /**
@@ -167,7 +168,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** The ids of every declared column and every unknown id of `order`, in their saved order. */
   readonly effectiveIds = computed(() =>
     effectiveOrder(
-      this.columns().map((c) => c.id),
+      this.columns().map((column) => column.id),
       this.order(),
     ),
   );
@@ -196,7 +197,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   private readonly shownColumns = computed(() => {
     const ids = this.hiddenIds();
     const hidden = new Set(ids ? ids.split(HIDDEN_SEPARATOR) : []);
-    const byId = new Map(this.columns().map((c) => [c.id, c]));
+    const byId = new Map(this.columns().map((column) => [column.id, column]));
     return pinGroups(this.displayOrder(), this.chosenSides()).flatMap((id) => {
       const column = byId.get(id);
       return column && !hidden.has(id) ? [column] : [];
@@ -215,8 +216,8 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     () =>
       new Set(
         this.columns()
-          .filter((c) => c.sortable)
-          .map((c) => c.id),
+          .filter((column) => column.sortable)
+          .map((column) => column.id),
       ),
   );
 
@@ -224,7 +225,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   readonly anySortable = computed(() => this.sortableIds().size > 0);
 
   /** A column resizes: the header is tall enough for a finger too; hidden ones count. */
-  readonly anyResizable = computed(() => this.columns().some((c) => c.resizable));
+  readonly anyResizable = computed(() => this.columns().some((column) => column.resizable));
 
   /**
    * The size and place of each shown column. The cells read it instead of the resolved column,
@@ -247,7 +248,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   readonly pinLayout = computed(
     () =>
       pinLayout(
-        this.resolved().map((c) => ({ id: c.id, width: this.pinnedWidth(c) })),
+        this.resolved().map((column) => ({ id: column.id, width: this.pinnedWidth(column) })),
         this.chosenSides(),
         this.widthRem(),
       ),
@@ -256,7 +257,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /** The width below which the grid scrolls sideways, in rem: from the columns, not the content. */
   readonly tableMinWidth = computed(() =>
-    this.resolved().reduce((sum, c) => sum + this.pinnedWidth(c), 0),
+    this.resolved().reduce((sum, column) => sum + this.pinnedWidth(column), 0),
   );
 
   constructor(
@@ -272,7 +273,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /** A declared column's header, else its id (an unknown id of a sort key, say). */
   headerOf(columnId: string): string {
-    return this.columns().find((c) => c.id === columnId)?.header ?? columnId;
+    return this.columns().find((column) => column.id === columnId)?.header ?? columnId;
   }
 
   /**
@@ -368,8 +369,8 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
    */
   resetAllWidths(): void {
     const ids = this.columns()
-      .filter((c) => c.resizable)
-      .map((c) => c.id);
+      .filter((column) => column.resizable)
+      .map((column) => column.id);
     const widths = this.widths();
     if (ids.some((id) => Object.hasOwn(widths, id))) {
       const rest = { ...widths };

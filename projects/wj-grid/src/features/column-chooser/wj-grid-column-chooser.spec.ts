@@ -32,12 +32,12 @@ function row(id: string, header: string, extra: Partial<ChooserRow> = {}): Choos
 
 /** Positions follow the array. */
 function list(rows: ChooserRow[]): ChooserRow[] {
-  return rows.map((r, i) => ({
-    ...r,
-    position: i + 1,
+  return rows.map((row, index) => ({
+    ...row,
+    position: index + 1,
     count: rows.length,
-    groupStart: i === 0,
-    groupEnd: i === rows.length - 1,
+    groupStart: index === 0,
+    groupEnd: index === rows.length - 1,
   }));
 }
 
@@ -81,7 +81,7 @@ class ChooserHost {
   onMove(event: { id: string; direction: ChooserDirection }): void {
     this.moved.push(event);
     const rows = [...this.rows()];
-    const from = rows.findIndex((r) => r.id === event.id);
+    const from = rows.findIndex((row) => row.id === event.id);
     const to = from + (event.direction === 'up' ? -1 : 1);
     [rows[from], rows[to]] = [rows[to], rows[from]];
     this.rows.set(list(rows));
@@ -128,7 +128,7 @@ function moveButton(id: string, direction: ChooserDirection): HTMLButtonElement 
 
 function button(text: string): HTMLButtonElement {
   return Array.from(root.querySelectorAll<HTMLButtonElement>('.action')).find(
-    (b) => b.textContent!.trim() === text,
+    (button) => button.textContent!.trim() === text,
   )!;
 }
 
@@ -166,10 +166,10 @@ describe('WjGridColumnChooser', () => {
     });
 
     it('focuses Done when nothing else is enabled', async () => {
-      await setUp((h) => {
-        h.moves.set(false);
-        h.canReset.set(false);
-        h.rows.set(list([row('name', 'Name', { hideable: false, reason: 'cannot-hide' })]));
+      await setUp((host) => {
+        host.moves.set(false);
+        host.canReset.set(false);
+        host.rows.set(list([row('name', 'Name', { hideable: false, reason: 'cannot-hide' })]));
       });
 
       expect(active()).toBe(button('Done'));
@@ -178,8 +178,8 @@ describe('WjGridColumnChooser', () => {
 
   describe('pinned columns', () => {
     it('says the pinned side under the name, after the reason, read as the description', async () => {
-      await setUp((h) =>
-        h.rows.set(
+      await setUp((host) =>
+        host.rows.set(
           list([
             row('name', 'Name', { hideable: false, reason: 'cannot-hide', pinned: 'left' }),
             row('date', 'Date', { pinned: 'right' }),
@@ -286,7 +286,7 @@ describe('WjGridColumnChooser', () => {
     });
 
     it('has no move buttons without moves', async () => {
-      await setUp((h) => h.moves.set(false));
+      await setUp((host) => host.moves.set(false));
 
       expect(root.querySelectorAll('[data-move]').length).toBe(0);
     });
@@ -302,7 +302,7 @@ describe('WjGridColumnChooser', () => {
     });
 
     it('does nothing on an aria-disabled Reset', async () => {
-      await setUp((h) => h.canReset.set(false));
+      await setUp((host) => host.canReset.set(false));
       const reset = button('Reset columns');
 
       expect(reset.getAttribute('aria-disabled')).toBe('true');

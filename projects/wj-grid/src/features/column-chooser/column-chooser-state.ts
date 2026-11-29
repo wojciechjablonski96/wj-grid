@@ -30,7 +30,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
    * each row marking the edges of its group.
    */
   readonly chooserRows = computed<ChooserRow[]>(() => {
-    const byId = new Map(this.port.columns().map((c) => [c.id, c]));
+    const byId = new Map(this.port.columns().map((column) => [column.id, column]));
     const width = this.port.columnModel.widthRem();
     const keep = this.port.columnModel.alwaysShown();
     const visibility = this.port.columnModel.visibility();
@@ -43,21 +43,21 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       return id === undefined ? undefined : (sides.get(id) ?? 'none');
     };
     const rtl = this.port.isRtl();
-    return declared.map((c, i) => {
-      const hideable = canHide(c, keep);
-      const side = sides.get(c.id);
-      const space = c.id !== keep && width < (c.hideBelow ?? 0);
+    return declared.map((column, index) => {
+      const hideable = canHide(column, keep);
+      const side = sides.get(column.id);
+      const space = column.id !== keep && width < (column.hideBelow ?? 0);
       return {
-        id: c.id,
-        header: c.header,
-        checked: hideable ? (visibility[c.id] ?? c.visible ?? true) : true,
+        id: column.id,
+        header: column.header,
+        checked: hideable ? (visibility[column.id] ?? column.visible ?? true) : true,
         hideable,
         reason: reasonOf(space, hideable),
         pinned: pinnedEdge(side, rtl),
-        position: i + 1,
+        position: index + 1,
         count: declared.length,
-        groupStart: sideOf(i - 1) !== sideOf(i),
-        groupEnd: sideOf(i + 1) !== sideOf(i),
+        groupStart: sideOf(index - 1) !== sideOf(index),
+        groupEnd: sideOf(index + 1) !== sideOf(index),
       };
     });
   });
@@ -100,7 +100,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
 
   /** Writes a column's visibility when the user can change it and it changes. */
   private setVisible(columnId: string, visible: boolean): boolean {
-    const column = this.port.columns().find((c) => c.id === columnId);
+    const column = this.port.columns().find((candidate) => candidate.id === columnId);
     if (!column || !canHide(column, this.port.columnModel.alwaysShown())) {
       return false;
     }
@@ -145,7 +145,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
 
   /** Hide column: focus moves to the header now in its place, else the previous one. */
   hideFromMenu(columnId: string): void {
-    const index = this.port.columnModel.resolved().findIndex((c) => c.id === columnId);
+    const index = this.port.columnModel.resolved().findIndex((column) => column.id === columnId);
     if (index < 0) {
       return;
     }
@@ -155,7 +155,10 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     }
     const shown = this.port.columnModel.resolved().length;
     if (shown > 0) {
-      this.port.focus.activate({ row: 0, col: Math.min(index, shown - 1) }, { claimFocus: true });
+      this.port.focus.activate(
+        { row: 0, column: Math.min(index, shown - 1) },
+        { claimFocus: true },
+      );
     }
     this.port.announcer.announceLater(() =>
       this.port.intl.texts().columnHidden(this.port.columnModel.headerOf(columnId)),
@@ -178,7 +181,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
     const order = this.port.columnModel.effectiveIds();
     const declared = groupOf(
-      this.port.columns().map((c) => c.id),
+      this.port.columns().map((column) => column.id),
       this.port.columnModel.chosenSides(),
       id,
     );
@@ -191,7 +194,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       return;
     }
     this.port.columnModel.move(next);
-    const row = this.chooserRows().find((r) => r.id === id);
+    const row = this.chooserRows().find((candidate) => candidate.id === id);
     if (row) {
       this.chooserSay(this.port.intl.texts().chooserPosition(row.header, row.position, row.count));
     }
@@ -220,9 +223,11 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       return;
     }
     if ('columnId' in returnTo) {
-      const index = this.port.columnModel.resolved().findIndex((c) => c.id === returnTo.columnId);
+      const index = this.port.columnModel
+        .resolved()
+        .findIndex((column) => column.id === returnTo.columnId);
       if (index >= 0) {
-        this.port.focus.activate({ row: 0, col: index });
+        this.port.focus.activate({ row: 0, column: index });
         this.port.headerCellOf(returnTo.columnId)?.focus({ preventScroll: true });
         return;
       }
@@ -232,7 +237,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     }
     const active = this.port.focus.active();
     if (active) {
-      this.port.cellAt(active.row, active.col)?.focus({ preventScroll: true });
+      this.port.cellAt(active.row, active.column)?.focus({ preventScroll: true });
     }
   }
 }

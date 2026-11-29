@@ -32,7 +32,7 @@ export interface ColumnChooserPort<T> {
   readonly focus: Pick<FocusCommands, 'active' | 'activate'>;
   /** Late-bound: the header menu is built after the chooser. */
   readonly menuStatus: Pick<MenuStatus, 'close'>;
-  cellAt(row: number, col: number): HTMLElement | null;
+  cellAt(row: number, column: number): HTMLElement | null;
   headerCellOf(columnId: string): HTMLElement | null;
   isRtl(): boolean;
 }

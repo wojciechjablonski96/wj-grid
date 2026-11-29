@@ -89,17 +89,17 @@ describe('placeMenu', () => {
 
 describe('isTruncated', () => {
   it('tells text cut off by its box from text that fits', () => {
-    const el = document.createElement('div');
-    el.style.cssText =
+    const element = document.createElement('div');
+    element.style.cssText =
       'width: 5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis';
-    document.body.appendChild(el);
+    document.body.appendChild(element);
     try {
-      el.textContent = 'Short';
-      expect(isTruncated(el)).toBe(false);
-      el.textContent = 'A sentence far too long for five rem';
-      expect(isTruncated(el)).toBe(true);
+      element.textContent = 'Short';
+      expect(isTruncated(element)).toBe(false);
+      element.textContent = 'A sentence far too long for five rem';
+      expect(isTruncated(element)).toBe(true);
     } finally {
-      el.remove();
+      element.remove();
     }
   });
 });

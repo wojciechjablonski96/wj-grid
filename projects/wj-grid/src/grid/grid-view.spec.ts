@@ -35,7 +35,7 @@ function setUp() {
   const view = new GridView<number>({
     columns,
     resolved,
-    items: signal(Array.from({ length: 10 }, (_, i) => i)),
+    items: signal(Array.from({ length: 10 }, (_, index) => index)),
     range,
     sortKeys,
     sortState,
@@ -47,7 +47,7 @@ function setUp() {
     gridId: 'g',
   });
   const activate = (row: number) =>
-    active.set({ row, col: 0, rowKey: row - 1, columnId: 'name', mode: 'navigation' });
+    active.set({ row, column: 0, rowKey: row - 1, columnId: 'name', mode: 'navigation' });
   return { view, range, activate, sortKeys, sortState, menuOn, viewportHeight };
 }
 
@@ -69,7 +69,7 @@ describe('GridView', () => {
 
       activate(1);
 
-      expect(view.rendered().map((r) => r.index)).toEqual([0, 2, 3, 4, 5]);
+      expect(view.rendered().map((row) => row.index)).toEqual([0, 2, 3, 4, 5]);
     });
 
     it('keeps the active row last when it is below the rows in view', () => {
@@ -77,7 +77,7 @@ describe('GridView', () => {
 
       activate(9);
 
-      expect(view.rendered().map((r) => r.index)).toEqual([2, 3, 4, 5, 8]);
+      expect(view.rendered().map((row) => row.index)).toEqual([2, 3, 4, 5, 8]);
     });
 
     it('adds nothing for an active header or a row inside the range', () => {

@@ -286,15 +286,15 @@ describe('duplicateIds', () => {
 
 describe('dropTarget', () => {
   // A, B, C, D side by side, 100 px each, from x = 0 (left to right) or from the right.
-  const ltr: HeaderBounds[] = ids('ABCD').map((id, i) => ({
+  const ltr: HeaderBounds[] = ids('ABCD').map((id, index) => ({
     id,
-    left: i * 100,
-    right: i * 100 + 100,
+    left: index * 100,
+    right: index * 100 + 100,
   }));
-  const rtl: HeaderBounds[] = ids('ABCD').map((id, i) => ({
+  const rtl: HeaderBounds[] = ids('ABCD').map((id, index) => ({
     id,
-    left: 300 - i * 100,
-    right: 400 - i * 100,
+    left: 300 - index * 100,
+    right: 400 - index * 100,
   }));
 
   it.each([

@@ -94,26 +94,28 @@ export async function elapse(ms?: number): Promise<void> {
 
 /** The column headers' texts, in visual order. */
 export function headers(): string[] {
-  return Array.from(grid().querySelectorAll('[role=columnheader]'), (h) => h.textContent!.trim());
+  return Array.from(grid().querySelectorAll('[role=columnheader]'), (header) =>
+    header.textContent!.trim(),
+  );
 }
 
 /** The column header whose text is `name`. */
 export function headerCell(name: string): HTMLElement {
   return found(
     Array.from(grid().querySelectorAll<HTMLElement>('[role=columnheader]')).find(
-      (h) => h.textContent!.trim() === name,
+      (header) => header.textContent!.trim() === name,
     ),
     `header "${name}"`,
   );
 }
 
-/** The cell at `aria-rowindex` `ariaRowIndex` (the header row is 1) and column index `col`. */
-export function cell(ariaRowIndex: number, col: number): HTMLElement {
+/** The cell at `aria-rowindex` `ariaRowIndex` (the header row is 1) and column index `column`. */
+export function cell(ariaRowIndex: number, column: number): HTMLElement {
   return found(
     grid().querySelector<HTMLElement>(
-      `[aria-rowindex="${ariaRowIndex}"] [data-wj-grid-cell][data-col="${col}"]`,
+      `[aria-rowindex="${ariaRowIndex}"] [data-wj-grid-cell][data-col="${column}"]`,
     ),
-    `cell ${ariaRowIndex}, ${col}`,
+    `cell ${ariaRowIndex}, ${column}`,
   );
 }
 
@@ -166,7 +168,7 @@ function accessibleName(element: HTMLElement): string {
 /** The open header menu's item named `label`, or undefined when the menu has none. */
 export function findItem(label: string): HTMLElement | undefined {
   return Array.from(grid().querySelectorAll<HTMLElement>('[role^=menuitem]')).find(
-    (i) => accessibleName(i) === label,
+    (element) => accessibleName(element) === label,
   );
 }
 
@@ -179,7 +181,7 @@ export function item(label: string): HTMLElement {
 export function chooserButton(text: string): HTMLButtonElement {
   return found(
     Array.from(grid().querySelectorAll<HTMLButtonElement>('dialog .action')).find(
-      (b) => b.textContent!.trim() === text,
+      (button) => button.textContent!.trim() === text,
     ),
     `chooser button "${text}"`,
   );
@@ -247,14 +249,14 @@ export function pointerOn(target: Element, type: string, init: PointerEventInit 
 }
 
 /**
- * Focuses header `col` (0-based, in reading order) by keyboard: a click on the first body cell,
+ * Focuses header `column` (0-based, in reading order) by keyboard: a click on the first body cell,
  * ArrowUp, then the arrow towards the inline end.
  */
-export async function focusHeader(col: number): Promise<void> {
+export async function focusHeader(column: number): Promise<void> {
   await userEvent.click(cell(2, 0));
   await userEvent.keyboard('{ArrowUp}');
   const towardsEnd = getComputedStyle(grid()).direction === 'rtl' ? '{ArrowLeft}' : '{ArrowRight}';
-  for (let i = 0; i < col; i++) {
+  for (let i = 0; i < column; i++) {
     await userEvent.keyboard(towardsEnd);
   }
   await settle();

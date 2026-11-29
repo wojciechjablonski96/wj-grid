@@ -21,7 +21,7 @@ export function widthMenuItems<T>(
   if (!column.resizable) {
     return [];
   }
-  const anySaved = columns.some((c) => c.resizable && Object.hasOwn(widths, c.id));
+  const anySaved = columns.some((column) => column.resizable && Object.hasOwn(widths, column.id));
   return [
     { id: 'resize', label: texts.menuResize, kind: 'command', group: 'width' },
     { id: 'fit', label: texts.menuFit, kind: 'command', group: 'width' },

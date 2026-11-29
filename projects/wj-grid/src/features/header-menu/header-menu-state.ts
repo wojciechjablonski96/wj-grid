@@ -22,7 +22,9 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   readonly menuItemsOf = computed<readonly (readonly MenuItem[])[]>(() => {
     const id = this.menuColumn();
     const column =
-      id === null ? undefined : this.port.columnModel.resolved().find((c) => c.id === id);
+      id === null
+        ? undefined
+        : this.port.columnModel.resolved().find((candidate) => candidate.id === id);
     return column && this.hasMenu(column.source)
       ? this.contributors.map((contributor) => contributor.menuItems(column))
       : [];
@@ -45,7 +47,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it. */
   onKey(event: KeyboardEvent): KeyOutcome {
     const active = this.port.focus.active();
-    const header = active?.row === 0 ? this.port.columnModel.resolved()[active.col] : undefined;
+    const header = active?.row === 0 ? this.port.columnModel.resolved()[active.column] : undefined;
     if (!header || !this.hasMenu(header.source) || !isMenuKey(event)) {
       return 'pass';
     }
@@ -77,15 +79,15 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     if (this.port.gestures.busy() || this.port.chooser.chooserOpen()) {
       return;
     }
-    const index = this.port.columnModel.resolved().findIndex((c) => c.id === columnId);
+    const index = this.port.columnModel.resolved().findIndex((column) => column.id === columnId);
     const column = this.port.columnModel.resolved()[index];
     if (!column || !this.hasMenu(column.source)) {
       return;
     }
     this.port.cellTooltip.hideTooltip();
     const active = this.port.focus.active();
-    if (active?.row !== 0 || active.col !== index) {
-      this.port.focus.activate({ row: 0, col: index });
+    if (active?.row !== 0 || active.column !== index) {
+      this.port.focus.activate({ row: 0, column: index });
     }
     this.menuColumn.set(columnId);
   }
@@ -141,7 +143,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** Runs a chosen item through its contributor: focus goes back to the header first. */
   runMenuItem(columnId: string, { contributor, id }: MenuChoice): void {
     this.closeMenu();
-    if (this.port.columnModel.resolved().some((c) => c.id === columnId)) {
+    if (this.port.columnModel.resolved().some((column) => column.id === columnId)) {
       this.contributors[contributor]?.runMenuItem(columnId, id);
     }
   }

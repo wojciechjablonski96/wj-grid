@@ -86,21 +86,24 @@ function defaultFormat(
   switch (type) {
     case 'number': {
       const numbers = new Intl.NumberFormat(locale);
-      return (v) => (typeof v === 'number' || typeof v === 'bigint' ? numbers.format(v) : plain(v));
+      return (value) =>
+        typeof value === 'number' || typeof value === 'bigint'
+          ? numbers.format(value)
+          : plain(value);
     }
     case 'date': {
       const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
-      return (v) => {
-        const date = toDate(v);
-        return date ? dates.format(date) : plain(v);
+      return (value) => {
+        const date = toDate(value);
+        return date ? dates.format(date) : plain(value);
       };
     }
     case 'boolean':
-      return (v) => {
-        if (v === true) {
+      return (value) => {
+        if (value === true) {
           return texts.yes;
         }
-        return v === false ? texts.no : plain(v);
+        return value === false ? texts.no : plain(value);
       };
     default:
       return plain;

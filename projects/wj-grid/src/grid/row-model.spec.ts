@@ -105,7 +105,11 @@ describe('RowModel', () => {
   });
 
   it('a scroll that changes no rendered row keeps the same range', () => {
-    const many = Array.from({ length: 100 }, (_, i) => ({ id: i, name: `n${i}`, age: i }));
+    const many = Array.from({ length: 100 }, (_, index) => ({
+      id: index,
+      name: `n${index}`,
+      age: index,
+    }));
     const { model, scrollTop, viewportHeight } = setUp(many);
     viewportHeight.set(320);
     const range = model.range();

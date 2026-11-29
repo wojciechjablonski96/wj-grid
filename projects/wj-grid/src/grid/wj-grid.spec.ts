@@ -131,7 +131,11 @@ class FormatsHost {
 }
 
 function people(count: number): Person[] {
-  return Array.from({ length: count }, (_, i) => ({ id: i, name: `P${i}`, age: i }));
+  return Array.from({ length: count }, (_, index) => ({
+    id: index,
+    name: `P${index}`,
+    age: index,
+  }));
 }
 
 /** Scrolls the grid for real and waits until the browser has fired `scroll` and the grid rendered. */
@@ -146,7 +150,10 @@ async function scrollTo(
 }
 
 function texts(root: HTMLElement, selector: string): string[] {
-  return Array.from(root.querySelectorAll(selector), (e) => e.textContent?.trim() ?? '');
+  return Array.from(
+    root.querySelectorAll(selector),
+    (element) => element.textContent?.trim() ?? '',
+  );
 }
 
 describe('WjGrid', () => {
@@ -169,7 +176,7 @@ describe('WjGrid', () => {
     const root: HTMLElement = fixture.nativeElement;
 
     const justify = Array.from(root.querySelectorAll<HTMLElement>('[role=columnheader]')).map(
-      (h) => h.style.justifyContent,
+      (header) => header.style.justifyContent,
     );
     expect(justify).toEqual(['flex-start', 'center', 'flex-end']);
   });
@@ -295,7 +302,9 @@ describe('WjGrid: measuring', () => {
       await fixture.whenStable();
 
       expect(
-        observed.map((e) => e.localName + (e.classList.contains('header') ? '.header' : '')),
+        observed.map(
+          (element) => element.localName + (element.classList.contains('header') ? '.header' : ''),
+        ),
       ).toEqual(['wj-grid', 'div.header']);
 
       fixture.destroy();
@@ -465,7 +474,7 @@ describe('WjGrid: styling hooks', () => {
     await fixture.whenStable();
     const rows = fixture.nativeElement.querySelectorAll('.sizer [role=row]');
 
-    expect(Array.from(rows, (r: Element) => r.classList.contains('odd'))).toEqual([
+    expect(Array.from(rows, (element: Element) => element.classList.contains('odd'))).toEqual([
       false,
       true,
       false,
@@ -494,7 +503,7 @@ describe('WjGrid: grid role and Tab stop', () => {
     await fixture.whenStable();
 
     const stops = tabStops(fixture.nativeElement);
-    expect(stops.map((s) => s.getAttribute('role'))).toEqual(['columnheader']);
+    expect(stops.map((element) => element.getAttribute('role'))).toEqual(['columnheader']);
     expect(stops[0].getAttribute('data-col')).toBe('0');
   });
 
@@ -528,7 +537,7 @@ describe('WjGrid: grid role and Tab stop', () => {
     const root: HTMLElement = fixture.nativeElement;
 
     const cells = Array.from(root.querySelectorAll('[data-wj-grid-cell]'));
-    expect(cells.map((c) => c.getAttribute('aria-colindex'))).toEqual([
+    expect(cells.map((child) => child.getAttribute('aria-colindex'))).toEqual([
       '1',
       '2',
       '1',
@@ -568,8 +577,8 @@ describe('WjGrid: dev-mode warnings', () => {
       await fixture.whenStable();
 
       const messages = warn.mock.calls.map((call) => String(call[0]));
-      expect(messages.filter((m) => m.includes('duplicate row keys')).length).toBe(1);
-      expect(messages.filter((m) => m.includes('no accessible name')).length).toBe(1);
+      expect(messages.filter((message) => message.includes('duplicate row keys')).length).toBe(1);
+      expect(messages.filter((message) => message.includes('no accessible name')).length).toBe(1);
     } finally {
       warn.mockRestore();
     }

@@ -25,7 +25,7 @@ describe('WjGridIntl', () => {
     TestBed.tick();
 
     expect(seen.at(-1)).toBe('it Sì');
-    expect(seen.filter((s) => s.startsWith('it ') && !s.endsWith('Sì'))).toEqual([]);
+    expect(seen.filter((text) => text.startsWith('it ') && !text.endsWith('Sì'))).toEqual([]);
   });
 
   it('applies overrides over the set', () => {

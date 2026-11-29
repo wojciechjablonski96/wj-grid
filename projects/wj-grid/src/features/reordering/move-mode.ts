@@ -73,7 +73,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     const resolved = this.port.columnModel.resolved();
     return [
       this.port.columnModel.headerOf(columnId),
-      resolved.findIndex((c) => c.id === columnId) + 1,
+      resolved.findIndex((column) => column.id === columnId) + 1,
       resolved.length,
     ];
   }
@@ -146,9 +146,9 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   /** Shows the column at `target`; focus follows its header, which is revealed. */
   private showMoveAt(columnId: string, target: MoveTarget | null): void {
     this.port.columnModel.previewMove({ columnId, target });
-    const col = this.port.columnModel.resolved().findIndex((c) => c.id === columnId);
-    if (col >= 0) {
-      this.port.focus.activate({ row: 0, col }, { reveal: 'nearest' });
+    const index = this.port.columnModel.resolved().findIndex((column) => column.id === columnId);
+    if (index >= 0) {
+      this.port.focus.activate({ row: 0, column: index }, { reveal: 'nearest' });
     }
   }
 
@@ -202,7 +202,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   /** The shown columns of the column's pin group. */
   private shownGroupOf(columnId: string): ReadonlySet<string> {
     return groupOf(
-      this.port.columnModel.resolved().map((c) => c.id),
+      this.port.columnModel.resolved().map((column) => column.id),
       this.port.columnModel.chosenSides(),
       columnId,
     );
@@ -213,7 +213,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
    * nearest that header, as far as it can go toward it.
    */
   private groupEdgeToward(group: ReadonlySet<string>, clickedId: string): MoveTarget {
-    const ids = this.port.columnModel.resolved().map((c) => c.id);
+    const ids = this.port.columnModel.resolved().map((column) => column.id);
     const members = ids.filter((id) => group.has(id));
     return ids.indexOf(clickedId) < ids.indexOf(members[0])
       ? { anchorId: members[0], side: 'before' }
@@ -233,7 +233,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     const changed = !sameShown(
       shown,
       this.port.columnModel.effectiveIds(),
-      new Set(this.port.columnModel.resolved().map((c) => c.id)),
+      new Set(this.port.columnModel.resolved().map((column) => column.id)),
     );
     this.leave();
     if (changed) {

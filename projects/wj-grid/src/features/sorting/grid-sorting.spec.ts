@@ -14,7 +14,7 @@ function setUp(sortKeys: WjGridSortKey[] = []) {
   const sortableIds = signal<ReadonlySet<string>>(new Set(['name', 'age']));
   const active = signal<ActiveCell | null>({
     row: 0,
-    col: 0,
+    column: 0,
     rowKey: null,
     columnId: 'name',
     mode: 'navigation',
@@ -31,7 +31,12 @@ function setUp(sortKeys: WjGridSortKey[] = []) {
     sortKeys: keys,
     sortState: computed(
       () =>
-        new Map(keys().map((k, i) => [k.columnId, { direction: k.direction, position: i + 1 }])),
+        new Map(
+          keys().map((key, index) => [
+            key.columnId,
+            { direction: key.direction, position: index + 1 },
+          ]),
+        ),
     ),
     intl: TestBed.inject(WjGridIntl),
     announcer,
@@ -78,9 +83,9 @@ describe('GridSorting', () => {
 
       expect(sorting.onKey(enter({ ctrlKey: true }))).toBe('pass');
       expect(sorting.onKey(enter({ key: 'F2' }))).toBe('pass');
-      active.set({ row: 1, col: 0, rowKey: 'a', columnId: 'name', mode: 'navigation' });
+      active.set({ row: 1, column: 0, rowKey: 'a', columnId: 'name', mode: 'navigation' });
       expect(sorting.onKey(enter())).toBe('pass');
-      active.set({ row: 0, col: 2, rowKey: null, columnId: 'note', mode: 'navigation' });
+      active.set({ row: 0, column: 2, rowKey: null, columnId: 'note', mode: 'navigation' });
       expect(sorting.onKey(enter())).toBe('pass');
       expect(sort()).toEqual([]);
     });
@@ -133,7 +138,7 @@ describe('GridSorting', () => {
 
       const items = sorting.menuItems(column('age', true));
 
-      expect(items.map((i) => [i.id, i.kind])).toEqual([
+      expect(items.map((item) => [item.id, item.kind])).toEqual([
         ['sort-caption', 'caption'],
         ['sort-asc', 'radio'],
         ['sort-desc', 'radio'],

@@ -29,7 +29,7 @@ function setUp(columns: WjGridColumn<Row>[] = [NAME, CITY, NOTE]) {
     },
     { order, visibility, pinning, widths },
   );
-  const shownIds = () => model.resolved().map((c) => c.id);
+  const shownIds = () => model.resolved().map((column) => column.id);
   return { model, order, visibility, pinning, widths, hostWidth, shownIds };
 }
 

@@ -124,7 +124,9 @@ function renderedRows<T>(
  */
 export class GridView<T> implements ViewMetrics {
   /** A header has a menu; hidden columns count, as for sorting and resizing. */
-  readonly anyMenu = computed(() => this.inputs.columns().some((c) => this.inputs.hasMenu(c)));
+  readonly anyMenu = computed(() =>
+    this.inputs.columns().some((column) => this.inputs.hasMenu(column)),
+  );
 
   /**
    * The header row's height in rem: the row height, and at least 48 px when a header has a menu:

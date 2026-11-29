@@ -358,7 +358,7 @@ export class WjGrid<T = unknown> {
     host: this.host,
     isRtl: () => this.isRtl(),
     ownCell: (target: EventTarget | null) => this.ownCell(target),
-    cellAt: (row: number, col: number) => this.cellAt(row, col),
+    cellAt: (row: number, column: number) => this.cellAt(row, column),
     headerCellOf: (columnId: string) => this.headerCellOf(columnId),
     activeAt: (position: GridPosition) => this.activeAt(position),
   };
@@ -543,7 +543,7 @@ export class WjGrid<T = unknown> {
     // A gesture whose column left the shown columns (removed, or hidden by `hideBelow`) ends
     // silently; columns replaced with the same ids leave it running.
     effect(() => {
-      const ids = new Set(this.columnModel.resolved().map((c) => c.id));
+      const ids = new Set(this.columnModel.resolved().map((column) => column.id));
       untracked(() => {
         const owner = this.gestures.current();
         if (owner) {
@@ -564,7 +564,7 @@ export class WjGrid<T = unknown> {
     // The open menu closes when its column is no longer shown (focus falls to the active cell)
     // or has no items left (to the header); rows, sort, widths and language leave it open.
     effect(() => {
-      const ids = new Set(this.columnModel.resolved().map((c) => c.id));
+      const ids = new Set(this.columnModel.resolved().map((column) => column.id));
       const empty = this.menu.menuItemsOf().every((items) => items.length === 0);
       untracked(() => {
         const id = this.menu.menuColumn();
@@ -626,13 +626,13 @@ export class WjGrid<T = unknown> {
   }
 
   /** 0 for the active cell, -1 for the others; no Tab stop while loading or failed. */
-  protected tabIndexOf(row: number, col: number): number {
+  protected tabIndexOf(row: number, column: number): number {
     const active = this.focus.active();
     const state = this.state();
     if (!active || state === 'error' || state === 'loading') {
       return -1;
     }
-    return active.row === row && active.col === col ? 0 : -1;
+    return active.row === row && active.column === column ? 0 : -1;
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -687,7 +687,7 @@ export class WjGrid<T = unknown> {
   }
 
   private headerCellOf(columnId: string): HTMLElement | null {
-    const index = this.columnModel.resolved().findIndex((c) => c.id === columnId);
+    const index = this.columnModel.resolved().findIndex((column) => column.id === columnId);
     return index < 0 ? null : this.cellAt(0, index);
   }
 
@@ -695,12 +695,12 @@ export class WjGrid<T = unknown> {
     return getComputedStyle(this.host).direction === 'rtl';
   }
 
-  private activeAt({ row, col }: GridPosition): ActiveCell {
+  private activeAt({ row, column }: GridPosition): ActiveCell {
     return {
       row,
-      col,
+      column,
       rowKey: row > 0 ? this.rowModel.keys()[row - 1] : null,
-      columnId: this.columnModel.resolved()[col].id,
+      columnId: this.columnModel.resolved()[column].id,
       mode: 'navigation',
     };
   }
@@ -714,9 +714,9 @@ export class WjGrid<T = unknown> {
     return cell && cell.closest('wj-grid') === this.host ? cell : null;
   }
 
-  private cellAt(row: number, col: number): HTMLElement | null {
+  private cellAt(row: number, column: number): HTMLElement | null {
     const cells = this.host.querySelectorAll<HTMLElement>(
-      `[data-wj-grid-cell][data-row="${row}"][data-col="${col}"]`,
+      `[data-wj-grid-cell][data-row="${row}"][data-col="${column}"]`,
     );
     return Array.from(cells).find((cell) => cell.closest('wj-grid') === this.host) ?? null;
   }

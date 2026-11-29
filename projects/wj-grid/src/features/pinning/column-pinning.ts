@@ -42,7 +42,9 @@ export class ColumnPinning<T> implements MenuContributor<T> {
     const model = this.port.columnModel;
     const sides = model.chosenSides();
     const side = sides.get(columnId) ?? 'none';
-    const shown = model.resolved().map((c) => ({ id: c.id, width: model.pinnedWidth(c) }));
+    const shown = model
+      .resolved()
+      .map((column) => ({ id: column.id, width: model.pinnedWidth(column) }));
     const width = model.widthRem();
     const canPin = (pin: PinSide): boolean =>
       side === pin || !wouldPause(shown, sides, width, columnId, pin);
@@ -65,9 +67,9 @@ export class ColumnPinning<T> implements MenuContributor<T> {
       return;
     }
     model.pin(columnId, pin);
-    const col = model.resolved().findIndex((c) => c.id === columnId);
-    if (col >= 0) {
-      this.port.focus.activate({ row: 0, col }, { reveal: 'nearest' });
+    const index = model.resolved().findIndex((column) => column.id === columnId);
+    if (index >= 0) {
+      this.port.focus.activate({ row: 0, column: index }, { reveal: 'nearest' });
     }
     const texts = this.port.intl.texts();
     const header = model.headerOf(columnId);

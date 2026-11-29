@@ -22,7 +22,7 @@ function resolve(
 describe('resolveColumn', () => {
   it('reads the value from a field, or from value(row) which wins', () => {
     expect(resolve({ field: 'name' }).value(row)).toBe('Ada');
-    expect(resolve({ field: 'name', value: (r) => r.age }).value(row)).toBe(1234.5);
+    expect(resolve({ field: 'name', value: (person) => person.age }).value(row)).toBe(1234.5);
     expect(resolve({}).value(row)).toBeUndefined();
   });
 
@@ -73,7 +73,7 @@ describe('resolveColumn', () => {
     const column = resolve({
       field: 'active',
       type: 'boolean',
-      format: (value, r) => `${r.name}: ${value ? 'yes' : 'no'}`,
+      format: (value, person) => `${person.name}: ${value ? 'yes' : 'no'}`,
     });
     expect(column.text(row)).toBe('Ada: yes');
   });

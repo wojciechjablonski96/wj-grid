@@ -117,8 +117,8 @@ describe('WjGrid column chooser', () => {
     });
 
     it('gives no Columns… and no menu to plain columns when nothing can change', async () => {
-      await setUp((h) =>
-        h.columns.set([
+      await setUp((host) =>
+        host.columns.set([
           { id: 'name', header: 'Name', field: 'name' },
           { id: 'city', header: 'City', field: 'city' },
         ]),
@@ -129,8 +129,8 @@ describe('WjGrid column chooser', () => {
     });
 
     it('makes the header tall enough for a finger with only a hideable column', async () => {
-      await setUp((h) =>
-        h.columns.set([
+      await setUp((host) =>
+        host.columns.set([
           { id: 'name', header: 'Name', field: 'name' },
           { id: 'city', header: 'City', field: 'city', hideable: true },
         ]),
@@ -163,7 +163,7 @@ describe('WjGrid column chooser', () => {
     });
 
     it('shows the column again from the chooser, and returns focus to the header', async () => {
-      await setUp((h) => h.visibility.set({ id: false }));
+      await setUp((host) => host.visibility.set({ id: false }));
 
       await choose('Name', T.menuColumns);
       expect(dialog()!.open).toBe(true);
@@ -181,7 +181,7 @@ describe('WjGrid column chooser', () => {
     });
 
     it('leaves Columns… on the always-shown column once every other column is hidden', async () => {
-      await setUp((h) => h.visibility.set({ id: false, city: false }));
+      await setUp((host) => host.visibility.set({ id: false, city: false }));
 
       expect(headers()).toEqual(['Name', 'Age']);
       await choose('Name', T.menuColumns);
@@ -214,7 +214,7 @@ describe('WjGrid column chooser', () => {
 
   describe('the chooser from the app, on a narrow screen', () => {
     it('says when hideBelow hides a column, writes the choice, returns focus to the button', async () => {
-      await setUp((h) => h.width.set('22.5rem'));
+      await setUp((host) => host.width.set('22.5rem'));
       const open = fixture.nativeElement.querySelector('#open') as HTMLButtonElement;
 
       await userEvent.click(open);
@@ -266,8 +266,8 @@ describe('WjGrid column chooser', () => {
 
     it('warns and does nothing when no column can hide or move', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      await setUp((h) =>
-        h.columns.set([
+      await setUp((host) =>
+        host.columns.set([
           { id: 'name', header: 'Name', field: 'name' },
           { id: 'city', header: 'City', field: 'city' },
         ]),
@@ -301,7 +301,7 @@ describe('WjGrid column chooser', () => {
 
   describe('moves', () => {
     it('moves a column one place and announces its position', async () => {
-      await setUp((h) => h.reorder.set(true));
+      await setUp((host) => host.reorder.set(true));
 
       host.api!.openColumnChooser();
       await settle();
@@ -316,11 +316,11 @@ describe('WjGrid column chooser', () => {
 
   describe('Reset columns', () => {
     it('clears order and visibility in one step, keeps widths, announces once', async () => {
-      await setUp((h) => {
-        h.reorder.set(true);
-        h.order.set(['city', 'name', 'age', 'id']);
-        h.visibility.set({ id: false });
-        h.widths.set({ name: 12 });
+      await setUp((host) => {
+        host.reorder.set(true);
+        host.order.set(['city', 'name', 'age', 'id']);
+        host.visibility.set({ id: false });
+        host.widths.set({ name: 12 });
       });
 
       host.api!.openColumnChooser();
@@ -411,7 +411,7 @@ describe('WjGrid column chooser, characterization', () => {
   });
 
   it('opened during a column press below the threshold: no move, no sort', async () => {
-    await setUp((h) => h.reorder.set(true));
+    await setUp((host) => host.reorder.set(true));
     const cell = headerCell('Age');
     const x = cell.getBoundingClientRect().left + 20;
     pointer(cell, 'pointerdown', x);
@@ -428,9 +428,9 @@ describe('WjGrid column chooser, characterization', () => {
   });
 
   it('Reset columns writes only the models that are not empty', async () => {
-    await setUp((h) => {
-      h.reorder.set(true);
-      h.order.set(['city', 'name', 'age', 'id']);
+    await setUp((host) => {
+      host.reorder.set(true);
+      host.order.set(['city', 'name', 'age', 'id']);
     });
 
     host.api!.openColumnChooser();
@@ -463,7 +463,7 @@ describe('WjGrid column chooser, characterization', () => {
     host.api!.openColumnChooser();
     await settle();
     const seen: string[] = [];
-    const listen = (e: KeyboardEvent): number => seen.push(e.key);
+    const listen = (event: KeyboardEvent): number => seen.push(event.key);
     document.addEventListener('keydown', listen);
 
     dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));

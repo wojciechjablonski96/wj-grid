@@ -13,7 +13,7 @@ function pinOf(state: Partial<PinMenuState> = {}): MenuItem[] {
 
 function checked(items: MenuItem[]): Record<string, boolean> {
   return Object.fromEntries(
-    items.filter((i) => i.kind === 'radio').map((i) => [i.id, !!i.checked]),
+    items.filter((item) => item.kind === 'radio').map((item) => [item.id, !!item.checked]),
   );
 }
 
@@ -35,7 +35,7 @@ describe('pinMenuItems', () => {
     ({ side, rtl, left }) => {
       const items = pinOf({ side, rtl });
 
-      expect(items.map((i) => i.id)).toEqual(['pin-left', 'pin-right', 'unpin']);
+      expect(items.map((item) => item.id)).toEqual(['pin-left', 'pin-right', 'unpin']);
       expect(checked(items)).toEqual({ 'pin-left': left, 'pin-right': !left });
       expect(items[2]).toEqual({ id: 'unpin', label: T.menuUnpin, kind: 'command', group: 'pin' });
     },
@@ -50,8 +50,8 @@ describe('pinMenuItems', () => {
     'disables a radio that would pause its side, with a hint ($off, rtl: $rtl)',
     ({ canPin, rtl, off }) => {
       const items = pinOf({ canPin, rtl });
-      const item = items.find((i) => i.id === off)!;
-      const other = items.find((i) => i.id !== off)!;
+      const item = items.find((candidate) => candidate.id === off)!;
+      const other = items.find((item) => item.id !== off)!;
 
       expect(item.disabled).toBe(true);
       expect(item.hint).toBe(T.pinNoSpace);
@@ -63,7 +63,7 @@ describe('pinMenuItems', () => {
   it('keeps the checked radio of a paused side enabled, with its hint, and Unpin', () => {
     const items = pinOf({ side: 'end', paused: true, canPin: { start: true, end: false } });
 
-    expect(items.map((i) => [i.id, !!i.checked, !!i.disabled, i.hint])).toEqual([
+    expect(items.map((item) => [item.id, !!item.checked, !!item.disabled, item.hint])).toEqual([
       ['pin-left', false, false, undefined],
       ['pin-right', true, false, T.pinPaused],
       ['unpin', false, false, undefined],
@@ -73,7 +73,7 @@ describe('pinMenuItems', () => {
   it('disables both radios when neither side has room', () => {
     const items = pinOf({ canPin: { start: false, end: false } });
 
-    expect(items.map((i) => [i.id, i.disabled])).toEqual([
+    expect(items.map((item) => [item.id, item.disabled])).toEqual([
       ['pin-left', true],
       ['pin-right', true],
     ]);

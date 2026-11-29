@@ -13,14 +13,14 @@ function setUp() {
   host.tabIndex = -1;
   const cells = new Map<string, HTMLElement>();
   for (let row = 0; row <= 2; row++) {
-    for (let col = 0; col <= 1; col++) {
+    for (let column = 0; column <= 1; column++) {
       const cell = document.createElement('div');
       cell.setAttribute('data-wj-grid-cell', '');
       cell.dataset['row'] = String(row);
-      cell.dataset['col'] = String(col);
+      cell.dataset['col'] = String(column);
       cell.tabIndex = -1;
       host.append(cell);
-      cells.set(`${row},${col}`, cell);
+      cells.set(`${row},${column}`, cell);
     }
   }
   const widgetCell = cells.get('1,1')!;
@@ -39,14 +39,14 @@ function setUp() {
     injector: { get: () => ({ onDestroy: (fn: () => void) => destroyCallbacks.push(fn) }) },
     rowKeys,
     columnModel: { resolved: () => ids.map((id) => ({ id })) },
-    activeAt: ({ row, col }: { row: number; col: number }) => ({
+    activeAt: ({ row, column }: { row: number; column: number }) => ({
       row,
-      col,
+      column,
       rowKey: row > 0 ? rowKeys()[row - 1] : null,
-      columnId: ids[col],
+      columnId: ids[column],
       mode: 'navigation' as const,
     }),
-    cellAt: (row: number, col: number) => cells.get(`${row},${col}`) ?? null,
+    cellAt: (row: number, column: number) => cells.get(`${row},${column}`) ?? null,
     headerCellOf: () => null,
     ownCell: (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLElement>('[data-wj-grid-cell]') : null,
@@ -54,8 +54,8 @@ function setUp() {
     cellTooltip: { tooltipTarget: () => null, showTooltip: vi.fn(), hideIfOpen: vi.fn() },
   } as unknown as Context;
   const focus = new GridFocus(grid);
-  host.addEventListener('focusin', (e) => focus.onFocusIn(e));
-  host.addEventListener('focusout', (e) => focus.onFocusOut(e));
+  host.addEventListener('focusin', (event) => focus.onFocusIn(event));
+  host.addEventListener('focusout', (event) => focus.onFocusOut(event));
 
   return {
     host,
@@ -66,7 +66,7 @@ function setUp() {
     first,
     second,
     widgetCell,
-    cell: (row: number, col: number) => cells.get(`${row},${col}`)!,
+    cell: (row: number, column: number) => cells.get(`${row},${column}`)!,
     destroy: () => destroyCallbacks.forEach((fn) => fn()),
     key: (target: HTMLElement, key: string, shiftKey = false) => {
       const event = new KeyboardEvent('keydown', {
@@ -96,14 +96,19 @@ describe('GridFocus', () => {
 
   describe('active', () => {
     it('starts on the first data row, first column', () => {
-      expect(t.focus.active()).toMatchObject({ row: 1, col: 0, rowKey: 'a', mode: 'navigation' });
+      expect(t.focus.active()).toMatchObject({
+        row: 1,
+        column: 0,
+        rowKey: 'a',
+        mode: 'navigation',
+      });
     });
 
     it('follows its row by key when the rows change', () => {
-      t.focus.activate({ row: 2, col: 1 });
+      t.focus.activate({ row: 2, column: 1 });
       t.rowKeys.set(['b', 'a']);
 
-      expect(t.focus.active()).toMatchObject({ row: 1, col: 1, rowKey: 'b' });
+      expect(t.focus.active()).toMatchObject({ row: 1, column: 1, rowKey: 'b' });
     });
 
     it('goes from the header to the first data row when rows arrive, until the user moved', () => {
@@ -115,20 +120,20 @@ describe('GridFocus', () => {
     });
 
     it('stays on the header once the user moved there', () => {
-      t.focus.activate({ row: 0, col: 1 }, { moved: true });
+      t.focus.activate({ row: 0, column: 1 }, { moved: true });
       t.rowKeys.set(['c', 'd']);
 
-      expect(t.focus.active()).toMatchObject({ row: 0, col: 1 });
+      expect(t.focus.active()).toMatchObject({ row: 0, column: 1 });
     });
   });
 
   describe('sync()', () => {
     it('moves DOM focus to the active cell only while the grid holds focus', () => {
-      t.focus.activate({ row: 2, col: 0 });
+      t.focus.activate({ row: 2, column: 0 });
       t.focus.sync();
       expect(document.activeElement).not.toBe(t.cell(2, 0));
 
-      t.focus.activate({ row: 2, col: 0 }, { claimFocus: true });
+      t.focus.activate({ row: 2, column: 0 }, { claimFocus: true });
       t.focus.sync();
       expect(document.activeElement).toBe(t.cell(2, 0));
       expect(t.focus.holds()).toBe(true);
@@ -152,7 +157,7 @@ describe('GridFocus', () => {
 
     it('reveals the cell once, as the last activate asked', () => {
       const reveal = vi.spyOn(t.cell(2, 1), 'scrollIntoView');
-      t.focus.activate({ row: 2, col: 1 }, { reveal: 'nearest' });
+      t.focus.activate({ row: 2, column: 1 }, { reveal: 'nearest' });
       t.focus.sync();
       t.focus.sync();
 
@@ -162,8 +167,8 @@ describe('GridFocus', () => {
 
     it('keeps a pending reveal when a later activate leaves reveal out', () => {
       const reveal = vi.spyOn(t.cell(2, 1), 'scrollIntoView');
-      t.focus.activate({ row: 2, col: 0 }, { reveal: 'nearest' });
-      t.focus.activate({ row: 2, col: 1 });
+      t.focus.activate({ row: 2, column: 0 }, { reveal: 'nearest' });
+      t.focus.activate({ row: 2, column: 1 });
       t.focus.sync();
 
       expect(reveal).toHaveBeenCalledTimes(1);
@@ -182,18 +187,18 @@ describe('GridFocus', () => {
 
     it('openCellAt() gives the widgets their Tab order back and closeCell() parks them', () => {
       t.focus.openCellAt(t.widgetCell);
-      expect(t.focus.active()).toMatchObject({ row: 1, col: 1, mode: 'interaction' });
+      expect(t.focus.active()).toMatchObject({ row: 1, column: 1, mode: 'interaction' });
       expect(t.first.hasAttribute('tabindex')).toBe(false);
 
       t.focus.closeCell();
-      expect(t.focus.active()).toMatchObject({ row: 1, col: 1, mode: 'navigation' });
+      expect(t.focus.active()).toMatchObject({ row: 1, column: 1, mode: 'navigation' });
       expect(t.first.tabIndex).toBe(-1);
     });
 
     it('focusing a widget opens its cell', () => {
       t.first.focus();
 
-      expect(t.focus.active()).toMatchObject({ row: 1, col: 1, mode: 'interaction' });
+      expect(t.focus.active()).toMatchObject({ row: 1, column: 1, mode: 'interaction' });
     });
 
     it('Tab and Shift+Tab cycle the widgets of the open cell, wrapping', () => {
@@ -232,7 +237,7 @@ describe('GridFocus', () => {
       t.cell(2, 0).focus();
       await Promise.resolve();
 
-      expect(t.focus.active()).toMatchObject({ row: 2, col: 0, mode: 'navigation' });
+      expect(t.focus.active()).toMatchObject({ row: 2, column: 0, mode: 'navigation' });
       expect(t.first.tabIndex).toBe(-1);
     });
   });

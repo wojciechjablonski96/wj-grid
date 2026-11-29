@@ -41,7 +41,9 @@ describe('warnInDevMode widths (ADR-0007)', () => {
 
   /** The warnings logged so far that contain `fragment`. */
   function warnings(fragment: string): string[] {
-    return warn.mock.calls.map(([message]) => String(message)).filter((m) => m.includes(fragment));
+    return warn.mock.calls
+      .map(([message]) => String(message))
+      .filter((message) => message.includes(fragment));
   }
 
   beforeEach(() => {

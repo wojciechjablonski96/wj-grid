@@ -32,8 +32,8 @@ function setUp() {
     gestures: { tooltipSuppressed: () => false },
   } as unknown as Context;
   const tooltip = new CellTooltip(grid);
-  host.addEventListener('pointerover', (e) => tooltip.onPointerOver(e));
-  host.addEventListener('pointerout', (e) => tooltip.onPointerOut(e));
+  host.addEventListener('pointerover', (event) => tooltip.onPointerOver(event));
+  host.addEventListener('pointerout', (event) => tooltip.onPointerOut(event));
 
   return {
     host,

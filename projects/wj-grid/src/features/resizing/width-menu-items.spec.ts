@@ -18,7 +18,7 @@ const COLUMNS: WjGridColumn<Row>[] = [
 
 function itemsOf(id: string, widths: Record<string, number> = {}) {
   return widthMenuItems(
-    COLUMNS.find((c) => c.id === id)!,
+    COLUMNS.find((column) => column.id === id)!,
     COLUMNS,
     widths,
     T,
@@ -26,7 +26,7 @@ function itemsOf(id: string, widths: Record<string, number> = {}) {
 }
 
 function disabled(id: string, widths: Record<string, number> = {}): Record<string, boolean> {
-  return Object.fromEntries(itemsOf(id, widths).map((i) => [i.id, !!i.disabled]));
+  return Object.fromEntries(itemsOf(id, widths).map((item) => [item.id, !!item.disabled]));
 }
 
 describe('widthMenuItems', () => {
@@ -36,7 +36,7 @@ describe('widthMenuItems', () => {
   });
 
   it('lists the width commands of a resizable column, in order, in one group', () => {
-    expect(itemsOf('a').map((i) => [i.id, i.label, i.kind, i.group])).toEqual([
+    expect(itemsOf('a').map((item) => [item.id, item.label, item.kind, item.group])).toEqual([
       ['resize', T.menuResize, 'command', 'width'],
       ['fit', T.menuFit, 'command', 'width'],
       ['reset-width', T.menuResetWidth, 'command', 'width'],

@@ -14,7 +14,7 @@ export type GridMode = 'navigation' | 'interaction';
 export interface GridPosition {
   /** 0 is the header row. */
   readonly row: number;
-  readonly col: number;
+  readonly column: number;
 }
 
 /** The active cell: the grid's single Tab stop, whether or not the grid has focus. */
@@ -28,7 +28,7 @@ export interface ActiveCell extends GridPosition {
 export interface GridDims {
   /** Data rows; logical rows run from 0 to `rowCount`. */
   readonly rowCount: number;
-  readonly colCount: number;
+  readonly columnCount: number;
   readonly pageRows: number;
   readonly rtl: boolean;
 }
@@ -70,25 +70,25 @@ export function nextCell(
   if (ctrl) {
     return ctrlJump(key, dims);
   }
-  const lastCol = dims.colCount - 1;
+  const lastColumn = dims.columnCount - 1;
   const back = dims.rtl ? 1 : -1;
   switch (key) {
     case 'ArrowUp':
-      return { row: Math.max(0, pos.row - 1), col: pos.col };
+      return { row: Math.max(0, pos.row - 1), column: pos.column };
     case 'ArrowDown':
-      return { row: Math.min(dims.rowCount, pos.row + 1), col: pos.col };
+      return { row: Math.min(dims.rowCount, pos.row + 1), column: pos.column };
     case 'ArrowLeft':
-      return { row: pos.row, col: clamp(pos.col + back, 0, lastCol) };
+      return { row: pos.row, column: clamp(pos.column + back, 0, lastColumn) };
     case 'ArrowRight':
-      return { row: pos.row, col: clamp(pos.col - back, 0, lastCol) };
+      return { row: pos.row, column: clamp(pos.column - back, 0, lastColumn) };
     case 'Home':
-      return { row: pos.row, col: 0 };
+      return { row: pos.row, column: 0 };
     case 'End':
-      return { row: pos.row, col: lastCol };
+      return { row: pos.row, column: lastColumn };
     case 'PageDown':
-      return { row: Math.min(dims.rowCount, pos.row + dims.pageRows), col: pos.col };
+      return { row: Math.min(dims.rowCount, pos.row + dims.pageRows), column: pos.column };
     case 'PageUp':
-      return { row: pos.row === 0 ? 0 : Math.max(1, pos.row - dims.pageRows), col: pos.col };
+      return { row: pos.row === 0 ? 0 : Math.max(1, pos.row - dims.pageRows), column: pos.column };
     default:
       return null;
   }
@@ -103,9 +103,9 @@ function isReservedKey(key: string, mods: KeyMods): boolean {
 function ctrlJump(key: string, dims: GridDims): GridPosition | null {
   switch (key) {
     case 'Home':
-      return { row: 0, col: 0 };
+      return { row: 0, column: 0 };
     case 'End':
-      return { row: dims.rowCount, col: dims.colCount - 1 };
+      return { row: dims.rowCount, column: dims.columnCount - 1 };
     default:
       return null;
   }
@@ -131,13 +131,13 @@ export function recoverFocus(
     return cellAt(rowKeys.length > 0 ? 1 : 0, 0, rowKeys, columnIds, 'navigation');
   }
   const row = recoveredRow(active, rowKeys, moved);
-  const col = recoveredColumn(active, columnIds);
-  const next = cellAt(row, col, rowKeys, columnIds, active.mode);
+  const column = recoveredColumn(active, columnIds);
+  const next = cellAt(row, column, rowKeys, columnIds, active.mode);
   const sameCell = next.rowKey === active.rowKey && next.columnId === active.columnId;
   if (!sameCell) {
     return { ...next, mode: 'navigation' };
   }
-  return next.row === active.row && next.col === active.col ? active : next;
+  return next.row === active.row && next.column === active.column ? active : next;
 }
 
 /**
@@ -155,7 +155,7 @@ function recoveredRow(active: ActiveCell, rowKeys: readonly unknown[], moved: bo
 /** The column found by its id, else kept at its index clamped to the new count. */
 function recoveredColumn(active: ActiveCell, columnIds: readonly string[]): number {
   const index = columnIds.indexOf(active.columnId);
-  return index >= 0 ? index : Math.min(active.col, columnIds.length - 1);
+  return index >= 0 ? index : Math.min(active.column, columnIds.length - 1);
 }
 
 /** Data rows that fit below the header, minus one, so a page keeps one row of context. */
@@ -168,10 +168,16 @@ export function pageRows(viewportPx: number, headerPx: number, rowPx: number): n
 
 function cellAt(
   row: number,
-  col: number,
+  column: number,
   rowKeys: readonly unknown[],
   columnIds: readonly string[],
   mode: GridMode,
 ): ActiveCell {
-  return { row, col, rowKey: row > 0 ? rowKeys[row - 1] : null, columnId: columnIds[col], mode };
+  return {
+    row,
+    column,
+    rowKey: row > 0 ? rowKeys[row - 1] : null,
+    columnId: columnIds[column],
+    mode,
+  };
 }

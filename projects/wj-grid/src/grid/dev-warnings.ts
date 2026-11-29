@@ -144,7 +144,7 @@ function warnAfterFirstRender<T>(inputs: DevWarningInputs<T>): void {
     if (!inputs.ariaLabel() && !inputs.ariaLabelledby()) {
       console.warn('wj-grid: the grid has no accessible name; set ariaLabel or ariaLabelledby.');
     }
-    const keep = inputs.columns().find((c) => c.id === inputs.alwaysShown());
+    const keep = inputs.columns().find((column) => column.id === inputs.alwaysShown());
     if (keep?.hideBelow !== undefined) {
       console.warn(
         `wj-grid: column "${keep.id}" never hides (it is the row header, or the first declared ` +

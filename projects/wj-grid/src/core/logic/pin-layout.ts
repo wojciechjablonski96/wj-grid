@@ -72,7 +72,7 @@ export function pinGroups(
     return order;
   }
   const grouped = [...start, ...order.filter((id) => !isSide(sides.get(id))), ...end];
-  return grouped.every((id, i) => id === order[i]) ? order : grouped;
+  return grouped.every((id, index) => id === order[index]) ? order : grouped;
 }
 
 /**
@@ -87,8 +87,8 @@ export function pinLayout(
   sides: ReadonlyMap<string, WjGridPin>,
   widthRem: number,
 ): PinLayout {
-  const startColumns = columns.filter((c) => sides.get(c.id) === 'start');
-  const endColumns = columns.filter((c) => sides.get(c.id) === 'end');
+  const startColumns = columns.filter((column) => sides.get(column.id) === 'start');
+  const endColumns = columns.filter((column) => sides.get(column.id) === 'end');
   const [startSticks, endSticks] = sticking(total(startColumns), total(endColumns), widthRem);
   const stuckStart = startSticks ? startColumns : [];
   const stuckEnd = endSticks ? endColumns : [];
@@ -141,7 +141,8 @@ export function wouldPause(
   side: PinSide,
 ): boolean {
   const next = new Map(sides).set(id, side);
-  const width = (pin: PinSide): number => total(columns.filter((c) => next.get(c.id) === pin));
+  const width = (pin: PinSide): number =>
+    total(columns.filter((column) => next.get(column.id) === pin));
   const [startSticks, endSticks] = sticking(width('start'), width('end'), widthRem);
   return side === 'start' ? !startSticks : !endSticks;
 }
@@ -164,7 +165,7 @@ function sticking(start: number, end: number, widthRem: number): [boolean, boole
 }
 
 function total(columns: readonly PinnedColumn[]): number {
-  return columns.reduce((sum, c) => sum + c.width, 0);
+  return columns.reduce((sum, column) => sum + column.width, 0);
 }
 
 function groupKey(pin: WjGridPin | undefined): WjGridPin {

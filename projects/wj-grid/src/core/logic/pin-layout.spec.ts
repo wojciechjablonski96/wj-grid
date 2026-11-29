@@ -18,12 +18,12 @@ function ids(letters: string): string[] {
 /** Sides from a string per letter: 's' start, 'e' end, '-' none; 'AB', 's-' is A start, B none. */
 function sidesOf(letters: string, pins: string): Map<string, WjGridPin> {
   const byLetter: Record<string, WjGridPin> = { s: 'start', e: 'end', '-': 'none' };
-  return new Map(ids(letters).map((id, i) => [id, byLetter[pins[i]]]));
+  return new Map(ids(letters).map((id, index) => [id, byLetter[pins[index]]]));
 }
 
 /** Columns of the given widths, named A, B, C… */
 function columnsOf(...widths: number[]): PinnedColumn[] {
-  return widths.map((width, i) => ({ id: String.fromCodePoint(65 + i), width }));
+  return widths.map((width, index) => ({ id: String.fromCodePoint(65 + index), width }));
 }
 
 describe('chosenSides', () => {

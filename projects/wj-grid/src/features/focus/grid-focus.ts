@@ -46,7 +46,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   >({
     source: () => ({
       keys: this.port.rowKeys(),
-      ids: this.port.columnModel.resolved().map((c) => c.id),
+      ids: this.port.columnModel.resolved().map((column) => column.id),
     }),
     computation: (source, previous) =>
       recoverFocus(previous?.value ?? null, source.keys, source.ids, this.moved),
@@ -148,7 +148,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
     event.preventDefault();
     const step = event.shiftKey ? -1 : 1;
-    const focused = widgets.findIndex((w) => w.contains(event.target as Node));
+    const focused = widgets.findIndex((widget) => widget.contains(event.target as Node));
     // From outside every widget, Tab goes to the first one and Shift+Tab to the last one.
     const from = focused < 0 && step < 0 ? 0 : focused;
     widgets[wrapIndex(from + step, widgets.length)].focus();
@@ -178,7 +178,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   /** Into the widgets of the active cell; a cell without any ignores the key. */
   private openActiveCell(event: KeyboardEvent, active: ActiveCell, cell: HTMLElement): void {
     // From the active cell, which may be ahead of DOM focus when keys come fast.
-    const target = this.port.cellAt(active.row, active.col) ?? cell;
+    const target = this.port.cellAt(active.row, active.column) ?? cell;
     const widgets = widgetsOf(target);
     if (widgets.length > 0) {
       event.preventDefault();
@@ -193,12 +193,12 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     const result = nextCell(
       // From the active cell, not the focused element: keys pressed faster than the grid renders
       // (key repeat) each move on from the previous one. Without rows, focus is on the header.
-      { row: rows ? active.row : 0, col: active.col },
+      { row: rows ? active.row : 0, column: active.column },
       event.key,
       { ctrl: event.ctrlKey, meta: event.metaKey, shift: event.shiftKey, alt: event.altKey },
       {
         rowCount: rows ? this.port.rowKeys().length : 0,
-        colCount: this.port.columnModel.resolved().length,
+        columnCount: this.port.columnModel.resolved().length,
         pageRows: this.port.pageRows(),
         rtl: this.port.isRtl(),
       },
@@ -242,7 +242,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   private focusActiveCell(): void {
     const active = this.current();
     if (active) {
-      this.port.cellAt(active.row, active.col)?.focus({ preventScroll: true });
+      this.port.cellAt(active.row, active.column)?.focus({ preventScroll: true });
     }
   }
 
@@ -255,9 +255,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   /** A cell focused by a click or by the app becomes the active cell. */
   private activateFocusedCell(cell: HTMLElement): void {
     const active = this.current();
-    const { row, col } = positionOf(cell);
-    if (active && (row !== active.row || col !== active.col)) {
-      this.current.set(this.port.activeAt({ row, col }));
+    const { row, column } = positionOf(cell);
+    if (active && (row !== active.row || column !== active.column)) {
+      this.current.set(this.port.activeAt({ row, column }));
     }
   }
 
@@ -299,7 +299,8 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (!active) {
       return;
     }
-    const target = this.port.cellAt(active.row, active.col) ?? this.port.cellAt(0, active.col);
+    const target =
+      this.port.cellAt(active.row, active.column) ?? this.port.cellAt(0, active.column);
     if (!target) {
       return;
     }
@@ -381,5 +382,5 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 }
 
 function positionOf(cell: HTMLElement): GridPosition {
-  return { row: Number(cell.dataset['row']), col: Number(cell.dataset['col']) };
+  return { row: Number(cell.dataset['row']), column: Number(cell.dataset['col']) };
 }
