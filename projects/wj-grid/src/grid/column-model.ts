@@ -13,7 +13,6 @@ import {
   headerPlan,
   sameHeaderPlan,
 } from '../core/logic/column-groups';
-import { effectiveOrder, move } from '../core/logic/column-order';
 import {
   PinLayout,
   chosenSides,
@@ -38,6 +37,7 @@ import {
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import { ColumnArrangement } from './column-arrangement';
 import { ColumnLayout, ColumnSize, sameLayout } from './column-layout';
 
 /** The inputs and measures {@link ColumnModel} reads. */
@@ -66,10 +66,10 @@ export interface ColumnModels {
 /**
  * The columns as the grid shows them: which are shown, in what order, on which side, at what
  * width. It owns the `order`, `visibility`, `pinning`, `widths` and `openColumnGroups` models,
- * and changes them only
- * through its commands. It also holds two values that are not the consumer's data: the width
- * draft of a resize and the move preview of move mode, which the features write through
- * commands so the model never reads a feature (ADR-0007).
+ * and changes them only through its commands. It also holds two values that are not the
+ * consumer's data: the width draft of a resize and the move preview of move mode, which the
+ * features write through commands so the model never reads a feature (ADR-0007). The order of
+ * the columns and the move preview live in {@link ColumnArrangement}, which it forwards.
  */
 export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
@@ -80,13 +80,18 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   readonly openColumnGroups: Signal<Readonly<Record<string, boolean>>>;
 
   private readonly draftState = signal<WidthDraft | null>(null);
-  private readonly previewState = signal<MovePreview | null>(null);
+
+  /** The order part (#447, § 5); reads the inputs lazily, so it is built before them. */
+  private readonly arrangement = new ColumnArrangement({
+    declaredIds: computed(() => this.columns().map((column) => column.id)),
+    order: computed(() => this.order()),
+  });
 
   /** The width shown during a resize, or null. */
   readonly draft = this.draftState.asReadonly();
 
   /** The column in move mode and where it is shown, or null. */
-  readonly preview = this.previewState.asReadonly();
+  readonly preview = this.arrangement.preview;
 
   /** The grid's width in rem; unbounded until measured, so the first paint hides nothing. */
   readonly widthRem = computed(() => {
@@ -164,24 +169,13 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   );
 
   /** The ids of every declared column and every unknown id of `order`, in their saved order. */
-  readonly effectiveIds = computed(() =>
-    effectiveOrder(
-      this.columns().map((column) => column.id),
-      this.order(),
-    ),
-  );
+  readonly effectiveIds = this.arrangement.effectiveIds;
 
   /** The column in move mode, outlined in the header; null outside the mode. */
-  readonly movingId = computed(() => this.preview()?.columnId ?? null);
+  readonly movingId = this.arrangement.movingId;
 
   /** The order shown: the effective one, with the pending move of move mode applied. */
-  readonly displayOrder = computed(() => {
-    const preview = this.preview();
-    const ids = this.effectiveIds();
-    return preview?.target
-      ? move(ids, preview.columnId, preview.target.anchorId, preview.target.side)
-      : ids;
-  });
+  readonly displayOrder = this.arrangement.displayOrder;
 
   /**
    * The side each declared column is pinned to. It does not read the width, so a
@@ -475,10 +469,10 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   }
 
   previewMove(preview: MovePreview): void {
-    this.previewState.set(preview);
+    this.arrangement.previewMove(preview);
   }
 
   clearPreview(): void {
-    this.previewState.set(null);
+    this.arrangement.clearPreview();
   }
 }

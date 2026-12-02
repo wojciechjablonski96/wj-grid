@@ -10,7 +10,8 @@ port, `GridView` (`grid-view.ts`: what the template renders, and `pageRows`), `L
 (`click-gate.ts`: whether the click that ends a press may sort), `GestureList` (`gestures.ts`:
 which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where a key goes),
 `ColumnModel` (`column-model.ts`: the columns as shown, and the only writer of the four
-column models) and `RowModel` (`row-model.ts`: the rows as shown and the sort state), each
+column models), `ColumnArrangement` (`column-arrangement.ts`: the order of the columns and the
+move preview, built and forwarded by `ColumnModel`) and `RowModel` (`row-model.ts`: the rows as shown and the sort state), each
 with its unit spec; `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole grid
 with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` builds rows;
 spec-only).

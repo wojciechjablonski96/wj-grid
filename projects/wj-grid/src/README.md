@@ -107,6 +107,9 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   `pinLayout`, `displayOrder`, `solvedWidths`…), the width draft and the move preview; the only writer of
   `order`, `visibility`, `pinning` and `widths` (`move`, `setVisible`, `pin`, `resize`,
   `resetWidth`, `resetAllWidths`, `resetColumns`).
+- `ColumnArrangement` (`grid/column-arrangement.ts`, #447): the order part of `ColumnModel`
+  (`effectiveIds`, `displayOrder`, the move preview), which `ColumnModel` builds and forwards; it
+  writes no model.
 - `RowModel` (`grid/row-model.ts`): the rows as shown (`items`, `keys`), the effective sort
   keys, `sortState`, `secondaryKeys` and the rendered `range`.
 - `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
