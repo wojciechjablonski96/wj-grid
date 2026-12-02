@@ -1,4 +1,5 @@
 import type { WritableSignal } from '@angular/core';
+import type { CollapsingPort } from '../core/contracts/collapsing-port';
 import type { ColumnChooserPort } from '../core/contracts/column-chooser-port';
 import type { ColumnDragPort } from '../core/contracts/column-drag-port';
 import type { FocusPort } from '../core/contracts/focus-port';
@@ -42,6 +43,10 @@ describe('ports (ADR-0007: only the owner writes its state)', () => {
 
   it('SortingPort holds no writable signal', () => {
     expectTypeOf<SortingPort<unknown>>().toExtend<NoWritable<SortingPort<unknown>>>();
+  });
+
+  it('CollapsingPort holds no writable signal', () => {
+    expectTypeOf<CollapsingPort<unknown>>().toExtend<NoWritable<CollapsingPort<unknown>>>();
   });
 
   it('ResizingPort holds no writable signal', () => {

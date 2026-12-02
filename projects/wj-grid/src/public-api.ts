@@ -7,6 +7,7 @@ export type {
   WjGridColumn,
   WjGridColumnType,
   WjGridPin,
+  WjGridShowWhen,
 } from './core/model/wj-grid-column';
 export type { WjGridColumnGroup } from './core/model/wj-grid-column-group';
 export { WjGridIntl } from './core/i18n/wj-grid-intl';

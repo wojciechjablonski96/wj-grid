@@ -80,7 +80,7 @@ export interface WjGridCellContext<T> {
  * - Safe as grid-wide defaults: keys that mean the same on every column (`sortable`,
  *   `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`). Not safe: keys that depend on a
  *   column's data or `type` (`field`, `value`, `format`, `compare`, `align`, `width`,
- *   `rowHeader`, `hideBelow`, `visible`, `pinned`, `columnGroup`). A grid-wide `sortable: true`
+ *   `rowHeader`, `hideBelow`, `visible`, `pinned`, `columnGroup`, `showWhen`). A grid-wide `sortable: true`
  *   also reaches columns with no `field` or `value`: turn it off there. `hideable` has no effect on the always-shown
  *   column.
  * - "Type" means `WjGridColumnType` only. Column definitions stored as JSON name their presets;
@@ -201,4 +201,15 @@ export interface WjGridColumn<T> {
    * An unknown id is ignored, with a warning in development. No group by default.
    */
   readonly columnGroup?: string;
+  /**
+   * When the column is shown, by the state of its group (`columnGroup`): only while the group is
+   * open, only while it is closed, or always. A group with such a column can be opened and
+   * closed by the user. The state never hides every column of the group: when it would, the
+   * group cannot be toggled and shows its columns as if `'always'`. The always-shown column
+   * ignores it, with a warning in development. Default `'always'`.
+   */
+  readonly showWhen?: WjGridShowWhen;
 }
+
+/** When a column is shown, by the state of its group: see {@link WjGridColumn.showWhen}. */
+export type WjGridShowWhen = 'open' | 'closed' | 'always';

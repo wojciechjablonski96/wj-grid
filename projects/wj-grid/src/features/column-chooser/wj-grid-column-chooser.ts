@@ -21,8 +21,11 @@ export interface ChooserRow {
   readonly checked: boolean;
   /** The user can change `checked`. */
   readonly hideable: boolean;
-  /** Why the row reads as it does: `hideBelow` hides it, or it cannot be hidden. */
-  readonly reason: 'cannot-hide' | 'space' | null;
+  /**
+   * Why the row reads as it does: `hideBelow` hides it, its group's state hides it (#264), or it
+   * cannot be hidden.
+   */
+  readonly reason: 'cannot-hide' | 'space' | 'collapsed' | null;
   /** The physical edge the column sticks to, when it is pinned. */
   readonly pinned: 'left' | 'right' | null;
   /** 1-based place in the list, and the list's length. */
@@ -102,6 +105,8 @@ export class WjGridColumnChooser {
     const notes: string[] = [];
     if (row.reason === 'space') {
       notes.push(texts.chooserHiddenForSpace);
+    } else if (row.reason === 'collapsed') {
+      notes.push(texts.chooserHiddenByCollapse);
     } else if (row.reason === 'cannot-hide') {
       notes.push(texts.chooserCannotHide);
     }

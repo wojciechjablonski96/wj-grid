@@ -23,6 +23,8 @@ export interface HeaderPlanInput {
   readonly columns: readonly PlannedColumn[];
   /** The declared groups, by id. */
   readonly groups: ReadonlyMap<string, PlannedGroup>;
+  /** The open state of each group that collapse applies to (#264, PR 2); none by default. */
+  readonly expanded?: ReadonlyMap<string, boolean>;
 }
 
 /** One header cell of a group: a fragment of it (D9). */
@@ -37,6 +39,8 @@ export interface GroupCell {
   readonly span: number;
   /** The chosen side of the columns it spans (D7). */
   readonly side: WjGridPin;
+  /** Whether the group is open; null when collapse does not apply to it (`aria-expanded`). */
+  readonly expanded: boolean | null;
 }
 
 /** The empty area of a group row above columns whose chain is shorter than the row (D6). */
@@ -142,6 +146,7 @@ function itemOf(
     firstColumn,
     span,
     side,
+    expanded: input.expanded?.get(groupId) ?? null,
   };
 }
 
@@ -156,5 +161,9 @@ function sameItem(a: GroupRowItem, b: GroupRowItem): boolean {
   if (a.side !== b.side) {
     return false;
   }
-  return a.kind === 'spacer' || (b.kind === 'group' && a.key === b.key && a.header === b.header);
+  return a.kind === 'spacer' || (b.kind === 'group' && sameGroupCell(a, b));
+}
+
+function sameGroupCell(a: GroupCell, b: GroupCell): boolean {
+  return a.key === b.key && a.header === b.header && a.expanded === b.expanded;
 }

@@ -5,6 +5,7 @@ import { canHide } from '../../core/logic/can-hide';
 import { listStep, move } from '../../core/logic/column-order';
 import { pinSideOf, pinSideOrder } from '../../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import { isCollapsedAway } from '../../core/logic/shown-columns';
 import type { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
 import type { ColumnChooserPort } from '../../core/contracts/column-chooser-port';
 import { ColumnItemId, columnMenuItems } from './column-menu-items';
@@ -34,6 +35,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     const width = this.port.columnModel.widthRem();
     const keep = this.port.columnModel.alwaysShown();
     const visibility = this.port.columnModel.visibility();
+    const collapse = this.port.columnModel.collapsibleGroups();
     const sides = this.port.columnModel.chosenSides();
     const declared = pinSideOrder(this.port.columnModel.effectiveIds(), sides).flatMap(
       (id) => byId.get(id) ?? [],
@@ -47,12 +49,13 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       const hideable = canHide(column, keep);
       const side = sides.get(column.id);
       const space = column.id !== keep && width < (column.hideBelow ?? 0);
+      const collapsed = column.id !== keep && isCollapsedAway(column, collapse);
       return {
         id: column.id,
         header: column.header,
         checked: hideable ? (visibility[column.id] ?? column.visible ?? true) : true,
         hideable,
-        reason: reasonOf(space, hideable),
+        reason: reasonOf(space, collapsed, hideable),
         pinned: pinnedEdge(side, rtl),
         position: index + 1,
         count: declared.length,
@@ -67,7 +70,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     () =>
       this.port.columnModel.order().length > 0 ||
       Object.keys(this.port.columnModel.visibility()).length > 0 ||
-      Object.keys(this.port.columnModel.pinning()).length > 0,
+      Object.keys(this.port.columnModel.pinning()).length > 0 ||
+      Object.keys(this.port.columnModel.openColumnGroups()).length > 0,
   );
 
   private chooserSeq = 0;
@@ -201,7 +205,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   }
 
   /**
-   * Reset columns: order, visibility and pinning go back to the declared ones;
+   * Reset columns: order, visibility, pinning and the open groups go back to the declared ones;
    * widths and sort stay.
    */
   onChooserReset(): void {
@@ -244,10 +248,16 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   }
 }
 
-/** `hideBelow` hiding the column wins over a column that cannot be hidden. */
-function reasonOf(space: boolean, hideable: boolean): ChooserRow['reason'] {
+/**
+ * Why a row reads as it does, in the order of the hidden reasons (D5): `hideBelow`, then its
+ * group's state, then a column that cannot be hidden.
+ */
+function reasonOf(space: boolean, collapsed: boolean, hideable: boolean): ChooserRow['reason'] {
   if (space) {
     return 'space';
+  }
+  if (collapsed) {
+    return 'collapsed';
   }
   return hideable ? null : 'cannot-hide';
 }

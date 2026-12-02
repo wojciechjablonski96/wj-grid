@@ -1,0 +1,52 @@
+@use '../core/styles/tokens';
+
+// The group rows of the header (#264), apart from wj-grid.scss to keep each stylesheet under the
+// component style budget. Same layer as wj-grid.scss; no rule here depends on order against it.
+@layer wj-grid {
+  // A group row draws its line under each group cell, not across the row: a spacer has none, so
+  // a leaf header under it reads as reaching up to the top (D6).
+  .group-row {
+    border-bottom: 0;
+    font-weight: tokens.$group-header-font-weight;
+    background: tokens.$group-header-background;
+  }
+
+  .group-cell {
+    // `clip`, not `hidden`: the cell is no scroll container, so its label can stick (§ 8).
+    overflow: clip;
+    border: 0 solid tokens.$group-header-border-color;
+    border-block-end-width: 1px;
+    border-inline-end-width: 1px;
+  }
+
+  .group-label {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  // Plus to open, minus to close: the same in both writing directions.
+  .group-toggle {
+    flex: none;
+    width: 1.5rem;
+    line-height: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    color: tokens.$menu-glyph-color;
+
+    &::after {
+      content: '+';
+    }
+
+    &.open::after {
+      content: '\2212';
+    }
+  }
+
+  // The label of a scrolling group stays in view, past the stuck start side, while its cell is
+  // partly scrolled away.
+  .group-cell:not(.stuck) > .group-label {
+    position: sticky;
+    inset-inline-start: var(--wj-grid-pin-start-internal);
+  }
+}

@@ -14,6 +14,8 @@ export interface KeyRouterDeps {
   };
   readonly headerMenu: KeyHandler;
   readonly resizing: KeyHandler;
+  /** Enter on a group cell (#264); before sorting, which takes Enter on a leaf header. */
+  readonly collapsing: KeyHandler;
   readonly sorting: KeyHandler;
 }
 
@@ -28,7 +30,7 @@ export class KeyRouter {
   private readonly handlers: readonly KeyHandler[];
 
   constructor(private readonly deps: KeyRouterDeps) {
-    this.handlers = [deps.headerMenu, deps.resizing, deps.sorting, deps.focus];
+    this.handlers = [deps.headerMenu, deps.resizing, deps.collapsing, deps.sorting, deps.focus];
   }
 
   route(event: KeyboardEvent): void {

@@ -980,14 +980,15 @@ a key; the keyboard-only run of CUJ 5 and the screen-reader check of the toggle 
 | `grid/wj-grid.ts` | Add the `openColumnGroups` two-way model; register the collapsing feature. |
 | `grid/dev-warnings.ts`, `.spec.ts` | The two PR 2 warnings of § 2. |
 | `features/collapsing/group-collapsing.ts`, `.spec.ts`, `README.md` (new); `core/contracts/collapsing-port.ts` (new) | `GroupCollapsing`, following design 402: a `KeyHandler` for Enter on a group cell, and `toggle(groupId)`, which writes `openColumnGroups` once, keeps focus on the group, and announces. `CollapsingPort` gives it the column model, focus and the announcer. |
-| `grid/key-router.ts`, `registration-order.spec.ts` | `KeyRouterDeps` gains `collapsing`, placed before `sorting` in `handlers`. |
-| `grid/wj-grid.html`, `wj-grid.scss` | `aria-expanded` from `expanded`; a toggle glyph inside the group cell, built like the menu glyph: an `aria-hidden` span with `data-wj-grid-no-sort` and its own click handler, so the group cell stays the only focusable element. |
-| `core/styles/_tokens.scss`, `client/projects/wj-grid/theme/material.scss` | `--wj-grid-group-toggle-size` (falls back to the menu glyph's size). |
+| `grid/key-router.ts`, `key-router.spec.ts`, `ports.spec.ts` | `KeyRouterDeps` gains `collapsing`, placed before `sorting` in `handlers`; `CollapsingPort` holds no writable signal. |
+| `grid/wj-grid.html`, `wj-grid.scss` | `aria-expanded` from `expanded`; a toggle glyph inside the group cell, built like the menu glyph: an `aria-hidden` span with `data-wj-grid-no-sort` and its own click handler, so the group cell stays the only focusable element. As built, the glyph is a plus when closed and a minus when open, the same in both writing directions (a chevron would need mirroring), in the menu glyph's color. |
+| `grid/wj-grid-groups.scss` (new) | As built, the group-row rules move out of `wj-grid.scss` into their own stylesheet, in the same `wj-grid` layer: with the toggle, `wj-grid.scss` passed the 8 kB component style budget. |
+| (no token) | As built, no `--wj-grid-group-toggle-size` token: the toggle takes the menu glyph's color and a fixed 1.5 rem box, so the theme needs no entry. A size token can be added when a consumer asks. |
 | `grid/grid-view.ts`, `.spec.ts` | `anyCollapsible()`; `headerHeight()` uses `anyMenu() \|\| anyCollapsible()` (§ 5). |
 | `core/i18n/wj-grid-texts.ts`, `wj-grid-intl.ts`, `wj-grid-intl.spec.ts` | `groupExpanded(group, shownCount)` and `groupCollapsed(group, shownCount)`, built with `Intl.PluralRules` ("1 column", "3 columns"), and `chooserHiddenByCollapse`, English and Italian. |
 | `features/column-chooser/column-chooser-state.ts`, `wj-grid-column-chooser.ts`, `wj-grid-column-chooser.spec.ts`, `README.md` | `ChooserRow['reason']` gains `'collapsed'`, shown with `chooserHiddenByCollapse`; it works like `'space'`: the checkbox shows and writes `visibility`, the reason explains why the column is not shown. `chooserCanReset` also checks `openColumnGroups`. |
 | `grid/wj-grid-groups.spec.ts` | CUJ 5 and 6: load with empty `openColumnGroups`, toggle by key and by click, single write, announcement, `aria-expanded`, Reset columns. |
-| `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/rota/public/i18n/en.json`, `it.json` | A collapsible "Shift" group as in CUJ 5. |
+| `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/rota/public/i18n/en.json`, `it.json` | As built, the sample's "Review" group is collapsible (Active always, Notes when open), and the page shows `openColumnGroups`. |
 | `src/README.md`, `features/README.md`, `client/projects/wj-grid/README.md` | Collapse rules, the PR 2 invariants, and `collapsing` in the handler list. |
 | `docs/analysis/10-wj-grid.md` | Phase 2: mark column groups (#264) done. |
 

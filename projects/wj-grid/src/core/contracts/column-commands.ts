@@ -21,7 +21,7 @@ export interface MovePreview {
   readonly target: MoveTarget | null;
 }
 
-/** What the features read of the columns: the four models, the columns as shown, their widths. */
+/** What the features read of the columns: the five models, the columns as shown, their widths. */
 export interface ColumnReads<T> {
   /** The declared columns. */
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
@@ -29,6 +29,9 @@ export interface ColumnReads<T> {
   readonly visibility: Signal<Readonly<Record<string, boolean>>>;
   readonly pinning: Signal<Readonly<Record<string, WjGridPin>>>;
   readonly widths: Signal<Readonly<Record<string, number>>>;
+  readonly openColumnGroups: Signal<Readonly<Record<string, boolean>>>;
+  /** The groups that collapse applies to, with their open state (#264). */
+  readonly collapsibleGroups: Signal<ReadonlyMap<string, boolean>>;
   readonly draft: Signal<WidthDraft | null>;
   readonly preview: Signal<MovePreview | null>;
   /** The grid's width in rem; unbounded until measured. */
@@ -67,7 +70,8 @@ export interface ColumnCommands {
   resize(columnId: string, width: number): void;
   resetWidth(columnId: string): void;
   resetAllWidths(): void;
-  /** Order `[]`, visibility `{}`, pinning `{}`. */
+  setGroupOpen(groupId: string, open: boolean): void;
+  /** Order `[]`, visibility `{}`, pinning `{}`, open groups `{}`. */
   resetColumns(): void;
   setDraft(draft: WidthDraft): void;
   clearDraft(): void;

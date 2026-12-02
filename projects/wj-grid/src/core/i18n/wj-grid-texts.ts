@@ -109,6 +109,10 @@ export interface WjGridTexts {
   readonly columnShown: (header: string) => string;
   /** Announced after Reset columns in the column chooser. */
   readonly columnsReset: string;
+  /** Announced after the user opened a group: its header and how many of its columns show. */
+  readonly groupExpanded: (header: string, shownCount: number) => string;
+  /** Announced after the user closed a group: its header and how many of its columns show. */
+  readonly groupCollapsed: (header: string, shownCount: number) => string;
   /** The title of the column chooser. */
   readonly chooserTitle: string;
   /** The button that moves a column one place up the chooser's list. */
@@ -121,6 +125,8 @@ export interface WjGridTexts {
   readonly chooserCannotHide: string;
   /** The reason next to a column hidden because the grid is too narrow for it. */
   readonly chooserHiddenForSpace: string;
+  /** The reason next to a column hidden because its group is open or closed. */
+  readonly chooserHiddenByCollapse: string;
   /** The text next to a column pinned to the left edge. */
   readonly chooserPinnedLeft: string;
   /** The text next to a column pinned to the right edge. */
@@ -140,6 +146,20 @@ export interface WjGridTextSet {
 
 const EN_PERCENT = new Intl.NumberFormat('en', { style: 'percent' });
 const IT_PERCENT = new Intl.NumberFormat('it', { style: 'percent' });
+const EN_PLURAL = new Intl.PluralRules('en');
+const IT_PLURAL = new Intl.PluralRules('it');
+
+/** "1 column shown", "3 columns shown". */
+function enColumnsShown(count: number): string {
+  return `${count} ${EN_PLURAL.select(count) === 'one' ? 'column' : 'columns'} shown`;
+}
+
+/** "1 colonna mostrata", "3 colonne mostrate". */
+function itColumnsShown(count: number): string {
+  return IT_PLURAL.select(count) === 'one'
+    ? `${count} colonna mostrata`
+    : `${count} colonne mostrate`;
+}
 
 /** English, the grid's default. */
 export const WJ_GRID_EN: WjGridTextSet = {
@@ -198,12 +218,15 @@ export const WJ_GRID_EN: WjGridTextSet = {
     columnHidden: (header) => `${header} hidden`,
     columnShown: (header) => `${header} shown`,
     columnsReset: 'Columns reset',
+    groupExpanded: (header, shownCount) => `${header} expanded, ${enColumnsShown(shownCount)}`,
+    groupCollapsed: (header, shownCount) => `${header} collapsed, ${enColumnsShown(shownCount)}`,
     chooserTitle: 'Columns',
     chooserMoveUp: (header) => `Move ${header} up`,
     chooserMoveDown: (header) => `Move ${header} down`,
     chooserPosition: (header, position, count) => `${header}, position ${position} of ${count}`,
     chooserCannotHide: 'Cannot be hidden',
     chooserHiddenForSpace: 'Hidden: not enough space',
+    chooserHiddenByCollapse: "Hidden: depends on its group's state",
     chooserPinnedLeft: 'Pinned left',
     chooserPinnedRight: 'Pinned right',
     chooserReset: 'Reset columns',
@@ -270,12 +293,17 @@ export const WJ_GRID_IT: WjGridTextSet = {
     columnHidden: (header) => `${header} nascosta`,
     columnShown: (header) => `${header} mostrata`,
     columnsReset: 'Colonne ripristinate',
+    groupExpanded: (header, shownCount) =>
+      `${header}: gruppo espanso, ${itColumnsShown(shownCount)}`,
+    groupCollapsed: (header, shownCount) =>
+      `${header}: gruppo compresso, ${itColumnsShown(shownCount)}`,
     chooserTitle: 'Colonne',
     chooserMoveUp: (header) => `Sposta ${header} su`,
     chooserMoveDown: (header) => `Sposta ${header} giù`,
     chooserPosition: (header, position, count) => `${header}, posizione ${position} di ${count}`,
     chooserCannotHide: 'Non può essere nascosta',
     chooserHiddenForSpace: 'Nascosta: spazio insufficiente',
+    chooserHiddenByCollapse: 'Nascosta: dipende dallo stato del gruppo',
     chooserPinnedLeft: 'Fissata a sinistra',
     chooserPinnedRight: 'Fissata a destra',
     chooserReset: 'Ripristina colonne',

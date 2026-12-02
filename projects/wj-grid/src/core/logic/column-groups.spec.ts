@@ -63,6 +63,7 @@ describe('headerPlan', () => {
       firstColumn: 1,
       span: 2,
       side: 'none',
+      expanded: null,
     });
   });
 
@@ -196,6 +197,23 @@ describe('headerPlan', () => {
   });
 });
 
+describe('headerPlan: collapse (#264, PR 2)', () => {
+  it('marks each fragment of a group that collapse applies to, and no other group', () => {
+    const plan = headerPlan({
+      columns: [col('start', 'shift'), col('name'), col('end', 'shift'), col('phone', 'contact')],
+      groups: GROUPS,
+      expanded: new Map([['shift', true]]),
+    });
+    const cells = plan.groupRows[0].flatMap((item) => (item.kind === 'group' ? [item] : []));
+
+    expect(cells.map((cell) => [cell.key, cell.expanded])).toEqual([
+      ['shift#0', true],
+      ['shift#1', true],
+      ['contact#0', null],
+    ]);
+  });
+});
+
 describe('sameHeaderPlan', () => {
   it('compares by value', () => {
     expect(
@@ -215,5 +233,16 @@ describe('sameHeaderPlan', () => {
     expect(sameHeaderPlan(plan, headerPlan({ columns: CUJ, groups: renamed }))).toBe(false);
     expect(sameHeaderPlan(plan, headerPlan({ columns: pinned, groups: GROUPS }))).toBe(false);
     expect(sameHeaderPlan(plan, NO_HEADER_PLAN)).toBe(false);
+  });
+
+  it('tells a toggled group apart', () => {
+    const closed = headerPlan({
+      columns: CUJ,
+      groups: GROUPS,
+      expanded: new Map([['shift', false]]),
+    });
+    const open = headerPlan({ columns: CUJ, groups: GROUPS, expanded: new Map([['shift', true]]) });
+
+    expect(sameHeaderPlan(closed, open)).toBe(false);
   });
 });

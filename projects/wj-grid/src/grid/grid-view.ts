@@ -33,13 +33,16 @@ export interface GroupRowCell extends FragmentPin {
   readonly kind: 'group' | 'spacer';
   /** What the template tracks it by: a group cell's fragment key, else `-` and its column. */
   readonly key: string;
-  /** The group's header; empty for a spacer. */
+  /** The group's id and header; empty for a spacer. */
+  readonly groupId: string;
   readonly header: string;
   /** Its `aria-colindex`: its first column's, from 1. */
   readonly colIndex: number;
   readonly span: number;
   /** The sum of the widths of the columns it spans, in rem (D1). */
   readonly width: number;
+  /** A group cell's open state, null when collapse does not apply to it (`aria-expanded`). */
+  readonly expanded: boolean | null;
 }
 
 /** A rendered row: the item, its index in the data and its offset from the top of the body. */
@@ -150,7 +153,9 @@ function groupRowCell(
   return {
     kind: item.kind,
     key: item.kind === 'group' ? item.key : `-${item.firstColumn}`,
+    groupId: item.kind === 'group' ? item.groupId : '',
     header: item.kind === 'group' ? item.header : '',
+    expanded: item.kind === 'group' ? item.expanded : null,
     colIndex: item.firstColumn + 1,
     span: item.span,
     width: widths.slice(item.firstColumn, last + 1).reduce((sum, width) => sum + width, 0),
@@ -169,11 +174,22 @@ export class GridView<T> implements ViewMetrics {
   );
 
   /**
-   * The header row's height in rem: the row height, and at least 48 px when a header has a menu:
-   * a column sorts, resizes or hides, or the column chooser is available.
+   * A column shows only when its group is open or closed (#264, PR 2), so a group cell may carry
+   * a toggle. Declared columns count, so the height stays when the user hides one.
+   */
+  readonly anyCollapsible = computed(() =>
+    this.inputs.columns().some((column) => (column.showWhen ?? 'always') !== 'always'),
+  );
+
+  /**
+   * The header row's height in rem: the row height, and at least 48 px when a header has a menu
+   * (a column sorts, resizes or hides, or the column chooser is available) or a group cell may
+   * have a toggle.
    */
   readonly headerHeight = computed(() =>
-    this.anyMenu() ? Math.max(this.inputs.rowHeight(), HEADER_MIN_HEIGHT) : this.inputs.rowHeight(),
+    this.anyMenu() || this.anyCollapsible()
+      ? Math.max(this.inputs.rowHeight(), HEADER_MIN_HEIGHT)
+      : this.inputs.rowHeight(),
   );
 
   /** The number of header rows: the group rows, then the leaf header row. */

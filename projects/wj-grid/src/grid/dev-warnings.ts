@@ -25,7 +25,7 @@ export interface DevWarningInputs<T> {
 /**
  * Warns, in dev mode, about inputs the grid corrects or ignores: duplicate row keys, widths it
  * ignores or clamps, a repeated order, a hidden column the user cannot show, column groups it
- * cannot draw, no accessible name.
+ * cannot draw, a `showWhen` it ignores, no accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -42,6 +42,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfRepeatedOrder(inputs, warnOnce);
   warnOfUnhideableHiddenColumn(inputs, warnOnce);
   warnOfBadColumnGroups(inputs, warnOnce);
+  warnOfIgnoredShowWhen(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -150,6 +151,53 @@ function warnOfBadColumnGroups<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
       warnOnce(problem.key, problem.message);
     }
   });
+}
+
+/** A `showWhen` the grid ignores (#264, PR 2): each problem once. */
+function warnOfIgnoredShowWhen<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    for (const problem of showWhenProblems(inputs.columns(), inputs.alwaysShown())) {
+      warnOnce(problem.key, problem.message);
+    }
+  });
+}
+
+/**
+ * The always-shown column with a `showWhen` (it is never hidden), and a group whose columns all
+ * hide in one of its states (collapse does not apply to it).
+ */
+export function showWhenProblems<T>(
+  columns: readonly WjGridColumn<T>[],
+  alwaysShown: string | undefined,
+): readonly Warning[] {
+  const problems: Warning[] = [];
+  const always = columns.find((column) => column.id === alwaysShown);
+  if (always && (always.showWhen ?? 'always') !== 'always') {
+    problems.push({
+      key: `show-when-always-shown:${always.id}`,
+      message: `wj-grid: column "${always.id}" is always shown; its showWhen is ignored.`,
+    });
+  }
+  const groups = new Set(columns.flatMap((column) => column.columnGroup ?? []));
+  for (const group of groups) {
+    const members = columns.filter((column) => column.columnGroup === group);
+    const shows = (when: 'open' | 'closed') =>
+      members.some(
+        (column) => column.id === alwaysShown || (column.showWhen ?? 'always') !== otherOf(when),
+      );
+    const collapsible = members.some((column) => (column.showWhen ?? 'always') !== 'always');
+    if (collapsible && (!shows('open') || !shows('closed'))) {
+      problems.push({
+        key: `show-when-empty:${group}`,
+        message: `wj-grid: column group "${group}" would show no column when ${shows('open') ? 'closed' : 'open'}; it does not collapse.`,
+      });
+    }
+  }
+  return problems;
+}
+
+function otherOf(state: 'open' | 'closed'): 'open' | 'closed' {
+  return state === 'open' ? 'closed' : 'open';
 }
 
 /**

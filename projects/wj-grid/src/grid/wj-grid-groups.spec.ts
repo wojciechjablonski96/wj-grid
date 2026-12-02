@@ -4,12 +4,16 @@ import {
   WJ_GRID_EN,
   WjGrid,
   WjGridColumn,
+  WjGridApi,
   WjGridColumnGroup,
   WjGridPin,
 } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
 import {
   active,
+  announcement,
+  chooserButton,
+  description,
   gridElement,
   groupCell,
   headerCell,
@@ -220,5 +224,135 @@ describe('WjGrid column groups (#264)', () => {
 
       expect(inResizeMode()).toBe(false);
     });
+  });
+});
+
+/** CUJ 5: "Shift" shows Start and End when open, Break always, Hours when closed. */
+@Component({
+  imports: [WjGrid],
+  template: `
+    <wj-grid
+      ariaLabel="Shifts"
+      [style.height.rem]="20"
+      [style.width.rem]="60"
+      [columns]="columns"
+      [columnGroups]="groups"
+      [rows]="rows"
+      [rowId]="rowId"
+      [openColumnGroups]="openGroups()"
+      [(visibility)]="visibility"
+      (openColumnGroupsChange)="onOpenGroups($event)"
+      (apiReady)="api = $event"
+    />
+  `,
+})
+class CollapseHost {
+  readonly columns: readonly WjGridColumn<Item>[] = [
+    column('name', 'Name'),
+    { ...column('start', 'Start', 'shift'), showWhen: 'open', hideable: true },
+    { ...column('end', 'End', 'shift'), showWhen: 'open', hideable: true },
+    { ...column('break', 'Break', 'shift'), hideable: true },
+    { ...column('hours', 'Hours', 'shift'), showWhen: 'closed', hideable: true },
+  ];
+  readonly groups: readonly WjGridColumnGroup[] = [{ id: 'shift', header: 'Shift' }];
+  readonly rows: Item[] = Array.from({ length: 5 }, (_, id) => ({ id }));
+  readonly rowId = (row: Item): number => row.id;
+  readonly visibility = signal<Readonly<Record<string, boolean>>>({});
+  readonly openGroups = signal<Readonly<Record<string, boolean>>>({});
+  api: WjGridApi<Item> | undefined;
+  /** Each write of the grid to `openColumnGroups`. */
+  readonly writes: Readonly<Record<string, boolean>>[] = [];
+
+  onOpenGroups(value: Readonly<Record<string, boolean>>): void {
+    this.writes.push(value);
+    this.openGroups.set(value);
+  }
+}
+
+describe('WjGrid collapsible column groups (#264, PR 2)', () => {
+  let collapse: ComponentFixture<CollapseHost>;
+  let collapseHost: CollapseHost;
+
+  async function setUpCollapse(): Promise<void> {
+    collapse = TestBed.createComponent(CollapseHost);
+    useGrid(collapse);
+    collapseHost = collapse.componentInstance;
+    await settle();
+  }
+
+  /** Focus on "Shift", entered from its column `from`. */
+  async function focusShift(from = 'Break'): Promise<void> {
+    headerCell(from).focus();
+    await settle();
+    await press('{ArrowUp}');
+  }
+
+  it('starts closed: Break and Hours shown, aria-expanded false (CUJ 5)', async () => {
+    await setUpCollapse();
+
+    expect(headers()).toEqual(['Shift', 'Name', 'Break', 'Hours']);
+    expect(groupCell('Shift').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('Enter opens the group once, announces it and keeps focus on it (CUJ 5)', async () => {
+    await setUpCollapse();
+    await focusShift();
+
+    await press('{Enter}');
+    await settle();
+
+    expect(collapseHost.writes).toEqual([{ shift: true }]);
+    expect(headers()).toEqual(['Shift', 'Name', 'Start', 'End', 'Break']);
+    expect(groupCell('Shift').getAttribute('aria-expanded')).toBe('true');
+    expect(announcement()).toBe('Shift expanded, 3 columns shown');
+    expect(active()).toBe(groupCell('Shift'));
+
+    await press('{Enter}');
+    await settle();
+
+    expect(headers()).toEqual(['Shift', 'Name', 'Break', 'Hours']);
+    expect(announcement()).toBe('Shift collapsed, 2 columns shown');
+  });
+
+  it('a click on the toggle opens the group and sorts nothing', async () => {
+    await setUpCollapse();
+
+    await userEvent.click(groupCell('Shift').querySelector<HTMLElement>('.group-toggle')!);
+    await settle();
+
+    expect(collapseHost.openGroups()).toEqual({ shift: true });
+    expect(active()).toBe(groupCell('Shift'));
+  });
+
+  it('does not apply once Break and Hours are hidden (CUJ 6)', async () => {
+    await setUpCollapse();
+
+    collapseHost.visibility.set({ break: false, hours: false });
+    await settle();
+    await focusShift('Start');
+    await press('{Enter}');
+    await settle();
+
+    expect(collapseHost.writes).toEqual([]);
+    expect(groupCell('Shift').hasAttribute('aria-expanded')).toBe(false);
+    expect(groupCell('Shift').querySelector('.group-toggle')).toBeNull();
+    expect(headers()).toEqual(['Shift', 'Name', 'Start', 'End']);
+  });
+
+  it('says in the chooser which columns the state hides, and Reset closes the group', async () => {
+    await setUpCollapse();
+    collapseHost.openGroups.set({ shift: true });
+    await settle();
+
+    collapseHost.api!.openColumnChooser();
+    await settle();
+    const hours = document.querySelector<HTMLElement>('[data-row="hours"] input')!;
+    expect(description(hours)).toBe(T.chooserHiddenByCollapse);
+
+    await userEvent.click(chooserButton(T.chooserReset));
+    await settle();
+
+    expect(collapseHost.openGroups()).toEqual({});
+    expect(headers()).toEqual(['Shift', 'Name', 'Break', 'Hours']);
   });
 });

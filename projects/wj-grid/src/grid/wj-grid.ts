@@ -51,6 +51,7 @@ import { HeaderMenuState } from '../features/header-menu/header-menu-state';
 import { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
 import { ColumnPinning } from '../features/pinning/column-pinning';
 import { GridSorting } from '../features/sorting/grid-sorting';
+import { GroupCollapsing } from '../features/collapsing/group-collapsing';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -109,7 +110,7 @@ let nextGridId = 0;
   selector: 'wj-grid',
   imports: [NgTemplateOutlet, WjGridColumnChooser, WjGridHeaderMenu],
   templateUrl: './wj-grid.html',
-  styleUrl: './wj-grid.scss',
+  styleUrls: ['./wj-grid.scss', './wj-grid-groups.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     // The scrolling box is never a Tab stop of its own (Chromium makes one of a scroll container
@@ -222,6 +223,15 @@ export class WjGrid<T = unknown> {
    */
   readonly pinning = model<Readonly<Record<string, WjGridPin>>>({});
 
+  /**
+   * The user's open and closed groups, by group id; two-way (`[(openColumnGroups)]`). `{}` means
+   * each group's declared `initiallyOpen`. Read only for a group the user can open and close: one
+   * with a column whose `showWhen` is not `'always'`, and whose either state keeps a column of it
+   * shown. The grid writes it once per toggle, never on load; Reset columns clears it. Entries of
+   * unknown groups are kept and have no effect.
+   */
+  readonly openColumnGroups = model<Readonly<Record<string, boolean>>>({});
+
   /** The user can move columns. Off by default. */
   readonly reorderColumns = input(false, { transform: booleanAttribute });
 
@@ -290,7 +300,7 @@ export class WjGrid<T = unknown> {
   /** The row height in rem. */
   protected readonly rowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
-  /** The only writer of `order`, `visibility`, `pinning` and `widths`. */
+  /** The only writer of `order`, `visibility`, `pinning`, `widths` and `openColumnGroups`. */
   protected readonly columnModel = new ColumnModel<T>(
     {
       columns: this.columns,
@@ -302,7 +312,13 @@ export class WjGrid<T = unknown> {
       rootFontSize: this.rootFontSize,
       intl: this.intl,
     },
-    { order: this.order, visibility: this.visibility, pinning: this.pinning, widths: this.widths },
+    {
+      order: this.order,
+      visibility: this.visibility,
+      pinning: this.pinning,
+      widths: this.widths,
+      openColumnGroups: this.openColumnGroups,
+    },
   );
 
   /** The rows as shown: sorted, keyed, and the range in view. Reads `sort`, never writes it. */
@@ -405,6 +421,15 @@ export class WjGrid<T = unknown> {
     sortState: this.rowModel.sortState,
     focus: this.focus,
   });
+  /** Opens and closes a collapsible column group (#264); the group toggle's click calls it. */
+  protected readonly collapsing = new GroupCollapsing<T>({
+    intl: this.intl,
+    announcer: this.announcer,
+    columnGroups: this.columnGroups,
+    columnModel: this.columnModel,
+    gestures: this.gestures,
+    focus: this.focus,
+  });
   protected readonly resizing = new ColumnResizing<T>({
     ...this.dom,
     injector: this.injector,
@@ -498,6 +523,7 @@ export class WjGrid<T = unknown> {
     focus: this.focus,
     headerMenu: this.menu,
     resizing: this.resizing,
+    collapsing: this.collapsing,
     sorting: this.sorting,
   });
 

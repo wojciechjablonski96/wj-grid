@@ -47,8 +47,11 @@ export class People {
   `columnGroup` on each column to its innermost group. The grid draws one header row per level
   above the column headers; a group split by a move or a pin side shows its label over each
   part. Group headers are reached with Up from a column header.
+- Collapsible groups: set `showWhen: 'open'` or `'closed'` on columns of a group. The group
+  then has a toggle and `aria-expanded`, starts closed, and opens with Enter on its header or a
+  click on the toggle. It must show a column in both states, or it does not collapse.
 - Two-way models, which the grid writes once per finished user action: `sort`, `widths`,
-  `order`, `visibility`, `pinning`. Bind them to keep the state, for example in storage.
+  `order`, `visibility`, `pinning`, `openColumnGroups`. Bind them to keep the state, for example in storage.
 - Output: `apiReady` gives a `WjGridApi`.
 - Texts: English by default. `inject(WjGridIntl).use(WJ_GRID_IT)` switches them at runtime, and
   `use({ ...WJ_GRID_EN, ...overrides })` replaces some of them.

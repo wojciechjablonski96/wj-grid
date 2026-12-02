@@ -233,6 +233,18 @@ describe('WjGridColumnChooser', () => {
       expect(host.toggles).toEqual([{ id: 'location', visible: false }]);
     });
 
+    it('says when the group state hides a column, and still lets the user check it', async () => {
+      await setUp((host) =>
+        host.rows.set(list([row('end', 'End', { checked: false, reason: 'collapsed' })])),
+      );
+      const end = box('end');
+
+      expect(description(end)).toBe("Hidden: depends on its group's state");
+      await userEvent.click(end);
+
+      expect(host.toggles).toEqual([{ id: 'end', visible: true }]);
+    });
+
     it('labels each checkbox with its header', async () => {
       await setUp();
 

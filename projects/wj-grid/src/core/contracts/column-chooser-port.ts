@@ -21,6 +21,8 @@ export interface ColumnChooserPort<T> {
     | 'order'
     | 'visibility'
     | 'pinning'
+    | 'openColumnGroups'
+    | 'collapsibleGroups'
     | 'alwaysShown'
     | 'chooserAvailable'
     | 'widthRem'

@@ -5,7 +5,12 @@ import { resolveColumn } from '../core/logic/resolve-column';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { MockInstance } from 'vitest';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
-import { DevWarningInputs, columnGroupProblems, warnInDevMode } from './dev-warnings';
+import {
+  DevWarningInputs,
+  columnGroupProblems,
+  showWhenProblems,
+  warnInDevMode,
+} from './dev-warnings';
 
 /*
  * The dev-mode width warnings, each logged once per column and value. The other warnings are
@@ -140,5 +145,37 @@ describe('columnGroupProblems (#264)', () => {
     const logged = warn.mock.calls.filter(([message]) => String(message).includes('twice'));
     expect(logged).toHaveLength(1);
     vi.restoreAllMocks();
+  });
+});
+
+describe('showWhenProblems (#264, PR 2)', () => {
+  function shift(id: string, showWhen?: 'open' | 'closed' | 'always'): WjGridColumn<Row> {
+    return { id, header: id, columnGroup: 'shift', showWhen };
+  }
+
+  function keys(columns: WjGridColumn<Row>[], alwaysShown?: string): string[] {
+    return showWhenProblems(columns, alwaysShown).map((problem) => problem.key);
+  }
+
+  it('finds nothing in a group that shows a column in both states', () => {
+    expect(keys([shift('start', 'open'), shift('break'), shift('hours', 'closed')])).toEqual([]);
+    expect(keys([shift('start', 'open'), shift('hours', 'closed')])).toEqual([]);
+  });
+
+  it('warns of a showWhen on the always-shown column', () => {
+    expect(keys([shift('start', 'open'), shift('break')], 'start')).toEqual([
+      'show-when-always-shown:start',
+    ]);
+  });
+
+  it('warns of a group that would show no column in one state', () => {
+    const problems = showWhenProblems([shift('start', 'open'), shift('end', 'open')], undefined);
+
+    expect(problems.map((problem) => problem.key)).toEqual(['show-when-empty:shift']);
+    expect(problems[0].message).toContain('when closed');
+  });
+
+  it('counts the always-shown column as shown in both states', () => {
+    expect(keys([shift('name'), shift('start', 'open')], 'name')).toEqual([]);
   });
 });

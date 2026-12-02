@@ -66,6 +66,17 @@ describe('text sets', () => {
     expect(WJ_GRID_EN.texts.chooserPosition('Date', 2, 9)).toBe('Date, position 2 of 9');
   });
 
+  it('announces a toggled group with a plural count of its shown columns (#264)', () => {
+    expect(WJ_GRID_EN.texts.groupExpanded('Shift', 3)).toBe('Shift expanded, 3 columns shown');
+    expect(WJ_GRID_EN.texts.groupCollapsed('Shift', 1)).toBe('Shift collapsed, 1 column shown');
+    expect(WJ_GRID_IT.texts.groupExpanded('Turno', 3)).toBe(
+      'Turno: gruppo espanso, 3 colonne mostrate',
+    );
+    expect(WJ_GRID_IT.texts.groupCollapsed('Turno', 1)).toBe(
+      'Turno: gruppo compresso, 1 colonna mostrata',
+    );
+  });
+
   it("formats a column's share with Intl on the set's own locale", () => {
     const share = (locale: string) =>
       new Intl.NumberFormat(locale, { style: 'percent' }).format(0.31);

@@ -4,8 +4,8 @@
 
 The source of `@wojciechjablonski/grid`. `WjGrid` (`grid/wj-grid.ts`) is the only component
 consumers use: an OnPush, signal-based, virtualized WAI-ARIA data grid. It builds its owners in
-dependency order and hands each feature class (tooltip, focus, sorting, resizing, move mode, mouse
-drag, pinning, header menu, column chooser) its own port, a narrow interface in `core/contracts/`;
+dependency order and hands each feature class (tooltip, focus, sorting, group collapsing,
+resizing, move mode, mouse drag, pinning, header menu, column chooser) its own port, a narrow interface in `core/contracts/`;
 each feature owns one interaction. Pure helpers hold the logic that can be tested without a DOM
 (order, resize keys, navigation, sorting, virtual range, placement). `public-api.ts` is the package
 entry point; everything it does not export is internal.
@@ -36,6 +36,7 @@ The other coding rules, and the size and complexity limits lint checks, are in
   - [focus](./features/focus/README.md): the active cell and DOM focus;
   - [tooltip](./features/tooltip/README.md): the truncated-text popover;
   - [sorting](./features/sorting/README.md): header and menu sorts, the only writer of `sort`;
+  - [collapsing](./features/collapsing/README.md): the toggle of a collapsible column group;
   - [resizing](./features/resizing/README.md): handle drag, fit, resize mode, width resets;
   - [reordering](./features/reordering/README.md): move mode and mouse drag;
   - [pinning](./features/pinning/README.md): the pin items of the header menu;
@@ -111,6 +112,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
   `sortFromHeader`, `sortFromMenu`, `sortSentence`, `onKey` (Enter on a sortable header), and the
   sort items of the header menu.
+- `GroupCollapsing` (`features/collapsing/group-collapsing.ts`): `toggle` and `onKey` (Enter on
+  a collapsible group cell); writes `openColumnGroups` only through `ColumnModel.setGroupOpen`.
 - `GridView` (`grid/grid-view.ts`): what the template renders besides the models (`rendered`,
   `headers`, `anyMenu`, `headerHeight`) and `pageRows`, the `ViewMetrics` of `GridFocus`.
 - `LateBound` (`grid/late-bound.ts`): a holder bound once in the constructor, for the two values
@@ -274,6 +277,7 @@ The grid is in one mode at a time. What a key does in each mode:
 
 - **Navigation mode** (focus on a cell):
   - arrows, Home and End, Ctrl+Home and Ctrl+End, PageUp and PageDown move the active cell;
+  - Enter on a collapsible group header opens or closes the group;
   - Enter on a sortable header sorts (Shift adds a key);
   - Ctrl+Enter (Cmd+Enter) on a resizable header enters resize mode;
   - Alt+ArrowDown, Shift+F10 or ContextMenu on a header opens its menu;
@@ -322,6 +326,7 @@ handle the keys inside their own popovers. The specs marked
 | widget target                                   | navigation mode, the target is inside the cell, not the cell                                                            | none: the key stays with the widget                                                                                                                                                                                                                           | no                                                                                                  |
 | menu key (`HeaderMenuState`)                    | a header with a menu, and Alt+ArrowDown, Shift+F10 or ContextMenu                                                       | opens the header menu (not on a repeat)                                                                                                                                                                                                                       | yes                                                                                                 |
 | Ctrl/Cmd+Enter (`ResizeMode.onShortcut`)        | a resizable header, no Alt or Shift, not a repeat                                                                       | enters resize mode, announced at once                                                                                                                                                                                                                         | yes                                                                                                 |
+| Enter (`GroupCollapsing`)                       | a collapsible group cell, no Shift, Ctrl, Cmd or Alt                                                                    | opens or closes the group, keeps focus on it, announces (not on a repeat)                                                                                                                                                                                     | yes                                                                                                 |
 | Enter (`GridSorting`)                           | a sortable header, no Ctrl, Cmd or Alt                                                                                  | sorts from the active cell (Shift adds a key; not on a repeat)                                                                                                                                                                                                | yes                                                                                                 |
 | Enter or F2 (`GridFocus`)                       | no modifier                                                                                                             | opens the active cell (from `active`, which may be ahead of DOM focus) and focuses its first widget; a cell without widgets ignores the key                                                                                                                   | only when the cell has widgets                                                                      |
 | `nextCell` returns `null`                       | a key `nextCell` does not take (Tab, letters, Alt+key)                                                                  | none                                                                                                                                                                                                                                                          | no                                                                                                  |

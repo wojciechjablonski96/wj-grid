@@ -17,7 +17,7 @@ const COLUMNS: WjGridColumn<number>[] = [
 
 /** Ten rows, rows 2 to 5 in view, the three columns shown, a menu on the sortable ones. */
 function setUp() {
-  const columns = signal(COLUMNS);
+  const columns = signal<readonly WjGridColumn<number>[]>(COLUMNS);
   const resolved = signal(
     COLUMNS.map(
       (source) =>
@@ -62,7 +62,19 @@ function setUp() {
       columnId: 'name',
       mode: 'navigation',
     });
-  return { view, range, active, activate, sortKeys, sortState, menuOn, viewportHeight, plan, pins };
+  return {
+    view,
+    columns,
+    range,
+    active,
+    activate,
+    sortKeys,
+    sortState,
+    menuOn,
+    viewportHeight,
+    plan,
+    pins,
+  };
 }
 
 describe('GridView', () => {
@@ -174,6 +186,16 @@ describe('GridView', () => {
       expect(view.headerBlockHeight()).toBe(view.headerHeight());
     });
 
+    it('raises the header row to 48 px when a group cell may have a toggle (#264)', () => {
+      const { view, menuOn, columns } = setUp();
+
+      menuOn.set(new Set());
+      columns.set([...COLUMNS, { id: 'hours', header: 'Hours', showWhen: 'closed' }]);
+
+      expect(view.anyCollapsible()).toBe(true);
+      expect(view.headerHeight()).toBe(3.0625);
+    });
+
     it('keeps the row height for the header row when no header has a menu', () => {
       const { view, menuOn } = setUp();
 
@@ -225,7 +247,9 @@ describe('GridView', () => {
           expect.objectContaining({
             kind: 'group',
             key: 'person#0',
+            groupId: 'person',
             header: 'Person',
+            expanded: null,
             colIndex: 1,
             span: 2,
             width: 16,

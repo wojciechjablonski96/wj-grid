@@ -23,7 +23,13 @@ import {
 } from '../core/logic/pin-layout';
 import { clampWidth, usableWidth } from '../core/logic/resize-width';
 import { columnWidths, sameWidths, sizingOf } from '../core/logic/column-widths';
-import { hiddenReasons, sameReasons, shownColumns } from '../core/logic/shown-columns';
+import {
+  collapseStates,
+  hiddenReasons,
+  sameReasons,
+  sameStates,
+  shownColumns,
+} from '../core/logic/shown-columns';
 import {
   DEFAULT_MIN_WIDTH,
   WjGridResolvedColumn,
@@ -48,17 +54,19 @@ export interface ColumnModelInputs<T> {
   readonly intl: WjGridIntl;
 }
 
-/** The four two-way models {@link ColumnModel} owns: nothing else writes them. */
+/** The five two-way models {@link ColumnModel} owns: nothing else writes them. */
 export interface ColumnModels {
   readonly order: WritableSignal<readonly string[]>;
   readonly visibility: WritableSignal<Readonly<Record<string, boolean>>>;
   readonly pinning: WritableSignal<Readonly<Record<string, WjGridPin>>>;
   readonly widths: WritableSignal<Readonly<Record<string, number>>>;
+  readonly openColumnGroups: WritableSignal<Readonly<Record<string, boolean>>>;
 }
 
 /**
  * The columns as the grid shows them: which are shown, in what order, on which side, at what
- * width. It owns the `order`, `visibility`, `pinning` and `widths` models and changes them only
+ * width. It owns the `order`, `visibility`, `pinning`, `widths` and `openColumnGroups` models,
+ * and changes them only
  * through its commands. It also holds two values that are not the consumer's data: the width
  * draft of a resize and the move preview of move mode, which the features write through
  * commands so the model never reads a feature (ADR-0007).
@@ -69,6 +77,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   readonly visibility: Signal<Readonly<Record<string, boolean>>>;
   readonly pinning: Signal<Readonly<Record<string, WjGridPin>>>;
   readonly widths: Signal<Readonly<Record<string, number>>>;
+  readonly openColumnGroups: Signal<Readonly<Record<string, boolean>>>;
 
   private readonly draftState = signal<WidthDraft | null>(null);
   private readonly previewState = signal<MovePreview | null>(null);
@@ -107,12 +116,50 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
       this.columns().some((column) => canHide(column, this.alwaysShown())),
   );
 
+  /** The declared groups by id; of repeated ids the first wins. */
+  private readonly declaredGroups = computed(() => {
+    const groups = new Map<string, WjGridColumnGroup>();
+    for (const group of this.inputs.columnGroups()) {
+      if (!groups.has(group.id)) {
+        groups.set(group.id, group);
+      }
+    }
+    return groups;
+  });
+
+  /**
+   * The groups that collapse applies to, with their open state (#264, Terms): the user's
+   * `openColumnGroups`, else the group's `initiallyOpen`, else closed. By value, so a toggle
+   * that changes no state stops here.
+   */
+  readonly collapsibleGroups = computed(
+    () => {
+      const groups = this.declaredGroups();
+      const open = this.openColumnGroups();
+      return collapseStates(
+        this.columns(),
+        this.alwaysShown(),
+        this.visibility(),
+        new Set(groups.keys()),
+        (id) => open[id] ?? groups.get(id)?.initiallyOpen ?? false,
+      );
+    },
+    { equal: sameStates },
+  );
+
   /**
    * The hidden columns and why, by value: a resize that crosses no `hideBelow` stops here and
    * nothing downstream runs again.
    */
   private readonly hidden = computed(
-    () => hiddenReasons(this.columns(), this.alwaysShown(), this.visibility(), this.widthRem()),
+    () =>
+      hiddenReasons(
+        this.columns(),
+        this.alwaysShown(),
+        this.visibility(),
+        this.widthRem(),
+        this.collapsibleGroups(),
+      ),
     { equal: sameReasons },
   );
 
@@ -160,16 +207,16 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     ),
   );
 
-  /** The declared groups by id; of repeated ids the first wins. */
-  private readonly groupsById = computed(() => {
-    const groups = new Map<string, PlannedGroup>();
-    for (const group of this.inputs.columnGroups()) {
-      if (!groups.has(group.id)) {
-        groups.set(group.id, { header: group.header, parent: group.parent });
-      }
-    }
-    return groups;
-  });
+  /** The declared groups as the header plan needs them. */
+  private readonly groupsById = computed(
+    () =>
+      new Map<string, PlannedGroup>(
+        [...this.declaredGroups()].map(([id, group]) => [
+          id,
+          { header: group.header, parent: group.parent },
+        ]),
+      ),
+  );
 
   /**
    * The group rows over the shown columns (#264, § 3), by value, so a change that moves no
@@ -190,6 +237,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
           side: sides.get(column.id) ?? 'none',
         })),
         groups,
+        expanded: this.collapsibleGroups(),
       });
     },
     { equal: sameHeaderPlan },
@@ -273,6 +321,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     this.visibility = models.visibility.asReadonly();
     this.pinning = models.pinning.asReadonly();
     this.widths = models.widths.asReadonly();
+    this.openColumnGroups = models.openColumnGroups.asReadonly();
   }
 
   /** A declared column's header, else its id (an unknown id of a sort key, say). */
@@ -393,7 +442,15 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     }
   }
 
-  /** Back to the declared order, visibility and sides: each model written only if it has entries. */
+  /** Writes the user's open state for one group; the caller checks that collapse applies. */
+  setGroupOpen(groupId: string, open: boolean): void {
+    this.models.openColumnGroups.update((groups) => ({ ...groups, [groupId]: open }));
+  }
+
+  /**
+   * Back to the declared order, visibility, sides and group states (D4): each model written only
+   * if it has entries.
+   */
   resetColumns(): void {
     if (this.order().length > 0) {
       this.models.order.set([]);
@@ -403,6 +460,9 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     }
     if (Object.keys(this.pinning()).length > 0) {
       this.models.pinning.set({});
+    }
+    if (Object.keys(this.openColumnGroups()).length > 0) {
+      this.models.openColumnGroups.set({});
     }
   }
 

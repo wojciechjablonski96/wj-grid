@@ -31,4 +31,10 @@ export interface WjGridColumnGroup {
    * development.
    */
   readonly parent?: string;
+  /**
+   * Whether the group starts open, before the user toggles it: it matters only to a group with
+   * a column whose `showWhen` is `'open'` or `'closed'`. The grid's `openColumnGroups` wins over
+   * it, by group id, so a renamed id loses the state the app saved. Default `false`: closed.
+   */
+  readonly initiallyOpen?: boolean;
 }

@@ -18,6 +18,7 @@ function setUp(columns: WjGridColumn<Row>[] = [NAME, CITY, NOTE]) {
   const visibility = signal<Readonly<Record<string, boolean>>>({});
   const pinning = signal<Readonly<Record<string, WjGridPin>>>({});
   const widths = signal<Readonly<Record<string, number>>>({});
+  const openColumnGroups = signal<Readonly<Record<string, boolean>>>({});
   const hostWidth = signal(0);
   const contentWidth = signal(0);
   const columnGroups = signal<readonly WjGridColumnGroup[]>([]);
@@ -32,7 +33,7 @@ function setUp(columns: WjGridColumn<Row>[] = [NAME, CITY, NOTE]) {
       rootFontSize: signal(16),
       intl: TestBed.inject(WjGridIntl),
     },
-    { order, visibility, pinning, widths },
+    { order, visibility, pinning, widths, openColumnGroups },
   );
   const shownIds = () => model.resolved().map((column) => column.id);
   return {
@@ -41,6 +42,7 @@ function setUp(columns: WjGridColumn<Row>[] = [NAME, CITY, NOTE]) {
     visibility,
     pinning,
     widths,
+    openColumnGroups,
     hostWidth,
     contentWidth,
     columnGroups,
@@ -206,40 +208,115 @@ describe('ColumnModel', () => {
       expect(order()).toBe(emptyOrder);
       expect(pinning()).toBe(emptyPinning);
     });
-  });
 
-  describe('drafts', () => {
-    it('the width draft wins over the widths entry, and is never written to widths', () => {
-      const { model, widths } = setUp();
-      widths.set({ name: 12 });
-      const layout = computed(() => model.layout().get('name')?.flex);
-      expect(layout()).toBe('0 0 12rem');
+    it('resetColumns clears the open groups too (D4)', () => {
+      const { model, openColumnGroups } = setUp();
+      openColumnGroups.set({ shift: true });
 
-      model.setDraft({ columnId: 'name', width: 20, inMode: true });
-      expect(layout()).toBe('0 0 20rem');
-      expect(widths()).toEqual({ name: 12 });
+      model.resetColumns();
 
-      model.clearDraft();
-      expect(layout()).toBe('0 0 12rem');
-    });
-
-    it('the move preview reorders the shown columns until it is cleared', () => {
-      const { model, order, shownIds } = setUp();
-
-      model.previewMove({ columnId: 'note', target: { anchorId: 'name', side: 'before' } });
-
-      expect(model.movingId()).toBe('note');
-      expect(shownIds()).toEqual(['note', 'name', 'city']);
-      expect(order()).toEqual([]);
-
-      model.clearPreview();
-
-      expect(model.movingId()).toBeNull();
-      expect(shownIds()).toEqual(['name', 'city', 'note']);
+      expect(openColumnGroups()).toEqual({});
     });
   });
+});
 
-  it('headerOf falls back to the id of an unknown column', () => {
+describe('ColumnModel: collapsible groups (#264, PR 2)', () => {
+  /** CUJ 5: "Shift" over Start and End (open), Break (always) and Hours (closed). */
+  function shift(initiallyOpen?: boolean) {
+    const columns: WjGridColumn<Row>[] = [
+      NAME,
+      { id: 'start', header: 'Start', columnGroup: 'shift', showWhen: 'open' },
+      { id: 'end', header: 'End', columnGroup: 'shift', showWhen: 'open' },
+      { id: 'break', header: 'Break', columnGroup: 'shift', hideable: true },
+      { id: 'hours', header: 'Hours', columnGroup: 'shift', showWhen: 'closed', hideable: true },
+    ];
+    const set = setUp(columns);
+    set.columnGroups.set([{ id: 'shift', header: 'Shift', initiallyOpen }]);
+    return set;
+  }
+
+  it('starts closed, without writing openColumnGroups', () => {
+    const { model, shownIds, openColumnGroups } = shift();
+
+    expect(shownIds()).toEqual(['name', 'break', 'hours']);
+    expect(model.collapsibleGroups()).toEqual(new Map([['shift', false]]));
+    expect(openColumnGroups()).toEqual({});
+  });
+
+  it('starts open with initiallyOpen, and the user state wins over it', () => {
+    const { shownIds, openColumnGroups } = shift(true);
+    expect(shownIds()).toEqual(['name', 'start', 'end', 'break']);
+
+    openColumnGroups.set({ shift: false });
+
+    expect(shownIds()).toEqual(['name', 'break', 'hours']);
+  });
+
+  it('setGroupOpen writes the user state once', () => {
+    const { model, shownIds, openColumnGroups } = shift();
+
+    model.setGroupOpen('shift', true);
+
+    expect(openColumnGroups()).toEqual({ shift: true });
+    expect(shownIds()).toEqual(['name', 'start', 'end', 'break']);
+  });
+
+  it('marks the group cell with its state in the header plan', () => {
+    const { model, contentWidth } = shift();
+    contentWidth.set(1600);
+
+    const cell = model.headerPlan().groupRows[0].find((item) => item.kind === 'group');
+
+    expect(cell).toMatchObject({ groupId: 'shift', expanded: false });
+  });
+
+  it('does not apply when the closed state would leave no column (CUJ 6)', () => {
+    const { model, shownIds, visibility } = shift();
+
+    visibility.set({ break: false, hours: false });
+
+    expect(model.collapsibleGroups().size).toBe(0);
+    expect(shownIds()).toEqual(['name', 'start', 'end']);
+
+    visibility.set({ break: false });
+
+    expect(shownIds()).toEqual(['name', 'hours']);
+  });
+});
+
+describe('ColumnModel: drafts', () => {
+  it('the width draft wins over the widths entry, and is never written to widths', () => {
+    const { model, widths } = setUp();
+    widths.set({ name: 12 });
+    const layout = computed(() => model.layout().get('name')?.flex);
+    expect(layout()).toBe('0 0 12rem');
+
+    model.setDraft({ columnId: 'name', width: 20, inMode: true });
+    expect(layout()).toBe('0 0 20rem');
+    expect(widths()).toEqual({ name: 12 });
+
+    model.clearDraft();
+    expect(layout()).toBe('0 0 12rem');
+  });
+
+  it('the move preview reorders the shown columns until it is cleared', () => {
+    const { model, order, shownIds } = setUp();
+
+    model.previewMove({ columnId: 'note', target: { anchorId: 'name', side: 'before' } });
+
+    expect(model.movingId()).toBe('note');
+    expect(shownIds()).toEqual(['note', 'name', 'city']);
+    expect(order()).toEqual([]);
+
+    model.clearPreview();
+
+    expect(model.movingId()).toBeNull();
+    expect(shownIds()).toEqual(['name', 'city', 'note']);
+  });
+});
+
+describe('ColumnModel: headerOf', () => {
+  it('falls back to the id of an unknown column', () => {
     const { model } = setUp();
 
     expect(model.headerOf('city')).toBe('City');
