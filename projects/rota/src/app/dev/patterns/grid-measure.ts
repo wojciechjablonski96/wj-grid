@@ -15,6 +15,24 @@ export interface FrameStats {
   max: number;
 }
 
+/**
+ * How the measure columns are sized: all `width: 8`, or the flexible set of #264 (`flex` 1 and 2,
+ * a `minWidth`, a `maxWidth`, a fixed width and a pinned first column).
+ */
+export type MeasureSizing = 'fixed' | 'flexible';
+
+/** A cell's place in its row, in px: from the row's start edge, and its width. */
+export interface CellGeometry {
+  offset: number;
+  width: number;
+}
+
+/** The header cells' geometry, and how far the first body row is from it at most, in px. */
+export interface ColumnAlignment {
+  header: CellGeometry[];
+  maxGap: number;
+}
+
 const TYPES: readonly WjGridColumnType[] = ['text', 'number', 'date', 'boolean'];
 /** The `hideBelow` of columns 2-9, in rem (docs/designs/wj-grid-259-phone-layout.md). */
 const HIDE_BELOW = 50;
@@ -34,6 +52,35 @@ function cell(i: number, j: number): string | number | boolean {
   }
 }
 
+/** The sizing of column `j` in the flexible set: the first is pinned, the others cycle. */
+function flexibleSizing(j: number): Partial<WjGridColumn<MeasureRow>> {
+  if (j === 0) {
+    return { width: 12, pinned: 'start' };
+  }
+  switch (j % 5) {
+    case 0:
+      return { flex: 2 };
+    case 1:
+      return {};
+    case 2:
+      return { minWidth: 12 };
+    case 3:
+      return { maxWidth: 10 };
+    default:
+      return { width: 8 };
+  }
+}
+
+/** Each cell of `row`, in DOM order, from the row's start edge (RTL aware). */
+function geometryOf(row: Element): CellGeometry[] {
+  const isRtl = getComputedStyle(row).direction === 'rtl';
+  const box = row.getBoundingClientRect();
+  return Array.from(row.querySelectorAll('[data-wj-grid-cell]'), (cell) => {
+    const rect = cell.getBoundingClientRect();
+    return { offset: isRtl ? box.right - rect.right : rect.left - box.left, width: rect.width };
+  });
+}
+
 function nextFrame(): Promise<number> {
   return new Promise((resolve) => requestAnimationFrame(resolve));
 }
@@ -48,24 +95,44 @@ export class GridMeasure {
   generate(
     rows: number,
     cols: number,
+    sizing: MeasureSizing = 'fixed',
   ): { rows: MeasureRow[]; columns: WjGridColumn<MeasureRow>[] } {
     const columns = Array.from({ length: cols }, (_, j): WjGridColumn<MeasureRow> => ({
       id: `c${j}`,
       header: String(j + 1),
       type: TYPES[j % TYPES.length],
       value: (row) => row.cells[j],
-      width: 8,
+      ...(sizing === 'fixed' ? { width: 8 } : flexibleSizing(j)),
       sortable: true,
       // The first column resizes, for the drag measurement (#261).
       resizable: j === 0 ? true : undefined,
       // Columns 2-9 hide below 50 rem (#259): a 1280 px window shows them, a 600 px one does not.
-      hideBelow: j >= 1 && j <= 8 ? HIDE_BELOW : undefined,
+      // The flexible set keeps every column, so the widths are shared at every grid width.
+      hideBelow: sizing === 'fixed' && j >= 1 && j <= 8 ? HIDE_BELOW : undefined,
     }));
     const data = Array.from({ length: rows }, (_, i) => ({
       id: i,
       cells: Array.from({ length: cols }, (_, j) => cell(i, j)),
     }));
     return { rows: data, columns };
+  }
+
+  /**
+   * The header cells of the grid `host`, and the largest gap in px between a header cell and the
+   * body cell of its column in the first body row (#264): the numbers compared with `develop`.
+   */
+  cellOffsets(host: HTMLElement): ColumnAlignment {
+    const headerRow = host.querySelector('.row.header');
+    const bodyRow = host.querySelector('[aria-rowindex="2"]');
+    const header = headerRow ? geometryOf(headerRow) : [];
+    const body = bodyRow ? geometryOf(bodyRow) : [];
+    const gaps = header.map((cell, index) => {
+      const other = body[index];
+      return other
+        ? Math.max(Math.abs(cell.offset - other.offset), Math.abs(cell.width - other.width))
+        : Infinity;
+    });
+    return { header, maxGap: Math.max(0, ...gaps) };
   }
 
   /** Milliseconds from `setRows()` to the first animation frame after the grid rendered them. */

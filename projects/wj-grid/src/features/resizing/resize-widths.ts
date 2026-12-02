@@ -21,14 +21,15 @@ export class ResizeWidths<T> {
     return this.port.columnModel.resolved().find((candidate) => candidate.id === columnId);
   }
 
-  /** A column's width now, in rem: its resized width, else its rendered one, clamped. */
+  /** A column's width now, in rem: its resized width, else its solved one, clamped. */
   currentWidth(column: WjGridResolvedColumn<T>): number {
-    const resized = this.port.columnModel.resizedWidth(column);
+    const { columnModel } = this.port;
+    const resized = columnModel.resizedWidth(column);
     if (resized !== null) {
       return resized;
     }
-    const width = this.port.headerCellOf(column.id)?.getBoundingClientRect().width ?? 0;
-    return clampWidth(width / this.port.rootFontSize(), column.bounds);
+    const solved = columnModel.solvedWidths()[columnModel.resolved().indexOf(column)] ?? 0;
+    return clampWidth(solved, column.bounds);
   }
 
   /**

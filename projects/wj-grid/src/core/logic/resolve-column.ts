@@ -19,8 +19,12 @@ export interface WjGridResolvedColumn<T> {
   readonly id: string;
   readonly header: string;
   readonly align: WjGridAlign;
-  /** The CSS `flex` shorthand. */
+  /** The CSS `flex` shorthand, used until the grid's width is measured. */
   readonly flex: string;
+  /** Its share of the free space; 0 for a fixed `width`. */
+  readonly grow: number;
+  /** Its width before the free space is shared, in rem: its `width`, else 0. */
+  readonly basis: number;
   /** In rem, or `null` for none. */
   readonly minWidth: number | null;
   readonly maxWidth: number | null;
@@ -54,6 +58,8 @@ export function resolveColumn<T>(
     header: column.header,
     align: column.align ?? (type === 'number' ? 'end' : 'start'),
     flex: fixed ? `0 0 ${column.width}rem` : `${column.flex ?? 1} 1 0`,
+    grow: fixed ? 0 : (column.flex ?? 1),
+    basis: column.width ?? 0,
     minWidth: fixed ? null : (column.minWidth ?? DEFAULT_MIN_WIDTH),
     maxWidth: fixed ? null : (column.maxWidth ?? null),
     bounds: resizeBounds(column),

@@ -100,7 +100,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   `swallowNext`, `clear`, `consume`.
 - `KeyRouter` (`grid/key-router.ts`): `route`, the keyboard contract below.
 - `ColumnModel` (`grid/column-model.ts`): the columns as shown (`resolved`, `layout`,
-  `pinLayout`, `displayOrder`…), the width draft and the move preview; the only writer of
+  `pinLayout`, `displayOrder`, `solvedWidths`…), the width draft and the move preview; the only writer of
   `order`, `visibility`, `pinning` and `widths` (`move`, `setVisible`, `pin`, `resize`,
   `resetWidth`, `resetAllWidths`, `resetColumns`).
 - `RowModel` (`grid/row-model.ts`): the rows as shown (`items`, `keys`), the effective sort
@@ -125,6 +125,13 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 
 Internal pure helpers:
 
+- `core/logic/column-widths.ts`: `columnWidths` (the CSS flex algorithm, growing only: each
+  shown column's width in rem, rounded to 1/64 rem without exceeding the grid, #264),
+  `sizingOf`, `sameWidths`; types `ColumnSizing`, `SizedColumn`. Once the grid is measured,
+  every column is bound at a fixed rem width from it, so the `flex` ratios are exact whatever
+  the cell padding.
+- `core/logic/shown-columns.ts`: `hiddenReasons`, `sameReasons`, `shownColumns`; type
+  `HiddenReason`.
 - `core/logic/column-order.ts`: `effectiveOrder`, `move`, `shownStep`, `shownEdge`, `listStep`,
   `duplicateIds`, `applyMoveKey`, `dropTarget`, `edgeScrollStep`, `sameShown`,
   `EDGE_SCROLL_SPEED`; types `MoveTarget`, `MoveSide`, `MoveDirection`, `MoveEffect`,

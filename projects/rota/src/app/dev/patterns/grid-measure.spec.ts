@@ -30,6 +30,51 @@ describe('GridMeasure', () => {
     expect(hiding).toEqual(['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']);
   });
 
+  it('sizes the flexible set with flex, limits, a fixed width and a pinned first column (#264)', () => {
+    const { columns } = measure().generate(1, 6, 'flexible');
+
+    expect(columns[0]).toEqual(expect.objectContaining({ width: 12, pinned: 'start' }));
+    expect(columns.slice(1).map((c) => [c.flex, c.minWidth, c.maxWidth, c.width])).toEqual([
+      [undefined, undefined, undefined, undefined],
+      [undefined, 12, undefined, undefined],
+      [undefined, undefined, 10, undefined],
+      [undefined, undefined, undefined, 8],
+      [2, undefined, undefined, undefined],
+    ]);
+  });
+
+  it('reports the header cells and their largest gap to the first body row (#264)', () => {
+    // jsdom lays nothing out: each element reports the box it is given.
+    const placed = (element: HTMLElement, left: number, width: number): HTMLElement => {
+      element.getBoundingClientRect = () => new DOMRect(left, 0, width, 10);
+      return element;
+    };
+    const row = (attribute: string, widths: number[]): HTMLElement => {
+      const element = placed(document.createElement('div'), 0, 300);
+      element.setAttribute(attribute, attribute === 'class' ? 'row header' : '2');
+      let left = 0;
+      for (const width of widths) {
+        const cell = placed(document.createElement('div'), left, width);
+        cell.setAttribute('data-wj-grid-cell', '');
+        element.append(cell);
+        left += width;
+      }
+      return element;
+    };
+    const host = document.createElement('div');
+    host.append(row('class', [100, 200]), row('aria-rowindex', [103, 197]));
+    document.body.append(host);
+
+    const alignment = measure().cellOffsets(host);
+    host.remove();
+
+    expect(alignment.header).toEqual([
+      { offset: 0, width: 100 },
+      { offset: 100, width: 200 },
+    ]);
+    expect(alignment.maxGap).toBe(3);
+  });
+
   it('generates the same data on every run', () => {
     expect(measure().generate(10, 4).rows).toEqual(measure().generate(10, 4).rows);
   });

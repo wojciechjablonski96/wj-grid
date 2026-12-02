@@ -9,13 +9,14 @@ import { canHide } from '../core/logic/can-hide';
 import { effectiveOrder, move } from '../core/logic/column-order';
 import {
   PinLayout,
-  PinSide,
   chosenSides,
   pinGroups,
   pinLayout,
   samePinLayout,
 } from '../core/logic/pin-layout';
 import { clampWidth, usableWidth } from '../core/logic/resize-width';
+import { columnWidths, sameWidths, sizingOf } from '../core/logic/column-widths';
+import { hiddenReasons, sameReasons, shownColumns } from '../core/logic/shown-columns';
 import {
   DEFAULT_MIN_WIDTH,
   WjGridResolvedColumn,
@@ -23,72 +24,7 @@ import {
 } from '../core/logic/resolve-column';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
-
-/** Joins the ids of hidden columns; a character no id is expected to contain. */
-const HIDDEN_SEPARATOR = '\u0000';
-
-/**
- * The size and place of a shown column, as its header and body cells bind it: each value is
- * bound as it is, so the template decides nothing.
- */
-export interface ColumnLayout {
-  /** The CSS `flex` shorthand. */
-  readonly flex: string;
-  /** In rem, or null for none. */
-  readonly minWidth: number | null;
-  readonly maxWidth: number | null;
-  /** The side the column sticks to; null when it scrolls. */
-  readonly pin: PinSide | null;
-  /** The inner edge of its stuck group, where the scrolling columns go under. */
-  readonly pinEdge: boolean;
-  /** The sticky inset from the start or the end edge, in rem; null on the other side. */
-  readonly insetStart: number | null;
-  readonly insetEnd: number | null;
-}
-
-/** The CSS sizing of a shown column, without where it sticks. */
-type ColumnSize = Pick<ColumnLayout, 'flex' | 'minWidth' | 'maxWidth'>;
-
-/**
- * The window is narrower than the column's `hideBelow`, or the user hid a column that can be
- * hidden.
- */
-function isHidden<T>(
-  column: WjGridColumn<T>,
-  widthRem: number,
-  visibility: Readonly<Record<string, boolean>>,
-): boolean {
-  const tooNarrow = widthRem < (column.hideBelow ?? 0);
-  const hiddenByUser =
-    column.hideable === true && (visibility[column.id] ?? column.visible ?? true) === false;
-  return tooNarrow || hiddenByUser;
-}
-
-function sameColumnLayout(x: ColumnLayout, y: ColumnLayout): boolean {
-  return (
-    x.flex === y.flex &&
-    x.minWidth === y.minWidth &&
-    x.maxWidth === y.maxWidth &&
-    x.pin === y.pin &&
-    x.pinEdge === y.pinEdge &&
-    x.insetStart === y.insetStart &&
-    x.insetEnd === y.insetEnd
-  );
-}
-
-/** Two layouts by value, so a write that changes no shown width or place leaves the cells alone. */
-function sameLayout(a: Map<string, ColumnLayout>, b: Map<string, ColumnLayout>): boolean {
-  if (a.size !== b.size) {
-    return false;
-  }
-  for (const [id, x] of a) {
-    const y = b.get(id);
-    if (!y || !sameColumnLayout(x, y)) {
-      return false;
-    }
-  }
-  return true;
-}
+import { ColumnLayout, ColumnSize, sameLayout } from './column-layout';
 
 /** The inputs and measures {@link ColumnModel} reads. */
 export interface ColumnModelInputs<T> {
@@ -97,6 +33,8 @@ export interface ColumnModelInputs<T> {
   readonly pinColumns: Signal<boolean>;
   /** The host's border-box width in px; 0 until measured. */
   readonly hostWidth: Signal<number>;
+  /** The host's content-box width in px, which the columns share; 0 until measured. */
+  readonly contentWidth: Signal<number>;
   readonly rootFontSize: Signal<number>;
   readonly intl: WjGridIntl;
 }
@@ -138,6 +76,15 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     return width > 0 ? width / this.inputs.rootFontSize() : Infinity;
   });
 
+  /**
+   * The width the columns share, in rem: the host's, less its scrollbar. Unbounded until
+   * measured, when the browser's flex sizes the columns.
+   */
+  readonly contentWidthRem = computed(() => {
+    const width = this.inputs.contentWidth();
+    return width > 0 ? width / this.inputs.rootFontSize() : Infinity;
+  });
+
   /** The column that never hides: the row header, else the first declared column. */
   readonly alwaysShown = computed(() => {
     const columns = this.columns();
@@ -152,18 +99,13 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   );
 
   /**
-   * The ids of the hidden columns, as one string: equal by value, so a resize that crosses no
-   * `hideBelow` stops here and nothing downstream runs again.
+   * The hidden columns and why, by value: a resize that crosses no `hideBelow` stops here and
+   * nothing downstream runs again.
    */
-  private readonly hiddenIds = computed(() => {
-    const width = this.widthRem();
-    const keep = this.alwaysShown();
-    const visibility = this.visibility();
-    return this.columns()
-      .filter((column) => column.id !== keep && isHidden(column, width, visibility))
-      .map((column) => column.id)
-      .join(HIDDEN_SEPARATOR);
-  });
+  private readonly hidden = computed(
+    () => hiddenReasons(this.columns(), this.alwaysShown(), this.visibility(), this.widthRem()),
+    { equal: sameReasons },
+  );
 
   /** The ids of every declared column and every unknown id of `order`, in their saved order. */
   readonly effectiveIds = computed(() =>
@@ -194,15 +136,9 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   );
 
   /** The columns shown at the grid's current width, in display order, grouped by side. */
-  private readonly shownColumns = computed(() => {
-    const ids = this.hiddenIds();
-    const hidden = new Set(ids ? ids.split(HIDDEN_SEPARATOR) : []);
-    const byId = new Map(this.columns().map((column) => [column.id, column]));
-    return pinGroups(this.displayOrder(), this.chosenSides()).flatMap((id) => {
-      const column = byId.get(id);
-      return column && !hidden.has(id) ? [column] : [];
-    });
-  });
+  private readonly shownColumns = computed(() =>
+    shownColumns(this.columns(), pinGroups(this.displayOrder(), this.chosenSides()), this.hidden()),
+  );
 
   /** The shown columns, resolved for the current language. */
   readonly resolved = computed(() =>
@@ -234,8 +170,12 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   readonly layout = computed(
     () => {
       const pins = this.pinLayout();
+      const widths = Number.isFinite(this.contentWidthRem()) ? this.solvedWidths() : null;
       return new Map<string, ColumnLayout>(
-        this.resolved().map((column) => [column.id, this.layoutOf(column, pins)]),
+        this.resolved().map((column, index) => [
+          column.id,
+          this.layoutOf(column, pins, widths?.[index] ?? null),
+        ]),
       );
     },
     { equal: sameLayout },
@@ -253,6 +193,22 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
         this.widthRem(),
       ),
     { equal: samePinLayout },
+  );
+
+  /**
+   * The width of each shown column, in rem, by position (#264, D1): the free space shared by the
+   * solver, a resized or stuck column fixed at its width. By value, so a resize that changes no
+   * width stops here.
+   */
+  readonly solvedWidths = computed(
+    () => {
+      const pins = this.pinLayout();
+      const sizings = this.resolved().map((column) =>
+        sizingOf(column, this.fixedWidth(column, pins.side.has(column.id))),
+      );
+      return columnWidths(sizings, this.contentWidthRem());
+    },
+    { equal: sameWidths },
   );
 
   /** The width below which the grid scrolls sideways, in rem: from the columns, not the content. */
@@ -306,12 +262,16 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     );
   }
 
-  /** The size of `column` and where it sticks in `pins`. */
-  private layoutOf(column: WjGridResolvedColumn<T>, pins: PinLayout): ColumnLayout {
+  /** The size of `column`, solved or by the browser (`solved` null), and where it sticks. */
+  private layoutOf(
+    column: WjGridResolvedColumn<T>,
+    pins: PinLayout,
+    solved: number | null,
+  ): ColumnLayout {
     const pin = pins.side.get(column.id) ?? null;
     const inset = pins.offset.get(column.id) ?? null;
     return {
-      ...this.sizeOf(column, pin !== null),
+      ...this.sizeOf(column, solved ?? this.fixedWidth(column, pin !== null)),
       pin,
       pinEdge: pins.edges.has(column.id),
       insetStart: pin === 'start' ? inset : null,
@@ -320,11 +280,15 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   }
 
   /**
-   * The CSS sizing of `column`: its own, or fixed at its draft or `widths` entry. A stuck column
-   * is always fixed, so the sticky insets are sums in rem.
+   * The width `column` is fixed at, in rem: its pinned width when stuck, so the sticky insets
+   * are sums in rem, else its resized width; null when neither.
    */
-  private sizeOf(column: WjGridResolvedColumn<T>, stuck: boolean): ColumnSize {
-    const width = stuck ? this.pinnedWidth(column) : this.resizedWidth(column);
+  private fixedWidth(column: WjGridResolvedColumn<T>, isStuck: boolean): number | null {
+    return isStuck ? this.pinnedWidth(column) : this.resizedWidth(column);
+  }
+
+  /** The CSS sizing of `column`: fixed at `width`, else its own (`width` null). */
+  private sizeOf(column: WjGridResolvedColumn<T>, width: number | null): ColumnSize {
     if (width === null) {
       return { flex: column.flex, minWidth: column.minWidth, maxWidth: column.maxWidth };
     }

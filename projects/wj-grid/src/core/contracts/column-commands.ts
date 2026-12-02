@@ -32,6 +32,10 @@ export interface ColumnReads<T> {
   readonly preview: Signal<MovePreview | null>;
   /** The grid's width in rem; unbounded until measured. */
   readonly widthRem: Signal<number>;
+  /** The width the columns share, in rem; unbounded until measured. */
+  readonly contentWidthRem: Signal<number>;
+  /** The width of each shown column, in rem, by position. */
+  readonly solvedWidths: Signal<readonly number[]>;
   /** The column that never hides. */
   readonly alwaysShown: Signal<string | undefined>;
   readonly chooserAvailable: Signal<boolean>;

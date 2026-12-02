@@ -18,19 +18,21 @@ function setUp(columns: WjGridColumn<Row>[] = [NAME, CITY, NOTE]) {
   const pinning = signal<Readonly<Record<string, WjGridPin>>>({});
   const widths = signal<Readonly<Record<string, number>>>({});
   const hostWidth = signal(0);
+  const contentWidth = signal(0);
   const model = new ColumnModel<Row>(
     {
       columns: signal(columns),
       reorderColumns: signal(true),
       pinColumns: signal(true),
       hostWidth,
+      contentWidth,
       rootFontSize: signal(16),
       intl: TestBed.inject(WjGridIntl),
     },
     { order, visibility, pinning, widths },
   );
   const shownIds = () => model.resolved().map((column) => column.id);
-  return { model, order, visibility, pinning, widths, hostWidth, shownIds };
+  return { model, order, visibility, pinning, widths, hostWidth, contentWidth, shownIds };
 }
 
 describe('ColumnModel', () => {
@@ -63,6 +65,30 @@ describe('ColumnModel', () => {
       visibility.set({ city: false });
 
       expect(shownIds()).toEqual(['city', 'name']);
+    });
+  });
+
+  describe('solved widths (#264, D1)', () => {
+    it('keeps the browser flex until measured, then fixes each column at its solved width', () => {
+      const { model, hostWidth, contentWidth } = setUp();
+      expect(model.layout().get('name')?.flex).toBe('1 1 0');
+
+      hostWidth.set(960);
+      contentWidth.set(960);
+
+      expect(model.solvedWidths()).toEqual([20, 20, 20]);
+      expect(model.layout().get('name')).toEqual(
+        expect.objectContaining({ flex: '0 0 20rem', minWidth: null, maxWidth: null }),
+      );
+    });
+
+    it('fixes a resized column at its width and shares the rest', () => {
+      const { model, hostWidth, contentWidth, widths } = setUp();
+      widths.set({ name: 12 });
+      hostWidth.set(960);
+      contentWidth.set(960);
+
+      expect(model.solvedWidths()).toEqual([12, 24, 24]);
     });
   });
 

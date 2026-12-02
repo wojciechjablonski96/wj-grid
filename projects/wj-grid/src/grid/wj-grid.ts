@@ -264,6 +264,8 @@ export class WjGrid<T = unknown> {
   private readonly rootFontSize = signal(16);
   /** The host's border-box width in px, from the resize observer; 0 until measured. */
   private readonly hostWidth = signal(0);
+  /** The host's content-box width in px, which the columns share; 0 until measured. */
+  private readonly contentWidth = signal(0);
 
   /**
    * The last pointer pressed on the grid was a finger. Set by every press, before the
@@ -286,6 +288,7 @@ export class WjGrid<T = unknown> {
       reorderColumns: this.reorderColumns,
       pinColumns: this.pinColumns,
       hostWidth: this.hostWidth,
+      contentWidth: this.contentWidth,
       rootFontSize: this.rootFontSize,
       intl: this.intl,
     },
@@ -513,6 +516,8 @@ export class WjGrid<T = unknown> {
               // The border box, fractional and untouched by transforms: the grid's own
               // scrollbar coming or going must not cross a `hideBelow`.
               this.hostWidth.set(entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth);
+              // The content box, less the scrollbar: the width the columns share (#264, D1).
+              this.contentWidth.set(entry.contentBoxSize[0]?.inlineSize ?? this.host.clientWidth);
             }
           }
           // A column drag is cancelled; a width drag needs no new measure.
