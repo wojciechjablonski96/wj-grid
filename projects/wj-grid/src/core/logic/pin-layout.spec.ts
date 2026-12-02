@@ -2,8 +2,8 @@ import {
   NO_PIN_LAYOUT,
   PinnedColumn,
   chosenSides,
-  groupOf,
-  pinGroups,
+  pinSideOf,
+  pinSideOrder,
   pinLayout,
   samePinLayout,
   wouldPause,
@@ -61,7 +61,7 @@ describe('chosenSides', () => {
   });
 });
 
-describe('pinGroups', () => {
+describe('pinSideOrder', () => {
   const cases: [string, string, string, string, string][] = [
     ['no pins keeps the order', 'ABCD', 'ABCD', '----', 'ABCD'],
     ['start ones go first, in their order', 'ABCD', 'ABCD', '-s-s', 'BDAC'],
@@ -70,13 +70,13 @@ describe('pinGroups', () => {
     ['unknown ids stay with the unpinned', 'AZB', 'AB', 'se', 'AZB'],
   ];
   it.each(cases)('%s', (_, order, declared, pins, expected) => {
-    expect(pinGroups(ids(order), sidesOf(declared, pins)).join('')).toBe(expected);
+    expect(pinSideOrder(ids(order), sidesOf(declared, pins)).join('')).toBe(expected);
   });
 
   it('returns the same array when nothing moves', () => {
     const order = ids('ABC');
-    expect(pinGroups(order, sidesOf('ABC', 's-e'))).toBe(order);
-    expect(pinGroups(order, sidesOf('ABC', '---'))).toBe(order);
+    expect(pinSideOrder(order, sidesOf('ABC', 's-e'))).toBe(order);
+    expect(pinSideOrder(order, sidesOf('ABC', '---'))).toBe(order);
   });
 });
 
@@ -151,16 +151,16 @@ describe('wouldPause', () => {
   });
 });
 
-describe('groupOf', () => {
+describe('pinSideOf', () => {
   const sides = sidesOf('ABCDE', 's--ee');
 
   it('gives the ids of the same side', () => {
-    expect([...groupOf(ids('ABCDE'), sides, 'A')]).toEqual(['A']);
-    expect([...groupOf(ids('ABCDE'), sides, 'B')]).toEqual(['B', 'C']);
-    expect([...groupOf(ids('ABCDE'), sides, 'E')]).toEqual(['D', 'E']);
+    expect([...pinSideOf(ids('ABCDE'), sides, 'A')]).toEqual(['A']);
+    expect([...pinSideOf(ids('ABCDE'), sides, 'B')]).toEqual(['B', 'C']);
+    expect([...pinSideOf(ids('ABCDE'), sides, 'E')]).toEqual(['D', 'E']);
   });
 
   it('puts unknown ids with the unpinned', () => {
-    expect([...groupOf(ids('ZBC'), sides, 'B')]).toEqual(['Z', 'B', 'C']);
+    expect([...pinSideOf(ids('ZBC'), sides, 'B')]).toEqual(['Z', 'B', 'C']);
   });
 });

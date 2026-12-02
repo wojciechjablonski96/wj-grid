@@ -136,6 +136,12 @@ export class GridView<T> implements ViewMetrics {
     this.anyMenu() ? Math.max(this.inputs.rowHeight(), HEADER_MIN_HEIGHT) : this.inputs.rowHeight(),
   );
 
+  /** The number of header rows: the leaf header row alone, until column groups add theirs. */
+  readonly headerRowCount = computed(() => 1);
+
+  /** The height of all the header rows in rem: what stays at the top while the body scrolls. */
+  readonly headerBlockHeight = computed(() => this.headerRowCount() * this.headerHeight());
+
   /**
    * The rows to render, in data order: the rows in view, plus the active row when it is outside
    * them, so the element that holds focus is never destroyed by scrolling.
@@ -205,7 +211,7 @@ export class GridView<T> implements ViewMetrics {
     const rem = this.inputs.rootFontSize();
     return pageRows(
       this.inputs.viewportHeight(),
-      this.headerHeight() * rem,
+      this.headerBlockHeight() * rem,
       this.inputs.rowHeight() * rem,
     );
   }

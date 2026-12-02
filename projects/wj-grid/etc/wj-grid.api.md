@@ -49,7 +49,9 @@ export class WjGrid<T = unknown> {
     // (undocumented)
     protected readonly focus: GridFocus<T>;
     protected readonly gridId: string;
+    protected readonly headerBlockHeight: Signal<number>;
     protected readonly headerHeight: Signal<number>;
+    protected readonly headerRowCount: Signal<number>;
     protected readonly headers: Signal<Map<string, HeaderView>>;
     // (undocumented)
     protected isRtl(): boolean;

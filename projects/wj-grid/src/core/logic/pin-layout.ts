@@ -23,7 +23,7 @@ export interface PinLayout {
   readonly side: ReadonlyMap<string, PinSide>;
   /** Each stuck column's sticky inset, in rem, from its own side's edge. */
   readonly offset: ReadonlyMap<string, number>;
-  /** The inner edge of each stuck group: its last start column and its first end column. */
+  /** The inner edge of each stuck side: its last start column and its first end column. */
   readonly edges: ReadonlySet<string>;
   /** The stuck width of the start side, in rem. */
   readonly start: number;
@@ -59,10 +59,10 @@ export function chosenSides(
 
 /**
  * The display order: the ids of `order` with the start ones first, then the unpinned and
- * unknown ones, then the end ones, each group in its order. Returns `order` itself when nothing
+ * unknown ones, then the end ones, each side in its order. Returns `order` itself when nothing
  * moves, so the computeds downstream stop there.
  */
-export function pinGroups(
+export function pinSideOrder(
   order: readonly string[],
   sides: ReadonlyMap<string, WjGridPin>,
 ): readonly string[] {
@@ -71,8 +71,8 @@ export function pinGroups(
   if (start.length === 0 && end.length === 0) {
     return order;
   }
-  const grouped = [...start, ...order.filter((id) => !isSide(sides.get(id))), ...end];
-  return grouped.every((id, index) => id === order[index]) ? order : grouped;
+  const bySide = [...start, ...order.filter((id) => !isSide(sides.get(id))), ...end];
+  return bySide.every((id, index) => id === order[index]) ? order : bySide;
 }
 
 /**
@@ -148,13 +148,13 @@ export function wouldPause(
 }
 
 /** The ids of `ids` on the same side as `id`, for the move functions. */
-export function groupOf(
+export function pinSideOf(
   ids: readonly string[],
   sides: ReadonlyMap<string, WjGridPin>,
   id: string,
 ): ReadonlySet<string> {
-  const side = groupKey(sides.get(id));
-  return new Set(ids.filter((other) => groupKey(sides.get(other)) === side));
+  const side = sideKey(sides.get(id));
+  return new Set(ids.filter((other) => sideKey(sides.get(other)) === side));
 }
 
 /** Whether the start and the end side stick, by their widths and the grid's. */
@@ -168,7 +168,7 @@ function total(columns: readonly PinnedColumn[]): number {
   return columns.reduce((sum, column) => sum + column.width, 0);
 }
 
-function groupKey(pin: WjGridPin | undefined): WjGridPin {
+function sideKey(pin: WjGridPin | undefined): WjGridPin {
   return isSide(pin) ? pin : 'none';
 }
 

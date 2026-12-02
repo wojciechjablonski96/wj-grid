@@ -10,7 +10,7 @@ import {
 } from '../../core/logic/column-order';
 import { capturePointer, releasePointer } from '../../core/logic/capture-pointer';
 import { clamp } from '../../core/logic/clamp';
-import { groupOf } from '../../core/logic/pin-layout';
+import { pinSideOf } from '../../core/logic/pin-layout';
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
 import type { ColumnPress } from './column-press';
 
@@ -22,7 +22,7 @@ const DROP_LINE_HALF = 0.0625;
 /**
  * Moving a column by dragging its header with the mouse: the threshold, the
  * drop line, edge scroll and every way a drag is cancelled. With pinned columns
- * a drag stays inside the column's pin group, and the edge scroll starts at the inner edges of
+ * a drag stays inside the column's pin side, and the edge scroll starts at the inner edges of
  * the stuck areas.
  */
 export class ColumnDrag<T> extends GestureOwnerBase {
@@ -194,7 +194,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
 
   /**
    * One frame of a drag: near an inner edge the grid scrolls, by the time since the last frame,
-   * then the drop target is recomputed from the latest pointer x. A stuck group never scrolls
+   * then the drop target is recomputed from the latest pointer x. A stuck side never scrolls
    * the grid: its line follows the scroll instead.
    */
   private dragFrame(press: ColumnPress, time: number): void {
@@ -324,18 +324,18 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   }
 
   /**
-   * The edges of the shown headers of the column's pin group, so a drag never leaves
-   * it: x from the left edge of the grid's padding box, at scroll 0 for a group that scrolls (so
+   * The edges of the shown headers of the column's pin side, so a drag never leaves
+   * it: x from the left edge of the grid's padding box, at scroll 0 for a side that scrolls (so
    * they hold while the grid scrolls, and are negative past it in RTL, where `scrollLeft` is), as
-   * seen for a stuck group.
+   * seen for a stuck side.
    */
   private headerBounds(columnId: string, stuck: boolean): HeaderBounds[] {
     const origin = this.visibleBox().left - (stuck ? 0 : this.port.host.scrollLeft);
     const ids = this.port.columnModel.resolved().map((column) => column.id);
-    const group = groupOf(ids, this.port.columnModel.chosenSides(), columnId);
+    const ownSide = pinSideOf(ids, this.port.columnModel.chosenSides(), columnId);
     const bounds: HeaderBounds[] = [];
     for (const column of this.port.columnModel.resolved()) {
-      if (!group.has(column.id)) {
+      if (!ownSide.has(column.id)) {
         continue;
       }
       const rect = this.port.headerCellOf(column.id)?.getBoundingClientRect();
@@ -347,8 +347,8 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   }
 
   /**
-   * The content x of the drop line. A stuck group's line is placed where its headers are seen,
-   * at the current scroll; a scrolling group's line stays out of the stuck areas, which cover it.
+   * The content x of the drop line. A stuck side's line is placed where its headers are seen,
+   * at the current scroll; a scrolling side's line stays out of the stuck areas, which cover it.
    */
   private lineOf(press: ColumnPress, target: MoveTarget): number | null {
     const line = this.lineAt(press.bounds, target);
@@ -368,7 +368,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
 
   /**
    * The x of the drop line in the bounds' coordinates: the anchor's edge on the side of the
-   * drop, kept inside the group's headers so the line never widens what scrolls.
+   * drop, kept inside the side's headers so the line never widens what scrolls.
    */
   private lineAt(bounds: readonly HeaderBounds[], target: MoveTarget): number | null {
     const anchor = bounds.find((bound) => bound.id === target.anchorId);

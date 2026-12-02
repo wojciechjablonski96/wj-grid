@@ -209,7 +209,7 @@ if (hasCtrlMetaOrAlt(event) || event.key !== 'Enter' || !header?.source.sortable
 
 **Nesting replaced by early returns** (`move-mode.ts`, `placeFromHeaderClick`): an `if` three
 levels deep, with the click position read in the innermost branch, became a method that returns
-as soon as the click is not on another header, handles another pin group, then places the column
+as soon as the click is not on another header, handles another pin side, then places the column
 by the half clicked.
 
 **One job per method** (`src/features/focus/grid-focus.ts`, `sync`): one method that closed a

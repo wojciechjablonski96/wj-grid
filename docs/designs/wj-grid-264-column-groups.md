@@ -880,7 +880,9 @@ wiring, with the inline-style assertions it changes.
 `pin-layout.spec.ts`, `wj-grid-dragging.spec.ts`, `wj-grid-moving.spec.ts`,
 `wj-grid-pinning.spec.ts` and `wj-grid-column-chooser.spec.ts`; and `wj-grid.spec.ts` lines
 288-308, which assert that the ResizeObserver watches `div.header` and now name the wrapper. The
-API report is unchanged; the ARIA tree differs only by the new `rowgroup` around the header row.
+public API is unchanged: the API report gains only the two protected template members
+`headerRowCount` and `headerBlockHeight`. The ARIA tree differs only by the new `rowgroup` around
+the header row.
 
 | File | Change and reason |
 | --- | --- |

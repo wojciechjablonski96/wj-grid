@@ -389,7 +389,7 @@ describe('WjGrid move mode, characterization', () => {
     expect(host.order()).toEqual(['name', 'id', 'age', 'city']);
   });
 
-  it('sends the column to the near edge of its own group on a tap in another pin group', async () => {
+  it('sends the column to the near edge of its own group on a tap in another pin side', async () => {
     await setUp((host) =>
       host.columns.update((cs) =>
         cs.map((column) =>

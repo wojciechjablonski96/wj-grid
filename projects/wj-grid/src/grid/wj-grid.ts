@@ -119,8 +119,8 @@ let nextGridId = 0;
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses.
     '[class.wj-grid-touch]': 'touchPointer()',
-    // Keeps a revealed cell below the sticky header (WCAG 2.4.11).
-    '[style.scroll-padding-top.rem]': 'headerHeight()',
+    // Keeps a revealed cell below the sticky header rows (WCAG 2.4.11).
+    '[style.scroll-padding-top.rem]': 'headerBlockHeight()',
     // ... and beside the stuck columns, never under them.
     '[style.scroll-padding-inline-start.rem]': 'columnModel.pinLayout().start',
     '[style.scroll-padding-inline-end.rem]': 'columnModel.pinLayout().end',
@@ -315,7 +315,7 @@ export class WjGrid<T = unknown> {
   // ----- Derived state -----
 
   /** What the body shows: the rows, or the slot of the state that replaces them. */
-  protected readonly state = computed(() => {
+  protected readonly state = computed<'empty' | 'error' | 'rows' | 'loading'>(() => {
     if (this.error()) {
       return 'error';
     }
@@ -325,9 +325,9 @@ export class WjGrid<T = unknown> {
     return this.loading() ? 'loading' : 'empty';
   });
 
-  /** The header row, and the data rows when there are any. */
-  protected readonly ariaRowCount = computed(() =>
-    this.state() === 'rows' ? this.rowModel.items().length + 1 : 1,
+  /** The header rows, and the data rows when there are any. */
+  protected readonly ariaRowCount = computed(
+    () => this.headerRowCount() + (this.state() === 'rows' ? this.rowModel.items().length : 0),
   );
 
   /** The texts in use, for the template and the column chooser. */
@@ -491,6 +491,10 @@ export class WjGrid<T = unknown> {
   protected readonly anyMenu = this.view.anyMenu;
   /** The header row's height in rem. */
   protected readonly headerHeight = this.view.headerHeight;
+  /** The number of header rows, for the ARIA row indexes. */
+  protected readonly headerRowCount = this.view.headerRowCount;
+  /** The height of all the header rows in rem. */
+  protected readonly headerBlockHeight = this.view.headerBlockHeight;
   /** The rows to render, in data order. */
   protected readonly rendered = this.view.rendered;
   /** What each shown header binds besides its column. */
@@ -527,8 +531,8 @@ export class WjGrid<T = unknown> {
           }
         });
         observer.observe(this.host);
-        // The header row is sized in rem: it also resizes when the root font size changes.
-        const header = this.host.querySelector('.header');
+        // The header rows are sized in rem: they also resize when the root font size changes.
+        const header = this.host.querySelector('.header-rows');
         if (header) {
           observer.observe(header);
         }

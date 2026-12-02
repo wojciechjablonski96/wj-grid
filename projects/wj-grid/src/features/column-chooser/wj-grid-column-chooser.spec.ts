@@ -24,8 +24,8 @@ function row(id: string, header: string, extra: Partial<ChooserRow> = {}): Choos
     pinned: null,
     position: 1,
     count: 1,
-    groupStart: true,
-    groupEnd: true,
+    sideStart: true,
+    sideEnd: true,
     ...extra,
   };
 }
@@ -36,8 +36,8 @@ function list(rows: ChooserRow[]): ChooserRow[] {
     ...row,
     position: index + 1,
     count: rows.length,
-    groupStart: index === 0,
-    groupEnd: index === rows.length - 1,
+    sideStart: index === 0,
+    sideEnd: index === rows.length - 1,
   }));
 }
 

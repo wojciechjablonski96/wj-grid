@@ -190,7 +190,7 @@ describe('WjGrid column pinning: the app pins the row header', () => {
   });
 });
 
-describe('WjGrid column pinning: groups', () => {
+describe('WjGrid column pinning: pin sides', () => {
   it('puts pinned columns first and last in the DOM, with aria-colindex following', async () => {
     // 30 rem stuck: the grid needs 60 rem for both sides to stick.
     await setUp((host) => {
@@ -249,7 +249,7 @@ describe('WjGrid column pinning: the grid becomes narrow', () => {
 });
 
 describe('WjGrid column pinning: move a pinned column', () => {
-  it('stays inside its pin group with the keyboard', async () => {
+  it('stays inside its pin side with the keyboard', async () => {
     await setUp((host) => host.pinning.set({ a: 'start' }));
     await startMove(1);
     await press('{ArrowLeft}');

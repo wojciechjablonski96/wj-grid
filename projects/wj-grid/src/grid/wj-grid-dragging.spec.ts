@@ -441,7 +441,7 @@ describe('WjGrid mouse drag: with pinned columns', () => {
     return { left, right: left + grid.clientWidth };
   }
 
-  it('moves a stuck column inside its group, and stops at its edge', async () => {
+  it('moves a stuck column inside its pin side, and stops at its edge', async () => {
     await setUp(narrow({ name: 'start', age: 'start' }));
     expect(stuck()).toEqual(['Name', 'Age']);
 
@@ -454,7 +454,7 @@ describe('WjGrid mouse drag: with pinned columns', () => {
     expect(announcement()).toBe(T.columnMoved('Name', 2, 4));
   });
 
-  it('draws the line of a stuck group where its headers are seen, and does not scroll', async () => {
+  it('draws the line of a stuck side where its headers are seen, and does not scroll', async () => {
     await setUp(narrow({ name: 'start', age: 'start' }));
     grid.scrollLeft = 80;
     await settle();
@@ -473,12 +473,12 @@ describe('WjGrid mouse drag: with pinned columns', () => {
 
   it('moves a scrolling column only among the scrolling ones', async () => {
     await setUp(narrow({ name: 'start', city: 'end' }));
-    // Over the stuck Name: the start of the scrolling group, before Age.
+    // Over the stuck Name: the start of the scrolling side, before Age.
     await drag('Id', quarter('Name', 'left'));
     expect(headers()).toEqual(['Name', 'Id', 'Age', 'City']);
     expect(host.order()).toEqual(['name', 'id', 'age', 'city']);
 
-    // Over the stuck City: the end of the scrolling group, before City.
+    // Over the stuck City: the end of the scrolling side, before City.
     await drag('Id', quarter('City', 'right'));
     expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
     expect(host.writes).toEqual(['order', 'order']);
@@ -518,7 +518,7 @@ describe('WjGrid mouse drag: with pinned columns', () => {
   });
 
   describe('right to left', () => {
-    it('moves a stuck column inside its group, on the right', async () => {
+    it('moves a stuck column inside its pin side, on the right', async () => {
       await setUp((host) => {
         narrow({ name: 'start', age: 'start' })(host);
         host.dir.set('rtl');

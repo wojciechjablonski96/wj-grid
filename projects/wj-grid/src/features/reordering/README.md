@@ -36,10 +36,10 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
 
 ## Invariants
 
-- Moves stay inside the column's pin group (`groupOf`), by keys, click, chooser or drag.
+- Moves stay inside the column's pin side (`pinSideOf`), by keys, click, chooser or drag.
 - `order` is written once per confirmed move, never during move mode or a drag.
 - Move mode goes through `applyMoveKey` (`../../core/logic/column-order.ts`):
-  - arrows step one shown column, and Home and End go to the edge of the group;
+  - arrows step one shown column, and Home and End go to the edge of the pin side;
   - Enter and Tab confirm, Escape cancels;
   - Space, Shift+F10 and modified keys do nothing (`isIgnoredInModalMode`,
     `../../core/logic/mode-keys.ts`, shared with resize mode).

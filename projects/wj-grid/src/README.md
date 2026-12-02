@@ -92,7 +92,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   `features/resizing/press.ts`), resize mode to `ResizeMode` and the width math to `ResizeWidths`.
 - `MoveMode` (`features/reordering/move-mode.ts`): keyboard and click column move mode; `placeOf`,
   `confirmMove`; a `GestureOwner`.
-- `ColumnDrag` (`features/reordering/column-drag.ts`): mouse drag of a header, inside its pin group;
+- `ColumnDrag` (`features/reordering/column-drag.ts`): mouse drag of a header, inside its pin side;
   `columnDrag` and `dropLine` signals; a `GestureOwner`. Its press is `ColumnPress`
   (`features/reordering/column-press.ts`).
 - `GestureList` (`grid/gestures.ts`): the three gesture owners; `register`, `current`, `busy`,
@@ -136,8 +136,8 @@ Internal pure helpers:
   `duplicateIds`, `applyMoveKey`, `dropTarget`, `edgeScrollStep`, `sameShown`,
   `EDGE_SCROLL_SPEED`; types `MoveTarget`, `MoveSide`, `MoveDirection`, `MoveEffect`,
   `MoveKeyResult`, `HeaderBounds`.
-- `core/logic/pin-layout.ts`: `chosenSides`, `pinGroups`, `pinLayout`, `samePinLayout`,
-  `wouldPause`, `groupOf`, `PIN_SHARE`, `NO_PIN_LAYOUT`; types `PinSide`, `PinnedColumn`,
+- `core/logic/pin-layout.ts`: `chosenSides`, `pinSideOrder`, `pinLayout`, `samePinLayout`,
+  `wouldPause`, `pinSideOf`, `PIN_SHARE`, `NO_PIN_LAYOUT`; types `PinSide`, `PinnedColumn`,
   `PinLayout`.
 - `core/logic/resize-width.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`,
   `applyResizeKey`, `usableWidth`, and `measureFit` (reads the DOM); types `ResizeModeState`,
@@ -250,7 +250,7 @@ template. Each flow lists who acts, in order.
 
   An element that was removed changes neither of the last two: `sync` recovers it.
 
-- **Host resize** (`ResizeObserver` on the host and on the header row): it updates `hostWidth`,
+- **Host resize** (`ResizeObserver` on the host and on the header rows, `.header-rows`): it updates `hostWidth`,
   which can hide columns through `hideBelow`. The running gesture gets `onHostResize`: a column
   drag is cancelled and returns false, so no measure is taken. Otherwise the grid measures
   again: the scroll position, the viewport and the root font size.
@@ -280,7 +280,7 @@ The grid is in one mode at a time. What a key does in each mode:
   - Home goes to the minimum, End fits;
   - Delete or Backspace reset;
   - Enter or Tab confirm, Escape cancels.
-- **Move mode**: arrows step one shown column, Home and End go to the edge of the pin group,
+- **Move mode**: arrows step one shown column, Home and End go to the edge of the pin side,
   Enter or Tab confirm, Escape cancels.
 - **Resize press or column press** (a pointer is down): Escape cancels, and every other key
   waits.
@@ -305,7 +305,7 @@ handle the keys inside their own popovers. The specs marked
 | resize press (`HandleDrag`)                     | a pointer is down on a resize handle                                                                                    | Escape releases the press; after a drag it also restores the width and announces the cancel. Every other key waits                                                                                                                                            | every key                                                                                           |
 | column press (`ColumnDrag`)                     | a mouse is down on a header (`ColumnDrag`)                                                                              | Escape ends the press, or cancels its drag with an announcement; either way the click that follows does not sort. Every other key waits                                                                                                                       | every key                                                                                           |
 | resize mode (`ResizeMode`)                      | `ResizeMode.isOn()`                                                                                                     | `ResizeMode.onKey`, through `applyResizeKey`: arrows step, Home goes to the minimum, End fits, Delete or Backspace reset, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys, Shift+F10 and modified arrows do nothing. Exclusive, whatever the key | as `applyResizeKey` says: every key but Tab, Alt+Enter and the keys it passes on (letters, for one) |
-| move mode (`MoveMode`)                          | `MoveMode.moveMode`                                                                                                     | `onMoveKey`, through `applyMoveKey`: arrows step, Home/End go to the group's edge, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys (Space among them), Shift+F10 and modified keys do nothing. Exclusive, whatever the key                       | as `applyMoveKey` says: every key but Tab, Alt+Enter and the keys it passes on                      |
+| move mode (`MoveMode`)                          | `MoveMode.moveMode`                                                                                                     | `onMoveKey`, through `applyMoveKey`: arrows step, Home/End go to the pin side's edge, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys (Space among them), Shift+F10 and modified keys do nothing. Exclusive, whatever the key                    | as `applyMoveKey` says: every key but Tab, Alt+Enter and the keys it passes on                      |
 | interaction mode (`GridFocus.onInteractionKey`) | the active cell is open                                                                                                 | from the open cell only (a key from another cell is ignored): Tab and Shift+Tab cycle the cell's widgets, wrapping; Escape or F2 close the cell and focus it. Every other key is the content's                                                                | Tab when the cell has widgets, Escape, F2                                                           |
 | widget target                                   | navigation mode, the target is inside the cell, not the cell                                                            | none: the key stays with the widget                                                                                                                                                                                                                           | no                                                                                                  |
 | menu key (`HeaderMenuState`)                    | a header with a menu, and Alt+ArrowDown, Shift+F10 or ContextMenu                                                       | opens the header menu (not on a repeat)                                                                                                                                                                                                                       | yes                                                                                                 |
@@ -323,10 +323,10 @@ handle the keys inside their own popovers. The specs marked
   `ColumnChooserState` and `HeaderMenuState`. `widths`
   is written only when a resize ends with a width different from the original
   (`ColumnResizing.commit` / `fitColumn`), never during a drag (`draft`).
-- Pinning: the display order is `pinGroups` of the order (start, unpinned and unknown,
+- Pinning: the display order is `pinSideOrder` of the order (start, unpinned and unknown,
   end), so DOM order is visual order and `aria-colindex` follows it; `order` stays one list.
-  Moves (keys, click, chooser, mouse drag) stay inside the column's pin group (`groupOf`). A drag
-  of a stuck column measures its group in visible-box coordinates and never scrolls the grid; a
+  Moves (keys, click, chooser, mouse drag) stay inside the column's pin side (`pinSideOf`). A drag
+  of a stuck column measures its pin side in visible-box coordinates and never scrolls the grid; a
   drag of a scrolling column scrolls from the inner edges of the stuck areas, and its drop line
   stays out of them. A stuck column has a fixed width (`pinnedWidth`); when the stuck
   widths pass `PIN_SHARE` of the grid the end side pauses, then the start side, without writing
@@ -341,6 +341,10 @@ handle the keys inside their own popovers. The specs marked
   changes by `recoverFocus`; only `GridFocus` writes it); widgets inside cells are parked out of the Tab order by
   `core/logic/grid-widgets.ts` (original `tabindex` kept in `data-wj-grid-tabindex`, `inert` never
   used).
+- The header rows sit in one sticky `role="rowgroup"` (`.header-rows`), before the body's
+  rowgroup. `GridView.headerRowCount` (1 today) sets `aria-rowcount` and the data rows'
+  `aria-rowindex`; `headerBlockHeight` (the count times the header row's height) sets the host's
+  `scroll-padding-top` and the page size of PageUp and PageDown.
 - `nextCell`: logical row 0 is the header; arrows clamp and never wrap, Left/Right swap in RTL;
   Alt+key is left to the content; PageUp never goes from a data row to the header.
 - The always-shown column (`alwaysShown`: the first `rowHeader` column, else the first declared
@@ -397,6 +401,8 @@ handle the keys inside their own popovers. The specs marked
 
 ## Glossary
 
+- **Pin side**: the columns pinned to the start, the unpinned columns, or the columns pinned to
+  the end (`pinSideOf`). "Group" is kept for column groups.
 - **Owner**: the one class that writes a piece of state (see Ownership).
 - **Port**: the interface a feature is built with (`core/contracts/*-port.ts`). It lists only
   what the feature reads and calls, and never a `WritableSignal`.

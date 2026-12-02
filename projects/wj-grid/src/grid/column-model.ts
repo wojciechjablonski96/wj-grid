@@ -10,7 +10,7 @@ import { effectiveOrder, move } from '../core/logic/column-order';
 import {
   PinLayout,
   chosenSides,
-  pinGroups,
+  pinSideOrder,
   pinLayout,
   samePinLayout,
 } from '../core/logic/pin-layout';
@@ -137,7 +137,11 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /** The columns shown at the grid's current width, in display order, grouped by side. */
   private readonly shownColumns = computed(() =>
-    shownColumns(this.columns(), pinGroups(this.displayOrder(), this.chosenSides()), this.hidden()),
+    shownColumns(
+      this.columns(),
+      pinSideOrder(this.displayOrder(), this.chosenSides()),
+      this.hidden(),
+    ),
   );
 
   /** The shown columns, resolved for the current language. */

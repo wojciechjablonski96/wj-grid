@@ -17,11 +17,11 @@ export interface ColumnPress {
   lastTime: number;
   dragging: boolean;
   /**
-   * The shown headers of the column's pin group, measured once when the drag starts:
-   * in content coordinates, or in visible-box coordinates for a stuck group, which never scrolls.
+   * The shown headers of the column's pin side, measured once when the drag starts:
+   * in content coordinates, or in visible-box coordinates for a stuck side, which never scrolls.
    */
   bounds: readonly HeaderBounds[];
-  /** Whether the column's group is stuck when the drag starts. */
+  /** Whether the column's pin side is stuck when the drag starts. */
   stuck: boolean;
   /** Removes the gesture's listeners from the header. */
   readonly detach: () => void;

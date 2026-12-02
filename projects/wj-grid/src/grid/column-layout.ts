@@ -12,7 +12,7 @@ export interface ColumnLayout {
   readonly maxWidth: number | null;
   /** The side the column sticks to; null when it scrolls. */
   readonly pin: PinSide | null;
-  /** The inner edge of its stuck group, where the scrolling columns go under. */
+  /** The inner edge of its stuck side, where the scrolling columns go under. */
   readonly pinEdge: boolean;
   /** The sticky inset from the start or the end edge, in rem; null on the other side. */
   readonly insetStart: number | null;

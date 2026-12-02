@@ -103,10 +103,15 @@
 
   // ----- Header -----
 
-  .header {
+  // The header rows stay at the top while the body scrolls: the rowgroup is sticky, not each
+  // row, so the rows stack under it.
+  .header-rows {
     position: sticky;
     top: 0;
     z-index: 1;
+  }
+
+  .header {
     font-weight: tokens.$header-font-weight;
     color: tokens.$header-color;
     background: tokens.$header-background;
@@ -343,7 +348,7 @@
     }
   }
 
-  // One line on the inner edge of each stuck group: where the scrolling columns go under.
+  // One line on the inner edge of each stuck side: where the scrolling columns go under.
   .cell.pin-edge[data-pin='start'] {
     border-inline-end: 1px solid tokens.$pinned-border-color;
   }

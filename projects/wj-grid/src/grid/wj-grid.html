@@ -10,76 +10,78 @@
   [style.--wj-grid-row-height.rem]="rowHeight()"
   [style.min-width.rem]="columnModel.tableMinWidth()"
 >
-  <div
-    class="row header"
-    role="row"
-    aria-rowindex="1"
-    [class.resize-mode]="columnModel.draft()?.inMode"
-    [class.move-mode]="columnModel.movingId() !== null"
-    [style.--wj-grid-row-height.rem]="headerHeight()"
-  >
-    @for (column of columnModel.resolved(); track column.id) {
-      @let layout = columnModel.layout().get(column.id)!;
-      @let header = headers().get(column.id)!;
-      <div
-        class="cell"
-        role="columnheader"
-        data-wj-grid-cell
-        data-row="0"
-        [attr.data-col]="$index"
-        [attr.aria-colindex]="$index + 1"
-        [tabindex]="tabIndexOf(0, $index)"
-        [style.flex]="layout.flex"
-        [style.min-width.rem]="layout.minWidth"
-        [style.max-width.rem]="layout.maxWidth"
-        [style.justify-content]="header.justify"
-        [class.stuck]="layout.pin !== null"
-        [class.pin-edge]="layout.pinEdge"
-        [attr.data-pin]="layout.pin"
-        [style.inset-inline-start.rem]="layout.insetStart"
-        [style.inset-inline-end.rem]="layout.insetEnd"
-        [class.sortable]="column.source.sortable"
-        [class.resizable]="column.source.resizable"
-        [class.has-menu]="header.menu"
-        [class.resizing]="columnModel.draft()?.columnId === column.id"
-        [class.moving]="columnModel.movingId() === column.id"
-        [attr.aria-sort]="header.ariaSort"
-        [attr.aria-describedby]="header.describedBy"
-        [attr.aria-haspopup]="header.menu ? 'menu' : null"
-        [attr.aria-keyshortcuts]="header.menu ? 'Alt+ArrowDown Shift+F10' : null"
-      >
-        <span class="header-text">{{ column.header }}</span>
-        @if (column.source.sortable) {
-          <!-- The arrow and the key's position are drawn by CSS: no text, nothing read. -->
-          <span
-            class="sort-indicator"
-            aria-hidden="true"
-            [attr.data-sort]="header.sort"
-            [attr.data-sort-position]="header.sortPosition"
-          ></span>
-        }
-        @if (header.menu) {
-          <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10). -->
-          <span
-            class="menu-glyph"
-            data-wj-grid-no-sort
-            aria-hidden="true"
-            (click)="menu.openMenu(column.id)"
-          ></span>
-        }
-        @if (column.source.resizable) {
-          <!-- Mouse and pen only: the keyboard resizes from the header (Ctrl+Enter), a
-               finger through the menu. -->
-          <span
-            class="resize-handle"
-            data-wj-grid-no-sort
-            aria-hidden="true"
-            (pointerdown)="resizing.onHandlePointerDown($event, column.id)"
-            (dblclick)="resizing.onHandleDblClick(column.id)"
-          ></span>
-        }
-      </div>
-    }
+  <div class="header-rows" role="rowgroup">
+    <div
+      class="row header"
+      role="row"
+      [attr.aria-rowindex]="headerRowCount()"
+      [class.resize-mode]="columnModel.draft()?.inMode"
+      [class.move-mode]="columnModel.movingId() !== null"
+      [style.--wj-grid-row-height.rem]="headerHeight()"
+    >
+      @for (column of columnModel.resolved(); track column.id) {
+        @let layout = columnModel.layout().get(column.id)!;
+        @let header = headers().get(column.id)!;
+        <div
+          class="cell"
+          role="columnheader"
+          data-wj-grid-cell
+          data-row="0"
+          [attr.data-col]="$index"
+          [attr.aria-colindex]="$index + 1"
+          [tabindex]="tabIndexOf(0, $index)"
+          [style.flex]="layout.flex"
+          [style.min-width.rem]="layout.minWidth"
+          [style.max-width.rem]="layout.maxWidth"
+          [style.justify-content]="header.justify"
+          [class.stuck]="layout.pin !== null"
+          [class.pin-edge]="layout.pinEdge"
+          [attr.data-pin]="layout.pin"
+          [style.inset-inline-start.rem]="layout.insetStart"
+          [style.inset-inline-end.rem]="layout.insetEnd"
+          [class.sortable]="column.source.sortable"
+          [class.resizable]="column.source.resizable"
+          [class.has-menu]="header.menu"
+          [class.resizing]="columnModel.draft()?.columnId === column.id"
+          [class.moving]="columnModel.movingId() === column.id"
+          [attr.aria-sort]="header.ariaSort"
+          [attr.aria-describedby]="header.describedBy"
+          [attr.aria-haspopup]="header.menu ? 'menu' : null"
+          [attr.aria-keyshortcuts]="header.menu ? 'Alt+ArrowDown Shift+F10' : null"
+        >
+          <span class="header-text">{{ column.header }}</span>
+          @if (column.source.sortable) {
+            <!-- The arrow and the key's position are drawn by CSS: no text, nothing read. -->
+            <span
+              class="sort-indicator"
+              aria-hidden="true"
+              [attr.data-sort]="header.sort"
+              [attr.data-sort-position]="header.sortPosition"
+            ></span>
+          }
+          @if (header.menu) {
+            <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10). -->
+            <span
+              class="menu-glyph"
+              data-wj-grid-no-sort
+              aria-hidden="true"
+              (click)="menu.openMenu(column.id)"
+            ></span>
+          }
+          @if (column.source.resizable) {
+            <!-- Mouse and pen only: the keyboard resizes from the header (Ctrl+Enter), a
+                 finger through the menu. -->
+            <span
+              class="resize-handle"
+              data-wj-grid-no-sort
+              aria-hidden="true"
+              (pointerdown)="resizing.onHandlePointerDown($event, column.id)"
+              (dblclick)="resizing.onHandleDblClick(column.id)"
+            ></span>
+          }
+        </div>
+      }
+    </div>
   </div>
   @switch (state()) {
     @case ('rows') {
@@ -90,7 +92,7 @@
             role="row"
             [class]="classOfRow(entry.row, entry.index)"
             [class.odd]="entry.index % 2 === 1"
-            [attr.aria-rowindex]="entry.index + 2"
+            [attr.aria-rowindex]="entry.index + headerRowCount() + 1"
             [style.transform]="`translateY(${entry.offset}rem)`"
           >
             @for (column of columnModel.resolved(); track column.id) {

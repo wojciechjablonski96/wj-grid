@@ -3,7 +3,7 @@ import { GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { MoveTarget, applyMoveKey, sameShown } from '../../core/logic/column-order';
-import { groupOf } from '../../core/logic/pin-layout';
+import { pinSideOf } from '../../core/logic/pin-layout';
 import type { MoveModePort } from '../../core/contracts/move-mode-port';
 import { MoveItemId, moveMenuItems } from './move-menu-items';
 
@@ -113,8 +113,8 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     const mode = this.moveMode!;
     const result = applyMoveKey(mode.target, event, {
       order: this.port.columnModel.effectiveIds(),
-      // A column moves only among the shown columns of its pin group.
-      shownIds: this.shownGroupOf(mode.columnId),
+      // A column moves only among the shown columns of its pin side.
+      shownIds: this.shownSideOf(mode.columnId),
       columnId: mode.columnId,
       rtl: this.port.isRtl(),
     });
@@ -170,7 +170,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
 
   /**
    * A click on another header shows the column next to it, by the half clicked; a header of
-   * another pin group sends it to its own group's edge. Any other cell leaves it where it is.
+   * another pin side sends it to its own side's edge. Any other cell leaves it where it is.
    */
   private placeFromHeaderClick(event: MouseEvent, cell: HTMLElement, columnId: string): void {
     const column =
@@ -180,9 +180,9 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     if (!column || column.id === columnId) {
       return;
     }
-    const group = this.shownGroupOf(columnId);
-    if (!group.has(column.id)) {
-      this.showMoveAt(columnId, this.groupEdgeToward(group, column.id));
+    const ownSide = this.shownSideOf(columnId);
+    if (!ownSide.has(column.id)) {
+      this.showMoveAt(columnId, this.sideEdgeToward(ownSide, column.id));
       return;
     }
     const rect = cell.getBoundingClientRect();
@@ -199,9 +199,9 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     this.port.columnModel.clearPreview();
   }
 
-  /** The shown columns of the column's pin group. */
-  private shownGroupOf(columnId: string): ReadonlySet<string> {
-    return groupOf(
+  /** The shown columns of the column's pin side. */
+  private shownSideOf(columnId: string): ReadonlySet<string> {
+    return pinSideOf(
       this.port.columnModel.resolved().map((column) => column.id),
       this.port.columnModel.chosenSides(),
       columnId,
@@ -209,12 +209,12 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   }
 
   /**
-   * A header of another pin group was clicked: the column goes to its own group's edge
+   * A header of another pin side was clicked: the column goes to its own side's edge
    * nearest that header, as far as it can go toward it.
    */
-  private groupEdgeToward(group: ReadonlySet<string>, clickedId: string): MoveTarget {
+  private sideEdgeToward(ownSide: ReadonlySet<string>, clickedId: string): MoveTarget {
     const ids = this.port.columnModel.resolved().map((column) => column.id);
-    const members = ids.filter((id) => group.has(id));
+    const members = ids.filter((id) => ownSide.has(id));
     return ids.indexOf(clickedId) < ids.indexOf(members[0])
       ? { anchorId: members[0], side: 'before' }
       : { anchorId: members.at(-1)!, side: 'after' };

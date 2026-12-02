@@ -153,6 +153,13 @@ describe('GridView', () => {
       expect(view.pageRows()).toBe(7);
     });
 
+    it('has one header row, so the header block is as high as the header row', () => {
+      const { view } = setUp();
+
+      expect(view.headerRowCount()).toBe(1);
+      expect(view.headerBlockHeight()).toBe(view.headerHeight());
+    });
+
     it('keeps the row height for the header row when no header has a menu', () => {
       const { view, menuOn } = setUp();
 

@@ -285,7 +285,7 @@ describe('WjGrid: virtual scrolling', () => {
 });
 
 describe('WjGrid: measuring', () => {
-  it('observes the grid and its header, and stops observing when destroyed', async () => {
+  it('observes the grid and its header rows, and stops observing when destroyed', async () => {
     const observed: Element[] = [];
     const disconnect = vi.fn();
     vi.stubGlobal(
@@ -303,9 +303,10 @@ describe('WjGrid: measuring', () => {
 
       expect(
         observed.map(
-          (element) => element.localName + (element.classList.contains('header') ? '.header' : ''),
+          (element) =>
+            element.localName + (element.classList.contains('header-rows') ? '.header-rows' : ''),
         ),
-      ).toEqual(['wj-grid', 'div.header']);
+      ).toEqual(['wj-grid', 'div.header-rows']);
 
       fixture.destroy();
       expect(disconnect).toHaveBeenCalled();

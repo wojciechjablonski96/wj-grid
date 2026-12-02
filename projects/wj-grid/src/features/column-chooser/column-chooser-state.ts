@@ -3,7 +3,7 @@ import { ChooserAnnouncement, ChooserDirection, ChooserRow } from './wj-grid-col
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { canHide } from '../../core/logic/can-hide';
 import { listStep, move } from '../../core/logic/column-order';
-import { groupOf, pinGroups } from '../../core/logic/pin-layout';
+import { pinSideOf, pinSideOrder } from '../../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import type { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
 import type { ColumnChooserPort } from '../../core/contracts/column-chooser-port';
@@ -27,7 +27,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
 
   /**
    * Every declared column, in display order, as the chooser lists it: grouped by pin side,
-   * each row marking the edges of its group.
+   * each row marking the edges of its side.
    */
   readonly chooserRows = computed<ChooserRow[]>(() => {
     const byId = new Map(this.port.columns().map((column) => [column.id, column]));
@@ -35,7 +35,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     const keep = this.port.columnModel.alwaysShown();
     const visibility = this.port.columnModel.visibility();
     const sides = this.port.columnModel.chosenSides();
-    const declared = pinGroups(this.port.columnModel.effectiveIds(), sides).flatMap(
+    const declared = pinSideOrder(this.port.columnModel.effectiveIds(), sides).flatMap(
       (id) => byId.get(id) ?? [],
     );
     const sideOf = (index: number): string | undefined => {
@@ -56,8 +56,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
         pinned: pinnedEdge(side, rtl),
         position: index + 1,
         count: declared.length,
-        groupStart: sideOf(index - 1) !== sideOf(index),
-        groupEnd: sideOf(index + 1) !== sideOf(index),
+        sideStart: sideOf(index - 1) !== sideOf(index),
+        sideEnd: sideOf(index + 1) !== sideOf(index),
       };
     });
   });
@@ -177,10 +177,10 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     }
   }
 
-  /** One place up or down the declared columns of its pin group. */
+  /** One place up or down the declared columns of its pin side. */
   onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
     const order = this.port.columnModel.effectiveIds();
-    const declared = groupOf(
+    const declared = pinSideOf(
       this.port.columns().map((column) => column.id),
       this.port.columnModel.chosenSides(),
       id,

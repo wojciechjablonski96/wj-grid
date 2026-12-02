@@ -20,7 +20,7 @@ its `ColumnChooserPort` (`../../core/contracts/column-chooser-port.ts`).
     `resetColumns`, `closed` (on Escape or Done).
 - `ChooserRow` (`wj-grid-column-chooser.ts`): one declared column: `id`, `header`, `checked`,
   `hideable`, `reason` (`'cannot-hide' | 'space' | null`), `position` (1-based), `count`,
-  `groupStart`, `groupEnd` (first and last of its pin group), `pinned` (`'left' | 'right' |
+  `sideStart`, `sideEnd` (first and last of its pin side), `pinned` (`'left' | 'right' |
 null`, the physical side of a pinned column).
 - `ChooserDirection` (`wj-grid-column-chooser.ts`): `'up' | 'down'`.
 - `ChooserAnnouncement` (`wj-grid-column-chooser.ts`): `{ text, seq }` for the chooser's own live
@@ -49,14 +49,14 @@ null`, the physical side of a pinned column).
 - `chooserCanReset` is true only when `order` is non-empty or `visibility` or `pinning` has a key.
 - `setVisible` writes nothing for an unknown column, a column `canHide` refuses, or a value equal
   to the effective visibility.
-- `onChooserMove` steps one place among the declared columns of its pin group (`listStep`) and
+- `onChooserMove` steps one place among the declared columns of its pin side (`listStep`) and
   writes nothing when the order would not change.
 - `onChooserReset` clears `order`, `visibility` and `pinning` only when they are non-empty;
   `widths` and `sort` are never touched.
 - `onChooserClosed` returns focus to the header that opened it (if that column still exists),
   else to a still-connected saved element, else to the active cell.
 - `WjGridColumnChooser` never emits `toggleColumn` for a non-hideable row (its box stays checked
-  via `preventDefault`), `moveColumn` at a group edge (`atEdge`), or `resetColumns` when
+  via `preventDefault`), `moveColumn` at a pin side edge (`atEdge`), or `resetColumns` when
   `canReset` is false.
 - Unavailable controls use `aria-disabled="true"`, never `disabled`, so they stay focusable.
   Initial focus goes to the first control that is not `aria-disabled`.
