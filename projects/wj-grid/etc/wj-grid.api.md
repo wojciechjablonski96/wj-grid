@@ -40,6 +40,7 @@ export class WjGrid<T = unknown> {
     protected classOfCell(column: WjGridResolvedColumn<T>, row: T): WjGridClass;
     // (undocumented)
     protected classOfRow(row: T, index: number): WjGridClass;
+    readonly columnGroups: InputSignal<readonly WjGridColumnGroup[]>;
     protected readonly columnModel: ColumnModel<T>;
     readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
     readonly density: InputSignal<WjGridDensity>;
@@ -49,6 +50,7 @@ export class WjGrid<T = unknown> {
     // (undocumented)
     protected readonly focus: GridFocus<T>;
     protected readonly gridId: string;
+    protected readonly groupRows: Signal<GroupRowCell[][]>;
     protected readonly headerBlockHeight: Signal<number>;
     protected readonly headerHeight: Signal<number>;
     protected readonly headerRowCount: Signal<number>;
@@ -79,9 +81,10 @@ export class WjGrid<T = unknown> {
     protected readonly rowModel: RowModel<T>;
     readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
     readonly sort: ModelSignal<readonly WjGridSortKey[]>;
-    protected readonly state: Signal<"empty" | "error" | "rows" | "loading">;
+    protected readonly state: Signal<"error" | "empty" | "rows" | "loading">;
     readonly striped: InputSignalWithTransform<boolean, unknown>;
     protected tabIndexOf(row: number, column: number): number;
+    protected tabIndexOfGroup(key: string): number;
     protected readonly texts: Signal<WjGridTexts>;
     protected readonly touchPointer: WritableSignal<boolean>;
     readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
@@ -91,6 +94,11 @@ export class WjGrid<T = unknown> {
         "columns": {
             "alias": "columns";
             "required": true;
+            "isSignal": true;
+        };
+        "columnGroups": {
+            "alias": "columnGroups";
+            "required": false;
             "isSignal": true;
         };
         "rows": {
@@ -212,6 +220,7 @@ export type WjGridClass = string | string[] | null | undefined;
 export interface WjGridColumn<T> {
     readonly align?: WjGridAlign;
     readonly cell?: TemplateRef<WjGridCellContext<T>>;
+    readonly columnGroup?: string;
     readonly compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
     readonly field?: keyof T & string;
     readonly flex?: number;
@@ -230,6 +239,13 @@ export interface WjGridColumn<T> {
     readonly value?: (row: T) => unknown;
     readonly visible?: boolean;
     readonly width?: number;
+}
+
+// @public
+export interface WjGridColumnGroup {
+    readonly header: string;
+    readonly id: string;
+    readonly parent?: string;
 }
 
 // @public

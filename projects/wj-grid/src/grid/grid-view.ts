@@ -1,6 +1,9 @@
 import { Signal, computed } from '@angular/core';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
+import type { GroupRowItem, HeaderPlan } from '../core/logic/column-groups';
 import { ActiveCell, pageRows } from '../core/logic/grid-navigation';
+import { fragmentKeyOf } from '../core/logic/group-navigation';
+import { FragmentPin, PinLayout, fragmentPin } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
@@ -23,6 +26,20 @@ export interface HeaderView {
   readonly sort: WjGridSortDirection | 'none';
   /** Its position among several sort keys, for the indicator; null with one key or none. */
   readonly sortPosition: number | null;
+}
+
+/** A group cell or a spacer of a group row, as the template binds it (#264). */
+export interface GroupRowCell extends FragmentPin {
+  readonly kind: 'group' | 'spacer';
+  /** What the template tracks it by: a group cell's fragment key, else `-` and its column. */
+  readonly key: string;
+  /** The group's header; empty for a spacer. */
+  readonly header: string;
+  /** Its `aria-colindex`: its first column's, from 1. */
+  readonly colIndex: number;
+  readonly span: number;
+  /** The sum of the widths of the columns it spans, in rem (D1). */
+  readonly width: number;
 }
 
 /** A rendered row: the item, its index in the data and its offset from the top of the body. */
@@ -66,6 +83,11 @@ export interface GridViewInputs<T> {
   readonly viewportHeight: Signal<number>;
   /** Per-grid id prefix for the descriptions of headers. */
   readonly gridId: string;
+  /** The group rows over the shown columns (#264). */
+  readonly headerPlan: Signal<HeaderPlan>;
+  readonly pinLayout: Signal<PinLayout>;
+  /** The width of each shown column, in rem, by position. */
+  readonly solvedWidths: Signal<readonly number[]>;
 }
 
 /** A header cell is a flex row (text and sort indicator): its alignment as `justify-content`. */
@@ -118,6 +140,24 @@ function renderedRows<T>(
   return rows;
 }
 
+function groupRowCell(
+  item: GroupRowItem,
+  ids: readonly string[],
+  widths: readonly number[],
+  pins: PinLayout,
+): GroupRowCell {
+  const last = item.firstColumn + item.span - 1;
+  return {
+    kind: item.kind,
+    key: item.kind === 'group' ? item.key : `-${item.firstColumn}`,
+    header: item.kind === 'group' ? item.header : '',
+    colIndex: item.firstColumn + 1,
+    span: item.span,
+    width: widths.slice(item.firstColumn, last + 1).reduce((sum, width) => sum + width, 0),
+    ...fragmentPin(ids[item.firstColumn], ids[last], pins),
+  };
+}
+
 /**
  * What the template renders besides the models (ADR-0007): the rows in the DOM, what each header
  * binds, and the header row's height. Built last, as it reads the header menu.
@@ -136,8 +176,28 @@ export class GridView<T> implements ViewMetrics {
     this.anyMenu() ? Math.max(this.inputs.rowHeight(), HEADER_MIN_HEIGHT) : this.inputs.rowHeight(),
   );
 
-  /** The number of header rows: the leaf header row alone, until column groups add theirs. */
-  readonly headerRowCount = computed(() => 1);
+  /** The number of header rows: the group rows, then the leaf header row. */
+  readonly headerRowCount = computed(() => this.inputs.headerPlan().rowCount);
+
+  /** The group rows, from the top, each cell with its width and where it sticks. */
+  readonly groupRows = computed(() => {
+    const ids = this.inputs.resolved().map((column) => column.id);
+    const widths = this.inputs.solvedWidths();
+    const pins = this.inputs.pinLayout();
+    return this.inputs
+      .headerPlan()
+      .groupRows.map((row) => row.map((item) => groupRowCell(item, ids, widths, pins)));
+  });
+
+  /** The fragment key of the active group cell, the one Tab stop of the group rows; else null. */
+  readonly activeFragmentKey = computed(() => {
+    const active = this.inputs.active();
+    if (active?.kind !== 'group') {
+      return null;
+    }
+    const ids = this.inputs.resolved().map((column) => column.id);
+    return fragmentKeyOf(active, this.inputs.headerPlan(), ids);
+  });
 
   /** The height of all the header rows in rem: what stays at the top while the body scrolls. */
   readonly headerBlockHeight = computed(() => this.headerRowCount() * this.headerHeight());
@@ -147,8 +207,9 @@ export class GridView<T> implements ViewMetrics {
    * them, so the element that holds focus is never destroyed by scrolling.
    */
   readonly rendered = computed(() => {
-    // Row 0 is the header row: data row n is item n - 1.
-    const activeIndex = (this.inputs.active()?.row ?? 0) - 1;
+    // Row 0 is the header row: data row n is item n - 1. A group cell is in the header too.
+    const active = this.inputs.active();
+    const activeIndex = (active?.kind === 'cell' ? active.row : 0) - 1;
     return renderedRows(
       this.inputs.items(),
       this.inputs.range(),

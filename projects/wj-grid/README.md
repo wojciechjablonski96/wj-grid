@@ -40,9 +40,13 @@ export class People {
 }
 ```
 
-- Inputs: `columns` and `rows` (required), `rowId`, `density`, `striped`, `loading`,
-  `error`, `reorderColumns`, `pinColumns`, `rowClass`, `cellClass`, `ariaLabel`,
+- Inputs: `columns` and `rows` (required), `columnGroups`, `rowId`, `density`, `striped`,
+  `loading`, `error`, `reorderColumns`, `pinColumns`, `rowClass`, `cellClass`, `ariaLabel`,
   `ariaLabelledby`.
+- Column groups: declare `columnGroups` as a flat list (`{ id, header, parent? }`) and set
+  `columnGroup` on each column to its innermost group. The grid draws one header row per level
+  above the column headers; a group split by a move or a pin side shows its label over each
+  part. Group headers are reached with Up from a column header.
 - Two-way models, which the grid writes once per finished user action: `sort`, `widths`,
   `order`, `visibility`, `pinning`. Bind them to keep the state, for example in storage.
 - Output: `apiReady` gives a `WjGridApi`.

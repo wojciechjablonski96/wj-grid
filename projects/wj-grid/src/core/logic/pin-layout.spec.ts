@@ -2,6 +2,7 @@ import {
   NO_PIN_LAYOUT,
   PinnedColumn,
   chosenSides,
+  fragmentPin,
   pinSideOf,
   pinSideOrder,
   pinLayout,
@@ -162,5 +163,34 @@ describe('pinSideOf', () => {
 
   it('puts unknown ids with the unpinned', () => {
     expect([...pinSideOf(ids('ZBC'), sides, 'B')]).toEqual(['Z', 'B', 'C']);
+  });
+});
+
+describe('fragmentPin (#264)', () => {
+  const layout = pinLayout(columnsOf(4, 6, 10, 3, 5), sidesOf('ABCDE', 'ss-ee'), 100);
+
+  it("sticks a start fragment at its first column's inset, at the edge with its last", () => {
+    expect(fragmentPin('A', 'B', layout)).toEqual({
+      pin: 'start',
+      pinEdge: true,
+      insetStart: 0,
+      insetEnd: null,
+    });
+    expect(fragmentPin('A', 'A', layout).pinEdge).toBe(false);
+  });
+
+  it("sticks an end fragment at its last column's inset, at the edge with its first", () => {
+    expect(fragmentPin('D', 'E', layout)).toEqual({
+      pin: 'end',
+      pinEdge: true,
+      insetStart: null,
+      insetEnd: 0,
+    });
+    expect(fragmentPin('E', 'E', layout)).toMatchObject({ pinEdge: false, insetEnd: 0 });
+  });
+
+  it('leaves an unpinned fragment, or one of a paused side, scrolling', () => {
+    expect(fragmentPin('C', 'C', layout).pin).toBeNull();
+    expect(fragmentPin('A', 'B', NO_PIN_LAYOUT).pin).toBeNull();
   });
 });

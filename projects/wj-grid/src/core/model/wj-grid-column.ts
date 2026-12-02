@@ -80,8 +80,8 @@ export interface WjGridCellContext<T> {
  * - Safe as grid-wide defaults: keys that mean the same on every column (`sortable`,
  *   `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`). Not safe: keys that depend on a
  *   column's data or `type` (`field`, `value`, `format`, `compare`, `align`, `width`,
- *   `rowHeader`, `hideBelow`, `visible`, `pinned`). A grid-wide `sortable: true` also reaches columns with
- *   no `field` or `value`: turn it off there. `hideable` has no effect on the always-shown
+ *   `rowHeader`, `hideBelow`, `visible`, `pinned`, `columnGroup`). A grid-wide `sortable: true`
+ *   also reaches columns with no `field` or `value`: turn it off there. `hideable` has no effect on the always-shown
  *   column.
  * - "Type" means `WjGridColumnType` only. Column definitions stored as JSON name their presets;
  *   the app looks the names up in its own `Record<string, ColumnPreset>` before the columns
@@ -194,4 +194,11 @@ export interface WjGridColumn<T> {
    * order of the rows input.
    */
   readonly compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
+  /**
+   * The id of the column's innermost group, among the grid's `columnGroups`: its header spans
+   * the column, and the group's parents stack above it. Moving the column never changes its
+   * group: moved away from the other columns of the group, the group is drawn once per piece.
+   * An unknown id is ignored, with a warning in development. No group by default.
+   */
+  readonly columnGroup?: string;
 }

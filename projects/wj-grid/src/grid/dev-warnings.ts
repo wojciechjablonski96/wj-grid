@@ -1,12 +1,15 @@
 import { Signal, afterNextRender, effect } from '@angular/core';
+import { PlannedGroup, chainOf } from '../core/logic/column-groups';
 import { duplicateIds } from '../core/logic/column-order';
 import { usableWidth } from '../core/logic/resize-width';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
+import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 
 /** The inputs and computeds the dev-mode checks read. */
 export interface DevWarningInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
   readonly order: Signal<readonly string[]>;
   readonly widths: Signal<Readonly<Record<string, number>>>;
   readonly ariaLabel: Signal<string | undefined>;
@@ -21,7 +24,8 @@ export interface DevWarningInputs<T> {
 
 /**
  * Warns, in dev mode, about inputs the grid corrects or ignores: duplicate row keys, widths it
- * ignores or clamps, a repeated order, a hidden column the user cannot show, no accessible name.
+ * ignores or clamps, a repeated order, a hidden column the user cannot show, column groups it
+ * cannot draw, no accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -37,6 +41,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfBadWidths(inputs, warnOnce);
   warnOfRepeatedOrder(inputs, warnOnce);
   warnOfUnhideableHiddenColumn(inputs, warnOnce);
+  warnOfBadColumnGroups(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -136,6 +141,112 @@ function warnOfUnhideableHiddenColumn<T>(inputs: DevWarningInputs<T>, warnOnce: 
       }
     }
   });
+}
+
+/** Groups the header cannot draw as declared (#264): each problem once. */
+function warnOfBadColumnGroups<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    for (const problem of columnGroupProblems(inputs.columns(), inputs.columnGroups())) {
+      warnOnce(problem.key, problem.message);
+    }
+  });
+}
+
+/**
+ * A repeated group id, a column or a parent naming an unknown group, a cycle of parents, and a
+ * group with no column in it or in a group under it.
+ */
+export function columnGroupProblems<T>(
+  columns: readonly WjGridColumn<T>[],
+  groups: readonly WjGridColumnGroup[],
+): readonly Warning[] {
+  const byId = new Map<string, PlannedGroup>();
+  const problems: Warning[] = [];
+  for (const group of groups) {
+    if (byId.has(group.id)) {
+      problems.push({
+        key: `group-duplicate:${group.id}`,
+        message: `wj-grid: column group "${group.id}" is declared twice; the first wins.`,
+      });
+    } else {
+      byId.set(group.id, { header: group.header, parent: group.parent });
+    }
+  }
+  return [
+    ...problems,
+    ...unknownGroupProblems(columns, byId),
+    ...cycleProblems(byId),
+    ...emptyGroupProblems(columns, byId),
+  ];
+}
+
+function unknownGroupProblems<T>(
+  columns: readonly WjGridColumn<T>[],
+  groups: ReadonlyMap<string, PlannedGroup>,
+): Warning[] {
+  const problems: Warning[] = [];
+  for (const { id, columnGroup } of columns) {
+    if (columnGroup !== undefined && !groups.has(columnGroup)) {
+      problems.push({
+        key: `group-unknown:${id}`,
+        message: `wj-grid: column "${id}" names an unknown column group "${columnGroup}"; it has no group.`,
+      });
+    }
+  }
+  for (const [id, { parent }] of groups) {
+    if (parent !== undefined && !groups.has(parent)) {
+      problems.push({
+        key: `group-parent:${id}`,
+        message: `wj-grid: column group "${id}" names an unknown parent "${parent}"; it is drawn at the top.`,
+      });
+    }
+  }
+  return problems;
+}
+
+/** Each cycle of parents once, named by its ids from the first one met. */
+function cycleProblems(groups: ReadonlyMap<string, PlannedGroup>): Warning[] {
+  const reported = new Set<string>();
+  const problems: Warning[] = [];
+  for (const id of groups.keys()) {
+    const cycle = cycleFrom(id, groups);
+    if (cycle.length > 0 && !cycle.some((member) => reported.has(member))) {
+      cycle.forEach((member) => reported.add(member));
+      problems.push({
+        key: `group-cycle:${cycle[0]}`,
+        message: `wj-grid: column groups ${cycle.map((member) => `"${member}"`).join(', ')} are each other's parents; the chain is cut.`,
+      });
+    }
+  }
+  return problems;
+}
+
+/** The ids of the cycle the parents of `id` run into, or none. */
+function cycleFrom(id: string, groups: ReadonlyMap<string, PlannedGroup>): readonly string[] {
+  const chain: string[] = [];
+  let current: string | undefined = id;
+  while (current !== undefined && groups.has(current)) {
+    const seen = chain.indexOf(current);
+    if (seen >= 0) {
+      return chain.slice(seen);
+    }
+    chain.push(current);
+    current = groups.get(current)!.parent;
+  }
+  return [];
+}
+
+function emptyGroupProblems<T>(
+  columns: readonly WjGridColumn<T>[],
+  groups: ReadonlyMap<string, PlannedGroup>,
+): Warning[] {
+  const used = new Set(columns.flatMap((column) => chainOf(column.columnGroup, groups)));
+  return [...groups.keys()]
+    .filter((id) => !used.has(id))
+    .map((id) => ({
+      key: `group-empty:${id}`,
+      message: `wj-grid: column group "${id}" has no column; it is not drawn.`,
+    }));
 }
 
 /** No accessible name, and a `hideBelow` on the column that never hides. */

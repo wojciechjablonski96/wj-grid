@@ -9,8 +9,51 @@
   [attr.aria-busy]="loading() || null"
   [style.--wj-grid-row-height.rem]="rowHeight()"
   [style.min-width.rem]="columnModel.tableMinWidth()"
+  [style.--wj-grid-pin-start-internal.rem]="columnModel.pinLayout().start"
 >
   <div class="header-rows" role="rowgroup">
+    <!-- The group rows (#264): a group cell is a header but not a column, so it carries
+         data-wj-grid-group, never data-wj-grid-cell, and no column feature reaches it (D11). -->
+    @for (groupRow of groupRows(); track $index) {
+      <div
+        class="row header group-row"
+        role="row"
+        [attr.aria-rowindex]="$index + 1"
+        [style.--wj-grid-row-height.rem]="headerHeight()"
+      >
+        @for (item of groupRow; track item.key) {
+          @if (item.kind === 'group') {
+            <div
+              class="cell group-cell"
+              role="columnheader"
+              [attr.data-wj-grid-group]="item.key"
+              [attr.aria-colindex]="item.colIndex"
+              [attr.aria-colspan]="item.span"
+              [tabindex]="tabIndexOfGroup(item.key)"
+              [style.flex]="`0 0 ${item.width}rem`"
+              [class.stuck]="item.pin !== null"
+              [class.pin-edge]="item.pinEdge"
+              [attr.data-pin]="item.pin"
+              [style.inset-inline-start.rem]="item.insetStart"
+              [style.inset-inline-end.rem]="item.insetEnd"
+            >
+              <span class="header-text group-label">{{ item.header }}</span>
+            </div>
+          } @else {
+            <div
+              class="cell spacer"
+              aria-hidden="true"
+              [style.flex]="`0 0 ${item.width}rem`"
+              [class.stuck]="item.pin !== null"
+              [class.pin-edge]="item.pinEdge"
+              [attr.data-pin]="item.pin"
+              [style.inset-inline-start.rem]="item.insetStart"
+              [style.inset-inline-end.rem]="item.insetEnd"
+            ></div>
+          }
+        }
+      </div>
+    }
     <div
       class="row header"
       role="row"

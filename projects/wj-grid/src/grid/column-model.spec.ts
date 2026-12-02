@@ -2,6 +2,7 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
+import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import { ColumnModel } from './column-model';
 
 interface Row {
@@ -19,9 +20,11 @@ function setUp(columns: WjGridColumn<Row>[] = [NAME, CITY, NOTE]) {
   const widths = signal<Readonly<Record<string, number>>>({});
   const hostWidth = signal(0);
   const contentWidth = signal(0);
+  const columnGroups = signal<readonly WjGridColumnGroup[]>([]);
   const model = new ColumnModel<Row>(
     {
       columns: signal(columns),
+      columnGroups,
       reorderColumns: signal(true),
       pinColumns: signal(true),
       hostWidth,
@@ -32,7 +35,17 @@ function setUp(columns: WjGridColumn<Row>[] = [NAME, CITY, NOTE]) {
     { order, visibility, pinning, widths },
   );
   const shownIds = () => model.resolved().map((column) => column.id);
-  return { model, order, visibility, pinning, widths, hostWidth, contentWidth, shownIds };
+  return {
+    model,
+    order,
+    visibility,
+    pinning,
+    widths,
+    hostWidth,
+    contentWidth,
+    columnGroups,
+    shownIds,
+  };
 }
 
 describe('ColumnModel', () => {
@@ -89,6 +102,56 @@ describe('ColumnModel', () => {
       contentWidth.set(960);
 
       expect(model.solvedWidths()).toEqual([12, 24, 24]);
+    });
+  });
+
+  describe('header plan (#264)', () => {
+    const PLACE: WjGridColumnGroup = { id: 'place', header: 'Place' };
+    const GROUPED = [NAME, { ...CITY, columnGroup: 'place' }, { ...NOTE, columnGroup: 'place' }];
+
+    it('has the leaf row alone without groups, and until the grid is measured', () => {
+      const { model, columnGroups, contentWidth } = setUp(GROUPED);
+      expect(model.headerPlan().rowCount).toBe(1);
+
+      columnGroups.set([PLACE]);
+      expect(model.headerPlan().rowCount).toBe(1);
+
+      contentWidth.set(1280);
+      expect(model.headerPlan().rowCount).toBe(2);
+    });
+
+    it('spans the shown columns of each group, split at a pin side', () => {
+      const { model, columnGroups, contentWidth, hostWidth, pinning } = setUp(GROUPED);
+      columnGroups.set([PLACE]);
+      contentWidth.set(1280);
+      hostWidth.set(1280);
+      pinning.set({ note: 'start' });
+
+      expect(model.headerPlan().groupRows[0].map((item) => [item.kind, item.side])).toEqual([
+        ['group', 'start'],
+        ['spacer', 'none'],
+        ['group', 'none'],
+      ]);
+    });
+
+    it('keeps the first of repeated group ids', () => {
+      const { model, columnGroups, contentWidth } = setUp(GROUPED);
+      columnGroups.set([PLACE, { id: 'place', header: 'Other' }]);
+      contentWidth.set(1280);
+
+      const cell = model.headerPlan().groupRows[0][1];
+      expect(cell.kind === 'group' && cell.header).toBe('Place');
+    });
+
+    it('stops at the plan when a resize moves no group cell', () => {
+      const { model, columnGroups, contentWidth } = setUp(GROUPED);
+      columnGroups.set([PLACE]);
+      contentWidth.set(1280);
+      const before = model.headerPlan();
+
+      contentWidth.set(1000);
+
+      expect(model.headerPlan()).toBe(before);
     });
   });
 

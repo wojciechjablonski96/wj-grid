@@ -28,7 +28,10 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
    */
   onKey(event: KeyboardEvent): KeyOutcome {
     const active = this.port.focus.active();
-    const header = active?.row === 0 ? this.port.columnModel.resolved()[active.column] : undefined;
+    const header =
+      active?.kind === 'cell' && active.row === 0
+        ? this.port.columnModel.resolved()[active.column]
+        : undefined;
     if (hasCtrlMetaOrAlt(event) || event.key !== 'Enter' || !header?.source.sortable) {
       return 'pass';
     }

@@ -164,7 +164,9 @@ export class ResizeMode<T> {
   /** The column of the active cell when it is a header cell. */
   private activeHeader(): WjGridResolvedColumn<T> | undefined {
     const active = this.port.focus.active();
-    return active?.row === 0 ? this.port.columnModel.resolved()[active.column] : undefined;
+    return active?.kind === 'cell' && active.row === 0
+      ? this.port.columnModel.resolved()[active.column]
+      : undefined;
   }
 
   /** Shows the stepped width; a step is announced after the keys stop, a limit at once. */

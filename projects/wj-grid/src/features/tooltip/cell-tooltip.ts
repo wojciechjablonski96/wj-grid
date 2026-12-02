@@ -86,9 +86,12 @@ export class CellTooltip<T> implements TooltipCommands {
     }
   }
 
-  /** A text cell (no template) or a header of this grid whose text is cut off, else null. */
+  /**
+   * A text cell (no template), a header or a group header of this grid whose text is cut off,
+   * else null.
+   */
   tooltipTarget(target: EventTarget | null): HTMLElement | null {
-    const cell = this.port.ownCell(target);
+    const cell = this.port.ownFocusTarget(target);
     if (!cell) {
       return null;
     }
@@ -96,7 +99,8 @@ export class CellTooltip<T> implements TooltipCommands {
     if (!header && this.port.columnModel.resolved()[Number(cell.dataset['col'])]?.cell) {
       return null;
     }
-    // A header's text sits in its own span, next to the sort indicator: measure that.
+    // A header's text sits in its own span, next to the sort indicator, and a group header's in
+    // its sticky label: measure that.
     const text = header ? cell.querySelector<HTMLElement>('.header-text') : null;
     return isTruncated(text ?? cell) ? cell : null;
   }

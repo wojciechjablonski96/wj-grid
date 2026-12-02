@@ -24,7 +24,7 @@ function setUp() {
   const grid = {
     host,
     tooltip: () => new ElementRef(tip),
-    ownCell: (target: EventTarget | null) =>
+    ownFocusTarget: (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLElement>('[data-col]') : null,
     columnModel: { resolved: () => [{}] },
     isRtl: () => false,

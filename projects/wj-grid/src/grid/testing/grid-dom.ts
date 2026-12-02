@@ -109,6 +109,24 @@ export function headerCell(name: string): HTMLElement {
   );
 }
 
+/** The group header whose text is `name`; the first, when the group is drawn in pieces (#264). */
+export function groupCell(name: string): HTMLElement {
+  return found(
+    Array.from(grid().querySelectorAll<HTMLElement>('[data-wj-grid-group]')).find(
+      (group) => group.textContent!.trim() === name,
+    ),
+    `group header "${name}"`,
+  );
+}
+
+/** The header row at `aria-rowindex` `ariaRowIndex`, from 1 at the top. */
+export function headerRow(ariaRowIndex: number): HTMLElement {
+  return found(
+    grid().querySelector<HTMLElement>(`.header-rows > [aria-rowindex="${ariaRowIndex}"]`),
+    `header row ${ariaRowIndex}`,
+  );
+}
+
 /** The cell at `aria-rowindex` `ariaRowIndex` (the header row is 1) and column index `column`. */
 export function cell(ariaRowIndex: number, column: number): HTMLElement {
   return found(
@@ -146,12 +164,17 @@ export function description(element: HTMLElement): string {
     .join(' | ');
 }
 
+/** The leaf header row: the last header row, under any group rows. */
+function leafHeaderRow(): HTMLElement {
+  return found(grid().querySelector<HTMLElement>('.header:not(.group-row)'), 'the header row');
+}
+
 export function inResizeMode(): boolean {
-  return found(grid().querySelector('.header'), 'the header row').classList.contains('resize-mode');
+  return leafHeaderRow().classList.contains('resize-mode');
 }
 
 export function inMoveMode(): boolean {
-  return found(grid().querySelector('.header'), 'the header row').classList.contains('move-mode');
+  return leafHeaderRow().classList.contains('move-mode');
 }
 
 /** The menu glyph of header `name`, or null when its column has no menu. */

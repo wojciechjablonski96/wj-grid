@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { NO_HEADER_PLAN } from '../../core/logic/column-groups';
 import { GridFocus } from './grid-focus';
 
 /** The grid context, named through the constructor: a feature spec does not import grid/. */
@@ -38,8 +39,9 @@ function setUp() {
     host,
     injector: { get: () => ({ onDestroy: (fn: () => void) => destroyCallbacks.push(fn) }) },
     rowKeys,
-    columnModel: { resolved: () => ids.map((id) => ({ id })) },
+    columnModel: { resolved: () => ids.map((id) => ({ id })), headerPlan: () => NO_HEADER_PLAN },
     activeAt: ({ row, column }: { row: number; column: number }) => ({
+      kind: 'cell' as const,
       row,
       column,
       rowKey: row > 0 ? rowKeys()[row - 1] : null,
@@ -48,7 +50,10 @@ function setUp() {
     }),
     cellAt: (row: number, column: number) => cells.get(`${row},${column}`) ?? null,
     headerCellOf: () => null,
+    groupCellAt: () => null,
     ownCell: (target: EventTarget | null) =>
+      target instanceof Element ? target.closest<HTMLElement>('[data-wj-grid-cell]') : null,
+    ownFocusTarget: (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLElement>('[data-wj-grid-cell]') : null,
     gestures: { tooltipSuppressed: () => false, current: () => gesture },
     cellTooltip: { tooltipTarget: () => null, showTooltip: vi.fn(), hideIfOpen: vi.fn() },

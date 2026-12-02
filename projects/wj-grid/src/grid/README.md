@@ -40,7 +40,8 @@ Behaviour that must not move:
   that closes the menu of such a column, so a gesture ends before the menu closes. A comment
   above the `WjGrid` constructor points here, and `registration-order.spec.ts` fails if the two
   are swapped.
-- The custom `equal` functions stay as they are: `sameLayout` and `samePinLayout` in
+- The custom `equal` functions stay as they are: `sameLayout`, `samePinLayout`, `sameWidths` and
+  `sameHeaderPlan` in
   `column-model.ts`, and the sort signature and the visible range in `row-model.ts`. They stop
   a change that gives the same result from rendering again.
 

@@ -28,6 +28,11 @@ $header-border-color: var(--wj-grid-header-border-color, light-dark(#77767f, #91
 $header-hover-background: var(--wj-grid-header-hover-background, light-dark(#e2e2e9, #38383e));
 $header-sorted-color: var(--wj-grid-header-sorted-color, inherit);
 
+// Group header cells (#264): the header's look unless set.
+$group-header-background: var(--wj-grid-group-header-background, #{$header-background});
+$group-header-border-color: var(--wj-grid-group-header-border-color, #{$header-border-color});
+$group-header-font-weight: var(--wj-grid-group-header-font-weight, #{$header-font-weight});
+
 // Body rows.
 $row-stripe-background: var(--wj-grid-row-stripe-background, light-dark(#f6f6fa, #232327));
 $row-hover-background: var(--wj-grid-row-hover-background, light-dark(#e8e8ee, #34343a));

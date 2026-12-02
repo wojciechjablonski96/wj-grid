@@ -4,7 +4,8 @@ import { WJ_GRID_EN } from '../core/i18n/wj-grid-texts';
 import { resolveColumn } from '../core/logic/resolve-column';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { MockInstance } from 'vitest';
-import { DevWarningInputs, warnInDevMode } from './dev-warnings';
+import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import { DevWarningInputs, columnGroupProblems, warnInDevMode } from './dev-warnings';
 
 /*
  * The dev-mode width warnings, each logged once per column and value. The other warnings are
@@ -26,6 +27,7 @@ const NAME: WjGridColumn<Row> = {
 function inputsWith(widths: Signal<Readonly<Record<string, number>>>): DevWarningInputs<Row> {
   return {
     columns: signal([NAME]),
+    columnGroups: signal([]),
     order: signal([]),
     widths,
     ariaLabel: signal('People'),
@@ -74,5 +76,69 @@ describe('warnInDevMode widths (ADR-0007)', () => {
     expect(warnings('outside its bounds')).toEqual([
       'wj-grid: column "name" has a width outside its bounds; it is clamped.',
     ]);
+  });
+});
+
+describe('columnGroupProblems (#264)', () => {
+  const PHONE: WjGridColumn<Row> = { id: 'phone', header: 'Phone', columnGroup: 'contact' };
+  const CONTACT: WjGridColumnGroup = { id: 'contact', header: 'Contact' };
+
+  function keys(columns: WjGridColumn<Row>[], groups: WjGridColumnGroup[]): string[] {
+    return columnGroupProblems(columns, groups).map((problem) => problem.key);
+  }
+
+  it('finds nothing in well-formed groups', () => {
+    const people = { id: 'people', header: 'People' };
+
+    expect(keys([NAME, PHONE], [people, { ...CONTACT, parent: 'people' }])).toEqual([]);
+  });
+
+  it('warns of a repeated group id', () => {
+    expect(keys([PHONE], [CONTACT, CONTACT])).toEqual(['group-duplicate:contact']);
+  });
+
+  it('warns of a column naming an unknown group', () => {
+    expect(keys([{ ...NAME, columnGroup: 'nowhere' }], [])).toEqual(['group-unknown:name']);
+  });
+
+  it('warns of a parent naming an unknown group', () => {
+    expect(keys([PHONE], [{ ...CONTACT, parent: 'nowhere' }])).toEqual(['group-parent:contact']);
+  });
+
+  it('warns of a cycle of parents once, naming its groups', () => {
+    const problems = columnGroupProblems(
+      [PHONE],
+      [
+        { ...CONTACT, parent: 'a' },
+        { id: 'a', header: 'A', parent: 'b' },
+        { id: 'b', header: 'B', parent: 'a' },
+      ],
+    );
+
+    expect(problems.map((problem) => problem.key)).toEqual(['group-cycle:a']);
+    expect(problems[0].message).toContain('"a", "b"');
+  });
+
+  it('warns of a group that is its own parent', () => {
+    expect(keys([PHONE], [{ ...CONTACT, parent: 'contact' }])).toEqual(['group-cycle:contact']);
+  });
+
+  it('warns of a group with no column in it or under it', () => {
+    expect(keys([NAME], [CONTACT])).toEqual(['group-empty:contact']);
+  });
+
+  it('logs each problem once through warnInDevMode', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const groups = signal<readonly WjGridColumnGroup[]>([CONTACT, CONTACT]);
+    TestBed.runInInjectionContext(() =>
+      warnInDevMode({ ...inputsWith(signal({})), columnGroups: groups }),
+    );
+    TestBed.tick();
+    groups.set([CONTACT, CONTACT]);
+    TestBed.tick();
+
+    const logged = warn.mock.calls.filter(([message]) => String(message).includes('twice'));
+    expect(logged).toHaveLength(1);
+    vi.restoreAllMocks();
   });
 });

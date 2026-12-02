@@ -17,13 +17,28 @@ export interface GridPosition {
   readonly column: number;
 }
 
-/** The active cell: the grid's single Tab stop, whether or not the grid has focus. */
-export interface ActiveCell extends GridPosition {
+/** A leaf header or a body cell as the active cell: logical row 0 is the leaf header row. */
+export interface CellFocus extends GridPosition {
+  readonly kind: 'cell';
   /** The row's key, `null` on the header row. */
   readonly rowKey: unknown;
   readonly columnId: string;
   readonly mode: GridMode;
 }
+
+/**
+ * A group cell as the active cell (#264, D2): its group and the origin column, one of the
+ * columns the active fragment spans. A group cell has no interaction mode.
+ */
+export interface GroupFocus {
+  readonly kind: 'group';
+  readonly groupId: string;
+  readonly originColumnId: string;
+  readonly mode: 'navigation';
+}
+
+/** The active cell: the grid's single Tab stop, whether or not the grid has focus. */
+export type ActiveCell = CellFocus | GroupFocus;
 
 export interface GridDims {
   /** Data rows; logical rows run from 0 to `rowCount`. */
@@ -119,11 +134,11 @@ function ctrlJump(key: string, dims: GridDims): GridPosition | null {
  * the same cell merely changed index. Unchanged input returns the same object.
  */
 export function recoverFocus(
-  active: ActiveCell | null,
+  active: CellFocus | null,
   rowKeys: readonly unknown[],
   columnIds: readonly string[],
   moved: boolean,
-): ActiveCell | null {
+): CellFocus | null {
   if (columnIds.length === 0) {
     return null;
   }
@@ -144,7 +159,7 @@ export function recoverFocus(
  * The header stays the header, unless rows arrived before the user moved; a data row is found by
  * its key, else kept at its index clamped to the new count.
  */
-function recoveredRow(active: ActiveCell, rowKeys: readonly unknown[], moved: boolean): number {
+function recoveredRow(active: CellFocus, rowKeys: readonly unknown[], moved: boolean): number {
   if (active.row === 0) {
     return !moved && rowKeys.length > 0 ? 1 : 0;
   }
@@ -153,7 +168,7 @@ function recoveredRow(active: ActiveCell, rowKeys: readonly unknown[], moved: bo
 }
 
 /** The column found by its id, else kept at its index clamped to the new count. */
-function recoveredColumn(active: ActiveCell, columnIds: readonly string[]): number {
+function recoveredColumn(active: CellFocus, columnIds: readonly string[]): number {
   const index = columnIds.indexOf(active.columnId);
   return index >= 0 ? index : Math.min(active.column, columnIds.length - 1);
 }
@@ -172,8 +187,9 @@ function cellAt(
   rowKeys: readonly unknown[],
   columnIds: readonly string[],
   mode: GridMode,
-): ActiveCell {
+): CellFocus {
   return {
+    kind: 'cell',
     row,
     column,
     rowKey: row > 0 ? rowKeys[row - 1] : null,

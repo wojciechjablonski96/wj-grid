@@ -33,6 +33,8 @@ export interface ColumnChooserPort<T> {
   /** Late-bound: the header menu is built after the chooser. */
   readonly menuStatus: Pick<MenuStatus, 'close'>;
   cellAt(row: number, column: number): HTMLElement | null;
+  /** The element of a group cell: the fragment of `groupId` over `originColumnId`. */
+  groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;
   headerCellOf(columnId: string): HTMLElement | null;
   isRtl(): boolean;
 }

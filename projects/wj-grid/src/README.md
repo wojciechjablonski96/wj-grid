@@ -52,7 +52,8 @@ The other coding rules, and the size and complexity limits lint checks, are in
 What `public-api.ts` exports:
 
 - `WjGrid<T>` (`grid/wj-grid.ts`): selector `wj-grid`.
-  - Inputs: `columns` and `rows` (required; `rows` is an array or a `Signal`), `rowId`, `density`
+  - Inputs: `columns` and `rows` (required; `rows` is an array or a `Signal`), `columnGroups`
+    (`WjGridColumnGroup[]`, default `[]`), `rowId`, `density`
     (`WjGridDensity`, default `'comfortable'`), `striped`, `loading`, `error`, `reorderColumns`,
     `pinColumns`, `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`.
   - Models: `sort` (`WjGridSortKey[]`, default `[]`), `widths` (rem by column id, `{}`), `order`
@@ -69,7 +70,9 @@ What `public-api.ts` exports:
   (`core/model/wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
   `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowHeader`, `hideBelow`,
-  `visible`, `hideable`, `sortable`, `compare`).
+  `visible`, `hideable`, `sortable`, `compare`, `columnGroup`).
+- `WjGridColumnGroup` (`core/model/wj-grid-column-group.ts`): a column group (`id`, `header`,
+  `parent?`); a column joins its innermost group through `columnGroup` (#264).
 - Column presets (spread, grid-wide `map`) are an app pattern documented in the TSDoc of
   `WjGridColumn`, not package API.
 - `WjGridIntl` (`core/i18n/wj-grid-intl.ts`): root service with computed `texts` and `locale`, and
@@ -137,8 +140,12 @@ Internal pure helpers:
   `EDGE_SCROLL_SPEED`; types `MoveTarget`, `MoveSide`, `MoveDirection`, `MoveEffect`,
   `MoveKeyResult`, `HeaderBounds`.
 - `core/logic/pin-layout.ts`: `chosenSides`, `pinSideOrder`, `pinLayout`, `samePinLayout`,
-  `wouldPause`, `pinSideOf`, `PIN_SHARE`, `NO_PIN_LAYOUT`; types `PinSide`, `PinnedColumn`,
-  `PinLayout`.
+  `wouldPause`, `pinSideOf`, `fragmentPin`, `PIN_SHARE`, `NO_PIN_LAYOUT`; types `PinSide`,
+  `PinnedColumn`, `PinLayout`, `FragmentPin`.
+- `core/logic/column-groups.ts`: `headerPlan`, `chainOf`, `sameHeaderPlan`, `NO_HEADER_PLAN`;
+  types `HeaderPlan`, `GroupCell`, `Spacer`, `GroupRowItem`, `PlannedColumn`, `PlannedGroup`.
+- `core/logic/group-navigation.ts`: `nextGroupCell`, `activeFragment`, `recoverGroupFocus`,
+  `focusOnFragment`, `fragmentKeyOf`; types `GroupPosition`, `PlacedFragment`.
 - `core/logic/resize-width.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`,
   `applyResizeKey`, `usableWidth`, and `measureFit` (reads the DOM); types `ResizeModeState`,
   `ResizeEffect`, `ResizeKeyResult`.
@@ -151,7 +158,7 @@ Internal pure helpers:
 - `core/contracts/gesture-owner.ts`: `GestureOwner`, `GestureOwnerBase`, `DRAG_THRESHOLD`.
 - `core/contracts/key-handler.ts`: `KeyHandler`, `KeyOutcome`.
 - `core/logic/grid-navigation.ts`: `nextCell`, `recoverFocus`, `pageRows`, `RESERVED`; types
-  `GridMode`, `GridPosition`, `ActiveCell`, `GridDims`, `KeyMods`.
+  `GridMode`, `GridPosition`, `ActiveCell` (`CellFocus | GroupFocus`), `GridDims`, `KeyMods`.
 - `core/logic/placement.ts`: `isTruncated`, `placeTooltip`, `placeMenu`; types `Size`, `Box`.
 - `core/logic/grid-widgets.ts`: `parkWidgets`, `widgetsOf`, `unparkWidgets`, `reparkWidgets`.
 - `core/logic/resolve-column.ts`: `resolveColumn`, `WjGridResolvedColumn`, `WjGridBounds`,
@@ -282,6 +289,11 @@ The grid is in one mode at a time. What a key does in each mode:
   - Enter or Tab confirm, Escape cancels.
 - **Move mode**: arrows step one shown column, Home and End go to the edge of the pin side,
   Enter or Tab confirm, Escape cancels.
+- **On a group cell** (#264): Up goes to the parent group, Down to the child group over the
+  origin column or to its leaf header, Left and Right to the previous or next group cell of the
+  row, Home and End to the row's first and last; Up on a leaf header goes to its innermost
+  group; Ctrl+Home goes to the top-left header cell. Sort, menu, resize and move keys do
+  nothing on a group cell.
 - **Resize press or column press** (a pointer is down): Escape cancels, and every other key
   waits.
 - **Header menu and column chooser**: their own popovers handle their keys (see their READMEs).
@@ -342,9 +354,16 @@ handle the keys inside their own popovers. The specs marked
   `core/logic/grid-widgets.ts` (original `tabindex` kept in `data-wj-grid-tabindex`, `inert` never
   used).
 - The header rows sit in one sticky `role="rowgroup"` (`.header-rows`), before the body's
-  rowgroup. `GridView.headerRowCount` (1 today) sets `aria-rowcount` and the data rows'
+  rowgroup: the group rows of the header plan, then the leaf row. `GridView.headerRowCount`
+  (`headerPlan().rowCount`) sets `aria-rowcount` and the data rows'
   `aria-rowindex`; `headerBlockHeight` (the count times the header row's height) sets the host's
   `scroll-padding-top` and the page size of PageUp and PageDown.
+- Column groups (#264): `order`, `visibility`, `pinning` and `widths` hold leaf column ids
+  only; moving never changes a column's group, only `columns` does. The header plan and the
+  widths are derived from data only, never from the DOM. Data row indices do not depend on the
+  number of header rows. A group with no shown column is not drawn. A group cell triggers no
+  column feature (sort, resize, move, menu, drag) and carries `data-wj-grid-group` (its
+  fragment key), never `data-wj-grid-cell`. `GridFocus` writes group focus too.
 - `nextCell`: logical row 0 is the header; arrows clamp and never wrap, Left/Right swap in RTL;
   Alt+key is left to the content; PageUp never goes from a data row to the header.
 - The always-shown column (`alwaysShown`: the first `rowHeader` column, else the first declared

@@ -206,8 +206,8 @@ menu on groups (#449), groups in the column chooser (#450) and group header cust
 ## Open Questions
 
 - **D8. Description of split fragments:** whether each fragment of a split group gets a
-  "part n of m" description (a new `WjGridIntl` key, English and Italian). Decided in PR 1, before
-  it merges, from the screen-reader check (§ 9).
+  "part n of m" description (a new `WjGridIntl` key, English and Italian). Decided in PR 1: no
+  description (Decisions, D8).
 
 ## Decisions
 
@@ -220,7 +220,7 @@ menu on groups (#449), groups in the column chooser (#450) and group header cust
 | D5  | One shown-set function with a fixed order of reasons: always-shown, then too narrow (`hideBelow`), then hidden by the user (`visibility`), then hidden by collapse. Collapse never writes `visibility` and hides nothing unless collapse applies; the always-shown column ignores collapse. Whether collapse applies is decided without `hideBelow`, so a narrower grid never shows more columns than a wider one; a group whose remaining columns are all hidden by `hideBelow` is not drawn, like any other group. |
 | D6  | The leaf header stays in the leaf row. Above a column with a shorter chain, each group row has a spacer: `aria-hidden`, not focusable, with the header background and no bottom border. |
 | D7  | A group is split at the boundaries of the chosen pin sides, also while a side is paused, so pausing and resuming a side never changes the fragments. Fragments change only when the shown columns or their order change, which includes a column hidden by `hideBelow`. |
-| D8  | Open: decided in PR 1 from the screen-reader check of § 9. |
+| D8  | No "part n of m" description: each fragment is its own column header with the group's label and its own indices ([screen-reader spike](../analysis/spikes/wj-grid-264-screen-readers/README.md)). Reopened if the manual NVDA, JAWS and VoiceOver pass disagrees. |
 | D9  | Fragment key: `groupId` plus the fragment's ordinal among that group's fragments (`contact#0`). It is used to track DOM nodes and to find the element of the active fragment in the current render, never to store focus. |
 | D10 | Group cells do not answer column features in #264: no sort, resize, move, menu or drag. Enter toggles a group when collapse applies (PR 2) and does nothing otherwise. A press on a group cell while move mode or resize mode is on confirms the mode, like a press anywhere outside a leaf header today. |
 | D11 | DOM contract: group cells and spacers carry neither `data-wj-grid-cell`, `data-row` nor `data-col`, so the gesture, widget-parking and measuring paths, which select on `data-wj-grid-cell`, ignore them without a new check. A group cell carries `data-wj-grid-group` set to its fragment key. The focus layer (`KeyRouter`, `GridFocus`, `CellTooltip`) selects on a second accessor, `ownFocusTarget`, that matches `[data-wj-grid-cell], [data-wj-grid-group]` (§ 6). |
@@ -494,25 +494,33 @@ to each:
 - `groupCellAt(groupId, originColumnId)`: the element of the active fragment, found by its key
   (D9) in the current header plan.
 
-They are exposed on `FocusPort`, `TooltipPort` and `KeyRouterDeps`. `ownCell` keeps matching leaf
+They are exposed on `FocusPort`, `TooltipPort`, `ColumnChooserPort` (`groupCellAt` only) and
+`KeyRouterDeps`. `ownCell` keeps matching leaf
 and body cells only, so gestures, widget parking and measuring ignore group cells (D11).
 
-**Group focus** lives in a new `features/focus/group-focus.ts`, used by `GridFocus`, which stays
-the only writer of focus state. `FocusCommands` gains `activateGroup(groupId, originColumnId,
-options?)`. `FocusPort.columnModel` picks `headerPlan` as well as `resolved`.
+**Group focus** is pure logic in `core/logic/group-navigation.ts` (`activeFragment`,
+`focusOnFragment` for the pointer, `fragmentKeyOf` for the element), used by `GridFocus`, which
+stays the only writer of focus state; no separate `group-focus.ts` was needed. `FocusCommands`
+gains `activateGroup(groupId, originColumnId, options?)`. `FocusPort.columnModel` picks
+`headerPlan` as well as `resolved`.
 
-**Routing.** `KeyRouter.route` accepts a target that is `ownCell(target) ?? ownFocusTarget(target)`;
-the check `event.target !== cell` uses that element. `GridFocus.onKey` calls `nextGroupCell` when
-the active cell is a group, and for Up on a leaf header; every other key goes through `nextCell`
-as today. `GridFocus.onFocusIn` and `onFocusLeft` resolve group targets the same way.
+**Routing.** `KeyRouter.route` takes its target from `ownFocusTarget(target)` alone, which
+matches leaf cells and group cells; the check `event.target !== cell` uses that element.
+`GridFocus.onKey` calls `nextGroupCell` when the active cell is a group, and for Up on a leaf
+header; every other key goes through `nextCell` as today. `GridFocus.onFocusIn` and `onFocusLeft` resolve group targets the same way.
 `CellTooltip.tooltipTarget` uses `ownFocusTarget`, so group labels get the truncation tooltip.
 
 Group keys live in a new pure `core/logic/group-navigation.ts`:
 
 ```ts
 function nextGroupCell(active: ActiveCell, key: string, mods: KeyMods, plan: HeaderPlan,
-                       shownIds: readonly string[], dims: GridDims): ActiveCell | null;
+                       shownIds: readonly string[], dims: GridDims):
+  GroupPosition | GridPosition | typeof RESERVED | null;
 ```
+
+It returns a position, not a focus: a `GroupPosition` (`groupId`, `originColumnId`) or a
+`GridPosition`, which `GridFocus` turns into focus as it does for `nextCell`; `RESERVED` for a
+key that is taken but moves nothing; `null` for a key left to `nextCell` or the browser.
 
 - **Up** from a leaf header goes to the column's innermost group, which is the nearest group cell
   above it; with no group it does nothing, as today. Up from a group goes to its parent, keeping
@@ -565,8 +573,14 @@ Unpinned group cells use `overflow: clip` instead of `hidden`, so that they are 
 containers, and their label is `position: sticky` with `inset-inline-start` equal to
 `pinLayout().start`, the width of the stuck start side. The label slides inside its fragment
 while the fragment is partly out of view, in both text directions, with no JavaScript. Stuck
-fragments do not scroll, so their label is not sticky. `CellTooltip` measures the label element
-for truncation.
+fragments do not scroll, so their label is not sticky. The label carries the `header-text`
+class, so `CellTooltip` measures it for truncation with no group-specific code.
+
+As built (PR 1): the start inset is the internal custom property
+`--wj-grid-pin-start-internal`, bound on the table from `pinLayout().start`. Group cells draw a
+block-end and an inline-end border in `--wj-grid-group-header-border-color`. A stuck header
+cell, leaf or group, takes `background: inherit` from its row, so a stuck fragment shows the
+group row background with no rule of its own.
 
 ### 9. Screen-reader check (D8, PR 1)
 
@@ -576,6 +590,10 @@ row; meeting the two fragments of a split group; meeting a leaf header under a s
 PR 2, toggling a group. The results go into this design before PR 1 merges. If a split group is
 read in a way a user cannot tell apart from two different groups, D8 adds the "part n of m"
 description. Known limits that the grid cannot fix are documented in the README.
+
+Done in PR 1, for the accessibility tree only: see the
+[screen-reader spike](../analysis/spikes/wj-grid-264-screen-readers/README.md). D8 is decided
+there. The manual pass with each screen reader is still to be done by a person.
 
 ### 10. Interaction with other features
 
@@ -920,25 +938,23 @@ the header row.
 | `core/contracts/column-commands.ts` | `ColumnReads` gains `headerPlan`. |
 | `grid/column-model.ts` | Hold `columnGroups`; expose `headerPlan` from the shown columns, their chosen sides and the groups; H is 1 while `contentWidthRem` is `Infinity` (§ 4). |
 | `grid/wj-grid.ts` | Add the `columnGroups` input and pass it to `ColumnModel` and the dev warnings; `GridViewInputs` gains `headerPlan` and `pinLayout`; add `ownFocusTarget` and `groupCellAt` (§ 6) and pass them to the focus, tooltip and key router ports; `tabIndexOf` and `activeAt` follow § 6. |
-| `grid/grid-view.ts`, `.spec.ts` | `headerRowCount` becomes `headerPlan().rowCount`; the group cell width is the sum of its span; the inset of stuck fragments from `pinLayout`; `rendered` treats a `GroupFocus` as the header. |
+| `grid/grid-view.ts`, `.spec.ts` | Takes `headerPlan`, `pinLayout` and `solvedWidths`; exposes `groupRows` (each cell with its column index, span, width and `FragmentPin`) and `activeFragmentKey`. `headerRowCount` becomes `headerPlan().rowCount`; the group cell width is the sum of its span; the inset of stuck fragments from `pinLayout`; `rendered` treats a `GroupFocus` as the header. |
 | `core/logic/pin-layout.ts`, `.spec.ts` | `fragmentPin(first, last, layout)`: the inset and `pin-edge` of a stuck fragment, with `side: WjGridPin`. |
 | `grid/wj-grid.html`, `wj-grid.scss` | Render group rows inside `.header-rows` (`role="row"`, `aria-rowindex`, `--wj-grid-row-height`); group cells as `role="columnheader"` with `aria-colindex`, `aria-colspan` and `data-wj-grid-group` (the fragment key), tracked by fragment key; spacers with `aria-hidden`; the sticky label of § 8; the focus ring with `--wj-grid-focus-ring-color`. |
-| `core/styles/_tokens.scss`, `client/projects/wj-grid/theme/material.scss` | `--wj-grid-group-header-background` (falls back to `--wj-grid-header-background`), `--wj-grid-group-header-border-color` (falls back to `--wj-grid-header-border-color`), `--wj-grid-group-header-font-weight` (falls back to `--wj-grid-header-font-weight`). |
+| `core/styles/_tokens.scss` | As built, the Material theme needs no entry, because each token falls back to its header token: `--wj-grid-group-header-background` (falls back to `--wj-grid-header-background`), `--wj-grid-group-header-border-color` (falls back to `--wj-grid-header-border-color`), `--wj-grid-group-header-font-weight` (falls back to `--wj-grid-header-font-weight`). |
 | `core/logic/grid-navigation.ts`, `.spec.ts` | `ActiveCell` becomes `CellFocus \| GroupFocus` (§ 6); `nextCell` and `recoverFocus` keep `GridPosition` and take or return `CellFocus`. |
 | `core/logic/group-navigation.ts`, `.spec.ts` (new) | `nextGroupCell` and `recoverGroupFocus` of § 6. Specs for each key at every depth, LTR and RTL, with spacers and split groups, and each recovery case. |
 | `core/contracts/focus-commands.ts` | `activateGroup(groupId, originColumnId, options?)`. |
 | `core/contracts/focus-port.ts` | `columnModel` picks `headerPlan`; add `ownFocusTarget` and `groupCellAt`. |
 | `core/contracts/tooltip-port.ts` | Add `ownFocusTarget`. |
-| `features/focus/group-focus.ts`, `.spec.ts` (new) | Group focus of § 6: the pointer mapping, the active fragment, and the element of a `GroupFocus`. |
-| `features/focus/grid-focus.ts`, `.spec.ts` | The `linkedSignal` source adds the header plan and dispatches recovery on `kind`; `onKey` calls `nextGroupCell` and handles Ctrl+Home; `onFocusIn`, `onFocusLeft`, `sync`, `focusActiveCell` and `openActiveCell` resolve a `GroupFocus` through `group-focus.ts`; `activateGroup`. |
+| `features/focus/grid-focus.ts`, `.spec.ts` | The `linkedSignal` source adds the header plan and dispatches recovery on `kind`; `onKey` calls `nextGroupCell` and handles Ctrl+Home; `onFocusIn`, `onFocusLeft`, `sync`, `focusActiveCell` and `openActiveCell` resolve a `GroupFocus` through `group-navigation.ts` and `groupCellAt`; `activateGroup`. |
 | `grid/key-router.ts`, `.spec.ts` | `KeyRouterDeps` gains `ownFocusTarget`; `route` accepts a group cell as the target; column feature keys on a group do nothing (D10). |
 | `features/sorting/grid-sorting.ts`, `.spec.ts`; `features/header-menu/header-menu-state.ts`; `features/resizing/resize-mode.ts` | Narrow on `kind === 'cell'` before reading `row` and `column`. |
 | `features/column-chooser/column-chooser-state.ts` | On close, a `GroupFocus` returns focus through `groupCellAt`. |
-| `features/reordering/move-mode.spec.ts`, `features/resizing/column-resizing.spec.ts` | A press on a group cell confirms move mode and resize mode (D10). |
+| `grid/wj-grid-groups.spec.ts` | A press on a group cell confirms move mode and resize mode (D10): as built, in the component spec, with a real press, rather than in the feature specs. |
 | `features/tooltip/cell-tooltip.ts` | `tooltipTarget` uses `ownFocusTarget`; measure the sticky label of a group cell for truncation. |
 | `grid/testing/grid-dom.ts` | Add `groupCell(name)` and `headerRow(index)`. `headerCell(name)` selects `[data-wj-grid-cell][role=columnheader]`, so it finds leaf headers only. |
-| `grid/testing/group-fixtures.ts` (new) | Group fixtures for the specs: the columns and groups of the CUJs. |
-| `grid/wj-grid-groups.spec.ts` (new) | Component specs for CUJ 1–4 and 7: ARIA of group rows, cells and spacers; splits by move and pin; focus moves and recovery; every column feature key and every pointer gesture (sort click, drag, resize handle, move mode) on a group cell doing nothing. |
+| `grid/wj-grid-groups.spec.ts` (new) | As built, the fixtures live in the spec itself. Component specs for CUJ 1–4 and 7: ARIA of group rows, cells and spacers; splits by move and pin; focus moves and recovery; every column feature key and every pointer gesture (sort click, drag, resize handle, move mode) on a group cell doing nothing. |
 | `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html` | Add groups to the existing sample: two levels, a column without a group, a split group and a pinned fragment. |
 | `client/projects/rota/public/i18n/en.json`, `it.json` | The group headers of the demo. |
 | `docs/analysis/spikes/wj-grid-264-screen-readers/README.md` (new) | The check of § 9 and the D8 outcome. |

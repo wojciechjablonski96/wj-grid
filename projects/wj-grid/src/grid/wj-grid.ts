@@ -22,10 +22,12 @@ import {
 } from '@angular/core';
 import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
-import { ActiveCell, GridPosition } from '../core/logic/grid-navigation';
+import { CellFocus, GridPosition } from '../core/logic/grid-navigation';
+import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { hasCtrlMetaOrAlt } from '../core/logic/key-modifiers';
 import { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
+import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import { WjGridSortKey } from '../core/model/wj-grid-sort';
 import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
@@ -141,6 +143,13 @@ export class WjGrid<T = unknown> {
 
   /** The declared columns; the display order is `order`. */
   readonly columns = input.required<readonly WjGridColumn<T>[]>();
+
+  /**
+   * The column groups: named headers over the columns that name them in `columnGroup`, nested
+   * through `parent`. A group is drawn over its shown columns only, once per piece when a moved
+   * or pinned column cuts it. None by default.
+   */
+  readonly columnGroups = input<readonly WjGridColumnGroup[]>([]);
 
   /** The rows: an array, or a signal of one. */
   readonly rows = input.required<readonly T[] | Signal<readonly T[]>>();
@@ -285,6 +294,7 @@ export class WjGrid<T = unknown> {
   protected readonly columnModel = new ColumnModel<T>(
     {
       columns: this.columns,
+      columnGroups: this.columnGroups,
       reorderColumns: this.reorderColumns,
       pinColumns: this.pinColumns,
       hostWidth: this.hostWidth,
@@ -361,7 +371,10 @@ export class WjGrid<T = unknown> {
     host: this.host,
     isRtl: () => this.isRtl(),
     ownCell: (target: EventTarget | null) => this.ownCell(target),
+    ownFocusTarget: (target: EventTarget | null) => this.ownFocusTarget(target),
     cellAt: (row: number, column: number) => this.cellAt(row, column),
+    groupCellAt: (groupId: string, originColumnId: string) =>
+      this.groupCellAt(groupId, originColumnId),
     headerCellOf: (columnId: string) => this.headerCellOf(columnId),
     activeAt: (position: GridPosition) => this.activeAt(position),
   };
@@ -475,9 +488,12 @@ export class WjGrid<T = unknown> {
     rootFontSize: this.rootFontSize,
     viewportHeight: this.viewportHeight,
     gridId: this.gridId,
+    headerPlan: this.columnModel.headerPlan,
+    pinLayout: this.columnModel.pinLayout,
+    solvedWidths: this.columnModel.solvedWidths,
   });
   private readonly router = new KeyRouter({
-    ownCell: (target) => this.ownCell(target),
+    ownFocusTarget: (target) => this.ownFocusTarget(target),
     gestures: this.gestures,
     focus: this.focus,
     headerMenu: this.menu,
@@ -489,6 +505,8 @@ export class WjGrid<T = unknown> {
 
   /** A header has a menu. */
   protected readonly anyMenu = this.view.anyMenu;
+  /** The group rows above the leaf header row (#264). */
+  protected readonly groupRows = this.view.groupRows;
   /** The header row's height in rem. */
   protected readonly headerHeight = this.view.headerHeight;
   /** The number of header rows, for the ARIA row indexes. */
@@ -597,6 +615,7 @@ export class WjGrid<T = unknown> {
     if (isDevMode()) {
       warnInDevMode({
         columns: this.columns,
+        columnGroups: this.columnGroups,
         order: this.order,
         widths: this.widths,
         ariaLabel: this.ariaLabel,
@@ -641,7 +660,16 @@ export class WjGrid<T = unknown> {
     if (!active || state === 'error' || state === 'loading') {
       return -1;
     }
-    return active.row === row && active.column === column ? 0 : -1;
+    return active.kind === 'cell' && active.row === row && active.column === column ? 0 : -1;
+  }
+
+  /** 0 for the active group cell, -1 for the others; no Tab stop while loading or failed. */
+  protected tabIndexOfGroup(key: string): number {
+    const state = this.state();
+    if (state === 'error' || state === 'loading') {
+      return -1;
+    }
+    return this.view.activeFragmentKey() === key ? 0 : -1;
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -704,8 +732,9 @@ export class WjGrid<T = unknown> {
     return getComputedStyle(this.host).direction === 'rtl';
   }
 
-  private activeAt({ row, column }: GridPosition): ActiveCell {
+  private activeAt({ row, column }: GridPosition): CellFocus {
     return {
+      kind: 'cell',
       row,
       column,
       rowKey: row > 0 ? this.rowModel.keys()[row - 1] : null,
@@ -721,6 +750,34 @@ export class WjGrid<T = unknown> {
     }
     const cell = target.closest<HTMLElement>('[data-wj-grid-cell]');
     return cell && cell.closest('wj-grid') === this.host ? cell : null;
+  }
+
+  /**
+   * The cell or group cell of this grid that contains `target`, ignoring those of a nested
+   * grid. Only focus, keys and the tooltip read group cells (D11).
+   */
+  private ownFocusTarget(target: EventTarget | null): HTMLElement | null {
+    if (!(target instanceof Element)) {
+      return null;
+    }
+    const cell = target.closest<HTMLElement>('[data-wj-grid-cell], [data-wj-grid-group]');
+    return cell && cell.closest('wj-grid') === this.host ? cell : null;
+  }
+
+  /** The fragment of `groupId` that spans `originColumnId`, in the current header plan (D9). */
+  private groupCellAt(groupId: string, originColumnId: string): HTMLElement | null {
+    const key = fragmentKeyOf(
+      { kind: 'group', groupId, originColumnId, mode: 'navigation' },
+      this.columnModel.headerPlan(),
+      this.columnModel.resolved().map((column) => column.id),
+    );
+    if (key === null) {
+      return null;
+    }
+    const cells = this.host.querySelectorAll<HTMLElement>(
+      `[data-wj-grid-group="${CSS.escape(key)}"]`,
+    );
+    return Array.from(cells).find((cell) => cell.closest('wj-grid') === this.host) ?? null;
   }
 
   private cellAt(row: number, column: number): HTMLElement | null {

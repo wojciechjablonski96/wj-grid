@@ -1,5 +1,5 @@
 import {
-  ActiveCell,
+  CellFocus,
   GridDims,
   GridPosition,
   KeyMods,
@@ -78,9 +78,9 @@ describe('recoverFocus', () => {
     row: number,
     column: number,
     rowKey: unknown,
-    mode: ActiveCell['mode'] = 'navigation',
+    mode: CellFocus['mode'] = 'navigation',
   ) {
-    return { row, column, rowKey, columnId: ids[column], mode } satisfies ActiveCell;
+    return { kind: 'cell', row, column, rowKey, columnId: ids[column], mode } satisfies CellFocus;
   }
 
   it('has no active cell without columns', () => {

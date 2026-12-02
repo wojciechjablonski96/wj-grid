@@ -17,6 +17,8 @@ export interface FocusCommands {
   readonly active: Signal<ActiveCell | null>;
   /** Makes the cell at `position` active, in navigation mode. */
   activate(position: GridPosition, options?: ActivateOptions): void;
+  /** Makes the group cell of `groupId` over `originColumnId` active (#264). */
+  activateGroup(groupId: string, originColumnId: string, options?: ActivateOptions): void;
   /** Marks the grid as holding focus again, nothing else. */
   reclaim(): void;
   /** Whether the grid holds DOM focus. */

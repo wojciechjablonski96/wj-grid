@@ -236,9 +236,11 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       return;
     }
     const active = this.port.focus.active();
-    if (active) {
-      this.port.cellAt(active.row, active.column)?.focus({ preventScroll: true });
-    }
+    const element =
+      active?.kind === 'group'
+        ? this.port.groupCellAt(active.groupId, active.originColumnId)
+        : active && this.port.cellAt(active.row, active.column);
+    element?.focus({ preventScroll: true });
   }
 }
 

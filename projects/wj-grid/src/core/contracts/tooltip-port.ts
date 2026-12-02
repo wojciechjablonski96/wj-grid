@@ -13,5 +13,6 @@ export interface TooltipPort<T> {
   /** Late-bound: the header menu is built after the tooltip. */
   readonly menuStatus: Pick<MenuStatus, 'isOpen'>;
   isRtl(): boolean;
-  ownCell(target: EventTarget | null): HTMLElement | null;
+  /** The cell or group cell of this grid that contains `target`. */
+  ownFocusTarget(target: EventTarget | null): HTMLElement | null;
 }

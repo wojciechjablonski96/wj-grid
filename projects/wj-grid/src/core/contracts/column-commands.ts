@@ -1,4 +1,5 @@
 import type { Signal } from '@angular/core';
+import type { HeaderPlan } from '../logic/column-groups';
 import type { MoveTarget } from '../logic/column-order';
 import type { PinLayout } from '../logic/pin-layout';
 import type { WjGridResolvedColumn } from '../logic/resolve-column';
@@ -49,6 +50,8 @@ export interface ColumnReads<T> {
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
   readonly sortableIds: Signal<ReadonlySet<string>>;
   readonly pinLayout: Signal<PinLayout>;
+  /** The group rows over the shown columns (#264). */
+  readonly headerPlan: Signal<HeaderPlan>;
   headerOf(columnId: string): string;
   /** The width a resizable column is shown at, in rem, or null. */
   resizedWidth(column: WjGridResolvedColumn<T>): number | null;

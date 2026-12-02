@@ -35,6 +35,7 @@ function setUp(
   host.append(outside);
 
   const active: ActiveCell = {
+    kind: 'cell',
     row: 1,
     column: 0,
     rowKey: 'a',
@@ -48,7 +49,7 @@ function setUp(
     onInteractionKey: vi.fn(() => calls.push('interaction')),
   };
   const router = new KeyRouter({
-    ownCell: (target) =>
+    ownFocusTarget: (target) =>
       target instanceof Element ? target.closest<HTMLElement>('[role=gridcell]') : null,
     gestures: { current: () => (options.gesture ? gesture : null) },
     focus,

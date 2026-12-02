@@ -120,6 +120,45 @@ export function pinLayout(
   return { side, offset, edges, start, end: inset };
 }
 
+/** Where a header cell that spans several columns sticks: a group cell or a spacer (#264). */
+export interface FragmentPin {
+  /** The side it sticks to; null when it scrolls. */
+  readonly pin: PinSide | null;
+  /** Whether it reaches the inner edge of its stuck side. */
+  readonly pinEdge: boolean;
+  /** The sticky inset from the start or the end edge, in rem; null on the other side. */
+  readonly insetStart: number | null;
+  readonly insetEnd: number | null;
+}
+
+const NOT_STUCK: FragmentPin = { pin: null, pinEdge: false, insetStart: null, insetEnd: null };
+
+/**
+ * Where a cell over the columns `first` to `last` sticks. Its columns share a chosen side (D7),
+ * so the first one tells the side: on the start side it sticks at its first column's inset, on
+ * the end side at its last column's, and it reaches the inner edge when the column there does.
+ */
+export function fragmentPin(first: string, last: string, layout: PinLayout): FragmentPin {
+  const pin = layout.side.get(first);
+  if (pin === 'start') {
+    return {
+      pin,
+      pinEdge: layout.edges.has(last),
+      insetStart: layout.offset.get(first) ?? 0,
+      insetEnd: null,
+    };
+  }
+  if (pin === 'end') {
+    return {
+      pin,
+      pinEdge: layout.edges.has(first),
+      insetStart: null,
+      insetEnd: layout.offset.get(last) ?? 0,
+    };
+  }
+  return NOT_STUCK;
+}
+
 /** Two pinned layouts by value, so a resize that moves nothing stuck stops there. */
 export function samePinLayout(a: PinLayout, b: PinLayout): boolean {
   return (

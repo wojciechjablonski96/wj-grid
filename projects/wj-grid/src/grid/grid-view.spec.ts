@@ -1,5 +1,7 @@
 import { signal } from '@angular/core';
+import { HeaderPlan, NO_HEADER_PLAN, headerPlan } from '../core/logic/column-groups';
 import type { ActiveCell } from '../core/logic/grid-navigation';
+import { NO_PIN_LAYOUT, PinLayout, pinLayout } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
@@ -32,6 +34,8 @@ function setUp() {
   const sortState = signal<SortState>(new Map());
   const menuOn = signal<ReadonlySet<string>>(new Set(['name', 'age']));
   const viewportHeight = signal(400);
+  const plan = signal<HeaderPlan>(NO_HEADER_PLAN);
+  const pins = signal<PinLayout>(NO_PIN_LAYOUT);
   const view = new GridView<number>({
     columns,
     resolved,
@@ -45,10 +49,20 @@ function setUp() {
     rootFontSize: signal(16),
     viewportHeight,
     gridId: 'g',
+    headerPlan: plan,
+    pinLayout: pins,
+    solvedWidths: signal([10, 6, 20]),
   });
   const activate = (row: number) =>
-    active.set({ row, column: 0, rowKey: row - 1, columnId: 'name', mode: 'navigation' });
-  return { view, range, activate, sortKeys, sortState, menuOn, viewportHeight };
+    active.set({
+      kind: 'cell',
+      row,
+      column: 0,
+      rowKey: row - 1,
+      columnId: 'name',
+      mode: 'navigation',
+    });
+  return { view, range, active, activate, sortKeys, sortState, menuOn, viewportHeight, plan, pins };
 }
 
 describe('GridView', () => {
@@ -176,6 +190,85 @@ describe('GridView', () => {
       viewportHeight.set(0);
 
       expect(view.pageRows()).toBe(1);
+    });
+  });
+
+  describe('group rows (#264)', () => {
+    /** "Person" over Name and Age, a spacer over Note. */
+    function grouped(sides: Record<string, 'start' | 'none'> = {}) {
+      return headerPlan({
+        columns: COLUMNS.map((column) => ({
+          id: column.id,
+          columnGroup: column.id === 'note' ? undefined : 'person',
+          side: sides[column.id] ?? 'none',
+        })),
+        groups: new Map([['person', { header: 'Person', parent: undefined }]]),
+      });
+    }
+
+    it('counts the group rows in the header rows and its height', () => {
+      const { view, plan } = setUp();
+
+      plan.set(grouped());
+
+      expect(view.headerRowCount()).toBe(2);
+      expect(view.headerBlockHeight()).toBe(2 * view.headerHeight());
+    });
+
+    it('gives each cell its column index, its span and the sum of its widths', () => {
+      const { view, plan } = setUp();
+
+      plan.set(grouped());
+
+      expect(view.groupRows()).toEqual([
+        [
+          expect.objectContaining({
+            kind: 'group',
+            key: 'person#0',
+            header: 'Person',
+            colIndex: 1,
+            span: 2,
+            width: 16,
+            pin: null,
+          }),
+          expect.objectContaining({ kind: 'spacer', key: '-2', colIndex: 3, span: 1, width: 20 }),
+        ],
+      ]);
+    });
+
+    it('sticks a fragment over stuck columns', () => {
+      const { view, plan, pins } = setUp();
+      const sides = new Map([
+        ['name', 'start' as const],
+        ['age', 'start' as const],
+      ]);
+
+      plan.set(grouped({ name: 'start', age: 'start' }));
+      pins.set(
+        pinLayout(
+          [
+            { id: 'name', width: 10 },
+            { id: 'age', width: 6 },
+            { id: 'note', width: 20 },
+          ],
+          sides,
+          100,
+        ),
+      );
+
+      expect(view.groupRows()[0][0]).toMatchObject({ pin: 'start', pinEdge: true, insetStart: 0 });
+    });
+
+    it('keys the active fragment, and none for a cell', () => {
+      const { view, plan, active, activate } = setUp();
+
+      plan.set(grouped());
+      active.set({ kind: 'group', groupId: 'person', originColumnId: 'age', mode: 'navigation' });
+
+      expect(view.activeFragmentKey()).toBe('person#0');
+      expect(view.rendered()).toHaveLength(4);
+      activate(1);
+      expect(view.activeFragmentKey()).toBeNull();
     });
   });
 });

@@ -13,6 +13,7 @@ function setUp(sortKeys: WjGridSortKey[] = []) {
   const sort = signal<readonly WjGridSortKey[]>(sortKeys);
   const sortableIds = signal<ReadonlySet<string>>(new Set(['name', 'age']));
   const active = signal<ActiveCell | null>({
+    kind: 'cell',
     row: 0,
     column: 0,
     rowKey: null,
@@ -83,9 +84,23 @@ describe('GridSorting', () => {
 
       expect(sorting.onKey(enter({ ctrlKey: true }))).toBe('pass');
       expect(sorting.onKey(enter({ key: 'F2' }))).toBe('pass');
-      active.set({ row: 1, column: 0, rowKey: 'a', columnId: 'name', mode: 'navigation' });
+      active.set({
+        kind: 'cell',
+        row: 1,
+        column: 0,
+        rowKey: 'a',
+        columnId: 'name',
+        mode: 'navigation',
+      });
       expect(sorting.onKey(enter())).toBe('pass');
-      active.set({ row: 0, column: 2, rowKey: null, columnId: 'note', mode: 'navigation' });
+      active.set({
+        kind: 'cell',
+        row: 0,
+        column: 2,
+        rowKey: null,
+        columnId: 'note',
+        mode: 'navigation',
+      });
       expect(sorting.onKey(enter())).toBe('pass');
       expect(sort()).toEqual([]);
     });

@@ -6,6 +6,13 @@ import type {
   WidthDraft,
 } from '../core/contracts/column-commands';
 import { canHide } from '../core/logic/can-hide';
+import {
+  HeaderPlan,
+  NO_HEADER_PLAN,
+  PlannedGroup,
+  headerPlan,
+  sameHeaderPlan,
+} from '../core/logic/column-groups';
 import { effectiveOrder, move } from '../core/logic/column-order';
 import {
   PinLayout,
@@ -24,11 +31,13 @@ import {
 } from '../core/logic/resolve-column';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
+import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import { ColumnLayout, ColumnSize, sameLayout } from './column-layout';
 
 /** The inputs and measures {@link ColumnModel} reads. */
 export interface ColumnModelInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
   readonly reorderColumns: Signal<boolean>;
   readonly pinColumns: Signal<boolean>;
   /** The host's border-box width in px; 0 until measured. */
@@ -149,6 +158,41 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     this.shownColumns().map((column) =>
       resolveColumn(column, this.inputs.intl.locale(), this.inputs.intl.texts()),
     ),
+  );
+
+  /** The declared groups by id; of repeated ids the first wins. */
+  private readonly groupsById = computed(() => {
+    const groups = new Map<string, PlannedGroup>();
+    for (const group of this.inputs.columnGroups()) {
+      if (!groups.has(group.id)) {
+        groups.set(group.id, { header: group.header, parent: group.parent });
+      }
+    }
+    return groups;
+  });
+
+  /**
+   * The group rows over the shown columns (#264, § 3), by value, so a change that moves no
+   * group cell stops here. The leaf row alone until the first measure, so the group rows appear
+   * with the solved widths (§ 4).
+   */
+  readonly headerPlan = computed<HeaderPlan>(
+    () => {
+      const groups = this.groupsById();
+      if (groups.size === 0 || !Number.isFinite(this.contentWidthRem())) {
+        return NO_HEADER_PLAN;
+      }
+      const sides = this.chosenSides();
+      return headerPlan({
+        columns: this.shownColumns().map((column) => ({
+          id: column.id,
+          columnGroup: column.columnGroup,
+          side: sides.get(column.id) ?? 'none',
+        })),
+        groups,
+      });
+    },
+    { equal: sameHeaderPlan },
   );
 
   /** The ids of the sortable columns, shown or hidden. */

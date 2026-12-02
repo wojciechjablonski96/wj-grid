@@ -3,8 +3,8 @@ import type { ActiveCell } from '../core/logic/grid-navigation';
 
 /** What {@link KeyRouter} reads and calls. */
 export interface KeyRouterDeps {
-  /** The grid cell an event target belongs to, if it is one of this grid's. */
-  readonly ownCell: (target: EventTarget | null) => HTMLElement | null;
+  /** The cell or group cell an event target belongs to, if it is one of this grid's. */
+  readonly ownFocusTarget: (target: EventTarget | null) => HTMLElement | null;
   /** The running gesture, which takes every key. */
   readonly gestures: { current(): KeyHandler | null };
   /** The active cell and interaction mode; also the last navigation handler. */
@@ -33,7 +33,7 @@ export class KeyRouter {
 
   route(event: KeyboardEvent): void {
     const active = this.deps.focus.active();
-    const cell = this.deps.ownCell(event.target);
+    const cell = this.deps.ownFocusTarget(event.target);
     // A key the content handled with preventDefault() is never taken, in either mode.
     if (!active || !cell || event.defaultPrevented || event.isComposing) {
       return;

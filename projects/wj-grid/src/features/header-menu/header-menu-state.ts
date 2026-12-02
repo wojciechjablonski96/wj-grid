@@ -47,7 +47,10 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it. */
   onKey(event: KeyboardEvent): KeyOutcome {
     const active = this.port.focus.active();
-    const header = active?.row === 0 ? this.port.columnModel.resolved()[active.column] : undefined;
+    const header =
+      active?.kind === 'cell' && active.row === 0
+        ? this.port.columnModel.resolved()[active.column]
+        : undefined;
     if (!header || !this.hasMenu(header.source) || !isMenuKey(event)) {
       return 'pass';
     }
@@ -86,7 +89,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     }
     this.port.cellTooltip.hideTooltip();
     const active = this.port.focus.active();
-    if (active?.row !== 0 || active.column !== index) {
+    if (active?.kind !== 'cell' || active.row !== 0 || active.column !== index) {
       this.port.focus.activate({ row: 0, column: index });
     }
     this.menuColumn.set(columnId);

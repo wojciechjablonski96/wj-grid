@@ -1,5 +1,5 @@
 import type { Injector, Signal } from '@angular/core';
-import type { ActiveCell, GridPosition } from '../logic/grid-navigation';
+import type { CellFocus, GridPosition } from '../logic/grid-navigation';
 import type { ColumnReads } from './column-commands';
 import type { GestureCommands } from './gesture-commands';
 import type { TooltipCommands } from './tooltip-commands';
@@ -12,12 +12,15 @@ export interface FocusPort<T> {
   readonly state: Signal<'error' | 'rows' | 'loading' | 'empty'>;
   /** The row keys, in display order. */
   readonly rowKeys: Signal<readonly unknown[]>;
-  readonly columnModel: Pick<ColumnReads<T>, 'resolved'>;
+  readonly columnModel: Pick<ColumnReads<T>, 'resolved' | 'headerPlan'>;
   readonly gestures: Pick<GestureCommands, 'current' | 'tooltipSuppressed'>;
   readonly cellTooltip: Pick<TooltipCommands, 'tooltipTarget' | 'showTooltip' | 'hideIfOpen'>;
-  activeAt(position: GridPosition): ActiveCell;
+  activeAt(position: GridPosition): CellFocus;
   cellAt(row: number, column: number): HTMLElement | null;
-  ownCell(target: EventTarget | null): HTMLElement | null;
+  /** The element of a group cell: the fragment of `groupId` over `originColumnId`. */
+  groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;
+  /** The cell or group cell of this grid that contains `target`. */
+  ownFocusTarget(target: EventTarget | null): HTMLElement | null;
   isRtl(): boolean;
   /** Late-bound (`ViewMetrics`): the rows in one page, for PageUp and PageDown. */
   pageRows(): number;
