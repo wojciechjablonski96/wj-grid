@@ -16,4 +16,6 @@ export interface SortingPort<T> {
     ReadonlyMap<string, { direction: WjGridSortDirection; position: number }>
   >;
   readonly focus: { readonly active: Signal<ActiveCell | null> };
+  /** Called after each write of `sort`, for `stateChange` (#266). */
+  readonly written?: () => void;
 }

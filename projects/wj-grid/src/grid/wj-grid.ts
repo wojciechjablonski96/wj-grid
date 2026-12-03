@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  OnInit,
   Signal,
   afterNextRender,
   afterRenderEffect,
@@ -31,12 +32,14 @@ import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import { WjGridSortKey } from '../core/model/wj-grid-sort';
+import type { WjGridState } from '../core/model/wj-grid-state';
 import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/model/wj-grid-api';
 import { GridView } from './grid-view';
 import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
+import { GridState } from './grid-state';
 import { RowModel } from './row-model';
 import { warnInDevMode } from './dev-warnings';
 import { GridFocus } from '../features/focus/grid-focus';
@@ -138,7 +141,7 @@ let nextGridId = 0;
     '(contextmenu)': 'menu.onContextMenu($event)',
   },
 })
-export class WjGrid<T = unknown> {
+export class WjGrid<T = unknown> implements OnInit {
   // ----- Inputs, models and outputs -----
 
   /** The declared columns; the display order is `order`. */
@@ -233,6 +236,21 @@ export class WjGrid<T = unknown> {
    */
   readonly openColumnGroups = model<Readonly<Record<string, boolean>>>({});
 
+  /**
+   * A saved state to show on the first render (#266): each field it holds is written to its
+   * model before the grid renders; absent fields leave the models as bound. Read once: a later
+   * value is ignored (use `WjGridApi.setState`). Malformed fields and entries are dropped, with a
+   * warning in development. A field wins over a bound model that is not empty.
+   */
+  readonly initialState = input<WjGridState>();
+
+  /**
+   * Emits the whole state once after each user action that changed it (a sort, a resize, a
+   * move, a pin, a chooser change, a group toggle), however many models it wrote. Never emitted
+   * for `initialState`, `setState` or the app's own bindings.
+   */
+  readonly stateChange = output<WjGridState>();
+
   /** The user can move columns. Off by default. */
   readonly reorderColumns = input(false, { transform: booleanAttribute });
 
@@ -301,7 +319,24 @@ export class WjGrid<T = unknown> {
   /** The row height in rem. */
   protected readonly rowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
-  /** The only writer of `order`, `visibility`, `pinning`, `widths` and `openColumnGroups`. */
+  /** The six models as one state (#266): read, restored, and `stateChange` after user writes. */
+  private readonly gridState = new GridState(
+    {
+      sort: this.sort,
+      widths: this.widths,
+      order: this.order,
+      visibility: this.visibility,
+      pinning: this.pinning,
+      openColumnGroups: this.openColumnGroups,
+    },
+    (state) => this.stateChange.emit(state),
+    () => this.destroyed,
+  );
+
+  /**
+   * The writer of `order`, `visibility`, `pinning`, `widths` and `openColumnGroups` for user
+   * actions; `gridState` writes them only to restore a state.
+   */
   protected readonly columnModel = new ColumnModel<T>(
     {
       columns: this.columns,
@@ -319,6 +354,7 @@ export class WjGrid<T = unknown> {
       pinning: this.pinning,
       widths: this.widths,
       openColumnGroups: this.openColumnGroups,
+      written: () => this.gridState.written(),
     },
   );
 
@@ -385,6 +421,14 @@ export class WjGrid<T = unknown> {
         this.chooser.openChooser({ element: element instanceof HTMLElement ? element : null });
       }
     },
+    getState: () => this.gridState.read(),
+    setState: (state) => {
+      if (!this.destroyed) {
+        // A resize, a move or a drag in progress is cancelled, writing nothing (D7).
+        this.gestures.endGesture('cancel');
+        this.gridState.restore(state);
+      }
+    },
   };
 
   private destroyed = false;
@@ -439,6 +483,7 @@ export class WjGrid<T = unknown> {
     sortKeys: this.rowModel.sortKeys,
     sortState: this.rowModel.sortState,
     focus: this.focus,
+    written: () => this.gridState.written(),
   });
   /** Opens and closes a collapsible column group (#264); the group toggle's click calls it. */
   protected readonly collapsing = new GroupCollapsing<T>({
@@ -673,6 +718,7 @@ export class WjGrid<T = unknown> {
         widths: this.widths,
         ariaLabel: this.ariaLabel,
         ariaLabelledby: this.ariaLabelledby,
+        initialState: this.initialState,
         keys: this.rowModel.keys,
         resolved: this.columnModel.resolved,
         alwaysShown: this.columnModel.alwaysShown,
@@ -680,6 +726,11 @@ export class WjGrid<T = unknown> {
         host: this.host,
       });
     }
+  }
+
+  /** Inputs are set, nothing is rendered yet: the saved state is shown on the first render. */
+  ngOnInit(): void {
+    this.gridState.restoreInitial(this.initialState());
   }
 
   protected onScroll(): void {

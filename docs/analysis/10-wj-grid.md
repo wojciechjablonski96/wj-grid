@@ -141,7 +141,8 @@ Everything about the shape of the columns.
 - Column defaults and reusable column settings (#307): resolved without new API (column
   presets); see Decisions to take.
 - `WjGridState` save and restore for columns (#266, design in
-  `docs/designs/wj-grid-266-grid-state.md`). Revisit #307 (registry, `columnDefaults`) if the
+  `docs/designs/wj-grid-266-grid-state.md`): `initialState`, `stateChange`, `getState` and
+  `setState` over the six models; done. Revisit #307 (registry, `columnDefaults`) if the
   state must store a preset by name or reset a column to its defaults.
 
 ### Phase 3: scale

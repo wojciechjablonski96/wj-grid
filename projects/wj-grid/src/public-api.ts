@@ -17,3 +17,4 @@ export { WJ_GRID_EN, WJ_GRID_IT } from './core/i18n/wj-grid-texts';
 export type { WjGridTextSet, WjGridTexts } from './core/i18n/wj-grid-texts';
 export type { WjGridSortedKey } from './core/i18n/wj-grid-texts';
 export type { WjGridSortDirection, WjGridSortKey } from './core/model/wj-grid-sort';
+export type { WjGridState } from './core/model/wj-grid-state';

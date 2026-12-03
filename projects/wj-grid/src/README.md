@@ -56,17 +56,22 @@ What `public-api.ts` exports:
   - Inputs: `columns` and `rows` (required; `rows` is an array or a `Signal`), `columnGroups`
     (`WjGridColumnGroup[]`, default `[]`), `rowId`, `density`
     (`WjGridDensity`, default `'comfortable'`), `striped`, `loading`, `error`, `reorderColumns`,
-    `pinColumns`, `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`.
+    `pinColumns`, `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`,
+    `initialState` (`WjGridState`, read once before the first render, #266).
   - Models: `sort` (`WjGridSortKey[]`, default `[]`), `widths` (rem by column id, `{}`), `order`
     (column ids, `[]`), `visibility` (by column id, `{}`), `pinning` (`WjGridPin` by column id,
     `{}`, read only with `pinColumns`).
-  - Output: `apiReady` (`WjGridApi<T>`).
+  - Outputs: `apiReady` (`WjGridApi<T>`), `stateChange` (`WjGridState`, once per user action
+    that changed a model; never for `initialState`, `setState` or bindings).
   - Content slots (`ng-content`, by attribute): `[wjGridError]`, `[wjGridLoading]`,
     `[wjGridEmpty]`: `error` shows the first even with rows; without rows, `loading` shows the
     second, else the third.
 - `WjGridDensity` (`grid/wj-grid.ts`): the `density` values. `WjGridClass`
   (`core/model/wj-grid-class.ts`): the `rowClass` / `cellClass` return type and `headerCellClass`.
-- `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`.
+- `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`, `getState()`,
+  `setState(state)` (#266).
+- `WjGridState` (`core/model/wj-grid-state.ts`): the six models as one plain object, each field
+  optional (`sort`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`).
 - `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
   (`core/model/wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
@@ -194,6 +199,7 @@ their port, or change it by calling one of the owner's commands. No port holds a
 | :--------------------------------------------------------------------------------------- | :------------------- | :------------------------------------------------------------------------------------------------ |
 | `order`, `visibility`, `pinning`, `widths` models; the width draft; the move preview     | `ColumnModel`        | `move`, `setVisible`, `pin`, `resize`, `resetWidth`, `resetAllWidths`, `resetColumns`, the drafts |
 | `sort` model                                                                             | `GridSorting`        | `sortFromHeader`, `sortFromMenu`, the sort menu items                                             |
+| all six models, only to restore a state; the pending `stateChange`                       | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit              |
 | the rows as shown, their keys, the sort state, the rendered range                        | `RowModel`           | nothing: all `computed`, from `rows`, `sort` and the scroll position                              |
 | the active cell, `moved`, "holds focus", the open cell, last focused, the pending reveal | `GridFocus`          | `activate`, `reclaim`, `openCellAt`, `closeCell`                                                  |
 | the running gesture                                                                      | `GestureList`        | each owner's own start; `endGesture` to end it                                                    |

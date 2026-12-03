@@ -6,6 +6,7 @@ The top layer of `@wojciechjablonski/grid` (ADR-0007): the `WjGrid` component (`
 `.html`, `.scss`), which builds every owner in dependency order and hands each feature its
 port, `GridView` (`grid-view.ts`: what the template renders, and `pageRows`), `LateBound`
 (`late-bound.ts`: the holders of `MenuStatus` and `ViewMetrics`, built after their readers),
+`GridState` (`grid-state.ts`: the six models as one `WjGridState`, restored and emitted, #266),
 `ClickGate`
 (`click-gate.ts`: whether the click that ends a press may sort), `GestureList` (`gestures.ts`:
 which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where a key goes),
@@ -50,8 +51,12 @@ Behaviour that must not move:
 
 - `WjGrid` registers the host listeners (keys, pointer, focus, scroll, context menu), a
   `ResizeObserver` on the host and the `afterRenderEffect` that syncs focus.
-- `ColumnModel` writes `widths`, `order`, `visibility` and `pinning`. `GridSorting`, built
-  here, writes `sort`.
+- `ColumnModel` writes `widths`, `order`, `visibility`, `pinning` and `openColumnGroups`.
+  `GridSorting`, built here, writes `sort`. After each write for a user action both call
+  `written()`, which queues one `stateChange` per task: a new writer of a model must call it too,
+  or `stateChange` misses the action. Only `GridState` writes the models without it, to restore
+  a state.
+- `ngOnInit` restores `initialState` before the first render.
 - `warnInDevMode` logs to the console in dev mode only.
 
 ## Verification

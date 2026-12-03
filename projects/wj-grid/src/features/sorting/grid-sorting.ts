@@ -46,6 +46,7 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
   sortFromHeader(columnId: string, additive: boolean): void {
     const sortable = this.port.columnModel.sortableIds();
     this.sort.set(applySortAction(this.sort(), columnId, additive, (id) => sortable.has(id)));
+    this.port.written?.();
     this.port.announcer.announce(this.sortSentence());
   }
 
@@ -63,6 +64,7 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
     }
     const sortable = this.port.columnModel.sortableIds();
     this.sort.set(applySortCommand(this.sort(), columnId, command, (id) => sortable.has(id)));
+    this.port.written?.();
     this.port.announcer.announceLater(() => this.sortSentence());
   }
 

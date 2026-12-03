@@ -39,6 +39,7 @@ function inputsWith(widths: Signal<Readonly<Record<string, number>>>): DevWarnin
     widths,
     ariaLabel: signal('People'),
     ariaLabelledby: signal(undefined),
+    initialState: signal(undefined),
     keys: signal([0]),
     resolved: signal([resolveColumn(NAME, 'en-US', WJ_GRID_EN.texts)]),
     alwaysShown: signal('name'),

@@ -1,0 +1,44 @@
+import type { WjGridPin } from './wj-grid-column';
+import type { WjGridSortKey } from './wj-grid-sort';
+
+/**
+ * What the user made of a grid's columns: one field per two-way model, with the model's name and
+ * type. Plain data, safe to store as JSON and to give back to another grid with the same column
+ * and group ids (#266).
+ *
+ * Every field is optional, so a state saved before a field existed still restores. Entries are
+ * keyed by column or group ids: an entry for an id the grid no longer has is kept, and a renamed
+ * id loses its entry. The grid stores one state: an app that wants other widths on a phone keeps
+ * a state per layout and passes the one that fits.
+ *
+ * @example Save the view on each change and show it again after a reload.
+ * ```html
+ * <wj-grid
+ *   [columns]="columns"
+ *   [rows]="rows"
+ *   [initialState]="saved"
+ *   (stateChange)="save($event)"
+ * />
+ * ```
+ * ```ts
+ * protected readonly saved = JSON.parse(localStorage.getItem('people-view') ?? '{}');
+ *
+ * protected save(state: WjGridState): void {
+ *   localStorage.setItem('people-view', JSON.stringify(state));
+ * }
+ * ```
+ */
+export interface WjGridState {
+  /** The grid's `sort`. */
+  readonly sort?: readonly WjGridSortKey[];
+  /** The grid's `widths`, in rem. */
+  readonly widths?: Readonly<Record<string, number>>;
+  /** The grid's `order`. */
+  readonly order?: readonly string[];
+  /** The grid's `visibility`. */
+  readonly visibility?: Readonly<Record<string, boolean>>;
+  /** The grid's `pinning`. */
+  readonly pinning?: Readonly<Record<string, WjGridPin>>;
+  /** The grid's `openColumnGroups`. */
+  readonly openColumnGroups?: Readonly<Record<string, boolean>>;
+}

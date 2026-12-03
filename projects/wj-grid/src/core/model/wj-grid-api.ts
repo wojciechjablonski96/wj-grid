@@ -1,3 +1,5 @@
+import type { WjGridState } from './wj-grid-state';
+
 /**
  * Commands an app can send to a grid. The grid
  * emits this object once, through its `apiReady` output, after its first render:
@@ -19,4 +21,20 @@ export interface WjGridApi<T> {
    * is `hideable` and `reorderColumns` is off (a warning in dev mode).
    */
   openColumnChooser(): void;
+
+  /**
+   * The grid's state (#266): every field of `WjGridState`, each the current value of its model,
+   * empty ones included. Plain data, ready for `JSON.stringify`.
+   */
+  getState(): WjGridState;
+
+  /**
+   * Shows a saved state: every model is written from its field, or emptied when the field is
+   * absent, so `{ sort }` also resets widths, order, visibility, pins and open groups. A model
+   * that would not change is not written. A resize, a move or a drag in progress is cancelled
+   * first. Malformed fields and entries are dropped, with a warning in development. It emits the
+   * models' change events, but not `stateChange`, and announces nothing: the app names what it
+   * restored.
+   */
+  setState(state: WjGridState): void;
 }

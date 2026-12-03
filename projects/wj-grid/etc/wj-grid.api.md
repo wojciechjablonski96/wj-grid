@@ -9,6 +9,7 @@ import { Injector } from '@angular/core';
 import { InputSignal } from '@angular/core';
 import { InputSignalWithTransform } from '@angular/core';
 import { ModelSignal } from '@angular/core';
+import { OnInit } from '@angular/core';
 import { OutputEmitterRef } from '@angular/core';
 import { Signal } from '@angular/core';
 import { TemplateRef } from '@angular/core';
@@ -21,7 +22,7 @@ export const WJ_GRID_EN: WjGridTextSet;
 export const WJ_GRID_IT: WjGridTextSet;
 
 // @public
-export class WjGrid<T = unknown> {
+export class WjGrid<T = unknown> implements OnInit {
   constructor();
   // (undocumented)
   protected readonly announcer: GridAnnouncer;
@@ -60,10 +61,12 @@ export class WjGrid<T = unknown> {
   protected readonly headerRowCount: Signal<number>;
   protected readonly headers: Signal<Map<string, HeaderView>>;
   protected readonly identityOf: typeof identityOf;
+  readonly initialState: InputSignal<WjGridState | undefined>;
   // (undocumented)
   protected isRtl(): boolean;
   readonly loading: InputSignalWithTransform<boolean, unknown>;
   protected readonly menu: HeaderMenuState<T>;
+  ngOnInit(): void;
   protected onClick(event: MouseEvent): void;
   // (undocumented)
   protected onKeydown(event: KeyboardEvent): void;
@@ -90,7 +93,8 @@ export class WjGrid<T = unknown> {
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly sort: ModelSignal<readonly WjGridSortKey[]>;
   // (undocumented)
-  protected readonly state: Signal<'empty' | 'error' | 'rows' | 'loading'>;
+  protected readonly state: Signal<'error' | 'empty' | 'rows' | 'loading'>;
+  readonly stateChange: OutputEmitterRef<WjGridState>;
   readonly striped: InputSignalWithTransform<boolean, unknown>;
   protected tabIndexOf(row: number, column: number): number;
   protected tabIndexOfGroup(key: string): number;
@@ -174,6 +178,11 @@ export class WjGrid<T = unknown> {
         required: false;
         isSignal: true;
       };
+      initialState: {
+        alias: 'initialState';
+        required: false;
+        isSignal: true;
+      };
       reorderColumns: {
         alias: 'reorderColumns';
         required: false;
@@ -212,6 +221,7 @@ export class WjGrid<T = unknown> {
       visibility: 'visibilityChange';
       pinning: 'pinningChange';
       openColumnGroups: 'openColumnGroupsChange';
+      stateChange: 'stateChange';
       apiReady: 'apiReady';
     },
     never,
@@ -228,7 +238,9 @@ export type WjGridAlign = 'start' | 'center' | 'end';
 
 // @public
 export interface WjGridApi<T> {
+  getState(): WjGridState;
   openColumnChooser(): void;
+  setState(state: WjGridState): void;
 }
 
 // @public
@@ -326,6 +338,16 @@ export interface WjGridSortKey {
   readonly columnId: string;
   // (undocumented)
   readonly direction: WjGridSortDirection;
+}
+
+// @public
+export interface WjGridState {
+  readonly openColumnGroups?: Readonly<Record<string, boolean>>;
+  readonly order?: readonly string[];
+  readonly pinning?: Readonly<Record<string, WjGridPin>>;
+  readonly sort?: readonly WjGridSortKey[];
+  readonly visibility?: Readonly<Record<string, boolean>>;
+  readonly widths?: Readonly<Record<string, number>>;
 }
 
 // @public

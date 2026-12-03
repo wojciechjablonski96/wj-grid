@@ -7,6 +7,7 @@ import { usableWidth } from '../core/logic/resize-width';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import type { WjGridState } from '../core/model/wj-grid-state';
 import type { GroupRowCell } from './grid-view';
 
 /** The inputs and computeds the dev-mode checks read. */
@@ -17,6 +18,7 @@ export interface DevWarningInputs<T> {
   readonly widths: Signal<Readonly<Record<string, number>>>;
   readonly ariaLabel: Signal<string | undefined>;
   readonly ariaLabelledby: Signal<string | undefined>;
+  readonly initialState: Signal<WjGridState | undefined>;
   /** `RowModel.keys`. */
   readonly keys: Signal<readonly unknown[]>;
   /** `ColumnModel.resolved`. */
@@ -32,8 +34,8 @@ export interface DevWarningInputs<T> {
  * Warns, in dev mode, about inputs the grid corrects or ignores: duplicate row keys, widths it
  * ignores or clamps, a repeated order, a hidden column the user cannot show, column groups it
  * cannot draw, a `showWhen` it ignores, a kept group the declared columns split, a header
- * description that repeats the header, a group label that holds a focusable element, no
- * accessible name.
+ * description that repeats the header, a group label that holds a focusable element, a changed
+ * `initialState`, no accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -54,6 +56,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfSplitKeptGroups(inputs, warnOnce);
   warnOfRepeatedDescriptions(inputs, warnOnce);
   warnOfFocusableLabels(inputs, warnOnce);
+  warnOfChangedInitialState(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -379,6 +382,23 @@ function emptyGroupProblems<T>(
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]';
 
 /** A group label template, as rendered, that holds a focusable element (D11). */
+/** `initialState` is read once (#266, D4): a later value is ignored. */
+function warnOfChangedInitialState<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  let first: { value: WjGridState | undefined } | null = null;
+  effect(() => {
+    const value = inputs.initialState();
+    if (first === null) {
+      first = { value };
+    } else if (value !== first.value) {
+      warnOnce(
+        'initialState',
+        'wj-grid: initialState is read once, before the first render; a later value is ignored. ' +
+          'Call setState() to restore a state.',
+      );
+    }
+  });
+}
+
 function warnOfFocusableLabels<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   afterRenderEffect({
     read: () => {

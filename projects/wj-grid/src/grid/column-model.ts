@@ -57,13 +57,18 @@ export interface ColumnModelInputs<T> {
   readonly intl: WjGridIntl;
 }
 
-/** The five two-way models {@link ColumnModel} owns: nothing else writes them. */
+/**
+ * The five two-way models {@link ColumnModel} owns: only it writes them, and `GridState` when the
+ * app restores a state (#266).
+ */
 export interface ColumnModels {
   readonly order: WritableSignal<readonly string[]>;
   readonly visibility: WritableSignal<Readonly<Record<string, boolean>>>;
   readonly pinning: WritableSignal<Readonly<Record<string, WjGridPin>>>;
   readonly widths: WritableSignal<Readonly<Record<string, number>>>;
   readonly openColumnGroups: WritableSignal<Readonly<Record<string, boolean>>>;
+  /** Called after each write, for `stateChange` (#266). */
+  readonly written?: () => void;
 }
 
 /**
@@ -417,6 +422,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** Writes a new display order. */
   move(order: readonly string[]): void {
     this.models.order.set(order);
+    this.models.written?.();
   }
 
   /** Writes the user's choice for one column; the caller checks that it may hide and changes. */
@@ -431,6 +437,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     }
     const entries = Object.fromEntries(columnIds.map((id) => [id, visible]));
     this.models.visibility.update((visibility) => ({ ...visibility, ...entries }));
+    this.models.written?.();
   }
 
   /** Writes the user's side for one column; the caller checks that it changes. */
@@ -442,6 +449,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   pinMany(columnIds: readonly string[], pin: WjGridPin): void {
     const entries = Object.fromEntries(columnIds.map((id) => [id, pin]));
     this.models.pinning.update((pinning) => ({ ...pinning, ...entries }));
+    this.models.written?.();
   }
 
   /** Writes one column's width, in rem. */
@@ -452,6 +460,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** Writes several columns' widths, in rem, in one write. */
   resizeMany(widths: Readonly<Record<string, number>>): void {
     this.models.widths.update((current) => ({ ...current, ...widths }));
+    this.models.written?.();
   }
 
   /** Removes a column's entry, so it goes back to its declared sizing; no write without one. */
@@ -468,6 +477,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
         delete rest[id];
       }
       this.models.widths.set(rest);
+      this.models.written?.();
     }
   }
 
@@ -486,6 +496,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** Writes the user's open state for one group; the caller checks that collapse applies. */
   setGroupOpen(groupId: string, open: boolean): void {
     this.models.openColumnGroups.update((groups) => ({ ...groups, [groupId]: open }));
+    this.models.written?.();
   }
 
   /**
@@ -495,15 +506,19 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   resetColumns(): void {
     if (this.order().length > 0) {
       this.models.order.set([]);
+      this.models.written?.();
     }
     if (Object.keys(this.visibility()).length > 0) {
       this.models.visibility.set({});
+      this.models.written?.();
     }
     if (Object.keys(this.pinning()).length > 0) {
       this.models.pinning.set({});
+      this.models.written?.();
     }
     if (Object.keys(this.openColumnGroups()).length > 0) {
       this.models.openColumnGroups.set({});
+      this.models.written?.();
     }
   }
 

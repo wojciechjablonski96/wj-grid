@@ -189,17 +189,18 @@ Internal, not exported.
 
 ### 3. `GridState` (`grid/grid-state.ts`)
 
-An owner built after `ColumnModel` and `GridSorting`, with the six models as its port. It
+An owner built before `ColumnModel` and `GridSorting`, with the six models as its port. It
 holds:
 
 - `read(): WjGridState`, a fresh object (D2);
-- `restore(state: WjGridState, whole: boolean)`: writes each model that changes, from the field
-  or, when `whole`, with the empty value (D3, D4). A `restoring` flag is on while it writes, so
-  the change hook below ignores those writes;
-- `changed()`: called by `ColumnModel` and `GridSorting` after each write; unless `restoring`, it
-  schedules one `queueMicrotask` that emits `stateChange` with `read()` (D5).
+- `restore(value)` for `setState`: writes each model that changes, from the field or with the
+  empty value (D3);
+- `restoreInitial(value)` for `initialState`: writes only the fields it holds (D4);
+- `written()`: called by `ColumnModel` and `GridSorting` after each write; it schedules one
+  `queueMicrotask` that emits `stateChange` with `read()` (D5). The restores write the models
+  themselves, not through those owners, so they never call it and need no flag.
 
-`ColumnModel` and `GridSorting` get a `changed` callback in their ports and call it after each
+`ColumnModel` and `GridSorting` get a `written` callback in their ports and call it after each
 `set` or `update` of a model. No `effect` watches the models: an effect cannot tell a user write
 from an app binding.
 
@@ -230,7 +231,7 @@ from an app binding.
   host checks there is no `ExpressionChangedAfterItHasBeenChecked` error.
 - **A microtask is late for a synchronous test.** Specs await a microtask (`await
   Promise.resolve()`) before reading the emitted state.
-- **A forgotten `changed()` call** in a future writer would skip `stateChange`. The README of the
+- **A forgotten `written()` call** in a future writer would skip `stateChange`. The README of the
   grid lists the rule: every model write goes through `ColumnModel` or `GridSorting`, which call
   it; a spec per writer checks the emission.
 
@@ -257,7 +258,7 @@ from an app binding.
 - `core/logic/grid-state.ts` and `grid-state.spec.ts` (new): `sanitizeState` and its specs, one
   per field shape and per dropped case.
 - `grid/grid-state.ts` and `grid-state.spec.ts` (new): the owner of § 3.
-- `grid/column-model.ts`, `features/sorting/grid-sorting.ts`: the `changed` callback after each
+- `grid/column-model.ts`, `features/sorting/grid-sorting.ts`: the `written` callback after each
   model write.
 - `grid/wj-grid.ts`: `initialState`, `stateChange`, `getState`, `setState`, the owner.
 - `core/model/wj-grid-api.ts`: the two methods, with TSDoc.
@@ -266,7 +267,7 @@ from an app binding.
 - `grid/wj-grid-state.spec.ts` (new): CUJ 1 to 4 on a real grid: first paint with the restored
   view, one emission per action (Reset columns included), no emission for `setState` or
   bindings, a restore during resize mode and move mode by keyboard, focus kept or moved.
-- `public-api.ts`, `src/README.md`, `grid/README.md` (the `changed()` rule), the API report.
+- `public-api.ts`, `src/README.md`, `grid/README.md` (the `written()` rule), the API report.
 - `/dev/patterns`: Save view, Restore view and Reset view buttons, the saved state kept in local
   storage and shown as JSON, an announcement after a restore.
 - `docs/analysis/10-wj-grid.md`: phase 2 entry for #266 marked done, with a link to this design.
