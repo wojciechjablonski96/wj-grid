@@ -11,6 +11,7 @@ export type {
   WjGridShowWhen,
 } from './core/model/wj-grid-column';
 export type { WjGridColumnGroup } from './core/model/wj-grid-column-group';
+export type { WjGridColumnGroupLabelContext } from './core/model/wj-grid-column-group-label-context';
 export { WjGridIntl } from './core/i18n/wj-grid-intl';
 export { WJ_GRID_EN, WJ_GRID_IT } from './core/i18n/wj-grid-texts';
 export type { WjGridTextSet, WjGridTexts } from './core/i18n/wj-grid-texts';

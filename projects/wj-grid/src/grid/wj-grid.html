@@ -47,7 +47,18 @@
               [class]="item.className"
             >
               <span class="group-label">
-                <span class="header-text">{{ item.header }}</span>
+                @if (item.label; as label) {
+                  <!-- A label template is shown only: the cell's name stays its header (#451, D10). -->
+                  <span class="visually-hidden">{{ item.header }}</span>
+                  <span class="header-text" aria-hidden="true" inert>
+                    <ng-container
+                      [ngTemplateOutlet]="label"
+                      [ngTemplateOutletContext]="item.labelContext"
+                    />
+                  </span>
+                } @else {
+                  <span class="header-text">{{ item.header }}</span>
+                }
                 @if (item.expanded !== null) {
                   <!-- The keyboard toggles from the group cell (Enter, #264). -->
                   <span

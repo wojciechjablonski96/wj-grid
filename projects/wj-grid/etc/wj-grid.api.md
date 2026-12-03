@@ -90,7 +90,7 @@ export class WjGrid<T = unknown> {
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly sort: ModelSignal<readonly WjGridSortKey[]>;
   // (undocumented)
-  protected readonly state: Signal<'error' | 'rows' | 'loading' | 'empty'>;
+  protected readonly state: Signal<'empty' | 'error' | 'rows' | 'loading'>;
   readonly striped: InputSignalWithTransform<boolean, unknown>;
   protected tabIndexOf(row: number, column: number): number;
   protected tabIndexOfGroup(key: string): number;
@@ -277,7 +277,15 @@ export interface WjGridColumnGroup {
   readonly id: string;
   readonly initiallyOpen?: boolean;
   readonly keepTogether?: boolean;
+  readonly label?: TemplateRef<WjGridColumnGroupLabelContext>;
   readonly parent?: string;
+}
+
+// @public
+export interface WjGridColumnGroupLabelContext {
+  readonly $implicit: string;
+  readonly group: WjGridColumnGroup;
+  readonly open: boolean | null;
 }
 
 // @public

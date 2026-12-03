@@ -676,6 +676,8 @@ export class WjGrid<T = unknown> {
         keys: this.rowModel.keys,
         resolved: this.columnModel.resolved,
         alwaysShown: this.columnModel.alwaysShown,
+        groupRows: this.groupRows,
+        host: this.host,
       });
     }
   }

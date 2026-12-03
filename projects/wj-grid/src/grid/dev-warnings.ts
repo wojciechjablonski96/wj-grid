@@ -1,4 +1,4 @@
-import { Signal, afterNextRender, effect } from '@angular/core';
+import { Signal, afterNextRender, afterRenderEffect, effect } from '@angular/core';
 import { PlannedGroup, chainOf } from '../core/logic/column-groups';
 import { MoveGroups, isArranged } from '../core/logic/column-moves';
 import { duplicateIds } from '../core/logic/column-order';
@@ -7,6 +7,7 @@ import { usableWidth } from '../core/logic/resize-width';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import type { GroupRowCell } from './grid-view';
 
 /** The inputs and computeds the dev-mode checks read. */
 export interface DevWarningInputs<T> {
@@ -22,13 +23,17 @@ export interface DevWarningInputs<T> {
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
   /** `ColumnModel.alwaysShown`. */
   readonly alwaysShown: Signal<string | undefined>;
+  /** `GridView.groupRows`, and the grid's element, for the label templates as rendered. */
+  readonly groupRows: Signal<readonly (readonly GroupRowCell[])[]>;
+  readonly host: HTMLElement;
 }
 
 /**
  * Warns, in dev mode, about inputs the grid corrects or ignores: duplicate row keys, widths it
  * ignores or clamps, a repeated order, a hidden column the user cannot show, column groups it
  * cannot draw, a `showWhen` it ignores, a kept group the declared columns split, a header
- * description that repeats the header, no accessible name.
+ * description that repeats the header, a group label that holds a focusable element, no
+ * accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -48,6 +53,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfIgnoredShowWhen(inputs, warnOnce);
   warnOfSplitKeptGroups(inputs, warnOnce);
   warnOfRepeatedDescriptions(inputs, warnOnce);
+  warnOfFocusableLabels(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -367,6 +373,31 @@ function emptyGroupProblems<T>(
       key: `group-empty:${id}`,
       message: `wj-grid: column group "${id}" has no column; it is not drawn.`,
     }));
+}
+
+/** What takes focus: a group label template must hold none (#451, D11). */
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]';
+
+/** A group label template, as rendered, that holds a focusable element (D11). */
+function warnOfFocusableLabels<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  afterRenderEffect({
+    read: () => {
+      const cells = inputs.groupRows().flat();
+      for (const label of inputs.host.querySelectorAll(
+        '[data-wj-grid-group] .header-text[inert]',
+      )) {
+        const key = label.closest('[data-wj-grid-group]')?.getAttribute('data-wj-grid-group');
+        const groupId = cells.find((cell) => cell.key === key)?.groupId;
+        if (groupId !== undefined && label.querySelector(FOCUSABLE) !== null) {
+          warnOnce(
+            `label:${groupId}`,
+            `wj-grid: group "${groupId}" has a label with a focusable element; it never takes ` +
+              'focus, so put the action in the group menu.',
+          );
+        }
+      }
+    },
+  });
 }
 
 /** No accessible name, and a `hideBelow` on the column that never hides. */

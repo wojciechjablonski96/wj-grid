@@ -74,8 +74,11 @@ What `public-api.ts` exports:
   `visible`, `hideable`, `sortable`, `compare`, `columnGroup`, `showWhen`, `headerCellClass`,
   `headerDescription`).
 - `WjGridColumnGroup` (`core/model/wj-grid-column-group.ts`): a column group (`id`, `header`,
-  `headerCellClass?`, `headerDescription?`, `parent?`, `initiallyOpen?`, `keepTogether?`); a column joins its innermost group through
-  `columnGroup` (#264). A kept group (`keepTogether`, #447) stays in one run when columns move.
+  `headerCellClass?`, `headerDescription?`, `label?`, `parent?`, `initiallyOpen?`,
+  `keepTogether?`); a column joins its innermost group through `columnGroup` (#264). A kept
+  group (`keepTogether`, #447) stays in one run when columns move.
+- `WjGridColumnGroupLabelContext` (`core/model/wj-grid-column-group-label-context.ts`): what a
+  group's `label` template receives (`$implicit` header, `group`, `open`, #451).
 - Column presets (spread, grid-wide `map`) are an app pattern documented in the TSDoc of
   `WjGridColumn`, not package API.
 - `WjGridIntl` (`core/i18n/wj-grid-intl.ts`): root service with computed `texts` and `locale`, and

@@ -1,4 +1,6 @@
+import type { TemplateRef } from '@angular/core';
 import type { WjGridClass } from './wj-grid-class';
+import type { WjGridColumnGroupLabelContext } from './wj-grid-column-group-label-context';
 
 /**
  * A column group: a named header over the columns that name it in `columnGroup`, and over its
@@ -35,6 +37,17 @@ import type { WjGridClass } from './wj-grid-class';
  *   },
  * ];
  * ```
+ *
+ * @example A group label with a count badge: the template shows the header text, then the badge.
+ * ```html
+ * <ng-template #alerts let-header let-open="open">
+ *   {{ header }} <span class="badge">{{ count() }}</span>
+ * </ng-template>
+ * ```
+ * ```ts
+ * readonly alerts = viewChild.required<TemplateRef<WjGridColumnGroupLabelContext>>('alerts');
+ * readonly groups = computed(() => [{ id: 'alerts', header: 'Alerts', label: this.alerts() }]);
+ * ```
  */
 export interface WjGridColumnGroup {
   /** Unique among the groups; columns and child groups name it. */
@@ -58,6 +71,15 @@ export interface WjGridColumnGroup {
    * with a warning in development.
    */
   readonly headerDescription?: string;
+  /**
+   * A template for the group's header text, for a badge or an icon next to it (#451). It must
+   * show `header` as text, first (WCAG 2.5.3, Label in Name), and fit one line: taller content is
+   * clipped, wider content is cut off with an ellipsis. It is shown only: screen readers read
+   * `header`, nothing in it takes focus, and a press on it is a press on the group cell (sort,
+   * drag, menu and resize keep working). A focusable element in it gets a warning in development.
+   * The chooser and the menus show `header`, never the template.
+   */
+  readonly label?: TemplateRef<WjGridColumnGroupLabelContext>;
   /**
    * The id of the enclosing group, which is drawn in the header row above. A group without one
    * is drawn in the top header row. An unknown id, or a cycle, ends the chain, with a warning in

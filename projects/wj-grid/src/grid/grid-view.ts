@@ -1,4 +1,4 @@
-import { Signal, computed } from '@angular/core';
+import { Signal, TemplateRef, computed } from '@angular/core';
 import type { MenuFragment } from '../core/contracts/menu-contributor';
 import type { TooltipText } from '../core/contracts/tooltip-port';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
@@ -11,6 +11,7 @@ import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import type { WjGridColumnGroupLabelContext } from '../core/model/wj-grid-column-group-label-context';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
 import { menuFragment } from '../features/header-menu/menu-fragment';
 
@@ -73,6 +74,9 @@ export interface GroupRowCell extends FragmentPin {
   readonly className: WjGridClass;
   /** The group's description (#451, D4), or null. */
   readonly description: string | null;
+  /** The group's `label` template and its context (#451, D9), or null. */
+  readonly label: TemplateRef<WjGridColumnGroupLabelContext> | null;
+  readonly labelContext: WjGridColumnGroupLabelContext | null;
 }
 
 /** A rendered row: the item, its index in the data and its offset from the top of the body. */
@@ -226,10 +230,25 @@ function groupRowCell<T>(item: GroupRowItem, context: GroupRowContext<T>): Group
     ]),
     className: declared?.headerCellClass ?? null,
     description,
+    ...labelOf(declared, group?.expanded ?? null),
     colIndex: item.firstColumn + 1,
     span: item.span,
     width: widths.slice(item.firstColumn, last + 1).reduce((sum, width) => sum + width, 0),
     ...fragmentPin(columns[item.firstColumn].id, columns[last].id, context.pins),
+  };
+}
+
+/** A group cell's `label` template and its context (D9), or none. */
+function labelOf(
+  declared: WjGridColumnGroup | undefined,
+  open: boolean | null,
+): Pick<GroupRowCell, 'label' | 'labelContext'> {
+  if (!declared?.label) {
+    return { label: null, labelContext: null };
+  }
+  return {
+    label: declared.label,
+    labelContext: { $implicit: declared.header, group: declared, open },
   };
 }
 

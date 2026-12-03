@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, TemplateRef, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   WJ_GRID_EN,
@@ -6,6 +6,7 @@ import {
   WjGridColumn,
   WjGridApi,
   WjGridColumnGroup,
+  WjGridColumnGroupLabelContext,
   WjGridPin,
 } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
@@ -599,5 +600,116 @@ describe('WjGrid group moves (#447)', () => {
     await press('{Enter}');
 
     expect(leaves()).toEqual(['Email', 'Name', 'Start', 'Phone', 'End']);
+  });
+});
+
+/** #451 PR 2: "Shift" with a label template, a badge after the header; Hours shows when closed. */
+@Component({
+  imports: [WjGrid],
+  template: `
+    <ng-template #badge let-header let-open="open">
+      {{ header }} <b class="badge" [attr.data-open]="open">3</b>
+    </ng-template>
+    <ng-template #withButton let-header>
+      {{ header }} <button type="button">Go</button>
+    </ng-template>
+    <wj-grid
+      ariaLabel="Shifts"
+      [style.height.rem]="20"
+      [style.width.rem]="50"
+      [columns]="columns"
+      [columnGroups]="groups()"
+      [rows]="rows"
+      [rowId]="rowId"
+      [pinColumns]="true"
+      [reorderColumns]="true"
+    />
+  `,
+})
+class LabelHost {
+  readonly badge = viewChild.required<TemplateRef<WjGridColumnGroupLabelContext>>('badge');
+  readonly withButton =
+    viewChild.required<TemplateRef<WjGridColumnGroupLabelContext>>('withButton');
+  readonly columns: readonly WjGridColumn<Item>[] = [
+    column('name', 'Name'),
+    column('start', 'Start', 'shift'),
+    column('end', 'End', 'shift'),
+    { ...column('hours', 'Hours', 'shift'), showWhen: 'closed' },
+  ];
+  readonly groups = signal<readonly WjGridColumnGroup[]>([{ id: 'shift', header: 'Shift' }]);
+  readonly rows: Item[] = Array.from({ length: 5 }, (_, id) => ({ id }));
+  readonly rowId = (row: Item): number => row.id;
+}
+
+describe('WjGrid group label template (#451, D9 to D11)', () => {
+  let labelHost: LabelHost;
+
+  async function setUpLabel(template: 'badge' | 'withButton' = 'badge'): Promise<void> {
+    const labelFixture = TestBed.createComponent(LabelHost);
+    useGrid(labelFixture);
+    labelHost = labelFixture.componentInstance;
+    await settle();
+    labelHost.groups.set([{ id: 'shift', header: 'Shift', label: labelHost[template]() }]);
+    await settle();
+    grid = gridElement();
+  }
+
+  const shift = (): HTMLElement => grid.querySelector<HTMLElement>('[data-wj-grid-group]')!;
+  const badge = (): HTMLElement => shift().querySelector<HTMLElement>('.badge')!;
+
+  it('shows the template, and keeps the header as the name screen readers read', async () => {
+    await setUpLabel();
+
+    const shown = shift().querySelector<HTMLElement>('.header-text')!;
+    expect(shown.textContent!.replace(/\s+/g, ' ').trim()).toBe('Shift 3');
+    expect(shown.getAttribute('aria-hidden')).toBe('true');
+    expect(shown.inert).toBe(true);
+    expect(shift().querySelector('.visually-hidden')!.textContent!.trim()).toBe('Shift');
+    expect(badge().dataset['open']).toBe('false');
+  });
+
+  it('lets a press on the label reach the group cell', async () => {
+    await setUpLabel();
+
+    const box = badge().getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)!;
+
+    expect(hit === shift() || shift().contains(hit)).toBe(true);
+    expect(badge().contains(hit)).toBe(false);
+  });
+
+  it('keeps the keys of the cell: Enter toggles, Control+Enter resizes, Alt+ArrowDown opens the menu', async () => {
+    await setUpLabel();
+    const node = badge();
+    shift().focus();
+    await settle();
+
+    await press('{Enter}');
+    expect(shift().getAttribute('aria-expanded')).toBe('true');
+    expect(badge()).toBe(node);
+    expect(node.dataset['open']).toBe('true');
+
+    await press('{Control>}{Enter}{/Control}');
+    expect(inResizeMode()).toBe(true);
+    await press('{ArrowRight}{Enter}');
+    expect(inResizeMode()).toBe(false);
+    expect(badge()).toBe(node);
+
+    await press('{Alt>}{ArrowDown}{/Alt}');
+    expect(document.querySelector('[role=menu]')).not.toBeNull();
+  });
+
+  it('warns once in development of a label that holds a focusable element', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      await setUpLabel('withButton');
+
+      const messages = warn.mock.calls.map(([message]) => String(message));
+      expect(
+        messages.filter((message) => message.includes('group "shift" has a label')),
+      ).toHaveLength(1);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

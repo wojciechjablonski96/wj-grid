@@ -42,6 +42,8 @@ function inputsWith(widths: Signal<Readonly<Record<string, number>>>): DevWarnin
     keys: signal([0]),
     resolved: signal([resolveColumn(NAME, 'en-US', WJ_GRID_EN.texts)]),
     alwaysShown: signal('name'),
+    groupRows: signal([]),
+    host: document.createElement('div'),
   };
 }
 
