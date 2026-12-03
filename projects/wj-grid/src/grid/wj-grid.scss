@@ -407,10 +407,13 @@
   }
 
   // Where a dragged column will go: centred on the edge it marks, above the sticky header.
+  // As tall as the box the columns scroll in, exactly: a measured height is rounded and can
+  // overflow it by a fraction, and the scrollbar that brings would cancel the drag (#459).
   .drop-line {
     position: absolute;
     z-index: 2;
     width: 0.125rem;
+    height: 100%;
     translate: -50%;
     pointer-events: none;
     background: tokens.$focus-ring-color;

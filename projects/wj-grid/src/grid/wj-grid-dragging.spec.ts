@@ -38,7 +38,7 @@ const T = WJ_GRID_EN.texts;
       <wj-grid
         ariaLabel="People"
         pinColumns
-        [style.height.rem]="27.5"
+        [style.height.rem]="height()"
         [style.width.rem]="width()"
         [columns]="columns()"
         [columnGroups]="columnGroups()"
@@ -66,6 +66,7 @@ class DraggingHost {
   readonly rowId = (row: Person): number => row.id;
   readonly dir = signal<'ltr' | 'rtl'>('ltr');
   readonly width = signal(50);
+  readonly height = signal(27.5);
   readonly reorder = signal(true);
   readonly order = signal<readonly string[]>([]);
   readonly visibility = signal<Readonly<Record<string, boolean>>>({});
@@ -168,6 +169,22 @@ describe('WjGrid mouse drag: move a column with the mouse', () => {
     const line = dropLine()!.getBoundingClientRect();
     const city = headerCell('City').getBoundingClientRect();
     expect(Math.abs((line.left + line.right) / 2 - city.left)).toBeLessThan(1);
+  });
+
+  it('the drop line is exactly as tall as the box the columns scroll in, never taller (#459)', async () => {
+    // 27.4875 rem is 439.8 px, which clientHeight rounds up to 440: a line sized from it would
+    // overflow the grid, and the scrollbar it brings would resize the grid and cancel the drag.
+    await setUp((h) => {
+      h.rows.set(people(2));
+      h.height.set(27.4875);
+    });
+    await grab('Name', quarter('City', 'right'));
+    const style = getComputedStyle(grid);
+    const box =
+      grid.getBoundingClientRect().height -
+      Number.parseFloat(style.borderTopWidth) -
+      Number.parseFloat(style.borderBottomWidth);
+    expect(Math.abs(dropLine()!.getBoundingClientRect().height - box)).toBeLessThan(0.05);
   });
 
   it('the release after a drag does not sort', async () => {

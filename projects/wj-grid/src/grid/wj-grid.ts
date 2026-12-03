@@ -462,7 +462,6 @@ export class WjGrid<T = unknown> {
     reorderColumns: this.reorderColumns,
     rootFontSize: this.rootFontSize,
     scrollTop: this.scrollTop,
-    viewportHeight: this.viewportHeight,
     columnModel: this.columnModel,
     gestures: this.gestures,
     gate: this.gate,

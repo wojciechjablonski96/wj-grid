@@ -27,7 +27,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
    */
   readonly columnDrag = signal<{ line: number | null } | null>(null);
 
-  /** The drop line in rem: its offset from the content's left edge, its top and its height. */
+  /** The drop line in rem: its offset from the content's left edge and its top; CSS sizes it. */
   readonly dropLine = computed(() => {
     const line = this.columnDrag()?.line;
     if (line === undefined || line === null) {
@@ -37,7 +37,6 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     return {
       left: line / rem,
       top: this.port.scrollTop() / rem,
-      height: this.port.viewportHeight() / rem,
     };
   });
 

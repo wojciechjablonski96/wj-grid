@@ -15,7 +15,6 @@ export interface ColumnDragPort<T> {
   readonly reorderColumns: Signal<boolean>;
   readonly rootFontSize: Signal<number>;
   readonly scrollTop: Signal<number>;
-  readonly viewportHeight: Signal<number>;
   readonly columnModel: Pick<
     ColumnReads<T>,
     'resolved' | 'chosenSides' | 'pinLayout' | 'legalPlacements' | 'orderWith' | 'headerPlan'
