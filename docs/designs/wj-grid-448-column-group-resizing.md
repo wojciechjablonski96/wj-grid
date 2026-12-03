@@ -241,22 +241,22 @@ The result has every child; the commit leaves out the entries that did not chang
 
 ### 3. Reading a target (PR 1)
 
-`ResizeWidths` (`features/resizing/resize-widths.ts`) gains the target versions of its reads. A
-column target keeps today's code path:
+A resize reads its target once, as it begins, into a `ResizeSubject`
+(`features/resizing/resize-subject.ts`): the target, its header (D9), its width and bounds, the
+resizable children with their `currentWidth` and bounds, and the fixed children's total. A
+column is a subject with one child and nothing fixed, so one code path serves both.
+`ResizeWidths` (`features/resizing/resize-widths.ts`) builds subjects and reads through them:
 
 | Read | Column | Group fragment |
 | :--- | :--- | :--- |
-| `currentWidth(target)` | as today | the sum of the children's `currentWidth` |
-| `boundsOf(target)` | `column.bounds` | D6 |
-| `widthAt(target, x)` | as today, from the header cell | `pointerWidth` from the group cell's rect, with the group's bounds |
-| `fitWidths(target)` | `{ [id]: fitWidth(column) }` | each resizable child's `fitWidth`, fixed children left out (D7) |
-| `draftWidths(target, start, width)` | `{ [id]: width }` | the fixed children's widths subtracted, then `distributeWidth` over `start` (D3) |
-| `headerOf(target)` | the column's header | the group's header (D9) |
+| `currentSubject(column)` / `groupSubject(key)` | `currentWidth`, `column.bounds` | the sum of the children's `currentWidth`; bounds by D6 |
+| `widthAt(subject, x)` | `pointerWidth` from the header cell | `pointerWidth` from the group cell's rect, with the group's bounds |
+| `fitWidths(subject)` | `{ [id]: fitWidth(column) }` | each resizable child's `fitWidth`, fixed children left out (D7) |
+| `draftWidths(subject, width)` | `{ [id]: width }` | the fixed children's width subtracted, then `distributeWidth` over the children (D3) |
 | `cellOf(target)` | `headerCellOf(id)` | `groupCellAt(groupId, originColumnId)` |
 
-`start` is a snapshot taken when the resize begins: the resizable children with their
-`currentWidth` and bounds, and the fixed children's total. The press and resize mode keep it
-next to the original width.
+The press and resize mode keep the subject; every draft is computed from it, never from the
+previous draft.
 
 The children of a fragment come from the header plan (`GroupCell.firstColumn`, `span`) over
 `ColumnModel.resolved()`; a fragment that is no longer in the plan (a model update during the
@@ -268,8 +268,8 @@ resize) ends the resize as a stale draft does today.
   child (`GroupRowCell.resizable`, computed in `grid-view.ts`). Its `pointerdown` calls
   `resizing.onGroupHandlePointerDown(event, item.key)` and its `dblclick` calls
   `onGroupHandleDblClick(item.key)`.
-- `HandleDrag` keeps its code; `Press.columnId` becomes `Press.target`, and the press holds the
-  `start` snapshot. Every frame sets the draft to `draftWidths(target, start, widthAt(...))`.
+- `HandleDrag` keeps its code; `Press.columnId` and `Press.original` become `Press.subject`.
+  Every frame sets the draft to `draftWidths(subject, widthAt(subject, x))`.
 - A click without a drag hands over to group resize mode on the group cell, as a click on a
   column handle does; until PR 2 lands, a click without a drag does nothing.
 - A double-click fits (D7) unless either press dragged, as for a column.
@@ -294,10 +294,10 @@ resize) ends the resize as a stale draft does today.
 
 ### 6. Writing (PR 1)
 
-`ColumnResizing.commit(target, originals, widths)` calls `resizeMany` with the entries that
-differ from the originals; when none does, it writes nothing and announces nothing. It
-announces `widthSet(headerOf(target), share(groupWidth))`. Cancel, finish and the dragged flags
-are unchanged.
+`ColumnResizing.commit(subject, widths)` calls `resizeMany` with the entries that differ from
+the subject's children (`changedWidths`); when none does, it writes nothing and announces
+nothing. It announces `widthSet(subject.header, share(subjectWidth(subject, widths)))`.
+Cancel, finish and the dragged flags are unchanged.
 
 ### 7. Interaction with other features
 
@@ -374,10 +374,15 @@ are unchanged.
 ### PR 1: pointer on group cells
 
 - `src/grid/grid-view.ts`: `GroupRowCell.resizable`.
-- `src/grid/wj-grid.html`, `src/grid/wj-grid.scss`: the handle in group cells; the cell's inline
-  end padding reserves it, as on leaf headers.
+- `src/grid/wj-grid.html`: the handle in group cells, and the `.resizable` and `.resizing`
+  classes. `wj-grid.scss` needs no change: the leaf header rules for `.resizable` cells (the
+  inline end padding that reserves the handle) already match the group row.
+- `src/grid/wj-grid.ts`: `resizingGroup`; the stale gesture check covers a group draft.
+- `src/features/resizing/resize-subject.ts` (new): `ResizeSubject`, `columnSubject`,
+  `changedWidths`, `subjectWidth`.
 - `src/features/resizing/press.ts`, `handle-drag.ts`, `resize-mode.ts`, `column-resizing.ts`: a
-  `ResizeTarget` in place of the column id, with the `start` snapshot.
+  `ResizeSubject` in place of the column id and original width.
+- `src/core/contracts/resizing-port.ts`: `groupCellAt`; `resizeMany` in place of `resize`.
 - `src/features/resizing/resize-widths.ts`: the reads of § 3.
 - `src/features/resizing/column-resizing.ts`: `onGroupHandlePointerDown`,
   `onGroupHandleDblClick`, `commit` with several widths.

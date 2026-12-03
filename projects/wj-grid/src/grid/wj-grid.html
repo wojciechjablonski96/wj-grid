@@ -38,6 +38,8 @@
               [style.inset-inline-end.rem]="item.insetEnd"
               [attr.aria-expanded]="item.expanded"
               [class.moving]="item.moving"
+              [class.resizable]="item.resizable"
+              [class.resizing]="resizingGroup() === item.key"
             >
               <span class="group-label">
                 <span class="header-text">{{ item.header }}</span>
@@ -52,6 +54,15 @@
                   ></span>
                 }
               </span>
+              @if (item.resizable) {
+                <span
+                  class="resize-handle"
+                  data-wj-grid-no-sort
+                  aria-hidden="true"
+                  (pointerdown)="resizing.onGroupHandlePointerDown($event, item.key)"
+                  (dblclick)="resizing.onGroupHandleDblClick(item.key)"
+                ></span>
+              }
             </div>
           } @else {
             <div

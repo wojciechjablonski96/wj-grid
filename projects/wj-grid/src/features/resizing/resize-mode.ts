@@ -4,6 +4,7 @@ import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { ResizeEffect, applyResizeKey } from '../../core/logic/resize-width';
 import { columnDraft, isColumnDraft } from '../../core/logic/width-draft';
+import { ResizeSubject, columnSubject } from './resize-subject';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
 import type { AnnounceTiming, ResizeWidths } from './resize-widths';
 
@@ -13,9 +14,8 @@ export type ModeOutcome<T> =
   | { readonly kind: 'finish' }
   | {
       readonly kind: 'commit';
-      readonly columnId: string;
-      readonly original: number;
-      readonly width: number;
+      readonly subject: ResizeSubject;
+      readonly widths: Readonly<Record<string, number>>;
     }
   | { readonly kind: 'reset'; readonly column: WjGridResolvedColumn<T> };
 
@@ -27,10 +27,8 @@ const FINISH = { kind: 'finish' } as const;
  * menu; arrows step the width shown, Enter keeps it, Escape puts the width back.
  */
 export class ResizeMode<T> {
-  /** The column in resize mode and its width before the mode, to cancel. */
-  private readonly mode = signal<{ readonly columnId: string; readonly original: number } | null>(
-    null,
-  );
+  /** The column in resize mode, with its width before the mode, to cancel. */
+  private readonly mode = signal<ResizeSubject | null>(null);
 
   constructor(
     private readonly port: ResizingPort<T>,
@@ -41,20 +39,15 @@ export class ResizeMode<T> {
     return this.mode() !== null;
   }
 
-  columnId(): string | null {
-    return this.mode()?.columnId ?? null;
-  }
-
-  /** The width the mode began with when it is on this column, else null. */
-  originalFor(columnId: string): number | null {
-    const mode = this.mode();
-    return mode?.columnId === columnId ? mode.original : null;
+  /** The subject in resize mode, or null. */
+  subject(): ResizeSubject | null {
+    return this.mode();
   }
 
   /** Whether the mode is on and focus is now somewhere other than its header. */
   isFocusOutside(focused: Element | null): boolean {
     const mode = this.mode();
-    return mode !== null && focused !== this.port.headerCellOf(mode.columnId);
+    return mode !== null && focused !== this.widths.cellOf(mode.target);
   }
 
   /** Enters resize mode on a column, showing `width` as its draft. */
@@ -62,7 +55,7 @@ export class ResizeMode<T> {
     this.port.cellTooltip.hideTooltip();
     // An open menu closes without moving focus.
     this.port.menuStatus.close();
-    this.mode.set({ columnId: column.id, original: width });
+    this.mode.set(columnSubject(column, width));
     this.port.columnModel.setDraft(columnDraft(column.id, width, true));
     this.widths.say(
       () =>
@@ -87,13 +80,15 @@ export class ResizeMode<T> {
   /** A key in resize mode, through the key table. The mode must be on. */
   onKey(event: KeyboardEvent): ModeOutcome<T> {
     const mode = this.mode()!;
+    const columnId = mode.children[0].id;
     const draft = this.port.columnModel.draft();
-    const column = this.widths.columnOf(mode.columnId);
-    if (!column || !isColumnDraft(draft, mode.columnId)) {
+    const column = this.widths.columnOf(columnId);
+    if (!column || !isColumnDraft(draft, columnId)) {
       // Stale: a column model update took the draft away.
       return FINISH;
     }
-    const result = applyResizeKey({ ...mode, draft: draft.widths[mode.columnId] }, event, {
+    const state = { columnId, original: mode.original, draft: draft.widths[columnId] };
+    const result = applyResizeKey(state, event, {
       rtl: this.port.isRtl(),
       bounds: column.bounds,
     });
@@ -129,15 +124,10 @@ export class ResizeMode<T> {
     if (!mode) {
       return NONE;
     }
-    if (isColumnDraft(draft, mode.columnId)) {
-      return {
-        kind: 'commit',
-        columnId: mode.columnId,
-        original: mode.original,
-        width: draft.widths[mode.columnId],
-      };
-    }
-    return FINISH;
+    const columnId = mode.children[0].id;
+    return isColumnDraft(draft, columnId)
+      ? { kind: 'commit', subject: mode, widths: draft.widths }
+      : FINISH;
   }
 
   /**
@@ -150,11 +140,11 @@ export class ResizeMode<T> {
     if (!mode || cell?.dataset['row'] !== '0' || event.button !== 0 || !event.isPrimary) {
       return false;
     }
-    const width = this.widths.widthAt(mode.columnId, event.clientX);
+    const width = this.widths.widthAt(mode, event.clientX);
     if (width === null) {
       return false;
     }
-    this.port.columnModel.setDraft(columnDraft(mode.columnId, width, true));
+    this.port.columnModel.setDraft(columnDraft(mode.children[0].id, width, true));
     return true;
   }
 

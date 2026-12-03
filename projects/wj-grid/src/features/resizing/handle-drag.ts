@@ -3,18 +3,18 @@ import { DRAG_THRESHOLD } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
 import { capturePointer, releasePointer } from '../../core/logic/capture-pointer';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
-import { columnDraft } from '../../core/logic/width-draft';
 import type { Press } from './press';
+import type { ResizeSubject } from './resize-subject';
 import type { ResizeWidths } from './resize-widths';
 
 /** What a press on a handle asks of `ColumnResizing` when it ends. */
 export interface DragCallbacks {
-  /** A drag ended on `width`: write it if it changed, then finish. */
-  commit(columnId: string, original: number, width: number): void;
+  /** A drag ended on these children's widths: write the ones that changed, then finish. */
+  commit(subject: ResizeSubject, widths: Readonly<Record<string, number>>): void;
   /** A drag was dropped: finish without a write. */
   finish(): void;
   /** A press that did not drag ended: hand over to resize mode. The press is still set. */
-  clicked(columnId: string, original: number): void;
+  clicked(subject: ResizeSubject): void;
 }
 
 /**
@@ -47,8 +47,9 @@ export class HandleDrag<T> {
     return this.press()?.dragging ?? false;
   }
 
-  columnId(): string | null {
-    return this.press()?.columnId ?? null;
+  /** The subject of the press under way, or null. */
+  subject(): ResizeSubject | null {
+    return this.press()?.subject ?? null;
   }
 
   /** Whether a double-click may fit: neither of its two presses dragged. */
@@ -62,15 +63,14 @@ export class HandleDrag<T> {
     return isPrimaryMousePress(event) && !this.isPressing();
   }
 
-  /** Starts a press on the event's handle; `original` is the width to go back to. */
-  start(event: PointerEvent, columnId: string, original: number): void {
+  /** Starts a press on the event's handle; the subject holds the widths to go back to. */
+  start(event: PointerEvent, subject: ResizeSubject): void {
     const handle = event.currentTarget as HTMLElement;
     capturePointer(handle, event.pointerId);
     this.press.set({
-      columnId,
+      subject,
       pointerId: event.pointerId,
       startX: event.clientX,
-      original,
       handle,
       frame: 0,
       lastX: event.clientX,
@@ -99,8 +99,7 @@ export class HandleDrag<T> {
     if (how === 'cancel') {
       this.callbacks.finish();
     } else if (press.dragging) {
-      const width = this.widths.widthAt(press.columnId, press.lastX) ?? press.original;
-      this.callbacks.commit(press.columnId, press.original, width);
+      this.callbacks.commit(press.subject, this.widthsAt(press.subject, press.lastX));
     }
   }
 
@@ -110,9 +109,9 @@ export class HandleDrag<T> {
     if (!press.dragging) {
       return;
     }
-    const header = this.port.columnModel.headerOf(press.columnId);
+    const { header, original } = press.subject;
     this.port.announcer.announce(
-      this.port.intl.texts().widthCancelled(header, this.widths.share(press.original)),
+      this.port.intl.texts().widthCancelled(header, this.widths.share(original)),
     );
     this.callbacks.finish();
   }
@@ -146,14 +145,14 @@ export class HandleDrag<T> {
       }
       press.dragging = true;
       this.port.cellTooltip.hideTooltip();
-      this.port.columnModel.setDraft(columnDraft(press.columnId, press.original, false));
+      this.showDraft(press.subject, this.widths.draftWidths(press.subject, press.subject.original));
     }
     // One width per frame, from the latest pointer position.
     press.frame ||= requestAnimationFrame(() => {
       press.frame = 0;
-      const width = this.widths.widthAt(press.columnId, press.lastX);
+      const width = this.widths.widthAt(press.subject, press.lastX);
       if (this.press() === press && width !== null) {
-        this.port.columnModel.setDraft(columnDraft(press.columnId, width, false));
+        this.showDraft(press.subject, this.widths.draftWidths(press.subject, width));
       }
     });
   }
@@ -166,13 +165,22 @@ export class HandleDrag<T> {
     this.detach(press);
     if (press.dragging) {
       this.press.set(null);
-      const width = this.widths.widthAt(press.columnId, event.clientX) ?? press.original;
-      this.callbacks.commit(press.columnId, press.original, width);
+      this.callbacks.commit(press.subject, this.widthsAt(press.subject, event.clientX));
       return;
     }
     // The press stays set until resize mode replaces it, so no reader sees the grid idle.
-    this.callbacks.clicked(press.columnId, press.original);
+    this.callbacks.clicked(press.subject);
     this.press.set(null);
+  }
+
+  /** The children's widths that put the subject's edge at `clientX`, else its widths at start. */
+  private widthsAt(subject: ResizeSubject, clientX: number): Readonly<Record<string, number>> {
+    const width = this.widths.widthAt(subject, clientX) ?? subject.original;
+    return this.widths.draftWidths(subject, width);
+  }
+
+  private showDraft(subject: ResizeSubject, widths: Readonly<Record<string, number>>): void {
+    this.port.columnModel.setDraft({ target: subject.target, widths, inMode: false });
   }
 
   /** A gesture taken away (pointercancel, lost capture): a drag ends without a write. */

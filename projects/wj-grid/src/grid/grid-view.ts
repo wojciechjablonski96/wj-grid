@@ -45,6 +45,8 @@ export interface GroupRowCell extends FragmentPin {
   readonly expanded: boolean | null;
   /** Whether every column it spans is being moved, outlined like a moving header (#447). */
   readonly moving: boolean;
+  /** Whether a group cell spans a resizable column, so it has a resize handle (#448, D4). */
+  readonly resizable: boolean;
 }
 
 /** A rendered row: the item, its index in the data and its offset from the top of the body. */
@@ -147,26 +149,27 @@ function renderedRows<T>(
   return rows;
 }
 
-function groupRowCell(
+function groupRowCell<T>(
   item: GroupRowItem,
-  ids: readonly string[],
+  columns: readonly WjGridResolvedColumn<T>[],
   widths: readonly number[],
   pins: PinLayout,
   movingIds: ReadonlySet<string>,
 ): GroupRowCell {
   const last = item.firstColumn + item.span - 1;
-  const spanned = ids.slice(item.firstColumn, last + 1);
+  const spanned = columns.slice(item.firstColumn, last + 1);
   return {
     kind: item.kind,
     key: item.kind === 'group' ? item.key : `-${item.firstColumn}`,
     groupId: item.kind === 'group' ? item.groupId : '',
     header: item.kind === 'group' ? item.header : '',
     expanded: item.kind === 'group' ? item.expanded : null,
-    moving: item.kind === 'group' && spanned.every((id) => movingIds.has(id)),
+    moving: item.kind === 'group' && spanned.every((column) => movingIds.has(column.id)),
+    resizable: item.kind === 'group' && spanned.some((column) => column.source.resizable),
     colIndex: item.firstColumn + 1,
     span: item.span,
     width: widths.slice(item.firstColumn, last + 1).reduce((sum, width) => sum + width, 0),
-    ...fragmentPin(ids[item.firstColumn], ids[last], pins),
+    ...fragmentPin(columns[item.firstColumn].id, columns[last].id, pins),
   };
 }
 
@@ -204,13 +207,13 @@ export class GridView<T> implements ViewMetrics {
 
   /** The group rows, from the top, each cell with its width and where it sticks. */
   readonly groupRows = computed(() => {
-    const ids = this.inputs.resolved().map((column) => column.id);
+    const columns = this.inputs.resolved();
     const widths = this.inputs.solvedWidths();
     const pins = this.inputs.pinLayout();
     const moving = this.inputs.movingIds();
     return this.inputs
       .headerPlan()
-      .groupRows.map((row) => row.map((item) => groupRowCell(item, ids, widths, pins, moving)));
+      .groupRows.map((row) => row.map((item) => groupRowCell(item, columns, widths, pins, moving)));
   });
 
   /** The fragment key of the active group cell, the one Tab stop of the group rows; else null. */

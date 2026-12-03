@@ -349,6 +349,12 @@ export class WjGrid<T = unknown> {
     return target?.kind === 'column' ? target.columnId : null;
   });
 
+  /** The key of the group fragment being resized, for its outline; else null (#448). */
+  protected readonly resizingGroup = computed(() => {
+    const target = this.columnModel.draft()?.target;
+    return target?.kind === 'group' ? target.key : null;
+  });
+
   protected readonly state = computed<'empty' | 'error' | 'rows' | 'loading'>(() => {
     if (this.error()) {
       return 'error';
@@ -607,16 +613,18 @@ export class WjGrid<T = unknown> {
       const ids = new Set(this.columnModel.resolved().map((column) => column.id));
       untracked(() => {
         const owner = this.gestures.current();
+        const draft = this.columnModel.draft();
+        // A group resize also ends when one of the columns it changes left.
+        const staleDraft = !!draft && Object.keys(draft.widths).some((id) => !ids.has(id));
         if (owner) {
           const id = owner.columnId();
-          if (id !== null && !ids.has(id)) {
+          if ((id !== null && !ids.has(id)) || staleDraft) {
             this.gestures.endGesture('cancel');
           }
           return;
         }
         // Not expected: every path that releases a dragged press finishes it in the same step.
-        const draft = this.columnModel.draft();
-        if (draft && Object.keys(draft.widths).some((id) => !ids.has(id))) {
+        if (staleDraft) {
           this.resizing.finishResize();
         }
       });

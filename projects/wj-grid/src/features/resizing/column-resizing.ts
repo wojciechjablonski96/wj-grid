@@ -6,6 +6,7 @@ import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
 import { HandleDrag } from './handle-drag';
+import { ResizeSubject, changedWidths, subjectWidth } from './resize-subject';
 import { ModeOutcome, ResizeMode } from './resize-mode';
 import { AnnounceTiming, ResizeWidths } from './resize-widths';
 import { WidthItemId, widthMenuItems } from './width-menu-items';
@@ -28,9 +29,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     this.widths = new ResizeWidths(port);
     this.mode = new ResizeMode(port, this.widths);
     this.drag = new HandleDrag(port, this.widths, {
-      commit: (columnId, original, width) => this.commit(columnId, original, width),
+      commit: (subject, widths) => this.commit(subject, widths),
       finish: () => this.finishResize(),
-      clicked: (columnId, original) => this.handOverToMode(columnId, original),
+      clicked: (subject) => this.handOverToMode(subject),
     });
     if (isDevMode()) {
       effect(
@@ -48,8 +49,13 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     return this.drag.isPressing() || this.mode.isOn();
   }
 
+  /** The resized column, or the first column of the resized group fragment. */
   columnId(): string | null {
-    return this.drag.columnId() ?? this.mode.columnId();
+    const target = (this.drag.subject() ?? this.mode.subject())?.target;
+    if (!target) {
+      return null;
+    }
+    return target.kind === 'column' ? target.columnId : target.originColumnId;
   }
 
   /**
@@ -126,7 +132,18 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     if (endedOtherGesture) {
       return;
     }
-    this.drag.start(event, columnId, this.widths.currentWidth(column));
+    this.drag.start(event, this.widths.currentSubject(column));
+  }
+
+  /** A press on a group cell's handle: the fragment's resizable columns share the width (#448). */
+  onGroupHandlePointerDown(event: PointerEvent, key: string): void {
+    if (!this.drag.accepts(event) || this.settleBeforePress()) {
+      return;
+    }
+    const subject = this.widths.groupSubject(key);
+    if (subject) {
+      this.drag.start(event, subject);
+    }
   }
 
   /**
@@ -139,8 +156,20 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     if (!column || this.drag.isPressing() || !this.drag.canFitOnDoubleClick()) {
       return;
     }
-    const original = this.mode.originalFor(columnId) ?? this.widths.currentWidth(column);
-    this.fitColumn(column, original, 'now');
+    const subject = this.mode.subject();
+    const inMode = subject?.target.kind === 'column' && subject.target.columnId === columnId;
+    this.fit(inMode ? subject : this.widths.currentSubject(column), 'now');
+  }
+
+  /** A double-click on a group cell's handle fits each resizable column of the fragment (D7). */
+  onGroupHandleDblClick(key: string): void {
+    if (this.drag.isPressing() || !this.drag.canFitOnDoubleClick()) {
+      return;
+    }
+    const subject = this.widths.groupSubject(key);
+    if (subject) {
+      this.fit(subject, 'now');
+    }
   }
 
   enterResizeMode(column: WjGridResolvedColumn<T>, width: number, announce: AnnounceTiming): void {
@@ -153,20 +182,19 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /**
-   * Fits a column and writes the width if it differs from `original` (the same
-   * width as End in resize mode). Ends any gesture.
+   * Fits a column, or each resizable column of a group fragment, and writes the widths that
+   * differ from the subject's (the same widths as End in resize mode). Ends any gesture.
    */
-  fitColumn(column: WjGridResolvedColumn<T>, original: number, announce: AnnounceTiming): void {
-    const width = this.widths.fitWidth(column);
-    if (width === null) {
+  fit(subject: ResizeSubject, announce: AnnounceTiming): void {
+    const widths = this.widths.fitWidths(subject);
+    if (widths === null) {
       return;
     }
-    if (width !== original) {
-      this.port.columnModel.resize(column.id, width);
-    }
+    this.write(subject, widths);
     this.finishResize();
+    const width = subjectWidth(subject, widths);
     this.widths.say(
-      () => this.port.intl.texts().widthFitted(column.header, this.widths.share(width)),
+      () => this.port.intl.texts().widthFitted(subject.header, this.widths.share(width)),
       announce,
     );
   }
@@ -213,7 +241,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
         this.enterResizeMode(column, this.widths.currentWidth(column), 'now');
         break;
       case 'fit':
-        this.fitColumn(column, this.widths.currentWidth(column), 'after-focus-move');
+        this.fit(this.widths.currentSubject(column), 'after-focus-move');
         break;
       case 'reset-width':
         this.resetWidth(column, 'after-focus-move');
@@ -256,13 +284,18 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
    * focus move does not open the tooltip. The press is still set and is cleared after this
    * returns, so no reader sees the grid idle in between.
    */
-  private handOverToMode(columnId: string, original: number): void {
+  private handOverToMode(subject: ResizeSubject): void {
+    // Group resize mode comes with the keyboard (#448, PR 2): until then a click does nothing.
+    if (subject.target.kind !== 'column') {
+      return;
+    }
+    const { columnId } = subject.target;
     const index = this.port.columnModel.resolved().findIndex((column) => column.id === columnId);
     if (index < 0) {
       return;
     }
     const column = this.port.columnModel.resolved()[index];
-    this.mode.enter(column, original, 'after-focus-move');
+    this.mode.enter(column, subject.original, 'after-focus-move');
     this.port.focus.activate({ row: 0, column: index });
     this.port.headerCellOf(columnId)?.focus({ preventScroll: true });
   }
@@ -283,17 +316,28 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     return false;
   }
 
-  /** Writes a finished resize to `widths`, once, and announces it; an unchanged width is silent. */
-  private commit(columnId: string, original: number, width: number): void {
-    if (width !== original) {
-      this.port.columnModel.resize(columnId, width);
+  /**
+   * Writes a finished resize to `widths`, once, and announces it; when no width changed it
+   * writes and announces nothing.
+   */
+  private commit(subject: ResizeSubject, widths: Readonly<Record<string, number>>): void {
+    if (this.write(subject, widths)) {
+      const width = subjectWidth(subject, widths);
       this.port.announcer.announce(
-        this.port.intl
-          .texts()
-          .widthSet(this.port.columnModel.headerOf(columnId), this.widths.share(width)),
+        this.port.intl.texts().widthSet(subject.header, this.widths.share(width)),
       );
     }
     this.finishResize();
+  }
+
+  /** Writes the widths that changed, in one write (D5). Returns whether there were any. */
+  private write(subject: ResizeSubject, widths: Readonly<Record<string, number>>): boolean {
+    const changed = changedWidths(subject, widths);
+    if (Object.keys(changed).length === 0) {
+      return false;
+    }
+    this.port.columnModel.resizeMany(changed);
+    return true;
   }
 
   /** What resize mode asked for after a key, a confirm or a press. */
@@ -305,7 +349,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
         this.finishResize();
         break;
       case 'commit':
-        this.commit(outcome.columnId, outcome.original, outcome.width);
+        this.commit(outcome.subject, outcome.widths);
         break;
       case 'reset':
         this.resetWidth(outcome.column);

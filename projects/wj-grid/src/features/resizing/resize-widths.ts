@@ -1,7 +1,10 @@
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { clampWidth, measureFit, pointerWidth } from '../../core/logic/resize-width';
 import { clamp } from '../../core/logic/clamp';
+import { distributeWidth, groupBounds } from '../../core/logic/group-widths';
+import type { ResizeTarget } from '../../core/logic/width-draft';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
+import { ResizeSubject, columnSubject } from './resize-subject';
 
 /**
  * When a width change is announced: at once, or after the focus move that follows it, which a
@@ -49,20 +52,92 @@ export class ResizeWidths<T> {
     return clamp(width, column.bounds.min, column.bounds.max);
   }
 
-  /** The width that puts a column's trailing edge at `clientX`, or null if it is not shown. */
-  widthAt(columnId: string, clientX: number): number | null {
-    const column = this.columnOf(columnId);
-    const header = this.port.headerCellOf(columnId);
-    if (!column || !header) {
+  /**
+   * The resizable shown columns of a group fragment, read now (#448, D4), or null when the
+   * fragment is no longer in the header plan or has no resizable column.
+   */
+  groupSubject(key: string): ResizeSubject | null {
+    const { columnModel } = this.port;
+    const cell = columnModel
+      .headerPlan()
+      .groupRows.flat()
+      .find((item) => item.kind === 'group' && item.key === key);
+    if (cell?.kind !== 'group') {
+      return null;
+    }
+    const spanned = columnModel.resolved().slice(cell.firstColumn, cell.firstColumn + cell.span);
+    const resizable = spanned.filter((column) => column.source.resizable);
+    if (resizable.length === 0) {
+      return null;
+    }
+    const children = resizable.map((column) => ({
+      id: column.id,
+      width: this.currentWidth(column),
+      bounds: column.bounds,
+    }));
+    const fixed = spanned
+      .filter((column) => !column.source.resizable)
+      .reduce((total, column) => total + this.currentWidth(column), 0);
+    return {
+      target: { kind: 'group', key, groupId: cell.groupId, originColumnId: spanned[0].id },
+      header: cell.header,
+      original: children.reduce((total, child) => total + child.width, fixed),
+      bounds: groupBounds(children, fixed),
+      children,
+      fixed,
+    };
+  }
+
+  /** A column's resize, from its width now. */
+  currentSubject(column: WjGridResolvedColumn<T>): ResizeSubject {
+    return columnSubject(column, this.currentWidth(column));
+  }
+
+  /** The header cell of a column, or the group cell of a fragment. */
+  cellOf(target: ResizeTarget): HTMLElement | null {
+    return target.kind === 'column'
+      ? this.port.headerCellOf(target.columnId)
+      : this.port.groupCellAt(target.groupId, target.originColumnId);
+  }
+
+  /** The width that puts the subject's trailing edge at `clientX`, or null if it is not shown. */
+  widthAt(subject: ResizeSubject, clientX: number): number | null {
+    const cell = this.cellOf(subject.target);
+    if (!cell) {
       return null;
     }
     return pointerWidth(
       clientX,
-      header.getBoundingClientRect(),
+      cell.getBoundingClientRect(),
       this.port.isRtl(),
       this.port.rootFontSize(),
-      column.bounds,
+      subject.bounds,
     );
+  }
+
+  /**
+   * The children's widths that give the subject `width`: the column's own, or the group width
+   * less its fixed columns, shared from the widths the resize began with (D3).
+   */
+  draftWidths(subject: ResizeSubject, width: number): Readonly<Record<string, number>> {
+    return subject.target.kind === 'column'
+      ? { [subject.target.columnId]: width }
+      : distributeWidth(subject.children, width - subject.fixed);
+  }
+
+  /**
+   * Each child's fit width (D7); a child that cannot be measured keeps its width. Null when no
+   * child can be measured.
+   */
+  fitWidths(subject: ResizeSubject): Readonly<Record<string, number>> | null {
+    let measured = false;
+    const widths = subject.children.map((child) => {
+      const column = this.columnOf(child.id);
+      const fit = column ? this.fitWidth(column) : null;
+      measured ||= fit !== null;
+      return [child.id, fit ?? child.width] as const;
+    });
+    return measured ? Object.fromEntries(widths) : null;
   }
 
   /** A width as a fraction of the grid's visible width, for the announcements. */

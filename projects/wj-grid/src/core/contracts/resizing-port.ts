@@ -18,9 +18,12 @@ export interface ResizingPort<T> {
   readonly rootFontSize: Signal<number>;
   readonly columnModel: Pick<
     ColumnReads<T>,
-    'resolved' | 'widths' | 'draft' | 'headerOf' | 'resizedWidth' | 'solvedWidths'
+    'resolved' | 'widths' | 'draft' | 'headerPlan' | 'resizedWidth' | 'solvedWidths'
   > &
-    Pick<ColumnCommands, 'resize' | 'resetWidth' | 'resetAllWidths' | 'setDraft' | 'clearDraft'>;
+    Pick<
+      ColumnCommands,
+      'resizeMany' | 'resetWidth' | 'resetAllWidths' | 'setDraft' | 'clearDraft'
+    >;
   readonly gestures: Pick<GestureCommands, 'busy' | 'endGesture'>;
   readonly gate: { clear(): void };
   readonly cellTooltip: Pick<TooltipCommands, 'tooltipTarget' | 'showTooltip' | 'hideTooltip'>;
@@ -29,6 +32,8 @@ export interface ResizingPort<T> {
   readonly menuStatus: Pick<MenuStatus, 'close'>;
   cellAt(row: number, column: number): HTMLElement | null;
   headerCellOf(columnId: string): HTMLElement | null;
+  /** The group cell of the fragment that spans `originColumnId` (#448). */
+  groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;
   ownCell(target: EventTarget | null): HTMLElement | null;
   isRtl(): boolean;
 }
