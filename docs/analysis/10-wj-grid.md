@@ -129,7 +129,9 @@ Everything about the shape of the columns.
   on the fragment, pin and Move group on the whole group, Columns…; done. Phase 2 follow-ups,
   also needed before the package is extracted: groups in the chooser (#450, design in
   `docs/designs/wj-grid-450-groups-in-chooser.md`): group rows with a tri-state box, Hide group,
-  and Move up and Move down on group rows; done. Group header customisation (#451).
+  and Move up and Move down on group rows; done. Header customisation (#451, design in
+  `docs/designs/wj-grid-451-group-header-customisation.md`): a header class and a description
+  on columns and groups, a label template on groups. Wrapping header text moves to #268.
 - Header menu (#265, design in `docs/designs/wj-grid-265-header-menu.md`): one menu per
   column, opened from a glyph at the end of the header or with Alt+ArrowDown, Shift+F10 or
   ContextMenu. PR 1 offers Resize, Fit to content, Reset width and Reset all widths, closing the

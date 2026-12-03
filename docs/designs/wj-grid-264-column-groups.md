@@ -194,8 +194,9 @@ menu on groups (#449), groups in the column chooser (#450) and group header cust
   menu keys.
 - **Groups in the column chooser** as a tree or captions (#450). PR 2 only adds the "collapsed"
   reason so that the chooser does not show a column as shown while the grid hides it.
-- **Group header customisation:** CSS class, custom tooltip, label template, wrapping text
-  (#451). The truncation tooltip that already exists applies to group labels.
+- **Group header customisation:** CSS class, custom tooltip, label template (#451, design in
+  [wj-grid-451](./wj-grid-451-group-header-customisation.md)); wrapping text moves to #268.
+  The truncation tooltip that already exists applies to group labels.
 - **Collapsing a parent group over its child groups.** Only a column's innermost group decides
   its show condition; `showWhen` exists on columns only.
 - **A marker on fragments while a pin side is paused.** Two adjacent fragments with the same
