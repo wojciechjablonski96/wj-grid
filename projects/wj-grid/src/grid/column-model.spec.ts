@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import { columnDraft } from '../core/logic/width-draft';
 import { ColumnModel } from './column-model';
 
 interface Row {
@@ -184,6 +185,27 @@ describe('ColumnModel', () => {
       expect(widths()).toBe(empty);
     });
 
+    it('resizeMany and resetWidths write several columns in one write each (#448)', () => {
+      const { model, widths } = setUp();
+      widths.set({ note: 6 });
+      const writes: unknown[] = [];
+      const watched = computed(() => writes.push(widths()));
+      watched();
+
+      model.resizeMany({ name: 12, city: 9 });
+      watched();
+      expect(widths()).toEqual({ note: 6, name: 12, city: 9 });
+
+      model.resetWidths(['name', 'city', 'gone']);
+      watched();
+      expect(widths()).toEqual({ note: 6 });
+
+      const kept = widths();
+      model.resetWidths(['name']);
+      expect(widths()).toBe(kept);
+      expect(writes).toHaveLength(3);
+    });
+
     it('resetAllWidths drops the declared resizable columns only, in one write', () => {
       const { model, widths } = setUp();
       widths.set({ name: 12, city: 8, gone: 4 });
@@ -291,7 +313,7 @@ describe('ColumnModel: drafts', () => {
     const layout = computed(() => model.layout().get('name')?.flex);
     expect(layout()).toBe('0 0 12rem');
 
-    model.setDraft({ columnId: 'name', width: 20, inMode: true });
+    model.setDraft(columnDraft('name', 20, true));
     expect(layout()).toBe('0 0 20rem');
     expect(widths()).toEqual({ name: 12 });
 

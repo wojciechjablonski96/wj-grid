@@ -3,6 +3,7 @@ import { DRAG_THRESHOLD } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
 import { capturePointer, releasePointer } from '../../core/logic/capture-pointer';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
+import { columnDraft } from '../../core/logic/width-draft';
 import type { Press } from './press';
 import type { ResizeWidths } from './resize-widths';
 
@@ -145,18 +146,14 @@ export class HandleDrag<T> {
       }
       press.dragging = true;
       this.port.cellTooltip.hideTooltip();
-      this.port.columnModel.setDraft({
-        columnId: press.columnId,
-        width: press.original,
-        inMode: false,
-      });
+      this.port.columnModel.setDraft(columnDraft(press.columnId, press.original, false));
     }
     // One width per frame, from the latest pointer position.
     press.frame ||= requestAnimationFrame(() => {
       press.frame = 0;
       const width = this.widths.widthAt(press.columnId, press.lastX);
       if (this.press() === press && width !== null) {
-        this.port.columnModel.setDraft({ columnId: press.columnId, width, inMode: false });
+        this.port.columnModel.setDraft(columnDraft(press.columnId, width, false));
       }
     });
   }

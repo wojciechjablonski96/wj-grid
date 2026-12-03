@@ -343,6 +343,12 @@ export class WjGrid<T = unknown> {
   // ----- Derived state -----
 
   /** What the body shows: the rows, or the slot of the state that replaces them. */
+  /** The column a column resize is drafting, for its header's `.resizing` class. */
+  protected readonly resizingColumn = computed(() => {
+    const target = this.columnModel.draft()?.target;
+    return target?.kind === 'column' ? target.columnId : null;
+  });
+
   protected readonly state = computed<'empty' | 'error' | 'rows' | 'loading'>(() => {
     if (this.error()) {
       return 'error';
@@ -610,7 +616,7 @@ export class WjGrid<T = unknown> {
         }
         // Not expected: every path that releases a dragged press finishes it in the same step.
         const draft = this.columnModel.draft();
-        if (draft && !ids.has(draft.columnId)) {
+        if (draft && Object.keys(draft.widths).some((id) => !ids.has(id))) {
           this.resizing.finishResize();
         }
       });

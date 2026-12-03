@@ -4,17 +4,8 @@ import type { MoveGroups, MoveUnit, Placement } from '../logic/column-moves';
 import type { MoveDirection, MoveTarget } from '../logic/column-order';
 import type { PinLayout } from '../logic/pin-layout';
 import type { WjGridResolvedColumn } from '../logic/resolve-column';
+import type { WidthDraft } from '../logic/width-draft';
 import type { WjGridColumn, WjGridPin } from '../model/wj-grid-column';
-
-/**
- * The width shown while a column is dragged (`inMode` false) or in resize mode (`inMode` true),
- * in rem. Never written to `widths` before the gesture ends.
- */
-export interface WidthDraft {
-  readonly columnId: string;
-  readonly width: number;
-  readonly inMode: boolean;
-}
 
 /** A move under way: the unit, and where it is shown until the move ends (`null`: its place). */
 export interface MovePreview {
@@ -89,7 +80,11 @@ export interface ColumnCommands {
   setVisible(columnId: string, visible: boolean): void;
   pin(columnId: string, pin: WjGridPin): void;
   resize(columnId: string, width: number): void;
+  /** Writes several columns' widths in one `widths` update (#448, D6). */
+  resizeMany(widths: Readonly<Record<string, number>>): void;
   resetWidth(columnId: string): void;
+  /** Removes several columns' entries in one write; no write when none is present. */
+  resetWidths(columnIds: readonly string[]): void;
   resetAllWidths(): void;
   setGroupOpen(groupId: string, open: boolean): void;
   /** Order `[]`, visibility `{}`, pinning `{}`, open groups `{}`. */

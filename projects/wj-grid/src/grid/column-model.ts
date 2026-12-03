@@ -4,8 +4,8 @@ import type {
   ColumnReads,
   MoveAmong,
   MovePreview,
-  WidthDraft,
 } from '../core/contracts/column-commands';
+import { WidthDraft, draftedWidth } from '../core/logic/width-draft';
 import { canHide } from '../core/logic/can-hide';
 import type { MoveUnit, Placement } from '../core/logic/column-moves';
 import type { MoveDirection, MoveTarget } from '../core/logic/column-order';
@@ -357,9 +357,9 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     if (!column.source.resizable) {
       return null;
     }
-    const draft = this.draft();
-    if (draft?.columnId === column.id) {
-      return draft.width;
+    const drafted = draftedWidth(this.draft(), column.id);
+    if (drafted !== null) {
+      return drafted;
     }
     const widths = this.widths();
     const entry: unknown = Object.hasOwn(widths, column.id) ? widths[column.id] : undefined;
@@ -431,15 +431,27 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /** Writes one column's width, in rem. */
   resize(columnId: string, width: number): void {
-    this.models.widths.update((widths) => ({ ...widths, [columnId]: width }));
+    this.resizeMany({ [columnId]: width });
+  }
+
+  /** Writes several columns' widths, in rem, in one write. */
+  resizeMany(widths: Readonly<Record<string, number>>): void {
+    this.models.widths.update((current) => ({ ...current, ...widths }));
   }
 
   /** Removes a column's entry, so it goes back to its declared sizing; no write without one. */
   resetWidth(columnId: string): void {
+    this.resetWidths([columnId]);
+  }
+
+  /** Removes the entries of these columns in one write; no write when none has one. */
+  resetWidths(columnIds: readonly string[]): void {
     const widths = this.widths();
-    if (Object.hasOwn(widths, columnId)) {
+    if (columnIds.some((id) => Object.hasOwn(widths, id))) {
       const rest = { ...widths };
-      delete rest[columnId];
+      for (const id of columnIds) {
+        delete rest[id];
+      }
       this.models.widths.set(rest);
     }
   }
@@ -449,17 +461,11 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
    * entries of other ids stay, as the app may keep them for later.
    */
   resetAllWidths(): void {
-    const ids = this.columns()
-      .filter((column) => column.resizable)
-      .map((column) => column.id);
-    const widths = this.widths();
-    if (ids.some((id) => Object.hasOwn(widths, id))) {
-      const rest = { ...widths };
-      for (const id of ids) {
-        delete rest[id];
-      }
-      this.models.widths.set(rest);
-    }
+    this.resetWidths(
+      this.columns()
+        .filter((column) => column.resizable)
+        .map((column) => column.id),
+    );
   }
 
   /** Writes the user's open state for one group; the caller checks that collapse applies. */

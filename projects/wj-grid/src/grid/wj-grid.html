@@ -99,7 +99,7 @@
           [class.sortable]="column.source.sortable"
           [class.resizable]="column.source.resizable"
           [class.has-menu]="header.menu"
-          [class.resizing]="columnModel.draft()?.columnId === column.id"
+          [class.resizing]="resizingColumn() === column.id"
           [class.moving]="columnModel.movingIds().has(column.id)"
           [attr.aria-sort]="header.ariaSort"
           [attr.aria-describedby]="header.describedBy"

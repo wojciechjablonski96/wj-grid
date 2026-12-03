@@ -3,6 +3,7 @@ import type { KeyOutcome } from '../../core/contracts/key-handler';
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { ResizeEffect, applyResizeKey } from '../../core/logic/resize-width';
+import { columnDraft, isColumnDraft } from '../../core/logic/width-draft';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
 import type { AnnounceTiming, ResizeWidths } from './resize-widths';
 
@@ -62,7 +63,7 @@ export class ResizeMode<T> {
     // An open menu closes without moving focus.
     this.port.menuStatus.close();
     this.mode.set({ columnId: column.id, original: width });
-    this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
+    this.port.columnModel.setDraft(columnDraft(column.id, width, true));
     this.widths.say(
       () =>
         this.port.intl.texts().resizeStarted(column.header) +
@@ -88,11 +89,11 @@ export class ResizeMode<T> {
     const mode = this.mode()!;
     const draft = this.port.columnModel.draft();
     const column = this.widths.columnOf(mode.columnId);
-    if (!column || draft?.columnId !== mode.columnId) {
+    if (!column || !isColumnDraft(draft, mode.columnId)) {
       // Stale: a column model update took the draft away.
       return FINISH;
     }
-    const result = applyResizeKey({ ...mode, draft: draft.width }, event, {
+    const result = applyResizeKey({ ...mode, draft: draft.widths[mode.columnId] }, event, {
       rtl: this.port.isRtl(),
       bounds: column.bounds,
     });
@@ -128,12 +129,12 @@ export class ResizeMode<T> {
     if (!mode) {
       return NONE;
     }
-    if (draft?.columnId === mode.columnId) {
+    if (isColumnDraft(draft, mode.columnId)) {
       return {
         kind: 'commit',
         columnId: mode.columnId,
         original: mode.original,
-        width: draft.width,
+        width: draft.widths[mode.columnId],
       };
     }
     return FINISH;
@@ -153,7 +154,7 @@ export class ResizeMode<T> {
     if (width === null) {
       return false;
     }
-    this.port.columnModel.setDraft({ columnId: mode.columnId, width, inMode: true });
+    this.port.columnModel.setDraft(columnDraft(mode.columnId, width, true));
     return true;
   }
 
@@ -177,7 +178,7 @@ export class ResizeMode<T> {
   ): void {
     const texts = this.port.intl.texts();
     const header = column.header;
-    this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
+    this.port.columnModel.setDraft(columnDraft(column.id, width, true));
     if (effect.kind === 'step') {
       this.port.announcer.announceLater(() => texts.columnWidth(header, this.widths.share(width)));
     } else {
@@ -194,7 +195,7 @@ export class ResizeMode<T> {
     if (width === null) {
       return;
     }
-    this.port.columnModel.setDraft({ columnId: column.id, width, inMode: true });
+    this.port.columnModel.setDraft(columnDraft(column.id, width, true));
     this.port.announcer.cancel();
     this.port.announcer.announce(
       this.port.intl.texts().widthFitted(column.header, this.widths.share(width)),
