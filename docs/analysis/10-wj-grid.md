@@ -125,8 +125,9 @@ Everything about the shape of the columns.
   moves (#447, design in `docs/designs/wj-grid-447-keep-together-group-moves.md`): done. Group
   resizing (#448, design in `docs/designs/wj-grid-448-column-group-resizing.md`): a group cell's
   handle and resize mode share the width among the fragment's resizable columns; done. Phase 2
-  follow-ups, also needed before the package is extracted: the header menu on groups (#449),
-  groups in the chooser (#450), group header customisation (#451).
+  follow-ups, also needed before the package is extracted: the header menu on groups (#449,
+  design in `docs/designs/wj-grid-449-group-header-menu.md`), groups in the chooser (#450),
+  group header customisation (#451).
 - Header menu (#265, design in `docs/designs/wj-grid-265-header-menu.md`): one menu per
   column, opened from a glyph at the end of the header or with Alt+ArrowDown, Shift+F10 or
   ContextMenu. PR 1 offers Resize, Fit to content, Reset width and Reset all widths, closing the
