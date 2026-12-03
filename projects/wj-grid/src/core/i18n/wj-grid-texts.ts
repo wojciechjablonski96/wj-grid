@@ -119,6 +119,8 @@ export interface WjGridTexts {
   ) => string;
   /** The menu item that hides the column. */
   readonly menuHide: string;
+  /** The group cell's menu item that hides every column of the group the user can hide (#450). */
+  readonly menuHideGroup: (group: string) => string;
   /** The menu item that opens the column chooser. */
   readonly menuColumns: string;
   /** The menu item, a radio, that pins the column to the left edge. */
@@ -147,6 +149,14 @@ export interface WjGridTexts {
   readonly columnHidden: (header: string) => string;
   /** Announced after the user showed a column in the column chooser. */
   readonly columnShown: (header: string) => string;
+  /** Announced after the user hid a group's columns (#450). */
+  readonly groupHidden: (header: string) => string;
+  /** Announced after the user showed a group's columns in the column chooser (#450). */
+  readonly groupShown: (header: string) => string;
+  /** Announced after the chooser showed a column by opening its group (#450, D5). */
+  readonly chooserShownOpening: (column: string, group: string) => string;
+  /** Announced after the chooser showed a column by closing its group (#450, D5). */
+  readonly chooserShownClosing: (column: string, group: string) => string;
   /** Announced after Reset columns in the column chooser. */
   readonly columnsReset: string;
   /** Announced after the user opened a group: its header and how many of its columns show. */
@@ -275,6 +285,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     groupMoveCancelled: (group, span, position, count) =>
       `Move cancelled, group ${group} stays in ${columnsEn(span, position)} of ${count}`,
     menuHide: 'Hide column',
+    menuHideGroup: (group) => `Hide group ${group}`,
     menuColumns: 'Columns…',
     menuPinLeft: 'Pin left',
     menuPinRight: 'Pin right',
@@ -289,6 +300,10 @@ export const WJ_GRID_EN: WjGridTextSet = {
     groupUnpinned: (header) => `${header} unpinned`,
     columnHidden: (header) => `${header} hidden`,
     columnShown: (header) => `${header} shown`,
+    groupHidden: (header) => `${header} hidden`,
+    groupShown: (header) => `${header} shown`,
+    chooserShownOpening: (column, group) => `${column} shown, ${group} opened`,
+    chooserShownClosing: (column, group) => `${column} shown, ${group} closed`,
     columnsReset: 'Columns reset',
     groupExpanded: (header, shownCount) => `${header} expanded, ${enColumnsShown(shownCount)}`,
     groupCollapsed: (header, shownCount) => `${header} collapsed, ${enColumnsShown(shownCount)}`,
@@ -366,6 +381,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     groupMoveCancelled: (group, span, position, count) =>
       `Spostamento annullato, il gruppo ${group} resta ${columnsIt(span, position, 'in')} di ${count}`,
     menuHide: 'Nascondi colonna',
+    menuHideGroup: (group) => `Nascondi gruppo ${group}`,
     menuColumns: 'Colonne…',
     menuPinLeft: 'Fissa a sinistra',
     menuPinRight: 'Fissa a destra',
@@ -380,6 +396,10 @@ export const WJ_GRID_IT: WjGridTextSet = {
     groupUnpinned: (header) => `${header} sbloccato`,
     columnHidden: (header) => `${header} nascosta`,
     columnShown: (header) => `${header} mostrata`,
+    groupHidden: (header) => `${header} nascosto`,
+    groupShown: (header) => `${header} mostrato`,
+    chooserShownOpening: (column, group) => `${column} mostrata, ${group} aperto`,
+    chooserShownClosing: (column, group) => `${column} mostrata, ${group} chiuso`,
     columnsReset: 'Colonne ripristinate',
     groupExpanded: (header, shownCount) =>
       `${header}: gruppo espanso, ${itColumnsShown(shownCount)}`,

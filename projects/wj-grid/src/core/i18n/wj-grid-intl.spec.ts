@@ -71,6 +71,22 @@ describe('text sets', () => {
     expect(WJ_GRID_IT.texts.keptInGroup('Contatti')).toBe('resta nel gruppo Contatti');
   });
 
+  it('names groups shown and hidden from the chooser and the menu (#450)', () => {
+    const en = WJ_GRID_EN.texts;
+    const italian = WJ_GRID_IT.texts;
+
+    expect(en.menuHideGroup('Shift')).toBe('Hide group Shift');
+    expect(en.groupHidden('Shift')).toBe('Shift hidden');
+    expect(en.groupShown('Shift')).toBe('Shift shown');
+    expect(en.chooserShownOpening('Start', 'Shift')).toBe('Start shown, Shift opened');
+    expect(en.chooserShownClosing('Hours', 'Shift')).toBe('Hours shown, Shift closed');
+    expect(italian.menuHideGroup('Turno')).toBe('Nascondi gruppo Turno');
+    expect(italian.groupHidden('Turno')).toBe('Turno nascosto');
+    expect(italian.groupShown('Turno')).toBe('Turno mostrato');
+    expect(italian.chooserShownOpening('Inizio', 'Turno')).toBe('Inizio mostrata, Turno aperto');
+    expect(italian.chooserShownClosing('Ore', 'Turno')).toBe('Ore mostrata, Turno chiuso');
+  });
+
   it('places a moved group by one column or a range of columns (#447)', () => {
     const en = WJ_GRID_EN.texts;
     const italian = WJ_GRID_IT.texts;

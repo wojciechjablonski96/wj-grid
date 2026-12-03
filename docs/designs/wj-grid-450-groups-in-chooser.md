@@ -41,11 +41,11 @@ one block. No code, text or option names come from another grid.
 
 ### Delivery
 
-| PR | Content | Visible change |
-| :--- | :--- | :--- |
-| 0 | This design | none |
-| 1 | Group rows and their checkboxes; collapse-hidden rows; Hide group; texts; the demo on `/dev/patterns` | groups in the chooser |
-| 2 | Move up and Move down on group rows | move a group from the chooser |
+| PR  | Content                                                                                               | Visible change                |
+| :-- | :---------------------------------------------------------------------------------------------------- | :---------------------------- |
+| 0   | This design                                                                                           | none                          |
+| 1   | Group rows and their checkboxes; collapse-hidden rows; Hide group; texts; the demo on `/dev/patterns` | groups in the chooser         |
+| 2   | Move up and Move down on group rows                                                                   | move a group from the chooser |
 
 ### Terms
 
@@ -130,14 +130,16 @@ and `WjGridColumnChooser` renders one `<li>` per row.
     them; choosing a state the members already have writes nothing;
   - with no counted member (every member always shown or collapse-hidden), the box is
     `aria-disabled` with the reason "Cannot be hidden", as a column row.
-  The always-shown column is never counted, so a group never hides it.
+    The always-shown column is never counted, so a group never hides it.
 - **D5. A collapse-hidden column reads as not shown, and ticking it shows it.** This amends
   #264 D5. The row's box is unchecked, with the reason "Hidden: depends on its group's state",
   and stays enabled even for a column the user cannot hide. Ticking it writes, in this order,
   `visibility` (`true`, only when the user had hidden it) and the group's open state, to open
   for a `showWhen: 'open'` column and to closed for a `'closed'` one. Other columns of the group
-  may hide as a result; their rows say so. Rows hidden by `hideBelow` keep today's rule: checked,
-  with the reason, since only width brings them back.
+  may hide as a result; their rows say so. A column the user hid can leave its group no longer
+  collapsible, so its row is a plain unchecked one; ticking it also writes the open state when
+  the shown column would otherwise be collapse-hidden. Rows hidden by `hideBelow` keep today's
+  rule: checked, with the reason, since only width brings them back.
 - **D6. Group rows move a run.** With `reorderColumns`, a group row has Move up and Move down.
   They move the run as a group unit (`{ kind: 'group', groupId, originId }`, #447) whose origin
   is the run's first column, one legal place among the declared columns of its side, as column
@@ -145,7 +147,7 @@ and `WjGridColumnChooser` renders one `<li>` per row.
   (`keptInGroup`). Column rows inside a kept group keep their rule: they move inside the group
   and never leave it.
 - **D7. Hide group in the header menu.** `ColumnChooserState` gives a group cell's menu a Hide
-  group item, before Columns…, when the group has a counted member. It hides the counted members
+  group item, before Columns…, when a counted member is shown. It hides the counted members
   in one write, as D4 unticking. Focus then goes to the group cell over the same origin column if
   it is still shown, else to the leaf header now at the origin column's place (else the previous
   one), as Hide column does (#262). It adds one more item that gives a group cell a menu (#449
@@ -158,9 +160,9 @@ and `WjGridColumnChooser` renders one `<li>` per row.
   - `chooserShownOpening(column, group)`, `chooserShownClosing(column, group)`: "Start shown,
     Shift opened", "Start mostrata, Shift aperto"; "Hours shown, Shift closed", "Hours
     mostrata, Shift chiuso" (D5).
-  The group row's move buttons reuse `chooserMoveUp` and `chooserMoveDown` with the group header,
-  and a group move announces `chooserPosition` with the group header and the position of its
-  first column.
+    The group row's move buttons reuse `chooserMoveUp` and `chooserMoveDown` with the group header,
+    and a group move announces `chooserPosition` with the group header and the position of its
+    first column.
 - **D9. Focus after a move stays on the button.** As for a column row, the same button keeps
   focus once the rows have moved. A group row is tracked by `groupId` and origin column; when a
   move merges two runs of the same group, the button of the merged run's group row takes focus.
@@ -214,9 +216,9 @@ nested runs:
 
 ```ts
 type ChooserNode =
-  | { readonly kind: 'column'; readonly id: string }
+  | { readonly kind: "column"; readonly id: string }
   | {
-      readonly kind: 'group';
+      readonly kind: "group";
       readonly groupId: string;
       readonly originId: string; // the run's first column
       readonly depth: number; // 0 for a top-level group
@@ -270,8 +272,8 @@ computed once per group (all its runs), then shared by its rows.
   `legalPlacements(unit, 'declared')`, then `move(orderWith(unit, target, 'declared'))`.
   `orderWith` gains the `among` parameter that `legalPlacements` already has: today it finds the
   unit's ids among the shown columns, which loses a run whose origin is hidden.
-- Hide group (D7): `groupMenuItems` adds `hide-group` when the fragment's group has a counted
-  member; `runGroupMenuItem` writes as D4 unticking and moves focus.
+- Hide group (D7): `groupMenuItems` adds `hide-group` when a counted member of the fragment's
+  group is shown; `runGroupMenuItem` writes as D4 unticking and moves focus.
 
 ### 4. Template and styles (PR 1)
 
@@ -291,14 +293,14 @@ is false, and stops the box changing (`preventDefault`) as for a column that can
 
 ### 5. Interaction with other features
 
-| Feature | Effect |
-| --- | --- |
-| Visibility (#262) | One more write path: the group box and Hide group, through `setVisibleMany`. |
-| Collapse (#264) | The chooser can write the open state (D5); `chooserCanReset` already counts `openColumnGroups`. |
-| Kept groups (#447) | Column rows unchanged; group rows move kept groups as one block (D6). |
-| Header menu (#449) | Hide group on group cells (D7). |
-| Pinning (#263) | Pin sides split runs (D1); rows keep the pinned note. |
-| Reset columns | Unchanged: it clears order, visibility, pinning and open groups. |
+| Feature            | Effect                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| Visibility (#262)  | One more write path: the group box and Hide group, through `setVisibleMany`.                    |
+| Collapse (#264)    | The chooser can write the open state (D5); `chooserCanReset` already counts `openColumnGroups`. |
+| Kept groups (#447) | Column rows unchanged; group rows move kept groups as one block (D6).                           |
+| Header menu (#449) | Hide group on group cells (D7).                                                                 |
+| Pinning (#263)     | Pin sides split runs (D1); rows keep the pinned note.                                           |
+| Reset columns      | Unchanged: it clears order, visibility, pinning and open groups.                                |
 
 ### 6. Invariants added to `features/column-chooser/README.md`
 

@@ -3,7 +3,7 @@
 ## Overview
 
 The grid's internal column chooser: a modal `<dialog>` that lists every declared column with a
-show/hide checkbox and, with `reorderColumns`, Move up and Move down buttons, plus Reset columns
+show/hide checkbox, under a row for each run of a column group (#450), and, with `reorderColumns`, Move up and Move down buttons, plus Reset columns
 and Done. The component only reports what the user asked for; `ColumnChooserState` owns every
 write to the grid's `order` and `visibility` models, every announcement and every focus return.
 Nothing here is exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
@@ -13,13 +13,20 @@ its `ColumnChooserPort` (`../../core/contracts/column-chooser-port.ts`).
 
 - `WjGridColumnChooser` (`wj-grid-column-chooser.ts`): OnPush component, selector
   `wj-grid-column-chooser`.
-  - Inputs: `rows` (required, `readonly ChooserRow[]`), `moves` (default `false`; shows the move
+  - Inputs: `items` (required, `readonly ChooserItem[]`), `moves` (default `false`; shows the move
     buttons), `canReset` (default `false`), `announcement` (`ChooserAnnouncement | null`), `texts`
     (required, `WjGridTexts`), `idPrefix` (required, unique per grid).
-  - Outputs: `toggleColumn` (`{ id, visible }`), `moveColumn` (`{ id, direction }`),
+  - Outputs: `toggleColumn` (`{ id, visible }`), `toggleGroup` (`{ groupId, visible }`),
+    `moveColumn` (`{ id, direction }`),
     `resetColumns`, `closed` (on Escape or Done).
+- `ChooserItem` (`wj-grid-column-chooser.ts`): `{ kind: 'column', row }` or
+  `{ kind: 'group', row, children }`, a group row over its run's items.
+- `ChooserGroupRow` (same file): `key` (`<groupId>:<originId>`), `groupId`, `originId` (the run's
+  first column), `header`, `depth` (0 outermost), `state` (`'checked' | 'unchecked' | 'mixed'`),
+  `canToggle`.
 - `ChooserRow` (`wj-grid-column-chooser.ts`): one declared column: `id`, `header`, `checked`,
-  `hideable`, `reason` (`'cannot-hide' | 'space' | null`), `position` (1-based), `count`,
+  `boxAction` (`'toggle' | 'reveal' | 'none'`), `reason` (`'cannot-hide' | 'space' |
+'collapsed' | null`), `position` (1-based), `count`,
   `up`, `down` (`ChooserStep`: `possible`, and `keptIn`, the header of the kept group that
   stops the move, or null), `pinned` (`'left' | 'right' |
 null`, the physical side of a pinned column).
@@ -28,9 +35,9 @@ null`, the physical side of a pinned column).
   region; a new `seq` reads the same text again.
 - `ColumnChooserState<T>` (`column-chooser-state.ts`): controller built with a `ColumnChooserPort<T>`.
   - Signals: `chooserOpen` (`{ columnId } | { element } | null`), `chooserAnnouncement`, computed
-    `chooserRows` and `chooserCanReset`.
+    `chooserRows`, `chooserItems` and `chooserCanReset`.
   - Methods: `openChooser(returnTo)`, `hideFromMenu(columnId)` (the header menu's Hide column),
-    `onChooserToggle`, `onChooserMove`, `onChooserReset`, `onChooserClosed`.
+    `onChooserToggle`, `onChooserGroupToggle`, `onChooserMove`, `onChooserReset`, `onChooserClosed`.
 
 ## Invariants
 
@@ -43,6 +50,18 @@ null`, the physical side of a pinned column).
   column that cannot be hidden is always `checked`; otherwise `checked` is
   `visibility[id] ?? column.visible ?? true`. `reason` is `'space'` when `hideBelow` hides the
   column now (never the always-shown column), else `'cannot-hide'` when not hideable.
+- A collapse-hidden column (its group's open state hides it, not `hideBelow`) is unchecked with
+  `boxAction: 'reveal'`, even when it cannot be hidden. Ticking any column writes `visibility`
+  if needed, then, if its group's state would hide it, the state that shows it (`setGroupOpen`),
+  announced as `chooserShownOpening` or `chooserShownClosing` (#450, D5).
+- `chooserItems` builds the tree with `chooserTree(ids, chains, sides)`
+  (`../../core/logic/chooser-tree.ts`): a group row above each run of adjacent columns of a
+  group, on the same pin side; nested groups nest. A group's box counts its members that
+  `canHide` and its state does not hide, in every run (D4): `checked` when all of them are
+  visible, `unchecked` when none, else `mixed`; with none counted, `canToggle` is false.
+- `onChooserGroupToggle` writes the counted members whose value differs in one
+  `setVisibleMany`, and announces `groupShown` or `groupHidden`; nothing when none differs.
+- Nested lists indent by 1rem for the first two levels and no further.
 - `chooserRows` lists the declared columns grouped by pin side (start, unpinned, end). `pinned`
   is the chosen side mapped to a physical one (RTL swaps them), also while the side is paused.
 - A row with a `reason` or `pinned` shows them under the name, reason first, joined by a
@@ -57,8 +76,9 @@ null`, the physical side of a pinned column).
   `widths` and `sort` are never touched.
 - `onChooserClosed` returns focus to the header that opened it (if that column still exists),
   else to a still-connected saved element, else to the active cell.
-- `WjGridColumnChooser` never emits `toggleColumn` for a non-hideable row (its box stays checked
-  via `preventDefault`), `moveColumn` where no legal place is left (`atEdge`), or `resetColumns` when
+- `WjGridColumnChooser` never emits `toggleColumn` for a row whose `boxAction` is `'none'`, nor
+  `toggleGroup` for a group row that cannot toggle (their boxes keep their state via
+  `preventDefault`), `moveColumn` where no legal place is left (`atEdge`), or `resetColumns` when
   `canReset` is false.
 - Unavailable controls use `aria-disabled="true"`, never `disabled`, so they stay focusable.
   Initial focus goes to the first control that is not `aria-disabled`.
@@ -74,9 +94,14 @@ null`, the physical side of a pinned column).
 - `ColumnChooserState` writes `grid.visibility` (toggle, hide from menu, reset) and `grid.order`
   (move, reset), and `grid.pinning` (reset); `openChooser` may write `widths` or `order` while
   ending a gesture.
+- Hide group (a group cell's menu, when a counted member is shown) hides the counted members in
+  one write; the active cell becomes the group cell over the fragment's first column still shown,
+  else the header now at its place (else the previous one); `groupHidden` is announced through
+  the grid's announcer (#450, D7).
 - `hideFromMenu` moves the active cell to the header now at the column's place (else the previous
   one) and announces `columnHidden` through the grid's announcer.
-- The chooser announces `columnShown`/`columnHidden`, `chooserPosition` and `columnsReset`.
+- The chooser announces `columnShown`/`columnHidden`, `groupShown`/`groupHidden`,
+  `chooserShownOpening`/`chooserShownClosing`, `chooserPosition` and `columnsReset`.
 
 ## Verification
 

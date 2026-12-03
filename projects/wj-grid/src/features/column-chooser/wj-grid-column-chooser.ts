@@ -10,6 +10,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 
 import { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 
@@ -17,10 +18,13 @@ import { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 export interface ChooserRow {
   readonly id: string;
   readonly header: string;
-  /** Shown, or would be shown: the user's choice, or the declared visibility. */
+  /**
+   * Shown, or would be shown: the user's choice, or the declared visibility. A column its group's
+   * state hides reads unchecked (#450, D5).
+   */
   readonly checked: boolean;
-  /** The user can change `checked`. */
-  readonly hideable: boolean;
+  /** What the box does: see {@link ChooserBoxAction}. */
+  readonly boxAction: ChooserBoxAction;
   /**
    * Why the row reads as it does: `hideBelow` hides it, its group's state hides it (#264), or it
    * cannot be hidden.
@@ -38,6 +42,36 @@ export interface ChooserRow {
   readonly up: ChooserStep;
   readonly down: ChooserStep;
 }
+
+/**
+ * What a column's box does (#450, D5): `toggle` shows or hides the column, `reveal` shows a column
+ * its group's state hides by opening or closing the group, `none` nothing (it cannot be hidden).
+ */
+export type ChooserBoxAction = 'toggle' | 'reveal' | 'none';
+
+/** The row above a run of a group's adjacent columns in the chooser's list (#450, D1). */
+export interface ChooserGroupRow {
+  /** Unique in the list: the group and the run's first column. */
+  readonly key: string;
+  readonly groupId: string;
+  readonly originId: string;
+  readonly header: string;
+  /** 0 for a top-level group. */
+  readonly depth: number;
+  /** Over the group's counted members, all runs included (D4); the same on each of its rows. */
+  readonly state: 'checked' | 'unchecked' | 'mixed';
+  /** The group has a member its box shows and hides (D4). */
+  readonly canToggle: boolean;
+}
+
+/** An entry of the chooser's list: a column, or a group row with its run. */
+export type ChooserItem =
+  | { readonly kind: 'column'; readonly row: ChooserRow }
+  | {
+      readonly kind: 'group';
+      readonly row: ChooserGroupRow;
+      readonly children: readonly ChooserItem[];
+    };
 
 /** One move button of a row. */
 export interface ChooserStep {
@@ -58,7 +92,8 @@ export interface ChooserAnnouncement {
 /**
  * The column chooser: a modal dialog
  * listing every declared column, with a checkbox to show or hide it and, with `moves`, buttons to
- * move it one place. The grid renders it only while open and owns every write; the chooser only
+ * move it one place. A group row with its own checkbox heads each run of a group's columns, in a
+ * nested list (#450). The grid renders it only while open and owns every write; the chooser only
  * reports what the user asked for. Not part of the public API.
  *
  * Disabled controls use `aria-disabled` and stay focusable: a move that makes a button inert at
@@ -69,9 +104,10 @@ export interface ChooserAnnouncement {
   templateUrl: './wj-grid-column-chooser.html',
   styleUrl: './wj-grid-column-chooser.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [NgTemplateOutlet],
 })
 export class WjGridColumnChooser {
-  readonly rows = input.required<readonly ChooserRow[]>();
+  readonly items = input.required<readonly ChooserItem[]>();
   /** Rows have Move up and Move down (the grid's `reorderColumns`). */
   readonly moves = input(false);
   /** Order or visibility differ from the declared ones. */
@@ -82,6 +118,7 @@ export class WjGridColumnChooser {
   readonly idPrefix = input.required<string>();
 
   readonly toggleColumn = output<{ id: string; visible: boolean }>();
+  readonly toggleGroup = output<{ groupId: string; visible: boolean }>();
   readonly moveColumn = output<{ id: string; direction: ChooserDirection }>();
   readonly resetColumns = output<void>();
   /** The dialog closed (Escape or Done); the grid returns focus. */
@@ -104,6 +141,34 @@ export class WjGridColumnChooser {
   protected readonly directions: readonly ChooserDirection[] = ['up', 'down'];
 
   protected readonly titleId = computed(() => `${this.idPrefix()}-chooser-title`);
+
+  /** The items of a nested list, typed again after the template context. */
+  protected itemsOf(items: readonly ChooserItem[]): readonly ChooserItem[] {
+    return items;
+  }
+
+  protected trackItem(item: ChooserItem): string {
+    return item.kind === 'column' ? `column:${item.row.id}` : `group:${item.row.key}`;
+  }
+
+  /** The id of a group row's reason, by its place in the list: never a column or group id. */
+  protected groupReasonId(path: string): string {
+    return `${this.idPrefix()}-chooser-group-${path}-reason`;
+  }
+
+  protected onGroupToggle(event: Event, row: ChooserGroupRow): void {
+    const box = event.target as HTMLInputElement;
+    if (row.canToggle) {
+      this.toggleGroup.emit({ groupId: row.groupId, visible: box.checked });
+    }
+  }
+
+  /** A group with nothing to show or hide keeps its box as it is. */
+  protected onGroupBoxClick(event: Event, row: ChooserGroupRow): void {
+    if (!row.canToggle) {
+      event.preventDefault();
+    }
+  }
 
   protected reasonId(row: ChooserRow): string {
     return `${this.idPrefix()}-chooser-${row.id}-reason`;
@@ -130,7 +195,7 @@ export class WjGridColumnChooser {
 
   protected onToggle(event: Event, row: ChooserRow): void {
     const box = event.target as HTMLInputElement;
-    if (!row.hideable) {
+    if (row.boxAction === 'none') {
       return;
     }
     this.toggleColumn.emit({ id: row.id, visible: box.checked });
@@ -138,7 +203,7 @@ export class WjGridColumnChooser {
 
   /** A row that cannot change keeps its box checked: the click does nothing. */
   protected onBoxClick(event: Event, row: ChooserRow): void {
-    if (!row.hideable) {
+    if (row.boxAction === 'none') {
       event.preventDefault();
     }
   }

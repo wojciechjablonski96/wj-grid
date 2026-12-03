@@ -172,6 +172,18 @@ describe('ColumnModel', () => {
       expect(shownIds()).toEqual(['note', 'name']);
     });
 
+    it('setVisibleMany writes several columns at once, and none writes nothing (#450)', () => {
+      const { model, visibility } = setUp();
+      model.setVisible('note', false);
+
+      model.setVisibleMany(['city', 'name'], false);
+      const written = visibility();
+      model.setVisibleMany([], true);
+
+      expect(written).toEqual({ note: false, city: false, name: false });
+      expect(visibility()).toBe(written);
+    });
+
     it('pinMany writes one side for several columns, keeping the other entries (#449)', () => {
       const { model, pinning } = setUp();
       model.pin('note', 'start');

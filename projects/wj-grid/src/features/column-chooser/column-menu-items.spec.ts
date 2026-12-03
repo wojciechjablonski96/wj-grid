@@ -1,5 +1,5 @@
 import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
-import { columnMenuItems } from './column-menu-items';
+import { columnMenuItems, groupColumnMenuItems } from './column-menu-items';
 
 /* The chooser's items of a header's menu. */
 
@@ -18,5 +18,19 @@ describe('columnMenuItems', () => {
       { id: 'columns', label: T.menuColumns, kind: 'command', group: 'column' },
     ]);
     expect(columnMenuItems(true, true, T).map((item) => item.id)).toEqual(['hide', 'columns']);
+  });
+});
+
+describe('groupColumnMenuItems (#450, D7)', () => {
+  it('offers Hide group before Columns…, named after the group', () => {
+    expect(groupColumnMenuItems('Shift', true, T)).toEqual([
+      { id: 'hide-group', label: T.menuHideGroup('Shift'), kind: 'command', group: 'column' },
+      { id: 'columns', label: T.menuColumns, kind: 'command', group: 'column' },
+    ]);
+  });
+
+  it('offers no Hide group without a header, and nothing without the chooser', () => {
+    expect(groupColumnMenuItems(null, true, T).map((item) => item.id)).toEqual(['columns']);
+    expect(groupColumnMenuItems(null, false, T)).toEqual([]);
   });
 });

@@ -66,8 +66,9 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   spans a resizable column; pin items with `pinColumns`, for every shown column of the group,
   all fragments included (D5): the side they all share is checked, none when they differ, and
   `unpin` is offered unless all are unpinned (D6); `move-group:<id>` (disabled while the group
-  has no other legal place) only with `reorderColumns`; `columns` only when the chooser is
-  available; no sort or Hide items. `hasGroupMenu` is true when some contributor
+  has no other legal place) only with `reorderColumns`; `hide-group` when a column of the group
+  that the user can hide and its state does not hide is shown (#450, D7), then `columns` only when
+  the chooser is available; no sort or Hide column items. `hasGroupMenu` is true when some contributor
   `offersGroupItems`, so pinning or moving alone gives a group cell a menu (D4).
 - `HeaderMenuState.hasMenu`: a column has a menu when some contributor `offersItems`: it is
   sortable, resizable or `canHide`; the always-shown column also has one when the chooser is
@@ -116,7 +117,8 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 - `closeMenu` focuses the header (`preventScroll`), or sets `grid.hasFocus` so a render effect
   focuses the active cell when the header is gone, before the menu is removed.
 - `runMenuItem` calls the chosen contributor's `runMenuItem`, which writes the grid's `sort`,
-  `widths`, `pinning`, `order` or `visibility`, enters resize or move mode, or opens the chooser;
+  `widths`, `pinning`, `order` or `visibility` (Hide group in one write), enters resize or move
+  mode, or opens the chooser;
   the pin items announce through `grid.announcer`.
 - `onContextMenu` calls `preventDefault` while a menu or the chooser is open.
 - `WjGridHeaderMenu` calls `showPopover()` (`popover="manual"`, top layer), writes inline `top`,

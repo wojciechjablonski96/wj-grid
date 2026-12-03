@@ -421,7 +421,16 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /** Writes the user's choice for one column; the caller checks that it may hide and changes. */
   setVisible(columnId: string, visible: boolean): void {
-    this.models.visibility.update((visibility) => ({ ...visibility, [columnId]: visible }));
+    this.setVisibleMany([columnId], visible);
+  }
+
+  /** Writes the same visibility for several columns in one update; none writes nothing (#450). */
+  setVisibleMany(columnIds: readonly string[], visible: boolean): void {
+    if (columnIds.length === 0) {
+      return;
+    }
+    const entries = Object.fromEntries(columnIds.map((id) => [id, visible]));
+    this.models.visibility.update((visibility) => ({ ...visibility, ...entries }));
   }
 
   /** Writes the user's side for one column; the caller checks that it changes. */

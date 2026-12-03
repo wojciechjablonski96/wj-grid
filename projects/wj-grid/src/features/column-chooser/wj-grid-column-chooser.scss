@@ -58,6 +58,23 @@
     list-style: none;
   }
 
+  // A group's run, under its group row (#450, D3): 1rem per level, no more past the second level,
+  // so the names keep their room at 360 px with 200 % text. Logical padding, so RTL indents from
+  // the right.
+  .nested {
+    padding-block: 0;
+    padding-inline: 1rem 0;
+    overflow: visible;
+
+    &.deep {
+      padding-inline-start: 0;
+    }
+  }
+
+  .group-header {
+    font-weight: 500;
+  }
+
   // The buttons sit at the end of the label's line and the reason on the next line, under the
   // name; at large text sizes the buttons wrap under the label. Only the order on screen changes:
   // the reason is not focusable, so the tab order stays label, buttons.

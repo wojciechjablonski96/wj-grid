@@ -2,6 +2,8 @@ import { computed, isDevMode, signal } from '@angular/core';
 import {
   ChooserAnnouncement,
   ChooserDirection,
+  ChooserGroupRow,
+  ChooserItem,
   ChooserRow,
   ChooserStep,
 } from './wj-grid-column-chooser';
@@ -11,6 +13,7 @@ import type {
   MenuItem,
 } from '../../core/contracts/menu-contributor';
 import { canHide } from '../../core/logic/can-hide';
+import { ChooserNode, chooserTree } from '../../core/logic/chooser-tree';
 import type { MoveUnit, Placement } from '../../core/logic/column-moves';
 import type { MoveTarget } from '../../core/logic/column-order';
 import { pinSideOrder } from '../../core/logic/pin-layout';
@@ -18,7 +21,16 @@ import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { isCollapsedAway } from '../../core/logic/shown-columns';
 import type { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
 import type { ColumnChooserPort } from '../../core/contracts/column-chooser-port';
-import { ColumnItemId, columnMenuItems } from './column-menu-items';
+import { ColumnItemId, columnMenuItems, groupColumnMenuItems } from './column-menu-items';
+
+/**
+ * What a group's box acts on (#450, D4): its counted members, all runs included, and those of
+ * them shown or that would show.
+ */
+interface GroupBox {
+  readonly counted: readonly string[];
+  readonly checked: readonly string[];
+}
 
 /**
  * The column chooser dialog: its rows, showing, hiding and moving columns from it,
@@ -56,11 +68,13 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       const side = sides.get(column.id);
       const space = column.id !== keep && width < (column.hideBelow ?? 0);
       const collapsed = column.id !== keep && isCollapsedAway(column, collapse);
+      // A column its group's state hides reads unchecked; its box shows it (#450, D5).
+      const reveal = collapsed && !space;
       return {
         id: column.id,
         header: column.header,
-        checked: hideable ? (visibility[column.id] ?? column.visible ?? true) : true,
-        hideable,
+        checked: !reveal && (!hideable || chosenVisible(column, visibility)),
+        boxAction: reveal ? 'reveal' : hideable ? 'toggle' : 'none',
         reason: reasonOf(space, collapsed, hideable),
         pinned: pinnedEdge(side, rtl),
         position: index + 1,
@@ -69,6 +83,57 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
         down: this.stepOf(column.id, 'down'),
       };
     });
+  });
+
+  /**
+   * The chooser's list (#450, D1): the rows of {@link chooserRows}, with a group row above each
+   * run of a group's adjacent columns.
+   */
+  readonly chooserItems = computed<readonly ChooserItem[]>(() => {
+    const rows = this.chooserRows();
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const boxes = this.groupBoxes();
+    const tree = chooserTree(
+      rows.map((row) => row.id),
+      this.port.columnModel.moveGroups().chains,
+      this.port.columnModel.chosenSides(),
+    );
+    const itemOf = (node: ChooserNode): ChooserItem =>
+      node.kind === 'column'
+        ? { kind: 'column', row: byId.get(node.id)! }
+        : {
+            kind: 'group',
+            row: this.groupRow(node, boxes.get(node.groupId)),
+            children: node.children.map(itemOf),
+          };
+    return tree.map(itemOf);
+  });
+
+  /**
+   * Each group's box (#450, D4): the members the user can hide and that the group's state does
+   * not hide, in every run, inner groups included.
+   */
+  private readonly groupBoxes = computed<ReadonlyMap<string, GroupBox>>(() => {
+    const keep = this.port.columnModel.alwaysShown();
+    const visibility = this.port.columnModel.visibility();
+    const collapse = this.port.columnModel.collapsibleGroups();
+    const chains = this.port.columnModel.moveGroups().chains;
+    const boxes = new Map<string, { counted: string[]; checked: string[] }>();
+    const counted = this.port
+      .columns()
+      .filter((column) => canHide(column, keep) && !isCollapsedAway(column, collapse));
+    for (const column of counted) {
+      const checked = chosenVisible(column, visibility);
+      for (const groupId of chains.get(column.id) ?? []) {
+        const box = boxes.get(groupId) ?? { counted: [], checked: [] };
+        boxes.set(groupId, box);
+        box.counted.push(column.id);
+        if (checked) {
+          box.checked.push(column.id);
+        }
+      }
+    }
+    return boxes;
   });
 
   /** Reset columns would write something: a model is not empty. */
@@ -108,13 +173,27 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     this.chooserOpen.set(returnTo);
   }
 
+  private groupRow(node: Extract<ChooserNode, { kind: 'group' }>, box?: GroupBox): ChooserGroupRow {
+    const counted = box?.counted.length ?? 0;
+    const checked = box?.checked.length ?? 0;
+    return {
+      key: `${node.groupId}:${node.originId}`,
+      groupId: node.groupId,
+      originId: node.originId,
+      header: this.port.columnModel.groupHeaderOf(node.groupId),
+      depth: node.depth,
+      state: checked === 0 ? 'unchecked' : checked === counted ? 'checked' : 'mixed',
+      canToggle: counted > 0,
+    };
+  }
+
   /** Writes a column's visibility when the user can change it and it changes. */
   private setVisible(columnId: string, visible: boolean): boolean {
     const column = this.port.columns().find((candidate) => candidate.id === columnId);
     if (!column || !canHide(column, this.port.columnModel.alwaysShown())) {
       return false;
     }
-    if ((this.port.columnModel.visibility()[columnId] ?? column.visible ?? true) === visible) {
+    if (chosenVisible(column, this.port.columnModel.visibility()) === visible) {
       return false;
     }
     this.port.columnModel.setVisible(columnId, visible);
@@ -153,22 +232,68 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     }
   }
 
-  /** A group cell's menu has Columns… when the chooser is available (#449, D3). */
-  offersGroupItems(): boolean {
-    return this.port.columnModel.chooserAvailable();
+  /**
+   * A group cell's menu has Hide group when the group has a shown column the user can hide
+   * (#450, D7), and Columns… when the chooser is available (#449, D3).
+   */
+  offersGroupItems(fragment: MenuFragment<T>): boolean {
+    return this.canHideGroup(fragment.target.groupId) || this.port.columnModel.chooserAvailable();
   }
 
-  /** Columns…, the last item of the menu; a group cell has no Hide. */
-  groupMenuItems(): readonly MenuItem[] {
-    return columnMenuItems(false, this.port.columnModel.chooserAvailable(), this.port.intl.texts());
+  /** Hide group, then Columns…, the last items of the menu. */
+  groupMenuItems(fragment: MenuFragment<T>): readonly MenuItem[] {
+    return groupColumnMenuItems(
+      this.canHideGroup(fragment.target.groupId) ? fragment.header : null,
+      this.port.columnModel.chooserAvailable(),
+      this.port.intl.texts(),
+    );
   }
 
-  /** Columns…: focus comes back to the group cell when the chooser closes. */
+  /** Hide group; Columns…, after which focus comes back to the group cell. */
   runGroupMenuItem(fragment: MenuFragment<T>, id: string): void {
-    if ((id as ColumnItemId) === 'columns') {
-      const { groupId, originColumnId } = fragment.target;
-      this.openChooser({ element: this.port.groupCellAt(groupId, originColumnId) });
+    switch (id as ColumnItemId) {
+      case 'hide-group':
+        this.hideGroupFromMenu(fragment);
+        break;
+      case 'columns': {
+        const { groupId, originColumnId } = fragment.target;
+        this.openChooser({ element: this.port.groupCellAt(groupId, originColumnId) });
+        break;
+      }
     }
+  }
+
+  private canHideGroup(groupId: string): boolean {
+    return (this.groupBoxes().get(groupId)?.checked.length ?? 0) > 0;
+  }
+
+  /**
+   * Hide group (#450, D7): its counted members hide in one write; focus goes to the group cell
+   * over the fragment's first column still shown, else to the header now in the fragment's
+   * place, else the previous one.
+   */
+  private hideGroupFromMenu(fragment: MenuFragment<T>): void {
+    const { groupId } = fragment.target;
+    const ids = this.groupBoxes().get(groupId)?.checked ?? [];
+    const first = fragment.columns[0]?.id;
+    const index = this.port.columnModel.resolved().findIndex((column) => column.id === first);
+    if (ids.length === 0 || index < 0) {
+      return;
+    }
+    this.port.columnModel.setVisibleMany(ids, false);
+    const resolved = this.port.columnModel.resolved();
+    const left = fragment.columns.find((column) =>
+      resolved.some((shown) => shown.id === column.id),
+    );
+    if (left) {
+      this.port.focus.activateGroup(groupId, left.id, { claimFocus: true });
+    } else if (resolved.length > 0) {
+      this.port.focus.activate(
+        { row: 0, column: Math.min(index, resolved.length - 1) },
+        { claimFocus: true },
+      );
+    }
+    this.port.announcer.announceLater(() => this.port.intl.texts().groupHidden(fragment.header));
   }
 
   /** Hide column: focus moves to the header now in its place, else the previous one. */
@@ -198,11 +323,64 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   }
 
   onChooserToggle({ id, visible }: { id: string; visible: boolean }): void {
-    if (this.setVisible(id, visible)) {
-      const texts = this.port.intl.texts();
-      const header = this.port.columnModel.headerOf(id);
+    const row = this.chooserRows().find((candidate) => candidate.id === id);
+    if (row?.boxAction === 'reveal' && !visible) {
+      return;
+    }
+    const written = this.setVisible(id, visible);
+    const texts = this.port.intl.texts();
+    const header = this.port.columnModel.headerOf(id);
+    const group = visible ? this.openGroupShowing(id) : null;
+    if (group) {
+      this.chooserSay(
+        group.open
+          ? texts.chooserShownOpening(header, group.header)
+          : texts.chooserShownClosing(header, group.header),
+      );
+    } else if (written) {
       this.chooserSay(visible ? texts.columnShown(header) : texts.columnHidden(header));
     }
+  }
+
+  /**
+   * Shown by the user, a column its group's state hides gets the state that shows it (#450, D5);
+   * also when the user had hidden it, as the group was not collapsible then. Returns the group
+   * written, or null.
+   */
+  private openGroupShowing(id: string): { open: boolean; header: string } | null {
+    const column = this.port.columns().find((candidate) => candidate.id === id);
+    const groupId = column?.columnGroup;
+    if (
+      !column ||
+      groupId === undefined ||
+      column.id === this.port.columnModel.alwaysShown() ||
+      !isCollapsedAway(column, this.port.columnModel.collapsibleGroups())
+    ) {
+      return null;
+    }
+    const open = column.showWhen === 'open';
+    this.port.columnModel.setGroupOpen(groupId, open);
+    return { open, header: this.port.columnModel.groupHeaderOf(groupId) };
+  }
+
+  /**
+   * Shows or hides every counted member of the group, all runs included, in one write (#450,
+   * D4); members that already have that value are not written.
+   */
+  onChooserGroupToggle({ groupId, visible }: { groupId: string; visible: boolean }): void {
+    const box = this.groupBoxes().get(groupId);
+    if (!box) {
+      return;
+    }
+    const checked = new Set(box.checked);
+    const ids = box.counted.filter((id) => checked.has(id) !== visible);
+    if (ids.length === 0) {
+      return;
+    }
+    this.port.columnModel.setVisibleMany(ids, visible);
+    const texts = this.port.intl.texts();
+    const header = this.port.columnModel.groupHeaderOf(groupId);
+    this.chooserSay(visible ? texts.groupShown(header) : texts.groupHidden(header));
   }
 
   /**
@@ -312,4 +490,12 @@ function pinnedEdge(side: WjGridPin | undefined, rtl: boolean): ChooserRow['pinn
     return null;
   }
   return (side === 'start') !== rtl ? 'left' : 'right';
+}
+
+/** The user's choice for a column, else its declared visibility. */
+function chosenVisible<T>(
+  column: WjGridColumn<T>,
+  visibility: Readonly<Record<string, boolean>>,
+): boolean {
+  return visibility[column.id] ?? column.visible ?? true;
 }

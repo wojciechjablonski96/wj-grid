@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { userEvent } from 'vitest/browser';
 
@@ -6,6 +6,8 @@ import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
 import {
   ChooserAnnouncement,
   ChooserDirection,
+  ChooserGroupRow,
+  ChooserItem,
   ChooserRow,
   ChooserStep,
   WjGridColumnChooser,
@@ -23,7 +25,7 @@ function row(id: string, header: string, extra: Partial<ChooserRow> = {}): Choos
     id,
     header,
     checked: true,
-    hideable: true,
+    boxAction: 'toggle',
     reason: null,
     pinned: null,
     position: 1,
@@ -51,12 +53,13 @@ function list(rows: ChooserRow[]): ChooserRow[] {
     <button id="before">Before</button>
     <wj-grid-column-chooser
       idPrefix="g1"
-      [rows]="rows()"
+      [items]="items()"
       [moves]="moves()"
       [canReset]="canReset()"
       [announcement]="announcement()"
       [texts]="texts"
       (toggleColumn)="toggles.push($event)"
+      (toggleGroup)="groupToggles.push($event)"
       (moveColumn)="onMove($event)"
       (resetColumns)="resets = resets + 1"
       (closed)="closes = closes + 1"
@@ -66,17 +69,23 @@ function list(rows: ChooserRow[]): ChooserRow[] {
 class ChooserHost {
   readonly rows = signal<ChooserRow[]>(
     list([
-      row('name', 'Name', { hideable: false, reason: 'cannot-hide' }),
+      row('name', 'Name', { boxAction: 'none', reason: 'cannot-hide' }),
       row('date', 'Date'),
       row('notes', 'Notes', { checked: false }),
       row('location', 'Location', { reason: 'space' }),
     ]),
+  );
+  /** The list with group rows; null lists `rows` alone. */
+  readonly tree = signal<ChooserItem[] | null>(null);
+  readonly items = computed<readonly ChooserItem[]>(
+    () => this.tree() ?? this.rows().map((row) => ({ kind: 'column', row })),
   );
   readonly moves = signal(true);
   readonly canReset = signal(true);
   readonly announcement = signal<ChooserAnnouncement | null>(null);
   readonly texts = WJ_GRID_EN.texts;
   readonly toggles: { id: string; visible: boolean }[] = [];
+  readonly groupToggles: { groupId: string; visible: boolean }[] = [];
   readonly moved: { id: string; direction: ChooserDirection }[] = [];
   resets = 0;
   closes = 0;
@@ -173,7 +182,7 @@ describe('WjGridColumnChooser', () => {
       await setUp((host) => {
         host.moves.set(false);
         host.canReset.set(false);
-        host.rows.set(list([row('name', 'Name', { hideable: false, reason: 'cannot-hide' })]));
+        host.rows.set(list([row('name', 'Name', { boxAction: 'none', reason: 'cannot-hide' })]));
       });
 
       expect(active()).toBe(button('Done'));
@@ -185,7 +194,7 @@ describe('WjGridColumnChooser', () => {
       await setUp((host) =>
         host.rows.set(
           list([
-            row('name', 'Name', { hideable: false, reason: 'cannot-hide', pinned: 'left' }),
+            row('name', 'Name', { boxAction: 'none', reason: 'cannot-hide', pinned: 'left' }),
             row('date', 'Date', { pinned: 'right' }),
             row('notes', 'Notes'),
           ]),
@@ -239,7 +248,9 @@ describe('WjGridColumnChooser', () => {
 
     it('says when the group state hides a column, and still lets the user check it', async () => {
       await setUp((host) =>
-        host.rows.set(list([row('end', 'End', { checked: false, reason: 'collapsed' })])),
+        host.rows.set(
+          list([row('end', 'End', { checked: false, boxAction: 'reveal', reason: 'collapsed' })]),
+        ),
       );
       const end = box('end');
 
@@ -385,5 +396,114 @@ describe('WjGridColumnChooser', () => {
       expect(live().trim()).toBe('Notes shown');
       expect(live()).not.toBe(first);
     });
+  });
+});
+
+describe('WjGridColumnChooser group rows (#450)', () => {
+  afterEach(() => {
+    if (dialog()?.open) {
+      dialog().close();
+    }
+  });
+
+  function group(
+    groupId: string,
+    header: string,
+    children: ChooserItem[],
+    extra: Partial<ChooserGroupRow> = {},
+  ): ChooserItem {
+    const originId = children[0].kind === 'column' ? children[0].row.id : children[0].row.originId;
+    return {
+      kind: 'group',
+      row: {
+        key: `${groupId}:${originId}`,
+        groupId,
+        originId,
+        header,
+        depth: 0,
+        state: 'checked',
+        canToggle: true,
+        ...extra,
+      },
+      children,
+    };
+  }
+
+  function column(id: string, header: string, extra: Partial<ChooserRow> = {}): ChooserItem {
+    return { kind: 'column', row: row(id, header, extra) };
+  }
+
+  function groupBox(key: string): HTMLInputElement {
+    return root.querySelector(`[data-group="${key}"] > .group-row input`)!;
+  }
+
+  it("nests a group's run in a list under its row, and indents no further past two levels", async () => {
+    await setUp((host) => {
+      host.moves.set(false);
+      host.tree.set([
+        column('name', 'Name'),
+        group('outer', 'Outer', [
+          group('inner', 'Inner', [group('deep', 'Deep', [column('a', 'A')], { depth: 2 })], {
+            depth: 1,
+          }),
+        ]),
+      ]);
+    });
+
+    const outer = root.querySelector('[data-group="outer:a"]')!;
+    expect(outer.querySelector('.group-header')!.textContent!.trim()).toBe('Outer');
+    expect(outer.querySelector(':scope > ul [data-group="inner:a"]')).not.toBeNull();
+    const lists = Array.from(root.querySelectorAll<HTMLElement>('.nested'));
+    expect(lists.map((list) => getComputedStyle(list).paddingInlineStart)).toEqual([
+      '16px',
+      '16px',
+      '0px',
+    ]);
+  });
+
+  it('shows a mixed group as indeterminate, and ticking it asks to show the group', async () => {
+    await setUp((host) =>
+      host.tree.set([
+        group('details', 'Details', [column('amount', 'Amount'), column('date', 'Date')], {
+          state: 'mixed',
+        }),
+      ]),
+    );
+    const details = groupBox('details:amount');
+
+    expect(details.indeterminate).toBe(true);
+    expect(details.labels![0].textContent!.trim()).toBe('Details');
+    await userEvent.click(details);
+
+    expect(host.groupToggles).toEqual([{ groupId: 'details', visible: true }]);
+  });
+
+  it('unticking a checked group asks to hide it', async () => {
+    await setUp((host) =>
+      host.tree.set([group('details', 'Details', [column('amount', 'Amount')])]),
+    );
+
+    await userEvent.click(groupBox('details:amount'));
+
+    expect(host.groupToggles).toEqual([{ groupId: 'details', visible: false }]);
+  });
+
+  it('a group with nothing to toggle is aria-disabled, says why, and its box does not change', async () => {
+    await setUp((host) =>
+      host.tree.set([
+        group('details', 'Details', [column('amount', 'Amount', { boxAction: 'none' })], {
+          canToggle: false,
+        }),
+      ]),
+    );
+    const details = groupBox('details:amount');
+
+    expect(details.getAttribute('aria-disabled')).toBe('true');
+    expect(description(details)).toBe('Cannot be hidden');
+    // Playwright waits for an enabled control; aria-disabled only looks disabled.
+    await userEvent.click(details, { force: true });
+
+    expect(details.checked).toBe(true);
+    expect(host.groupToggles).toEqual([]);
   });
 });

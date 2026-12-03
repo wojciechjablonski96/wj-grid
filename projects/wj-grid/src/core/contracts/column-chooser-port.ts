@@ -30,11 +30,16 @@ export interface ColumnChooserPort<T> {
     | 'legalPlacements'
     | 'limitGroupHeader'
     | 'orderWith'
+    | 'moveGroups'
+    | 'groupHeaderOf'
   > &
-    Pick<ColumnCommands, 'move' | 'setVisible' | 'resetColumns'>;
+    Pick<
+      ColumnCommands,
+      'move' | 'setVisible' | 'setVisibleMany' | 'setGroupOpen' | 'resetColumns'
+    >;
   readonly gestures: Pick<GestureCommands, 'endGesture'>;
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
-  readonly focus: Pick<FocusCommands, 'active' | 'activate'>;
+  readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'activateGroup'>;
   /** Late-bound: the header menu is built after the chooser. */
   readonly menuStatus: Pick<MenuStatus, 'close'>;
   cellAt(row: number, column: number): HTMLElement | null;

@@ -283,13 +283,14 @@
 <!-- The column chooser: a modal dialog, rendered only while open. -->
 @if (chooser.chooserOpen()) {
   <wj-grid-column-chooser
-    [rows]="chooser.chooserRows()"
+    [items]="chooser.chooserItems()"
     [moves]="reorderColumns()"
     [canReset]="chooser.chooserCanReset()"
     [announcement]="chooser.chooserAnnouncement()"
     [texts]="texts()"
     [idPrefix]="gridId"
     (toggleColumn)="chooser.onChooserToggle($event)"
+    (toggleGroup)="chooser.onChooserGroupToggle($event)"
     (moveColumn)="chooser.onChooserMove($event)"
     (resetColumns)="chooser.onChooserReset()"
     (closed)="chooser.onChooserClosed()"
