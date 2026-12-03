@@ -44,6 +44,7 @@
               [attr.aria-describedby]="item.describedBy"
               [attr.aria-haspopup]="item.hasPopup"
               [attr.aria-keyshortcuts]="item.keyShortcuts"
+              [class]="item.className"
             >
               <span class="group-label">
                 <span class="header-text">{{ item.header }}</span>
@@ -130,6 +131,7 @@
           [attr.aria-describedby]="header.describedBy"
           [attr.aria-haspopup]="header.menu ? 'menu' : null"
           [attr.aria-keyshortcuts]="header.menu ? 'Alt+ArrowDown Shift+F10' : null"
+          [class]="header.className"
         >
           <span class="header-text">{{ column.header }}</span>
           @if (column.source.sortable) {
@@ -251,6 +253,14 @@
     }
   </div>
 }
+@if (descriptions().length > 0) {
+  <!-- The header descriptions (#451), first in each header's aria-describedby. -->
+  <div class="visually-hidden">
+    @for (description of descriptions(); track description.id) {
+      <span [id]="description.id">{{ description.text }}</span>
+    }
+  </div>
+}
 <!-- Where a dragged column will go: rendered only while a drop would move it. -->
 @if (drag.dropLine(); as line) {
   <div
@@ -265,7 +275,8 @@
 <div class="visually-hidden" aria-live="polite" aria-atomic="true">
   {{ announcer.announcement() }}
 </div>
-<!-- The full text of a truncated cell or header; the cell itself already carries it for screen readers. -->
+<!-- The full text of a truncated cell or header, or a header's description; the cell already
+     carries both for screen readers, its description through aria-describedby. -->
 <div #tooltip class="tooltip" popover="manual" aria-hidden="true"></div>
 <!-- The open header menu: rendered only while open. -->
 @if (menu.menuTarget(); as target) {

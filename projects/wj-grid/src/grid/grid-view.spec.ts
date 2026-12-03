@@ -4,6 +4,7 @@ import type { ActiveCell } from '../core/logic/grid-navigation';
 import { NO_PIN_LAYOUT, PinLayout, pinLayout } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
+import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
 import { GridView } from './grid-view';
 
@@ -18,16 +19,18 @@ const COLUMNS: WjGridColumn<number>[] = [
 /** Ten rows, rows 2 to 5 in view, the three columns shown, a menu on the sortable ones. */
 function setUp() {
   const columns = signal<readonly WjGridColumn<number>[]>(COLUMNS);
-  const resolved = signal(
-    COLUMNS.map(
+  const resolve = (declared: readonly WjGridColumn<number>[]) =>
+    declared.map(
       (source) =>
         ({
           id: source.id,
+          header: source.header,
           align: (source.align ?? 'start') as WjGridAlign,
           source,
         }) as WjGridResolvedColumn<number>,
-    ),
-  );
+    );
+  const resolved = signal(resolve(COLUMNS));
+  const groups = signal<ReadonlyMap<string, WjGridColumnGroup>>(new Map());
   const range = signal({ first: 2, end: 6 });
   const active = signal<ActiveCell | null>(null);
   const sortKeys = signal<readonly WjGridSortKey[]>([]);
@@ -39,6 +42,7 @@ function setUp() {
   const movingIds = signal<ReadonlySet<string>>(new Set());
   const view = new GridView<number>({
     columns,
+    groups,
     resolved,
     items: signal(Array.from({ length: 10 }, (_, index) => index)),
     range,
@@ -68,6 +72,11 @@ function setUp() {
   return {
     view,
     columns,
+    setColumns: (declared: readonly WjGridColumn<number>[]) => {
+      columns.set(declared);
+      resolved.set(resolve(declared));
+    },
+    groups,
     range,
     active,
     activate,
@@ -79,6 +88,18 @@ function setUp() {
     pins,
     movingIds,
   };
+}
+
+/** "Person" over Name and Age, a spacer over Note. */
+function grouped(sides: Record<string, 'start' | 'none'> = {}) {
+  return headerPlan({
+    columns: COLUMNS.map((column) => ({
+      id: column.id,
+      columnGroup: column.id === 'note' ? undefined : 'person',
+      side: sides[column.id] ?? 'none',
+    })),
+    groups: new Map([['person', { header: 'Person', parent: undefined }]]),
+  });
 }
 
 describe('GridView', () => {
@@ -220,18 +241,6 @@ describe('GridView', () => {
   });
 
   describe('group rows (#264)', () => {
-    /** "Person" over Name and Age, a spacer over Note. */
-    function grouped(sides: Record<string, 'start' | 'none'> = {}) {
-      return headerPlan({
-        columns: COLUMNS.map((column) => ({
-          id: column.id,
-          columnGroup: column.id === 'note' ? undefined : 'person',
-          side: sides[column.id] ?? 'none',
-        })),
-        groups: new Map([['person', { header: 'Person', parent: undefined }]]),
-      });
-    }
-
     it('counts the group rows in the header rows and its height', () => {
       const { view, plan } = setUp();
 
@@ -312,5 +321,90 @@ describe('GridView', () => {
       activate(1);
       expect(view.activeFragmentKey()).toBeNull();
     });
+  });
+});
+
+describe('GridView header class and description (#451)', () => {
+  const DESCRIBED: WjGridColumn<number>[] = [
+    { id: 'name', header: 'Name', sortable: true, headerDescription: 'Full name' },
+    { id: 'age', header: 'Age', headerCellClass: ['num', 'key'], headerDescription: 'Age' },
+    { id: 'note', header: 'Note', headerDescription: '' },
+  ];
+
+  it('puts the description first in aria-describedby, before the hints', () => {
+    const { view, setColumns } = setUp();
+
+    setColumns(DESCRIBED);
+
+    expect(view.headers().get('name')?.describedBy).toBe(
+      'g-description-column-name g-sort-hint g-menu-hint',
+    );
+    expect(view.headers().get('note')?.describedBy).toBeNull();
+  });
+
+  it('ignores an empty description and one that repeats the header', () => {
+    const { view, setColumns } = setUp();
+
+    setColumns(DESCRIBED);
+
+    expect(view.descriptions()).toEqual([{ id: 'g-description-column-name', text: 'Full name' }]);
+    expect(view.headers().get('age')?.describedBy).toBe('g-menu-hint');
+  });
+
+  it('passes the class through, and null when unset', () => {
+    const { view, setColumns } = setUp();
+
+    setColumns(DESCRIBED);
+
+    expect(view.headers().get('age')?.className).toEqual(['num', 'key']);
+    expect(view.headers().get('name')?.className).toBeNull();
+  });
+
+  it('says what a header tooltip shows, and nothing for a data cell', () => {
+    const { view, setColumns } = setUp();
+    setColumns(DESCRIBED);
+    const cell = document.createElement('div');
+    cell.dataset['row'] = '0';
+    cell.dataset['col'] = '0';
+
+    expect(view.tooltipTextOf(cell)).toEqual({ header: 'Name', description: 'Full name' });
+    cell.dataset['col'] = '1';
+    expect(view.tooltipTextOf(cell)).toEqual({ header: 'Age', description: null });
+    cell.dataset['row'] = '3';
+    expect(view.tooltipTextOf(cell)).toBeNull();
+  });
+
+  it('gives every fragment the group class and description, read first (#451)', () => {
+    const { view, plan, groups } = setUp();
+    groups.set(
+      new Map([
+        [
+          'person',
+          { id: 'person', header: 'Person', headerCellClass: 'warm', headerDescription: 'Who' },
+        ],
+      ]),
+    );
+
+    plan.set(grouped({ name: 'start' }));
+
+    const cells = view.groupRows()[0].filter((cell) => cell.kind === 'group');
+    expect(cells).toHaveLength(2);
+    for (const cell of cells) {
+      expect(cell).toMatchObject({ className: 'warm', description: 'Who' });
+      expect(cell.describedBy?.split(' ')[0]).toBe('g-description-group-person');
+    }
+    expect(view.descriptions()).toEqual([{ id: 'g-description-group-person', text: 'Who' }]);
+  });
+
+  it('says what a group cell tooltip shows, by fragment key (#451)', () => {
+    const { view, plan, groups } = setUp();
+    groups.set(new Map([['person', { id: 'person', header: 'Person', headerDescription: 'Who' }]]));
+    plan.set(grouped());
+    const cell = document.createElement('div');
+    cell.dataset['wjGridGroup'] = 'person#0';
+
+    expect(view.tooltipTextOf(cell)).toEqual({ header: 'Person', description: 'Who' });
+    cell.dataset['wjGridGroup'] = 'gone#0';
+    expect(view.tooltipTextOf(cell)).toBeNull();
   });
 });

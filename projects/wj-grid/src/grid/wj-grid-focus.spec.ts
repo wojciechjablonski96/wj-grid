@@ -11,6 +11,7 @@ import {
   gridElement,
   fakeDelays,
   elapse,
+  description,
   useGrid,
 } from './testing/grid-dom';
 import { Person, people } from './testing/people';
@@ -71,13 +72,21 @@ class FocusHost {
   readonly width = signal<number | null>(null);
   readonly withActions = signal(false);
   readonly withTooltips = signal(false);
+  /** The Name header's description (#451). */
+  readonly nameDescription = signal<string | undefined>(undefined);
   readonly withQuiet = signal(false);
   private readonly actions = viewChild.required<TemplateRef<never>>('actions');
   private readonly quiet = viewChild.required<TemplateRef<never>>('quiet');
   /** Narrow columns: a long note and a long header that are cut off, and a template cell. */
   tooltipColumns(): readonly WjGridColumn<Person>[] {
     return [
-      { id: 'name', header: 'Name', field: 'name', width: 8 },
+      {
+        id: 'name',
+        header: 'Name',
+        field: 'name',
+        width: 8,
+        headerDescription: this.nameDescription(),
+      },
       {
         id: 'note',
         header: 'A header far too long for its column',
@@ -729,6 +738,26 @@ describe('WjGrid focus: truncated text', () => {
 
     await hover(grid.querySelector('[role=columnheader][data-col="1"]') as HTMLElement);
     expect(open()).toBe(true);
+    expect(tooltip().textContent).toBe('A header far too long for its column');
+  });
+
+  it('opens at once on a described header that fits, and reads the description (#451)', async () => {
+    await setUp((host) => {
+      host.withTooltips.set(true);
+      host.nameDescription.set('Who the row is about');
+    });
+    fakeDelays();
+    const name = grid.querySelector('[role=columnheader][data-col="0"]') as HTMLElement;
+    await focusCell(cell(2, 0));
+
+    await press('{ArrowUp}');
+
+    expect(active()).toBe(name);
+    expect(open()).toBe(true);
+    expect(tooltip().textContent).toBe('Who the row is about');
+    expect(description(name)).toBe('Who the row is about');
+    await press('{ArrowRight}');
+    expect(tooltip().querySelectorAll('.tooltip-line')).toHaveLength(0);
     expect(tooltip().textContent).toBe('A header far too long for its column');
   });
 

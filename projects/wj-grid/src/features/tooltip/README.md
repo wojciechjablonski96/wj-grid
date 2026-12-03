@@ -2,8 +2,9 @@
 
 ## Overview
 
-`CellTooltip` (`cell-tooltip.ts`) shows the full text of a truncated cell or header. The text
-appears when the pointer rests on it or when the cell takes focus. `CellTooltip` owns the
+`CellTooltip` (`cell-tooltip.ts`) shows the full text of a truncated cell or header, and a
+header's description (#451). The text appears when the pointer rests on it or when the cell
+takes focus. `CellTooltip` owns the
 tooltip popover and its timers.
 
 ## Interface
@@ -13,14 +14,20 @@ tooltip popover and its timers.
   - the resolved columns;
   - whether a gesture suppresses the tooltip;
   - `MenuStatus.isOpen`, which is late-bound to the header menu;
-  - `isRtl` and `ownCell`.
+  - `isRtl` and `ownFocusTarget`;
+  - `headerText`, late-bound to `GridView.tooltipTextOf`: a header's text and description.
 - Implements `TooltipCommands` (`../../core/contracts/tooltip-commands.ts`): `tooltipTarget`,
   `showTooltip(cell, source)` (`TooltipSource`: `focus` or `pointer`), `hideTooltip`, `hideIfOpen`.
 - `onPointerOver`, `onPointerOut` and `onScroll` are called from the host listeners.
 
 ## Invariants
 
-- A tooltip shows only for text that is truncated (`isTruncated`).
+- A tooltip shows for text that is truncated (`isTruncated`), or for a header or group header
+  with a description.
+- A header's tooltip text comes from the model (`headerText`), never from the DOM: the
+  description, the full header when it is cut off, or both on two lines, header first. A data
+  cell's comes from its text.
+- One popover: at most one tooltip at a time.
 - A tooltip never shows while a gesture suppresses it (resize, move, column drag) or while the
   header menu is open.
 - Pointer rest shows it after 500 ms. After the pointer leaves it stays for 300 ms, so the

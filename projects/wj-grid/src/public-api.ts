@@ -1,6 +1,7 @@
 export { WjGrid } from './grid/wj-grid';
 export type { WjGridApi } from './core/model/wj-grid-api';
-export type { WjGridClass, WjGridDensity } from './grid/wj-grid';
+export type { WjGridDensity } from './grid/wj-grid';
+export type { WjGridClass } from './core/model/wj-grid-class';
 export type {
   WjGridAlign,
   WjGridCellContext,

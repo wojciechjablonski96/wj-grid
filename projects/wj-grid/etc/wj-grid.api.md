@@ -25,6 +25,7 @@ export class WjGrid<T = unknown> {
   constructor();
   // (undocumented)
   protected readonly announcer: GridAnnouncer;
+  protected readonly anyGroupMenu: Signal<boolean>;
   protected readonly anyMenu: Signal<boolean>;
   readonly apiReady: OutputEmitterRef<WjGridApi<T>>;
   readonly ariaLabel: InputSignal<string | undefined>;
@@ -41,12 +42,12 @@ export class WjGrid<T = unknown> {
   protected classOfCell(column: WjGridResolvedColumn<T>, row: T): WjGridClass;
   // (undocumented)
   protected classOfRow(row: T, index: number): WjGridClass;
-  // (undocumented)
   protected readonly collapsing: GroupCollapsing<T>;
   readonly columnGroups: InputSignal<readonly WjGridColumnGroup[]>;
   protected readonly columnModel: ColumnModel<T>;
   readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
   readonly density: InputSignal<WjGridDensity>;
+  protected readonly descriptions: Signal<HeaderDescription[]>;
   // (undocumented)
   protected readonly drag: ColumnDrag<T>;
   readonly error: InputSignalWithTransform<boolean, unknown>;
@@ -58,6 +59,7 @@ export class WjGrid<T = unknown> {
   protected readonly headerHeight: Signal<number>;
   protected readonly headerRowCount: Signal<number>;
   protected readonly headers: Signal<Map<string, HeaderView>>;
+  protected readonly identityOf: typeof identityOf;
   // (undocumented)
   protected isRtl(): boolean;
   readonly loading: InputSignalWithTransform<boolean, unknown>;
@@ -77,6 +79,8 @@ export class WjGrid<T = unknown> {
   readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
   // (undocumented)
   protected readonly resizing: ColumnResizing<T>;
+  protected readonly resizingColumn: Signal<string | null>;
+  protected readonly resizingGroup: Signal<string | null>;
   readonly rowClass: InputSignal<((row: T, index: number) => WjGridClass) | undefined>;
   protected readonly rowHeight: Signal<number>;
   readonly rowId: InputSignal<((row: T) => string | number) | undefined>;
@@ -85,7 +89,8 @@ export class WjGrid<T = unknown> {
   protected readonly rowModel: RowModel<T>;
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly sort: ModelSignal<readonly WjGridSortKey[]>;
-  protected readonly state: Signal<'empty' | 'error' | 'rows' | 'loading'>;
+  // (undocumented)
+  protected readonly state: Signal<'error' | 'rows' | 'loading' | 'empty'>;
   readonly striped: InputSignalWithTransform<boolean, unknown>;
   protected tabIndexOf(row: number, column: number): number;
   protected tabIndexOfGroup(key: string): number;
@@ -246,6 +251,8 @@ export interface WjGridColumn<T> {
   readonly flex?: number;
   readonly format?: (value: unknown, row: T) => string;
   readonly header: string;
+  readonly headerCellClass?: WjGridClass;
+  readonly headerDescription?: string;
   readonly hideable?: boolean;
   readonly hideBelow?: number;
   readonly id: string;
@@ -265,6 +272,8 @@ export interface WjGridColumn<T> {
 // @public
 export interface WjGridColumnGroup {
   readonly header: string;
+  readonly headerCellClass?: WjGridClass;
+  readonly headerDescription?: string;
   readonly id: string;
   readonly initiallyOpen?: boolean;
   readonly keepTogether?: boolean;
@@ -323,6 +332,8 @@ export interface WjGridTexts {
   readonly chooserPinnedRight: string;
   readonly chooserPosition: (header: string, position: number, count: number) => string;
   readonly chooserReset: string;
+  readonly chooserShownClosing: (column: string, group: string) => string;
+  readonly chooserShownOpening: (column: string, group: string) => string;
   readonly chooserTitle: string;
   readonly columnHidden: (header: string) => string;
   readonly columnMoved: (header: string, position: number, count: number) => string;
@@ -335,6 +346,9 @@ export interface WjGridTexts {
   readonly columnWidth: (header: string, share: number) => string;
   readonly groupCollapsed: (header: string, shownCount: number) => string;
   readonly groupExpanded: (header: string, shownCount: number) => string;
+  readonly groupHidden: (header: string) => string;
+  readonly groupMenuHint: string;
+  readonly groupMenuLabel: (header: string) => string;
   readonly groupMoveCancelled: (
     group: string,
     span: number,
@@ -348,12 +362,17 @@ export interface WjGridTexts {
     position: number,
     count: number,
   ) => string;
+  readonly groupPinnedLeft: (header: string) => string;
+  readonly groupPinnedRight: (header: string) => string;
   readonly groupPosition: (group: string, span: number, position: number, count: number) => string;
+  readonly groupShown: (header: string) => string;
+  readonly groupUnpinned: (header: string) => string;
   readonly keptInGroup: (group: string) => string;
   readonly menuAddToSort: string;
   readonly menuColumns: string;
   readonly menuFit: string;
   readonly menuHide: string;
+  readonly menuHideGroup: (group: string) => string;
   readonly menuHint: string;
   readonly menuLabel: (header: string) => string;
   readonly menuMove: string;
@@ -363,6 +382,7 @@ export interface WjGridTexts {
   readonly menuRemoveFromSort: string;
   readonly menuResetAllWidths: string;
   readonly menuResetWidth: string;
+  readonly menuResetWidths: string;
   readonly menuResize: string;
   readonly menuSortAscending: string;
   readonly menuSortDescending: string;

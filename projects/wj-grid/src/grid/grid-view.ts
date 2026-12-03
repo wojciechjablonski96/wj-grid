@@ -1,12 +1,16 @@
 import { Signal, computed } from '@angular/core';
 import type { MenuFragment } from '../core/contracts/menu-contributor';
+import type { TooltipText } from '../core/contracts/tooltip-port';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
 import type { GroupRowItem, HeaderPlan } from '../core/logic/column-groups';
 import { ActiveCell, pageRows } from '../core/logic/grid-navigation';
 import { fragmentKeyOf } from '../core/logic/group-navigation';
+import { descriptionOf } from '../core/logic/header-description';
 import { FragmentPin, PinLayout, fragmentPin } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridClass } from '../core/model/wj-grid-class';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
+import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
 import { menuFragment } from '../features/header-menu/menu-fragment';
 
@@ -28,6 +32,14 @@ export interface HeaderView {
   readonly sort: WjGridSortDirection | 'none';
   /** Its position among several sort keys, for the indicator; null with one key or none. */
   readonly sortPosition: number | null;
+  /** The app's `headerCellClass` (#451). */
+  readonly className: WjGridClass;
+}
+
+/** A header description, rendered as a hidden element that `aria-describedby` points at (#451). */
+export interface HeaderDescription {
+  readonly id: string;
+  readonly text: string;
 }
 
 /** A group cell or a spacer of a group row, as the template binds it (#264). */
@@ -53,10 +65,14 @@ export interface GroupRowCell extends FragmentPin {
   readonly menu: boolean;
   /** `aria-haspopup`: a group cell with a menu, unless it carries `aria-expanded` (#449, D7). */
   readonly hasPopup: 'menu' | null;
-  /** `aria-describedby`: the resize hint and the group menu hint it has, or null. */
+  /** `aria-describedby`: its description, then the resize and group menu hints it has; or null. */
   readonly describedBy: string | null;
   /** `aria-keyshortcuts`: Control+Enter when it resizes, then the menu keys; or null. */
   readonly keyShortcuts: string | null;
+  /** The group's `headerCellClass`, on every fragment (#451); null for a spacer. */
+  readonly className: WjGridClass;
+  /** The group's description (#451, D4), or null. */
+  readonly description: string | null;
 }
 
 /** A rendered row: the item, its index in the data and its offset from the top of the body. */
@@ -83,6 +99,8 @@ interface RowRange {
 export interface GridViewInputs<T> {
   /** The declared columns. */
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  /** The declared groups, by id (#451, D8). */
+  readonly groups: Signal<ReadonlyMap<string, WjGridColumnGroup>>;
   /** The shown columns, by position. */
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
   /** The sorted rows. */
@@ -169,7 +187,13 @@ interface GroupRowContext<T> {
   readonly movingIds: ReadonlySet<string>;
   /** The fragment keys of the group cells with a menu. */
   readonly menus: ReadonlySet<string>;
+  readonly groups: ReadonlyMap<string, WjGridColumnGroup>;
   readonly gridId: string;
+}
+
+/** The id of the hidden element that holds a column's or a group's description (D7). */
+function descriptionId(gridId: string, kind: 'column' | 'group', id: string): string {
+  return `${gridId}-description-${kind}-${id}`;
 }
 
 function groupRowCell<T>(item: GroupRowItem, context: GroupRowContext<T>): GroupRowCell {
@@ -179,6 +203,8 @@ function groupRowCell<T>(item: GroupRowItem, context: GroupRowContext<T>): Group
   const group = item.kind === 'group' ? item : null;
   const resizable = group !== null && spanned.some((column) => column.source.resizable);
   const menu = group !== null && context.menus.has(group.key);
+  const declared = group ? context.groups.get(group.groupId) : undefined;
+  const description = declared ? descriptionOf(declared) : null;
   return {
     kind: item.kind,
     key: group ? group.key : `-${item.firstColumn}`,
@@ -190,6 +216,7 @@ function groupRowCell<T>(item: GroupRowItem, context: GroupRowContext<T>): Group
     menu,
     hasPopup: menu && group?.expanded === null ? 'menu' : null,
     describedBy: joinOrNull([
+      description && group ? descriptionId(context.gridId, 'group', group.groupId) : null,
       resizable ? `${context.gridId}-resize-hint` : null,
       menu ? `${context.gridId}-group-menu-hint` : null,
     ]),
@@ -197,6 +224,8 @@ function groupRowCell<T>(item: GroupRowItem, context: GroupRowContext<T>): Group
       resizable ? 'Control+Enter' : null,
       menu ? 'Alt+ArrowDown Shift+F10' : null,
     ]),
+    className: declared?.headerCellClass ?? null,
+    description,
     colIndex: item.firstColumn + 1,
     span: item.span,
     width: widths.slice(item.firstColumn, last + 1).reduce((sum, width) => sum + width, 0),
@@ -265,6 +294,7 @@ export class GridView<T> implements ViewMetrics {
       pins: this.inputs.pinLayout(),
       movingIds: this.inputs.movingIds(),
       menus: this.groupMenus(),
+      groups: this.inputs.groups(),
       gridId: this.inputs.gridId,
     };
     return this.inputs
@@ -316,7 +346,49 @@ export class GridView<T> implements ViewMetrics {
     );
   });
 
+  /**
+   * The descriptions of the shown columns and drawn groups (#451, D7): one hidden element each,
+   * shared by every fragment of a group.
+   */
+  readonly descriptions = computed(() => {
+    const gridId = this.inputs.gridId;
+    const result: HeaderDescription[] = [];
+    for (const column of this.inputs.resolved()) {
+      const text = descriptionOf(column.source);
+      if (text) {
+        result.push({ id: descriptionId(gridId, 'column', column.id), text });
+      }
+    }
+    const groupIds = new Set<string>();
+    for (const cell of this.groupRows().flat()) {
+      if (cell.description && !groupIds.has(cell.groupId)) {
+        groupIds.add(cell.groupId);
+        result.push({ id: descriptionId(gridId, 'group', cell.groupId), text: cell.description });
+      }
+    }
+    return result;
+  });
+
   constructor(private readonly inputs: GridViewInputs<T>) {}
+
+  /**
+   * What the tooltip of a header or a group cell says, from the model (#451, D6); null for a
+   * data cell.
+   */
+  tooltipTextOf(cell: HTMLElement): TooltipText | null {
+    const fragmentKey = cell.dataset['wjGridGroup'];
+    if (fragmentKey !== undefined) {
+      const group = this.groupRows()
+        .flat()
+        .find((item) => item.key === fragmentKey);
+      return group ? { header: group.header, description: group.description } : null;
+    }
+    if (cell.dataset['row'] !== '0') {
+      return null;
+    }
+    const column = this.inputs.resolved()[Number(cell.dataset['col'])];
+    return column ? { header: column.header, description: descriptionOf(column.source) } : null;
+  }
 
   private headerView(
     column: WjGridResolvedColumn<T>,
@@ -331,6 +403,7 @@ export class GridView<T> implements ViewMetrics {
       describedBy: this.describedBy(column, sort, menu),
       sort: sort?.direction ?? 'none',
       sortPosition: severalKeys ? (sort?.position ?? null) : null,
+      className: column.source.headerCellClass ?? null,
     };
   }
 
@@ -342,6 +415,7 @@ export class GridView<T> implements ViewMetrics {
   ): string | null {
     const gridId = this.inputs.gridId;
     const ids = [
+      descriptionOf(column.source) ? descriptionId(gridId, 'column', column.id) : null,
       column.source.sortable ? `${gridId}-sort-hint` : null,
       column.source.resizable ? `${gridId}-resize-hint` : null,
       menu ? `${gridId}-menu-hint` : null,

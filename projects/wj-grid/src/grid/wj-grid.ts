@@ -28,6 +28,7 @@ import { hasCtrlMetaOrAlt } from '../core/logic/key-modifiers';
 import { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import { WjGridSortKey } from '../core/model/wj-grid-sort';
 import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
@@ -56,9 +57,6 @@ import { identityOf } from '../core/logic/header-target';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
-
-/** A CSS class, or several, or nothing. */
-export type WjGridClass = string | string[] | null | undefined;
 
 /** Row heights in rem; the header row too, unless a header has a menu (HEADER_MIN_HEIGHT). */
 const ROW_HEIGHT: Record<WjGridDensity, number> = {
@@ -400,6 +398,8 @@ export class WjGrid<T = unknown> {
   /** Bound in the constructor: the header menu and the view are built after their readers. */
   private readonly menuStatus = new LateBound<MenuStatus>('MenuStatus');
   private readonly viewMetrics = new LateBound<ViewMetrics>('ViewMetrics');
+  /** What a header's tooltip says (#451): the view is built after the tooltip. */
+  private readonly headerTexts = new LateBound<Pick<GridView<T>, 'tooltipTextOf'>>('HeaderTexts');
   /** The component's DOM accessors, as the ports name them. */
   private readonly dom = {
     host: this.host,
@@ -420,6 +420,7 @@ export class WjGrid<T = unknown> {
     columnModel: this.columnModel,
     gestures: this.gestures,
     menuStatus: { isOpen: () => this.menuStatus.get().isOpen() },
+    headerText: (cell) => this.headerTexts.get().tooltipTextOf(cell),
   });
   protected readonly focus = new GridFocus<T>({
     ...this.dom,
@@ -519,6 +520,7 @@ export class WjGrid<T = unknown> {
   );
   private readonly view = new GridView<T>({
     columns: this.columns,
+    groups: computed(() => new Map(this.columnGroups().map((group) => [group.id, group]))),
     resolved: this.columnModel.resolved,
     items: this.rowModel.items,
     range: this.rowModel.range,
@@ -564,6 +566,8 @@ export class WjGrid<T = unknown> {
   protected readonly rendered = this.view.rendered;
   /** What each shown header binds besides its column. */
   protected readonly headers = this.view.headers;
+  /** The header descriptions, as hidden elements for `aria-describedby` (#451). */
+  protected readonly descriptions = this.view.descriptions;
 
   // The registrations below run in this order, which is fixed: an effect registered first runs
   // first, so the gesture of a removed column ends before its menu closes and takes focus. See
@@ -572,6 +576,7 @@ export class WjGrid<T = unknown> {
     // Bindings: the ports that read state built after them.
     this.menuStatus.bind(this.menu);
     this.viewMetrics.bind(this.view);
+    this.headerTexts.bind(this.view);
     this.gestures.register([this.resizing, this.drag, this.moving]);
 
     // After the first render: the API, the first measure, the size observer, widget focus.

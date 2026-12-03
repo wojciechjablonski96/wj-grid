@@ -325,9 +325,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
       () => {
         const focused = this.port.host.ownerDocument.activeElement;
         const cell = this.port.focus.holds() ? this.port.ownCell(focused) : null;
-        const truncated = cell === focused ? this.port.cellTooltip.tooltipTarget(cell) : null;
-        if (truncated && !this.port.columnModel.draft()) {
-          this.port.cellTooltip.showTooltip(truncated, 'focus');
+        const target = cell === focused ? this.port.cellTooltip.tooltipTarget(cell) : null;
+        if (target && !this.port.columnModel.draft()) {
+          this.port.cellTooltip.showTooltip(target, 'focus');
         }
       },
       { injector: this.port.injector },

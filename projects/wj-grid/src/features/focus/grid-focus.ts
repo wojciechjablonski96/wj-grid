@@ -340,9 +340,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       return;
     }
     const tooltip = this.port.cellTooltip;
-    const truncated = tooltip.tooltipTarget(cell);
-    if (truncated) {
-      tooltip.showTooltip(truncated, 'focus');
+    const target = tooltip.tooltipTarget(cell);
+    if (target) {
+      tooltip.showTooltip(target, 'focus');
     } else {
       tooltip.hideIfOpen();
     }

@@ -1,3 +1,5 @@
+import type { WjGridClass } from './wj-grid-class';
+
 /**
  * A column group: a named header over the columns that name it in `columnGroup`, and over its
  * child groups. Plain data, in the grid's `columnGroups`.
@@ -20,12 +22,42 @@
  *   { id: 'email', header: 'Email', field: 'email', columnGroup: 'contact' },
  * ];
  * ```
+ *
+ * @example A described, styled group: the description shows in the tooltip and is read by
+ * screen readers; the class colours every piece of the group.
+ * ```ts
+ * const groups: readonly WjGridColumnGroup[] = [
+ *   {
+ *     id: 'q1',
+ *     header: 'Q1',
+ *     headerDescription: 'January to March, net of returns',
+ *     headerCellClass: 'quarter',
+ *   },
+ * ];
+ * ```
  */
 export interface WjGridColumnGroup {
   /** Unique among the groups; columns and child groups name it. */
   readonly id: string;
   /** The group's header text, already translated by the app. */
   readonly header: string;
+  /**
+   * Classes for the group's header cell, on every piece of a split group, for colour, background,
+   * font and borders. They must not change height, padding, position or `overflow` (a pinned
+   * header is sticky and opaque), and must not reuse the grid's own class names: `cell`,
+   * `group-cell`, `header`, `stuck`, `pin-edge`, `moving`, `resizable`, `resizing`, `has-menu`,
+   * `sortable`. A state is styled from the attributes the cell already has (`aria-expanded`,
+   * `data-pin`).
+   */
+  readonly headerCellClass?: WjGridClass;
+  /**
+   * What the header means, already translated: shown in the grid's tooltip when the pointer
+   * rests on the header or it takes focus, under the full header text when that is cut off, and
+   * read by screen readers as the header's description. Touch has no hover, so it adds to the
+   * header and never replaces it. `''` means none; a description equal to `header` is ignored,
+   * with a warning in development.
+   */
+  readonly headerDescription?: string;
   /**
    * The id of the enclosing group, which is drawn in the header row above. A group without one
    * is drawn in the top header row. An unknown id, or a cycle, ends the chain, with a warning in

@@ -8,6 +8,7 @@ import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import {
   DevWarningInputs,
   columnGroupProblems,
+  repeatedDescriptionProblems,
   showWhenProblems,
   splitKeptGroupProblems,
   warnInDevMode,
@@ -215,5 +216,28 @@ describe('showWhenProblems (#264, PR 2)', () => {
 
   it('counts the always-shown column as shown in both states', () => {
     expect(keys([shift('name'), shift('start', 'open')], 'name')).toEqual([]);
+  });
+});
+
+describe('repeatedDescriptionProblems (#451, D4)', () => {
+  it('warns of a column or a group whose description repeats its header', () => {
+    const columns: WjGridColumn<Row>[] = [
+      { id: 'name', header: 'Name', headerDescription: ' Name ' },
+      { id: 'role', header: 'Role', headerDescription: 'What they do' },
+      { id: 'note', header: 'Note', headerDescription: '' },
+    ];
+    const groups: WjGridColumnGroup[] = [{ id: 'who', header: 'Who', headerDescription: 'Who' }];
+
+    expect(repeatedDescriptionProblems(columns, groups)).toEqual([
+      {
+        key: 'description:column:name',
+        message:
+          'wj-grid: column "name" has a headerDescription equal to its header; it is ignored.',
+      },
+      {
+        key: 'description:group:who',
+        message: 'wj-grid: group "who" has a headerDescription equal to its header; it is ignored.',
+      },
+    ]);
   });
 });

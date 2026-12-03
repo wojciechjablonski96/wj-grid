@@ -1,4 +1,5 @@
 import { ElementRef } from '@angular/core';
+import type { TooltipText } from '../../core/contracts/tooltip-port';
 import { CellTooltip } from './cell-tooltip';
 
 /** The grid context, named through the constructor: a feature spec does not import grid/. */
@@ -15,7 +16,17 @@ function setUp() {
   cell.style.cssText =
     'width: 3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis';
   cell.textContent = 'A text far too long for its cell';
-  host.append(cell);
+  // A header: its text in `.header-text`, its tooltip text from the model (#451).
+  const header = document.createElement('div');
+  header.dataset['col'] = '1';
+  header.setAttribute('role', 'columnheader');
+  const headerText = document.createElement('span');
+  headerText.className = 'header-text';
+  headerText.style.cssText = 'display: block; white-space: nowrap; overflow: hidden';
+  headerText.textContent = 'Q1';
+  header.append(headerText);
+  host.append(cell, header);
+  let text: TooltipText = { header: 'Q1', description: null };
   const tip = document.createElement('div');
   tip.setAttribute('popover', 'manual');
   document.body.append(host, tip);
@@ -30,6 +41,7 @@ function setUp() {
     isRtl: () => false,
     menuStatus: { isOpen: () => menuOpen, close: () => (menuOpen = false) },
     gestures: { tooltipSuppressed: () => false },
+    headerText: (target: HTMLElement) => (target === header ? text : null),
   } as unknown as Context;
   const tooltip = new CellTooltip(grid);
   host.addEventListener('pointerover', (event) => tooltip.onPointerOver(event));
@@ -38,10 +50,14 @@ function setUp() {
   return {
     host,
     cell,
+    header,
+    headerText,
+    describe: (next: TooltipText) => (text = next),
     tip,
     tooltip,
     open: () => tip.matches(':popover-open'),
     openMenu: () => (menuOpen = true),
+    menuClose: () => (menuOpen = false),
     pointerOver: () => cell.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })),
     pointerOut: () =>
       cell.dispatchEvent(
@@ -153,6 +169,59 @@ describe('CellTooltip', () => {
       t.pointerOver();
       vi.advanceTimersByTime(500);
       t.tooltip.onScroll();
+
+      expect(t.open()).toBe(false);
+    });
+  });
+
+  describe('header descriptions (#451, D5 and D6)', () => {
+    const lines = () =>
+      [...t.tip.querySelectorAll('.tooltip-line')].map((line) => line.textContent);
+
+    it('shows nothing on a header that fits and has no description', () => {
+      expect(t.tooltip.tooltipTarget(t.header)).toBeNull();
+    });
+
+    it('shows the full header on a header that is cut off, from the model', () => {
+      t.headerText.style.width = '0.5rem';
+      t.headerText.textContent = 'A rendered text, not the model';
+      t.describe({ header: 'Quarter one', description: null });
+
+      t.tooltip.showTooltip(t.tooltip.tooltipTarget(t.header)!, 'focus');
+
+      expect(t.tip.textContent).toBe('Quarter one');
+      expect(lines()).toEqual([]);
+    });
+
+    it('shows the description on a header that fits', () => {
+      t.describe({ header: 'Q1', description: 'January to March' });
+
+      expect(t.tooltip.tooltipTarget(t.header)).toBe(t.header);
+      t.tooltip.showTooltip(t.header, 'focus');
+
+      expect(t.tip.textContent).toBe('January to March');
+    });
+
+    it('shows the header, then the description, on a header cut off and described', () => {
+      t.headerText.style.width = '0.5rem';
+      t.headerText.textContent = 'First quarter';
+      t.describe({ header: 'First quarter', description: '<b>January</b> to March' });
+
+      t.tooltip.showTooltip(t.tooltip.tooltipTarget(t.header)!, 'pointer');
+
+      expect(lines()).toEqual(['First quarter', '<b>January</b> to March']);
+      expect(t.tip.querySelector('b')).toBeNull();
+    });
+
+    it('is still one popover, closed by Escape and held back by an open menu', () => {
+      t.describe({ header: 'Q1', description: 'January to March' });
+      t.openMenu();
+      t.tooltip.showTooltip(t.header, 'focus');
+      expect(t.open()).toBe(false);
+
+      t.menuClose();
+      t.tooltip.showTooltip(t.header, 'focus');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
       expect(t.open()).toBe(false);
     });

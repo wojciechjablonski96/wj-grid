@@ -64,16 +64,17 @@ What `public-api.ts` exports:
   - Content slots (`ng-content`, by attribute): `[wjGridError]`, `[wjGridLoading]`,
     `[wjGridEmpty]`: `error` shows the first even with rows; without rows, `loading` shows the
     second, else the third.
-- `WjGridDensity`, `WjGridClass` (`grid/wj-grid.ts`): the `density` values and the `rowClass` /
-  `cellClass` return type.
+- `WjGridDensity` (`grid/wj-grid.ts`): the `density` values. `WjGridClass`
+  (`core/model/wj-grid-class.ts`): the `rowClass` / `cellClass` return type and `headerCellClass`.
 - `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`.
 - `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
   (`core/model/wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
   `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowHeader`, `hideBelow`,
-  `visible`, `hideable`, `sortable`, `compare`, `columnGroup`).
+  `visible`, `hideable`, `sortable`, `compare`, `columnGroup`, `showWhen`, `headerCellClass`,
+  `headerDescription`).
 - `WjGridColumnGroup` (`core/model/wj-grid-column-group.ts`): a column group (`id`, `header`,
-  `parent?`, `initiallyOpen?`, `keepTogether?`); a column joins its innermost group through
+  `headerCellClass?`, `headerDescription?`, `parent?`, `initiallyOpen?`, `keepTogether?`); a column joins its innermost group through
   `columnGroup` (#264). A kept group (`keepTogether`, #447) stays in one run when columns move.
 - Column presets (spread, grid-wide `map`) are an app pattern documented in the TSDoc of
   `WjGridColumn`, not package API.

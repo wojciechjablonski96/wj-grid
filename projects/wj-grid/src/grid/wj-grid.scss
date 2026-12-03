@@ -456,6 +456,11 @@
     }
   }
 
+  // A header cut off and described (#451, D6): the full header, then the description.
+  .tooltip-line {
+    display: block;
+  }
+
   .visually-hidden {
     @include a11y.visually-hidden;
   }

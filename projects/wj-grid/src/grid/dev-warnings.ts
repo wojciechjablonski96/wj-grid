@@ -2,6 +2,7 @@ import { Signal, afterNextRender, effect } from '@angular/core';
 import { PlannedGroup, chainOf } from '../core/logic/column-groups';
 import { MoveGroups, isArranged } from '../core/logic/column-moves';
 import { duplicateIds } from '../core/logic/column-order';
+import { repeatsHeader } from '../core/logic/header-description';
 import { usableWidth } from '../core/logic/resize-width';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
@@ -26,7 +27,8 @@ export interface DevWarningInputs<T> {
 /**
  * Warns, in dev mode, about inputs the grid corrects or ignores: duplicate row keys, widths it
  * ignores or clamps, a repeated order, a hidden column the user cannot show, column groups it
- * cannot draw, a `showWhen` it ignores, a kept group the declared columns split, no accessible name.
+ * cannot draw, a `showWhen` it ignores, a kept group the declared columns split, a header
+ * description that repeats the header, no accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -45,6 +47,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfBadColumnGroups(inputs, warnOnce);
   warnOfIgnoredShowWhen(inputs, warnOnce);
   warnOfSplitKeptGroups(inputs, warnOnce);
+  warnOfRepeatedDescriptions(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -162,6 +165,30 @@ function warnOfIgnoredShowWhen<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
       warnOnce(problem.key, problem.message);
     }
   });
+}
+
+/** A header description equal to the header, which the grid ignores (#451, D4). */
+function warnOfRepeatedDescriptions<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    for (const problem of repeatedDescriptionProblems(inputs.columns(), inputs.columnGroups())) {
+      warnOnce(problem.key, problem.message);
+    }
+  });
+}
+
+/** Each column and group whose `headerDescription` repeats its `header`. */
+export function repeatedDescriptionProblems<T>(
+  columns: readonly WjGridColumn<T>[],
+  groups: readonly WjGridColumnGroup[],
+): readonly Warning[] {
+  const problem = (kind: 'column' | 'group', id: string): Warning => ({
+    key: `description:${kind}:${id}`,
+    message: `wj-grid: ${kind} "${id}" has a headerDescription equal to its header; it is ignored.`,
+  });
+  return [
+    ...columns.filter(repeatsHeader).map((column) => problem('column', column.id)),
+    ...groups.filter(repeatsHeader).map((group) => problem('group', group.id)),
+  ];
 }
 
 /** A kept group the declared column order splits (#447, § 9): each group once. */

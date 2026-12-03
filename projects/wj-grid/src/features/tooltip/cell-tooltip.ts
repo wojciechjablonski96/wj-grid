@@ -1,15 +1,47 @@
 import type { TooltipCommands, TooltipSource } from '../../core/contracts/tooltip-commands';
 import { isTruncated, placeTooltip } from '../../core/logic/placement';
-import type { TooltipPort } from '../../core/contracts/tooltip-port';
+import type { TooltipPort, TooltipText } from '../../core/contracts/tooltip-port';
 
 /** How long the pointer rests on a truncated cell before its tooltip shows, in ms. */
 const TOOLTIP_SHOW_DELAY = 500;
 /** How long a tooltip stays after the pointer leaves, so the pointer can reach it, in ms. */
 const TOOLTIP_HIDE_DELAY = 300;
 
+function isHeader(cell: HTMLElement): boolean {
+  return cell.getAttribute('role') === 'columnheader';
+}
+
 /**
- * The tooltip that shows the full text of a truncated cell or header: on pointer rest, on focus,
- * and held back while a resize, a move or a menu is in progress.
+ * A header's text sits in its own span, next to the sort indicator, and a group header's in its
+ * sticky label: measure that.
+ */
+function headerTruncated(cell: HTMLElement): boolean {
+  return isTruncated(cell.querySelector<HTMLElement>('.header-text') ?? cell);
+}
+
+/**
+ * What a header's tooltip shows (D6): the description; the full header when it is cut off; both,
+ * header first, one line each. Plain text, never HTML.
+ */
+function tooltipLines(text: TooltipText, truncated: boolean, document: Document): Node[] {
+  const lines = [
+    truncated || !text.description ? text.header : null,
+    text.description || null,
+  ].filter((line) => line !== null);
+  if (lines.length === 1) {
+    return [document.createTextNode(lines[0])];
+  }
+  return lines.map((line) => {
+    const span = document.createElement('span');
+    span.className = 'tooltip-line';
+    span.textContent = line;
+    return span;
+  });
+}
+
+/**
+ * The tooltip that shows the full text of a truncated cell or header, and a header's description
+ * (#451): on pointer rest, on focus, and held back while a resize, a move or a menu is in progress.
  */
 export class CellTooltip<T> implements TooltipCommands {
   /** The cell whose text the open tooltip shows. */
@@ -87,22 +119,21 @@ export class CellTooltip<T> implements TooltipCommands {
   }
 
   /**
-   * A text cell (no template), a header or a group header of this grid whose text is cut off,
-   * else null.
+   * A text cell (no template), a header or a group header of this grid whose text is cut off, or
+   * a header or group header with a description (#451, D5); else null.
    */
   tooltipTarget(target: EventTarget | null): HTMLElement | null {
     const cell = this.port.ownFocusTarget(target);
     if (!cell) {
       return null;
     }
-    const header = cell.getAttribute('role') === 'columnheader';
-    if (!header && this.port.columnModel.resolved()[Number(cell.dataset['col'])]?.cell) {
+    if (isHeader(cell)) {
+      return this.port.headerText(cell)?.description || headerTruncated(cell) ? cell : null;
+    }
+    if (this.port.columnModel.resolved()[Number(cell.dataset['col'])]?.cell) {
       return null;
     }
-    // A header's text sits in its own span, next to the sort indicator, and a group header's in
-    // its sticky label: measure that.
-    const text = header ? cell.querySelector<HTMLElement>('.header-text') : null;
-    return isTruncated(text ?? cell) ? cell : null;
+    return isTruncated(cell) ? cell : null;
   }
 
   showTooltip(cell: HTMLElement, source: TooltipSource): void {
@@ -114,7 +145,12 @@ export class CellTooltip<T> implements TooltipCommands {
     clearTimeout(this.hideTimer);
     this.pendingTooltipCell = null;
     const tip = this.port.tooltip().nativeElement;
-    tip.textContent = cell.textContent?.trim() ?? '';
+    const text = isHeader(cell) ? this.port.headerText(cell) : null;
+    if (text) {
+      tip.replaceChildren(...tooltipLines(text, headerTruncated(cell), tip.ownerDocument));
+    } else {
+      tip.textContent = cell.textContent?.trim() ?? '';
+    }
     if (!tip.matches(':popover-open')) {
       tip.showPopover();
     }

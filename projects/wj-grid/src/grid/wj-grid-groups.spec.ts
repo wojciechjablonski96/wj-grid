@@ -181,6 +181,30 @@ describe('WjGrid column groups (#264)', () => {
     expect(groupCell('Shift').classList).toContain('stuck');
   });
 
+  it('styles and describes every piece of a split group, pinned or not (#451)', async () => {
+    await setUp();
+    host.groups.set([
+      { id: 'contact', header: 'Contact' },
+      { id: 'shift', header: 'Shift', headerCellClass: 'warm', headerDescription: 'The hours' },
+    ]);
+
+    host.pinning.set({ end: 'start' });
+    await settle();
+
+    const pieces = Array.from(grid.querySelectorAll<HTMLElement>('[data-wj-grid-group]')).filter(
+      (cell) => cell.textContent!.trim() === 'Shift',
+    );
+    expect(pieces).toHaveLength(2);
+    for (const piece of pieces) {
+      expect(piece.classList).toContain('warm');
+      expect(piece.classList).toContain('group-cell');
+      expect(description(piece).split(' | ')[0]).toBe('The hours');
+    }
+    expect(pieces[0].classList).toContain('stuck');
+    expect(groupCell('Contact').classList).not.toContain('warm');
+    expect(grid.querySelectorAll('[id$="-description-group-shift"]')).toHaveLength(1);
+  });
+
   it('draws no group row without groups', async () => {
     await setUp();
 
