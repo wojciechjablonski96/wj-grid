@@ -1,9 +1,15 @@
 import { computed, isDevMode, signal } from '@angular/core';
-import { ChooserAnnouncement, ChooserDirection, ChooserRow } from './wj-grid-column-chooser';
+import {
+  ChooserAnnouncement,
+  ChooserDirection,
+  ChooserRow,
+  ChooserStep,
+} from './wj-grid-column-chooser';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { canHide } from '../../core/logic/can-hide';
-import { listStep, move } from '../../core/logic/column-order';
-import { pinSideOf, pinSideOrder } from '../../core/logic/pin-layout';
+import type { MoveUnit, Placement } from '../../core/logic/column-moves';
+import type { MoveTarget } from '../../core/logic/column-order';
+import { pinSideOrder } from '../../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { isCollapsedAway } from '../../core/logic/shown-columns';
 import type { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
@@ -28,7 +34,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
 
   /**
    * Every declared column, in display order, as the chooser lists it: grouped by pin side,
-   * each row marking the edges of its side.
+   * each row saying whether it can move up and down (D11).
    */
   readonly chooserRows = computed<ChooserRow[]>(() => {
     const byId = new Map(this.port.columns().map((column) => [column.id, column]));
@@ -40,10 +46,6 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     const declared = pinSideOrder(this.port.columnModel.effectiveIds(), sides).flatMap(
       (id) => byId.get(id) ?? [],
     );
-    const sideOf = (index: number): string | undefined => {
-      const id = declared[index]?.id;
-      return id === undefined ? undefined : (sides.get(id) ?? 'none');
-    };
     const rtl = this.port.isRtl();
     return declared.map((column, index) => {
       const hideable = canHide(column, keep);
@@ -59,8 +61,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
         pinned: pinnedEdge(side, rtl),
         position: index + 1,
         count: declared.length,
-        sideStart: sideOf(index - 1) !== sideOf(index),
-        sideEnd: sideOf(index + 1) !== sideOf(index),
+        up: this.stepOf(column.id, 'up'),
+        down: this.stepOf(column.id, 'down'),
       };
     });
   });
@@ -181,27 +183,37 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     }
   }
 
-  /** One place up or down the declared columns of its pin side. */
+  /**
+   * One legal place up or down, every declared column of its pin side counted as shown (D11): a
+   * kept group is crossed in one step and never left.
+   */
   onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
-    const order = this.port.columnModel.effectiveIds();
-    const declared = pinSideOf(
-      this.port.columns().map((column) => column.id),
-      this.port.columnModel.chosenSides(),
-      id,
-    );
-    const target = listStep(order, [...declared], id, direction === 'up' ? 'start' : 'end');
+    const unit: MoveUnit = { kind: 'column', id };
+    const target = stepFrom(this.port.columnModel.legalPlacements(unit, 'declared'), direction);
     if (!target) {
       return;
     }
-    const next = move(order, id, target.anchorId, target.side);
+    const order = this.port.columnModel.effectiveIds();
+    const next = this.port.columnModel.orderWith(unit, target);
     if (next === order) {
       return;
     }
-    this.port.columnModel.move(next);
+    this.port.columnModel.move([...next]);
     const row = this.chooserRows().find((candidate) => candidate.id === id);
     if (row) {
       this.chooserSay(this.port.intl.texts().chooserPosition(row.header, row.position, row.count));
     }
+  }
+
+  /** Whether the column can move one place in `direction`, and the kept group that stops it. */
+  private stepOf(id: string, direction: ChooserDirection): ChooserStep {
+    const unit: MoveUnit = { kind: 'column', id };
+    const model = this.port.columnModel;
+    if (stepFrom(model.legalPlacements(unit, 'declared'), direction)) {
+      return { possible: true, keptIn: null };
+    }
+    const towards = direction === 'up' ? 'start' : 'end';
+    return { possible: false, keptIn: model.limitGroupHeader(unit, towards, 'declared') };
   }
 
   /**
@@ -260,6 +272,16 @@ function reasonOf(space: boolean, collapsed: boolean, hideable: boolean): Choose
     return 'collapsed';
   }
   return hideable ? null : 'cannot-hide';
+}
+
+/** The target one placement up or down from the unit's own place, or null at an end. */
+function stepFrom(
+  placements: readonly Placement[],
+  direction: ChooserDirection,
+): MoveTarget | null {
+  const own = placements.findIndex((placement) => placement.target === null);
+  const next = placements[direction === 'up' ? own - 1 : own + 1];
+  return own >= 0 && next ? next.target : null;
 }
 
 /** The physical edge a pinned column sticks to: the start side is the left one in LTR. */

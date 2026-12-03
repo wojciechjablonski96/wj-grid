@@ -66,6 +66,11 @@ describe('text sets', () => {
     expect(WJ_GRID_EN.texts.chooserPosition('Date', 2, 9)).toBe('Date, position 2 of 9');
   });
 
+  it('names the kept group that stops a move (#447)', () => {
+    expect(WJ_GRID_EN.texts.keptInGroup('Contact')).toBe('stays in group Contact');
+    expect(WJ_GRID_IT.texts.keptInGroup('Contatti')).toBe('resta nel gruppo Contatti');
+  });
+
   it('announces a toggled group with a plural count of its shown columns (#264)', () => {
     expect(WJ_GRID_EN.texts.groupExpanded('Shift', 3)).toBe('Shift expanded, 3 columns shown');
     expect(WJ_GRID_EN.texts.groupCollapsed('Shift', 1)).toBe('Shift collapsed, 1 column shown');

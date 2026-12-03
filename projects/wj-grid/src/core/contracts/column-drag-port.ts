@@ -16,7 +16,7 @@ export interface ColumnDragPort<T> {
   readonly viewportHeight: Signal<number>;
   readonly columnModel: Pick<
     ColumnReads<T>,
-    'resolved' | 'effectiveIds' | 'chosenSides' | 'pinLayout'
+    'resolved' | 'chosenSides' | 'pinLayout' | 'legalPlacements' | 'orderWith'
   > &
     Pick<ColumnCommands, 'move'>;
   readonly gestures: Pick<GestureCommands, 'busy'>;

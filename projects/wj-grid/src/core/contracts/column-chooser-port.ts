@@ -27,6 +27,9 @@ export interface ColumnChooserPort<T> {
     | 'chooserAvailable'
     | 'widthRem'
     | 'headerOf'
+    | 'legalPlacements'
+    | 'limitGroupHeader'
+    | 'orderWith'
   > &
     Pick<ColumnCommands, 'move' | 'setVisible' | 'resetColumns'>;
   readonly gestures: Pick<GestureCommands, 'endGesture'>;

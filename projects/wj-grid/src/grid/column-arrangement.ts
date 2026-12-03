@@ -1,41 +1,91 @@
 import { Signal, computed, signal } from '@angular/core';
-import type { MovePreview } from '../core/contracts/column-commands';
-import { effectiveOrder, move } from '../core/logic/column-order';
+import type { MoveAmong, MovePreview } from '../core/contracts/column-commands';
+import { chainOf } from '../core/logic/column-groups';
+import {
+  MoveGroups,
+  MoveUnit,
+  Placement,
+  legalPlacements,
+  limitGroup,
+  moveBlock,
+  regather,
+  unitIds,
+} from '../core/logic/column-moves';
+import { MoveDirection, MoveTarget, effectiveOrder } from '../core/logic/column-order';
+import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
+import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 
 /** The inputs {@link ColumnArrangement} reads. */
 export interface ColumnArrangementInputs {
-  /** The ids of the declared columns, in declared order. */
-  readonly declaredIds: Signal<readonly string[]>;
+  /** The declared columns, in declared order. */
+  readonly columns: Signal<readonly Pick<WjGridColumn<unknown>, 'id' | 'columnGroup'>[]>;
+  /** The declared groups by id. */
+  readonly groups: Signal<ReadonlyMap<string, WjGridColumnGroup>>;
   /** The saved `order` model. */
   readonly order: Signal<readonly string[]>;
+  /** The side each declared column is pinned to. */
+  readonly sides: Signal<ReadonlyMap<string, WjGridPin>>;
+  /** The declared columns the grid shows, by visibility, width and collapse (never by order). */
+  readonly shownIds: Signal<ReadonlySet<string>>;
 }
 
+const NOTHING_MOVING: ReadonlySet<string> = new Set();
+
 /**
- * The order of the columns (#447, § 5): the order the grid works with, and the order it shows
- * while move mode or a drag holds a pending move. `ColumnModel` builds it and forwards its reads
- * and commands; it writes no model, so `ColumnModel` stays the only writer of `order`.
+ * The order of the columns (#447, § 5): the arranged order the grid works with, the order it
+ * shows while move mode or a drag holds a pending move, and the legal places of a move.
+ * `ColumnModel` builds it and forwards its reads and commands; it writes no model, so
+ * `ColumnModel` stays the only writer of `order`.
  */
 export class ColumnArrangement {
   private readonly previewState = signal<MovePreview | null>(null);
 
-  /** The column in move mode and where it is shown, or null. */
+  /** The unit in move mode and where it is shown, or null. */
   readonly preview = this.previewState.asReadonly();
 
-  /** The ids of every declared column and every unknown id of `order`, in their saved order. */
+  /** The group chains of the declared columns and the kept groups. */
+  readonly moveGroups = computed<MoveGroups>(() => {
+    const groups = this.inputs.groups();
+    const planned = new Map(
+      [...groups].map(([id, group]) => [id, { header: group.header, parent: group.parent }]),
+    );
+    return {
+      chains: new Map(
+        this.inputs.columns().map((column) => [column.id, chainOf(column.columnGroup, planned)]),
+      ),
+      kept: new Set([...groups.values()].filter((group) => group.keepTogether).map((g) => g.id)),
+    };
+  });
+
+  /**
+   * The arranged order (D2): every declared column and every unknown id of `order`, in their
+   * saved order, with each kept group in one run per side. Never written on load.
+   */
   readonly effectiveIds = computed(() =>
-    effectiveOrder(this.inputs.declaredIds(), this.inputs.order()),
+    regather(
+      effectiveOrder(
+        this.inputs.columns().map((column) => column.id),
+        this.inputs.order(),
+      ),
+      this.moveGroups(),
+      this.inputs.sides(),
+    ),
   );
 
-  /** The column in move mode, outlined in the header; null outside the mode. */
-  readonly movingId = computed(() => this.preview()?.columnId ?? null);
+  /** The shown ids of the unit in move mode, outlined in the header; empty outside the mode. */
+  readonly movingIds = computed(() => {
+    const preview = this.preview();
+    if (!preview) {
+      return NOTHING_MOVING;
+    }
+    const shown = this.inputs.shownIds();
+    return new Set(this.idsOf(preview.unit).filter((id) => shown.has(id)));
+  });
 
-  /** The order shown: the effective one, with the pending move of move mode applied. */
+  /** The order shown: the arranged one, with the pending move applied. */
   readonly displayOrder = computed(() => {
     const preview = this.preview();
-    const ids = this.effectiveIds();
-    return preview?.target
-      ? move(ids, preview.columnId, preview.target.anchorId, preview.target.side)
-      : ids;
+    return this.orderWith(preview?.unit ?? null, preview?.target ?? null);
   });
 
   constructor(private readonly inputs: ColumnArrangementInputs) {}
@@ -46,5 +96,59 @@ export class ColumnArrangement {
 
   clearPreview(): void {
     this.previewState.set(null);
+  }
+
+  /** The arranged order with `unit` moved to `target`; the arranged order itself without one. */
+  orderWith(unit: MoveUnit | null, target: MoveTarget | null): readonly string[] {
+    const ids = this.effectiveIds();
+    return unit && target ? moveBlock(ids, this.idsOf(unit), target) : ids;
+  }
+
+  /** The places `unit` can go, in logical order, its own place (`target: null`) included (D4). */
+  legalPlacements(unit: MoveUnit, among: MoveAmong = 'shown'): readonly Placement[] {
+    return legalPlacements(
+      this.effectiveIds(),
+      unit,
+      this.moveGroups(),
+      this.inputs.sides(),
+      this.shownAmong(among),
+    );
+  }
+
+  /**
+   * The header of the kept group that stops `unit` towards `direction` where it is shown, the
+   * pending move applied, or null (§ 7).
+   */
+  limitGroupHeader(
+    unit: MoveUnit,
+    direction: MoveDirection,
+    among: MoveAmong = 'shown',
+  ): string | null {
+    const groupId = limitGroup(
+      unit,
+      direction,
+      this.displayOrder(),
+      this.moveGroups(),
+      this.inputs.sides(),
+      this.shownAmong(among),
+    );
+    return groupId === null ? null : (this.inputs.groups().get(groupId)?.header ?? null);
+  }
+
+  /** The ids `unit` moves, from the arranged order. */
+  private idsOf(unit: MoveUnit): readonly string[] {
+    return unitIds(
+      unit,
+      this.effectiveIds(),
+      this.moveGroups(),
+      this.inputs.sides(),
+      this.inputs.shownIds(),
+    );
+  }
+
+  private shownAmong(among: MoveAmong): ReadonlySet<string> {
+    return among === 'shown'
+      ? this.inputs.shownIds()
+      : new Set(this.inputs.columns().map((column) => column.id));
   }
 }

@@ -7,12 +7,16 @@ import {
   ChooserAnnouncement,
   ChooserDirection,
   ChooserRow,
+  ChooserStep,
   WjGridColumnChooser,
 } from './wj-grid-column-chooser';
 
 /*
  * The column chooser on its own, in a real browser.
  */
+
+const FREE: ChooserStep = { possible: true, keptIn: null };
+const BLOCKED: ChooserStep = { possible: false, keptIn: null };
 
 function row(id: string, header: string, extra: Partial<ChooserRow> = {}): ChooserRow {
   return {
@@ -24,8 +28,8 @@ function row(id: string, header: string, extra: Partial<ChooserRow> = {}): Choos
     pinned: null,
     position: 1,
     count: 1,
-    sideStart: true,
-    sideEnd: true,
+    up: BLOCKED,
+    down: BLOCKED,
     ...extra,
   };
 }
@@ -36,8 +40,8 @@ function list(rows: ChooserRow[]): ChooserRow[] {
     ...row,
     position: index + 1,
     count: rows.length,
-    sideStart: index === 0,
-    sideEnd: index === rows.length - 1,
+    up: index === 0 ? BLOCKED : FREE,
+    down: index === rows.length - 1 ? BLOCKED : FREE,
   }));
 }
 
@@ -295,6 +299,20 @@ describe('WjGridColumnChooser', () => {
 
       expect(moveButton('date', 'up').getAttribute('aria-disabled')).toBe('true');
       expect(active()).toBe(moveButton('date', 'up'));
+    });
+
+    it('describes a button that a kept group stops (#447)', async () => {
+      await setUp((host) =>
+        host.rows.update((rows) =>
+          rows.map((row) =>
+            row.id === 'date' ? { ...row, down: { possible: false, keptIn: 'Contact' } } : row,
+          ),
+        ),
+      );
+
+      expect(moveButton('date', 'down').getAttribute('aria-disabled')).toBe('true');
+      expect(description(moveButton('date', 'down'))).toBe('stays in group Contact');
+      expect(moveButton('date', 'up').hasAttribute('aria-describedby')).toBe(false);
     });
 
     it('has no move buttons without moves', async () => {

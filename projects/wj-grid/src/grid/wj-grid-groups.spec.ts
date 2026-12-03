@@ -356,3 +356,114 @@ describe('WjGrid collapsible column groups (#264, PR 2)', () => {
     expect(headers()).toEqual(['Shift', 'Name', 'Break', 'Hours']);
   });
 });
+
+@Component({
+  imports: [WjGrid],
+  template: `
+    <wj-grid
+      ariaLabel="Shifts"
+      [style.height.rem]="20"
+      [style.width.rem]="60"
+      [columns]="columns"
+      [columnGroups]="groups"
+      [rows]="rows"
+      [rowId]="rowId"
+      [pinColumns]="true"
+      [reorderColumns]="true"
+      [order]="order()"
+      [(pinning)]="pinning"
+      (orderChange)="onOrder($event)"
+    />
+  `,
+})
+class KeptHost {
+  readonly columns: readonly WjGridColumn<Item>[] = [
+    column('name', 'Name'),
+    column('phone', 'Phone', 'contact'),
+    column('email', 'Email', 'contact'),
+    column('start', 'Start'),
+    column('end', 'End'),
+  ];
+  readonly groups: readonly WjGridColumnGroup[] = [
+    { id: 'contact', header: 'Contact', keepTogether: true },
+  ];
+  readonly rows: Item[] = Array.from({ length: 5 }, (_, id) => ({ id }));
+  readonly rowId = (row: Item): number => row.id;
+  readonly order = signal<readonly string[]>(['phone', 'name', 'email', 'start', 'end']);
+  readonly pinning = signal<Readonly<Record<string, WjGridPin>>>({});
+  /** Each write of the grid to `order`. */
+  readonly writes: (readonly string[])[] = [];
+
+  onOrder(value: readonly string[]): void {
+    this.writes.push(value);
+    this.order.set(value);
+  }
+}
+
+describe('WjGrid kept column groups (#447)', () => {
+  let kept: KeptHost;
+
+  async function setUpKept(): Promise<void> {
+    const fixture = TestBed.createComponent(KeptHost);
+    useGrid(fixture);
+    kept = fixture.componentInstance;
+    await settle();
+    grid = gridElement();
+  }
+
+  /** The leaf headers, without the group row. */
+  function leaves(): string[] {
+    return headers().filter((text) => text !== 'Contact');
+  }
+
+  /** Move column, from the menu of the header `name`. */
+  async function startMove(name: string): Promise<void> {
+    headerCell(name).focus();
+    await settle();
+    await press('{Alt>}{ArrowDown}{/Alt}');
+    await userEvent.click(item(T.menuMove));
+    await settle();
+  }
+
+  it('shows a saved split order with the group in one run, and writes nothing', async () => {
+    await setUpKept();
+
+    expect(leaves()).toEqual(['Phone', 'Email', 'Name', 'Start', 'End']);
+    expect(groupTexts()).toEqual(['Contact']);
+    expect(kept.writes).toEqual([]);
+  });
+
+  it('Enter with no move writes nothing', async () => {
+    await setUpKept();
+    await startMove('Start');
+
+    await press('{Enter}');
+
+    expect(inMoveMode()).toBe(false);
+    expect(kept.writes).toEqual([]);
+  });
+
+  it('the first confirmed move writes the arranged order', async () => {
+    await setUpKept();
+    await startMove('Start');
+
+    await press('{ArrowRight}');
+    await press('{Enter}');
+
+    expect(kept.writes).toEqual([['phone', 'email', 'name', 'end', 'start']]);
+  });
+
+  it('a pinned member splits the group per side; unpinning brings it back', async () => {
+    await setUpKept();
+
+    kept.pinning.set({ email: 'start' });
+    await settle();
+    expect(leaves()).toEqual(['Email', 'Phone', 'Name', 'Start', 'End']);
+    expect(groupTexts()).toEqual(['Contact', 'Contact']);
+
+    kept.pinning.set({});
+    await settle();
+    expect(leaves()).toEqual(['Phone', 'Email', 'Name', 'Start', 'End']);
+    expect(kept.writes).toEqual([]);
+  });
+});

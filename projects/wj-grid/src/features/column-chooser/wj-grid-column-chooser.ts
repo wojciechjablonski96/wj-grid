@@ -32,11 +32,19 @@ export interface ChooserRow {
   readonly position: number;
   readonly count: number;
   /**
-   * First and last of its pin side: moves stay inside it, so Move up and Move down
-   * are disabled there. Without pinned columns, the first and last of the list.
+   * Whether Move up and Move down can go one place: moves stay inside the column's pin side and
+   * never split or enter a kept group (#447).
    */
-  readonly sideStart: boolean;
-  readonly sideEnd: boolean;
+  readonly up: ChooserStep;
+  readonly down: ChooserStep;
+}
+
+/** One move button of a row. */
+export interface ChooserStep {
+  /** There is a legal place in that direction. */
+  readonly possible: boolean;
+  /** The header of the kept group that stops the move, or null (the side's edge stops it). */
+  readonly keptIn: string | null;
 }
 
 export type ChooserDirection = 'up' | 'down';
@@ -93,6 +101,8 @@ export class WjGridColumnChooser {
     });
   }
 
+  protected readonly directions: readonly ChooserDirection[] = ['up', 'down'];
+
   protected readonly titleId = computed(() => `${this.idPrefix()}-chooser-title`);
 
   protected reasonId(row: ChooserRow): string {
@@ -134,7 +144,12 @@ export class WjGridColumnChooser {
   }
 
   protected atEdge(row: ChooserRow, direction: ChooserDirection): boolean {
-    return direction === 'up' ? row.sideStart : row.sideEnd;
+    return !row[direction].possible;
+  }
+
+  /** The id of the text that says which kept group stops a move button. */
+  protected keptId(row: ChooserRow, direction: ChooserDirection): string {
+    return `${this.idPrefix()}-chooser-${row.id}-kept-${direction}`;
   }
 
   protected onMove(event: Event, row: ChooserRow, direction: ChooserDirection): void {

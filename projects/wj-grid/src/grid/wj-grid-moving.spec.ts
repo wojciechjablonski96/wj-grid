@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WJ_GRID_EN, WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
+import { WJ_GRID_EN, WjGrid, WjGridColumn, WjGridColumnGroup } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
 import {
   settle,
@@ -37,6 +37,7 @@ const T = WJ_GRID_EN.texts;
         [style.height.rem]="27.5"
         [style.width]="'50rem'"
         [columns]="columns()"
+        [columnGroups]="columnGroups()"
         [rows]="rows()"
         [rowId]="rowId"
         [reorderColumns]="true"
@@ -56,6 +57,7 @@ class MovingHost {
     { id: 'id', header: 'Id', field: 'id', type: 'number', hideable: true },
     { id: 'city', header: 'City', field: 'city', hideable: true },
   ]);
+  readonly columnGroups = signal<readonly WjGridColumnGroup[]>([]);
   readonly rows = signal<readonly Person[]>(people(20));
   readonly rowId = (row: Person): number => row.id;
   readonly dir = signal<'ltr' | 'rtl'>('ltr');
@@ -199,6 +201,91 @@ describe('WjGrid move mode: move a column with the keyboard', () => {
     await press('{Alt>}{ArrowDown}{/Alt}');
     expect(findItem(T.menuMove)).toBeUndefined();
     expect(inMoveMode()).toBe(true);
+  });
+});
+
+/** Age and Id in the kept group Contact: Name, [Age, Id], City. */
+function keepContact(host: MovingHost): void {
+  host.columns.update((columns) =>
+    columns.map((column) =>
+      column.id === 'age' || column.id === 'id' ? { ...column, columnGroup: 'contact' } : column,
+    ),
+  );
+  host.columnGroups.set([{ id: 'contact', header: 'Contact', keepTogether: true }]);
+}
+
+/** The column headers, without the group row. */
+function columnHeaders(): string[] {
+  return headers().filter((text) => text !== 'Contact');
+}
+
+describe('WjGrid move mode: kept groups (#447)', () => {
+  it('ArrowLeft crosses a kept group in one press (CUJ 1)', async () => {
+    await setUp(keepContact);
+    await startMove(3);
+
+    await press('{ArrowLeft}');
+
+    expect(columnHeaders()).toEqual(['Name', 'City', 'Age', 'Id']);
+    await expect.poll(announcement).toBe(T.columnPosition('City', 2, 4));
+    await press('{Enter}');
+    expect(host.order()).toEqual(['name', 'city', 'age', 'id']);
+  });
+
+  it("a member stops at its group's edge and says which group (CUJ 2)", async () => {
+    await setUp(keepContact);
+    await startMove(2);
+
+    await press('{ArrowRight}');
+
+    expect(columnHeaders()).toEqual(['Name', 'Age', 'Id', 'City']);
+    await expect
+      .poll(announcement)
+      .toBe(`${T.columnPosition('Id', 3, 4)}, ${T.keptInGroup('Contact')}`);
+  });
+
+  it("Home and End stop at the group's edges", async () => {
+    await setUp(keepContact);
+    await startMove(2);
+
+    await press('{Home}');
+    expect(columnHeaders()).toEqual(['Name', 'Id', 'Age', 'City']);
+    await press('{Home}');
+    expect(columnHeaders()).toEqual(['Name', 'Id', 'Age', 'City']);
+    await expect
+      .poll(announcement)
+      .toBe(`${T.columnPosition('Id', 2, 4)}, ${T.keptInGroup('Contact')}`);
+
+    await press('{End}');
+    expect(columnHeaders()).toEqual(['Name', 'Age', 'Id', 'City']);
+  });
+
+  it('a tap on a kept group places the column at its nearer edge', async () => {
+    await setUp(keepContact);
+    await startMove(0);
+
+    // A tap confirms the move: the right part of Age is nearer Name's own place than Id's end.
+    await tap('Age', 'right');
+    expect(columnHeaders()).toEqual(['Name', 'Age', 'Id', 'City']);
+    await startMove(0);
+    await tap('Id', 'left');
+    expect(columnHeaders()).toEqual(['Age', 'Id', 'Name', 'City']);
+  });
+
+  it('does the same in RTL', async () => {
+    await setUp((host) => {
+      keepContact(host);
+      host.dir.set('rtl');
+    });
+    await startMove(0);
+
+    await press('{ArrowLeft}');
+    expect(columnHeaders()).toEqual(['Age', 'Id', 'Name', 'City']);
+    await press('{Escape}');
+    await startMove(0);
+    // In RTL the left part of Id is towards City, the group's end.
+    await tap('Id', 'left');
+    expect(columnHeaders()).toEqual(['Age', 'Id', 'Name', 'City']);
   });
 });
 

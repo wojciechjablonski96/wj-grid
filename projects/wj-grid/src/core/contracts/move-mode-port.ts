@@ -12,11 +12,19 @@ export interface MoveModePort<T> {
   readonly reorderColumns: Signal<boolean>;
   readonly columnModel: Pick<
     ColumnReads<T>,
-    'resolved' | 'effectiveIds' | 'displayOrder' | 'chosenSides' | 'preview' | 'headerOf'
+    | 'resolved'
+    | 'effectiveIds'
+    | 'displayOrder'
+    | 'chosenSides'
+    | 'preview'
+    | 'headerOf'
+    | 'legalPlacements'
+    | 'limitGroupHeader'
   > &
     Pick<ColumnCommands, 'move' | 'previewMove' | 'clearPreview'>;
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
   readonly focus: Pick<FocusCommands, 'activate'>;
   ownCell(target: EventTarget | null): HTMLElement | null;
+  headerCellOf(columnId: string): HTMLElement | null;
   isRtl(): boolean;
 }

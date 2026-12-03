@@ -1,18 +1,14 @@
+import { legalPlacements } from './column-moves';
 import {
-  MoveDirection,
   MoveSide,
   MoveTarget,
   EDGE_SCROLL_SPEED,
-  HeaderBounds,
   applyMoveKey,
-  dropTarget,
   duplicateIds,
   edgeScrollStep,
   effectiveOrder,
-  listStep,
   move,
-  shownEdge,
-  shownStep,
+  sameTarget,
 } from './column-order';
 
 /** Ids as one string per letter, so the tables stay readable: 'ABC' is ['A', 'B', 'C']. */
@@ -85,45 +81,11 @@ describe('move', () => {
   });
 });
 
-describe('steps', () => {
-  /** B is hidden; Z is unknown. */
-  const order = ids('ABZCD');
-  const shown = new Set(ids('ACD'));
-  const step = (id: string, direction: MoveDirection) => shownStep(order, shown, id, direction);
-
-  it('steps over hidden and unknown ids', () => {
-    expect(step('C', 'start')).toEqual({ anchorId: 'A', side: 'before' });
-    expect(step('A', 'end')).toEqual({ anchorId: 'C', side: 'after' });
-  });
-
-  it('gives null at an edge or for a column not shown', () => {
-    expect(step('A', 'start')).toBeNull();
-    expect(step('D', 'end')).toBeNull();
-    expect(step('B', 'end')).toBeNull();
-  });
-
-  it('moves to the first and last shown position', () => {
-    expect(shownEdge(order, shown, 'C', 'start')).toEqual({ anchorId: 'A', side: 'before' });
-    expect(shownEdge(order, shown, 'C', 'end')).toEqual({ anchorId: 'D', side: 'after' });
-    expect(shownEdge(order, shown, 'A', 'start')).toBeNull();
-    expect(shownEdge(order, shown, 'D', 'end')).toBeNull();
-    expect(shownEdge(order, shown, 'B', 'end')).toBeNull();
-  });
-
-  it('list steps do not skip hidden columns, only unknown ids', () => {
-    const declared = ids('ABCD');
-
-    expect(listStep(order, declared, 'C', 'start')).toEqual({ anchorId: 'B', side: 'before' });
-    expect(listStep(order, declared, 'A', 'end')).toEqual({ anchorId: 'B', side: 'after' });
-    expect(listStep(order, declared, 'A', 'start')).toBeNull();
-    expect(listStep(order, declared, 'D', 'end')).toBeNull();
-  });
-});
-
 describe('applyMoveKey', () => {
-  /** B is hidden: C moves over it. */
+  /** B is hidden: C moves over it. No groups, so every gap is legal. */
   const order = ids('ABCD');
   const shownIds = new Set(ids('ACD'));
+  const groups = { chains: new Map(order.map((id) => [id, []])), kept: new Set<string>() };
 
   function press(
     target: MoveTarget | null,
@@ -148,9 +110,35 @@ describe('applyMoveKey', () => {
         repeat: false,
         ...extra,
       },
-      { order, shownIds, columnId, rtl },
+      {
+        placements: legalPlacements(
+          order,
+          { kind: 'column', id: columnId },
+          groups,
+          new Map(),
+          shownIds,
+        ),
+        rtl,
+      },
     );
   }
+
+  it('gives a limit when there are no placements', () => {
+    expect(
+      applyMoveKey(
+        null,
+        {
+          key: 'ArrowLeft',
+          shiftKey: false,
+          ctrlKey: false,
+          metaKey: false,
+          altKey: false,
+          repeat: false,
+        },
+        { placements: [], rtl: false },
+      ).effect,
+    ).toBe('limit');
+  });
 
   it('steps one shown position, over hidden columns', () => {
     expect(press(null, 'ArrowLeft')).toEqual({
@@ -284,58 +272,19 @@ describe('duplicateIds', () => {
   });
 });
 
-describe('dropTarget', () => {
-  // A, B, C, D side by side, 100 px each, from x = 0 (left to right) or from the right.
-  const ltr: HeaderBounds[] = ids('ABCD').map((id, index) => ({
-    id,
-    left: index * 100,
-    right: index * 100 + 100,
-  }));
-  const rtl: HeaderBounds[] = ids('ABCD').map((id, index) => ({
-    id,
-    left: 300 - index * 100,
-    right: 400 - index * 100,
-  }));
-
-  it.each([
-    [310, 'D', 'before'],
-    [290, 'C', 'after'],
-    [10, 'A', 'before'],
-    [-50, 'A', 'before'],
-    [390, 'D', 'after'],
-    [900, 'D', 'after'],
-  ])('at x %d in left to right drops %s %s', (x, anchorId, side) => {
-    expect(dropTarget(ltr, x, false, 'B')).toEqual({ anchorId, side });
-  });
-
-  it.each([
-    [90, 'D', 'before'],
-    [110, 'C', 'after'],
-    [390, 'A', 'before'],
-    [500, 'A', 'before'],
-    [10, 'D', 'after'],
-    [-50, 'D', 'after'],
-  ])('at x %d in right to left drops %s %s', (x, anchorId, side) => {
-    expect(dropTarget(rtl, x, true, 'B')).toEqual({ anchorId, side });
-  });
-
-  it('takes the nearest header across a gap', () => {
-    const gap: HeaderBounds[] = [
-      { id: 'A', left: 0, right: 100 },
-      { id: 'B', left: 200, right: 300 },
-      { id: 'C', left: 300, right: 400 },
-    ];
-    expect(dropTarget(gap, 120, false, 'C')).toEqual({ anchorId: 'A', side: 'after' });
-    expect(dropTarget(gap, 180, false, 'C')).toEqual({ anchorId: 'B', side: 'before' });
-  });
-
-  it('is null when the order would not change', () => {
-    expect(dropTarget(ltr, 150, false, 'B')).toBeNull(); // on itself
-    expect(dropTarget(ltr, 90, false, 'B')).toBeNull(); // after A: where B is
-    expect(dropTarget(ltr, 210, false, 'B')).toBeNull(); // before C: where B is
-    expect(dropTarget(ltr, 210, false, 'C')).toBeNull(); // before itself
-    expect(dropTarget(ltr, 210, false, 'Z')).toBeNull(); // not shown
-    expect(dropTarget([], 10, false, 'B')).toBeNull();
+describe('sameTarget', () => {
+  it('compares anchor and side; null equals only null', () => {
+    expect(sameTarget({ anchorId: 'A', side: 'before' }, { anchorId: 'A', side: 'before' })).toBe(
+      true,
+    );
+    expect(sameTarget({ anchorId: 'A', side: 'before' }, { anchorId: 'A', side: 'after' })).toBe(
+      false,
+    );
+    expect(sameTarget({ anchorId: 'A', side: 'before' }, { anchorId: 'B', side: 'before' })).toBe(
+      false,
+    );
+    expect(sameTarget(null, null)).toBe(true);
+    expect(sameTarget(null, { anchorId: 'A', side: 'after' })).toBe(false);
   });
 });
 

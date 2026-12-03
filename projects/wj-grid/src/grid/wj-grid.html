@@ -72,7 +72,7 @@
       role="row"
       [attr.aria-rowindex]="headerRowCount()"
       [class.resize-mode]="columnModel.draft()?.inMode"
-      [class.move-mode]="columnModel.movingId() !== null"
+      [class.move-mode]="columnModel.movingIds().size > 0"
       [style.--wj-grid-row-height.rem]="headerHeight()"
     >
       @for (column of columnModel.resolved(); track column.id) {
@@ -99,7 +99,7 @@
           [class.resizable]="column.source.resizable"
           [class.has-menu]="header.menu"
           [class.resizing]="columnModel.draft()?.columnId === column.id"
-          [class.moving]="columnModel.movingId() === column.id"
+          [class.moving]="columnModel.movingIds().has(column.id)"
           [attr.aria-sort]="header.ariaSort"
           [attr.aria-describedby]="header.describedBy"
           [attr.aria-haspopup]="header.menu ? 'menu' : null"

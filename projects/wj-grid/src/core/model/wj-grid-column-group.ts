@@ -37,4 +37,11 @@ export interface WjGridColumnGroup {
    * it, by group id, so a renamed id loses the state the app saved. Default `false`: closed.
    */
   readonly initiallyOpen?: boolean;
+  /**
+   * Whether the group's columns stay together when columns move (#447): no move puts another
+   * column between them or takes one of them out. Not inherited.
+   *
+   * @internal Not yet supported for apps; #447 makes it public with group moves.
+   */
+  readonly keepTogether?: boolean;
 }

@@ -1,6 +1,7 @@
 import type { Signal } from '@angular/core';
 import type { HeaderPlan } from '../logic/column-groups';
-import type { MoveTarget } from '../logic/column-order';
+import type { MoveUnit, Placement } from '../logic/column-moves';
+import type { MoveDirection, MoveTarget } from '../logic/column-order';
 import type { PinLayout } from '../logic/pin-layout';
 import type { WjGridResolvedColumn } from '../logic/resolve-column';
 import type { WjGridColumn, WjGridPin } from '../model/wj-grid-column';
@@ -15,11 +16,14 @@ export interface WidthDraft {
   readonly inMode: boolean;
 }
 
-/** Move mode: the column, and where it is shown until the mode ends. */
+/** A move under way: the unit, and where it is shown until the move ends (`null`: its place). */
 export interface MovePreview {
-  readonly columnId: string;
+  readonly unit: MoveUnit;
   readonly target: MoveTarget | null;
 }
+
+/** Which columns a move counts as shown: those on screen, or every declared one (the chooser). */
+export type MoveAmong = 'shown' | 'declared';
 
 /** What the features read of the columns: the five models, the columns as shown, their widths. */
 export interface ColumnReads<T> {
@@ -43,10 +47,15 @@ export interface ColumnReads<T> {
   /** The column that never hides. */
   readonly alwaysShown: Signal<string | undefined>;
   readonly chooserAvailable: Signal<boolean>;
-  /** Every declared and unknown id, in the saved order. */
+  /**
+   * The arranged order (#447, D2): every declared and unknown id, in the saved order, with each
+   * kept group in one run per side.
+   */
   readonly effectiveIds: Signal<readonly string[]>;
   /** The order shown, with the pending move applied. */
   readonly displayOrder: Signal<readonly string[]>;
+  /** The shown ids of the unit being moved, outlined in the header; empty outside a move. */
+  readonly movingIds: Signal<ReadonlySet<string>>;
   /** The side each declared column is pinned to. */
   readonly chosenSides: Signal<ReadonlyMap<string, WjGridPin>>;
   /** The shown columns, by position. */
@@ -56,6 +65,12 @@ export interface ColumnReads<T> {
   /** The group rows over the shown columns (#264). */
   readonly headerPlan: Signal<HeaderPlan>;
   headerOf(columnId: string): string;
+  /** The arranged order with `unit` moved to `target`; the arranged order itself without one. */
+  orderWith(unit: MoveUnit | null, target: MoveTarget | null): readonly string[];
+  /** The places a unit can go, in logical order, its own place (`target: null`) included. */
+  legalPlacements(unit: MoveUnit, among?: MoveAmong): readonly Placement[];
+  /** The header of the kept group that stops a unit towards `direction`, or null (#447, § 7). */
+  limitGroupHeader(unit: MoveUnit, direction: MoveDirection, among?: MoveAmong): string | null;
   /** The width a resizable column is shown at, in rem, or null. */
   resizedWidth(column: WjGridResolvedColumn<T>): number | null;
   /** The width a column takes while stuck, in rem. */

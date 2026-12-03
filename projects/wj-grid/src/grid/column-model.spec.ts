@@ -302,15 +302,18 @@ describe('ColumnModel: drafts', () => {
   it('the move preview reorders the shown columns until it is cleared', () => {
     const { model, order, shownIds } = setUp();
 
-    model.previewMove({ columnId: 'note', target: { anchorId: 'name', side: 'before' } });
+    model.previewMove({
+      unit: { kind: 'column', id: 'note' },
+      target: { anchorId: 'name', side: 'before' },
+    });
 
-    expect(model.movingId()).toBe('note');
+    expect([...model.movingIds()]).toEqual(['note']);
     expect(shownIds()).toEqual(['note', 'name', 'city']);
     expect(order()).toEqual([]);
 
     model.clearPreview();
 
-    expect(model.movingId()).toBeNull();
+    expect(model.movingIds().size).toBe(0);
     expect(shownIds()).toEqual(['name', 'city', 'note']);
   });
 });

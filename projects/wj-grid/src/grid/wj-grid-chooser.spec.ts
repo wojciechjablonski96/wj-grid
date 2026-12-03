@@ -1,6 +1,12 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WJ_GRID_EN, WjGrid, WjGridApi, WjGridColumn } from '@wojciechjablonski/grid';
+import {
+  WJ_GRID_EN,
+  WjGrid,
+  WjGridApi,
+  WjGridColumn,
+  WjGridColumnGroup,
+} from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
 import {
   settle,
@@ -15,6 +21,7 @@ import {
   announcement,
   gridElement,
   inResizeMode,
+  description,
   useGrid,
 } from './testing/grid-dom';
 import { Person, people } from './testing/people';
@@ -35,6 +42,7 @@ const T = WJ_GRID_EN.texts;
       [style.height.rem]="27.5"
       [style.width]="width()"
       [columns]="columns()"
+      [columnGroups]="columnGroups()"
       [rows]="rows()"
       [rowId]="rowId"
       [reorderColumns]="reorder()"
@@ -55,6 +63,7 @@ class ChooserHost {
     { id: 'id', header: 'Id', field: 'id', type: 'number', hideable: true },
     { id: 'city', header: 'City', field: 'city', hideable: true, hideBelow: 40 },
   ]);
+  readonly columnGroups = signal<readonly WjGridColumnGroup[]>([]);
   readonly rows = signal<readonly Person[]>(people(20));
   readonly rowId = (row: Person): number => row.id;
   readonly width = signal('50rem');
@@ -471,5 +480,53 @@ describe('WjGrid column chooser, characterization', () => {
     document.removeEventListener('keydown', listen);
 
     expect(seen).toEqual(['a']);
+  });
+});
+
+describe('WjGrid column chooser: moves with a kept group (#447)', () => {
+  afterEach(() => {
+    if (dialog()?.open) {
+      dialog()!.close();
+    }
+  });
+
+  /** Age and Id in the kept group Contact, moves on, the chooser open. */
+  async function openWithContact(): Promise<void> {
+    await setUp((host) => {
+      host.reorder.set(true);
+      host.columns.update((columns) =>
+        columns.map((column) =>
+          column.id === 'age' || column.id === 'id'
+            ? { ...column, columnGroup: 'contact' }
+            : column,
+        ),
+      );
+      host.columnGroups.set([{ id: 'contact', header: 'Contact', keepTogether: true }]);
+    });
+    host.api!.openColumnChooser();
+    await settle();
+  }
+
+  function moveButton(id: string, direction: 'up' | 'down'): HTMLElement {
+    return grid.querySelector<HTMLElement>(`[data-row="${id}"] [data-move="${direction}"]`)!;
+  }
+
+  it('Move down on the column before a kept group lands after the group', async () => {
+    await openWithContact();
+
+    await userEvent.click(moveButton('name', 'down'));
+    await settle();
+
+    expect(host.order()).toEqual(['age', 'id', 'name', 'city']);
+    expect(chooserAnnouncement()).toBe(T.chooserPosition('Name', 3, 4));
+  });
+
+  it("Move down on a group's last member is disabled and says why", async () => {
+    await openWithContact();
+    const down = moveButton('id', 'down');
+
+    expect(down.getAttribute('aria-disabled')).toBe('true');
+    expect(description(down)).toBe(T.keptInGroup('Contact'));
+    expect(moveButton('id', 'up').getAttribute('aria-disabled')).toBeNull();
   });
 });

@@ -3,6 +3,7 @@
  * ids, shared by the grid, the chooser and the move gestures.
  */
 
+import { Placement, moveBlock } from './column-moves';
 import { hasAnyModifier } from './key-modifiers';
 import { ModeKey, isHorizontalArrow, isIgnoredInModalMode } from './mode-keys';
 
@@ -79,63 +80,7 @@ export function move(
   anchorId: string,
   side: MoveSide,
 ): readonly string[] {
-  if (id === anchorId || !order.includes(id) || !order.includes(anchorId)) {
-    return order;
-  }
-  const result = order.filter((other) => other !== id);
-  const anchor = result.indexOf(anchorId);
-  result.splice(side === 'before' ? anchor : anchor + 1, 0, id);
-  return result.every((other, index) => other === order[index]) ? order : result;
-}
-
-/**
- * The target one shown position towards the start or the end: before the previous shown column,
- * or after the next one. Hidden and unknown ids are skipped and keep their places. `null` at an
- * edge, or when `id` is not shown.
- */
-export function shownStep(
-  order: readonly string[],
-  shownIds: ReadonlySet<string>,
-  id: string,
-  direction: MoveDirection,
-): MoveTarget | null {
-  const shown = order.filter((other) => shownIds.has(other));
-  const index = shown.indexOf(id);
-  if (index < 0) {
-    return null;
-  }
-  const neighbour = shown[direction === 'end' ? index + 1 : index - 1];
-  return neighbour === undefined
-    ? null
-    : { anchorId: neighbour, side: direction === 'end' ? 'after' : 'before' };
-}
-
-/** The target at the first or last shown position; `null` when `id` is already there or hidden. */
-export function shownEdge(
-  order: readonly string[],
-  shownIds: ReadonlySet<string>,
-  id: string,
-  edge: MoveDirection,
-): MoveTarget | null {
-  const shown = order.filter((other) => shownIds.has(other));
-  if (!shown.includes(id)) {
-    return null;
-  }
-  const anchor = edge === 'end' ? shown[shown.length - 1] : shown[0];
-  return anchor === id ? null : { anchorId: anchor, side: edge === 'end' ? 'after' : 'before' };
-}
-
-/**
- * The target one position towards the start or the end among the declared columns, shown or
- * hidden, for the column chooser's list; `null` at an edge.
- */
-export function listStep(
-  order: readonly string[],
-  declaredIds: readonly string[],
-  id: string,
-  direction: MoveDirection,
-): MoveTarget | null {
-  return shownStep(order, new Set(declaredIds), id, direction);
+  return moveBlock(order, [id], { anchorId, side });
 }
 
 /** The ids that appear more than once, each once, in order of their first repeat. */
@@ -166,11 +111,12 @@ export interface MoveKeyResult {
 }
 
 /**
- * The key table of move mode. `order` is the effective order, without the pending target;
- * steps are taken on the order shown with it applied. "Towards the end" is ArrowRight in LTR and
- * ArrowLeft in RTL. Arrows act only without a modifier and repeat when held; any other held key
- * is ignored, so held Enter does not confirm twice. A target that shows the columns in their
- * effective order becomes `null`, so stepping back over a hidden column changes nothing.
+ * The key table of move mode. Steps go through `context.placements`, the unit's legal places in
+ * logical order with its own place as `null`: an arrow takes the next one, Home and End the first
+ * and the last, from the one `target` names. "Towards the end" is ArrowRight in LTR and ArrowLeft
+ * in RTL. Arrows act only without a modifier and repeat when held; any other held key is ignored,
+ * so held Enter does not confirm twice. Stepping back to the own place gives `null`, so the order
+ * shown is the effective one again.
  */
 export function applyMoveKey(
   target: MoveTarget | null,
@@ -181,12 +127,10 @@ export function applyMoveKey(
   // and End are gated by any modifier, Shift included.
   const gated = hasAnyModifier(key);
   if (isHorizontalArrow(key)) {
-    const towardsEnd = (key.key === 'ArrowRight') !== context.rtl;
+    const step = (key.key === 'ArrowRight') !== context.rtl ? 1 : -1;
     return gated
       ? moveResult(target, 'ignore')
-      : moveTo(target, context, (shown) =>
-          shownStep(shown, context.shownIds, context.columnId, towardsEnd ? 'end' : 'start'),
-        );
+      : stepTo(target, context.placements, (current) => current + step);
   }
   if (key.repeat) {
     return moveResult(target, 'ignore');
@@ -196,13 +140,8 @@ export function applyMoveKey(
     case 'End':
       return gated
         ? moveResult(target, 'ignore')
-        : moveTo(target, context, (shown) =>
-            shownEdge(
-              shown,
-              context.shownIds,
-              context.columnId,
-              key.key === 'End' ? 'end' : 'start',
-            ),
+        : stepTo(target, context.placements, () =>
+            key.key === 'End' ? context.placements.length - 1 : 0,
           );
     case 'Enter':
       return key.altKey ? moveResult(target, 'pass', false) : moveResult(target, 'confirm');
@@ -217,10 +156,9 @@ export function applyMoveKey(
 }
 
 /** What `applyMoveKey` reads besides the key and the pending target. */
-interface MoveContext {
-  readonly order: readonly string[];
-  readonly shownIds: ReadonlySet<string>;
-  readonly columnId: string;
+export interface MoveContext {
+  /** The unit's legal places, in logical order, its own place included. */
+  readonly placements: readonly Placement[];
   readonly rtl: boolean;
 }
 
@@ -233,22 +171,29 @@ function moveResult(
 }
 
 /**
- * A step to the target `nextTarget` picks on the order shown with the pending target applied: a
- * limit when it picks none, else the new target, or `null` when it shows the effective order.
+ * A step to the placement `pick` chooses from the index of the current one: a limit when there is
+ * none there, or it is the current one.
  */
-function moveTo(
+function stepTo(
   target: MoveTarget | null,
-  context: MoveContext,
-  nextTarget: (shown: readonly string[]) => MoveTarget | null,
+  placements: readonly Placement[],
+  pick: (current: number) => number,
 ): MoveKeyResult {
-  const { order, shownIds, columnId } = context;
-  const shown = target ? move(order, columnId, target.anchorId, target.side) : order;
-  const next = nextTarget(shown);
-  if (next === null) {
+  const named = placements.findIndex((placement) => sameTarget(placement.target, target));
+  const current = named >= 0 ? named : placements.findIndex((placement) => !placement.target);
+  const next = pick(current);
+  if (current < 0 || next === current || next < 0 || next >= placements.length) {
     return moveResult(target, 'limit');
   }
-  const moved = move(order, columnId, next.anchorId, next.side);
-  return moveResult(sameShown(moved, order, shownIds) ? null : next, 'step');
+  return moveResult(placements[next].target, 'step');
+}
+
+/** Whether two targets name the same anchor and side; `null` equals only `null`. */
+export function sameTarget(a: MoveTarget | null, b: MoveTarget | null): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+  return a.anchorId === b.anchorId && a.side === b.side;
 }
 
 /** A shown header's physical edges in the grid's content coordinates, `left < right`. */
@@ -256,36 +201,6 @@ export interface HeaderBounds {
   readonly id: string;
   readonly left: number;
   readonly right: number;
-}
-
-/**
- * The drop target of a mouse drag: the header under the content x `x`, or the nearest
- * one when `x` is in a gap or beyond either end, and the half hit. The half towards the inline
- * start places before it, the other after (mirrored when `rtl`). `null` when the move would
- * leave the order of `bounds` unchanged, or `movingId` is not in it.
- */
-export function dropTarget(
-  bounds: readonly HeaderBounds[],
-  x: number,
-  rtl: boolean,
-  movingId: string,
-): MoveTarget | null {
-  let hit: HeaderBounds | undefined;
-  let nearest = Infinity;
-  for (const header of bounds) {
-    const distance = Math.max(header.left - x, x - header.right, 0);
-    if (distance < nearest) {
-      hit = header;
-      nearest = distance;
-    }
-  }
-  if (hit === undefined) {
-    return null;
-  }
-  const leftHalf = x < (hit.left + hit.right) / 2;
-  const side: MoveSide = leftHalf !== rtl ? 'before' : 'after';
-  const order = bounds.map((header) => header.id);
-  return move(order, movingId, hit.id, side) === order ? null : { anchorId: hit.id, side };
 }
 
 /** The auto-scroll speed of a mouse drag near an edge, in px per ms. */

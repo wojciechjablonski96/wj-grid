@@ -36,26 +36,32 @@
         }
         @if (moves()) {
           <span class="moves">
-            <button
-              type="button"
-              class="move"
-              data-move="up"
-              [attr.aria-label]="texts().chooserMoveUp(row.header)"
-              [attr.aria-disabled]="atEdge(row, 'up') ? 'true' : null"
-              (click)="onMove($event, row, 'up')"
-            >
-              <span class="arrow up" aria-hidden="true"></span>
-            </button>
-            <button
-              type="button"
-              class="move"
-              data-move="down"
-              [attr.aria-label]="texts().chooserMoveDown(row.header)"
-              [attr.aria-disabled]="atEdge(row, 'down') ? 'true' : null"
-              (click)="onMove($event, row, 'down')"
-            >
-              <span class="arrow down" aria-hidden="true"></span>
-            </button>
+            @for (direction of directions; track direction) {
+              @let step = row[direction];
+              <button
+                type="button"
+                class="move"
+                [attr.data-move]="direction"
+                [attr.aria-label]="
+                  direction === 'up'
+                    ? texts().chooserMoveUp(row.header)
+                    : texts().chooserMoveDown(row.header)
+                "
+                [attr.aria-disabled]="step.possible ? null : 'true'"
+                [attr.aria-describedby]="step.keptIn ? keptId(row, direction) : null"
+                (click)="onMove($event, row, direction)"
+              >
+                <span
+                  class="arrow"
+                  aria-hidden="true"
+                  [class.up]="direction === 'up'"
+                  [class.down]="direction === 'down'"
+                ></span>
+              </button>
+              @if (step.keptIn; as group) {
+                <span hidden [id]="keptId(row, direction)">{{ texts().keptInGroup(group) }}</span>
+              }
+            }
           </span>
         }
       </li>

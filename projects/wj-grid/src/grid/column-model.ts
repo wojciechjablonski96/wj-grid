@@ -2,10 +2,13 @@ import { Signal, WritableSignal, computed, signal } from '@angular/core';
 import type {
   ColumnCommands,
   ColumnReads,
+  MoveAmong,
   MovePreview,
   WidthDraft,
 } from '../core/contracts/column-commands';
 import { canHide } from '../core/logic/can-hide';
+import type { MoveUnit, Placement } from '../core/logic/column-moves';
+import type { MoveDirection, MoveTarget } from '../core/logic/column-order';
 import {
   HeaderPlan,
   NO_HEADER_PLAN,
@@ -83,8 +86,18 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /** The order part (#447, § 5); reads the inputs lazily, so it is built before them. */
   private readonly arrangement = new ColumnArrangement({
-    declaredIds: computed(() => this.columns().map((column) => column.id)),
+    columns: computed(() => this.columns()),
+    groups: computed(() => this.declaredGroups()),
     order: computed(() => this.order()),
+    sides: computed(() => this.chosenSides()),
+    shownIds: computed(
+      () =>
+        new Set(
+          this.columns()
+            .map((column) => column.id)
+            .filter((id) => !this.hidden().has(id)),
+        ),
+    ),
   });
 
   /** The width shown during a resize, or null. */
@@ -168,11 +181,11 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     { equal: sameReasons },
   );
 
-  /** The ids of every declared column and every unknown id of `order`, in their saved order. */
+  /** The arranged order: every declared and unknown id, kept groups in one run (#447, D2). */
   readonly effectiveIds = this.arrangement.effectiveIds;
 
-  /** The column in move mode, outlined in the header; null outside the mode. */
-  readonly movingId = this.arrangement.movingId;
+  /** The shown ids of the unit being moved, outlined in the header; empty outside a move. */
+  readonly movingIds = this.arrangement.movingIds;
 
   /** The order shown: the effective one, with the pending move of move mode applied. */
   readonly displayOrder = this.arrangement.displayOrder;
@@ -474,5 +487,17 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   clearPreview(): void {
     this.arrangement.clearPreview();
+  }
+
+  orderWith(unit: MoveUnit | null, target: MoveTarget | null): readonly string[] {
+    return this.arrangement.orderWith(unit, target);
+  }
+
+  legalPlacements(unit: MoveUnit, among?: MoveAmong): readonly Placement[] {
+    return this.arrangement.legalPlacements(unit, among);
+  }
+
+  limitGroupHeader(unit: MoveUnit, direction: MoveDirection, among?: MoveAmong): string | null {
+    return this.arrangement.limitGroupHeader(unit, direction, among);
   }
 }

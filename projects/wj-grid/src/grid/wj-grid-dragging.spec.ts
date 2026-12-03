@@ -1,6 +1,13 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WJ_GRID_EN, WjGrid, WjGridApi, WjGridColumn, WjGridPin } from '@wojciechjablonski/grid';
+import {
+  WJ_GRID_EN,
+  WjGrid,
+  WjGridApi,
+  WjGridColumn,
+  WjGridColumnGroup,
+  WjGridPin,
+} from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
 import {
   settle,
@@ -33,6 +40,7 @@ const T = WJ_GRID_EN.texts;
         [style.height.rem]="27.5"
         [style.width.rem]="width()"
         [columns]="columns()"
+        [columnGroups]="columnGroups()"
         [rows]="rows()"
         [rowId]="rowId"
         [reorderColumns]="reorder()"
@@ -52,6 +60,7 @@ class DraggingHost {
     { id: 'id', header: 'Id', field: 'id', type: 'number', hideable: true },
     { id: 'city', header: 'City', field: 'city', hideable: true },
   ]);
+  readonly columnGroups = signal<readonly WjGridColumnGroup[]>([]);
   readonly rows = signal<readonly Person[]>(people(20));
   readonly rowId = (row: Person): number => row.id;
   readonly dir = signal<'ltr' | 'rtl'>('ltr');
@@ -191,6 +200,49 @@ describe('WjGrid mouse drag: move a column with the mouse', () => {
     await setUp((host) => host.dir.set('rtl'));
     await drag('Name', quarter('City', 'left'));
     expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
+  });
+});
+
+/**
+ * Age and Id in the kept group Contact: Name, [Age, Id], City, each 6rem wide, so the four fit
+ * in the test page without an edge scroll.
+ */
+function keepContact(host: DraggingHost): void {
+  host.width.set(24);
+  host.columns.update((columns) =>
+    columns.map((column) => ({
+      ...column,
+      width: 6,
+      columnGroup: column.id === 'age' || column.id === 'id' ? 'contact' : undefined,
+    })),
+  );
+  host.columnGroups.set([{ id: 'contact', header: 'Contact', keepTogether: true }]);
+}
+
+describe('WjGrid mouse drag: kept groups (#447)', () => {
+  /** Sets up Contact, then lets the grid's first measure pass: a resize would cancel a drag. */
+  async function setUpContact(): Promise<void> {
+    await setUp(keepContact);
+    await frames(3);
+  }
+
+  it('draws the line only at a legal place: never inside a kept group', async () => {
+    await setUpContact();
+    await grab('Name', quarter('Id', 'left'));
+
+    // Between Age and Id is no legal place: the line is at the group's end.
+    const line = dropLine()!.getBoundingClientRect();
+    const end = headerCell('Id').getBoundingClientRect().right;
+    expect(Math.abs((line.left + line.right) / 2 - end)).toBeLessThan(1);
+  });
+
+  it('a drop over a kept group lands at its nearer edge', async () => {
+    await setUpContact();
+
+    await drag('Name', quarter('Id', 'left'));
+
+    expect(headers().filter((text) => text !== 'Contact')).toEqual(['Age', 'Id', 'Name', 'City']);
+    expect(host.order()).toEqual(['age', 'id', 'name', 'city']);
   });
 });
 

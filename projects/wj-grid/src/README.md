@@ -141,10 +141,13 @@ Internal pure helpers:
   the cell padding.
 - `core/logic/shown-columns.ts`: `hiddenReasons`, `sameReasons`, `shownColumns`; type
   `HiddenReason`.
-- `core/logic/column-order.ts`: `effectiveOrder`, `move`, `shownStep`, `shownEdge`, `listStep`,
-  `duplicateIds`, `applyMoveKey`, `dropTarget`, `edgeScrollStep`, `sameShown`,
-  `EDGE_SCROLL_SPEED`; types `MoveTarget`, `MoveSide`, `MoveDirection`, `MoveEffect`,
-  `MoveKeyResult`, `HeaderBounds`.
+- `core/logic/column-order.ts`: `effectiveOrder`, `move`, `duplicateIds`, `applyMoveKey`,
+  `sameTarget`, `edgeScrollStep`, `sameShown`, `EDGE_SCROLL_SPEED`; types `MoveTarget`, `MoveSide`, `MoveDirection`, `MoveEffect`,
+  `MoveKeyResult`, `MoveContext`, `HeaderBounds`.
+- `core/logic/column-moves.ts` (#447): `originOf`, `moveBlock`, `isArranged`, `regather`,
+  `unitIds`, `legalPlacements`, `nearestPlacement`, `limitGroup`; types `MoveUnit`,
+  `MoveGroups`, `Placement`. A move is legal when the order stays arranged: each kept group in one
+  run per pin side.
 - `core/logic/pin-layout.ts`: `chosenSides`, `pinSideOrder`, `pinLayout`, `samePinLayout`,
   `wouldPause`, `pinSideOf`, `fragmentPin`, `PIN_SHARE`, `NO_PIN_LAYOUT`; types `PinSide`,
   `PinnedColumn`, `PinLayout`, `FragmentPin`.
@@ -390,7 +393,9 @@ handle the keys inside their own popovers. The specs marked
   - `order` repeats an id (the first wins);
   - a column has `visible: false` but the user cannot hide it (it is shown).
 - `effectiveOrder` keeps saved ids (deduplicated, unknown ids in place) and slots missing declared
-  columns next to their declared neighbours. Every function in `core/logic/column-order.ts`,
+  columns next to their declared neighbours; `regather` then gathers each kept group in one run
+  per side, without writing `order` (#447). Every function in `core/logic/column-order.ts`,
+  `core/logic/column-moves.ts`,
   `core/logic/grid-navigation.ts`, `core/logic/sort-rows.ts`, `core/logic/visible-range.ts`,
   `core/logic/to-date.ts` and `core/logic/resolve-column.ts` is pure.
 - Widths are rem on a 1/16 rem grid, clamped to the column's `bounds` (`resolveColumn`: min

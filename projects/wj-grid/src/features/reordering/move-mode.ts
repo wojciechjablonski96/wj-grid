@@ -2,41 +2,54 @@ import { computed, signal } from '@angular/core';
 import { GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
-import { MoveTarget, applyMoveKey, sameShown } from '../../core/logic/column-order';
+import { MoveUnit, nearestPlacement, originOf } from '../../core/logic/column-moves';
+import {
+  HeaderBounds,
+  MoveDirection,
+  MoveTarget,
+  applyMoveKey,
+  sameShown,
+} from '../../core/logic/column-order';
 import { pinSideOf } from '../../core/logic/pin-layout';
 import type { MoveModePort } from '../../core/contracts/move-mode-port';
 import { MoveItemId, moveMenuItems } from './move-menu-items';
 
 /**
- * Keyboard move mode: moving the focused column with the arrow keys.
+ * Keyboard move mode: moving the focused column with the arrow keys, through its legal places
+ * (#447, D4), so a kept group is never split or entered.
  */
 export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> {
-  /** The column in move mode, or null. Where it is shown is `ColumnModel`'s move preview. */
-  private readonly columnInMode = signal<string | null>(null);
+  /** The unit in move mode, or null. Where it is shown is `ColumnModel`'s move preview. */
+  private readonly unitInMode = signal<MoveUnit | null>(null);
 
-  /** Move mode: the column and where it is shown until the mode ends, or null. */
+  /** Move mode: the unit, its origin column and where it is shown until the mode ends, or null. */
   private readonly mode = computed(() => {
-    const columnId = this.columnInMode();
-    return columnId === null
+    const unit = this.unitInMode();
+    return unit === null
       ? null
-      : { columnId, target: this.port.columnModel.preview()?.target ?? null };
+      : {
+          unit,
+          columnId: originOf(unit),
+          target: this.port.columnModel.preview()?.target ?? null,
+        };
   });
 
   constructor(private readonly port: MoveModePort<T>) {
     super();
   }
 
-  /** Move mode: the column and where it is shown until the mode ends. */
-  get moveMode(): { readonly columnId: string; readonly target: MoveTarget | null } | null {
+  /** Move mode: the unit, its origin column and where it is shown until the mode ends. */
+  get moveMode(): MoveModeState | null {
     return this.mode();
   }
 
   isActive(): boolean {
-    return this.columnInMode() !== null;
+    return this.unitInMode() !== null;
   }
 
+  /** The origin column, which focus stays on. */
   columnId(): string | null {
-    return this.columnInMode();
+    return this.mode()?.columnId ?? null;
   }
 
   /** Move mode takes every key. */
@@ -101,8 +114,9 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   /** Move column: focus is back on the header, which stays in place until a key. */
   enterMoveMode(columnId: string): void {
     this.port.cellTooltip.hideTooltip();
-    this.columnInMode.set(columnId);
-    this.port.columnModel.previewMove({ columnId, target: null });
+    const unit: MoveUnit = { kind: 'column', id: columnId };
+    this.unitInMode.set(unit);
+    this.port.columnModel.previewMove({ unit, target: null });
     this.port.announcer.announceLater(() =>
       this.port.intl.texts().moveStarted(...this.placeOf(columnId)),
     );
@@ -112,10 +126,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   onMoveKey(event: KeyboardEvent): void {
     const mode = this.moveMode!;
     const result = applyMoveKey(mode.target, event, {
-      order: this.port.columnModel.effectiveIds(),
-      // A column moves only among the shown columns of its pin side.
-      shownIds: this.shownSideOf(mode.columnId),
-      columnId: mode.columnId,
+      placements: this.port.columnModel.legalPlacements(mode.unit),
       rtl: this.port.isRtl(),
     });
     if (result.preventDefault) {
@@ -124,28 +135,41 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     const texts = this.port.intl.texts();
     switch (result.effect) {
       case 'step':
-        this.showMoveAt(mode.columnId, result.target);
+        this.showMoveAt(mode.unit, result.target);
         this.port.announcer.announceLater(() =>
           texts.columnPosition(...this.placeOf(mode.columnId)),
         );
         break;
       case 'limit':
-        this.port.announcer.announce(texts.columnPosition(...this.placeOf(mode.columnId)));
+        this.port.announcer.announce(this.limitText(mode.unit, event));
         break;
       case 'confirm':
         this.confirmMove();
         break;
       case 'cancel':
-        this.showMoveAt(mode.columnId, null);
+        this.showMoveAt(mode.unit, null);
         this.leave();
         this.port.announcer.announce(texts.moveCancelled(...this.placeOf(mode.columnId)));
         break;
     }
   }
 
-  /** Shows the column at `target`; focus follows its header, which is revealed. */
-  private showMoveAt(columnId: string, target: MoveTarget | null): void {
-    this.port.columnModel.previewMove({ columnId, target });
+  /**
+   * The position at a limit; when a kept group stops the unit rather than its side's edge, the
+   * group is named (#447, § 7).
+   */
+  private limitText(unit: MoveUnit, key: KeyboardEvent): string {
+    const texts = this.port.intl.texts();
+    const position = texts.columnPosition(...this.placeOf(originOf(unit)));
+    const direction = limitDirection(key, this.port.isRtl());
+    const group = direction && this.port.columnModel.limitGroupHeader(unit, direction);
+    return group ? `${position}, ${texts.keptInGroup(group)}` : position;
+  }
+
+  /** Shows the unit at `target`; focus follows its origin header, which is revealed. */
+  private showMoveAt(unit: MoveUnit, target: MoveTarget | null): void {
+    this.port.columnModel.previewMove({ unit, target });
+    const columnId = originOf(unit);
     const index = this.port.columnModel.resolved().findIndex((column) => column.id === columnId);
     if (index >= 0) {
       this.port.focus.activate({ row: 0, column: index }, { reveal: 'nearest' });
@@ -163,39 +187,55 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
       return;
     }
     if (cell) {
-      this.placeFromHeaderClick(event, cell, this.moveMode!.columnId);
+      this.placeFromHeaderClick(event, cell, this.moveMode!.unit);
     }
     this.confirmMove();
   }
 
   /**
-   * A click on another header shows the column next to it, by the half clicked; a header of
-   * another pin side sends it to its own side's edge. Any other cell leaves it where it is.
+   * A click on another header shows the unit at the legal place nearest the click (D9); a header
+   * of another pin side sends it to its side's first or last place, towards that header. Any
+   * other cell, and a header of the unit itself, leaves it where it is.
    */
-  private placeFromHeaderClick(event: MouseEvent, cell: HTMLElement, columnId: string): void {
+  private placeFromHeaderClick(event: MouseEvent, cell: HTMLElement, unit: MoveUnit): void {
     const column =
       cell.dataset['row'] === '0'
         ? this.port.columnModel.resolved()[Number(cell.dataset['col'])]
         : undefined;
-    if (!column || column.id === columnId) {
+    if (!column || column.id === originOf(unit)) {
       return;
     }
-    const ownSide = this.shownSideOf(columnId);
+    const placements = this.port.columnModel.legalPlacements(unit);
+    const ownSide = this.shownSideOf(originOf(unit));
     if (!ownSide.has(column.id)) {
-      this.showMoveAt(columnId, this.sideEdgeToward(ownSide, column.id));
+      const ids = this.port.columnModel.resolved().map((shown) => shown.id);
+      const towardsStart = ids.indexOf(column.id) < ids.indexOf(originOf(unit));
+      const edge = towardsStart ? placements[0] : placements.at(-1);
+      this.showMoveAt(unit, edge?.target ?? null);
       return;
     }
-    const rect = cell.getBoundingClientRect();
-    const leftHalf = event.clientX < rect.left + rect.width / 2;
-    this.showMoveAt(columnId, {
-      anchorId: column.id,
-      side: leftHalf !== this.port.isRtl() ? 'before' : 'after',
-    });
+    const bounds = this.boundsOf(ownSide);
+    const nearest = nearestPlacement(placements, bounds, event.clientX, this.port.isRtl());
+    if (nearest) {
+      this.showMoveAt(unit, nearest.target);
+    }
+  }
+
+  /** The viewport edges of the given shown headers, as they are drawn now. */
+  private boundsOf(ids: ReadonlySet<string>): HeaderBounds[] {
+    const bounds: HeaderBounds[] = [];
+    for (const id of ids) {
+      const rect = this.port.headerCellOf(id)?.getBoundingClientRect();
+      if (rect) {
+        bounds.push({ id, left: rect.left, right: rect.right });
+      }
+    }
+    return bounds;
   }
 
   /** Ends move mode and its preview, without writing or saying anything. */
   private leave(): void {
-    this.columnInMode.set(null);
+    this.unitInMode.set(null);
     this.port.columnModel.clearPreview();
   }
 
@@ -206,18 +246,6 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
       this.port.columnModel.chosenSides(),
       columnId,
     );
-  }
-
-  /**
-   * A header of another pin side was clicked: the column goes to its own side's edge
-   * nearest that header, as far as it can go toward it.
-   */
-  private sideEdgeToward(ownSide: ReadonlySet<string>, clickedId: string): MoveTarget {
-    const ids = this.port.columnModel.resolved().map((column) => column.id);
-    const members = ids.filter((id) => ownSide.has(id));
-    return ids.indexOf(clickedId) < ids.indexOf(members[0])
-      ? { anchorId: members[0], side: 'before' }
-      : { anchorId: members.at(-1)!, side: 'after' };
   }
 
   /**
@@ -245,6 +273,28 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
       this.port.announcer.cancel();
     }
   }
+}
+
+/** Move mode as the grid reads it. */
+export interface MoveModeState {
+  readonly unit: MoveUnit;
+  /** The origin column: the one focus stays on, and whose header the announcements name. */
+  readonly columnId: string;
+  readonly target: MoveTarget | null;
+}
+
+/** The direction a key that hit a limit was going, or null for a key that moves nowhere. */
+function limitDirection(key: KeyboardEvent, rtl: boolean): MoveDirection | null {
+  switch (key.key) {
+    case 'Home':
+      return 'start';
+    case 'End':
+      return 'end';
+    case 'ArrowRight':
+    case 'ArrowLeft':
+      return (key.key === 'ArrowRight') !== rtl ? 'end' : 'start';
+  }
+  return null;
 }
 
 /** The click that chose Move column in the menu bubbles to the grid once the mode is on. */

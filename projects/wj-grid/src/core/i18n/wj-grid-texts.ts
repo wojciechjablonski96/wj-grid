@@ -83,6 +83,11 @@ export interface WjGridTexts {
   readonly columnMoved: (header: string, position: number, count: number) => string;
   /** Announced when move mode is cancelled. */
   readonly moveCancelled: (header: string, position: number, count: number) => string;
+  /**
+   * Added to the position announced when a kept group stops a move, and the description of a
+   * chooser move button it disables (#447).
+   */
+  readonly keptInGroup: (group: string) => string;
   /** The menu item that hides the column. */
   readonly menuHide: string;
   /** The menu item that opens the column chooser. */
@@ -205,6 +210,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     columnMoved: (header, position, count) => `${header} moved to column ${position} of ${count}`,
     moveCancelled: (header, position, count) =>
       `Move cancelled, ${header} stays in column ${position} of ${count}`,
+    keptInGroup: (group) => `stays in group ${group}`,
     menuHide: 'Hide column',
     menuColumns: 'Columns…',
     menuPinLeft: 'Pin left',
@@ -280,6 +286,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
       `${header} spostata alla colonna ${position} di ${count}`,
     moveCancelled: (header, position, count) =>
       `Spostamento annullato, ${header} resta nella colonna ${position} di ${count}`,
+    keptInGroup: (group) => `resta nel gruppo ${group}`,
     menuHide: 'Nascondi colonna',
     menuColumns: 'Colonne…',
     menuPinLeft: 'Fissa a sinistra',

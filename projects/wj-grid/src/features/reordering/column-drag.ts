@@ -1,13 +1,8 @@
 import { computed, signal } from '@angular/core';
 import { DRAG_THRESHOLD, GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
-import {
-  HeaderBounds,
-  MoveTarget,
-  dropTarget,
-  edgeScrollStep,
-  move,
-} from '../../core/logic/column-order';
+import { MoveUnit, nearestPlacement } from '../../core/logic/column-moves';
+import { HeaderBounds, MoveTarget, edgeScrollStep } from '../../core/logic/column-order';
 import { capturePointer, releasePointer } from '../../core/logic/capture-pointer';
 import { clamp } from '../../core/logic/clamp';
 import { pinSideOf } from '../../core/logic/pin-layout';
@@ -93,7 +88,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     const target = how === 'commit' && press.dragging ? this.dropAt(press, press.lastX) : null;
     this.endColumnPress();
     if (target) {
-      this.dropColumn(press.columnId, target);
+      this.dropUnit(press, target);
     }
   }
 
@@ -125,6 +120,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     }
     capturePointer(cell, event.pointerId);
     this.press.set({
+      unit: { kind: 'column', id: column.id },
       columnId: column.id,
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -134,6 +130,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       lastTime: 0,
       dragging: false,
       bounds: [],
+      placements: [],
       stuck: false,
       detach: this.listenToPointer(cell),
     });
@@ -186,6 +183,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     press.dragging = true;
     press.stuck = this.port.columnModel.pinLayout().side.has(press.columnId);
     press.bounds = this.headerBounds(press.columnId, press.stuck);
+    press.placements = this.port.columnModel.legalPlacements(press.unit);
     press.lastTime = performance.now();
     this.port.cellTooltip.hideTooltip();
     this.columnDrag.set({ line: null });
@@ -234,7 +232,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     const target = press.dragging ? this.dropAt(press, event.clientX) : null;
     this.endColumnPress();
     if (target) {
-      this.dropColumn(press.columnId, target);
+      this.dropUnit(press, target);
     }
   }
 
@@ -281,20 +279,21 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     return press;
   }
 
-  /** Writes the order with the column moved to `target`, once, and announces its place. */
-  dropColumn(columnId: string, target: MoveTarget): void {
-    this.port.columnModel.move([
-      ...move(this.port.columnModel.effectiveIds(), columnId, target.anchorId, target.side),
-    ]);
+  /** Writes the order with the unit moved to `target`, once, and announces its place. */
+  private dropUnit(press: { unit: MoveUnit; columnId: string }, target: MoveTarget): void {
+    this.port.columnModel.move([...this.port.columnModel.orderWith(press.unit, target)]);
     this.port.announcer.announce(
-      this.port.intl.texts().columnMoved(...this.port.moving.placeOf(columnId)),
+      this.port.intl.texts().columnMoved(...this.port.moving.placeOf(press.columnId)),
     );
   }
 
-  /** The drop target for a pointer at viewport x `clientX`, or null if nothing would change. */
+  /**
+   * The drop target for a pointer at viewport x `clientX`: the legal place nearest it (D9), or
+   * null when that is the unit's own place.
+   */
   dropAt(press: ColumnPress, clientX: number): MoveTarget | null {
     const x = clientX - this.visibleBox().left + (press.stuck ? 0 : this.port.host.scrollLeft);
-    return dropTarget(press.bounds, x, this.port.isRtl(), press.columnId);
+    return nearestPlacement(press.placements, press.bounds, x, this.port.isRtl())?.target ?? null;
   }
 
   /** The visible box of the grid in viewport x: its padding box, without the scrollbar. */

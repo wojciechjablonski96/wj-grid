@@ -36,16 +36,21 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
 
 ## Invariants
 
-- Moves stay inside the column's pin side (`pinSideOf`), by keys, click, chooser or drag.
+- Moves stay inside the column's pin side, and go only to legal places
+  (`legalPlacements`, `../../core/logic/column-moves.ts`, #447): a kept group is never split. By
+  keys, click, chooser or drag.
 - `order` is written once per confirmed move, never during move mode or a drag.
 - Move mode goes through `applyMoveKey` (`../../core/logic/column-order.ts`):
-  - arrows step one shown column, and Home and End go to the edge of the pin side;
+  - arrows step to the next legal place, crossing a kept group in one press, and Home and End
+    go to the first and last legal place; at a kept group's edge the position is announced with
+    `keptInGroup`;
   - Enter and Tab confirm, Escape cancels;
   - Space, Shift+F10 and modified keys do nothing (`isIgnoredInModalMode`,
     `../../core/logic/mode-keys.ts`, shared with resize mode).
 - A click in move mode that ends a pan (`isPan`) or chose Move column in the menu
   (`isInsideMenu`) leaves the mode on; any other click places the column
-  (`placeFromHeaderClick`) and confirms.
+  (`placeFromHeaderClick`, at the nearest legal place, `nearestPlacement`) and confirms. A drag
+  drops at the nearest legal place too, and draws its line only there.
 - A mouse press on a header drags only past `DRAG_THRESHOLD` (4 px).
 - During a press Escape ends the press, or cancels its drag with an announcement. Either way the
   click that follows does not sort. A host resize also cancels a drag.
@@ -63,6 +68,6 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
 
 - `move-menu-items.spec.ts`
 - The DOM specs `../../grid/wj-grid-moving.spec.ts` and `../../grid/wj-grid-dragging.spec.ts`
-- `../../core/logic/column-order.spec.ts`
+- `../../core/logic/column-order.spec.ts` and `../../core/logic/column-moves.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/features/reordering/**/*.spec.ts'`
 - By hand, on the demo grid: a screen reader pass of move mode.
