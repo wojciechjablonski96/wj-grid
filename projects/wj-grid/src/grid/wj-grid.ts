@@ -201,7 +201,9 @@ export class WjGrid<T = unknown> {
    * column missing from it goes after its nearest declared predecessor that is in it, else before
    * its nearest declared successor that is in it, else at the end; a column removed and declared
    * again finds its old entry, which wins. The grid never writes it on load or when `columns`
-   * changes, so with `[]` a change of `columns` applies at once.
+   * changes, so with `[]` a change of `columns` applies at once. An order that splits a kept
+   * column group (`keepTogether`) is shown with the group in one run, and the first confirmed
+   * move writes that gathered order (#447).
    */
   readonly order = model<readonly string[]>([]);
 
@@ -516,6 +518,7 @@ export class WjGrid<T = unknown> {
     headerPlan: this.columnModel.headerPlan,
     pinLayout: this.columnModel.pinLayout,
     solvedWidths: this.columnModel.solvedWidths,
+    movingIds: this.columnModel.movingIds,
   });
   private readonly router = new KeyRouter({
     ownFocusTarget: (target) => this.ownFocusTarget(target),
@@ -707,7 +710,9 @@ export class WjGrid<T = unknown> {
     this.gate.clear();
     const cell = this.ownCell(event.target);
     this.gate.press(cell);
-    const pressStarted = cell !== null && this.drag.startColumnPress(event, cell);
+    // A header drags its column, a group cell its group (#447).
+    const pressed = this.ownFocusTarget(event.target);
+    const pressStarted = pressed !== null && this.drag.startColumnPress(event, pressed);
     if (pressStarted) {
       return;
     }

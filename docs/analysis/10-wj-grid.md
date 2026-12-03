@@ -121,8 +121,9 @@ Everything about the shape of the columns.
   `columnGroups` input with `parent`, `columnGroup` on each column, multi-level headers in which
   a group splits when a column leaves it or crosses a pin side, and collapsible groups with a
   two-way `openColumnGroups` model. PR 0a widths from a pure solver, PR 0b groundwork, PR 1 static
-  groups and PR 2 collapse (all done). Phase 2 follow-ups, also needed before the package is extracted: groups
-  that stay together and group moves (#447), group resizing (#448), the header menu on groups
+  groups and PR 2 collapse (all done). Groups that stay together (`keepTogether`) and group
+  moves (#447, design in `docs/designs/wj-grid-447-keep-together-group-moves.md`): done. Phase 2
+  follow-ups, also needed before the package is extracted: group resizing (#448), the header menu on groups
   (#449), groups in the chooser (#450), group header customisation (#451).
 - Header menu (#265, design in `docs/designs/wj-grid-265-header-menu.md`): one menu per
   column, opened from a glyph at the end of the header or with Alt+ArrowDown, Shift+F10 or

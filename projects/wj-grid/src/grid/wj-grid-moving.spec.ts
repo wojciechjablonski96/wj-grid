@@ -15,6 +15,7 @@ import {
   pointer,
   focusHeader,
   gridElement,
+  groupCell,
   fakeDelays,
   elapse,
   inResizeMode,
@@ -286,6 +287,161 @@ describe('WjGrid move mode: kept groups (#447)', () => {
     // In RTL the left part of Id is towards City, the group's end.
     await tap('Id', 'left');
     expect(columnHeaders()).toEqual(['Age', 'Id', 'Name', 'City']);
+  });
+});
+
+/** "Move group Contact" from the header menu of the column at `column`. */
+async function startGroupMove(column: number): Promise<void> {
+  await focusHeader(column);
+  await press('{Alt>}{ArrowDown}{/Alt}');
+  await userEvent.click(item(T.menuMoveGroup('Contact')));
+  await settle();
+}
+
+describe('WjGrid move mode: group units (#447)', () => {
+  it('gives a grouped column a menu for Move group, even with nothing else in it (D7)', async () => {
+    await setUp((h) => {
+      keepContact(h);
+      h.columns.update((columns) =>
+        columns.map((column) => ({
+          ...column,
+          sortable: false,
+          resizable: false,
+          hideable: false,
+        })),
+      );
+    });
+
+    expect(headerCell('City').getAttribute('aria-haspopup')).toBeNull();
+    expect(headerCell('Age').getAttribute('aria-haspopup')).toBe('menu');
+    await startGroupMove(1);
+    expect(inMoveMode()).toBe(true);
+  });
+
+  it('Move group outlines the group and its columns and announces the mode', async () => {
+    await setUp(keepContact);
+    await startGroupMove(1);
+
+    expect(inMoveMode()).toBe(true);
+    expect(groupCell('Contact').classList).toContain('moving');
+    expect(headerCell('Age').classList).toContain('moving');
+    expect(headerCell('Id').classList).toContain('moving');
+    expect(headerCell('City').classList).not.toContain('moving');
+    expect(active()).toBe(headerCell('Age'));
+    await expect.poll(announcement).toBe(T.groupMoveStarted('Contact', 2, 2, 4));
+  });
+
+  it('an arrow moves the whole group one place, Enter writes the order once', async () => {
+    await setUp(keepContact);
+    await startGroupMove(2);
+
+    await press('{ArrowRight}');
+    expect(columnHeaders()).toEqual(['Name', 'City', 'Age', 'Id']);
+    await expect.poll(announcement).toBe(T.groupPosition('Contact', 2, 3, 4));
+
+    await press('{Enter}');
+    expect(inMoveMode()).toBe(false);
+    expect(host.order()).toEqual(['name', 'city', 'age', 'id']);
+    expect(host.writes).toEqual(['order']);
+    await expect.poll(announcement).toBe(T.groupMoved('Contact', 2, 3, 4));
+  });
+
+  it('Home and End send the group to the ends', async () => {
+    await setUp(keepContact);
+    await startGroupMove(1);
+
+    await press('{Home}');
+    expect(columnHeaders()).toEqual(['Age', 'Id', 'Name', 'City']);
+    await press('{End}');
+    expect(columnHeaders()).toEqual(['Name', 'City', 'Age', 'Id']);
+  });
+
+  it('Escape puts the group back, says so and writes nothing', async () => {
+    await setUp(keepContact);
+    await startGroupMove(1);
+    await press('{ArrowLeft}');
+
+    await press('{Escape}');
+
+    expect(columnHeaders()).toEqual(['Name', 'Age', 'Id', 'City']);
+    expect(host.writes).toEqual([]);
+    await expect.poll(announcement).toBe(T.groupMoveCancelled('Contact', 2, 2, 4));
+  });
+
+  it('Tab keeps the order shown', async () => {
+    await setUp(keepContact);
+    await startGroupMove(1);
+    await press('{ArrowLeft}');
+
+    await press('{Tab}');
+
+    expect(inMoveMode()).toBe(false);
+    expect(host.order()).toEqual(['age', 'id', 'name', 'city']);
+  });
+
+  it('a click on a group cell confirms (D10)', async () => {
+    await setUp(keepContact);
+    await startGroupMove(1);
+    await press('{ArrowRight}');
+
+    await userEvent.click(groupCell('Contact'));
+    await settle();
+
+    expect(inMoveMode()).toBe(false);
+    expect(host.order()).toEqual(['name', 'city', 'age', 'id']);
+  });
+
+  it('a click on a header of the group keeps the order shown, without moving', async () => {
+    await setUp(keepContact);
+    await startGroupMove(1);
+    await press('{ArrowRight}');
+
+    await tap('Id', 'right');
+
+    expect(inMoveMode()).toBe(false);
+    expect(columnHeaders()).toEqual(['Name', 'City', 'Age', 'Id']);
+    expect(host.order()).toEqual(['name', 'city', 'age', 'id']);
+  });
+
+  it('a tap on another header places the group at its nearer edge', async () => {
+    await setUp(keepContact);
+    await startGroupMove(1);
+
+    await tap('Name', 'left');
+
+    expect(columnHeaders()).toEqual(['Age', 'Id', 'Name', 'City']);
+  });
+
+  it('mirrors the arrows in RTL', async () => {
+    await setUp((h) => {
+      keepContact(h);
+      h.dir.set('rtl');
+    });
+    await startGroupMove(1);
+
+    await press('{ArrowLeft}');
+
+    expect(columnHeaders()).toEqual(['Name', 'City', 'Age', 'Id']);
+  });
+
+  it('ends without a word when its origin column is hidden, not when another member is', async () => {
+    await setUp((h) => {
+      keepContact(h);
+      h.columns.update((columns) => columns.map((column) => ({ ...column, hideable: true })));
+    });
+    await startGroupMove(1);
+    await press('{ArrowRight}');
+
+    host.visibility.set({ id: false });
+    await settle();
+    expect(inMoveMode()).toBe(true);
+    expect(headerCell('Age').classList).toContain('moving');
+
+    host.visibility.set({ id: false, age: false });
+    await settle();
+    expect(inMoveMode()).toBe(false);
+    expect(host.writes).toEqual([]);
+    expect(announcement()).not.toContain('cancelled');
   });
 });
 

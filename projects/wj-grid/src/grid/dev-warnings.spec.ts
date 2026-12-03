@@ -9,6 +9,7 @@ import {
   DevWarningInputs,
   columnGroupProblems,
   showWhenProblems,
+  splitKeptGroupProblems,
   warnInDevMode,
 } from './dev-warnings';
 
@@ -145,6 +146,43 @@ describe('columnGroupProblems (#264)', () => {
     const logged = warn.mock.calls.filter(([message]) => String(message).includes('twice'));
     expect(logged).toHaveLength(1);
     vi.restoreAllMocks();
+  });
+});
+
+describe('splitKeptGroupProblems (#447)', () => {
+  const column = (id: string, columnGroup?: string): WjGridColumn<Row> => ({
+    id,
+    header: id,
+    columnGroup,
+  });
+  const kept: WjGridColumnGroup = { id: 'kept', header: 'Kept', keepTogether: true };
+
+  function keys(columns: WjGridColumn<Row>[], groups: WjGridColumnGroup[]): string[] {
+    return splitKeptGroupProblems(columns, groups).map((problem) => problem.key);
+  }
+
+  it('warns of a kept group the declared columns split', () => {
+    const columns = [column('a', 'kept'), column('b'), column('c', 'kept')];
+
+    expect(keys(columns, [kept])).toEqual(['kept-group-split:kept']);
+  });
+
+  it('finds nothing when the kept group is declared in one run', () => {
+    const columns = [column('a', 'kept'), column('c', 'kept'), column('b')];
+
+    expect(keys(columns, [kept])).toEqual([]);
+  });
+
+  it('finds nothing for a split group that is not kept together', () => {
+    const columns = [column('a', 'plain'), column('b'), column('c', 'plain')];
+
+    expect(keys(columns, [{ id: 'plain', header: 'Plain' }])).toEqual([]);
+  });
+
+  it('takes the first of a repeated group id', () => {
+    const columns = [column('a', 'kept'), column('b'), column('c', 'kept')];
+
+    expect(keys(columns, [{ ...kept, keepTogether: false }, kept])).toEqual([]);
   });
 });
 

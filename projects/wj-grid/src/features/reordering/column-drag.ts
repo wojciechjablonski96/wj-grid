@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { DRAG_THRESHOLD, GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
-import { MoveUnit, nearestPlacement } from '../../core/logic/column-moves';
+import { MoveUnit, nearestPlacement, originOf } from '../../core/logic/column-moves';
 import { HeaderBounds, MoveTarget, edgeScrollStep } from '../../core/logic/column-order';
 import { capturePointer, releasePointer } from '../../core/logic/capture-pointer';
 import { clamp } from '../../core/logic/clamp';
@@ -106,22 +106,23 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   }
 
   /**
-   * Starts a press that can drag a column: a primary mouse press on a header, outside its
-   * no-sort parts, with `reorderColumns` and no other gesture. Touch and pen move columns
-   * through move mode and the chooser. Returns whether it started.
+   * Starts a press that can drag a column or a group: a primary mouse press on a header or a
+   * group cell, outside its no-sort parts (the collapse toggle), with `reorderColumns` and no
+   * other gesture. Touch and pen move columns through move mode and the chooser. Returns whether
+   * it started.
    */
   startColumnPress(event: PointerEvent, cell: HTMLElement): boolean {
     if (!this.canStartPress(event, cell)) {
       return false;
     }
-    const column = this.port.columnModel.resolved()[Number(cell.dataset['col'])];
-    if (!column) {
+    const unit = this.unitPressed(cell);
+    if (!unit) {
       return false;
     }
     capturePointer(cell, event.pointerId);
     this.press.set({
-      unit: { kind: 'column', id: column.id },
-      columnId: column.id,
+      unit,
+      columnId: originOf(unit),
       pointerId: event.pointerId,
       startX: event.clientX,
       lastX: event.clientX,
@@ -138,8 +139,29 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   }
 
   /**
-   * A main-button mouse press on a header, outside its controls and resize handle, while the
-   * grid reorders columns and no other gesture runs.
+   * What a press on `cell` moves: the column of a header, or the group of a group cell from its
+   * first shown column (#447, D9); null for any other cell.
+   */
+  private unitPressed(cell: HTMLElement): MoveUnit | null {
+    const resolved = this.port.columnModel.resolved();
+    if (cell.dataset['row'] === '0') {
+      const column = resolved[Number(cell.dataset['col'])];
+      return column ? { kind: 'column', id: column.id } : null;
+    }
+    const key = cell.dataset['wjGridGroup'];
+    const group = this.port.columnModel
+      .headerPlan()
+      .groupRows.flat()
+      .find((item) => item.kind === 'group' && item.key === key);
+    const origin = group && resolved[group.firstColumn];
+    return group?.kind === 'group' && origin
+      ? { kind: 'group', groupId: group.groupId, originId: origin.id }
+      : null;
+  }
+
+  /**
+   * A main-button mouse press on a header or a group cell, outside its controls and resize
+   * handle, while the grid reorders columns and no other gesture runs.
    */
   private canStartPress(event: PointerEvent, cell: HTMLElement): boolean {
     return (
@@ -148,7 +170,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       event.isPrimary &&
       this.port.reorderColumns() &&
       !this.port.gestures.busy() &&
-      cell.dataset['row'] === '0' &&
+      (cell.dataset['row'] === '0' || cell.dataset['wjGridGroup'] !== undefined) &&
       !(event.target as Element).closest('[data-wj-grid-no-sort], .resize-handle')
     );
   }
@@ -253,9 +275,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   cancelColumnDrag(): void {
     const press = this.endColumnPress();
     if (press) {
-      this.port.announcer.announce(
-        this.port.intl.texts().moveCancelled(...this.port.moving.placeOf(press.columnId)),
-      );
+      this.port.announcer.announce(this.port.moving.unitText('cancelled', press.unit));
     }
   }
 
@@ -282,9 +302,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   /** Writes the order with the unit moved to `target`, once, and announces its place. */
   private dropUnit(press: { unit: MoveUnit; columnId: string }, target: MoveTarget): void {
     this.port.columnModel.move([...this.port.columnModel.orderWith(press.unit, target)]);
-    this.port.announcer.announce(
-      this.port.intl.texts().columnMoved(...this.port.moving.placeOf(press.columnId)),
-    );
+    this.port.announcer.announce(this.port.moving.unitText('moved', press.unit));
   }
 
   /**

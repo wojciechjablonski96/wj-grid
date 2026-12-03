@@ -2,6 +2,8 @@ import { computed, signal } from '@angular/core';
 import { GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
+import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { MoveUnit, nearestPlacement, originOf } from '../../core/logic/column-moves';
 import {
   HeaderBounds,
@@ -11,8 +13,8 @@ import {
   sameShown,
 } from '../../core/logic/column-order';
 import { pinSideOf } from '../../core/logic/pin-layout';
-import type { MoveModePort } from '../../core/contracts/move-mode-port';
-import { MoveItemId, moveMenuItems } from './move-menu-items';
+import type { MoveModePort, UnitTextKind } from '../../core/contracts/move-mode-port';
+import { MoveItemId, moveMenuItems, movedGroupOf } from './move-menu-items';
 
 /**
  * Keyboard move mode: moving the focused column with the arrow keys, through its legal places
@@ -91,35 +93,87 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     ];
   }
 
-  /** Move column never gives a column a menu on its own. */
-  offersItems(): boolean {
-    return false;
+  /**
+   * A grouped column gets a menu with `reorderColumns`, for its Move group items (#447, D7);
+   * Move column alone never gives one.
+   */
+  offersItems(column: WjGridColumn<T>): boolean {
+    return this.port.reorderColumns() && this.chainOf(column.id).length > 0;
   }
 
-  /** Move column, with `reorderColumns`. */
-  menuItems(): readonly MenuItem[] {
+  /** Move column, then Move group for each group of the column's chain, innermost first. */
+  menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[] {
+    const groups = this.port.reorderColumns()
+      ? this.chainOf(column.id)
+          .slice()
+          .reverse()
+          .map((groupId) => ({
+            groupId,
+            header: this.port.columnModel.groupHeaderOf(groupId),
+            movable:
+              this.port.columnModel.legalPlacements(groupUnit(groupId, column.id)).length > 1,
+          }))
+      : [];
     return moveMenuItems(
       this.port.reorderColumns(),
       this.port.columnModel.resolved().length,
+      groups,
       this.port.intl.texts(),
     );
   }
 
   runMenuItem(columnId: string, id: string): void {
-    if ((id as MoveItemId) === 'move') {
-      this.enterMoveMode(columnId);
+    const groupId = movedGroupOf(id);
+    if (groupId !== null) {
+      this.enterMoveMode(groupUnit(groupId, columnId));
+    } else if ((id as MoveItemId) === 'move') {
+      this.enterMoveMode({ kind: 'column', id: columnId });
     }
   }
 
-  /** Move column: focus is back on the header, which stays in place until a key. */
-  enterMoveMode(columnId: string): void {
+  /** Move column or Move group: focus is back on the origin header; nothing moves until a key. */
+  enterMoveMode(unit: MoveUnit): void {
     this.port.cellTooltip.hideTooltip();
-    const unit: MoveUnit = { kind: 'column', id: columnId };
     this.unitInMode.set(unit);
     this.port.columnModel.previewMove({ unit, target: null });
-    this.port.announcer.announceLater(() =>
-      this.port.intl.texts().moveStarted(...this.placeOf(columnId)),
-    );
+    this.port.announcer.announceLater(() => this.unitText('started', unit));
+  }
+
+  /** The column's group chain, outermost first; empty for a column in no group. */
+  private chainOf(columnId: string): readonly string[] {
+    return this.port.columnModel.moveGroups().chains.get(columnId) ?? [];
+  }
+
+  /**
+   * What is said of the unit where it is shown: a column by its header and position, a group by
+   * its header and the span of its shown columns (#447, § 7).
+   */
+  unitText(kind: UnitTextKind, unit: MoveUnit): string {
+    const texts = this.port.intl.texts();
+    if (unit.kind === 'column') {
+      const place = this.placeOf(unit.id);
+      return {
+        started: texts.moveStarted,
+        position: texts.columnPosition,
+        moved: texts.columnMoved,
+        cancelled: texts.moveCancelled,
+      }[kind](...place);
+    }
+    const shownIds = this.port.columnModel.shownIdsOf(unit);
+    const resolved = this.port.columnModel.resolved();
+    const first = resolved.findIndex((column) => shownIds.has(column.id));
+    const place = [
+      this.port.columnModel.groupHeaderOf(unit.groupId),
+      shownIds.size,
+      first + 1,
+      resolved.length,
+    ] as const;
+    return {
+      started: texts.groupMoveStarted,
+      position: texts.groupPosition,
+      moved: texts.groupMoved,
+      cancelled: texts.groupMoveCancelled,
+    }[kind](...place);
   }
 
   /** A key in move mode, through the key table. */
@@ -132,13 +186,10 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     if (result.preventDefault) {
       event.preventDefault();
     }
-    const texts = this.port.intl.texts();
     switch (result.effect) {
       case 'step':
         this.showMoveAt(mode.unit, result.target);
-        this.port.announcer.announceLater(() =>
-          texts.columnPosition(...this.placeOf(mode.columnId)),
-        );
+        this.port.announcer.announceLater(() => this.unitText('position', mode.unit));
         break;
       case 'limit':
         this.port.announcer.announce(this.limitText(mode.unit, event));
@@ -146,11 +197,12 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
       case 'confirm':
         this.confirmMove();
         break;
-      case 'cancel':
+      case 'cancel': {
         this.showMoveAt(mode.unit, null);
         this.leave();
-        this.port.announcer.announce(texts.moveCancelled(...this.placeOf(mode.columnId)));
+        this.port.announcer.announce(this.unitText('cancelled', mode.unit));
         break;
+      }
     }
   }
 
@@ -160,7 +212,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
    */
   private limitText(unit: MoveUnit, key: KeyboardEvent): string {
     const texts = this.port.intl.texts();
-    const position = texts.columnPosition(...this.placeOf(originOf(unit)));
+    const position = this.unitText('position', unit);
     const direction = limitDirection(key, this.port.isRtl());
     const group = direction && this.port.columnModel.limitGroupHeader(unit, direction);
     return group ? `${position}, ${texts.keptInGroup(group)}` : position;
@@ -202,7 +254,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
       cell.dataset['row'] === '0'
         ? this.port.columnModel.resolved()[Number(cell.dataset['col'])]
         : undefined;
-    if (!column || column.id === originOf(unit)) {
+    if (!column || this.port.columnModel.movingIds().has(column.id)) {
       return;
     }
     const placements = this.port.columnModel.legalPlacements(unit);
@@ -266,13 +318,16 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     this.leave();
     if (changed) {
       this.port.columnModel.move([...shown]);
-      this.port.announcer.announce(
-        this.port.intl.texts().columnMoved(...this.placeOf(mode.columnId)),
-      );
+      this.port.announcer.announce(this.unitText('moved', mode.unit));
     } else {
       this.port.announcer.cancel();
     }
   }
+}
+
+/** The unit of the column's group `groupId`, moved from that column. */
+function groupUnit(groupId: string, originId: string): MoveUnit {
+  return { kind: 'group', groupId, originId };
 }
 
 /** Move mode as the grid reads it. */

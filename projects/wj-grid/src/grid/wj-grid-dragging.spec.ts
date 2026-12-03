@@ -17,6 +17,7 @@ import {
   pointer,
   gridElement,
   frames,
+  groupCell,
   inMoveMode,
   inResizeMode,
   useGrid,
@@ -243,6 +244,66 @@ describe('WjGrid mouse drag: kept groups (#447)', () => {
 
     expect(headers().filter((text) => text !== 'Contact')).toEqual(['Age', 'Id', 'Name', 'City']);
     expect(host.order()).toEqual(['age', 'id', 'name', 'city']);
+  });
+
+  /** Presses the mouse on the group cell `name` (or a part of it) and moves it to `x`. */
+  async function grabGroup(name: string, x: number, part?: string): Promise<HTMLElement> {
+    const cell = groupCell(name);
+    const target = part ? cell.querySelector<HTMLElement>(part)! : cell;
+    const rect = cell.getBoundingClientRect();
+    const start = rect.left + rect.width / 2;
+    pointer(target, 'pointerdown', start);
+    pointer(cell, 'pointermove', start + Math.sign(x - start) * 2);
+    pointer(cell, 'pointermove', x);
+    await settle();
+    return cell;
+  }
+
+  it('a press on a group cell drags the whole group (D9)', async () => {
+    await setUpContact();
+
+    const cell = await grabGroup('Contact', quarter('City', 'right'));
+    expect(dragging()).toBe(true);
+    expect(groupCell('Contact').classList.contains('moving')).toBe(false);
+    await release(cell, quarter('City', 'right'));
+
+    expect(headers().filter((text) => text !== 'Contact')).toEqual(['Name', 'City', 'Age', 'Id']);
+    expect(host.order()).toEqual(['name', 'city', 'age', 'id']);
+    expect(announcement()).toBe(T.groupMoved('Contact', 2, 3, 4));
+  });
+
+  it('carries the hidden members of a collapsed group (CUJ 4)', async () => {
+    await setUp((h) => {
+      keepContact(h);
+      h.columns.update((columns) =>
+        columns.map((column) => (column.id === 'id' ? { ...column, showWhen: 'open' } : column)),
+      );
+    });
+    await frames(3);
+    expect(headers()).not.toContain('Id');
+
+    await release(await grabGroup('Contact', quarter('City', 'right')), quarter('City', 'right'));
+
+    expect(host.order()).toEqual(['name', 'city', 'age', 'id']);
+  });
+
+  it('a press on the collapse toggle never drags, and a drag never toggles', async () => {
+    await setUp((h) => {
+      keepContact(h);
+      h.columns.update((columns) =>
+        columns.map((column) => (column.id === 'id' ? { ...column, showWhen: 'open' } : column)),
+      );
+    });
+    await frames(3);
+
+    const fromToggle = await grabGroup('Contact', quarter('City', 'right'), '.group-toggle');
+    expect(dragging()).toBe(false);
+    pointer(fromToggle, 'pointerup', quarter('City', 'right'));
+    await settle();
+
+    await release(await grabGroup('Contact', quarter('Name', 'left')), quarter('Name', 'left'));
+    expect(host.order()).toEqual(['age', 'id', 'name', 'city']);
+    expect(groupCell('Contact').getAttribute('aria-expanded')).toBe('false');
   });
 });
 

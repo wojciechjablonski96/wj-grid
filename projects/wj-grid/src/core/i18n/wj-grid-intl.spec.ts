@@ -71,6 +71,35 @@ describe('text sets', () => {
     expect(WJ_GRID_IT.texts.keptInGroup('Contatti')).toBe('resta nel gruppo Contatti');
   });
 
+  it('places a moved group by one column or a range of columns (#447)', () => {
+    const en = WJ_GRID_EN.texts;
+    const italian = WJ_GRID_IT.texts;
+
+    expect(en.menuMoveGroup('Contact')).toBe('Move group Contact');
+    expect(en.groupPosition('Contact', 1, 2, 5)).toBe('Group Contact, column 2 of 5');
+    expect(en.groupMoved('Contact', 2, 2, 5)).toBe('Group Contact moved to columns 2 to 3 of 5');
+    expect(en.groupMoveCancelled('Contact', 1, 2, 5)).toBe(
+      'Move cancelled, group Contact stays in column 2 of 5',
+    );
+    expect(en.groupMoveStarted('Contact', 2, 1, 5)).toContain('columns 1 to 2 of 5');
+    expect(italian.menuMoveGroup('Contatti')).toBe('Sposta gruppo Contatti');
+    expect(italian.groupPosition('Contatti', 2, 2, 5)).toBe(
+      'Gruppo Contatti, colonne da 2 a 3 di 5',
+    );
+    expect(italian.groupMoved('Contatti', 1, 2, 5)).toBe(
+      'Gruppo Contatti spostato alla colonna 2 di 5',
+    );
+    expect(italian.groupMoved('Contatti', 2, 2, 5)).toBe(
+      'Gruppo Contatti spostato alle colonne da 2 a 3 di 5',
+    );
+    expect(italian.groupMoveCancelled('Contatti', 1, 2, 5)).toBe(
+      'Spostamento annullato, il gruppo Contatti resta nella colonna 2 di 5',
+    );
+    expect(italian.groupMoveCancelled('Contatti', 2, 2, 5)).toContain(
+      'nelle colonne da 2 a 3 di 5',
+    );
+  });
+
   it('announces a toggled group with a plural count of its shown columns (#264)', () => {
     expect(WJ_GRID_EN.texts.groupExpanded('Shift', 3)).toBe('Shift expanded, 3 columns shown');
     expect(WJ_GRID_EN.texts.groupCollapsed('Shift', 1)).toBe('Shift collapsed, 1 column shown');

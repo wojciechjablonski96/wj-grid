@@ -1,7 +1,13 @@
 # wj-grid #264: column groups (multi-level and collapsible headers)
 
 - **Author:** Wojciech Jablonski
-- **Status:** Draft, revised after the EGM review of 2026-12-01
+- **Status:** Implemented
+- **Amended by #447** ([design 447](./wj-grid-447-keep-together-group-moves.md), § 10): D10 and D11, a mouse press on a group cell can drag the
+  group (through `[data-wj-grid-group]`), still with no sort, resize or menu; § 10 (Moving row),
+  a column cannot leave a kept group and move mode stops at a kept group's edge; § 11, a group
+  cell triggers the drag; the #447 Non-Goal is done; the drag part of the rejected alternative
+  "Group cells that answer column features" is taken. § 5, § 7 and the Header menu row are
+  unchanged.
 - **Date:** 2026-12-01
 - **Issue:** [#264](https://github.com/wojciechjablonski96/rota/issues/264); follow-ups
   [#447](https://github.com/wojciechjablonski96/rota/issues/447),

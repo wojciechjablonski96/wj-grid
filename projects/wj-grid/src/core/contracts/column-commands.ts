@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { HeaderPlan } from '../logic/column-groups';
-import type { MoveUnit, Placement } from '../logic/column-moves';
+import type { MoveGroups, MoveUnit, Placement } from '../logic/column-moves';
 import type { MoveDirection, MoveTarget } from '../logic/column-order';
 import type { PinLayout } from '../logic/pin-layout';
 import type { WjGridResolvedColumn } from '../logic/resolve-column';
@@ -64,7 +64,13 @@ export interface ColumnReads<T> {
   readonly pinLayout: Signal<PinLayout>;
   /** The group rows over the shown columns (#264). */
   readonly headerPlan: Signal<HeaderPlan>;
+  /** The group chains of the declared columns and the kept groups (#447). */
+  readonly moveGroups: Signal<MoveGroups>;
   headerOf(columnId: string): string;
+  /** The shown ids `unit` moves, from the arranged order (#447). */
+  shownIdsOf(unit: MoveUnit): ReadonlySet<string>;
+  /** A declared group's header, else its id (#447). */
+  groupHeaderOf(groupId: string): string;
   /** The arranged order with `unit` moved to `target`; the arranged order itself without one. */
   orderWith(unit: MoveUnit | null, target: MoveTarget | null): readonly string[];
   /** The places a unit can go, in logical order, its own place (`target: null`) included. */

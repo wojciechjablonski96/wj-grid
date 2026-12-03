@@ -187,6 +187,9 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** The shown ids of the unit being moved, outlined in the header; empty outside a move. */
   readonly movingIds = this.arrangement.movingIds;
 
+  /** The group chains of the declared columns and the kept groups (#447). */
+  readonly moveGroups = this.arrangement.moveGroups;
+
   /** The order shown: the effective one, with the pending move of move mode applied. */
   readonly displayOrder = this.arrangement.displayOrder;
 
@@ -334,6 +337,16 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** A declared column's header, else its id (an unknown id of a sort key, say). */
   headerOf(columnId: string): string {
     return this.columns().find((column) => column.id === columnId)?.header ?? columnId;
+  }
+
+  /** The shown ids `unit` moves, from the arranged order (#447). */
+  shownIdsOf(unit: MoveUnit): ReadonlySet<string> {
+    return this.arrangement.shownIdsOf(unit);
+  }
+
+  /** A declared group's header, else its id (#447). */
+  groupHeaderOf(groupId: string): string {
+    return this.arrangement.groupHeaderOf(groupId);
   }
 
   /**

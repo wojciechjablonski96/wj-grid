@@ -1,5 +1,6 @@
 import { Signal, afterNextRender, effect } from '@angular/core';
 import { PlannedGroup, chainOf } from '../core/logic/column-groups';
+import { MoveGroups, isArranged } from '../core/logic/column-moves';
 import { duplicateIds } from '../core/logic/column-order';
 import { usableWidth } from '../core/logic/resize-width';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
@@ -25,7 +26,7 @@ export interface DevWarningInputs<T> {
 /**
  * Warns, in dev mode, about inputs the grid corrects or ignores: duplicate row keys, widths it
  * ignores or clamps, a repeated order, a hidden column the user cannot show, column groups it
- * cannot draw, a `showWhen` it ignores, no accessible name.
+ * cannot draw, a `showWhen` it ignores, a kept group the declared columns split, no accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -43,6 +44,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfUnhideableHiddenColumn(inputs, warnOnce);
   warnOfBadColumnGroups(inputs, warnOnce);
   warnOfIgnoredShowWhen(inputs, warnOnce);
+  warnOfSplitKeptGroups(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -162,6 +164,49 @@ function warnOfIgnoredShowWhen<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
   });
 }
 
+/** A kept group the declared column order splits (#447, § 9): each group once. */
+function warnOfSplitKeptGroups<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    for (const problem of splitKeptGroupProblems(inputs.columns(), inputs.columnGroups())) {
+      warnOnce(problem.key, problem.message);
+    }
+  });
+}
+
+/**
+ * Each kept group whose columns do not form one run in the declared column order, every column
+ * unpinned. A saved `order` is user data and never warns.
+ */
+export function splitKeptGroupProblems<T>(
+  columns: readonly WjGridColumn<T>[],
+  groups: readonly WjGridColumnGroup[],
+): readonly Warning[] {
+  const planned = new Map<string, PlannedGroup>();
+  const kept = new Set<string>();
+  for (const group of groups) {
+    if (!planned.has(group.id)) {
+      planned.set(group.id, { header: group.header, parent: group.parent });
+      if (group.keepTogether) {
+        kept.add(group.id);
+      }
+    }
+  }
+  const chains = new Map(
+    columns.map((column) => [column.id, chainOf(column.columnGroup, planned)]),
+  );
+  const order = columns.map((column) => column.id);
+  const unpinned = new Map();
+  return [...kept]
+    .filter((groupId) => {
+      const one: MoveGroups = { chains, kept: new Set([groupId]) };
+      return !isArranged(order, one, unpinned);
+    })
+    .map((groupId) => ({
+      key: `kept-group-split:${groupId}`,
+      message: `wj-grid: the columns of kept column group "${groupId}" are not declared next to each other; the grid shows them in one run.`,
+    }));
+}
+
 /**
  * The always-shown column with a `showWhen` (it is never hidden), and a group whose columns all
  * hide in one of its states (collapse does not apply to it).
@@ -214,7 +259,7 @@ export function columnGroupProblems<T>(
     if (byId.has(group.id)) {
       problems.push({
         key: `group-duplicate:${group.id}`,
-        message: `wj-grid: column group "${group.id}" is declared twice; the first wins.`,
+        message: `wj-grid: column group "${group.id}" is declared twice; the first wins, including keepTogether.`,
       });
     } else {
       byId.set(group.id, { header: group.header, parent: group.parent });

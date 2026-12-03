@@ -73,7 +73,8 @@ What `public-api.ts` exports:
   `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowHeader`, `hideBelow`,
   `visible`, `hideable`, `sortable`, `compare`, `columnGroup`).
 - `WjGridColumnGroup` (`core/model/wj-grid-column-group.ts`): a column group (`id`, `header`,
-  `parent?`); a column joins its innermost group through `columnGroup` (#264).
+  `parent?`, `initiallyOpen?`, `keepTogether?`); a column joins its innermost group through
+  `columnGroup` (#264). A kept group (`keepTogether`, #447) stays in one run when columns move.
 - Column presets (spread, grid-wide `map`) are an app pattern documented in the TSDoc of
   `WjGridColumn`, not package API.
 - `WjGridIntl` (`core/i18n/wj-grid-intl.ts`): root service with computed `texts` and `locale`, and
@@ -94,9 +95,10 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `ColumnResizing` (`features/resizing/column-resizing.ts`): handle drag, double-click fit, keyboard
   resize mode, width resets; a `GestureOwner`. It delegates the press to `HandleDrag` (with `Press`,
   `features/resizing/press.ts`), resize mode to `ResizeMode` and the width math to `ResizeWidths`.
-- `MoveMode` (`features/reordering/move-mode.ts`): keyboard and click column move mode; `placeOf`,
-  `confirmMove`; a `GestureOwner`.
-- `ColumnDrag` (`features/reordering/column-drag.ts`): mouse drag of a header, inside its pin side;
+- `MoveMode` (`features/reordering/move-mode.ts`): keyboard and click move mode of a column or a
+  group (#447); `placeOf`, `unitText`, `confirmMove`; a `GestureOwner`.
+- `ColumnDrag` (`features/reordering/column-drag.ts`): mouse drag of a header or a group cell
+  (#447), inside its pin side;
   `columnDrag` and `dropLine` signals; a `GestureOwner`. Its press is `ColumnPress`
   (`features/reordering/column-press.ts`).
 - `GestureList` (`grid/gestures.ts`): the three gesture owners; `register`, `current`, `busy`,
@@ -303,7 +305,7 @@ The grid is in one mode at a time. What a key does in each mode:
   origin column or to its leaf header, Left and Right to the previous or next group cell of the
   row, Home and End to the row's first and last; Up on a leaf header goes to its innermost
   group; Ctrl+Home goes to the top-left header cell. Sort, menu, resize and move keys do
-  nothing on a group cell.
+  nothing on a group cell; Move group is in the menu of its columns (#447).
 - **Resize press or column press** (a pointer is down): Escape cancels, and every other key
   waits.
 - **Header menu and column chooser**: their own popovers handle their keys (see their READMEs).
@@ -373,8 +375,9 @@ handle the keys inside their own popovers. The specs marked
   only; moving never changes a column's group, only `columns` does. The header plan and the
   widths are derived from data only, never from the DOM. Data row indices do not depend on the
   number of header rows. A group with no shown column is not drawn. A group cell triggers no
-  column feature (sort, resize, move, menu, drag) and carries `data-wj-grid-group` (its
-  fragment key), never `data-wj-grid-cell`. `GridFocus` writes group focus too.
+  column feature (sort, resize, menu) and carries `data-wj-grid-group` (its fragment key),
+  never `data-wj-grid-cell`. `GridFocus` writes group focus too. Amended by #447: a mouse press
+  on a group cell drags the group, and in move mode a click on one confirms.
 - `nextCell`: logical row 0 is the header; arrows clamp and never wrap, Left/Right swap in RTL;
   Alt+key is left to the content; PageUp never goes from a data row to the header.
 - The always-shown column (`alwaysShown`: the first `rowHeader` column, else the first declared
@@ -391,6 +394,7 @@ handle the keys inside their own popovers. The specs marked
   - a `widths` entry is not a positive number (ignored) or lies outside the column's bounds
     (clamped);
   - `order` repeats an id (the first wins);
+  - the columns of a kept group are not declared next to each other (#447);
   - a column has `visible: false` but the user cannot hide it (it is shown).
 - `effectiveOrder` keeps saved ids (deduplicated, unknown ids in place) and slots missing declared
   columns next to their declared neighbours; `regather` then gathers each kept group in one run

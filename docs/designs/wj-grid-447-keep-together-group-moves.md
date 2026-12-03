@@ -1,7 +1,7 @@
 # wj-grid #447: column groups that stay together, and group moves
 
 - **Author:** Wojciech Jablonski
-- **Status:** Draft
+- **Status:** Implemented
 - **Date:** 2026-12-02
 - **Issue:** [#447](https://github.com/wojciechjablonski96/rota/issues/447); related
   [#449](https://github.com/wojciechjablonski96/rota/issues/449) (group header menu),

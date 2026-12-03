@@ -88,6 +88,29 @@ export interface WjGridTexts {
    * chooser move button it disables (#447).
    */
   readonly keptInGroup: (group: string) => string;
+  /** The menu item that starts move mode on the column's group (#447). */
+  readonly menuMoveGroup: (group: string) => string;
+  /**
+   * Announced when move mode starts on a group, with the place of its shown columns: `span`
+   * columns from `position`, of `count` shown (#447).
+   */
+  readonly groupMoveStarted: (
+    group: string,
+    span: number,
+    position: number,
+    count: number,
+  ) => string;
+  /** Announced after each step of a group in move mode, and again at a limit (#447). */
+  readonly groupPosition: (group: string, span: number, position: number, count: number) => string;
+  /** Announced when move mode ends with the group at a new place (#447). */
+  readonly groupMoved: (group: string, span: number, position: number, count: number) => string;
+  /** Announced when move mode on a group is cancelled (#447). */
+  readonly groupMoveCancelled: (
+    group: string,
+    span: number,
+    position: number,
+    count: number,
+  ) => string;
   /** The menu item that hides the column. */
   readonly menuHide: string;
   /** The menu item that opens the column chooser. */
@@ -166,6 +189,22 @@ function itColumnsShown(count: number): string {
     : `${count} colonne mostrate`;
 }
 
+/** "column 2", "columns 2 to 4": the shown columns of a group (#447). */
+function columnsEn(span: number, position: number): string {
+  return span === 1 ? `column ${position}` : `columns ${position} to ${position + span - 1}`;
+}
+
+/** Italian articles before "colonna" and "colonne", with the preposition they follow. */
+const IT_ARTICLES = { none: ['', ''], to: ['alla ', 'alle '], in: ['nella ', 'nelle '] } as const;
+
+/** "colonna 2", "alle colonne da 2 a 4": the shown columns of a group (#447). */
+function columnsIt(span: number, position: number, preposition: keyof typeof IT_ARTICLES): string {
+  const [one, many] = IT_ARTICLES[preposition];
+  return span === 1
+    ? `${one}colonna ${position}`
+    : `${many}colonne da ${position} a ${position + span - 1}`;
+}
+
 /** English, the grid's default. */
 export const WJ_GRID_EN: WjGridTextSet = {
   locale: 'en',
@@ -211,6 +250,15 @@ export const WJ_GRID_EN: WjGridTextSet = {
     moveCancelled: (header, position, count) =>
       `Move cancelled, ${header} stays in column ${position} of ${count}`,
     keptInGroup: (group) => `stays in group ${group}`,
+    menuMoveGroup: (group) => `Move group ${group}`,
+    groupMoveStarted: (group, span, position, count) =>
+      `Moving group ${group}, ${columnsEn(span, position)} of ${count}. Arrows move, Enter keeps, Escape cancels`,
+    groupPosition: (group, span, position, count) =>
+      `Group ${group}, ${columnsEn(span, position)} of ${count}`,
+    groupMoved: (group, span, position, count) =>
+      `Group ${group} moved to ${columnsEn(span, position)} of ${count}`,
+    groupMoveCancelled: (group, span, position, count) =>
+      `Move cancelled, group ${group} stays in ${columnsEn(span, position)} of ${count}`,
     menuHide: 'Hide column',
     menuColumns: 'Columns…',
     menuPinLeft: 'Pin left',
@@ -287,6 +335,15 @@ export const WJ_GRID_IT: WjGridTextSet = {
     moveCancelled: (header, position, count) =>
       `Spostamento annullato, ${header} resta nella colonna ${position} di ${count}`,
     keptInGroup: (group) => `resta nel gruppo ${group}`,
+    menuMoveGroup: (group) => `Sposta gruppo ${group}`,
+    groupMoveStarted: (group, span, position, count) =>
+      `Spostamento del gruppo ${group}, ${columnsIt(span, position, 'none')} di ${count}. Le frecce spostano, Invio conferma, Esc annulla`,
+    groupPosition: (group, span, position, count) =>
+      `Gruppo ${group}, ${columnsIt(span, position, 'none')} di ${count}`,
+    groupMoved: (group, span, position, count) =>
+      `Gruppo ${group} spostato ${columnsIt(span, position, 'to')} di ${count}`,
+    groupMoveCancelled: (group, span, position, count) =>
+      `Spostamento annullato, il gruppo ${group} resta ${columnsIt(span, position, 'in')} di ${count}`,
     menuHide: 'Nascondi colonna',
     menuColumns: 'Colonne…',
     menuPinLeft: 'Fissa a sinistra',

@@ -2,16 +2,18 @@
 
 ## Overview
 
-Two ways to move a column, both only with `reorderColumns`:
+Two ways to move a unit, a column or a group (#447), both only with `reorderColumns`:
 
-- `MoveMode` (`move-mode.ts`) is move mode. Move column in the header menu enters it. Arrows
-  or a click then place the column, and Enter, Tab or a focus-out confirm.
-- `ColumnDrag` (`column-drag.ts`) drags a header with the mouse. It handles the threshold, the
+- `MoveMode` (`move-mode.ts`) is move mode. Move column, or Move group for each group of the
+  column's chain (innermost first), in the header menu enters it. Arrows or a click then place
+  the unit, and Enter, Tab or a focus-out confirm.
+- `ColumnDrag` (`column-drag.ts`) drags a header, or a group cell with its shown columns, with
+  the mouse. It handles the threshold, the
   drop line, edge scroll and every way a drag is cancelled. Its press is `ColumnPress`
   (`column-press.ts`).
 
 Each owns its gesture. `ColumnModel` owns the move preview and the `order` model.
-`moveMenuItems` (`move-menu-items.ts`) builds the Move column item.
+`moveMenuItems` (`move-menu-items.ts`) builds the Move column and Move group items.
 
 ## Interface
 
@@ -23,7 +25,10 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
     `onPointerDownElsewhere`;
   - `enterMoveMode`, `onMoveClick`, `confirmMove`, and `placeOf`, the place of a column as it is
     announced;
-  - a `MenuContributor`, fourth in menu order: Move column.
+  - `unitText`, what is announced of a unit: a column by its position, a group by the span
+    of its shown columns;
+  - a `MenuContributor`, fourth in menu order: Move column, then Move group; a grouped
+    column gets a menu with `reorderColumns` even with nothing else in it.
 - `ColumnDrag`:
   - built with `ColumnDragPort<T>` (`../../core/contracts/column-drag-port.ts`): the host, the
     texts, the announcer, `reorderColumns`, the root font size, the scroll position, the
@@ -48,10 +53,12 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
   - Space, Shift+F10 and modified keys do nothing (`isIgnoredInModalMode`,
     `../../core/logic/mode-keys.ts`, shared with resize mode).
 - A click in move mode that ends a pan (`isPan`) or chose Move column in the menu
-  (`isInsideMenu`) leaves the mode on; any other click places the column
+  (`isInsideMenu`) leaves the mode on; a click on a group cell or on a header of the unit
+  confirms where it is (#447); any other click places the unit
   (`placeFromHeaderClick`, at the nearest legal place, `nearestPlacement`) and confirms. A drag
   drops at the nearest legal place too, and draws its line only there.
-- A mouse press on a header drags only past `DRAG_THRESHOLD` (4 px).
+- A mouse press on a header or a group cell drags only past `DRAG_THRESHOLD` (4 px); a press
+  on a collapse toggle never drags. A group move ends silently when its origin column hides.
 - During a press Escape ends the press, or cancels its drag with an announcement. Either way the
   click that follows does not sort. A host resize also cancels a drag.
 - A drag of a stuck column never scrolls the grid. A drag of a scrolling column scrolls from the

@@ -191,15 +191,8 @@ describe('WjGrid column groups (#264)', () => {
     expect(headerRow(1).contains(headerCell('Name'))).toBe(true);
   });
 
-  describe('a press on a group header confirms a mode (D10)', () => {
-    async function startFromMenu(name: string, label: string): Promise<void> {
-      headerCell(name).focus();
-      await settle();
-      await press('{Alt>}{ArrowDown}{/Alt}');
-      await userEvent.click(item(label));
-      await settle();
-    }
-
+  // Amended by #447: outside a mode a mouse press on a group cell can drag the group.
+  describe('a press on a group header confirms a mode (D10, amended by #447)', () => {
     it('confirms move mode, keeping the order shown and sorting nothing', async () => {
       await setUp();
       await startFromMenu('Phone', T.menuMove);
@@ -226,6 +219,15 @@ describe('WjGrid column groups (#264)', () => {
     });
   });
 });
+
+/** Chooses the menu item `label` from the menu of the header `name`. */
+async function startFromMenu(name: string, label: string): Promise<void> {
+  headerCell(name).focus();
+  await settle();
+  await press('{Alt>}{ArrowDown}{/Alt}');
+  await userEvent.click(item(label));
+  await settle();
+}
 
 /** CUJ 5: "Shift" shows Start and End when open, Break always, Hours when closed. */
 @Component({
@@ -465,5 +467,113 @@ describe('WjGrid kept column groups (#447)', () => {
     await settle();
     expect(leaves()).toEqual(['Phone', 'Email', 'Name', 'Start', 'End']);
     expect(kept.writes).toEqual([]);
+  });
+});
+
+/** CUJ 5: "Person" (kept) holds "Contact" and "Address", neither kept. */
+@Component({
+  imports: [WjGrid],
+  template: `
+    <wj-grid
+      ariaLabel="People"
+      [style.height.rem]="20"
+      [style.width.rem]="60"
+      [columns]="columns"
+      [columnGroups]="groups"
+      [rows]="rows"
+      [rowId]="rowId"
+      [reorderColumns]="true"
+      [(order)]="order"
+    />
+  `,
+})
+class NestedHost {
+  readonly columns: readonly WjGridColumn<Item>[] = [
+    column('name', 'Name'),
+    column('phone', 'Phone', 'contact'),
+    column('email', 'Email', 'contact'),
+    column('street', 'Street', 'address'),
+    column('city', 'City', 'address'),
+    column('notes', 'Notes'),
+  ];
+  readonly groups: readonly WjGridColumnGroup[] = [
+    { id: 'person', header: 'Person', keepTogether: true },
+    { id: 'contact', header: 'Contact', parent: 'person' },
+    { id: 'address', header: 'Address', parent: 'person' },
+  ];
+  readonly rows: Item[] = Array.from({ length: 5 }, (_, id) => ({ id }));
+  readonly rowId = (row: Item): number => row.id;
+  readonly order = signal<readonly string[]>([]);
+}
+
+describe('WjGrid group moves (#447)', () => {
+  /** The leaf headers: the last header row. */
+  function leaves(): string[] {
+    return Array.from(
+      grid.querySelectorAll<HTMLElement>('[data-wj-grid-cell][data-row="0"]'),
+      (cell) => cell.textContent!.trim(),
+    );
+  }
+
+  it('offers Move group for each group of the chain, innermost first', async () => {
+    const fixture = TestBed.createComponent(NestedHost);
+    useGrid(fixture);
+    await settle();
+    grid = gridElement();
+    headerCell('Phone').focus();
+    await settle();
+    await press('{Alt>}{ArrowDown}{/Alt}');
+
+    expect(item(T.menuMoveGroup('Contact'))).toBeTruthy();
+    expect(item(T.menuMoveGroup('Person'))).toBeTruthy();
+    const labels = Array.from(document.querySelectorAll('[role=menuitem]'), (node) =>
+      node.textContent!.trim(),
+    );
+    expect(labels.indexOf(T.menuMoveGroup('Contact'))).toBeLessThan(
+      labels.indexOf(T.menuMoveGroup('Person')),
+    );
+    await press('{Escape}');
+  });
+
+  it('moves a group only inside its nearest kept ancestor (CUJ 5)', async () => {
+    const fixture = TestBed.createComponent(NestedHost);
+    useGrid(fixture);
+    await settle();
+    grid = gridElement();
+    await startFromMenu('Phone', T.menuMoveGroup('Contact'));
+
+    // Address is not kept: Contact steps one column at a time, across it.
+    await press('{ArrowRight}');
+    expect(leaves()).toEqual(['Name', 'Street', 'Phone', 'Email', 'City', 'Notes']);
+    await press('{ArrowRight}');
+    expect(leaves()).toEqual(['Name', 'Street', 'City', 'Phone', 'Email', 'Notes']);
+    await press('{End}');
+    expect(leaves()).toEqual(['Name', 'Street', 'City', 'Phone', 'Email', 'Notes']);
+    await expect.poll(announcement).toContain(T.keptInGroup('Person'));
+
+    await press('{Enter}');
+    expect(fixture.componentInstance.order()).toEqual([
+      'name',
+      'street',
+      'city',
+      'phone',
+      'email',
+      'notes',
+    ]);
+  });
+
+  it('a plain group the user split moves only the fragment of its origin', async () => {
+    await setUp();
+    await startFromMenu('Phone', T.menuMove);
+    await press('{ArrowRight}');
+    await press('{ArrowRight}');
+    await press('{Enter}');
+    expect(leaves()).toEqual(['Name', 'Email', 'Start', 'Phone', 'End']);
+
+    await startFromMenu('Email', T.menuMoveGroup('Contact'));
+    await press('{ArrowLeft}');
+    await press('{Enter}');
+
+    expect(leaves()).toEqual(['Email', 'Name', 'Start', 'Phone', 'End']);
   });
 });

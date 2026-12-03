@@ -78,8 +78,7 @@ export class ColumnArrangement {
     if (!preview) {
       return NOTHING_MOVING;
     }
-    const shown = this.inputs.shownIds();
-    return new Set(this.idsOf(preview.unit).filter((id) => shown.has(id)));
+    return this.shownIdsOf(preview.unit);
   });
 
   /** The order shown: the arranged one, with the pending move applied. */
@@ -132,7 +131,18 @@ export class ColumnArrangement {
       this.inputs.sides(),
       this.shownAmong(among),
     );
-    return groupId === null ? null : (this.inputs.groups().get(groupId)?.header ?? null);
+    return groupId === null ? null : this.groupHeaderOf(groupId);
+  }
+
+  /** The shown ids `unit` moves, from the arranged order. */
+  shownIdsOf(unit: MoveUnit): ReadonlySet<string> {
+    const shown = this.inputs.shownIds();
+    return new Set(this.idsOf(unit).filter((id) => shown.has(id)));
+  }
+
+  /** A declared group's header, else its id. */
+  groupHeaderOf(groupId: string): string {
+    return this.inputs.groups().get(groupId)?.header ?? groupId;
   }
 
   /** The ids `unit` moves, from the arranged order. */

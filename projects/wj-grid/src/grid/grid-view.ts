@@ -43,6 +43,8 @@ export interface GroupRowCell extends FragmentPin {
   readonly width: number;
   /** A group cell's open state, null when collapse does not apply to it (`aria-expanded`). */
   readonly expanded: boolean | null;
+  /** Whether every column it spans is being moved, outlined like a moving header (#447). */
+  readonly moving: boolean;
 }
 
 /** A rendered row: the item, its index in the data and its offset from the top of the body. */
@@ -91,6 +93,8 @@ export interface GridViewInputs<T> {
   readonly pinLayout: Signal<PinLayout>;
   /** The width of each shown column, in rem, by position. */
   readonly solvedWidths: Signal<readonly number[]>;
+  /** The shown ids of the unit being moved; empty outside a move (#447). */
+  readonly movingIds: Signal<ReadonlySet<string>>;
 }
 
 /** A header cell is a flex row (text and sort indicator): its alignment as `justify-content`. */
@@ -148,14 +152,17 @@ function groupRowCell(
   ids: readonly string[],
   widths: readonly number[],
   pins: PinLayout,
+  movingIds: ReadonlySet<string>,
 ): GroupRowCell {
   const last = item.firstColumn + item.span - 1;
+  const spanned = ids.slice(item.firstColumn, last + 1);
   return {
     kind: item.kind,
     key: item.kind === 'group' ? item.key : `-${item.firstColumn}`,
     groupId: item.kind === 'group' ? item.groupId : '',
     header: item.kind === 'group' ? item.header : '',
     expanded: item.kind === 'group' ? item.expanded : null,
+    moving: item.kind === 'group' && spanned.every((id) => movingIds.has(id)),
     colIndex: item.firstColumn + 1,
     span: item.span,
     width: widths.slice(item.firstColumn, last + 1).reduce((sum, width) => sum + width, 0),
@@ -200,9 +207,10 @@ export class GridView<T> implements ViewMetrics {
     const ids = this.inputs.resolved().map((column) => column.id);
     const widths = this.inputs.solvedWidths();
     const pins = this.inputs.pinLayout();
+    const moving = this.inputs.movingIds();
     return this.inputs
       .headerPlan()
-      .groupRows.map((row) => row.map((item) => groupRowCell(item, ids, widths, pins)));
+      .groupRows.map((row) => row.map((item) => groupRowCell(item, ids, widths, pins, moving)));
   });
 
   /** The fragment key of the active group cell, the one Tab stop of the group rows; else null. */

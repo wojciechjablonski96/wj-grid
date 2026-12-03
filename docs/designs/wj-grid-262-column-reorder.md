@@ -7,6 +7,10 @@
   with the `ClickGate`, and `menu-item.ts` (`MenuItemId`, `columnItems`, `widthItems`,
   `runMenuCommand`) with `MenuContributor` and `*-menu-items.ts` per feature; `MenuState` is
   `HeaderMenuState`. `ResizeKey` is `ModeKey` (#430); resizing is in [design 445](./wj-grid-445-split-column-resizing.md).
+- **Amended by #447** ([design 447](./wj-grid-447-keep-together-group-moves.md), § 10): D1, the grid shows the arranged order (`regather` of
+  `effectiveOrder`); D8, Move group enters move mode too; D9, `moveBlock` moves a unit's ids to
+  a legal placement; D10, a grouped column has a menu when the grid has `reorderColumns`; D15,
+  a group unit's gesture ends when its origin column stops being shown.
 - **Date:** 2026-11-14
 - **Issue:** [#262](https://github.com/wojciechjablonski96/rota/issues/262)
 

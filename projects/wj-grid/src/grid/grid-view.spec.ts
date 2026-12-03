@@ -36,6 +36,7 @@ function setUp() {
   const viewportHeight = signal(400);
   const plan = signal<HeaderPlan>(NO_HEADER_PLAN);
   const pins = signal<PinLayout>(NO_PIN_LAYOUT);
+  const movingIds = signal<ReadonlySet<string>>(new Set());
   const view = new GridView<number>({
     columns,
     resolved,
@@ -52,6 +53,7 @@ function setUp() {
     headerPlan: plan,
     pinLayout: pins,
     solvedWidths: signal([10, 6, 20]),
+    movingIds,
   });
   const activate = (row: number) =>
     active.set({
@@ -74,6 +76,7 @@ function setUp() {
     viewportHeight,
     plan,
     pins,
+    movingIds,
   };
 }
 
@@ -250,6 +253,7 @@ describe('GridView', () => {
             groupId: 'person',
             header: 'Person',
             expanded: null,
+            moving: false,
             colIndex: 1,
             span: 2,
             width: 16,
@@ -258,6 +262,19 @@ describe('GridView', () => {
           expect.objectContaining({ kind: 'spacer', key: '-2', colIndex: 3, span: 1, width: 20 }),
         ],
       ]);
+    });
+
+    it('marks a group cell moving when every column it spans moves (#447)', () => {
+      const { view, plan, movingIds } = setUp();
+      plan.set(grouped());
+
+      movingIds.set(new Set(['name']));
+      const partly = view.groupRows()[0].map((cell) => cell.moving);
+      movingIds.set(new Set(['name', 'age']));
+      const whole = view.groupRows()[0].map((cell) => cell.moving);
+
+      expect(partly).toEqual([false, false]);
+      expect(whole).toEqual([true, false]);
     });
 
     it('sticks a fragment over stuck columns', () => {
