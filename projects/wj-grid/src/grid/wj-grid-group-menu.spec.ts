@@ -1,11 +1,19 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WJ_GRID_EN, WjGrid, WjGridColumn, WjGridColumnGroup } from '@wojciechjablonski/grid';
+import {
+  WJ_GRID_EN,
+  WjGrid,
+  WjGridColumn,
+  WjGridColumnGroup,
+  WjGridPin,
+} from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
 import {
   active,
+  announcement,
   chooserButton,
   description,
+  findItem,
   gridElement,
   groupCell,
   headerCell,
@@ -19,7 +27,7 @@ import {
 
 /*
  * The header menu on group cells (#449): Resize, Fit, Reset widths and Reset all widths act on
- * the fragment; Move group and Columns… on the whole group. "Details" spans Amount and Date, both
+ * the fragment; Pin, Move group and Columns… on the whole group. "Details" spans Amount and Date, both
  * resizable; "Info" spans Note, which does not resize, so it has a menu only when the columns
  * reorder; "Shift" is collapsible, showing Start when open and Hours when closed.
  */
@@ -90,7 +98,10 @@ const COLUMNS: readonly WjGridColumn<Row>[] = [
       [rows]="rows"
       [rowId]="rowId"
       [reorderColumns]="reorder()"
+      [pinColumns]="pin()"
+      [pinning]="pinning()"
       [widths]="widths()"
+      (pinningChange)="pinningChange($event)"
       (widthsChange)="widthsChange($event)"
     />
   `,
@@ -101,6 +112,11 @@ class GroupMenuHost {
   readonly rows = ROWS;
   readonly rowId = (row: Row): number => row.id;
   readonly reorder = signal(false);
+  readonly pin = signal(false);
+  readonly pinning = signal<Readonly<Record<string, WjGridPin>>>({});
+  readonly pinningChange = vi.fn((pinning: Readonly<Record<string, WjGridPin>>) =>
+    this.pinning.set(pinning),
+  );
   readonly widths = signal<Readonly<Record<string, number>>>({});
   readonly widthsChange = vi.fn((widths: Readonly<Record<string, number>>) =>
     this.widths.set(widths),
@@ -243,6 +259,71 @@ describe('WjGrid group header menu (#449)', () => {
     await settle();
 
     expect(menu()).toBeNull();
+  });
+});
+
+describe('WjGrid group header menu: pin items (#449, D5, D6)', () => {
+  it('Pin left pins every column of the group in one write, focus on the group cell (CUJ 3)', async () => {
+    await setUp((h) => h.pin.set(true));
+    await focusGroup('Details');
+
+    await altDown();
+    expect(itemLabels()).toEqual([
+      T.menuResize,
+      T.menuFit,
+      T.menuResetWidths,
+      T.menuResetAllWidths,
+      T.menuPinLeft,
+      T.menuPinRight,
+    ]);
+    await userEvent.click(item(T.menuPinLeft));
+    await settle();
+
+    expect(host.pinningChange).toHaveBeenCalledTimes(1);
+    expect(host.pinning()).toEqual({ amount: 'start', date: 'start' });
+    expect(active()).toBe(groupCell('Details'));
+    await expect.poll(announcement).toBe(T.groupPinnedLeft('Details'));
+
+    await altDown();
+    expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('true');
+    expect(findItem(T.menuUnpin)).toBeDefined();
+  });
+
+  it('pins a group split over two sides whole, from either piece', async () => {
+    await setUp((h) => {
+      h.pin.set(true);
+      h.pinning.set({ amount: 'start' });
+    });
+    await focusGroup('Details');
+
+    await altDown();
+    expect(item(T.menuPinLeft).getAttribute('aria-checked')).toBe('false');
+    expect(item(T.menuPinRight).getAttribute('aria-checked')).toBe('false');
+    await userEvent.click(item(T.menuPinRight));
+    await settle();
+
+    expect(host.pinning()).toEqual({ amount: 'end', date: 'end' });
+    expect(grid.querySelectorAll('[data-wj-grid-group]').length).toBe(3);
+    expect(active()).toBe(groupCell('Details'));
+    await expect.poll(announcement).toBe(T.groupPinnedRight('Details'));
+  });
+
+  it('gives a group a menu with pin items alone, and disables a side it would pause', async () => {
+    await setUp((h) => {
+      h.pin.set(true);
+      h.widths.set({ amount: 25, date: 25 });
+    });
+    await focusGroup('Info');
+    expect(groupGlyph('Info')).not.toBeNull();
+    await altDown();
+    expect(itemLabels()).toEqual([T.menuPinLeft, T.menuPinRight]);
+    await press('{Escape}');
+
+    await focusGroup('Details');
+    await altDown();
+
+    expect(item(T.menuPinLeft).getAttribute('aria-disabled')).toBe('true');
+    expect(description(item(T.menuPinLeft))).toBe(T.pinNoSpace);
   });
 });
 

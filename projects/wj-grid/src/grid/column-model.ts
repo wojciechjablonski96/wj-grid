@@ -426,7 +426,13 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /** Writes the user's side for one column; the caller checks that it changes. */
   pin(columnId: string, pin: WjGridPin): void {
-    this.models.pinning.update((pinning) => ({ ...pinning, [columnId]: pin }));
+    this.pinMany([columnId], pin);
+  }
+
+  /** Writes the user's side for several columns in one write; the caller checks that it changes. */
+  pinMany(columnIds: readonly string[], pin: WjGridPin): void {
+    const entries = Object.fromEntries(columnIds.map((id) => [id, pin]));
+    this.models.pinning.update((pinning) => ({ ...pinning, ...entries }));
   }
 
   /** Writes one column's width, in rem. */

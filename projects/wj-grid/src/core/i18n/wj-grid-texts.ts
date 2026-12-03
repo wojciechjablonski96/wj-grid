@@ -137,6 +137,12 @@ export interface WjGridTexts {
   readonly columnPinnedRight: (header: string) => string;
   /** Announced after the user unpinned a column. */
   readonly columnUnpinned: (header: string) => string;
+  /** Announced after the user pinned a group to the left edge (#449). */
+  readonly groupPinnedLeft: (header: string) => string;
+  /** Announced after the user pinned a group to the right edge (#449). */
+  readonly groupPinnedRight: (header: string) => string;
+  /** Announced after the user unpinned a group (#449). */
+  readonly groupUnpinned: (header: string) => string;
   /** Announced after the user hid a column. */
   readonly columnHidden: (header: string) => string;
   /** Announced after the user showed a column in the column chooser. */
@@ -278,6 +284,9 @@ export const WJ_GRID_EN: WjGridTextSet = {
     columnPinnedLeft: (header) => `${header} pinned left`,
     columnPinnedRight: (header) => `${header} pinned right`,
     columnUnpinned: (header) => `${header} unpinned`,
+    groupPinnedLeft: (header) => `${header} pinned left`,
+    groupPinnedRight: (header) => `${header} pinned right`,
+    groupUnpinned: (header) => `${header} unpinned`,
     columnHidden: (header) => `${header} hidden`,
     columnShown: (header) => `${header} shown`,
     columnsReset: 'Columns reset',
@@ -366,6 +375,9 @@ export const WJ_GRID_IT: WjGridTextSet = {
     columnPinnedLeft: (header) => `${header} fissata a sinistra`,
     columnPinnedRight: (header) => `${header} fissata a destra`,
     columnUnpinned: (header) => `${header} sbloccata`,
+    groupPinnedLeft: (header) => `${header} fissato a sinistra`,
+    groupPinnedRight: (header) => `${header} fissato a destra`,
+    groupUnpinned: (header) => `${header} sbloccato`,
     columnHidden: (header) => `${header} nascosta`,
     columnShown: (header) => `${header} mostrata`,
     columnsReset: 'Colonne ripristinate',

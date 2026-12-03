@@ -8,18 +8,23 @@ export type PinItemId = 'pin-left' | 'pin-right' | 'unpin';
 
 /** What the pin items depend on; sides are logical, labels physical. */
 export interface PinMenuState {
-  /** The column's chosen side. */
-  readonly side: WjGridPin;
-  /** The column is pinned, but its side does not stick: the grid is too narrow. */
+  /**
+   * The column's chosen side; for a group, the side all its shown columns share, or null when
+   * they are on different sides (#449, D6).
+   */
+  readonly side: WjGridPin | null;
+  /** The column or group is pinned, but its side does not stick: the grid is too narrow. */
   readonly paused: boolean;
-  /** Pinning the column to a side would not pause that side. */
+  /** Pinning the column, or the whole group, to a side would not pause that side. */
   readonly canPin: Readonly<Record<PinSide, boolean>>;
   /** Right-to-left: the start side is on the right. */
   readonly rtl: boolean;
 }
 
 /**
- * Pin left and Pin right, radios with the current side checked, then Unpin for a pinned column.
+ * Pin left and Pin right, radios with the current side checked, then Unpin for a pinned column,
+ * or a group with a pinned column. A group whose columns are on different sides has no radio
+ * checked (#449, D6).
  * A radio that would pause its side is disabled with a hint; the checked radio of a
  * paused side says so.
  */

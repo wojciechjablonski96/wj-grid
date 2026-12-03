@@ -172,6 +172,14 @@ describe('ColumnModel', () => {
       expect(shownIds()).toEqual(['note', 'name']);
     });
 
+    it('pinMany writes one side for several columns, keeping the other entries (#449)', () => {
+      const { model, pinning } = setUp();
+      model.pin('note', 'start');
+      model.pinMany(['name', 'city'], 'end');
+
+      expect(pinning()).toEqual({ note: 'start', name: 'end', city: 'end' });
+    });
+
     it('resize writes the width; resetWidth removes it, and writes nothing without an entry', () => {
       const { model, widths } = setUp();
       model.resize('name', 12);

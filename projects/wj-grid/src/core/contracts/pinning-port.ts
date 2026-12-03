@@ -11,9 +11,15 @@ export interface PinningPort<T> {
   readonly pinColumns: Signal<boolean>;
   readonly columnModel: Pick<
     ColumnReads<T>,
-    'resolved' | 'chosenSides' | 'pinLayout' | 'pinnedWidth' | 'widthRem' | 'headerOf'
+    | 'resolved'
+    | 'chosenSides'
+    | 'pinLayout'
+    | 'pinnedWidth'
+    | 'widthRem'
+    | 'headerOf'
+    | 'moveGroups'
   > &
-    Pick<ColumnCommands, 'pin'>;
-  readonly focus: Pick<FocusCommands, 'activate'>;
+    Pick<ColumnCommands, 'pin' | 'pinMany'>;
+  readonly focus: Pick<FocusCommands, 'activate' | 'activateGroup'>;
   isRtl(): boolean;
 }

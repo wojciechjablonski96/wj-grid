@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { MenuFragment, MenuItem } from '../../core/contracts/menu-contributor';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { WjGridIntl } from '../../core/i18n/wj-grid-intl';
 import type { WjGridPin } from '../../core/model/wj-grid-column';
@@ -8,16 +9,17 @@ import { ColumnPinning } from './column-pinning';
 /** The grid context, named through the constructor: a feature spec does not import grid/. */
 type Context = ConstructorParameters<typeof ColumnPinning<unknown>>[0];
 
-const HEADERS: Record<string, string> = { name: 'Name', age: 'Age' };
+const HEADERS: Record<string, string> = { name: 'Name', age: 'Age', city: 'City' };
 
 /**
- * Two shown columns of 4rem; the grid 20rem wide, so one side holds up to 10rem. The
- * stub's pin writes the chosen side, and a chosen side sticks unless `paused` says otherwise.
+ * Three shown columns of 4rem, Age and City in the group "Info"; the grid 20rem wide, so one side
+ * holds up to 10rem. The stub's pin writes the chosen side, and a chosen side sticks unless
+ * `paused` says otherwise.
  */
 function setUp({ pinColumns = true, rtl = false, width = 20 } = {}) {
   const sides = signal<ReadonlyMap<string, WjGridPin>>(new Map());
   const paused = signal<ReadonlySet<string>>(new Set());
-  const resolved = ['name', 'age'].map((id) => ({ id }) as WjGridResolvedColumn<unknown>);
+  const resolved = ['name', 'age', 'city'].map((id) => ({ id }) as WjGridResolvedColumn<unknown>);
   const columnModel = {
     chosenSides: sides,
     resolved: () => resolved,
@@ -29,9 +31,19 @@ function setUp({ pinColumns = true, rtl = false, width = 20 } = {}) {
     pin: vi.fn((id: string, pin: WjGridPin) =>
       sides.update((sides) => new Map(sides).set(id, pin)),
     ),
+    pinMany: vi.fn((ids: readonly string[], pin: WjGridPin) =>
+      sides.update((sides) => new Map([...sides, ...ids.map((id) => [id, pin] as const)])),
+    ),
     headerOf: (id: string) => HEADERS[id] ?? id,
+    moveGroups: () => ({
+      chains: new Map([
+        ['name', []],
+        ['age', ['info']],
+        ['city', ['info']],
+      ]),
+    }),
   };
-  const focus = { activate: vi.fn() };
+  const focus = { activate: vi.fn(), activateGroup: vi.fn() };
   const announcer = { announceLater: vi.fn() };
   const grid = {
     pinColumns: () => pinColumns,
@@ -44,7 +56,17 @@ function setUp({ pinColumns = true, rtl = false, width = 20 } = {}) {
   const pinning = new ColumnPinning(grid);
   const announced = () =>
     announcer.announceLater.mock.calls.map(([text]) => (text as () => string)());
-  return { pinning, columnModel, sides, paused, focus, announced, column: resolved[1] };
+  const info: MenuFragment<unknown> = {
+    target: { kind: 'group', key: 'info:age', groupId: 'info', originColumnId: 'age' },
+    header: 'Info',
+    columns: resolved.slice(1),
+  };
+  return { pinning, columnModel, sides, paused, focus, announced, column: resolved[1], info };
+}
+
+/** Each item as `[id, checked, disabled]`. */
+function states(items: readonly MenuItem[]): [string, boolean, boolean][] {
+  return items.map((item) => [item.id, !!item.checked, !!item.disabled]);
 }
 
 describe('ColumnPinning', () => {
@@ -113,6 +135,85 @@ describe('ColumnPinning', () => {
     pinning.runMenuItem('age', 'pin-right');
 
     expect(columnModel.pin).not.toHaveBeenCalled();
+    expect(announced()).toEqual([]);
+  });
+});
+
+describe('ColumnPinning on a group cell (#449)', () => {
+  it('gives every group cell a menu with pinColumns, and no item without it', () => {
+    expect(setUp().pinning.offersGroupItems()).toBe(true);
+    const off = setUp({ pinColumns: false });
+    expect(off.pinning.offersGroupItems()).toBe(false);
+    expect(off.pinning.groupMenuItems(off.info)).toEqual([]);
+  });
+
+  it('checks the side every column of the group shares (D6)', () => {
+    const { pinning, sides, info } = setUp();
+    sides.set(
+      new Map([
+        ['age', 'end'],
+        ['city', 'end'],
+      ]),
+    );
+
+    expect(states(pinning.groupMenuItems(info))).toEqual([
+      ['pin-left', false, false],
+      ['pin-right', true, false],
+      ['unpin', false, false],
+    ]);
+  });
+
+  it('checks no side when the columns differ, and offers Unpin (D6)', () => {
+    const { pinning, sides, info } = setUp();
+    sides.set(new Map([['age', 'start']]));
+
+    expect(states(pinning.groupMenuItems(info))).toEqual([
+      ['pin-left', false, false],
+      ['pin-right', false, false],
+      ['unpin', false, false],
+    ]);
+  });
+
+  it('disables a side the whole group would pause', () => {
+    const { pinning, sides, info } = setUp();
+    sides.set(new Map([['name', 'start']]));
+
+    expect(states(pinning.groupMenuItems(info))).toEqual([
+      ['pin-left', false, true],
+      ['pin-right', false, true],
+    ]);
+  });
+
+  it('pins every shown column of the group in one write, activates the group cell and announces', () => {
+    const { pinning, columnModel, focus, announced, info } = setUp();
+
+    pinning.runGroupMenuItem(info, 'pin-left');
+
+    expect(columnModel.pinMany).toHaveBeenCalledExactlyOnceWith(['age', 'city'], 'start');
+    expect(focus.activateGroup).toHaveBeenCalledWith('info', 'age', { reveal: 'nearest' });
+    expect(announced()).toEqual(['Info pinned left']);
+  });
+
+  it('pins a group split over two sides whole, and Unpin unpins it whole', () => {
+    const { pinning, columnModel, sides, announced, info } = setUp({ rtl: true });
+    sides.set(new Map([['age', 'end']]));
+
+    pinning.runGroupMenuItem(info, 'pin-left');
+    pinning.runGroupMenuItem(info, 'unpin');
+
+    expect(columnModel.pinMany.mock.calls).toEqual([
+      [['age', 'city'], 'end'],
+      [['age', 'city'], 'none'],
+    ]);
+    expect(announced()).toEqual(['Info pinned left', 'Info unpinned']);
+  });
+
+  it('the side the whole group has changes nothing', () => {
+    const { pinning, columnModel, announced, info } = setUp();
+
+    pinning.runGroupMenuItem(info, 'unpin');
+
+    expect(columnModel.pinMany).not.toHaveBeenCalled();
     expect(announced()).toEqual([]);
   });
 });

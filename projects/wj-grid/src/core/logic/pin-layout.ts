@@ -171,15 +171,21 @@ export function samePinLayout(a: PinLayout, b: PinLayout): boolean {
   );
 }
 
-/** Whether pinning `id` to `side` would leave that side paused at `widthRem`. */
+/**
+ * Whether pinning the columns `ids` to `side`, in one write, would leave that side paused at
+ * `widthRem`: one id for a column, every shown column of a group for a group (#449).
+ */
 export function wouldPause(
   columns: readonly PinnedColumn[],
   sides: ReadonlyMap<string, WjGridPin>,
   widthRem: number,
-  id: string,
+  ids: readonly string[],
   side: PinSide,
 ): boolean {
-  const next = new Map(sides).set(id, side);
+  const next = new Map(sides);
+  for (const id of ids) {
+    next.set(id, side);
+  }
   const width = (pin: PinSide): number =>
     total(columns.filter((column) => next.get(column.id) === pin));
   const [startSticks, endSticks] = sticking(width('start'), width('end'), widthRem);

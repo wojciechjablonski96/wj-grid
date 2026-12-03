@@ -63,10 +63,12 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
     column can be hidden, `columns` only when the chooser is available.
 - A group cell's menu (#449): width items act on the fragment (Resize, Fit, `reset-widths`
   disabled while none of its resizable columns has an entry, Reset all widths) and only when it
-  spans a resizable column; `move-group:<id>` (disabled while the group has no other legal place)
-  only with `reorderColumns`; `columns` only when the chooser is available; no sort, pin or Hide
-  items in this PR. `hasGroupMenu` is true when some contributor `offersGroupItems`, so moving
-  alone gives a group cell a menu (D4).
+  spans a resizable column; pin items with `pinColumns`, for every shown column of the group,
+  all fragments included (D5): the side they all share is checked, none when they differ, and
+  `unpin` is offered unless all are unpinned (D6); `move-group:<id>` (disabled while the group
+  has no other legal place) only with `reorderColumns`; `columns` only when the chooser is
+  available; no sort or Hide items. `hasGroupMenu` is true when some contributor
+  `offersGroupItems`, so pinning or moving alone gives a group cell a menu (D4).
 - `HeaderMenuState.hasMenu`: a column has a menu when some contributor `offersItems`: it is
   sortable, resizable or `canHide`; the always-shown column also has one when the chooser is
   available. Pinning and moving never give a column a menu on their own; without one,
@@ -87,7 +89,10 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 - Pin items: choosing the checked side writes nothing; otherwise `pinning` is written
   once with the column's entry (`'none'` for Unpin), the header stays the active cell and is
   revealed where it lands (`revealPending = 'nearest'`), and the change is announced with the
-  physical side. `canPin` comes from `wouldPause` over the shown columns' pinned widths.
+  physical side. `canPin` comes from `wouldPause` over the shown columns' pinned widths. On a
+  group cell, `pinning` is written once with every shown column of the group (`pinMany`), the
+  group cell over the origin column becomes the active cell, revealed, and the group texts
+  (`groupPinnedLeft`, `groupPinnedRight`, `groupUnpinned`) are announced (D9).
 - An item with a `hint` is named by its label (`aria-labelledby`) and described by its hint
   (`aria-describedby`); the radios of a contributor with a caption are also described by it.
 - A caption is text, not an item: no role, not focusable, skipped by the keys and never chosen.

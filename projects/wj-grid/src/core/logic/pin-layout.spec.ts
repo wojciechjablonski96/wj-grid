@@ -136,19 +136,24 @@ describe('wouldPause', () => {
   const columns = columnsOf(8, 8, 8);
 
   it('is false while the side still fits', () => {
-    expect(wouldPause(columns, sidesOf('ABC', 's--'), 40, 'B', 'start')).toBe(false);
+    expect(wouldPause(columns, sidesOf('ABC', 's--'), 40, ['B'], 'start')).toBe(false);
   });
 
   it('is true when the end side would go over the threshold', () => {
-    expect(wouldPause(columns, sidesOf('ABC', 'se-'), 40, 'C', 'end')).toBe(true);
+    expect(wouldPause(columns, sidesOf('ABC', 'se-'), 40, ['C'], 'end')).toBe(true);
   });
 
   it('is true when the start side alone would', () => {
-    expect(wouldPause(columns, sidesOf('ABC', 'ss-'), 40, 'C', 'start')).toBe(true);
+    expect(wouldPause(columns, sidesOf('ABC', 'ss-'), 40, ['C'], 'start')).toBe(true);
   });
 
   it('is false on an unmeasured grid', () => {
-    expect(wouldPause(columns, sidesOf('ABC', 'ss-'), Infinity, 'C', 'start')).toBe(false);
+    expect(wouldPause(columns, sidesOf('ABC', 'ss-'), Infinity, ['C'], 'start')).toBe(false);
+  });
+
+  it('counts every id pinned in the same write (#449)', () => {
+    expect(wouldPause(columns, sidesOf('ABC', '---'), 40, ['B', 'C'], 'start')).toBe(false);
+    expect(wouldPause(columns, sidesOf('ABC', '---'), 40, ['A', 'B', 'C'], 'start')).toBe(true);
   });
 });
 

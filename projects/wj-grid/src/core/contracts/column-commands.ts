@@ -79,6 +79,8 @@ export interface ColumnCommands {
   move(order: readonly string[]): void;
   setVisible(columnId: string, visible: boolean): void;
   pin(columnId: string, pin: WjGridPin): void;
+  /** Writes the same side for several columns in one `pinning` update (#449). */
+  pinMany(columnIds: readonly string[], pin: WjGridPin): void;
   resize(columnId: string, width: number): void;
   /** Writes several columns' widths in one `widths` update (#448, D6). */
   resizeMany(widths: Readonly<Record<string, number>>): void;

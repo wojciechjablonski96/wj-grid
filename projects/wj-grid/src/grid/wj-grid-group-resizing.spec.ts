@@ -370,8 +370,9 @@ describe('WjGrid group resizing: resize mode (#448, PR 2)', () => {
     expect(groupCell('Details').getAttribute('aria-keyshortcuts')).toBe(
       'Control+Enter Alt+ArrowDown Shift+F10',
     );
-    expect(groupCell('Info').hasAttribute('aria-describedby')).toBe(false);
-    expect(groupCell('Info').hasAttribute('aria-keyshortcuts')).toBe(false);
+    // Not resizable: only its pin items give it a menu (#449, D4).
+    expect(description(groupCell('Info'))).toBe(T.groupMenuHint);
+    expect(groupCell('Info').getAttribute('aria-keyshortcuts')).toBe('Alt+ArrowDown Shift+F10');
   });
 
   it('Ctrl+Enter enters, arrows share the width, Escape puts it back (CUJ 3)', async () => {

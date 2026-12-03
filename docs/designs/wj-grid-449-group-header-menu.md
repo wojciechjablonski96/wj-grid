@@ -236,8 +236,8 @@ export interface MenuContributor<T> {
 
 `HeaderMenuState` builds a fragment from the header plan by key (`fragmentOf(key)`), the way
 `ResizeWidths.groupSubject` reads a fragment. Each contributor's group items come from the pure
-builder next to it, extended with a group variant: `groupWidthMenuItems`, `groupPinMenuItems`,
-`moveMenuItems` (called with no column item) and `columnMenuItems`.
+builder next to it, extended with a group variant: `groupWidthMenuItems`, `pinMenuItems` (whose
+`side` is null when the group's columns differ), `groupMoveMenuItem` and `columnMenuItems`.
 
 ### 3. `HeaderMenuState` (PR 1)
 
