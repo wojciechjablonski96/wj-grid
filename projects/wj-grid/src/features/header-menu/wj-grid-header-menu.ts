@@ -83,7 +83,10 @@ function toEntry(
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WjGridHeaderMenu {
-  /** The column the menu is open on; a new column places it again and focuses its first item. */
+  /**
+   * The identity of the header cell the menu is open on, a column's or a group fragment's
+   * (#449); a new one places the menu again and focuses its first item.
+   */
   readonly column = input.required<string>();
   /** The items of each contributor, in menu order. */
   readonly contributions = input.required<readonly (readonly MenuItem[])[]>();

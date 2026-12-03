@@ -5,7 +5,11 @@ import {
   ChooserRow,
   ChooserStep,
 } from './wj-grid-column-chooser';
-import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
+import type {
+  MenuContributor,
+  MenuFragment,
+  MenuItem,
+} from '../../core/contracts/menu-contributor';
 import { canHide } from '../../core/logic/can-hide';
 import type { MoveUnit, Placement } from '../../core/logic/column-moves';
 import type { MoveTarget } from '../../core/logic/column-order';
@@ -146,6 +150,24 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       case 'columns':
         this.openChooser({ columnId });
         break;
+    }
+  }
+
+  /** A group cell's menu has Columns… when the chooser is available (#449, D3). */
+  offersGroupItems(): boolean {
+    return this.port.columnModel.chooserAvailable();
+  }
+
+  /** Columns…, the last item of the menu; a group cell has no Hide. */
+  groupMenuItems(): readonly MenuItem[] {
+    return columnMenuItems(false, this.port.columnModel.chooserAvailable(), this.port.intl.texts());
+  }
+
+  /** Columns…: focus comes back to the group cell when the chooser closes. */
+  runGroupMenuItem(fragment: MenuFragment<T>, id: string): void {
+    if ((id as ColumnItemId) === 'columns') {
+      const { groupId, originColumnId } = fragment.target;
+      this.openChooser({ element: this.port.groupCellAt(groupId, originColumnId) });
     }
   }
 

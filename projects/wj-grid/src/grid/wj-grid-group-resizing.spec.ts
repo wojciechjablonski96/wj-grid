@@ -365,8 +365,11 @@ describe('WjGrid group resizing: resize mode (#448, PR 2)', () => {
   it('describes a resizable group cell by the resize hint and its shortcut', async () => {
     await setUp();
 
-    expect(description(groupCell('Details'))).toBe(T.resizeHint);
-    expect(groupCell('Details').getAttribute('aria-keyshortcuts')).toBe('Control+Enter');
+    // Its width items give it a group menu too (#449).
+    expect(description(groupCell('Details'))).toBe(`${T.resizeHint} | ${T.groupMenuHint}`);
+    expect(groupCell('Details').getAttribute('aria-keyshortcuts')).toBe(
+      'Control+Enter Alt+ArrowDown Shift+F10',
+    );
     expect(groupCell('Info').hasAttribute('aria-describedby')).toBe(false);
     expect(groupCell('Info').hasAttribute('aria-keyshortcuts')).toBe(false);
   });

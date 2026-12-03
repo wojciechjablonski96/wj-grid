@@ -1,4 +1,5 @@
 import { Signal, computed } from '@angular/core';
+import type { MenuFragment } from '../core/contracts/menu-contributor';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
 import type { GroupRowItem, HeaderPlan } from '../core/logic/column-groups';
 import { ActiveCell, pageRows } from '../core/logic/grid-navigation';
@@ -7,6 +8,7 @@ import { FragmentPin, PinLayout, fragmentPin } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
+import { menuFragment } from '../features/header-menu/menu-fragment';
 
 /**
  * The least height of the header row when a column sorts or resizes, in rem: 48 px of cell at a
@@ -47,6 +49,14 @@ export interface GroupRowCell extends FragmentPin {
   readonly moving: boolean;
   /** Whether a group cell spans a resizable column, so it has a resize handle (#448, D4). */
   readonly resizable: boolean;
+  /** Whether a group cell has a header menu (#449, D4). */
+  readonly menu: boolean;
+  /** `aria-haspopup`: a group cell with a menu, unless it carries `aria-expanded` (#449, D7). */
+  readonly hasPopup: 'menu' | null;
+  /** `aria-describedby`: the resize hint and the group menu hint it has, or null. */
+  readonly describedBy: string | null;
+  /** `aria-keyshortcuts`: Control+Enter when it resizes, then the menu keys; or null. */
+  readonly keyShortcuts: string | null;
 }
 
 /** A rendered row: the item, its index in the data and its offset from the top of the body. */
@@ -83,6 +93,8 @@ export interface GridViewInputs<T> {
   readonly sortState: Signal<ReadonlyMap<string, ColumnSort>>;
   readonly active: Signal<ActiveCell | null>;
   readonly hasMenu: (column: WjGridColumn<T>) => boolean;
+  /** Whether a group fragment has a header menu (#449). */
+  readonly hasGroupMenu: (fragment: MenuFragment<T>) => boolean;
   /** The row height in rem. */
   readonly rowHeight: Signal<number>;
   readonly rootFontSize: Signal<number>;
@@ -149,28 +161,53 @@ function renderedRows<T>(
   return rows;
 }
 
-function groupRowCell<T>(
-  item: GroupRowItem,
-  columns: readonly WjGridResolvedColumn<T>[],
-  widths: readonly number[],
-  pins: PinLayout,
-  movingIds: ReadonlySet<string>,
-): GroupRowCell {
+/** What one group row cell is built from, besides the item itself. */
+interface GroupRowContext<T> {
+  readonly columns: readonly WjGridResolvedColumn<T>[];
+  readonly widths: readonly number[];
+  readonly pins: PinLayout;
+  readonly movingIds: ReadonlySet<string>;
+  /** The fragment keys of the group cells with a menu. */
+  readonly menus: ReadonlySet<string>;
+  readonly gridId: string;
+}
+
+function groupRowCell<T>(item: GroupRowItem, context: GroupRowContext<T>): GroupRowCell {
+  const { columns, widths } = context;
   const last = item.firstColumn + item.span - 1;
   const spanned = columns.slice(item.firstColumn, last + 1);
+  const group = item.kind === 'group' ? item : null;
+  const resizable = group !== null && spanned.some((column) => column.source.resizable);
+  const menu = group !== null && context.menus.has(group.key);
   return {
     kind: item.kind,
-    key: item.kind === 'group' ? item.key : `-${item.firstColumn}`,
-    groupId: item.kind === 'group' ? item.groupId : '',
-    header: item.kind === 'group' ? item.header : '',
-    expanded: item.kind === 'group' ? item.expanded : null,
-    moving: item.kind === 'group' && spanned.every((column) => movingIds.has(column.id)),
-    resizable: item.kind === 'group' && spanned.some((column) => column.source.resizable),
+    key: group ? group.key : `-${item.firstColumn}`,
+    groupId: group?.groupId ?? '',
+    header: group?.header ?? '',
+    expanded: group?.expanded ?? null,
+    moving: group !== null && spanned.every((column) => context.movingIds.has(column.id)),
+    resizable,
+    menu,
+    hasPopup: menu && group?.expanded === null ? 'menu' : null,
+    describedBy: joinOrNull([
+      resizable ? `${context.gridId}-resize-hint` : null,
+      menu ? `${context.gridId}-group-menu-hint` : null,
+    ]),
+    keyShortcuts: joinOrNull([
+      resizable ? 'Control+Enter' : null,
+      menu ? 'Alt+ArrowDown Shift+F10' : null,
+    ]),
     colIndex: item.firstColumn + 1,
     span: item.span,
     width: widths.slice(item.firstColumn, last + 1).reduce((sum, width) => sum + width, 0),
-    ...fragmentPin(columns[item.firstColumn].id, columns[last].id, pins),
+    ...fragmentPin(columns[item.firstColumn].id, columns[last].id, context.pins),
   };
+}
+
+/** The non-null parts joined by spaces, or null when there are none. */
+function joinOrNull(parts: readonly (string | null)[]): string | null {
+  const present = parts.filter((part) => part !== null);
+  return present.length > 0 ? present.join(' ') : null;
 }
 
 /**
@@ -191,13 +228,28 @@ export class GridView<T> implements ViewMetrics {
     this.inputs.columns().some((column) => (column.showWhen ?? 'always') !== 'always'),
   );
 
+  /** The fragment keys of the group cells that have a menu (#449, D4). */
+  readonly groupMenus = computed(() => {
+    const resolved = this.inputs.resolved();
+    const keys = this.inputs
+      .headerPlan()
+      .groupRows.flat()
+      .filter((item) => item.kind === 'group')
+      .filter((cell) => this.inputs.hasGroupMenu(menuFragment(cell, resolved)))
+      .map((cell) => cell.key);
+    return new Set(keys);
+  });
+
+  /** A group cell has a menu, so the group menu hint is rendered. */
+  readonly anyGroupMenu = computed(() => this.groupMenus().size > 0);
+
   /**
-   * The header row's height in rem: the row height, and at least 48 px when a header has a menu
-   * (a column sorts, resizes or hides, or the column chooser is available) or a group cell may
-   * have a toggle.
+   * The header row's height in rem: the row height, and at least 48 px when a header or a group
+   * cell has a menu (a column sorts, resizes or hides, or the column chooser is available) or a
+   * group cell may have a toggle.
    */
   readonly headerHeight = computed(() =>
-    this.anyMenu() || this.anyCollapsible()
+    this.anyMenu() || this.anyGroupMenu() || this.anyCollapsible()
       ? Math.max(this.inputs.rowHeight(), HEADER_MIN_HEIGHT)
       : this.inputs.rowHeight(),
   );
@@ -207,13 +259,17 @@ export class GridView<T> implements ViewMetrics {
 
   /** The group rows, from the top, each cell with its width and where it sticks. */
   readonly groupRows = computed(() => {
-    const columns = this.inputs.resolved();
-    const widths = this.inputs.solvedWidths();
-    const pins = this.inputs.pinLayout();
-    const moving = this.inputs.movingIds();
+    const context: GroupRowContext<T> = {
+      columns: this.inputs.resolved(),
+      widths: this.inputs.solvedWidths(),
+      pins: this.inputs.pinLayout(),
+      movingIds: this.inputs.movingIds(),
+      menus: this.groupMenus(),
+      gridId: this.inputs.gridId,
+    };
     return this.inputs
       .headerPlan()
-      .groupRows.map((row) => row.map((item) => groupRowCell(item, columns, widths, pins, moving)));
+      .groupRows.map((row) => row.map((item) => groupRowCell(item, context)));
   });
 
   /** The fragment key of the active group cell, the one Tab stop of the group rows; else null. */

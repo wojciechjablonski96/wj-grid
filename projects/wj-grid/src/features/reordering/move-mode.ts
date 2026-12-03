@@ -1,7 +1,11 @@
 import { computed, signal } from '@angular/core';
 import { GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
-import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
+import type {
+  MenuContributor,
+  MenuFragment,
+  MenuItem,
+} from '../../core/contracts/menu-contributor';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { MoveUnit, nearestPlacement, originOf } from '../../core/logic/column-moves';
@@ -14,7 +18,7 @@ import {
 } from '../../core/logic/column-order';
 import { pinSideOf } from '../../core/logic/pin-layout';
 import type { MoveModePort, UnitTextKind } from '../../core/contracts/move-mode-port';
-import { MoveItemId, moveMenuItems, movedGroupOf } from './move-menu-items';
+import { MoveItemId, groupMoveMenuItem, moveMenuItems, movedGroupOf } from './move-menu-items';
 
 /**
  * Keyboard move mode: moving the focused column with the arrow keys, through its legal places
@@ -129,6 +133,44 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
     } else if ((id as MoveItemId) === 'move') {
       this.enterMoveMode({ kind: 'column', id: columnId });
     }
+  }
+
+  /** With `reorderColumns`, a group cell's menu has Move group for its own group (#449, D3). */
+  offersGroupItems(): boolean {
+    return this.port.reorderColumns();
+  }
+
+  /** Move group, disabled while the group has no other legal place. */
+  groupMenuItems(fragment: MenuFragment<T>): readonly MenuItem[] {
+    if (!this.port.reorderColumns()) {
+      return [];
+    }
+    const { groupId, originColumnId } = fragment.target;
+    const movable =
+      this.port.columnModel.legalPlacements(groupUnit(groupId, originColumnId)).length > 1;
+    return [
+      groupMoveMenuItem({ groupId, header: fragment.header, movable }, this.port.intl.texts()),
+    ];
+  }
+
+  /**
+   * Move group from a group cell: as from a column menu (#449, D9), focus goes to the origin
+   * header, the one move mode keeps focus on.
+   */
+  runGroupMenuItem(fragment: MenuFragment<T>, id: string): void {
+    const groupId = movedGroupOf(id);
+    const { originColumnId } = fragment.target;
+    const index = this.port.columnModel
+      .resolved()
+      .findIndex((column) => column.id === originColumnId);
+    if (groupId === null || index < 0) {
+      return;
+    }
+    // Focus moves to the origin header now, not after the render: the menu's focusout, decided
+    // in a microtask, must find it in the leaf header row or it would confirm the move at once.
+    this.port.focus.activate({ row: 0, column: index });
+    this.port.headerCellOf(originColumnId)?.focus({ preventScroll: true });
+    this.enterMoveMode(groupUnit(groupId, originColumnId));
   }
 
   /** Move column or Move group: focus is back on the origin header; nothing moves until a key. */

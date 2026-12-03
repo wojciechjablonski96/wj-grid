@@ -2,7 +2,7 @@ import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { clampWidth, measureFit, pointerWidth } from '../../core/logic/resize-width';
 import { clamp } from '../../core/logic/clamp';
 import { distributeWidth, groupBounds } from '../../core/logic/group-widths';
-import type { ResizeTarget } from '../../core/logic/width-draft';
+import type { HeaderTarget } from '../../core/logic/header-target';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
 import { ResizeSubject, columnSubject } from './resize-subject';
 
@@ -94,7 +94,7 @@ export class ResizeWidths<T> {
   }
 
   /** The header cell of a column, or the group cell of a fragment. */
-  cellOf(target: ResizeTarget): HTMLElement | null {
+  cellOf(target: HeaderTarget): HTMLElement | null {
     return target.kind === 'column'
       ? this.port.headerCellOf(target.columnId)
       : this.port.groupCellAt(target.groupId, target.originColumnId);

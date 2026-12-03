@@ -52,6 +52,7 @@ import { ColumnChooserState } from '../features/column-chooser/column-chooser-st
 import { ColumnPinning } from '../features/pinning/column-pinning';
 import { GridSorting } from '../features/sorting/grid-sorting';
 import { GroupCollapsing } from '../features/collapsing/group-collapsing';
+import { identityOf } from '../core/logic/header-target';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -349,6 +350,9 @@ export class WjGrid<T = unknown> {
     return target?.kind === 'column' ? target.columnId : null;
   });
 
+  /** A menu target's identity: the open menu is placed again when it changes. */
+  protected readonly identityOf = identityOf;
+
   /** The key of the group fragment being resized, for its outline; else null (#448). */
   protected readonly resizingGroup = computed(() => {
     const target = this.columnModel.draft()?.target;
@@ -522,6 +526,7 @@ export class WjGrid<T = unknown> {
     sortState: this.rowModel.sortState,
     active: this.focus.active,
     hasMenu: (column) => this.menu.hasMenu(column),
+    hasGroupMenu: (fragment) => this.menu.hasGroupMenu(fragment),
     rowHeight: this.rowHeight,
     rootFontSize: this.rootFontSize,
     viewportHeight: this.viewportHeight,
@@ -545,6 +550,8 @@ export class WjGrid<T = unknown> {
 
   /** A header has a menu. */
   protected readonly anyMenu = this.view.anyMenu;
+  /** A group cell has a menu (#449). */
+  protected readonly anyGroupMenu = this.view.anyGroupMenu;
   /** The group rows above the leaf header row (#264). */
   protected readonly groupRows = this.view.groupRows;
   /** The header row's height in rem. */
@@ -630,14 +637,13 @@ export class WjGrid<T = unknown> {
       });
     });
 
-    // The open menu closes when its column is no longer shown (focus falls to the active cell)
-    // or has no items left (to the header); rows, sort, widths and language leave it open.
+    // The open menu closes when its column is no longer shown or its group fragment left the
+    // header plan (focus falls to the active cell), or it has no items left (to its cell); rows,
+    // sort, widths and language leave it open (#449, D10).
     effect(() => {
-      const ids = new Set(this.columnModel.resolved().map((column) => column.id));
       const empty = this.menu.menuItemsOf().every((items) => items.length === 0);
       untracked(() => {
-        const id = this.menu.menuColumn();
-        if (id !== null && (!ids.has(id) || empty)) {
+        if (this.menu.menuTarget() !== null && empty) {
           this.menu.closeMenu();
         }
       });

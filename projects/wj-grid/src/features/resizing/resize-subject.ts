@@ -1,6 +1,6 @@
 import type { SharedChild } from '../../core/logic/group-widths';
 import type { WjGridBounds, WjGridResolvedColumn } from '../../core/logic/resolve-column';
-import type { ResizeTarget } from '../../core/logic/width-draft';
+import type { HeaderTarget } from '../../core/logic/header-target';
 
 /**
  * What one resize changes, read once as it begins (#448, D3): a column, or the resizable shown
@@ -8,7 +8,7 @@ import type { ResizeTarget } from '../../core/logic/width-draft';
  * previous one.
  */
 export interface ResizeSubject {
-  readonly target: ResizeTarget;
+  readonly target: HeaderTarget;
   /** The column's or the group's header, for the announcements. */
   readonly header: string;
   /** Its width as the resize began, in rem: the column's, or the sum of the fragment's columns. */

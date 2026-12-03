@@ -2,7 +2,7 @@
 
 ## Overview
 
-The grid's internal per-column header menu. The items come from the menu contributors
+The grid's internal header menu, on a leaf header or a group cell (#449). The items come from the menu contributors
 (`MenuContributor`, `../../core/contracts/menu-contributor.ts`): `GridSorting`, `ColumnResizing`,
 `ColumnPinning`, `MoveMode` and `ColumnChooserState`, each building its own group with a pure
 builder next to it (`sort-menu-items.ts`, `width-menu-items.ts`, `pin-menu-items.ts`,
@@ -19,20 +19,28 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   `hint?` (a line under the label, read as the description), `group`
   (`'sort' | 'width' | 'pin' | 'column'`).
 - `MenuContributor<T>` (same file): `offersItems(column)` (whether the column has a menu because
-  of this contributor), `menuItems(column)`, `runMenuItem(columnId, id)`.
+  of this contributor), `menuItems(column)`, `runMenuItem(columnId, id)`; for a group cell
+  `offersGroupItems(fragment)`, `groupMenuItems(fragment)`, `runGroupMenuItem(fragment, id)`.
+- `MenuFragment<T>` (same file): a group cell's `target` (`GroupTarget`), `header` and the shown
+  `columns` it spans; built by `menuFragment(cell, resolved)` and
+  `menuFragmentOf(key, plan, resolved)` (`menu-fragment.ts`).
+- `HeaderTarget` (`../../core/logic/header-target.ts`): `{ kind: 'column', columnId }` or
+  `{ kind: 'group', key, groupId, originColumnId }`, compared by `sameTarget`; `identityOf` gives
+  the string the menu's `column` input takes.
 - `HeaderMenuState<T>` (`header-menu-state.ts`): controller built with a `HeaderMenuPort<T>` and the
   contributor list, in menu order.
-  - Signals: `menuColumn` (open column id or `null`); computed `menuItemsOf` (one item list per
-    contributor) and `menuLabel` (`menuLabel` text).
-  - Methods: `hasMenu(column)`, `canHide`, `openMenu(columnId)` (toggles),
-    `closeMenu()`, `close()`, `onMenuClosed(reason)`, `runMenuItem(columnId, choice)`,
-    `menuAnchor(columnId)`, `onContextMenu(event)`, `onKey(event)` (a `KeyHandler` of the key
-    router: the menu key on the active header opens its menu).
+  - Signals: `menuTarget` (the open `HeaderTarget` or `null`); computed `menuItemsOf` (one item
+    list per contributor) and `menuLabel` (`menuLabel` or `groupMenuLabel` text).
+  - Methods: `hasMenu(column)`, `hasGroupMenu(fragment)`, `canHide`, `openMenu(target)`
+    (toggles), `openGroupMenu(key)` (the group glyph), `closeMenu()`, `close()`,
+    `onMenuClosed(reason)`, `runMenuItem(target, choice)`, `menuAnchor(target)`,
+    `onContextMenu(event)`, `onKey(event)` (a `KeyHandler` of the key router: the menu key on
+    the active header or group cell opens its menu).
 - `isMenuKey(event)` (`menu-key.ts`): Alt+ArrowDown, Shift+F10 or ContextMenu, with no other
   modifier.
 - `WjGridHeaderMenu` (`wj-grid-header-menu.ts`): OnPush component, selector
   `wj-grid-header-menu`.
-  - Inputs: `column`, `contributions` (one `MenuItem` list per contributor), `label`,
+  - Inputs: `column` (the open target's identity), `contributions` (one `MenuItem` list per contributor), `label`,
     `idPrefix`, `anchor` (`() => HTMLElement | null`), all required; `rtl` (default `false`).
   - Outputs: `choose` (`MenuChoice`: `{ contributor, id }`), `closed` (`MenuCloseReason`).
 - `MenuCloseReason` (`wj-grid-header-menu.ts`): `'escape' | 'tab' | 'outside' | 'dismiss'`.
@@ -53,20 +61,29 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
     `none`;
   - `move` only with `reorderColumns` (disabled with one column shown), `hide` only when the
     column can be hidden, `columns` only when the chooser is available.
+- A group cell's menu (#449): width items act on the fragment (Resize, Fit, `reset-widths`
+  disabled while none of its resizable columns has an entry, Reset all widths) and only when it
+  spans a resizable column; `move-group:<id>` (disabled while the group has no other legal place)
+  only with `reorderColumns`; `columns` only when the chooser is available; no sort, pin or Hide
+  items in this PR. `hasGroupMenu` is true when some contributor `offersGroupItems`, so moving
+  alone gives a group cell a menu (D4).
 - `HeaderMenuState.hasMenu`: a column has a menu when some contributor `offersItems`: it is
   sortable, resizable or `canHide`; the always-shown column also has one when the chooser is
   available. Pinning and moving never give a column a menu on their own; without one,
   `menuItemsOf` is empty. `canHide` is
   `hideable` and not the always-shown column, so being always shown only removes Hide column.
-- `WjGrid` (`../../grid/wj-grid.ts`) closes the open menu (`closeMenu()`) when its column is no
-  longer shown or every list of `menuItemsOf` becomes empty; rows, sort, widths and language changes leave it
-  open.
-- `openMenu` on the open column closes it. It does nothing while a gesture runs (`gestures.busy()`), while
-  the chooser is open, for a column not shown, or for a column with no items.
-- `closeMenu` moves focus to the header only when focus is inside the menu; `close` (the
+- `WjGrid` (`../../grid/wj-grid.ts`) closes the open menu (`closeMenu()`) when every list of
+  `menuItemsOf` becomes empty, which a column no longer shown or a fragment gone from the header
+  plan also gives (D10); rows, sort, widths and language changes leave it open.
+- `openMenu` on the open target closes it. It does nothing while a gesture runs
+  (`gestures.busy()`), while the chooser is open, for a column not shown or a fragment gone, or
+  for a target with no items. It makes the header or the group cell the active cell.
+- `closeMenu` moves focus to the header or group cell only when focus is inside the menu; `close` (the
   `MenuStatus` method) never moves it. Every close reason except `'outside'` uses `closeMenu`.
-- `runMenuItem` closes the menu (focus back on the header) before the contributor runs the item,
-  and runs nothing for a column no longer shown.
+- `runMenuItem` closes the menu (focus back on the header or group cell) before the contributor
+  runs the item, and runs nothing for a column no longer shown or a fragment gone. Move group
+  from a group cell focuses the origin leaf header first, at once, so move mode starts there;
+  Columns… gives the chooser the group cell to return focus to.
 - Pin items: choosing the checked side writes nothing; otherwise `pinning` is written
   once with the column's entry (`'none'` for Unpin), the header stays the active cell and is
   revealed where it lands (`revealPending = 'nearest'`), and the change is announced with the
@@ -89,8 +106,8 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 
 ## Side Effects
 
-- `HeaderMenuState.openMenu` writes `menuColumn`, hides the cell tooltip and makes the header
-  cell the active cell.
+- `HeaderMenuState.openMenu` writes `menuTarget`, hides the cell tooltip and makes the header
+  or group cell the active cell.
 - `closeMenu` focuses the header (`preventScroll`), or sets `grid.hasFocus` so a render effect
   focuses the active cell when the header is gone, before the menu is removed.
 - `runMenuItem` calls the chosen contributor's `runMenuItem`, which writes the grid's `sort`,

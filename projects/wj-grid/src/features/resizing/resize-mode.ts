@@ -3,7 +3,8 @@ import type { KeyOutcome } from '../../core/contracts/key-handler';
 import { fragmentKeyOf } from '../../core/logic/group-navigation';
 import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { ResizeEffect, applyResizeKey } from '../../core/logic/resize-width';
-import { ResizeTarget, isDraftOf } from '../../core/logic/width-draft';
+import type { HeaderTarget } from '../../core/logic/header-target';
+import { isDraftOf } from '../../core/logic/width-draft';
 import { ResizeSubject, subjectWidth } from './resize-subject';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
 import type { AnnounceTiming, ResizeWidths } from './resize-widths';
@@ -185,7 +186,7 @@ export class ResizeMode<T> {
   }
 
   /** Shows `widths` as the mode's draft. */
-  private showDraft(target: ResizeTarget, widths: Readonly<Record<string, number>>): void {
+  private showDraft(target: HeaderTarget, widths: Readonly<Record<string, number>>): void {
     this.port.columnModel.setDraft({ target, widths, inMode: true });
   }
 
@@ -232,7 +233,7 @@ export class ResizeMode<T> {
   }
 
   /** Scrolls the grid sideways so the trailing edge of what is resized stays in view. */
-  private revealEdge(target: ResizeTarget): void {
+  private revealEdge(target: HeaderTarget): void {
     afterNextRender(
       {
         write: () => {

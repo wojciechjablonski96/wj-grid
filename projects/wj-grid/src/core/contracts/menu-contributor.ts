@@ -1,3 +1,4 @@
+import type { GroupTarget } from '../logic/header-target';
 import type { WjGridResolvedColumn } from '../logic/resolve-column';
 import type { WjGridColumn } from '../model/wj-grid-column';
 
@@ -23,6 +24,14 @@ export interface MenuItem {
   readonly hint?: string;
 }
 
+/** A group cell whose menu is built: its fragment and the columns it spans (#449). */
+export interface MenuFragment<T> {
+  readonly target: GroupTarget;
+  readonly header: string;
+  /** The shown columns the fragment spans, in order. */
+  readonly columns: readonly WjGridResolvedColumn<T>[];
+}
+
 /**
  * A part of the grid that puts items in the header menu and runs them (ADR-0007). The grid
  * lists the contributors in menu order.
@@ -34,4 +43,10 @@ export interface MenuContributor<T> {
   menuItems(column: WjGridResolvedColumn<T>): readonly MenuItem[];
   /** Runs one of this contributor's items, after the menu has closed. */
   runMenuItem(columnId: string, id: string): void;
+  /** Whether this contributor gives a group cell a menu (#449, D4). */
+  offersGroupItems(fragment: MenuFragment<T>): boolean;
+  /** The items for a group cell whose menu exists; built only while the menu is open. */
+  groupMenuItems(fragment: MenuFragment<T>): readonly MenuItem[];
+  /** Runs one of this contributor's group items, after the menu has closed. */
+  runGroupMenuItem(fragment: MenuFragment<T>, id: string): void;
 }

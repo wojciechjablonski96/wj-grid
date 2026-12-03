@@ -40,8 +40,10 @@
               [class.moving]="item.moving"
               [class.resizable]="item.resizable"
               [class.resizing]="resizingGroup() === item.key"
-              [attr.aria-describedby]="item.resizable ? `${gridId}-resize-hint` : null"
-              [attr.aria-keyshortcuts]="item.resizable ? 'Control+Enter' : null"
+              [class.has-menu]="item.menu"
+              [attr.aria-describedby]="item.describedBy"
+              [attr.aria-haspopup]="item.hasPopup"
+              [attr.aria-keyshortcuts]="item.keyShortcuts"
             >
               <span class="group-label">
                 <span class="header-text">{{ item.header }}</span>
@@ -56,6 +58,15 @@
                   ></span>
                 }
               </span>
+              @if (item.menu) {
+                <!-- The keyboard opens the menu from the group cell (Alt+ArrowDown, Shift+F10). -->
+                <span
+                  class="menu-glyph"
+                  data-wj-grid-no-sort
+                  aria-hidden="true"
+                  (click)="menu.openGroupMenu(item.key)"
+                ></span>
+              }
               @if (item.resizable) {
                 <!-- Mouse and pen only: the keyboard resizes from the group cell (Ctrl+Enter). -->
                 <span
@@ -136,7 +147,7 @@
               class="menu-glyph"
               data-wj-grid-no-sort
               aria-hidden="true"
-              (click)="menu.openMenu(column.id)"
+              (click)="menu.openMenu({ kind: 'column', columnId: column.id })"
             ></span>
           }
           @if (column.source.resizable) {
@@ -220,7 +231,7 @@
     }
   }
 </div>
-@if (anyMenu()) {
+@if (anyMenu() || anyGroupMenu()) {
   <!-- What headers are described by (aria-describedby): the hints, secondary keys. -->
   <div class="visually-hidden">
     @if (columnModel.anySortable()) {
@@ -232,7 +243,12 @@
     @if (columnModel.anyResizable()) {
       <span [id]="`${gridId}-resize-hint`">{{ texts().resizeHint }}</span>
     }
-    <span [id]="`${gridId}-menu-hint`">{{ texts().menuHint }}</span>
+    @if (anyMenu()) {
+      <span [id]="`${gridId}-menu-hint`">{{ texts().menuHint }}</span>
+    }
+    @if (anyGroupMenu()) {
+      <span [id]="`${gridId}-group-menu-hint`">{{ texts().groupMenuHint }}</span>
+    }
   </div>
 }
 <!-- Where a dragged column will go: rendered only while a drop would move it. -->
@@ -252,15 +268,15 @@
 <!-- The full text of a truncated cell or header; the cell itself already carries it for screen readers. -->
 <div #tooltip class="tooltip" popover="manual" aria-hidden="true"></div>
 <!-- The open header menu: rendered only while open. -->
-@if (menu.menuColumn(); as id) {
+@if (menu.menuTarget(); as target) {
   <wj-grid-header-menu
-    [column]="id"
+    [column]="identityOf(target)"
     [contributions]="menu.menuItemsOf()"
     [label]="menu.menuLabel()"
     [idPrefix]="`${gridId}-menu`"
-    [anchor]="menu.menuAnchor(id)"
+    [anchor]="menu.menuAnchor(target)"
     [rtl]="isRtl()"
-    (choose)="menu.runMenuItem(id, $event)"
+    (choose)="menu.runMenuItem(target, $event)"
     (closed)="menu.onMenuClosed($event)"
   />
 }

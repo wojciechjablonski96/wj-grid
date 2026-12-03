@@ -1,7 +1,11 @@
 import { DestroyRef, afterNextRender, effect, isDevMode } from '@angular/core';
 import { GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
-import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
+import type {
+  MenuContributor,
+  MenuFragment,
+  MenuItem,
+} from '../../core/contracts/menu-contributor';
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
@@ -9,7 +13,7 @@ import { HandleDrag } from './handle-drag';
 import { ResizeSubject, changedWidths, subjectWidth } from './resize-subject';
 import { ModeOutcome, ResizeMode } from './resize-mode';
 import { AnnounceTiming, ResizeWidths } from './resize-widths';
-import { WidthItemId, widthMenuItems } from './width-menu-items';
+import { WidthItemId, groupWidthMenuItems, widthMenuItems } from './width-menu-items';
 
 /**
  * Column resizing: dragging a header edge, the double-click fit, keyboard resize mode
@@ -258,6 +262,47 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
         break;
       case 'reset-all-widths':
         this.resetAllWidths();
+        break;
+    }
+  }
+
+  /** A group cell has width items when its fragment spans a resizable column (#449, D3). */
+  offersGroupItems(fragment: MenuFragment<T>): boolean {
+    return fragment.columns.some((column) => column.source.resizable);
+  }
+
+  /** Resize, Fit, Reset widths and Reset all widths, on the fragment. */
+  groupMenuItems(fragment: MenuFragment<T>): readonly MenuItem[] {
+    return groupWidthMenuItems(
+      fragment.columns.map((column) => column.source),
+      this.port.columns(),
+      this.port.columnModel.widths(),
+      this.port.intl.texts(),
+    );
+  }
+
+  /**
+   * The width items on the fragment's resizable columns, read now (#448, D4); focus is back on
+   * the group cell.
+   */
+  runGroupMenuItem(fragment: MenuFragment<T>, id: string): void {
+    if ((id as WidthItemId) === 'reset-all-widths') {
+      this.resetAllWidths();
+      return;
+    }
+    const subject = this.widths.groupSubject(fragment.target.key);
+    if (!subject) {
+      return;
+    }
+    switch (id as WidthItemId) {
+      case 'resize':
+        this.enterResizeMode(subject, 'now');
+        break;
+      case 'fit':
+        this.fit(subject, 'after-focus-move');
+        break;
+      case 'reset-widths':
+        this.reset(subject, 'after-focus-move');
         break;
     }
   }

@@ -11,11 +11,13 @@ export interface HeaderMenuPort<T> {
   readonly intl: Pick<WjGridIntl, 'texts'>;
   /** The open menu's popover, once rendered. */
   readonly menuElement: Signal<ElementRef | undefined>;
-  readonly columnModel: Pick<ColumnReads<T>, 'resolved' | 'headerOf'>;
+  readonly columnModel: Pick<ColumnReads<T>, 'resolved' | 'headerOf' | 'headerPlan'>;
   readonly gestures: Pick<GestureCommands, 'busy'>;
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
-  readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'reclaim'>;
+  readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'activateGroup' | 'reclaim'>;
   /** Whether the column chooser is open: no menu opens over it. */
   readonly chooser: { readonly chooserOpen: Signal<unknown> };
   headerCellOf(columnId: string): HTMLElement | null;
+  /** The group cell of `groupId` over `originColumnId`, or null when none is rendered. */
+  groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;
 }

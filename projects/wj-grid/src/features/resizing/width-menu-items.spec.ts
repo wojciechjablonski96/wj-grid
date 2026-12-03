@@ -1,6 +1,6 @@
 import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
-import { widthMenuItems } from './width-menu-items';
+import { groupWidthMenuItems, widthMenuItems } from './width-menu-items';
 
 /* The width items of a header's menu. */
 
@@ -64,5 +64,35 @@ describe('widthMenuItems', () => {
 
   it('keeps Reset all disabled with entries only for unknown or non-resizable columns', () => {
     expect(disabled('a', { gone: 12, plain: 9 })['reset-all-widths']).toBe(true);
+  });
+});
+
+describe('groupWidthMenuItems (#449)', () => {
+  const byId = (id: string) => COLUMNS.find((column) => column.id === id)!;
+
+  function groupItems(ids: string[], widths: Record<string, number> = {}) {
+    return groupWidthMenuItems(ids.map(byId), COLUMNS, widths, T);
+  }
+
+  it('has no items for a fragment without a resizable column', () => {
+    expect(groupItems(['plain'], { a: 12 })).toEqual([]);
+  });
+
+  it('lists Resize, Fit, Reset widths and Reset all widths, in one group', () => {
+    expect(groupItems(['a', 'plain']).map((item) => [item.id, item.label, item.group])).toEqual([
+      ['resize', T.menuResize, 'width'],
+      ['fit', T.menuFit, 'width'],
+      ['reset-widths', T.menuResetWidths, 'width'],
+      ['reset-all-widths', T.menuResetAllWidths, 'width'],
+    ]);
+  });
+
+  it("enables Reset widths with an entry of one of the fragment's resizable columns", () => {
+    const resetWidths = (ids: string[], widths: Record<string, number>) =>
+      groupItems(ids, widths).find((item) => item.id === 'reset-widths')!.disabled;
+
+    expect(resetWidths(['a', 'plain'], {})).toBe(true);
+    expect(resetWidths(['a', 'plain'], { b: 12, plain: 9 })).toBe(true);
+    expect(resetWidths(['a', 'plain'], { a: 12 })).toBe(false);
   });
 });

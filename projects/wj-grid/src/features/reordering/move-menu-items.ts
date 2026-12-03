@@ -37,14 +37,19 @@ export function moveMenuItems(
       group: 'column',
       disabled: shownCount < 2,
     },
-    ...groups.map((group): MenuItem => ({
-      id: `${MOVE_GROUP}${group.groupId}`,
-      label: texts.menuMoveGroup(group.header),
-      kind: 'command',
-      group: 'column',
-      disabled: !group.movable,
-    })),
+    ...groups.map((group) => groupMoveMenuItem(group, texts)),
   ];
+}
+
+/** Move group for one group: a column menu's chain, or a group cell's own group (#449, D3). */
+export function groupMoveMenuItem(group: MenuGroupMove, texts: WjGridTexts): MenuItem {
+  return {
+    id: `${MOVE_GROUP}${group.groupId}`,
+    label: texts.menuMoveGroup(group.header),
+    kind: 'command',
+    group: 'column',
+    disabled: !group.movable,
+  };
 }
 
 /** The group a Move group item moves, or null for any other item. */

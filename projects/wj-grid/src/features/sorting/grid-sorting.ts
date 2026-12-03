@@ -106,4 +106,17 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
     }));
     return keys.length > 0 ? texts.sortedBy(keys) : texts.notSorted;
   }
+
+  /** A group cell does not sort: no group items (#449, D3). */
+  offersGroupItems(): boolean {
+    return false;
+  }
+
+  groupMenuItems(): readonly MenuItem[] {
+    return [];
+  }
+
+  runGroupMenuItem(): void {
+    // No group items.
+  }
 }

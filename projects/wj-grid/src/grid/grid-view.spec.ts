@@ -46,6 +46,7 @@ function setUp() {
     sortState,
     active,
     hasMenu: (column) => menuOn().has(column.id),
+    hasGroupMenu: () => false,
     rowHeight: signal(2.5),
     rootFontSize: signal(16),
     viewportHeight,

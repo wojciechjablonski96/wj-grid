@@ -289,7 +289,8 @@ The grid is in one mode at a time. What a key does in each mode:
   - Enter on a sortable header sorts (Shift adds a key);
   - Ctrl+Enter (Cmd+Enter) on a resizable header, or on a group cell that spans a resizable
     column, enters resize mode (#448);
-  - Alt+ArrowDown, Shift+F10 or ContextMenu on a header opens its menu;
+  - Alt+ArrowDown, Shift+F10 or ContextMenu on a header, or on a group cell with a menu (#449),
+    opens its menu;
   - Enter or F2 on a cell with widgets opens it (interaction mode);
   - Space and Shift+arrows are reserved and do nothing;
   - Tab leaves the grid, and Alt+key is left to the content.
@@ -306,8 +307,8 @@ The grid is in one mode at a time. What a key does in each mode:
   origin column or to its leaf header, Left and Right to the previous or next group cell of the
   row, Home and End to the row's first and last; Up on a leaf header goes to its innermost
   group; Ctrl+Home goes to the top-left header cell. Ctrl+Enter resizes the group when it spans
-  a resizable column (#448); sort, menu and move keys do nothing on a group cell; Move group is in
-  the menu of its columns (#447).
+  a resizable column (#448); the menu keys open the group cell's menu when it has one (#449); sort
+  and move keys do nothing on a group cell; Move group is also in the menu of its columns (#447).
 - **Resize press or column press** (a pointer is down): Escape cancels, and every other key
   waits.
 - **Header menu and column chooser**: their own popovers handle their keys (see their READMEs).
@@ -334,7 +335,7 @@ handle the keys inside their own popovers. The specs marked
 | move mode (`MoveMode`)                          | `MoveMode.moveMode`                                                                                                     | `onMoveKey`, through `applyMoveKey`: arrows step, Home/End go to the pin side's edge, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys (Space among them), Shift+F10 and modified keys do nothing. Exclusive, whatever the key                    | as `applyMoveKey` says: every key but Tab, Alt+Enter and the keys it passes on                      |
 | interaction mode (`GridFocus.onInteractionKey`) | the active cell is open                                                                                                 | from the open cell only (a key from another cell is ignored): Tab and Shift+Tab cycle the cell's widgets, wrapping; Escape or F2 close the cell and focus it. Every other key is the content's                                                                | Tab when the cell has widgets, Escape, F2                                                           |
 | widget target                                   | navigation mode, the target is inside the cell, not the cell                                                            | none: the key stays with the widget                                                                                                                                                                                                                           | no                                                                                                  |
-| menu key (`HeaderMenuState`)                    | a header with a menu, and Alt+ArrowDown, Shift+F10 or ContextMenu                                                       | opens the header menu (not on a repeat)                                                                                                                                                                                                                       | yes                                                                                                 |
+| menu key (`HeaderMenuState`)                    | a header or group cell with a menu, and Alt+ArrowDown, Shift+F10 or ContextMenu                                         | opens the header menu (not on a repeat)                                                                                                                                                                                                                       | yes                                                                                                 |
 | Ctrl/Cmd+Enter (`ResizeMode.onShortcut`)        | a resizable header, or a group cell spanning a resizable column, no Alt or Shift, not a repeat                          | enters resize mode, announced at once                                                                                                                                                                                                                         | yes                                                                                                 |
 | Enter (`GroupCollapsing`)                       | a collapsible group cell, no Shift, Ctrl, Cmd or Alt                                                                    | opens or closes the group, keeps focus on it, announces (not on a repeat)                                                                                                                                                                                     | yes                                                                                                 |
 | Enter (`GridSorting`)                           | a sortable header, no Ctrl, Cmd or Alt                                                                                  | sorts from the active cell (Shift adds a key; not on a repeat)                                                                                                                                                                                                | yes                                                                                                 |
@@ -381,7 +382,8 @@ handle the keys inside their own popovers. The specs marked
   never `data-wj-grid-cell`. `GridFocus` writes group focus too. Amended by #447: a mouse press
   on a group cell drags the group, and in move mode a click on one confirms. Amended by #448: a
   group cell that spans a resizable column resizes its fragment, by its handle or in resize
-  mode.
+  mode. Amended by #449: a group cell has a header menu when some contributor offers it items
+  (width items on its fragment, Move group, Columns…), opened by its glyph or the menu keys.
 - `nextCell`: logical row 0 is the header; arrows clamp and never wrap, Left/Right swap in RTL;
   Alt+key is left to the content; PageUp never goes from a data row to the header.
 - The always-shown column (`alwaysShown`: the first `rowHeader` column, else the first declared

@@ -1,5 +1,5 @@
 import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
-import { MenuGroupMove, moveMenuItems, movedGroupOf } from './move-menu-items';
+import { MenuGroupMove, groupMoveMenuItem, moveMenuItems, movedGroupOf } from './move-menu-items';
 
 /* The move items of a header's menu. */
 
@@ -43,6 +43,20 @@ describe('moveMenuItems', () => {
 
   it('offers no Move group without reorderColumns (#447)', () => {
     expect(moveMenuItems(false, 3, CHAIN, T)).toEqual([]);
+  });
+});
+
+describe('groupMoveMenuItem', () => {
+  it("is a group cell's Move group, disabled while the group cannot move (#449, D3)", () => {
+    expect(groupMoveMenuItem(CHAIN[0], T)).toEqual({
+      id: 'move-group:contact',
+      label: T.menuMoveGroup('Contact'),
+      kind: 'command',
+      group: 'column',
+      disabled: false,
+    });
+    expect(groupMoveMenuItem(CHAIN[1], T).disabled).toBe(true);
+    expect(movedGroupOf(groupMoveMenuItem(CHAIN[1], T).id)).toBe('people');
   });
 });
 

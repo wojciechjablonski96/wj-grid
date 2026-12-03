@@ -57,12 +57,18 @@ export interface WjGridTexts {
   readonly menuLabel: (header: string) => string;
   /** The description of every header with a menu: the keys that open it. */
   readonly menuHint: string;
+  /** The accessible name of a group cell's menu (#449). */
+  readonly groupMenuLabel: (header: string) => string;
+  /** What a group cell with a menu is described by: the keys that open it (#449). */
+  readonly groupMenuHint: string;
   /** The menu item that starts resize mode on the column. */
   readonly menuResize: string;
   /** The menu item that fits the column to its content. */
   readonly menuFit: string;
   /** The menu item that resets the column to its declared width. */
   readonly menuResetWidth: string;
+  /** A group cell's reset of its fragment's widths (#449). */
+  readonly menuResetWidths: string;
   /** The menu item that resets every resizable column to its declared width. */
   readonly menuResetAllWidths: string;
   /** The menu item, a radio, that sorts by the column ascending. */
@@ -234,9 +240,12 @@ export const WJ_GRID_EN: WjGridTextSet = {
     widthsReset: 'All column widths reset',
     menuLabel: (header) => `${header} column menu`,
     menuHint: 'Alt+Down arrow or Shift+F10 for the column menu',
+    groupMenuLabel: (header) => `${header} group menu`,
+    groupMenuHint: 'Alt+Down arrow or Shift+F10 for the group menu',
     menuResize: 'Resize',
     menuFit: 'Fit to content',
     menuResetWidth: 'Reset width',
+    menuResetWidths: 'Reset widths',
     menuResetAllWidths: 'Reset all widths',
     menuSortAscending: 'Sort ascending',
     menuSortDescending: 'Sort descending',
@@ -318,9 +327,12 @@ export const WJ_GRID_IT: WjGridTextSet = {
     widthsReset: 'Larghezze di tutte le colonne ripristinate',
     menuLabel: (header) => `Menu della colonna ${header}`,
     menuHint: 'Alt+Freccia giù o Maiusc+F10 per il menu della colonna',
+    groupMenuLabel: (header) => `Menu del gruppo ${header}`,
+    groupMenuHint: 'Alt+Freccia giù o Maiusc+F10 per il menu del gruppo',
     menuResize: 'Ridimensiona',
     menuFit: 'Adatta al contenuto',
     menuResetWidth: 'Ripristina larghezza',
+    menuResetWidths: 'Ripristina larghezze',
     menuResetAllWidths: 'Ripristina tutte le larghezze',
     menuSortAscending: 'Ordina in modo crescente',
     menuSortDescending: 'Ordina in modo decrescente',

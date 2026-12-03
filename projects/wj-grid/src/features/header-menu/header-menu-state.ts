@@ -1,30 +1,42 @@
 import { computed, signal } from '@angular/core';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import { MenuStatus } from '../../core/contracts/menu-status';
-import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
+import type {
+  MenuContributor,
+  MenuFragment,
+  MenuItem,
+} from '../../core/contracts/menu-contributor';
+import { fragmentKeyOf } from '../../core/logic/group-navigation';
+import { HeaderTarget, sameTarget } from '../../core/logic/header-target';
+import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import { isMenuKey } from './menu-key';
+import { menuFragmentOf } from './menu-fragment';
 import type { MenuChoice, MenuCloseReason } from './wj-grid-header-menu';
 import type { HeaderMenuPort } from '../../core/contracts/header-menu-port';
 
 /**
- * The header menu: which column has it open, and its items, which the contributors build
- * and run (ADR-0007).
+ * The header menu: which header cell has it open, a column's or a group fragment's (#449), and
+ * its items, which the contributors build and run (ADR-0007).
  */
 export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
-  /** The id of the column whose header menu is open, or null. */
-  readonly menuColumn = signal<string | null>(null);
+  /** The header cell whose menu is open, or null. */
+  readonly menuTarget = signal<HeaderTarget | null>(null);
 
   /**
    * The items of the open menu, one list per contributor, in menu order. None when its column
-   * no longer has a menu, which closes it (an effect in WjGrid's constructor).
+   * is no longer shown or has no menu, or its fragment left the header plan (#449, D10), which
+   * closes it (an effect in WjGrid's constructor).
    */
   readonly menuItemsOf = computed<readonly (readonly MenuItem[])[]>(() => {
-    const id = this.menuColumn();
-    const column =
-      id === null
-        ? undefined
-        : this.port.columnModel.resolved().find((candidate) => candidate.id === id);
+    const target = this.menuTarget();
+    if (target?.kind === 'group') {
+      const fragment = this.fragmentOf(target.key);
+      return fragment && this.hasGroupMenu(fragment)
+        ? this.contributors.map((contributor) => contributor.groupMenuItems(fragment))
+        : [];
+    }
+    const column = target === null ? undefined : this.columnOf(target.columnId);
     return column && this.hasMenu(column.source)
       ? this.contributors.map((contributor) => contributor.menuItems(column))
       : [];
@@ -32,8 +44,15 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
 
   /** The accessible name of the open menu. */
   readonly menuLabel = computed(() => {
-    const id = this.menuColumn();
-    return id === null ? '' : this.port.intl.texts().menuLabel(this.port.columnModel.headerOf(id));
+    const target = this.menuTarget();
+    const texts = this.port.intl.texts();
+    if (target === null) {
+      return '';
+    }
+    if (target.kind === 'group') {
+      return texts.groupMenuLabel(this.fragmentOf(target.key)?.header ?? '');
+    }
+    return texts.menuLabel(this.port.columnModel.headerOf(target.columnId));
   });
 
   /**
@@ -44,21 +63,34 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     private readonly contributors: readonly MenuContributor<T>[],
   ) {}
 
-  /** Alt+ArrowDown, Shift+F10 or ContextMenu on a header with a menu opens it. */
+  /**
+   * Alt+ArrowDown, Shift+F10 or ContextMenu on a header or a group cell with a menu opens it.
+   */
   onKey(event: KeyboardEvent): KeyOutcome {
-    const active = this.port.focus.active();
-    const header =
-      active?.kind === 'cell' && active.row === 0
-        ? this.port.columnModel.resolved()[active.column]
-        : undefined;
-    if (!header || !this.hasMenu(header.source) || !isMenuKey(event)) {
+    const target = this.activeTarget();
+    if (target === null || !isMenuKey(event)) {
       return 'pass';
     }
     event.preventDefault();
     if (!event.repeat) {
-      this.openMenu(header.id);
+      this.openMenu(target);
     }
     return 'stop';
+  }
+
+  /** The active header or group cell, when it has a menu. */
+  private activeTarget(): HeaderTarget | null {
+    const active = this.port.focus.active();
+    const { columnModel } = this.port;
+    if (active?.kind === 'group') {
+      const shownIds = columnModel.resolved().map((column) => column.id);
+      const key = fragmentKeyOf(active, columnModel.headerPlan(), shownIds);
+      const fragment = key === null ? null : this.fragmentOf(key);
+      return fragment && this.hasGroupMenu(fragment) ? fragment.target : null;
+    }
+    const header =
+      active?.kind === 'cell' && active.row === 0 ? columnModel.resolved()[active.column] : null;
+    return header && this.hasMenu(header.source) ? { kind: 'column', columnId: header.id } : null;
   }
 
   /**
@@ -71,44 +103,90 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   }
 
   /**
-   * Opens a header's menu, or closes it when it is open (the glyph toggles). The header becomes
-   * the active cell, so focus comes back to it. Never in resize mode or during a press.
+   * A group fragment has a menu when a contributor offers it items; unlike a column's, pin and
+   * Move items alone count (#449, D4).
    */
-  openMenu(columnId: string): void {
-    if (this.menuColumn() === columnId) {
+  hasGroupMenu(fragment: MenuFragment<T>): boolean {
+    return this.contributors.some((contributor) => contributor.offersGroupItems(fragment));
+  }
+
+  /**
+   * Opens a header's or a group cell's menu, or closes it when it is open (the glyph toggles).
+   * The cell becomes the active cell, so focus comes back to it. Never in resize mode or during
+   * a press, nor over the column chooser.
+   */
+  openMenu(target: HeaderTarget): void {
+    const open = this.menuTarget();
+    if (open !== null && sameTarget(open, target)) {
       this.closeMenu();
       return;
     }
     if (this.port.gestures.busy() || this.port.chooser.chooserOpen()) {
       return;
     }
-    const index = this.port.columnModel.resolved().findIndex((column) => column.id === columnId);
-    const column = this.port.columnModel.resolved()[index];
-    if (!column || !this.hasMenu(column.source)) {
-      return;
+    const opened =
+      target.kind === 'group' ? this.activateGroupCell(target.key) : this.activateHeader(target);
+    if (opened) {
+      this.port.cellTooltip.hideTooltip();
+      this.menuTarget.set(target);
     }
-    this.port.cellTooltip.hideTooltip();
+  }
+
+  /** Opens or closes a group cell's menu from its glyph, by its fragment key. */
+  openGroupMenu(key: string): void {
+    const fragment = this.fragmentOf(key);
+    if (fragment) {
+      this.openMenu(fragment.target);
+    }
+  }
+
+  /** Makes a header with a menu the active cell; false when it has none or is not shown. */
+  private activateHeader({ columnId }: { columnId: string }): boolean {
+    const resolved = this.port.columnModel.resolved();
+    const index = resolved.findIndex((column) => column.id === columnId);
+    if (index < 0 || !this.hasMenu(resolved[index].source)) {
+      return false;
+    }
     const active = this.port.focus.active();
     if (active?.kind !== 'cell' || active.row !== 0 || active.column !== index) {
       this.port.focus.activate({ row: 0, column: index });
     }
-    this.menuColumn.set(columnId);
+    return true;
+  }
+
+  /** Makes a group cell with a menu the active cell; false when it has none or is gone. */
+  private activateGroupCell(key: string): boolean {
+    const fragment = this.fragmentOf(key);
+    if (!fragment || !this.hasGroupMenu(fragment)) {
+      return false;
+    }
+    const { groupId, originColumnId } = fragment.target;
+    const active = this.port.focus.active();
+    const shownIds = this.port.columnModel.resolved().map((column) => column.id);
+    const activeKey =
+      active?.kind === 'group'
+        ? fragmentKeyOf(active, this.port.columnModel.headerPlan(), shownIds)
+        : null;
+    if (activeKey !== key) {
+      this.port.focus.activateGroup(groupId, originColumnId);
+    }
+    return true;
   }
 
   /**
-   * Closes the open menu and, when focus is in it, returns focus to its header, or to the active
-   * cell when the header is gone. Runs before the menu is removed, so focus never falls to the
-   * body.
+   * Closes the open menu and, when focus is in it, returns focus to its header or group cell, or
+   * to the active cell when that cell is gone. Runs before the menu is removed, so focus never
+   * falls to the body.
    */
   closeMenu(): void {
-    const id = this.menuColumn();
-    if (id === null) {
+    const target = this.menuTarget();
+    if (target === null) {
       return;
     }
     if (this.menuHoldsFocus()) {
-      this.focusHeaderOf(id);
+      this.focusCellOf(target);
     }
-    this.menuColumn.set(null);
+    this.menuTarget.set(null);
   }
 
   private menuHoldsFocus(): boolean {
@@ -116,22 +194,29 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     return menu?.contains(this.port.host.ownerDocument.activeElement) ?? false;
   }
 
-  private focusHeaderOf(columnId: string): void {
-    const header = this.port.headerCellOf(columnId);
-    if (header) {
-      header.focus({ preventScroll: true });
+  private focusCellOf(target: HeaderTarget): void {
+    const cell = this.cellOf(target);
+    if (cell) {
+      cell.focus({ preventScroll: true });
     } else {
       // The effect after the render focuses the active cell.
       this.port.focus.reclaim();
     }
   }
 
+  /** The header cell of a column, or the group cell of a fragment. */
+  private cellOf(target: HeaderTarget): HTMLElement | null {
+    return target.kind === 'column'
+      ? this.port.headerCellOf(target.columnId)
+      : this.port.groupCellAt(target.groupId, target.originColumnId);
+  }
+
   isOpen(): boolean {
-    return this.menuColumn() !== null;
+    return this.menuTarget() !== null;
   }
 
   close(): void {
-    this.menuColumn.set(null);
+    this.menuTarget.set(null);
   }
 
   /** A click outside leaves focus where it landed; every other close returns it to the header. */
@@ -143,17 +228,42 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     }
   }
 
-  /** Runs a chosen item through its contributor: focus goes back to the header first. */
-  runMenuItem(columnId: string, { contributor, id }: MenuChoice): void {
+  /**
+   * Runs a chosen item through its contributor: focus goes back to the header or group cell
+   * first. Nothing runs when the column or the fragment is gone.
+   */
+  runMenuItem(target: HeaderTarget, { contributor, id }: MenuChoice): void {
     this.closeMenu();
-    if (this.port.columnModel.resolved().some((column) => column.id === columnId)) {
-      this.contributors[contributor]?.runMenuItem(columnId, id);
+    const owner = this.contributors[contributor];
+    if (target.kind === 'column') {
+      if (this.columnOf(target.columnId)) {
+        owner?.runMenuItem(target.columnId, id);
+      }
+      return;
+    }
+    const fragment = this.fragmentOf(target.key);
+    if (fragment) {
+      owner?.runGroupMenuItem(fragment, id);
     }
   }
 
-  /** The header the open menu is placed under, looked up when the menu needs it. */
-  menuAnchor(columnId: string): () => HTMLElement | null {
-    return () => this.port.headerCellOf(columnId);
+  /** The cell the menu is placed under, looked up when the menu needs it. */
+  menuAnchor(target: HeaderTarget): () => HTMLElement | null {
+    return () => this.cellOf(target);
+  }
+
+  /** The shown column with this id. */
+  private columnOf(columnId: string): WjGridResolvedColumn<T> | undefined {
+    return this.port.columnModel.resolved().find((column) => column.id === columnId);
+  }
+
+  /** The fragment with this key in the header plan, or null when it is gone. */
+  private fragmentOf(key: string): MenuFragment<T> | null {
+    return menuFragmentOf(
+      key,
+      this.port.columnModel.headerPlan(),
+      this.port.columnModel.resolved(),
+    );
   }
 
   /**
@@ -161,7 +271,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
    * the grid's. A right-click elsewhere keeps the browser's menu.
    */
   onContextMenu(event: MouseEvent): void {
-    if (this.menuColumn() !== null || this.port.chooser.chooserOpen()) {
+    if (this.menuTarget() !== null || this.port.chooser.chooserOpen()) {
       event.preventDefault();
     }
   }

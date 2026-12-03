@@ -82,4 +82,17 @@ export class ColumnPinning<T> implements MenuContributor<T> {
           : texts.columnPinnedRight(header),
     );
   }
+
+  /** Pin items for group cells come with #449 PR 2. */
+  offersGroupItems(): boolean {
+    return false;
+  }
+
+  groupMenuItems(): readonly MenuItem[] {
+    return [];
+  }
+
+  runGroupMenuItem(): void {
+    // No group items.
+  }
 }
