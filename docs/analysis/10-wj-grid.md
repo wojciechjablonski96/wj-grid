@@ -140,7 +140,8 @@ Everything about the shape of the columns.
   sort, closing the gaps of #260 (multi-sort on touch, a primary key on a hidden column). Phase 2 is not done, and the package is not extracted, before #265 lands.
 - Column defaults and reusable column settings (#307): resolved without new API (column
   presets); see Decisions to take.
-- `WjGridState` save and restore for columns. Revisit #307 (registry, `columnDefaults`) if the
+- `WjGridState` save and restore for columns (#266, design in
+  `docs/designs/wj-grid-266-grid-state.md`). Revisit #307 (registry, `columnDefaults`) if the
   state must store a preset by name or reset a column to its defaults.
 
 ### Phase 3: scale
