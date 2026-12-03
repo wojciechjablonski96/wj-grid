@@ -97,10 +97,18 @@ export class ColumnArrangement {
     this.previewState.set(null);
   }
 
-  /** The arranged order with `unit` moved to `target`; the arranged order itself without one. */
-  orderWith(unit: MoveUnit | null, target: MoveTarget | null): readonly string[] {
+  /**
+   * The arranged order with `unit` moved to `target`; the arranged order itself without one. A
+   * group's run is found among the shown columns, or among the declared ones with `declared`
+   * (#450, D6: the chooser moves a run whose columns are hidden).
+   */
+  orderWith(
+    unit: MoveUnit | null,
+    target: MoveTarget | null,
+    among: MoveAmong = 'shown',
+  ): readonly string[] {
     const ids = this.effectiveIds();
-    return unit && target ? moveBlock(ids, this.idsOf(unit), target) : ids;
+    return unit && target ? moveBlock(ids, this.idsOf(unit, among), target) : ids;
   }
 
   /** The places `unit` can go, in logical order, its own place (`target: null`) included (D4). */
@@ -146,13 +154,13 @@ export class ColumnArrangement {
   }
 
   /** The ids `unit` moves, from the arranged order. */
-  private idsOf(unit: MoveUnit): readonly string[] {
+  private idsOf(unit: MoveUnit, among: MoveAmong = 'shown'): readonly string[] {
     return unitIds(
       unit,
       this.effectiveIds(),
       this.moveGroups(),
       this.inputs.sides(),
-      this.inputs.shownIds(),
+      this.shownAmong(among),
     );
   }
 

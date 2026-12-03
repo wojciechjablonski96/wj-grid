@@ -62,8 +62,11 @@ export interface ColumnReads<T> {
   shownIdsOf(unit: MoveUnit): ReadonlySet<string>;
   /** A declared group's header, else its id (#447). */
   groupHeaderOf(groupId: string): string;
-  /** The arranged order with `unit` moved to `target`; the arranged order itself without one. */
-  orderWith(unit: MoveUnit | null, target: MoveTarget | null): readonly string[];
+  /**
+   * The arranged order with `unit` moved to `target`; the arranged order itself without one. A
+   * group's run is found among the shown columns, or the declared ones (#450).
+   */
+  orderWith(unit: MoveUnit | null, target: MoveTarget | null, among?: MoveAmong): readonly string[];
   /** The places a unit can go, in logical order, its own place (`target: null`) included. */
   legalPlacements(unit: MoveUnit, among?: MoveAmong): readonly Placement[];
   /** The header of the kept group that stops a unit towards `direction`, or null (#447, § 7). */

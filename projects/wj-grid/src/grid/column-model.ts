@@ -523,8 +523,12 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     this.arrangement.clearPreview();
   }
 
-  orderWith(unit: MoveUnit | null, target: MoveTarget | null): readonly string[] {
-    return this.arrangement.orderWith(unit, target);
+  orderWith(
+    unit: MoveUnit | null,
+    target: MoveTarget | null,
+    among?: MoveAmong,
+  ): readonly string[] {
+    return this.arrangement.orderWith(unit, target, among);
   }
 
   legalPlacements(unit: MoveUnit, among?: MoveAmong): readonly Placement[] {

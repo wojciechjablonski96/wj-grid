@@ -79,8 +79,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
         pinned: pinnedEdge(side, rtl),
         position: index + 1,
         count: declared.length,
-        up: this.stepOf(column.id, 'up'),
-        down: this.stepOf(column.id, 'down'),
+        up: this.stepOf({ kind: 'column', id: column.id }, 'up'),
+        down: this.stepOf({ kind: 'column', id: column.id }, 'down'),
       };
     });
   });
@@ -176,6 +176,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   private groupRow(node: Extract<ChooserNode, { kind: 'group' }>, box?: GroupBox): ChooserGroupRow {
     const counted = box?.counted.length ?? 0;
     const checked = box?.checked.length ?? 0;
+    const unit: MoveUnit = { kind: 'group', groupId: node.groupId, originId: node.originId };
     return {
       key: `${node.groupId}:${node.originId}`,
       groupId: node.groupId,
@@ -184,6 +185,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       depth: node.depth,
       state: checked === 0 ? 'unchecked' : checked === counted ? 'checked' : 'mixed',
       canToggle: counted > 0,
+      up: this.stepOf(unit, 'up'),
+      down: this.stepOf(unit, 'down'),
     };
   }
 
@@ -388,26 +391,57 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
    * kept group is crossed in one step and never left.
    */
   onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
-    const unit: MoveUnit = { kind: 'column', id };
-    const target = stepFrom(this.port.columnModel.legalPlacements(unit, 'declared'), direction);
-    if (!target) {
+    if (!this.moveOneStep({ kind: 'column', id }, direction)) {
       return;
     }
-    const order = this.port.columnModel.effectiveIds();
-    const next = this.port.columnModel.orderWith(unit, target);
-    if (next === order) {
-      return;
-    }
-    this.port.columnModel.move([...next]);
     const row = this.chooserRows().find((candidate) => candidate.id === id);
     if (row) {
       this.chooserSay(this.port.intl.texts().chooserPosition(row.header, row.position, row.count));
     }
   }
 
-  /** Whether the column can move one place in `direction`, and the kept group that stops it. */
-  private stepOf(id: string, direction: ChooserDirection): ChooserStep {
-    const unit: MoveUnit = { kind: 'column', id };
+  /**
+   * A group row's Move up or Move down (#450, D6): its run moves as a group unit over the run's
+   * first column, one legal place among the declared columns, as a column row does. The position
+   * announced is that of the first column of the run now holding that column (D8).
+   */
+  onChooserGroupMove({
+    groupId,
+    originId,
+    direction,
+  }: {
+    groupId: string;
+    originId: string;
+    direction: ChooserDirection;
+  }): void {
+    if (!this.moveOneStep({ kind: 'group', groupId, originId }, direction)) {
+      return;
+    }
+    const first = runFirstRow(this.chooserItems(), groupId, originId);
+    if (first) {
+      const header = this.port.columnModel.groupHeaderOf(groupId);
+      this.chooserSay(this.port.intl.texts().chooserPosition(header, first.position, first.count));
+    }
+  }
+
+  /** Moves `unit` one legal place in `direction` among the declared columns; whether it moved. */
+  private moveOneStep(unit: MoveUnit, direction: ChooserDirection): boolean {
+    const model = this.port.columnModel;
+    const target = stepFrom(model.legalPlacements(unit, 'declared'), direction);
+    if (!target) {
+      return false;
+    }
+    const order = model.effectiveIds();
+    const next = model.orderWith(unit, target, 'declared');
+    if (next === order) {
+      return false;
+    }
+    model.move([...next]);
+    return true;
+  }
+
+  /** Whether the unit can move one place in `direction`, and the kept group that stops it. */
+  private stepOf(unit: MoveUnit, direction: ChooserDirection): ChooserStep {
     const model = this.port.columnModel;
     if (stepFrom(model.legalPlacements(unit, 'declared'), direction)) {
       return { possible: true, keptIn: null };
@@ -482,6 +516,43 @@ function stepFrom(
   const own = placements.findIndex((placement) => placement.target === null);
   const next = placements[direction === 'up' ? own - 1 : own + 1];
   return own >= 0 && next ? next.target : null;
+}
+
+/**
+ * The first column row of the run of `groupId` that holds the column `columnId`, searched through
+ * nested runs; null when no such run is listed.
+ */
+function runFirstRow(
+  items: readonly ChooserItem[],
+  groupId: string,
+  columnId: string,
+): ChooserRow | null {
+  for (const item of items) {
+    if (item.kind === 'group') {
+      if (item.row.groupId === groupId && holdsColumn(item.children, columnId)) {
+        return firstRow(item.children);
+      }
+      const nested = runFirstRow(item.children, groupId, columnId);
+      if (nested) {
+        return nested;
+      }
+    }
+  }
+  return null;
+}
+
+function holdsColumn(items: readonly ChooserItem[], columnId: string): boolean {
+  return items.some((item) =>
+    item.kind === 'column' ? item.row.id === columnId : holdsColumn(item.children, columnId),
+  );
+}
+
+function firstRow(items: readonly ChooserItem[]): ChooserRow | null {
+  const [first] = items;
+  if (!first) {
+    return null;
+  }
+  return first.kind === 'column' ? first.row : firstRow(first.children);
 }
 
 /** The physical edge a pinned column sticks to: the start side is the left one in LTR. */

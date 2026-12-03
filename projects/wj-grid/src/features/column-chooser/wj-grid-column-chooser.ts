@@ -62,6 +62,9 @@ export interface ChooserGroupRow {
   readonly state: 'checked' | 'unchecked' | 'mixed';
   /** The group has a member its box shows and hides (D4). */
   readonly canToggle: boolean;
+  /** Whether Move up and Move down can move the run one place as a block (D6). */
+  readonly up: ChooserStep;
+  readonly down: ChooserStep;
 }
 
 /** An entry of the chooser's list: a column, or a group row with its run. */
@@ -120,6 +123,7 @@ export class WjGridColumnChooser {
   readonly toggleColumn = output<{ id: string; visible: boolean }>();
   readonly toggleGroup = output<{ groupId: string; visible: boolean }>();
   readonly moveColumn = output<{ id: string; direction: ChooserDirection }>();
+  readonly moveGroup = output<{ groupId: string; originId: string; direction: ChooserDirection }>();
   readonly resetColumns = output<void>();
   /** The dialog closed (Escape or Done); the grid returns focus. */
   readonly closed = output<void>();
@@ -208,30 +212,61 @@ export class WjGridColumnChooser {
     }
   }
 
-  protected atEdge(row: ChooserRow, direction: ChooserDirection): boolean {
-    return !row[direction].possible;
+  /** The id base of a column row's move texts. */
+  protected columnBase(row: ChooserRow): string {
+    return `${this.idPrefix()}-chooser-${row.id}`;
   }
 
-  /** The id of the text that says which kept group stops a move button. */
-  protected keptId(row: ChooserRow, direction: ChooserDirection): string {
-    return `${this.idPrefix()}-chooser-${row.id}-kept-${direction}`;
+  /** The id base of a group row's move texts, by its place in the list: never a group id. */
+  protected groupBase(path: string): string {
+    return `${this.idPrefix()}-chooser-group-${path}`;
   }
 
-  protected onMove(event: Event, row: ChooserRow, direction: ChooserDirection): void {
-    if (this.atEdge(row, direction)) {
+  /** The row of an item, typed again after the template context. */
+  protected rowOf(item: ChooserItem): ChooserRow | ChooserGroupRow {
+    return item.row;
+  }
+
+  protected onStep(item: ChooserItem, direction: ChooserDirection): void {
+    if (item.kind === 'column') {
+      this.onMove(item.row, direction);
+    } else {
+      this.onGroupMove(item.row, direction);
+    }
+  }
+
+  private onMove(row: ChooserRow, direction: ChooserDirection): void {
+    if (!row[direction].possible) {
       return;
     }
-    const button = (event.currentTarget as HTMLElement).dataset['move'];
     this.moveColumn.emit({ id: row.id, direction });
     // The row moves in the DOM; its same button takes the focus back once rendered.
+    this.focusAfterRender(() => {
+      const dialog = this.dialog().nativeElement;
+      return dialog.querySelector(`[data-row="${CSS.escape(row.id)}"]`);
+    }, direction);
+  }
+
+  private onGroupMove(group: ChooserGroupRow, direction: ChooserDirection): void {
+    if (!group[direction].possible) {
+      return;
+    }
+    const { groupId, originId } = group;
+    this.moveGroup.emit({ groupId, originId, direction });
+    // D9: the group row of the run now holding the origin column, merged runs included.
+    this.focusAfterRender(() => {
+      const dialog = this.dialog().nativeElement;
+      const groups = dialog.querySelectorAll(`[data-group-id="${CSS.escape(groupId)}"]`);
+      const origin = `[data-row="${CSS.escape(originId)}"]`;
+      const run = Array.from(groups).find((entry) => entry.querySelector(origin));
+      return run?.querySelector(':scope > .group-row') ?? null;
+    }, direction);
+  }
+
+  /** Once rendered, focuses the `direction` move button inside the element `rowOf` finds. */
+  private focusAfterRender(rowOf: () => Element | null, direction: ChooserDirection): void {
     afterNextRender(
-      () => {
-        this.dialog()
-          .nativeElement.querySelector<HTMLElement>(
-            `[data-row="${CSS.escape(row.id)}"] [data-move="${button}"]`,
-          )
-          ?.focus();
-      },
+      () => rowOf()?.querySelector<HTMLElement>(`[data-move="${direction}"]`)?.focus(),
       { injector: this.injector },
     );
   }

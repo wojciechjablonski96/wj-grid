@@ -17,13 +17,13 @@ its `ColumnChooserPort` (`../../core/contracts/column-chooser-port.ts`).
     buttons), `canReset` (default `false`), `announcement` (`ChooserAnnouncement | null`), `texts`
     (required, `WjGridTexts`), `idPrefix` (required, unique per grid).
   - Outputs: `toggleColumn` (`{ id, visible }`), `toggleGroup` (`{ groupId, visible }`),
-    `moveColumn` (`{ id, direction }`),
+    `moveColumn` (`{ id, direction }`), `moveGroup` (`{ groupId, originId, direction }`),
     `resetColumns`, `closed` (on Escape or Done).
 - `ChooserItem` (`wj-grid-column-chooser.ts`): `{ kind: 'column', row }` or
   `{ kind: 'group', row, children }`, a group row over its run's items.
 - `ChooserGroupRow` (same file): `key` (`<groupId>:<originId>`), `groupId`, `originId` (the run's
   first column), `header`, `depth` (0 outermost), `state` (`'checked' | 'unchecked' | 'mixed'`),
-  `canToggle`.
+  `canToggle`, `up`, `down` (`ChooserStep`, as for a column row).
 - `ChooserRow` (`wj-grid-column-chooser.ts`): one declared column: `id`, `header`, `checked`,
   `boxAction` (`'toggle' | 'reveal' | 'none'`), `reason` (`'cannot-hide' | 'space' |
 'collapsed' | null`), `position` (1-based), `count`,
@@ -37,7 +37,8 @@ null`, the physical side of a pinned column).
   - Signals: `chooserOpen` (`{ columnId } | { element } | null`), `chooserAnnouncement`, computed
     `chooserRows`, `chooserItems` and `chooserCanReset`.
   - Methods: `openChooser(returnTo)`, `hideFromMenu(columnId)` (the header menu's Hide column),
-    `onChooserToggle`, `onChooserGroupToggle`, `onChooserMove`, `onChooserReset`, `onChooserClosed`.
+    `onChooserToggle`, `onChooserGroupToggle`, `onChooserMove`, `onChooserGroupMove`,
+    `onChooserReset`, `onChooserClosed`.
 
 ## Invariants
 
@@ -72,14 +73,19 @@ null`, the physical side of a pinned column).
 - `onChooserMove` steps to the next legal place among the declared columns
   (`legalPlacements(unit, 'declared')`, #447) and writes nothing when the order would not change.
   A button that a kept group stops is described by `keptInGroup`.
+- `onChooserGroupMove` moves a group row's run as the group unit over the run's first column
+  (#450, D6), the same way, its run found among the declared columns
+  (`orderWith(unit, target, 'declared')`), so a run whose columns are hidden still moves. It
+  announces `chooserPosition` with the group header and the position of the first column of the
+  run now holding the origin column.
 - `onChooserReset` clears `order`, `visibility` and `pinning` only when they are non-empty;
   `widths` and `sort` are never touched.
 - `onChooserClosed` returns focus to the header that opened it (if that column still exists),
   else to a still-connected saved element, else to the active cell.
 - `WjGridColumnChooser` never emits `toggleColumn` for a row whose `boxAction` is `'none'`, nor
   `toggleGroup` for a group row that cannot toggle (their boxes keep their state via
-  `preventDefault`), `moveColumn` where no legal place is left (`atEdge`), or `resetColumns` when
-  `canReset` is false.
+  `preventDefault`), `moveColumn` or `moveGroup` where no legal place is left, or
+  `resetColumns` when `canReset` is false.
 - Unavailable controls use `aria-disabled="true"`, never `disabled`, so they stay focusable.
   Initial focus goes to the first control that is not `aria-disabled`.
 - `liveText` appends a no-break space on odd `seq`s so a repeated text is announced again.
@@ -88,7 +94,9 @@ null`, the physical side of a pinned column).
 
 - `WjGridColumnChooser` calls `dialog.showModal()` after the first render (the rest of the page
   becomes inert, hence its own `aria-live="polite"` region) and focuses the first enabled control.
-- After a move, the same move button is re-focused once the row has moved in the DOM.
+- After a move, the same move button is re-focused once the row has moved in the DOM. After a
+  group move, it is the button of the group row whose run holds the origin column, so a move that
+  merges two runs focuses the merged run's row (#450, D9).
 - Escape's `keydown` is stopped from propagating; Done calls `dialog.close()`, and the native
   `close` event emits `closed`.
 - `ColumnChooserState` writes `grid.visibility` (toggle, hide from menu, reset) and `grid.order`

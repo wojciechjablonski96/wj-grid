@@ -61,6 +61,7 @@ function list(rows: ChooserRow[]): ChooserRow[] {
       (toggleColumn)="toggles.push($event)"
       (toggleGroup)="groupToggles.push($event)"
       (moveColumn)="onMove($event)"
+      (moveGroup)="groupMoves.push($event)"
       (resetColumns)="resets = resets + 1"
       (closed)="closes = closes + 1"
     />
@@ -87,6 +88,7 @@ class ChooserHost {
   readonly toggles: { id: string; visible: boolean }[] = [];
   readonly groupToggles: { groupId: string; visible: boolean }[] = [];
   readonly moved: { id: string; direction: ChooserDirection }[] = [];
+  readonly groupMoves: { groupId: string; originId: string; direction: ChooserDirection }[] = [];
   resets = 0;
   closes = 0;
 
@@ -423,6 +425,8 @@ describe('WjGridColumnChooser group rows (#450)', () => {
         depth: 0,
         state: 'checked',
         canToggle: true,
+        up: FREE,
+        down: FREE,
         ...extra,
       },
       children,
@@ -505,5 +509,44 @@ describe('WjGridColumnChooser group rows (#450)', () => {
 
     expect(details.checked).toBe(true);
     expect(host.groupToggles).toEqual([]);
+  });
+
+  function groupMove(key: string, direction: ChooserDirection): HTMLButtonElement {
+    return root.querySelector(`[data-group="${key}"] > .group-row [data-move="${direction}"]`)!;
+  }
+
+  it("a group row's move buttons name the group and ask to move its run (D6)", async () => {
+    await setUp((host) =>
+      host.tree.set([
+        column('name', 'Name'),
+        group('details', 'Details', [column('amount', 'Amount'), column('date', 'Date')]),
+      ]),
+    );
+    const up = groupMove('details:amount', 'up');
+
+    expect(up.getAttribute('aria-label')).toBe('Move Details up');
+    await userEvent.click(up);
+
+    expect(host.groupMoves).toEqual([{ groupId: 'details', originId: 'amount', direction: 'up' }]);
+    expect(host.moved).toEqual([]);
+  });
+
+  it('a group move button stopped by a kept group is aria-disabled, inert and names it', async () => {
+    await setUp((host) =>
+      host.tree.set([
+        group('details', 'Details', [column('amount', 'Amount')], {
+          up: { possible: false, keptIn: 'Contact' },
+          down: BLOCKED,
+        }),
+      ]),
+    );
+    const up = groupMove('details:amount', 'up');
+
+    expect(up.getAttribute('aria-disabled')).toBe('true');
+    expect(description(up)).toBe('stays in group Contact');
+    expect(groupMove('details:amount', 'down').getAttribute('aria-describedby')).toBeNull();
+    await userEvent.click(up, { force: true });
+
+    expect(host.groupMoves).toEqual([]);
   });
 });

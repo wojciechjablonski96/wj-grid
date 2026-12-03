@@ -40,41 +40,16 @@
             </span>
           }
           @if (moves()) {
-            <span class="moves">
-              @for (direction of directions; track direction) {
-                @let step = row[direction];
-                <button
-                  type="button"
-                  class="move"
-                  [attr.data-move]="direction"
-                  [attr.aria-label]="
-                    direction === 'up'
-                      ? texts().chooserMoveUp(row.header)
-                      : texts().chooserMoveDown(row.header)
-                  "
-                  [attr.aria-disabled]="step.possible ? null : 'true'"
-                  [attr.aria-describedby]="step.keptIn ? keptId(row, direction) : null"
-                  (click)="onMove($event, row, direction)"
-                >
-                  <span
-                    class="arrow"
-                    aria-hidden="true"
-                    [class.up]="direction === 'up'"
-                    [class.down]="direction === 'down'"
-                  ></span>
-                </button>
-                @if (step.keptIn; as group) {
-                  <span hidden [id]="keptId(row, direction)">{{ texts().keptInGroup(group) }}</span>
-                }
-              }
-            </span>
+            <ng-container
+              *ngTemplateOutlet="moveButtons; context: { $implicit: item, base: columnBase(row) }"
+            />
           }
         </li>
       } @else {
         @let group = item.row;
         @let groupPath = path + index;
         @let groupNotesId = group.canToggle ? null : groupReasonId(groupPath);
-        <li class="group" [attr.data-group]="group.key">
+        <li class="group" [attr.data-group]="group.key" [attr.data-group-id]="group.groupId">
           <div class="row group-row">
             <label class="label">
               <input
@@ -92,6 +67,14 @@
             @if (groupNotesId) {
               <span class="reason" [id]="groupNotesId">{{ texts().chooserCannotHide }}</span>
             }
+            @if (moves()) {
+              <ng-container
+                *ngTemplateOutlet="
+                  moveButtons;
+                  context: { $implicit: item, base: groupBase(groupPath) }
+                "
+              />
+            }
           </div>
           <ul class="list nested" [class.deep]="group.depth >= 2">
             <ng-container
@@ -101,6 +84,38 @@
         </li>
       }
     }
+  </ng-template>
+  <ng-template #moveButtons let-item let-base="base">
+    @let row = rowOf(item);
+    <span class="moves">
+      @for (direction of directions; track direction) {
+        @let step = row[direction];
+        @let keptId = `${base}-kept-${direction}`;
+        <button
+          type="button"
+          class="move"
+          [attr.data-move]="direction"
+          [attr.aria-label]="
+            direction === 'up'
+              ? texts().chooserMoveUp(row.header)
+              : texts().chooserMoveDown(row.header)
+          "
+          [attr.aria-disabled]="step.possible ? null : 'true'"
+          [attr.aria-describedby]="step.keptIn ? keptId : null"
+          (click)="onStep(item, direction)"
+        >
+          <span
+            class="arrow"
+            aria-hidden="true"
+            [class.up]="direction === 'up'"
+            [class.down]="direction === 'down'"
+          ></span>
+        </button>
+        @if (step.keptIn; as group) {
+          <span hidden [id]="keptId">{{ texts().keptInGroup(group) }}</span>
+        }
+      }
+    </span>
   </ng-template>
   <div class="live" aria-live="polite">{{ liveText() }}</div>
   <div class="actions">

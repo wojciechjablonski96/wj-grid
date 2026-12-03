@@ -144,6 +144,7 @@ Issue #447 lists two choices this design does not take:
 - **Group moves from the chooser.** The issue lists the chooser among the move paths. The
   chooser is a flat list of leaf columns until #450 adds group rows, so moving a whole group from
   the chooser waits for #450. In #447 the chooser's single-column moves respect kept groups.
+  Done in #450 (D6): group rows move their run.
 
 ## Goals
 
@@ -187,7 +188,7 @@ Issue #447 lists two choices this design does not take:
   header menu of #449. `wouldPause` is called only by the pin menu, not by any move path.
 - **A header menu on group cells** (#449). Group cells keep no glyph and no menu keys, as #264
   decided; "Move group" lives in the leaf header menu (D7).
-- **Groups in the column chooser,** including moving a whole group from it (#450).
+- **Groups in the column chooser,** including moving a whole group from it (#450, done).
 - **Resizing a group** (#448) and **group header templates** (#451).
 - **Group ids in `order`.** `order`, `visibility`, `pinning` and `widths` keep holding leaf ids
   only (#264 Goal 1), so the saved-state shape of #266 does not change.

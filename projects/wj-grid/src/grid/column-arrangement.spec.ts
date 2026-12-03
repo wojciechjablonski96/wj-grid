@@ -152,3 +152,20 @@ describe('ColumnArrangement: kept groups (#447, D2, D4)', () => {
     expect(arrangement.limitGroupHeader({ kind: 'column', id: 'name' }, 'end')).toBeNull();
   });
 });
+
+describe('ColumnArrangement: a run found among the declared columns (#450, D6)', () => {
+  it('moves a group whose columns are all hidden only among the declared columns', () => {
+    const { arrangement, shownIds } = setUp(GROUPED, [CONTACT]);
+    shownIds.set(new Set(['name', 'note']));
+    const contact = { kind: 'group', groupId: 'contact', originId: 'phone' } as const;
+    const target = { anchorId: 'name', side: 'before' } as const;
+
+    expect(arrangement.orderWith(contact, target)).toBe(arrangement.effectiveIds());
+    expect(arrangement.orderWith(contact, target, 'declared')).toEqual([
+      'phone',
+      'email',
+      'name',
+      'note',
+    ]);
+  });
+});

@@ -288,3 +288,128 @@ describe('WjGrid Hide group (#450, D7)', () => {
     expect(findItem(T.menuHideGroup('Info'))).toBeUndefined();
   });
 });
+
+/*
+ * Group rows that move their run (#450, D6, D9). "People" is kept together and holds the kept
+ * group "Contact" (Phone, Email) and City; "Details" is not kept and is split by Note.
+ */
+
+const MOVE_GROUPS: WjGridColumnGroup[] = [
+  { id: 'people', header: 'People', keepTogether: true },
+  { id: 'contact', header: 'Contact', parent: 'people', keepTogether: true },
+  { id: 'details', header: 'Details' },
+];
+
+const MOVE_COLUMNS: readonly WjGridColumn<Row>[] = [
+  { id: 'name', header: 'Name', field: 'name' },
+  { id: 'phone', header: 'Phone', field: 'note', columnGroup: 'contact' },
+  { id: 'email', header: 'Email', field: 'note', columnGroup: 'contact' },
+  { id: 'city', header: 'City', field: 'note', columnGroup: 'people' },
+  { id: 'amount', header: 'Amount', field: 'amount', columnGroup: 'details', hideable: true },
+  { id: 'note', header: 'Note', field: 'note' },
+  { id: 'date', header: 'Date', field: 'date', columnGroup: 'details', hideable: true },
+];
+
+@Component({
+  imports: [WjGrid],
+  template: `
+    <wj-grid
+      ariaLabel="Payments"
+      [style.height.rem]="20"
+      [style.width.rem]="80"
+      [columns]="columns"
+      [columnGroups]="groups"
+      [rows]="rows"
+      [rowId]="rowId"
+      [reorderColumns]="true"
+      [(order)]="order"
+      [(visibility)]="visibility"
+      (apiReady)="api = $event"
+    />
+  `,
+})
+class GroupMoveHost {
+  readonly columns = MOVE_COLUMNS;
+  readonly groups = MOVE_GROUPS;
+  readonly rows = ROWS;
+  readonly rowId = (row: Row): number => row.id;
+  readonly order = signal<readonly string[]>([]);
+  readonly visibility = signal<Readonly<Record<string, boolean>>>({});
+  api: WjGridApi<Row> | undefined;
+}
+
+let moveFixture: ComponentFixture<GroupMoveHost>;
+
+async function openMoves(
+  configure: (h: GroupMoveHost) => void = () => undefined,
+): Promise<GroupMoveHost> {
+  moveFixture = TestBed.createComponent(GroupMoveHost);
+  useGrid(moveFixture);
+  const moveHost = moveFixture.componentInstance;
+  configure(moveHost);
+  await settle();
+  grid = gridElement();
+  moveHost.api!.openColumnChooser();
+  await settle();
+  return moveHost;
+}
+
+/** A group row's move button, by the group and the run's first column. */
+function groupMove(key: string, direction: 'up' | 'down'): HTMLElement {
+  return grid.querySelector<HTMLElement>(
+    `[data-group="${key}"] > .group-row [data-move="${direction}"]`,
+  )!;
+}
+
+describe('WjGrid group moves in the column chooser (#450, D6)', () => {
+  afterEach(() => {
+    if (dialog()?.open) {
+      dialog()!.close();
+    }
+  });
+
+  it('moves a kept group as a block, keeps the focus and announces it (CUJ 5)', async () => {
+    const moveHost = await openMoves();
+    const down = groupMove('contact:phone', 'down');
+
+    await userEvent.click(down);
+    await settle();
+
+    expect(moveHost.order()).toEqual(['name', 'city', 'phone', 'email', 'amount', 'note', 'date']);
+    expect(listText()).toBe(
+      'Name People[City Contact[Phone Email]] Details[Amount] Note Details[Date]',
+    );
+    expect(document.activeElement).toBe(groupMove('contact:phone', 'down'));
+    expect(chooserAnnouncement()).toBe(T.chooserPosition('Contact', 3, 7));
+  });
+
+  it('a kept outer group stops an inner group, and its button names it', async () => {
+    await openMoves();
+    const up = groupMove('contact:phone', 'up');
+
+    expect(up.getAttribute('aria-disabled')).toBe('true');
+    expect(description(up)).toBe(T.keptInGroup('People'));
+    expect(groupMove('people:phone', 'up').getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('moving a split run next to the rest merges them, focus on the merged row (D9)', async () => {
+    await openMoves();
+
+    await userEvent.click(groupMove('details:date', 'up'));
+    await settle();
+
+    expect(listText()).toBe('Name People[Contact[Phone Email] City] Details[Amount Date] Note');
+    expect(document.activeElement).toBe(groupMove('details:amount', 'up'));
+    expect(chooserAnnouncement()).toBe(T.chooserPosition('Details', 5, 7));
+  });
+
+  it('moves a run whose columns are hidden, among the declared columns', async () => {
+    const moveHost = await openMoves((h) => h.visibility.set({ amount: false }));
+
+    await userEvent.click(groupMove('details:amount', 'down'));
+    await settle();
+
+    expect(moveHost.order()).toEqual(['name', 'phone', 'email', 'city', 'note', 'amount', 'date']);
+    expect(listText()).toBe('Name People[Contact[Phone Email] City] Note Details[Amount Date]');
+  });
+});
