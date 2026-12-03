@@ -22,12 +22,12 @@ export interface ResizingPort<T> {
   > &
     Pick<
       ColumnCommands,
-      'resizeMany' | 'resetWidth' | 'resetAllWidths' | 'setDraft' | 'clearDraft'
+      'resizeMany' | 'resetWidth' | 'resetWidths' | 'resetAllWidths' | 'setDraft' | 'clearDraft'
     >;
   readonly gestures: Pick<GestureCommands, 'busy' | 'endGesture'>;
   readonly gate: { clear(): void };
   readonly cellTooltip: Pick<TooltipCommands, 'tooltipTarget' | 'showTooltip' | 'hideTooltip'>;
-  readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'holds'>;
+  readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'activateGroup' | 'holds'>;
   /** Late-bound: the header menu is built after resizing. */
   readonly menuStatus: Pick<MenuStatus, 'close'>;
   cellAt(row: number, column: number): HTMLElement | null;
@@ -35,5 +35,7 @@ export interface ResizingPort<T> {
   /** The group cell of the fragment that spans `originColumnId` (#448). */
   groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;
   ownCell(target: EventTarget | null): HTMLElement | null;
+  /** The cell or group cell of this grid that contains `target`. */
+  ownFocusTarget(target: EventTarget | null): HTMLElement | null;
   isRtl(): boolean;
 }

@@ -1,15 +1,15 @@
 import { afterNextRender, signal } from '@angular/core';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
-import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import { fragmentKeyOf } from '../../core/logic/group-navigation';
 import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { ResizeEffect, applyResizeKey } from '../../core/logic/resize-width';
-import { columnDraft, isColumnDraft } from '../../core/logic/width-draft';
-import { ResizeSubject, columnSubject } from './resize-subject';
+import { ResizeTarget, isDraftOf } from '../../core/logic/width-draft';
+import { ResizeSubject, subjectWidth } from './resize-subject';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
 import type { AnnounceTiming, ResizeWidths } from './resize-widths';
 
 /** What `ColumnResizing` does after a key, a confirm or a press in resize mode. */
-export type ModeOutcome<T> =
+export type ModeOutcome =
   | { readonly kind: 'none' }
   | { readonly kind: 'finish' }
   | {
@@ -17,17 +17,19 @@ export type ModeOutcome<T> =
       readonly subject: ResizeSubject;
       readonly widths: Readonly<Record<string, number>>;
     }
-  | { readonly kind: 'reset'; readonly column: WjGridResolvedColumn<T> };
+  | { readonly kind: 'reset'; readonly subject: ResizeSubject };
 
 const NONE = { kind: 'none' } as const;
 const FINISH = { kind: 'finish' } as const;
 
 /**
- * Keyboard resize mode: entered with Ctrl+Enter (Cmd+Enter), a click on a handle or the header
- * menu; arrows step the width shown, Enter keeps it, Escape puts the width back.
+ * Keyboard resize mode, on a column or a group fragment (#448): entered with Ctrl+Enter
+ * (Cmd+Enter) on its header cell, a click on its handle or the header menu; arrows step the width
+ * shown, Enter keeps it, Escape puts the width back. A group's width is shared among its
+ * resizable columns from their widths as the mode began.
  */
 export class ResizeMode<T> {
-  /** The column in resize mode, with its width before the mode, to cancel. */
+  /** What is in resize mode, with its widths before the mode, to cancel. */
   private readonly mode = signal<ResizeSubject | null>(null);
 
   constructor(
@@ -44,54 +46,61 @@ export class ResizeMode<T> {
     return this.mode();
   }
 
-  /** Whether the mode is on and focus is now somewhere other than its header. */
+  /** Whether the mode is on and focus is now somewhere other than its header cell. */
   isFocusOutside(focused: Element | null): boolean {
     const mode = this.mode();
     return mode !== null && focused !== this.widths.cellOf(mode.target);
   }
 
-  /** Enters resize mode on a column, showing `width` as its draft. */
-  enter(column: WjGridResolvedColumn<T>, width: number, announce: AnnounceTiming): void {
+  /** Enters resize mode, showing the subject's widths as its draft. */
+  enter(subject: ResizeSubject, announce: AnnounceTiming): void {
     this.port.cellTooltip.hideTooltip();
     // An open menu closes without moving focus.
     this.port.menuStatus.close();
-    this.mode.set(columnSubject(column, width));
-    this.port.columnModel.setDraft(columnDraft(column.id, width, true));
+    this.mode.set(subject);
+    const widths = Object.fromEntries(subject.children.map((child) => [child.id, child.width]));
+    this.showDraft(subject.target, widths);
+    const texts = this.port.intl.texts();
     this.widths.say(
       () =>
-        this.port.intl.texts().resizeStarted(column.header) +
+        texts.resizeStarted(subject.header) +
         ' ' +
-        this.port.intl.texts().columnWidth(column.header, this.widths.share(width)),
+        texts.columnWidth(subject.header, this.widths.share(subject.original)),
       announce,
     );
   }
 
-  /** Without a gesture, Ctrl+Enter (Cmd+Enter) on a resizable header enters resize mode. */
+  /**
+   * Without a gesture, Ctrl+Enter (Cmd+Enter) on a resizable header, or on a group cell with a
+   * resizable column, enters resize mode.
+   */
   onShortcut(event: KeyboardEvent): KeyOutcome {
-    const header = this.activeHeader();
-    if (!header?.source.resizable || !isResizeModeShortcut(event)) {
+    if (!isResizeModeShortcut(event)) {
+      return 'pass';
+    }
+    const subject = this.activeSubject();
+    if (!subject) {
       return 'pass';
     }
     event.preventDefault();
-    this.enter(header, this.widths.currentWidth(header), 'now');
+    this.enter(subject, 'now');
     return 'stop';
   }
 
   /** A key in resize mode, through the key table. The mode must be on. */
-  onKey(event: KeyboardEvent): ModeOutcome<T> {
+  onKey(event: KeyboardEvent): ModeOutcome {
     const mode = this.mode()!;
-    const columnId = mode.children[0].id;
     const draft = this.port.columnModel.draft();
-    const column = this.widths.columnOf(columnId);
-    if (!column || !isColumnDraft(draft, columnId)) {
+    if (!isDraftOf(draft, mode.target)) {
       // Stale: a column model update took the draft away.
       return FINISH;
     }
-    const state = { columnId, original: mode.original, draft: draft.widths[columnId] };
-    const result = applyResizeKey(state, event, {
-      rtl: this.port.isRtl(),
-      bounds: column.bounds,
-    });
+    const state = {
+      columnId: mode.children[0].id,
+      original: mode.original,
+      draft: subjectWidth(mode, draft.widths),
+    };
+    const result = applyResizeKey(state, event, { rtl: this.port.isRtl(), bounds: mode.bounds });
     if (result.preventDefault) {
       event.preventDefault();
     }
@@ -99,17 +108,17 @@ export class ResizeMode<T> {
     switch (effect.kind) {
       case 'step':
       case 'limit':
-        this.applyStep(column, result.state!.draft, effect);
+        this.applyStep(mode, result.state!.draft, effect);
         return NONE;
       case 'fit':
-        this.applyFit(column);
+        this.applyFit(mode);
         return NONE;
       case 'reset':
-        return { kind: 'reset', column };
+        return { kind: 'reset', subject: mode };
       case 'confirm':
         return this.confirm();
       case 'cancel':
-        this.cancel(column, mode.original);
+        this.cancel(mode);
         return FINISH;
       case 'ignore':
       case 'pass':
@@ -117,34 +126,32 @@ export class ResizeMode<T> {
     }
   }
 
-  /** Ends resize mode: the draft's width is written if it is on the mode's column. */
-  confirm(): ModeOutcome<T> {
+  /** Ends resize mode: the draft's widths are written if the draft is the mode's. */
+  confirm(): ModeOutcome {
     const mode = this.mode();
-    const draft = this.port.columnModel.draft();
     if (!mode) {
       return NONE;
     }
-    const columnId = mode.children[0].id;
-    return isColumnDraft(draft, columnId)
+    const draft = this.port.columnModel.draft();
+    return isDraftOf(draft, mode.target)
       ? { kind: 'commit', subject: mode, widths: draft.widths }
       : FINISH;
   }
 
   /**
-   * A primary press in the header row, in resize mode: the draft puts the column's trailing edge
-   * under the pointer. Returns whether it did.
+   * A primary press on a header cell, leaf or group, in resize mode: the draft puts the trailing
+   * edge of what is resized under the pointer. Returns whether it did.
    */
   placeEdge(event: PointerEvent): boolean {
     const mode = this.mode();
-    const cell = this.port.ownCell(event.target);
-    if (!mode || cell?.dataset['row'] !== '0' || event.button !== 0 || !event.isPrimary) {
+    if (!mode || !this.isHeaderCell(event.target) || event.button !== 0 || !event.isPrimary) {
       return false;
     }
     const width = this.widths.widthAt(mode, event.clientX);
     if (width === null) {
       return false;
     }
-    this.port.columnModel.setDraft(columnDraft(mode.children[0].id, width, true));
+    this.showDraft(mode.target, this.widths.draftWidths(mode, width));
     return true;
   }
 
@@ -152,23 +159,45 @@ export class ResizeMode<T> {
     this.mode.set(null);
   }
 
-  /** The column of the active cell when it is a header cell. */
-  private activeHeader(): WjGridResolvedColumn<T> | undefined {
+  /**
+   * What Ctrl+Enter resizes from the active cell: a resizable leaf header's column, or the
+   * fragment of the active group cell when it spans a resizable column.
+   */
+  private activeSubject(): ResizeSubject | null {
     const active = this.port.focus.active();
-    return active?.kind === 'cell' && active.row === 0
-      ? this.port.columnModel.resolved()[active.column]
-      : undefined;
+    const { columnModel } = this.port;
+    if (active?.kind === 'group') {
+      const shownIds = columnModel.resolved().map((column) => column.id);
+      const key = fragmentKeyOf(active, columnModel.headerPlan(), shownIds);
+      return key === null ? null : this.widths.groupSubject(key);
+    }
+    const column =
+      active?.kind === 'cell' && active.row === 0 ? columnModel.resolved()[active.column] : null;
+    return column?.source.resizable ? this.widths.currentSubject(column) : null;
+  }
+
+  /** Whether `target` is in a leaf header or a group cell of this grid. */
+  private isHeaderCell(target: EventTarget | null): boolean {
+    const cell = this.port.ownFocusTarget(target);
+    return (
+      cell !== null && (cell.dataset['row'] === '0' || cell.hasAttribute('data-wj-grid-group'))
+    );
+  }
+
+  /** Shows `widths` as the mode's draft. */
+  private showDraft(target: ResizeTarget, widths: Readonly<Record<string, number>>): void {
+    this.port.columnModel.setDraft({ target, widths, inMode: true });
   }
 
   /** Shows the stepped width; a step is announced after the keys stop, a limit at once. */
   private applyStep(
-    column: WjGridResolvedColumn<T>,
+    mode: ResizeSubject,
     width: number,
     effect: Extract<ResizeEffect, { kind: 'step' | 'limit' }>,
   ): void {
     const texts = this.port.intl.texts();
-    const header = column.header;
-    this.port.columnModel.setDraft(columnDraft(column.id, width, true));
+    const header = mode.header;
+    this.showDraft(mode.target, this.widths.draftWidths(mode, width));
     if (effect.kind === 'step') {
       this.port.announcer.announceLater(() => texts.columnWidth(header, this.widths.share(width)));
     } else {
@@ -176,41 +205,43 @@ export class ResizeMode<T> {
         effect.bound === 'min' ? texts.widthMinimum(header) : texts.widthMaximum(header),
       );
     }
-    this.revealEdge(column.id);
+    this.revealEdge(mode.target);
   }
 
-  /** A draft, as a step: Escape still restores the width the mode began with. */
-  private applyFit(column: WjGridResolvedColumn<T>): void {
-    const width = this.widths.fitWidth(column);
-    if (width === null) {
+  /** A draft, as a step: Escape still restores the widths the mode began with. */
+  private applyFit(mode: ResizeSubject): void {
+    const widths = this.widths.fitWidths(mode);
+    if (widths === null) {
       return;
     }
-    this.port.columnModel.setDraft(columnDraft(column.id, width, true));
+    this.showDraft(mode.target, widths);
     this.port.announcer.cancel();
     this.port.announcer.announce(
-      this.port.intl.texts().widthFitted(column.header, this.widths.share(width)),
+      this.port.intl
+        .texts()
+        .widthFitted(mode.header, this.widths.share(subjectWidth(mode, widths))),
     );
-    this.revealEdge(column.id);
+    this.revealEdge(mode.target);
   }
 
   /** Escape in resize mode announces the width it puts back; the caller finishes. */
-  private cancel(column: WjGridResolvedColumn<T>, original: number): void {
+  private cancel(mode: ResizeSubject): void {
     this.port.announcer.announce(
-      this.port.intl.texts().widthCancelled(column.header, this.widths.share(original)),
+      this.port.intl.texts().widthCancelled(mode.header, this.widths.share(mode.original)),
     );
   }
 
-  /** Scrolls the grid sideways so the edge of the column in resize mode stays in view. */
-  private revealEdge(columnId: string): void {
+  /** Scrolls the grid sideways so the trailing edge of what is resized stays in view. */
+  private revealEdge(target: ResizeTarget): void {
     afterNextRender(
       {
         write: () => {
-          const header = this.port.headerCellOf(columnId);
-          if (!header) {
+          const cell = this.widths.cellOf(target);
+          if (!cell) {
             return;
           }
           const box = this.port.host.getBoundingClientRect();
-          const rect = header.getBoundingClientRect();
+          const rect = cell.getBoundingClientRect();
           const start = box.left + this.port.host.clientLeft;
           if (this.port.isRtl()) {
             const overflow = start - rect.left;

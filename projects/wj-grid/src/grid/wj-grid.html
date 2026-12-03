@@ -40,6 +40,8 @@
               [class.moving]="item.moving"
               [class.resizable]="item.resizable"
               [class.resizing]="resizingGroup() === item.key"
+              [attr.aria-describedby]="item.resizable ? `${gridId}-resize-hint` : null"
+              [attr.aria-keyshortcuts]="item.resizable ? 'Control+Enter' : null"
             >
               <span class="group-label">
                 <span class="header-text">{{ item.header }}</span>
@@ -55,6 +57,7 @@
                 }
               </span>
               @if (item.resizable) {
+                <!-- Mouse and pen only: the keyboard resizes from the group cell (Ctrl+Enter). -->
                 <span
                   class="resize-handle"
                   data-wj-grid-no-sort

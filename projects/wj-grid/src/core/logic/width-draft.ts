@@ -24,9 +24,14 @@ export function columnDraft(columnId: string, width: number, inMode: boolean): W
   return { target: { kind: 'column', columnId }, widths: { [columnId]: width }, inMode };
 }
 
-/** Whether `draft` is the resize of this one column. */
-export function isColumnDraft(draft: WidthDraft | null, columnId: string): draft is WidthDraft {
-  return draft?.target.kind === 'column' && draft.target.columnId === columnId;
+/** Whether `draft` is the resize of `target`: the same column, or the same group fragment. */
+export function isDraftOf(draft: WidthDraft | null, target: ResizeTarget): draft is WidthDraft {
+  return draft !== null && identityOf(draft.target) === identityOf(target);
+}
+
+/** A target's identity: its column's id or its fragment's key, kept apart by kind. */
+function identityOf(target: ResizeTarget): string {
+  return target.kind === 'column' ? `column:${target.columnId}` : `group:${target.key}`;
 }
 
 /** The width `draft` shows a column at, or null when the draft does not change it. */

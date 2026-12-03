@@ -2,11 +2,14 @@
 
 ## Overview
 
-Design: [`wj-grid-445-split-column-resizing.md`](../../../../../../docs/designs/wj-grid-445-split-column-resizing.md).
+Designs: [`wj-grid-445-split-column-resizing.md`](../../../../../../docs/designs/wj-grid-445-split-column-resizing.md),
+[`wj-grid-448-column-group-resizing.md`](../../../../../../docs/designs/wj-grid-448-column-group-resizing.md).
 
 Columns are resized in four ways: dragging a header edge, double-clicking it to fit, keyboard
-resize mode (Ctrl+Enter or Cmd+Enter), and the width items of the header menu. Four classes share
-the work:
+resize mode (Ctrl+Enter or Cmd+Enter), and the width items of the header menu. A group cell that
+spans a resizable column resizes its fragment by the first three (#448): the width is shared
+among the fragment's resizable columns. Every resize works on a `ResizeSubject`
+(`resize-subject.ts`), read once as it begins. Four classes share the work:
 
 - `ColumnResizing` (`column-resizing.ts`) is the one gesture owner and menu contributor the grid
   registers. It keeps no gesture state of its own: it builds the three parts below, asks the press
@@ -22,7 +25,8 @@ the work:
   included: the key switch, steps, the fit draft, cancel, confirm and placing the edge. It returns
   a `ModeOutcome` (none, finish, commit, reset) that `ColumnResizing` carries out.
 - `ResizeWidths` (`resize-widths.ts`) holds the width operations all three use, with no state:
-  `columnOf`, `currentWidth`, `fitWidth`, `widthAt`, `share` and `say`.
+  `columnOf`, `currentWidth`, `fitWidth`, `groupSubject`, `currentSubject`, `cellOf`, `widthAt`,
+  `draftWidths`, `fitWidths`, `share` and `say`.
 
 `ColumnModel` owns the width draft shown during a gesture and the `widths` model.
 `widthMenuItems` (`width-menu-items.ts`) builds the width items.
@@ -37,19 +41,21 @@ resize mode with no idle moment between them, which only one owner can do.
   - the host, the injector, the texts, the announcer, the declared columns and the root font
     size;
   - the column reads (`resolved`, `widths`, `draft`, `headerOf`, `resizedWidth`) and commands
-    (`resize`, `resetWidth`, `resetAllWidths`, `setDraft`, `clearDraft`);
+    (`resizeMany`, `resetWidth`, `resetWidths`, `resetAllWidths`, `setDraft`, `clearDraft`);
   - `busy` and `endGesture`, and the click gate's `clear`;
-  - the tooltip commands and the focus commands (`active`, `activate`, `holds`);
+  - the tooltip commands and the focus commands (`active`, `activate`, `activateGroup`,
+    `holds`);
   - `MenuStatus.close`, which is late-bound to the header menu;
   - the DOM accessors.
 - A `GestureOwner` (`GestureOwnerBase`):
   - `isActive` and `columnId`, derived from the two parts' signals;
   - `onKey`, which takes every key during a press or in resize mode, and Ctrl+Enter on a
-    resizable header otherwise;
+    resizable header or group cell otherwise;
   - `end`, `onPointerDownElsewhere` (resize mode places the edge), `onHostResize`,
     `onFocusLeft` (resize mode confirms) and `suppressesTooltip`.
-- From the template: `onHandlePointerDown`, `onHandleDblClick`.
-- Commands: `enterResizeMode`, `confirmResize`, `fitColumn`, `resetWidth`, `resetAllWidths`,
+- From the template: `onHandlePointerDown`, `onHandleDblClick`, `onGroupHandlePointerDown`,
+  `onGroupHandleDblClick`.
+- Commands: `enterResizeMode`, `confirmResize`, `fit`, `resetWidth`, `reset`, `resetAllWidths`,
   `finishResize`.
 - Implements `MenuContributor`, second in menu order: Resize, Fit to content, Reset width,
   Reset all widths.
@@ -84,6 +90,14 @@ resize mode with no idle moment between them, which only one owner can do.
 - The parts import down only: `HandleDrag` and `ResizeMode` import `ResizeWidths`, none imports
   `ColumnResizing` or another part (`no-restricted-imports` in `../../../eslint.config.js`).
 - No resize starts while another gesture runs (`busy`).
+- A resize changes one target; a group target changes only the resizable shown children of its
+  fragment.
+- Every draft of a group resize is computed from the widths when the resize began.
+- The children's widths sum to the group width asked for, rounded to 1/16 rem and within the
+  group's bounds.
+- A finished resize writes `widths` once, with only the entries that changed. Delete in resize
+  mode on a group removes its columns' entries in one write (D8).
+- In resize mode, focus stays on the header or group cell; focus leaving it confirms.
 
 ## Side Effects
 
@@ -96,7 +110,8 @@ resize mode with no idle moment between them, which only one owner can do.
 ## Verification
 
 - `width-menu-items.spec.ts`
-- The DOM specs `../../grid/wj-grid-resizing.spec.ts` and `../../grid/wj-grid-menu.spec.ts`. In
+- The DOM specs `../../grid/wj-grid-resizing.spec.ts`, `../../grid/wj-grid-group-resizing.spec.ts`
+  and `../../grid/wj-grid-menu.spec.ts`. In
   the describe block "hand-offs between press and mode", two tests pin the hand-offs:
   - "a click on the handle of a truncated header enters resize mode without opening the
     tooltip" (the order of the click hand-off);

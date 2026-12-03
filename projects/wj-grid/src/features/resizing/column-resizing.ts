@@ -59,7 +59,8 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /**
-   * Without a gesture, Ctrl+Enter (Cmd+Enter) on a resizable header enters resize mode. A
+   * Without a gesture, Ctrl+Enter (Cmd+Enter) on a resizable header or group cell enters resize
+   * mode. A
    * press and resize mode take every key: during a press Escape cancels a drag and
    * every other key waits; resize mode goes through the key table.
    */
@@ -172,8 +173,9 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     }
   }
 
-  enterResizeMode(column: WjGridResolvedColumn<T>, width: number, announce: AnnounceTiming): void {
-    this.mode.enter(column, width, announce);
+  /** Enters resize mode on a column or a group fragment, from the subject's widths. */
+  enterResizeMode(subject: ResizeSubject, announce: AnnounceTiming): void {
+    this.mode.enter(subject, announce);
   }
 
   /** Ends resize mode, writing the shown width if it changed. */
@@ -201,9 +203,17 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
 
   /** Removes a column's entry, so it goes back to its declared sizing. */
   resetWidth(column: WjGridResolvedColumn<T>, announce: AnnounceTiming = 'now'): void {
-    this.port.columnModel.resetWidth(column.id);
+    this.reset(this.widths.currentSubject(column), announce);
+  }
+
+  /**
+   * Removes the entries of the subject's columns in one write (D8), so they go back to their
+   * declared sizing, and announces the column or the group.
+   */
+  reset(subject: ResizeSubject, announce: AnnounceTiming = 'now'): void {
+    this.port.columnModel.resetWidths(subject.children.map((child) => child.id));
     this.finishResize();
-    this.widths.say(() => this.port.intl.texts().widthReset(column.header), announce);
+    this.widths.say(() => this.port.intl.texts().widthReset(subject.header), announce);
   }
 
   /**
@@ -238,7 +248,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     }
     switch (id as WidthItemId) {
       case 'resize':
-        this.enterResizeMode(column, this.widths.currentWidth(column), 'now');
+        this.enterResizeMode(this.widths.currentSubject(column), 'now');
         break;
       case 'fit':
         this.fit(this.widths.currentSubject(column), 'after-focus-move');
@@ -280,24 +290,26 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /**
-   * A click on a handle: resize mode, on the header that now holds focus. The mode first, so the
-   * focus move does not open the tooltip. The press is still set and is cleared after this
-   * returns, so no reader sees the grid idle in between.
+   * A click on a handle: resize mode, on the header or group cell that now holds focus. The mode
+   * first, so the focus move does not open the tooltip. The press is still set and is cleared
+   * after this returns, so no reader sees the grid idle in between.
    */
   private handOverToMode(subject: ResizeSubject): void {
-    // Group resize mode comes with the keyboard (#448, PR 2): until then a click does nothing.
-    if (subject.target.kind !== 'column') {
-      return;
+    const { target } = subject;
+    if (target.kind === 'column') {
+      const index = this.port.columnModel
+        .resolved()
+        .findIndex((column) => column.id === target.columnId);
+      if (index < 0) {
+        return;
+      }
+      this.enterResizeMode(subject, 'after-focus-move');
+      this.port.focus.activate({ row: 0, column: index });
+    } else {
+      this.enterResizeMode(subject, 'after-focus-move');
+      this.port.focus.activateGroup(target.groupId, target.originColumnId);
     }
-    const { columnId } = subject.target;
-    const index = this.port.columnModel.resolved().findIndex((column) => column.id === columnId);
-    if (index < 0) {
-      return;
-    }
-    const column = this.port.columnModel.resolved()[index];
-    this.mode.enter(column, subject.original, 'after-focus-move');
-    this.port.focus.activate({ row: 0, column: index });
-    this.port.headerCellOf(columnId)?.focus({ preventScroll: true });
+    this.widths.cellOf(target)?.focus({ preventScroll: true });
   }
 
   /**
@@ -341,7 +353,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   }
 
   /** What resize mode asked for after a key, a confirm or a press. */
-  private runModeOutcome(outcome: ModeOutcome<T>): void {
+  private runModeOutcome(outcome: ModeOutcome): void {
     switch (outcome.kind) {
       case 'none':
         break;
@@ -352,7 +364,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
         this.commit(outcome.subject, outcome.widths);
         break;
       case 'reset':
-        this.resetWidth(outcome.column);
+        this.reset(outcome.subject);
         break;
     }
   }

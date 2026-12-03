@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
 import { HeaderMenuState } from '../features/header-menu/header-menu-state';
+import { columnSubject } from '../features/resizing/resize-subject';
 import { GestureList } from './gestures';
 import { settle, useGrid } from './testing/grid-dom';
 
@@ -40,7 +41,7 @@ describe('WjGrid effect registration order (ADR-0007)', () => {
     await settle();
     const grid = fixture.debugElement.query(By.directive(WjGrid)).componentInstance as WjGrid<Row>;
     const name = grid['columnModel'].resolved()[0];
-    grid['resizing'].enterResizeMode(name, 10, 'now');
+    grid['resizing'].enterResizeMode(columnSubject(name, 10), 'now');
     grid['menu'].menuColumn.set(name.id);
     const endGesture = vi.spyOn(GestureList.prototype, 'endGesture');
     const closeMenu = vi.spyOn(HeaderMenuState.prototype, 'closeMenu');

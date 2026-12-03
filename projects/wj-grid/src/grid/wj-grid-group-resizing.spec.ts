@@ -9,8 +9,10 @@ import {
 } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
 import {
+  active,
   announcement,
   cell,
+  description,
   fakeDelays,
   elapse,
   gridElement,
@@ -20,13 +22,14 @@ import {
   inResizeMode,
   keydown,
   pointer,
+  press,
   settle,
   useGrid,
 } from './testing/grid-dom';
 
 /*
- * Group resizing with the pointer (#448, PR 1): the handle on a group cell shares the width among
- * the fragment's resizable columns, in proportion to their widths as the drag began. "Details"
+ * Group resizing (#448): the handle on a group cell, and resize mode on it, share the width among
+ * the fragment's resizable columns, in proportion to their widths as the resize began. "Details"
  * spans Amount (8 rem) and Date (12 rem); "Shift" spans Break (6 rem, not resizable) and Start
  * (8 rem); "Contact" spans Phone and Email; "Info" spans Note, which does not resize.
  */
@@ -295,19 +298,15 @@ describe('WjGrid group resizing: drag the group handle (#448)', () => {
     expect(announcement()).toBe(T.widthCancelled('Details', share(20)));
   });
 
-  it('a press on the handle does not move the group, and a click does nothing yet', async () => {
+  it('a drag on the handle does not move the group', async () => {
     await setUp();
     const before = headers();
     const details = groupCell('Details');
 
     await drag(details, at(details, 4));
+
     expect(headers()).toEqual(before);
     expect(details.classList).not.toContain('moving');
-
-    host.widthsChange.mockClear();
-    await clickHandle(details);
-    expect(inResizeMode()).toBe(false);
-    expect(host.widthsChange).not.toHaveBeenCalled();
   });
 
   it('has no handle on a group with no resizable column', async () => {
@@ -349,5 +348,175 @@ describe('WjGrid group resizing: fit (#448, D7)', () => {
     await settle();
 
     expect(host.widthsChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+const enterMode = (): Promise<void> => press('{Control>}{Enter}{/Control}');
+
+/** Focuses a group cell, as a click does. */
+async function focusGroup(header: string): Promise<HTMLElement> {
+  const group = groupCell(header);
+  await userEvent.click(group);
+  await settle();
+  return group;
+}
+
+describe('WjGrid group resizing: resize mode (#448, PR 2)', () => {
+  it('describes a resizable group cell by the resize hint and its shortcut', async () => {
+    await setUp();
+
+    expect(description(groupCell('Details'))).toBe(T.resizeHint);
+    expect(groupCell('Details').getAttribute('aria-keyshortcuts')).toBe('Control+Enter');
+    expect(groupCell('Info').hasAttribute('aria-describedby')).toBe(false);
+    expect(groupCell('Info').hasAttribute('aria-keyshortcuts')).toBe(false);
+  });
+
+  it('Ctrl+Enter enters, arrows share the width, Escape puts it back (CUJ 3)', async () => {
+    await setUp();
+    const details = await focusGroup('Details');
+
+    await enterMode();
+    expect(inResizeMode()).toBe(true);
+    expect(details.classList).toContain('resizing');
+    expect(announcement()).toBe(
+      `${T.resizeStarted('Details')} ${T.columnWidth('Details', share(20))}`,
+    );
+
+    fakeDelays();
+    await press('{ArrowRight}{ArrowRight}{ArrowRight}');
+    expect(remOf(details)).toBeCloseTo(21.5, 1);
+    expect(remOf(headerCell('Amount'))).toBeCloseTo(8.6, 1);
+    expect(remOf(headerCell('Date'))).toBeCloseTo(12.9, 1);
+    await elapse(300);
+    expect(announcement()).toBe(T.columnWidth('Details', share(21.5)));
+
+    await press('{Escape}');
+
+    expect(inResizeMode()).toBe(false);
+    expect(host.widthsChange).not.toHaveBeenCalled();
+    expect(remOf(headerCell('Amount'))).toBeCloseTo(8, 1);
+    expect(remOf(headerCell('Date'))).toBeCloseTo(12, 1);
+    expect(announcement()).toBe(T.widthCancelled('Details', share(20)));
+    expect(active()).toBe(details);
+  });
+
+  it('Enter writes the shared widths once and keeps focus on the group cell', async () => {
+    await setUp();
+    const details = await focusGroup('Details');
+    await enterMode();
+
+    await press('{Shift>}{ArrowRight}{/Shift}');
+    await press('{Enter}');
+
+    expect(host.widthsChange).toHaveBeenCalledTimes(1);
+    const { amount, date } = host.widths();
+    expect(amount + date).toBe(24);
+    expect(amount).toBeCloseTo(9.6, 1);
+    expect(inResizeMode()).toBe(false);
+    expect(active()).toBe(details);
+    expect(announcement()).toBe(T.widthSet('Details', share(24)));
+  });
+
+  it('Home goes to the group minimum and announces it at once', async () => {
+    await setUp();
+    await focusGroup('Shift');
+    await enterMode();
+
+    await press('{Home}');
+    expect(announcement()).toBe(T.widthMinimum('Shift'));
+    await press('{Enter}');
+
+    // Break does not resize: only Start goes to its 5 rem minimum.
+    expect(host.widths()).toEqual({ start: 5 });
+  });
+
+  it('End fits each resizable column; Enter writes them once', async () => {
+    await setUp();
+    await focusGroup('Details');
+    await enterMode();
+
+    await press('{End}');
+    expect(host.widthsChange).not.toHaveBeenCalled();
+    await press('{Enter}');
+
+    expect(host.widthsChange).toHaveBeenCalledTimes(1);
+    const { amount, date } = host.widths();
+    expect(amount).toBeLessThan(8);
+    expect(date).toBeLessThan(12);
+  });
+
+  it('Delete removes the entries of the group columns only, in one write (D8)', async () => {
+    await setUp((h) => h.widths.set({ name: 12, amount: 10, date: 15 }));
+    await focusGroup('Details');
+    await enterMode();
+
+    await press('{Delete}');
+
+    expect(host.widthsChange).toHaveBeenCalledTimes(1);
+    expect(host.widths()).toEqual({ name: 12 });
+    expect(inResizeMode()).toBe(false);
+    expect(announcement()).toBe(T.widthReset('Details'));
+  });
+
+  it('Tab and focus leaving the group cell confirm', async () => {
+    await setUp();
+    await focusGroup('Details');
+    await enterMode();
+    await press('{ArrowRight}{ArrowRight}');
+    await press('{Tab}');
+
+    expect(host.widthsChange).toHaveBeenCalledTimes(1);
+    expect(inResizeMode()).toBe(false);
+
+    await focusGroup('Contact');
+    await enterMode();
+    await press('{ArrowRight}');
+    active().blur();
+    await settle();
+
+    expect(host.widthsChange).toHaveBeenCalledTimes(2);
+    expect(inResizeMode()).toBe(false);
+  });
+
+  it('Ctrl+Enter on a group with no resizable column does nothing', async () => {
+    await setUp();
+    await focusGroup('Info');
+
+    await enterMode();
+
+    expect(inResizeMode()).toBe(false);
+  });
+
+  it('a click on the handle focuses the group cell and enters resize mode', async () => {
+    await setUp();
+    const details = groupCell('Details');
+    const before = headers();
+
+    fakeDelays();
+    await clickHandle(details);
+
+    expect(inResizeMode()).toBe(true);
+    expect(active()).toBe(details);
+    expect(headers()).toEqual(before);
+    expect(announcement()).toBe('');
+    await elapse(300);
+    expect(announcement()).toBe(
+      `${T.resizeStarted('Details')} ${T.columnWidth('Details', share(20))}`,
+    );
+  });
+
+  it('a press on a header cell places the group edge and confirms', async () => {
+    await setUp();
+    const details = groupCell('Details');
+    await clickHandle(details);
+
+    const target = headerCell('Break');
+    pointer(target, 'pointerdown', at(details, 25));
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await settle();
+
+    expect(host.widths()).toEqual({ amount: 10, date: 15 });
+    expect(inResizeMode()).toBe(false);
+    expect(announcement()).toBe(T.widthSet('Details', share(25)));
   });
 });
