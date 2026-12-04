@@ -26,8 +26,6 @@ function setUp(rows: readonly Row[] | Signal<readonly Row[]> = ROWS) {
   const rowsInput = signal<readonly Row[] | Signal<readonly Row[]>>(rows);
   const sort = signal<readonly WjGridSortKey[]>([]);
   const sortableIds = signal<ReadonlySet<string>>(new Set(['name', 'age']));
-  const scrollTop = signal(0);
-  const viewportHeight = signal(0);
   const model = new RowModel<Row>(
     {
       rows: rowsInput,
@@ -35,15 +33,11 @@ function setUp(rows: readonly Row[] | Signal<readonly Row[]> = ROWS) {
       sort,
       columns: signal(COLUMNS),
       sortableIds,
-      scrollTop,
-      viewportHeight,
-      rowHeight: signal(2),
-      rootFontSize: signal(16),
       intl: TestBed.inject(WjGridIntl),
     },
     'grid-1',
   );
-  return { model, rowsInput, sort, sortableIds, scrollTop, viewportHeight };
+  return { model, rowsInput, sort, sortableIds };
 }
 
 describe('RowModel', () => {
@@ -102,23 +96,5 @@ describe('RowModel', () => {
     expect(model.secondaryKeys()).toEqual([
       { id: 'grid-1-sort-name', text: 'sort key 2, descending' },
     ]);
-  });
-
-  it('a scroll that changes no rendered row keeps the same range', () => {
-    const many = Array.from({ length: 100 }, (_, index) => ({
-      id: index,
-      name: `n${index}`,
-      age: index,
-    }));
-    const { model, scrollTop, viewportHeight } = setUp(many);
-    viewportHeight.set(320);
-    const range = model.range();
-    expect(range.first).toBe(0);
-
-    scrollTop.set(1);
-    expect(model.range()).toBe(range);
-
-    scrollTop.set(32 * 20);
-    expect(model.range().first).toBeGreaterThan(0);
   });
 });

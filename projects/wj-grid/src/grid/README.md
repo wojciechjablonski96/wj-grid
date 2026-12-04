@@ -4,7 +4,7 @@
 
 The top layer of `@wojciechjablonski/grid` (ADR-0007): the `WjGrid` component (`wj-grid.ts`,
 `.html`, `.scss`), which builds every owner in dependency order and hands each feature its
-port, `GridView` (`grid-view.ts`: what the template renders, and `pageRows`), `LateBound`
+port, `GridView` (`grid-view.ts`: what the template renders, and `pageTarget`), `LateBound`
 (`late-bound.ts`: the holders of `MenuStatus` and `ViewMetrics`, built after their readers),
 `GridState` (`grid-state.ts`: the six models as one `WjGridState`, restored and emitted, #266),
 `ClickGate`
@@ -12,7 +12,8 @@ port, `GridView` (`grid-view.ts`: what the template renders, and `pageRows`), `L
 which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where a key goes),
 `ColumnModel` (`column-model.ts`: the columns as shown, and the only writer of the four
 column models), `ColumnArrangement` (`column-arrangement.ts`: the order of the columns and the
-move preview, built and forwarded by `ColumnModel`) and `RowModel` (`row-model.ts`: the rows as shown and the sort state), each
+move preview, built and forwarded by `ColumnModel`), `RowModel` (`row-model.ts`: the rows as
+shown and the sort state) and `RowLayout` (`row-layout.ts`: where each row sits, #268), each
 with its unit spec; `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole grid
 with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` builds rows;
 spec-only).

@@ -241,7 +241,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     const result = this.nextPosition(from, event.key, mods, {
       rowCount: rows ? this.port.rowKeys().length : 0,
       columnCount: this.port.columnModel.resolved().length,
-      pageRows: this.port.pageRows(),
+      pageTarget: (row, direction) => this.port.pageTarget(row, direction),
       rtl: this.port.isRtl(),
     });
     if (result === null) {

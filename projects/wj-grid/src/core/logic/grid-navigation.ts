@@ -44,7 +44,8 @@ export interface GridDims {
   /** Data rows; logical rows run from 0 to `rowCount`. */
   readonly rowCount: number;
   readonly columnCount: number;
-  readonly pageRows: number;
+  /** The logical row a Page key moves to from `row`: down by 1, up by -1 (#268, D11). */
+  pageTarget(row: number, direction: 1 | -1): number;
   readonly rtl: boolean;
 }
 
@@ -101,9 +102,9 @@ export function nextCell(
     case 'End':
       return { row: pos.row, column: lastColumn };
     case 'PageDown':
-      return { row: Math.min(dims.rowCount, pos.row + dims.pageRows), column: pos.column };
+      return { row: Math.min(dims.rowCount, dims.pageTarget(pos.row, 1)), column: pos.column };
     case 'PageUp':
-      return { row: pos.row === 0 ? 0 : Math.max(1, pos.row - dims.pageRows), column: pos.column };
+      return { row: Math.min(dims.rowCount, dims.pageTarget(pos.row, -1)), column: pos.column };
     default:
       return null;
   }
@@ -171,14 +172,6 @@ function recoveredRow(active: CellFocus, rowKeys: readonly unknown[], moved: boo
 function recoveredColumn(active: CellFocus, columnIds: readonly string[]): number {
   const index = columnIds.indexOf(active.columnId);
   return index >= 0 ? index : Math.min(active.column, columnIds.length - 1);
-}
-
-/** Data rows that fit below the header, minus one, so a page keeps one row of context. */
-export function pageRows(viewportPx: number, headerPx: number, rowPx: number): number {
-  if (rowPx <= 0) {
-    return 1;
-  }
-  return Math.max(1, Math.floor((viewportPx - headerPx) / rowPx) - 1);
 }
 
 function cellAt(

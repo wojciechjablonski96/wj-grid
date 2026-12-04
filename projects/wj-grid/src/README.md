@@ -43,8 +43,9 @@ The other coding rules, and the size and complexity limits lint checks, are in
   - [header-menu](./features/header-menu/README.md): the menu state and its popover;
   - [column-chooser](./features/column-chooser/README.md): Hide column, Columns… and the
     chooser dialog.
-- [grid](./grid/README.md): `WjGrid`, `ColumnModel`, `RowModel`, `GridView`, `KeyRouter`,
-  `GestureList`, `ClickGate`, `LateBound`, and the DOM specs with `testing/grid-dom.ts`.
+- [grid](./grid/README.md): `WjGrid`, `ColumnModel`, `RowModel`, `RowLayout`, `GridView`,
+  `KeyRouter`, `GestureList`, `ClickGate`, `LateBound`, and the DOM specs with
+  `testing/grid-dom.ts`.
 - `public-api.ts`: the package's entry point and its only boundary. Everything it does not
   export is internal and can change in any release.
 
@@ -122,14 +123,17 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   (`effectiveIds`, `displayOrder`, the move preview), which `ColumnModel` builds and forwards; it
   writes no model.
 - `RowModel` (`grid/row-model.ts`): the rows as shown (`items`, `keys`), the effective sort
-  keys, `sortState`, `secondaryKeys` and the rendered `range`.
+  keys, `sortState` and `secondaryKeys`.
+- `RowLayout` (`grid/row-layout.ts`, #268): where each row sits (`mode`, `offsetOf`,
+  `heightOf`, `total`), the rendered `range` and where a Page key lands (`pageTarget`).
 - `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
   `sortFromHeader`, `sortFromMenu`, `sortSentence`, `onKey` (Enter on a sortable header), and the
   sort items of the header menu.
 - `GroupCollapsing` (`features/collapsing/group-collapsing.ts`): `toggle` and `onKey` (Enter on
   a collapsible group cell); writes `openColumnGroups` only through `ColumnModel.setGroupOpen`.
 - `GridView` (`grid/grid-view.ts`): what the template renders besides the models (`rendered`,
-  `headers`, `anyMenu`, `headerHeight`) and `pageRows`, the `ViewMetrics` of `GridFocus`.
+  `headers`, `anyMenu`, `headerHeight`, `bodyPadding`) and `pageTarget`, the `ViewMetrics` of
+  `GridFocus`.
 - `LateBound` (`grid/late-bound.ts`): a holder bound once in the constructor, for the two values
   built after their readers (`MenuStatus`, `ViewMetrics`); reading it before `bind` throws in dev
   mode.
@@ -177,7 +181,7 @@ Internal pure helpers:
   (`setPointerCapture` that ignores a pointer already gone).
 - `core/contracts/gesture-owner.ts`: `GestureOwner`, `GestureOwnerBase`, `DRAG_THRESHOLD`.
 - `core/contracts/key-handler.ts`: `KeyHandler`, `KeyOutcome`.
-- `core/logic/grid-navigation.ts`: `nextCell`, `recoverFocus`, `pageRows`, `RESERVED`; types
+- `core/logic/grid-navigation.ts`: `nextCell`, `recoverFocus`, `RESERVED`; types
   `GridMode`, `GridPosition`, `ActiveCell` (`CellFocus | GroupFocus`), `GridDims`, `KeyMods`.
 - `core/logic/placement.ts`: `isTruncated`, `placeTooltip`, `placeMenu`; types `Size`, `Box`.
 - `core/logic/grid-widgets.ts`: `parkWidgets`, `widgetsOf`, `unparkWidgets`, `reparkWidgets`.
@@ -200,7 +204,8 @@ their port, or change it by calling one of the owner's commands. No port holds a
 | `order`, `visibility`, `pinning`, `widths` models; the width draft; the move preview     | `ColumnModel`        | `move`, `setVisible`, `pin`, `resize`, `resetWidth`, `resetAllWidths`, `resetColumns`, the drafts |
 | `sort` model                                                                             | `GridSorting`        | `sortFromHeader`, `sortFromMenu`, the sort menu items                                             |
 | all six models, only to restore a state; the pending `stateChange`                       | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit              |
-| the rows as shown, their keys, the sort state, the rendered range                        | `RowModel`           | nothing: all `computed`, from `rows`, `sort` and the scroll position                              |
+| the rows as shown, their keys, the sort state                                            | `RowModel`           | nothing: all `computed`, from `rows` and `sort`                                                   |
+| the offset and height of each row, the rendered range                                    | `RowLayout`          | nothing: all `computed`, from the rows, `rowMinHeight`, the density and the scroll position       |
 | the active cell, `moved`, "holds focus", the open cell, last focused, the pending reveal | `GridFocus`          | `activate`, `reclaim`, `openCellAt`, `closeCell`                                                  |
 | the running gesture                                                                      | `GestureList`        | each owner's own start; `endGesture` to end it                                                    |
 | resize press (`HandleDrag`), resize mode (`ResizeMode`), both behind `ColumnResizing`    | `ColumnResizing`     | its handlers                                                                                      |
@@ -220,7 +225,7 @@ every field it reads, and each owner is built after everything its port names:
 
 1. Inputs, models and outputs; the host measures (`hostWidth`, `scrollTop`, `viewportHeight`,
    `rootFontSize`); `state`.
-2. `ColumnModel`, then `RowModel`.
+2. `ColumnModel`, then `RowModel`, then `RowLayout`.
 3. `GridAnnouncer`, `ClickGate`, an empty `GestureList`, the two `LateBound` holders
    (`MenuStatus`, `ViewMetrics`), the `dom` accessors and the `menuClose` adapter.
 4. `CellTooltip`, `GridFocus`, `GridSorting`, `ColumnResizing`, `MoveMode`, `ColumnDrag`,
@@ -238,7 +243,7 @@ every field it reads, and each owner is built after everything its port names:
    - the dev-mode warnings.
 
 Three dependencies point forward, to something built later: the tooltip, resizing and chooser
-read `MenuStatus` (the header menu), `GridFocus` reads `pageRows` (the view), and every class
+read `MenuStatus` (the header menu), `GridFocus` reads `pageTarget` (the view), and every class
 that ends a gesture calls `GestureList`, whose owners are registered last. These are the
 late-bound points (see the glossary).
 
@@ -286,7 +291,7 @@ template. Each flow lists who acts, in order.
   state, then runs `GridFocus.sync`. `sync` gives focus back to the active cell when the grid
   held it and a re-render took it away. Inside an open cell it goes back to the last focused
   widget. Then `sync` reveals the active cell when a key asked for it.
-- **Scroll** (`onScroll`): it updates `scrollTop` and `viewportHeight`, from which `RowModel`
+- **Scroll** (`onScroll`): it updates `scrollTop` and `viewportHeight`, from which `RowLayout`
   computes the rendered range, and hides or moves the tooltip.
 
 ## Keyboard map
@@ -411,7 +416,9 @@ handle the keys inside their own popovers. The specs marked
     (clamped);
   - `order` repeats an id (the first wins);
   - the columns of a kept group are not declared next to each other (#447);
-  - a column has `visible: false` but the user cannot hide it (it is shown).
+  - a column has `visible: false` but the user cannot hide it (it is shown);
+  - `rowMinHeight` gives a value that is not a finite number of rem at least the density's row
+    height, for one of the first 1 000 rows (the row takes the row height; #268).
 - `effectiveOrder` keeps saved ids (deduplicated, unknown ids in place) and slots missing declared
   columns next to their declared neighbours; `regather` then gathers each kept group in one run
   per side, without writing `order` (#447). Every function in `core/logic/column-order.ts`,
@@ -425,8 +432,14 @@ handle the keys inside their own popovers. The specs marked
   `undefined`, `''`) last in both directions; a custom `compare` only sees non-empty values.
   `toDate` reads a `YYYY-MM-DD` string as a local date.
 - Only header and menu sorts are announced; `aria-sort` is set on the primary key only.
-- `visibleRange` renders the visible rows plus overscan (`OVERSCAN` 6 in `grid/row-model.ts`) and
+- `visibleRange` renders the visible rows plus overscan (`OVERSCAN` 6 in `grid/row-layout.ts`) and
   keeps the active row rendered; a stale scroll position still fills the viewport.
+- Row heights (#268): `RowLayout` owns every offset and height. Fixed rows (no `rowMinHeight`)
+  never build an array of heights and keep the arithmetic of one height; rows of given heights
+  take `rowMinHeight` once per row object while the function stays, sum their heights in
+  `core/logic/row-offsets.ts` (pure) and follow one another in the body's flow, below a top
+  padding; the active row out of view stays at its offset, outside the flow. PageUp and
+  PageDown move by height (`pageTarget`), at least one row.
 - `GridAnnouncer.announce` appends a no-break space to repeat the same text; `announceLater`
   waits 300 ms and replaces any pending announcement.
 - Nothing outside `public-api.ts` is part of the package's API.

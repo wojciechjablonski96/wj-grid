@@ -3,7 +3,7 @@ import type { MenuFragment } from '../core/contracts/menu-contributor';
 import type { TooltipText } from '../core/contracts/tooltip-port';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
 import type { GroupRowItem, HeaderPlan } from '../core/logic/column-groups';
-import { ActiveCell, pageRows } from '../core/logic/grid-navigation';
+import type { ActiveCell } from '../core/logic/grid-navigation';
 import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { descriptionOf } from '../core/logic/header-description';
 import { FragmentPin, PinLayout, fragmentPin } from '../core/logic/pin-layout';
@@ -14,6 +14,7 @@ import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridColumnGroupLabelContext } from '../core/model/wj-grid-column-group-label-context';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
 import { menuFragment } from '../features/header-menu/menu-fragment';
+import type { RowLayout } from './row-layout';
 
 /**
  * The least height of the header row when a column sorts or resizes, in rem: 48 px of cell at a
@@ -79,12 +80,22 @@ export interface GroupRowCell extends FragmentPin {
   readonly labelContext: WjGridColumnGroupLabelContext | null;
 }
 
-/** A rendered row: the item, its index in the data and its offset from the top of the body. */
+/**
+ * A rendered row: the item, its index in the data, its offset from the top of the body and how
+ * it is placed (#268, D5). Rows of one height sit each at its offset; rows of given heights sit
+ * one after another in the body, except the active row out of view, which sits at its offset.
+ */
 export interface RenderedRow<T> {
   readonly row: T;
   readonly index: number;
   /** In rem. */
   readonly offset: number;
+  /** `translateY` of its offset when placed there, null in the flow of the body. */
+  readonly transform: string | null;
+  /** Its height in rem for rows of given heights, null for rows of one height (CSS sets it). */
+  readonly height: number | null;
+  /** The active row out of the rows in view, placed at its offset outside the flow. */
+  readonly detached: boolean;
 }
 
 /** A sorted column's direction and position among the sort keys, from 1. */
@@ -93,11 +104,11 @@ interface ColumnSort {
   readonly position: number;
 }
 
-/** The rows in view, plus a few: `[first, end)`. */
-interface RowRange {
-  readonly first: number;
-  readonly end: number;
-}
+/** Where the rows sit, as {@link GridView} reads it. */
+type RowPlacement<T> = Pick<
+  RowLayout<T>,
+  'mode' | 'range' | 'total' | 'offsetOf' | 'heightOf' | 'pageTarget'
+>;
 
 /** What {@link GridView} reads. */
 export interface GridViewInputs<T> {
@@ -109,18 +120,17 @@ export interface GridViewInputs<T> {
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
   /** The sorted rows. */
   readonly items: Signal<readonly T[]>;
-  /** The rows in view, plus a few: `[first, end)`. */
-  readonly range: Signal<RowRange>;
+  /** Where the rows sit and which are in view (#268). */
+  readonly rowLayout: RowPlacement<T>;
   readonly sortKeys: Signal<readonly WjGridSortKey[]>;
   readonly sortState: Signal<ReadonlyMap<string, ColumnSort>>;
   readonly active: Signal<ActiveCell | null>;
   readonly hasMenu: (column: WjGridColumn<T>) => boolean;
   /** Whether a group fragment has a header menu (#449). */
   readonly hasGroupMenu: (fragment: MenuFragment<T>) => boolean;
-  /** The row height in rem. */
-  readonly rowHeight: Signal<number>;
-  readonly rootFontSize: Signal<number>;
-  /** The height of the box that scrolls, in px. */
+  /** The height of a row of the density, in rem. */
+  readonly baseRowHeight: Signal<number>;
+  /** The height of the box that scrolls, in rem. */
   readonly viewportHeight: Signal<number>;
   /** Per-grid id prefix for the descriptions of headers. */
   readonly gridId: string;
@@ -155,30 +165,37 @@ function ariaSortOf(
 }
 
 /**
- * The rows of `range`, plus the active data row when it is outside them, in data order.
- * `activeIndex` is the active row's index in `items`, negative on the header row.
+ * The rows of the layout's range, plus the active data row when it is outside them, in data
+ * order. `activeIndex` is the active row's index in `items`, negative on the header row.
  */
 function renderedRows<T>(
   items: readonly T[],
-  range: RowRange,
+  layout: RowPlacement<T>,
   activeIndex: number,
-  rowHeight: number,
 ): RenderedRow<T>[] {
-  const entry = (index: number): RenderedRow<T> => ({
-    row: items[index],
-    index,
-    offset: index * rowHeight,
-  });
+  const fixed = layout.mode() === 'fixed';
+  const entry = (index: number, detached: boolean): RenderedRow<T> => {
+    const offset = layout.offsetOf(index);
+    return {
+      row: items[index],
+      index,
+      offset,
+      transform: fixed || detached ? `translateY(${offset}rem)` : null,
+      height: fixed ? null : layout.heightOf(index),
+      detached,
+    };
+  };
+  const range = layout.range();
   const isDataRow = activeIndex >= 0 && activeIndex < items.length;
   const rows: RenderedRow<T>[] = [];
   if (isDataRow && activeIndex < range.first) {
-    rows.push(entry(activeIndex));
+    rows.push(entry(activeIndex, true));
   }
   for (let index = range.first; index < range.end; index++) {
-    rows.push(entry(index));
+    rows.push(entry(index, false));
   }
   if (isDataRow && activeIndex >= range.end) {
-    rows.push(entry(activeIndex));
+    rows.push(entry(activeIndex, true));
   }
   return rows;
 }
@@ -298,8 +315,8 @@ export class GridView<T> implements ViewMetrics {
    */
   readonly headerHeight = computed(() =>
     this.anyMenu() || this.anyGroupMenu() || this.anyCollapsible()
-      ? Math.max(this.inputs.rowHeight(), HEADER_MIN_HEIGHT)
-      : this.inputs.rowHeight(),
+      ? Math.max(this.inputs.baseRowHeight(), HEADER_MIN_HEIGHT)
+      : this.inputs.baseRowHeight(),
   );
 
   /** The number of header rows: the group rows, then the leaf header row. */
@@ -342,12 +359,16 @@ export class GridView<T> implements ViewMetrics {
     // Row 0 is the header row: data row n is item n - 1. A group cell is in the header too.
     const active = this.inputs.active();
     const activeIndex = (active?.kind === 'cell' ? active.row : 0) - 1;
-    return renderedRows(
-      this.inputs.items(),
-      this.inputs.range(),
-      activeIndex,
-      this.inputs.rowHeight(),
-    );
+    return renderedRows(this.inputs.items(), this.inputs.rowLayout, activeIndex);
+  });
+
+  /**
+   * The space above the first row in view, in rem, for rows of given heights, which sit one
+   * after another below it (D5); null for rows of one height, each placed at its offset.
+   */
+  readonly bodyPadding = computed(() => {
+    const layout = this.inputs.rowLayout;
+    return layout.mode() === 'fixed' ? null : layout.offsetOf(layout.range().first);
   });
 
   /**
@@ -443,13 +464,13 @@ export class GridView<T> implements ViewMetrics {
     return ids.length > 0 ? ids.join(' ') : null;
   }
 
-  /** The rows in one page, for PageUp and PageDown. */
-  pageRows(): number {
-    const rem = this.inputs.rootFontSize();
-    return pageRows(
-      this.inputs.viewportHeight(),
-      this.headerBlockHeight() * rem,
-      this.inputs.rowHeight() * rem,
-    );
+  /**
+   * The logical row PageUp or PageDown lands on from `row` (#268, D11): a page is the viewport
+   * below the header rows, less one row of the density, so the row moved from stays in view.
+   */
+  pageTarget(row: number, direction: 1 | -1): number {
+    const base = this.inputs.baseRowHeight();
+    const page = this.inputs.viewportHeight() - this.headerBlockHeight() - base;
+    return this.inputs.rowLayout.pageTarget(row, direction, page);
   }
 }

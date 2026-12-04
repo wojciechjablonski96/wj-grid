@@ -5,16 +5,22 @@ import {
   KeyMods,
   RESERVED,
   nextCell,
-  pageRows,
   recoverFocus,
 } from './grid-navigation';
+import { fixedOffsets, pageTarget } from './row-offsets';
 
 const NONE: KeyMods = { ctrl: false, meta: false, shift: false, alt: false };
 const CTRL: KeyMods = { ...NONE, ctrl: true };
 const CMD: KeyMods = { ...NONE, meta: true };
 const SHIFT: KeyMods = { ...NONE, shift: true };
 const ALT: KeyMods = { ...NONE, alt: true };
-const DIMS: GridDims = { rowCount: 100, columnCount: 5, pageRows: 9, rtl: false };
+// 100 rows of 2 rem and a page of 18 rem: Page keys move by 9 rows.
+const DIMS: GridDims = {
+  rowCount: 100,
+  columnCount: 5,
+  pageTarget: (row, direction) => pageTarget(fixedOffsets(100, 2), row, direction, 18, 2),
+  rtl: false,
+};
 
 function at(row: number, column: number): GridPosition {
   return { row, column };
@@ -35,10 +41,10 @@ describe('nextCell', () => {
     ['Ctrl+Home goes to the first header cell', at(50, 3), 'Home', CTRL, at(0, 0)],
     ['Ctrl+End goes to the last cell', at(5, 1), 'End', CTRL, at(100, 4)],
     ['Cmd counts as Ctrl', at(50, 3), 'Home', CMD, at(0, 0)],
-    ['PageDown moves by pageRows', at(5, 2), 'PageDown', NONE, at(14, 2)],
+    ['PageDown moves by a page', at(5, 2), 'PageDown', NONE, at(14, 2)],
     ['PageDown stops at the last row', at(95, 2), 'PageDown', NONE, at(100, 2)],
     ['PageDown from the header', at(0, 2), 'PageDown', NONE, at(9, 2)],
-    ['PageUp moves by pageRows', at(20, 2), 'PageUp', NONE, at(11, 2)],
+    ['PageUp moves by a page', at(20, 2), 'PageUp', NONE, at(11, 2)],
     ['PageUp stops at row 1', at(5, 2), 'PageUp', NONE, at(1, 2)],
     ['PageUp on row 1 stays', at(1, 2), 'PageUp', NONE, at(1, 2)],
     ['PageUp on the header stays', at(0, 2), 'PageUp', NONE, at(0, 2)],
@@ -131,20 +137,5 @@ describe('recoverFocus', () => {
   it('returns the same object when nothing changed', () => {
     const active = cell(2, 1, 'b');
     expect(recoverFocus(active, ['a', 'b'], ids, true)).toBe(active);
-  });
-});
-
-describe('pageRows', () => {
-  it('counts the rows fully below the header, minus one', () => {
-    expect(pageRows(440, 40, 40)).toBe(9);
-  });
-
-  it('gives the same rows at 200 % font size, where every height doubles', () => {
-    expect(pageRows(880, 80, 80)).toBe(9);
-  });
-
-  it('is at least 1', () => {
-    expect(pageRows(60, 40, 40)).toBe(1);
-    expect(pageRows(400, 40, 0)).toBe(1);
   });
 });

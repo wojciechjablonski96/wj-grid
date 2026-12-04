@@ -1,0 +1,117 @@
+/**
+ * Where rows sit when they may differ in height (#268, D11 and D12): pure functions over the top
+ * of each row, in rem. Logical rows, as in `grid-navigation.ts`: 0 is the header row, data row
+ * `i` (0-based) is logical row `i + 1`.
+ */
+
+import type { VisibleRange } from './visible-range';
+
+/** Below this, two offsets in rem are equal: a sum of heights converted from pixels drifts. */
+const EPSILON = 1e-6;
+
+/** The top of each row, in rem. */
+export interface RowOffsets {
+  /** The number of rows. */
+  readonly count: number;
+  /** The top of row `index`; `offsetOf(count)` is the height of all the rows. */
+  offsetOf(index: number): number;
+}
+
+/** The offsets of rows of the given heights: a running sum, one more entry than rows. */
+export function runningOffsets(heights: readonly number[]): RowOffsets {
+  const tops = new Array<number>(heights.length + 1);
+  tops[0] = 0;
+  for (let index = 0; index < heights.length; index++) {
+    tops[index + 1] = tops[index] + heights[index];
+  }
+  return { count: heights.length, offsetOf: (index) => tops[index] };
+}
+
+/** The offsets of `count` rows of one height, with no array. */
+export function fixedOffsets(count: number, height: number): RowOffsets {
+  return { count, offsetOf: (index) => index * height };
+}
+
+/** The last row whose top is at or above `top`, found by binary search; 0 without rows. */
+export function rowAt(offsets: RowOffsets, top: number): number {
+  let low = 0;
+  let high = offsets.count - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (offsets.offsetOf(middle) <= top + EPSILON) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return Math.max(0, low);
+}
+
+/**
+ * The window of rows to render for a scroll position, as `visibleRange` computes it for rows of
+ * one height: the rows that fill the viewport from the first row in view, plus `overscan` rows
+ * on each side.
+ */
+export function offsetRange(
+  offsets: RowOffsets,
+  scrollTop: number,
+  viewportSize: number,
+  overscan: number,
+): VisibleRange {
+  const count = offsets.count;
+  if (count <= 0) {
+    return { first: 0, end: 0 };
+  }
+  // Never past the row that sits at the top when the last row sits at the bottom, so a stale
+  // scroll position after the data shrank still fills the viewport.
+  const lastTop = rowAt(offsets, Math.max(0, offsets.offsetOf(count) - viewportSize));
+  const top = Math.min(rowAt(offsets, Math.max(0, scrollTop)), lastTop);
+  const end = firstRowFrom(offsets, top, offsets.offsetOf(top) + viewportSize);
+  return { first: Math.max(0, top - overscan), end: Math.min(count, end + overscan) };
+}
+
+/** The first row from `start` whose top is at or past `bottom`, else the row count. */
+function firstRowFrom(offsets: RowOffsets, start: number, bottom: number): number {
+  let low = start;
+  let high = offsets.count;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (offsets.offsetOf(middle) >= bottom - EPSILON) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return low;
+}
+
+/**
+ * The logical row a Page key lands on (D11): Page Down the last row whose top is within `page`
+ * below the active row's, Page Up the first row whose top is within `page` above it, at least
+ * one row away. The header row counts as a row of `headerRowHeight` above the first data row;
+ * Page Up stays on it, and stops on the first data row from below.
+ */
+export function pageTarget(
+  offsets: RowOffsets,
+  row: number,
+  direction: 1 | -1,
+  page: number,
+  headerRowHeight: number,
+): number {
+  const count = offsets.count;
+  if (direction === -1) {
+    return row === 0 ? 0 : pageUpTarget(offsets, row, page);
+  }
+  if (count === 0) {
+    return 0;
+  }
+  const top = row === 0 ? -headerRowHeight : offsets.offsetOf(row - 1);
+  const landing = top + page < 0 ? 0 : rowAt(offsets, top + page) + 1;
+  return Math.min(count, Math.max(row + 1, landing));
+}
+
+/** Page Up from data row `row`: never above the first data row, at least one row up. */
+function pageUpTarget(offsets: RowOffsets, row: number, page: number): number {
+  const landing = firstRowFrom(offsets, 0, offsets.offsetOf(row - 1) - page) + 1;
+  return Math.max(1, Math.min(row - 1, landing));
+}

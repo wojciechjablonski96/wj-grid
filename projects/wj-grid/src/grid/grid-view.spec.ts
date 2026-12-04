@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { HeaderPlan, NO_HEADER_PLAN, headerPlan } from '../core/logic/column-groups';
 import type { ActiveCell } from '../core/logic/grid-navigation';
 import { NO_PIN_LAYOUT, PinLayout, pinLayout } from '../core/logic/pin-layout';
+import { fixedOffsets, pageTarget, runningOffsets } from '../core/logic/row-offsets';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
@@ -10,6 +11,29 @@ import { GridView } from './grid-view';
 
 type SortState = ReadonlyMap<string, { direction: WjGridSortDirection; position: number }>;
 
+const ROW = 2.5;
+
+/**
+ * Where ten rows sit, rows 2 to 5 in view: all of the base height, or of the given `heights`.
+ * A stub of `RowLayout`, so the range stays the one set, with no overscan.
+ */
+function placement(heights?: readonly number[]) {
+  const offsets = heights ? runningOffsets(heights) : fixedOffsets(10, ROW);
+  const range = signal({ first: 2, end: 6 });
+  return {
+    range,
+    layout: {
+      mode: signal(heights ? ('given' as const) : ('fixed' as const)),
+      range,
+      total: signal(offsets.offsetOf(offsets.count)),
+      offsetOf: (index: number) => offsets.offsetOf(index),
+      heightOf: (index: number) => offsets.offsetOf(index + 1) - offsets.offsetOf(index),
+      pageTarget: (row: number, direction: 1 | -1, page: number) =>
+        pageTarget(offsets, row, direction, page, ROW),
+    },
+  };
+}
+
 const COLUMNS: WjGridColumn<number>[] = [
   { id: 'name', header: 'Name', sortable: true },
   { id: 'age', header: 'Age', sortable: true, resizable: true, align: 'end' },
@@ -17,7 +41,7 @@ const COLUMNS: WjGridColumn<number>[] = [
 ];
 
 /** Ten rows, rows 2 to 5 in view, the three columns shown, a menu on the sortable ones. */
-function setUp() {
+function setUp(heights?: readonly number[]) {
   const columns = signal<readonly WjGridColumn<number>[]>(COLUMNS);
   const resolve = (declared: readonly WjGridColumn<number>[]) =>
     declared.map(
@@ -31,12 +55,12 @@ function setUp() {
     );
   const resolved = signal(resolve(COLUMNS));
   const groups = signal<ReadonlyMap<string, WjGridColumnGroup>>(new Map());
-  const range = signal({ first: 2, end: 6 });
+  const { range, layout } = placement(heights);
   const active = signal<ActiveCell | null>(null);
   const sortKeys = signal<readonly WjGridSortKey[]>([]);
   const sortState = signal<SortState>(new Map());
   const menuOn = signal<ReadonlySet<string>>(new Set(['name', 'age']));
-  const viewportHeight = signal(400);
+  const viewportHeight = signal(25);
   const plan = signal<HeaderPlan>(NO_HEADER_PLAN);
   const pins = signal<PinLayout>(NO_PIN_LAYOUT);
   const movingIds = signal<ReadonlySet<string>>(new Set());
@@ -45,14 +69,13 @@ function setUp() {
     groups,
     resolved,
     items: signal(Array.from({ length: 10 }, (_, index) => index)),
-    range,
+    rowLayout: layout,
     sortKeys,
     sortState,
     active,
     hasMenu: (column) => menuOn().has(column.id),
     hasGroupMenu: () => false,
-    rowHeight: signal(2.5),
-    rootFontSize: signal(16),
+    baseRowHeight: signal(ROW),
     viewportHeight,
     gridId: 'g',
     headerPlan: plan,
@@ -104,15 +127,47 @@ function grouped(sides: Record<string, 'start' | 'none'> = {}) {
 
 describe('GridView', () => {
   describe('rendered', () => {
-    it('holds the rows in view, each at its offset in rem', () => {
+    it('holds the rows in view, each moved to its offset in rem', () => {
       const { view } = setUp();
 
-      expect(view.rendered()).toEqual([
-        { row: 2, index: 2, offset: 5 },
-        { row: 3, index: 3, offset: 7.5 },
-        { row: 4, index: 4, offset: 10 },
-        { row: 5, index: 5, offset: 12.5 },
+      expect(view.rendered()).toEqual(
+        [5, 7.5, 10, 12.5].map((offset, at) => ({
+          row: at + 2,
+          index: at + 2,
+          offset,
+          transform: `translateY(${offset}rem)`,
+          height: null,
+          detached: false,
+        })),
+      );
+      expect(view.bodyPadding()).toBeNull();
+    });
+
+    it('lets rows of given heights follow one another, below the rows above them (#268)', () => {
+      const { view } = setUp([2.5, 2.5, 2.5, 5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5]);
+
+      expect(view.rendered().map(({ transform, height }) => ({ transform, height }))).toEqual([
+        { transform: null, height: 2.5 },
+        { transform: null, height: 5 },
+        { transform: null, height: 2.5 },
+        { transform: null, height: 2.5 },
       ]);
+      expect(view.bodyPadding()).toBe(5);
+    });
+
+    it('keeps the active row out of view at its offset, out of the flow (#268)', () => {
+      const { view, activate } = setUp([2.5, 2.5, 2.5, 5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5]);
+
+      activate(10);
+
+      expect(view.rendered().at(-1)).toEqual({
+        row: 9,
+        index: 9,
+        offset: 25,
+        transform: 'translateY(25rem)',
+        height: 2.5,
+        detached: true,
+      });
     });
 
     it('keeps the active row first when it is above the rows in view', () => {
@@ -191,52 +246,6 @@ describe('GridView', () => {
         ariaSort: 'ascending',
         sortPosition: null,
       });
-    });
-  });
-
-  describe('header height and pageRows', () => {
-    it('raises the header row to 48 px when a header has a menu', () => {
-      const { view } = setUp();
-
-      expect(view.anyMenu()).toBe(true);
-      expect(view.headerHeight()).toBe(3.0625);
-      // (400 - 49) / 40 rows fit, minus one of context.
-      expect(view.pageRows()).toBe(7);
-    });
-
-    it('has one header row, so the header block is as high as the header row', () => {
-      const { view } = setUp();
-
-      expect(view.headerRowCount()).toBe(1);
-      expect(view.headerBlockHeight()).toBe(view.headerHeight());
-    });
-
-    it('raises the header row to 48 px when a group cell may have a toggle (#264)', () => {
-      const { view, menuOn, columns } = setUp();
-
-      menuOn.set(new Set());
-      columns.set([...COLUMNS, { id: 'hours', header: 'Hours', showWhen: 'closed' }]);
-
-      expect(view.anyCollapsible()).toBe(true);
-      expect(view.headerHeight()).toBe(3.0625);
-    });
-
-    it('keeps the row height for the header row when no header has a menu', () => {
-      const { view, menuOn } = setUp();
-
-      menuOn.set(new Set());
-
-      expect(view.anyMenu()).toBe(false);
-      expect(view.headerHeight()).toBe(2.5);
-      expect(view.pageRows()).toBe(8);
-    });
-
-    it('counts at least one row per page', () => {
-      const { view, viewportHeight } = setUp();
-
-      viewportHeight.set(0);
-
-      expect(view.pageRows()).toBe(1);
     });
   });
 
@@ -321,6 +330,53 @@ describe('GridView', () => {
       activate(1);
       expect(view.activeFragmentKey()).toBeNull();
     });
+  });
+});
+
+describe('GridView header height and pageTarget (#268, D11)', () => {
+  it('raises the header row to 48 px when a header has a menu', () => {
+    const { view } = setUp();
+
+    expect(view.anyMenu()).toBe(true);
+    expect(view.headerHeight()).toBe(3.0625);
+    // (25 - 3.0625) / 2.5 rows fit, minus one of context: 7 rows down.
+    expect(view.pageTarget(1, 1)).toBe(8);
+  });
+
+  it('has one header row, so the header block is as high as the header row', () => {
+    const { view } = setUp();
+
+    expect(view.headerRowCount()).toBe(1);
+    expect(view.headerBlockHeight()).toBe(view.headerHeight());
+  });
+
+  it('raises the header row to 48 px when a group cell may have a toggle (#264)', () => {
+    const { view, menuOn, columns } = setUp();
+
+    menuOn.set(new Set());
+    columns.set([...COLUMNS, { id: 'hours', header: 'Hours', showWhen: 'closed' }]);
+
+    expect(view.anyCollapsible()).toBe(true);
+    expect(view.headerHeight()).toBe(3.0625);
+  });
+
+  it('keeps the row height for the header row when no header has a menu', () => {
+    const { view, menuOn } = setUp();
+
+    menuOn.set(new Set());
+
+    expect(view.anyMenu()).toBe(false);
+    expect(view.headerHeight()).toBe(2.5);
+    expect(view.pageTarget(1, 1)).toBe(9);
+  });
+
+  it('counts at least one row per page', () => {
+    const { view, viewportHeight } = setUp();
+
+    viewportHeight.set(0);
+
+    expect(view.pageTarget(1, 1)).toBe(2);
+    expect(view.pageTarget(3, -1)).toBe(2);
   });
 });
 

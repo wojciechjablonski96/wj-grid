@@ -31,7 +31,10 @@ const NAME: WjGridColumn<Row> = {
   maxWidth: 20,
 };
 
-function inputsWith(widths: Signal<Readonly<Record<string, number>>>): DevWarningInputs<Row> {
+function inputsWith(
+  widths: Signal<Readonly<Record<string, number>>>,
+  rowMinHeight?: (row: Row) => number,
+): DevWarningInputs<Row> {
   return {
     columns: signal([NAME]),
     columnGroups: signal([]),
@@ -45,6 +48,9 @@ function inputsWith(widths: Signal<Readonly<Record<string, number>>>): DevWarnin
     alwaysShown: signal('name'),
     groupRows: signal([]),
     host: document.createElement('div'),
+    items: signal([{ name: 'Ada' }, { name: 'Bo' }]),
+    rowMinHeight: signal(rowMinHeight),
+    baseRowHeight: signal(2.5),
   };
 }
 
@@ -86,6 +92,24 @@ describe('warnInDevMode widths (ADR-0007)', () => {
     expect(warnings('outside its bounds')).toEqual([
       'wj-grid: column "name" has a width outside its bounds; it is clamped.',
     ]);
+  });
+});
+
+describe('warnInDevMode rowMinHeight (#268, D2)', () => {
+  it('warns once of the first row whose value is replaced by the row height', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const heights: Record<string, number> = { Ada: 4, Bo: 1 };
+    const widths = signal<Readonly<Record<string, number>>>({});
+    TestBed.runInInjectionContext(() =>
+      warnInDevMode(inputsWith(widths, (row) => heights[row.name])),
+    );
+    TestBed.tick();
+
+    expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
+      'wj-grid: rowMinHeight gives 1 for row 1, not a number of rem at least the row height ' +
+        'of the density (2.5); the row takes the row height.',
+    ]);
+    vi.restoreAllMocks();
   });
 });
 

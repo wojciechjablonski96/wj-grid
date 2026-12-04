@@ -32,6 +32,9 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly ariaLabel: InputSignal<string | undefined>;
   readonly ariaLabelledby: InputSignal<string | undefined>;
   protected readonly ariaRowCount: Signal<number>;
+  protected readonly baseRowHeight: Signal<number>;
+  // (undocumented)
+  protected readonly bodyPadding: Signal<number | null>;
   readonly cellClass: InputSignal<
     ((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined
   >;
@@ -85,10 +88,11 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly resizingColumn: Signal<string | null>;
   protected readonly resizingGroup: Signal<string | null>;
   readonly rowClass: InputSignal<((row: T, index: number) => WjGridClass) | undefined>;
-  protected readonly rowHeight: Signal<number>;
   readonly rowId: InputSignal<((row: T) => string | number) | undefined>;
   // (undocumented)
   protected rowKey(row: T): unknown;
+  protected readonly rowLayout: RowLayout<T>;
+  readonly rowMinHeight: InputSignal<((row: T) => number) | undefined>;
   protected readonly rowModel: RowModel<T>;
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly sort: ModelSignal<readonly WjGridSortKey[]>;
@@ -130,6 +134,11 @@ export class WjGrid<T = unknown> implements OnInit {
       };
       density: {
         alias: 'density';
+        required: false;
+        isSignal: true;
+      };
+      rowMinHeight: {
+        alias: 'rowMinHeight';
         required: false;
         isSignal: true;
       };

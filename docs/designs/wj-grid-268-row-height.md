@@ -128,15 +128,16 @@ reference for behaviour only. No code, text or option names come from another gr
   | no | yes | content-sized | measured, at least the base height |
   | yes | yes | content-sized | measured, at least its value |
 
-  Fixed rows keep today's arithmetic, template and styles: no `RowLayout` offsets array, no
-  observer, no new bindings on rows.
+  Fixed rows keep today's arithmetic and styles: no `RowLayout` offsets array, no observer;
+  the new row bindings (height, `detached`) are null or false for them.
 - **D2. `rowMinHeight: (row: T) => number` in rem, one meaning: the row's minimum height.** A
   row with no wrapped content is exactly that tall; a content-sized row grows past it. It
   receives the row, not the index: the index changes with the sort, the height of a row does
   not. A value that is not a finite number, or is below the base height, is replaced by the
   base height (`Number.isFinite(v) && v >= base ? v : base`), so a row never shrinks under its
   density's touch target; a dev warning names the first such row (see Dev warnings).
-  Values are cached per row key and computed again only when the rows or the function change.
+  Values are cached per row object (identity), so a sort reuses them; they are computed again
+  only for new row objects or a new function.
 - **D3. `wrap` on a column.** The cell's content, text or template, is not clipped to one line:
   text wraps (`white-space: normal`, `overflow-wrap: anywhere`), no ellipsis, and the row grows
   to the tallest cell. Wrapped content is never limited in height. The truncation tooltip checks
@@ -273,7 +274,7 @@ updated: `RowLayout` is built after `RowModel` and before `GridView`.
 ```ts
 interface RowLayoutInputs<T> {
   readonly items: Signal<readonly T[]>;            // RowModel.items, display order
-  readonly keys: Signal<readonly unknown[]>;       // RowModel.keys
+  readonly keys: Signal<readonly unknown[]>;       // RowModel.keys (PR 2)
   readonly baseRowHeight: Signal<number>;          // rem
   readonly rowMinHeight: Signal<((row: T) => number) | undefined>; // rem
   readonly contentSized: Signal<boolean>;          // a shown column has `wrap` (PR 2)
@@ -294,6 +295,10 @@ class RowLayout<T> {
   measured(heights: ReadonlyMap<unknown, number>): void;
 }
 ```
+
+The shape above is the end state: PR 1 ships `items`, `baseRowHeight`, `rowMinHeight`,
+`scrollTop` and `viewportHeight` and the modes `'fixed' | 'given'`; the members marked PR 2 or
+PR 4 arrive with those PRs.
 
 `scrollTop` and `viewportHeight` move from `RowModelInputs` to `RowLayoutInputs`, converted to
 rem where they are read. The pure parts are in `core/logic/row-offsets.ts`: the running sum,
@@ -316,8 +321,9 @@ and D8 and runs no change detection.
 
 ### 4. Styles
 
-- PR 1: `:host(.variable-rows) .sizer > .row` is `position: relative`, `transform: none`, with
-  its height bound from `RenderedRow.height` (rem, a new field); the sizer gets the top padding
+- PR 1: `:host(.variable-rows) .sizer > .row` is `position: relative`, its transform bound to
+  null (`RenderedRow.transform`), with its height bound from `RenderedRow.height` (rem, a new
+  field); the sizer gets the top padding
   of D5; the active row out of view keeps the absolute rule. `RenderedRow.offset` stays for
   fixed rows and that active row. The top alignment and the token of D4.
 - PR 2: in content-sized mode the row's height binding becomes `min-height`; `.cell.wrap`:
@@ -476,8 +482,9 @@ integration spec per PR uses the real observer.
 
 - Fixed rows at 2, 2.5 and 3.5 rem, viewports of 20, 33 and 50 rem, header 2.5 rem: the new
   target equals today's count, from the header, the first, a middle and the last row.
-- Given rows `[2, 8, 2, 2, …]`, page 10 rem: Page Down from row 1 lands on row 2 (one step
-  minimum past a tall row); from row 3 it moves by the rows that fit.
+- Given rows `[2, 12, 2, …]`, page 10 rem: Page Down from data row 2 (14 rem tall) lands on
+  data row 3 (one step minimum past a tall row); from data row 3 it moves by the rows that fit,
+  to data row 8.
 - Page Up never lands on the header from a data row; from the header both keys behave as today.
 
 ### Behaviour specs

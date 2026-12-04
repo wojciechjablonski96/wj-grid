@@ -7,7 +7,7 @@
   [attr.aria-rowcount]="ariaRowCount()"
   [attr.aria-colcount]="columnModel.resolved().length"
   [attr.aria-busy]="loading() || null"
-  [style.--wj-grid-row-height.rem]="rowHeight()"
+  [style.--wj-grid-row-height.rem]="baseRowHeight()"
   [style.min-width.rem]="columnModel.tableMinWidth()"
   [style.--wj-grid-pin-start-internal.rem]="columnModel.pinLayout().start"
 >
@@ -180,7 +180,12 @@
   </div>
   @switch (state()) {
     @case ('rows') {
-      <div class="sizer" role="rowgroup" [style.height.rem]="rowModel.items().length * rowHeight()">
+      <div
+        class="sizer"
+        role="rowgroup"
+        [style.height.rem]="rowLayout.total()"
+        [style.padding-top.rem]="bodyPadding()"
+      >
         @for (entry of rendered(); track rowKey(entry.row)) {
           <div
             class="row"
@@ -188,7 +193,9 @@
             [class]="classOfRow(entry.row, entry.index)"
             [class.odd]="entry.index % 2 === 1"
             [attr.aria-rowindex]="entry.index + headerRowCount() + 1"
-            [style.transform]="`translateY(${entry.offset}rem)`"
+            [class.detached]="entry.detached"
+            [style.transform]="entry.transform"
+            [style.height.rem]="entry.height"
           >
             @for (column of columnModel.resolved(); track column.id) {
               @let layout = columnModel.layout().get(column.id)!;

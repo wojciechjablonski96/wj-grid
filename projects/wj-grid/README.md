@@ -41,8 +41,12 @@ export class People {
 ```
 
 - Inputs: `columns` and `rows` (required), `columnGroups`, `rowId`, `density`, `striped`,
-  `loading`, `error`, `reorderColumns`, `pinColumns`, `rowClass`, `cellClass`, `ariaLabel`,
-  `ariaLabelledby`.
+  `loading`, `error`, `reorderColumns`, `pinColumns`, `rowClass`, `cellClass`, `rowMinHeight`,
+  `ariaLabel`, `ariaLabelledby`.
+- Row heights: rows take the density's height. Give `rowMinHeight` a function of the row that
+  returns rem to let some rows be taller (a value below the density's height, or not a finite
+  number, keeps the density's height). Taller rows put their text on the first line. Keep the
+  function's identity stable: a new function asks every row again.
 - Column groups: declare `columnGroups` as a flat list (`{ id, header, parent? }`) and set
   `columnGroup` on each column to its innermost group. The grid draws one header row per level
   above the column headers; a group split by a move or a pin side shows its label over each

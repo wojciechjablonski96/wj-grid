@@ -38,7 +38,12 @@ function planOf(ids: readonly string[], sides: Record<string, WjGridPin> = {}): 
 
 const IDS = ['name', 'phone', 'email', 'start', 'end', 'break'];
 const PLAN = planOf(IDS);
-const DIMS: GridDims = { rowCount: 10, columnCount: IDS.length, pageRows: 5, rtl: false };
+const DIMS: GridDims = {
+  rowCount: 10,
+  columnCount: IDS.length,
+  pageTarget: (row, direction) => (direction === 1 ? row + 5 : Math.max(1, row - 5)),
+  rtl: false,
+};
 const NONE: KeyMods = { ctrl: false, meta: false, shift: false, alt: false };
 
 function group(groupId: string, originColumnId: string): GroupFocus {

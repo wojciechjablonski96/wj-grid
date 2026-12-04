@@ -1,7 +1,6 @@
 import { Signal, computed, isSignal } from '@angular/core';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
-import { visibleRange } from '../core/logic/visible-range';
 import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
@@ -9,9 +8,6 @@ import type { WjGridColumn } from '../core/model/wj-grid-column';
 
 /** Joins sort keys into one string; a character no id is expected to contain. */
 const KEY_SEPARATOR = '\u0000';
-
-/** Rows rendered above and below the viewport, so a fast scroll does not show blanks. */
-const OVERSCAN = 6;
 
 /** How each sortable column sorts, by column id. */
 function sortColumnsOf<T>(
@@ -35,7 +31,7 @@ function sortSignature(keys: readonly WjGridSortKey[]): string {
   return keys.map((key) => `${key.columnId}:${key.direction}`).join(KEY_SEPARATOR);
 }
 
-/** What {@link RowModel} reads: inputs, the sort, the columns and the measures of the host. */
+/** What {@link RowModel} reads: inputs, the sort and the columns. */
 export interface RowModelInputs<T> {
   readonly rows: Signal<readonly T[] | Signal<readonly T[]>>;
   /** A row's identity: its `rowId`, else the row itself. */
@@ -43,17 +39,12 @@ export interface RowModelInputs<T> {
   readonly sort: Signal<readonly WjGridSortKey[]>;
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   readonly sortableIds: Signal<ReadonlySet<string>>;
-  readonly scrollTop: Signal<number>;
-  readonly viewportHeight: Signal<number>;
-  /** The row height in rem. */
-  readonly rowHeight: Signal<number>;
-  readonly rootFontSize: Signal<number>;
   readonly intl: WjGridIntl;
 }
 
 /**
- * The rows as the grid shows them: sorted by the effective keys, with their keys and the range
- * in view. It reads the `sort` model and never writes it (`GridSorting` does).
+ * The rows as the grid shows them: sorted by the effective keys, with their keys; where they sit
+ * is `RowLayout`'s. It reads the `sort` model and never writes it (`GridSorting` does).
  */
 export class RowModel<T> {
   /** The rows in input order. */
@@ -134,19 +125,6 @@ export class RowModel<T> {
         ),
       }));
   });
-
-  // Equal by value, so a scroll that does not change the rows leaves the rendered cells alone.
-  readonly range = computed(
-    () =>
-      visibleRange(
-        this.inputs.scrollTop(),
-        this.inputs.viewportHeight(),
-        this.inputs.rowHeight() * this.inputs.rootFontSize(),
-        this.items().length,
-        OVERSCAN,
-      ),
-    { equal: (a, b) => a.first === b.first && a.end === b.end },
-  );
 
   constructor(
     private readonly inputs: RowModelInputs<T>,

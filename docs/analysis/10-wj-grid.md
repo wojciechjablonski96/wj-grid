@@ -84,7 +84,8 @@ and states), #257 (theme), #258 (keyboard, texts and tooltips; design in
   defaults for format and alignment.
 - Stable row identity (`rowId`) so updates keep focus, selection and scroll.
 - Header row, sticky; vertical and horizontal scroll with the header following.
-- Row virtualisation with an own scroller (not the CDK), fixed row height, three densities.
+- Row virtualisation with an own scroller (not the CDK), three densities; rows take the
+  density's height, or each its own with `rowMinHeight` (#268).
 - Empty, loading and error states as slots.
 - Zebra and hover states, row and cell classes from functions.
 - ARIA grid with cell focus, keyboard navigation and screen reader announcements.

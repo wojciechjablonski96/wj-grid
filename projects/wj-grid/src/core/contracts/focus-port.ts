@@ -22,6 +22,6 @@ export interface FocusPort<T> {
   /** The cell or group cell of this grid that contains `target`. */
   ownFocusTarget(target: EventTarget | null): HTMLElement | null;
   isRtl(): boolean;
-  /** Late-bound (`ViewMetrics`): the rows in one page, for PageUp and PageDown. */
-  pageRows(): number;
+  /** Late-bound (`ViewMetrics`): the logical row PageUp or PageDown lands on from `row`. */
+  pageTarget(row: number, direction: 1 | -1): number;
 }

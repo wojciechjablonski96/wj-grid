@@ -41,6 +41,7 @@ import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
 import { GridState } from './grid-state';
 import { RowModel } from './row-model';
+import { RowLayout } from './row-layout';
 import { warnInDevMode } from './dev-warnings';
 import { GridFocus } from '../features/focus/grid-focus';
 import { ClickGate } from './click-gate';
@@ -72,8 +73,8 @@ const ROW_HEIGHT: Record<WjGridDensity, number> = {
 let nextGridId = 0;
 
 /**
- * The data grid. Rows have a fixed height and only the rows in view (plus a few) are in the DOM,
- * so the number of rows does not matter. The header stays at the top while the body scrolls;
+ * The data grid. Rows take the height of the density, or each its own with `rowMinHeight`, and
+ * only the rows in view (plus a few) are in the DOM, so the number of rows does not matter. The header stays at the top while the body scrolls;
  * the grid scrolls inside its own box, so give it a height. Its width comes from its parent too
  * (`contain: inline-size`), so a column's `hideBelow` cannot feed back into the width: in a flex
  * row give it `flex: 1` or a width.
@@ -124,6 +125,8 @@ let nextGridId = 0;
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses.
     '[class.wj-grid-touch]': 'touchPointer()',
+    // Rows of given heights sit one after another in the body, cells top-aligned (#268).
+    '[class.variable-rows]': "rowLayout.mode() !== 'fixed'",
     // Keeps a revealed cell below the sticky header rows (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'headerBlockHeight()',
     // ... and beside the stuck columns, never under them.
@@ -168,6 +171,14 @@ export class WjGrid<T = unknown> implements OnInit {
    * row is a comfortable target for a finger.
    */
   readonly density = input<WjGridDensity>('comfortable');
+
+  /**
+   * A row's minimum height in rem, from the row; without it every row takes the height of the
+   * density. A value that is not a finite number, or is below the density's height, gives that
+   * height. Called once per row while the function and the row objects stay the same, so pass a
+   * stable function and keep it cheap.
+   */
+  readonly rowMinHeight = input<(row: T) => number>();
 
   /** Alternate row backgrounds. */
   readonly striped = input(false, { transform: booleanAttribute });
@@ -316,8 +327,8 @@ export class WjGrid<T = unknown> implements OnInit {
 
   // ----- Models: the columns and rows as shown -----
 
-  /** The row height in rem. */
-  protected readonly rowHeight = computed(() => ROW_HEIGHT[this.density()]);
+  /** The height of a row of the density, in rem; the header row's too, at least (#268). */
+  protected readonly baseRowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
   /** The six models as one state (#266): read, restored, and `stateChange` after user writes. */
   private readonly gridState = new GridState(
@@ -358,7 +369,7 @@ export class WjGrid<T = unknown> implements OnInit {
     },
   );
 
-  /** The rows as shown: sorted, keyed, and the range in view. Reads `sort`, never writes it. */
+  /** The rows as shown: sorted and keyed. Reads `sort`, never writes it. */
   protected readonly rowModel = new RowModel<T>(
     {
       rows: this.rows,
@@ -366,14 +377,22 @@ export class WjGrid<T = unknown> implements OnInit {
       sort: this.sort,
       columns: this.columns,
       sortableIds: this.columnModel.sortableIds,
-      scrollTop: this.scrollTop,
-      viewportHeight: this.viewportHeight,
-      rowHeight: this.rowHeight,
-      rootFontSize: this.rootFontSize,
       intl: this.intl,
     },
     this.gridId,
   );
+
+  /** The height of the box that scrolls, in rem. */
+  private readonly viewportRem = computed(() => this.viewportHeight() / this.rootFontSize());
+
+  /** Where each row sits, and the rows in view (#268). */
+  protected readonly rowLayout = new RowLayout<T>({
+    items: this.rowModel.items,
+    baseRowHeight: this.baseRowHeight,
+    rowMinHeight: this.rowMinHeight,
+    scrollTop: computed(() => this.scrollTop() / this.rootFontSize()),
+    viewportHeight: this.viewportRem,
+  });
 
   // ----- Derived state -----
 
@@ -474,7 +493,7 @@ export class WjGrid<T = unknown> implements OnInit {
     columnModel: this.columnModel,
     gestures: this.gestures,
     cellTooltip: this.cellTooltip,
-    pageRows: () => this.viewMetrics.get().pageRows(),
+    pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
   });
   private readonly sorting = new GridSorting<T>(this.sort, {
     intl: this.intl,
@@ -568,15 +587,14 @@ export class WjGrid<T = unknown> implements OnInit {
     groups: computed(() => new Map(this.columnGroups().map((group) => [group.id, group]))),
     resolved: this.columnModel.resolved,
     items: this.rowModel.items,
-    range: this.rowModel.range,
+    rowLayout: this.rowLayout,
     sortKeys: this.rowModel.sortKeys,
     sortState: this.rowModel.sortState,
     active: this.focus.active,
     hasMenu: (column) => this.menu.hasMenu(column),
     hasGroupMenu: (fragment) => this.menu.hasGroupMenu(fragment),
-    rowHeight: this.rowHeight,
-    rootFontSize: this.rootFontSize,
-    viewportHeight: this.viewportHeight,
+    baseRowHeight: this.baseRowHeight,
+    viewportHeight: this.viewportRem,
     gridId: this.gridId,
     headerPlan: this.columnModel.headerPlan,
     pinLayout: this.columnModel.pinLayout,
@@ -609,6 +627,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly headerBlockHeight = this.view.headerBlockHeight;
   /** The rows to render, in data order. */
   protected readonly rendered = this.view.rendered;
+  protected readonly bodyPadding = this.view.bodyPadding;
   /** What each shown header binds besides its column. */
   protected readonly headers = this.view.headers;
   /** The header descriptions, as hidden elements for `aria-describedby` (#451). */
@@ -720,6 +739,9 @@ export class WjGrid<T = unknown> implements OnInit {
         ariaLabelledby: this.ariaLabelledby,
         initialState: this.initialState,
         keys: this.rowModel.keys,
+        items: this.rowModel.items,
+        rowMinHeight: this.rowMinHeight,
+        baseRowHeight: this.baseRowHeight,
         resolved: this.columnModel.resolved,
         alwaysShown: this.columnModel.alwaysShown,
         groupRows: this.groupRows,

@@ -9,6 +9,10 @@ import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import type { GroupRowCell } from './grid-view';
+import { RowMinHeight, givenHeight } from './row-layout';
+
+/** The rows `rowMinHeight` is checked on: enough to catch a bad function, cheap on any data. */
+const ROW_MIN_HEIGHT_SCAN = 1000;
 
 /** The inputs and computeds the dev-mode checks read. */
 export interface DevWarningInputs<T> {
@@ -21,6 +25,10 @@ export interface DevWarningInputs<T> {
   readonly initialState: Signal<WjGridState | undefined>;
   /** `RowModel.keys`. */
   readonly keys: Signal<readonly unknown[]>;
+  /** `RowModel.items`, the row height function and the density's row height in rem (#268). */
+  readonly items: Signal<readonly T[]>;
+  readonly rowMinHeight: Signal<RowMinHeight<T> | undefined>;
+  readonly baseRowHeight: Signal<number>;
   /** `ColumnModel.resolved`. */
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
   /** `ColumnModel.alwaysShown`. */
@@ -35,7 +43,7 @@ export interface DevWarningInputs<T> {
  * ignores or clamps, a repeated order, a hidden column the user cannot show, column groups it
  * cannot draw, a `showWhen` it ignores, a kept group the declared columns split, a header
  * description that repeats the header, a group label that holds a focusable element, a changed
- * `initialState`, no accessible name.
+ * `initialState`, a `rowMinHeight` value replaced by the base height, no accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -57,6 +65,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfRepeatedDescriptions(inputs, warnOnce);
   warnOfFocusableLabels(inputs, warnOnce);
   warnOfChangedInitialState(inputs, warnOnce);
+  warnOfReplacedRowHeights(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -433,6 +442,33 @@ function warnAfterFirstRender<T>(inputs: DevWarningInputs<T>): void {
           'column); ' +
           'its hideBelow is ignored.',
       );
+    }
+  });
+}
+
+/**
+ * A `rowMinHeight` value that is not a number of rem at least the base height, which the grid
+ * replaces (#268, D2): the first such row, from a scan of the first rows.
+ */
+function warnOfReplacedRowHeights<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    const rowMinHeight = inputs.rowMinHeight();
+    if (rowMinHeight === undefined) {
+      return;
+    }
+    const base = inputs.baseRowHeight();
+    const items = inputs.items();
+    const scanned = Math.min(items.length, ROW_MIN_HEIGHT_SCAN);
+    for (let index = 0; index < scanned; index++) {
+      const value = rowMinHeight(items[index]);
+      if (givenHeight(value, base) !== value) {
+        warnOnce(
+          `row-min-height:${index}=${value}`,
+          `wj-grid: rowMinHeight gives ${value} for row ${index}, not a number of rem at least ` +
+            `the row height of the density (${base}); the row takes the row height.`,
+        );
+        return;
+      }
     }
   });
 }

@@ -16,7 +16,7 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
   - the running gesture and whether the tooltip is suppressed;
   - the tooltip commands it shows and hides;
   - the DOM accessors (`cellAt`, `ownCell`, `activeAt`, `isRtl`);
-  - `pageRows`, which is late-bound to `GridView`.
+  - `pageTarget`, which is late-bound to `GridView`.
 - Implements `FocusCommands` (`../../core/contracts/focus-commands.ts`): `active` (read only),
   `activate(position, options)`, `reclaim`, `holds`.
 - Implements `KeyHandler`. Its `onKey` is the last navigation handler: Enter or F2 opens a cell
