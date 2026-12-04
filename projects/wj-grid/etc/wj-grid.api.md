@@ -92,6 +92,7 @@ export class WjGrid<T = unknown> implements OnInit {
   // (undocumented)
   protected rowKey(row: T): unknown;
   protected readonly rowLayout: RowLayout<T>;
+  protected readonly rowMeasure: RowMeasure;
   readonly rowMinHeight: InputSignal<((row: T) => number) | undefined>;
   protected readonly rowModel: RowModel<T>;
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
@@ -288,6 +289,7 @@ export interface WjGridColumn<T> {
   readonly value?: (row: T) => unknown;
   readonly visible?: boolean;
   readonly width?: number;
+  readonly wrap?: boolean;
 }
 
 // @public

@@ -82,7 +82,7 @@ export interface WjGridCellContext<T> {
  *   `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`, `headerCellClass`). Not safe: keys that depend on a
  *   column's data or `type` (`field`, `value`, `format`, `compare`, `align`, `width`,
  *   `rowHeader`, `hideBelow`, `visible`, `pinned`, `columnGroup`, `showWhen`,
- *   `headerDescription`). A grid-wide `sortable: true`
+ *   `headerDescription`, `wrap`). A grid-wide `sortable: true`
  *   also reaches columns with no `field` or `value`: turn it off there. `hideable` has no effect on the always-shown
  *   column.
  * - "Type" means `WjGridColumnType` only. Column definitions stored as JSON name their presets;
@@ -130,6 +130,13 @@ export interface WjGridColumn<T> {
   readonly cell?: TemplateRef<WjGridCellContext<T>>;
   /** Alignment of header and cells; numbers default to `end`, the rest to `start`. */
   readonly align?: WjGridAlign;
+  /**
+   * Whether the cell's text wraps onto more lines instead of ending in an ellipsis. While a
+   * shown column wraps, each row takes the height its content needs, at least its
+   * `rowMinHeight`, and the grid measures rows as they render; set `rowId` so a row keeps its
+   * measured height when the rows change. Defaults to false.
+   */
+  readonly wrap?: boolean;
   /**
    * A fixed width in rem; wins over `flex`, `minWidth` and `maxWidth` while the column is not
    * resized (see `resizable`).

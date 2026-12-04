@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { RowLayout, RowMinHeight } from './row-layout';
 
 interface Row {
@@ -10,15 +10,22 @@ function rows(count: number, heights: Record<number, number> = {}): Row[] {
   return Array.from({ length: count }, (_, id) => ({ id, height: heights[id] }));
 }
 
-function setUp(items: readonly Row[], rowMinHeight?: RowMinHeight<Row>) {
+function setUp(items: readonly Row[], rowMinHeight?: RowMinHeight<Row>, contentSized = false) {
+  const itemsInput = signal<readonly Row[]>(items);
+  const keysRead = vi.fn();
   const inputs = {
-    items: signal<readonly Row[]>(items),
+    items: itemsInput,
+    keys: computed(() => {
+      keysRead();
+      return itemsInput().map((row) => row.id);
+    }),
+    contentSized: signal(contentSized),
     baseRowHeight: signal(2),
     rowMinHeight: signal<RowMinHeight<Row> | undefined>(rowMinHeight),
     scrollTop: signal(0),
     viewportHeight: signal(20),
   };
-  return { layout: new RowLayout<Row>(inputs), ...inputs };
+  return { layout: new RowLayout<Row>(inputs), keysRead, ...inputs };
 }
 
 const byHeight: RowMinHeight<Row> = (row) => row.height ?? 0;
@@ -125,6 +132,80 @@ describe('RowLayout', () => {
       const { layout } = setUp(rows(10, { 1: 12 }), byHeight);
       expect(layout.pageTarget(2, 1, 10)).toBe(3);
       expect(layout.pageTarget(3, 1, 10)).toBe(8);
+    });
+  });
+
+  describe('with heights measured from the content', () => {
+    /** Measured heights by row id. */
+    const heights = (entries: Record<number, number>) =>
+      new Map(Object.entries(entries).map(([id, height]) => [Number(id), height]));
+
+    it('estimates each row at its minimum until it is measured (D7)', () => {
+      const { layout } = setUp(rows(4, { 1: 5 }), byHeight, true);
+      expect(layout.mode()).toBe('content');
+      expect(layout.total()).toBe(11);
+    });
+
+    it('places rows by their measured heights, never below the minimum (D6)', () => {
+      const { layout } = setUp(rows(4, { 1: 5 }), byHeight, true);
+      expect(layout.measured(heights({ 0: 4, 1: 3, 3: 1 }))).toBe(true);
+      expect([0, 1, 2, 3].map((index) => layout.offsetOf(index))).toEqual([0, 4, 9, 11]);
+      expect(layout.total()).toBe(13);
+    });
+
+    it('reports no change for heights it already has', () => {
+      const { layout } = setUp(rows(4), undefined, true);
+      layout.measured(heights({ 0: 4 }));
+      expect(layout.measured(heights({ 0: 4, 1: 2 }))).toBe(false);
+      expect(layout.measured(heights({ 9: 4 }))).toBe(false);
+    });
+
+    it('keeps measured heights by key across a sort', () => {
+      const items = rows(3);
+      const { layout, items: input } = setUp(items, undefined, true);
+      layout.measured(heights({ 0: 6 }));
+      input.set([...items].reverse());
+      expect(layout.heightOf(2)).toBe(6);
+      expect(layout.total()).toBe(10);
+    });
+
+    it('prunes the heights of rows no longer shown', () => {
+      const items = rows(3);
+      const { layout, items: input } = setUp(items, undefined, true);
+      layout.measured(heights({ 0: 6 }));
+      input.set(items.slice(1));
+      layout.total();
+      input.set(items);
+      expect(layout.heightOf(0)).toBe(2);
+    });
+
+    it('forgets measured heights when the density changes or the content mode ends', () => {
+      const { layout, baseRowHeight, contentSized } = setUp(rows(2), undefined, true);
+      layout.measured(heights({ 0: 6 }));
+      baseRowHeight.set(3);
+      expect(layout.total()).toBe(6);
+
+      layout.measured(heights({ 0: 6 }));
+      contentSized.set(false);
+      expect(layout.mode()).toBe('fixed');
+      expect(layout.measured(heights({ 0: 8 }))).toBe(false);
+      contentSized.set(true);
+      expect(layout.total()).toBe(6);
+    });
+
+    it('reads no keys outside the content mode', () => {
+      const { layout, keysRead } = setUp(rows(5), byHeight);
+      layout.measured(heights({ 0: 6 }));
+      layout.total();
+      layout.range();
+      expect(keysRead).not.toHaveBeenCalled();
+    });
+
+    it('finds the row at a height', () => {
+      const { layout } = setUp(rows(4), undefined, true);
+      layout.measured(heights({ 0: 6 }));
+      expect(layout.indexAt(5.9)).toBe(0);
+      expect(layout.indexAt(6)).toBe(1);
     });
   });
 });

@@ -92,8 +92,13 @@ export interface RenderedRow<T> {
   readonly offset: number;
   /** `translateY` of its offset when placed there, null in the flow of the body. */
   readonly transform: string | null;
-  /** Its height in rem for rows of given heights, null for rows of one height (CSS sets it). */
+  /** Its height in rem for rows of given heights, else null: CSS or the content sets it. */
   readonly height: number | null;
+  /**
+   * Its least height in rem for rows sized by their content, else null: never the measured
+   * height, so the row shrinks again when its content takes less room (#268, D6).
+   */
+  readonly minHeight: number | null;
   /** The active row out of the rows in view, placed at its offset outside the flow. */
   readonly detached: boolean;
 }
@@ -107,7 +112,7 @@ interface ColumnSort {
 /** Where the rows sit, as {@link GridView} reads it. */
 type RowPlacement<T> = Pick<
   RowLayout<T>,
-  'mode' | 'range' | 'total' | 'offsetOf' | 'heightOf' | 'pageTarget'
+  'mode' | 'range' | 'total' | 'offsetOf' | 'heightOf' | 'minHeightOf' | 'pageTarget'
 >;
 
 /** What {@link GridView} reads. */
@@ -173,7 +178,8 @@ function renderedRows<T>(
   layout: RowPlacement<T>,
   activeIndex: number,
 ): RenderedRow<T>[] {
-  const fixed = layout.mode() === 'fixed';
+  const mode = layout.mode();
+  const fixed = mode === 'fixed';
   const entry = (index: number, detached: boolean): RenderedRow<T> => {
     const offset = layout.offsetOf(index);
     return {
@@ -181,7 +187,8 @@ function renderedRows<T>(
       index,
       offset,
       transform: fixed || detached ? `translateY(${offset}rem)` : null,
-      height: fixed ? null : layout.heightOf(index),
+      height: mode === 'given' ? layout.heightOf(index) : null,
+      minHeight: mode === 'content' ? layout.minHeightOf(index) : null,
       detached,
     };
   };

@@ -12,6 +12,10 @@
     position: relative;
     overflow: auto;
 
+    // Rows sized by their content keep what is in view in place themselves (#268, D8): the
+    // browser's own anchoring would move it twice.
+    overflow-anchor: none;
+
     // The width comes from the parent, never from the columns: hiding a column (`hideBelow`)
     // must not shrink the grid and hide the next one.
     contain: inline-size;
@@ -63,6 +67,11 @@
     position: relative;
   }
 
+  // Rows sized by their content take its height, at least their minimum (#268, D6).
+  :host(.content-rows) .sizer > .row {
+    height: auto;
+  }
+
   :host(.striped) .row.odd {
     --wj-grid-row-tint-internal: #{tokens.$row-stripe-background};
 
@@ -104,6 +113,12 @@
   :host(.variable-rows) .sizer .cell {
     padding-block: calc((#{tokens.$row-height} - 0.0625rem - #{tokens.$line-height}) / 2);
     line-height: tokens.$line-height;
+  }
+
+  // A wrapping column breaks its text onto more lines, long words too, and never cuts it (D3).
+  .cell.wrap {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   // Inside the cell, so the neighbouring cells and rows do not paint over it; in rem, so it scales

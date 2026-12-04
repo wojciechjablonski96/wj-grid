@@ -8,6 +8,7 @@ import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
 import { GridView } from './grid-view';
+import type { RowLayoutMode } from './row-layout';
 
 type SortState = ReadonlyMap<string, { direction: WjGridSortDirection; position: number }>;
 
@@ -23,11 +24,12 @@ function placement(heights?: readonly number[]) {
   return {
     range,
     layout: {
-      mode: signal(heights ? ('given' as const) : ('fixed' as const)),
+      mode: signal<RowLayoutMode>(heights ? 'given' : 'fixed'),
       range,
       total: signal(offsets.offsetOf(offsets.count)),
       offsetOf: (index: number) => offsets.offsetOf(index),
       heightOf: (index: number) => offsets.offsetOf(index + 1) - offsets.offsetOf(index),
+      minHeightOf: () => ROW,
       pageTarget: (row: number, direction: 1 | -1, page: number) =>
         pageTarget(offsets, row, direction, page, ROW),
     },
@@ -94,6 +96,7 @@ function setUp(heights?: readonly number[]) {
     });
   return {
     view,
+    mode: layout.mode,
     columns,
     setColumns: (declared: readonly WjGridColumn<number>[]) => {
       columns.set(declared);
@@ -137,6 +140,7 @@ describe('GridView', () => {
           offset,
           transform: `translateY(${offset}rem)`,
           height: null,
+          minHeight: null,
           detached: false,
         })),
       );
@@ -155,6 +159,15 @@ describe('GridView', () => {
       expect(view.bodyPadding()).toBe(5);
     });
 
+    it('gives rows sized by their content a least height, not a height (#268, D6)', () => {
+      const { view, mode } = setUp([2.5, 2.5, 2.5, 5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5]);
+      mode.set('content');
+
+      expect(view.rendered().map(({ height, minHeight }) => ({ height, minHeight }))).toEqual(
+        Array.from({ length: 4 }, () => ({ height: null, minHeight: 2.5 })),
+      );
+    });
+
     it('keeps the active row out of view at its offset, out of the flow (#268)', () => {
       const { view, activate } = setUp([2.5, 2.5, 2.5, 5, 2.5, 2.5, 2.5, 2.5, 2.5, 2.5]);
 
@@ -166,6 +179,7 @@ describe('GridView', () => {
         offset: 25,
         transform: 'translateY(25rem)',
         height: 2.5,
+        minHeight: null,
         detached: true,
       });
     });

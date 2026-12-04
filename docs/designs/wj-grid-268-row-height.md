@@ -176,17 +176,19 @@ reference for behaviour only. No code, text or option names come from another gr
   move the scroll position and the scroll thumb on every measure.
 - **D8. Measuring never moves the anchor row.** The anchor is the active row (the row of the
   cell that has, or last had, keyboard focus in the grid) if any part of it is visible below
-  the header block; otherwise the first row whose bottom is below `scrollTop` plus the header
-  block. On every scroll event the grid records the anchor's key and its distance from
-  `scrollTop`, from `RowLayout` offsets. In the observer callback, after the heights are
-  applied, it sets `scrollTop` to the anchor's new offset minus that distance, an absolute
-  value, so rounding never drifts, and updates its own `scrollTop` signal to match. The
-  callback runs after layout and before paint, and, with rows in flow (D5), the DOM already has
-  the new heights, so the frame painted is already corrected. The callback writes only
-  `scrollTop`: any change of range it causes renders on the next tick, so new rows are never
-  created inside it. The host sets `overflow-anchor: none`, so the browser's own anchoring
+  the header block; otherwise the row at `scrollTop`. In the observer callback, before the
+  heights are applied, the grid reads the anchor and its offset from `RowLayout`; after them,
+  the new scroll position is the old one moved by as much as the anchor's offset moved. When
+  the active row was all in view, the position also shows its bottom, but never moves its top
+  under the header (D13). The callback writes only signals: the rows' new heights reach the
+  DOM on the next render, so the position is written in that render's write phase
+  (`afterNextRender`), when the body is tall enough for it, and the grid's own `scrollTop`
+  signal is updated to match. Several callbacks before one render add up: each reads the
+  pending position as the scroll position, and the last one wins. New rows are never created
+  inside the callback. The host sets `overflow-anchor: none`, so the browser's own anchoring
   does not correct a second time. The correction applies during a fling or a drag of the
-  scroll thumb as well; Safari's momentum scroll is part of the Verification Plan.
+  scroll thumb as well; Safari's momentum scroll is part of the Verification Plan. The anchor
+  and the new position are pure functions in `core/logic/row-anchor.ts`.
 - **D9. `growWithRows` renders every row and has no inner vertical scroll.** Rows are in flow
   (D5) with no top padding; the host's height is the height of its content; the header is not
   sticky, as the page scrolls, not the grid; horizontal scroll stays inside the grid, with its
@@ -315,9 +317,9 @@ reserved (`group-navigation.ts`), so they do not change.
 ### 3. Measuring (`grid/row-measure.ts`, PR 2)
 
 One `ResizeObserver` per grid, created when the mode becomes content-sized, disconnected when
-it leaves it and on destroy. The row directive takes the row's key as an input and registers
-and unregisters its element; the observer maps elements back to keys. The callback follows D6
-and D8 and runs no change detection.
+it leaves it and on destroy. The row directive (`grid/measured-row.ts`) takes the row's key as
+an input and registers and unregisters its element; the observer maps elements back to keys.
+The callback follows D6 and D8 and runs no change detection.
 
 ### 4. Styles
 
@@ -432,7 +434,8 @@ open, a capture-phase scroll listener on the document closes it, and is removed 
 
 ### PR 2: wrapped cells and measured rows
 
-- `grid/row-measure.ts` and spec (new): directive, observer, skipping hidden entries.
+- `grid/row-measure.ts`, `grid/measured-row.ts`, `core/logic/row-anchor.ts` and specs (new):
+  directive, observer, skipping hidden entries, the anchor.
 - `grid/row-layout.ts`: `measured`, pruning, clearing (D7), the sum from the lowest index.
 - `core/model/wj-grid-column.ts`: `wrap`; `grid/wj-grid.ts`, `grid/wj-grid.html`,
   `grid/wj-grid.scss`: the mode, the directive on data rows, the anchor (D8), the host's

@@ -16,10 +16,11 @@ export interface FrameStats {
 }
 
 /**
- * How the measure columns are sized: all `width: 8`, or the flexible set of #264 (`flex` 1 and 2,
- * a `minWidth`, a `maxWidth`, a fixed width and a pinned first column).
+ * How the measure columns are sized: all `width: 8`, the flexible set of #264 (`flex` 1 and 2,
+ * a `minWidth`, a `maxWidth`, a fixed width and a pinned first column), or all `width: 8` with a
+ * first column that wraps text of one to three lines, so rows take their content's height (#268).
  */
-export type MeasureSizing = 'fixed' | 'flexible';
+export type MeasureSizing = 'fixed' | 'flexible' | 'wrapped';
 
 /** A cell's place in its row, in px: from the row's start edge, and its width. */
 export interface CellGeometry {
@@ -50,6 +51,11 @@ function cell(i: number, j: number): string | number | boolean {
     default:
       return (i + j) % 2 === 0;
   }
+}
+
+/** The first cell of row `i` in the wrapped set: one, two or three lines in 8 rem (#268). */
+function wrappedText(i: number): string {
+  return Array.from({ length: 1 + (i % 3) * 3 }, (_, k) => WORDS[(i + k) % WORDS.length]).join(' ');
 }
 
 /** The sizing of column `j` in the flexible set: the first is pinned, the others cycle. */
@@ -97,22 +103,27 @@ export class GridMeasure {
     cols: number,
     sizing: MeasureSizing = 'fixed',
   ): { rows: MeasureRow[]; columns: WjGridColumn<MeasureRow>[] } {
+    const flexible = sizing === 'flexible';
+    const wrapped = sizing === 'wrapped';
     const columns = Array.from({ length: cols }, (_, j): WjGridColumn<MeasureRow> => ({
       id: `c${j}`,
       header: String(j + 1),
       type: TYPES[j % TYPES.length],
       value: (row) => row.cells[j],
-      ...(sizing === 'fixed' ? { width: 8 } : flexibleSizing(j)),
+      ...(flexible ? flexibleSizing(j) : { width: 8 }),
+      wrap: wrapped && j === 0 ? true : undefined,
       sortable: true,
       // The first column resizes, for the drag measurement (#261).
       resizable: j === 0 ? true : undefined,
       // Columns 2-9 hide below 50 rem (#259): a 1280 px window shows them, a 600 px one does not.
       // The flexible set keeps every column, so the widths are shared at every grid width.
-      hideBelow: sizing === 'fixed' && j >= 1 && j <= 8 ? HIDE_BELOW : undefined,
+      hideBelow: !flexible && j >= 1 && j <= 8 ? HIDE_BELOW : undefined,
     }));
     const data = Array.from({ length: rows }, (_, i) => ({
       id: i,
-      cells: Array.from({ length: cols }, (_, j) => cell(i, j)),
+      cells: Array.from({ length: cols }, (_, j) =>
+        wrapped && j === 0 ? wrappedText(i) : cell(i, j),
+      ),
     }));
     return { rows: data, columns };
   }

@@ -43,6 +43,18 @@ describe('GridMeasure', () => {
     ]);
   });
 
+  it('wraps the first column of the wrapped set, with one to three lines of words (#268)', () => {
+    const { rows, columns } = measure().generate(3, 4, 'wrapped');
+
+    expect(columns.map((c) => [c.wrap, c.width])).toEqual([
+      [true, 8],
+      [undefined, 8],
+      [undefined, 8],
+      [undefined, 8],
+    ]);
+    expect(rows.map((row) => String(row.cells[0]).split(' ').length)).toEqual([1, 4, 7]);
+  });
+
   it('reports the header cells and their largest gap to the first body row (#264)', () => {
     // jsdom lays nothing out: each element reports the box it is given.
     const placed = (element: HTMLElement, left: number, width: number): HTMLElement => {

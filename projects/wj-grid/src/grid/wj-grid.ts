@@ -41,7 +41,9 @@ import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
 import { GridState } from './grid-state';
 import { RowModel } from './row-model';
+import { MeasuredRow } from './measured-row';
 import { RowLayout } from './row-layout';
+import { RowMeasure } from './row-measure';
 import { warnInDevMode } from './dev-warnings';
 import { GridFocus } from '../features/focus/grid-focus';
 import { ClickGate } from './click-gate';
@@ -73,9 +75,10 @@ const ROW_HEIGHT: Record<WjGridDensity, number> = {
 let nextGridId = 0;
 
 /**
- * The data grid. Rows take the height of the density, or each its own with `rowMinHeight`, and
- * only the rows in view (plus a few) are in the DOM, so the number of rows does not matter. The header stays at the top while the body scrolls;
- * the grid scrolls inside its own box, so give it a height. Its width comes from its parent too
+ * The data grid. Rows take the height of the density, or each its own with `rowMinHeight`, or
+ * the height of their content while a column has `wrap`; only the rows in view (plus a few) are
+ * in the DOM, so the number of rows does not matter. The header stays at the top while the body
+ * scrolls; the grid scrolls inside its own box, so give it a height. Its width comes from its parent too
  * (`contain: inline-size`), so a column's `hideBelow` cannot feed back into the width: in a flex
  * row give it `flex: 1` or a width.
  *
@@ -111,7 +114,7 @@ let nextGridId = 0;
  */
 @Component({
   selector: 'wj-grid',
-  imports: [NgTemplateOutlet, WjGridColumnChooser, WjGridHeaderMenu],
+  imports: [NgTemplateOutlet, MeasuredRow, WjGridColumnChooser, WjGridHeaderMenu],
   templateUrl: './wj-grid.html',
   styleUrls: ['./wj-grid.scss', './wj-grid-groups.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -125,8 +128,10 @@ let nextGridId = 0;
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses.
     '[class.wj-grid-touch]': 'touchPointer()',
-    // Rows of given heights sit one after another in the body, cells top-aligned (#268).
+    // Rows of given heights sit one after another in the body, cells top-aligned (#268); rows
+    // sized by their content grow with it.
     '[class.variable-rows]': "rowLayout.mode() !== 'fixed'",
+    '[class.content-rows]': "rowLayout.mode() === 'content'",
     // Keeps a revealed cell below the sticky header rows (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'headerBlockHeight()',
     // ... and beside the stuck columns, never under them.
@@ -388,6 +393,9 @@ export class WjGrid<T = unknown> implements OnInit {
   /** Where each row sits, and the rows in view (#268). */
   protected readonly rowLayout = new RowLayout<T>({
     items: this.rowModel.items,
+    keys: this.rowModel.keys,
+    // Columns hidden by `hideBelow` are not resolved: their text never sizes a row.
+    contentSized: computed(() => this.columnModel.resolved().some((column) => column.source.wrap)),
     baseRowHeight: this.baseRowHeight,
     rowMinHeight: this.rowMinHeight,
     scrollTop: computed(() => this.scrollTop() / this.rootFontSize()),
@@ -628,6 +636,19 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The rows to render, in data order. */
   protected readonly rendered = this.view.rendered;
   protected readonly bodyPadding = this.view.bodyPadding;
+
+  /** Measures rows sized by their content and keeps the rows in view in place (#268, D6, D8). */
+  protected readonly rowMeasure = new RowMeasure({
+    host: this.host,
+    layout: this.rowLayout,
+    rootFontSize: this.rootFontSize,
+    bodyHeight: () => this.viewportRem() - this.headerBlockHeight(),
+    activeIndex: () => {
+      const active = this.focus.active();
+      return active?.kind === 'cell' ? active.row - 1 : -1;
+    },
+    scrolled: () => this.onScroll(),
+  });
   /** What each shown header binds besides its column. */
   protected readonly headers = this.view.headers;
   /** The header descriptions, as hidden elements for `aria-describedby` (#451). */

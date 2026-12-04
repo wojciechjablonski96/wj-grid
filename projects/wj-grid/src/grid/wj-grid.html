@@ -196,6 +196,9 @@
             [class.detached]="entry.detached"
             [style.transform]="entry.transform"
             [style.height.rem]="entry.height"
+            [style.min-height.rem]="entry.minHeight"
+            [wjMeasuredRow]="rowMeasure"
+            [wjMeasuredRowKey]="rowKey(entry.row)"
           >
             @for (column of columnModel.resolved(); track column.id) {
               @let layout = columnModel.layout().get(column.id)!;
@@ -208,6 +211,7 @@
                 [attr.aria-colindex]="$index + 1"
                 [tabindex]="tabIndexOf(entry.index + 1, $index)"
                 [class]="classOfCell(column, entry.row)"
+                [class.wrap]="column.source.wrap"
                 [style.flex]="layout.flex"
                 [style.min-width.rem]="layout.minWidth"
                 [style.max-width.rem]="layout.maxWidth"

@@ -125,7 +125,12 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `RowModel` (`grid/row-model.ts`): the rows as shown (`items`, `keys`), the effective sort
   keys, `sortState` and `secondaryKeys`.
 - `RowLayout` (`grid/row-layout.ts`, #268): where each row sits (`mode`, `offsetOf`,
-  `heightOf`, `total`), the rendered `range` and where a Page key lands (`pageTarget`).
+  `heightOf`, `indexAt`, `minHeightOf`, `total`), the rendered `range`, where a Page key lands
+  (`pageTarget`), and the measured heights of rows sized by their content (`measured`).
+- `RowMeasure` (`grid/row-measure.ts`, #268): the one `ResizeObserver` of rows sized by their
+  content, while that mode lasts; it gives `RowLayout` their heights and keeps the anchor row in
+  place (`core/logic/row-anchor.ts`). The `MeasuredRow` directive (`grid/measured-row.ts`)
+  registers each rendered data row with it.
 - `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
   `sortFromHeader`, `sortFromMenu`, `sortSentence`, `onKey` (Enter on a sortable header), and the
   sort items of the header menu.
@@ -199,24 +204,25 @@ Each piece of state has one owner, the only class that writes it. Other classes 
 their port, or change it by calling one of the owner's commands. No port holds a
 `WritableSignal` (`grid/ports.spec.ts` checks this at compile time).
 
-| State                                                                                    | Owner                | Written through                                                                                   |
-| :--------------------------------------------------------------------------------------- | :------------------- | :------------------------------------------------------------------------------------------------ |
-| `order`, `visibility`, `pinning`, `widths` models; the width draft; the move preview     | `ColumnModel`        | `move`, `setVisible`, `pin`, `resize`, `resetWidth`, `resetAllWidths`, `resetColumns`, the drafts |
-| `sort` model                                                                             | `GridSorting`        | `sortFromHeader`, `sortFromMenu`, the sort menu items                                             |
-| all six models, only to restore a state; the pending `stateChange`                       | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit              |
-| the rows as shown, their keys, the sort state                                            | `RowModel`           | nothing: all `computed`, from `rows` and `sort`                                                   |
-| the offset and height of each row, the rendered range                                    | `RowLayout`          | nothing: all `computed`, from the rows, `rowMinHeight`, the density and the scroll position       |
-| the active cell, `moved`, "holds focus", the open cell, last focused, the pending reveal | `GridFocus`          | `activate`, `reclaim`, `openCellAt`, `closeCell`                                                  |
-| the running gesture                                                                      | `GestureList`        | each owner's own start; `endGesture` to end it                                                    |
-| resize press (`HandleDrag`), resize mode (`ResizeMode`), both behind `ColumnResizing`    | `ColumnResizing`     | its handlers                                                                                      |
-| move mode                                                                                | `MoveMode`           | its handlers                                                                                      |
-| column press, column drag, drop line                                                     | `ColumnDrag`         | its handlers                                                                                      |
-| the open menu (`menuColumn`)                                                             | `HeaderMenuState`    | `openMenu`, `closeMenu` (`MenuStatus.close` for the others)                                       |
-| the chooser dialog and its list                                                          | `ColumnChooserState` | `openChooser`, its handlers                                                                       |
-| the tooltip                                                                              | `CellTooltip`        | `showTooltip`, `hideTooltip`, `hideIfOpen`                                                        |
-| the live region text                                                                     | `GridAnnouncer`      | `announce`, `announceLater`, `cancel`                                                             |
-| whether the click after a press may sort                                                 | `ClickGate`          | `press`, `swallowNext`, `clear`, `consume`                                                        |
-| host width, scroll position, viewport height, root font size, last pointer type          | `WjGrid`             | its host listeners and `ResizeObserver`                                                           |
+| State                                                                                    | Owner                | Written through                                                                                    |
+| :--------------------------------------------------------------------------------------- | :------------------- | :------------------------------------------------------------------------------------------------- |
+| `order`, `visibility`, `pinning`, `widths` models; the width draft; the move preview     | `ColumnModel`        | `move`, `setVisible`, `pin`, `resize`, `resetWidth`, `resetAllWidths`, `resetColumns`, the drafts  |
+| `sort` model                                                                             | `GridSorting`        | `sortFromHeader`, `sortFromMenu`, the sort menu items                                              |
+| all six models, only to restore a state; the pending `stateChange`                       | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit               |
+| the rows as shown, their keys, the sort state                                            | `RowModel`           | nothing: all `computed`, from `rows` and `sort`                                                    |
+| the offset and height of each row, the rendered range, the measured heights              | `RowLayout`          | `measured`; the rest `computed`, from the rows, `rowMinHeight`, `wrap`, the density and the scroll |
+| the row observer, the scroll position pending after a measure                            | `RowMeasure`         | `register`, `unregister`, its observer callback                                                    |
+| the active cell, `moved`, "holds focus", the open cell, last focused, the pending reveal | `GridFocus`          | `activate`, `reclaim`, `openCellAt`, `closeCell`                                                   |
+| the running gesture                                                                      | `GestureList`        | each owner's own start; `endGesture` to end it                                                     |
+| resize press (`HandleDrag`), resize mode (`ResizeMode`), both behind `ColumnResizing`    | `ColumnResizing`     | its handlers                                                                                       |
+| move mode                                                                                | `MoveMode`           | its handlers                                                                                       |
+| column press, column drag, drop line                                                     | `ColumnDrag`         | its handlers                                                                                       |
+| the open menu (`menuColumn`)                                                             | `HeaderMenuState`    | `openMenu`, `closeMenu` (`MenuStatus.close` for the others)                                        |
+| the chooser dialog and its list                                                          | `ColumnChooserState` | `openChooser`, its handlers                                                                        |
+| the tooltip                                                                              | `CellTooltip`        | `showTooltip`, `hideTooltip`, `hideIfOpen`                                                         |
+| the live region text                                                                     | `GridAnnouncer`      | `announce`, `announceLater`, `cancel`                                                              |
+| whether the click after a press may sort                                                 | `ClickGate`          | `press`, `swallowNext`, `clear`, `consume`                                                         |
+| host width, scroll position, viewport height, root font size, last pointer type          | `WjGrid`             | its host listeners and `ResizeObserver`; `RowMeasure` reads the scroll again after it moves it     |
 
 ## Construction order
 
@@ -232,7 +238,8 @@ every field it reads, and each owner is built after everything its port names:
    `ColumnPinning`, `ColumnChooserState`.
 5. `HeaderMenuState`, with its contributors in menu order: `GridSorting`, `ColumnResizing`,
    `ColumnPinning`, `MoveMode`, `ColumnChooserState`.
-6. `GridView`, then `KeyRouter`.
+6. `GridView`, then `KeyRouter`, then `RowMeasure`, whose effect (it starts and stops the row
+   observer) is registered before the constructor's.
 7. The constructor binds the late-bound points (`menuStatus.bind(menu)`,
    `viewMetrics.bind(view)`) and registers the gesture owners (`ColumnResizing`, `ColumnDrag`,
    `MoveMode`). It then registers, in this order:
@@ -439,7 +446,11 @@ handle the keys inside their own popovers. The specs marked
   take `rowMinHeight` once per row object while the function stays, sum their heights in
   `core/logic/row-offsets.ts` (pure) and follow one another in the body's flow, below a top
   padding; the active row out of view stays at its offset, outside the flow. PageUp and
-  PageDown move by height (`pageTarget`), at least one row.
+  PageDown move by height (`pageTarget`), at least one row. While a shown column has `wrap`,
+  rows take the height of their content: `RowMeasure` measures them as they render, and
+  `RowLayout` keeps the heights by key, estimates the others at their minimum and sums again
+  from the lowest changed row only; the scroll position moves by as much as the anchor row
+  moved (the active row in view, else the row at the top), after the next render.
 - `GridAnnouncer.announce` appends a no-break space to repeat the same text; `announceLater`
   waits 300 ms and replaces any pending announcement.
 - Nothing outside `public-api.ts` is part of the package's API.
@@ -447,7 +458,8 @@ handle the keys inside their own popovers. The specs marked
 ## Global Side Effects
 
 - `WjGrid` emits `apiReady` once after the first render, observes the host and header size
-  (`ResizeObserver`), and cleans up observers, listeners, timers and animation frames on destroy.
+  (`ResizeObserver`), observes the rendered rows while they are sized by their content (a second
+  `ResizeObserver`, #268), and cleans up observers, listeners, timers and animation frames on destroy.
 - `GridFocus` re-parks cell widgets when cells change (`MutationObserver`, from the first render
   to destroy), and, from the component's `afterRenderEffect`, moves DOM focus to the active cell
   and scrolls it into view.

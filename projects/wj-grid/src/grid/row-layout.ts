@@ -1,9 +1,11 @@
 import { Signal, computed, linkedSignal } from '@angular/core';
 import {
   RowOffsets,
+  RunningOffsets,
   fixedOffsets,
   offsetRange,
   pageTarget,
+  rowAt,
   runningOffsets,
 } from '../core/logic/row-offsets';
 import { VisibleRange, visibleRange } from '../core/logic/visible-range';
@@ -11,8 +13,11 @@ import { VisibleRange, visibleRange } from '../core/logic/visible-range';
 /** Rows rendered above and below the viewport, so a fast scroll does not show blanks. */
 const OVERSCAN = 6;
 
-/** How rows get their height (#268, D1): all the base height, or each its `rowMinHeight`. */
-export type RowLayoutMode = 'fixed' | 'given';
+/**
+ * How rows get their height (#268, D1): all the base height, each its `rowMinHeight`, or each
+ * the height its content takes, measured, at least its minimum.
+ */
+export type RowLayoutMode = 'fixed' | 'given' | 'content';
 
 /** A row's minimum height, in rem (D2). */
 export type RowMinHeight<T> = (row: T) => number;
@@ -21,6 +26,10 @@ export type RowMinHeight<T> = (row: T) => number;
 export interface RowLayoutInputs<T> {
   /** The rows in displayed order. */
   readonly items: Signal<readonly T[]>;
+  /** The key of each row, in displayed order: measured heights are kept by key (D7). */
+  readonly keys: Signal<readonly unknown[]>;
+  /** Whether a shown column wraps its text, so rows take the height of their content (D1). */
+  readonly contentSized: Signal<boolean>;
   /** The height of a row of the density. */
   readonly baseRowHeight: Signal<number>;
   readonly rowMinHeight: Signal<RowMinHeight<T> | undefined>;
@@ -35,6 +44,16 @@ interface GivenValues<T> {
   readonly byRow: ReadonlyMap<T, number>;
 }
 
+/** What the measured heights are kept for: cleared when one of these changes (D7). */
+interface MeasureSource {
+  readonly content: boolean;
+  readonly base: number;
+  readonly keys: readonly unknown[];
+}
+
+/** No keys: outside the content mode they are never read, so a fixed grid does no O(n) work. */
+const NO_KEYS: readonly unknown[] = [];
+
 /** A `rowMinHeight` value as the row's height: the base height when not finite or below it. */
 export function givenHeight(value: number, base: number): number {
   return Number.isFinite(value) && value >= base ? value : base;
@@ -46,9 +65,12 @@ export function givenHeight(value: number, base: number): number {
  * array (D1, D12).
  */
 export class RowLayout<T> {
-  readonly mode = computed<RowLayoutMode>(() =>
-    this.inputs.rowMinHeight() === undefined ? 'fixed' : 'given',
-  );
+  readonly mode = computed<RowLayoutMode>(() => {
+    if (this.inputs.contentSized()) {
+      return 'content';
+    }
+    return this.inputs.rowMinHeight() === undefined ? 'fixed' : 'given';
+  });
 
   /**
    * What `rowMinHeight` returned for each row, kept while the function stays: a sort reorders
@@ -62,16 +84,33 @@ export class RowLayout<T> {
     computation: (source, previous) => valuesOf(source.items, source.rowMinHeight, previous?.value),
   });
 
-  /** The offsets of the rows: a running sum of given heights, else the fixed arithmetic. */
-  private readonly offsets = computed<RowOffsets>(() => {
-    const items = this.inputs.items();
-    const base = this.inputs.baseRowHeight();
-    if (this.mode() === 'fixed') {
-      return fixedOffsets(items.length, base);
-    }
-    const values = this.givenValues().byRow;
-    return runningOffsets(items.map((row) => givenHeight(values.get(row)!, base)));
+  /**
+   * The measured height of each row by key, in rem (D7). Kept across a sort and new rows; keys no
+   * longer shown are pruned; cleared outside the content mode and when the density changes.
+   * `measured` adds to it in place, without a new value: the offsets it would rebuild are
+   * updated in part instead (D12).
+   */
+  private readonly measuredHeights = linkedSignal<MeasureSource, Map<unknown, number>>({
+    source: () => {
+      const content = this.mode() === 'content';
+      const base = this.inputs.baseRowHeight();
+      return { content, base, keys: content ? this.inputs.keys() : NO_KEYS };
+    },
+    computation: (source, previous) => keptHeights(source, previous),
   });
+
+  /** The index of each row by key, in the content mode only. */
+  private readonly indexByKey = computed(() => {
+    const keys = this.mode() === 'content' ? this.inputs.keys() : NO_KEYS;
+    return new Map(keys.map((key, index) => [key, index]));
+  });
+
+  /**
+   * The offsets of the rows: the fixed arithmetic, else a running sum of given or measured
+   * heights. Writable, so a measure replaces them in part (D12); rebuilt when an input changes.
+   * Outside the fixed mode they are always running offsets.
+   */
+  private readonly offsets = linkedSignal<RowOffsets | RunningOffsets>(() => this.allOffsets());
 
   /** The height of all the rows. */
   readonly total = computed(() => {
@@ -97,9 +136,69 @@ export class RowLayout<T> {
     return offsets.offsetOf(index + 1) - offsets.offsetOf(index);
   }
 
+  /** The row whose top is at or above `top`: the row at that height. */
+  indexAt(top: number): number {
+    return rowAt(this.offsets(), top);
+  }
+
+  /** The least height of row `index`: its `rowMinHeight` value, else the base height. */
+  minHeightOf(index: number): number {
+    const base = this.inputs.baseRowHeight();
+    const value = this.givenValues().byRow.get(this.inputs.items()[index]);
+    return value === undefined ? base : givenHeight(value, base);
+  }
+
+  /**
+   * Takes the measured heights of rows by key, in rem (D6, D7); a row is never shorter than its
+   * minimum. Returns whether a row moved, so the caller keeps the anchor in place (D8). Does
+   * nothing outside the content mode.
+   */
+  measured(heights: ReadonlyMap<unknown, number>): boolean {
+    const current = this.offsets();
+    if (this.mode() !== 'content' || !('withHeights' in current)) {
+      return false;
+    }
+    const cache = this.measuredHeights();
+    const indexes = this.indexByKey();
+    const changes = new Map<number, number>();
+    for (const [key, height] of heights) {
+      const index = indexes.get(key);
+      if (index === undefined) {
+        continue;
+      }
+      cache.set(key, height);
+      const next = Math.max(this.minHeightOf(index), height);
+      if (next !== this.heightOf(index)) {
+        changes.set(index, next);
+      }
+    }
+    if (changes.size > 0) {
+      this.offsets.set(current.withHeights(changes));
+    }
+    return changes.size > 0;
+  }
+
   /** The logical row a Page key lands on from `row`, for a page of `page` rem (D11). */
   pageTarget(row: number, direction: 1 | -1, page: number): number {
     return pageTarget(this.offsets(), row, direction, page, this.inputs.baseRowHeight());
+  }
+
+  private allOffsets(): RowOffsets | RunningOffsets {
+    const items = this.inputs.items();
+    const mode = this.mode();
+    // Read in every mode, so the heights see the content mode end and are cleared (D7); outside
+    // it they read no keys.
+    const measured = this.measuredHeights();
+    if (mode === 'fixed') {
+      return fixedOffsets(items.length, this.inputs.baseRowHeight());
+    }
+    if (mode === 'given') {
+      return runningOffsets(items.map((_, index) => this.minHeightOf(index)));
+    }
+    const keys = this.inputs.keys();
+    return runningOffsets(
+      items.map((_, index) => Math.max(this.minHeightOf(index), measured.get(keys[index]) ?? 0)),
+    );
   }
 
   private rangeOf(offsets: RowOffsets): VisibleRange {
@@ -116,6 +215,24 @@ export class RowLayout<T> {
     }
     return offsetRange(offsets, scrollTop, viewport, OVERSCAN);
   }
+}
+
+/** The measured heights still valid for `source`: those of rows still shown, else none. */
+function keptHeights(
+  source: MeasureSource,
+  previous: { source: MeasureSource; value: Map<unknown, number> } | undefined,
+): Map<unknown, number> {
+  const kept = new Map<unknown, number>();
+  if (!source.content || !previous?.source.content || previous.source.base !== source.base) {
+    return kept;
+  }
+  for (const key of source.keys) {
+    const height = previous.value.get(key);
+    if (height !== undefined) {
+      kept.set(key, height);
+    }
+  }
+  return kept;
 }
 
 /** The value of each row, reusing the previous ones when the function is the same. */

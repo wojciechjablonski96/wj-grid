@@ -22,6 +22,18 @@ describe('runningOffsets', () => {
   it('has a total of 0 without rows', () => {
     expect(runningOffsets([]).offsetOf(0)).toBe(0);
   });
+
+  it('replaces heights and sums again from the lowest changed row (D12)', () => {
+    const offsets = runningOffsets([2, 2, 2, 2]);
+    const next = offsets.withHeights(
+      new Map([
+        [2, 5],
+        [1, 3],
+      ]),
+    );
+    expect([0, 1, 2, 3, 4].map((index) => next.offsetOf(index))).toEqual([0, 2, 5, 10, 12]);
+    expect(offsets.offsetOf(4)).toBe(8);
+  });
 });
 
 describe('rowAt', () => {

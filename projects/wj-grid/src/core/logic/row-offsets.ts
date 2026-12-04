@@ -17,14 +17,46 @@ export interface RowOffsets {
   offsetOf(index: number): number;
 }
 
+/** Offsets kept as a running sum of heights, which a measure updates in part (D12). */
+export interface RunningOffsets extends RowOffsets {
+  /**
+   * New offsets with the heights of some rows replaced, by index: the sum is computed again
+   * from the lowest changed index only. These offsets do not change.
+   */
+  withHeights(changes: ReadonlyMap<number, number>): RunningOffsets;
+}
+
 /** The offsets of rows of the given heights: a running sum, one more entry than rows. */
-export function runningOffsets(heights: readonly number[]): RowOffsets {
-  const tops = new Array<number>(heights.length + 1);
-  tops[0] = 0;
-  for (let index = 0; index < heights.length; index++) {
+export function runningOffsets(heights: readonly number[]): RunningOffsets {
+  const kept = Float64Array.from(heights);
+  const tops = new Float64Array(kept.length + 1);
+  sumFrom(kept, tops, 0);
+  return offsetsOf(kept, tops);
+}
+
+function offsetsOf(heights: Float64Array, tops: Float64Array): RunningOffsets {
+  return {
+    count: heights.length,
+    offsetOf: (index) => tops[index],
+    withHeights: (changes) => {
+      const nextHeights = heights.slice();
+      let lowest = heights.length;
+      for (const [index, height] of changes) {
+        nextHeights[index] = height;
+        lowest = Math.min(lowest, index);
+      }
+      const nextTops = tops.slice();
+      sumFrom(nextHeights, nextTops, lowest);
+      return offsetsOf(nextHeights, nextTops);
+    },
+  };
+}
+
+/** Fills `tops` with the running sum of `heights` from index `start` on. */
+function sumFrom(heights: Float64Array, tops: Float64Array, start: number): void {
+  for (let index = start; index < heights.length; index++) {
     tops[index + 1] = tops[index] + heights[index];
   }
-  return { count: heights.length, offsetOf: (index) => tops[index] };
 }
 
 /** The offsets of `count` rows of one height, with no array. */
