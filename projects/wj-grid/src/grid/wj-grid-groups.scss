@@ -12,16 +12,18 @@
   }
 
   .group-cell {
-    // `clip`, not `hidden`: the cell is no scroll container, so its label can stick (§ 8).
-    overflow: clip;
+    // `clip`, not `hidden`: the cell is no scroll container, so its label can stick (§ 8). Only
+    // inline: the cell grows with a wrapped label (#268, D10).
+    overflow: clip visible;
     border: 0 solid tokens.$group-header-border-color;
     border-block-end-width: 1px;
     border-inline-end-width: 1px;
   }
 
+  // A wrapped label keeps the toggle on its first line (#268, D10).
   .group-label {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     min-width: 0;
   }
 
@@ -29,7 +31,7 @@
   .group-toggle {
     flex: none;
     width: 1.5rem;
-    line-height: 1.5rem;
+    line-height: tokens.$line-height;
     text-align: center;
     cursor: pointer;
     color: tokens.$menu-glyph-color;

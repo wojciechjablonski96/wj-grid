@@ -137,6 +137,8 @@ export interface GridViewInputs<T> {
   readonly baseRowHeight: Signal<number>;
   /** The height of the box that scrolls, in rem. */
   readonly viewportHeight: Signal<number>;
+  /** The measured height of the header rows in rem, 0 until measured: labels wrap (#268, D10). */
+  readonly measuredHeaderBlock: Signal<number>;
   /** Per-grid id prefix for the descriptions of headers. */
   readonly gridId: string;
   /** The group rows over the shown columns (#264). */
@@ -355,8 +357,13 @@ export class GridView<T> implements ViewMetrics {
     return fragmentKeyOf(active, this.inputs.headerPlan(), ids);
   });
 
-  /** The height of all the header rows in rem: what stays at the top while the body scrolls. */
-  readonly headerBlockHeight = computed(() => this.headerRowCount() * this.headerHeight());
+  /**
+   * The height of all the header rows in rem: what stays at the top while the body scrolls. At
+   * least one header height per row; more when a label wraps, as measured (#268, D10).
+   */
+  readonly headerBlockHeight = computed(() =>
+    Math.max(this.headerRowCount() * this.headerHeight(), this.inputs.measuredHeaderBlock()),
+  );
 
   /**
    * The rows to render, in data order: the rows in view, plus the active row when it is outside

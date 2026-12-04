@@ -77,7 +77,7 @@ class FocusHost {
   readonly withQuiet = signal(false);
   private readonly actions = viewChild.required<TemplateRef<never>>('actions');
   private readonly quiet = viewChild.required<TemplateRef<never>>('quiet');
-  /** Narrow columns: a long note and a long header that are cut off, and a template cell. */
+  /** Narrow columns: a long note that is cut off, a long header that wraps, a template cell. */
   tooltipColumns(): readonly WjGridColumn<Person>[] {
     return [
       {
@@ -727,7 +727,7 @@ describe('WjGrid focus: truncated text', () => {
     expect(open()).toBe(false);
   });
 
-  it('opens for a truncated header, and never for text that fits or a template cell', async () => {
+  it('never opens for text that fits, a template cell or a long header, which wraps (#268, D10)', async () => {
     await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
 
@@ -737,8 +737,7 @@ describe('WjGrid focus: truncated text', () => {
     expect(open()).toBe(false);
 
     await hover(grid.querySelector('[role=columnheader][data-col="1"]') as HTMLElement);
-    expect(open()).toBe(true);
-    expect(tooltip().textContent).toBe('A header far too long for its column');
+    expect(open()).toBe(false);
   });
 
   it('opens at once on a described header that fits, and reads the description (#451)', async () => {
@@ -757,8 +756,7 @@ describe('WjGrid focus: truncated text', () => {
     expect(tooltip().textContent).toBe('Who the row is about');
     expect(description(name)).toBe('Who the row is about');
     await press('{ArrowRight}');
-    expect(tooltip().querySelectorAll('.tooltip-line')).toHaveLength(0);
-    expect(tooltip().textContent).toBe('A header far too long for its column');
+    expect(open()).toBe(false);
   });
 
   it('keeps the full value as the accessible name of a truncated cell', async () => {

@@ -142,7 +142,10 @@
     z-index: 1;
   }
 
+  // A header row is as tall as its tallest label, at least its own height (#268, D10).
   .header {
+    height: auto;
+    min-height: tokens.$row-height;
     font-weight: tokens.$header-font-weight;
     color: tokens.$header-color;
     background: tokens.$header-background;
@@ -156,19 +159,21 @@
   }
 
   // A header cell holds its text and, when the column sorts, the sort indicator; the text alone
-  // truncates (and gets the tooltip), the indicator keeps its width.
+  // wraps, the indicator keeps its width. The padding puts a one-line label where it always sat,
+  // and the indicator and the glyphs stay on the first line (#268, D10).
   .header .cell {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.5rem;
+    padding-block: calc((#{tokens.$row-height} - 0.0625rem - #{tokens.$line-height}) / 2);
+    line-height: tokens.$line-height;
   }
 
   .header-text {
     flex: 0 1 auto;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   // The resize handle and the menu glyph are placed from their cell; a stuck cell is already
@@ -192,61 +197,6 @@
   // colour alone.
   .header .cell:has(> .sort-indicator:not([data-sort='none'])) {
     color: tokens.$header-sorted-color;
-  }
-
-  // ----- Sort indicator -----
-
-  // An arrow drawn with two borders (no icon font, no text), and the key's position from
-  // `data-sort-position` when the sort has several keys. Unsorted: the up arrow, faint but at
-  // 3:1 at least on the header background.
-  .sort-indicator {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 0.125rem;
-    width: 1.25rem;
-    color: tokens.$sort-indicator-color;
-    font-size: 0.875em;
-    line-height: 1;
-
-    @include a11y.forced-colors {
-      color: CanvasText;
-    }
-
-    &::before {
-      content: '';
-      width: 0.45em;
-      height: 0.45em;
-      margin-block-start: 0.25em;
-      border-block-start: 2px solid currentcolor;
-      border-inline-start: 2px solid currentcolor;
-      transform: rotate(45deg);
-    }
-
-    &::after {
-      content: attr(data-sort-position);
-    }
-
-    &[data-sort='desc']::before {
-      margin-block: 0 0.25em;
-      transform: rotate(225deg);
-    }
-
-    &[data-sort='none'] {
-      opacity: 0.6;
-
-      @include a11y.forced-colors {
-        opacity: 1;
-      }
-    }
-
-    &:not([data-sort='none']) {
-      color: tokens.$sort-indicator-active-color;
-
-      @include a11y.forced-colors {
-        color: CanvasText;
-      }
-    }
   }
 
   // ----- Resize handle -----
@@ -302,9 +252,10 @@
     padding-inline-end: calc(#{tokens.$resize-handle-width} + 1.5rem);
   }
 
+  // On the first line: its middle is half a header row down.
   .menu-glyph {
     position: absolute;
-    inset-block-start: 50%;
+    inset-block-start: calc((#{tokens.$row-height} - 0.0625rem) / 2);
     inset-inline-end: tokens.$resize-handle-width;
     width: 1.5rem;
     height: 1.5rem;

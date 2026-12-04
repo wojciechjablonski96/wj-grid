@@ -460,14 +460,15 @@ describe('WjGrid resizing: fit', () => {
     expect(truncated(bodyCell(0))).toBe(false);
   });
 
-  it('a truncated header ends whole', async () => {
+  it('a wrapped header ends on one line (#268, D10)', async () => {
     await setUp((host) => withColumn(host, 'age', { header: 'Age in completed years' }));
-    const text = (): Element => headerCell('Age in completed years').querySelector('.header-text')!;
-    expect(truncated(text())).toBe(true);
+    const height = (label: string): number =>
+      headerCell(label).querySelector('.header-text')!.getBoundingClientRect().height;
+    expect(height('Age in completed years')).toBeGreaterThan(height('Name'));
 
     await dblClickHandle('Age in completed years');
 
-    expect(truncated(text())).toBe(false);
+    expect(height('Age in completed years')).toBe(height('Name'));
   });
 
   it('a double-click announces only the fit', async () => {
@@ -873,8 +874,9 @@ describe('WjGrid resizing: accessibility', () => {
   });
 
   it('closes the tooltip during a resize; the first Escape cancels it', async () => {
-    const long = 'A header far too long for its column';
-    await setUp((host) => withColumn(host, 'name', { header: long, width: 5 }));
+    await setUp((host) =>
+      withColumn(host, 'name', { headerDescription: 'Who the row is about', width: 5 }),
+    );
     const tooltip = (): HTMLElement => grid.querySelector<HTMLElement>('.tooltip')!;
     await focusHeader(0);
     expect(tooltip().matches(':popover-open')).toBe(true);
@@ -886,10 +888,10 @@ describe('WjGrid resizing: accessibility', () => {
 
     await press('{Escape}');
     expect(inResizeMode()).toBe(false);
-    expect(announcement()).toBe(T.widthCancelled(long, share(5)));
+    expect(announcement()).toBe(T.widthCancelled('Name', share(5)));
 
     await press('{Escape}');
-    await clickHandle(long);
+    await clickHandle('Name');
     expect(inResizeMode()).toBe(true);
     expect(tooltip().matches(':popover-open')).toBe(false);
   });
@@ -1257,8 +1259,6 @@ describe('WjGrid resizing, characterization', () => {
  * order is not visible in the end state, so these pin it before the classes behind them change.
  */
 describe('WjGrid resizing, hand-offs between press and mode', () => {
-  const LONG_HEADER = 'A header far too long to fit in ten rem of width';
-
   afterEach(() => vi.restoreAllMocks());
 
   it('a double-click after a click then a drag does not fit', async () => {
@@ -1273,16 +1273,15 @@ describe('WjGrid resizing, hand-offs between press and mode', () => {
     expect(host.widths()).toEqual({ name: 14 });
   });
 
-  it('a click on the handle of a truncated header enters resize mode without opening the tooltip', async () => {
-    await setUp((host) => withColumn(host, 'name', { header: LONG_HEADER }));
-    expect(truncated(headerCell(LONG_HEADER).querySelector('.header-text')!)).toBe(true);
+  it('a click on the handle of a described header enters resize mode without opening the tooltip', async () => {
+    await setUp((host) => withColumn(host, 'name', { headerDescription: 'Who the row is about' }));
     bodyCell(1).focus();
     await settle();
     const showPopover = vi.spyOn(HTMLElement.prototype, 'showPopover');
 
-    await clickHandle(LONG_HEADER);
+    await clickHandle('Name');
 
-    expect(document.activeElement).toBe(headerCell(LONG_HEADER));
+    expect(document.activeElement).toBe(headerCell('Name'));
     expect(inResizeMode()).toBe(true);
     expect(showPopover).not.toHaveBeenCalled();
   });

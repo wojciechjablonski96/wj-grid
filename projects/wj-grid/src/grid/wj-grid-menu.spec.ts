@@ -556,10 +556,12 @@ describe('WjGrid header menu: sort items', () => {
 
 describe('WjGrid header menu', () => {
   it('holds the tooltip back while the menu is open', async () => {
-    const long = 'A header far too long for its column';
+    const about = 'Who the row is about';
     await setUp((host) =>
       host.columns.update((cs) =>
-        cs.map((column) => (column.id === 'name' ? { ...column, header: long, width: 5 } : column)),
+        cs.map((column) =>
+          column.id === 'name' ? { ...column, headerDescription: about } : column,
+        ),
       ),
     );
     const tooltip = (): HTMLElement => grid.querySelector<HTMLElement>('.tooltip')!;

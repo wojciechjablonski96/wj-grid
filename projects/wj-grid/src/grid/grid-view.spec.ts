@@ -63,6 +63,7 @@ function setUp(heights?: readonly number[]) {
   const sortState = signal<SortState>(new Map());
   const menuOn = signal<ReadonlySet<string>>(new Set(['name', 'age']));
   const viewportHeight = signal(25);
+  const measuredHeaderBlock = signal(0);
   const plan = signal<HeaderPlan>(NO_HEADER_PLAN);
   const pins = signal<PinLayout>(NO_PIN_LAYOUT);
   const movingIds = signal<ReadonlySet<string>>(new Set());
@@ -79,6 +80,7 @@ function setUp(heights?: readonly number[]) {
     hasGroupMenu: () => false,
     baseRowHeight: signal(ROW),
     viewportHeight,
+    measuredHeaderBlock,
     gridId: 'g',
     headerPlan: plan,
     pinLayout: pins,
@@ -110,6 +112,7 @@ function setUp(heights?: readonly number[]) {
     sortState,
     menuOn,
     viewportHeight,
+    measuredHeaderBlock,
     plan,
     pins,
     movingIds,
@@ -382,6 +385,19 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
     expect(view.anyMenu()).toBe(false);
     expect(view.headerHeight()).toBe(2.5);
     expect(view.pageTarget(1, 1)).toBe(9);
+  });
+
+  it('takes the measured header block when a label wraps, and pages below it (CUJ 4, D10)', () => {
+    const { view, measuredHeaderBlock } = setUp();
+
+    // Shorter than one header row: the computed height stays.
+    measuredHeaderBlock.set(2);
+    expect(view.headerBlockHeight()).toBe(3.0625);
+
+    // Two lines of label: (25 - 5.5) / 2.5 rows fit, minus one of context: 6 rows down.
+    measuredHeaderBlock.set(5.5);
+    expect(view.headerBlockHeight()).toBe(5.5);
+    expect(view.pageTarget(1, 1)).toBe(7);
   });
 
   it('counts at least one row per page', () => {

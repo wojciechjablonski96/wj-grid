@@ -1,0 +1,60 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// The sort indicator of the header cells, apart from wj-grid.scss to keep each stylesheet under
+// the component style budget. Same layer as wj-grid.scss; no rule there targets the indicator.
+@layer wj-grid {
+  // An arrow drawn with two borders (no icon font, no text), and the key's position from
+  // `data-sort-position` when the sort has several keys. Unsorted: the up arrow, faint but at
+  // 3:1 at least on the header background.
+  .sort-indicator {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.125rem;
+    width: 1.25rem;
+    height: tokens.$line-height;
+    color: tokens.$sort-indicator-color;
+    font-size: 0.875em;
+    line-height: 1;
+
+    @include a11y.forced-colors {
+      color: CanvasText;
+    }
+
+    &::before {
+      content: '';
+      width: 0.45em;
+      height: 0.45em;
+      margin-block-start: 0.25em;
+      border-block-start: 2px solid currentcolor;
+      border-inline-start: 2px solid currentcolor;
+      transform: rotate(45deg);
+    }
+
+    &::after {
+      content: attr(data-sort-position);
+    }
+
+    &[data-sort='desc']::before {
+      margin-block: 0 0.25em;
+      transform: rotate(225deg);
+    }
+
+    &[data-sort='none'] {
+      opacity: 0.6;
+
+      @include a11y.forced-colors {
+        opacity: 1;
+      }
+    }
+
+    &:not([data-sort='none']) {
+      color: tokens.$sort-indicator-active-color;
+
+      @include a11y.forced-colors {
+        color: CanvasText;
+      }
+    }
+  }
+}

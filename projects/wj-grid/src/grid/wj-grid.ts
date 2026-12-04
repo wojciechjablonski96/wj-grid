@@ -116,7 +116,7 @@ let nextGridId = 0;
   selector: 'wj-grid',
   imports: [NgTemplateOutlet, MeasuredRow, WjGridColumnChooser, WjGridHeaderMenu],
   templateUrl: './wj-grid.html',
-  styleUrls: ['./wj-grid.scss', './wj-grid-groups.scss'],
+  styleUrls: ['./wj-grid.scss', './wj-grid-sort.scss', './wj-grid-groups.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     // The scrolling box is never a Tab stop of its own (Chromium makes one of a scroll container
@@ -320,6 +320,8 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly hostWidth = signal(0);
   /** The host's content-box width in px, which the columns share; 0 until measured. */
   private readonly contentWidth = signal(0);
+  /** The header rows' border-box height in px, from the resize observer; 0 until measured. */
+  private readonly headerBlockPx = signal(0);
 
   /**
    * The last pointer pressed on the grid was a finger. Set by every press, before the
@@ -603,6 +605,7 @@ export class WjGrid<T = unknown> implements OnInit {
     hasGroupMenu: (fragment) => this.menu.hasGroupMenu(fragment),
     baseRowHeight: this.baseRowHeight,
     viewportHeight: this.viewportRem,
+    measuredHeaderBlock: computed(() => this.headerBlockPx() / this.rootFontSize()),
     gridId: this.gridId,
     headerPlan: this.columnModel.headerPlan,
     pinLayout: this.columnModel.pinLayout,
@@ -677,6 +680,10 @@ export class WjGrid<T = unknown> implements OnInit {
               this.hostWidth.set(entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth);
               // The content box, less the scrollbar: the width the columns share (#264, D1).
               this.contentWidth.set(entry.contentBoxSize[0]?.inlineSize ?? this.host.clientWidth);
+            } else {
+              // The header rows grow when a label wraps (#268, D10).
+              const target = entry.target as HTMLElement;
+              this.headerBlockPx.set(entry.borderBoxSize[0]?.blockSize ?? target.offsetHeight);
             }
           }
           // A column drag is cancelled; a width drag needs no new measure.
@@ -686,7 +693,8 @@ export class WjGrid<T = unknown> implements OnInit {
           }
         });
         observer.observe(this.host);
-        // The header rows are sized in rem: they also resize when the root font size changes.
+        // The header rows are sized in rem, and grow with their labels: they also resize when the
+        // root font size changes, or a label takes more lines.
         const header = this.host.querySelector('.header-rows');
         if (header) {
           observer.observe(header);

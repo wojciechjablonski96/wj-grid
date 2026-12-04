@@ -205,7 +205,8 @@ reference for behaviour only. No code, text or option names come from another gr
   today's height, so a grid whose labels fit looks as today. It is not an option: the quality
   bars forbid clipped text at 200 % font size and in every language, which reach every column
   alike. The header block's height is read in the existing observer of the header rows, and
-  feeds `scroll-padding-top` and the Page keys.
+  feeds `scroll-padding-top` and the Page keys. A wrapped label is never cut, so a header's
+  tooltip opens only for its description (#451), or for a label template that still overflows.
 - **D11. Page keys step by height and keep one row of context.** The page is the viewport minus the
   header block minus the base height (the row of context today's count keeps), in rem. Page Down
   from a data row goes to the last row whose top is `≤ top(active) + page`; Page Up to the first row
@@ -363,7 +364,8 @@ open, a capture-phase scroll listener on the document closes it, and is removed 
 ### 8. Interaction with other features
 
 - **Resizing (#261, #448):** a drag changes widths every frame; the observer reports the rows
-  that grow, and D8 keeps the anchor. Fit to content measures width only, as today.
+  that grow, and D8 keeps the anchor. Fit to content measures width only, as today; a header
+  label is measured on one line, so a fit shows it without wrapping.
 - **Pinning (#263):** stuck cells are in the row, so the row's height covers them.
 - **Phone layout (#259):** a column hidden by `hideBelow` is not shown, so it does not make the
   mode content-sized.
@@ -390,6 +392,10 @@ open, a capture-phase scroll listener on the document closes it, and is removed 
 - **Writing `scrollTop` during a fling** may stop momentum on Safari. If the manual check shows
   it, corrections are held while a fling runs (no scroll event for one frame) and applied at
   its end.
+- **A header block taller than the grid.** Long labels in narrow columns of a short grid, at
+  200 %, can make the sticky header block taller than the grid, and hide the rows under it.
+  Accepted: the cut it replaces hid the labels instead. An app keeps such labels short, gives
+  the column room, or moves the detail into `headerDescription`.
 
 ## Alternatives Considered
 
@@ -447,7 +453,9 @@ open, a capture-phase scroll listener on the document closes it, and is removed 
 ### PR 3: wrapped headers
 
 - `grid/wj-grid.ts` (the header block measure), `grid/grid-view.ts` (`headerBlockHeight`),
-  `grid/wj-grid.scss`, `grid/wj-grid-groups.scss`.
+  `grid/wj-grid.scss`, `grid/wj-grid-groups.scss`. As built, the sort indicator rules move to
+  their own `grid/wj-grid-sort.scss`, in the same layer: `wj-grid.scss` passed the 8 kB
+  component style budget.
 - Specs and visual checks of the #451 label template and header classes.
 - `/dev/patterns`: long labels in both languages. Breaking change listed in the PR: long labels
   wrap instead of being cut.

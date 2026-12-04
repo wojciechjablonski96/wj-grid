@@ -526,10 +526,12 @@ describe('WjGrid mouse drag: when there is no drag', () => {
 
 describe('WjGrid mouse drag', () => {
   it('holds the tooltip back while dragging', async () => {
-    const long = 'A header far too long for its column';
+    const about = 'Who the row is about';
     await setUp((host) =>
       host.columns.update((cs) =>
-        cs.map((column) => (column.id === 'name' ? { ...column, header: long, width: 5 } : column)),
+        cs.map((column) =>
+          column.id === 'name' ? { ...column, headerDescription: about } : column,
+        ),
       ),
     );
     const tooltip = (): HTMLElement => grid.querySelector<HTMLElement>('.tooltip')!;
@@ -540,7 +542,7 @@ describe('WjGrid mouse drag', () => {
 
     const cell = await grab('Age', quarter('City', 'right'));
     expect(tooltip().matches(':popover-open')).toBe(false);
-    await userEvent.hover(headerCell(long));
+    await userEvent.hover(headerCell('Name'));
     await settle();
     expect(tooltip().matches(':popover-open')).toBe(false);
     await release(cell, quarter('City', 'right'));
