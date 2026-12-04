@@ -195,11 +195,12 @@ reference for behaviour only. No code, text or option names come from another gr
   scroll bar below the last row (stated in the TSDoc). Content-sized rows are measured as in D6
   so Page keys have heights, with no anchoring. The Page key's page (D11) is computed when the
   key is pressed: the height of the intersection of the host's box with its nearest scrolling
-  ancestor's box, or with the visual viewport when no ancestor scrolls. The header block is not
-  subtracted, as it scrolls away. No scroll listener is added. The grid's own "back to the top"
-  reveal (on sort and filter) does nothing here, as the page owns its scroll. A dev warning
-  fires once when such a grid renders more rows than the first-paint bar allows (PR 4 sets the
-  number from a measure, see the plan).
+  ancestor's box, or with the visual viewport when no ancestor scrolls (`grid/shown-height.ts`,
+  an optional `shownHeight` input of `GridView`). The header block is not subtracted, as it
+  scrolls away. The grid adds no scroll listener of its own (the tooltip's is in section 6).
+  The grid's own "back to the top" reveal (on sort and filter) does nothing here, as the page
+  owns its scroll. A dev warning fires once when such a grid renders more than
+  `GROW_WITH_ROWS_LIMIT` rows: 1000, from the measure of PR 4 (see the plan).
 - **D10. Header labels always wrap.** Header and group labels wrap with no ellipsis; each header
   row is as tall as its tallest cell, at least today's header height. A one-line label keeps
   today's height, so a grid whose labels fit looks as today. It is not an option: the quality
@@ -352,7 +353,11 @@ page of D11, do not change. The column drag does not read it: its drop line span
 `RowLayout.range` returns all rows. The host observer reacts only to changes of the host's
 inline size and of the header block: a change of the host's height alone, which every measure
 and data change now causes, neither measures again nor cancels a column drag. While a tooltip is
-open, a capture-phase scroll listener on the document closes it, and is removed with it.
+open, a capture-phase, passive scroll listener on the document applies the grid's own scroll
+rule to any box around the grid: a tooltip opened by focus follows its cell while the cell is in
+view, any other closes. It is removed with the tooltip. (The draft closed every tooltip; the
+built PR keeps the rule the grid already had for its own scroll, so focus tooltips stay usable
+while the page scrolls.)
 
 ### 7. Inputs and API
 
@@ -465,7 +470,9 @@ open, a capture-phase scroll listener on the document closes it, and is removed 
 - `grid/wj-grid.ts` (input, page of D9, host observer filter, reveal), `grid/row-layout.ts`
   (all rows), `grid/wj-grid.scss`, `grid/dev-warnings.ts`, the tooltip's scroll listener.
 - The warning's threshold: the largest row count, with 10 columns, that meets the first-paint
-  bar on the reference machine, rounded down to a hundred.
+  bar on the reference machine, rounded down to a hundred. Measured in a real browser (median
+  time from creation to the frame after it): 500 rows 98 ms, 1000 rows 178 ms, 1100 to 1200 rows
+  about 200 to 226 ms, 1500 rows 272 ms, 2000 rows 402 ms. `GROW_WITH_ROWS_LIMIT` is 1000.
 - `/dev/patterns`: a short grow-with-rows grid in a scrolling page.
 - `docs/analysis/10-wj-grid.md`: the phase 3 bullets for row height and auto height marked done;
   full quality-bar checklist in the PR.

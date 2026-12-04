@@ -59,7 +59,7 @@ describe('RowMeasure (#268, D6 to D8)', () => {
     vi.unstubAllGlobals();
   });
 
-  function setUp(count = 20, content = true) {
+  function setUp(count = 20, content = true, grow = false) {
     const keys = Array.from({ length: count }, (_, index) => `r${index}`);
     const contentSized = signal(content);
     const scrolled = vi.fn();
@@ -72,6 +72,7 @@ describe('RowMeasure (#268, D6 to D8)', () => {
       rowMinHeight: signal(undefined),
       scrollTop: signal(0),
       viewportHeight: signal(10),
+      growWithRows: signal(grow),
     });
     const measure = TestBed.runInInjectionContext(
       () =>
@@ -82,6 +83,7 @@ describe('RowMeasure (#268, D6 to D8)', () => {
           bodyHeight: () => 8,
           activeIndex,
           scrolled,
+          growWithRows: () => grow,
         }),
     );
     const elements = keys.map((key) => {
@@ -170,5 +172,15 @@ describe('RowMeasure (#268, D6 to D8)', () => {
     TestBed.tick();
     // Row 3 now runs from 6 to 12 rem; the body shows 8 rem.
     expect(host.scrollTop).toBe(4 * REM);
+  });
+
+  it('takes the heights but moves no scroll in a grid that grows with its rows (D9)', () => {
+    const { layout, elements, scrolled } = setUp(20, true, true);
+    host.scrollTop = 4 * REM;
+    observer().fire(new Map([[elements[0], 6 * REM]]));
+    TestBed.tick();
+    expect(layout.heightOf(0)).toBe(6);
+    expect(host.scrollTop).toBe(4 * REM);
+    expect(scrolled).not.toHaveBeenCalled();
   });
 });

@@ -38,6 +38,7 @@ const T = WJ_GRID_EN.texts;
       <wj-grid
         ariaLabel="People"
         pinColumns
+        [growWithRows]="grow()"
         [style.height.rem]="height()"
         [style.width.rem]="width()"
         [columns]="columns()"
@@ -66,7 +67,8 @@ class DraggingHost {
   readonly rowId = (row: Person): number => row.id;
   readonly dir = signal<'ltr' | 'rtl'>('ltr');
   readonly width = signal(50);
-  readonly height = signal(27.5);
+  readonly height = signal<number | null>(27.5);
+  readonly grow = signal(false);
   readonly reorder = signal(true);
   readonly order = signal<readonly string[]>([]);
   readonly visibility = signal<Readonly<Record<string, boolean>>>({});
@@ -401,6 +403,23 @@ describe('WjGrid mouse drag: cancelling', () => {
     expect(announcement()).toBe(T.moveCancelled('Name', 1, 4));
     await release(cell, quarter('City', 'right'));
     expect(host.writes).toEqual([]);
+  });
+
+  it('in a grid that grows with its rows, a change of its height alone keeps the drag (#268, D9)', async () => {
+    await setUp((h) => {
+      h.grow.set(true);
+      h.height.set(null);
+    });
+    await frames(3);
+    const tall = grid.getBoundingClientRect().height;
+    await grab('Name', quarter('City', 'right'));
+
+    host.rows.set(people(25));
+    await settle();
+
+    expect(grid.getBoundingClientRect().height).toBeGreaterThan(tall);
+    expect(dragging()).toBe(true);
+    expect(announcement()).toBe('');
   });
 
   it('a removed column ends the drag without a word', async () => {

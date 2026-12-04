@@ -139,6 +139,11 @@ export interface GridViewInputs<T> {
   readonly viewportHeight: Signal<number>;
   /** The measured height of the header rows in rem, 0 until measured: labels wrap (#268, D10). */
   readonly measuredHeaderBlock: Signal<number>;
+  /**
+   * The height of the grid shown in the page in rem, read when a Page key is pressed; null while
+   * the grid scrolls its own rows. Set when the grid grows with its rows (#268, D9).
+   */
+  readonly shownHeight?: () => number | null;
   /** Per-grid id prefix for the descriptions of headers. */
   readonly gridId: string;
   /** The group rows over the shown columns (#264). */
@@ -481,10 +486,13 @@ export class GridView<T> implements ViewMetrics {
   /**
    * The logical row PageUp or PageDown lands on from `row` (#268, D11): a page is the viewport
    * below the header rows, less one row of the density, so the row moved from stays in view.
+   * When the page scrolls, it is the part of the grid shown in the page instead, header included,
+   * as the header scrolls away with the rows (D9).
    */
   pageTarget(row: number, direction: 1 | -1): number {
     const base = this.inputs.baseRowHeight();
-    const page = this.inputs.viewportHeight() - this.headerBlockHeight() - base;
-    return this.inputs.rowLayout.pageTarget(row, direction, page);
+    const shown = this.inputs.shownHeight?.() ?? null;
+    const view = shown ?? this.inputs.viewportHeight() - this.headerBlockHeight();
+    return this.inputs.rowLayout.pageTarget(row, direction, view - base);
   }
 }

@@ -33,15 +33,17 @@ tooltip popover and its timers.
 - Pointer rest shows it after 500 ms. After the pointer leaves it stays for 300 ms, so the
   pointer can reach it.
 - Focus shows it at once: `GridFocus.onFocusIn` calls `showTooltip` synchronously.
-- On scroll, a tooltip opened by focus moves with its cell while the cell stays in view. Any
-  other tooltip hides.
+- On scroll, of the grid or of any box around it (a grid that grows with its rows scrolls with
+  the page, #268), a tooltip opened by focus moves with its cell while the cell stays in view.
+  Any other tooltip hides.
 - Escape closes an open tooltip before the grid sees the key.
 
 ## Side Effects
 
 - `showPopover` and `hidePopover` on the tooltip element. The tooltip is placed with
   `placeTooltip` (`../../core/logic/placement.ts`).
-- While a tooltip is open, a capture `keydown` listener on the document takes Escape.
+- While a tooltip is open, a capture `keydown` listener on the document takes Escape, and a
+  capture, passive `scroll` listener on the document sees the boxes around the grid scroll.
 - `setTimeout` for the show and hide delays. The component's destroy hook hides the tooltip.
 
 ## Verification

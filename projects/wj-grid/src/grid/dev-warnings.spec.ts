@@ -7,6 +7,7 @@ import type { MockInstance } from 'vitest';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import {
   DevWarningInputs,
+  GROW_WITH_ROWS_LIMIT,
   columnGroupProblems,
   repeatedDescriptionProblems,
   showWhenProblems,
@@ -34,6 +35,8 @@ const NAME: WjGridColumn<Row> = {
 function inputsWith(
   widths: Signal<Readonly<Record<string, number>>>,
   rowMinHeight?: (row: Row) => number,
+  rows: readonly Row[] = [{ name: 'Ada' }, { name: 'Bo' }],
+  growWithRows = false,
 ): DevWarningInputs<Row> {
   return {
     columns: signal([NAME]),
@@ -48,9 +51,10 @@ function inputsWith(
     alwaysShown: signal('name'),
     groupRows: signal([]),
     host: document.createElement('div'),
-    items: signal([{ name: 'Ada' }, { name: 'Bo' }]),
+    items: signal(rows),
     rowMinHeight: signal(rowMinHeight),
     baseRowHeight: signal(2.5),
+    growWithRows: signal(growWithRows),
   };
 }
 
@@ -110,6 +114,32 @@ describe('warnInDevMode rowMinHeight (#268, D2)', () => {
         'of the density (2.5); the row takes the row height.',
     ]);
     vi.restoreAllMocks();
+  });
+});
+
+describe('warnInDevMode growWithRows (#268, D9)', () => {
+  const warningsFor = (count: number, grow: boolean): string[] => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const rows = Array.from({ length: count }, (_, index) => ({ name: `${index}` }));
+    const widths = signal<Readonly<Record<string, number>>>({});
+    TestBed.runInInjectionContext(() => warnInDevMode(inputsWith(widths, undefined, rows, grow)));
+    TestBed.tick();
+    const messages = warn.mock.calls.map(([message]) => String(message));
+    vi.restoreAllMocks();
+    return messages;
+  };
+
+  it('warns once of a grid that grows with more rows than the limit', () => {
+    expect(warningsFor(GROW_WITH_ROWS_LIMIT + 1, true)).toEqual([
+      `wj-grid: growWithRows draws all ${GROW_WITH_ROWS_LIMIT + 1} rows; above ` +
+        `${GROW_WITH_ROWS_LIMIT} the first paint slows down, so give the grid a height and let ` +
+        'it scroll instead.',
+    ]);
+  });
+
+  it('stays quiet at the limit, and for a grid that scrolls', () => {
+    expect(warningsFor(GROW_WITH_ROWS_LIMIT, true)).toEqual([]);
+    expect(warningsFor(GROW_WITH_ROWS_LIMIT + 1, false)).toEqual([]);
   });
 });
 

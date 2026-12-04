@@ -24,6 +24,7 @@ function setUp(items: readonly Row[], rowMinHeight?: RowMinHeight<Row>, contentS
     rowMinHeight: signal<RowMinHeight<Row> | undefined>(rowMinHeight),
     scrollTop: signal(0),
     viewportHeight: signal(20),
+    growWithRows: signal(false),
   };
   return { layout: new RowLayout<Row>(inputs), keysRead, ...inputs };
 }
@@ -206,6 +207,20 @@ describe('RowLayout', () => {
       layout.measured(heights({ 0: 6 }));
       expect(layout.indexAt(5.9)).toBe(0);
       expect(layout.indexAt(6)).toBe(1);
+    });
+  });
+
+  describe('growing with the rows (D9)', () => {
+    it('renders every row, at any scroll position, in every mode', () => {
+      const fixed = setUp(rows(100));
+      fixed.growWithRows.set(true);
+      expect(fixed.layout.range()).toEqual({ first: 0, end: 100 });
+      fixed.scrollTop.set(50);
+      expect(fixed.layout.range()).toEqual({ first: 0, end: 100 });
+
+      const given = setUp(rows(30, { 3: 6 }), byHeight);
+      given.growWithRows.set(true);
+      expect(given.layout.range()).toEqual({ first: 0, end: 30 });
     });
   });
 });

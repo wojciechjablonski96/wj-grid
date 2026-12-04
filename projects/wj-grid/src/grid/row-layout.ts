@@ -36,6 +36,8 @@ export interface RowLayoutInputs<T> {
   readonly scrollTop: Signal<number>;
   /** The height of the box that scrolls. */
   readonly viewportHeight: Signal<number>;
+  /** Whether the grid is as tall as its rows, so every row is rendered (D9). */
+  readonly growWithRows: Signal<boolean>;
 }
 
 /** The values `rowMinHeight` returned, by row, for the function that returned them (D2). */
@@ -118,7 +120,10 @@ export class RowLayout<T> {
     return offsets.offsetOf(offsets.count);
   });
 
-  /** The rows in view plus the overscan; equal by value, so a scroll within a row changes nothing. */
+  /**
+   * The rows in view plus the overscan, or every row when the grid grows with them (D9); equal
+   * by value, so a scroll within a row changes nothing.
+   */
   readonly range = computed(() => this.rangeOf(this.offsets()), {
     equal: (a, b) => a.first === b.first && a.end === b.end,
   });
@@ -202,6 +207,9 @@ export class RowLayout<T> {
   }
 
   private rangeOf(offsets: RowOffsets): VisibleRange {
+    if (this.inputs.growWithRows()) {
+      return { first: 0, end: offsets.count };
+    }
     const scrollTop = this.inputs.scrollTop();
     const viewport = this.inputs.viewportHeight();
     if (this.mode() === 'fixed') {

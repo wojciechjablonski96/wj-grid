@@ -1,0 +1,52 @@
+/** The top and bottom of a box, in px from the top of the viewport. */
+interface Span {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/**
+ * The height of `element` shown in the page, in px: its box clipped by its nearest scrolling
+ * ancestor, or by the visual viewport when no ancestor scrolls (#268, D9). 0 when it is out of
+ * view.
+ */
+export function shownHeight(element: HTMLElement): number {
+  const box = element.getBoundingClientRect();
+  const ancestor = scrollingAncestor(element);
+  const clip = ancestor ? clientSpan(ancestor) : viewportSpan(element.ownerDocument);
+  return Math.max(0, Math.min(box.bottom, clip.bottom) - Math.max(box.top, clip.top));
+}
+
+/**
+ * The nearest ancestor that scrolls vertically, below the document's own scroll: null when the
+ * page scrolls, or nothing does.
+ */
+function scrollingAncestor(element: HTMLElement): HTMLElement | null {
+  const doc = element.ownerDocument;
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    if (node === doc.body || node === doc.documentElement) {
+      return null;
+    }
+    const overflow = getComputedStyle(node).overflowY;
+    const scrolls = overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay';
+    if (scrolls && node.scrollHeight > node.clientHeight) {
+      return node;
+    }
+  }
+  return null;
+}
+
+/** The ancestor's padding box, without its borders and its horizontal scroll bar. */
+function clientSpan(ancestor: HTMLElement): Span {
+  const top = ancestor.getBoundingClientRect().top + ancestor.clientTop;
+  return { top, bottom: top + ancestor.clientHeight };
+}
+
+/** The part of the page in view: the visual viewport, so a pinch zoom or a keyboard counts. */
+function viewportSpan(doc: Document): Span {
+  const view = doc.defaultView;
+  const visual = view?.visualViewport;
+  if (visual) {
+    return { top: visual.offsetTop, bottom: visual.offsetTop + visual.height };
+  }
+  return { top: 0, bottom: view?.innerHeight ?? 0 };
+}

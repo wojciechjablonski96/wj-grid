@@ -15,7 +15,9 @@ column models), `ColumnArrangement` (`column-arrangement.ts`: the order of the c
 move preview, built and forwarded by `ColumnModel`), `RowModel` (`row-model.ts`: the rows as
 shown and the sort state), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
-`MeasuredRow` directive in `measured-row.ts`, #268), each with its unit spec; `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole grid
+`MeasuredRow` directive in `measured-row.ts`, #268), each with its unit spec; `shownHeight`
+(`shown-height.ts`: the part of a grid that grows with its rows the page shows, for its page
+size, #268); `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole grid
 with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` builds rows;
 spec-only).
 

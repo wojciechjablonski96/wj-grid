@@ -151,10 +151,10 @@ Everything about the shape of the columns.
 - Column virtualisation for wide grids.
 - Variable and content-based row height, with measured cache; text that wraps in cells and in
   headers (header height follows the longest label, for translations and 200 % font size)
-  (#268, design in `docs/designs/wj-grid-268-row-height.md`).
+  (#268, design in `docs/designs/wj-grid-268-row-height.md`); done.
 - Auto-height layout: the grid grows with its rows, with no inner scroll and no virtualisation,
   for short tables inside a page (opt-in `growWithRows`, the layout for small data sets such as
-  Rota's members list; #268).
+  Rota's members list; #268); done, with a dev warning above 1000 rows.
 - Pagination (client side) as a separate component bound to the grid, plus "load more".
 - Sticky and pinned rows (top and bottom), for totals and headers of sections.
 - Card layout per row on narrow widths (#328), from an app template, once rows can be

@@ -66,6 +66,16 @@ export class CellTooltip<T> implements TooltipCommands {
     }
   };
 
+  /**
+   * A box around the grid scrolled, the page included (#268, D9): the tooltip follows its cell
+   * or closes, as on a scroll of the grid. The grid's own scroll is handled by `onScroll`.
+   */
+  private readonly onOuterScroll = (event: Event): void => {
+    if (event.target !== this.port.host) {
+      this.onScroll();
+    }
+  };
+
   constructor(private readonly port: TooltipPort<T>) {}
 
   onPointerOver(event: PointerEvent): void {
@@ -157,7 +167,10 @@ export class CellTooltip<T> implements TooltipCommands {
     this.tooltipCell = cell;
     this.tooltipByFocus = source === 'focus';
     this.positionTooltip();
-    this.port.host.ownerDocument.addEventListener('keydown', this.onTooltipEscape, true);
+    const doc = this.port.host.ownerDocument;
+    doc.addEventListener('keydown', this.onTooltipEscape, true);
+    // Scroll does not bubble: only the capture phase sees every scrolling box.
+    doc.addEventListener('scroll', this.onOuterScroll, { capture: true, passive: true });
   }
 
   hideTooltip(): void {
@@ -165,7 +178,9 @@ export class CellTooltip<T> implements TooltipCommands {
     clearTimeout(this.hideTimer);
     this.pendingTooltipCell = null;
     this.tooltipCell = null;
-    this.port.host.ownerDocument.removeEventListener('keydown', this.onTooltipEscape, true);
+    const doc = this.port.host.ownerDocument;
+    doc.removeEventListener('keydown', this.onTooltipEscape, true);
+    doc.removeEventListener('scroll', this.onOuterScroll, true);
     const tip = this.port.tooltip().nativeElement;
     if (tip.matches(':popover-open')) {
       tip.hidePopover();

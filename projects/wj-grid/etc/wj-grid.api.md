@@ -59,6 +59,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly focus: GridFocus<T>;
   protected readonly gridId: string;
   protected readonly groupRows: Signal<GroupRowCell[][]>;
+  readonly growWithRows: InputSignalWithTransform<boolean, unknown>;
   protected readonly headerBlockHeight: Signal<number>;
   protected readonly headerHeight: Signal<number>;
   protected readonly headerRowCount: Signal<number>;
@@ -140,6 +141,11 @@ export class WjGrid<T = unknown> implements OnInit {
       };
       rowMinHeight: {
         alias: 'rowMinHeight';
+        required: false;
+        isSignal: true;
+      };
+      growWithRows: {
+        alias: 'growWithRows';
         required: false;
         isSignal: true;
       };

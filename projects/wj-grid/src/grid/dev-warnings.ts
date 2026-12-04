@@ -14,6 +14,12 @@ import { RowMinHeight, givenHeight } from './row-layout';
 /** The rows `rowMinHeight` is checked on: enough to catch a bad function, cheap on any data. */
 const ROW_MIN_HEIGHT_SCAN = 1000;
 
+/**
+ * The most rows a grid that grows with its rows draws before it warns (#268, D9): the largest
+ * count, with 10 columns, whose first paint stays under 200 ms on the reference machine.
+ */
+export const GROW_WITH_ROWS_LIMIT = 1000;
+
 /** The inputs and computeds the dev-mode checks read. */
 export interface DevWarningInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
@@ -29,6 +35,8 @@ export interface DevWarningInputs<T> {
   readonly items: Signal<readonly T[]>;
   readonly rowMinHeight: Signal<RowMinHeight<T> | undefined>;
   readonly baseRowHeight: Signal<number>;
+  /** The `growWithRows` input (#268, D9). */
+  readonly growWithRows: Signal<boolean>;
   /** `ColumnModel.resolved`. */
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
   /** `ColumnModel.alwaysShown`. */
@@ -43,7 +51,8 @@ export interface DevWarningInputs<T> {
  * ignores or clamps, a repeated order, a hidden column the user cannot show, column groups it
  * cannot draw, a `showWhen` it ignores, a kept group the declared columns split, a header
  * description that repeats the header, a group label that holds a focusable element, a changed
- * `initialState`, a `rowMinHeight` value replaced by the base height, no accessible name.
+ * `initialState`, a `rowMinHeight` value replaced by the base height, a grid that grows with
+ * more rows than it draws quickly, no accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -66,6 +75,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfFocusableLabels(inputs, warnOnce);
   warnOfChangedInitialState(inputs, warnOnce);
   warnOfReplacedRowHeights(inputs, warnOnce);
+  warnOfManyGrownRows(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -469,6 +479,20 @@ function warnOfReplacedRowHeights<T>(inputs: DevWarningInputs<T>, warnOnce: Warn
         );
         return;
       }
+    }
+  });
+}
+
+/** A grid that grows with its rows and draws more of them than `GROW_WITH_ROWS_LIMIT` (D9). */
+function warnOfManyGrownRows<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    const count = inputs.items().length;
+    if (inputs.growWithRows() && count > GROW_WITH_ROWS_LIMIT) {
+      warnOnce(
+        'grow-with-rows',
+        `wj-grid: growWithRows draws all ${count} rows; above ${GROW_WITH_ROWS_LIMIT} the ` +
+          'first paint slows down, so give the grid a height and let it scroll instead.',
+      );
     }
   });
 }

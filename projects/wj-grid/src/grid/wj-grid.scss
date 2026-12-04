@@ -142,6 +142,15 @@
     z-index: 1;
   }
 
+  // A grid as tall as its rows: the page scrolls, and the header scrolls away (#268, D9).
+  :host(.grow-with-rows) {
+    height: auto;
+  }
+
+  :host(.grow-with-rows) .header-rows {
+    position: relative;
+  }
+
   // A header row is as tall as its tallest label, at least its own height (#268, D10).
   .header {
     height: auto;

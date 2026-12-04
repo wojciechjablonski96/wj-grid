@@ -430,7 +430,8 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     const reveal = this.revealPending;
     this.revealPending = null;
     if (reveal === 'top') {
-      // A sticky header cell is always in view: show the top of the data too.
+      // A sticky header cell is always in view: show the top of the data too. A grid that grows
+      // with its rows does not scroll, so this does nothing there: the page owns its scroll (D9).
       this.port.host.scrollTop = 0;
     }
     if (reveal) {

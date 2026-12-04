@@ -45,6 +45,7 @@ import { MeasuredRow } from './measured-row';
 import { RowLayout } from './row-layout';
 import { RowMeasure } from './row-measure';
 import { warnInDevMode } from './dev-warnings';
+import { shownHeight } from './shown-height';
 import { GridFocus } from '../features/focus/grid-focus';
 import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
@@ -132,6 +133,8 @@ let nextGridId = 0;
     // sized by their content grow with it.
     '[class.variable-rows]': "rowLayout.mode() !== 'fixed'",
     '[class.content-rows]': "rowLayout.mode() === 'content'",
+    // As tall as its rows: the page scrolls, not the grid (#268, D9).
+    '[class.grow-with-rows]': 'growWithRows()',
     // Keeps a revealed cell below the sticky header rows (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'headerBlockHeight()',
     // ... and beside the stuck columns, never under them.
@@ -184,6 +187,15 @@ export class WjGrid<T = unknown> implements OnInit {
    * stable function and keep it cheap.
    */
   readonly rowMinHeight = input<(row: T) => number>();
+
+  /**
+   * Whether the grid is as tall as its rows: every row is rendered, and the page scrolls instead
+   * of the grid, so the header scrolls away with the rows. Columns wider than the grid still
+   * scroll inside it, with the scroll bar below the last row. Do not also set a height: the grid
+   * would scroll inside it with every row rendered. For short tables: in dev mode, a warning
+   * names a row count too large to render at once.
+   */
+  readonly growWithRows = input(false, { transform: booleanAttribute });
 
   /** Alternate row backgrounds. */
   readonly striped = input(false, { transform: booleanAttribute });
@@ -402,6 +414,7 @@ export class WjGrid<T = unknown> implements OnInit {
     rowMinHeight: this.rowMinHeight,
     scrollTop: computed(() => this.scrollTop() / this.rootFontSize()),
     viewportHeight: this.viewportRem,
+    growWithRows: this.growWithRows,
   });
 
   // ----- Derived state -----
@@ -606,6 +619,7 @@ export class WjGrid<T = unknown> implements OnInit {
     baseRowHeight: this.baseRowHeight,
     viewportHeight: this.viewportRem,
     measuredHeaderBlock: computed(() => this.headerBlockPx() / this.rootFontSize()),
+    shownHeight: () => (this.growWithRows() ? shownHeight(this.host) / this.rootFontSize() : null),
     gridId: this.gridId,
     headerPlan: this.columnModel.headerPlan,
     pinLayout: this.columnModel.pinLayout,
@@ -651,6 +665,7 @@ export class WjGrid<T = unknown> implements OnInit {
       return active?.kind === 'cell' ? active.row - 1 : -1;
     },
     scrolled: () => this.onScroll(),
+    growWithRows: this.growWithRows,
   });
   /** What each shown header binds besides its column. */
   protected readonly headers = this.view.headers;
@@ -672,26 +687,7 @@ export class WjGrid<T = unknown> implements OnInit {
       this.apiReady.emit(this.api);
       this.measure();
       if (typeof ResizeObserver !== 'undefined') {
-        const observer = new ResizeObserver((entries) => {
-          for (const entry of entries) {
-            if (entry.target === this.host) {
-              // The border box, fractional and untouched by transforms: the grid's own
-              // scrollbar coming or going must not cross a `hideBelow`.
-              this.hostWidth.set(entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth);
-              // The content box, less the scrollbar: the width the columns share (#264, D1).
-              this.contentWidth.set(entry.contentBoxSize[0]?.inlineSize ?? this.host.clientWidth);
-            } else {
-              // The header rows grow when a label wraps (#268, D10).
-              const target = entry.target as HTMLElement;
-              this.headerBlockPx.set(entry.borderBoxSize[0]?.blockSize ?? target.offsetHeight);
-            }
-          }
-          // A column drag is cancelled; a width drag needs no new measure.
-          const shouldMeasure = this.gestures.current()?.onHostResize() ?? true;
-          if (shouldMeasure) {
-            this.measure();
-          }
-        });
+        const observer = new ResizeObserver((entries) => this.onResize(entries));
         observer.observe(this.host);
         // The header rows are sized in rem, and grow with their labels: they also resize when the
         // root font size changes, or a label takes more lines.
@@ -771,6 +767,7 @@ export class WjGrid<T = unknown> implements OnInit {
         items: this.rowModel.items,
         rowMinHeight: this.rowMinHeight,
         baseRowHeight: this.baseRowHeight,
+        growWithRows: this.growWithRows,
         resolved: this.columnModel.resolved,
         alwaysShown: this.columnModel.alwaysShown,
         groupRows: this.groupRows,
@@ -788,6 +785,34 @@ export class WjGrid<T = unknown> implements OnInit {
     this.scrollTop.set(this.host.scrollTop);
     this.viewportHeight.set(this.host.clientHeight);
     this.cellTooltip.onScroll();
+  }
+
+  /**
+   * The host or the header rows resized. A grid that grows with its rows changes height with
+   * every data change and measure: that alone neither measures again nor ends a gesture (D9).
+   */
+  private onResize(entries: readonly ResizeObserverEntry[]): void {
+    let changed = false;
+    for (const entry of entries) {
+      if (entry.target === this.host) {
+        // The border box, fractional and untouched by transforms: the grid's own scrollbar
+        // coming or going must not cross a `hideBelow`.
+        const width = entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth;
+        changed ||= !this.growWithRows() || width !== this.hostWidth();
+        this.hostWidth.set(width);
+        // The content box, less the scrollbar: the width the columns share (#264, D1).
+        this.contentWidth.set(entry.contentBoxSize[0]?.inlineSize ?? this.host.clientWidth);
+      } else {
+        // The header rows grow when a label wraps (#268, D10).
+        const target = entry.target as HTMLElement;
+        this.headerBlockPx.set(entry.borderBoxSize[0]?.blockSize ?? target.offsetHeight);
+        changed = true;
+      }
+    }
+    // A column drag is cancelled; a width drag needs no new measure.
+    if (changed && (this.gestures.current()?.onHostResize() ?? true)) {
+      this.measure();
+    }
   }
 
   /** Reads the scroll position, the size of the box that scrolls and the root font size. */

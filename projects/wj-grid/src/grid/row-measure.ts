@@ -26,13 +26,16 @@ export interface RowMeasureInputs {
   readonly activeIndex: () => number;
   /** Reads the scroll position again, after the measure moved it. */
   readonly scrolled: () => void;
+  /** Whether the grid grows with its rows: the page scrolls, so nothing is anchored (D9). */
+  readonly growWithRows: () => boolean;
 }
 
 /**
  * Measures the rendered data rows while rows take the height of their content (#268, D6 to D8):
  * one `ResizeObserver` for all of them, created only in that mode. Each measure goes to the
  * layout, and the scroll position moves by as much as the anchor row moved, so what is in view
- * stays put. The callback only writes signals; it runs no change detection.
+ * stays put; a grid that grows with its rows only takes the heights (D9). The callback only
+ * writes signals; it runs no change detection.
  */
 export class RowMeasure implements RowRegistry {
   /** The rendered data rows and their keys, kept in every mode so the observer can start. */
@@ -84,6 +87,11 @@ export class RowMeasure implements RowRegistry {
     const rem = this.inputs.rootFontSize();
     const heights = this.heightsOf(entries, rem);
     if (heights.size === 0) {
+      return;
+    }
+    if (this.inputs.growWithRows()) {
+      // The heights are still needed by the Page keys.
+      layout.measured(heights);
       return;
     }
     const scrollTop = this.pendingTop ?? host.scrollTop / rem;

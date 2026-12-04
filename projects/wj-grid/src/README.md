@@ -425,7 +425,9 @@ handle the keys inside their own popovers. The specs marked
   - the columns of a kept group are not declared next to each other (#447);
   - a column has `visible: false` but the user cannot hide it (it is shown);
   - `rowMinHeight` gives a value that is not a finite number of rem at least the density's row
-    height, for one of the first 1 000 rows (the row takes the row height; #268).
+    height, for one of the first 1 000 rows (the row takes the row height; #268);
+  - `growWithRows` draws more rows than `GROW_WITH_ROWS_LIMIT` (1 000: the most rows, with 10
+    columns, whose first paint stays under 200 ms; #268, D9).
 - `effectiveOrder` keeps saved ids (deduplicated, unknown ids in place) and slots missing declared
   columns next to their declared neighbours; `regather` then gathers each kept group in one run
   per side, without writing `order` (#447). Every function in `core/logic/column-order.ts`,
@@ -451,6 +453,12 @@ handle the keys inside their own popovers. The specs marked
   `RowLayout` keeps the heights by key, estimates the others at their minimum and sums again
   from the lowest changed row only; the scroll position moves by as much as the anchor row
   moved (the active row in view, else the row at the top), after the next render.
+- A grid with `growWithRows` (#268, D9) renders every row and has no vertical scroll: its host
+  is as tall as its content, its header scrolls away with the page, and measured rows move no
+  scroll position. Its page (PageUp and PageDown) is the part of the host its nearest scrolling
+  ancestor, or the visual viewport, shows (`shownHeight`). A change of its height alone is no
+  resize: the host observer reacts only to its width and to the header block, so a gesture
+  goes on while rows grow.
 - `GridAnnouncer.announce` appends a no-break space to repeat the same text; `announceLater`
   waits 300 ms and replaces any pending announcement.
 - Nothing outside `public-api.ts` is part of the package's API.
@@ -470,7 +478,8 @@ handle the keys inside their own popovers. The specs marked
   `requestAnimationFrame` for drag frames and edge auto-scroll (`host.scrollLeft`), and
   `setTimeout` for the tooltip (500 ms show, 300 ms hide) and delayed announcements.
 - `CellTooltip` shows and hides a popover (`showPopover` / `hidePopover`) and adds a capture
-  `keydown` listener so Escape closes it first.
+  `keydown` listener so Escape closes it first; while it is open, a capture `scroll` listener
+  on the document follows the cell when any box around the grid scrolls (#268).
 - `measureFit`, `isTruncated` and the feature classes read layout (`getBoundingClientRect`,
   `scrollWidth`, `clientWidth`, `getComputedStyle`, `Range`).
 - Writes to the `sort`, `widths`, `order`, `visibility` and `pinning` models reach the consumer
