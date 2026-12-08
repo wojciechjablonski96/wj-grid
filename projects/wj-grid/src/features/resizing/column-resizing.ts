@@ -1,4 +1,4 @@
-import { DestroyRef, afterNextRender, effect, isDevMode } from '@angular/core';
+import { DestroyRef, afterNextRender, computed, effect, isDevMode } from '@angular/core';
 import { GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
 import type {
@@ -27,6 +27,14 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
   private readonly mode: ResizeMode<T>;
 
   private readonly drag: HandleDrag<T>;
+
+  /**
+   * The ids of the columns the resize under way changes, which a fit measures: the press's, else
+   * resize mode's, which still holds them when a double-click fits (#267, D4).
+   */
+  readonly fitSubjectIds = computed<readonly string[]>(
+    () => (this.drag.subject() ?? this.mode.subject())?.children.map((child) => child.id) ?? [],
+  );
 
   constructor(private readonly port: ResizingPort<T>) {
     super();

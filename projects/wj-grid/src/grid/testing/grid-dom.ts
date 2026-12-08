@@ -129,12 +129,34 @@ export function headerRow(ariaRowIndex: number): HTMLElement {
 
 /** The cell at `aria-rowindex` `ariaRowIndex` (the header row is 1) and column index `column`. */
 export function cell(ariaRowIndex: number, column: number): HTMLElement {
-  return found(
-    grid().querySelector<HTMLElement>(
-      `[aria-rowindex="${ariaRowIndex}"] [data-wj-grid-cell][data-col="${column}"]`,
-    ),
-    `cell ${ariaRowIndex}, ${column}`,
+  return found(findCell(ariaRowIndex, column), `cell ${ariaRowIndex}, ${column}`);
+}
+
+/** As {@link cell}, or null when the row does not render that column (#267). */
+export function findCell(ariaRowIndex: number, column: number): HTMLElement | null {
+  return grid().querySelector<HTMLElement>(
+    `[aria-rowindex="${ariaRowIndex}"] [data-wj-grid-cell][data-col="${column}"]`,
   );
+}
+
+/** The column indexes a row renders cells for, in DOM order (#267). */
+export function dataCells(ariaRowIndex: number): number[] {
+  return Array.from(
+    grid().querySelectorAll<HTMLElement>(`[aria-rowindex="${ariaRowIndex}"] [data-wj-grid-cell]`),
+    (element) => Number(element.dataset['col']),
+  );
+}
+
+/**
+ * Scrolls the grid sideways by `distancePx` towards the inline end (negative: back towards the
+ * start), as a user does, in either direction of text, then lets it render.
+ */
+export async function scrollInline(distancePx: number): Promise<void> {
+  const host = grid();
+  const towardsEnd = getComputedStyle(host).direction === 'rtl' ? -1 : 1;
+  host.scrollBy({ left: towardsEnd * distancePx, behavior: 'instant' });
+  host.dispatchEvent(new Event('scroll'));
+  await settle();
 }
 
 /** The element with DOM focus. */

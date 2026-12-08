@@ -48,6 +48,37 @@ describe('grid widgets', () => {
     expect(root.querySelector('#outside')?.hasAttribute('tabindex')).toBe(false);
   });
 
+  it('parks the root itself when it is a widget in a cell, as an added node can be (#267)', () => {
+    root = render(`<div data-wj-grid-cell><button tabindex="4">A</button></div>`);
+    const button = root.querySelector('button')!;
+
+    parkWidgets(button);
+
+    expect(tabIndexes(root, 'button')).toEqual(['-1']);
+    expect(widgetsOf(root.querySelector<HTMLElement>('[data-wj-grid-cell]')!)).toEqual([button]);
+  });
+
+  it('leaves the root alone when it is the cell itself (#267)', () => {
+    root = render(`<div data-wj-grid-cell tabindex="0"><button>A</button></div>`);
+    const cell = root.querySelector<HTMLElement>('[data-wj-grid-cell]')!;
+
+    parkWidgets(cell);
+
+    expect(cell.getAttribute('tabindex')).toBe('0');
+    expect(cell.hasAttribute('data-wj-grid-tabindex')).toBe(false);
+    expect(tabIndexes(root, 'button')).toEqual(['-1']);
+  });
+
+  it('does not park a parked root again, so its original tabindex is kept (#267)', () => {
+    root = render(`<div data-wj-grid-cell><button tabindex="4">A</button></div>`);
+    const button = root.querySelector('button')!;
+
+    parkWidgets(button);
+    parkWidgets(button);
+
+    expect(button.getAttribute('data-wj-grid-tabindex')).toBe('4');
+  });
+
   it('does not park an already parked widget again, so its original tabindex is kept', () => {
     root = render(`<div data-wj-grid-cell><button tabindex="3">A</button></div>`);
     const cell = root.querySelector<HTMLElement>('[data-wj-grid-cell]')!;

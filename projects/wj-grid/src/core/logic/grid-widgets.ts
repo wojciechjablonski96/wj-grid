@@ -14,9 +14,13 @@ const FOCUSABLE =
 /** Focusable descendants of cells, never the cells themselves, not yet parked. */
 const UNPARKED = `[data-wj-grid-cell] :is(${FOCUSABLE}):not([${MARK}])`;
 
-/** Takes every widget under `root` that is not parked yet out of the Tab order. */
-export function parkWidgets(root: HTMLElement): void {
-  for (const widget of Array.from(root.querySelectorAll<HTMLElement>(UNPARKED))) {
+/** Takes every widget at or under `root` that is not parked yet out of the Tab order. */
+export function parkWidgets(root: Element): void {
+  const widgets = Array.from(root.querySelectorAll(UNPARKED));
+  if (root.matches(UNPARKED)) {
+    widgets.unshift(root);
+  }
+  for (const widget of widgets) {
     widget.setAttribute(MARK, widget.getAttribute('tabindex') ?? '');
     widget.setAttribute('tabindex', '-1');
   }

@@ -125,7 +125,8 @@ export interface WjGridColumn<T> {
    * links, inputs) stay out of the Tab order, so the grid remains one Tab stop: Enter or F2 on
    * the cell moves focus to its first widget, Tab and Shift+Tab cycle through its widgets, and
    * Escape (or F2 again) returns to the cell. A click on a widget enters the cell too. A key the
-   * content handles itself is kept by calling `preventDefault()` on its `keydown`.
+   * content handles itself is kept by calling `preventDefault()` on its `keydown`. In rows
+   * sized by their content, a cell taller than one line sets its row's height only with `wrap`.
    */
   readonly cell?: TemplateRef<WjGridCellContext<T>>;
   /** Alignment of header and cells; numbers default to `end`, the rest to `start`. */
@@ -134,7 +135,10 @@ export interface WjGridColumn<T> {
    * Whether the cell's text wraps onto more lines instead of ending in an ellipsis. While a
    * shown column wraps, each row takes the height its content needs, at least its
    * `rowMinHeight`, and the grid measures rows as they render; set `rowId` so a row keeps its
-   * measured height when the rows change. Defaults to false.
+   * measured height when the rows change. In such rows only wrapped cells set the height: a
+   * cell without `wrap` counts as one line, whatever its content. A wrapped column is rendered
+   * in every row, even out of view, so many wrapped columns reduce what rendering only the
+   * columns in view saves. Defaults to false.
    */
   readonly wrap?: boolean;
   /**

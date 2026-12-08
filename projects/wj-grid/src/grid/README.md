@@ -13,7 +13,8 @@ which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where
 `ColumnModel` (`column-model.ts`: the columns as shown, and the only writer of the four
 column models), `ColumnArrangement` (`column-arrangement.ts`: the order of the columns and the
 move preview, built and forwarded by `ColumnModel`), `RowModel` (`row-model.ts`: the rows as
-shown and the sort state), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
+shown and the sort state), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
+the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
 `MeasuredRow` directive in `measured-row.ts`, #268), each with its unit spec; `shownHeight`
 (`shown-height.ts`: the part of a grid that grows with its rows the page shows, for its page
@@ -38,6 +39,9 @@ spec-only).
 
 Behaviour that must not move:
 
+- A header row renders every shown column; a data row renders the column window, plus the kept
+  columns (stuck, active, `wrap`, row header, fit subject) and a hidden gap for each run of
+  columns left out, so every rendered cell stays at its place (#267, D1 to D5).
 - Class fields are created in declaration order, so in `WjGrid` the construction block comes
   after every field it reads.
 - The resize handle's `pointerdown` runs before the host's, as the handle is a child of the
@@ -48,7 +52,8 @@ Behaviour that must not move:
   are swapped.
 - The custom `equal` functions stay as they are: `sameLayout`, `samePinLayout`, `sameWidths` and
   `sameHeaderPlan` in
-  `column-model.ts`, and the sort signature and the visible range in `row-model.ts`. They stop
+  `column-model.ts`, the sort signature and the visible range in `row-model.ts`, and the
+  scrolling run, the column range, the kept ids and `sameBodyColumns` in `column-window.ts`. They stop
   a change that gives the same result from rendering again.
 
 ## Side Effects

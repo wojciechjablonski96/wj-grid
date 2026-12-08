@@ -50,6 +50,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly columnGroups: InputSignal<readonly WjGridColumnGroup[]>;
   protected readonly columnModel: ColumnModel<T>;
   readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
+  protected readonly columnWindow: ColumnWindow<T>;
   readonly density: InputSignal<WjGridDensity>;
   protected readonly descriptions: Signal<HeaderDescription[]>;
   // (undocumented)
@@ -99,7 +100,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly sort: ModelSignal<readonly WjGridSortKey[]>;
   // (undocumented)
-  protected readonly state: Signal<'error' | 'empty' | 'rows' | 'loading'>;
+  protected readonly state: Signal<'error' | 'rows' | 'loading' | 'empty'>;
   readonly stateChange: OutputEmitterRef<WjGridState>;
   readonly striped: InputSignalWithTransform<boolean, unknown>;
   protected tabIndexOf(row: number, column: number): number;

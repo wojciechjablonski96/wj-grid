@@ -55,6 +55,8 @@ resize mode with no idle moment between them, which only one owner can do.
     `onFocusLeft` (resize mode confirms) and `suppressesTooltip`.
 - From the template: `onHandlePointerDown`, `onHandleDblClick`, `onGroupHandlePointerDown`,
   `onGroupHandleDblClick`.
+- `fitSubjectIds`: the ids of the columns the press or resize mode changes, which the column
+  window keeps rendered so a fit measures their cells (#267, D4).
 - Commands: `enterResizeMode`, `confirmResize`, `fit`, `resetWidth`, `reset`, `resetAllWidths`,
   `finishResize`.
 - Implements `MenuContributor`, second in menu order: Resize, Fit to content, Reset width,

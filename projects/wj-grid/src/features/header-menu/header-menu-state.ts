@@ -42,6 +42,21 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
       : [];
   });
 
+  /**
+   * The ids of the columns the open menu acts on: its column, or every column of its group
+   * fragment; none with no menu open. A data row keeps them, so Fit finds their cells (#267, D4).
+   */
+  readonly menuColumnIds = computed<readonly string[]>(() => {
+    const target = this.menuTarget();
+    if (target === null) {
+      return [];
+    }
+    if (target.kind === 'column') {
+      return [target.columnId];
+    }
+    return this.fragmentOf(target.key)?.columns.map((column) => column.id) ?? [];
+  });
+
   /** The accessible name of the open menu. */
   readonly menuLabel = computed(() => {
     const target = this.menuTarget();

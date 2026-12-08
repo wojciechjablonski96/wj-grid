@@ -149,13 +149,22 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
   /**
    * Widgets in cells leave the Tab order as soon as they are in the DOM: with new rows, and with
-   * content a cell template renders later (@if, @defer, async data). Called once, after the first
-   * render; stops on destroy.
+   * content a cell template renders later (@if, @defer, async data), and with cells a sideways
+   * scroll renders (#267). Only the added nodes are searched, so a scroll costs no more than the
+   * cells it adds. Called once, after the first render; stops on destroy.
    */
   observeWidgets(): void {
     const host = this.port.host;
     parkWidgets(host);
-    const widgets = new MutationObserver(() => parkWidgets(host));
+    const widgets = new MutationObserver((records) => {
+      for (const record of records) {
+        record.addedNodes.forEach((node) => {
+          if (node instanceof Element) {
+            parkWidgets(node);
+          }
+        });
+      }
+    });
     widgets.observe(host, { childList: true, subtree: true });
     this.port.injector.get(DestroyRef).onDestroy(() => widgets.disconnect());
   }
@@ -199,25 +208,29 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
    * A key in navigation mode, last of the router's handlers: Enter or F2 go into the active
    * cell's widgets (a cell without any ignores the key); other keys move the active cell.
    */
-  onKey(event: KeyboardEvent, cell: HTMLElement): KeyOutcome {
+  onKey(event: KeyboardEvent): KeyOutcome {
     const active = this.current();
     if (!active) {
       return 'pass';
     }
     if (!hasAnyModifier(event) && (event.key === 'Enter' || event.key === 'F2')) {
-      this.openActiveCell(event, active, cell);
+      this.openActiveCell(event, active);
       return 'stop';
     }
     return this.moveActiveCell(event, active);
   }
 
   /** Into the widgets of the active cell; a cell without any, and a group cell, ignore the key. */
-  private openActiveCell(event: KeyboardEvent, active: ActiveCell, cell: HTMLElement): void {
+  private openActiveCell(event: KeyboardEvent, active: ActiveCell): void {
     if (active.kind === 'group') {
       return;
     }
-    // From the active cell, which may be ahead of DOM focus when keys come fast.
-    const target = this.port.cellAt(active.row, active.column) ?? cell;
+    // From the active cell, which may be ahead of DOM focus when keys come fast. Until the render
+    // that brings a newly active column in, it is not in the DOM: the key does nothing (#267, § 7).
+    const target = this.port.cellAt(active.row, active.column);
+    if (target === null) {
+      return;
+    }
     const widgets = widgetsOf(target);
     if (widgets.length > 0) {
       event.preventDefault();

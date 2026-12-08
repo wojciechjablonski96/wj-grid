@@ -121,6 +121,20 @@
     white-space: normal;
   }
 
+  // In a row sized by its content only wrapped cells set its height: a cell without `wrap` counts
+  // as one line, so a taller template does not move rows as it is windowed in and out. It still
+  // stretches to the row (#267, D8).
+  :host(.content-rows) .sizer .cell:not(.wrap) {
+    contain: size;
+    contain-intrinsic-block-size: tokens.$line-height;
+  }
+
+  // Stands for the columns a data row does not render, so every rendered cell keeps its place; the
+  // template binds its width (#267, D5).
+  .gap {
+    flex: 0 0 auto;
+  }
+
   // Inside the cell, so the neighbouring cells and rows do not paint over it; in rem, so it scales
   // with the font size.
   .cell:focus-visible {

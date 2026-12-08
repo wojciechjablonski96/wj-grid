@@ -61,6 +61,7 @@ import { ColumnPinning } from '../features/pinning/column-pinning';
 import { GridSorting } from '../features/sorting/grid-sorting';
 import { GroupCollapsing } from '../features/collapsing/group-collapsing';
 import { identityOf } from '../core/logic/header-target';
+import { ColumnWindow } from './column-window';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -326,6 +327,8 @@ export class WjGrid<T = unknown> implements OnInit {
   // ----- State -----
 
   private readonly scrollTop = signal(0);
+  /** The host's `scrollLeft`, in px: negative towards the end in RTL (#267, D7). */
+  private readonly scrollLeft = signal(0);
   private readonly viewportHeight = signal(0);
   private readonly rootFontSize = signal(16);
   /** The host's border-box width in px, from the resize observer; 0 until measured. */
@@ -605,6 +608,16 @@ export class WjGrid<T = unknown> implements OnInit {
     },
     [this.sorting, this.resizing, this.pinningFeature, this.moving, this.chooser],
   );
+  /** What a data row renders: the columns in and near the band, and the kept ones (#267). */
+  protected readonly columnWindow = new ColumnWindow<T>({
+    resolved: this.columnModel.resolved,
+    solvedWidths: this.columnModel.solvedWidths,
+    pinLayout: this.columnModel.pinLayout,
+    contentWidthRem: this.columnModel.contentWidthRem,
+    scroll: computed(() => Math.abs(this.scrollLeft()) / this.rootFontSize()),
+    active: this.focus.active,
+    fitSubject: computed(() => [...this.resizing.fitSubjectIds(), ...this.menu.menuColumnIds()]),
+  });
   private readonly view = new GridView<T>({
     columns: this.columns,
     groups: computed(() => new Map(this.columnGroups().map((group) => [group.id, group]))),
@@ -783,6 +796,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   protected onScroll(): void {
     this.scrollTop.set(this.host.scrollTop);
+    this.scrollLeft.set(this.host.scrollLeft);
     this.viewportHeight.set(this.host.clientHeight);
     this.cellTooltip.onScroll();
   }

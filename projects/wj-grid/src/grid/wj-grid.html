@@ -200,41 +200,46 @@
             [wjMeasuredRow]="rowMeasure"
             [wjMeasuredRowKey]="rowKey(entry.row)"
           >
-            @for (column of columnModel.resolved(); track column.id) {
-              @let layout = columnModel.layout().get(column.id)!;
-              <div
-                class="cell"
-                data-wj-grid-cell
-                [attr.role]="column.rowHeader ? 'rowheader' : 'gridcell'"
-                [attr.data-row]="entry.index + 1"
-                [attr.data-col]="$index"
-                [attr.aria-colindex]="$index + 1"
-                [tabindex]="tabIndexOf(entry.index + 1, $index)"
-                [class]="classOfCell(column, entry.row)"
-                [class.wrap]="column.source.wrap"
-                [style.flex]="layout.flex"
-                [style.min-width.rem]="layout.minWidth"
-                [style.max-width.rem]="layout.maxWidth"
-                [style.text-align]="column.align"
-                [class.stuck]="layout.pin !== null"
-                [class.pin-edge]="layout.pinEdge"
-                [attr.data-pin]="layout.pin"
-                [style.inset-inline-start.rem]="layout.insetStart"
-                [style.inset-inline-end.rem]="layout.insetEnd"
-              >
-                @if (column.cell; as template) {
-                  <ng-container
-                    [ngTemplateOutlet]="template"
-                    [ngTemplateOutletContext]="{
-                      $implicit: column.value(entry.row),
-                      row: entry.row,
-                      column: column.source,
-                    }"
-                  />
-                } @else {
-                  {{ column.text(entry.row) }}
-                }
-              </div>
+            @for (item of columnWindow.columns(); track item.key) {
+              @if (item.kind === 'cell') {
+                @let column = columnModel.resolved()[item.position];
+                @let layout = columnModel.layout().get(column.id)!;
+                <div
+                  class="cell"
+                  data-wj-grid-cell
+                  [attr.role]="column.rowHeader ? 'rowheader' : 'gridcell'"
+                  [attr.data-row]="entry.index + 1"
+                  [attr.data-col]="item.position"
+                  [attr.aria-colindex]="item.position + 1"
+                  [tabindex]="tabIndexOf(entry.index + 1, item.position)"
+                  [class]="classOfCell(column, entry.row)"
+                  [class.wrap]="column.source.wrap"
+                  [style.flex]="layout.flex"
+                  [style.min-width.rem]="layout.minWidth"
+                  [style.max-width.rem]="layout.maxWidth"
+                  [style.text-align]="column.align"
+                  [class.stuck]="layout.pin !== null"
+                  [class.pin-edge]="layout.pinEdge"
+                  [attr.data-pin]="layout.pin"
+                  [style.inset-inline-start.rem]="layout.insetStart"
+                  [style.inset-inline-end.rem]="layout.insetEnd"
+                >
+                  @if (column.cell; as template) {
+                    <ng-container
+                      [ngTemplateOutlet]="template"
+                      [ngTemplateOutletContext]="{
+                        $implicit: column.value(entry.row),
+                        row: entry.row,
+                        column: column.source,
+                      }"
+                    />
+                  } @else {
+                    {{ column.text(entry.row) }}
+                  }
+                </div>
+              } @else {
+                <div class="gap" aria-hidden="true" [style.flex-basis.rem]="item.width"></div>
+              }
             }
           </div>
         }
