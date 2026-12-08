@@ -2,6 +2,9 @@
  * Where rows sit when they may differ in height (#268, D11 and D12): pure functions over the top
  * of each row, in rem. Logical rows, as in `grid-navigation.ts`: 0 is the header row, data row
  * `i` (0-based) is logical row `i + 1`.
+ *
+ * The offsets serve any run of items laid out one after another: columns use them too (#267),
+ * with each column's width as its height and its start as its top.
  */
 
 import type { VisibleRange } from './visible-range';
@@ -98,17 +101,17 @@ export function offsetRange(
   // scroll position after the data shrank still fills the viewport.
   const lastTop = rowAt(offsets, Math.max(0, offsets.offsetOf(count) - viewportSize));
   const top = Math.min(rowAt(offsets, Math.max(0, scrollTop)), lastTop);
-  const end = firstRowFrom(offsets, top, offsets.offsetOf(top) + viewportSize);
+  const end = firstAtOrPast(offsets, top, offsets.offsetOf(top) + viewportSize);
   return { first: Math.max(0, top - overscan), end: Math.min(count, end + overscan) };
 }
 
-/** The first row from `start` whose top is at or past `bottom`, else the row count. */
-function firstRowFrom(offsets: RowOffsets, start: number, bottom: number): number {
+/** The first row from `start` whose top is at or past `limit`, else the row count. */
+export function firstAtOrPast(offsets: RowOffsets, start: number, limit: number): number {
   let low = start;
   let high = offsets.count;
   while (low < high) {
     const middle = Math.floor((low + high) / 2);
-    if (offsets.offsetOf(middle) >= bottom - EPSILON) {
+    if (offsets.offsetOf(middle) >= limit - EPSILON) {
       high = middle;
     } else {
       low = middle + 1;
@@ -144,6 +147,6 @@ export function pageTarget(
 
 /** Page Up from data row `row`: never above the first data row, at least one row up. */
 function pageUpTarget(offsets: RowOffsets, row: number, page: number): number {
-  const landing = firstRowFrom(offsets, 0, offsets.offsetOf(row - 1) - page) + 1;
+  const landing = firstAtOrPast(offsets, 0, offsets.offsetOf(row - 1) - page) + 1;
   return Math.max(1, Math.min(row - 1, landing));
 }

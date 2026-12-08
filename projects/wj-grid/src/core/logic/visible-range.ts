@@ -1,4 +1,4 @@
-/** The rows to render: indexes `first` up to, not including, `end`. */
+/** The items to render, rows or columns: indexes `first` up to, not including, `end`. */
 export interface VisibleRange {
   readonly first: number;
   readonly end: number;
