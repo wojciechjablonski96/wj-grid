@@ -55,27 +55,38 @@ describe('GridMeasure', () => {
     expect(rows.map((row) => String(row.cells[0]).split(' ').length)).toEqual([1, 4, 7]);
   });
 
-  it('reports the header cells and their largest gap to the first body row (#264)', () => {
-    // jsdom lays nothing out: each element reports the box it is given.
-    const placed = (element: HTMLElement, left: number, width: number): HTMLElement => {
-      element.getBoundingClientRect = () => new DOMRect(left, 0, width, 10);
-      return element;
-    };
-    const row = (attribute: string, widths: number[]): HTMLElement => {
-      const element = placed(document.createElement('div'), 0, 300);
-      element.setAttribute(attribute, attribute === 'class' ? 'row header' : '2');
-      let left = 0;
-      for (const width of widths) {
-        const cell = placed(document.createElement('div'), left, width);
-        cell.setAttribute('data-wj-grid-cell', '');
-        element.append(cell);
-        left += width;
+  // jsdom lays nothing out: each element reports the box it is given.
+  const placed = (element: HTMLElement, rect: DOMRect): HTMLElement => {
+    element.getBoundingClientRect = () => rect;
+    return element;
+  };
+  /** A grid row of cells `c0`, `c1`… side by side, with the given widths; `null` skips a cell. */
+  const gridRow = (isHeader: boolean, widths: (number | null)[]): HTMLElement => {
+    const element = placed(document.createElement('div'), new DOMRect(0, 0, 300, 10));
+    element.setAttribute('role', 'row');
+    element.className = isHeader ? 'row header' : 'row';
+    let left = 0;
+    widths.forEach((width, j) => {
+      if (width === null) {
+        return;
       }
-      return element;
-    };
+      const cell = placed(document.createElement('div'), new DOMRect(left, 0, width, 10));
+      cell.setAttribute('data-wj-grid-cell', '');
+      cell.dataset['col'] = `c${j}`;
+      element.append(cell);
+      left += width;
+    });
+    return element;
+  };
+  const gridHost = (...rows: HTMLElement[]): HTMLElement => {
     const host = document.createElement('div');
-    host.append(row('class', [100, 200]), row('aria-rowindex', [103, 197]));
+    host.append(...rows);
     document.body.append(host);
+    return host;
+  };
+
+  it('reports the header cells and their largest gap to the first body row (#264)', () => {
+    const host = gridHost(gridRow(true, [100, 200]), gridRow(false, [103, 197]));
 
     const alignment = measure().cellOffsets(host);
     host.remove();
@@ -85,6 +96,118 @@ describe('GridMeasure', () => {
       { offset: 100, width: 200 },
     ]);
     expect(alignment.maxGap).toBe(3);
+  });
+
+  it('skips the header cells whose column the data row does not render (#267)', () => {
+    const host = gridHost(gridRow(true, [100, 200, 50]), gridRow(false, [100, null, null]));
+
+    const alignment = measure().cellOffsets(host);
+    host.remove();
+
+    expect(alignment.header.length).toBe(3);
+    expect(alignment.maxGap).toBe(0);
+  });
+
+  it('throws when the header or the data row has no cells (#267)', () => {
+    const emptyData = gridHost(gridRow(true, [100]), gridRow(false, []));
+    const noData = gridHost(gridRow(true, [100]));
+
+    expect(() => measure().cellOffsets(emptyData)).toThrow('a row without cells');
+    expect(() => measure().cellOffsets(noData)).toThrow('data row');
+    emptyData.remove();
+    noData.remove();
+  });
+
+  it('counts the cells of the data rows only (#267)', () => {
+    const host = gridHost(gridRow(true, [10, 10, 10]), gridRow(false, [10, null, 10]));
+
+    expect(measure().dataCellCount(host)).toBe(2);
+    host.remove();
+  });
+
+  it('sizes the wide set with varied widths, a row header and a column stuck at each end (#267)', () => {
+    const { columns } = measure().generate(1, 100, 'wide');
+
+    expect(columns.slice(0, 8).map((c) => c.width)).toEqual([6, 7, 8, 9, 10, 11, 12, 6]);
+    expect(columns[0].pinned).toBe('start');
+    expect(columns[99].pinned).toBe('end');
+    expect(columns.filter((c) => c.pinned).length).toBe(2);
+    expect(columns.filter((c) => c.rowHeader).map((c) => c.id)).toEqual(['c1']);
+  });
+
+  /** A scroller with content `scrollWidth` wide in a `clientWidth` box, recording `scrollLeft`. */
+  const sidewaysScroller = (direction: 'ltr' | 'rtl'): { el: HTMLElement; positions: number[] } => {
+    const el = document.createElement('div');
+    el.style.direction = direction;
+    const positions: number[] = [];
+    let scrollLeft = 0;
+    Object.defineProperty(el, 'scrollWidth', { value: 150 });
+    Object.defineProperty(el, 'clientWidth', { value: 50 });
+    Object.defineProperty(el, 'scrollLeft', {
+      get: () => scrollLeft,
+      set: (value: number) => {
+        scrollLeft = value;
+        positions.push(value);
+      },
+    });
+    document.body.append(el);
+    return { el, positions };
+  };
+
+  it('scrolls sideways by the step and turns back at either end (#267)', async () => {
+    const { el, positions } = sidewaysScroller('ltr');
+
+    await measure().scrollFrames(el, { axis: 'inline', durationMs: 200 });
+    el.remove();
+
+    expect(positions.slice(0, 4)).toEqual([50, 100, 50, 0]);
+  });
+
+  it('scrolls sideways towards negative positions in RTL (#267)', async () => {
+    const { el, positions } = sidewaysScroller('rtl');
+
+    await measure().scrollFrames(el, { axis: 'inline', durationMs: 200 });
+    el.remove();
+
+    expect(positions.slice(0, 4)).toEqual([-50, -100, -50, -0]);
+  });
+
+  it('counts the frames in which a probe at an edge of the band shows no cell (#267)', async () => {
+    const stuck = (pin: string, rect: DOMRect): HTMLElement => {
+      const cell = placed(document.createElement('div'), rect);
+      cell.setAttribute('data-wj-grid-cell', '');
+      cell.dataset['pin'] = pin;
+      return cell;
+    };
+    const header = placed(document.createElement('div'), new DOMRect(0, 0, 400, 40));
+    header.setAttribute('role', 'row');
+    header.className = 'row header';
+    header.append(
+      stuck('start', new DOMRect(0, 0, 100, 40)),
+      stuck('end', new DOMRect(350, 0, 50, 40)),
+    );
+    const host = placed(gridHost(header), new DOMRect(0, 0, 400, 300));
+    Object.defineProperty(host, 'clientWidth', { value: 400 });
+    Object.defineProperty(host, 'clientHeight', { value: 300 });
+    const cell = document.createElement('div');
+    cell.setAttribute('data-wj-grid-cell', '');
+    const probes: string[] = [];
+    let calls = 0;
+    const elementFromPoint = vi.fn((x: number, y: number) => {
+      probes.push(`${x},${y}`);
+      return calls++ === 0 ? null : cell;
+    });
+    Object.defineProperty(document, 'elementFromPoint', {
+      value: elementFromPoint,
+      configurable: true,
+    });
+
+    const uncovered = await measure().bandCoverage(host, { durationMs: 200 });
+    host.remove();
+    Reflect.deleteProperty(document, 'elementFromPoint');
+
+    expect(uncovered).toBe(1);
+    expect(new Set(probes)).toEqual(new Set(['101,41', '349,41', '101,299', '349,299']));
   });
 
   it('generates the same data on every run', () => {

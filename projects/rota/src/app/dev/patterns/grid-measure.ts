@@ -17,10 +17,19 @@ export interface FrameStats {
 
 /**
  * How the measure columns are sized: all `width: 8`, the flexible set of #264 (`flex` 1 and 2,
- * a `minWidth`, a `maxWidth`, a fixed width and a pinned first column), or all `width: 8` with a
- * first column that wraps text of one to three lines, so rows take their content's height (#268).
+ * a `minWidth`, a `maxWidth`, a fixed width and a pinned first column), all `width: 8` with a
+ * first column that wraps text of one to three lines, so rows take their content's height (#268),
+ * or the wide set of #267: widths of 6 to 12 rem, the first column pinned at the start, the last
+ * at the end, the second a row header.
  */
-export type MeasureSizing = 'fixed' | 'flexible' | 'wrapped';
+export type MeasureSizing = 'fixed' | 'flexible' | 'wrapped' | 'wide';
+
+/** How a scroll measure moves: along which axis, how many px per frame, and for how long. */
+export interface ScrollOptions {
+  axis?: 'block' | 'inline';
+  step?: number;
+  durationMs?: number;
+}
 
 /** A cell's place in its row, in px: from the row's start edge, and its width. */
 export interface CellGeometry {
@@ -77,18 +86,165 @@ function flexibleSizing(j: number): Partial<WjGridColumn<MeasureRow>> {
   }
 }
 
-/** Each cell of `row`, in DOM order, from the row's start edge (RTL aware). */
-function geometryOf(row: Element): CellGeometry[] {
+/** The sizing of column `j` of `count` in the wide set (#267): no `hideBelow`, no `wrap`. */
+function wideSizing(j: number, count: number): Partial<WjGridColumn<MeasureRow>> {
+  return {
+    width: 6 + (j % 7),
+    pinned: widePin(j, count),
+    rowHeader: j === 1 ? true : undefined,
+  };
+}
+
+/** The first column of the wide set sticks at the start, the last at the end. */
+function widePin(j: number, count: number): WjGridColumn<MeasureRow>['pinned'] {
+  if (j === 0) {
+    return 'start';
+  }
+  return j === count - 1 ? 'end' : undefined;
+}
+
+/** The sizing of column `j` of `count` for `sizing`. */
+function sizingOf(
+  sizing: MeasureSizing,
+  j: number,
+  count: number,
+): Partial<WjGridColumn<MeasureRow>> {
+  switch (sizing) {
+    case 'flexible':
+      // Every column stays, so the widths are shared at every grid width.
+      return flexibleSizing(j);
+    case 'wide':
+      return wideSizing(j, count);
+    default:
+      return {
+        width: 8,
+        wrap: sizing === 'wrapped' && j === 0 ? true : undefined,
+        // Columns 2-9 hide below 50 rem (#259): a 1280 px window shows them, a 600 px one does not.
+        hideBelow: j >= 1 && j <= 8 ? HIDE_BELOW : undefined,
+      };
+  }
+}
+
+/** The leaf header row of the grid `host`, and its first data row (`cellOffsets`). */
+const LEAF_HEADER_ROW = '.header:not(.group-row)';
+const DATA_ROW = '[role=row]:not(.header)';
+
+/** The first element of `host` that matches `selector`; a missing one is an error. */
+function required(host: Element, selector: string, what: string): Element {
+  const element = host.querySelector(selector);
+  if (!element) {
+    throw new Error(`GridMeasure: no ${what} (${selector})`);
+  }
+  return element;
+}
+
+/** Each cell of `row` by its `data-col`, in DOM order, from the row's start edge (RTL aware). */
+function geometryByColumn(row: Element): Map<string, CellGeometry> {
   const isRtl = getComputedStyle(row).direction === 'rtl';
   const box = row.getBoundingClientRect();
-  return Array.from(row.querySelectorAll('[data-wj-grid-cell]'), (cell) => {
+  const cells = Array.from(row.querySelectorAll('[data-wj-grid-cell]'), (cell) => {
     const rect = cell.getBoundingClientRect();
-    return { offset: isRtl ? box.right - rect.right : rect.left - box.left, width: rect.width };
+    const offset = isRtl ? box.right - rect.right : rect.left - box.left;
+    return [cell.getAttribute('data-col') ?? '', { offset, width: rect.width }] as const;
   });
+  if (cells.length === 0) {
+    throw new Error('GridMeasure: a row without cells');
+  }
+  return new Map(cells);
+}
+
+/** The largest difference in px between two cells' offsets or widths. */
+function gapBetween(a: CellGeometry, b: CellGeometry): number {
+  return Math.max(Math.abs(a.offset - b.offset), Math.abs(a.width - b.width));
+}
+
+/**
+ * A step function that scrolls `el` by `step` px along `axis` each call, reversing at either
+ * end. The inline position runs from 0 to `scrollWidth − clientWidth`, signed negative in RTL.
+ */
+function bouncingScroll(el: HTMLElement, axis: 'block' | 'inline', step: number): () => void {
+  const isInline = axis === 'inline';
+  const sign = isInline && getComputedStyle(el).direction === 'rtl' ? -1 : 1;
+  let direction = 1;
+  return () => {
+    const max = isInline ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight;
+    const position = (isInline ? el.scrollLeft : el.scrollTop) * sign;
+    let next = position + direction * step;
+    if (next >= max) {
+      direction = -1;
+      next = max;
+    } else if (next <= 0) {
+      direction = 1;
+      next = 0;
+    }
+    if (isInline) {
+      el.scrollLeft = next * sign;
+    } else {
+      el.scrollTop = next;
+    }
+  };
+}
+
+/** A point in the viewport, in px. */
+interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * Where `bandCoverage` samples the grid `host`: 1 px inside each inner edge of the band between
+ * the stuck columns (or the host's client box), just below the header block and just above the
+ * horizontal scrollbar.
+ */
+function bandProbes(host: HTMLElement): Point[] {
+  const box = host.getBoundingClientRect();
+  const left = box.left + host.clientLeft;
+  const top = box.top + host.clientTop;
+  const headerRow = required(host, LEAF_HEADER_ROW, 'leaf header row');
+  const headerBottom = headerRow.getBoundingClientRect().bottom;
+  const isRtl = getComputedStyle(host).direction === 'rtl';
+  const stuck = (pin: string): DOMRect[] =>
+    Array.from(host.querySelectorAll(`${LEAF_HEADER_ROW} [data-pin="${pin}"]`), (cell) =>
+      cell.getBoundingClientRect(),
+    );
+  const bandLeft = Math.max(left, ...stuck(isRtl ? 'end' : 'start').map((rect) => rect.right));
+  const bandRight = Math.min(
+    left + host.clientWidth,
+    ...stuck(isRtl ? 'start' : 'end').map((rect) => rect.left),
+  );
+  const heights = [headerBottom + 1, top + host.clientHeight - 1];
+  return heights.flatMap((y) => [
+    { x: bandLeft + 1, y },
+    { x: bandRight - 1, y },
+  ]);
+}
+
+/** Whether a grid cell is painted at `point` of the document of `host`. */
+function isCovered(host: HTMLElement, point: Point): boolean {
+  return (
+    host.ownerDocument.elementFromPoint(point.x, point.y)?.closest('[data-wj-grid-cell]') != null
+  );
 }
 
 function nextFrame(): Promise<number> {
   return new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+/**
+ * Calls `onFrame` once per animation frame for `durationMs` and returns the frame deltas without
+ * the first one (as the spike of ADR-0007).
+ */
+async function frameDeltas(durationMs: number, onFrame: () => void): Promise<readonly number[]> {
+  const deltas: number[] = [];
+  let last = performance.now();
+  const end = last + durationMs;
+  while (performance.now() < end) {
+    const now = await nextFrame();
+    deltas.push(now - last);
+    last = now;
+    onFrame();
+  }
+  return deltas.slice(1);
 }
 
 /**
@@ -103,21 +259,16 @@ export class GridMeasure {
     cols: number,
     sizing: MeasureSizing = 'fixed',
   ): { rows: MeasureRow[]; columns: WjGridColumn<MeasureRow>[] } {
-    const flexible = sizing === 'flexible';
     const wrapped = sizing === 'wrapped';
     const columns = Array.from({ length: cols }, (_, j): WjGridColumn<MeasureRow> => ({
       id: `c${j}`,
       header: String(j + 1),
       type: TYPES[j % TYPES.length],
       value: (row) => row.cells[j],
-      ...(flexible ? flexibleSizing(j) : { width: 8 }),
-      wrap: wrapped && j === 0 ? true : undefined,
       sortable: true,
       // The first column resizes, for the drag measurement (#261).
       resizable: j === 0 ? true : undefined,
-      // Columns 2-9 hide below 50 rem (#259): a 1280 px window shows them, a 600 px one does not.
-      // The flexible set keeps every column, so the widths are shared at every grid width.
-      hideBelow: !flexible && j >= 1 && j <= 8 ? HIDE_BELOW : undefined,
+      ...sizingOf(sizing, j, cols),
     }));
     const data = Array.from({ length: rows }, (_, i) => ({
       id: i,
@@ -129,21 +280,23 @@ export class GridMeasure {
   }
 
   /**
-   * The header cells of the grid `host`, and the largest gap in px between a header cell and the
-   * body cell of its column in the first body row (#264): the numbers compared with `develop`.
+   * The cells of the leaf header row of the grid `host`, and the largest gap in px between a
+   * header cell and the cell of its column (`data-col`) in the first data row (#264): the numbers
+   * compared with `develop`. Columns the data row does not render are skipped (#267).
    */
   cellOffsets(host: HTMLElement): ColumnAlignment {
-    const headerRow = host.querySelector('.row.header');
-    const bodyRow = host.querySelector('[aria-rowindex="2"]');
-    const header = headerRow ? geometryOf(headerRow) : [];
-    const body = bodyRow ? geometryOf(bodyRow) : [];
-    const gaps = header.map((cell, index) => {
-      const other = body[index];
-      return other
-        ? Math.max(Math.abs(cell.offset - other.offset), Math.abs(cell.width - other.width))
-        : Infinity;
+    const header = geometryByColumn(required(host, LEAF_HEADER_ROW, 'leaf header row'));
+    const body = geometryByColumn(required(host, DATA_ROW, 'data row'));
+    const gaps = Array.from(header, ([column, cell]) => {
+      const other = body.get(column);
+      return other ? gapBetween(cell, other) : 0;
     });
-    return { header, maxGap: Math.max(0, ...gaps) };
+    return { header: [...header.values()], maxGap: Math.max(0, ...gaps) };
+  }
+
+  /** The cells in the data rows of the grid `host` (#267). */
+  dataCellCount(host: HTMLElement): number {
+    return host.querySelectorAll(`${DATA_ROW} [data-wj-grid-cell]`).length;
   }
 
   /** Milliseconds from `setRows()` to the first animation frame after the grid rendered them. */
@@ -158,30 +311,34 @@ export class GridMeasure {
   }
 
   /**
-   * Scrolls `el` by 50 px per animation frame for `durationMs`, reversing at the top and the
-   * bottom, and returns the frame deltas without the first one (as the spike of ADR-0007).
+   * Scrolls `el` by `step` px per animation frame along `axis` for `durationMs` (by default 50 px
+   * down and up for 4 s), reversing at either end, and returns the frame deltas without the first
+   * one (as the spike of ADR-0007).
    */
-  async scrollFrames(el: HTMLElement, durationMs = 4000): Promise<readonly number[]> {
-    const deltas: number[] = [];
-    let last = performance.now();
-    const end = last + durationMs;
-    let direction = 1;
-    while (performance.now() < end) {
-      const now = await nextFrame();
-      deltas.push(now - last);
-      last = now;
-      const max = el.scrollHeight - el.clientHeight;
-      let next = el.scrollTop + direction * 50;
-      if (next >= max) {
-        direction = -1;
-        next = max;
-      } else if (next <= 0) {
-        direction = 1;
-        next = 0;
+  scrollFrames(el: HTMLElement, options: ScrollOptions = {}): Promise<readonly number[]> {
+    const { axis = 'block', step = 50, durationMs = 4000 } = options;
+    return frameDeltas(durationMs, bouncingScroll(el, axis, step));
+  }
+
+  /**
+   * Scrolls the grid `host` sideways as `scrollFrames` does and returns the number of frames in
+   * which a point at an inner edge of the band showed no cell (#267): before each step it samples
+   * both edges, just below the header and just above the horizontal scrollbar. `host` must lie
+   * within the viewport, where `elementFromPoint` finds elements.
+   */
+  async bandCoverage(host: HTMLElement, options: ScrollOptions = {}): Promise<number> {
+    const { step = 50, durationMs = 4000 } = options;
+    const probes = bandProbes(host);
+    const scroll = bouncingScroll(host, 'inline', step);
+    let uncovered = 0;
+    await frameDeltas(durationMs, () => {
+      const isFrameCovered = probes.every((point) => isCovered(host, point));
+      if (!isFrameCovered) {
+        uncovered++;
       }
-      el.scrollTop = next;
-    }
-    return deltas.slice(1);
+      scroll();
+    });
+    return uncovered;
   }
 
   /**
@@ -209,23 +366,17 @@ export class GridMeasure {
       );
     };
     send('pointerdown', x0);
-    const deltas: number[] = [];
-    let last = performance.now();
-    const end = last + durationMs;
     let offset = 0;
     let step = 4;
-    while (performance.now() < end) {
-      const now = await nextFrame();
-      deltas.push(now - last);
-      last = now;
+    const deltas = await frameDeltas(durationMs, () => {
       offset += step;
       if (offset >= 160 || offset <= 0) {
         step = -step;
       }
       send('pointermove', x0 + dir * offset);
-    }
+    });
     send('pointerup', x0 + dir * offset);
-    return deltas.slice(1);
+    return deltas;
   }
 
   /** A delta above 1.5 × the median counts as dropped, so the rule holds at 60 and at 120 Hz. */
