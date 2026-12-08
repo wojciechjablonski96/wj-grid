@@ -106,7 +106,7 @@ reference for behaviour only. No code, text or option names come from another gr
 ## Non-Goals
 
 - **Card layout per row** (#328): it builds on content-sized rows, in its own issue.
-- **Column virtualisation** (#267): see Technical Plan § 7 for the rule it must keep.
+- **Column virtualisation** (#267): see Technical Plan § 8 for the rule it must keep.
 - **Rows the user resizes.** No real case asks for it.
 - **A height per row in `WjGridState`.** Heights follow the content; they are not view state the
   user chooses.
