@@ -18,6 +18,7 @@ function setUp(sortKeys: WjGridSortKey[] = []) {
     column: 0,
     rowKey: null,
     columnId: 'name',
+    place: { section: 'header' },
     mode: 'navigation',
   });
   const resolved = signal(
@@ -90,6 +91,7 @@ describe('GridSorting', () => {
         column: 0,
         rowKey: 'a',
         columnId: 'name',
+        place: { section: 'data', index: 0 },
         mode: 'navigation',
       });
       expect(sorting.onKey(enter())).toBe('pass');
@@ -99,6 +101,7 @@ describe('GridSorting', () => {
         column: 2,
         rowKey: null,
         columnId: 'note',
+        place: { section: 'header' },
         mode: 'navigation',
       });
       expect(sorting.onKey(enter())).toBe('pass');

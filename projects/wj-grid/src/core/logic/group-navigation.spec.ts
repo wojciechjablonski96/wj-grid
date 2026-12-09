@@ -1,5 +1,13 @@
 import { HeaderPlan, PlannedGroup, headerPlan } from './column-groups';
-import { CellFocus, GridDims, GroupFocus, KeyMods, RESERVED } from './grid-navigation';
+import {
+  CellFocus,
+  GridDims,
+  GroupFocus,
+  KeyMods,
+  RESERVED,
+  RowKeys,
+  cellFocusAt,
+} from './grid-navigation';
 import {
   activeFragment,
   focusOnFragment,
@@ -45,13 +53,19 @@ const DIMS: GridDims = {
   rtl: false,
 };
 const NONE: KeyMods = { ctrl: false, meta: false, shift: false, alt: false };
+// Rows without keys: the cases here only read positions.
+const KEYS: RowKeys = {
+  top: [],
+  data: Array.from({ length: DIMS.rowCount }, () => null),
+  bottom: [],
+};
 
 function group(groupId: string, originColumnId: string): GroupFocus {
   return { kind: 'group', groupId, originColumnId, mode: 'navigation' };
 }
 
 function cell(row: number, column: number): CellFocus {
-  return { kind: 'cell', row, column, rowKey: null, columnId: IDS[column], mode: 'navigation' };
+  return cellFocusAt(row, column, KEYS, IDS, 'navigation');
 }
 
 function press(

@@ -48,9 +48,12 @@
 
   // Its height is the rows' total, its top padding the space above the first rendered row of
   // given heights (#268, D5).
+  // A stacking context of its own, so the stuck cells of the rows (z-index 1) never paint over
+  // the sticky header, in every row layout (#270, § 5).
   .sizer {
     position: relative;
     box-sizing: border-box;
+    isolation: isolate;
   }
 
   // Each row sits at its own offset (a static transform, written when the row is created), so the

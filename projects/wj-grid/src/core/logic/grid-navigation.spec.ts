@@ -4,9 +4,12 @@ import {
   GridPosition,
   KeyMods,
   RESERVED,
+  RowKeys,
+  cellFocusAt,
   nextCell,
   recoverFocus,
 } from './grid-navigation';
+import type { RowPlace } from './row-sections';
 import { fixedOffsets, pageTarget } from './row-offsets';
 
 const NONE: KeyMods = { ctrl: false, meta: false, shift: false, alt: false };
@@ -86,56 +89,228 @@ describe('recoverFocus', () => {
     rowKey: unknown,
     mode: CellFocus['mode'] = 'navigation',
   ) {
-    return { kind: 'cell', row, column, rowKey, columnId: ids[column], mode } satisfies CellFocus;
+    const place: RowPlace = row === 0 ? { section: 'header' } : { section: 'data', index: row - 1 };
+    return {
+      kind: 'cell',
+      row,
+      column,
+      place,
+      rowKey,
+      columnId: ids[column],
+      mode,
+    } satisfies CellFocus;
+  }
+
+  /** The keys of a grid without pinned rows. */
+  function plain(data: readonly unknown[]): RowKeys {
+    return { top: [], data, bottom: [] };
   }
 
   it('has no active cell without columns', () => {
-    expect(recoverFocus(cell(1, 0, 'a'), ['a'], [], true)).toBeNull();
+    expect(recoverFocus(cell(1, 0, 'a'), plain(['a']), [], true)).toBeNull();
   });
 
   it('starts on the first data cell, or on the first header cell without rows', () => {
-    expect(recoverFocus(null, ['a', 'b'], ids, false)).toEqual(cell(1, 0, 'a'));
-    expect(recoverFocus(null, [], ids, false)).toEqual(cell(0, 0, null));
+    expect(recoverFocus(null, plain(['a', 'b']), ids, false)).toEqual(cell(1, 0, 'a'));
+    expect(recoverFocus(null, plain([]), ids, false)).toEqual(cell(0, 0, null));
   });
 
   it('follows the row key to its new index', () => {
-    expect(recoverFocus(cell(7, 1, 'k7'), ['x', 'y', 'k7'], ids, true)).toEqual(cell(3, 1, 'k7'));
+    expect(recoverFocus(cell(7, 1, 'k7'), plain(['x', 'y', 'k7']), ids, true)).toEqual(
+      cell(3, 1, 'k7'),
+    );
   });
 
   it('keeps the mode when the same cell only changed index', () => {
     const active = cell(7, 1, 'k7', 'interaction');
-    expect(recoverFocus(active, ['x', 'y', 'k7'], ids, true)?.mode).toBe('interaction');
+    expect(recoverFocus(active, plain(['x', 'y', 'k7']), ids, true)?.mode).toBe('interaction');
   });
 
   it('falls back to the old index when the row is gone, in navigation mode', () => {
     const active = cell(2, 1, 'gone', 'interaction');
-    expect(recoverFocus(active, ['a', 'b', 'c'], ids, true)).toEqual(cell(2, 1, 'b'));
+    expect(recoverFocus(active, plain(['a', 'b', 'c']), ids, true)).toEqual(cell(2, 1, 'b'));
   });
 
   it('clamps the index to a shorter list', () => {
-    expect(recoverFocus(cell(9, 0, 'gone'), ['a', 'b'], ids, true)).toEqual(cell(2, 0, 'b'));
+    expect(recoverFocus(cell(9, 0, 'gone'), plain(['a', 'b']), ids, true)).toEqual(cell(2, 0, 'b'));
   });
 
   it('goes to the header when the list is empty', () => {
-    expect(recoverFocus(cell(3, 2, 'c'), [], ids, true)).toEqual(cell(0, 2, null));
+    expect(recoverFocus(cell(3, 2, 'c'), plain([]), ids, true)).toEqual(cell(0, 2, null));
   });
 
   it('takes rows arriving after an empty load before the first move, and only then', () => {
-    expect(recoverFocus(cell(0, 1, null), ['a'], ids, false)).toEqual(cell(1, 1, 'a'));
+    expect(recoverFocus(cell(0, 1, null), plain(['a']), ids, false)).toEqual(cell(1, 1, 'a'));
     const header = cell(0, 1, null);
-    expect(recoverFocus(header, ['a'], ids, true)).toBe(header);
+    expect(recoverFocus(header, plain(['a']), ids, true)).toBe(header);
   });
 
   it('finds a moved column by id, and clamps a removed one', () => {
-    expect(recoverFocus(cell(1, 0, 'a'), ['a'], ['age', 'name'], true)).toEqual({
+    expect(recoverFocus(cell(1, 0, 'a'), plain(['a']), ['age', 'name'], true)).toEqual({
       ...cell(1, 1, 'a'),
       columnId: 'name',
     });
-    expect(recoverFocus(cell(1, 2, 'a'), ['a'], ['name', 'age'], true)).toEqual(cell(1, 1, 'a'));
+    expect(recoverFocus(cell(1, 2, 'a'), plain(['a']), ['name', 'age'], true)).toEqual(
+      cell(1, 1, 'a'),
+    );
   });
 
   it('returns the same object when nothing changed', () => {
     const active = cell(2, 1, 'b');
-    expect(recoverFocus(active, ['a', 'b'], ids, true)).toBe(active);
+    expect(recoverFocus(active, plain(['a', 'b']), ids, true)).toBe(active);
+  });
+});
+
+describe('recoverFocus with pinned rows', () => {
+  const ids = ['name', 'age'];
+  const range = (count: number) => Array.from({ length: count }, (_, i) => i);
+  // Data 0 is row 3, data 49 row 52, the totals row 53.
+  const KEYS: RowKeys = { top: ['t0', 't1'], data: range(50), bottom: ['total'] };
+
+  function focusAt(row: number, keys: RowKeys = KEYS, mode: CellFocus['mode'] = 'interaction') {
+    return cellFocusAt(row, 0, keys, ids, mode);
+  }
+
+  /** The row, place and mode of a recovered cell. */
+  function summary(focus: CellFocus | null) {
+    return focus && { row: focus.row, place: focus.place, mode: focus.mode };
+  }
+
+  it('keeps the totals row when the app gives a new array of equal keys', () => {
+    const active = focusAt(53);
+    expect(recoverFocus(active, { ...KEYS, bottom: ['total'] }, ids, true)).toBe(active);
+  });
+
+  it('keeps the totals row below more data rows, in its mode', () => {
+    const next = recoverFocus(focusAt(53), { ...KEYS, data: range(60) }, ids, true);
+    expect(summary(next)).toEqual({
+      row: 63,
+      place: { section: 'bottom', index: 0 },
+      mode: 'interaction',
+    });
+  });
+
+  it('keeps the bottom index when the bottom key is gone, in navigation mode', () => {
+    const before = { ...KEYS, bottom: ['a'] };
+    const next = recoverFocus(
+      focusAt(53, before),
+      { ...KEYS, bottom: ['b'], data: range(60) },
+      ids,
+      true,
+    );
+    expect(summary(next)).toEqual({
+      row: 63,
+      place: { section: 'bottom', index: 0 },
+      mode: 'navigation',
+    });
+  });
+
+  it('looks for a key in its own section only', () => {
+    const before = { ...KEYS, bottom: [0] };
+    const next = recoverFocus(focusAt(53, before), before, ids, true);
+    expect(summary(next)).toEqual({
+      row: 53,
+      place: { section: 'bottom', index: 0 },
+      mode: 'interaction',
+    });
+  });
+
+  it('goes to the first data row when the top rows are removed', () => {
+    const before = { ...KEYS, top: [0, 't1'] };
+    const after = { ...KEYS, top: [], data: [5, ...range(50)] };
+    expect(summary(recoverFocus(focusAt(1, before), after, ids, true))).toEqual({
+      row: 1,
+      place: { section: 'data', index: 0 },
+      mode: 'navigation',
+    });
+  });
+
+  it('goes to the last data row when the bottom rows are removed', () => {
+    expect(summary(recoverFocus(focusAt(53), { ...KEYS, bottom: [] }, ids, true))).toEqual({
+      row: 52,
+      place: { section: 'data', index: 49 },
+      mode: 'navigation',
+    });
+  });
+
+  it('keeps the top index when the top key is gone', () => {
+    const before = { ...KEYS, top: ['a', 'b'] };
+    const next = recoverFocus(focusAt(2, before), { ...KEYS, top: ['a', 'c'] }, ids, true);
+    expect(summary(next)).toEqual({
+      row: 2,
+      place: { section: 'top', index: 1 },
+      mode: 'navigation',
+    });
+  });
+
+  it('keeps the data index below new top rows when the data key is gone', () => {
+    const before = { ...KEYS, data: ['x', 'y'] };
+    const active = focusAt(3, before);
+    const next = recoverFocus(active, { ...KEYS, top: ['p', 'q', 'r'], data: ['y'] }, ids, true);
+    expect(summary(next)).toEqual({
+      row: 4,
+      place: { section: 'data', index: 0 },
+      mode: 'navigation',
+    });
+    expect(next).not.toBe(active);
+  });
+
+  it('gives a new object when the same row keeps its number in a new place', () => {
+    const before = { top: [], data: ['w', 'x', 'y'], bottom: [] };
+    const active = focusAt(2, before);
+    const next = recoverFocus(active, { top: ['p'], data: ['x', 'y'], bottom: [] }, ids, true);
+    expect(summary(next)).toEqual({
+      row: 2,
+      place: { section: 'data', index: 0 },
+      mode: 'interaction',
+    });
+    expect(next).not.toBe(active);
+  });
+
+  it('returns the same object for a new data array of equal keys', () => {
+    const active = focusAt(3);
+    expect(recoverFocus(active, { ...KEYS, data: range(50) }, ids, true)).toBe(active);
+  });
+
+  it('clamps a removed column, in navigation mode', () => {
+    const next = recoverFocus(cellFocusAt(3, 1, KEYS, ids, 'interaction'), KEYS, ['name'], true);
+    expect(next).toMatchObject({ row: 3, column: 0, columnId: 'name', mode: 'navigation' });
+  });
+
+  it.each([1, 53])('goes to the header from row %s when every section empties', (row) => {
+    const empty = { top: [], data: [], bottom: [] };
+    expect(summary(recoverFocus(focusAt(row), empty, ids, true))).toEqual({
+      row: 0,
+      place: { section: 'header' },
+      mode: 'navigation',
+    });
+  });
+
+  it('takes rows arriving before the first move to row 1, the first top row', () => {
+    const none = { top: [], data: [], bottom: [] };
+    const header = focusAt(0, none, 'navigation');
+    const after = { top: ['t'], data: [0, 1, 2], bottom: [] };
+    expect(summary(recoverFocus(header, after, ids, false))).toEqual({
+      row: 1,
+      place: { section: 'top', index: 0 },
+      mode: 'navigation',
+    });
+  });
+
+  it('keeps the header, in its mode, once the user moved', () => {
+    const header = focusAt(0, { top: [], data: [], bottom: [] });
+    const after = { top: ['t'], data: [0, 1, 2], bottom: [] };
+    expect(recoverFocus(header, after, ids, true)).toBe(header);
+  });
+
+  it('starts on row 1, the first top row, column 0', () => {
+    const after = { top: ['t'], data: [0, 1, 2], bottom: [] };
+    expect(recoverFocus(null, after, ids, false)).toMatchObject({
+      row: 1,
+      column: 0,
+      place: { section: 'top', index: 0 },
+      rowKey: 't',
+      mode: 'navigation',
+    });
   });
 });

@@ -130,6 +130,26 @@ class FormatsHost {
   rows: readonly Shift[] = [{ day: '2026-11-10', open: true }];
 }
 
+@Component({
+  imports: [WjGrid],
+  template: `
+    <wj-grid
+      style="height: 12.5rem; width: 20rem"
+      [columns]="columns"
+      [rows]="rows"
+      [rowMinHeight]="rowMinHeight"
+    />
+  `,
+})
+class VariableRowsHost {
+  columns: readonly WjGridColumn<Person>[] = [
+    { id: 'name', header: 'Name', field: 'name', pinned: 'start', width: 8 },
+    { id: 'age', header: 'Age', field: 'age', type: 'number', width: 30 },
+  ];
+  rows = people(50);
+  rowMinHeight = () => 2.5;
+}
+
 function people(count: number): Person[] {
   return Array.from({ length: count }, (_, index) => ({
     id: index,
@@ -332,6 +352,22 @@ describe('WjGrid: measuring', () => {
     } finally {
       root.style.fontSize = before;
     }
+  });
+});
+
+describe('WjGrid: stacking (#270)', () => {
+  it('keeps a scrolled pinned data cell under the sticky header, in variable rows', async () => {
+    const fixture = TestBed.createComponent(VariableRowsHost);
+    await fixture.whenStable();
+    const grid: HTMLElement = fixture.nativeElement.querySelector('wj-grid');
+    expect(grid.classList).toContain('variable-rows');
+
+    await scrollTo(fixture, grid, 100);
+
+    const header = grid.querySelector<HTMLElement>('[role=columnheader][data-col="0"]')!;
+    const box = header.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    expect(header.contains(hit)).toBe(true);
   });
 });
 

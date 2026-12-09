@@ -11,6 +11,50 @@
   [style.min-width.rem]="columnModel.tableMinWidth()"
   [style.--wj-grid-pin-start-internal.rem]="columnModel.pinLayout().start"
 >
+  <!-- The cells of one body row, shared by the sections (#270, § 5). -->
+  <ng-template #cells let-row let-logicalRow="logicalRow">
+    @for (item of columnWindow.columns(); track item.key) {
+      @if (item.kind === 'cell') {
+        @let column = columnModel.resolved()[item.position];
+        @let layout = columnModel.layout().get(column.id)!;
+        <div
+          class="cell"
+          data-wj-grid-cell
+          [attr.role]="column.rowHeader ? 'rowheader' : 'gridcell'"
+          [attr.data-row]="logicalRow"
+          [attr.data-col]="item.position"
+          [attr.aria-colindex]="item.position + 1"
+          [tabindex]="tabIndexOf(logicalRow, item.position)"
+          [class]="classOfCell(column, row)"
+          [class.wrap]="column.source.wrap"
+          [style.flex]="layout.flex"
+          [style.min-width.rem]="layout.minWidth"
+          [style.max-width.rem]="layout.maxWidth"
+          [style.text-align]="column.align"
+          [class.stuck]="layout.pin !== null"
+          [class.pin-edge]="layout.pinEdge"
+          [attr.data-pin]="layout.pin"
+          [style.inset-inline-start.rem]="layout.insetStart"
+          [style.inset-inline-end.rem]="layout.insetEnd"
+        >
+          @if (column.cell; as template) {
+            <ng-container
+              [ngTemplateOutlet]="template"
+              [ngTemplateOutletContext]="{
+                $implicit: column.value(row),
+                row: row,
+                column: column.source,
+              }"
+            />
+          } @else {
+            {{ column.text(row) }}
+          }
+        </div>
+      } @else {
+        <div class="gap" aria-hidden="true" [style.flex-basis.rem]="item.width"></div>
+      }
+    }
+  </ng-template>
   <div class="header-rows" role="rowgroup">
     <!-- The group rows (#264): a group cell is a header but not a column, so it carries
          data-wj-grid-group, never data-wj-grid-cell, and no column feature reaches it (D11). -->
@@ -192,7 +236,7 @@
             role="row"
             [class]="classOfRow(entry.row, entry.index)"
             [class.odd]="entry.index % 2 === 1"
-            [attr.aria-rowindex]="entry.index + headerRowCount() + 1"
+            [attr.aria-rowindex]="entry.logicalRow + headerRowCount()"
             [class.detached]="entry.detached"
             [style.transform]="entry.transform"
             [style.height.rem]="entry.height"
@@ -200,47 +244,12 @@
             [wjMeasuredRow]="rowMeasure"
             [wjMeasuredRowKey]="rowKey(entry.row)"
           >
-            @for (item of columnWindow.columns(); track item.key) {
-              @if (item.kind === 'cell') {
-                @let column = columnModel.resolved()[item.position];
-                @let layout = columnModel.layout().get(column.id)!;
-                <div
-                  class="cell"
-                  data-wj-grid-cell
-                  [attr.role]="column.rowHeader ? 'rowheader' : 'gridcell'"
-                  [attr.data-row]="entry.index + 1"
-                  [attr.data-col]="item.position"
-                  [attr.aria-colindex]="item.position + 1"
-                  [tabindex]="tabIndexOf(entry.index + 1, item.position)"
-                  [class]="classOfCell(column, entry.row)"
-                  [class.wrap]="column.source.wrap"
-                  [style.flex]="layout.flex"
-                  [style.min-width.rem]="layout.minWidth"
-                  [style.max-width.rem]="layout.maxWidth"
-                  [style.text-align]="column.align"
-                  [class.stuck]="layout.pin !== null"
-                  [class.pin-edge]="layout.pinEdge"
-                  [attr.data-pin]="layout.pin"
-                  [style.inset-inline-start.rem]="layout.insetStart"
-                  [style.inset-inline-end.rem]="layout.insetEnd"
-                >
-                  @if (column.cell; as template) {
-                    <ng-container
-                      [ngTemplateOutlet]="template"
-                      [ngTemplateOutletContext]="{
-                        $implicit: column.value(entry.row),
-                        row: entry.row,
-                        column: column.source,
-                      }"
-                    />
-                  } @else {
-                    {{ column.text(entry.row) }}
-                  }
-                </div>
-              } @else {
-                <div class="gap" aria-hidden="true" [style.flex-basis.rem]="item.width"></div>
-              }
-            }
+            <ng-container
+              *ngTemplateOutlet="
+                cells;
+                context: { $implicit: entry.row, logicalRow: entry.logicalRow }
+              "
+            />
           </div>
         }
       </div>

@@ -10,6 +10,8 @@ import {
   GroupFocus,
   KeyMods,
   RESERVED,
+  RowKeys,
+  countsOf,
   nextCell,
   recoverFocus,
 } from '../../core/logic/grid-navigation';
@@ -27,6 +29,7 @@ import {
 } from '../../core/logic/grid-widgets';
 import type { FocusPort } from '../../core/contracts/focus-port';
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
+import { lastRow } from '../../core/logic/row-sections';
 import { wrapIndex } from '../../core/logic/wrap-index';
 
 /**
@@ -244,7 +247,10 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     const rows = this.port.state() === 'rows';
     // From the active cell, not the focused element: keys pressed faster than the grid renders
     // (key repeat) each move on from the previous one. Without rows, focus is on the header.
-    const from = active.kind === 'cell' && !rows ? { ...active, row: 0 } : active;
+    const from: ActiveCell =
+      active.kind === 'cell' && !rows
+        ? { ...active, row: 0, place: { section: 'header' } }
+        : active;
     const mods = {
       ctrl: event.ctrlKey,
       meta: event.metaKey,
@@ -252,7 +258,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       alt: event.altKey,
     };
     const result = this.nextPosition(from, event.key, mods, {
-      rowCount: rows ? this.port.rowKeys().length : 0,
+      rowCount: rows ? lastRow(countsOf(this.port.rowKeys())) : 0,
       columnCount: this.port.columnModel.resolved().length,
       pageTarget: (row, direction) => this.port.pageTarget(row, direction),
       rtl: this.port.isRtl(),
@@ -471,7 +477,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
 /** What the active cell is recovered from. */
 interface FocusSource {
-  readonly keys: readonly unknown[];
+  readonly keys: RowKeys;
   readonly ids: readonly string[];
   readonly plan: HeaderPlan;
 }
@@ -501,6 +507,7 @@ function leafHeaderUnder(group: GroupFocus, ids: readonly string[]): CellFocus {
     column: Math.max(0, ids.indexOf(group.originColumnId)),
     rowKey: null,
     columnId: group.originColumnId,
+    place: { section: 'header' },
     mode: 'navigation',
   };
 }

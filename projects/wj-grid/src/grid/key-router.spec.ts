@@ -42,6 +42,7 @@ function setUp(
     column: 0,
     rowKey: 'a',
     columnId: 'name',
+    place: { section: 'data', index: 0 },
     mode: options.mode ?? 'navigation',
   };
   const gesture = handler('gesture', calls);

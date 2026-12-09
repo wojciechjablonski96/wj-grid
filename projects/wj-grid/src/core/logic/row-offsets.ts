@@ -1,7 +1,7 @@
 /**
  * Where rows sit when they may differ in height (#268, D11 and D12): pure functions over the top
- * of each row, in rem. Logical rows, as in `grid-navigation.ts`: 0 is the header row, data row
- * `i` (0-based) is logical row `i + 1`.
+ * of each row, in rem. Data positions: 0 is the top of the data, data row `i` (0-based) is data
+ * position `i + 1`; `row-sections.ts` maps them to logical rows.
  *
  * The offsets serve any run of items laid out one after another: columns use them too (#267),
  * with each column's width as its height and its start as its top.
@@ -121,10 +121,11 @@ export function firstAtOrPast(offsets: RowOffsets, start: number, limit: number)
 }
 
 /**
- * The logical row a Page key lands on (D11): Page Down the last row whose top is within `page`
+ * The data position a Page key lands on (D11): Page Down the last row whose top is within `page`
  * below the active row's, Page Up the first row whose top is within `page` above it, at least
- * one row away. The header row counts as a row of `headerRowHeight` above the first data row;
- * Page Up stays on it, and stops on the first data row from below.
+ * one row away. Position 0, the header when no rows are pinned, counts as a row of
+ * `headerRowHeight` above the first data row; Page Up stays on it, and stops on the first data
+ * row from below.
  */
 export function pageTarget(
   offsets: RowOffsets,
@@ -145,7 +146,7 @@ export function pageTarget(
   return Math.min(count, Math.max(row + 1, landing));
 }
 
-/** Page Up from data row `row`: never above the first data row, at least one row up. */
+/** Page Up from data position `row`: never above the first data row, at least one row up. */
 function pageUpTarget(offsets: RowOffsets, row: number, page: number): number {
   const landing = firstAtOrPast(offsets, 0, offsets.offsetOf(row - 1) - page) + 1;
   return Math.max(1, Math.min(row - 1, landing));

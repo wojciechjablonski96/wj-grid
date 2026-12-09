@@ -8,6 +8,7 @@ import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { descriptionOf } from '../core/logic/header-description';
 import { FragmentPin, PinLayout, fragmentPin } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import { type RowCounts, rowOf, sectionPageTarget } from '../core/logic/row-sections';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
@@ -81,13 +82,15 @@ export interface GroupRowCell extends FragmentPin {
 }
 
 /**
- * A rendered row: the item, its index in the data, its offset from the top of the body and how
- * it is placed (#268, D5). Rows of one height sit each at its offset; rows of given heights sit
+ * A rendered row: the item, its index in the data, its logical row, its offset from the top of
+ * the body and how it is placed (#268, D5). Rows of one height sit each at its offset; rows of given heights sit
  * one after another in the body, except the active row out of view, which sits at its offset.
  */
 export interface RenderedRow<T> {
   readonly row: T;
   readonly index: number;
+  /** Its logical row: `rowOf('data', index)`, below the header and the top rows (#270). */
+  readonly logicalRow: number;
   /** In rem. */
   readonly offset: number;
   /** `translateY` of its offset when placed there, null in the flow of the body. */
@@ -125,6 +128,8 @@ export interface GridViewInputs<T> {
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
   /** The sorted rows. */
   readonly items: Signal<readonly T[]>;
+  /** The number of rows of each section below the header (#270). */
+  readonly counts: Signal<RowCounts>;
   /** Where the rows sit and which are in view (#268). */
   readonly rowLayout: RowPlacement<T>;
   readonly sortKeys: Signal<readonly WjGridSortKey[]>;
@@ -178,12 +183,13 @@ function ariaSortOf(
 
 /**
  * The rows of the layout's range, plus the active data row when it is outside them, in data
- * order. `activeIndex` is the active row's index in `items`, negative on the header row.
+ * order. `activeIndex` is the active row's index in `items`, negative off the data rows.
  */
 function renderedRows<T>(
   items: readonly T[],
   layout: RowPlacement<T>,
   activeIndex: number,
+  counts: RowCounts,
 ): RenderedRow<T>[] {
   const mode = layout.mode();
   const fixed = mode === 'fixed';
@@ -192,6 +198,7 @@ function renderedRows<T>(
     return {
       row: items[index],
       index,
+      logicalRow: rowOf('data', index, counts),
       offset,
       transform: fixed || detached ? `translateY(${offset}rem)` : null,
       height: mode === 'given' ? layout.heightOf(index) : null,
@@ -375,11 +382,24 @@ export class GridView<T> implements ViewMetrics {
    * them, so the element that holds focus is never destroyed by scrolling.
    */
   readonly rendered = computed(() => {
-    // Row 0 is the header row: data row n is item n - 1. A group cell is in the header too.
+    // Only an active data row needs keeping: the header, a group cell and the pinned rows are
+    // rendered outside the data rows.
     const active = this.inputs.active();
-    const activeIndex = (active?.kind === 'cell' ? active.row : 0) - 1;
-    return renderedRows(this.inputs.items(), this.inputs.rowLayout, activeIndex);
+    const place = active?.kind === 'cell' ? active.place : null;
+    const activeIndex = place?.section === 'data' ? place.index : -1;
+    return renderedRows(
+      this.inputs.items(),
+      this.inputs.rowLayout,
+      activeIndex,
+      this.inputs.counts(),
+    );
   });
+
+  /**
+   * The height of the data rows in view, in rem: the box that scrolls, less the blocks that stay
+   * above and below them. Until the pinned blocks exist, the header block only (#270).
+   */
+  readonly bodyInView = computed(() => this.inputs.viewportHeight() - this.headerBlockHeight());
 
   /**
    * The space above the first row in view, in rem, for rows of given heights, which sit one
@@ -484,15 +504,18 @@ export class GridView<T> implements ViewMetrics {
   }
 
   /**
-   * The logical row PageUp or PageDown lands on from `row` (#268, D11): a page is the viewport
-   * below the header rows, less one row of the density, so the row moved from stays in view.
-   * When the page scrolls, it is the part of the grid shown in the page instead, header included,
-   * as the header scrolls away with the rows (D9).
+   * The logical row PageUp or PageDown lands on from `row` (#268, D11; #270, D6): a page is the
+   * data rows in view, less one row of the density, so the row moved from stays in view, and at
+   * least one row. When the page scrolls, it is the part of the grid shown in the page instead,
+   * header included, as the header scrolls away with the rows (D9).
    */
   pageTarget(row: number, direction: 1 | -1): number {
     const base = this.inputs.baseRowHeight();
-    const shown = this.inputs.shownHeight?.() ?? null;
-    const view = shown ?? this.inputs.viewportHeight() - this.headerBlockHeight();
-    return this.inputs.rowLayout.pageTarget(row, direction, view - base);
+    const view = this.inputs.shownHeight?.() ?? this.bodyInView();
+    const page = Math.max(view - base, base);
+    const layout = this.inputs.rowLayout;
+    return sectionPageTarget(row, direction, this.inputs.counts(), (position, towards) =>
+      layout.pageTarget(position, towards, page),
+    );
   }
 }

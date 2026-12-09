@@ -36,6 +36,14 @@ describe('runningOffsets', () => {
   });
 });
 
+describe('offsetOf(count)', () => {
+  // PageUp from below the last data row reads it (#270, sectionPageTarget).
+  it('is the height of all the rows, for both offset kinds', () => {
+    expect(runningOffsets([2, 4, 2]).offsetOf(3)).toBe(8);
+    expect(fixedOffsets(3, 2.5).offsetOf(3)).toBe(7.5);
+  });
+});
+
 describe('rowAt', () => {
   const offsets = runningOffsets([2, 4, 2, 2]);
 

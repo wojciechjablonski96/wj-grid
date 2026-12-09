@@ -95,6 +95,7 @@ describe('GroupCollapsing', () => {
         column: 0,
         rowKey: null,
         columnId: 'name',
+        place: { section: 'header' },
         mode: 'navigation',
       });
       expect(collapsing.onKey(enter())).toBe('pass');

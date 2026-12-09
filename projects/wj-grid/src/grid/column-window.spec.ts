@@ -48,8 +48,9 @@ function cellFocus(column: number): ActiveCell {
     column,
     rowKey: 0,
     columnId: `c${column}`,
+    place: { section: 'data', index: 0 },
     mode: 'navigation',
-  } as ActiveCell;
+  };
 }
 
 /** 100 columns of 8 rem, a band of 80 rem, at scroll 0, unless a test changes them. */

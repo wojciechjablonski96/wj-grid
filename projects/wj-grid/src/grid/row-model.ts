@@ -1,5 +1,7 @@
 import { Signal, computed, isSignal } from '@angular/core';
+import { RowKeys, countsOf } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
+import type { RowCounts } from '../core/logic/row-sections';
 import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
 import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
@@ -100,6 +102,12 @@ export class RowModel<T> {
 
   /** The key of each displayed row, in displayed order. */
   readonly keys = computed(() => this.items().map((row) => this.inputs.rowKey(row)));
+
+  /** The row keys of each section; no rows are pinned yet (#270). */
+  readonly sectionKeys = computed<RowKeys>(() => ({ top: [], data: this.keys(), bottom: [] }));
+
+  /** How many rows each section holds. */
+  readonly counts = computed<RowCounts>(() => countsOf(this.sectionKeys()));
 
   /** The sort as the header shows it: each sorted column's direction and position (1-based). */
   readonly sortState = computed(

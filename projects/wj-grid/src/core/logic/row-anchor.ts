@@ -1,7 +1,8 @@
 /**
  * The row a measure keeps in place (#268, D8 and D13): pure functions over where rows sit, in rem
  * and in body coordinates, where 0 is the top of the first row. The body in view runs from
- * `scrollTop` for `page` rem: the height of the box that scrolls, less the header rows.
+ * `scrollTop` for `page` rem: the height of the box that scrolls, less the blocks that stick
+ * above and below the data rows.
  */
 
 /** Below this, two offsets in rem are equal: a sum of heights converted from pixels drifts. */

@@ -1,5 +1,6 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { NO_HEADER_PLAN } from '../../core/logic/column-groups';
+import { cellFocusAt } from '../../core/logic/grid-navigation';
 import { GridFocus } from './grid-focus';
 
 /** The grid context, named through the constructor: a feature spec does not import grid/. */
@@ -32,22 +33,17 @@ function setUp() {
   document.body.append(host, outside);
 
   const rowKeys = signal<readonly unknown[]>(['a', 'b']);
+  const sectionKeys = computed(() => ({ top: [], data: rowKeys(), bottom: [] }));
   const ids = ['name', 'role'];
   const destroyCallbacks: (() => void)[] = [];
   const gesture = { onFocusLeft: vi.fn() };
   const grid = {
     host,
     injector: { get: () => ({ onDestroy: (fn: () => void) => destroyCallbacks.push(fn) }) },
-    rowKeys,
+    rowKeys: sectionKeys,
     columnModel: { resolved: () => ids.map((id) => ({ id })), headerPlan: () => NO_HEADER_PLAN },
-    activeAt: ({ row, column }: { row: number; column: number }) => ({
-      kind: 'cell' as const,
-      row,
-      column,
-      rowKey: row > 0 ? rowKeys()[row - 1] : null,
-      columnId: ids[column],
-      mode: 'navigation' as const,
-    }),
+    activeAt: ({ row, column }: { row: number; column: number }) =>
+      cellFocusAt(row, column, sectionKeys(), ids, 'navigation'),
     cellAt: (row: number, column: number) => cells.get(`${row},${column}`) ?? null,
     headerCellOf: () => null,
     groupCellAt: () => null,

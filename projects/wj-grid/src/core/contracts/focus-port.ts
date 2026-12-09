@@ -1,5 +1,5 @@
 import type { Injector, Signal } from '@angular/core';
-import type { CellFocus, GridPosition } from '../logic/grid-navigation';
+import type { CellFocus, GridPosition, RowKeys } from '../logic/grid-navigation';
 import type { ColumnReads } from './column-commands';
 import type { GestureCommands } from './gesture-commands';
 import type { TooltipCommands } from './tooltip-commands';
@@ -10,8 +10,8 @@ export interface FocusPort<T> {
   readonly injector: Injector;
   /** What the body shows: the rows, or the slot of the state that replaces them. */
   readonly state: Signal<'error' | 'rows' | 'loading' | 'empty'>;
-  /** The row keys, in display order. */
-  readonly rowKeys: Signal<readonly unknown[]>;
+  /** The row keys of each section, in display order (#270). */
+  readonly rowKeys: Signal<RowKeys>;
   readonly columnModel: Pick<ColumnReads<T>, 'resolved' | 'headerPlan'>;
   readonly gestures: Pick<GestureCommands, 'current' | 'tooltipSuppressed'>;
   readonly cellTooltip: Pick<TooltipCommands, 'tooltipTarget' | 'showTooltip' | 'hideIfOpen'>;

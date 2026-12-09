@@ -1,9 +1,10 @@
 import { signal } from '@angular/core';
 import { HeaderPlan, NO_HEADER_PLAN, headerPlan } from '../core/logic/column-groups';
-import type { ActiveCell } from '../core/logic/grid-navigation';
+import { type ActiveCell, cellFocusAt } from '../core/logic/grid-navigation';
 import { NO_PIN_LAYOUT, PinLayout, pinLayout } from '../core/logic/pin-layout';
 import { fixedOffsets, pageTarget, runningOffsets } from '../core/logic/row-offsets';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { RowCounts } from '../core/logic/row-sections';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
@@ -67,6 +68,8 @@ function setUp(heights?: readonly number[]) {
   const plan = signal<HeaderPlan>(NO_HEADER_PLAN);
   const pins = signal<PinLayout>(NO_PIN_LAYOUT);
   const movingIds = signal<ReadonlySet<string>>(new Set());
+  const counts = signal<RowCounts>({ top: 0, data: 10, bottom: 0 });
+  const keys = Array.from({ length: 10 }, (_, index) => index);
   const view = new GridView<number>({
     columns,
     groups,
@@ -86,16 +89,18 @@ function setUp(heights?: readonly number[]) {
     pinLayout: pins,
     solvedWidths: signal([10, 6, 20]),
     movingIds,
+    counts,
   });
   const activate = (row: number) =>
-    active.set({
-      kind: 'cell',
-      row,
-      column: 0,
-      rowKey: row - 1,
-      columnId: 'name',
-      mode: 'navigation',
-    });
+    active.set(
+      cellFocusAt(
+        row,
+        0,
+        { top: [], data: keys, bottom: [] },
+        ['name', 'age', 'note'],
+        'navigation',
+      ),
+    );
   return {
     view,
     mode: layout.mode,
@@ -116,6 +121,7 @@ function setUp(heights?: readonly number[]) {
     plan,
     pins,
     movingIds,
+    counts,
   };
 }
 
@@ -140,6 +146,7 @@ describe('GridView', () => {
         [5, 7.5, 10, 12.5].map((offset, at) => ({
           row: at + 2,
           index: at + 2,
+          logicalRow: at + 3,
           offset,
           transform: `translateY(${offset}rem)`,
           height: null,
@@ -179,6 +186,7 @@ describe('GridView', () => {
       expect(view.rendered().at(-1)).toEqual({
         row: 9,
         index: 9,
+        logicalRow: 10,
         offset: 25,
         transform: 'translateY(25rem)',
         height: 2.5,
@@ -201,6 +209,14 @@ describe('GridView', () => {
       activate(9);
 
       expect(view.rendered().map((row) => row.index)).toEqual([2, 3, 4, 5, 8]);
+    });
+
+    it('numbers the data rows below the top rows (#270)', () => {
+      const { view, counts } = setUp();
+
+      counts.set({ top: 2, data: 10, bottom: 1 });
+
+      expect(view.rendered().map((row) => row.logicalRow)).toEqual([5, 6, 7, 8]);
     });
 
     it('adds nothing for an active header or a row inside the range', () => {
@@ -398,6 +414,36 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
     measuredHeaderBlock.set(5.5);
     expect(view.headerBlockHeight()).toBe(5.5);
     expect(view.pageTarget(1, 1)).toBe(7);
+  });
+
+  it('measures the body in view below the header block (#270)', () => {
+    const { view, measuredHeaderBlock } = setUp();
+
+    measuredHeaderBlock.set(5.5);
+
+    expect(view.bodyInView()).toBe(19.5);
+  });
+
+  it('pages one base row in a host shorter than the header and one row (#270)', () => {
+    const { view, viewportHeight } = setUp();
+
+    viewportHeight.set(4);
+
+    expect(view.bodyInView()).toBeLessThan(2.5);
+    expect(view.pageTarget(1, 1)).toBe(2);
+  });
+
+  it('pages within a pinned section, and from it into the data rows (#270)', () => {
+    const { view, counts } = setUp();
+
+    counts.set({ top: 2, data: 10, bottom: 1 });
+
+    // A page is 19.4375 rem: from above the data it lands on data row 7, logical row 9;
+    // from below it, on data row 4, logical row 6.
+    expect(view.pageTarget(1, 1)).toBe(9);
+    expect(view.pageTarget(13, -1)).toBe(6);
+    expect(view.pageTarget(13, 1)).toBe(13);
+    expect(view.pageTarget(1, -1)).toBe(1);
   });
 
   it('counts at least one row per page', () => {

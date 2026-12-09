@@ -23,7 +23,8 @@ import {
 } from '@angular/core';
 import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
-import { CellFocus, GridPosition } from '../core/logic/grid-navigation';
+import { CellFocus, GridPosition, cellFocusAt } from '../core/logic/grid-navigation';
+import { dataIndexOf, lastRow } from '../core/logic/row-sections';
 import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { hasCtrlMetaOrAlt } from '../core/logic/key-modifiers';
 import { WjGridResolvedColumn } from '../core/logic/resolve-column';
@@ -448,9 +449,9 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.loading() ? 'loading' : 'empty';
   });
 
-  /** The header rows, and the data rows when there are any. */
+  /** The header rows, and the rows of every section when there are any (#270). */
   protected readonly ariaRowCount = computed(
-    () => this.headerRowCount() + (this.state() === 'rows' ? this.rowModel.items().length : 0),
+    () => this.headerRowCount() + (this.state() === 'rows' ? lastRow(this.rowModel.counts()) : 0),
   );
 
   /** The texts in use, for the template and the column chooser. */
@@ -515,7 +516,7 @@ export class WjGrid<T = unknown> implements OnInit {
     ...this.dom,
     injector: this.injector,
     state: this.state,
-    rowKeys: this.rowModel.keys,
+    rowKeys: this.rowModel.sectionKeys,
     columnModel: this.columnModel,
     gestures: this.gestures,
     cellTooltip: this.cellTooltip,
@@ -638,6 +639,7 @@ export class WjGrid<T = unknown> implements OnInit {
     pinLayout: this.columnModel.pinLayout,
     solvedWidths: this.columnModel.solvedWidths,
     movingIds: this.columnModel.movingIds,
+    counts: this.rowModel.counts,
   });
   private readonly router = new KeyRouter({
     ownFocusTarget: (target) => this.ownFocusTarget(target),
@@ -672,10 +674,10 @@ export class WjGrid<T = unknown> implements OnInit {
     host: this.host,
     layout: this.rowLayout,
     rootFontSize: this.rootFontSize,
-    bodyHeight: () => this.viewportRem() - this.headerBlockHeight(),
+    bodyHeight: () => this.view.bodyInView(),
     activeIndex: () => {
       const active = this.focus.active();
-      return active?.kind === 'cell' ? active.row - 1 : -1;
+      return active?.kind === 'cell' ? dataIndexOf(active.place, this.rowModel.counts()) : -1;
     },
     scrolled: () => this.onScroll(),
     growWithRows: this.growWithRows,
@@ -931,14 +933,8 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   private activeAt({ row, column }: GridPosition): CellFocus {
-    return {
-      kind: 'cell',
-      row,
-      column,
-      rowKey: row > 0 ? this.rowModel.keys()[row - 1] : null,
-      columnId: this.columnModel.resolved()[column].id,
-      mode: 'navigation',
-    };
+    const ids = this.columnModel.resolved().map((resolved) => resolved.id);
+    return cellFocusAt(row, column, this.rowModel.sectionKeys(), ids, 'navigation');
   }
 
   /** The cell of this grid that contains `target`, ignoring the cells of a nested grid. */

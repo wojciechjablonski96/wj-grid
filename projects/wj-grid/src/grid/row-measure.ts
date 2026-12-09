@@ -20,9 +20,12 @@ export interface RowMeasureInputs {
   readonly host: HTMLElement;
   readonly layout: Pick<RowLayout<unknown>, 'mode' | 'measured' | 'offsetOf' | 'indexAt'>;
   readonly rootFontSize: Signal<number>;
-  /** The height of the body in view: the box that scrolls, less the header rows. */
+  /** The height of the data rows in view: the box that scrolls, less the blocks that stick. */
   readonly bodyHeight: () => number;
-  /** The active row's index in the displayed rows, negative when no data row is active. */
+  /**
+   * The index in the data rows of the row that stands for the active cell (`dataIndexOf`):
+   * negative on the header or a top row.
+   */
   readonly activeIndex: () => number;
   /** Reads the scroll position again, after the measure moved it. */
   readonly scrolled: () => void;

@@ -169,7 +169,7 @@ function keyOnGroup(
   }
 }
 
-/** Ctrl+End goes to the last cell of the last data row, as from any cell; other keys are left. */
+/** Ctrl+End goes to the last cell of the last row, as from any cell; other keys are left. */
 function ctrlKeyOnGroup(key: string, dims: GridDims): GridPosition | null {
   return key === 'End' ? { row: dims.rowCount, column: dims.columnCount - 1 } : null;
 }
