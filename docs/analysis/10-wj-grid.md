@@ -148,7 +148,8 @@ Everything about the shape of the columns.
 
 ### Phase 3: scale
 
-- Column virtualisation for wide grids.
+- Column virtualisation for wide grids (#267, design in
+  `docs/designs/wj-grid-267-column-virtualisation.md`); done.
 - Variable and content-based row height, with measured cache; text that wraps in cells and in
   headers (header height follows the longest label, for translations and 200 % font size)
   (#268, design in `docs/designs/wj-grid-268-row-height.md`); done.
@@ -156,7 +157,8 @@ Everything about the shape of the columns.
   for short tables inside a page (opt-in `growWithRows`, the layout for small data sets such as
   Rota's members list; #268); done, with a dev warning above 1000 rows.
 - Pagination (client side) as a separate component bound to the grid, plus "load more".
-- Sticky and pinned rows (top and bottom), for totals and headers of sections.
+- Pinned rows at the top and the bottom, for totals and targets, drawn with the grid's columns
+  and reachable with the keyboard (#270, design in `docs/designs/wj-grid-270-pinned-rows.md`).
 - Card layout per row on narrow widths (#328), from an app template, once rows can be
   content-sized; split from #259.
 - Benchmarks against the quality bar, and fixes.
@@ -204,7 +206,8 @@ Everything about the shape of the columns.
 ### Phase 8: row structures
 
 - Row grouping by one or more columns, with expand/collapse, group rows, and aggregation
-  (sum, count, min, max, average, custom) shown on group and footer rows.
+  (sum, count, min, max, average, custom) shown on group and footer rows; group rows that stick
+  while their section scrolls (sticky section headers, split from #270).
 - Tree data (rows with a parent path) and lazy-loaded children.
 - Selection over groups and trees: selecting a group or parent selects its children (and shows a
   partial state when only some are selected), and "select all" honours the active filter; both
