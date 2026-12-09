@@ -26,9 +26,13 @@ function setUp(rows: readonly Row[] | Signal<readonly Row[]> = ROWS) {
   const rowsInput = signal<readonly Row[] | Signal<readonly Row[]>>(rows);
   const sort = signal<readonly WjGridSortKey[]>([]);
   const sortableIds = signal<ReadonlySet<string>>(new Set(['name', 'age']));
+  const top = signal<readonly Row[] | Signal<readonly Row[]>>([]);
+  const bottom = signal<readonly Row[] | Signal<readonly Row[]>>([]);
   const model = new RowModel<Row>(
     {
       rows: rowsInput,
+      pinnedTopRows: top,
+      pinnedBottomRows: bottom,
       rowKey: (row) => row.id,
       sort,
       columns: signal(COLUMNS),
@@ -37,7 +41,7 @@ function setUp(rows: readonly Row[] | Signal<readonly Row[]> = ROWS) {
     },
     'grid-1',
   );
-  return { model, rowsInput, sort, sortableIds };
+  return { model, rowsInput, sort, sortableIds, top, bottom };
 }
 
 describe('RowModel', () => {
@@ -96,5 +100,46 @@ describe('RowModel', () => {
     expect(model.secondaryKeys()).toEqual([
       { id: 'grid-1-sort-name', text: 'sort key 2, descending' },
     ]);
+  });
+
+  describe('pinned rows (#270)', () => {
+    const TARGET: Row = { id: -2, name: 'Target', age: 0 };
+    const TOTAL: Row = { id: -1, name: 'Total', age: 96 };
+
+    it('runs the logical rows on across the sections, pinned rows in input order', () => {
+      const { model, top, bottom, sort } = setUp();
+      top.set([TARGET]);
+      bottom.set(signal<readonly Row[]>([TOTAL]));
+      sort.set([{ columnId: 'age', direction: 'asc' }]);
+
+      expect(model.topRows()).toEqual([{ item: TARGET, key: -2, index: 0, logicalRow: 1 }]);
+      expect(model.bottomRows()).toEqual([{ item: TOTAL, key: -1, index: 0, logicalRow: 5 }]);
+      expect(model.sectionKeys()).toEqual({ top: [-2], data: [3, 1, 2], bottom: [-1] });
+      expect(model.pinnedItems()).toEqual([TARGET, TOTAL]);
+    });
+
+    it('gives no new counts while the number of rows stays the same', () => {
+      const { model, bottom } = setUp();
+      bottom.set([TOTAL]);
+      const counts = model.counts();
+
+      bottom.set([{ ...TOTAL, age: 1 }]);
+
+      expect(model.counts()).toBe(counts);
+      expect(counts).toEqual({ top: 0, data: 3, bottom: 1 });
+    });
+
+    it('shows no pinned rows while there are no data rows (D2)', () => {
+      const { model, rowsInput, top, bottom } = setUp();
+      top.set([TARGET]);
+      bottom.set([TOTAL]);
+
+      rowsInput.set([]);
+
+      expect(model.topRows()).toEqual([]);
+      expect(model.bottomRows()).toEqual([]);
+      expect(model.pinnedItems()).toEqual([]);
+      expect(model.counts()).toEqual({ top: 0, data: 0, bottom: 0 });
+    });
   });
 });

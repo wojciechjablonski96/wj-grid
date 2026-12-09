@@ -67,6 +67,7 @@ describe('RowMeasure (#268, D6 to D8)', () => {
     const layout = new RowLayout<string>({
       items: signal(keys),
       keys: signal(keys),
+      pinnedItems: signal([]),
       contentSized,
       baseRowHeight: signal(ROW),
       rowMinHeight: signal(undefined),

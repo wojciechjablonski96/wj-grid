@@ -15,6 +15,7 @@ function setUp(items: readonly Row[], rowMinHeight?: RowMinHeight<Row>, contentS
   const keysRead = vi.fn();
   const inputs = {
     items: itemsInput,
+    pinnedItems: signal<readonly Row[]>([]),
     keys: computed(() => {
       keysRead();
       return itemsInput().map((row) => row.id);
@@ -221,6 +222,46 @@ describe('RowLayout', () => {
       const given = setUp(rows(30, { 3: 6 }), byHeight);
       given.growWithRows.set(true);
       expect(given.layout.range()).toEqual({ first: 0, end: 30 });
+    });
+  });
+
+  describe('pinned rows (#270)', () => {
+    const TOTAL: Row = { id: -1, height: 5 };
+
+    it('gives each pinned row the base height without rowMinHeight', () => {
+      const { layout, pinnedItems } = setUp(rows(3));
+      pinnedItems.set([TOTAL]);
+
+      expect(layout.pinnedMinHeights().get(TOTAL)).toBe(2);
+    });
+
+    it('gives each pinned row its rowMinHeight, at least the base height', () => {
+      const low: Row = { id: -2, height: 1 };
+      const { layout, pinnedItems } = setUp(rows(3), byHeight);
+      pinnedItems.set([TOTAL, low]);
+
+      expect(layout.pinnedMinHeights().get(TOTAL)).toBe(5);
+      expect(layout.pinnedMinHeights().get(low)).toBe(2);
+    });
+
+    it('calls rowMinHeight again only for a new pinned object', () => {
+      const calls = vi.fn(byHeight);
+      const { layout, items, pinnedItems } = setUp(rows(3), calls);
+      pinnedItems.set([TOTAL]);
+      layout.pinnedMinHeights();
+      layout.total();
+      calls.mockClear();
+
+      items.set(rows(4));
+      pinnedItems.set([TOTAL]);
+      layout.pinnedMinHeights();
+      expect(calls).not.toHaveBeenCalledWith(TOTAL);
+
+      const next = { ...TOTAL };
+      pinnedItems.set([next]);
+      layout.pinnedMinHeights();
+      expect(calls).toHaveBeenCalledWith(next);
+      expect(calls.mock.calls.filter(([row]) => row.id === -1)).toHaveLength(1);
     });
   });
 });

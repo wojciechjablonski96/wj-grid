@@ -127,6 +127,8 @@ export interface WjGridColumn<T> {
    * Escape (or F2 again) returns to the cell. A click on a widget enters the cell too. A key the
    * content handles itself is kept by calling `preventDefault()` on its `keydown`. In rows
    * sized by their content, a cell taller than one line sets its row's height only with `wrap`.
+   * It also draws the pinned rows (`pinnedTopRows`, `pinnedBottomRows`): check the row when they
+   * need other content, such as no actions on a totals row.
    */
   readonly cell?: TemplateRef<WjGridCellContext<T>>;
   /** Alignment of header and cells; numbers default to `end`, the rest to `start`. */

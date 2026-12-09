@@ -1,6 +1,7 @@
 import { Signal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WJ_GRID_EN } from '../core/i18n/wj-grid-texts';
+import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { MockInstance } from 'vitest';
@@ -46,7 +47,7 @@ function inputsWith(
     ariaLabel: signal('People'),
     ariaLabelledby: signal(undefined),
     initialState: signal(undefined),
-    keys: signal([0]),
+    sectionKeys: signal<RowKeys>({ top: [], data: [0], bottom: [] }),
     resolved: signal([resolveColumn(NAME, 'en-US', WJ_GRID_EN.texts)]),
     alwaysShown: signal('name'),
     groupRows: signal([]),
@@ -96,6 +97,25 @@ describe('warnInDevMode widths (ADR-0007)', () => {
     expect(warnings('outside its bounds')).toEqual([
       'wj-grid: column "name" has a width outside its bounds; it is clamped.',
     ]);
+  });
+});
+
+describe('warnInDevMode duplicate row keys (#270)', () => {
+  it('warns once per section of keys repeated within it, not of keys shared across sections', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const sectionKeys = signal<RowKeys>({ top: [-1], data: [-1, 1], bottom: [-1] });
+    TestBed.runInInjectionContext(() => warnInDevMode({ ...inputsWith(signal({})), sectionKeys }));
+    TestBed.tick();
+    sectionKeys.set({ top: [-1], data: [1, 1], bottom: [-1, -1] });
+    TestBed.tick();
+    sectionKeys.set({ top: [-1], data: [2, 2], bottom: [-2, -2] });
+    TestBed.tick();
+
+    expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
+      'wj-grid: duplicate row keys in rows; set a unique rowId.',
+      'wj-grid: duplicate row keys in pinnedBottomRows; set a unique rowId.',
+    ]);
+    vi.restoreAllMocks();
   });
 });
 

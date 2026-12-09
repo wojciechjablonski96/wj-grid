@@ -23,6 +23,9 @@ import type { RowLayout } from './row-layout';
  */
 const HEADER_MIN_HEIGHT = 3.0625;
 
+/** What the body shows: the rows, or the error, loading or empty state in their place. */
+export type BodyState = 'empty' | 'error' | 'rows' | 'loading';
+
 /** What a shown header binds besides its column and size. */
 export interface HeaderView {
   /** Its alignment, as `justify-content`. */
@@ -144,6 +147,12 @@ export interface GridViewInputs<T> {
   readonly viewportHeight: Signal<number>;
   /** The measured height of the header rows in rem, 0 until measured: labels wrap (#268, D10). */
   readonly measuredHeaderBlock: Signal<number>;
+  /** The measured height of the top rows in rem, 0 until measured: rows wrap (#270, § 6). */
+  readonly measuredTopRows: Signal<number>;
+  /** The measured height of the bottom rows in rem, 0 until measured. */
+  readonly measuredBottomRows: Signal<number>;
+  /** What the body shows: pinned rows are drawn with the data rows only. */
+  readonly state: Signal<BodyState>;
   /**
    * The height of the grid shown in the page in rem, read when a Page key is pressed; null while
    * the grid scrolls its own rows. Set when the grid grows with its rows (#268, D9).
@@ -378,6 +387,28 @@ export class GridView<T> implements ViewMetrics {
   );
 
   /**
+   * The height of the top rows in rem, 0 when none are drawn: one row of the density each, more
+   * as measured (#270, § 6).
+   */
+  readonly topRowsHeight = computed(() =>
+    this.pinnedHeight(this.inputs.counts().top, this.inputs.measuredTopRows()),
+  );
+
+  /** The height of the bottom rows in rem, 0 when none are drawn. */
+  readonly bottomRowsHeight = computed(() =>
+    this.pinnedHeight(this.inputs.counts().bottom, this.inputs.measuredBottomRows()),
+  );
+
+  /**
+   * What stays at the top while the data rows scroll, in rem: the header rows and the top rows.
+   * The scroll padding at the top, so a row scrolled into view is never under it.
+   */
+  readonly topBlockHeight = computed(() => this.headerBlockHeight() + this.topRowsHeight());
+
+  /** What stays at the bottom while the data rows scroll, in rem: the bottom rows. */
+  readonly bottomBlockHeight = computed(() => this.bottomRowsHeight());
+
+  /**
    * The rows to render, in data order: the rows in view, plus the active row when it is outside
    * them, so the element that holds focus is never destroyed by scrolling.
    */
@@ -397,9 +428,11 @@ export class GridView<T> implements ViewMetrics {
 
   /**
    * The height of the data rows in view, in rem: the box that scrolls, less the blocks that stay
-   * above and below them. Until the pinned blocks exist, the header block only (#270).
+   * above and below them (#270, § 6).
    */
-  readonly bodyInView = computed(() => this.inputs.viewportHeight() - this.headerBlockHeight());
+  readonly bodyInView = computed(
+    () => this.inputs.viewportHeight() - this.topBlockHeight() - this.bottomBlockHeight(),
+  );
 
   /**
    * The space above the first row in view, in rem, for rows of given heights, which sit one
@@ -467,6 +500,14 @@ export class GridView<T> implements ViewMetrics {
     }
     const column = this.inputs.resolved()[Number(cell.dataset['col'])];
     return column ? { header: column.header, description: descriptionOf(column.source) } : null;
+  }
+
+  /** The height of `count` pinned rows: at least one row of the density each, as measured. */
+  private pinnedHeight(count: number, measured: number): number {
+    if (this.inputs.state() !== 'rows' || count === 0) {
+      return 0;
+    }
+    return Math.max(count * this.inputs.baseRowHeight(), measured);
   }
 
   private headerView(

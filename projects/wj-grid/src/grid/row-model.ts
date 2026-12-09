@@ -1,12 +1,13 @@
 import { Signal, computed, isSignal } from '@angular/core';
-import { RowKeys, countsOf } from '../core/logic/grid-navigation';
+import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
-import type { RowCounts } from '../core/logic/row-sections';
+import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
 import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
 import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
+import type { PinnedRowEntry } from './pinned-row-entry';
 
 /** Joins sort keys into one string; a character no id is expected to contain. */
 const KEY_SEPARATOR = '\u0000';
@@ -28,6 +29,16 @@ function sortColumnsOf<T>(
   return sortColumns;
 }
 
+/** A list input, or a signal of one, as the list. */
+function unwrap<T>(input: readonly T[] | Signal<readonly T[]>): readonly T[] {
+  return isSignal(input) ? input() : input;
+}
+
+/** Whether two counts are equal number by number. */
+function sameCounts(a: RowCounts, b: RowCounts): boolean {
+  return a.top === b.top && a.data === b.data && a.bottom === b.bottom;
+}
+
 /** The effective keys as one string, to compare two sorts by value. */
 function sortSignature(keys: readonly WjGridSortKey[]): string {
   return keys.map((key) => `${key.columnId}:${key.direction}`).join(KEY_SEPARATOR);
@@ -36,6 +47,10 @@ function sortSignature(keys: readonly WjGridSortKey[]): string {
 /** What {@link RowModel} reads: inputs, the sort and the columns. */
 export interface RowModelInputs<T> {
   readonly rows: Signal<readonly T[] | Signal<readonly T[]>>;
+  /** The rows pinned at the top, below the header (#270). */
+  readonly pinnedTopRows: Signal<readonly T[] | Signal<readonly T[]>>;
+  /** The rows pinned at the bottom (#270). */
+  readonly pinnedBottomRows: Signal<readonly T[] | Signal<readonly T[]>>;
   /** A row's identity: its `rowId`, else the row itself. */
   readonly rowKey: (row: T) => unknown;
   readonly sort: Signal<readonly WjGridSortKey[]>;
@@ -45,15 +60,13 @@ export interface RowModelInputs<T> {
 }
 
 /**
- * The rows as the grid shows them: sorted by the effective keys, with their keys; where they sit
- * is `RowLayout`'s. It reads the `sort` model and never writes it (`GridSorting` does).
+ * The rows as the grid shows them: the data rows sorted by the effective keys, the pinned rows in
+ * input order, each with its key; where the data rows sit is `RowLayout`'s. It reads the `sort`
+ * model and never writes it (`GridSorting` does).
  */
 export class RowModel<T> {
   /** The rows in input order. */
-  private readonly source = computed(() => {
-    const rows = this.inputs.rows();
-    return isSignal(rows) ? rows() : rows;
-  });
+  private readonly source = computed(() => unwrap(this.inputs.rows()));
 
   /**
    * The keys that take effect, compared by value: a new but equal `sort`, or a key without effect
@@ -103,11 +116,41 @@ export class RowModel<T> {
   /** The key of each displayed row, in displayed order. */
   readonly keys = computed(() => this.items().map((row) => this.inputs.rowKey(row)));
 
-  /** The row keys of each section; no rows are pinned yet (#270). */
-  readonly sectionKeys = computed<RowKeys>(() => ({ top: [], data: this.keys(), bottom: [] }));
+  /** The rows pinned at the top, none while there are no data rows (#270, D2). */
+  private readonly topItems = computed(() =>
+    this.items().length === 0 ? [] : unwrap(this.inputs.pinnedTopRows()),
+  );
 
-  /** How many rows each section holds. */
-  readonly counts = computed<RowCounts>(() => countsOf(this.sectionKeys()));
+  /** The rows pinned at the bottom, none while there are no data rows (#270, D2). */
+  private readonly bottomItems = computed(() =>
+    this.items().length === 0 ? [] : unwrap(this.inputs.pinnedBottomRows()),
+  );
+
+  /** Every pinned row, top then bottom: the rows `RowLayout` gives their least height. */
+  readonly pinnedItems = computed(() => [...this.topItems(), ...this.bottomItems()]);
+
+  /** How many rows each section holds, compared by value: an unchanged count is no change. */
+  readonly counts = computed<RowCounts>(
+    () => ({
+      top: this.topItems().length,
+      data: this.items().length,
+      bottom: this.bottomItems().length,
+    }),
+    { equal: sameCounts },
+  );
+
+  /** The top rows as the template renders them. */
+  readonly topRows = computed(() => this.entriesOf('top', this.topItems()));
+
+  /** The bottom rows as the template renders them. */
+  readonly bottomRows = computed(() => this.entriesOf('bottom', this.bottomItems()));
+
+  /** The row keys of each section, for focus and dev warnings. */
+  readonly sectionKeys = computed<RowKeys>(() => ({
+    top: this.topRows().map((entry) => entry.key),
+    data: this.keys(),
+    bottom: this.bottomRows().map((entry) => entry.key),
+  }));
 
   /** The sort as the header shows it: each sorted column's direction and position (1-based). */
   readonly sortState = computed(
@@ -138,4 +181,14 @@ export class RowModel<T> {
     private readonly inputs: RowModelInputs<T>,
     private readonly idPrefix: string,
   ) {}
+
+  private entriesOf(section: RowSection, items: readonly T[]): PinnedRowEntry<T>[] {
+    const counts = this.counts();
+    return items.map((item, index) => ({
+      item,
+      key: this.inputs.rowKey(item),
+      index,
+      logicalRow: rowOf(section, index, counts),
+    }));
+  }
 }

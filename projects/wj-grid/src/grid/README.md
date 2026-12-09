@@ -16,7 +16,9 @@ move preview, built and forwarded by `ColumnModel`), `RowModel` (`row-model.ts`:
 shown and the sort state), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
-`MeasuredRow` directive in `measured-row.ts`, #268), each with its unit spec; `shownHeight`
+`MeasuredRow` directive in `measured-row.ts`, #268), each with its unit spec; `BlockHeight`
+(`block-height.ts`: the `wjBlockHeight` directive, the height of a pinned rowgroup, #270) and
+`PinnedRowEntry` (`pinned-row-entry.ts`: a pinned row as the template renders it, #270); `shownHeight`
 (`shown-height.ts`: the part of a grid that grows with its rows the page shows, for its page
 size, #268); `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole grid
 with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` builds rows;
@@ -52,14 +54,16 @@ Behaviour that must not move:
   are swapped.
 - The custom `equal` functions stay as they are: `sameLayout`, `samePinLayout`, `sameWidths` and
   `sameHeaderPlan` in
-  `column-model.ts`, the sort signature and the visible range in `row-model.ts`, and the
+  `column-model.ts`, the sort signature, the section counts and the visible range in
+  `row-model.ts`, and the
   scrolling run, the column range, the kept ids and `sameBodyColumns` in `column-window.ts`. They stop
   a change that gives the same result from rendering again.
 
 ## Side Effects
 
 - `WjGrid` registers the host listeners (keys, pointer, focus, scroll, context menu), a
-  `ResizeObserver` on the host and the `afterRenderEffect` that syncs focus.
+  `ResizeObserver` on the host and the `afterRenderEffect` that syncs focus. Each pinned
+  rowgroup has a `ResizeObserver` of its own, through `wjBlockHeight` (#270).
 - `ColumnModel` writes `widths`, `order`, `visibility`, `pinning` and `openColumnGroups`.
   `GridSorting`, built here, writes `sort`. After each write for a user action both call
   `written()`, which queues one `stateChange` per task: a new writer of a model must call it too,

@@ -37,11 +37,12 @@ import type { WjGridState } from '../core/model/wj-grid-state';
 import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/model/wj-grid-api';
-import { GridView } from './grid-view';
+import { type BodyState, GridView } from './grid-view';
 import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
 import { GridState } from './grid-state';
 import { RowModel } from './row-model';
+import { BlockHeight } from './block-height';
 import { MeasuredRow } from './measured-row';
 import { RowLayout } from './row-layout';
 import { RowMeasure } from './row-measure';
@@ -112,14 +113,25 @@ let nextGridId = 0;
  *
  * States are content slots: project an element with `wjGridEmpty`, `wjGridLoading` or
  * `wjGridError` and the grid shows it when it applies. All three are created with the grid, shown
- * or not. `rowClass` and `cellClass` add classes you style from global styles; striping and hover
+ * or not.
+ *
+ * `pinnedTopRows` and `pinnedBottomRows` stay below the header and at the bottom while the data
+ * rows scroll: targets, totals. They take the same columns and keyboard, are never sorted, and are
+ * drawn only while the grid has data rows.
+ *
+ * `rowClass` and `cellClass` add classes you style from global styles; striping and hover
  * use component styles of low weight, so a class selector there wins (docs/analysis/10-wj-grid.md).
  */
 @Component({
   selector: 'wj-grid',
-  imports: [NgTemplateOutlet, MeasuredRow, WjGridColumnChooser, WjGridHeaderMenu],
+  imports: [NgTemplateOutlet, BlockHeight, MeasuredRow, WjGridColumnChooser, WjGridHeaderMenu],
   templateUrl: './wj-grid.html',
-  styleUrls: ['./wj-grid.scss', './wj-grid-sort.scss', './wj-grid-groups.scss'],
+  styleUrls: [
+    './wj-grid.scss',
+    './wj-grid-sort.scss',
+    './wj-grid-groups.scss',
+    './wj-grid-pinned-rows.scss',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     // The scrolling box is never a Tab stop of its own (Chromium makes one of a scroll container
@@ -137,8 +149,10 @@ let nextGridId = 0;
     '[class.content-rows]': "rowLayout.mode() === 'content'",
     // As tall as its rows: the page scrolls, not the grid (#268, D9).
     '[class.grow-with-rows]': 'growWithRows()',
-    // Keeps a revealed cell below the sticky header rows (WCAG 2.4.11).
-    '[style.scroll-padding-top.rem]': 'headerBlockHeight()',
+    // Keeps a revealed cell clear of the stuck blocks: the header and top rows, the bottom rows
+    // (WCAG 2.4.11).
+    '[style.scroll-padding-top.rem]': 'topBlockHeight()',
+    '[style.scroll-padding-bottom.rem]': 'bottomBlockHeight()',
     // ... and beside the stuck columns, never under them.
     '[style.scroll-padding-inline-start.rem]': 'columnModel.pinLayout().start',
     '[style.scroll-padding-inline-end.rem]': 'columnModel.pinLayout().end',
@@ -169,6 +183,17 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** The rows: an array, or a signal of one. */
   readonly rows = input.required<readonly T[] | Signal<readonly T[]>>();
+
+  /**
+   * Rows that stay at the top, below the header, while the data rows scroll: a row of targets, of
+   * the previous period. Drawn with the same columns, in this order, never sorted, and only while
+   * the grid has data rows. Keep them few: they are always rendered and take height from the data
+   * rows. Give them keys with `rowId`, so a focused cell stays when the list is replaced.
+   */
+  readonly pinnedTopRows = input<readonly T[] | Signal<readonly T[]>>([]);
+
+  /** Rows that stay at the bottom while the data rows scroll, such as totals. As `pinnedTopRows`. */
+  readonly pinnedBottomRows = input<readonly T[] | Signal<readonly T[]>>([]);
 
   /**
    * The identity of a row, stable across updates, so a row keeps its focus and its place when the
@@ -287,13 +312,16 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The user can pin columns: the grid reads `pinning`. Off by default (declared sides only). */
   readonly pinColumns = input(false, { transform: booleanAttribute });
 
-  /** CSS classes for a row, from the row and its index in the displayed order. */
+  /**
+   * CSS classes for a row, from the row and its index in the displayed order. A pinned row gets
+   * its index in its own section.
+   */
   readonly rowClass = input<(row: T, index: number) => WjGridClass>();
 
   /**
-   * CSS classes for a cell, from its value, its row and its column. `WjGridCellContext.column`
-   * and the `cellClass` column argument are the effective column; identity with the declared
-   * column is not guaranteed.
+   * CSS classes for a cell, from its value, its row and its column; pinned rows' cells too.
+   * `WjGridCellContext.column` and the `cellClass` column argument are the effective column;
+   * identity with the declared column is not guaranteed.
    */
   readonly cellClass = input<(value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass>();
 
@@ -338,6 +366,10 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly contentWidth = signal(0);
   /** The header rows' border-box height in px, from the resize observer; 0 until measured. */
   private readonly headerBlockPx = signal(0);
+  /** The top rows' rowgroup border-box height in px, from `wjBlockHeight`; 0 until measured. */
+  protected readonly topRowsPx = signal(0);
+  /** The bottom rows' rowgroup border-box height in px, as `topRowsPx`. */
+  protected readonly bottomRowsPx = signal(0);
 
   /**
    * The last pointer pressed on the grid was a finger. Set by every press, before the
@@ -396,6 +428,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly rowModel = new RowModel<T>(
     {
       rows: this.rows,
+      pinnedTopRows: this.pinnedTopRows,
+      pinnedBottomRows: this.pinnedBottomRows,
       rowKey: (row) => this.rowKey(row),
       sort: this.sort,
       columns: this.columns,
@@ -412,6 +446,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly rowLayout = new RowLayout<T>({
     items: this.rowModel.items,
     keys: this.rowModel.keys,
+    pinnedItems: this.rowModel.pinnedItems,
     // Columns hidden by `hideBelow` are not resolved: their text never sizes a row.
     contentSized: computed(() => this.columnModel.resolved().some((column) => column.source.wrap)),
     baseRowHeight: this.baseRowHeight,
@@ -439,7 +474,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return target?.kind === 'group' ? target.key : null;
   });
 
-  protected readonly state = computed<'empty' | 'error' | 'rows' | 'loading'>(() => {
+  protected readonly state = computed<BodyState>(() => {
     if (this.error()) {
       return 'error';
     }
@@ -633,6 +668,9 @@ export class WjGrid<T = unknown> implements OnInit {
     baseRowHeight: this.baseRowHeight,
     viewportHeight: this.viewportRem,
     measuredHeaderBlock: computed(() => this.headerBlockPx() / this.rootFontSize()),
+    measuredTopRows: computed(() => this.topRowsPx() / this.rootFontSize()),
+    measuredBottomRows: computed(() => this.bottomRowsPx() / this.rootFontSize()),
+    state: this.state,
     shownHeight: () => (this.growWithRows() ? shownHeight(this.host) / this.rootFontSize() : null),
     gridId: this.gridId,
     headerPlan: this.columnModel.headerPlan,
@@ -663,8 +701,10 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly headerHeight = this.view.headerHeight;
   /** The number of header rows, for the ARIA row indexes. */
   protected readonly headerRowCount = this.view.headerRowCount;
-  /** The height of all the header rows in rem. */
-  protected readonly headerBlockHeight = this.view.headerBlockHeight;
+  /** The header rows and the top rows, in rem: the scroll padding at the top (#270). */
+  protected readonly topBlockHeight = this.view.topBlockHeight;
+  /** The bottom rows, in rem: the scroll padding at the bottom (#270). */
+  protected readonly bottomBlockHeight = this.view.bottomBlockHeight;
   /** The rows to render, in data order. */
   protected readonly rendered = this.view.rendered;
   protected readonly bodyPadding = this.view.bodyPadding;
@@ -763,6 +803,8 @@ export class WjGrid<T = unknown> implements OnInit {
       // Runs again when the rows, the columns or the state change the DOM under the active cell.
       this.columnModel.resolved();
       this.rendered();
+      this.rowModel.topRows();
+      this.rowModel.bottomRows();
       this.state();
       // Reads the active cell too.
       this.focus.sync();
@@ -778,7 +820,7 @@ export class WjGrid<T = unknown> implements OnInit {
         ariaLabel: this.ariaLabel,
         ariaLabelledby: this.ariaLabelledby,
         initialState: this.initialState,
-        keys: this.rowModel.keys,
+        sectionKeys: this.rowModel.sectionKeys,
         items: this.rowModel.items,
         rowMinHeight: this.rowMinHeight,
         baseRowHeight: this.baseRowHeight,

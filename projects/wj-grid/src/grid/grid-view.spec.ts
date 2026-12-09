@@ -8,7 +8,7 @@ import type { RowCounts } from '../core/logic/row-sections';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
-import { GridView } from './grid-view';
+import { type BodyState, GridView } from './grid-view';
 import type { RowLayoutMode } from './row-layout';
 
 type SortState = ReadonlyMap<string, { direction: WjGridSortDirection; position: number }>;
@@ -65,6 +65,9 @@ function setUp(heights?: readonly number[]) {
   const menuOn = signal<ReadonlySet<string>>(new Set(['name', 'age']));
   const viewportHeight = signal(25);
   const measuredHeaderBlock = signal(0);
+  const measuredTopRows = signal(0);
+  const measuredBottomRows = signal(0);
+  const state = signal<BodyState>('rows');
   const plan = signal<HeaderPlan>(NO_HEADER_PLAN);
   const pins = signal<PinLayout>(NO_PIN_LAYOUT);
   const movingIds = signal<ReadonlySet<string>>(new Set());
@@ -84,6 +87,9 @@ function setUp(heights?: readonly number[]) {
     baseRowHeight: signal(ROW),
     viewportHeight,
     measuredHeaderBlock,
+    measuredTopRows,
+    measuredBottomRows,
+    state,
     gridId: 'g',
     headerPlan: plan,
     pinLayout: pins,
@@ -118,6 +124,9 @@ function setUp(heights?: readonly number[]) {
     menuOn,
     viewportHeight,
     measuredHeaderBlock,
+    measuredTopRows,
+    measuredBottomRows,
+    state,
     plan,
     pins,
     movingIds,
@@ -424,6 +433,35 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
     expect(view.bodyInView()).toBe(19.5);
   });
 
+  it('takes the pinned blocks off the body in view, at least one row each (#270, § 6)', () => {
+    const { view, counts, measuredTopRows, measuredBottomRows } = setUp();
+    counts.set({ top: 2, data: 10, bottom: 1 });
+
+    expect(view.topRowsHeight()).toBe(5);
+    expect(view.bottomRowsHeight()).toBe(2.5);
+    expect(view.topBlockHeight()).toBe(3.0625 + 5);
+    expect(view.bottomBlockHeight()).toBe(2.5);
+    expect(view.bodyInView()).toBe(25 - 3.0625 - 5 - 2.5);
+
+    // A wrapped total: the measured height.
+    measuredBottomRows.set(4);
+    measuredTopRows.set(1);
+    expect(view.bottomBlockHeight()).toBe(4);
+    expect(view.topRowsHeight()).toBe(5);
+  });
+
+  it('draws no pinned blocks outside the rows state (#270, D2)', () => {
+    const { view, counts, measuredBottomRows, state } = setUp();
+    counts.set({ top: 1, data: 10, bottom: 1 });
+    measuredBottomRows.set(4);
+
+    state.set('error');
+
+    expect(view.topRowsHeight()).toBe(0);
+    expect(view.bottomBlockHeight()).toBe(0);
+    expect(view.topBlockHeight()).toBe(view.headerBlockHeight());
+  });
+
   it('pages one base row in a host shorter than the header and one row (#270)', () => {
     const { view, viewportHeight } = setUp();
 
@@ -438,10 +476,11 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
 
     counts.set({ top: 2, data: 10, bottom: 1 });
 
-    // A page is 19.4375 rem: from above the data it lands on data row 7, logical row 9;
-    // from below it, on data row 4, logical row 6.
-    expect(view.pageTarget(1, 1)).toBe(9);
-    expect(view.pageTarget(13, -1)).toBe(6);
+    // The body in view is 25 - 3.0625 - 5 - 2.5 = 14.4375 rem, the pinned blocks off, and a page
+    // one row less: from above the data it lands on data row 4, logical row 6; from below it, on
+    // data row 7, logical row 9.
+    expect(view.pageTarget(1, 1)).toBe(6);
+    expect(view.pageTarget(13, -1)).toBe(9);
     expect(view.pageTarget(13, 1)).toBe(13);
     expect(view.pageTarget(1, -1)).toBe(1);
   });

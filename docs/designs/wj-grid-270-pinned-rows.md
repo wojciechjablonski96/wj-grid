@@ -592,14 +592,16 @@ The state slots stay where they are today, in the `.live` region outside `.table
   `aria-colindex`, `tabindex` and the column's classes and insets, as a data cell has. Pinned
   rows have no `wjMeasuredRow`: `RowMeasure` never sees their keys. Pinned rows never get
   `.odd`, and PR 2 scopes the striping rules (`wj-grid.scss`, today on `.row.odd` without a
-  parent) to `.sizer`, so an app class named `odd` from `rowClass` does not stripe a pinned
-  row either.
+  parent) to `.sizer` (`:host(.striped) .sizer > :where(.odd)`, whose weight lets the hover
+  rule after it win), so an app class named `odd` from `rowClass` does not stripe a pinned row
+  either.
 - **Rows.** `.row` has a fixed `height` today; `.pinned-row` sets `height: auto` and binds its
   `min-height` (D7). `.pinned-row .cell` takes the padding and line height of `:host(.variable-rows)
   .sizer .cell`, and not the `contain: size` of rows sized by their content, so a wrapped cell grows
   the row line by line in every row layout. Pinned rows get the hover and focus tint of data rows
-  (the selectors on `.sizer .row` extend to `.pinned-row`), pinned cells of pinned rows included
-  (`.pinned-row .cell.stuck`, which paints its own background).
+  (the selectors on `.sizer .row` extend to `.pinned-row`), pinned cells of pinned rows included:
+  a stuck cell paints the row's tint over `--wj-grid-row-base-internal`, the grid's background
+  set on `:host` and the pinned-row background set on `.pinned-rows`.
 - **Stacking.** `.stuck-top` takes today's rules of `.header-rows` (`position: sticky; top: 0;
   z-index: 1`), which leave `.header-rows`; `.pinned-rows.bottom` is `position: sticky;
   bottom: 0; z-index: 1`. `.sizer` and `.pinned-rows` get `isolation: isolate`, so the pinned
@@ -620,10 +622,10 @@ The state slots stay where they are today, in the `.live` region outside `.table
 - **Tokens** (`core/styles/_tokens.scss`, each with its comment, as the other tokens there):
   `--wj-grid-pinned-row-background` (default: the grid's background, opaque) and
   `--wj-grid-pinned-row-border-color` (default: the border colour; the line is 2 px), with light and
-  dark fallbacks in `_tokens.scss`; forced-colours rules go in `wj-grid.scss`, as for the
-  pinned-column border. They are distinct from #263's `--wj-grid-pinned-border-color`, which is for
-  pinned columns. The background also feeds the pinned cells of pinned rows (`.pinned-row
-  .cell.stuck`), which today would paint `tokens.$background`. The line is the bottom border of
+  dark fallbacks in `_tokens.scss`; forced-colours rules go next to the pinned-row rules, as for
+  the pinned-column border. They are distinct from #263's `--wj-grid-pinned-border-color`, which is for
+  pinned columns. The background also feeds the pinned cells of pinned rows, through
+  `--wj-grid-row-base-internal`; without it they would paint `tokens.$background`. The line is the bottom border of
   `.pinned-rows.top` and the top border of `.pinned-rows.bottom`, so a grid without pinned rows
   draws no line.
 
@@ -842,12 +844,12 @@ The striped sample grid under the `patterns.grid` heading of `/dev/patterns`
   `date` and `active` widen to `string | null` and `boolean | null`, which the `date` and
   `boolean` types already draw blank; `category`'s `format` returns `''` for an empty value
   instead of building an i18n key; `notes` is `''`. The actions template shows no buttons for
-  it, by identity.
+  it: pinned samples have negative ids.
 - **A toggle for a top row of targets,** labelled `patterns.gridTargets`, built the same way
   (`name` shows "Target", `patterns.gridTarget`; `amount` a fixed 1000; `id` −2).
 
 So both blocks can be tried with sorting, pinned columns, wrapped columns and a column window.
-The `gridMeasure` section gets a checkbox, `patterns.gridMeasure.pinned`, that binds one top
+The `gridMeasure` section gets a toggle, `patterns.gridMeasure.pinned`, that binds one top
 and one bottom row to the measure grid's `pinnedTopRows` and `pinnedBottomRows`, for the run
 with pinned rows; off, the run is the gate's. Its data-row selector becomes
 `.sizer > [role=row]`, so pinned rows are not counted as data rows. The four keys get English
@@ -883,8 +885,9 @@ the same.
   bound to `headerBlockHeight` (the alternative rejected for D3), accepting its one frame of
   overlap after a header resize.
 - **A wrapper between `grid` and its rowgroups.** `.stuck-top` is a generic element, which the
-  ARIA ownership rules pass through, as they pass through the host's other wrappers. An axe
-  spec and the screen-reader checks of the quality bars cover it.
+  ARIA ownership rules pass through, as they pass through the host's other wrappers. A spec
+  that walks the role tree (wj-grid has no axe dependency) and the screen-reader checks of the
+  quality bars cover it.
 - **The `CellFocus` change.** Internal only, but many specs build `CellFocus`: PR 1 makes the
   change, with `cellFocusAt` as the one builder, before any rendering change.
 - **Security.** None expected: pinned rows are values the app gives, drawn with the columns'
@@ -986,7 +989,10 @@ Every file not marked "(new)" changes.
   lists give way; `logicalRow` runs on across the top, data and bottom sections.
 - `grid/row-layout.ts` and its spec: `RowLayoutInputs.pinnedItems`, `pinnedMinHeights` (§ 4).
 - `grid/wj-grid.html`, `grid/wj-grid.scss`, `core/styles/_tokens.scss`: blocks, styles,
-  striping scoped to `.sizer`, tokens (§ 5).
+  striping scoped to `.sizer`, tokens (§ 5). The rules of `.pinned-rows` and `.pinned-row` live
+  in `grid/wj-grid-pinned-rows.scss` (new, same `@layer wj-grid`, listed after `wj-grid.scss`
+  in `styleUrls`), which keeps `wj-grid.scss` under the 8 kB component style budget, as
+  `wj-grid-sort.scss` and `wj-grid-groups.scss` do.
 - `grid/block-height.ts` and `block-height.spec.ts` (new); `grid/grid-view.ts` and its spec
   (`measuredTopRows`, `measuredBottomRows`, the heights of § 6); `grid/wj-grid.ts` (`topRowsPx`,
   `bottomRowsPx`, `scroll-padding-top`, `scroll-padding-bottom`).
@@ -1100,12 +1106,14 @@ row, place, mode, and identity or column where it matters; "the same object" mea
 - **Rendering (D2, D4, G3):** pinned rows render in their rowgroups, in order, unsorted after a
   sort; none while empty, loading with no data rows, or in error; `aria-rowcount` and every
   `aria-rowindex` follow D4; with data, pinned rows and `error` set, `aria-rowcount` counts the
-  header rows only, and focus on a total comes back to it when `error` clears; when the data
+  header rows only, and focus on a total moves to the header cell of its column and stays
+  there when `error` clears, as it does from a data row; when the data
   rows are emptied, focus on a total goes to the header.
   `fixture.debugElement.queryAll(By.directive(MeasuredRow))` finds one per rendered data row
   and none inside `.pinned-rows` (G6).
-- **Accessibility:** axe `aria-required-children` and `aria-required-parent` pass with and
-  without pinned rows.
+- **Accessibility:** a structural check of what axe's `aria-required-children` and
+  `aria-required-parent` rules test (every `row` in a `rowgroup` of the `grid`, every cell in a
+  `row`, generic wrappers only in between) passes with and without pinned rows.
 - **Columns (D10, CUJ 1, G2):** a pinned row's cells follow a resize, a move, a hide, `hideBelow`,
   a group collapse, a pin and the column window; fit to content measures a wider total.
 - **Stuck (D3):** in fixed, given and content row layouts, with the data scrolled to the

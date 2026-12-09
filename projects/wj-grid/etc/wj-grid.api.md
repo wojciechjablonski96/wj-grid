@@ -35,6 +35,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly baseRowHeight: Signal<number>;
   // (undocumented)
   protected readonly bodyPadding: Signal<number | null>;
+  protected readonly bottomBlockHeight: Signal<number>;
+  protected readonly bottomRowsPx: WritableSignal<number>;
   readonly cellClass: InputSignal<
     ((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined
   >;
@@ -61,7 +63,6 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly gridId: string;
   protected readonly groupRows: Signal<GroupRowCell[][]>;
   readonly growWithRows: InputSignalWithTransform<boolean, unknown>;
-  protected readonly headerBlockHeight: Signal<number>;
   protected readonly headerHeight: Signal<number>;
   protected readonly headerRowCount: Signal<number>;
   protected readonly headers: Signal<Map<string, HeaderView>>;
@@ -82,6 +83,8 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly openColumnGroups: ModelSignal<Readonly<Record<string, boolean>>>;
   readonly order: ModelSignal<readonly string[]>;
   readonly pinColumns: InputSignalWithTransform<boolean, unknown>;
+  readonly pinnedBottomRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
+  readonly pinnedTopRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly pinning: ModelSignal<Readonly<Record<string, WjGridPin>>>;
   protected readonly rendered: Signal<RenderedRow<T>[]>;
   readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
@@ -100,12 +103,14 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly sort: ModelSignal<readonly WjGridSortKey[]>;
   // (undocumented)
-  protected readonly state: Signal<'error' | 'rows' | 'loading' | 'empty'>;
+  protected readonly state: Signal<BodyState>;
   readonly stateChange: OutputEmitterRef<WjGridState>;
   readonly striped: InputSignalWithTransform<boolean, unknown>;
   protected tabIndexOf(row: number, column: number): number;
   protected tabIndexOfGroup(key: string): number;
   protected readonly texts: Signal<WjGridTexts>;
+  protected readonly topBlockHeight: Signal<number>;
+  protected readonly topRowsPx: WritableSignal<number>;
   protected readonly touchPointer: WritableSignal<boolean>;
   readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
   readonly widths: ModelSignal<Readonly<Record<string, number>>>;
@@ -128,6 +133,16 @@ export class WjGrid<T = unknown> implements OnInit {
       rows: {
         alias: 'rows';
         required: true;
+        isSignal: true;
+      };
+      pinnedTopRows: {
+        alias: 'pinnedTopRows';
+        required: false;
+        isSignal: true;
+      };
+      pinnedBottomRows: {
+        alias: 'pinnedBottomRows';
+        required: false;
         isSignal: true;
       };
       rowId: {

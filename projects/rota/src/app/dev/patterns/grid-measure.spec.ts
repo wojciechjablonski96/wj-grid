@@ -78,9 +78,15 @@ describe('GridMeasure', () => {
     });
     return element;
   };
+  /** A grid host: the header rows, then the data rows in the scrolled `.sizer` rowgroup. */
   const gridHost = (...rows: HTMLElement[]): HTMLElement => {
     const host = document.createElement('div');
-    host.append(...rows);
+    const sizer = document.createElement('div');
+    sizer.className = 'sizer';
+    for (const row of rows) {
+      (row.classList.contains('header') ? host : sizer).append(row);
+    }
+    host.append(sizer);
     document.body.append(host);
     return host;
   };
@@ -120,6 +126,17 @@ describe('GridMeasure', () => {
 
   it('counts the cells of the data rows only (#267)', () => {
     const host = gridHost(gridRow(true, [10, 10, 10]), gridRow(false, [10, null, 10]));
+
+    expect(measure().dataCellCount(host)).toBe(2);
+    host.remove();
+  });
+
+  it('counts no cell of a pinned row as a data cell (#270)', () => {
+    const host = gridHost(gridRow(true, [10, 10]), gridRow(false, [10, 10]));
+    const pinned = document.createElement('div');
+    pinned.className = 'pinned-rows bottom';
+    pinned.append(gridRow(false, [10, 10]));
+    host.append(pinned);
 
     expect(measure().dataCellCount(host)).toBe(2);
     host.remove();

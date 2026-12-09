@@ -56,7 +56,8 @@ What `public-api.ts` exports:
 - `WjGrid<T>` (`grid/wj-grid.ts`): selector `wj-grid`.
   - Inputs: `columns` and `rows` (required; `rows` is an array or a `Signal`), `columnGroups`
     (`WjGridColumnGroup[]`, default `[]`), `rowId`, `density`
-    (`WjGridDensity`, default `'comfortable'`), `striped`, `loading`, `error`, `reorderColumns`,
+    (`WjGridDensity`, default `'comfortable'`), `pinnedTopRows` and `pinnedBottomRows` (arrays
+    or `Signal`s, default `[]`, #270), `striped`, `loading`, `error`, `reorderColumns`,
     `pinColumns`, `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`,
     `initialState` (`WjGridState`, read once before the first render, #266).
   - Models: `sort` (`WjGridSortKey[]`, default `[]`), `widths` (rem by column id, `{}`), `order`
@@ -392,11 +393,23 @@ handle the keys inside their own popovers. The specs marked
   changes by `recoverFocus`; only `GridFocus` writes it); widgets inside cells are parked out of the Tab order by
   `core/logic/grid-widgets.ts` (original `tabindex` kept in `data-wj-grid-tabindex`, `inert` never
   used).
-- The header rows sit in one sticky `role="rowgroup"` (`.header-rows`), before the body's
-  rowgroup: the group rows of the header plan, then the leaf row. `GridView.headerRowCount`
-  (`headerPlan().rowCount`) sets `aria-rowcount` and the data rows'
-  `aria-rowindex`; `headerBlockHeight` (the count times the header row's height) sets the host's
-  `scroll-padding-top` and the page size of PageUp and PageDown.
+- The header rows sit in one `role="rowgroup"` (`.header-rows`): the group rows of the header
+  plan, then the leaf row. With the top rows' rowgroup (`.pinned-rows.top`) it forms the top
+  block, one sticky wrapper (`.stuck-top`, a generic element) before the data rows' rowgroup
+  (`.sizer`); the bottom rows' rowgroup (`.pinned-rows.bottom`) sticks after it (#270). Logical
+  rows follow visual order: 0 is the header, then the top rows, the data rows and the bottom
+  rows; `aria-rowindex` is the logical row plus `GridView.headerRowCount`
+  (`headerPlan().rowCount`), and `aria-rowcount` counts them all. `topBlockHeight` (the header
+  rows and the top rows) and `bottomBlockHeight` set the host's `scroll-padding-top` and
+  `scroll-padding-bottom`, so a revealed cell is never under a stuck block; the page distance of
+  PageUp and PageDown is the shown height less both blocks.
+- Pinned rows (#270) take the columns, the column window, the cell templates, `rowClass` (with
+  their index in their own section) and `cellClass` of the data rows, are never sorted, never
+  striped, and are drawn only while the grid has data rows (not empty, loading or in error).
+  Their heights come from `rowMinHeight` or their content, measured by `wjBlockHeight`, never
+  by `RowLayout`. Focus stays on its row's key within its own section when the rows change (a pinned
+  key may equal a data row's key), else keeps its index there, clamped; a section left empty
+  sends it to the nearest data row, or to the leaf header when there is none.
 - Column groups (#264): `order`, `visibility`, `pinning` and `widths` hold leaf column ids
   only; moving never changes a column's group, only `columns` does. The header plan and the
   widths are derived from data only, never from the DOM. Data row indices do not depend on the
@@ -408,7 +421,11 @@ handle the keys inside their own popovers. The specs marked
   mode. Amended by #449: a group cell has a header menu when some contributor offers it items
   (width items on its fragment, Move group, Columns…), opened by its glyph or the menu keys.
 - `nextCell`: logical row 0 is the header; arrows clamp and never wrap, Left/Right swap in RTL;
-  Alt+key is left to the content; PageUp never goes from a data row to the header.
+  Alt+key is left to the content; PageUp never goes from a data row to the header. Arrows cross
+  the sections; Ctrl+End goes to the last cell of the last row, a bottom row when there is one.
+  Page keys move through the data rows only: PageDown from the header or a top row lands as
+  from the header, PageUp from a bottom row one page above the end of the data, and neither
+  leaves the data rows for a pinned row.
 - The always-shown column (`alwaysShown`: the first `rowHeader` column, else the first declared
   column) is never hidden; `hideBelow` hides a column below a grid width, then `visibility`
   applies.
@@ -418,7 +435,8 @@ handle the keys inside their own popovers. The specs marked
 - In dev mode `WjGrid` warns (`console.warn`), each problem once, when:
   - the grid has no accessible name (neither `ariaLabel` nor `ariaLabelledby`);
   - the always-shown column sets `hideBelow`, which is ignored;
-  - row keys repeat (set a unique `rowId`);
+  - row keys repeat within the data rows, the top rows or the bottom rows (set a unique `rowId`;
+    a key shared across sections is allowed);
   - a resizable column's `maxWidth` is below its minimum (the maximum is raised);
   - a `widths` entry is not a positive number (ignored) or lies outside the column's bounds
     (clamped);
@@ -458,7 +476,7 @@ handle the keys inside their own popovers. The specs marked
   is as tall as its content, its header scrolls away with the page, and measured rows move no
   scroll position. Its page (PageUp and PageDown) is the part of the host its nearest scrolling
   ancestor, or the visual viewport, shows (`shownHeight`). A change of its height alone is no
-  resize: the host observer reacts only to its width and to the header block, so a gesture
+  resize: the host observer reacts only to its width and to the header rows, so a gesture
   goes on while rows grow.
 - `GridAnnouncer.announce` appends a no-break space to repeat the same text; `announceLater`
   waits 300 ms and replaces any pending announcement.
@@ -468,7 +486,8 @@ handle the keys inside their own popovers. The specs marked
 
 - `WjGrid` emits `apiReady` once after the first render, observes the host and header size
   (`ResizeObserver`), observes the rendered rows while they are sized by their content (a second
-  `ResizeObserver`, #268), and cleans up observers, listeners, timers and animation frames on destroy.
+  `ResizeObserver`, #268), observes each pinned rowgroup (`wjBlockHeight`, one `ResizeObserver`
+  each, #270), and cleans up observers, listeners, timers and animation frames on destroy.
 - `GridFocus` re-parks cell widgets when cells change (`MutationObserver`, from the first render
   to destroy), and, from the component's `afterRenderEffect`, moves DOM focus to the active cell
   and scrolls it into view.
@@ -488,6 +507,11 @@ handle the keys inside their own popovers. The specs marked
 
 ## Glossary
 
+- **Pinned row**: a row of `pinnedTopRows` or `pinnedBottomRows` (#270), stuck below the header
+  or at the bottom while the data rows scroll. Not to be confused with a pinned column.
+- **Section**: the header, the top rows, the data rows or the bottom rows: the four runs of
+  logical rows, in this order.
+- **Top block**: the header rows and the top rows, stuck together at the top.
 - **Pin side**: the columns pinned to the start, the unpinned columns, or the columns pinned to
   the end (`pinSideOf`). "Group" is kept for column groups.
 - **Owner**: the one class that writes a piece of state (see Ownership).

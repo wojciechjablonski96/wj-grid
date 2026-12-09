@@ -125,9 +125,12 @@ function sizingOf(
   }
 }
 
-/** The leaf header row of the grid `host`, and its first data row (`cellOffsets`). */
+/**
+ * The leaf header row of the grid `host`, and its first data row (`cellOffsets`): a row of the
+ * scrolled rowgroup, so the pinned rows of #270 are never counted as data rows.
+ */
 const LEAF_HEADER_ROW = '.header:not(.group-row)';
-const DATA_ROW = '[role=row]:not(.header)';
+const DATA_ROW = '.sizer > [role=row]';
 
 /** The first element of `host` that matches `selector`; a missing one is an error. */
 function required(host: Element, selector: string, what: string): Element {

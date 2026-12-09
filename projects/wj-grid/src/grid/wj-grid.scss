@@ -19,6 +19,10 @@
     // The width comes from the parent, never from the columns: hiding a column (`hideBelow`)
     // must not shrink the grid and hide the next one.
     contain: inline-size;
+
+    // The opaque base under a stuck cell's tint: the grid's background, the pinned rows' in them.
+    --wj-grid-row-base-internal: #{tokens.$background};
+
     color: tokens.$color;
     background: tokens.$background;
     font: tokens.$font;
@@ -75,24 +79,27 @@
     height: auto;
   }
 
-  :host(.striped) .row.odd {
+  // Only data rows are striped, even with an app's `odd` class on a pinned row (#270). `:where`
+  // keeps the weight of `.sizer .row:hover`, which comes after and wins.
+  :host(.striped) .sizer > :where(.odd) {
     --wj-grid-row-tint-internal: #{tokens.$row-stripe-background};
 
     background: var(--wj-grid-row-tint-internal);
   }
 
   // The row of the focused cell is tinted like a hovered one: the eye finds the row, the ring
-  // the cell.
+  // the cell. Pinned rows too.
   .sizer .row:hover,
   .sizer .row:has(> .cell:focus-visible),
-  :host(.striped) .row.odd:hover,
-  :host(.striped) .row.odd:has(> .cell:focus-visible) {
+  .pinned-row:hover,
+  .pinned-row:has(> .cell:focus-visible) {
     --wj-grid-row-tint-internal: #{tokens.$row-hover-background};
 
     background: var(--wj-grid-row-tint-internal);
   }
 
-  .sizer .row:hover {
+  .sizer .row:hover,
+  .pinned-row:hover {
     @include a11y.forced-colors {
       outline: 1px solid Highlight;
       outline-offset: -1px;
@@ -113,7 +120,8 @@
 
   // In rows of given heights each cell's text sits on its first line, level across the row; a
   // row of the density's height looks as a fixed one (#268, D4).
-  :host(.variable-rows) .sizer .cell {
+  :host(.variable-rows) .sizer .cell,
+  .pinned-row .cell {
     padding-block: calc((#{tokens.$row-height} - 0.0625rem - #{tokens.$line-height}) / 2);
     line-height: tokens.$line-height;
   }
@@ -151,20 +159,22 @@
 
   // ----- Header -----
 
-  // The header rows stay at the top while the body scrolls: the rowgroup is sticky, not each
-  // row, so the rows stack under it.
-  .header-rows {
+  // The header rows and the top rows stay at the top while the body scrolls: their wrapper is
+  // sticky, not each row, so the rows stack under it (#270, § 5).
+  .stuck-top {
     position: sticky;
     top: 0;
     z-index: 1;
   }
 
-  // A grid as tall as its rows: the page scrolls, and the header scrolls away (#268, D9).
+  // A grid as tall as its rows: the page scrolls, and the header and the pinned rows scroll away
+  // (#268, D9).
   :host(.grow-with-rows) {
     height: auto;
   }
 
-  :host(.grow-with-rows) .header-rows {
+  :host(.grow-with-rows) .stuck-top,
+  :host(.grow-with-rows) .pinned-rows.bottom {
     position: relative;
   }
 
@@ -335,13 +345,14 @@
   // ----- Pinned columns -----
 
   // A stuck cell is opaque, so the cells scrolling under it do not show through, and above them
-  // inside its row. A body cell paints its row's tint over the grid's background.
+  // inside its row. A body cell paints its row's tint over the grid's background, or over the
+  // pinned rows' (#270).
   .cell.stuck {
     position: sticky;
     z-index: 1;
     background:
       linear-gradient(var(--wj-grid-row-tint-internal), var(--wj-grid-row-tint-internal)),
-      tokens.$background;
+      var(--wj-grid-row-base-internal);
 
     @include a11y.forced-colors {
       background: Canvas;

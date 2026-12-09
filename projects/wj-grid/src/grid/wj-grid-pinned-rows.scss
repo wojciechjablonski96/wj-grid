@@ -1,0 +1,39 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// The pinned rows' rowgroups (#270), apart from wj-grid.scss to keep each stylesheet under the
+// component style budget. Same layer as wj-grid.scss and listed after it: `.pinned-row` sets the
+// height that `.row` sets there.
+@layer wj-grid {
+  // The top rows sit under the header rows, the bottom rows at the bottom of the scrolling box:
+  // opaque, and parted from the data rows by a line. A stacking context of their own, as `.sizer`.
+  // Their stuck cells take the same base under the row's tint.
+  .pinned-rows {
+    --wj-grid-row-base-internal: #{tokens.$pinned-row-background};
+
+    isolation: isolate;
+    border: 0 solid tokens.$pinned-row-border-color;
+    background: var(--wj-grid-row-base-internal);
+
+    @include a11y.forced-colors {
+      border-color: CanvasText;
+      background: Canvas;
+    }
+  }
+
+  .pinned-rows.top {
+    border-bottom-width: 2px;
+  }
+
+  .pinned-rows.bottom {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    border-top-width: 2px;
+  }
+
+  // Always as tall as their content, at least the bound minimum: there are few of them.
+  .pinned-row {
+    height: auto;
+  }
+}

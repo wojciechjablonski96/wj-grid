@@ -26,6 +26,8 @@ export type RowMinHeight<T> = (row: T) => number;
 export interface RowLayoutInputs<T> {
   /** The rows in displayed order. */
   readonly items: Signal<readonly T[]>;
+  /** The pinned rows, top then bottom: they take their `rowMinHeight` too (#270, § 4). */
+  readonly pinnedItems: Signal<readonly T[]>;
   /** The key of each row, in displayed order: measured heights are kept by key (D7). */
   readonly keys: Signal<readonly unknown[]>;
   /** Whether a shown column wraps its text, so rows take the height of their content (D1). */
@@ -84,6 +86,27 @@ export class RowLayout<T> {
   >({
     source: () => ({ items: this.inputs.items(), rowMinHeight: this.inputs.rowMinHeight() }),
     computation: (source, previous) => valuesOf(source.items, source.rowMinHeight, previous?.value),
+  });
+
+  /** What `rowMinHeight` returned for each pinned row, kept as for the data rows (#270). */
+  private readonly pinnedValues = linkedSignal<
+    { items: readonly T[]; rowMinHeight: RowMinHeight<T> | undefined },
+    GivenValues<T>
+  >({
+    source: () => ({ items: this.inputs.pinnedItems(), rowMinHeight: this.inputs.rowMinHeight() }),
+    computation: (source, previous) => valuesOf(source.items, source.rowMinHeight, previous?.value),
+  });
+
+  /**
+   * The least height of each pinned row, in rem: its `rowMinHeight` value, else the base height.
+   * A pinned row grows with its content above it (#270, § 5).
+   */
+  readonly pinnedMinHeights = computed<ReadonlyMap<T, number>>(() => {
+    const base = this.inputs.baseRowHeight();
+    const byRow = this.pinnedValues().byRow;
+    return new Map(
+      this.inputs.pinnedItems().map((item) => [item, givenHeight(byRow.get(item) ?? base, base)]),
+    );
   });
 
   /**

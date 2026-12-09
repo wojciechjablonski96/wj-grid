@@ -2,6 +2,7 @@ import { Signal, afterNextRender, afterRenderEffect, effect } from '@angular/cor
 import { PlannedGroup, chainOf } from '../core/logic/column-groups';
 import { MoveGroups, isArranged } from '../core/logic/column-moves';
 import { duplicateIds } from '../core/logic/column-order';
+import type { RowKeys } from '../core/logic/grid-navigation';
 import { repeatsHeader } from '../core/logic/header-description';
 import { usableWidth } from '../core/logic/resize-width';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
@@ -29,8 +30,8 @@ export interface DevWarningInputs<T> {
   readonly ariaLabel: Signal<string | undefined>;
   readonly ariaLabelledby: Signal<string | undefined>;
   readonly initialState: Signal<WjGridState | undefined>;
-  /** `RowModel.keys`. */
-  readonly keys: Signal<readonly unknown[]>;
+  /** `RowModel.sectionKeys`: the keys of each section (#270). */
+  readonly sectionKeys: Signal<RowKeys>;
   /** `RowModel.items`, the row height function and the density's row height in rem (#268). */
   readonly items: Signal<readonly T[]>;
   readonly rowMinHeight: Signal<RowMinHeight<T> | undefined>;
@@ -88,13 +89,26 @@ interface Warning {
   readonly message: string;
 }
 
+/** The input each section comes from, for the warning. */
+const SECTION_INPUTS: Readonly<Record<keyof RowKeys, string>> = {
+  top: 'pinnedTopRows',
+  data: 'rows',
+  bottom: 'pinnedBottomRows',
+};
+
+/** Duplicate keys within one section, once per section; a key shared across sections is fine. */
 function warnOfDuplicateKeys<T>(inputs: DevWarningInputs<T>): void {
-  let duplicatesWarned = false;
+  const warned = new Set<keyof RowKeys>();
   effect(() => {
-    const keys = inputs.keys();
-    if (!duplicatesWarned && new Set(keys).size !== keys.length) {
-      duplicatesWarned = true;
-      console.warn('wj-grid: duplicate row keys; set a unique rowId.');
+    const sectionKeys = inputs.sectionKeys();
+    for (const section of ['top', 'data', 'bottom'] as const) {
+      const keys = sectionKeys[section];
+      if (!warned.has(section) && new Set(keys).size !== keys.length) {
+        warned.add(section);
+        console.warn(
+          `wj-grid: duplicate row keys in ${SECTION_INPUTS[section]}; set a unique rowId.`,
+        );
+      }
     }
   });
 }
