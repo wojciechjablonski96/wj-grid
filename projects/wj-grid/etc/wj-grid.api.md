@@ -362,8 +362,10 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   readonly for: InputSignal<object>;
   protected readonly gridElementId: Signal<string | null>;
   protected last(): void;
-  readonly mode: InputSignal<'pages'>;
+  readonly mode: InputSignal<WjGridPaginatorMode>;
+  protected more(): void;
   protected next(): void;
+  protected readonly nextBatchCount: Signal<number>;
   ngOnChanges(changes: SimpleChanges): void;
   ngOnDestroy(): void;
   readonly pageIndex: ModelSignal<number>;
@@ -372,6 +374,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   protected previous(): void;
   protected readonly rangeText: Signal<string>;
   protected readonly selectedSize: Signal<number>;
+  protected readonly shownText: Signal<string>;
   protected readonly sizes: Signal<
     {
       value: number;
@@ -425,7 +428,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
 }
 
 // @public
-export type WjGridPaginatorMode = 'pages';
+export type WjGridPaginatorMode = 'pages' | 'load-more';
 
 // @public
 export type WjGridPin = 'start' | 'end' | 'none';
@@ -462,6 +465,7 @@ export interface WjGridState {
 
 // @public
 export interface WjGridTexts {
+  readonly allRowsShown: string;
   readonly chooserCannotHide: string;
   readonly chooserDone: string;
   readonly chooserHiddenByCollapse: string;
@@ -543,6 +547,8 @@ export interface WjGridTexts {
   readonly resizeHint: string;
   readonly resizeStarted: (header: string) => string;
   readonly rowsPerPage: string;
+  readonly rowsShown: (shown: number, total: number) => string;
+  readonly showMore: (count: number) => string;
   readonly sortAscending: string;
   readonly sortDescending: string;
   readonly sortedBy: (keys: readonly WjGridSortedKey[]) => string;

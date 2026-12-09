@@ -97,7 +97,7 @@ What `public-api.ts` exports:
   `wj-grid-paginator`, a sibling of the grid. Inputs `for` (required, a template reference to a
   `wj-grid`), `mode`, `pageSizeOptions`; models `pageIndex`, `pageSize`. See
   [pagination](./features/pagination/README.md).
-- `WjGridPaginatorMode` (`core/model/wj-grid-paginator-mode.ts`): `'pages'`.
+- `WjGridPaginatorMode` (`core/model/wj-grid-paginator-mode.ts`): `'pages' | 'load-more'`.
 
 ### Internal classes and helpers
 

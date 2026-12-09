@@ -1,4 +1,5 @@
 import type { RowRange } from '../../core/contracts/pager-port';
+import type { WjGridPaginatorMode } from '../../core/model/wj-grid-paginator-mode';
 
 /** The page size used when the app's is not a whole number of at least 1 (#269). */
 export const DEFAULT_PAGE_SIZE = 25;
@@ -20,10 +21,24 @@ export function shownPageIndex(requested: number, count: number): number {
   return Number.isNaN(whole) ? 0 : Math.min(Math.max(whole, 0), count - 1);
 }
 
-/** Page `index` of `size` rows, cut at the row count: `[index × size, (index + 1) × size)`. */
-export function pageRange(index: number, size: number, rowCount: number): RowRange {
-  const start = Math.min(index * size, rowCount);
-  return { start, end: Math.min(start + size, rowCount) };
+/**
+ * The rows shown, cut at the row count: page `index` of `size` rows,
+ * `[index × size, (index + 1) × size)`, or in `load-more` mode its first `index + 1` batches,
+ * `[0, (index + 1) × size)`.
+ */
+export function pageRange(
+  mode: WjGridPaginatorMode,
+  index: number,
+  size: number,
+  rowCount: number,
+): RowRange {
+  const end = Math.min((index + 1) * size, rowCount);
+  return mode === 'pages' ? { start: Math.min(index * size, rowCount), end } : { start: 0, end };
+}
+
+/** The rows the next batch adds in `load-more` mode: `min(size, rowCount − end)`. */
+export function nextBatch(end: number, size: number, rowCount: number): number {
+  return Math.min(size, rowCount - end);
 }
 
 /** The page that holds the row at `start` after a size change (D11). */

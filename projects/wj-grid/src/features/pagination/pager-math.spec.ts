@@ -1,5 +1,6 @@
 import {
   effectivePageSize,
+  nextBatch,
   offeredPageSizes,
   pageCount,
   pageIndexAfterSizeChange,
@@ -29,8 +30,19 @@ describe('pager math (#269)', () => {
   });
 
   it('cuts a page at the row count', () => {
-    expect(pageRange(1, 25, 30)).toEqual({ start: 25, end: 30 });
-    expect(pageRange(0, 25, 0)).toEqual({ start: 0, end: 0 });
+    expect(pageRange('pages', 1, 25, 30)).toEqual({ start: 25, end: 30 });
+    expect(pageRange('pages', 0, 25, 0)).toEqual({ start: 0, end: 0 });
+  });
+
+  it('shows the first batches from row 0 in load-more mode', () => {
+    expect(pageRange('load-more', 1, 25, 30)).toEqual({ start: 0, end: 30 });
+    expect(pageRange('load-more', 1, 25, 312)).toEqual({ start: 0, end: 50 });
+  });
+
+  it('counts the next batch, cut at the row count', () => {
+    expect(nextBatch(50, 25, 60)).toBe(10);
+    expect(nextBatch(25, 25, 60)).toBe(25);
+    expect(nextBatch(60, 25, 60)).toBe(0);
   });
 
   it('keeps the first row shown after a size change (D11)', () => {

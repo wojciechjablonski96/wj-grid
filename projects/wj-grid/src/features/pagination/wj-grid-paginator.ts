@@ -19,6 +19,7 @@ import { pagerPortOf } from '../../core/services/pager-registry';
 import {
   DEFAULT_PAGE_SIZE,
   effectivePageSize,
+  nextBatch,
   offeredPageSizes,
   pageCount,
   pageIndexAfterSizeChange,
@@ -35,8 +36,10 @@ import {
  * ```
  *
  * The grid cuts its sorted rows to the page, so sorting sorts every row. A user sort (a header
- * click, its keys or its menu) shows the first page; a sort the app writes keeps the page. One
- * paginator per grid: a second one is refused with a dev warning and does nothing.
+ * click, its keys or its menu) shows the first page; a sort the app writes keeps the page. In
+ * `load-more` mode the grid shows the first rows and one button adds the next batch; a sort keeps
+ * the rows shown. One paginator per grid: a second one is refused with a dev warning and does
+ * nothing.
  */
 @Component({
   selector: 'wj-grid-paginator',
@@ -50,13 +53,17 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   /** How the rows are paged. */
   readonly mode = input<WjGridPaginatorMode>('pages');
   /**
-   * The requested page, 0-based. The grid shows it clamped to the last page, so after the rows
-   * shrink the value is kept until the next user action and the page comes back with the rows.
+   * The requested page, 0-based; in `load-more` mode, the batches shown minus one. The grid shows
+   * it clamped to the last page, so after the rows shrink the value is kept until the next user
+   * action and the page comes back with the rows.
    */
   readonly pageIndex = model(0);
-  /** Rows per page; a value that is not a whole number of at least 1 counts as 25. */
+  /**
+   * Rows per page, or per batch in `load-more` mode; a value that is not a whole number of at
+   * least 1 counts as 25.
+   */
   readonly pageSize = model(DEFAULT_PAGE_SIZE);
-  /** The sizes the page size `select` offers; it shows with two or more. */
+  /** The sizes the page size `select` offers in `pages` mode; it shows with two or more. */
   readonly pageSizeOptions = input<readonly number[]>([10, 25, 50, 100]);
 
   /** The bound grid's port; `null` when `for` is not a grid or the grid refused this paginator. */
@@ -78,7 +85,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
     shownPageIndex(this.pageIndex(), this.lastIndex() + 1),
   );
   private readonly range = computed(() =>
-    pageRange(this.shownIndex(), this.size(), this.rowCount()),
+    pageRange(this.mode(), this.shownIndex(), this.size(), this.rowCount()),
   );
 
   /** Whether the first page is shown: first and previous are `aria-disabled` (D6). */
@@ -99,9 +106,20 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   /** "26–50 of 312". */
   protected readonly rangeText = computed(() => this.texts().pageRange(...this.rangeNumbers()));
 
+  /** The rows the `load-more` button adds; 0 when every row is shown. */
+  protected readonly nextBatchCount = computed(() =>
+    nextBatch(this.range().end, this.size(), this.rowCount()),
+  );
+  /** "50 of 312 rows shown", in `load-more` mode. */
+  protected readonly shownText = computed(() =>
+    this.texts().rowsShown(this.range().end, this.rowCount()),
+  );
+
   private readonly boundPager: BoundPager = {
     range: this.range,
-    viewChangedByUser: () => this.pageIndex.set(0),
+    viewChangedByUser: () => {
+      if (this.mode() === 'pages') this.pageIndex.set(0);
+    },
   };
 
   /** Binds when `for` changes; warns of an invalid `pageSize`. */
@@ -137,6 +155,17 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   /** Shows the last page. */
   protected last(): void {
     if (!this.atLast()) this.show(this.lastIndex());
+  }
+
+  /**
+   * Shows the next batch in `load-more` mode and announces the rows shown. Nothing scrolls: the
+   * new rows appear below the ones read (D9); focus stays on the button (D10).
+   */
+  protected more(): void {
+    const port = this.port();
+    if (!port || this.nextBatchCount() === 0) return;
+    this.pageIndex.set(this.shownIndex() + 1);
+    port.announce(this.shownText());
   }
 
   /** The `select`'s choice: the page that holds the first row shown (D11). */

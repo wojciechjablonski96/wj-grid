@@ -61,8 +61,9 @@ export class People {
   `<wj-grid #grid … growWithRows />` then
   `<wj-grid-paginator [for]="grid" [(pageIndex)]="page" [(pageSize)]="size" />`. The grid sorts
   every row and shows the page; a user sort goes back to the first page, a sort the app writes
-  keeps it. Set `pageIndex` to 0 yourself when you change the rows for a new search. One
-  paginator per grid.
+  keeps it. Set `pageIndex` to 0 yourself when you change the rows for a new search. With
+  `mode="load-more"` the grid shows the first `pageSize` rows and one button adds the next batch;
+  a sort keeps the rows shown. One paginator per grid.
 - Texts: English by default. `inject(WjGridIntl).use(WJ_GRID_IT)` switches them at runtime, and
   `use({ ...WJ_GRID_EN, ...overrides })` replaces some of them.
 - Theme: set the `--wj-grid-*` properties, or import `theme/material.scss` in an app that uses

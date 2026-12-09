@@ -54,10 +54,26 @@
     display: inline-grid;
     place-items: center;
     min-inline-size: 2.5rem;
-    min-block-size: 2.5rem;
     padding: 0;
     border: 1px solid transparent;
     border-radius: 50%;
+  }
+
+  // The load-more button: a labelled pill with the grid's border, full width on a phone (CUJ 4).
+  .more {
+    padding: 0 1rem;
+    border: 1px solid tokens.$border-color;
+    border-radius: 1.25rem;
+    font: inherit;
+
+    @media (width < 40em) {
+      flex: 1 1 100%;
+    }
+  }
+
+  .button,
+  .more {
+    min-block-size: 2.5rem;
     color: inherit;
     background: transparent;
     cursor: pointer;
@@ -76,7 +92,7 @@
       }
     }
 
-    // Focusable, so focus stays on the last Next (D6).
+    // Focusable, so focus stays on the last Next or Show more (D6, D10).
     &[aria-disabled='true'] {
       cursor: default;
       opacity: tokens.$disabled-opacity;
@@ -103,8 +119,13 @@
   // A finger needs 48 px of target (WCAG 2.5.5); the grid's touch class does not reach a sibling.
   @media (pointer: coarse) {
     .select,
-    .button {
+    .button,
+    .more {
       min-block-size: 3rem;
+    }
+
+    .more {
+      border-radius: 1.5rem;
     }
 
     .button {

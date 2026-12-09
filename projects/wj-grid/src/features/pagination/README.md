@@ -5,8 +5,10 @@
 `WjGridPaginator` (`wj-grid-paginator.ts`) pages the rows of a `wj-grid` (#269). It is a sibling
 of the grid, bound with `[for]="grid"`, and owns `pageIndex` and `pageSize`. The grid cuts its
 sorted rows to the range the paginator gives, so sorting and the row keys still see every row.
-`pager-math.ts` holds the pure arithmetic: page count, the clamped page, the range and the page
-after a size change.
+Two modes: `pages` shows one page at a time with first, previous, next, last and a page size
+`select`; `load-more` shows the first `pageIndex + 1` batches of `pageSize` rows and one button
+that adds the next batch. `pager-math.ts` holds the pure arithmetic: page count, the clamped page,
+the range of either mode, the next batch and the page after a size change.
 
 ## Interface
 
@@ -23,10 +25,12 @@ after a size change.
 - One paginator per grid: a second one is refused with a dev warning and does nothing.
 - The shown page is `pageIndex` clamped to the last page (D5); `pageIndex` keeps the requested
   value until the next user action.
-- A user sort (header click, keys, menu) sets `pageIndex` to 0; a sort, a `setState` or a row
+- In `pages` mode a user sort (header click, keys, menu) sets `pageIndex` to 0; in `load-more`
+  mode it writes nothing, as the range starts at row 0. A sort, a `setState` or a row
   change written by the app keeps it. The app resets `pageIndex` itself when its own row changes
   call for it.
 - A size change keeps the first shown row on screen: `floor(start / newSize)` (D11).
+- A runtime `mode` change keeps `pageIndex`; its meaning follows the new mode.
 - A disabled control uses `aria-disabled`, so focus stays on it (D6, D10). Each control names
   the grid with `aria-controls`.
 - Destroying the paginator, or switching `for` to another grid, unbinds it: the grid renders all
@@ -34,9 +38,9 @@ after a size change.
 
 ## Side Effects
 
-- Writes only `pageIndex` and `pageSize`. Asks the grid to show the first row of the page
-  (`showStart`: scrolls a scrolling grid to the top) and announces the new range in the grid's
-  live region.
+- Writes only `pageIndex` and `pageSize`. In `pages` mode asks the grid to show the first row of
+  the page (`showStart`: scrolls a scrolling grid to the top) and announces the new range in the
+  grid's live region; in `load-more` mode nothing scrolls and it announces the rows shown.
 - Styles sit in `@layer wj-grid` and read the grid's theme variables (D12): set them on a common
   ancestor of the grid and the paginator.
 

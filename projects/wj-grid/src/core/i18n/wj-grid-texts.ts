@@ -201,6 +201,12 @@ export interface WjGridTexts {
   readonly nextPage: string;
   /** The paginator's button to the last page. */
   readonly lastPage: string;
+  /** The `load-more` button, with the rows it adds: "Show 25 more", "Show 1 more" (PR 2). */
+  readonly showMore: (count: number) => string;
+  /** The `load-more` button once every row is shown, `aria-disabled`. */
+  readonly allRowsShown: string;
+  /** The `load-more` status, also announced after each press: "50 of 312 rows shown". */
+  readonly rowsShown: (shown: number, total: number) => string;
 }
 
 /** A complete set of texts, with the locale that formats dates and numbers alongside them. */
@@ -251,6 +257,30 @@ function itPageRangeSpoken(first: number, last: number, total: number): string {
   return first === last
     ? `Riga ${IT_NUMBER.format(first)} ${of}`
     : `Righe da ${IT_NUMBER.format(first)} a ${IT_NUMBER.format(last)} ${of}`;
+}
+
+/** "Show 25 more", "Show 1 more": the `load-more` button (#269). */
+function enShowMore(count: number): string {
+  return `Show ${EN_NUMBER.format(count)} more`;
+}
+
+/** "Mostra altre 25", "Mostra un'altra". */
+function itShowMore(count: number): string {
+  return IT_PLURAL.select(count) === 'one'
+    ? "Mostra un'altra"
+    : `Mostra altre ${IT_NUMBER.format(count)}`;
+}
+
+/** "50 of 312 rows shown", "1 of 1 row shown": the plural agrees with the total. */
+function enRowsShown(shown: number, total: number): string {
+  const rows = EN_PLURAL.select(total) === 'one' ? 'row' : 'rows';
+  return `${EN_NUMBER.format(shown)} of ${EN_NUMBER.format(total)} ${rows} shown`;
+}
+
+/** "50 di 312 righe mostrate", "1 di 1 riga mostrata". */
+function itRowsShown(shown: number, total: number): string {
+  const rows = IT_PLURAL.select(total) === 'one' ? 'riga mostrata' : 'righe mostrate';
+  return `${IT_NUMBER.format(shown)} di ${IT_NUMBER.format(total)} ${rows}`;
 }
 
 /** "1 column shown", "3 columns shown". */
@@ -380,6 +410,9 @@ export const WJ_GRID_EN: WjGridTextSet = {
     previousPage: 'Previous page',
     nextPage: 'Next page',
     lastPage: 'Last page',
+    showMore: enShowMore,
+    allRowsShown: 'All rows shown',
+    rowsShown: enRowsShown,
   },
 };
 
@@ -486,5 +519,8 @@ export const WJ_GRID_IT: WjGridTextSet = {
     previousPage: 'Pagina precedente',
     nextPage: 'Pagina successiva',
     lastPage: 'Ultima pagina',
+    showMore: itShowMore,
+    allRowsShown: 'Tutte le righe mostrate',
+    rowsShown: itRowsShown,
   },
 };

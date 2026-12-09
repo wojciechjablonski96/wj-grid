@@ -6,6 +6,7 @@ import {
   WjGridApi,
   WjGridColumn,
   WjGridPaginator,
+  WjGridPaginatorMode,
   WjGridSortKey,
 } from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
@@ -24,7 +25,7 @@ import {
 import { Person, people } from './testing/people';
 
 /*
- * Pagination (#269, PR 1) in a real browser: a `wj-grid` and a `wj-grid-paginator` bound with a
+ * Pagination (#269) in a real browser: a `wj-grid` and a `wj-grid-paginator` bound with a
  * template reference. The grid grows with its rows by default, so it draws every row of the page;
  * the scrolling specs give it a height of 27.5 rem = 440 px instead.
  */
@@ -35,7 +36,12 @@ const T = WJ_GRID_EN.texts;
   imports: [WjGrid, WjGridPaginator],
   template: `
     @if (before() && paged()) {
-      <wj-grid-paginator [for]="grid" [(pageIndex)]="pageIndex" [(pageSize)]="pageSize" />
+      <wj-grid-paginator
+        [for]="grid"
+        [mode]="mode()"
+        [(pageIndex)]="pageIndex"
+        [(pageSize)]="pageSize"
+      />
     }
     <wj-grid
       #grid
@@ -52,7 +58,12 @@ const T = WJ_GRID_EN.texts;
       (apiReady)="api = $event"
     />
     @if (!before() && paged()) {
-      <wj-grid-paginator [for]="grid" [(pageIndex)]="pageIndex" [(pageSize)]="pageSize" />
+      <wj-grid-paginator
+        [for]="grid"
+        [mode]="mode()"
+        [(pageIndex)]="pageIndex"
+        [(pageSize)]="pageSize"
+      />
     }
     @if (second()) {
       <wj-grid-paginator class="second" [for]="grid" />
@@ -73,6 +84,7 @@ class PagedHost {
   readonly before = signal(false);
   readonly paged = signal(true);
   readonly second = signal(false);
+  readonly mode = signal<WjGridPaginatorMode>('pages');
   readonly pageIndex = signal(0);
   readonly pageSize = signal(25);
   readonly sort = signal<readonly WjGridSortKey[]>([]);
@@ -396,5 +408,59 @@ describe('pagination (#269), accessibility and edges', () => {
       await settle();
       expect(shownIds()).toHaveLength(25);
     });
+  });
+});
+
+describe('pagination (#269), load-more mode', () => {
+  function moreButton(): HTMLButtonElement {
+    return paginator().querySelector<HTMLButtonElement>('button.more')!;
+  }
+
+  async function clickMore(): Promise<void> {
+    await userEvent.click(moreButton(), { force: true });
+    await settle();
+  }
+
+  it('shows the first batch, then the next one below it, with focus on the button', async () => {
+    await setUp((h) => h.mode.set('load-more'));
+    expect(shownIds()).toEqual(peopleFrom(0, 25).map((person) => person.id));
+
+    await clickMore();
+
+    expect(shownIds()).toEqual(peopleFrom(0, 50).map((person) => person.id));
+    expect(rowCount()).toBe(51);
+    expect(document.activeElement).toBe(moreButton());
+    expect(announcement()).toBe('50 of 60 rows shown');
+  });
+
+  it('a header sort sorts every row and keeps the rows shown, writing nothing', async () => {
+    await setUp((h) => {
+      h.mode.set('load-more');
+      h.pageIndex.set(1);
+    });
+
+    await userEvent.click(headerCell('Age'));
+    await userEvent.click(headerCell('Age'));
+    await settle();
+
+    expect(host.pageIndex()).toBe(1);
+    expect(shownIds()).toHaveLength(50);
+    expect(shownIds()[0]).toBe(59);
+  });
+
+  it('never scrolls a scrolling grid', async () => {
+    await setUp((h) => {
+      h.mode.set('load-more');
+      h.grow.set(false);
+    });
+    grid.scrollTop = 200;
+    grid.dispatchEvent(new Event('scroll'));
+    await settle();
+    const scrollTop = grid.scrollTop;
+    expect(scrollTop).toBeGreaterThan(0);
+
+    await clickMore();
+
+    expect(grid.scrollTop).toBe(scrollTop);
   });
 });

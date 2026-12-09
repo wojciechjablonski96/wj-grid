@@ -1,65 +1,82 @@
 <div class="paginator" role="group" [attr.aria-label]="texts().pagination">
-  @if (sizes().length > 1) {
-    <label class="size">
-      <span>{{ texts().rowsPerPage }}</span>
-      <select #select class="select" (change)="changeSize(select.value)">
-        @for (size of sizes(); track size.value) {
-          <option [value]="size.value" [selected]="size.value === selectedSize()">
-            {{ size.label }}
-          </option>
-        }
-      </select>
-    </label>
+  @if (mode() === 'pages') {
+    @if (sizes().length > 1) {
+      <label class="size">
+        <span>{{ texts().rowsPerPage }}</span>
+        <select #select class="select" (change)="changeSize(select.value)">
+          @for (size of sizes(); track size.value) {
+            <option [value]="size.value" [selected]="size.value === selectedSize()">
+              {{ size.label }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+    <span class="range">{{ rangeText() }}</span>
+    <span class="buttons">
+      <button
+        type="button"
+        class="button"
+        [attr.aria-label]="texts().firstPage"
+        [attr.aria-disabled]="atFirst()"
+        [attr.aria-controls]="gridElementId()"
+        (click)="first()"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M17 6l-6 6 6 6M7 6v12" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="button"
+        [attr.aria-label]="texts().previousPage"
+        [attr.aria-disabled]="atFirst()"
+        [attr.aria-controls]="gridElementId()"
+        (click)="previous()"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M15 6l-6 6 6 6" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="button"
+        [attr.aria-label]="texts().nextPage"
+        [attr.aria-disabled]="atLast()"
+        [attr.aria-controls]="gridElementId()"
+        (click)="next()"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="button"
+        [attr.aria-label]="texts().lastPage"
+        [attr.aria-disabled]="atLast()"
+        [attr.aria-controls]="gridElementId()"
+        (click)="last()"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M7 6l6 6-6 6M17 6v12" />
+        </svg>
+      </button>
+    </span>
+  } @else {
+    <span class="range">{{ shownText() }}</span>
+    <button
+      type="button"
+      class="more"
+      [attr.aria-disabled]="nextBatchCount() === 0"
+      [attr.aria-controls]="gridElementId()"
+      (click)="more()"
+    >
+      @if (nextBatchCount() > 0) {
+        {{ texts().showMore(nextBatchCount()) }}
+      } @else {
+        {{ texts().allRowsShown }}
+      }
+    </button>
   }
-  <span class="range">{{ rangeText() }}</span>
-  <span class="buttons">
-    <button
-      type="button"
-      class="button"
-      [attr.aria-label]="texts().firstPage"
-      [attr.aria-disabled]="atFirst()"
-      [attr.aria-controls]="gridElementId()"
-      (click)="first()"
-    >
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M17 6l-6 6 6 6M7 6v12" />
-      </svg>
-    </button>
-    <button
-      type="button"
-      class="button"
-      [attr.aria-label]="texts().previousPage"
-      [attr.aria-disabled]="atFirst()"
-      [attr.aria-controls]="gridElementId()"
-      (click)="previous()"
-    >
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M15 6l-6 6 6 6" />
-      </svg>
-    </button>
-    <button
-      type="button"
-      class="button"
-      [attr.aria-label]="texts().nextPage"
-      [attr.aria-disabled]="atLast()"
-      [attr.aria-controls]="gridElementId()"
-      (click)="next()"
-    >
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M9 6l6 6-6 6" />
-      </svg>
-    </button>
-    <button
-      type="button"
-      class="button"
-      [attr.aria-label]="texts().lastPage"
-      [attr.aria-disabled]="atLast()"
-      [attr.aria-controls]="gridElementId()"
-      (click)="last()"
-    >
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M7 6l6 6-6 6M17 6v12" />
-      </svg>
-    </button>
-  </span>
 </div>

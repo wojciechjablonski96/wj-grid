@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser';
 
 import type { BoundPager, PagerPort } from '../../core/contracts/pager-port';
 import { WJ_GRID_EN, WJ_GRID_IT } from '../../core/i18n/wj-grid-texts';
+import type { WjGridPaginatorMode } from '../../core/model/wj-grid-paginator-mode';
 import { registerPagerPort } from '../../core/services/pager-registry';
 import { WjGridPaginator } from './wj-grid-paginator';
 
@@ -46,6 +47,7 @@ class PortStub implements PagerPort {
     @if (shown()) {
       <wj-grid-paginator
         [for]="target()"
+        [mode]="mode()"
         [pageSizeOptions]="options()"
         [(pageIndex)]="pageIndex"
         [(pageSize)]="pageSize"
@@ -55,6 +57,7 @@ class PortStub implements PagerPort {
 })
 class PaginatorHost {
   readonly target = signal<object>({});
+  readonly mode = signal<WjGridPaginatorMode>('pages');
   readonly shown = signal(true);
   readonly pageIndex = signal(0);
   readonly pageSize = signal(25);
@@ -91,6 +94,11 @@ function rangeText(): string {
 
 function select(): HTMLSelectElement | null {
   return element().querySelector('select');
+}
+
+/** The `load-more` button, the only button of that mode. */
+function moreButton(): HTMLButtonElement {
+  return element().querySelector<HTMLButtonElement>('button.more')!;
 }
 
 /** A pointer click; forced, as Playwright waits for an `aria-disabled` button to be enabled. */
@@ -284,5 +292,102 @@ describe('WjGridPaginator (#269)', () => {
     expect(element().querySelector('[role=group]')!.getAttribute('aria-label')).toBe('Paginazione');
     await click(WJ_GRID_IT.texts.nextPage);
     expect(port.announced.at(-1)).toBe('Righe da 51 a 75 di 12.345');
+  });
+});
+
+describe('WjGridPaginator (#269), load-more mode', () => {
+  function loadMore(rowCount: number, configure: (h: PaginatorHost) => void = () => undefined) {
+    return setUp(rowCount, (h) => {
+      h.mode.set('load-more');
+      configure(h);
+    });
+  }
+
+  async function clickMore(): Promise<void> {
+    await userEvent.click(moreButton(), { force: true });
+    await fixture.whenStable();
+  }
+
+  it('grows the range from row 0 by a batch, keeping focus, never scrolling (CUJ 4)', async () => {
+    await loadMore(60);
+    expect(port.bound?.range()).toEqual({ start: 0, end: 25 });
+    expect(rangeText()).toBe('25 of 60 rows shown');
+    expect(moreButton().textContent!.trim()).toBe('Show 25 more');
+    expect(select()).toBeNull();
+
+    await clickMore();
+    expect(host.pageIndex()).toBe(1);
+    expect(port.bound?.range()).toEqual({ start: 0, end: 50 });
+    expect(moreButton().textContent!.trim()).toBe('Show 10 more');
+    expect(port.announced.at(-1)).toBe('50 of 60 rows shown');
+    expect(document.activeElement).toBe(moreButton());
+
+    await clickMore();
+    expect(rangeText()).toBe('60 of 60 rows shown');
+    expect(moreButton().textContent!.trim()).toBe('All rows shown');
+    expect(moreButton().getAttribute('aria-disabled')).toBe('true');
+    expect(moreButton().getAttribute('aria-controls')).toBe('grid-1');
+    expect(port.starts).toBe(0);
+  });
+
+  it('does nothing once every row is shown', async () => {
+    await loadMore(60, (h) => h.pageIndex.set(2));
+
+    await clickMore();
+
+    expect(host.pageIndex()).toBe(2);
+    expect(port.announced).toHaveLength(0);
+  });
+
+  it('writes nothing after a user sort', async () => {
+    await loadMore(312, (h) => h.pageIndex.set(3));
+
+    port.bound!.viewChangedByUser();
+    await fixture.whenStable();
+
+    expect(host.pageIndex()).toBe(3);
+  });
+
+  it('shows every row when the rows shrink, keeping the requested index (D5)', async () => {
+    await loadMore(312, (h) => h.pageIndex.set(5));
+
+    port.rowCount.set(60);
+    await fixture.whenStable();
+    expect(rangeText()).toBe('60 of 60 rows shown');
+    expect(host.pageIndex()).toBe(5);
+
+    port.rowCount.set(312);
+    await fixture.whenStable();
+    expect(rangeText()).toBe('150 of 312 rows shown');
+  });
+
+  it('keeps pageIndex when the mode changes at runtime', async () => {
+    await loadMore(312, (h) => h.pageIndex.set(1));
+
+    host.mode.set('pages');
+    await fixture.whenStable();
+
+    expect(host.pageIndex()).toBe(1);
+    expect(rangeText()).toBe('26–50 of 312');
+  });
+
+  it('reads singular forms and the Italian texts', async () => {
+    await loadMore(1);
+    expect(rangeText()).toBe('1 of 1 row shown');
+
+    port.texts.set(WJ_GRID_IT.texts);
+    port.locale.set('it');
+    port.rowCount.set(12345);
+    await fixture.whenStable();
+    expect(rangeText()).toBe('25 di 12.345 righe mostrate');
+    expect(moreButton().textContent!.trim()).toBe('Mostra altre 25');
+
+    host.pageSize.set(1);
+    await fixture.whenStable();
+    expect(moreButton().textContent!.trim()).toBe("Mostra un'altra");
+    port.rowCount.set(1);
+    await fixture.whenStable();
+    expect(rangeText()).toBe('1 di 1 riga mostrata');
+    expect(moreButton().textContent!.trim()).toBe('Tutte le righe mostrate');
   });
 });
