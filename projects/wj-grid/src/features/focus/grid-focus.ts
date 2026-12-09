@@ -1,5 +1,5 @@
 import { DestroyRef, Signal, linkedSignal } from '@angular/core';
-import type { ActivateOptions, FocusCommands } from '../../core/contracts/focus-commands';
+import type { ActivateOptions, FocusCommands, Reveal } from '../../core/contracts/focus-commands';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { HeaderPlan } from '../../core/logic/column-groups';
 import {
@@ -46,7 +46,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   private hasFocus = false;
 
   /** How `sync()` must reveal the active cell after it moved. */
-  private revealPending: 'top' | 'nearest' | null = null;
+  private revealPending: Reveal | null = null;
 
   /** The cell whose widgets are back in the Tab order (interaction mode). */
   private openCell: HTMLElement | null = null;
@@ -199,7 +199,20 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     const focused = widgets.findIndex((widget) => widget.contains(event.target as Node));
     // From outside every widget, Tab goes to the first one and Shift+Tab to the last one.
     const from = focused < 0 && step < 0 ? 0 : focused;
-    widgets[wrapIndex(from + step, widgets.length)].focus();
+    this.focusWidget(widgets[wrapIndex(from + step, widgets.length)], activeRow(this.current()));
+  }
+
+  /**
+   * Focuses a widget of the active cell. In a stuck row the browser's own scroll is held back, as
+   * it may move the data by the scroll padding, and the widget is revealed sideways only (D9).
+   */
+  private focusWidget(widget: HTMLElement, row: number): void {
+    if (this.port.inStuckRow(row)) {
+      widget.focus({ preventScroll: true });
+      this.revealCell(widget, 'nearest', row);
+    } else {
+      widget.focus();
+    }
   }
 
   private closeCellAndFocus(cell: HTMLElement): void {
@@ -238,11 +251,11 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (widgets.length > 0) {
       event.preventDefault();
       this.openCellAt(target);
-      widgets[0].focus();
+      this.focusWidget(widgets[0], active.row);
     }
   }
 
-  /** The cell the key moves to; Ctrl+Home also shows the top of the data. */
+  /** The cell the key moves to; Ctrl+Home and Ctrl+End also show the top or the end of the data. */
   private moveActiveCell(event: KeyboardEvent, active: ActiveCell): KeyOutcome {
     const rows = this.port.state() === 'rows';
     // From the active cell, not the focused element: keys pressed faster than the grid renders
@@ -268,8 +281,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
     event.preventDefault();
     if (result !== RESERVED) {
-      const ctrlHome = event.key === 'Home' && isCtrlOrMeta(event);
-      const options: ActivateOptions = { reveal: ctrlHome ? 'top' : 'nearest', moved: true };
+      const options: ActivateOptions = { reveal: revealFor(event, rows), moved: true };
       if ('groupId' in result) {
         this.activateGroup(result.groupId, result.originColumnId, options);
       } else {
@@ -390,10 +402,13 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (!active) {
       return;
     }
+    const cell = active.kind === 'cell' ? this.port.cellAt(active.row, active.column) : null;
+    // A group cell is in the header block; so is the header cell that stands for a row not drawn.
+    const row = cell === null ? 0 : activeRow(active);
     const target =
       active.kind === 'group'
         ? this.port.groupCellAt(active.groupId, active.originColumnId)
-        : (this.port.cellAt(active.row, active.column) ?? this.port.cellAt(0, active.column));
+        : (cell ?? this.port.cellAt(0, active.column));
     if (!target) {
       return;
     }
@@ -402,7 +417,11 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (this.hasFocus) {
       this.restoreFocus(target);
     }
-    this.revealTarget(target);
+    const reveal = this.revealPending;
+    this.revealPending = null;
+    if (reveal) {
+      this.revealCell(target, reveal, row);
+    }
   }
 
   /** The data moved the active cell elsewhere (or switched the mode back): park the old one. */
@@ -444,17 +463,28 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
   }
 
-  /** The reveal a key asked for, once. */
-  private revealTarget(target: HTMLElement): void {
-    const reveal = this.revealPending;
-    this.revealPending = null;
+  /**
+   * Scrolls `target`, in logical row `row`, into view (#270, D9). `'top'` and `'bottom'` first
+   * show the start or the end of the data: a stuck cell is always in view, its data are not. A
+   * grid that grows with its rows does not scroll, so those writes do nothing there. A cell in a
+   * stuck row is already in view on the block axis, so only the sideways scroll may change.
+   * Instant, so a smooth `scroll-behavior` animates nothing that is written back.
+   */
+  private revealCell(target: HTMLElement, reveal: Reveal, row: number): void {
+    const host = this.port.host;
     if (reveal === 'top') {
-      // A sticky header cell is always in view: show the top of the data too. A grid that grows
-      // with its rows does not scroll, so this does nothing there: the page owns its scroll (D9).
-      this.port.host.scrollTop = 0;
+      host.scrollTo({ top: 0, behavior: 'instant' });
+    } else if (reveal === 'bottom') {
+      host.scrollTo({ top: host.scrollHeight, behavior: 'instant' });
     }
-    if (reveal) {
-      target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const top = host.scrollTop;
+    // Without the stuck rows' scroll margin, kept for focus the browser moves: the page around
+    // the grid then shows the cell's real box.
+    host.classList.add('revealing');
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    host.classList.remove('revealing');
+    if (this.port.inStuckRow(row)) {
+      host.scrollTo({ top, behavior: 'instant' });
     }
   }
 
@@ -510,4 +540,17 @@ function leafHeaderUnder(group: GroupFocus, ids: readonly string[]): CellFocus {
     place: { section: 'header' },
     mode: 'navigation',
   };
+}
+
+/** Ctrl+Home shows the top of the data, Ctrl+End their end when there are rows; other keys the cell. */
+function revealFor(event: KeyboardEvent, rows: boolean): Reveal {
+  if (isCtrlOrMeta(event) && event.key === 'Home') {
+    return 'top';
+  }
+  return isCtrlOrMeta(event) && event.key === 'End' && rows ? 'bottom' : 'nearest';
+}
+
+/** The logical row of the active cell; a group cell, in the header block, counts as row 0. */
+function activeRow(active: ActiveCell | null): number {
+  return active?.kind === 'cell' ? active.row : 0;
 }

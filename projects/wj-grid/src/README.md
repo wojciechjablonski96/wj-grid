@@ -402,7 +402,12 @@ handle the keys inside their own popovers. The specs marked
   (`headerPlan().rowCount`), and `aria-rowcount` counts them all. `topBlockHeight` (the header
   rows and the top rows) and `bottomBlockHeight` set the host's `scroll-padding-top` and
   `scroll-padding-bottom`, so a revealed cell is never under a stuck block; the page distance of
-  PageUp and PageDown is the shown height less both blocks.
+  PageUp and PageDown is the shown height less both blocks. A focus move into a stuck row never
+  scrolls the data rows: the grid writes `scrollTop` back after revealing it, and the cells of the
+  stuck blocks take a negative `scroll-margin` as deep as the padding, so focus the browser moves
+  (a click, Tab into the grid) does not scroll either. Ctrl+Home shows the top of the data,
+  Ctrl+End its end. In a host too short for both blocks and one base row, the host class
+  `bottom-unstuck` lets the bottom rows follow the data rows instead of sticking (D11).
 - Pinned rows (#270) take the columns, the column window, the cell templates, `rowClass` (with
   their index in their own section) and `cellClass` of the data rows, are never sorted, never
   striped, and are drawn only while the grid has data rows (not empty, loading or in error).

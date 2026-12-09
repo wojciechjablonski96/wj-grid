@@ -32,6 +32,37 @@
     border-top-width: 2px;
   }
 
+  // In a host too short for the pinned blocks and one data row, the bottom rows follow the data
+  // (D11), as in a grid that grows with its rows: the data rows keep a base row in view. They pass
+  // under the top block as the data rows do, not over it (§ 5).
+  :host(.bottom-unstuck) .pinned-rows.bottom {
+    position: relative;
+    z-index: auto;
+  }
+
+  // Focus the browser moves (a click, Tab into the grid, the app's own `.focus()`) scrolls a
+  // focused element into view outside the scroll padding, which the stuck blocks fill. A margin as
+  // deep as the padding puts their cells and widgets in view where they stand (D9). The host binds
+  // both heights, 0 in a grid that grows with its rows.
+  .stuck-top,
+  .stuck-top * {
+    scroll-margin-top: calc(-1 * var(--wj-grid-top-block-internal));
+  }
+
+  .pinned-rows.bottom,
+  .pinned-rows.bottom * {
+    scroll-margin-bottom: calc(-1 * var(--wj-grid-bottom-block-internal));
+  }
+
+  // The grid's own reveal writes the host's scroll back itself: without the margins, a page that
+  // scrolls around the grid shows the cell's real box (D9).
+  :host(.revealing) .stuck-top,
+  :host(.revealing) .stuck-top *,
+  :host(.revealing) .pinned-rows.bottom,
+  :host(.revealing) .pinned-rows.bottom * {
+    scroll-margin: 0;
+  }
+
   // Always as tall as their content, at least the bound minimum: there are few of them.
   .pinned-row {
     height: auto;

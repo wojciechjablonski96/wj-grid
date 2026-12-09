@@ -37,8 +37,11 @@ function setUp() {
   const ids = ['name', 'role'];
   const destroyCallbacks: (() => void)[] = [];
   const gesture = { onFocusLeft: vi.fn() };
+  const state = signal<'error' | 'rows' | 'loading' | 'empty'>('rows');
+  const stuckRows = new Set<number>([0]);
   const grid = {
     host,
+    state,
     injector: { get: () => ({ onDestroy: (fn: () => void) => destroyCallbacks.push(fn) }) },
     rowKeys: sectionKeys,
     columnModel: { resolved: () => ids.map((id) => ({ id })), headerPlan: () => NO_HEADER_PLAN },
@@ -53,6 +56,9 @@ function setUp() {
       target instanceof Element ? target.closest<HTMLElement>('[data-wj-grid-cell]') : null,
     gestures: { tooltipSuppressed: () => false, current: () => gesture },
     cellTooltip: { tooltipTarget: () => null, showTooltip: vi.fn(), hideIfOpen: vi.fn() },
+    inStuckRow: (row: number) => stuckRows.has(row),
+    isRtl: () => false,
+    pageTarget: (row: number) => row,
   } as unknown as Context;
   const focus = new GridFocus(grid);
   host.addEventListener('focusin', (event) => focus.onFocusIn(event));
@@ -63,16 +69,19 @@ function setUp() {
     outside,
     focus,
     rowKeys,
+    state,
+    stuckRows,
     gesture,
     first,
     second,
     widgetCell,
     cell: (row: number, column: number) => cells.get(`${row},${column}`)!,
     destroy: () => destroyCallbacks.forEach((fn) => fn()),
-    key: (target: HTMLElement, key: string, shiftKey = false) => {
+    key: (target: HTMLElement, key: string, shiftKey = false, ctrlKey = false) => {
       const event = new KeyboardEvent('keydown', {
         key,
         shiftKey,
+        ctrlKey,
         bubbles: true,
         cancelable: true,
       });
@@ -163,7 +172,38 @@ describe('GridFocus', () => {
       t.focus.sync();
 
       expect(reveal).toHaveBeenCalledTimes(1);
-      expect(reveal).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+      expect(reveal).toHaveBeenCalledWith({
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: 'instant',
+      });
+    });
+
+    it("reveals 'bottom' by showing the end of the data first", () => {
+      const scroll = vi.spyOn(t.host, 'scrollTo');
+      t.focus.activate({ row: 2, column: 1 }, { reveal: 'bottom' });
+      t.focus.sync();
+
+      expect(scroll).toHaveBeenCalledWith({ top: t.host.scrollHeight, behavior: 'instant' });
+    });
+
+    it('puts the block scroll back after revealing a cell in a stuck row (#270, D9)', () => {
+      t.stuckRows.add(2);
+      const calls: string[] = [];
+      vi.spyOn(t.cell(2, 1), 'scrollIntoView').mockImplementation(() => calls.push('cell'));
+      vi.spyOn(t.host, 'scrollTo').mockImplementation(() => calls.push('host'));
+      t.focus.activate({ row: 2, column: 1 }, { reveal: 'nearest' });
+      t.focus.sync();
+
+      expect(calls).toEqual(['cell', 'host']);
+    });
+
+    it('leaves the block scroll alone after revealing a cell in a scrolling row', () => {
+      const scroll = vi.spyOn(t.host, 'scrollTo');
+      t.focus.activate({ row: 2, column: 1 }, { reveal: 'nearest' });
+      t.focus.sync();
+
+      expect(scroll).not.toHaveBeenCalled();
     });
 
     it('keeps a pending reveal when a later activate leaves reveal out', () => {
@@ -270,6 +310,65 @@ describe('GridFocus', () => {
       await Promise.resolve();
 
       expect(t.gesture.onFocusLeft).toHaveBeenCalledWith(t.cell(1, 0), true);
+    });
+  });
+});
+
+describe('GridFocus: reveal (#270, D9)', () => {
+  let t: ReturnType<typeof setUp>;
+
+  beforeEach(() => {
+    t = setUp();
+  });
+
+  afterEach(() => {
+    t.destroy();
+    t.host.remove();
+    t.outside.remove();
+  });
+
+  describe('Ctrl+End', () => {
+    it("asks for the 'bottom' reveal while the rows are shown", () => {
+      const scroll = vi.spyOn(t.host, 'scrollTo');
+      t.focus.onKey(t.key(t.cell(1, 0), 'End', false, true));
+      t.focus.sync();
+
+      expect(scroll).toHaveBeenCalledWith({ top: t.host.scrollHeight, behavior: 'instant' });
+    });
+
+    it('asks for the nearest reveal when a state slot replaces the rows', () => {
+      t.state.set('empty');
+      const scroll = vi.spyOn(t.host, 'scrollTo');
+      t.focus.onKey(t.key(t.cell(1, 0), 'End', false, true));
+      t.focus.sync();
+
+      expect(scroll).not.toHaveBeenCalledWith(
+        expect.objectContaining({ top: t.host.scrollHeight }),
+      );
+    });
+  });
+
+  describe('widgets in a stuck row (#270, D9)', () => {
+    beforeEach(() => {
+      t.focus.observeWidgets();
+      t.stuckRows.add(1);
+      t.focus.activate({ row: 1, column: 1 });
+    });
+
+    it('Enter focuses the first widget without the browser scroll', () => {
+      const focus = vi.spyOn(t.first, 'focus');
+      t.focus.onKey(t.key(t.widgetCell, 'Enter'));
+
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      expect(document.activeElement).toBe(t.first);
+    });
+
+    it('Tab focuses the next widget without the browser scroll', () => {
+      t.first.focus();
+      const focus = vi.spyOn(t.second, 'focus');
+      t.focus.onInteractionKey(t.key(t.first, 'Tab'), t.widgetCell);
+
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     });
   });
 });

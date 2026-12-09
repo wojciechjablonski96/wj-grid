@@ -8,7 +8,7 @@ import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { descriptionOf } from '../core/logic/header-description';
 import { FragmentPin, PinLayout, fragmentPin } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
-import { type RowCounts, rowOf, sectionPageTarget } from '../core/logic/row-sections';
+import { type RowCounts, placeOf, rowOf, sectionPageTarget } from '../core/logic/row-sections';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
@@ -158,6 +158,8 @@ export interface GridViewInputs<T> {
    * the grid scrolls its own rows. Set when the grid grows with its rows (#268, D9).
    */
   readonly shownHeight?: () => number | null;
+  /** The grid grows with its rows, so nothing in it sticks (#268, D9; #270, D11). */
+  readonly growWithRows: Signal<boolean>;
   /** Per-grid id prefix for the descriptions of headers. */
   readonly gridId: string;
   /** The group rows over the shown columns (#264). */
@@ -405,8 +407,22 @@ export class GridView<T> implements ViewMetrics {
    */
   readonly topBlockHeight = computed(() => this.headerBlockHeight() + this.topRowsHeight());
 
-  /** What stays at the bottom while the data rows scroll, in rem: the bottom rows. */
-  readonly bottomBlockHeight = computed(() => this.bottomRowsHeight());
+  /**
+   * The bottom rows follow the data instead of sticking: the header block, the top rows, the
+   * bottom rows and one row of the density do not fit the box that scrolls (#270, D11). False
+   * before the box is measured, and when the grid grows with its rows. A block's height does not
+   * depend on whether it sticks, so this cannot flip back and forth.
+   */
+  readonly bottomUnstuck = computed(() => {
+    const viewport = this.inputs.viewportHeight();
+    const bottom = this.bottomRowsHeight();
+    const needed =
+      this.headerBlockHeight() + this.topRowsHeight() + bottom + this.inputs.baseRowHeight();
+    return !this.inputs.growWithRows() && viewport > 0 && bottom > 0 && needed > viewport;
+  });
+
+  /** What stays at the bottom while the data rows scroll, in rem: the bottom rows, if they stick. */
+  readonly bottomBlockHeight = computed(() => (this.bottomUnstuck() ? 0 : this.bottomRowsHeight()));
 
   /**
    * The rows to render, in data order: the rows in view, plus the active row when it is outside
@@ -558,5 +574,25 @@ export class GridView<T> implements ViewMetrics {
     return sectionPageTarget(row, direction, this.inputs.counts(), (position, towards) =>
       layout.pageTarget(position, towards, page),
     );
+  }
+
+  /**
+   * Whether logical row `row` stays in view while the data rows scroll (#270, D9): the header
+   * rows and the top rows, and the bottom rows unless they follow the data (D11). Nothing sticks
+   * when the grid grows with its rows.
+   */
+  inStuckRow(row: number): boolean {
+    if (this.inputs.growWithRows()) {
+      return false;
+    }
+    switch (placeOf(row, this.inputs.counts()).section) {
+      case 'header':
+      case 'top':
+        return true;
+      case 'bottom':
+        return !this.bottomUnstuck();
+      case 'data':
+        return false;
+    }
   }
 }

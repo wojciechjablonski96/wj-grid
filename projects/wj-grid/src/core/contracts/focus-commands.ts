@@ -1,10 +1,16 @@
 import type { Signal } from '@angular/core';
 import type { ActiveCell, GridPosition } from '../logic/grid-navigation';
 
+/** How the grid scrolls a cell it moved focus to into view (#270, D9). */
+export type Reveal = 'top' | 'nearest' | 'bottom';
+
 /** How `activate` changes focus besides the active cell. */
 export interface ActivateOptions {
-  /** How the next `sync()` scrolls the cell into view; `null` (the default) leaves the scroll. */
-  readonly reveal?: 'top' | 'nearest' | null;
+  /**
+   * How the next `sync()` scrolls the cell into view: `'top'` and `'bottom'` show the start or
+   * the end of the data first (Ctrl+Home, Ctrl+End); `null` (the default) leaves the scroll.
+   */
+  readonly reveal?: Reveal | null;
   /** The grid takes DOM focus back on the next `sync()`, as when focus was in a menu. */
   readonly claimFocus?: boolean;
   /** The user moved the cell (keys): recovery after a data change follows it. */

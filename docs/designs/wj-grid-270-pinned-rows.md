@@ -46,12 +46,12 @@ code, text or option names come from another grid.
 
 ### Delivery
 
-| PR | Content | Visible change |
-| :--- | :--- | :--- |
-| 0 | This design; analysis phases 3 and 8 updated | none |
-| 1 | Pure logic (`row-sections.ts`, section-aware focus recovery), the plumbing that maps every logical row through it, the shared cell template, the page floor and the `.sizer` stacking fix; benchmark gate | none intended |
-| 2 | Inputs, stuck blocks, rendering, heights and scroll padding, keys, focus recovery through the inputs, dev warnings, demo on `/dev/patterns`, TSDoc, API report, READMEs; benchmark gate | pinned rows |
-| 3 | Reveal of stuck rows (D9), the `'bottom'` reveal of Ctrl+End, short grids (D11); quality-bar checklist; analysis phase 3 done | pinned rows on short grids and reveal |
+| PR  | Content                                                                                                                                                                                                   | Visible change                        |
+| :-- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------ |
+| 0   | This design; analysis phases 3 and 8 updated                                                                                                                                                              | none                                  |
+| 1   | Pure logic (`row-sections.ts`, section-aware focus recovery), the plumbing that maps every logical row through it, the shared cell template, the page floor and the `.sizer` stacking fix; benchmark gate | none intended                         |
+| 2   | Inputs, stuck blocks, rendering, heights and scroll padding, keys, focus recovery through the inputs, dev warnings, demo on `/dev/patterns`, TSDoc, API report, READMEs; benchmark gate                   | pinned rows                           |
+| 3   | Reveal of stuck rows (D9), the `'bottom'` reveal of Ctrl+End, short grids (D11); quality-bar checklist; analysis phase 3 done                                                                             | pinned rows on short grids and reveal |
 
 ### Terms
 
@@ -260,9 +260,17 @@ code, text or option names come from another grid.
   longer does. Two keys still scroll vertically: Ctrl+Home goes to the first header cell
   and shows the top of the data, as today, and Ctrl+End goes to the last cell of the last row
   and shows the end of the data. Focus the browser moves itself (Tab into the grid, a click,
-  the app's own `.focus()`) scrolls as the browser decides; a stuck row is in view, so
-  Chromium is expected not to scroll for it. The Reveal specs check Tab into the grid and
-  clicks, other browsers are checked by hand, and Risks gives the fallback if either fails.
+  the app's own `.focus()`) scrolls as the browser decides. Without help, Chromium scrolls a
+  clicked stuck cell out of the scroll padding, which the stuck blocks fill, so the data move by
+  up to a block's height. The stuck blocks and everything in them therefore take a negative
+  `scroll-margin` as deep as the scroll padding: `scroll-margin-top` from the top block's
+  height on `.stuck-top`, `scroll-margin-bottom` from the bottom block's on `.pinned-rows.bottom`
+  (0 under `bottom-unstuck`), so the browser sees them in view where they stand. A margin acts
+  on every scroll container around its element, the page included, so the heights are 0 under
+  `growWithRows`, where nothing sticks to the host, and the grid's own reveal turns the margins
+  off while it scrolls (§ 7, step 3), so a page that scrolls around the grid shows the cell's
+  real box. The Reveal specs check Tab into the grid and clicks in Chromium; other browsers,
+  screen-reader browse modes and find in page are checked by hand (Manual checks, Risks).
 - **D10. Same cells, same classes.** Pinned rows render their cells from the same template as
   the data rows, over the column window (#267), so pinned columns, the window, kept columns,
   `wrap`, `cellClass` and fit to content (which reads every rendered cell of a column) apply to
@@ -304,8 +312,8 @@ At 200 % font size the root font is 32 px, and the default density's header and 
 px) each. On a phone in portrait (360 × 640 px viewport, grid host 480 px, 15 rem high), a top row
 of targets and a totals row stay in view and the body shows about three data rows (header, top,
 bottom and one row need 10 rem, plus the two blocks' 2 px lines). In landscape (640 × 360 px
-viewport, grid host 240 px, 7.5 rem high) the header and the targets row take 5.125 rem and
-leave 2.375 rem, less than one data row: the totals row follows the data (D11), and the body
+viewport, grid host 240 px, 7.5 rem high) the header and the targets row take 5.0625 rem with
+their 2 px line (0.0625 rem at this size) and leave 2.4375 rem, less than one data row: the totals row follows the data (D11), and the body
 shows part of a row at a time, the case the Non-Goals leave unserved.
 
 ## Technical Plan (Architecture)
@@ -316,7 +324,7 @@ Pure functions over the counts of the sections:
 
 ```ts
 /** Where a row below the header belongs. */
-export type RowSection = 'top' | 'data' | 'bottom';
+export type RowSection = "top" | "data" | "bottom";
 
 /** The number of rows in each section below the header. */
 export interface RowCounts {
@@ -327,7 +335,7 @@ export interface RowCounts {
 
 /** A logical row as its section and its 0-based index in that section. */
 export type RowPlace =
-  | { readonly section: 'header' }
+  | { readonly section: "header" }
   | { readonly section: RowSection; readonly index: number };
 
 /** The last logical row: `top + data + bottom`. */
@@ -335,7 +343,11 @@ export function lastRow(counts: RowCounts): number;
 /** The place of `row`, for `0 <= row <= lastRow(counts)`; row 0 is the header. */
 export function placeOf(row: number, counts: RowCounts): RowPlace;
 /** The logical row of `index` in `section`, for `0 <= index < counts[section]`. */
-export function rowOf(section: RowSection, index: number, counts: RowCounts): number;
+export function rowOf(
+  section: RowSection,
+  index: number,
+  counts: RowCounts,
+): number;
 ```
 
 Callers keep to the stated ranges; the specs cover only the ranges. The types stay internal
@@ -357,11 +369,11 @@ returns data positions (Terms); its PageUp never returns 0 from a data row, as `
 clamps to 1.
 `sectionPageTarget` applies D6, with `top` and `data` the counts:
 
-| From | PageDown | PageUp |
-| :--- | :--- | :--- |
-| header or top row | `top + dataTarget(0, 1)` | stays |
-| logical row `r` in the data section | `top + dataTarget(r - top, 1)` | `top + dataTarget(r - top, -1)` |
-| bottom row | stays | `top + dataTarget(data + 1, -1)` |
+| From                                | PageDown                       | PageUp                           |
+| :---------------------------------- | :----------------------------- | :------------------------------- |
+| header or top row                   | `top + dataTarget(0, 1)`       | stays                            |
+| logical row `r` in the data section | `top + dataTarget(r - top, 1)` | `top + dataTarget(r - top, -1)`  |
+| bottom row                          | stays                          | `top + dataTarget(data + 1, -1)` |
 
 With no data rows, every Page key stays (a state `RowModel` never produces, D2, but the
 function is total). `dataTarget(data + 1, -1)` is PageUp from just below the last data row:
@@ -397,7 +409,7 @@ the body.
 
 ```ts
 export interface CellFocus extends GridPosition {
-  readonly kind: 'cell';
+  readonly kind: "cell";
   /** The row's section and its index in it, built with `row` (D5). */
   readonly place: RowPlace;
   /** The row's key, `null` on the header row. */
@@ -431,10 +443,11 @@ export function cellFocusAt(
 ```
 
 `cellFocusAt` replaces `grid-navigation.ts`'s private `cellAt` and the code that builds a
-`CellFocus` in `WjGrid.activeAt`, `leafHeaderUnder` and `moveActiveCell` (today
-`{ ...active, row: 0 }` when there are no rows; `features/focus/grid-focus.ts`) and the specs'
-helpers, so
-`row` and `place` always agree. Recovery, with `count(s)` the length of `rowKeys[s]`:
+`CellFocus` in `WjGrid.activeAt` and the specs' helpers, so `row` and `place` always agree.
+Two places in `features/focus/grid-focus.ts` build a header `CellFocus` by hand, with
+`place: { section: 'header' }` next to `row: 0`: `leafHeaderUnder` (its column clamped to the
+current columns) and `moveActiveCell` (`{ ...active, row: 0 }` when there are no rows, keeping
+the active cell's mode). Recovery, with `count(s)` the length of `rowKeys[s]`:
 
 - **No active cell:** logical row 1 when any row exists below the header, whatever its section,
   else the header; column 0; navigation mode. As today. Initial focus on the first top row,
@@ -500,7 +513,7 @@ readonly pinnedBottomRows = input<readonly T[] | Signal<readonly T[]>>([]);
   `pinnedValues`, built with today's `valuesOf` (`grid/row-layout.ts`) over `pinnedItems`
   instead of `items`: the same function, a second cache. So `rowMinHeight` runs once per
   pinned item while the function stays, as its TSDoc promises. From it, `pinnedMinHeights:
-  Signal<ReadonlyMap<T, number>>` is a `computed` that maps each pinned item to
+Signal<ReadonlyMap<T, number>>` is a `computed` that maps each pinned item to
   `givenHeight(pinnedValues().byRow.get(item) ?? base, base)`, as `minHeightOf` does for a
   data row. The logical row is not in the cache: a data change that moves the bottom rows'
   logical rows calls `rowMinHeight` again for no pinned row. The template reads
@@ -512,7 +525,7 @@ readonly pinnedBottomRows = input<readonly T[] | Signal<readonly T[]>>([]);
   keys in different sections are allowed (D5). `DevWarningInputs.keys` becomes
   `sectionKeys: Signal<RowKeys>` (`RowModel.sectionKeys`), and `warnOfDuplicateKeys` keeps
   one flag per section and names the section in its message (`'wj-grid: duplicate row keys in
-  pinnedTopRows; set a unique rowId.'`, and the same for `rows` and `pinnedBottomRows`).
+pinnedTopRows; set a unique rowId.'`, and the same for `rows` and `pinnedBottomRows`).
 
 ### 5. Rendering and styles (`grid/wj-grid.html`, `grid/wj-grid.scss`, PR 1 and PR 2)
 
@@ -526,19 +539,17 @@ its first child, before the header rows, and renders nothing where it is declare
 
 ```html
 <ng-template #cells let-rowData let-logicalRow="logicalRow">
-  @for (item of columnWindow.columns(); track item.key) {
-    @if (item.kind === 'cell') {
-      @let column = columnModel.resolved()[item.position];
-      @let layout = columnModel.layout().get(column.id)!;
-      <!-- today's cell, with all of its bindings, the column's `cell` template and its text
+  @for (item of columnWindow.columns(); track item.key) { @if (item.kind ===
+  'cell') { @let column = columnModel.resolved()[item.position]; @let layout =
+  columnModel.layout().get(column.id)!;
+  <!-- today's cell, with all of its bindings, the column's `cell` template and its text
            fallback, with entry.row read as rowData and entry.index + 1 as logicalRow:
            [attr.data-row]="logicalRow", [tabindex]="tabIndexOf(logicalRow, item.position)",
            [class]="classOfCell(column, rowData)", the column's template context
            { $implicit: column.value(rowData), row: rowData, column: column.source } -->
-    } @else {
-      <div class="gap" aria-hidden="true" [style.flex-basis.rem]="item.width"></div>
-    }
-  }
+  } @else {
+  <div class="gap" aria-hidden="true" [style.flex-basis.rem]="item.width"></div>
+  } }
 </ng-template>
 ```
 
@@ -551,39 +562,57 @@ template is kept or replaced (Risks) before any pinned-row code.
 **PR 2, the blocks.** Inside `.table`, where the header rows and the sizer are today:
 
 ```html
-<ng-template #cells …>…</ng-template>                              <!-- PR 1 -->
+<ng-template #cells …>…</ng-template>
+<!-- PR 1 -->
 <div class="stuck-top">
-  <div class="header-rows" role="rowgroup">…</div>                  <!-- as today -->
+  <div class="header-rows" role="rowgroup">…</div>
+  <!-- as today -->
   @if (state() === 'rows' && rowModel.topRows().length > 0) {
-    <div class="pinned-rows top" role="rowgroup" (wjBlockHeight)="topRowsPx.set($event)">
-      @for (entry of rowModel.topRows(); track entry.key) {
-        <div class="row pinned-row" role="row"
-             [class]="classOfRow(entry.item, entry.index)"
-             [style.min-height.rem]="rowLayout.pinnedMinHeights().get(entry.item)"
-             [attr.aria-rowindex]="entry.logicalRow + headerRowCount()">
-          <ng-container *ngTemplateOutlet="cells; context: { $implicit: entry.item, logicalRow: entry.logicalRow }" />
-        </div>
-      }
+  <div
+    class="pinned-rows top"
+    role="rowgroup"
+    (wjBlockHeight)="topRowsPx.set($event)"
+  >
+    @for (entry of rowModel.topRows(); track entry.key) {
+    <div
+      class="row pinned-row"
+      role="row"
+      [class]="classOfRow(entry.item, entry.index)"
+      [style.min-height.rem]="rowLayout.pinnedMinHeights().get(entry.item)"
+      [attr.aria-rowindex]="entry.logicalRow + headerRowCount()"
+    >
+      <ng-container
+        *ngTemplateOutlet="cells; context: { $implicit: entry.item, logicalRow: entry.logicalRow }"
+      />
     </div>
+    }
+  </div>
   }
 </div>
-@switch (state()) {
-  @case ('rows') {
-    <div class="sizer" role="rowgroup">…</div>                      <!-- data rows, as today -->
-    @if (rowModel.bottomRows().length > 0) {
-      <div class="pinned-rows bottom" role="rowgroup" (wjBlockHeight)="bottomRowsPx.set($event)">
-        @for (entry of rowModel.bottomRows(); track entry.key) {
-          <div class="row pinned-row" role="row"
-               [class]="classOfRow(entry.item, entry.index)"
-               [style.min-height.rem]="rowLayout.pinnedMinHeights().get(entry.item)"
-               [attr.aria-rowindex]="entry.logicalRow + headerRowCount()">
-            <ng-container *ngTemplateOutlet="cells; context: { $implicit: entry.item, logicalRow: entry.logicalRow }" />
-          </div>
-        }
-      </div>
-    }
+@switch (state()) { @case ('rows') {
+<div class="sizer" role="rowgroup">…</div>
+<!-- data rows, as today -->
+@if (rowModel.bottomRows().length > 0) {
+<div
+  class="pinned-rows bottom"
+  role="rowgroup"
+  (wjBlockHeight)="bottomRowsPx.set($event)"
+>
+  @for (entry of rowModel.bottomRows(); track entry.key) {
+  <div
+    class="row pinned-row"
+    role="row"
+    [class]="classOfRow(entry.item, entry.index)"
+    [style.min-height.rem]="rowLayout.pinnedMinHeights().get(entry.item)"
+    [attr.aria-rowindex]="entry.logicalRow + headerRowCount()"
+  >
+    <ng-container
+      *ngTemplateOutlet="cells; context: { $implicit: entry.item, logicalRow: entry.logicalRow }"
+    />
+  </div>
   }
-}
+</div>
+} } }
 ```
 
 The state slots stay where they are today, in the `.live` region outside `.table`.
@@ -597,14 +626,14 @@ The state slots stay where they are today, in the `.live` region outside `.table
   either.
 - **Rows.** `.row` has a fixed `height` today; `.pinned-row` sets `height: auto` and binds its
   `min-height` (D7). `.pinned-row .cell` takes the padding and line height of `:host(.variable-rows)
-  .sizer .cell`, and not the `contain: size` of rows sized by their content, so a wrapped cell grows
+.sizer .cell`, and not the `contain: size` of rows sized by their content, so a wrapped cell grows
   the row line by line in every row layout. Pinned rows get the hover and focus tint of data rows
   (the selectors on `.sizer .row` extend to `.pinned-row`), pinned cells of pinned rows included:
   a stuck cell paints the row's tint over `--wj-grid-row-base-internal`, the grid's background
   set on `:host` and the pinned-row background set on `.pinned-rows`.
 - **Stacking.** `.stuck-top` takes today's rules of `.header-rows` (`position: sticky; top: 0;
-  z-index: 1`), which leave `.header-rows`; `.pinned-rows.bottom` is `position: sticky;
-  bottom: 0; z-index: 1`. `.sizer` and `.pinned-rows` get `isolation: isolate`, so the pinned
+z-index: 1`), which leave `.header-rows`; `.pinned-rows.bottom` is `position: sticky;
+bottom: 0; z-index: 1`. `.sizer` and `.pinned-rows` get `isolation: isolate`, so the pinned
   cells (`z-index: 1`) of any row stack inside their own rowgroup and never paint over the
   cells of another rowgroup, in every row layout. The z-order is: `.sizer` and an unstuck
   bottom block at 0, `.stuck-top` and a stuck bottom block at 1, the drop line (the column-move
@@ -614,11 +643,13 @@ The state slots stay where they are today, in the `.live` region outside `.table
   spec (`elementFromPoint` at a header cell over a scrolled pinned column, in variable rows,
   returns the header cell).
 - **Not sticky.** Under the host class `grow-with-rows`, `.stuck-top` and `.pinned-rows.bottom`
-  take the rules `.header-rows` has there today (`wj-grid.scss`, the `grow-with-rows` block).
-  Under `bottom-unstuck` (D11, PR 3), `.pinned-rows.bottom` takes the same rules and
+  take the rules `.header-rows` has there today (`wj-grid.scss`, the `grow-with-rows` block):
+  `position: relative`, keeping `z-index: 1`, so they still paint over `.sizer`. The host binds
+  their scroll margins (D9) to 0 there, as nothing is stuck to the host.
+  Under `bottom-unstuck` (D11, PR 3, in `grid/wj-grid-pinned-rows.scss`), `.pinned-rows.bottom` takes the same rules and
   `z-index: auto`, keeping `isolation: isolate`, while `.stuck-top` keeps sticking: scrolled to
   the end, the bottom rows then pass under the header and the top rows, as data rows do, and do
-  not paint over them.
+  not paint over them. Its scroll margin is 0 there too (D9).
 - **Tokens** (`core/styles/_tokens.scss`, each with its comment, as the other tokens there):
   `--wj-grid-pinned-row-background` (default: the grid's background, opaque) and
   `--wj-grid-pinned-row-border-color` (default: the border colour; the line is 2 px), with light and
@@ -660,15 +691,15 @@ computed, for the gate in the table below), `measuredTopRows` and `measuredBotto
 `growWithRows` (`WjGrid`'s input signal), so the view learns the mode without calling
 `shownHeight`, which reads layout. `GridView` derives:
 
-| Signal | Value | Read by |
-| :--- | :--- | :--- |
-| `headerBlockHeight` | as today: max(`headerRowCount × headerHeight`, `measuredHeaderBlock`) | `topBlockHeight`, `bottomUnstuck` |
-| `topRowsHeight` | 0 outside the `rows` state or with no top rows, else max(`counts.top × base`, `measuredTopRows`) | `topBlockHeight`, `bottomUnstuck` |
-| `bottomRowsHeight` | 0 outside the `rows` state or with no bottom rows, else max(`counts.bottom × base`, `measuredBottomRows`) | `bottomBlockHeight`, `bottomUnstuck` |
-| `bottomUnstuck` (PR 3) | D11, below | host class, `bottomBlockHeight`, `inStuckRow` |
-| `topBlockHeight` | `headerBlockHeight + topRowsHeight` | `scroll-padding-top`, `bodyInView` |
-| `bottomBlockHeight` | `bottomRowsHeight`, or 0 when `bottomUnstuck` | `scroll-padding-bottom`, `bodyInView` |
-| `bodyInView` | `viewportRem − topBlockHeight − bottomBlockHeight` (§ 2) | the page distance (§ 2), `RowMeasure.bodyHeight` |
+| Signal                 | Value                                                                                                     | Read by                                                                         |
+| :--------------------- | :-------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| `headerBlockHeight`    | as today: max(`headerRowCount × headerHeight`, `measuredHeaderBlock`)                                     | `topBlockHeight`, `bottomUnstuck`                                               |
+| `topRowsHeight`        | 0 outside the `rows` state or with no top rows, else max(`counts.top × base`, `measuredTopRows`)          | `topBlockHeight`, `bottomUnstuck`                                               |
+| `bottomRowsHeight`     | 0 outside the `rows` state or with no bottom rows, else max(`counts.bottom × base`, `measuredBottomRows`) | `bottomBlockHeight`, `bottomUnstuck`                                            |
+| `bottomUnstuck` (PR 3) | D11, below                                                                                                | host class, `bottomBlockHeight`, `inStuckRow`                                   |
+| `topBlockHeight`       | `headerBlockHeight + topRowsHeight`                                                                       | `scroll-padding-top`, `bodyInView`, `--wj-grid-top-block-internal` (PR 3)       |
+| `bottomBlockHeight`    | `bottomRowsHeight`, or 0 when `bottomUnstuck`                                                             | `scroll-padding-bottom`, `bodyInView`, `--wj-grid-bottom-block-internal` (PR 3) |
+| `bodyInView`           | `viewportRem − topBlockHeight − bottomBlockHeight` (§ 2)                                                  | the page distance (§ 2), `RowMeasure.bodyHeight`                                |
 
 `RowMeasure.bodyHeight` (`grid/wj-grid.ts`, today `viewportRem() − headerBlockHeight()`) reads
 `view.bodyInView()` from PR 2, so the anchor (#268, D8) keeps the rows between the blocks in
@@ -696,7 +727,8 @@ scroll content, as it follows the header today, so a scroll of `s` shows the dat
 The bottom block comes after the sizer, sticky or not, so it moves no data row.
 
 **D11 (PR 3).** `bottomUnstuck` is
-`!growWithRows && viewportRem > 0 && headerBlockHeight + topRowsHeight + bottomRowsHeight + base > viewportRem`.
+`!growWithRows && viewportRem > 0 && bottomRowsHeight > 0 && headerBlockHeight + topRowsHeight + bottomRowsHeight + base > viewportRem`:
+without bottom rows there is nothing to unstick.
 Before the host is measured (`viewportHeight` starts at 0) it is false, so the first frame
 sticks as a grid that fits would. Its host class `bottom-unstuck` is documented in the TSDoc of
 `pinnedBottomRows` and in `src/README.md`. With `growWithRows` the host does not scroll, so neither
@@ -711,21 +743,21 @@ Ctrl+End.
 **PR 1** routes every site that maps between a logical row and a data row through
 `row-sections.ts` and `cellFocusAt`; with no pinned rows each gives today's value:
 
-| Site | Today | Becomes |
-| :--- | :--- | :--- |
-| `wj-grid.html`: data row `aria-rowindex` | `entry.index + headerRowCount() + 1` | `entry.logicalRow + headerRowCount()` (§ 5) |
-| `wj-grid.html`: data cell `data-row`, `tabIndexOf` | `entry.index + 1` | `logicalRow` of the cell template's context (§ 5) |
-| `WjGrid.activeAt` | `rowModel.keys()[row - 1]` | `cellFocusAt` |
-| `WjGrid`: `RowMeasure.activeIndex` | `active.row - 1` | the data index of `active.place`; top: −1; bottom: the last data index (§ 6) |
-| `GridView.rendered` (the data rows to render, plus the active one when out of view) | `active.row - 1` | the data index of `active.place`; any other place: −1, as there is no data row to keep; each `RenderedRow` gets `logicalRow` (§ 5) |
-| `WjGrid.ariaRowCount` | `headerRowCount + (rows ? items.length : 0)` | `headerRowCount + (rows ? lastRow(counts) : 0)` |
-| `GridFocus`: `GridDims.rowCount` | `rows ? rowKeys().length : 0` | `rows ? lastRow(counts) : 0` |
-| `GridFocus`: `FocusSource.keys` (`grid-focus.ts`, fed from `port.rowKeys()`) | `readonly unknown[]` | `RowKeys` |
-| `GridFocus`: `leafHeaderUnder` | builds a `CellFocus` | `cellFocusAt` |
-| `GridView.pageTarget` | `rowLayout.pageTarget(row, direction, view − base)` | `sectionPageTarget` around it, with `bodyInView` and the floor of § 2; `GridViewInputs.counts` |
-| `WjGrid`: `RowMeasure.bodyHeight` | `viewportRem() − headerBlockHeight()` | `view.bodyInView()` (§ 6) |
-| `grid-navigation.ts`: `recoverFocus`, `cellAt` | `row - 1` | `placeOf`, `rowOf` |
-| `group-navigation.ts`: `ctrlKeyOnGroup` | Ctrl+End to `dims.rowCount`, "the last data row" | unchanged code; the comment says the last row |
+| Site                                                                                | Today                                               | Becomes                                                                                                                            |
+| :---------------------------------------------------------------------------------- | :-------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `wj-grid.html`: data row `aria-rowindex`                                            | `entry.index + headerRowCount() + 1`                | `entry.logicalRow + headerRowCount()` (§ 5)                                                                                        |
+| `wj-grid.html`: data cell `data-row`, `tabIndexOf`                                  | `entry.index + 1`                                   | `logicalRow` of the cell template's context (§ 5)                                                                                  |
+| `WjGrid.activeAt`                                                                   | `rowModel.keys()[row - 1]`                          | `cellFocusAt`                                                                                                                      |
+| `WjGrid`: `RowMeasure.activeIndex`                                                  | `active.row - 1`                                    | the data index of `active.place`; top: −1; bottom: the last data index (§ 6)                                                       |
+| `GridView.rendered` (the data rows to render, plus the active one when out of view) | `active.row - 1`                                    | the data index of `active.place`; any other place: −1, as there is no data row to keep; each `RenderedRow` gets `logicalRow` (§ 5) |
+| `WjGrid.ariaRowCount`                                                               | `headerRowCount + (rows ? items.length : 0)`        | `headerRowCount + (rows ? lastRow(counts) : 0)`                                                                                    |
+| `GridFocus`: `GridDims.rowCount`                                                    | `rows ? rowKeys().length : 0`                       | `rows ? lastRow(counts) : 0`                                                                                                       |
+| `GridFocus`: `FocusSource.keys` (`grid-focus.ts`, fed from `port.rowKeys()`)        | `readonly unknown[]`                                | `RowKeys`                                                                                                                          |
+| `GridFocus`: `leafHeaderUnder`                                                      | builds a `CellFocus`                                | builds it with `place: { section: 'header' }` (§ 3)                                                                                |
+| `GridView.pageTarget`                                                               | `rowLayout.pageTarget(row, direction, view − base)` | `sectionPageTarget` around it, with `bodyInView` and the floor of § 2; `GridViewInputs.counts`                                     |
+| `WjGrid`: `RowMeasure.bodyHeight`                                                   | `viewportRem() − headerBlockHeight()`               | `view.bodyInView()` (§ 6)                                                                                                          |
+| `grid-navigation.ts`: `recoverFocus`, `cellAt`                                      | `row - 1`                                           | `placeOf`, `rowOf`                                                                                                                 |
+| `group-navigation.ts`: `ctrlKeyOnGroup`                                             | Ctrl+End to `dims.rowCount`, "the last data row"    | unchanged code; the comment says the last row                                                                                      |
 
 Comments that state the old numbering or the old body change with them: the top of
 `grid-navigation.ts` (`aria-rowindex` is `i + 2`), the TSDoc of `GridDims.rowCount` (data rows
@@ -760,17 +792,21 @@ rows, and for the bottom rows unless
 `bottomUnstuck`; always false with `growWithRows`. `GridView` implements it from `counts`, so
 its spec needs no DOM and `GridFocus` depends on no class name. `FocusPort`
 (`core/contracts/focus-port.ts`) gains `inStuckRow(row)`, which `WjGrid`'s focus port forwards
-to `viewMetrics.get()`, as it does `pageTarget`. `revealCell` asks it for the active cell's
-row, and for row 0 when the active cell is a column-group header cell (`kind: 'group'`, which
-has no row of its own): a column-group header cell is in the header block, so it is stuck
-whenever the header is. `ActivateOptions.reveal`
+to `viewMetrics.get()`, as it does `pageTarget`. `revealCell` asks it for the row its caller
+passes: `sync` passes the active cell's row, and row 0 when the active cell is a column-group
+header cell (`kind: 'group'`, which has no row of its own) or when it stands in for a row not
+drawn with the leaf header cell of its column; a column-group header cell is in the header
+block, so it is stuck whenever the header is. Row 0 also stands in whenever `cellAt` returns
+null, such as an active column the column window has not rendered yet. `ActivateOptions.reveal`
 (`core/contracts/focus-commands.ts`, and `revealPending` in `features/focus/grid-focus.ts`)
-widens from `'top' | 'nearest' | null` to add `'bottom'`. `GridFocus` routes every reveal and
-widget focus through one private function, `revealCell(target: HTMLElement, reveal: 'top' |
-'nearest' | 'bottom')`, which replaces `revealTarget(target: HTMLElement)`: it takes the focused
-element as today, reads the row from the active place, and returns nothing; for a cell in a
-stuck row it does not return early but takes step 3. Every scroll write goes through `host.scrollTo({ top, behavior: 'instant' })`,
-so neither the host's nor the document's `scroll-behavior` animates it:
+widens from `'top' | 'nearest' | null` to add `'bottom'`. `GridFocus` routes every reveal
+through one private function, `revealCell(target: HTMLElement, reveal: Reveal,
+row: number)` (`Reveal` is `'top' | 'nearest' | 'bottom'`, exported by `focus-commands.ts`),
+which replaces `revealTarget(target: HTMLElement)`: it takes the focused element as today, the
+row of the element it reveals, and returns nothing; for a cell in a
+stuck row it does not return early but takes step 3. Every `scrollTop` write goes through
+`host.scrollTo({ top, behavior: 'instant' })`, and the reveal itself is `scrollIntoView` with
+`behavior: 'instant'`, so neither the host's nor the document's `scroll-behavior` animates it:
 
 1. **`'top'`** (Ctrl+Home): scroll to 0, then `'nearest'`, as today.
 2. **`'bottom'`** (Ctrl+End): scroll to `scrollHeight`, then the cell as in 3. The key handler asks
@@ -781,17 +817,23 @@ so neither the host's nor the document's `scroll-behavior` animates it:
    as for `'top'`.
 3. **`'nearest'`, cell in a stuck row:** read `scrollTop`, call
    `scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })`, write
-   `scrollTop` back in the same task, so only the horizontal scroll can change. Any other cell:
-   `scrollIntoView` as today.
+   `scrollTop` back in the same task, so only the host's horizontal scroll can change. Any other
+   cell: `scrollIntoView` as today. Around the call the host carries the class `revealing`,
+   which sets the stuck blocks' `scroll-margin` to 0 (D9): the write-back already keeps the
+   host's vertical scroll, and a page that scrolls around the grid then reveals the cell's real
+   box, not the box the margins shrink.
 4. **Widgets:** `cycleWidgets` (Tab between widgets) and `openActiveCell` (Enter or F2) focus
-   the widget with `preventScroll: true` when its cell is in a stuck row, then call
-   `revealCell(widget, 'nearest')`. Any other widget is focused as today, with no reveal.
+   a widget through the private `focusWidget(widget, row)`: in a stuck row with
+   `preventScroll: true`, then `revealCell(widget, 'nearest', row)`; any other widget as today,
+   with no reveal.
 
 `behavior: 'instant'` keeps a `scroll-behavior: smooth` document from animating the vertical
 scroll before it is written back. Writing `scrollTop` back in the same task leaves the vertical
 scroll as it was, which also keeps a pending anchor correction of `RowMeasure` (#268, D8)
 valid. `scrollIntoView` may still scroll the page around a grid that is not fully in view,
-as every reveal does today.
+as every reveal does today. At a zoom that is not a whole number `scrollTop` may be
+fractional, so specs compare within 1 px or run at 100 %; the write-back also stops a smooth
+scroll of the host already under way, which a key press ends anyway.
 
 **A jump wins over a pending anchor correction.** `RowMeasure` writes a pending `scrollTop` in
 the write phase of an `afterNextRender` (`grid/row-measure.ts`, `scrollAfterRender`), which runs
@@ -817,20 +859,20 @@ The library adds no text, shown or announced; the demo's texts are in § 10.
 
 ### 9. Interaction with other features
 
-| Feature | With pinned rows |
-| :--- | :--- |
-| Sorting (#259) | sorts the data rows only; pinned rows keep their order |
-| Column resize, move, hide, `hideBelow`, groups and group collapse (#262, #264) | cells of pinned rows follow the columns, as data cells do |
-| Pinned columns (#263) | pinned cells stick sideways in pinned rows too |
-| Column window (#267) | pinned rows render the column window |
-| Fit to content (#262) | measures cells of pinned rows too, so a wide total widens its column |
-| Header menu, column drag | started from the header only; their drop line spans the stuck blocks |
-| Tooltip of a truncated cell (#258) | works on cells of pinned rows as on data cells |
-| `RowMeasure` (#268) | never sees pinned rows |
-| Filtering (phase 4) | starts from: filters the data rows only; the app recomputes its totals |
-| Pagination (phase 4) | starts from: pinned rows on every page |
-| Card layout (#328) | starts from: pinned rows as cards before and after the data |
-| Export (phase 9) | starts from: top rows, data rows, bottom rows, in that order |
+| Feature                                                                        | With pinned rows                                                       |
+| :----------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| Sorting (#259)                                                                 | sorts the data rows only; pinned rows keep their order                 |
+| Column resize, move, hide, `hideBelow`, groups and group collapse (#262, #264) | cells of pinned rows follow the columns, as data cells do              |
+| Pinned columns (#263)                                                          | pinned cells stick sideways in pinned rows too                         |
+| Column window (#267)                                                           | pinned rows render the column window                                   |
+| Fit to content (#262)                                                          | measures cells of pinned rows too, so a wide total widens its column   |
+| Header menu, column drag                                                       | started from the header only; their drop line spans the stuck blocks   |
+| Tooltip of a truncated cell (#258)                                             | works on cells of pinned rows as on data cells                         |
+| `RowMeasure` (#268)                                                            | never sees pinned rows                                                 |
+| Filtering (phase 4)                                                            | starts from: filters the data rows only; the app recomputes its totals |
+| Pagination (phase 4)                                                           | starts from: pinned rows on every page                                 |
+| Card layout (#328)                                                             | starts from: pinned rows as cards before and after the data            |
+| Export (phase 9)                                                               | starts from: top rows, data rows, bottom rows, in that order           |
 
 ### 10. Demonstration (`/dev/patterns`, PR 2)
 
@@ -869,12 +911,18 @@ the same.
   scroll padding; D9 never relies on it for the block axis. Behaviour specs check that
   `scrollTop` does not move when the grid moves focus into a stuck row.
 - **Focus the browser moves.** Tab into the grid, a click or the app's own `.focus()` on a cell of a
-  stuck row is left to the browser (D9). Specs check Tab into the grid and clicks in Chromium. If a
-  browser scrolls there, the data rows move by up to a block's height until the next key; the grid
-  does not restore it, since the browser's scroll runs after `focusin`. If the Chromium specs fail,
-  PR 3 sets a negative `scroll-margin-block` on the cells of stuck rows, equal to the scroll
-  padding, so the browser sees them in view (the alternative of Alternatives, then for browser-moved
-  focus only).
+  stuck row is left to the browser, helped by the stuck blocks' negative `scroll-margin` (D9).
+  Specs check Tab into the grid and clicks in Chromium only. Find in page and screen-reader
+  browse cursors scroll ranges or accessibility nodes, which generally ignore `scroll-margin`:
+  a match or a cursor stop in a stuck row may still move the data by up to a block's height,
+  until the next key. A known limit, checked by hand (Manual checks).
+- **The margins reach app content.** `.stuck-top *` and `.pinned-rows.bottom *` include what an
+  app renders in a cell, so a scrolling widget inside a total that calls `scrollIntoView` in its
+  own scroll box would read the margin too. A cell or widget lower than its block's height gets
+  a margin box turned inside out, which browsers handle without a common rule; Chromium reveals
+  such a box where it stands, the case the specs check. If a browser or an app shows a problem,
+  the rule narrows to the grid's cells (`[data-wj-grid-cell]`, group cells) and the widgets
+  `focusWidget` focuses already hold the scroll themselves.
 - **The shared cell template.** `ngTemplateOutlet` adds a comment node per row and one view per
   row. If PR 1's benchmark shows the data rows slower than the Goals allow, PR 1 keeps the data
   cells inline instead, and PR 2 gives the pinned rows a copy of them, with a spec that a data
@@ -930,10 +978,16 @@ the same.
   `CellFocus` as it is, but recovery would depend on the previous keys as well as the active
   cell. Rejected by author for D5: recovery stays a pure function of the active cell and the
   current keys.
-- **`scroll-margin` on the cells of stuck rows** instead of writing `scrollTop` back. A
-  negative margin as tall as the block would make `scrollIntoView` see the cell in view, but
-  its value changes with every block height and row, and browsers differ on margins of sticky
-  elements. Rejected by author for D9; a spike can revisit it if the write-back shows a flicker.
+- **`scroll-margin` on the stuck blocks for the grid's own reveal too**, instead of writing
+  `scrollTop` back. A negative margin as tall as the block makes `scrollIntoView` see the cell
+  in view in the host, but the same margin shrinks the box a scrolling page reveals, so a total
+  below the fold stays out of view. Rejected by author for the grid's own reveal, which turns
+  the margins off and writes `scrollTop` back (D9, § 7); taken for focus the browser moves.
+- **A `pointerdown` handler on cells of stuck rows** that cancels the default, focuses with
+  `preventScroll` and reveals sideways. It stops a click's scroll at its source without touching
+  the page or app content, but cancelling `pointerdown` also cancels text selection and drag
+  starts in totals, changes touch behaviour, and leaves Tab into the grid and the app's
+  `.focus()` uncovered, which still need the margins. Rejected by author.
 - **A section argument on `rowClass`, `cellClass` and the cell context.** Convenient for
   styling a total, but the app already knows its pinned objects, and phase 8 may need a richer
   discriminator. Rejected by author for now (Non-Goals).
@@ -1016,17 +1070,23 @@ Every file not marked "(new)" changes.
 
 ### PR 3: reveal and short grids
 
-Every file changes; none is new.
+No file is new.
 
 - `core/contracts/view-metrics.ts`, `core/contracts/focus-port.ts`,
   `core/contracts/focus-commands.ts`, `features/focus/grid-focus.ts` and its spec: `inStuckRow`,
   the `'bottom'` reveal asked by Ctrl+End in the key handler, `revealCell` in
-  place of `revealTarget`, widget focus (§ 7).
+  place of `revealTarget`, widget focus through `focusWidget`, the `revealing` host class around
+  the reveal (§ 7).
 - `grid/grid-view.ts` and its spec (the `growWithRows` input, `bottomUnstuck`,
   `bottomBlockHeight`, `inStuckRow`); `grid/wj-grid.ts` (the view's `growWithRows` input, host
   class `bottom-unstuck`, the focus
-  port's `inStuckRow`, the `pinnedBottomRows` TSDoc on `bottom-unstuck`); `grid/wj-grid.scss` (§ 5,
-  `bottom-unstuck`).
+  port's `inStuckRow`, the `pinnedBottomRows` TSDoc on `bottom-unstuck`, the block heights as
+  custom properties, 0 under `growWithRows`); `grid/wj-grid-pinned-rows.scss` (§ 5,
+  `bottom-unstuck`, the stuck blocks' `scroll-margin` and its reset under `revealing`).
+- `core/styles/_a11y.scss`: `visually-hidden` sits at the top of its box, so the hidden texts
+  after the table no longer add a pixel to the end of the scroll, which Ctrl+End in a short grid
+  showed. The mixin's other users, the column chooser's live region and the hidden text of a
+  header cell, sit in boxes that do not scroll, so the change does not move them.
 - `grid/pinned-rows.spec.ts`: the behaviour specs marked PR 3 below.
 - `src/README.md` (the reveal of stuck rows, the host class `bottom-unstuck`) and
   `features/focus/README.md` (`revealCell` in place of `revealTarget` in the `sync` steps).
@@ -1039,15 +1099,15 @@ Every file changes; none is new.
 
 Counts `{top: 2, data: 5, bottom: 1}`, unless stated:
 
-| Row | Place |
-| :--- | :--- |
-| 0 | header |
-| 1, 2 | top 0, top 1 |
-| 3, 7 | data 0, data 4 |
-| 8 | bottom 0 |
-| 0, counts `{top: 0, data: 0, bottom: 0}` | header |
-| 1, 5, counts `{top: 0, data: 4, bottom: 1}` | data 0, bottom 0 |
-| 1, counts `{top: 1, data: 0, bottom: 1}` | top 0; 2 is bottom 0 |
+| Row                                         | Place                |
+| :------------------------------------------ | :------------------- |
+| 0                                           | header               |
+| 1, 2                                        | top 0, top 1         |
+| 3, 7                                        | data 0, data 4       |
+| 8                                           | bottom 0             |
+| 0, counts `{top: 0, data: 0, bottom: 0}`    | header               |
+| 1, 5, counts `{top: 0, data: 4, bottom: 1}` | data 0, bottom 0     |
+| 1, counts `{top: 1, data: 0, bottom: 1}`    | top 0; 2 is bottom 0 |
 
 `rowOf` inverts each place; with counts `{top: 0, data: 5, bottom: 0}`, data `i` is row
 `i + 1`, as today.
@@ -1058,18 +1118,18 @@ Counts `{top: 2, data: 50, bottom: 1}` (data 0 (3) to data 49 (52), bottom 0 (53
 stub `dataTarget = (p, d) => d > 0 ? Math.min(50, p + 10) : Math.max(1, p - 10)` (positions
 from 1, as in § 2):
 
-| From | Key | Expected |
-| :--- | :--- | :--- |
-| header (0) | PageDown | 12, data 9 |
-| top 0 (1) | PageDown | 12 |
-| top 1 (2) | PageUp | 2: stays |
-| data 17 (20) | PageDown | 30 |
-| data 17 (20) | PageUp | 10 |
-| data 0 (3) | PageUp | 3: never into the top rows |
-| data 49 (52) | PageDown | 52: never into the bottom rows |
-| bottom 0 (53) | PageUp | 43: a page distance above the end of the data |
-| bottom 0 (53) | PageDown | 53: stays |
-| any row, counts `{top: 0, data: 0, bottom: 0}` | either | stays |
+| From                                           | Key      | Expected                                      |
+| :--------------------------------------------- | :------- | :-------------------------------------------- |
+| header (0)                                     | PageDown | 12, data 9                                    |
+| top 0 (1)                                      | PageDown | 12                                            |
+| top 1 (2)                                      | PageUp   | 2: stays                                      |
+| data 17 (20)                                   | PageDown | 30                                            |
+| data 17 (20)                                   | PageUp   | 10                                            |
+| data 0 (3)                                     | PageUp   | 3: never into the top rows                    |
+| data 49 (52)                                   | PageDown | 52: never into the bottom rows                |
+| bottom 0 (53)                                  | PageUp   | 43: a page distance above the end of the data |
+| bottom 0 (53)                                  | PageDown | 53: stays                                     |
+| any row, counts `{top: 0, data: 0, bottom: 0}` | either   | stays                                         |
 
 ### `recoverFocus` cases (PR 1)
 
@@ -1079,25 +1139,25 @@ Before, unless the row says otherwise: counts `{top: 2, data: 50, bottom: 1}` wi
 row, place, mode, and identity or column where it matters; "the same object" means that
 `recoverFocus` returns the `CellFocus` it was given (`toBe`).
 
-| Case | Before | After | Expected |
-| :--- | :--- | :--- | :--- |
-| Same totals | bottom 0 (53), key `'total'` | bottom `['total']`, a new object | 53, bottom 0, interaction, the same object |
-| Data grew | bottom 0 (53) | data `[0, …, 59]`, bottom keys equal | 63, bottom 0, interaction |
-| Bottom key gone, data grew | bottom 0, key `'a'` | bottom `['b']`, data `[0, …, 59]` | 63, bottom 0, navigation |
-| Shared key | bottom 0 (53), key 0 | bottom `[0]` | 53, bottom 0, interaction |
-| Top removed, shared key | top 0 (1), key 0 | top `[]`, data `[5, 0, …]` | 1, data 0, navigation (following the key would give 2) |
-| Bottom removed | bottom 0 | bottom `[]` | 52, data 49, navigation |
-| Top key gone | top 1 (2), key `'b'` | top `['a', 'c']` | 2, top 1, navigation |
-| Row moves | data 0 (3), key `'x'` | top `['p', 'q', 'r']`, data `['y', …]` without `'x'` | 4, data 0, navigation, a new object |
-| Same row, new place | no top rows; data 1 (2), key `'x'`, data `['w', 'x', …]` | top `['p']`, data `['x', …]` | 2, data 0, interaction, a new object |
-| Same row, same place | data 0 (3), key `'x'` | a new data array, equal keys | the same object |
-| Column removed | data 0, column `'name'` | `'name'` gone | as `recoveredColumn` today, navigation |
-| Data emptied, from top | top 0 | all sections empty | 0, header, navigation |
-| Data emptied, from bottom | bottom 0 | all sections empty | 0, header, navigation |
-| Rows arrive, not moved | header, no rows, `moved` false, navigation | top `['t']`, data `[0, 1, 2]` | 1, top 0, navigation |
-| Rows arrive, moved | header, no rows | top `['t']`, data `[0, 1, 2]` | the same object: 0, header, interaction |
-| No active cell | null, no rows | top `['t']`, data `[0, 1, 2]` | 1, top 0, navigation, column 0 |
-| No pinned rows | every case of today's spec | `{top: [], data: keys, bottom: []}` | today's expectations |
+| Case                       | Before                                                   | After                                                | Expected                                               |
+| :------------------------- | :------------------------------------------------------- | :--------------------------------------------------- | :----------------------------------------------------- |
+| Same totals                | bottom 0 (53), key `'total'`                             | bottom `['total']`, a new object                     | 53, bottom 0, interaction, the same object             |
+| Data grew                  | bottom 0 (53)                                            | data `[0, …, 59]`, bottom keys equal                 | 63, bottom 0, interaction                              |
+| Bottom key gone, data grew | bottom 0, key `'a'`                                      | bottom `['b']`, data `[0, …, 59]`                    | 63, bottom 0, navigation                               |
+| Shared key                 | bottom 0 (53), key 0                                     | bottom `[0]`                                         | 53, bottom 0, interaction                              |
+| Top removed, shared key    | top 0 (1), key 0                                         | top `[]`, data `[5, 0, …]`                           | 1, data 0, navigation (following the key would give 2) |
+| Bottom removed             | bottom 0                                                 | bottom `[]`                                          | 52, data 49, navigation                                |
+| Top key gone               | top 1 (2), key `'b'`                                     | top `['a', 'c']`                                     | 2, top 1, navigation                                   |
+| Row moves                  | data 0 (3), key `'x'`                                    | top `['p', 'q', 'r']`, data `['y', …]` without `'x'` | 4, data 0, navigation, a new object                    |
+| Same row, new place        | no top rows; data 1 (2), key `'x'`, data `['w', 'x', …]` | top `['p']`, data `['x', …]`                         | 2, data 0, interaction, a new object                   |
+| Same row, same place       | data 0 (3), key `'x'`                                    | a new data array, equal keys                         | the same object                                        |
+| Column removed             | data 0, column `'name'`                                  | `'name'` gone                                        | as `recoveredColumn` today, navigation                 |
+| Data emptied, from top     | top 0                                                    | all sections empty                                   | 0, header, navigation                                  |
+| Data emptied, from bottom  | bottom 0                                                 | all sections empty                                   | 0, header, navigation                                  |
+| Rows arrive, not moved     | header, no rows, `moved` false, navigation               | top `['t']`, data `[0, 1, 2]`                        | 1, top 0, navigation                                   |
+| Rows arrive, moved         | header, no rows                                          | top `['t']`, data `[0, 1, 2]`                        | the same object: 0, header, interaction                |
+| No active cell             | null, no rows                                            | top `['t']`, data `[0, 1, 2]`                        | 1, top 0, navigation, column 0                         |
+| No pinned rows             | every case of today's spec                               | `{top: [], data: keys, bottom: []}`                  | today's expectations                                   |
 
 ### Behaviour specs (`grid/pinned-rows.spec.ts`)
 
@@ -1122,12 +1182,12 @@ row, place, mode, and identity or column where it matters; "the same object" mea
   `growWithRows` neither block is sticky (G1).
 - **Padding (D8, G4):** `scroll-padding-top` is the header block's height plus the measured
   height of the top rows' rowgroup, and `scroll-padding-bottom` the bottom block's measured height; with no
-  pinned rows, `scroll-padding-top` is the header block's height and `scroll-padding-bottom` is
-  0. ArrowUp from the bottom row leaves the last data row's bottom at or above the bottom
+  pinned rows, `scroll-padding-top` is the header block's height and `scroll-padding-bottom` is 0. ArrowUp from the bottom row leaves the last data row's bottom at or above the bottom
   block's top; ArrowDown from the last top row leaves the first data row below the top block.
 - **Stacking (§ 5):** with a pinned column and the data scrolled behind the top block,
   `elementFromPoint` at a cell of a top row returns that cell, in fixed and in variable rows;
-  during a column drag, `elementFromPoint` at the drop line over a pinned row returns the line.
+  during a column drag, the drop line is painted over a top and a bottom row (hit-tested with
+  its `pointer-events` turned on, since it lets the pointer through).
 - **Styles (D10):** with `striped`, pinned rows are not striped; they take the hover and focus
   tint; `rowClass` receives 0 for top 0 and bottom 0 and the data index for data rows;
   `cellClass` applies to cells of pinned rows.
@@ -1163,8 +1223,12 @@ row, place, mode, and identity or column where it matters; "the same object" mea
   (G4).
 - **Column-group header (D9, G4):** with column groups, ArrowUp from a leaf header cell into
   the column-group header row, and ArrowLeft along it, leave `scrollTop` unchanged.
-- **Stacking under `bottom-unstuck` (§ 5):** scrolled to the end, `elementFromPoint` at a
-  header cell returns that cell.
+- **Reveal in a scrolling page (D9, G4):** in a grid partly below the fold, Ctrl+End leaves the
+  totals cell fully in the page's view; under `growWithRows`, Tab into the grid with a total
+  active shows the total in the page, and the stuck rows' `scroll-margin` computes to 0.
+- **Stacking under `bottom-unstuck` (§ 5):** in a host lower than the three blocks, scrolled to
+  the end, the bottom row is under the top row, and `elementFromPoint` at the top row's cell
+  returns that cell.
 - **Short grids (D11, CUJ 4):** with a 2.5 rem header block, one top and one bottom row of 2.5 rem
   and a 2.5 rem base row, the top rows' and the bottom rows' rowgroups each measure 2.5 rem plus
   their 2 px line; at a 16 px root font, a host of 10 rem + 4 px sticks both blocks, and a host
@@ -1179,7 +1243,10 @@ row, place, mode, and identity or column where it matters; "the same object" mea
 The quality bars on the `/dev/patterns` demo: 360, 840 and 1280 px wide; the phone sizes of
 CUJ 4 (PR 3); keyboard only, in LTR and RTL; NVDA with Firefox and VoiceOver with Safari
 reading a total with its column header, in English and Italian; light and dark; 200 % font
-size; forced colours for the block borders.
+size; forced colours for the block borders. For PR 3, in Firefox and Safari: a click on a
+header, a top and a bottom cell, and Tab into the grid with a total active, leave the data
+where they are; NVDA browse mode, VoiceOver's cursor and find in page on a total's text, with
+what moves noted in the PR (Risks).
 
 ### Performance (PR 1 and PR 2)
 

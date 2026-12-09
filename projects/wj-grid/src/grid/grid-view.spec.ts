@@ -64,6 +64,7 @@ function setUp(heights?: readonly number[]) {
   const sortState = signal<SortState>(new Map());
   const menuOn = signal<ReadonlySet<string>>(new Set(['name', 'age']));
   const viewportHeight = signal(25);
+  const growWithRows = signal(false);
   const measuredHeaderBlock = signal(0);
   const measuredTopRows = signal(0);
   const measuredBottomRows = signal(0);
@@ -86,6 +87,7 @@ function setUp(heights?: readonly number[]) {
     hasGroupMenu: () => false,
     baseRowHeight: signal(ROW),
     viewportHeight,
+    growWithRows,
     measuredHeaderBlock,
     measuredTopRows,
     measuredBottomRows,
@@ -123,6 +125,7 @@ function setUp(heights?: readonly number[]) {
     sortState,
     menuOn,
     viewportHeight,
+    growWithRows,
     measuredHeaderBlock,
     measuredTopRows,
     measuredBottomRows,
@@ -460,6 +463,52 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
     expect(view.topRowsHeight()).toBe(0);
     expect(view.bottomBlockHeight()).toBe(0);
     expect(view.topBlockHeight()).toBe(view.headerBlockHeight());
+  });
+
+  it('unsticks the bottom rows when the blocks leave less than a base row (#270, D11)', () => {
+    const { view, counts, viewportHeight } = setUp();
+    counts.set({ top: 2, data: 10, bottom: 1 });
+
+    // The header block, two top rows, the bottom row and one data row: 3.0625 + 5 + 2.5 + 2.5.
+    viewportHeight.set(13.0625);
+    expect(view.bottomUnstuck()).toBe(false);
+    expect(view.bottomBlockHeight()).toBe(2.5);
+
+    viewportHeight.set(13);
+    expect(view.bottomUnstuck()).toBe(true);
+    expect(view.bottomBlockHeight()).toBe(0);
+  });
+
+  it('never unsticks without bottom rows, nor in a grid that grows with its rows', () => {
+    const { view, counts, viewportHeight, growWithRows } = setUp();
+    viewportHeight.set(4);
+    expect(view.bottomUnstuck()).toBe(false);
+
+    counts.set({ top: 0, data: 10, bottom: 1 });
+    growWithRows.set(true);
+    expect(view.bottomUnstuck()).toBe(false);
+  });
+
+  it('keeps the bottom rows stuck before the first measure of the host (D11)', () => {
+    const { view, counts, viewportHeight } = setUp();
+    counts.set({ top: 0, data: 10, bottom: 1 });
+    viewportHeight.set(0);
+
+    expect(view.bottomUnstuck()).toBe(false);
+  });
+
+  it('says which logical rows stay in view as the data scroll (#270, D9)', () => {
+    const { view, counts, viewportHeight, growWithRows } = setUp();
+    counts.set({ top: 2, data: 10, bottom: 1 });
+    const stuck = () => [0, 1, 2, 3, 12, 13].map((row) => view.inStuckRow(row));
+
+    expect(stuck()).toEqual([true, true, true, false, false, true]);
+
+    viewportHeight.set(13);
+    expect(stuck()).toEqual([true, true, true, false, false, false]);
+
+    growWithRows.set(true);
+    expect(stuck()).toEqual([false, false, false, false, false, false]);
   });
 
   it('pages one base row in a host shorter than the header and one row (#270)', () => {

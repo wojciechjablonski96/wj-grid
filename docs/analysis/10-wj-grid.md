@@ -158,7 +158,8 @@ Everything about the shape of the columns.
   Rota's members list; #268); done, with a dev warning above 1000 rows.
 - Pagination (client side) as a separate component bound to the grid, plus "load more".
 - Pinned rows at the top and the bottom, for totals and targets, drawn with the grid's columns
-  and reachable with the keyboard (#270, design in `docs/designs/wj-grid-270-pinned-rows.md`).
+  and reachable with the keyboard (#270, design in `docs/designs/wj-grid-270-pinned-rows.md`);
+  done.
 - Card layout per row on narrow widths (#328), from an app template, once rows can be
   content-sized; split from #259.
 - Benchmarks against the quality bar, and fixes.

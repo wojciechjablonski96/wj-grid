@@ -3,6 +3,10 @@
 // Read by screen readers, not shown: hints, key positions and announcements.
 @mixin visually-hidden {
   position: absolute;
+
+  // At the top of its box, not where the flow ends: at the end of a scrolling grid, a pixel past
+  // its last row would scroll.
+  inset-block-start: 0;
   width: 0.0625rem;
   height: 0.0625rem;
   overflow: hidden;

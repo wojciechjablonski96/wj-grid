@@ -27,10 +27,13 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
   - `onFocusIn` and `onFocusOut`, from the host listeners;
   - `sync`, from the `afterRenderEffect`. It runs three steps in this order:
     `closeStaleOpenCell` (the open cell is no longer the active one), `restoreFocus` (a
-    re-render took focus from a grid that held it) and `revealTarget` (scrolls the cell
-    `activate` asked to reveal);
+    re-render took focus from a grid that held it) and `revealCell` (scrolls the cell
+    `activate` asked to reveal; on a stuck row, the header, top or bottom rows, only sideways,
+    as `inStuckRow` of the port says, #270);
   - `observeWidgets`, after the first render;
   - `openCellAt` and `closeCell`.
+- A widget in a stuck row is focused with `preventScroll`, then revealed sideways by
+  `revealCell`, on Enter, F2 and Tab between widgets (#270, D9).
 
 ## Invariants
 

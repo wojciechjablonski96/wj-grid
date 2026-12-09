@@ -24,4 +24,6 @@ export interface FocusPort<T> {
   isRtl(): boolean;
   /** Late-bound (`ViewMetrics`): the logical row PageUp or PageDown lands on from `row`. */
   pageTarget(row: number, direction: 1 | -1): number;
+  /** Late-bound (`ViewMetrics`): whether logical row `row` stays in view as the data scroll. */
+  inStuckRow(row: number): boolean;
 }

@@ -1,7 +1,13 @@
 import { Component, TemplateRef, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { WjGrid, WjGridClass, WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
+import {
+  WjGrid,
+  WjGridClass,
+  WjGridColumn,
+  WjGridColumnGroup,
+  WjGridSortKey,
+} from '@wojciechjablonski/grid';
 import { userEvent } from 'vitest/browser';
 import { MeasuredRow } from './measured-row';
 import {
@@ -20,8 +26,8 @@ import {
 import { Person, people } from './testing/people';
 
 /*
- * Pinned rows (#270, PR 2) in a real browser: the top rows under the header, the bottom rows at
- * the bottom of the scrolling box, their logical rows, focus, heights and styles.
+ * Pinned rows (#270, PR 2 and PR 3) in a real browser: the top rows under the header, the bottom
+ * rows at the bottom of the scrolling box, their logical rows, focus, reveal, heights and styles.
  * The grid is 27.5 rem = 440 px tall with one header row; comfortable rows are 2.5 rem = 40 px.
  * With two top rows, 100 data rows and one bottom row, the logical rows are 0 (header), 1–2
  * (top), 3–102 (data) and 103 (bottom); `aria-rowindex` is one more.
@@ -47,6 +53,7 @@ function total(id: number, name: string): Person {
       [style.height.rem]="height()"
       [style.width.rem]="width()"
       [columns]="withActions() ? columnsWithActions() : columns()"
+      [columnGroups]="groups()"
       [rows]="rows()"
       [pinnedTopRows]="top()"
       [pinnedBottomRows]="bottom()"
@@ -55,6 +62,7 @@ function total(id: number, name: string): Person {
       [error]="error()"
       [striped]="striped()"
       [growWithRows]="grow()"
+      [reorderColumns]="reorder()"
       [rowMinHeight]="rowMinHeight()"
       [rowClass]="rowClass()"
       [cellClass]="cellClass()"
@@ -71,6 +79,7 @@ class PinnedHost {
     { id: 'age', header: 'Age', field: 'age', type: 'number', sortable: true },
     { id: 'city', header: 'City', field: 'city', hideable: true },
   ]);
+  readonly groups = signal<readonly WjGridColumnGroup[]>([]);
   readonly rows = signal<readonly Person[]>(people(100));
   readonly top = signal<readonly Person[]>([total(-1, 'Target'), total(-2, 'Budget')]);
   readonly bottom = signal<readonly Person[]>([total(-3, 'Total')]);
@@ -81,6 +90,7 @@ class PinnedHost {
   readonly error = signal(false);
   readonly striped = signal(false);
   readonly grow = signal(false);
+  readonly reorder = signal(false);
   readonly withActions = signal(false);
   readonly rowMinHeight = signal<((row: Person) => number) | undefined>(undefined);
   readonly rowClass = signal<((row: Person, index: number) => WjGridClass) | undefined>(undefined);
@@ -404,6 +414,9 @@ describe('WjGrid pinned rows: stuck blocks (#270, D3, G1)', () => {
 
     expect(getComputedStyle(grid.querySelector('.stuck-top')!).position).not.toBe('sticky');
     expect(getComputedStyle(bottomBlock()!).position).not.toBe('sticky');
+    // Nor do they take the stuck rows' scroll margin, which would act on the page (D9).
+    expect(getComputedStyle(cell(FIRST_TOP, 0)).scrollMarginTop).toBe('0px');
+    expect(getComputedStyle(cell(BOTTOM - 90, 0)).scrollMarginBottom).toBe('0px');
   });
 });
 
@@ -450,6 +463,29 @@ describe('WjGrid pinned rows: stacking (#270, § 5)', () => {
   it('paints a top row over the data rows and their pinned cells, with fixed rows', async () => {
     await setUp((h) => pinColumn(h, 'name'));
     await expectTopCellOnTop();
+  });
+
+  it('paints the drop line of a column drag over the pinned rows', async () => {
+    await setUp((h) => h.reorder.set(true));
+    const name = headerCell('Name');
+    const from = rect(name);
+    const to = rect(headerCell('City'));
+    const x = to.right - to.width / 4;
+    pointer(name, 'pointerdown', from.left + from.width / 2);
+    pointer(name, 'pointermove', from.left + from.width / 2 + 2);
+    pointer(name, 'pointermove', x);
+    await settle();
+    const dropLine = grid.querySelector<HTMLElement>('.drop-line')!;
+    const line = rect(dropLine);
+    const lineX = (line.left + line.right) / 2;
+    // The line lets the pointer through; hit-testable here only to see what is painted on top.
+    dropLine.style.pointerEvents = 'auto';
+
+    for (const target of [cell(FIRST_TOP, 0), cell(BOTTOM, 0)]) {
+      const hit = document.elementFromPoint(lineX, rect(target).top + rect(target).height / 2);
+      expect(hit?.classList).toContain('drop-line');
+    }
+    pointer(name, 'pointerup', x);
   });
 
   it('paints a top row over the data rows and their pinned cells, with variable rows', async () => {
@@ -709,5 +745,289 @@ describe('WjGrid pinned rows: none (#270, G6)', () => {
     expect(cell(2, 0).dataset['row']).toBe('1');
     expect(cell(2, 0).getAttribute('aria-colindex')).toBe('1');
     expect(fixture.debugElement.queryAll(By.directive(MeasuredRow)).length).toBeGreaterThan(0);
+  });
+});
+
+/** The largest `scrollTop` of the host. */
+function maxScrollTop(): number {
+  return grid.scrollHeight - grid.clientHeight;
+}
+
+/** Scrolled to the middle of the data, so any reveal on the block axis would show. */
+async function scrollToMiddle(): Promise<number> {
+  await scrollTo(Math.round(maxScrollTop() / 2));
+  return grid.scrollTop;
+}
+
+describe('WjGrid pinned rows: reveal (#270, D9, CUJ 2, G4)', () => {
+  it('keeps the data where they are for arrow keys along stuck rows', async () => {
+    await setUp();
+    await focusCell(cell(FIRST_TOP, 0));
+    const top = await scrollToMiddle();
+
+    await press('{ArrowRight}{ArrowRight}{ArrowUp}{ArrowLeft}');
+    expect(active()).toBe(headerCell('Age'));
+    expect(grid.scrollTop).toBe(top);
+
+    await focusCell(cell(BOTTOM, 0));
+    await press('{ArrowRight}{End}{Home}');
+    expect(active()).toBe(cell(BOTTOM, 0));
+    expect(grid.scrollTop).toBe(top);
+  });
+
+  it('keeps the data where they are for Enter and Tab into the widgets of a total', async () => {
+    await setUp((h) => h.withActions.set(true));
+    await focusCell(cell(BOTTOM, 0));
+    const top = await scrollToMiddle();
+
+    await press('{ArrowRight}{Enter}');
+    expect(active()).toBe(grid.querySelector('.pinned-rows.bottom .edit'));
+    expect(grid.scrollTop).toBe(top);
+
+    await press('{Tab}');
+    expect(active().classList).toContain('edit');
+    expect(grid.scrollTop).toBe(top);
+  });
+
+  it('keeps a data cell reached through its widget clear of the bottom block', async () => {
+    await setUp((h) => h.withActions.set(true));
+    await focusCell(cell(FIRST_DATA + 5, 1));
+    // The row half behind the bottom block.
+    await scrollTo(
+      grid.scrollTop + rect(row(FIRST_DATA + 5)).bottom - rect(bottomBlock()!).top + 20,
+    );
+
+    await press('{Enter}');
+    await settle();
+
+    expect(active().classList).toContain('edit');
+    expect(rect(row(FIRST_DATA + 5)).bottom).toBeLessThanOrEqual(rect(bottomBlock()!).top + 1);
+  });
+
+  it('leaves the data where they are on a click on a top, a bottom and a header cell', async () => {
+    await setUp();
+    const top = await scrollToMiddle();
+
+    await focusCell(cell(FIRST_TOP, 1));
+    await focusCell(cell(BOTTOM, 1));
+    await focusCell(headerCell('City'));
+
+    expect(grid.scrollTop).toBe(top);
+  });
+
+  it('leaves the data where they are on Tab into the grid with a total active', async () => {
+    await setUp();
+    await focusCell(cell(BOTTOM, 1));
+    const top = await scrollToMiddle();
+    const before = document.createElement('button');
+    grid.before(before);
+    before.focus();
+
+    await userEvent.tab();
+    await settle();
+
+    expect(active()).toBe(cell(BOTTOM, 1));
+    expect(grid.scrollTop).toBe(top);
+    before.remove();
+  });
+
+  it('shows the end of the data on Ctrl+End, with and without bottom rows', async () => {
+    await setUp();
+    await focusCell(cell(FIRST_DATA + 2, 0));
+    await press('{Control>}{End}{/Control}');
+    expect(grid.scrollTop).toBeCloseTo(maxScrollTop(), 0);
+
+    host.bottom.set([]);
+    await settle();
+    await press('{Control>}{Home}{/Control}{ArrowDown}{ArrowDown}{ArrowDown}');
+    await press('{Control>}{End}{/Control}');
+    expect(focusedRow()).toBe(LAST_DATA);
+    expect(grid.scrollTop).toBeCloseTo(maxScrollTop(), 0);
+  });
+
+  it('ends at the end of the data with rows sized by their content, and Ctrl+Home at 0 (§ 7)', async () => {
+    await setUp(withWrappedCity);
+    await focusCell(cell(FIRST_DATA, 0));
+
+    await press('{Control>}{End}{/Control}');
+    await settle();
+    expect(focusedRow()).toBe(BOTTOM);
+    expect(grid.scrollTop).toBeCloseTo(maxScrollTop(), 0);
+    expect(rect(row(LAST_DATA)).bottom).toBeLessThanOrEqual(rect(bottomBlock()!).top + 1);
+
+    await press('{Control>}{Home}{/Control}');
+    await settle();
+    expect(grid.scrollTop).toBe(0);
+  });
+});
+
+/** A block before the grid, so that only its first `shown` pixels are in the page's view. */
+function pushBelowFold(shown: number): HTMLElement {
+  const spacer = document.createElement('div');
+  spacer.style.height = `${Math.max(0, window.innerHeight - shown)}px`;
+  grid.before(spacer);
+  return spacer;
+}
+
+describe('WjGrid pinned rows: reveal in a scrolling page (#270, D9, G4)', () => {
+  afterEach(() => {
+    document.querySelectorAll('[data-spacer]').forEach((spacer) => spacer.remove());
+    window.scrollTo(0, 0);
+  });
+
+  it('shows the totals row in the page on Ctrl+End in a grid partly below the fold', async () => {
+    await setUp();
+    pushBelowFold(200).dataset['spacer'] = '';
+    window.scrollTo(0, 0);
+    await focusCell(cell(FIRST_DATA, 0));
+
+    await press('{Control>}{End}{/Control}');
+    await settle();
+
+    expect(focusedRow()).toBe(BOTTOM);
+    expect(rect(cell(BOTTOM, 0)).bottom).toBeLessThanOrEqual(window.innerHeight + 1);
+    expect(rect(cell(BOTTOM, 0)).top).toBeGreaterThanOrEqual(0);
+  });
+
+  it('shows the totals row in the page on Tab into a grid that grows with its rows', async () => {
+    await setUp((h) => {
+      h.height.set(null);
+      h.grow.set(true);
+      h.rows.set(people(40));
+    });
+    await focusCell(cell(BOTTOM - 60, 1));
+    await press('{Control>}{End}{/Control}');
+    const before = document.createElement('button');
+    before.dataset['spacer'] = '';
+    grid.before(before);
+    window.scrollTo(0, 0);
+    before.focus({ preventScroll: true });
+    await settle();
+
+    await userEvent.tab();
+    await settle();
+
+    const totals = cell(BOTTOM - 60, 2);
+    expect(active()).toBe(totals);
+    expect(rect(totals).top).toBeGreaterThanOrEqual(-1);
+    expect(rect(totals).bottom).toBeLessThanOrEqual(window.innerHeight + 1);
+  });
+});
+
+describe('WjGrid pinned rows: column-group header (#270, D9, G4)', () => {
+  it('keeps the data where they are along the column-group header row', async () => {
+    await setUp((h) => {
+      h.groups.set([{ id: 'person', header: 'Person' }]);
+      h.columns.update((columns) =>
+        columns.map((column) =>
+          column.id === 'city' ? column : { ...column, columnGroup: 'person' },
+        ),
+      );
+    });
+    await focusCell(headerCell('Age'));
+    const top = await scrollToMiddle();
+
+    await press('{ArrowUp}');
+    expect(active().textContent).toContain('Person');
+    expect(grid.scrollTop).toBe(top);
+
+    await press('{ArrowDown}');
+    expect(active()).toBe(headerCell('Age'));
+    expect(grid.scrollTop).toBe(top);
+  });
+});
+
+/*
+ * A short grid (D11, CUJ 4): columns without a menu, so the header block is one 2.5 rem row; one
+ * top and one bottom row of 2.5 rem, each block with its 2 px line. At a 16 px root font both
+ * blocks and one data row need 10 rem + 4 px. Logical rows: 0 (header), 1 (top), 2–101 (data),
+ * 102 (bottom); `aria-rowindex` is one more.
+ */
+const SHORT_FIRST_DATA = 3;
+const SHORT_LAST_DATA = 102;
+const SHORT_BOTTOM = 103;
+const FITS = 10.25;
+const TOO_SHORT = 10.1875;
+
+function shortGrid(height: number) {
+  return (h: PinnedHost) => {
+    h.columns.set([
+      { id: 'name', header: 'Name', field: 'name' },
+      { id: 'age', header: 'Age', field: 'age', type: 'number' },
+    ]);
+    h.top.set([total(-1, 'Target')]);
+    h.height.set(height);
+  };
+}
+
+function bottomUnstuck(): boolean {
+  return grid.classList.contains('bottom-unstuck');
+}
+
+describe('WjGrid pinned rows: short grids (#270, D11, CUJ 4)', () => {
+  it('sticks both blocks when they and one data row fit', async () => {
+    await setUp(shortGrid(FITS));
+
+    expect(heightOf(headerBlock())).toBeCloseTo(40, 0);
+    expect(heightOf(topBlock()!)).toBeCloseTo(42, 0);
+    expect(heightOf(bottomBlock()!)).toBeCloseTo(42, 0);
+    expect(bottomUnstuck()).toBe(false);
+    expect(getComputedStyle(bottomBlock()!).position).toBe('sticky');
+  });
+
+  it('lets the bottom rows follow the data in a host one pixel lower, steadily', async () => {
+    await setUp(shortGrid(TOO_SHORT));
+
+    expect(bottomUnstuck()).toBe(true);
+    expect(paddingBottom()).toBe(0);
+    expect(getComputedStyle(grid.querySelector('.stuck-top')!).position).toBe('sticky');
+    expect(getComputedStyle(bottomBlock()!).position).not.toBe('sticky');
+
+    host.height.set(FITS);
+    await settle();
+    expect(bottomUnstuck()).toBe(false);
+
+    host.height.set(TOO_SHORT);
+    await settle();
+    host.height.set(TOO_SHORT);
+    await settle();
+    expect(bottomUnstuck()).toBe(true);
+  });
+
+  it('pages by the body in view less one base row', async () => {
+    await setUp(shortGrid(TOO_SHORT));
+    await focusCell(cell(SHORT_FIRST_DATA, 0));
+
+    // 5.0625 rem in view below the top block, less one base row: 2.5625 rem, one row.
+    await press('{PageDown}');
+    expect(focusedRow()).toBe(SHORT_FIRST_DATA + 1);
+  });
+
+  it('puts the bottom row after the last data row, and Ctrl+End shows it', async () => {
+    await setUp(shortGrid(TOO_SHORT));
+    await focusCell(cell(SHORT_FIRST_DATA, 0));
+
+    await press('{Control>}{End}{/Control}');
+
+    expect(focusedRow()).toBe(SHORT_BOTTOM);
+    expect(grid.scrollTop).toBeCloseTo(maxScrollTop(), 0);
+    // Within the row's 1 px line, as elsewhere in this spec.
+    expect(
+      Math.abs(rect(bottomBlock()!).top - rect(row(SHORT_LAST_DATA)).bottom),
+    ).toBeLessThanOrEqual(1);
+    expect(rect(bottomBlock()!).bottom).toBeCloseTo(contentBottom(), 0);
+  });
+
+  it('paints the top block over the bottom rows scrolled under it (§ 5)', async () => {
+    // Lower than the three blocks: scrolled to the end, the bottom row is under the top row.
+    await setUp(shortGrid(6));
+    await scrollTo(maxScrollTop());
+    const target = cell(SHORT_FIRST_DATA - 1, 0);
+    const box = rect(target);
+    expect(rect(bottomBlock()!).top).toBeLessThan(box.top + box.height / 2);
+
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+
+    expect(target.contains(hit)).toBe(true);
   });
 });

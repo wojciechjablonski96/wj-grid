@@ -149,10 +149,15 @@ let nextGridId = 0;
     '[class.content-rows]': "rowLayout.mode() === 'content'",
     // As tall as its rows: the page scrolls, not the grid (#268, D9).
     '[class.grow-with-rows]': 'growWithRows()',
+    '[class.bottom-unstuck]': 'bottomUnstuck()',
     // Keeps a revealed cell clear of the stuck blocks: the header and top rows, the bottom rows
     // (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'topBlockHeight()',
     '[style.scroll-padding-bottom.rem]': 'bottomBlockHeight()',
+    // The same heights for the stuck rows' scroll margin (D9), in wj-grid-pinned-rows.scss. None in
+    // a grid that grows with its rows: the page scrolls, and nothing is stuck to the host.
+    '[style.--wj-grid-top-block-internal.rem]': 'growWithRows() ? 0 : topBlockHeight()',
+    '[style.--wj-grid-bottom-block-internal.rem]': 'growWithRows() ? 0 : bottomBlockHeight()',
     // ... and beside the stuck columns, never under them.
     '[style.scroll-padding-inline-start.rem]': 'columnModel.pinLayout().start',
     '[style.scroll-padding-inline-end.rem]': 'columnModel.pinLayout().end',
@@ -192,7 +197,11 @@ export class WjGrid<T = unknown> implements OnInit {
    */
   readonly pinnedTopRows = input<readonly T[] | Signal<readonly T[]>>([]);
 
-  /** Rows that stay at the bottom while the data rows scroll, such as totals. As `pinnedTopRows`. */
+  /**
+   * Rows that stay at the bottom while the data rows scroll, such as totals. As `pinnedTopRows`.
+   * On a grid too short for the header, the top rows, the bottom rows and one data row, the bottom
+   * rows follow the last data row instead, and the host has the class `bottom-unstuck`.
+   */
   readonly pinnedBottomRows = input<readonly T[] | Signal<readonly T[]>>([]);
 
   /**
@@ -556,6 +565,7 @@ export class WjGrid<T = unknown> implements OnInit {
     gestures: this.gestures,
     cellTooltip: this.cellTooltip,
     pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
+    inStuckRow: (row) => this.viewMetrics.get().inStuckRow(row),
   });
   private readonly sorting = new GridSorting<T>(this.sort, {
     intl: this.intl,
@@ -672,6 +682,7 @@ export class WjGrid<T = unknown> implements OnInit {
     measuredBottomRows: computed(() => this.bottomRowsPx() / this.rootFontSize()),
     state: this.state,
     shownHeight: () => (this.growWithRows() ? shownHeight(this.host) / this.rootFontSize() : null),
+    growWithRows: this.growWithRows,
     gridId: this.gridId,
     headerPlan: this.columnModel.headerPlan,
     pinLayout: this.columnModel.pinLayout,
@@ -705,6 +716,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly topBlockHeight = this.view.topBlockHeight;
   /** The bottom rows, in rem: the scroll padding at the bottom (#270). */
   protected readonly bottomBlockHeight = this.view.bottomBlockHeight;
+  /** The bottom rows follow the data on a short grid (#270, D11). */
+  protected readonly bottomUnstuck = this.view.bottomUnstuck;
   /** The rows to render, in data order. */
   protected readonly rendered = this.view.rendered;
   protected readonly bodyPadding = this.view.bodyPadding;
