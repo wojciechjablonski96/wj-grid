@@ -42,6 +42,7 @@ import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
 import { GridState } from './grid-state';
 import { RowModel } from './row-model';
+import { GridPager } from './grid-pager';
 import { BlockHeight } from './block-height';
 import { MeasuredRow } from './measured-row';
 import { RowLayout } from './row-layout';
@@ -433,7 +434,24 @@ export class WjGrid<T = unknown> implements OnInit {
     },
   );
 
-  /** The rows as shown: sorted and keyed. Reads `sort`, never writes it. */
+  /** The grid's live region: sorts, resizes, moves and a paginator's actions. */
+  protected readonly announcer = new GridAnnouncer();
+
+  /**
+   * The port a paginator binds to (#269), and its range of the view rows. Built above `rowModel`,
+   * which reads the range.
+   */
+  private readonly pager: GridPager = new GridPager({
+    grid: this,
+    host: this.host,
+    growWithRows: this.growWithRows,
+    rowCount: () => this.rowModel.rowCount(),
+    intl: this.intl,
+    announcer: this.announcer,
+    gridElementId: this.gridId,
+  });
+
+  /** The rows as shown: sorted, keyed and cut to a paginator's range. Reads `sort`, never writes it. */
   protected readonly rowModel = new RowModel<T>(
     {
       rows: this.rows,
@@ -444,6 +462,7 @@ export class WjGrid<T = unknown> implements OnInit {
       columns: this.columns,
       sortableIds: this.columnModel.sortableIds,
       intl: this.intl,
+      range: this.pager.range,
     },
     this.gridId,
   );
@@ -525,7 +544,6 @@ export class WjGrid<T = unknown> implements OnInit {
 
   // ----- Owners, built in dependency order (ADR-0007): each takes its port -----
 
-  protected readonly announcer = new GridAnnouncer();
   private readonly gate = new ClickGate();
   /** Empty until the constructor registers the three owners built below. */
   private readonly gestures = new GestureList(this.injector);
@@ -574,7 +592,11 @@ export class WjGrid<T = unknown> implements OnInit {
     sortKeys: this.rowModel.sortKeys,
     sortState: this.rowModel.sortState,
     focus: this.focus,
-    written: () => this.gridState.written(),
+    // A user sort: `stateChange`, and a paginator shows its first page (#269, D5).
+    written: () => {
+      this.gridState.written();
+      this.pager.viewChanged();
+    },
   });
   /** Opens and closes a collapsible column group (#264); the group toggle's click calls it. */
   protected readonly collapsing = new GroupCollapsing<T>({
@@ -833,7 +855,11 @@ export class WjGrid<T = unknown> implements OnInit {
         ariaLabel: this.ariaLabel,
         ariaLabelledby: this.ariaLabelledby,
         initialState: this.initialState,
-        sectionKeys: this.rowModel.sectionKeys,
+        // Every view row's key, so a key repeated on two pages is reported (#269, D3).
+        sectionKeys: computed(() => ({
+          ...this.rowModel.sectionKeys(),
+          data: this.rowModel.viewRows().map((row) => this.rowKey(row)),
+        })),
         items: this.rowModel.items,
         rowMinHeight: this.rowMinHeight,
         baseRowHeight: this.baseRowHeight,

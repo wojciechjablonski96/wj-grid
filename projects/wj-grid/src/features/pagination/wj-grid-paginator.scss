@@ -1,0 +1,114 @@
+@use '../../core/styles/a11y';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  :host {
+    display: block;
+    color: tokens.$color;
+    font: tokens.$font;
+  }
+
+  // One row that wraps, at the inline end: at 360 px the size and the range take the first line,
+  // the buttons the second.
+  .paginator {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem 1.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .size {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .select {
+    min-block-size: 2.5rem;
+    padding: 0 0.5rem;
+    border: 1px solid tokens.$border-color;
+    border-radius: 0.25rem;
+    color: inherit;
+    background: tokens.$background;
+    font: inherit;
+
+    &:focus-visible {
+      outline: 0.125rem solid tokens.$focus-ring-color;
+      outline-offset: 0.0625rem;
+
+      @include a11y.forced-colors {
+        outline-color: Highlight;
+      }
+    }
+  }
+
+  .buttons {
+    display: flex;
+  }
+
+  // Borderless round buttons with a tint of their own colour on hover and focus. The transparent
+  // border shows in forced colours, where the system draws it.
+  .button {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 2.5rem;
+    min-block-size: 2.5rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, currentcolor 10%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 0.125rem solid tokens.$focus-ring-color;
+      outline-offset: 0.0625rem;
+
+      @include a11y.forced-colors {
+        outline-color: Highlight;
+      }
+    }
+
+    // Focusable, so focus stays on the last Next (D6).
+    &[aria-disabled='true'] {
+      cursor: default;
+      opacity: tokens.$disabled-opacity;
+
+      @include a11y.forced-colors {
+        color: GrayText;
+        opacity: 1;
+      }
+    }
+
+    &[aria-disabled='true']:hover {
+      background: transparent;
+    }
+  }
+
+  .icon {
+    inline-size: 1.5em;
+    block-size: 1.5em;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5); the grid's touch class does not reach a sibling.
+  @media (pointer: coarse) {
+    .select,
+    .button {
+      min-block-size: 3rem;
+    }
+
+    .button {
+      min-inline-size: 3rem;
+    }
+  }
+}

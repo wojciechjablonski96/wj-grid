@@ -243,8 +243,8 @@ export interface PagerPort {
   readonly intl: Pick<WjGridIntl, "texts" | "locale">;
   /** The id of the element with `role="grid"`, for `aria-controls`. */
   readonly gridElementId: string;
-  /** Binds a pager; returns the call that unbinds it. A second pager gets a no-op. */
-  bind(pager: BoundPager): () => void;
+  /** Binds a pager; returns the call that unbinds it, or `null` when a pager is already bound. */
+  bind(pager: BoundPager): (() => void) | null;
   /** Scrolls a scrolling grid to its first data row (D9); nothing under `growWithRows`. */
   showStart(): void;
   /** Writes the grid's live region (D7). */
@@ -265,7 +265,9 @@ comment and `core/README.md` say why a `WeakMap` (D2).
 previous grid) and unbinds in `ngOnDestroy`. Lifecycle hooks of sibling components run during the
 parent's template pass, before any child view is refreshed, so the grid's first render already
 reads the range, whichever of the two comes first in the template: a 5000-row list under
-`growWithRows` never renders 5000 rows, and its warning does not fire. An effect would run only
+`growWithRows` never renders 5000 rows. Its warning does not fire either, as it reads `items` in an
+`afterRenderEffect`: the grid's view effects run before the parent's template pass, so before the
+paginator binds (found in PR 1). An effect would run only
 when the paginator's own view refreshes, after a grid placed before it. A paginator rendered by a
 later child component (another component's template) binds after the grid's first render: the
 grid renders once more with the range. The README recommends siblings.
@@ -288,7 +290,8 @@ and shows a row count of 0. When `for` names another grid, `pageIndex` is kept a
 `wj-grid.ts` is past the 800-line limit of #402, so the new job goes to its own class.
 `GridPager` holds the `boundPager` signal and the `range` computed, implements `PagerPort` and
 registers it. Its `bind` sets the signal and refuses a second pager with a dev warning
-(`grid/dev-warnings.ts`), returning a no-op. Its `showStart` writes `host.scrollTop = 0` unless
+(`grid/dev-warnings.ts`), returning `null`, so the refused paginator knows to show a row count
+of 0. Its `showStart` writes `host.scrollTop = 0` unless
 `growWithRows`.
 
 In `wj-grid.ts`:
@@ -301,7 +304,8 @@ In `wj-grid.ts`:
   does not call it. `sortFromMenu` returns early for an already-checked radio and calls neither.
   The TSDoc of `SortingPort.written` names both uses.
 - The `role="grid"` element gets `[id]="gridId"`, exposed as `gridElementId`.
-- The `growWithRows` warning needs no change: it reads `items`, now the range. The duplicate-key
+- The `growWithRows` warning reads `items`, now the range, in an `afterRenderEffect` instead of
+  an `effect`, so it sees the range on the first render (Binding timing, § 1). The duplicate-key
   warning reads `viewRows` (D3).
 - `aria-rowcount` and `aria-rowindex` need no change (D8): they already derive from `counts`.
 
@@ -310,7 +314,8 @@ In `wj-grid.ts`:
 `wj-grid-paginator.ts`, `.html`, `.scss`, `.spec.ts`, a `README.md`, and `pager-math.ts` with its
 spec for the pure functions: page count, shown index, range, the index after a size change, the
 next batch, the effective size and the offered sizes. `WjGridPaginatorMode` lives in
-`core/model/wj-grid-paginator-mode.ts`.
+`core/model/wj-grid-paginator-mode.ts`; PR 1 declares it as `'pages'` alone, and PR 2 adds
+`'load-more'`, so no release offers a mode that does nothing.
 
 Inputs and models:
 

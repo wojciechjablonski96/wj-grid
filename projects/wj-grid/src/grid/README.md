@@ -13,7 +13,8 @@ which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where
 `ColumnModel` (`column-model.ts`: the columns as shown, and the only writer of the four
 column models), `ColumnArrangement` (`column-arrangement.ts`: the order of the columns and the
 move preview, built and forwarded by `ColumnModel`), `RowModel` (`row-model.ts`: the rows as
-shown and the sort state), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
+shown, cut to a bound paginator's range, and the sort state), `GridPager` (`grid-pager.ts`: the
+`PagerPort` the grid registers, one bound paginator at a time, #269), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
 `MeasuredRow` directive in `measured-row.ts`, #268), each with its unit spec; `BlockHeight`
@@ -70,7 +71,11 @@ Behaviour that must not move:
   or `stateChange` misses the action. Only `GridState` writes the models without it, to restore
   a state.
 - `ngOnInit` restores `initialState` before the first render.
-- `warnInDevMode` logs to the console in dev mode only.
+- `warnInDevMode` logs to the console in dev mode only. The `growWithRows` warning reads the
+  rows in an `afterRenderEffect`, after a sibling paginator has bound (#269).
+- `GridPager` registers the grid in the pager registry on creation and sets `pageIndex` of the
+  bound paginator to 0 after a user sort (`viewChanged`, D5); `pagination.spec.ts` covers the grid with a
+  paginator.
 
 ## Verification
 

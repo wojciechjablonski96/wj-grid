@@ -4,7 +4,7 @@
 
 The Angular data grid `@wojciechjablonski/grid` (`0.x`); roadmap in
 [`docs/analysis/10-wj-grid.md`](../../../docs/analysis/10-wj-grid.md). Source in `src/`, entry
-point `src/public-api.ts` (`WjGrid`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` and the public
+point `src/public-api.ts` (`WjGrid`, `WjGridPaginator`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` and the public
 types). ng-packagr builds it into `dist/wj-grid` (`ng-package.json`); `theme/material.scss` ships
 alongside as a stylesheet.
 
@@ -57,6 +57,12 @@ export class People {
 - Two-way models, which the grid writes once per finished user action: `sort`, `widths`,
   `order`, `visibility`, `pinning`, `openColumnGroups`. Bind them to keep the state, for example in storage.
 - Output: `apiReady` gives a `WjGridApi`.
+- Pagination: put a `wj-grid-paginator` next to the grid and bind it with a template reference:
+  `<wj-grid #grid … growWithRows />` then
+  `<wj-grid-paginator [for]="grid" [(pageIndex)]="page" [(pageSize)]="size" />`. The grid sorts
+  every row and shows the page; a user sort goes back to the first page, a sort the app writes
+  keeps it. Set `pageIndex` to 0 yourself when you change the rows for a new search. One
+  paginator per grid.
 - Texts: English by default. `inject(WjGridIntl).use(WJ_GRID_IT)` switches them at runtime, and
   `use({ ...WJ_GRID_EN, ...overrides })` replaces some of them.
 - Theme: set the `--wj-grid-*` properties, or import `theme/material.scss` in an app that uses
@@ -85,7 +91,8 @@ export class People {
 ## Global Side Effects
 
 - None at import time. A rendered `WjGrid` writes only its own `sort`, `widths`, `order`,
-  `visibility` and `pinning` models, its DOM and live region, and its own popovers and dialog (see
+  `visibility` and `pinning` models, its DOM and live region (a `WjGridPaginator` writes its own
+  `pageIndex` and `pageSize`), and its own popovers and dialog (see
   [src](./src/README.md)).
 
 ## System Verification

@@ -1,5 +1,7 @@
 export { WjGrid } from './grid/wj-grid';
 export type { WjGridApi } from './core/model/wj-grid-api';
+export { WjGridPaginator } from './features/pagination/wj-grid-paginator';
+export type { WjGridPaginatorMode } from './core/model/wj-grid-paginator-mode';
 export type { WjGridDensity } from './grid/wj-grid';
 export type { WjGridClass } from './core/model/wj-grid-class';
 export type {

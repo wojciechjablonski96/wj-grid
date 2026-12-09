@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
+import type { RowRange } from '../core/contracts/pager-port';
 import { RowModel } from './row-model';
 
 interface Row {
@@ -28,6 +29,7 @@ function setUp(rows: readonly Row[] | Signal<readonly Row[]> = ROWS) {
   const sortableIds = signal<ReadonlySet<string>>(new Set(['name', 'age']));
   const top = signal<readonly Row[] | Signal<readonly Row[]>>([]);
   const bottom = signal<readonly Row[] | Signal<readonly Row[]>>([]);
+  const range = signal<RowRange | null>(null);
   const model = new RowModel<Row>(
     {
       rows: rowsInput,
@@ -38,10 +40,11 @@ function setUp(rows: readonly Row[] | Signal<readonly Row[]> = ROWS) {
       columns: signal(COLUMNS),
       sortableIds,
       intl: TestBed.inject(WjGridIntl),
+      range,
     },
     'grid-1',
   );
-  return { model, rowsInput, sort, sortableIds, top, bottom };
+  return { model, rowsInput, sort, sortableIds, top, bottom, range };
 }
 
 describe('RowModel', () => {
@@ -140,6 +143,26 @@ describe('RowModel', () => {
       expect(model.bottomRows()).toEqual([]);
       expect(model.pinnedItems()).toEqual([]);
       expect(model.counts()).toEqual({ top: 0, data: 0, bottom: 0 });
+    });
+  });
+
+  describe('the range of a pager (#269, D3)', () => {
+    it('cuts the sorted view rows to the range, and counts every view row', () => {
+      const { model, sort, range } = setUp();
+      sort.set([{ columnId: 'age', direction: 'asc' }]);
+
+      range.set({ start: 1, end: 3 });
+
+      expect(model.keys()).toEqual([1, 2]);
+      expect(model.viewRows().map((row) => row.id)).toEqual([3, 1, 2]);
+      expect(model.rowCount()).toBe(3);
+      expect(model.counts()).toEqual({ top: 0, data: 2, bottom: 0 });
+    });
+
+    it('shows the view rows themselves without a range', () => {
+      const { model } = setUp();
+
+      expect(model.items()).toBe(model.viewRows());
     });
   });
 });

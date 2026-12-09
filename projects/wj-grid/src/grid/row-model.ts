@@ -7,6 +7,7 @@ import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
+import type { RowRange } from '../core/contracts/pager-port';
 import type { PinnedRowEntry } from './pinned-row-entry';
 
 /** Joins sort keys into one string; a character no id is expected to contain. */
@@ -57,11 +58,14 @@ export interface RowModelInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   readonly sortableIds: Signal<ReadonlySet<string>>;
   readonly intl: WjGridIntl;
+  /** The bound pager's range of the view rows, `null` without one (#269). */
+  readonly range: Signal<RowRange | null>;
 }
 
 /**
- * The rows as the grid shows them: the data rows sorted by the effective keys, the pinned rows in
- * input order, each with its key; where the data rows sit is `RowLayout`'s. It reads the `sort`
+ * The rows as the grid shows them: the data rows sorted by the effective keys and cut to the
+ * pager's range, the pinned rows in input order, each with its key; where the data rows sit is
+ * `RowLayout`'s. It reads the `sort`
  * model and never writes it (`GridSorting` does).
  */
 export class RowModel<T> {
@@ -99,8 +103,8 @@ export class RowModel<T> {
     ),
   );
 
-  /** The rows in displayed order: sorted by the effective keys, else the input itself. */
-  readonly items = computed(() => {
+  /** The view rows: sorted by the effective keys, else the input itself (#269). */
+  readonly viewRows = computed(() => {
     const rows = this.source();
     const keys = this.sortKeys();
     if (keys.length === 0) {
@@ -111,6 +115,16 @@ export class RowModel<T> {
       rows,
       keys.map((key) => ({ column: columns.get(key.columnId)!, direction: key.direction })),
     );
+  });
+
+  /** The number of view rows, before the range applies (#269). */
+  readonly rowCount = computed(() => this.viewRows().length);
+
+  /** The rows in displayed order: the pager's range of the view rows, else all of them (#269). */
+  readonly items = computed(() => {
+    const rows = this.viewRows();
+    const range = this.inputs.range();
+    return range ? rows.slice(range.start, range.end) : rows;
   });
 
   /** The key of each displayed row, in displayed order. */

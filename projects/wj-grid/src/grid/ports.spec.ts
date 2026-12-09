@@ -4,6 +4,7 @@ import type { ColumnChooserPort } from '../core/contracts/column-chooser-port';
 import type { ColumnDragPort } from '../core/contracts/column-drag-port';
 import type { FocusPort } from '../core/contracts/focus-port';
 import type { HeaderMenuPort } from '../core/contracts/header-menu-port';
+import type { BoundPager, PagerPort } from '../core/contracts/pager-port';
 import type { MoveModePort } from '../core/contracts/move-mode-port';
 import type { PinningPort } from '../core/contracts/pinning-port';
 import type { ResizingPort } from '../core/contracts/resizing-port';
@@ -71,5 +72,10 @@ describe('ports (ADR-0007: only the owner writes its state)', () => {
 
   it('HeaderMenuPort holds no writable signal', () => {
     expectTypeOf<HeaderMenuPort<unknown>>().toExtend<NoWritable<HeaderMenuPort<unknown>>>();
+  });
+
+  it('PagerPort and BoundPager hold no writable signal', () => {
+    expectTypeOf<PagerPort>().toExtend<NoWritable<PagerPort>>();
+    expectTypeOf<BoundPager>().toExtend<NoWritable<BoundPager>>();
   });
 });

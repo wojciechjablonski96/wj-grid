@@ -185,6 +185,22 @@ export interface WjGridTexts {
   readonly chooserReset: string;
   /** The button that closes the chooser. */
   readonly chooserDone: string;
+  /** The accessible name of the paginator's group (#269). */
+  readonly pagination: string;
+  /** The label of the paginator's page size `select`. */
+  readonly rowsPerPage: string;
+  /** The paginator's visible range, 1-based: "26–50 of 312", "26 of 26", "0 of 0". */
+  readonly pageRange: (first: number, last: number, total: number) => string;
+  /** The range announced after a paginator action, in words: "Rows 26 to 50 of 312". */
+  readonly pageRangeSpoken: (first: number, last: number, total: number) => string;
+  /** The paginator's button to the first page. */
+  readonly firstPage: string;
+  /** The paginator's button to the previous page. */
+  readonly previousPage: string;
+  /** The paginator's button to the next page. */
+  readonly nextPage: string;
+  /** The paginator's button to the last page. */
+  readonly lastPage: string;
 }
 
 /** A complete set of texts, with the locale that formats dates and numbers alongside them. */
@@ -198,6 +214,44 @@ const EN_PERCENT = new Intl.NumberFormat('en', { style: 'percent' });
 const IT_PERCENT = new Intl.NumberFormat('it', { style: 'percent' });
 const EN_PLURAL = new Intl.PluralRules('en');
 const IT_PLURAL = new Intl.PluralRules('it');
+const EN_NUMBER = new Intl.NumberFormat('en');
+const IT_NUMBER = new Intl.NumberFormat('it');
+
+/** "26–50 of 312", "26 of 26", "0 of 0": the paginator's range (#269). */
+function enPageRange(first: number, last: number, total: number): string {
+  const range =
+    first === last
+      ? EN_NUMBER.format(last)
+      : `${EN_NUMBER.format(first)}–${EN_NUMBER.format(last)}`;
+  return `${range} of ${EN_NUMBER.format(total)}`;
+}
+
+/** "26–50 di 312", "26 di 26", "0 di 0". */
+function itPageRange(first: number, last: number, total: number): string {
+  const range =
+    first === last
+      ? IT_NUMBER.format(last)
+      : `${IT_NUMBER.format(first)}–${IT_NUMBER.format(last)}`;
+  return `${range} di ${IT_NUMBER.format(total)}`;
+}
+
+/** "Rows 26 to 50 of 312", "Row 26 of 26", "No rows". */
+function enPageRangeSpoken(first: number, last: number, total: number): string {
+  if (total === 0) return 'No rows';
+  const of = `of ${EN_NUMBER.format(total)}`;
+  return first === last
+    ? `Row ${EN_NUMBER.format(first)} ${of}`
+    : `Rows ${EN_NUMBER.format(first)} to ${EN_NUMBER.format(last)} ${of}`;
+}
+
+/** "Righe da 26 a 50 di 312", "Riga 26 di 26", "Nessuna riga". */
+function itPageRangeSpoken(first: number, last: number, total: number): string {
+  if (total === 0) return 'Nessuna riga';
+  const of = `di ${IT_NUMBER.format(total)}`;
+  return first === last
+    ? `Riga ${IT_NUMBER.format(first)} ${of}`
+    : `Righe da ${IT_NUMBER.format(first)} a ${IT_NUMBER.format(last)} ${of}`;
+}
 
 /** "1 column shown", "3 columns shown". */
 function enColumnsShown(count: number): string {
@@ -318,6 +372,14 @@ export const WJ_GRID_EN: WjGridTextSet = {
     chooserPinnedRight: 'Pinned right',
     chooserReset: 'Reset columns',
     chooserDone: 'Done',
+    pagination: 'Pagination',
+    rowsPerPage: 'Rows per page',
+    pageRange: enPageRange,
+    pageRangeSpoken: enPageRangeSpoken,
+    firstPage: 'First page',
+    previousPage: 'Previous page',
+    nextPage: 'Next page',
+    lastPage: 'Last page',
   },
 };
 
@@ -416,5 +478,13 @@ export const WJ_GRID_IT: WjGridTextSet = {
     chooserPinnedRight: 'Fissata a destra',
     chooserReset: 'Ripristina colonne',
     chooserDone: 'Fatto',
+    pagination: 'Paginazione',
+    rowsPerPage: 'Righe per pagina',
+    pageRange: itPageRange,
+    pageRangeSpoken: itPageRangeSpoken,
+    firstPage: 'Prima pagina',
+    previousPage: 'Pagina precedente',
+    nextPage: 'Pagina successiva',
+    lastPage: 'Ultima pagina',
   },
 };

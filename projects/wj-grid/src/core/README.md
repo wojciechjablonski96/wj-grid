@@ -8,7 +8,8 @@ here knows about a feature or about `WjGrid`.
 
 ## Interface
 
-- `model/`: the public types (`WjGridColumn`, `WjGridColumnGroup`, `WjGridApi`, `WjGridSortKey`)
+- `model/`: the public types (`WjGridColumn`, `WjGridColumnGroup`, `WjGridApi`, `WjGridSortKey`,
+  `WjGridPaginatorMode`)
   and the sort helpers.
 - `i18n/`: `WjGridIntl` and the text sets.
 - `logic/`: pure functions (order, column widths, pin layout, the header plan of column groups
@@ -16,12 +17,17 @@ here knows about a feature or about `WjGrid`.
   dates, placement, `clamp`, `wrapIndex`, widget parking), the key-modifier predicates every
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
   share (`mode-keys.ts`) and `capturePointer`.
-- `services/`: `GridAnnouncer`.
+- `services/`: `GridAnnouncer`, and the pager registry (`pager-registry.ts`, #269): a `WeakMap`
+  from a `WjGrid` instance to its `PagerPort`, so the public paginator finds a grid from a
+  template reference without a public method on `WjGrid` and without keeping a destroyed grid
+  alive.
 - `styles/`: `_tokens.scss` (every `--wj-grid-*` property with its fallback) and `_a11y.scss`
   (forced colours, visually hidden), used by the grid, the header menu and the column chooser.
 - `contracts/`: interface types; `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`
   (`gesture-owner.ts`), `KeyHandler` and `KeyOutcome` (`key-handler.ts`), `MenuContributor` and
-  `MenuItem` (`menu-contributor.ts`), `MenuStatus` (`menu-status.ts`); the commands an owner
+  `MenuItem` (`menu-contributor.ts`), `MenuStatus` (`menu-status.ts`), `PagerPort` and
+  `BoundPager` (`pager-port.ts`: what a grid offers a paginator, and what a bound paginator gives
+  back, #269); the commands an owner
   offers (`ColumnReads` and `ColumnCommands`, `FocusCommands`, `TooltipCommands`,
   `GestureCommands`, `ViewMetrics`); and one port per feature (`*-port.ts`), which lists only
   what that feature reads and calls.

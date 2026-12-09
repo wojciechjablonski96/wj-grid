@@ -5,7 +5,8 @@
 One folder per interaction of `@wojciechjablonski/grid` (ADR-0007): `focus/` (the active cell
 and DOM focus), `tooltip/`, `resizing/`, `reordering/` (move mode and mouse drag),
 `sorting/` (the only writer of `sort`), `collapsing/` (the toggle of a collapsible column
-group), `pinning/` (the pin items of the header menu), `header-menu/` and `column-chooser/`. Each holds the
+group), `pinning/` (the pin items of the header menu), `header-menu/`, `column-chooser/` and
+`pagination/` (`WjGridPaginator`, the public sibling component that pages the rows, #269). Each holds the
 class that owns that interaction and, when it has one, its Angular component.
 
 ## Interface
@@ -14,7 +15,7 @@ class that owns that interaction and, when it has one, its Angular component.
   [focus](./focus/README.md), [tooltip](./tooltip/README.md), [sorting](./sorting/README.md),
   [collapsing](./collapsing/README.md), [resizing](./resizing/README.md), [reordering](./reordering/README.md),
   [pinning](./pinning/README.md), [header-menu](./header-menu/README.md),
-  [column-chooser](./column-chooser/README.md).
+  [column-chooser](./column-chooser/README.md), [pagination](./pagination/README.md).
 
 ## Invariants
 

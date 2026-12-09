@@ -1,4 +1,4 @@
-import { Signal, afterNextRender, afterRenderEffect, effect } from '@angular/core';
+import { Signal, afterNextRender, afterRenderEffect, effect, isDevMode } from '@angular/core';
 import { PlannedGroup, chainOf } from '../core/logic/column-groups';
 import { MoveGroups, isArranged } from '../core/logic/column-moves';
 import { duplicateIds } from '../core/logic/column-order';
@@ -30,7 +30,10 @@ export interface DevWarningInputs<T> {
   readonly ariaLabel: Signal<string | undefined>;
   readonly ariaLabelledby: Signal<string | undefined>;
   readonly initialState: Signal<WjGridState | undefined>;
-  /** `RowModel.sectionKeys`: the keys of each section (#270). */
+  /**
+   * The keys of each section (#270); the data section holds every view row's key, so a key
+   * repeated on two pages is reported (#269, D3).
+   */
   readonly sectionKeys: Signal<RowKeys>;
   /** `RowModel.items`, the row height function and the density's row height in rem (#268). */
   readonly items: Signal<readonly T[]>;
@@ -78,6 +81,15 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfReplacedRowHeights(inputs, warnOnce);
   warnOfManyGrownRows(inputs, warnOnce);
   warnAfterFirstRender(inputs);
+}
+
+/** A second paginator bound to one grid: it is ignored (#269). */
+export function warnOfSecondPager(): void {
+  if (isDevMode()) {
+    console.warn(
+      'wj-grid: a second paginator is bound to this grid and is ignored; bind one paginator per grid.',
+    );
+  }
 }
 
 /** Logs `message` the first time `key` is seen. */
@@ -497,9 +509,13 @@ function warnOfReplacedRowHeights<T>(inputs: DevWarningInputs<T>, warnOnce: Warn
   });
 }
 
-/** A grid that grows with its rows and draws more of them than `GROW_WITH_ROWS_LIMIT` (D9). */
+/**
+ * A grid that grows with its rows and draws more of them than `GROW_WITH_ROWS_LIMIT` (D9). Read
+ * after render: a view effect runs before the parent's template pass, so before a sibling
+ * paginator binds and cuts the rows to its range (#269).
+ */
 function warnOfManyGrownRows<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
-  effect(() => {
+  afterRenderEffect(() => {
     const count = inputs.items().length;
     if (inputs.growWithRows() && count > GROW_WITH_ROWS_LIMIT) {
       warnOnce(

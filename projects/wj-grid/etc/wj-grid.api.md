@@ -9,9 +9,12 @@ import { Injector } from '@angular/core';
 import { InputSignal } from '@angular/core';
 import { InputSignalWithTransform } from '@angular/core';
 import { ModelSignal } from '@angular/core';
+import { OnChanges } from '@angular/core';
+import { OnDestroy } from '@angular/core';
 import { OnInit } from '@angular/core';
 import { OutputEmitterRef } from '@angular/core';
 import { Signal } from '@angular/core';
+import { SimpleChanges } from '@angular/core';
 import { TemplateRef } from '@angular/core';
 import { WritableSignal } from '@angular/core';
 
@@ -24,7 +27,6 @@ export const WJ_GRID_IT: WjGridTextSet;
 // @public
 export class WjGrid<T = unknown> implements OnInit {
   constructor();
-  // (undocumented)
   protected readonly announcer: GridAnnouncer;
   protected readonly anyGroupMenu: Signal<boolean>;
   protected readonly anyMenu: Signal<boolean>;
@@ -37,6 +39,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly bodyPadding: Signal<number | null>;
   protected readonly bottomBlockHeight: Signal<number>;
   protected readonly bottomRowsPx: WritableSignal<number>;
+  protected readonly bottomUnstuck: Signal<boolean>;
   readonly cellClass: InputSignal<
     ((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined
   >;
@@ -351,6 +354,80 @@ export class WjGridIntl {
 }
 
 // @public
+export class WjGridPaginator implements OnChanges, OnDestroy {
+  protected readonly atFirst: Signal<boolean>;
+  protected readonly atLast: Signal<boolean>;
+  protected changeSize(value: string): void;
+  protected first(): void;
+  readonly for: InputSignal<object>;
+  protected readonly gridElementId: Signal<string | null>;
+  protected last(): void;
+  readonly mode: InputSignal<'pages'>;
+  protected next(): void;
+  ngOnChanges(changes: SimpleChanges): void;
+  ngOnDestroy(): void;
+  readonly pageIndex: ModelSignal<number>;
+  readonly pageSize: ModelSignal<number>;
+  readonly pageSizeOptions: InputSignal<readonly number[]>;
+  protected previous(): void;
+  protected readonly rangeText: Signal<string>;
+  protected readonly selectedSize: Signal<number>;
+  protected readonly sizes: Signal<
+    {
+      value: number;
+      label: string;
+    }[]
+  >;
+  protected readonly texts: Signal<WjGridTexts>;
+  // (undocumented)
+  static ɵcmp: i0.ɵɵComponentDeclaration<
+    WjGridPaginator,
+    'wj-grid-paginator',
+    never,
+    {
+      for: {
+        alias: 'for';
+        required: true;
+        isSignal: true;
+      };
+      mode: {
+        alias: 'mode';
+        required: false;
+        isSignal: true;
+      };
+      pageIndex: {
+        alias: 'pageIndex';
+        required: false;
+        isSignal: true;
+      };
+      pageSize: {
+        alias: 'pageSize';
+        required: false;
+        isSignal: true;
+      };
+      pageSizeOptions: {
+        alias: 'pageSizeOptions';
+        required: false;
+        isSignal: true;
+      };
+    },
+    {
+      pageIndex: 'pageIndexChange';
+      pageSize: 'pageSizeChange';
+    },
+    never,
+    never,
+    true,
+    never
+  >;
+  // (undocumented)
+  static ɵfac: i0.ɵɵFactoryDeclaration<WjGridPaginator, never>;
+}
+
+// @public
+export type WjGridPaginatorMode = 'pages';
+
+// @public
 export type WjGridPin = 'start' | 'end' | 'none';
 
 // @public
@@ -407,6 +484,7 @@ export interface WjGridTexts {
   readonly columnsReset: string;
   readonly columnUnpinned: (header: string) => string;
   readonly columnWidth: (header: string, share: number) => string;
+  readonly firstPage: string;
   readonly groupCollapsed: (header: string, shownCount: number) => string;
   readonly groupExpanded: (header: string, shownCount: number) => string;
   readonly groupHidden: (header: string) => string;
@@ -431,6 +509,7 @@ export interface WjGridTexts {
   readonly groupShown: (header: string) => string;
   readonly groupUnpinned: (header: string) => string;
   readonly keptInGroup: (group: string) => string;
+  readonly lastPage: string;
   readonly menuAddToSort: string;
   readonly menuColumns: string;
   readonly menuFit: string;
@@ -452,12 +531,18 @@ export interface WjGridTexts {
   readonly menuUnpin: string;
   readonly moveCancelled: (header: string, position: number, count: number) => string;
   readonly moveStarted: (header: string, position: number, count: number) => string;
+  readonly nextPage: string;
   readonly no: string;
   readonly notSorted: string;
+  readonly pageRange: (first: number, last: number, total: number) => string;
+  readonly pageRangeSpoken: (first: number, last: number, total: number) => string;
+  readonly pagination: string;
   readonly pinNoSpace: string;
   readonly pinPaused: string;
+  readonly previousPage: string;
   readonly resizeHint: string;
   readonly resizeStarted: (header: string) => string;
+  readonly rowsPerPage: string;
   readonly sortAscending: string;
   readonly sortDescending: string;
   readonly sortedBy: (keys: readonly WjGridSortedKey[]) => string;
