@@ -3,6 +3,7 @@ import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
 import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
+import { TextOrder, textOrder } from '../core/logic/text-order';
 import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
@@ -18,13 +19,13 @@ function sortColumnsOf<T>(
   columns: readonly WjGridColumn<T>[],
   locale: string,
   texts: WjGridTexts,
-  compareText: (a: string, b: string) => number,
+  order: TextOrder,
 ): Map<string, SortColumn<T>> {
   const sortColumns = new Map<string, SortColumn<T>>();
   for (const column of columns) {
     if (column.sortable) {
       const resolved = resolveColumn(column, locale, texts);
-      sortColumns.set(column.id, sortColumn(column, resolved.value, resolved.text, compareText));
+      sortColumns.set(column.id, sortColumn(column, resolved.value, resolved.text, order));
     }
   }
   return sortColumns;
@@ -84,11 +85,8 @@ export class RowModel<T> {
     { equal: (a, b) => sortSignature(a) === sortSignature(b) },
   );
 
-  /** One collator per locale: text columns sort as the reader's language does. */
-  private readonly compareText = computed(
-    () =>
-      new Intl.Collator(this.inputs.intl.locale(), { numeric: true, sensitivity: 'base' }).compare,
-  );
+  /** One text order per locale: text columns sort as the reader's language does. */
+  private readonly textOrder = computed(() => textOrder(this.inputs.intl.locale()));
 
   /**
    * How every sortable column sorts, hidden ones included; never read from `resolved`, so a
@@ -99,7 +97,7 @@ export class RowModel<T> {
       this.inputs.columns(),
       this.inputs.intl.locale(),
       this.inputs.intl.texts(),
-      this.compareText(),
+      this.textOrder(),
     ),
   );
 

@@ -1,4 +1,5 @@
 import { SortSpec, sortColumn, sortRows } from './sort-rows';
+import { textOrder } from './text-order';
 import { WjGridColumn } from '../model/wj-grid-column';
 import { WjGridSortDirection } from '../model/wj-grid-sort';
 
@@ -10,9 +11,6 @@ interface Row {
   w?: unknown;
 }
 
-const collator = (locale: string) =>
-  new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }).compare;
-
 function spec(
   column: Partial<WjGridColumn<Row>>,
   direction: WjGridSortDirection = 'asc',
@@ -23,7 +21,7 @@ function spec(
   const value = (row: Row): unknown => row[field];
   const text = (row: Row): string =>
     full.format ? full.format(value(row), row) : String(value(row) ?? '');
-  return { column: sortColumn(full, value, text, collator(locale)), direction };
+  return { column: sortColumn(full, value, text, textOrder(locale)), direction };
 }
 
 function rows(...values: unknown[]): Row[] {

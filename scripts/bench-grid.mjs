@@ -201,7 +201,7 @@ async function openSession(context, url, group) {
   page.on('pageerror', (error) => errors.push(`page error: ${error.message}`));
   page.on('console', (message) => {
     if (message.type() === 'error') {
-      errors.push(`console.error: ${message.text()}`);
+      errors.push(`console.error: ${message.text()} (${message.location().url})`);
     }
   });
   await page.goto(url, { waitUntil: 'load' });

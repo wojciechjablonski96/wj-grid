@@ -1,6 +1,7 @@
 import { toDate } from './to-date';
 import { WjGridColumn, WjGridColumnType } from '../model/wj-grid-column';
 import { WjGridSortDirection } from '../model/wj-grid-sort';
+import { TextKey, TextOrder } from './text-order';
 
 /** Marks an empty value: it sorts last in both directions. */
 const EMPTY = Symbol('empty');
@@ -9,6 +10,17 @@ const EMPTY = Symbol('empty');
 export interface SortColumn<T> {
   keyOf(row: T): unknown;
   /** Two non-empty keys, ascending order. */
+  compare(a: unknown, b: unknown, rowA: T, rowB: T): number;
+  /**
+   * Optional: the keys of all the rows turned into keys that compare faster, in the same order,
+   * with their comparison. Empty keys stay empty.
+   */
+  rekey?(keys: readonly unknown[]): ColumnKeys<T>;
+}
+
+/** The keys of all the rows for one column, and how to compare two non-empty ones. */
+interface ColumnKeys<T> {
+  readonly keys: readonly unknown[];
   compare(a: unknown, b: unknown, rowA: T, rowB: T): number;
 }
 
@@ -33,14 +45,14 @@ function compareOrdered(a: unknown, b: unknown): number {
 /**
  * How a column sorts ("What a column sorts by" and "Empty
  * values"). Emptiness is judged on the value, before any format. A `text` column compares its
- * text (`text(row)`) with `compareText`; the other types compare their value. A column's own
+ * text (`text(row)`) in the `textOrder`; the other types compare their value. A column's own
  * `compare` receives the values and never an empty one.
  */
 export function sortColumn<T>(
   column: WjGridColumn<T>,
   value: (row: T) => unknown,
   text: (row: T) => string,
-  compareText: (a: string, b: string) => number,
+  textOrder: TextOrder,
 ): SortColumn<T> {
   if (column.compare) {
     return customKeyOf(column.compare, value);
@@ -54,7 +66,7 @@ export function sortColumn<T>(
     case 'boolean':
       return booleanKeyOf(value);
     default:
-      return textKeyOf(value, text, compareText);
+      return textKeyOf(value, text, textOrder);
   }
 }
 
@@ -102,15 +114,27 @@ function booleanKeyOf<T>(value: (row: T) => unknown): SortColumn<T> {
   };
 }
 
-/** The text shown, compared with `compareText`; empty when the value is blank. */
+/**
+ * The text shown, in the `textOrder`; empty when the value is blank. A whole sort compares the
+ * texts' keys (`TextOrder.keysOf`), faster than comparing the texts.
+ */
 function textKeyOf<T>(
   value: (row: T) => unknown,
   text: (row: T) => string,
-  compareText: (a: string, b: string) => number,
+  textOrder: TextOrder,
 ): SortColumn<T> {
   return {
     keyOf: (row) => (isBlank(value(row)) ? EMPTY : text(row)),
-    compare: (a, b) => compareText(a as string, b as string),
+    compare: (a, b) => textOrder.compare(a as string, b as string),
+    rekey: (keys) => {
+      const texts = keys.filter((key) => key !== EMPTY) as string[];
+      const textKeys = textOrder.keysOf(texts);
+      let next = 0;
+      return {
+        keys: keys.map((key) => (key === EMPTY ? EMPTY : textKeys.keys[next++])),
+        compare: (a, b) => textKeys.compare(a as TextKey, b as TextKey),
+      };
+    },
   };
 }
 
@@ -119,16 +143,16 @@ function textKeyOf<T>(
  * empty values come last in both directions; rows equal on every key keep their input order.
  */
 export function sortRows<T>(rows: readonly T[], specs: readonly SortSpec<T>[]): T[] {
-  const keys = specs.map((spec) => rows.map((row) => spec.column.keyOf(row)));
+  const columns = specs.map((spec) => columnKeys(spec.column, rows));
   const signs = specs.map((spec) => (spec.direction === 'desc' ? -1 : 1));
   const order = rows.map((_, index) => index);
   const compareByKey = (k: number, i: number, j: number): number => {
-    const a = keys[k][i];
-    const b = keys[k][j];
+    const a = columns[k].keys[i];
+    const b = columns[k].keys[j];
     if (a === EMPTY || b === EMPTY) {
       return compareEmpty(a, b);
     }
-    return signs[k] * Math.sign(specs[k].column.compare(a, b, rows[i], rows[j]));
+    return signs[k] * Math.sign(columns[k].compare(a, b, rows[i], rows[j]));
   };
   order.sort((i, j) => {
     for (let k = 0; k < specs.length; k++) {
@@ -140,6 +164,12 @@ export function sortRows<T>(rows: readonly T[], specs: readonly SortSpec<T>[]): 
     return i - j;
   });
   return order.map((index) => rows[index]);
+}
+
+/** The key of each row for a column, turned into faster keys when the column can. */
+function columnKeys<T>(column: SortColumn<T>, rows: readonly T[]): ColumnKeys<T> {
+  const keys = rows.map((row) => column.keyOf(row));
+  return column.rekey ? column.rekey(keys) : { keys, compare: column.compare };
 }
 
 /** Two keys, one of them or both empty: an empty key comes last, whatever the direction. */

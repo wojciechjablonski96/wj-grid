@@ -216,8 +216,9 @@ baseline stays manual, on the same bench app, with the #258 protocol.
     formats values as `` `Élan ${v}` `` and waits for the settled end point, then takes its
     sample, then puts the original columns back and waits again; these writes are untimed, so
     every call leaves the page as it found it. The collator takes the grid's intl locale
-    (`new Intl.Collator(intl.locale(), { numeric: true, sensitivity: 'base' })`, `row-model.ts`),
-    which the bench leaves at its default.
+    (`new Intl.Collator(intl.locale(), { numeric: true, sensitivity: 'base' })`, `text-order.ts`,
+    one per locale in `row-model.ts`), which the bench leaves at its default. Since PR 4 a sort
+    compares run-ranked keys of the texts and calls the collator only where they cannot tell.
   - scroll: the sample is split in two calls, so the driver can read the task duration between
     them. `prepareScroll` does the untimed part: the reset sets `scrollTop` and `scrollLeft` to
     0, then the settled end point, `gc()`, one rAF and message. `scroll` is the timed part: 240
@@ -795,6 +796,18 @@ This document; `docs/analysis/10-wj-grid.md` and the #258 NFR point to it.
 
 Only if a budget is over its bar after calibration, or a `develop` run misses: one fix per cause,
 then the budget recalibrated by D6.
+
+Calibration run 1 put the text and accent sorts over the bar (worst 443 and 468 ms). The first
+fix: in numeric mode the collator dominated those sorts, about 714 000 comparisons for 50 000
+rows. `text-order.ts` splits each text into ASCII digit runs, kept as numbers, and other runs,
+ranked once by sorting the distinct runs with the collator. Two texts compare run by run with
+plain numbers. The collator compares them where the runs cannot tell: a number against other
+characters, a text that ends first, a non-ASCII digit, a digit run over 15 digits, or a run that
+the other run extends while either text goes on. The order is the collator's (specs over 8
+locales, every pair). On the calibration workflow run from the PR branch the worst sorts fell to
+210 ms (text) and 205 ms (accent), under the bar, so the D6 rule needs no change for the spread
+between runner CPUs. The bench app also declares an empty icon: a job failed on the 404 of the
+browser's favicon request, which the driver counts as a run error.
 
 ## Verification Plan
 
