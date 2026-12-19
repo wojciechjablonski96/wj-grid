@@ -61,7 +61,11 @@ conventions.
 - Performance measured with a generated 50 000-row, 30-column data set: smooth scroll (share of
   dropped frames and p95 frame time no worse than the baseline measured before the change, on
   the same machine and display, so the rule holds at 60 and 120 Hz), first paint under 200 ms,
-  sort under 300 ms. Numbers recorded in the phase's PR; protocol in the #258 design.
+  sort under 300 ms. First paint, sort, and main-thread cost and long frames while scrolling
+  run in CI on every PR that changes the grid, on a production build: reported, and gated
+  against budgets once calibrated (#271, design in
+  `docs/designs/wj-grid-271-performance-benchmark.md`); frame rate against the baseline is
+  measured by hand, numbers recorded in the PR, protocol in the #258 design.
 - A phase delivered in several PRs runs in each PR the bars that PR can affect; the closing PR
   carries the full checklist.
 - Public API documented in the code (TSDoc) and in the demonstration; breaking changes are allowed
@@ -162,7 +166,8 @@ Everything about the shape of the columns.
   done.
 - Card layout per row on narrow widths (#328), from an app template, once rows can be
   content-sized; split from #259.
-- Benchmarks against the quality bar, and fixes.
+- Benchmarks against the quality bar in CI, and fixes (#271, design in
+  `docs/designs/wj-grid-271-performance-benchmark.md`).
 
 ### Phase 4: filtering
 
@@ -389,7 +394,8 @@ it were already outside this repository.
   built with ng-packagr), separate from `@wj/ui`, so it has its own releases, issues and extraction.
 - **Project hygiene.** README with a five-minute start, API documentation generated from TSDoc, a
   demonstration site, `CONTRIBUTING`, code of conduct, issue and PR templates, a security contact,
-  CI on every PR (lint, specs, accessibility checks, bundle size, benchmark) and a supported
+  CI on every PR (lint, specs, accessibility checks, bundle size; the benchmark on PRs that change
+  the grid) and a supported
   Angular version policy (current and previous major).
 - **Maintenance.** Each phase ends with a stable API; deprecations last one minor release before
   removal. Rota consumes the published package after extraction, like any other project.

@@ -781,6 +781,13 @@ The documentation lands as the first commit of b′, so the later PRs implement 
         frame. The mean delta is reported for information only.
     *   **Protocol:** one warm-up run plus 5 runs, median reported; window 1280×800, device
         pixel ratio 1, DevTools closed. The run is manual, not in CI.
+    *   **From #271 PR 1:** the harness moves to the production-built bench app
+        (`client/projects/wj-grid-bench`), where this protocol runs. From #271 PR 2, CI reports
+        first paint, sort, and main-thread cost and long frames while scrolling, gated against
+        budgets once calibrated (PR 3) ([design](./wj-grid-271-performance-benchmark.md)).
+        Frame rate stays manual. #271 PR 2 also moves the end of "time to first frame" to the
+        settled end point (after layout, paint and any re-render), so medians from then on are
+        not comparable with earlier baselines.
     *   **Pass rule:** against the baseline measured on a1's commit 2: dropped share ≤ baseline
         + 2 points, p95 ≤ baseline × 1.10, and median time to first frame < 200 ms.
     *   **Recording:** a table in the a1 PR with machine, OS, browser version, refresh rate and
