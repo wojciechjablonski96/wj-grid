@@ -1,5 +1,7 @@
 import {
   Component,
+  DOCUMENT,
+  DestroyRef,
   ElementRef,
   InjectionToken,
   Injector,
@@ -11,7 +13,9 @@ import {
 } from '@angular/core';
 import { WjGrid, WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
 
+import { BenchWindowApi } from './bench-window-api';
 import { FrameStats, GridMeasure, MeasureRow, MeasureSizing } from './grid-measure';
+import { SHUFFLE_SEED, shuffle } from './shuffle';
 
 /** The rows of every data set: 50,000, the size the #258 requirement names. Specs pass fewer. */
 export const BENCH_ROW_COUNT = new InjectionToken<number>('BENCH_ROW_COUNT', {
@@ -112,6 +116,29 @@ export class Bench {
     sideways: () => this.measureSideways(),
   };
 
+  /** Exposes the measurement functions to the driver as `window.wjGridBench` (#271). */
+  constructor() {
+    const view = inject(DOCUMENT).defaultView;
+    if (!view) {
+      return;
+    }
+    view.wjGridBench = new BenchWindowApi(
+      {
+        columns: this.columns,
+        rows: this.rows,
+        sort: this.sort,
+        order: this.order,
+        visibility: this.visibility,
+        pinned: this.pinned,
+        tallRows: this.tallRows,
+        grid: () => this.gridElement(),
+      },
+      this.measure,
+      this.injector,
+    );
+    inject(DestroyRef).onDestroy(() => delete view.wjGridBench);
+  }
+
   protected changeSizing(event: Event): void {
     this.sizing.set((event.target as HTMLSelectElement).value as MeasureSizing);
   }
@@ -143,12 +170,13 @@ export class Bench {
     return this.pinned() && first ? [{ id, cells: first.cells }] : [];
   }
 
-  /** The data set of the current sizing, generated once. */
+  /** The data set of the current sizing, generated once, in the driver's shuffled order. */
   private data(): DataSet {
     const sizing = this.sizing();
     let data = this.dataSets.get(sizing);
     if (!data) {
-      data = this.measure.generate(this.rowCount, COLUMN_COUNTS[sizing] ?? 30, sizing);
+      const generated = this.measure.generate(this.rowCount, COLUMN_COUNTS[sizing] ?? 30, sizing);
+      data = { columns: generated.columns, rows: shuffle(generated.rows, SHUFFLE_SEED) };
       this.dataSets.set(sizing, data);
     }
     return data;
@@ -171,13 +199,13 @@ export class Bench {
     return data;
   }
 
-  /** Each run: `reset`, a render, then the time from `change` to the next frame. */
+  /** Each run: `reset`, a render, then the time from `change` to the settled end point. */
   private async medianTime(change: () => void, reset: () => void): Promise<string> {
     const times: number[] = [];
     for (let run = 0; run < MEDIAN_RUNS; run++) {
       reset();
       await this.rendered();
-      times.push(await this.measure.firstPaint(change, this.injector));
+      times.push(await this.measure.timeToRender(change, this.injector));
     }
     return median(times);
   }
@@ -191,7 +219,7 @@ export class Bench {
       this.columns.set(data.columns);
       await this.rendered();
     }
-    const paint = await this.measure.firstPaint(() => this.rows.set(data.rows), this.injector);
+    const paint = await this.measure.timeToRender(() => this.rows.set(data.rows), this.injector);
     const grid = this.gridElement();
     grid.scrollTop = 0;
     const stats = this.measure.frameStats(await this.measure.scrollFrames(grid));

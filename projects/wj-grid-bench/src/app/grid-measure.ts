@@ -1,5 +1,7 @@
-import { Injectable, Injector, afterNextRender } from '@angular/core';
+import { Injectable, Injector, afterEveryRender, afterNextRender } from '@angular/core';
 import { WjGridColumn, WjGridColumnType } from '@wojciechjablonski/grid';
+
+import type { ScrollCost } from './bench-api';
 
 /** A row of the measurement data set: one value per column. */
 export interface MeasureRow {
@@ -234,6 +236,34 @@ function nextFrame(): Promise<number> {
 }
 
 /**
+ * Resolves with `performance.now()` at a message posted from the next animation frame: the frame
+ * has been painted, or is about to be, when the message runs (D4 of
+ * docs/designs/wj-grid-271-performance-benchmark.md).
+ */
+export function afterPaint(): Promise<number> {
+  return new Promise((resolve) =>
+    requestAnimationFrame(() => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = () => {
+        channel.port1.close();
+        resolve(performance.now());
+      };
+      channel.port2.postMessage(undefined);
+    }),
+  );
+}
+
+/** How many frames in a row may still render before `timeToRender` gives up (D4). */
+const SETTLE_FRAMES = 10;
+
+/** The long-animation-frame entry fields `scrollCost` reads; lib.dom does not type them yet. */
+interface LongAnimationFrame extends PerformanceEntry {
+  readonly blockingDuration: number;
+}
+
+const LONG_ANIMATION_FRAME = 'long-animation-frame';
+
+/**
  * Calls `onFrame` once per animation frame for `durationMs` and returns the frame deltas without
  * the first one (as the spike of ADR-0007).
  */
@@ -302,15 +332,64 @@ export class GridMeasure {
     return host.querySelectorAll(`${DATA_ROW} [data-wj-grid-cell]`).length;
   }
 
-  /** Milliseconds from `setRows()` to the first animation frame after the grid rendered them. */
-  firstPaint(setRows: () => void, injector: Injector): Promise<number> {
-    return new Promise((resolve) => {
+  /**
+   * Milliseconds from `write()` to the settled end point (D4): the paint after the first render,
+   * moved to each later frame that still rendered (a ResizeObserver, a measured row height), up
+   * to the first frame without a render. Rejects when the grid keeps rendering for
+   * `SETTLE_FRAMES` frames.
+   */
+  async timeToRender(write: () => void, injector: Injector): Promise<number> {
+    let renders = 0;
+    const counter = afterEveryRender(() => renders++, { injector });
+    try {
       const start = performance.now();
-      setRows();
-      afterNextRender(() => requestAnimationFrame(() => resolve(performance.now() - start)), {
-        injector,
-      });
+      write();
+      await new Promise<void>((resolve) => afterNextRender(() => resolve(), { injector }));
+      let end = await afterPaint();
+      for (let frame = 0; frame < SETTLE_FRAMES; frame++) {
+        renders = 0;
+        const time = await afterPaint();
+        if (renders === 0) {
+          return end - start;
+        }
+        end = time;
+      }
+      throw new Error('timeToRender: did not settle');
+    } finally {
+      counter.destroy();
+    }
+  }
+
+  /**
+   * Scrolls `el` by 50 px per animation frame along `axis` for `steps` frames, reversing at either
+   * end, and returns what the long animation frames of the run cost (D4). Rejects where the
+   * browser does not report long animation frames.
+   */
+  async scrollCost(el: HTMLElement, axis: 'block' | 'inline', steps: number): Promise<ScrollCost> {
+    if (!PerformanceObserver.supportedEntryTypes.includes(LONG_ANIMATION_FRAME)) {
+      throw new Error('long-animation-frame is not supported');
+    }
+    const entries: LongAnimationFrame[] = [];
+    const observer = new PerformanceObserver((list) => {
+      entries.push(...(list.getEntries() as LongAnimationFrame[]));
     });
+    observer.observe({ type: LONG_ANIMATION_FRAME });
+    const step = bouncingScroll(el, axis, 50);
+    const start = performance.now();
+    for (let i = 0; i < steps; i++) {
+      await nextFrame();
+      step();
+    }
+    const end = await afterPaint();
+    entries.push(...(observer.takeRecords() as LongAnimationFrame[]));
+    observer.disconnect();
+    return {
+      elapsedMs: end - start,
+      steps,
+      blockingMs: entries.reduce((sum, entry) => sum + entry.blockingDuration, 0),
+      longestFrameMs: Math.max(0, ...entries.map((entry) => entry.duration)),
+      longFrameCount: entries.length,
+    };
   }
 
   /**

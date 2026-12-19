@@ -151,4 +151,82 @@ describe('Bench', () => {
     await check('Tall rows');
     expect(tall()).toBeGreaterThan(0);
   });
+
+  describe('window API (#271)', () => {
+    function api(): NonNullable<Window['wjGridBench']> {
+      const found = window.wjGridBench;
+      if (!found) throw new Error('No window.wjGridBench');
+      return found;
+    }
+
+    function gridElement(): HTMLElement {
+      return page.querySelector('wj-grid') as HTMLElement;
+    }
+
+    it('refuses to measure before data is loaded', async () => {
+      await expect(api().firstPaint()).rejects.toThrow('wjGridBench: no data loaded');
+      await expect(api().sort({ columnId: 'c0', direction: 'asc' })).rejects.toThrow(
+        'no data loaded',
+      );
+      await expect(api().prepareScroll()).rejects.toThrow('no data loaded');
+      await expect(api().scroll('block', 1)).rejects.toThrow('no data loaded');
+    });
+
+    it('runs one call at a time', async () => {
+      const loading = api().load(200, 30, 'fixed');
+      await expect(api().firstPaint()).rejects.toThrow('wjGridBench: busy');
+      await loading;
+      expect(await api().firstPaint()).toBeGreaterThanOrEqual(0);
+    });
+
+    it('times the first paint of the loaded rows', async () => {
+      await api().load(200, 8, 'flexible');
+      const time = await api().firstPaint();
+      expect(Number.isFinite(time) && time >= 0).toBe(true);
+      expect(rows().length).toBeGreaterThan(1);
+    });
+
+    it('re-sorts on every call, also with the same key', async () => {
+      await api().load(200, 30, 'fixed');
+      const key = { columnId: 'c0', direction: 'desc' } as const;
+      expect(await api().sort(key)).toBeGreaterThanOrEqual(0);
+      expect(await api().sort(key)).toBeGreaterThanOrEqual(0);
+      expect(await api().sort({ columnId: 'c1', direction: 'asc' })).toBeGreaterThanOrEqual(0);
+    });
+
+    it('sorts accented text, then restores the columns', async () => {
+      await api().load(200, 30, 'fixed');
+      expect(await api().sort({ columnId: 'c0', direction: 'asc' }, true)).toBeGreaterThanOrEqual(
+        0,
+      );
+      await fixture.whenStable();
+      expect(gridElement().textContent).not.toContain('Élan');
+    });
+
+    it('scrolls only right after a prepare, from the start', async () => {
+      await api().load(200, 30, 'fixed');
+      await expect(api().scroll('block', 1)).rejects.toThrow('wjGridBench: not prepared');
+      const grid = gridElement();
+      grid.scrollTop = 200;
+      grid.scrollLeft = 200;
+      await api().prepareScroll();
+      expect([grid.scrollTop, grid.scrollLeft]).toEqual([0, 0]);
+
+      const cost = await api().scroll('block', 20);
+
+      expect(cost.steps).toBe(20);
+      for (const value of Object.values(cost)) {
+        expect(Number.isFinite(value) && value >= 0).toBe(true);
+      }
+      await expect(api().scroll('inline', 20)).rejects.toThrow('not prepared');
+      await api().prepareScroll();
+      expect((await api().scroll('inline', 20)).elapsedMs).toBeGreaterThan(0);
+    });
+
+    it('goes away with the page', () => {
+      expect(window.wjGridBench).toBeDefined();
+      fixture.destroy();
+      expect(window.wjGridBench).toBeUndefined();
+    });
+  });
 });

@@ -1,0 +1,56 @@
+{
+  "calibration": {
+    "date": null,
+    "cpuModels": []
+  },
+  "measurements": {
+    "firstPaint.fixed": {
+      "bar": 200,
+      "budget": null
+    },
+    "firstPaint.flexible": {
+      "bar": 200,
+      "budget": null
+    },
+    "firstPaint.wrapped": {
+      "bar": 200,
+      "budget": null
+    },
+    "sort.text.asc": {
+      "bar": 300,
+      "budget": null
+    },
+    "sort.text.desc": {
+      "bar": 300,
+      "budget": null
+    },
+    "sort.number.asc": {
+      "bar": 300,
+      "budget": null
+    },
+    "sort.number.desc": {
+      "bar": 300,
+      "budget": null
+    },
+    "sort.accent.asc": {
+      "bar": 300,
+      "budget": null
+    },
+    "scroll.block.taskPerStep": {
+      "bar": 8,
+      "budget": null
+    },
+    "scroll.block.longestFrame": {
+      "bar": 150,
+      "budget": null
+    },
+    "scroll.inline.taskPerStep": {
+      "bar": 8,
+      "budget": null
+    },
+    "scroll.inline.longestFrame": {
+      "bar": 150,
+      "budget": null
+    }
+  }
+}

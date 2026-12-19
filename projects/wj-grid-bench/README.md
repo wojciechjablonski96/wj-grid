@@ -11,6 +11,11 @@ replaces the measure section that lived on `/dev/patterns` until #271. Design:
 
 From `client/`:
 
+- `npm run bench:grid`: builds the app in production mode, runs every measurement in headless
+  Chromium (`scripts/bench-grid.mjs`), prints a table against the bars and budgets of
+  `budgets.json`, and writes `bench-results/wj-grid-bench.json`. Exit code 0 when every gated
+  measurement passes, 1 when one misses twice, 2 on a run error; `-- --report-only` never
+  exits 1. CI runs it on every PR that changes the grid.
 - `npm run bench:grid:serve`: builds the app in production mode and serves it on a free local
   port (`scripts/bench-grid.mjs --serve`); open the address it prints. Measure here.
 - `ng serve wj-grid-bench`: a development build, for debugging the page only: it overstates
@@ -23,18 +28,24 @@ From `client/`:
   flexible widths, wrapped text, or 100 columns with one stuck at each end), pinned rows (one at
   the top, one at the bottom) and tall rows (every fifth row 4.5 rem). Each button runs one
   measurement, shows its result on the page and logs it to the console:
-  - **Measure**: time to the first frame, and the frames while scrolling down for 4 s;
-  - **Measure sorting**: time from a sort to the next frame, on text, number and accented columns, median of 5;
+  - **Measure**: time to the settled render of the rows, and the frames while scrolling down for 4 s;
+  - **Measure sorting**: time from a sort to the settled render, on text, number and accented columns, median of 5;
   - **Measure dragging**: the frames while dragging a column's resize handle;
-  - **Measure move and hide**: time to the next frame after moving and hiding a column, through
+  - **Measure move and hide**: time to the settled render after moving and hiding a column, through
     `columns` and through `order` and `visibility`, median of 5;
   - **Measure column geometry**: each header cell's offset and width, and the largest gap to the
     first body row;
   - **Measure sideways**: the frames while scrolling sideways at 50 and 200 px per frame, the
     frames in which the band between the stuck columns showed no cell, and the cells rendered.
 - `BENCH_ROW_COUNT`: the rows of every data set, 50,000; specs provide fewer.
-- `GridMeasure` (`src/app/grid-measure.ts`): the harness. `generate`, `firstPaint`,
-  `scrollFrames` (down or sideways), `bandCoverage`, `cellOffsets`, `dataCellCount` (the rows of
+- `window.wjGridBench` (`BenchApi` in `src/app/bench-api.ts`, implemented by
+  `BenchWindowApi`): what the driver calls, one call at a time: `load`, `firstPaint`, `sort`,
+  `prepareScroll`, `scroll`.
+- `budgets.json`: the bar and the budget of each measurement the driver checks; a `null` budget
+  reports without gating.
+- `GridMeasure` (`src/app/grid-measure.ts`): the harness. `generate`, `timeToRender` (from a
+  write to the settled end point: the paint after the last render), `scrollCost` (long
+  animation frames while scrolling), `scrollFrames` (down or sideways), `bandCoverage`, `cellOffsets`, `dataCellCount` (the rows of
   `.sizer` only, never pinned rows), `dragFrames`, `frameStats`; with `MeasureRow`,
   `MeasureSizing`, `ScrollOptions` and `FrameStats`.
 
@@ -42,7 +53,8 @@ From `client/`:
 
 - The grid is imported only through `@wojciechjablonski/grid`, its public API, as a product
   would; lint refuses a path into `projects/wj-grid/src`.
-- The data is generated deterministically, so every run measures the same rows.
+- The data is generated deterministically and shuffled with seed 271, so every run measures the
+  same rows and a sort has work to do.
 - A frame delta above 1.5 × the median of the run counts as dropped, so the rule holds at 60
   and at 120 Hz.
 - Medians skip the first run, which warms up.

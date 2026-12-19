@@ -1,0 +1,186 @@
+import { Injector, WritableSignal } from '@angular/core';
+import { WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
+
+import type { BenchApi, ScrollCost } from './bench-api';
+import { GridMeasure, MeasureRow, MeasureSizing, afterPaint } from './grid-measure';
+import { SHUFFLE_SEED, shuffle } from './shuffle';
+
+/** The rows of the scrolled rowgroup: the data rows, without pinned rows (#270). */
+const DATA_ROW = '.sizer > [role=row]';
+
+/** What the window API drives on the bench page: its grid inputs and the grid element. */
+export interface BenchTarget {
+  readonly columns: WritableSignal<readonly WjGridColumn<MeasureRow>[]>;
+  readonly rows: WritableSignal<readonly MeasureRow[]>;
+  readonly sort: WritableSignal<readonly WjGridSortKey[]>;
+  readonly order: WritableSignal<readonly string[]>;
+  readonly visibility: WritableSignal<Readonly<Record<string, boolean>>>;
+  readonly pinned: WritableSignal<boolean>;
+  readonly tallRows: WritableSignal<boolean>;
+  readonly grid: () => HTMLElement;
+}
+
+interface LoadedData {
+  readonly columns: readonly WjGridColumn<MeasureRow>[];
+  readonly rows: readonly MeasureRow[];
+}
+
+/** What a call needs before it runs. */
+interface Needs {
+  readonly data?: boolean;
+  readonly prepared?: boolean;
+}
+
+/** Collects garbage where Chromium runs with `--expose-gc` (D7); elsewhere does nothing. */
+function collectGarbage(): void {
+  (globalThis as { gc?: () => void }).gc?.();
+}
+
+/** The text of the first data row of `grid`, by `aria-rowindex`; empty without data rows. */
+function firstRowText(grid: HTMLElement): string {
+  const rows = Array.from(grid.querySelectorAll(DATA_ROW));
+  const index = (row: Element): number => Number(row.getAttribute('aria-rowindex'));
+  const first = rows.reduce<Element | undefined>(
+    (best, row) => (best && index(best) <= index(row) ? best : row),
+    undefined,
+  );
+  return first?.textContent ?? '';
+}
+
+/**
+ * The measurement functions the driver calls on `window.wjGridBench` (§2 of
+ * docs/designs/wj-grid-271-performance-benchmark.md). One call at a time; each timed sample
+ * starts from a settled, collected page.
+ */
+export class BenchWindowApi implements BenchApi {
+  private data?: LoadedData;
+  private busy = false;
+  private prepared = false;
+
+  constructor(
+    private readonly target: BenchTarget,
+    private readonly measure: GridMeasure,
+    private readonly injector: Injector,
+  ) {}
+
+  load(rows: number, columns: number, sizing: MeasureSizing): Promise<void> {
+    return this.call({}, async () => {
+      const generated = this.measure.generate(rows, columns, sizing);
+      const data = { columns: generated.columns, rows: shuffle(generated.rows, SHUFFLE_SEED) };
+      this.data = data;
+      await this.settle(() => {
+        const target = this.target;
+        target.columns.set(data.columns);
+        target.rows.set(data.rows);
+        target.sort.set([]);
+        target.order.set([]);
+        target.visibility.set({});
+        target.pinned.set(false);
+        target.tallRows.set(false);
+        this.scrollToStart();
+      });
+    });
+  }
+
+  firstPaint(): Promise<number> {
+    return this.call({ data: true }, async () => {
+      const rows = this.loaded().rows;
+      await this.settle(() => this.target.rows.set([]));
+      const time = await this.sample(() => this.target.rows.set(rows));
+      if (this.measure.dataCellCount(this.target.grid()) === 0) {
+        throw new Error('wjGridBench: no work measured');
+      }
+      return time;
+    });
+  }
+
+  sort(key: WjGridSortKey, accented = false): Promise<number> {
+    return this.call({ data: true }, async () => {
+      const columns = this.loaded().columns;
+      if (accented) {
+        await this.settle(() => this.target.columns.set(accentedColumns(columns)));
+      }
+      try {
+        await this.settle(() => this.target.sort.set([]));
+        const unsorted = firstRowText(this.target.grid());
+        const time = await this.sample(() => this.target.sort.set([key]));
+        if (firstRowText(this.target.grid()) === unsorted) {
+          throw new Error('wjGridBench: no work measured');
+        }
+        return time;
+      } finally {
+        if (accented) {
+          await this.settle(() => this.target.columns.set(columns));
+        }
+      }
+    });
+  }
+
+  prepareScroll(): Promise<void> {
+    return this.call({ data: true }, async () => {
+      await this.settle(() => this.scrollToStart());
+      collectGarbage();
+      await afterPaint();
+      this.prepared = true;
+    });
+  }
+
+  scroll(axis: 'block' | 'inline', steps: number): Promise<ScrollCost> {
+    return this.call({ data: true, prepared: true }, () =>
+      this.measure.scrollCost(this.target.grid(), axis, steps),
+    );
+  }
+
+  /** Runs `work` alone, after checking what it `needs`; any call but `prepareScroll` unprepares. */
+  private async call<T>(needs: Needs, work: () => Promise<T>): Promise<T> {
+    if (this.busy) {
+      throw new Error('wjGridBench: busy');
+    }
+    const wasPrepared = this.prepared;
+    this.prepared = false;
+    if (needs.data && !this.data) {
+      throw new Error('wjGridBench: no data loaded');
+    }
+    if (needs.prepared && !wasPrepared) {
+      throw new Error('wjGridBench: not prepared');
+    }
+    this.busy = true;
+    try {
+      return await work();
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** One timed sample (D4): collect, wait for a quiet frame, then time `write` to settled. */
+  private async sample(write: () => void): Promise<number> {
+    collectGarbage();
+    await afterPaint();
+    return this.measure.timeToRender(write, this.injector);
+  }
+
+  /** Applies `write` and waits for the settled end point, untimed. */
+  private async settle(write: () => void): Promise<void> {
+    await this.measure.timeToRender(write, this.injector);
+  }
+
+  private scrollToStart(): void {
+    const grid = this.target.grid();
+    grid.scrollTop = 0;
+    grid.scrollLeft = 0;
+  }
+
+  private loaded(): LoadedData {
+    if (!this.data) {
+      throw new Error('wjGridBench: no data loaded');
+    }
+    return this.data;
+  }
+}
+
+/** `columns` with the first one formatted with an accent, the collator's slow path (#260). */
+function accentedColumns(columns: readonly WjGridColumn<MeasureRow>[]): WjGridColumn<MeasureRow>[] {
+  return columns.map((column, j) =>
+    j === 0 ? { ...column, format: (value: unknown) => `Élan ${String(value)}` } : column,
+  );
+}

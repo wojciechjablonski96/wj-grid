@@ -1,0 +1,41 @@
+name: wj-grid bench calibration
+
+# Runs the wj-grid benchmark on eight fresh runners, report only, to set the budgets of
+# client/projects/wj-grid-bench/budgets.json (docs/designs/wj-grid-271-performance-benchmark.md, D6).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [1, 2, 3, 4, 5, 6, 7, 8]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('client/package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run bench:grid -- --report-only
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: wj-grid-bench-calibration-${{ matrix.job }}
+          path: client/bench-results/

@@ -1,3 +1,12 @@
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterEveryRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { GridMeasure } from './grid-measure';
@@ -267,5 +276,152 @@ describe('GridMeasure', () => {
 
   it('returns zeros for no frames', () => {
     expect(measure().frameStats([])).toEqual({ dropped: 0, mean: 0, p95: 0, max: 0 });
+  });
+});
+
+/** A list that renders its items, and records when each of its renders ran. */
+@Component({
+  template: `<div #box>
+      @for (item of items(); track item) {
+        <p>{{ item }}</p>
+      }
+    </div>
+    <span class="height">{{ height() }}</span>`,
+})
+class ListHost {
+  readonly items = signal<readonly number[]>([]);
+  readonly height = signal(0);
+  readonly renders: number[] = [];
+  readonly injector = inject(Injector);
+  private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
+
+  constructor() {
+    afterEveryRender(() => this.renders.push(performance.now()));
+  }
+
+  /** From now on, every resize of the list writes its height: a second render, as a grid's. */
+  watchHeight(): () => void {
+    const observer = new ResizeObserver(([entry]) => this.height.set(entry.contentRect.height));
+    observer.observe(this.box().nativeElement);
+    return () => observer.disconnect();
+  }
+}
+
+async function listHost(): Promise<ListHost> {
+  const fixture = TestBed.createComponent(ListHost);
+  await fixture.whenStable();
+  return fixture.componentInstance;
+}
+
+/** A PerformanceObserver that reports `observed` on observe and `pending` on takeRecords. */
+function fakeObserver(supported: string[], observed: object[], pending: object[]): void {
+  class FakeObserver {
+    static readonly supportedEntryTypes = supported;
+    constructor(private readonly callback: (list: { getEntries(): object[] }) => void) {}
+    observe(): void {
+      this.callback({ getEntries: () => observed });
+    }
+    takeRecords(): object[] {
+      return pending;
+    }
+    disconnect(): void {
+      // Nothing to release.
+    }
+  }
+  vi.stubGlobal('PerformanceObserver', FakeObserver);
+}
+
+describe('GridMeasure timing (#271)', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('times a write to the paint after the rows render', async () => {
+    const host = await listHost();
+
+    const elapsed = await measure().timeToRender(() => host.items.set([1, 2, 3]), host.injector);
+
+    expect(elapsed).toBeGreaterThanOrEqual(0);
+    expect(document.querySelectorAll('p').length).toBe(3);
+  });
+
+  it('moves the end past a second render the first one caused (#271)', async () => {
+    const host = await listHost();
+    const unwatch = host.watchHeight();
+    await measure().timeToRender(() => undefined, host.injector);
+    let writeTime = 0;
+
+    const elapsed = await measure().timeToRender(() => {
+      writeTime = performance.now();
+      host.items.set([1, 2, 3, 4, 5]);
+    }, host.injector);
+    unwatch();
+
+    expect(host.height()).toBeGreaterThan(0);
+    const lastRender = Math.max(...host.renders);
+    expect(lastRender).toBeGreaterThan(writeTime);
+    expect(writeTime + elapsed).toBeGreaterThanOrEqual(lastRender);
+  });
+
+  it('rejects when every frame renders again (#271)', async () => {
+    const host = await listHost();
+    let frame = 0;
+    const loop = (): void => {
+      host.items.update((items) => [...items, items.length]);
+      frame = requestAnimationFrame(loop);
+    };
+
+    await expect(measure().timeToRender(loop, host.injector)).rejects.toThrow(
+      'timeToRender: did not settle',
+    );
+    cancelAnimationFrame(frame);
+  });
+
+  it('sums the blocking time, takes the longest frame and counts the long frames (#271)', async () => {
+    fakeObserver(
+      ['long-animation-frame'],
+      [{ duration: 80, blockingDuration: 30 }],
+      [{ duration: 120, blockingDuration: 70 }],
+    );
+    const { el, positions } = sidewaysScroller('ltr');
+
+    const cost = await measure().scrollCost(el, 'inline', 3);
+    el.remove();
+
+    expect(positions).toEqual([50, 100, 50]);
+    expect(cost).toEqual({
+      elapsedMs: expect.any(Number),
+      steps: 3,
+      blockingMs: 100,
+      longestFrameMs: 120,
+      longFrameCount: 2,
+    });
+    expect(cost.elapsedMs).toBeGreaterThan(0);
+  });
+
+  it('reports no long frame as zero (#271)', async () => {
+    fakeObserver(['long-animation-frame'], [], []);
+    const { el } = sidewaysScroller('ltr');
+
+    const cost = await measure().scrollCost(el, 'block', 2);
+    el.remove();
+
+    expect(cost).toMatchObject({ blockingMs: 0, longestFrameMs: 0, longFrameCount: 0 });
+  });
+
+  it('rejects where the browser does not report long animation frames (#271)', async () => {
+    fakeObserver([], [], []);
+
+    await expect(measure().scrollCost(document.body, 'block', 1)).rejects.toThrow(
+      'long-animation-frame is not supported',
+    );
+  });
+
+  it('measures a real scroll where Chromium reports long animation frames (#271)', async () => {
+    const { el } = sidewaysScroller('ltr');
+
+    const cost = await measure().scrollCost(el, 'inline', 2);
+    el.remove();
+
+    expect(Number.isFinite(cost.blockingMs) && cost.blockingMs >= 0).toBe(true);
+    expect(cost.longFrameCount).toBeGreaterThanOrEqual(0);
   });
 });

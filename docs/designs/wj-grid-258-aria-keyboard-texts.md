@@ -783,9 +783,12 @@ The documentation lands as the first commit of b′, so the later PRs implement 
         pixel ratio 1, DevTools closed. The run is manual, not in CI.
     *   **CI:** from #271 PR 2, CI reports first paint, sort, and main-thread cost and long
         frames while scrolling, gated against budgets once calibrated (PR 3)
-        ([design](./wj-grid-271-performance-benchmark.md)). Frame rate stays manual. #271 PR 2 also moves the end of "time to first frame" to the
-        settled end point (after layout, paint and any re-render), so medians from then on are
-        not comparable with earlier baselines.
+        ([design](./wj-grid-271-performance-benchmark.md)). Frame rate stays manual.
+    *   **End point:** since #271 PR 2, "time to first frame" ends at the settled end point: after
+        the layout and paint of the last frame in which Angular rendered, so any re-render that
+        `ResizeObserver` callbacks cause is counted (`timeToRender` in `grid-measure.ts`). Medians measured before #271 PR 2
+        stopped at the first frame and are not comparable; the #271 PR 2 description records
+        both end points' medians on one build.
     *   **Pass rule:** against the baseline measured on a1's commit 2: dropped share ≤ baseline
         + 2 points, p95 ≤ baseline × 1.10, and median time to first frame < 200 ms.
     *   **Recording:** a table in the a1 PR with machine, OS, browser version, refresh rate and
