@@ -1072,6 +1072,8 @@ describe('WjGrid focus, characterization: tooltip', () => {
     await setUp((host) => host.withTooltips.set(true));
     fakeDelays();
     const note = cell(3, 1);
+    // The last test left the real mouse on this cell: move it away, so only the events below count.
+    await userEvent.hover(document.getElementById('after') as HTMLElement);
 
     pointer(note, 'pointerover');
     pointer(note, 'pointerout', { relatedTarget: note });

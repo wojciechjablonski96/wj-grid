@@ -1,0 +1,47 @@
+<header class="toolbar">
+  <h1>{{ title() }}</h1>
+  <div class="controls">
+    <label>
+      Columns
+      <select [disabled]="measuring()" (change)="changeSizing($event)">
+        @for (option of sizings; track option.id) {
+          <option [value]="option.id" [selected]="option.id === sizing()">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </label>
+    <label>
+      <input type="checkbox" [checked]="pinned()" (change)="changePinned($event)" />
+      With pinned rows
+    </label>
+    <label>
+      <input type="checkbox" [checked]="tallRows()" (change)="changeTallRows($event)" />
+      Tall rows
+    </label>
+    @for (measurement of measurements; track measurement.id) {
+      <button type="button" [disabled]="measuring()" (click)="run(measurement.id)">
+        {{ measurement.label }}
+      </button>
+    }
+  </div>
+  <div class="results">
+    @for (measurement of measurements; track measurement.id) {
+      <p role="status">{{ results()[measurement.id] }}</p>
+    }
+  </div>
+</header>
+<wj-grid
+  #grid
+  class="grid"
+  [ariaLabel]="title()"
+  [columns]="columns()"
+  [rows]="rows()"
+  [pinnedTopRows]="topRows()"
+  [pinnedBottomRows]="bottomRows()"
+  [rowId]="rowId"
+  [rowMinHeight]="rowMinHeight()"
+  [(sort)]="sort"
+  [(order)]="order"
+  [(visibility)]="visibility"
+/>

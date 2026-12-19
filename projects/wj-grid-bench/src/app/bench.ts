@@ -1,0 +1,312 @@
+import {
+  Component,
+  ElementRef,
+  InjectionToken,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { WjGrid, WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
+
+import { FrameStats, GridMeasure, MeasureRow, MeasureSizing } from './grid-measure';
+
+/** The rows of every data set: 50,000, the size the #258 requirement names. Specs pass fewer. */
+export const BENCH_ROW_COUNT = new InjectionToken<number>('BENCH_ROW_COUNT', {
+  factory: () => 50_000,
+});
+
+/** The columns of each sizing: 30, except the flexible set (#264) and the wide set (#267). */
+const COLUMN_COUNTS: Partial<Record<MeasureSizing, number>> = { flexible: 8, wide: 100 };
+
+/** Warm-up run first, then the runs the median is taken from. */
+const MEDIAN_RUNS = 6;
+
+type Measurement = 'scroll' | 'sort' | 'drag' | 'columns' | 'alignment' | 'sideways';
+type DataSet = ReturnType<GridMeasure['generate']>;
+
+const ms = (value: number): string => value.toFixed(1);
+const percent = (share: number): string => (share * 100).toFixed(1);
+const px = (value: number): string => value.toFixed(2);
+
+/** The median of the runs after the first, which warms up. */
+function median(times: readonly number[]): string {
+  const sorted = times.slice(1).sort((a, b) => a - b);
+  return ms(sorted[Math.floor(sorted.length / 2)]);
+}
+
+function frameText(stats: FrameStats): string {
+  return (
+    `dropped frames ${percent(stats.dropped)} % · p95 ${ms(stats.p95)} ms · ` +
+    `max ${ms(stats.max)} ms · mean ${ms(stats.mean)} ms`
+  );
+}
+
+/**
+ * The benchmark page of the data grid (#271): one grid filling the window below a toolbar, and
+ * the manual measurements of the #258 harness, each shown on the page and logged. Protocol and
+ * pass rule: docs/designs/wj-grid-258-aria-keyboard-texts.md, Non-Functional Requirements.
+ */
+@Component({
+  selector: 'bench-root',
+  imports: [WjGrid],
+  templateUrl: './bench.html',
+  styleUrl: './bench.scss',
+})
+export class Bench {
+  private readonly measure = inject(GridMeasure);
+  private readonly injector = inject(Injector);
+  private readonly rowCount = inject(BENCH_ROW_COUNT);
+  private readonly grid = viewChild.required('grid', { read: ElementRef });
+  private readonly dataSets = new Map<MeasureSizing, DataSet>();
+
+  protected readonly sizings: readonly { id: MeasureSizing; label: string }[] = [
+    { id: 'fixed', label: 'Fixed widths' },
+    { id: 'flexible', label: 'Flexible widths' },
+    { id: 'wrapped', label: 'Wrapped text' },
+    { id: 'wide', label: '100 columns' },
+  ];
+  protected readonly measurements: readonly { id: Measurement; label: string }[] = [
+    { id: 'scroll', label: 'Measure' },
+    { id: 'sort', label: 'Measure sorting' },
+    { id: 'drag', label: 'Measure dragging' },
+    { id: 'columns', label: 'Measure move and hide' },
+    { id: 'alignment', label: 'Measure column geometry' },
+    { id: 'sideways', label: 'Measure sideways' },
+  ];
+
+  protected readonly sizing = signal<MeasureSizing>('fixed');
+  protected readonly title = computed(
+    () =>
+      `Performance: ${this.rowCount.toLocaleString('en')} rows × ` +
+      `${COLUMN_COUNTS[this.sizing()] ?? 30} columns`,
+  );
+  /** One top and one bottom pinned row (#270); off, the run is the gate's. */
+  protected readonly pinned = signal(false);
+  /** Every fifth row 4.5 rem tall (#268): rows of given heights, at any density. */
+  protected readonly tallRows = signal(false);
+
+  protected readonly columns = signal<readonly WjGridColumn<MeasureRow>[]>([]);
+  protected readonly rows = signal<readonly MeasureRow[]>([]);
+  protected readonly sort = signal<readonly WjGridSortKey[]>([]);
+  protected readonly order = signal<readonly string[]>([]);
+  protected readonly visibility = signal<Readonly<Record<string, boolean>>>({});
+  protected readonly topRows = computed(() => this.pinnedRow(-1));
+  protected readonly bottomRows = computed(() => this.pinnedRow(-2));
+  protected readonly rowMinHeight = computed(() =>
+    this.tallRows() ? (row: MeasureRow) => (row.id % 5 === 1 ? 4.5 : 0) : undefined,
+  );
+  protected readonly rowId = (row: MeasureRow): number => row.id;
+
+  protected readonly measuring = signal(false);
+  protected readonly results = signal<Partial<Record<Measurement, string>>>({});
+
+  private readonly runs: Record<Measurement, () => Promise<string>> = {
+    scroll: () => this.measureScroll(),
+    sort: () => this.measureSort(),
+    drag: () => this.measureDrag(),
+    columns: () => this.measureColumns(),
+    alignment: () => this.measureAlignment(),
+    sideways: () => this.measureSideways(),
+  };
+
+  protected changeSizing(event: Event): void {
+    this.sizing.set((event.target as HTMLSelectElement).value as MeasureSizing);
+  }
+
+  protected changePinned(event: Event): void {
+    this.pinned.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected changeTallRows(event: Event): void {
+    this.tallRows.set((event.target as HTMLInputElement).checked);
+  }
+
+  /** Runs one measurement, then shows its result and logs it. */
+  protected async run(measurement: Measurement): Promise<void> {
+    this.measuring.set(true);
+    this.results.update((results) => ({ ...results, [measurement]: undefined }));
+    try {
+      const result = await this.runs[measurement]();
+      console.log(`wj-grid bench, ${measurement}: ${result}`);
+      this.results.update((results) => ({ ...results, [measurement]: result }));
+    } finally {
+      this.measuring.set(false);
+    }
+  }
+
+  /** A pinned row with the values of the first data row, while there are data rows. */
+  private pinnedRow(id: number): readonly MeasureRow[] {
+    const first = this.rows()[0];
+    return this.pinned() && first ? [{ id, cells: first.cells }] : [];
+  }
+
+  /** The data set of the current sizing, generated once. */
+  private data(): DataSet {
+    const sizing = this.sizing();
+    let data = this.dataSets.get(sizing);
+    if (!data) {
+      data = this.measure.generate(this.rowCount, COLUMN_COUNTS[sizing] ?? 30, sizing);
+      this.dataSets.set(sizing, data);
+    }
+    return data;
+  }
+
+  private gridElement(): HTMLElement {
+    return this.grid().nativeElement;
+  }
+
+  private rendered(): Promise<void> {
+    return new Promise((resolve) => afterNextRender(() => resolve(), { injector: this.injector }));
+  }
+
+  /** Shows the whole data set of the current sizing and waits for it to render. */
+  private async showData(): Promise<DataSet> {
+    const data = this.data();
+    this.columns.set(data.columns);
+    this.rows.set(data.rows);
+    await this.rendered();
+    return data;
+  }
+
+  /** Each run: `reset`, a render, then the time from `change` to the next frame. */
+  private async medianTime(change: () => void, reset: () => void): Promise<string> {
+    const times: number[] = [];
+    for (let run = 0; run < MEDIAN_RUNS; run++) {
+      reset();
+      await this.rendered();
+      times.push(await this.measure.firstPaint(change, this.injector));
+    }
+    return median(times);
+  }
+
+  /** The first frame of the whole data set, then frame deltas while scrolling down for 4 s. */
+  private async measureScroll(): Promise<string> {
+    const data = this.data();
+    // Start from an empty grid, so every run measures the same first render.
+    if (this.rows().length > 0 || this.columns() !== data.columns) {
+      this.rows.set([]);
+      this.columns.set(data.columns);
+      await this.rendered();
+    }
+    const paint = await this.measure.firstPaint(() => this.rows.set(data.rows), this.injector);
+    const grid = this.gridElement();
+    grid.scrollTop = 0;
+    const stats = this.measure.frameStats(await this.measure.scrollFrames(grid));
+    return `First frame ${ms(paint)} ms · ${frameText(stats)}`;
+  }
+
+  /**
+   * Sorting (#260): from setting the sort to the next frame, for a text column, a number column
+   * and a text column with accents (the collator's slow path). Pass: under 300 ms
+   * (docs/designs/wj-grid-260-sorting.md).
+   */
+  private async measureSort(): Promise<string> {
+    const data = await this.showData();
+    const text = await this.sortTime('c0');
+    const number = await this.sortTime('c1');
+    this.columns.set(
+      data.columns.map((c) =>
+        c.id === 'c0' ? { ...c, format: (v: unknown) => `Élan ${String(v)}` } : c,
+      ),
+    );
+    const accent = await this.sortTime('c0');
+    this.sort.set([]);
+    this.columns.set(data.columns);
+    return (
+      `Sort to next frame (median of 5): text ${text} ms · number ${number} ms · ` +
+      `accented text ${accent} ms`
+    );
+  }
+
+  /** Sorts by one column, ascending and descending in turn. */
+  private sortTime(columnId: string): Promise<string> {
+    let run = 0;
+    return this.medianTime(
+      () => this.sort.set([{ columnId, direction: run++ % 2 ? 'desc' : 'asc' }]),
+      () => this.sort.set([]),
+    );
+  }
+
+  /** Dragging the first column's handle for 4 s (#261, Goal 8 of wj-grid-261-resizing.md). */
+  private async measureDrag(): Promise<string> {
+    await this.showData();
+    const handle = this.gridElement().querySelector<HTMLElement>('.resize-handle');
+    if (!handle) {
+      return 'No resize handle found';
+    }
+    const stats = this.measure.frameStats(await this.measure.dragFrames(handle));
+    return `Dragging a column: ${frameText(stats)}`;
+  }
+
+  /**
+   * Moving one column and hiding one (#262, Goal 13 of wj-grid-262-column-reorder.md): from the
+   * write to the next frame, through `columns` and through `order` and `visibility`.
+   */
+  private async measureColumns(): Promise<string> {
+    const data = await this.showData();
+    const [first, ...rest] = data.columns;
+    const moved = [...rest, first];
+    const hidden = data.columns.filter((c) => c.id !== 'c2');
+    const reset = (): void => this.columns.set(data.columns);
+    const columnsMove = await this.medianTime(() => this.columns.set(moved), reset);
+    const columnsHide = await this.medianTime(() => this.columns.set(hidden), reset);
+    const movedIds = moved.map((c) => c.id);
+    const orderMove = await this.medianTime(
+      () => this.order.set(movedIds),
+      () => this.order.set([]),
+    );
+    this.columns.set(data.columns.map((c) => (c.id === 'c2' ? { ...c, hideable: true } : c)));
+    const visibilityHide = await this.medianTime(
+      () => this.visibility.set({ c2: false }),
+      () => this.visibility.set({}),
+    );
+    this.order.set([]);
+    this.visibility.set({});
+    reset();
+    return (
+      `Move and hide to next frame (median of 5): through columns, move ${columnsMove} ms · ` +
+      `hide ${columnsHide} ms; through order and visibility, move ${orderMove} ms · ` +
+      `hide ${visibilityHide} ms`
+    );
+  }
+
+  /** Each header cell's offset and width, and the largest gap to the first body row (#264). */
+  private async measureAlignment(): Promise<string> {
+    await this.showData();
+    const { header, maxGap } = this.measure.cellOffsets(this.gridElement());
+    const cells = header.map((cell) => `${px(cell.offset)}+${px(cell.width)}`).join(' ');
+    return (
+      `${header.length} columns · largest header-to-body gap ${px(maxGap)} px · ` +
+      `offset+width: ${cells}`
+    );
+  }
+
+  /**
+   * Scrolling sideways (#267): frame deltas at 50 and at 200 px per frame, the frames in which
+   * an edge of the band between the stuck columns showed no cell, and the cells the data rows
+   * render.
+   */
+  private async measureSideways(): Promise<string> {
+    await this.showData();
+    const grid = this.gridElement();
+    // bandCoverage probes with elementFromPoint, which finds nothing outside the viewport.
+    grid.scrollIntoView({ block: 'nearest' });
+    const at50 = await this.sidewaysStats(grid, 50);
+    const at200 = await this.sidewaysStats(grid, 200);
+    const uncoveredAt50 = await this.measure.bandCoverage(grid, { step: 50 });
+    const uncoveredAt200 = await this.measure.bandCoverage(grid, { step: 200 });
+    return (
+      `Scrolling sideways: at 50 px per frame p95 ${ms(at50.p95)} ms, dropped frames ` +
+      `${percent(at50.dropped)} %, frames with a gap ${uncoveredAt50}; at 200 px per frame ` +
+      `p95 ${ms(at200.p95)} ms, dropped frames ${percent(at200.dropped)} %, frames with a gap ` +
+      `${uncoveredAt200} · ${this.measure.dataCellCount(grid)} cells in the data rows`
+    );
+  }
+
+  private async sidewaysStats(grid: HTMLElement, step: number): Promise<FrameStats> {
+    return this.measure.frameStats(await this.measure.scrollFrames(grid, { axis: 'inline', step }));
+  }
+}

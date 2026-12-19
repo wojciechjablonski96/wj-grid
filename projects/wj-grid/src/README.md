@@ -559,8 +559,10 @@ handle the keys inside their own popovers. The specs marked
 - **The demo grid**: the grid samples on Rota's dev patterns page
   (`client/projects/rota/src/app/dev/patterns/`, `/dev/patterns` in dev mode). It is the page
   for manual checks: keyboard-only passes, screen reader passes, the 50,000-row set.
-- **Large-row scroll check**: on the demo grid with the 50,000-row set, `GridMeasure.scrollFrames`
-  scrolls for 4 s and counts the frames above 1.5 × the median as dropped. Compare three runs
+- **The bench app**: `client/projects/wj-grid-bench/` (#271), one grid on 50,000 generated rows,
+  production-built; `npm run bench:grid:serve` from `client/`. Its README lists what it measures.
+- **Large-row scroll check**: in the bench app, "Measure" scrolls for 4 s
+  (`GridMeasure.scrollFrames`) and counts the frames above 1.5 × the median as dropped. Compare three runs
   before and three after a change to `RowModel`, `GridView` or the template, in the same browser
   and window size. The median count after must not be higher.
 
@@ -602,4 +604,4 @@ handle the keys inside their own popovers. The specs marked
   `preventDefault()` of each key.
 - By hand, on the demo grid: a keyboard-only pass (Tab in and out, Enter or F2 into a cell,
   Escape out, the menu and the chooser giving focus back), a screen reader pass of move mode and
-  resize mode, and the large-row scroll check after a change to rendering.
+  resize mode; in the bench app, the large-row scroll check after a change to rendering.

@@ -251,8 +251,8 @@ async function frameDeltas(durationMs: number, onFrame: () => void): Promise<rea
 }
 
 /**
- * The performance harness of the data grid on the patterns page (#258): a generated data set, the
- * time to the first frame, and frame deltas while scrolling. Protocol and pass rule:
+ * The performance harness of the data grid in the bench app (#258, #271): a generated data set,
+ * the time to the first frame, and frame deltas while scrolling. Protocol and pass rule:
  * docs/designs/wj-grid-258-aria-keyboard-texts.md, Non-Functional Requirements.
  */
 @Injectable({ providedIn: 'root' })

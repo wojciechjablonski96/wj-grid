@@ -772,20 +772,18 @@ The documentation lands as the first commit of b′, so the later PRs implement 
 
 *   **Performance.**
     *   **Data set:** 50 000 rows × 30 columns, from the harness (item 29).
-    *   **Environment:** the `/dev/patterns` harness on `ng serve` (development build), because
-        the route exists only in dev mode (`app.routes.ts`). A development build overstates
-        costs, but baseline and result run on the same build, machine and display, so the
-        comparison holds.
+    *   **Environment:** the bench app (`client/projects/wj-grid-bench`, #271), production-built
+        and served by `npm run bench:grid:serve`. Until #271 PR 1 the harness ran on
+        `/dev/patterns` under `ng serve` (a development build, which overstates costs); baseline
+        and result always run on the same build, machine and display, so the comparison holds.
     *   **Metrics:** share of dropped frames (a frame delta above 1.5 × the median delta of the
         run, so the rule works at 60 and at 120 Hz), p95 and max delta, and time to first
         frame. The mean delta is reported for information only.
     *   **Protocol:** one warm-up run plus 5 runs, median reported; window 1280×800, device
         pixel ratio 1, DevTools closed. The run is manual, not in CI.
-    *   **From #271 PR 1:** the harness moves to the production-built bench app
-        (`client/projects/wj-grid-bench`), where this protocol runs. From #271 PR 2, CI reports
-        first paint, sort, and main-thread cost and long frames while scrolling, gated against
-        budgets once calibrated (PR 3) ([design](./wj-grid-271-performance-benchmark.md)).
-        Frame rate stays manual. #271 PR 2 also moves the end of "time to first frame" to the
+    *   **CI:** from #271 PR 2, CI reports first paint, sort, and main-thread cost and long
+        frames while scrolling, gated against budgets once calibrated (PR 3)
+        ([design](./wj-grid-271-performance-benchmark.md)). Frame rate stays manual. #271 PR 2 also moves the end of "time to first frame" to the
         settled end point (after layout, paint and any re-render), so medians from then on are
         not comparable with earlier baselines.
     *   **Pass rule:** against the baseline measured on a1's commit 2: dropped share ≤ baseline

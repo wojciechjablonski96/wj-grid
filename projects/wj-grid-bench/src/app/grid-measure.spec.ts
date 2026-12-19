@@ -2,9 +2,64 @@ import { TestBed } from '@angular/core/testing';
 
 import { GridMeasure } from './grid-measure';
 
-describe('GridMeasure', () => {
-  const measure = (): GridMeasure => TestBed.inject(GridMeasure);
+const measure = (): GridMeasure => TestBed.inject(GridMeasure);
 
+// The elements are not laid out: each reports the box it is given.
+const placed = (element: HTMLElement, rect: DOMRect): HTMLElement => {
+  element.getBoundingClientRect = () => rect;
+  return element;
+};
+/** A grid row of cells `c0`, `c1`… side by side, with the given widths; `null` skips a cell. */
+const gridRow = (isHeader: boolean, widths: (number | null)[]): HTMLElement => {
+  const element = placed(document.createElement('div'), new DOMRect(0, 0, 300, 10));
+  element.setAttribute('role', 'row');
+  element.className = isHeader ? 'row header' : 'row';
+  let left = 0;
+  widths.forEach((width, j) => {
+    if (width === null) {
+      return;
+    }
+    const cell = placed(document.createElement('div'), new DOMRect(left, 0, width, 10));
+    cell.setAttribute('data-wj-grid-cell', '');
+    cell.dataset['col'] = `c${j}`;
+    element.append(cell);
+    left += width;
+  });
+  return element;
+};
+/** A grid host: the header rows, then the data rows in the scrolled `.sizer` rowgroup. */
+const gridHost = (...rows: HTMLElement[]): HTMLElement => {
+  const host = document.createElement('div');
+  const sizer = document.createElement('div');
+  sizer.className = 'sizer';
+  for (const row of rows) {
+    (row.classList.contains('header') ? host : sizer).append(row);
+  }
+  host.append(sizer);
+  document.body.append(host);
+  return host;
+};
+
+/** A scroller with content `scrollWidth` wide in a `clientWidth` box, recording `scrollLeft`. */
+const sidewaysScroller = (direction: 'ltr' | 'rtl'): { el: HTMLElement; positions: number[] } => {
+  const el = document.createElement('div');
+  el.style.direction = direction;
+  const positions: number[] = [];
+  let scrollLeft = 0;
+  Object.defineProperty(el, 'scrollWidth', { value: 150 });
+  Object.defineProperty(el, 'clientWidth', { value: 50 });
+  Object.defineProperty(el, 'scrollLeft', {
+    get: () => scrollLeft,
+    set: (value: number) => {
+      scrollLeft = value;
+      positions.push(value);
+    },
+  });
+  document.body.append(el);
+  return { el, positions };
+};
+
+describe('GridMeasure', () => {
   it('generates the requested rows and columns, with unique ids and one value per column', () => {
     const { rows, columns } = measure().generate(100, 6);
 
@@ -54,42 +109,6 @@ describe('GridMeasure', () => {
     ]);
     expect(rows.map((row) => String(row.cells[0]).split(' ').length)).toEqual([1, 4, 7]);
   });
-
-  // jsdom lays nothing out: each element reports the box it is given.
-  const placed = (element: HTMLElement, rect: DOMRect): HTMLElement => {
-    element.getBoundingClientRect = () => rect;
-    return element;
-  };
-  /** A grid row of cells `c0`, `c1`… side by side, with the given widths; `null` skips a cell. */
-  const gridRow = (isHeader: boolean, widths: (number | null)[]): HTMLElement => {
-    const element = placed(document.createElement('div'), new DOMRect(0, 0, 300, 10));
-    element.setAttribute('role', 'row');
-    element.className = isHeader ? 'row header' : 'row';
-    let left = 0;
-    widths.forEach((width, j) => {
-      if (width === null) {
-        return;
-      }
-      const cell = placed(document.createElement('div'), new DOMRect(left, 0, width, 10));
-      cell.setAttribute('data-wj-grid-cell', '');
-      cell.dataset['col'] = `c${j}`;
-      element.append(cell);
-      left += width;
-    });
-    return element;
-  };
-  /** A grid host: the header rows, then the data rows in the scrolled `.sizer` rowgroup. */
-  const gridHost = (...rows: HTMLElement[]): HTMLElement => {
-    const host = document.createElement('div');
-    const sizer = document.createElement('div');
-    sizer.className = 'sizer';
-    for (const row of rows) {
-      (row.classList.contains('header') ? host : sizer).append(row);
-    }
-    host.append(sizer);
-    document.body.append(host);
-    return host;
-  };
 
   it('reports the header cells and their largest gap to the first body row (#264)', () => {
     const host = gridHost(gridRow(true, [100, 200]), gridRow(false, [103, 197]));
@@ -151,25 +170,6 @@ describe('GridMeasure', () => {
     expect(columns.filter((c) => c.pinned).length).toBe(2);
     expect(columns.filter((c) => c.rowHeader).map((c) => c.id)).toEqual(['c1']);
   });
-
-  /** A scroller with content `scrollWidth` wide in a `clientWidth` box, recording `scrollLeft`. */
-  const sidewaysScroller = (direction: 'ltr' | 'rtl'): { el: HTMLElement; positions: number[] } => {
-    const el = document.createElement('div');
-    el.style.direction = direction;
-    const positions: number[] = [];
-    let scrollLeft = 0;
-    Object.defineProperty(el, 'scrollWidth', { value: 150 });
-    Object.defineProperty(el, 'clientWidth', { value: 50 });
-    Object.defineProperty(el, 'scrollLeft', {
-      get: () => scrollLeft,
-      set: (value: number) => {
-        scrollLeft = value;
-        positions.push(value);
-      },
-    });
-    document.body.append(el);
-    return { el, positions };
-  };
 
   it('scrolls sideways by the step and turns back at either end (#267)', async () => {
     const { el, positions } = sidewaysScroller('ltr');
