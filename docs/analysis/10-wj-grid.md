@@ -164,8 +164,9 @@ Everything about the shape of the columns.
 - Pinned rows at the top and the bottom, for totals and targets, drawn with the grid's columns
   and reachable with the keyboard (#270, design in `docs/designs/wj-grid-270-pinned-rows.md`);
   done.
-- Card layout per row on narrow widths (#328), from an app template, once rows can be
-  content-sized; split from #259.
+- Card layout per row on narrow widths (#328, design in
+  `docs/designs/wj-grid-328-card-layout.md`), from an app template or a default card; split
+  from #259.
 - Benchmarks against the quality bar in CI, and fixes (#271, design in
   `docs/designs/wj-grid-271-performance-benchmark.md`).
 
