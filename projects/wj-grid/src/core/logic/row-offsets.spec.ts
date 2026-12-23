@@ -89,6 +89,13 @@ describe('offsetRange', () => {
     expect(offsetRange(runningOffsets([2, 4, 2, 2, 2, 2]), 6, 5, 0)).toEqual({ first: 2, end: 5 });
   });
 
+  it('fills the viewport under a tall row that is partly scrolled off (#543)', () => {
+    // Row 0 is 30 rem tall and scrolled 28 rem: rows 1 to 4 (30 to 38) fill 28 to 38.
+    const offsets = runningOffsets([30, 2, 2, 2, 2, 2, 2]);
+
+    expect(offsetRange(offsets, 28, 10, 0)).toEqual({ first: 0, end: 5 });
+  });
+
   it.each([
     [0, 400, 40, 1000],
     [4000, 400, 40, 1000],

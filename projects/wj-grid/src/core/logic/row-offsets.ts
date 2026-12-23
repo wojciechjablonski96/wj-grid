@@ -83,9 +83,9 @@ export function rowAt(offsets: RowOffsets, top: number): number {
 }
 
 /**
- * The window of rows to render for a scroll position, as `visibleRange` computes it for rows of
- * one height: the rows that fill the viewport from the first row in view, plus `overscan` rows
- * on each side.
+ * The window of rows to render for a scroll position: the rows in view plus `overscan` rows on
+ * each side. For rows of one height, one row more than `visibleRange` when the viewport starts and
+ * ends inside a row.
  */
 export function offsetRange(
   offsets: RowOffsets,
@@ -97,11 +97,13 @@ export function offsetRange(
   if (count <= 0) {
     return { first: 0, end: 0 };
   }
-  // Never past the row that sits at the top when the last row sits at the bottom, so a stale
-  // scroll position after the data shrank still fills the viewport.
-  const lastTop = rowAt(offsets, Math.max(0, offsets.offsetOf(count) - viewportSize));
-  const top = Math.min(rowAt(offsets, Math.max(0, scrollTop)), lastTop);
-  const end = firstAtOrPast(offsets, top, offsets.offsetOf(top) + viewportSize);
+  // Never past the position where the last row sits at the bottom, so a stale scroll position
+  // after the data shrank still fills the viewport.
+  const lastPosition = Math.max(0, offsets.offsetOf(count) - viewportSize);
+  const position = Math.min(Math.max(0, scrollTop), lastPosition);
+  const top = rowAt(offsets, position);
+  // From the position, not from the top row's start: a tall row may be mostly scrolled off (#543).
+  const end = firstAtOrPast(offsets, top, position + viewportSize);
   return { first: Math.max(0, top - overscan), end: Math.min(count, end + overscan) };
 }
 
