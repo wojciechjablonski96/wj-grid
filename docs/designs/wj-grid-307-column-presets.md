@@ -286,7 +286,7 @@ harness), so its behaviour must not change. That is checked by hand (Verificatio
 ### A separate ADR
 
 - **Pros:** the decision is findable among the project's decisions.
-- **Cons:** [ADR-0007](../adr/0007-generic-ui-library.md) already covers the grid library, and
+- **Cons:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md) already covers the grid library, and
   the roadmap keeps the grid's decisions.
 - **Decision:** rejected. The record is an entry in `docs/analysis/10-wj-grid.md`.
 
@@ -376,9 +376,9 @@ instead of repeating them.
 
 - [#307](https://github.com/wojciechjablonski96/rota/issues/307): the issue this design resolves.
 - [`docs/analysis/10-wj-grid.md`](../analysis/10-wj-grid.md): roadmap and grid decisions.
-- [ADR-0007](../adr/0007-generic-ui-library.md): the generic UI library and the grid package.
-- [`wj-grid-column.ts`](../../client/projects/wj-grid/src/wj-grid-column.ts) and
-  [`resolve-column.ts`](../../client/projects/wj-grid/src/resolve-column.ts): the column type
+- [ADR-0007](../analysis/adr/0007-wj-ui-library.md): the generic UI library and the grid package.
+- [`wj-grid-column.ts`](../../client/projects/wj-grid/src/core/model/wj-grid-column.ts) and
+  [`resolve-column.ts`](../../client/projects/wj-grid/src/core/logic/resolve-column.ts): the column type
   and its built-in defaults.
 - Related designs: [`wj-grid-259-phone-layout.md`](wj-grid-259-phone-layout.md) (`hideBelow`),
   [`wj-grid-262-column-reorder.md`](wj-grid-262-column-reorder.md) (`hideable`, always-shown
@@ -394,7 +394,7 @@ checkpoint given.
 
 ### Target Files to Create/Modify
 
-#### 1. `client/projects/wj-grid/src/wj-grid-column.ts` (Modify)
+#### 1. `client/projects/wj-grid/src/core/model/wj-grid-column.ts` (Modify)
 
 - **Type / Scope**: TypeScript module, public type of the package (TSDoc only).
 - **Proposed Changes**: Append a "Reusing column settings" part to the TSDoc of
