@@ -44,7 +44,8 @@ export function pointerWidth(
  * rendered body cells of the column, and may be empty.
  *
  * A body cell's content is measured with a `Range`, which reports the laid-out text whatever the
- * cell's `overflow` and ellipsis cut, so a fit can narrow and widen. The header cell wraps its text
+ * cell's `overflow` and ellipsis cut, so a fit can narrow and widen; a wrapping cell is measured on
+ * one line, as a header is (#544). The header cell wraps its text
  * in `.header-text` (#268, D10), so its width is summed from its parts: the text's width on one
  * line, the other in-flow children (the sort indicator), the flex gaps between them, and the cell's
  * inline padding, which already reserves the handle (positioned, so left out).
@@ -56,7 +57,7 @@ export function measureFit(
 ): number {
   let width = headerWidth(header);
   for (const cell of cells) {
-    width = Math.max(width, rangeWidth(cell) + inlinePadding(getComputedStyle(cell)));
+    width = Math.max(width, oneLineWidth(cell) + inlinePadding(getComputedStyle(cell)));
   }
   return roundUp(width / rootPx);
 }
@@ -80,10 +81,13 @@ function headerWidth(header: HTMLElement): number {
 }
 
 /**
- * The width of a wrapping text on one line: a fit shows a header label whole, without wrapping.
+ * The width of a text on one line: a fit shows a header or a cell whole, without wrapping.
  * The style is set only while the text is measured, and restored before the next paint.
  */
 function oneLineWidth(text: HTMLElement): number {
+  if (getComputedStyle(text).whiteSpace === 'nowrap') {
+    return rangeWidth(text);
+  }
   const previous = text.style.whiteSpace;
   text.style.whiteSpace = 'nowrap';
   const width = rangeWidth(text);

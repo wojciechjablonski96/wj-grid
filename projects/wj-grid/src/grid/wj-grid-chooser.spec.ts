@@ -405,8 +405,6 @@ describe('WjGrid column chooser, characterization', () => {
     pointer(target, 'pointermove', from + 8);
     pointer(target, 'pointermove', rect.left + 15 * 16);
     await settle();
-    // The width at the pointer, from where the header's leading edge is now.
-    const atPointer = (rect.left + 15 * 16 - headerCell('Age').getBoundingClientRect().left) / 16;
 
     host.api!.openColumnChooser();
     await settle();
@@ -414,8 +412,8 @@ describe('WjGrid column chooser, characterization', () => {
     await settle();
 
     expect(dialog()!.open).toBe(true);
-    // Within a pixel of the width at the pointer when the chooser opened, far from the release.
-    expect(host.widths()['age']).toBeCloseTo(atPointer, 1);
+    // From the header's leading edge at the press to the pointer when the chooser opened.
+    expect(host.widths()['age']).toBeCloseTo(15, 1);
     expect(host.writes).toEqual(['widths']);
   });
 

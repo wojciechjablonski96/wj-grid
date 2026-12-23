@@ -71,6 +71,7 @@ export class HandleDrag<T> {
       subject,
       pointerId: event.pointerId,
       startX: event.clientX,
+      cellEdges: this.widths.edgesOf(subject),
       handle,
       frame: 0,
       lastX: event.clientX,
@@ -85,6 +86,8 @@ export class HandleDrag<T> {
     event.preventDefault();
     if (press && event.key === 'Escape') {
       this.cancelPress(press);
+      // Last: finishing a drag lets the next click act again.
+      this.port.gate.swallowNext();
     }
     return 'stop';
   }
@@ -99,11 +102,11 @@ export class HandleDrag<T> {
     if (how === 'cancel') {
       this.callbacks.finish();
     } else if (press.dragging) {
-      this.callbacks.commit(press.subject, this.widthsAt(press.subject, press.lastX));
+      this.callbacks.commit(press.subject, this.widthsAt(press, press.lastX));
     }
   }
 
-  /** Escape during a press: the press ends, and a drag puts the width back. */
+  /** Escape during a press: the press ends without sorting, and a drag puts the width back. */
   private cancelPress(press: Press): void {
     this.release();
     if (!press.dragging) {
@@ -150,9 +153,8 @@ export class HandleDrag<T> {
     // One width per frame, from the latest pointer position.
     press.frame ||= requestAnimationFrame(() => {
       press.frame = 0;
-      const width = this.widths.widthAt(press.subject, press.lastX);
-      if (this.press() === press && width !== null) {
-        this.showDraft(press.subject, this.widths.draftWidths(press.subject, width));
+      if (this.press() === press) {
+        this.showDraft(press.subject, this.widthsAt(press, press.lastX));
       }
     });
   }
@@ -165,7 +167,7 @@ export class HandleDrag<T> {
     this.detach(press);
     if (press.dragging) {
       this.press.set(null);
-      this.callbacks.commit(press.subject, this.widthsAt(press.subject, event.clientX));
+      this.callbacks.commit(press.subject, this.widthsAt(press, event.clientX));
       return;
     }
     // The press stays set until resize mode replaces it, so no reader sees the grid idle.
@@ -173,9 +175,14 @@ export class HandleDrag<T> {
     this.press.set(null);
   }
 
-  /** The children's widths that put the subject's edge at `clientX`, else its widths at start. */
-  private widthsAt(subject: ResizeSubject, clientX: number): Readonly<Record<string, number>> {
-    const width = this.widths.widthAt(subject, clientX) ?? subject.original;
+  /**
+   * The children's widths for the pointer at `clientX`, from the cell's leading edge at the press.
+   * That edge moves during the drag when flexible columns come before it or the grid is scrolled
+   * to its end: measured from where it is now, a move would count more than once (#544).
+   */
+  private widthsAt(press: Press, clientX: number): Readonly<Record<string, number>> {
+    const { subject, cellEdges } = press;
+    const width = cellEdges ? this.widths.widthAt(subject, cellEdges, clientX) : subject.original;
     return this.widths.draftWidths(subject, width);
   }
 

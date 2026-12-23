@@ -148,10 +148,11 @@ export class ResizeMode<T> {
     if (!mode || !this.isHeaderCell(event.target) || event.button !== 0 || !event.isPrimary) {
       return false;
     }
-    const width = this.widths.widthAt(mode, event.clientX);
-    if (width === null) {
+    const edges = this.widths.edgesOf(mode);
+    if (!edges) {
       return false;
     }
+    const width = this.widths.widthAt(mode, edges, event.clientX);
     this.showDraft(mode.target, this.widths.draftWidths(mode, width));
     return true;
   }

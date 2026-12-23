@@ -217,6 +217,58 @@ describe('WjGrid resizing: drag the handle', () => {
     });
   }
 
+  /** Moves a dragged handle to each x, and gives the width after each. */
+  async function widthsAlong(target: HTMLElement, name: string, xs: number[]): Promise<number[]> {
+    const widths: number[] = [];
+    for (const x of xs) {
+      pointer(target, 'pointermove', x);
+      await settle();
+      widths.push(Math.round(widthOf(name)));
+    }
+    return widths;
+  }
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    it(`counts each move once when the trailing edge cannot move, ${dir} (#544)`, async () => {
+      await setUp((h) => {
+        h.dir.set(dir);
+        h.columns.update(([name, age, joined]) => [name, joined, age]);
+      });
+      const x = (rem: number): number => from + (dir === 'rtl' ? -rem : rem) * 16;
+      const from = at('Age', 0);
+
+      // Joined shrinks to its minimum on the way to 40 rem, and the grid overflows from there.
+      const target = await startDrag('Age', x(7));
+      const widths = await widthsAlong(target, 'Age', [7, 7.5, 7, 40, 41, 40, 8].map(x));
+      expect(widths).toEqual([7, 7.5, 7, 40, 41, 40, 8].map((rem) => rem * 16));
+
+      pointer(target, 'pointerup', x(7));
+      await settle();
+      expect(host.widths()).toEqual({ age: 7 });
+    });
+  }
+
+  it('counts each move once in a grid scrolled to its end (#544)', async () => {
+    await setUp((h) => {
+      h.columns.update(([name, age]) => [{ ...name, width: 60 }, age]);
+      h.widths.set({ age: 20 });
+    });
+    grid.scrollLeft = grid.scrollWidth;
+    await settle();
+    const from = leading('Age');
+
+    const target = await startDrag('Age', from + 15 * 16);
+    const widths = await widthsAlong(
+      target,
+      'Age',
+      [15, 15.5, 15, 16].map((rem) => from + rem * 16),
+    );
+
+    expect(widths).toEqual([15, 15.5, 15, 16].map((rem) => rem * 16));
+    pointer(target, 'pointercancel', from);
+    await settle();
+  });
+
   it('rounds to 1/16 rem, and keeps header and body edges together', async () => {
     await setUp();
 
@@ -759,6 +811,21 @@ describe('WjGrid resizing: keys while a handle is pressed', () => {
     expect(widthOf('Name')).toBe(160);
     expect(grid.classList).not.toContain('wj-grid-dragging');
     expect(announcement()).toBe(T.widthCancelled('Name', share(10)));
+  });
+});
+
+describe('WjGrid resizing: the click after Escape', () => {
+  it('does not sort the column the pointer is released on (#544)', async () => {
+    await setUp();
+    await userEvent.click(bodyCell(0));
+    await startDrag('Name', at('Name', 9));
+
+    keydown({ key: 'Escape' });
+    // The capture is gone: the pointer is over the header, not its handle.
+    headerCell('Name').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await settle();
+
+    expect(host.sort()).toEqual([]);
   });
 });
 

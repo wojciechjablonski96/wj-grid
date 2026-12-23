@@ -143,6 +143,14 @@ describe('measureFit', () => {
     expect(measureFit(header, [cell], 16)).toBeLessThan(400 / 16);
   });
 
+  it('widens to the text of a wrapped cell on one line, and leaves it wrapped (#544)', () => {
+    const cell = bodyCell(LONG, 100);
+    cell.style.whiteSpace = 'normal';
+
+    expect(measureFit(headerCell('', 100, false), [cell], 16)).toBe(rem(textWidth(LONG) + 24));
+    expect(cell.style.whiteSpace).toBe('normal');
+  });
+
   it('takes the widest cell', () => {
     const header = headerCell('', 100, false);
     const cells = [bodyCell(SHORT, 100), bodyCell(LONG, 100), bodyCell('', 100)];

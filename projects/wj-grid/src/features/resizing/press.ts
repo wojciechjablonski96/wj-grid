@@ -1,3 +1,4 @@
+import type { CellEdges } from './resize-widths';
 import type { ResizeSubject } from './resize-subject';
 
 /**
@@ -9,6 +10,8 @@ export interface Press {
   readonly subject: ResizeSubject;
   readonly pointerId: number;
   readonly startX: number;
+  /** Where the header cell sat at the press; null when it was not shown. */
+  readonly cellEdges: CellEdges | null;
   readonly handle: HTMLElement;
   /** The pending animation frame of a drag, or 0. */
   frame: number;

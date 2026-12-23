@@ -25,7 +25,7 @@ export interface ResizingPort<T> {
       'resizeMany' | 'resetWidth' | 'resetWidths' | 'resetAllWidths' | 'setDraft' | 'clearDraft'
     >;
   readonly gestures: Pick<GestureCommands, 'busy' | 'endGesture'>;
-  readonly gate: { clear(): void };
+  readonly gate: { clear(): void; swallowNext(): void };
   readonly cellTooltip: Pick<TooltipCommands, 'tooltipTarget' | 'showTooltip' | 'hideTooltip'>;
   readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'activateGroup' | 'holds'>;
   /** Late-bound: the header menu is built after resizing. */

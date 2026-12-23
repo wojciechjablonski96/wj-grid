@@ -12,6 +12,9 @@ import { ResizeSubject, columnSubject } from './resize-subject';
  */
 export type AnnounceTiming = 'now' | 'after-focus-move';
 
+/** The left and right of a header cell in the window, in pixels. */
+export type CellEdges = Readonly<Pick<DOMRect, 'left' | 'right'>>;
+
 /**
  * The width operations the press, resize mode and the menu share: reading, measuring and
  * announcing widths. Holds no gesture state.
@@ -100,15 +103,16 @@ export class ResizeWidths<T> {
       : this.port.groupCellAt(target.groupId, target.originColumnId);
   }
 
-  /** The width that puts the subject's trailing edge at `clientX`, or null if it is not shown. */
-  widthAt(subject: ResizeSubject, clientX: number): number | null {
-    const cell = this.cellOf(subject.target);
-    if (!cell) {
-      return null;
-    }
+  /** Where the subject's header cell sits now, or null if it is not shown. */
+  edgesOf(subject: ResizeSubject): CellEdges | null {
+    return this.cellOf(subject.target)?.getBoundingClientRect() ?? null;
+  }
+
+  /** The width from the cell's leading edge, as given, to `clientX`. */
+  widthAt(subject: ResizeSubject, edges: CellEdges, clientX: number): number {
     return pointerWidth(
       clientX,
-      cell.getBoundingClientRect(),
+      edges,
       this.port.isRtl(),
       this.port.rootFontSize(),
       subject.bounds,

@@ -25,7 +25,7 @@ among the fragment's resizable columns. Every resize works on a `ResizeSubject`
   included: the key switch, steps, the fit draft, cancel, confirm and placing the edge. It returns
   a `ModeOutcome` (none, finish, commit, reset) that `ColumnResizing` carries out.
 - `ResizeWidths` (`resize-widths.ts`) holds the width operations all three use, with no state:
-  `columnOf`, `currentWidth`, `fitWidth`, `groupSubject`, `currentSubject`, `cellOf`, `widthAt`,
+  `columnOf`, `currentWidth`, `fitWidth`, `groupSubject`, `currentSubject`, `cellOf`, `edgesOf`, `widthAt`,
   `draftWidths`, `fitWidths`, `share` and `say`.
 
 `ColumnModel` owns the width draft shown during a gesture and the `widths` model.
@@ -92,6 +92,8 @@ resize mode with no idle moment between them, which only one owner can do.
 - The parts import down only: `HandleDrag` and `ResizeMode` import `ResizeWidths`, none imports
   `ColumnResizing` or another part (`no-restricted-imports` in `../../../eslint.config.js`).
 - No resize starts while another gesture runs (`busy`).
+- A drag measures from the cell's leading edge at the press, not from where it is now: that edge
+  moves too with flexible columns before it, or in a grid scrolled to its end (#544). A press given up with Escape swallows the click that follows.
 - A resize changes one target; a group target changes only the resizable shown children of its
   fragment.
 - Every draft of a group resize is computed from the widths when the resize began.
