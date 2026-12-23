@@ -10,6 +10,7 @@ import { descriptionOf } from '../core/logic/header-description';
 import { FragmentPin, PinLayout, fragmentPin } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import { type RowCounts, placeOf, rowOf, sectionPageTarget } from '../core/logic/row-sections';
+import type { WjGridLayout } from '../core/model/wj-grid-card';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
@@ -142,8 +143,12 @@ export interface GridViewInputs<T> {
   readonly hasMenu: (column: WjGridColumn<T>) => boolean;
   /** Whether a group fragment has a header menu (#449). */
   readonly hasGroupMenu: (fragment: MenuFragment<T>) => boolean;
-  /** The height of a row of the density, in rem. */
+  /** A table, or cards, which have no header rows (#328). */
+  readonly layout: Signal<WjGridLayout>;
+  /** The height of a table row of the density, in rem: the header rows' too, at least. */
   readonly baseRowHeight: Signal<number>;
+  /** The base height of a row in this layout, in rem: the density's, or a card's least one. */
+  readonly rowBase: Signal<number>;
   /** The height of the box that scrolls, in rem. */
   readonly viewportHeight: Signal<number>;
   /** The measured height of the header rows in rem, 0 until measured: labels wrap (#268, D10). */
@@ -352,8 +357,10 @@ export class GridView<T> implements ViewMetrics {
       : this.inputs.baseRowHeight(),
   );
 
-  /** The number of header rows: the group rows, then the leaf header row. */
-  readonly headerRowCount = computed(() => this.inputs.headerPlan().rowCount);
+  /** The number of header rows: the group rows, then the leaf header row; none over cards. */
+  readonly headerRowCount = computed(() =>
+    this.inputs.layout() === 'cards' ? 0 : this.inputs.headerPlan().rowCount,
+  );
 
   /** The group rows, from the top, each cell with its width and where it sticks. */
   readonly groupRows = computed(() => {
@@ -383,11 +390,13 @@ export class GridView<T> implements ViewMetrics {
 
   /**
    * The height of all the header rows in rem: what stays at the top while the body scrolls. At
-   * least one header height per row; more when a label wraps, as measured (#268, D10).
+   * least one header height per row; more when a label wraps, as measured (#268, D10). None over
+   * cards, whatever the header measured before.
    */
-  readonly headerBlockHeight = computed(() =>
-    Math.max(this.headerRowCount() * this.headerHeight(), this.inputs.measuredHeaderBlock()),
-  );
+  readonly headerBlockHeight = computed(() => {
+    const rows = this.headerRowCount();
+    return rows === 0 ? 0 : Math.max(rows * this.headerHeight(), this.inputs.measuredHeaderBlock());
+  });
 
   /**
    * The height of the top rows in rem, 0 when none are drawn: one row of the density each, more
@@ -417,8 +426,7 @@ export class GridView<T> implements ViewMetrics {
   readonly bottomUnstuck = computed(() => {
     const viewport = this.inputs.viewportHeight();
     const bottom = this.bottomRowsHeight();
-    const needed =
-      this.headerBlockHeight() + this.topRowsHeight() + bottom + this.inputs.baseRowHeight();
+    const needed = this.headerBlockHeight() + this.topRowsHeight() + bottom + this.inputs.rowBase();
     return !this.inputs.growWithRows() && viewport > 0 && bottom > 0 && needed > viewport;
   });
 
@@ -524,7 +532,7 @@ export class GridView<T> implements ViewMetrics {
     if (this.inputs.state() !== 'rows' || count === 0) {
       return 0;
     }
-    return Math.max(count * this.inputs.baseRowHeight(), measured);
+    return Math.max(count * this.inputs.rowBase(), measured);
   }
 
   private headerView(
@@ -568,7 +576,7 @@ export class GridView<T> implements ViewMetrics {
    * header included, as the header scrolls away with the rows (D9).
    */
   pageTarget(row: number, direction: 1 | -1): number {
-    const base = this.inputs.baseRowHeight();
+    const base = this.inputs.rowBase();
     const view = this.inputs.shownHeight?.() ?? this.bodyInView();
     const page = Math.max(view - base, base);
     const layout = this.inputs.rowLayout;

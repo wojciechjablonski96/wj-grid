@@ -48,6 +48,23 @@ class CardHost {
 })
 class App {}
 
+/** Compiles only when the rows give `let-person` its type: `name` is then a string. */
+@Component({
+  imports: [CardHost, WjGridCard],
+  template: `
+    <wj-card-host>
+      <ng-template let-person [wjGridCard]="people">{{ initialOf(person) }}</ng-template>
+    </wj-card-host>
+  `,
+})
+class TypedApp {
+  readonly people: readonly Person[] = [ANNA];
+
+  initialOf(person: Person): string {
+    return person.name.charAt(0);
+  }
+}
+
 describe('WjGridCard (#328, D4)', () => {
   it('gives the grid the template, drawn with the context of one row', async () => {
     const fixture = TestBed.createComponent(App);
@@ -55,6 +72,13 @@ describe('WjGridCard (#328, D4)', () => {
 
     const element: HTMLElement = fixture.nativeElement;
     expect(element.textContent.trim()).toBe('Anna|Anna|Name: Anna|data');
+  });
+
+  it('takes the rows for their type only', async () => {
+    const fixture = TestBed.createComponent(TypedApp);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).textContent.trim()).toBe('A');
   });
 
   it('narrows the context to the shape of a card context', () => {

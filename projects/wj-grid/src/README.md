@@ -43,9 +43,9 @@ The other coding rules, and the size and complexity limits lint checks, are in
   - [header-menu](./features/header-menu/README.md): the menu state and its popover;
   - [column-chooser](./features/column-chooser/README.md): Hide column, Columns… and the
     chooser dialog;
-  - [cards](./features/cards/README.md): the template of the card layout (#328, not exported yet).
+  - [cards](./features/cards/README.md): the template of the card layout (#328).
 - [grid](./grid/README.md): `WjGrid`, `ColumnModel`, `RowModel`, `RowLayout`, `GridView`,
-  `KeyRouter`, `GestureList`, `ClickGate`, `LateBound`, and the DOM specs with
+  `LayoutSwitch`, `KeyRouter`, `GestureList`, `ClickGate`, `LateBound`, and the DOM specs with
   `testing/grid-dom.ts`.
 - `public-api.ts`: the package's entry point and its only boundary. Everything it does not
   export is internal and can change in any release.
@@ -59,16 +59,21 @@ What `public-api.ts` exports:
     (`WjGridColumnGroup[]`, default `[]`), `rowId`, `density`
     (`WjGridDensity`, default `'comfortable'`), `pinnedTopRows` and `pinnedBottomRows` (arrays
     or `Signal`s, default `[]`, #270), `striped`, `loading`, `error`, `reorderColumns`,
-    `pinColumns`, `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`,
+    `pinColumns`, `cardBelow` (rem, #328), `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`,
     `initialState` (`WjGridState`, read once before the first render, #266).
   - Models: `sort` (`WjGridSortKey[]`, default `[]`), `widths` (rem by column id, `{}`), `order`
     (column ids, `[]`), `visibility` (by column id, `{}`), `pinning` (`WjGridPin` by column id,
     `{}`, read only with `pinColumns`).
   - Outputs: `apiReady` (`WjGridApi<T>`), `stateChange` (`WjGridState`, once per user action
     that changed a model; never for `initialState`, `setState` or bindings).
+  - Signal: `layout` (`WjGridLayout`, read only): a table, or cards below `cardBelow` (#328).
+  - Content template: `WjGridCard`, one card.
   - Content slots (`ng-content`, by attribute): `[wjGridError]`, `[wjGridLoading]`,
     `[wjGridEmpty]`: `error` shows the first even with rows; without rows, `loading` shows the
     second, else the third.
+- `WjGridCard<T>` (`features/cards/wj-grid-card.ts`, #328): directive `ng-template[wjGridCard]`;
+  its context is `WjGridCardContext<T>` and the layouts are `WjGridLayout`
+  (`core/model/wj-grid-card.ts`).
 - `WjGridDensity` (`grid/wj-grid.ts`): the `density` values. `WjGridClass`
   (`core/model/wj-grid-class.ts`): the `rowClass` / `cellClass` return type and `headerCellClass`.
 - `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`, `getState()`,
@@ -107,7 +112,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 
 - `GridFocus` (`features/focus/grid-focus.ts`): the active cell and DOM focus, the only writer
   of both; `active` (read only), `activate`, `reclaim`, `holds`, `openCellAt`, `closeCell`,
-  `sync`, `onFocusIn`, `onFocusOut`, `onInteractionKey`, `onKey`, `observeWidgets`.
+  `focusTarget`, `sync`, `onFocusIn`, `onFocusOut`, `onInteractionKey`, `onKey`, `observeWidgets`.
 - `CellTooltip` (`features/tooltip/cell-tooltip.ts`): the truncated-text popover.
 - `ColumnResizing` (`features/resizing/column-resizing.ts`): handle drag, double-click fit, keyboard
   resize mode, width resets; a `GestureOwner`. It delegates the press to `HandleDrag` (with `Press`,
@@ -140,6 +145,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   content, while that mode lasts; it gives `RowLayout` their heights and keeps the anchor row in
   place (`core/logic/row-anchor.ts`). The `MeasuredRow` directive (`grid/measured-row.ts`)
   registers each rendered data row with it.
+- `LayoutSwitch` (`grid/layout-switch.ts`, #328): what happens when the table turns into cards or
+  back: it ends the gesture, closes the header menu and keeps the row in view in place.
 - `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
   `sortFromHeader`, `sortFromMenu`, `sortSentence`, `onKey` (Enter on a sortable header), and the
   sort items of the header menu.
@@ -254,14 +261,15 @@ every field it reads, and each owner is built after everything its port names:
    `ColumnPinning`, `ColumnChooserState`.
 5. `HeaderMenuState`, with its contributors in menu order: `GridSorting`, `ColumnResizing`,
    `ColumnPinning`, `MoveMode`, `ColumnChooserState`.
-6. `GridView`, then `KeyRouter`, then `RowMeasure`, whose effect (it starts and stops the row
-   observer) is registered before the constructor's.
+6. `GridView`, then `KeyRouter`, then `RowMeasure`, whose effects (one starts and stops the row
+   observer, one observes the rows again in a new epoch) are registered before the constructor's,
+   then `LayoutSwitch`.
 7. The constructor binds the late-bound points (`menuStatus.bind(menu)`,
    `viewMetrics.bind(view)`) and registers the gesture owners (`ColumnResizing`, `ColumnDrag`,
    `MoveMode`). It then registers, in this order:
    - `afterNextRender`: `apiReady`, the first measure, the `ResizeObserver`, the widget observer;
    - the destroy hook: it hides the tooltip, cancels announcements and ends any gesture;
-   - the column-removed effect, then the menu-close effect;
+   - the column-removed effect, then the menu-close effect, then the layout-switch effect;
    - the `afterRenderEffect` that runs `GridFocus.sync`;
    - the dev-mode warnings.
 
@@ -306,18 +314,31 @@ template. Each flow lists who acts, in order.
 
   An element that was removed changes neither of the last two: `sync` recovers it.
 
-- **Host resize** (`ResizeObserver` on the host and on the header rows, `.header-rows`): it updates `hostWidth`,
-  which can hide columns through `hideBelow`. The running gesture gets `onHostResize`: a column
+- **Host resize** (`ResizeObserver` on the host; `wjBlockHeight` on the header rows and on
+  `.rem-probe`, which is as tall as the root font size): it updates `hostWidth`,
+  which can hide columns through `hideBelow` or switch the layout through `cardBelow`. The running gesture gets `onHostResize`: a column
   drag is cancelled and returns false, so no measure is taken. Otherwise the grid measures
   again: the scroll position, the viewport and the root font size.
-- **Render** (`afterRenderEffect`): it reads the resolved columns, the rendered rows and the
-  state, then runs `GridFocus.sync`. `sync` gives focus back to the active cell when the grid
+- **Layout switch** (#328, D12): an effect gives `LayoutSwitch.rowsChange` the layout, the offsets
+  and the keys of each render. When the layout changed, it works in three steps:
+  1. Before the render, it ends the gesture, closes the menu and finds the anchor (the active row
+     in view, else the first one) from the offsets of the old rows. With focus in the header, the
+     anchor becomes the active row.
+  2. The render draws the rows around the anchor, and `sync` moves DOM focus.
+  3. After the render, it scrolls the anchor back to its place: the grid, or the page with
+     `growWithRows`. `RowMeasure.holdAnchor` does it again once the new cards are measured.
+- **Render** (`afterRenderEffect`): it reads the resolved columns, the rendered rows, the layout and
+  the state, then runs `GridFocus.sync`. `sync` gives focus back to the active cell when the grid
   held it and a re-render took it away. Inside an open cell it goes back to the last focused
   widget. Then `sync` reveals the active cell when a key asked for it.
 - **Scroll** (`onScroll`): it updates `scrollTop` and `viewportHeight`, from which `RowLayout`
   computes the rendered range, and hides or moves the tooltip.
 
 ## Keyboard map
+
+In the card layout (#328, D10) a card is the only cell of its row: Up, Down, the Page keys and
+Ctrl+Home or End move between cards, Left, Right, Home and End do nothing, and no key reaches a
+header. The rest is as in a table.
 
 The grid is in one mode at a time. What a key does in each mode:
 
@@ -465,7 +486,8 @@ handle the keys inside their own popovers. The specs marked
   - `rowMinHeight` gives a value that is not a finite number of rem at least the density's row
     height, for one of the first 1 000 rows (the row takes the row height; #268);
   - `growWithRows` draws more rows than `GROW_WITH_ROWS_LIMIT` (1 000: the most rows, with 10
-    columns, whose first paint stays under 200 ms; #268, D9).
+    columns, whose first paint stays under 200 ms; #268, D9);
+  - `cardBelow` is not a finite number above 0 (the grid stays a table; #328).
 - `effectiveOrder` keeps saved ids (deduplicated, unknown ids in place) and slots missing declared
   columns next to their declared neighbours; `regather` then gathers each kept group in one run
   per side, without writing `order` (#447). Every function in `core/logic/column-order.ts`,
@@ -491,20 +513,25 @@ handle the keys inside their own popovers. The specs marked
   `RowLayout` keeps the heights by key, estimates the others at their minimum and sums again
   from the lowest changed row only; the scroll position moves by as much as the anchor row
   moved (the active row in view, else the row at the top), after the next render.
+- Cards (#328): below `cardBelow` the grid has no header rows and one column; the header is not
+  hidden but absent, so `headerRowCount` and `headerBlockHeight` are 0. Logical rows keep their
+  numbers: the first card is row 1. Rows are always in content mode, with `rowBase` as the least
+  height. A card not measured yet counts as tall as the mean of the first ones measured in the
+  epoch. The active cell keeps its table column, for the way back. While there are no cards, one
+  state row stands in for them and holds focus. No column model changes on a switch.
 - A grid with `growWithRows` (#268, D9) renders every row and has no vertical scroll: its host
   is as tall as its content, its header scrolls away with the page, and measured rows move no
   scroll position. Its page (PageUp and PageDown) is the part of the host its nearest scrolling
   ancestor, or the visual viewport, shows (`shownHeight`). A change of its height alone is no
-  resize: the host observer reacts only to its width and to the header rows, so a gesture
-  goes on while rows grow.
+  resize: the host observer reacts only to its width, so a gesture goes on while rows grow.
 - `GridAnnouncer.announce` appends a no-break space to repeat the same text; `announceLater`
   waits 300 ms and replaces any pending announcement.
 - Nothing outside `public-api.ts` is part of the package's API.
 
 ## Global Side Effects
 
-- `WjGrid` emits `apiReady` once after the first render, observes the host and header size
-  (`ResizeObserver`), observes the rendered rows while they are sized by their content (a second
+- `WjGrid` emits `apiReady` once after the first render, observes the host, the header rows and the
+  root font size (`ResizeObserver`s; `.rem-probe`, #328), observes the rendered rows while they are sized by their content (a second
   `ResizeObserver`, #268), observes each pinned rowgroup (`wjBlockHeight`, one `ResizeObserver`
   each, #270), and cleans up observers, listeners, timers and animation frames on destroy.
 - `GridFocus` re-parks cell widgets when cells change (`MutationObserver`, from the first render
@@ -531,6 +558,11 @@ handle the keys inside their own popovers. The specs marked
 - **Section**: the header, the top rows, the data rows or the bottom rows: the four runs of
   logical rows, in this order.
 - **Top block**: the header rows and the top rows, stuck together at the top.
+- **Card layout**: the grid with each row as one card, below `cardBelow` (#328).
+- **State row, state cell**: in the card layout, the row in place of the cards while there are
+  none (loading, empty, error), and its one cell.
+- **Epoch**: the time during which measured row heights stay valid: until the layout, the density
+  or the content mode changes (`RowLayout.epoch`).
 - **Pin side**: the columns pinned to the start, the unpinned columns, or the columns pinned to
   the end (`pinSideOf`). "Group" is kept for column groups.
 - **Owner**: the one class that writes a piece of state (see Ownership).

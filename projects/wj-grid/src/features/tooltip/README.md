@@ -27,6 +27,7 @@ tooltip popover and its timers.
 - A header's tooltip text comes from the model (`headerText`), never from the DOM: the
   description, the full header when it is cut off, or both on two lines, header first. A data
   cell's comes from its text.
+- Never on a card (`data-wj-grid-card`, #328): its text wraps.
 - One popover: at most one tooltip at a time.
 - A tooltip never shows while a gesture suppresses it (resize, move, column drag) or while the
   header menu is open.

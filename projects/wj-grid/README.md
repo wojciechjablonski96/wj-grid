@@ -4,7 +4,7 @@
 
 The Angular data grid `@wojciechjablonski/grid` (`0.x`); roadmap in
 [`docs/analysis/10-wj-grid.md`](../../../docs/analysis/10-wj-grid.md). Source in `src/`, entry
-point `src/public-api.ts` (`WjGrid`, `WjGridPaginator`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` and the public
+point `src/public-api.ts` (`WjGrid`, `WjGridCard`, `WjGridPaginator`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` and the public
 types). ng-packagr builds it into `dist/wj-grid` (`ng-package.json`); `theme/material.scss` ships
 alongside as a stylesheet.
 
@@ -42,7 +42,7 @@ export class People {
 
 - Inputs: `columns` and `rows` (required), `columnGroups`, `rowId`, `density`, `striped`,
   `loading`, `error`, `reorderColumns`, `pinColumns`, `rowClass`, `cellClass`, `rowMinHeight`,
-  `ariaLabel`, `ariaLabelledby`.
+  `cardBelow`, `ariaLabel`, `ariaLabelledby`.
 - Row heights: rows take the density's height. Give `rowMinHeight` a function of the row that
   returns rem to let some rows be taller (a value below the density's height, or not a finite
   number, keeps the density's height). Taller rows put their text on the first line. Keep the
@@ -64,10 +64,49 @@ export class People {
   keeps it. Set `pageIndex` to 0 yourself when you change the rows for a new search. With
   `mode="load-more"` the grid shows the first `pageSize` rows and one button adds the next batch;
   a sort keeps the rows shown. One paginator per grid.
+- Cards: see [Card layout](#card-layout).
 - Texts: English by default. `inject(WjGridIntl).use(WJ_GRID_IT)` switches them at runtime, and
   `use({ ...WJ_GRID_EN, ...overrides })` replaces some of them.
 - Theme: set the `--wj-grid-*` properties, or import `theme/material.scss` in an app that uses
   Material 3.
+
+### Card layout
+
+Set `cardBelow` to a width in rem, and each row becomes a card while the grid itself, not the
+page, is narrower than that:
+
+```html
+<wj-grid #grid [columns]="columns" [rows]="people()" [cardBelow]="40" ariaLabel="People">
+  <ng-template [wjGridCard]="people()" let-person let-text="text">
+    <strong>{{ person.name }}</strong>
+    <span>{{ text(bornColumn) }}</span>
+    <button type="button" (click)="edit(person)">Edit</button>
+  </ng-template>
+</wj-grid>
+@if (grid.layout() === 'cards') {
+<!-- your own sort control, bound to the same `sort` -->
+}
+```
+
+- Without a template the grid draws the card: the row header column as its title, then the other
+  columns as names and values, with each column's `cell` template or text.
+- `[wjGridCard]` takes the rows only for their type, so a misspelt field is a build error. With a
+  plain `wjGridCard` the row is `any`. Import `WjGridCard` in the component.
+- The context gives the row, `columns` (the ones a card shows, in order), `text(column)` (the
+  value as the table shows it) and `section` (`'top'`, `'data'` or `'bottom'`).
+- A card shows the columns that `hideBelow` hides, never those the user hid. `rowClass` applies
+  to cards, `cellClass` does not. A card is as tall as its content, at least 3 rem, the
+  density's row height or its `rowMinHeight`, whichever is more.
+- Cards have no header, so the grid offers no sort there: show a control of your own while
+  `layout()` is `'cards'`. What you show or hide on `layout()` must not change the grid's width,
+  or the two layouts would alternate.
+- Up, Down, the Page keys and Ctrl+Home or End move between cards; Enter or F2 goes to the buttons
+  and fields in a card, Escape comes back.
+- A switch, on a rotation for example, keeps the row in view and focus where they were. It creates
+  the widgets of a card again, so save what a field holds on its `input` event.
+- Screen readers on phones: only the cards near the view are in the page. Swiping past the last of
+  them with VoiceOver on iOS or TalkBack on Android **has not been tested on real devices**. If a
+  screen needs to be sure, draw every card of a page: `growWithRows` with a `wj-grid-paginator`.
 
 ## Subdirectories & System Boundaries
 

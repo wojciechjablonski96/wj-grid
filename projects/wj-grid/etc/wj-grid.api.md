@@ -35,11 +35,15 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly ariaLabelledby: InputSignal<string | undefined>;
   protected readonly ariaRowCount: Signal<number>;
   protected readonly baseRowHeight: Signal<number>;
+  protected readonly bodyHeight: Signal<number | null>;
   // (undocumented)
   protected readonly bodyPadding: Signal<number | null>;
   protected readonly bottomBlockHeight: Signal<number>;
   protected readonly bottomRowsPx: WritableSignal<number>;
   protected readonly bottomUnstuck: Signal<boolean>;
+  readonly cardBelow: InputSignal<number | undefined>;
+  protected readonly cardSources: Signal<WjGridColumn<T>[]>;
+  protected readonly cardTemplate: Signal<WjGridCard<T> | undefined>;
   readonly cellClass: InputSignal<
     ((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined
   >;
@@ -56,7 +60,12 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly columnModel: ColumnModel<T>;
   readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
   protected readonly columnWindow: ColumnWindow<T>;
+  protected readonly defaultCard: Signal<{
+    title: WjGridResolvedColumn<T> | undefined;
+    facts: WjGridResolvedColumn<T>[];
+  }>;
   readonly density: InputSignal<WjGridDensity>;
+  protected readonly describesSort: Signal<boolean>;
   protected readonly descriptions: Signal<HeaderDescription[]>;
   // (undocumented)
   protected readonly drag: ColumnDrag<T>;
@@ -73,10 +82,13 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly initialState: InputSignal<WjGridState | undefined>;
   // (undocumented)
   protected isRtl(): boolean;
+  readonly layout: Signal<WjGridLayout>;
   readonly loading: InputSignalWithTransform<boolean, unknown>;
+  protected measureAfterResize(): void;
   protected readonly menu: HeaderMenuState<T>;
   ngOnInit(): void;
   protected onClick(event: MouseEvent): void;
+  protected onHeaderHeight(px: number): void;
   // (undocumented)
   protected onKeydown(event: KeyboardEvent): void;
   // (undocumented)
@@ -95,6 +107,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly resizing: ColumnResizing<T>;
   protected readonly resizingColumn: Signal<string | null>;
   protected readonly resizingGroup: Signal<string | null>;
+  protected readonly rowBase: Signal<number>;
   readonly rowClass: InputSignal<((row: T, index: number) => WjGridClass) | undefined>;
   readonly rowId: InputSignal<((row: T) => string | number) | undefined>;
   // (undocumented)
@@ -105,10 +118,15 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly rowModel: RowModel<T>;
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly sort: ModelSignal<readonly WjGridSortKey[]>;
-  // (undocumented)
+  protected readonly sortSentence: Signal<string>;
   protected readonly state: Signal<BodyState>;
   readonly stateChange: OutputEmitterRef<WjGridState>;
+  protected readonly stateLabel: Signal<string>;
   readonly striped: InputSignalWithTransform<boolean, unknown>;
+  protected readonly stuckSides: Signal<{
+    start: number | null;
+    end: number | null;
+  }>;
   protected tabIndexOf(row: number, column: number): number;
   protected tabIndexOfGroup(key: string): number;
   protected readonly texts: Signal<WjGridTexts>;
@@ -165,6 +183,11 @@ export class WjGrid<T = unknown> implements OnInit {
       };
       growWithRows: {
         alias: 'growWithRows';
+        required: false;
+        isSignal: true;
+      };
+      cardBelow: {
+        alias: 'cardBelow';
         required: false;
         isSignal: true;
       };
@@ -259,7 +282,7 @@ export class WjGrid<T = unknown> implements OnInit {
       stateChange: 'stateChange';
       apiReady: 'apiReady';
     },
-    never,
+    ['cardTemplate'],
     ['[wjGridError]', '[wjGridLoading]', '[wjGridEmpty]'],
     true,
     never
@@ -276,6 +299,43 @@ export interface WjGridApi<T> {
   getState(): WjGridState;
   openColumnChooser(): void;
   setState(state: WjGridState): void;
+}
+
+// @public
+export class WjGridCard<T> {
+  static ngTemplateContextGuard<T>(_: WjGridCard<T>, ctx: unknown): ctx is WjGridCardContext<T>;
+  readonly rows: InputSignal<'' | readonly T[] | Signal<readonly T[]>>;
+  // (undocumented)
+  readonly template: TemplateRef<WjGridCardContext<T>>;
+  // (undocumented)
+  static ɵdir: i0.ɵɵDirectiveDeclaration<
+    WjGridCard<any>,
+    'ng-template[wjGridCard]',
+    never,
+    {
+      rows: {
+        alias: 'wjGridCard';
+        required: false;
+        isSignal: true;
+      };
+    },
+    {},
+    never,
+    never,
+    true,
+    never
+  >;
+  // (undocumented)
+  static ɵfac: i0.ɵɵFactoryDeclaration<WjGridCard<any>, never>;
+}
+
+// @public
+export interface WjGridCardContext<T> {
+  readonly $implicit: T;
+  readonly columns: readonly WjGridColumn<T>[];
+  readonly row: T;
+  readonly section: 'top' | 'data' | 'bottom';
+  readonly text: (column: WjGridColumn<T>) => string;
 }
 
 // @public
@@ -352,6 +412,9 @@ export class WjGridIntl {
   // (undocumented)
   static ɵprov: i0.ɵɵInjectableDeclaration<any>;
 }
+
+// @public
+export type WjGridLayout = 'table' | 'cards';
 
 // @public
 export class WjGridPaginator implements OnChanges, OnDestroy {
@@ -537,6 +600,7 @@ export interface WjGridTexts {
   readonly moveStarted: (header: string, position: number, count: number) => string;
   readonly nextPage: string;
   readonly no: string;
+  readonly noRows: string;
   readonly notSorted: string;
   readonly pageRange: (first: number, last: number, total: number) => string;
   readonly pageRangeSpoken: (first: number, last: number, total: number) => string;
@@ -546,6 +610,8 @@ export interface WjGridTexts {
   readonly previousPage: string;
   readonly resizeHint: string;
   readonly resizeStarted: (header: string) => string;
+  readonly rowsFailed: string;
+  readonly rowsLoading: string;
   readonly rowsPerPage: string;
   readonly rowsShown: (shown: number, total: number) => string;
   readonly showMore: (count: number) => string;

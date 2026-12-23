@@ -1,10 +1,11 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { HeaderPlan, NO_HEADER_PLAN, headerPlan } from '../core/logic/column-groups';
 import { type ActiveCell, cellFocusAt } from '../core/logic/grid-navigation';
 import { NO_PIN_LAYOUT, PinLayout, pinLayout } from '../core/logic/pin-layout';
 import { fixedOffsets, pageTarget, runningOffsets } from '../core/logic/row-offsets';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { RowCounts } from '../core/logic/row-sections';
+import type { WjGridLayout } from '../core/model/wj-grid-card';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
@@ -63,6 +64,7 @@ function setUp(heights?: readonly number[]) {
   const sortKeys = signal<readonly WjGridSortKey[]>([]);
   const sortState = signal<SortState>(new Map());
   const menuOn = signal<ReadonlySet<string>>(new Set(['name', 'age']));
+  const layoutInput = signal<WjGridLayout>('table');
   const viewportHeight = signal(25);
   const growWithRows = signal(false);
   const measuredHeaderBlock = signal(0);
@@ -85,7 +87,9 @@ function setUp(heights?: readonly number[]) {
     active,
     hasMenu: (column) => menuOn().has(column.id),
     hasGroupMenu: () => false,
+    layout: layoutInput,
     baseRowHeight: signal(ROW),
+    rowBase: computed(() => (layoutInput() === 'cards' ? 3 : ROW)),
     viewportHeight,
     growWithRows,
     measuredHeaderBlock,
@@ -112,6 +116,7 @@ function setUp(heights?: readonly number[]) {
   return {
     view,
     mode: layout.mode,
+    layoutInput,
     columns,
     setColumns: (declared: readonly WjGridColumn<number>[]) => {
       columns.set(declared);
@@ -636,5 +641,41 @@ describe('GridView header class and description (#451)', () => {
     expect(view.tooltipTextOf(cell)).toEqual({ header: 'Person', description: 'Who' });
     cell.dataset['wjGridGroup'] = 'gone#0';
     expect(view.tooltipTextOf(cell)).toBeNull();
+  });
+});
+
+describe('GridView: cards (#328)', () => {
+  function setUpCards() {
+    const t = setUp();
+    t.measuredHeaderBlock.set(6);
+    t.layoutInput.set('cards');
+    return t;
+  }
+
+  it('has no header rows, whatever the header measured as a table', () => {
+    const { view } = setUpCards();
+    expect(view.headerRowCount()).toBe(0);
+    expect(view.headerBlockHeight()).toBe(0);
+    expect(view.topBlockHeight()).toBe(0);
+  });
+
+  it('counts at least a card minimum per pinned row', () => {
+    const { view, counts, measuredTopRows } = setUpCards();
+    counts.set({ top: 2, data: 10, bottom: 1 });
+    expect(view.topRowsHeight()).toBe(6);
+    expect(view.bottomRowsHeight()).toBe(3);
+
+    measuredTopRows.set(9);
+    expect(view.topBlockHeight()).toBe(9);
+  });
+
+  it('unsticks the bottom rows when one more card does not fit (D6)', () => {
+    const { view, counts, measuredBottomRows, viewportHeight } = setUpCards();
+    counts.set({ top: 0, data: 10, bottom: 1 });
+    measuredBottomRows.set(8);
+    viewportHeight.set(11);
+    expect(view.bottomUnstuck()).toBe(false);
+    viewportHeight.set(10.9);
+    expect(view.bottomUnstuck()).toBe(true);
   });
 });

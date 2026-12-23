@@ -64,7 +64,7 @@ No code, text or option names come from another grid or component library.
 | :--- | :--- | :--- |
 | 0 | This design | none |
 | 1 | Pure logic and model: `WjGridLayout`, `WjGridCardContext<T>`, the `WjGridCard` directive, `layoutFor`, `GridDims.firstRow`, the card-aware `nextCell`, `recoverFocus`, `recoverGroupFocus` and `cardFocusAt`, `ColumnModel.cardColumns`. Nothing is exported or wired | none |
-| 2 | Wiring: the `cardBelow` input, `layout`, rendering, ARIA, the state row, default card, measured heights, the rem probe (D13), focus and keyboard, the layout switch (D12), the tooltip guard (D11); public API and README. Started only after the device check (D15) | cards below `cardBelow` |
+| 2 | Wiring: the `cardBelow` input, `layout`, rendering, ARIA, the state row, default card, measured heights, the rem probe (D13), focus and keyboard, the layout switch (D12), the tooltip guard (D11); public API and README. Started without the device check, which was skipped (D15) | cards below `cardBelow` |
 | 3 | `/dev/patterns` demo, quality bars, benchmark numbers | demo |
 
 PR 2 is large, but splitting it would ship cards that still use the table keyboard (Up would
@@ -172,7 +172,9 @@ scrolls.
   unchanged through any number of layout switches.
 - A layout switch, whatever its cause, keeps the active row and its table column (D9), in
   both scroll modes. The anchor row (the active row if it was in view, else the first row in
-  view, D12) keeps its distance from the reference line if its top was below the line, else
+  view, D12; with `growWithRows`,
+  in view is judged after the resize) keeps its distance from the reference line if its top was below the line
+  (or moves up to keep its least height in view, when the grid also got lower), else
   its top lands on the line: within 1 px once the first measured batch is in, or as close as the
   scroll range allows near the end of the list. Back in table layout, focus returns to the
   table column if that column is shown (D9).
@@ -196,7 +198,7 @@ scrolls.
 | `layout` | `Signal<WjGridLayout>` on `WjGrid`, read-only | PR 2 |
 | `WjGridLayout` | `'table' \| 'cards'` | PR 2 (written in PR 1) |
 | `WjGridCardContext<T>` | interface (D4) | PR 2 (written in PR 1) |
-| `WjGridCard<T>` | directive, `ng-template[wjGridCard]` | PR 2 (written in PR 1) |
+| `WjGridCard<T>` | directive, `ng-template[wjGridCard]`, with an optional `wjGridCard` input for the row's type (D4) | PR 2 (written in PR 1) |
 | `WjGridTexts.rowsLoading`, `noRows`, `rowsFailed` | the state cell's names (D8), in English and Italian | PR 2 |
 
 Nothing else changes in `WjGridApi`, the state (`getState`, `setState`) or the outputs.
@@ -256,9 +258,11 @@ An app that provides its own `WjGridTexts` adds the three texts.
 - **D4. The card template.** The app declares it inside `<wj-grid>` as `<ng-template wjGridCard
   let-row let-text="text">…</ng-template>`, and the grid reads it with
   `contentChild(WjGridCard)`. The directive has a static `ngTemplateContextGuard`, which gives the
-  template's variables the shape of the context. It does not give them the row's type: Angular
-  cannot infer `T` from the grid around the template, so `row` is `any` there (found in PR 1;
-  see Open Questions). The context:
+  template's variables the shape of the context. It cannot give them the row's type: Angular does
+  not infer `T` from the grid around the template, so with a plain `wjGridCard` the row is `any`.
+  The optional input `[wjGridCard]="rows()"` takes the rows, an array or a `Signal`, only for that
+  type, and nothing reads it at run time: with it a misspelt field is a build error (decided in
+  PR 2). The context:
 
   ```ts
   /** The context of a card template: one row, drawn as one card (#328). */
@@ -277,8 +281,10 @@ An app that provides its own `WjGridTexts` adds the three texts.
   ```
 
   `text` calls the resolved column's `text(row)`, so a card and a table cell never format a
-  value differently. The context is an object literal in the template: Angular memoises it
-  while its parts are the same, so no extra memo is needed. The template owns its own layout
+  value differently; an internal pure pipe (`features/cards/card-text.ts`) makes it once per row.
+  The context is an object literal in the template: Angular memoises it while its parts are the
+  same, so no extra memo is needed. `cellClass` does not apply to a card, which is no column's
+  cell; `rowClass` does. The template owns its own layout
   and its own tooltips. Its interactive elements are reached in interaction mode (D10).
 - **D5. The card columns and the default card.**
   - `ColumnModel.cardColumns` is a computed: the columns for which `hiddenReasons` returns no
@@ -325,7 +331,7 @@ An app that provides its own `WjGridTexts` adds the three texts.
     so table offsets do not change (#268 D7). A card with 5 to 8 facts is about 8 to 13 rem,
     3 to 4 times its minimum. Estimated at the minimum, the scroll size of 10 000 cards would
     be 3 to 4 times too small: the scrollbar thumb would mislead, and a screen reader's swipe,
-    which scrolls by the rendered cards (D15), would reach a range far from where the scrollbar
+    which should scroll by the rendered cards (not tested, D15), would reach a range far from where the scrollbar
     says it is.
     - The cache owns the estimate. The `measuredHeights` `linkedSignal` value becomes
       `{heights, estimate: number | null}`. `keptHeights` returns `estimate: null` only when an
@@ -381,7 +387,8 @@ An app that provides its own `WjGridTexts` adds the three texts.
   header that shows and changes the sort is missing.
   - The current sort is still described to screen readers. In card layout the grid's
     `aria-describedby` points at a hidden element, `${gridId}-sort-state`, whose text is
-    `GridSorting.sortSentence()` (`sortedBy` or `notSorted`, #258).
+    `GridSorting.sortSentence()` (`sortedBy` or `notSorted`, #258). A grid with no sortable column
+    gets no description, as "Not sorted" would tell its user nothing.
   - A sort the app writes stays silent, as the `sort` input's TSDoc says today: only a sort
     made from the grid's own control is announced (#260). Card layout has no such control, so
     the grid announces nothing. The control that changes the sort owns the feedback: the app's
@@ -389,8 +396,8 @@ An app that provides its own `WjGridTexts` adds the three texts.
     as the header does. Screen readers do not read `aria-describedby` again when its text
     changes, so the description serves the user who arrives at the grid, not the one who just
     changed the sort.
-  - Some readers, VoiceOver on iOS among them, may not read a grid's description. The D15
-    re-check on PR 2 records whether they do. Nothing depends on it: the app's own control
+  - Some readers, VoiceOver on iOS among them, may not read a grid's description. This is not
+    checked, as the D15 re-check was skipped. Nothing depends on it: the app's own control
     shows the sort, and the row order is the sort.
   - The grid adds no sort control of its own. The app shows its own control, such as a select
     bound to `sort`, and can show it only while `layout()` is `'cards'`. The members list gets
@@ -500,7 +507,8 @@ An app that provides its own `WjGridTexts` adds the three texts.
     `previous` is `null`. `home` is `{column: number, columnId: string}`: the id of the
     `ColumnModel.alwaysShown()` column and its position in `resolved()`. With no columns there
     is no home: `recoverFocus` returns `null` before it reads one, as it does today.
-    `WjGrid.activeAt` calls it in card layout, for keys, clicks and `openCellAt`, with
+    `WjGrid.activeAt` calls it in card layout while there are rows (without them it keeps the
+    position as given, for the table that may come back), for keys, clicks and `openCellAt`, with
     `previous` read as `untracked(focus.active())`; a `GroupFocus` counts as `null`. So moving
     between cards never rewrites the table column. A focus that starts in card layout takes
     the home column through recovery (D8, "the column"), since `previous` is already set by the
@@ -538,56 +546,59 @@ An app that provides its own `WjGridTexts` adds the three texts.
 - **D12. The layout switch.** Every cause of a switch (a resize, a rotation, a font-size
   change, the first measure, a `cardBelow` change from the app) goes through the same three
   phases, in this order.
-  1. **Teardown and record, in `layoutSwitchEffect`.** A named effect, registered last in the
-     constructor, reads `layout` only, with everything else `untracked`. It keeps the last
-     layout it saw in a private field, `lastLayout`, and does nothing on its first run, when
-     that field is unset. A component effect runs before its view is refreshed, so the old
-     layout is still in the DOM. On a change of `layout` it runs these steps in the order
-     listed:
+  1. **Teardown and record, in `LayoutSwitch.rowsChange`** (`grid/layout-switch.ts`). An effect,
+     registered in the constructor after the gesture and menu effects, reads `layout`, the row
+     offsets, the data keys, the root font size and the height of the grid, and passes them on, with everything else `untracked`. The class
+     keeps the last ones it got, which are what the DOM shows, and does nothing on its first run.
+     The effect runs before the view is refreshed, so the old layout is still in the DOM. On a
+     change of `layout` it runs these steps in the order listed:
      - ends a resize, move or drag in progress with `gestures.endGesture('cancel')`, and closes an
        open header menu: they all belong to the header. This comes first: closing a menu puts focus
        back on its header cell, which the activation step below then sees;
      - finds the **reference line**, the top of the area the user reads rows in. In a grid
        that scrolls itself, it is the bottom of the stuck top block (the header and the pinned
        top rows); with `growWithRows` nothing sticks, so it is the client top of
-       `scrollingAncestor(host)` (`grid/shown-height.ts`, exported), or 0, the viewport's top,
-       when the page scrolls;
+       `scrollingAncestor(host)` (`grid/shown-height.ts`, exported), or the top of the visual
+       viewport when the page scrolls;
      - finds the **visible area**: from the reference line down to the host's client bottom
        above the stuck bottom block, in a grid that scrolls itself; to the ancestor's client
        bottom, else the visual viewport's, as `shownHeight` uses, with `growWithRows`;
-     - records the **anchor row**, a data row:
-       - the active row, if it is a data row and its box overlaps the visible area;
-       - else the first row, in DOM order, among `.sizer > .row:not(.detached)` of this grid
-         (skipping nested grids, as `cellAt` does), whose box bottom is below the reference
-         line. Pinned rows are outside `.sizer`, so they are never the anchor.
-
-       Its first cell's `data-row` is a logical row (`anchorRow`); converted to a data index,
-       it gives the row's key, which the switch anchor stores, so a sort between the switch
-       and the first batch still finds the same row. All boxes are read in one forced layout;
-     - records the anchor's **distance**: `max(0, its box top minus the reference line)`, in px.
+     - records the **anchor row**, a data row, with `anchorOf` (#268, D8): the active row if a
+       part of it is in the visible area, else the row at the reference line. Where the rows are
+       comes from the **offsets of the last render**, below the top of `.sizer`, and not from
+       their boxes: when the grid changes width the browser has already laid the old cards out
+       again at the new width, so their boxes are no longer where the user saw them (found in
+       PR 2). The anchor's key, from the old keys, finds its index in the new rows, so a sort in
+       the same turn, or between the switch and the first batch, still finds the same row;
+     - reads those offsets, which are in rem, with the root font size of the same render, kept
+       with them; the target below uses the new one. So a switch caused by larger text keeps
+       the row too;
+     - records the anchor's **distance**: `max(0, its top minus the reference line)`, in px.
        A card partly scrolled past the line counts as at the line, so its shorter table row is
-       not left under the header;
+       not left under the header. In a grid that scrolls itself, whether the active row was
+       in view is judged with the height the grid had before the resize: a rotation makes it
+       lower too. With `growWithRows` the area is the one after the
+       resize, so an active row that the lower screen leaves out is not the anchor;
      - when the old Tab stop, this grid's element with `tabindex="0"`, is inside its
        `.header-rows` (a header or group cell, which cards do not have; this also covers focus
        that went to the header menu or the chooser from there), makes the anchor row the active
-       row: `focus.activate({row: anchorRow, column}, {reveal: null})`, which clears a pending
-       reveal and leaves `moved` alone. `column` is that header cell's column (a group's origin
-       column); `cardFocusAt` ignores it in card layout, and it matters only on a switch to the
-       table. It
+       row: `focus.activate({row: the anchor's logical row, column: 0}, {reveal: null})`, which
+       clears a pending reveal and leaves `moved` alone. The column has no effect: this step runs
+       only on a switch to cards, where `cardFocusAt` keeps the table column of the focus. It
        reads the old DOM, not `focus.active()`: `layout` is in the source of `current`, so the
        active cell already reads as recovered there, even `untracked`. So the focused card is
        the one in view;
-     - with no anchor (a hidden grid, `host.getClientRects()` empty, or no data row in view),
-       skips the activation above, the target and the switch anchor below, and leaves
-       `scrollTop` (the signal and the element's) as it is; the other steps still run;
+     - with no anchor (a hidden grid, no data row in view, or a row that is no longer in the new
+       data), stops here: no activation, no target, no switch anchor and no phase 3, and
+       `scrollTop` (the signal and the element's) stays as it is;
      - in a grid that scrolls itself, writes the target to the `scrollTop` signal, in px:
        `targetPx = rowLayout.offsetOf(index) * rem - distance`, read `untracked`, where `rem`
-       is the new `rootFontSize()`, already written by `applySize`. The offsets already reflect
+       is the new `rootFontSize()`, already written by `measure()`. The offsets already reflect
        the new `layout`, with the estimate or the guess of D6. So the first render of the new
        layout renders the range around the anchor, and the first measured batch (D6) samples
        it;
-     - in a grid that scrolls itself, when the new layout is in content mode, hands the anchor
-       to `RowMeasure` as a one-shot **switch anchor**, through `RowMeasure.holdAnchor({key,
+     - in a grid that scrolls itself, when the new layout is in content mode, prepares the
+       one-shot **switch anchor** that phase 3 hands to `RowMeasure`, through `RowMeasure.holdAnchor({key,
        distanceRem, epoch})`: the distance in rem of the new `rootFontSize()`, stamped with the
        epoch that the switch starts (D6);
      - moves no DOM focus (only `sync` does): `GridFocus` already keeps "holds focus" when the
@@ -611,19 +622,26 @@ An app that provides its own `WjGridTexts` adds the three texts.
      1 may only set the active cell. The active row is always rendered, detached if it is out of
      range (`GridView`), so `sync` always finds it.
   3. **Restore the scroll, in the `afterNextRender` callback.**
+     - **On a switch to the table with focus inside**, it first shows the active cell sideways, as
+       the cards had no sideways scroll. The page around a grid that scrolls itself may move too,
+       to show the cell.
      - **In a grid that scrolls itself**, it writes the target of phase 1 to the element's
-       `scrollTop` and calls `onScroll()`. Near the end of the list the browser can clamp it,
+       `scrollTop` and calls `onScroll()`. First it lowers the distance to at most what leaves
+       the row's least height in view between the new stuck blocks, whose heights are known only
+       now, and hands the switch anchor to `RowMeasure` with that distance.
+       Pinned cards too tall to stay stuck still count as stuck here, so the row can move up
+       more than it needs to; it stays in view. Near the end of the list the browser can clamp it,
        while the estimate is short.
      - **With `growWithRows`**, it finds the scroller now, after the render, since cards can
        make an ancestor start to overflow: `scrollingAncestor(host)`, else
-       `document.scrollingElement`. It finds the anchor's new element as phase 1 did, by its logical
-       row (`.sizer > .row` whose first cell has `data-row` equal to `anchorRow`), and keeps
-       the phase 1 reference line. It reads the anchor's new viewport top, in a second forced
+       `document.scrollingElement`. The anchor's element is the child of `.sizer` at its new
+       index, as every row is rendered in order, and the reference line is the one of phase 1. It reads the anchor's new viewport top, in a second forced
        layout (the one other forced layout of a switch), and scrolls that scroller once, with
-       `behavior: 'instant'` as `revealCell` does, by `newTop - max(oldTop, referenceLine)`,
-       where `oldTop` and `referenceLine` are the phase 1 viewport values. So the clamp of the
-       distance applies in this mode too. The rows are in normal flow and all rendered, with
-       their real heights, so this one correction is exact.
+       `behavior: 'instant'` as `revealCell` does, by
+       `newTop - (referenceLine + distance)`, with the reference line and the distance of phase 1. The rows are in normal flow and all rendered, with
+       their real heights, so this one correction is exact. For the same reason `.sizer` takes the
+       height of its rows there (`bodyHeight` is null in content mode): the estimated height would
+       limit how far the page scrolls.
      - **The switch anchor.** `RowMeasureInputs.layout`'s `Pick` adds `epoch` and
        `indexOfKey`. In `RowMeasure.onResize`, the epoch drop (D6) runs first, before the
        `growWithRows` branch; a dropped batch leaves the switch anchor in place. The noted
@@ -645,9 +663,9 @@ An app that provides its own `WjGridTexts` adds the three texts.
 
   Consequences:
   - A switch never jumps the user to the top, whatever its cause.
-  - `hostWidth`, `contentWidth` and `rootFontSize` are written by one method,
-    `applySize({width, contentWidth, fontSize})`, which `onResize` and `measure` call; it
-    holds no switch logic.
+  - `hostWidth` and `contentWidth` are written by one method, `applyWidth(width, contentWidth)`,
+    which `onResize` and the first measure call; `measure()` writes `rootFontSize`. Neither holds
+    switch logic.
   - A half-typed value in a card's widget is lost on a switch, as its element is destroyed.
     Editing in cards is a non-goal; form fields in a card template should save each value on
     the `input` event.
@@ -669,17 +687,24 @@ An app that provides its own `WjGridTexts` adds the three texts.
     so it is the probe's containing block. Its height changes exactly when the root font size
     changes, and its handler runs the same gesture check and `measure()`, so a font-size change
     during a column drag still cancels it, as today. It is the font-size trigger in both
-    layouts.
+    layouts. A new root font size also makes `RowMeasure` observe every row again, as heights in
+    rem no longer hold. It starts no epoch: the estimate stays.
   - The main `ResizeObserver` then watches only the host, and the `querySelector` goes.
   - In card layout `GridView` reads no header height (Technical Plan, section 3), so the last
     table value of `headerBlockPx` is unused until the header is back and reports its height.
 - **D14. No column windowing in card layout.** Card layout has no columns to window (#267). It
   needs no code: only the `#cells` template reads `columnWindow.columns()`, the card template
   does not, and an unread computed is never evaluated.
-- **D15. Cards stay virtual; a real-device check runs before PR 2.** Like table rows, the
-  rendered cards are the visible ones plus `OVERSCAN` (6 rows) on each side. This applies to a
+- **D15. Cards stay virtual; the real-device check was skipped.** The project's owner decided on
+  2026-12-23 to start PR 2 without the check below, and to skip its re-check on PR 2. **The
+  hypothesis is therefore neither confirmed nor refuted.** PR 2 follows the cautious branch: the
+  README says that swiping past the last rendered card is not tested, and gives the app's way
+  around it. Whoever runs the check later records it here and corrects the README. Like table
+  rows, the rendered cards are the visible ones plus `OVERSCAN` (6 rows) on each side. This applies to a
   grid that scrolls itself; with `growWithRows` every card is rendered, and only the
   re-check's soft-keyboard item applies.
+
+  **The planned check (not run):**
   - The hypothesis: VoiceOver on iOS and TalkBack move by swipe through the accessibility
     tree, which holds only the rendered cards. When the swipe reaches the last rendered card,
     both readers scroll the scrolling ancestor to keep the focused element in view. That
@@ -785,7 +810,6 @@ rows are behind an `@if`. The data loop becomes:
     role="row"
     [class]="classOfRow(entry.row, entry.index)"
     [class.odd]="entry.index % 2 === 1"
-    [class.card-row]="layout() === 'cards'"
     [attr.aria-rowindex]="entry.logicalRow + headerRowCount()"
     [class.detached]="entry.detached"
     [style.transform]="entry.transform"
@@ -808,7 +832,9 @@ The `#card` template renders the gridcell (`role="gridcell"`, `aria-colindex="1"
 `data-wj-grid-cell`, `data-wj-grid-card`, `data-row`, `data-col="0"`, `[tabindex]` from
 `tabIndexOf`) and, inside it, the app's template or the default card, with the D4 context as
 an object literal. The pinned loops keep `wjBlockHeight` and pass `section: 'top'` or
-`'bottom'`. The `.sizer` and its height and padding stay as they are. The `@switch (state())`
+`'bottom'`. The `.sizer` keeps its padding. Its height is `bodyHeight()`: the
+total of the offsets, or none in a grid that grows with its rows in content mode (D12). This
+includes a table with a `wrap` column, whose rows give the same height themselves. The `@switch (state())`
 in `.live` stays as it is. In card layout, while `state()` is not `'rows'`, the body renders
 the state row of D8 instead of the cards.
 
@@ -821,13 +847,13 @@ The grid element's table-only bindings change in card layout:
 | `min-width` (`tableMinWidth`) | as today | none |
 | `--wj-grid-pin-start-internal` and the pinned columns' `scroll-padding-inline` | as today | none |
 | `--wj-grid-row-height` | `baseRowHeight()` | `rowBase()` (D6) |
-| `aria-describedby` | none | `${gridId}-sort-state` (D7) |
+| `aria-describedby` | none | `${gridId}-sort-state` with a sortable column, else none (D7) |
 
 - The default card is an `<ng-template #defaultCard>` in `wj-grid.html` (D5). Its styles and
-  `.card-row`'s go in a new `wj-grid-cards.scss`, as `wj-grid-groups.scss` holds the groups',
+  `.card`'s go in a new `wj-grid-cards.scss`, as `wj-grid-groups.scss` holds the groups',
   so `wj-grid.scss` stays under the component style budget (`client/angular.json`: a warning
   at 4 kB, an error at 8 kB).
-- `.card-row` takes the full content width. Its padding and gap use the density tokens, a 1 px
+- `.card` takes the full content width of its row. Its padding and gap use the density tokens, a 1 px
   border separates cards as it separates rows, and the gridcell keeps today's focus ring. No
   height is fixed.
 - The rem probe (D13) and the sort description (D7) are rendered outside the `role="grid"`
@@ -869,13 +895,13 @@ In card layout only; table layout keeps today's rules:
   the group steps are skipped (D10); group focus converts by the card recovery order (D8).
 - `FocusPort` gains `layout`, `homeColumn` (D9) and `stateCell` (D8). `ownFocusTarget` does
   not change.
-- `WjGrid.activeAt` calls `cardFocusAt` (D9); `WjGrid.tabIndexOf`, `WjGrid.cellAt` and
+- `WjGrid.activeAt` calls `cardFocusAt` while there are cards (D9); `WjGrid.tabIndexOf`, `WjGrid.cellAt` and
   `GridFocus.activateFocusedCell` compare the row only (D9).
 - `WjGrid.sortSentence`, a protected computed over the private `sorting`, feeds the sort
-  description (D7).
-- `WjGrid.applySize`, `layoutWidthRem` (D1), `layoutSwitchEffect` and its `afterNextRender`
-  callback (D12).
-- `RowLayout.epoch` (new; `offsetOf` exists); `RowMeasure` re-observes the rows on each epoch (D6)
+  description, and `describesSort` says whether there is one (D7).
+- `WjGrid.applyWidth`, `layoutWidthRem` (D1), and `LayoutSwitch` with the effect that calls it
+  (D12).
+- `RowLayout.epoch`, `indexOfKey` and `rowOffsets` (new); `RowMeasure.keyOf`; `RowMeasure` re-observes the rows on each epoch (D6)
   and applies the one-shot switch anchor (D12).
 - `onHeaderHeight` and the probe's handler, through `wjBlockHeight`; `onResize` handles the
   host only (D13).
@@ -905,10 +931,10 @@ In card layout only; table layout keeps today's rules:
 
 | Risk | Likelihood | Mitigation | Measure |
 | :--- | :--- | :--- | :--- |
-| VoiceOver on iOS or TalkBack stop at the last rendered card | High | Device check before PR 2; the app's way around it, `growWithRows` with pagination (D15) | the reader reaches row 500 and back to row 1 |
+| VoiceOver on iOS or TalkBack stop at the last rendered card | High | Accepted untested (the device check was skipped); the README says so, with the app's way around it, `growWithRows` with pagination (D15) | none now: not measured. If the check is run: the reader reaches row 500 and back to row 1 |
 | Focus lost or doubled on a switch or a state change | Medium | `sync` is the only focus owner (D12); the state cell and parked focus (D8); specs with focus inside and outside the grid | `document.activeElement` is never `body` after a switch or a state change with focus inside, and unchanged with focus outside |
 | A switch changes the column state | Medium | Specs: every model deep-equal after table → cards → table | the models deep-equal |
-| The scroll jumps on a switch | Medium | Anchor recorded from the old DOM, target set before the render, held by the one-shot switch anchor, or corrected once with `growWithRows` (D12) | the anchor row (the active row if it was in view, else the first row in view) is the same before and after, and keeps its distance (or lands on the reference line) within 1 px after the first measured batch, in both scroll modes, or as close as the scroll range allows near the end |
+| The scroll jumps on a switch | Medium | Anchor recorded from the offsets of the old rows, target set before the render, held by the one-shot switch anchor, or corrected once with `growWithRows` (D12) | the anchor row (the active row if it was in view, else the first row in view) is the same before and after, and keeps its distance (or lands on the reference line, or moves up to stay in view in a lower grid) within 1 px after the first measured batch, in both scroll modes, or as close as the scroll range allows near the end |
 | The viewport moves on a refresh that replaces every key | Medium | New keys never start an epoch, so the estimate stays (D6) | a spec: every key replaced while at card 500, the first card in view moves by less than one card |
 | A hidden grid switches the layout | Medium | `layoutWidthRem` holds its value while the width is 0 (D1) | a spec: hiding and showing a grid in cards causes no switch |
 | The scroll size is wrong with unmeasured cards | Medium | The per-epoch estimate (D6) | after the first batch, the estimated total height is within 25 % of the fully measured total, in a spec with cards of mixed heights |
@@ -945,16 +971,14 @@ only, with no `innerHTML`; nothing in this design reads or writes app data beyon
 
 ## Open Questions
 
-- **The row's type in a card template (D4), to settle before PR 2 exports the directive.**
-  `let-row` is `any`, so a misspelt field is not caught at build time. The usual way out is an
-  optional input used only for its type, such as `[wjGridCard]="rows()"`: Angular then infers `T`
-  from it. It adds a binding that does nothing at run time to the public API.
+None. The row's type in a card template was settled in PR 2 by the optional type input (D4).
 
 The follow-ups are separate issues:
 
 - `topUnstuck`: a top block taller than the viewport, in both layouts (D6);
 - a ready-made sort control (D7);
-- other virtual list options, if the device check fails (D15).
+- the device check itself, if the project's owner decides to run it, and other virtual list
+  options if it fails (D15).
 
 ## Detailed Implementation Plan
 
@@ -994,16 +1018,20 @@ Code is written test first (`tdd-workflow`), with the `angular-developer` and
 
 | File | Action | Steps |
 | :--- | :--- | :--- |
-| `grid/wj-grid.ts` | Modify | `cardBelow`, `cardBelowRem`, `layout`, `rowBase`, `cardGuess`, `cardTemplate`, declared after `columnModel` and before `rowLayout`; `layoutWidthRem` (D1); `ariaRowCount`'s card branch and the state cell's `tabindex` (D8); the `FocusPort` adds `layout`, `homeColumn`, `stateCell` (D8, D9); the `ColumnChooserPort` adds `layout` (D5, D12); `applySize`; `layoutSwitchEffect`, registered last, and its `afterNextRender` callback (D12); `activeAt`, and the row-only `tabIndexOf` and `cellAt` (D9); the `sortSentence` computed (D7); `wj-grid-cards.scss` in `styleUrls`; `onHeaderHeight`, the probe's handler, `onResize` on the host only (D13); the focus `afterRenderEffect` tracks `layout()` (D8); the bindings of Technical Plan, section 2 |
+| `grid/wj-grid.ts` | Modify | `cardBelow`, `cardBelowRem`, `layout`, `rowBase`, `cardGuess`, `cardTemplate`, declared after `columnModel` and before `rowLayout`; `layoutWidthRem` (D1); `ariaRowCount`'s card branch and the state cell's `tabindex` (D8); the `FocusPort` adds `layout`, `homeColumn`, `stateCell` (D8, D9); the `ColumnChooserPort` adds `layout` (D5, D12); `applyWidth`; the effect that calls `LayoutSwitch`, registered after the gesture and menu effects (D12); `bodyHeight` (D12); `activeAt`, and the row-only `tabIndexOf` and `cellAt` (D9); the `sortSentence` and `describesSort` computeds (D7); `wj-grid-cards.scss` in `styleUrls`; `onHeaderHeight`, the probe's handler, `onResize` on the host only (D13); the focus `afterRenderEffect` tracks `layout()` (D8); the bindings of Technical Plan, section 2 |
 | `grid/wj-grid.html` | Modify | `#card`, `#defaultCard`, the three loops, the `@if` on the header and its `wjBlockHeight`, the state row (D8), the probe, the sort description |
-| `grid/wj-grid-cards.scss` | Create | `.card-row`, the default card, the probe, the state row |
+| `grid/wj-grid-cards.scss` | Create | `.card`, the default card, the probe (the state row needs no rule of its own) |
 | `grid/grid-view.ts` | Modify | the `layout` input and the computeds of Technical Plan, section 3; `rowBase` as the base |
-| `grid/row-layout.ts` | Modify | the `layout`, `rowBase` and `cardGuess` inputs; content mode; `MeasureSource.layout`; the `{heights, estimate}` value, `keptHeights`, the `epoch` `linkedSignal`, the first `measured()` of an epoch (D6); the public `indexOfKey` (D12) |
-| `grid/row-measure.ts` | Modify | `epoch` in the `RowMeasureInputs.layout` `Pick`; re-observes the rows on each epoch and drops a batch of another epoch (D6); `holdAnchor` and the one-shot switch anchor, applied on the first batch of its epoch whatever `measured()` returns (D12) |
-| `grid/shown-height.ts` | Modify | export `scrollingAncestor` (D12) |
+| `grid/row-layout.ts` | Modify | the `layout`, `rowBase` and `cardGuess` inputs; content mode; `MeasureSource.layout`; the `{heights, estimate}` value, `keptHeights`, the `epoch` `linkedSignal`, the first `measured()` of an epoch (D6); the public `indexOfKey` and `rowOffsets` (D12); `minHeightOf` is read by the switch too |
+| `grid/row-measure.ts` | Modify | `epoch` in the `RowMeasureInputs.layout` `Pick`; re-observes the rows on each epoch and drops a batch of another epoch (D6); `holdAnchor` and the one-shot switch anchor, applied on the first batch of its epoch whatever `measured()` returns, and `keyOf` (D12); re-observes on a new root font size (D13); reports the scroll it writes after `sync` ran, so the focused row moved by the next render keeps focus |
+| `grid/layout-switch.ts` | Create | `LayoutSwitch`: phases 1 and 3 of D12, apart from the component |
+| `features/cards/card-text.ts` | Create | the internal pipe behind the context's `text` (D4) |
+| `features/cards/wj-grid-card.ts` | Modify | the optional input for the row's type (D4) |
+| `grid/shown-height.ts` | Modify | export `scrollingAncestor`, `scrolledSpan` and `clientSpan` (D12) |
+| `core/README.md` | Modify | the card types are exported |
 | `features/focus/grid-focus.ts` | Modify | the source of `current` and the `{layout, home, parked}` options; `focusTarget()`; `sync`'s state branch first, `stateHadFocus` and the reveal on return; `onFocusIn` on the state cell; the row-only `activateFocusedCell` (D9); group focus (D8); `columnCount` 1 and no `nextGroupCell` call (D10) |
 | `core/contracts/focus-commands.ts` | Modify | `focusTarget()`, for the chooser (D12) |
-| `features/focus/README.md`, `features/tooltip/README.md` | Modify | the state cell and parked focus; no tooltip on cards |
+| `features/focus/README.md`, `features/tooltip/README.md`, `features/cards/README.md`, `features/column-chooser/README.md` | Modify | the state cell and parked focus; no tooltip on cards; the directive and the pipe; reasons and closing in cards |
 | `core/contracts/focus-port.ts` | Modify | `layout`, `homeColumn` (D9), `stateCell` (D8) |
 | `core/contracts/column-chooser-port.ts` | Modify | `layout` (D5, D12); `'focusTarget'` in the `focus` `Pick` |
 | `features/column-chooser/column-chooser-state.ts` | Modify | reasons from the card columns in card layout (D5); `onChooserClosed` skips the header branch and focuses `focusTarget()` in card layout (D12) |
@@ -1011,21 +1039,23 @@ Code is written test first (`tdd-workflow`), with the `angular-developer` and
 | `core/i18n/wj-grid-texts.ts` | Modify | `rowsLoading`, `noRows`, `rowsFailed`, in English and Italian (D8) |
 | `grid/dev-warnings.ts` | Modify | the `cardBelow` warning |
 | `public-api.ts`, `../etc/wj-grid.api.md` | Modify | export the names of the Public API table; the three new texts |
-| `../README.md` (the library's) | Modify | card layout, `cardBelow`, the template, the default card, the `hideBelow` behaviour (D5); UI shown on `layout()` must not change the grid's width (D2); a half-typed value lost on a switch (D12); the D15 result and, if it failed, its limit and the app's way around it |
+| `../README.md` (the library's) | Modify | card layout, `cardBelow`, the template, the default card, the `hideBelow` behaviour (D5); UI shown on `layout()` must not change the grid's width (D2); a half-typed value lost on a switch (D12); that swiping past the last rendered card is not tested on real devices, and the app's way around it (D15) |
 | `src/README.md`, `grid/README.md` | Modify | the card layout in the grid's data flow; the new effect in "Behaviour that must not move" |
-| `grid/wj-grid-cards.spec.ts` | Create | the component specs below |
+| `grid/wj-grid-cards.spec.ts`, `grid/wj-grid-cards-focus.spec.ts`, `grid/wj-grid-cards-switch.spec.ts`, `grid/testing/cards-host.ts` | Create | the component specs below, the reasons and the closing of the column chooser among them (D5, D12), and their host |
 | `features/focus/grid-focus.spec.ts` | Modify | the `FocusPort` fake gains `layout`, `homeColumn`, `stateCell`; `sync`'s state branch; `onFocusIn` on the state cell with `active` null; `focusTarget()` (D8) |
 | `core/i18n/wj-grid-intl.spec.ts` | Modify | the three new texts in both languages (D8) |
 | `grid/ports.spec.ts` | Modify | the type tests of `FocusPort` and `ColumnChooserPort`, `focusTarget` included; a new `FocusCommands` type test |
 | `grid/row-layout.spec.ts` | Modify | the cache keys, the estimate and the rebuild (D6) |
 | `grid/row-measure.spec.ts` | Modify | re-observing on a new epoch, and a batch of the old epoch dropped (D6); the switch anchor, found by key after a sort, used once on the first batch of its epoch, also when `measured()` returns `false`, then cleared; dropped when stale (D12) |
 | `grid/grid-view.spec.ts` | Modify | the computeds of Technical Plan, section 3 in card layout |
-| `grid/registration-order.spec.ts` | Modify | `layoutSwitchEffect` runs after the gesture and menu effects |
+| `grid/registration-order.spec.ts` | Modify | the layout-switch effect runs after the gesture and menu effects |
 | `grid/dev-warnings.spec.ts` | Modify | the `cardBelow` warning |
 | `features/tooltip/cell-tooltip.spec.ts` | Modify | no tooltip target in a card (D11) |
-| `features/column-chooser/wj-grid-column-chooser.spec.ts` | Modify | reasons in card layout (D5); closing the chooser in card layout focuses the active card, through the component (D12) |
+| `features/cards/card-text.spec.ts` | Create | the pipe (D4) |
+| `features/cards/wj-grid-card.spec.ts` | Modify | the type input (D4) |
+| `grid/wj-grid.spec.ts`, `grid/wj-grid-dragging.spec.ts` | Modify | what is observed; a font-size change cancels a drag (D13) |
 
-The component specs in `wj-grid-cards.spec.ts`, by group:
+The component specs in `wj-grid-cards*.spec.ts`, by group:
 
 - **Rendering (D1 to D5):** cards below `cardBelow` and a table at or above it (D2); the first
   measure reaches cards after the first `afterNextRender`, and an app change of `cardBelow`
@@ -1037,8 +1067,8 @@ The component specs in `wj-grid-cards.spec.ts`, by group:
 - **ARIA (D3, D7, D8):** `aria-colcount`, `aria-rowcount`, `aria-rowindex`, `aria-colindex`,
   `data-col="0"` on the card cell (D9), the sort description (D7); the state row's role,
   indexes, height, name and `tabindex` in each state, with and without a projected slot, and
-  with a "Retry" button that stays out of the name; an axe check of the empty, loading and
-  error states in card layout (D8).
+  with a "Retry" button that stays out of the name (D8). The repository has no axe; the specs
+  check the roles and their nesting instead.
 - **Heights (D6):** the card minimum per density; `rowMinHeight` raises it; the heights cleared
   on a switch and on every density change, compact to comfortable included; the rows observed
   again on a new epoch; the first guess; the first batch sets the estimate and rebuilds the
@@ -1080,10 +1110,9 @@ The component specs in `wj-grid-cards.spec.ts`, by group:
 - **The rest:** no tooltip on a truncated card (D11); a sort the app sets in card layout
   changes the description and announces nothing (D7); the dev warning for a `cardBelow` that
   is not a finite number above 0, and card layout off (D1); a 200-column grid in card layout
-  renders one gridcell per card, and the column window is never computed (D14).
+  renders one gridcell per card (D14).
 
-Before PR 2 is written: the device check (D15), recorded in this design. Before PR 2 merges:
-the short re-check of D15, recorded in the PR description.
+The device check and its re-check were skipped (D15).
 
 ### PR 3: demo and quality bars
 
@@ -1099,18 +1128,19 @@ the short re-check of D15, recorded in the PR description.
 | Check | When | Decisions covered |
 | :--- | :--- | :--- |
 | Unit specs of the pure functions (`layoutFor`, `nextCell`, `sectionPageTarget`, `recoverGroupFocus`, `recoverFocus`, `cardFocusAt`, `cardColumns`) and the card directive's type test | PR 1 | D2, D4, D5, D8, D9, D10 |
-| Unit specs of `RowLayout`, `RowMeasure`, `GridView`, `GridFocus`, the ports, the intl texts, the registration order, the dev warnings, the cell tooltip and the column chooser | PR 2 | D1, D5, D6, D8, D9, D11, D12 |
-| Component specs in `wj-grid-cards.spec.ts`, by the groups listed under PR 2 | PR 2 | D1 to D14 |
+| Unit specs of `RowLayout`, `RowMeasure`, `GridView`, `GridFocus`, the ports, the intl texts, the registration order, the dev warnings and the cell tooltip | PR 2 | D1, D5, D6, D8, D9, D11, D12 |
+| Component specs in `wj-grid-cards*.spec.ts`, by the groups listed under PR 2 | PR 2 | D1 to D14 |
 | Benchmark: scroll and switch with 10 000 cards, within the budgets #271 sets for 10 000 table rows | PR 3 | D6, D12 |
 | `npm run lint`, `npm test`, the API report and the style budget | every PR | — |
 
 ### Device check
 
-On a real iPhone (VoiceOver on iOS, Safari) and a real Android phone (TalkBack, Chrome), before
-PR 2 is written, with a short re-check on PR 2 (D15, and D7's description).
+Skipped by the project's owner on 2026-12-23 (D15): not run, so nothing about swiping through the
+cards with VoiceOver on iOS or TalkBack is known.
 
 ### Manual checks
 
 Before PR 3 merges: 360, 840 and 1280 px; keyboard; screen readers (NVDA with Firefox,
-VoiceOver on macOS, VoiceOver on iOS, TalkBack); light, dark and forced colours; 200 % font
+VoiceOver on macOS; VoiceOver on iOS and TalkBack only if the project's owner decides to run them
+then, as they were skipped for PR 2, D15); light, dark and forced colours; 200 % font
 size; EN and IT; a grid that scrolls itself and one with `growWithRows`.

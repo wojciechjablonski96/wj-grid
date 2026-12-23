@@ -17,7 +17,9 @@ shown, cut to a bound paginator's range, and the sort state), `GridPager` (`grid
 `PagerPort` the grid registers, one bound paginator at a time, #269), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
-`MeasuredRow` directive in `measured-row.ts`, #268), each with its unit spec; `BlockHeight`
+`MeasuredRow` directive in `measured-row.ts`, #268), each with its unit spec; `LayoutSwitch`
+(`layout-switch.ts`: keeps the user's place when the table turns into cards or back, #328, covered
+by `wj-grid-cards-switch.spec.ts`); `BlockHeight`
 (`block-height.ts`: the `wjBlockHeight` directive, the height of a pinned rowgroup, #270) and
 `PinnedRowEntry` (`pinned-row-entry.ts`: a pinned row as the template renders it, #270); `shownHeight`
 (`shown-height.ts`: the part of a grid that grows with its rows the page shows, for its page
@@ -52,7 +54,12 @@ Behaviour that must not move:
 - The effect that ends the gesture of a column no longer shown is registered before the effect
   that closes the menu of such a column, so a gesture ends before the menu closes. A comment
   above the `WjGrid` constructor points here, and `registration-order.spec.ts` fails if the two
-  are swapped.
+  are swapped. The layout-switch effect comes after both (#328, D12).
+- The layout-switch effect runs before the render, and reads where the rows were from the offsets
+  of the last render: when the grid changes width its old cards have already reflowed in the DOM.
+- After a measure, `RowMeasure` scrolls in the `write` phase and reports the new scroll position in
+  the `read` phase, after `GridFocus.sync`. Reported earlier, `sync` would read the rows of the next
+  render and not run after it, and focus on a row that render moves would be lost.
 - The custom `equal` functions stay as they are: `sameLayout`, `samePinLayout`, `sameWidths` and
   `sameHeaderPlan` in
   `column-model.ts`, the sort signature, the section counts and the visible range in
@@ -63,8 +70,10 @@ Behaviour that must not move:
 ## Side Effects
 
 - `WjGrid` registers the host listeners (keys, pointer, focus, scroll, context menu), a
-  `ResizeObserver` on the host and the `afterRenderEffect` that syncs focus. Each pinned
-  rowgroup has a `ResizeObserver` of its own, through `wjBlockHeight` (#270).
+  `ResizeObserver` on the host and the `afterRenderEffect` that syncs focus. The header rows, the
+  `.rem-probe` and each pinned rowgroup have a `ResizeObserver` of their own, through
+  `wjBlockHeight` (#270; #328, D13).
+- `LayoutSwitch` scrolls the grid, or the box or page around a grid that grows with its rows.
 - `ColumnModel` writes `widths`, `order`, `visibility`, `pinning` and `openColumnGroups`.
   `GridSorting`, built here, writes `sort`. After each write for a user action both call
   `written()`, which queues one `stateChange` per task: a new writer of a model must call it too,

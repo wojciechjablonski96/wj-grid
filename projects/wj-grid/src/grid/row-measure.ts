@@ -18,7 +18,10 @@ const EPSILON = 1e-6;
 export interface RowMeasureInputs {
   /** The box that scrolls. */
   readonly host: HTMLElement;
-  readonly layout: Pick<RowLayout<unknown>, 'mode' | 'measured' | 'offsetOf' | 'indexAt'>;
+  readonly layout: Pick<
+    RowLayout<unknown>,
+    'mode' | 'measured' | 'offsetOf' | 'indexAt' | 'epoch' | 'indexOfKey'
+  >;
   readonly rootFontSize: Signal<number>;
   /** The height of the data rows in view: the box that scrolls, less the blocks that stick. */
   readonly bodyHeight: () => number;
@@ -31,6 +34,15 @@ export interface RowMeasureInputs {
   readonly scrolled: () => void;
   /** Whether the grid grows with its rows: the page scrolls, so nothing is anchored (D9). */
   readonly growWithRows: () => boolean;
+}
+
+/** The row a layout switch keeps in place (#328, D12). */
+export interface SwitchAnchor {
+  readonly key: unknown;
+  /** How far its top is below the top of the rows in view, in rem. */
+  readonly distanceRem: number;
+  /** The epoch the switch started. */
+  readonly epoch: number;
 }
 
 /**
@@ -46,6 +58,10 @@ export class RowMeasure implements RowRegistry {
   private observer: ResizeObserver | null = null;
   /** Where the next render scrolls to, in rem; read as the scroll position until then. */
   private pendingTop: number | null = null;
+  /** The epoch the rows are observed in: heights of an older one are dropped (#328, D6). */
+  private observedEpoch: number | null = null;
+  /** Used once, on the first measure after a layout switch. */
+  private switchAnchor: SwitchAnchor | null = null;
   private readonly injector = inject(Injector);
 
   constructor(private readonly inputs: RowMeasureInputs) {
@@ -53,7 +69,24 @@ export class RowMeasure implements RowRegistry {
       const content = this.inputs.layout.mode() === 'content';
       untracked(() => (content ? this.connect() : this.disconnect()));
     });
+    // Heights in rem no longer hold in another epoch, or with another root font size: every row
+    // reports again, one as tall as before too.
+    effect(() => {
+      const epoch = this.inputs.layout.epoch();
+      this.inputs.rootFontSize();
+      untracked(() => this.observeAgain(epoch));
+    });
     inject(DestroyRef).onDestroy(() => this.disconnect());
+  }
+
+  /** Keeps a row in place through the first measure of a new layout (#328, D12). */
+  holdAnchor(anchor: SwitchAnchor): void {
+    this.switchAnchor = anchor;
+  }
+
+  /** The key of a rendered data row. */
+  keyOf(element: Element): unknown {
+    return this.rows.get(element);
   }
 
   register(element: Element, key: unknown): void {
@@ -76,6 +109,18 @@ export class RowMeasure implements RowRegistry {
     }
   }
 
+  private observeAgain(epoch: number): void {
+    const isFirst = this.observedEpoch === null;
+    this.observedEpoch = epoch;
+    if (isFirst) {
+      return;
+    }
+    for (const element of this.rows.keys()) {
+      this.observer?.unobserve(element);
+      this.observer?.observe(element);
+    }
+  }
+
   private disconnect(): void {
     this.observer?.disconnect();
     this.observer = null;
@@ -85,6 +130,10 @@ export class RowMeasure implements RowRegistry {
     const { host, layout } = this.inputs;
     // A hidden grid has no box: its rows measure 0 and would lose their heights (D6).
     if (host.getClientRects().length === 0) {
+      return;
+    }
+    // Measured on the layout before a switch: the rows are observed again after the render.
+    if (layout.epoch() !== this.observedEpoch) {
       return;
     }
     const rem = this.inputs.rootFontSize();
@@ -97,6 +146,11 @@ export class RowMeasure implements RowRegistry {
       layout.measured(heights);
       return;
     }
+    const anchorTop = this.measureAroundSwitchAnchor(heights);
+    if (anchorTop !== null) {
+      this.scrollAfterRender(anchorTop);
+      return;
+    }
     const scrollTop = this.pendingTop ?? host.scrollTop / rem;
     const page = this.inputs.bodyHeight();
     const anchor = anchorOf(layout, scrollTop, page, this.inputs.activeIndex());
@@ -107,6 +161,27 @@ export class RowMeasure implements RowRegistry {
     if (Math.abs(target - scrollTop) > EPSILON) {
       this.scrollAfterRender(target);
     }
+  }
+
+  /**
+   * The first measure after a layout switch: takes the heights and returns the scroll position
+   * that puts the switch anchor back in place; null when there is no such row, and nothing is
+   * taken. The row the scroll landed on is no anchor: near the end of the list it may be another.
+   */
+  private measureAroundSwitchAnchor(heights: ReadonlyMap<unknown, number>): number | null {
+    const { layout } = this.inputs;
+    const anchor = this.switchAnchor;
+    const hasShownRow = [...heights.keys()].some((key) => layout.indexOfKey(key) !== undefined);
+    if (anchor === null || !hasShownRow) {
+      return null;
+    }
+    this.switchAnchor = null;
+    const index = layout.indexOfKey(anchor.key);
+    if (index === undefined || anchor.epoch !== this.observedEpoch) {
+      return null;
+    }
+    layout.measured(heights);
+    return Math.max(0, layout.offsetOf(index) - anchor.distanceRem);
   }
 
   /**
@@ -143,9 +218,11 @@ export class RowMeasure implements RowRegistry {
           this.pendingTop = null;
           if (top !== null) {
             this.inputs.host.scrollTop = top * this.inputs.rootFontSize();
-            this.inputs.scrolled();
           }
         },
+        // After the grid synced its focus: it would otherwise read the rows of the next render,
+        // and not run again once that render moves the focused row.
+        read: () => this.inputs.scrolled(),
       },
       { injector: this.injector },
     );

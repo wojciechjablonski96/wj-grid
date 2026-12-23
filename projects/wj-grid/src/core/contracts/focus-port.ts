@@ -1,5 +1,6 @@
 import type { Injector, Signal } from '@angular/core';
-import type { CellFocus, GridPosition, RowKeys } from '../logic/grid-navigation';
+import type { CellFocus, GridPosition, HomeColumn, RowKeys } from '../logic/grid-navigation';
+import type { WjGridLayout } from '../model/wj-grid-card';
 import type { ColumnReads } from './column-commands';
 import type { GestureCommands } from './gesture-commands';
 import type { TooltipCommands } from './tooltip-commands';
@@ -10,6 +11,10 @@ export interface FocusPort<T> {
   readonly injector: Injector;
   /** What the body shows: the rows, or the slot of the state that replaces them. */
   readonly state: Signal<'error' | 'rows' | 'loading' | 'empty'>;
+  /** A table, or one card per row (#328). */
+  readonly layout: Signal<WjGridLayout>;
+  /** The table column of a card's focus until the user moves; null without columns (#328, D9). */
+  readonly homeColumn: Signal<HomeColumn | null>;
   /** The row keys of each section, in display order (#270). */
   readonly rowKeys: Signal<RowKeys>;
   readonly columnModel: Pick<ColumnReads<T>, 'resolved' | 'headerPlan'>;
@@ -17,6 +22,8 @@ export interface FocusPort<T> {
   readonly cellTooltip: Pick<TooltipCommands, 'tooltipTarget' | 'showTooltip' | 'hideIfOpen'>;
   activeAt(position: GridPosition): CellFocus;
   cellAt(row: number, column: number): HTMLElement | null;
+  /** The cell shown in place of the cards while there are none (#328, D8), else null. */
+  stateCell(): HTMLElement | null;
   /** The element of a group cell: the fragment of `groupId` over `originColumnId`. */
   groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;
   /** The cell or group cell of this grid that contains `target`. */

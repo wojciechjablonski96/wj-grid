@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { WjGridLayout } from '../core/model/wj-grid-card';
 import { RowLayout } from './row-layout';
 import { RowMeasure } from './row-measure';
 
@@ -39,67 +40,83 @@ class FakeObserver {
 const REM = 16;
 const ROW = 2;
 
+let host: HTMLElement;
+
+beforeEach(() => {
+  FakeObserver.instances.length = 0;
+  vi.stubGlobal('ResizeObserver', FakeObserver);
+  vi.stubGlobal('devicePixelRatio', 1);
+  host = document.createElement('div');
+  host.style.cssText = `height: ${10 * REM}px; overflow: auto;`;
+  const content = document.createElement('div');
+  content.style.height = `${100 * REM}px`;
+  host.append(content);
+  document.body.append(host);
+});
+
+afterEach(() => {
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+function setUp(count = 20, content = true, grow = false) {
+  const keys = Array.from({ length: count }, (_, index) => `r${index}`);
+  const contentSized = signal(content);
+  const scrolled = vi.fn();
+  const activeIndex = signal(-1);
+  const items = signal(keys);
+  const layoutInput = signal<WjGridLayout>('table');
+  const rootFontSize = signal(REM);
+  const layout = new RowLayout<string>({
+    items,
+    keys: items,
+    pinnedItems: signal([]),
+    contentSized,
+    layout: layoutInput,
+    baseRowHeight: signal(ROW),
+    rowBase: signal(ROW),
+    cardGuess: signal(ROW),
+    rowMinHeight: signal(undefined),
+    scrollTop: signal(0),
+    viewportHeight: signal(10),
+    growWithRows: signal(grow),
+  });
+  const measure = TestBed.runInInjectionContext(
+    () =>
+      new RowMeasure({
+        host,
+        layout,
+        rootFontSize,
+        bodyHeight: () => 8,
+        activeIndex,
+        scrolled,
+        growWithRows: () => grow,
+      }),
+  );
+  const elements = keys.map((key) => {
+    const element = document.createElement('div');
+    measure.register(element, key);
+    return element;
+  });
+  TestBed.tick();
+  return {
+    layout,
+    layoutInput,
+    items,
+    rootFontSize,
+    measure,
+    elements,
+    contentSized,
+    scrolled,
+    activeIndex,
+  };
+}
+
+function observer(): FakeObserver {
+  return FakeObserver.instances[FakeObserver.instances.length - 1];
+}
+
 describe('RowMeasure (#268, D6 to D8)', () => {
-  let host: HTMLElement;
-
-  beforeEach(() => {
-    FakeObserver.instances.length = 0;
-    vi.stubGlobal('ResizeObserver', FakeObserver);
-    vi.stubGlobal('devicePixelRatio', 1);
-    host = document.createElement('div');
-    host.style.cssText = `height: ${10 * REM}px; overflow: auto;`;
-    const content = document.createElement('div');
-    content.style.height = `${100 * REM}px`;
-    host.append(content);
-    document.body.append(host);
-  });
-
-  afterEach(() => {
-    host.remove();
-    vi.unstubAllGlobals();
-  });
-
-  function setUp(count = 20, content = true, grow = false) {
-    const keys = Array.from({ length: count }, (_, index) => `r${index}`);
-    const contentSized = signal(content);
-    const scrolled = vi.fn();
-    const activeIndex = signal(-1);
-    const layout = new RowLayout<string>({
-      items: signal(keys),
-      keys: signal(keys),
-      pinnedItems: signal([]),
-      contentSized,
-      baseRowHeight: signal(ROW),
-      rowMinHeight: signal(undefined),
-      scrollTop: signal(0),
-      viewportHeight: signal(10),
-      growWithRows: signal(grow),
-    });
-    const measure = TestBed.runInInjectionContext(
-      () =>
-        new RowMeasure({
-          host,
-          layout,
-          rootFontSize: signal(REM),
-          bodyHeight: () => 8,
-          activeIndex,
-          scrolled,
-          growWithRows: () => grow,
-        }),
-    );
-    const elements = keys.map((key) => {
-      const element = document.createElement('div');
-      measure.register(element, key);
-      return element;
-    });
-    TestBed.tick();
-    return { layout, measure, elements, contentSized, scrolled, activeIndex };
-  }
-
-  function observer(): FakeObserver {
-    return FakeObserver.instances[FakeObserver.instances.length - 1];
-  }
-
   it('observes rows only while they take the height of their content', () => {
     const { elements, contentSized, measure } = setUp(3, false);
     expect(FakeObserver.instances).toHaveLength(0);
@@ -183,5 +200,106 @@ describe('RowMeasure (#268, D6 to D8)', () => {
     expect(layout.heightOf(0)).toBe(6);
     expect(host.scrollTop).toBe(4 * REM);
     expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it('gives the key of a rendered row', () => {
+    const { measure, elements } = setUp(3);
+    expect(measure.keyOf(elements[1])).toBe('r1');
+  });
+});
+
+describe('RowMeasure: a new epoch (#328, D6)', () => {
+  it('observes every row again, so a row as tall as before reports too', () => {
+    const { layoutInput, elements } = setUp(3);
+    const unobserve = vi.spyOn(observer(), 'unobserve');
+    const observe = vi.spyOn(observer(), 'observe');
+
+    layoutInput.set('cards');
+    TestBed.tick();
+
+    expect(unobserve.mock.calls.map(([element]) => element)).toEqual(elements);
+    expect(observe.mock.calls.map(([element]) => element)).toEqual(elements);
+  });
+
+  it('drops the heights measured on the old layout', () => {
+    const { layout, layoutInput, elements } = setUp(3);
+
+    layoutInput.set('cards');
+    observer().fire(new Map([[elements[0], 6 * REM]]));
+    expect(layout.heightOf(0)).toBe(ROW);
+
+    TestBed.tick();
+    observer().fire(new Map([[elements[0], 6 * REM]]));
+    expect(layout.heightOf(0)).toBe(6);
+  });
+
+  it('measures again when the root font size changes', () => {
+    const { layout, rootFontSize, elements } = setUp(3);
+    const observe = vi.spyOn(observer(), 'observe');
+    rootFontSize.set(2 * REM);
+    TestBed.tick();
+
+    expect(observe).toHaveBeenCalledTimes(3);
+    observer().fire(new Map([[elements[0], 6 * REM]]));
+    expect(layout.heightOf(0)).toBe(3);
+  });
+});
+
+describe('RowMeasure: the switch anchor (#328, D12)', () => {
+  /** Switches to cards, holding row `key` 1 rem below the top. */
+  function switchHolding(key: string) {
+    const t = setUp();
+    t.layoutInput.set('cards');
+    TestBed.tick();
+    t.measure.holdAnchor({ key, distanceRem: 1, epoch: t.layout.epoch() });
+    return t;
+  }
+
+  it('puts its row back on the first batch, then lets go', () => {
+    const { elements } = switchHolding('r5');
+
+    // Every card is estimated at 4 rem, so row 5 starts at 20 rem.
+    observer().fire(new Map([[elements[0], 4 * REM]]));
+    TestBed.tick();
+    expect(host.scrollTop).toBe(19 * REM);
+
+    host.scrollTop = 0;
+    observer().fire(new Map([[elements[19], 8 * REM]]));
+    TestBed.tick();
+    expect(host.scrollTop).toBe(0);
+  });
+
+  it('applies when the batch changes no height', () => {
+    const { layout, elements, measure } = switchHolding('r5');
+    observer().fire(new Map([[elements[0], ROW * REM]]));
+    TestBed.tick();
+    measure.holdAnchor({ key: 'r5', distanceRem: 1, epoch: layout.epoch() });
+    host.scrollTop = 0;
+
+    observer().fire(new Map([[elements[0], ROW * REM]]));
+    TestBed.tick();
+    expect(host.scrollTop).toBe(9 * REM);
+  });
+
+  it('finds its row by key after a sort', () => {
+    const { items, elements } = switchHolding('r5');
+    items.update((keys) => [...keys].reverse());
+    observer().fire(new Map([[elements[0], 4 * REM]]));
+    TestBed.tick();
+    expect(host.scrollTop).toBe(14 * 4 * REM - REM);
+  });
+
+  it('is dropped when its row is gone, or when another epoch has started', () => {
+    const gone = switchHolding('missing');
+    observer().fire(new Map([[gone.elements[0], 4 * REM]]));
+    TestBed.tick();
+    expect(host.scrollTop).toBe(0);
+
+    const stale = switchHolding('r5');
+    stale.layoutInput.set('table');
+    TestBed.tick();
+    observer().fire(new Map([[stale.elements[0], 4 * REM]]));
+    TestBed.tick();
+    expect(host.scrollTop).toBe(0);
   });
 });

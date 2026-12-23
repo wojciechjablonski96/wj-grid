@@ -92,6 +92,14 @@ describe('CellTooltip', () => {
       expect(t.tip.textContent).toBe('A text far too long for its cell');
     });
 
+    it('never shows for a card, however long its text (#328, D11)', () => {
+      t.cell.dataset['wjGridCard'] = '';
+      t.pointerOver();
+      vi.advanceTimersByTime(500);
+
+      expect(t.open()).toBe(false);
+    });
+
     it('does not show when the pointer leaves before the delay', () => {
       t.pointerOver();
       t.pointerOut();

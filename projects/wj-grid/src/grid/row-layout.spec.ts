@@ -1,4 +1,5 @@
 import { computed, signal } from '@angular/core';
+import type { WjGridLayout } from '../core/model/wj-grid-card';
 import { RowLayout, RowMinHeight } from './row-layout';
 
 interface Row {
@@ -13,6 +14,8 @@ function rows(count: number, heights: Record<number, number> = {}): Row[] {
 function setUp(items: readonly Row[], rowMinHeight?: RowMinHeight<Row>, contentSized = false) {
   const itemsInput = signal<readonly Row[]>(items);
   const keysRead = vi.fn();
+  const layoutInput = signal<WjGridLayout>('table');
+  const baseRowHeight = signal(2);
   const inputs = {
     items: itemsInput,
     pinnedItems: signal<readonly Row[]>([]),
@@ -21,13 +24,19 @@ function setUp(items: readonly Row[], rowMinHeight?: RowMinHeight<Row>, contentS
       return itemsInput().map((row) => row.id);
     }),
     contentSized: signal(contentSized),
-    baseRowHeight: signal(2),
+    baseRowHeight,
+    // As `WjGrid.rowBase`: a card is at least 3 rem.
+    rowBase: computed(() =>
+      layoutInput() === 'cards' ? Math.max(3, baseRowHeight()) : baseRowHeight(),
+    ),
+    cardGuess: signal(10),
     rowMinHeight: signal<RowMinHeight<Row> | undefined>(rowMinHeight),
     scrollTop: signal(0),
     viewportHeight: signal(20),
     growWithRows: signal(false),
   };
-  return { layout: new RowLayout<Row>(inputs), keysRead, ...inputs };
+  const layout = new RowLayout<Row>({ ...inputs, layout: layoutInput });
+  return { layout, layoutInput, keysRead, ...inputs };
 }
 
 const byHeight: RowMinHeight<Row> = (row) => row.height ?? 0;
@@ -263,5 +272,108 @@ describe('RowLayout', () => {
       expect(calls).toHaveBeenCalledWith(next);
       expect(calls.mock.calls.filter(([row]) => row.id === -1)).toHaveLength(1);
     });
+  });
+});
+
+describe('RowLayout: cards (#328, D6)', () => {
+  const heights = (entries: Record<number, number>) =>
+    new Map(Object.entries(entries).map(([id, height]) => [Number(id), height]));
+
+  function setUpCards(items: readonly Row[], rowMinHeight?: RowMinHeight<Row>) {
+    const t = setUp(items, rowMinHeight);
+    t.layoutInput.set('cards');
+    return t;
+  }
+
+  it('sizes cards by their content, with no wrapping column', () => {
+    expect(setUpCards(rows(4)).layout.mode()).toBe('content');
+  });
+
+  it('gives a card at least the card minimum, or its rowMinHeight', () => {
+    const total: Row = { id: -1 };
+    const { layout, pinnedItems } = setUpCards(rows(3, { 1: 5 }), byHeight);
+    pinnedItems.set([total]);
+
+    expect([0, 1].map((index) => layout.minHeightOf(index))).toEqual([3, 5]);
+    expect(layout.pinnedMinHeights().get(total)).toBe(3);
+  });
+
+  it('estimates every card by the guess until the first measure', () => {
+    const { layout } = setUpCards(rows(4, { 1: 12 }), byHeight);
+    expect([0, 1].map((index) => layout.heightOf(index))).toEqual([10, 12]);
+    expect(layout.total()).toBe(42);
+  });
+
+  it('estimates the others by the mean of the first batch, after the minimum', () => {
+    const { layout } = setUpCards(rows(10));
+
+    // The mean of 6 and 3, as a card of 1 rem takes the minimum.
+    expect(layout.measured(heights({ 2: 6, 3: 1 }))).toBe(true);
+
+    expect([2, 3, 4].map((index) => layout.heightOf(index))).toEqual([6, 3, 4.5]);
+    expect(layout.total()).toBe(6 + 3 + 8 * 4.5);
+  });
+
+  it('reports a move for the first batch even when no measured card changed', () => {
+    const { layout } = setUpCards(rows(3));
+    expect(layout.measured(heights({ 0: 10 }))).toBe(true);
+    expect(layout.measured(heights({ 1: 10 }))).toBe(false);
+  });
+
+  it('waits for a batch with a card still shown', () => {
+    const { layout } = setUpCards(rows(3));
+    expect(layout.measured(heights({ 99: 4 }))).toBe(false);
+    expect(layout.total()).toBe(30);
+  });
+
+  it('keeps the estimate on later measures, new rows and an empty list', () => {
+    const { layout, items } = setUpCards(rows(4));
+    layout.measured(heights({ 0: 5 }));
+    layout.measured(heights({ 1: 9 }));
+    expect(layout.total()).toBe(5 + 9 + 5 + 5);
+
+    items.set([]);
+    expect(layout.total()).toBe(0);
+    items.set([{ id: 20 }, { id: 21 }]);
+    expect(layout.total()).toBe(10);
+  });
+
+  it('forgets heights and estimate on a switch and on every density change', () => {
+    const { layout, layoutInput, baseRowHeight } = setUpCards(rows(2));
+    layout.measured(heights({ 0: 5 }));
+
+    // The card minimum stays 3 rem, yet the content of a card changes with the density.
+    baseRowHeight.set(2.5);
+    expect(layout.total()).toBe(20);
+
+    layout.measured(heights({ 0: 5 }));
+    layoutInput.set('table');
+    expect(layout.total()).toBe(5);
+    layoutInput.set('cards');
+    expect(layout.total()).toBe(20);
+  });
+
+  it('counts an epoch per switch or density change, never for new rows', () => {
+    const { layout, layoutInput, baseRowHeight, items } = setUp(rows(2), undefined, true);
+    const first = layout.epoch();
+    items.set(rows(5));
+    expect(layout.epoch()).toBe(first);
+
+    layoutInput.set('cards');
+    expect(layout.epoch()).toBe(first + 1);
+    baseRowHeight.set(2.5);
+    expect(layout.epoch()).toBe(first + 2);
+  });
+
+  it('keeps the minimum as the estimate of a table row', () => {
+    const { layout } = setUp(rows(3), undefined, true);
+    layout.measured(heights({ 0: 8 }));
+    expect(layout.total()).toBe(12);
+  });
+
+  it('finds the index of a key', () => {
+    const { layout } = setUpCards(rows(3));
+    expect(layout.indexOfKey(2)).toBe(2);
+    expect(layout.indexOfKey(9)).toBeUndefined();
   });
 });

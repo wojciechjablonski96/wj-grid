@@ -11,10 +11,12 @@ import {
   afterRenderEffect,
   booleanAttribute,
   computed,
+  contentChild,
   effect,
   inject,
   input,
   isDevMode,
+  linkedSignal,
   model,
   output,
   signal,
@@ -23,17 +25,28 @@ import {
 } from '@angular/core';
 import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
-import { CellFocus, GridPosition, cellFocusAt } from '../core/logic/grid-navigation';
+import { layoutFor } from '../core/logic/grid-layout';
+import {
+  CellFocus,
+  GridPosition,
+  HomeColumn,
+  cardFocusAt,
+  cellFocusAt,
+} from '../core/logic/grid-navigation';
 import { dataIndexOf, lastRow } from '../core/logic/row-sections';
 import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { hasCtrlMetaOrAlt } from '../core/logic/key-modifiers';
+import { usableWidth } from '../core/logic/resize-width';
 import { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridLayout } from '../core/model/wj-grid-card';
 import { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { WjGridState } from '../core/model/wj-grid-state';
+import { CardText } from '../features/cards/card-text';
+import { WjGridCard } from '../features/cards/wj-grid-card';
 import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/model/wj-grid-api';
@@ -49,6 +62,7 @@ import { RowLayout } from './row-layout';
 import { RowMeasure } from './row-measure';
 import { warnInDevMode } from './dev-warnings';
 import { shownHeight } from './shown-height';
+import { LayoutSwitch } from './layout-switch';
 import { GridFocus } from '../features/focus/grid-focus';
 import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
@@ -75,6 +89,12 @@ const ROW_HEIGHT: Record<WjGridDensity, number> = {
   comfortable: 2.5,
   spacious: 3.5,
 };
+
+/** The least height of a card, in rem: 48 px at a 16 px root, a target for a finger (#328, D6). */
+const CARD_MIN_HEIGHT = 3;
+
+/** The height taken for a card before one is measured, in rem: its padding, and per column. */
+const CARD_GUESS = { padding: 1, column: 1.5 };
 
 /** Per-grid ids for the elements that describe sortable and resizable headers. */
 let nextGridId = 0;
@@ -120,18 +140,30 @@ let nextGridId = 0;
  * rows scroll: targets, totals. They take the same columns and keyboard, are never sorted, and are
  * drawn only while the grid has data rows.
  *
+ * Below a width of `cardBelow` rem each row is a card instead: the app's `wjGridCard` template, or
+ * the row's columns as a list of names and values. Cards have no header, so nothing in them sorts:
+ * show a control of your own while `layout()` is `'cards'`.
+ *
  * `rowClass` and `cellClass` add classes you style from global styles; striping and hover
  * use component styles of low weight, so a class selector there wins (docs/analysis/10-wj-grid.md).
  */
 @Component({
   selector: 'wj-grid',
-  imports: [NgTemplateOutlet, BlockHeight, MeasuredRow, WjGridColumnChooser, WjGridHeaderMenu],
+  imports: [
+    NgTemplateOutlet,
+    BlockHeight,
+    CardText,
+    MeasuredRow,
+    WjGridColumnChooser,
+    WjGridHeaderMenu,
+  ],
   templateUrl: './wj-grid.html',
   styleUrls: [
     './wj-grid.scss',
     './wj-grid-sort.scss',
     './wj-grid-groups.scss',
     './wj-grid-pinned-rows.scss',
+    './wj-grid-cards.scss',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -160,8 +192,8 @@ let nextGridId = 0;
     '[style.--wj-grid-top-block-internal.rem]': 'growWithRows() ? 0 : topBlockHeight()',
     '[style.--wj-grid-bottom-block-internal.rem]': 'growWithRows() ? 0 : bottomBlockHeight()',
     // ... and beside the stuck columns, never under them.
-    '[style.scroll-padding-inline-start.rem]': 'columnModel.pinLayout().start',
-    '[style.scroll-padding-inline-end.rem]': 'columnModel.pinLayout().end',
+    '[style.scroll-padding-inline-start.rem]': 'stuckSides().start',
+    '[style.scroll-padding-inline-end.rem]': 'stuckSides().end',
     '(scroll)': 'onScroll()',
     '(keydown)': 'onKeydown($event)',
     '(focusin)': 'focus.onFocusIn($event)',
@@ -233,6 +265,13 @@ export class WjGrid<T = unknown> implements OnInit {
    * names a row count too large to render at once.
    */
   readonly growWithRows = input(false, { transform: booleanAttribute });
+
+  /**
+   * The width of the grid, in rem, below which each row is a card; without it the grid is always a
+   * table. The grid's own width counts, not the page's, as for a column's `hideBelow`. A value
+   * that is not a finite number above zero is ignored.
+   */
+  readonly cardBelow = input<number>();
 
   /** Alternate row backgrounds. */
   readonly striped = input(false, { transform: booleanAttribute });
@@ -360,6 +399,11 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The open menu's element, to know whether it holds focus when it closes. */
   private readonly menuElement = viewChild(WjGridHeaderMenu, { read: ElementRef });
 
+  /** The app's template of one card (#328, D4); without it the grid draws the columns. */
+  protected readonly cardTemplate = contentChild<WjGridCard<T>>(WjGridCard, {
+    descendants: false,
+  });
+
   /** One tooltip per grid: the full text of a truncated cell or header. */
   private readonly tooltip = viewChild.required<ElementRef<HTMLElement>>('tooltip');
 
@@ -434,6 +478,41 @@ export class WjGrid<T = unknown> implements OnInit {
     },
   );
 
+  /** The grid's width in rem; a hidden grid keeps the last one, so it never changes layout. */
+  private readonly layoutWidthRem = linkedSignal<number, number>({
+    source: () => this.columnModel.widthRem(),
+    computation: (width, previous) =>
+      Number.isFinite(width) ? width : (previous?.value ?? Infinity),
+  });
+
+  /** `cardBelow` when it is a width, else undefined: always a table. */
+  private readonly cardBelowRem = computed(() => {
+    const cardBelow = this.cardBelow();
+    return usableWidth(cardBelow) ? cardBelow : undefined;
+  });
+
+  /** Whether the grid shows a table or cards now: cards below `cardBelow`. */
+  readonly layout: Signal<WjGridLayout> = computed(() =>
+    layoutFor(this.layoutWidthRem(), this.cardBelowRem()),
+  );
+
+  /** The base height of a row in this layout, in rem: the density's, or a card's least one. */
+  protected readonly rowBase = computed(() =>
+    this.layout() === 'cards'
+      ? Math.max(CARD_MIN_HEIGHT, this.baseRowHeight())
+      : this.baseRowHeight(),
+  );
+
+  /** The table column of a card's focus until the user moves: the one that titles the card. */
+  private readonly homeColumn = computed<HomeColumn | null>(
+    () => {
+      const columnId = this.columnModel.alwaysShown();
+      const column = this.columnModel.resolved().findIndex(({ id }) => id === columnId);
+      return columnId === undefined || column < 0 ? null : { column, columnId };
+    },
+    { equal: (a, b) => a?.column === b?.column && a?.columnId === b?.columnId },
+  );
+
   /** The grid's live region: sorts, resizes, moves and a paginator's actions. */
   protected readonly announcer = new GridAnnouncer();
 
@@ -477,7 +556,12 @@ export class WjGrid<T = unknown> implements OnInit {
     pinnedItems: this.rowModel.pinnedItems,
     // Columns hidden by `hideBelow` are not resolved: their text never sizes a row.
     contentSized: computed(() => this.columnModel.resolved().some((column) => column.source.wrap)),
+    layout: this.layout,
     baseRowHeight: this.baseRowHeight,
+    rowBase: this.rowBase,
+    cardGuess: computed(
+      () => CARD_GUESS.padding + CARD_GUESS.column * this.columnModel.cardColumns().length,
+    ),
     rowMinHeight: this.rowMinHeight,
     scrollTop: computed(() => this.scrollTop() / this.rootFontSize()),
     viewportHeight: this.viewportRem,
@@ -486,7 +570,6 @@ export class WjGrid<T = unknown> implements OnInit {
 
   // ----- Derived state -----
 
-  /** What the body shows: the rows, or the slot of the state that replaces them. */
   /** The column a column resize is drafting, for its header's `.resizing` class. */
   protected readonly resizingColumn = computed(() => {
     const target = this.columnModel.draft()?.target;
@@ -502,6 +585,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return target?.kind === 'group' ? target.key : null;
   });
 
+  /** What the body shows: the rows, or the slot of the state that replaces them. */
   protected readonly state = computed<BodyState>(() => {
     if (this.error()) {
       return 'error';
@@ -512,13 +596,61 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.loading() ? 'loading' : 'empty';
   });
 
-  /** The header rows, and the rows of every section when there are any (#270). */
-  protected readonly ariaRowCount = computed(
-    () => this.headerRowCount() + (this.state() === 'rows' ? lastRow(this.rowModel.counts()) : 0),
+  /**
+   * The header rows, and the rows of every section when there are any (#270); without any, cards
+   * have one row for the state cell.
+   */
+  protected readonly ariaRowCount = computed(() => {
+    if (this.state() === 'rows') {
+      return this.headerRowCount() + lastRow(this.rowModel.counts());
+    }
+    return this.layout() === 'cards' ? 1 : this.headerRowCount();
+  });
+
+  /** The columns of a card without a template: the one that titles it, then the others. */
+  protected readonly defaultCard = computed(() => {
+    const columns = this.columnModel.cardColumns();
+    const titleId = this.columnModel.alwaysShown();
+    return {
+      title: columns.find((column) => column.id === titleId),
+      facts: columns.filter((column) => column.id !== titleId),
+    };
+  });
+
+  /** The card columns as the app declared them, for its template. */
+  protected readonly cardSources = computed(() =>
+    this.columnModel.cardColumns().map((column) => column.source),
+  );
+
+  /**
+   * The height of the data rows, in rem. Null, so the rows give it themselves, when all of them
+   * are drawn at the height of their content: an estimate would limit the scroll of the page on a
+   * switch to cards (#328, D12).
+   */
+  protected readonly bodyHeight = computed(() =>
+    this.growWithRows() && this.rowLayout.mode() === 'content' ? null : this.rowLayout.total(),
+  );
+
+  /** How far the stuck columns reach from each side, in rem; cards have no columns. */
+  protected readonly stuckSides = computed<{ start: number | null; end: number | null }>(() =>
+    this.layout() === 'cards' ? { start: null, end: null } : this.columnModel.pinLayout(),
   );
 
   /** The texts in use, for the template and the column chooser. */
   protected readonly texts = this.intl.texts;
+
+  /** The name of the cell that stands in for the cards while there are none (#328, D8). */
+  protected readonly stateLabel = computed(() => {
+    const texts = this.texts();
+    switch (this.state()) {
+      case 'error':
+        return texts.rowsFailed;
+      case 'loading':
+        return texts.rowsLoading;
+      default:
+        return texts.noRows;
+    }
+  });
 
   // ----- Plain fields: not signals, as they never change or nothing renders from them -----
 
@@ -559,6 +691,7 @@ export class WjGrid<T = unknown> implements OnInit {
     ownCell: (target: EventTarget | null) => this.ownCell(target),
     ownFocusTarget: (target: EventTarget | null) => this.ownFocusTarget(target),
     cellAt: (row: number, column: number) => this.cellAt(row, column),
+    stateCell: () => this.stateCell(),
     groupCellAt: (groupId: string, originColumnId: string) =>
       this.groupCellAt(groupId, originColumnId),
     headerCellOf: (columnId: string) => this.headerCellOf(columnId),
@@ -578,6 +711,8 @@ export class WjGrid<T = unknown> implements OnInit {
     ...this.dom,
     injector: this.injector,
     state: this.state,
+    layout: this.layout,
+    homeColumn: this.homeColumn,
     rowKeys: this.rowModel.sectionKeys,
     columnModel: this.columnModel,
     gestures: this.gestures,
@@ -598,6 +733,12 @@ export class WjGrid<T = unknown> implements OnInit {
       this.pager.viewChanged();
     },
   });
+  /** Cards of a grid that sorts are described by the sort: no header shows it (#328, D7). */
+  protected readonly describesSort = computed(
+    () => this.layout() === 'cards' && this.columnModel.anySortable(),
+  );
+  /** The sort in words, for the grid's description. */
+  protected readonly sortSentence = computed(() => this.sorting.sortSentence());
   /** Opens and closes a collapsible column group (#264); the group toggle's click calls it. */
   protected readonly collapsing = new GroupCollapsing<T>({
     intl: this.intl,
@@ -656,6 +797,7 @@ export class WjGrid<T = unknown> implements OnInit {
     intl: this.intl,
     announcer: this.announcer,
     columns: this.columns,
+    layout: this.layout,
     columnModel: this.columnModel,
     gestures: this.gestures,
     cellTooltip: this.cellTooltip,
@@ -697,7 +839,9 @@ export class WjGrid<T = unknown> implements OnInit {
     active: this.focus.active,
     hasMenu: (column) => this.menu.hasMenu(column),
     hasGroupMenu: (fragment) => this.menu.hasGroupMenu(fragment),
+    layout: this.layout,
     baseRowHeight: this.baseRowHeight,
+    rowBase: this.rowBase,
     viewportHeight: this.viewportRem,
     measuredHeaderBlock: computed(() => this.headerBlockPx() / this.rootFontSize()),
     measuredTopRows: computed(() => this.topRowsPx() / this.rootFontSize()),
@@ -757,6 +901,21 @@ export class WjGrid<T = unknown> implements OnInit {
     scrolled: () => this.onScroll(),
     growWithRows: this.growWithRows,
   });
+  /** Keeps the user's place when the table turns into cards or back (#328, D12). */
+  private readonly layoutSwitch = new LayoutSwitch({
+    host: this.host,
+    injector: this.injector,
+    rowLayout: this.rowLayout,
+    rowMeasure: this.rowMeasure,
+    counts: this.rowModel.counts,
+    rootFontSize: this.rootFontSize,
+    growWithRows: this.growWithRows,
+    scrollTop: this.scrollTop,
+    gestures: this.gestures,
+    headerMenu: this.menu,
+    focus: this.focus,
+    scrolled: () => this.onScroll(),
+  });
   /** What each shown header binds besides its column. */
   protected readonly headers = this.view.headers;
   /** The header descriptions, as hidden elements for `aria-describedby` (#451). */
@@ -775,16 +934,12 @@ export class WjGrid<T = unknown> implements OnInit {
     // After the first render: the API, the first measure, the size observer, widget focus.
     afterNextRender(() => {
       this.apiReady.emit(this.api);
+      // Before the observer's first report, so a narrow grid shows its cards in the next render.
+      this.applyWidth(this.host.offsetWidth, this.host.clientWidth);
       this.measure();
       if (typeof ResizeObserver !== 'undefined') {
         const observer = new ResizeObserver((entries) => this.onResize(entries));
         observer.observe(this.host);
-        // The header rows are sized in rem, and grow with their labels: they also resize when the
-        // root font size changes, or a label takes more lines.
-        const header = this.host.querySelector('.header-rows');
-        if (header) {
-          observer.observe(header);
-        }
         this.destroyRef.onDestroy(() => observer.disconnect());
       }
       this.focus.observeWidgets();
@@ -833,14 +988,28 @@ export class WjGrid<T = unknown> implements OnInit {
       });
     });
 
+    // A table turned into cards, or back: after the two effects above, so the gesture and the menu
+    // of a column that left with the switch end as they do without one.
+    effect(() => {
+      const rows = {
+        layout: this.layout(),
+        offsets: this.rowLayout.rowOffsets(),
+        keys: this.rowModel.sectionKeys().data,
+        rem: this.rootFontSize(),
+        viewportHeight: this.viewportHeight(),
+      };
+      untracked(() => this.layoutSwitch.rowsChange(rows));
+    });
+
     // Focus follows the active cell after each render that changes the DOM under it.
     afterRenderEffect(() => {
-      // Runs again when the rows, the columns or the state change the DOM under the active cell.
+      // Runs again when the rows, the columns, the state or the layout change the DOM under the active cell.
       this.columnModel.resolved();
       this.rendered();
       this.rowModel.topRows();
       this.rowModel.bottomRows();
       this.state();
+      this.layout();
       // Reads the active cell too.
       this.focus.sync();
     });
@@ -863,6 +1032,7 @@ export class WjGrid<T = unknown> implements OnInit {
         items: this.rowModel.items,
         rowMinHeight: this.rowMinHeight,
         baseRowHeight: this.baseRowHeight,
+        cardBelow: this.cardBelow,
         growWithRows: this.growWithRows,
         resolved: this.columnModel.resolved,
         alwaysShown: this.columnModel.alwaysShown,
@@ -885,29 +1055,35 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   /**
-   * The host or the header rows resized. A grid that grows with its rows changes height with
-   * every data change and measure: that alone neither measures again nor ends a gesture (D9).
+   * The host resized. A grid that grows with its rows changes height with every data change and
+   * measure: that alone neither measures again nor ends a gesture (D9).
    */
-  private onResize(entries: readonly ResizeObserverEntry[]): void {
-    let changed = false;
-    for (const entry of entries) {
-      if (entry.target === this.host) {
-        // The border box, fractional and untouched by transforms: the grid's own scrollbar
-        // coming or going must not cross a `hideBelow`.
-        const width = entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth;
-        changed ||= !this.growWithRows() || width !== this.hostWidth();
-        this.hostWidth.set(width);
-        // The content box, less the scrollbar: the width the columns share (#264, D1).
-        this.contentWidth.set(entry.contentBoxSize[0]?.inlineSize ?? this.host.clientWidth);
-      } else {
-        // The header rows grow when a label wraps (#268, D10).
-        const target = entry.target as HTMLElement;
-        this.headerBlockPx.set(entry.borderBoxSize[0]?.blockSize ?? target.offsetHeight);
-        changed = true;
-      }
+  private onResize([entry]: readonly ResizeObserverEntry[]): void {
+    // The border box, fractional and untouched by transforms: the grid's own scrollbar coming or
+    // going must not cross a `hideBelow`.
+    const width = entry.borderBoxSize[0]?.inlineSize ?? this.host.offsetWidth;
+    const changed = !this.growWithRows() || width !== this.hostWidth();
+    this.applyWidth(width, entry.contentBoxSize[0]?.inlineSize ?? this.host.clientWidth);
+    if (changed) {
+      this.measureAfterResize();
     }
-    // A column drag is cancelled; a width drag needs no new measure.
-    if (changed && (this.gestures.current()?.onHostResize() ?? true)) {
+  }
+
+  /** The border box, and the content box less the scrollbar, which the columns share (#264, D1). */
+  private applyWidth(width: number, contentWidth: number): void {
+    this.hostWidth.set(width);
+    this.contentWidth.set(contentWidth);
+  }
+
+  /** The header rows grow when a label wraps (#268, D10). */
+  protected onHeaderHeight(px: number): void {
+    this.headerBlockPx.set(px);
+    this.measureAfterResize();
+  }
+
+  /** A column drag is cancelled; a width drag needs no new measure. */
+  protected measureAfterResize(): void {
+    if (this.gestures.current()?.onHostResize() ?? true) {
       this.measure();
     }
   }
@@ -932,14 +1108,19 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.cellClass()?.(column.value(row), row, column.source);
   }
 
-  /** 0 for the active cell, -1 for the others; no Tab stop while loading or failed. */
+  /**
+   * 0 for the active cell, -1 for the others; no Tab stop while loading or failed. A card is the
+   * active one by its row alone: the focus keeps its table column aside (#328, D9).
+   */
   protected tabIndexOf(row: number, column: number): number {
     const active = this.focus.active();
     const state = this.state();
     if (!active || state === 'error' || state === 'loading') {
       return -1;
     }
-    return active.kind === 'cell' && active.row === row && active.column === column ? 0 : -1;
+    const isActiveColumn =
+      this.layout() === 'cards' || (active.kind === 'cell' && active.column === column);
+    return active.kind === 'cell' && active.row === row && isActiveColumn ? 0 : -1;
   }
 
   /** 0 for the active group cell, -1 for the others; no Tab stop while loading or failed. */
@@ -1013,7 +1194,16 @@ export class WjGrid<T = unknown> implements OnInit {
     return getComputedStyle(this.host).direction === 'rtl';
   }
 
+  /**
+   * The focus of the cell at a position. A card keeps the table column of the focus before it
+   * (#328, D9); cards without rows keep the header's place, for the table that may come back.
+   */
   private activeAt({ row, column }: GridPosition): CellFocus {
+    const home = this.homeColumn();
+    if (this.layout() === 'cards' && home !== null && lastRow(this.rowModel.counts()) > 0) {
+      const previous = untracked(this.focus.active);
+      return cardFocusAt(row, this.rowModel.sectionKeys(), previous, home);
+    }
     const ids = this.columnModel.resolved().map((resolved) => resolved.id);
     return cellFocusAt(row, column, this.rowModel.sectionKeys(), ids, 'navigation');
   }
@@ -1049,17 +1239,23 @@ export class WjGrid<T = unknown> implements OnInit {
     if (key === null) {
       return null;
     }
-    const cells = this.host.querySelectorAll<HTMLElement>(
-      `[data-wj-grid-group="${CSS.escape(key)}"]`,
-    );
-    return Array.from(cells).find((cell) => cell.closest('wj-grid') === this.host) ?? null;
+    return this.ownElement(`[data-wj-grid-group="${CSS.escape(key)}"]`);
   }
 
+  /** A card is the one cell of its row, whatever the column. */
   private cellAt(row: number, column: number): HTMLElement | null {
-    const cells = this.host.querySelectorAll<HTMLElement>(
-      `[data-wj-grid-cell][data-row="${row}"][data-col="${column}"]`,
-    );
-    return Array.from(cells).find((cell) => cell.closest('wj-grid') === this.host) ?? null;
+    const shownColumn = this.layout() === 'cards' && row > 0 ? 0 : column;
+    return this.ownElement(`[data-wj-grid-cell][data-row="${row}"][data-col="${shownColumn}"]`);
+  }
+
+  private stateCell(): HTMLElement | null {
+    return this.ownElement('[data-wj-grid-state]');
+  }
+
+  /** The first element of this grid that matches, ignoring those of a nested grid. */
+  private ownElement(selector: string): HTMLElement | null {
+    const elements = this.host.querySelectorAll<HTMLElement>(selector);
+    return Array.from(elements).find((found) => found.closest('wj-grid') === this.host) ?? null;
   }
 }
 

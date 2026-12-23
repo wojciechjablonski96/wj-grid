@@ -1,5 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridLayout } from '../model/wj-grid-card';
 import type { WjGridColumn } from '../model/wj-grid-column';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { ColumnCommands, ColumnReads } from './column-commands';
@@ -13,6 +14,8 @@ export interface ColumnChooserPort<T> {
   readonly intl: Pick<WjGridIntl, 'texts'>;
   readonly announcer: Pick<GridAnnouncer, 'announceLater'>;
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  /** Cards show the columns `hideBelow` hides, and have no header to go back to (#328). */
+  readonly layout: Signal<WjGridLayout>;
   readonly columnModel: Pick<
     ColumnReads<T>,
     | 'resolved'
@@ -39,10 +42,9 @@ export interface ColumnChooserPort<T> {
     >;
   readonly gestures: Pick<GestureCommands, 'endGesture'>;
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
-  readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'activateGroup'>;
+  readonly focus: Pick<FocusCommands, 'activate' | 'activateGroup' | 'focusTarget'>;
   /** Late-bound: the header menu is built after the chooser. */
   readonly menuStatus: Pick<MenuStatus, 'close'>;
-  cellAt(row: number, column: number): HTMLElement | null;
   /** The element of a group cell: the fragment of `groupId` over `originColumnId`. */
   groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;
   headerCellOf(columnId: string): HTMLElement | null;

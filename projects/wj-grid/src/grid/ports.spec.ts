@@ -2,6 +2,7 @@ import type { WritableSignal } from '@angular/core';
 import type { CollapsingPort } from '../core/contracts/collapsing-port';
 import type { ColumnChooserPort } from '../core/contracts/column-chooser-port';
 import type { ColumnDragPort } from '../core/contracts/column-drag-port';
+import type { FocusCommands } from '../core/contracts/focus-commands';
 import type { FocusPort } from '../core/contracts/focus-port';
 import type { HeaderMenuPort } from '../core/contracts/header-menu-port';
 import type { BoundPager, PagerPort } from '../core/contracts/pager-port';
@@ -40,6 +41,11 @@ describe('ports (ADR-0007: only the owner writes its state)', () => {
 
   it('FocusPort holds no writable signal', () => {
     expectTypeOf<FocusPort<unknown>>().toExtend<NoWritable<FocusPort<unknown>>>();
+  });
+
+  it('FocusCommands holds no writable signal, and gives the chooser its focus target', () => {
+    expectTypeOf<FocusCommands>().toExtend<NoWritable<FocusCommands>>();
+    expectTypeOf<ColumnChooserPort<unknown>['focus']>().toHaveProperty('focusTarget');
   });
 
   it('SortingPort holds no writable signal', () => {

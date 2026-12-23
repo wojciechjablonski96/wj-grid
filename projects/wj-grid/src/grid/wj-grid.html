@@ -6,11 +6,12 @@
   [attr.aria-label]="ariaLabel()"
   [attr.aria-labelledby]="ariaLabelledby()"
   [attr.aria-rowcount]="ariaRowCount()"
-  [attr.aria-colcount]="columnModel.resolved().length"
+  [attr.aria-colcount]="layout() === 'cards' ? 1 : columnModel.resolved().length"
+  [attr.aria-describedby]="describesSort() ? `${gridId}-sort-state` : null"
   [attr.aria-busy]="loading() || null"
-  [style.--wj-grid-row-height.rem]="baseRowHeight()"
-  [style.min-width.rem]="columnModel.tableMinWidth()"
-  [style.--wj-grid-pin-start-internal.rem]="columnModel.pinLayout().start"
+  [style.--wj-grid-row-height.rem]="rowBase()"
+  [style.min-width.rem]="layout() === 'cards' ? null : columnModel.tableMinWidth()"
+  [style.--wj-grid-pin-start-internal.rem]="stuckSides().start"
 >
   <!-- The cells of one body row, shared by the sections (#270, § 5). -->
   <ng-template #cells let-row let-logicalRow="logicalRow">
@@ -56,175 +57,238 @@
       }
     }
   </ng-template>
+  <!-- One card: a row's only cell, drawn by the app's template or the default one (#328). -->
+  <ng-template #card let-row let-logicalRow="logicalRow" let-section="section">
+    <div
+      class="card"
+      role="gridcell"
+      aria-colindex="1"
+      data-wj-grid-cell
+      data-wj-grid-card
+      data-col="0"
+      [attr.data-row]="logicalRow"
+      [tabindex]="tabIndexOf(logicalRow, 0)"
+    >
+      @if (cardTemplate(); as custom) {
+        <ng-container
+          [ngTemplateOutlet]="custom.template"
+          [ngTemplateOutletContext]="{
+            $implicit: row,
+            row: row,
+            columns: cardSources(),
+            text: row | wjCardText: columnModel.cardColumns(),
+            section: section,
+          }"
+        />
+      } @else {
+        @if (defaultCard().title; as title) {
+          <div class="card-title">
+            <ng-container *ngTemplateOutlet="cardValue; context: { $implicit: title, row: row }" />
+          </div>
+        }
+        @if (defaultCard().facts.length > 0) {
+          <dl class="card-facts">
+            @for (column of defaultCard().facts; track column.id) {
+              <div class="card-fact">
+                <dt>{{ column.header }}</dt>
+                <dd>
+                  <ng-container
+                    *ngTemplateOutlet="cardValue; context: { $implicit: column, row: row }"
+                  />
+                </dd>
+              </div>
+            }
+          </dl>
+        }
+      }
+    </div>
+  </ng-template>
+  <!-- A column's value in the default card, as its table cell shows it. -->
+  <ng-template #cardValue let-column let-row="row">
+    @if (column.cell; as template) {
+      <ng-container
+        [ngTemplateOutlet]="template"
+        [ngTemplateOutletContext]="{
+          $implicit: column.value(row),
+          row: row,
+          column: column.source,
+        }"
+      />
+    } @else {
+      {{ column.text(row) }}
+    }
+  </ng-template>
   <!-- What stays at the top: the header rows, then the top rows (#270, § 5). -->
   <div class="stuck-top">
-    <div class="header-rows" role="rowgroup">
-      <!-- The group rows (#264): a group cell is a header but not a column, so it carries
+    @if (layout() === 'table') {
+      <div class="header-rows" role="rowgroup" (wjBlockHeight)="onHeaderHeight($event)">
+        <!-- The group rows (#264): a group cell is a header but not a column, so it carries
          data-wj-grid-group, never data-wj-grid-cell, and no column feature reaches it (D11). -->
-      @for (groupRow of groupRows(); track $index) {
-        <div
-          class="row header group-row"
-          role="row"
-          [attr.aria-rowindex]="$index + 1"
-          [style.--wj-grid-row-height.rem]="headerHeight()"
-        >
-          @for (item of groupRow; track item.key) {
-            @if (item.kind === 'group') {
-              <div
-                class="cell group-cell"
-                role="columnheader"
-                [attr.data-wj-grid-group]="item.key"
-                [attr.aria-colindex]="item.colIndex"
-                [attr.aria-colspan]="item.span"
-                [tabindex]="tabIndexOfGroup(item.key)"
-                [style.flex]="`0 0 ${item.width}rem`"
-                [class.stuck]="item.pin !== null"
-                [class.pin-edge]="item.pinEdge"
-                [attr.data-pin]="item.pin"
-                [style.inset-inline-start.rem]="item.insetStart"
-                [style.inset-inline-end.rem]="item.insetEnd"
-                [attr.aria-expanded]="item.expanded"
-                [class.moving]="item.moving"
-                [class.resizable]="item.resizable"
-                [class.resizing]="resizingGroup() === item.key"
-                [class.has-menu]="item.menu"
-                [attr.aria-describedby]="item.describedBy"
-                [attr.aria-haspopup]="item.hasPopup"
-                [attr.aria-keyshortcuts]="item.keyShortcuts"
-                [class]="item.className"
-              >
-                <span class="group-label">
-                  @if (item.label; as label) {
-                    <!-- A label template is shown only: the cell's name stays its header (#451, D10). -->
-                    <span class="visually-hidden">{{ item.header }}</span>
-                    <span class="header-text" aria-hidden="true" inert>
-                      <ng-container
-                        [ngTemplateOutlet]="label"
-                        [ngTemplateOutletContext]="item.labelContext"
-                      />
-                    </span>
-                  } @else {
-                    <span class="header-text">{{ item.header }}</span>
-                  }
-                  @if (item.expanded !== null) {
-                    <!-- The keyboard toggles from the group cell (Enter, #264). -->
+        @for (groupRow of groupRows(); track $index) {
+          <div
+            class="row header group-row"
+            role="row"
+            [attr.aria-rowindex]="$index + 1"
+            [style.--wj-grid-row-height.rem]="headerHeight()"
+          >
+            @for (item of groupRow; track item.key) {
+              @if (item.kind === 'group') {
+                <div
+                  class="cell group-cell"
+                  role="columnheader"
+                  [attr.data-wj-grid-group]="item.key"
+                  [attr.aria-colindex]="item.colIndex"
+                  [attr.aria-colspan]="item.span"
+                  [tabindex]="tabIndexOfGroup(item.key)"
+                  [style.flex]="`0 0 ${item.width}rem`"
+                  [class.stuck]="item.pin !== null"
+                  [class.pin-edge]="item.pinEdge"
+                  [attr.data-pin]="item.pin"
+                  [style.inset-inline-start.rem]="item.insetStart"
+                  [style.inset-inline-end.rem]="item.insetEnd"
+                  [attr.aria-expanded]="item.expanded"
+                  [class.moving]="item.moving"
+                  [class.resizable]="item.resizable"
+                  [class.resizing]="resizingGroup() === item.key"
+                  [class.has-menu]="item.menu"
+                  [attr.aria-describedby]="item.describedBy"
+                  [attr.aria-haspopup]="item.hasPopup"
+                  [attr.aria-keyshortcuts]="item.keyShortcuts"
+                  [class]="item.className"
+                >
+                  <span class="group-label">
+                    @if (item.label; as label) {
+                      <!-- A label template is shown only: the cell's name stays its header (#451, D10). -->
+                      <span class="visually-hidden">{{ item.header }}</span>
+                      <span class="header-text" aria-hidden="true" inert>
+                        <ng-container
+                          [ngTemplateOutlet]="label"
+                          [ngTemplateOutletContext]="item.labelContext"
+                        />
+                      </span>
+                    } @else {
+                      <span class="header-text">{{ item.header }}</span>
+                    }
+                    @if (item.expanded !== null) {
+                      <!-- The keyboard toggles from the group cell (Enter, #264). -->
+                      <span
+                        class="group-toggle"
+                        data-wj-grid-no-sort
+                        aria-hidden="true"
+                        [class.open]="item.expanded"
+                        (click)="collapsing.toggle(item.groupId)"
+                      ></span>
+                    }
+                  </span>
+                  @if (item.menu) {
+                    <!-- The keyboard opens the menu from the group cell (Alt+ArrowDown, Shift+F10). -->
                     <span
-                      class="group-toggle"
+                      class="menu-glyph"
                       data-wj-grid-no-sort
                       aria-hidden="true"
-                      [class.open]="item.expanded"
-                      (click)="collapsing.toggle(item.groupId)"
+                      (click)="menu.openGroupMenu(item.key)"
                     ></span>
                   }
-                </span>
-                @if (item.menu) {
-                  <!-- The keyboard opens the menu from the group cell (Alt+ArrowDown, Shift+F10). -->
-                  <span
-                    class="menu-glyph"
-                    data-wj-grid-no-sort
-                    aria-hidden="true"
-                    (click)="menu.openGroupMenu(item.key)"
-                  ></span>
-                }
-                @if (item.resizable) {
-                  <!-- Mouse and pen only: the keyboard resizes from the group cell (Ctrl+Enter). -->
-                  <span
-                    class="resize-handle"
-                    data-wj-grid-no-sort
-                    aria-hidden="true"
-                    (pointerdown)="resizing.onGroupHandlePointerDown($event, item.key)"
-                    (dblclick)="resizing.onGroupHandleDblClick(item.key)"
-                  ></span>
-                }
-              </div>
-            } @else {
-              <div
-                class="cell spacer"
-                aria-hidden="true"
-                [style.flex]="`0 0 ${item.width}rem`"
-                [class.stuck]="item.pin !== null"
-                [class.pin-edge]="item.pinEdge"
-                [attr.data-pin]="item.pin"
-                [style.inset-inline-start.rem]="item.insetStart"
-                [style.inset-inline-end.rem]="item.insetEnd"
-              ></div>
-            }
-          }
-        </div>
-      }
-      <div
-        class="row header"
-        role="row"
-        [attr.aria-rowindex]="headerRowCount()"
-        [class.resize-mode]="columnModel.draft()?.inMode"
-        [class.move-mode]="columnModel.movingIds().size > 0"
-        [style.--wj-grid-row-height.rem]="headerHeight()"
-      >
-        @for (column of columnModel.resolved(); track column.id) {
-          @let layout = columnModel.layout().get(column.id)!;
-          @let header = headers().get(column.id)!;
-          <div
-            class="cell"
-            role="columnheader"
-            data-wj-grid-cell
-            data-row="0"
-            [attr.data-col]="$index"
-            [attr.aria-colindex]="$index + 1"
-            [tabindex]="tabIndexOf(0, $index)"
-            [style.flex]="layout.flex"
-            [style.min-width.rem]="layout.minWidth"
-            [style.max-width.rem]="layout.maxWidth"
-            [style.justify-content]="header.justify"
-            [class.stuck]="layout.pin !== null"
-            [class.pin-edge]="layout.pinEdge"
-            [attr.data-pin]="layout.pin"
-            [style.inset-inline-start.rem]="layout.insetStart"
-            [style.inset-inline-end.rem]="layout.insetEnd"
-            [class.sortable]="column.source.sortable"
-            [class.resizable]="column.source.resizable"
-            [class.has-menu]="header.menu"
-            [class.resizing]="resizingColumn() === column.id"
-            [class.moving]="columnModel.movingIds().has(column.id)"
-            [attr.aria-sort]="header.ariaSort"
-            [attr.aria-describedby]="header.describedBy"
-            [attr.aria-haspopup]="header.menu ? 'menu' : null"
-            [attr.aria-keyshortcuts]="header.menu ? 'Alt+ArrowDown Shift+F10' : null"
-            [class]="header.className"
-          >
-            <span class="header-text">{{ column.header }}</span>
-            @if (column.source.sortable) {
-              <!-- The arrow and the key's position are drawn by CSS: no text, nothing read. -->
-              <span
-                class="sort-indicator"
-                aria-hidden="true"
-                [attr.data-sort]="header.sort"
-                [attr.data-sort-position]="header.sortPosition"
-              ></span>
-            }
-            @if (header.menu) {
-              <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10). -->
-              <span
-                class="menu-glyph"
-                data-wj-grid-no-sort
-                aria-hidden="true"
-                (click)="menu.openMenu({ kind: 'column', columnId: column.id })"
-              ></span>
-            }
-            @if (column.source.resizable) {
-              <!-- Mouse and pen only: the keyboard resizes from the header (Ctrl+Enter), a
-                 finger through the menu. -->
-              <span
-                class="resize-handle"
-                data-wj-grid-no-sort
-                aria-hidden="true"
-                (pointerdown)="resizing.onHandlePointerDown($event, column.id)"
-                (dblclick)="resizing.onHandleDblClick(column.id)"
-              ></span>
+                  @if (item.resizable) {
+                    <!-- Mouse and pen only: the keyboard resizes from the group cell (Ctrl+Enter). -->
+                    <span
+                      class="resize-handle"
+                      data-wj-grid-no-sort
+                      aria-hidden="true"
+                      (pointerdown)="resizing.onGroupHandlePointerDown($event, item.key)"
+                      (dblclick)="resizing.onGroupHandleDblClick(item.key)"
+                    ></span>
+                  }
+                </div>
+              } @else {
+                <div
+                  class="cell spacer"
+                  aria-hidden="true"
+                  [style.flex]="`0 0 ${item.width}rem`"
+                  [class.stuck]="item.pin !== null"
+                  [class.pin-edge]="item.pinEdge"
+                  [attr.data-pin]="item.pin"
+                  [style.inset-inline-start.rem]="item.insetStart"
+                  [style.inset-inline-end.rem]="item.insetEnd"
+                ></div>
+              }
             }
           </div>
         }
+        <div
+          class="row header"
+          role="row"
+          [attr.aria-rowindex]="headerRowCount()"
+          [class.resize-mode]="columnModel.draft()?.inMode"
+          [class.move-mode]="columnModel.movingIds().size > 0"
+          [style.--wj-grid-row-height.rem]="headerHeight()"
+        >
+          @for (column of columnModel.resolved(); track column.id) {
+            @let layout = columnModel.layout().get(column.id)!;
+            @let header = headers().get(column.id)!;
+            <div
+              class="cell"
+              role="columnheader"
+              data-wj-grid-cell
+              data-row="0"
+              [attr.data-col]="$index"
+              [attr.aria-colindex]="$index + 1"
+              [tabindex]="tabIndexOf(0, $index)"
+              [style.flex]="layout.flex"
+              [style.min-width.rem]="layout.minWidth"
+              [style.max-width.rem]="layout.maxWidth"
+              [style.justify-content]="header.justify"
+              [class.stuck]="layout.pin !== null"
+              [class.pin-edge]="layout.pinEdge"
+              [attr.data-pin]="layout.pin"
+              [style.inset-inline-start.rem]="layout.insetStart"
+              [style.inset-inline-end.rem]="layout.insetEnd"
+              [class.sortable]="column.source.sortable"
+              [class.resizable]="column.source.resizable"
+              [class.has-menu]="header.menu"
+              [class.resizing]="resizingColumn() === column.id"
+              [class.moving]="columnModel.movingIds().has(column.id)"
+              [attr.aria-sort]="header.ariaSort"
+              [attr.aria-describedby]="header.describedBy"
+              [attr.aria-haspopup]="header.menu ? 'menu' : null"
+              [attr.aria-keyshortcuts]="header.menu ? 'Alt+ArrowDown Shift+F10' : null"
+              [class]="header.className"
+            >
+              <span class="header-text">{{ column.header }}</span>
+              @if (column.source.sortable) {
+                <!-- The arrow and the key's position are drawn by CSS: no text, nothing read. -->
+                <span
+                  class="sort-indicator"
+                  aria-hidden="true"
+                  [attr.data-sort]="header.sort"
+                  [attr.data-sort-position]="header.sortPosition"
+                ></span>
+              }
+              @if (header.menu) {
+                <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10). -->
+                <span
+                  class="menu-glyph"
+                  data-wj-grid-no-sort
+                  aria-hidden="true"
+                  (click)="menu.openMenu({ kind: 'column', columnId: column.id })"
+                ></span>
+              }
+              @if (column.source.resizable) {
+                <!-- Mouse and pen only: the keyboard resizes from the header (Ctrl+Enter), a
+                 finger through the menu. -->
+                <span
+                  class="resize-handle"
+                  data-wj-grid-no-sort
+                  aria-hidden="true"
+                  (pointerdown)="resizing.onHandlePointerDown($event, column.id)"
+                  (dblclick)="resizing.onHandleDblClick(column.id)"
+                ></span>
+              }
+            </div>
+          }
+        </div>
       </div>
-    </div>
+    }
     @if (state() === 'rows' && rowModel.topRows().length > 0) {
       <div class="pinned-rows top" role="rowgroup" (wjBlockHeight)="topRowsPx.set($event)">
         @for (entry of rowModel.topRows(); track entry.key) {
@@ -237,8 +301,8 @@
           >
             <ng-container
               *ngTemplateOutlet="
-                cells;
-                context: { $implicit: entry.item, logicalRow: entry.logicalRow }
+                layout() === 'cards' ? card : cells;
+                context: { $implicit: entry.item, logicalRow: entry.logicalRow, section: 'top' }
               "
             />
           </div>
@@ -251,7 +315,7 @@
       <div
         class="sizer"
         role="rowgroup"
-        [style.height.rem]="rowLayout.total()"
+        [style.height.rem]="bodyHeight()"
         [style.padding-top.rem]="bodyPadding()"
       >
         @for (entry of rendered(); track rowKey(entry.row)) {
@@ -270,8 +334,8 @@
           >
             <ng-container
               *ngTemplateOutlet="
-                cells;
-                context: { $implicit: entry.row, logicalRow: entry.logicalRow }
+                layout() === 'cards' ? card : cells;
+                context: { $implicit: entry.row, logicalRow: entry.logicalRow, section: 'data' }
               "
             />
           </div>
@@ -289,8 +353,12 @@
             >
               <ng-container
                 *ngTemplateOutlet="
-                  cells;
-                  context: { $implicit: entry.item, logicalRow: entry.logicalRow }
+                  layout() === 'cards' ? card : cells;
+                  context: {
+                    $implicit: entry.item,
+                    logicalRow: entry.logicalRow,
+                    section: 'bottom',
+                  }
                 "
               />
             </div>
@@ -299,7 +367,27 @@
       }
     }
   }
+  @if (layout() === 'cards' && state() !== 'rows') {
+    <!-- In place of the cards, one row whatever the state, so the grid is never empty and focus
+         has somewhere to stay (#328, D8). The live region below says what happened. -->
+    <div class="row state-row" role="row" aria-rowindex="1">
+      <div
+        class="card"
+        role="gridcell"
+        aria-colindex="1"
+        data-wj-grid-state
+        [attr.aria-label]="stateLabel()"
+        [tabindex]="state() === 'empty' ? 0 : -1"
+      ></div>
+    </div>
+  }
 </div>
+<!-- As tall as the root font size: the grid measures again when it changes (#328, D13). -->
+<div class="rem-probe" aria-hidden="true" (wjBlockHeight)="measureAfterResize()"></div>
+@if (describesSort()) {
+  <!-- Cards have no header that shows the sort: it describes the grid (#328, D7). -->
+  <span class="visually-hidden" [id]="`${gridId}-sort-state`">{{ sortSentence() }}</span>
+}
 <div class="live" aria-live="polite">
   @switch (state()) {
     @case ('error') {

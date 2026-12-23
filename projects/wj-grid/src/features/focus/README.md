@@ -11,14 +11,15 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
 ## Interface
 
 - Built with `FocusPort<T>` (`../../core/contracts/focus-port.ts`):
-  - the host, the injector, `state` and the row keys;
-  - the resolved columns;
+  - the host, the injector, `state`, `layout` and the row keys;
+  - the resolved columns, and the home column of the cards (#328);
   - the running gesture and whether the tooltip is suppressed;
   - the tooltip commands it shows and hides;
-  - the DOM accessors (`cellAt`, `ownCell`, `activeAt`, `isRtl`);
+  - the DOM accessors (`cellAt`, `stateCell`, `ownCell`, `activeAt`, `isRtl`);
   - `pageTarget`, which is late-bound to `GridView`.
 - Implements `FocusCommands` (`../../core/contracts/focus-commands.ts`): `active` (read only),
-  `activate(position, options)`, `reclaim`, `holds`.
+  `activate(position, options)`, `reclaim`, `holds`,
+  `focusTarget` (the element DOM focus belongs on).
 - Implements `KeyHandler`. Its `onKey` is the last navigation handler: Enter or F2 opens a cell
   with widgets (until the render that brings a newly active column in, the key does nothing,
   #267), and every other key goes to `nextCell`. `onInteractionKey` takes every key in
@@ -42,6 +43,12 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
 - `activate` writes, in this order, the focus claim, `moved` and the reveal, then the cell, so
   `sync` sees all of them together. Each write is a new object, so the same position still
   triggers a render.
+- Cards (#328, D8 to D10): the active cell is a card by its row alone and keeps its table column,
+  so a table that comes back has focus on it. While there are no cards, `sync` runs only its
+  first branch: it closes the open cell and moves focus the grid held to the state cell. When the
+  cards return, focus goes back to the same card, or to the first one when the rows are others,
+  and it is revealed.
+- The state cell counts as inside the grid, but it is never the active cell.
 - `moved` stays a plain field, read inside the `active` linked signal. It is not a signal.
 - `onFocusIn` shows the tooltip of a truncated cell synchronously, unless a gesture suppresses
   it.
@@ -65,6 +72,6 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
 ## Verification
 
 - `grid-focus.spec.ts`
-- The DOM specs `../../grid/wj-grid-focus.spec.ts` and `../../grid/wj-grid-hide.spec.ts`
+- The DOM specs `../../grid/wj-grid-focus.spec.ts`, `../../grid/wj-grid-cards-focus.spec.ts` and `../../grid/wj-grid-hide.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/features/focus/**/*.spec.ts'`
 - By hand, on the demo grid: a keyboard-only pass.

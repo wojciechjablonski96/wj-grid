@@ -63,10 +63,11 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       (id) => byId.get(id) ?? [],
     );
     const rtl = this.port.isRtl();
+    const isTable = this.port.layout() === 'table';
     return declared.map((column, index) => {
       const hideable = canHide(column, keep);
       const side = sides.get(column.id);
-      const space = column.id !== keep && width < (column.hideBelow ?? 0);
+      const space = isTable && column.id !== keep && width < (column.hideBelow ?? 0);
       const collapsed = column.id !== keep && isCollapsedAway(column, collapse);
       // A column its group's state hides reads unchecked; its box shows it (#450, D5).
       const reveal = collapsed && !space;
@@ -464,7 +465,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
 
   /**
    * The dialog closed: focus goes to the header its menu came from, else to the element
-   * that had it when the app opened the chooser, else to the active cell.
+   * that had it when the app opened the chooser, else to the active cell. Cards have no header.
    */
   onChooserClosed(): void {
     const returnTo = this.chooserOpen();
@@ -472,25 +473,22 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     if (!returnTo) {
       return;
     }
-    if ('columnId' in returnTo) {
-      const index = this.port.columnModel
-        .resolved()
-        .findIndex((column) => column.id === returnTo.columnId);
-      if (index >= 0) {
-        this.port.focus.activate({ row: 0, column: index });
-        this.port.headerCellOf(returnTo.columnId)?.focus({ preventScroll: true });
-        return;
-      }
-    } else if (returnTo.element?.isConnected) {
-      returnTo.element.focus({ preventScroll: true });
+    if ('element' in returnTo) {
+      const target = returnTo.element?.isConnected
+        ? returnTo.element
+        : this.port.focus.focusTarget();
+      target?.focus({ preventScroll: true });
       return;
     }
-    const active = this.port.focus.active();
-    const element =
-      active?.kind === 'group'
-        ? this.port.groupCellAt(active.groupId, active.originColumnId)
-        : active && this.port.cellAt(active.row, active.column);
-    element?.focus({ preventScroll: true });
+    const index = this.port.columnModel
+      .resolved()
+      .findIndex((column) => column.id === returnTo.columnId);
+    if (index >= 0 && this.port.layout() === 'table') {
+      this.port.focus.activate({ row: 0, column: index });
+      this.port.headerCellOf(returnTo.columnId)?.focus({ preventScroll: true });
+      return;
+    }
+    this.port.focus.focusTarget()?.focus({ preventScroll: true });
   }
 }
 

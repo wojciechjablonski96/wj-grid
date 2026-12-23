@@ -25,6 +25,8 @@ export interface FocusCommands {
   activate(position: GridPosition, options?: ActivateOptions): void;
   /** Makes the group cell of `groupId` over `originColumnId` active (#264). */
   activateGroup(groupId: string, originColumnId: string, options?: ActivateOptions): void;
+  /** The element DOM focus belongs on: the active cell's, or the state cell of the cards (#328). */
+  focusTarget(): HTMLElement | null;
   /** Marks the grid as holding focus again, nothing else. */
   reclaim(): void;
   /** Whether the grid holds DOM focus. */

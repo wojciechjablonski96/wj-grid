@@ -39,6 +39,8 @@ export interface DevWarningInputs<T> {
   readonly items: Signal<readonly T[]>;
   readonly rowMinHeight: Signal<RowMinHeight<T> | undefined>;
   readonly baseRowHeight: Signal<number>;
+  /** The `cardBelow` input (#328, D1). */
+  readonly cardBelow: Signal<number | undefined>;
   /** The `growWithRows` input (#268, D9). */
   readonly growWithRows: Signal<boolean>;
   /** `ColumnModel.resolved`. */
@@ -56,7 +58,7 @@ export interface DevWarningInputs<T> {
  * cannot draw, a `showWhen` it ignores, a kept group the declared columns split, a header
  * description that repeats the header, a group label that holds a focusable element, a changed
  * `initialState`, a `rowMinHeight` value replaced by the base height, a grid that grows with
- * more rows than it draws quickly, no accessible name.
+ * more rows than it draws quickly, a `cardBelow` it cannot use, no accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -80,6 +82,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfChangedInitialState(inputs, warnOnce);
   warnOfReplacedRowHeights(inputs, warnOnce);
   warnOfManyGrownRows(inputs, warnOnce);
+  warnOfBadCardBelow(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -174,6 +177,19 @@ function widthProblemOf<T>(
     };
   }
   return null;
+}
+
+/** A `cardBelow` that is no width: the grid stays a table (#328, D1). */
+function warnOfBadCardBelow<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    const cardBelow = inputs.cardBelow();
+    if (cardBelow !== undefined && !usableWidth(cardBelow)) {
+      warnOnce(
+        'card-below',
+        'wj-grid: cardBelow must be a positive number of rem; the card layout is off.',
+      );
+    }
+  });
 }
 
 function warnOfRepeatedOrder<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {

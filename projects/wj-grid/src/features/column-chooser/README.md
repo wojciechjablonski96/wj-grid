@@ -50,7 +50,7 @@ null`, the physical side of a pinned column).
 - `chooserRows` lists every declared column in `effectiveIds()` order, skipping unknown ids. A
   column that cannot be hidden is always `checked`; otherwise `checked` is
   `visibility[id] ?? column.visible ?? true`. `reason` is `'space'` when `hideBelow` hides the
-  column now (never the always-shown column), else `'cannot-hide'` when not hideable.
+  column now (never the always-shown column, and never in the card layout, #328), else `'cannot-hide'` when not hideable.
 - A collapse-hidden column (its group's open state hides it, not `hideBelow`) is unchecked with
   `boxAction: 'reveal'`, even when it cannot be hidden. Ticking any column writes `visibility`
   if needed, then, if its group's state would hide it, the state that shows it (`setGroupOpen`),
@@ -80,8 +80,9 @@ null`, the physical side of a pinned column).
   run now holding the origin column.
 - `onChooserReset` clears `order`, `visibility` and `pinning` only when they are non-empty;
   `widths` and `sort` are never touched.
-- `onChooserClosed` returns focus to the header that opened it (if that column still exists),
-  else to a still-connected saved element, else to the active cell.
+- `onChooserClosed` returns focus to the header that opened it (if that column still exists and the
+  grid is a table), else to a still-connected saved element, else to `focusTarget()`: the active
+  cell, or the state cell of the cards (#328).
 - `WjGridColumnChooser` never emits `toggleColumn` for a row whose `boxAction` is `'none'`, nor
   `toggleGroup` for a group row that cannot toggle (their boxes keep their state via
   `preventDefault`), `moveColumn` or `moveGroup` where no legal place is left, or

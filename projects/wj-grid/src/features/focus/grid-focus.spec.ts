@@ -1,6 +1,7 @@
-import { computed, signal } from '@angular/core';
+import { computed, signal, untracked } from '@angular/core';
 import { NO_HEADER_PLAN } from '../../core/logic/column-groups';
-import { cellFocusAt } from '../../core/logic/grid-navigation';
+import { type CellFocus, cardFocusAt, cellFocusAt } from '../../core/logic/grid-navigation';
+import type { WjGridLayout } from '../../core/model/wj-grid-card';
 import { GridFocus } from './grid-focus';
 
 /** The grid context, named through the constructor: a feature spec does not import grid/. */
@@ -38,16 +39,29 @@ function setUp() {
   const destroyCallbacks: (() => void)[] = [];
   const gesture = { onFocusLeft: vi.fn() };
   const state = signal<'error' | 'rows' | 'loading' | 'empty'>('rows');
+  const layout = signal<WjGridLayout>('table');
+  /** The second column titles the card. */
+  const home = { column: 1, columnId: 'role' };
+  const stateCell = document.createElement('div');
+  stateCell.tabIndex = -1;
   const stuckRows = new Set<number>([0]);
   const grid = {
     host,
     state,
+    layout,
+    homeColumn: signal(home),
+    stateCell: () => (stateCell.isConnected ? stateCell : null),
     injector: { get: () => ({ onDestroy: (fn: () => void) => destroyCallbacks.push(fn) }) },
     rowKeys: sectionKeys,
     columnModel: { resolved: () => ids.map((id) => ({ id })), headerPlan: () => NO_HEADER_PLAN },
-    activeAt: ({ row, column }: { row: number; column: number }) =>
-      cellFocusAt(row, column, sectionKeys(), ids, 'navigation'),
-    cellAt: (row: number, column: number) => cells.get(`${row},${column}`) ?? null,
+    activeAt: ({ row, column }: { row: number; column: number }): CellFocus =>
+      layout() === 'cards'
+        ? cardFocusAt(row, sectionKeys(), untracked(focus.active), home)
+        : cellFocusAt(row, column, sectionKeys(), ids, 'navigation'),
+    cellAt: (row: number, column: number): HTMLElement | null => {
+      const cell = cells.get(`${row},${layout() === 'cards' ? 0 : column}`);
+      return cell?.isConnected ? cell : null;
+    },
     headerCellOf: () => null,
     groupCellAt: () => null,
     ownCell: (target: EventTarget | null) =>
@@ -70,6 +84,8 @@ function setUp() {
     focus,
     rowKeys,
     state,
+    layout,
+    stateCell,
     stuckRows,
     gesture,
     first,
@@ -370,5 +386,131 @@ describe('GridFocus: reveal (#270, D9)', () => {
 
       expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     });
+  });
+});
+
+describe('GridFocus: cards (#328, D8 to D10)', () => {
+  let t: ReturnType<typeof setUp>;
+
+  beforeEach(() => {
+    t = setUp();
+    t.layout.set('cards');
+  });
+
+  afterEach(() => {
+    t.destroy();
+    t.host.remove();
+    t.outside.remove();
+  });
+
+  /** As the grid renders it: the state cell in place of the cards, or the cards again. */
+  function show(state: 'error' | 'rows' | 'loading' | 'empty'): void {
+    const cards = [t.cell(1, 0), t.cell(2, 0)];
+    t.state.set(state);
+    if (state === 'rows') {
+      t.stateCell.remove();
+      t.host.append(...cards);
+    } else {
+      cards.forEach((card) => card.remove());
+      t.host.append(t.stateCell);
+    }
+    t.focus.sync();
+  }
+
+  it('starts on the first card, on the column that titles it', () => {
+    expect(t.focus.active()).toMatchObject({ row: 1, column: 1, columnId: 'role' });
+  });
+
+  it('keeps the table column across cards and back in the table', () => {
+    t.layout.set('table');
+    t.focus.activate({ row: 1, column: 0 }, { moved: true });
+    t.layout.set('cards');
+    t.focus.onKey(t.key(t.cell(1, 0), 'ArrowDown'));
+    expect(t.focus.active()).toMatchObject({ row: 2, columnId: 'name' });
+
+    t.layout.set('table');
+    expect(t.focus.active()).toMatchObject({ row: 2, column: 0, columnId: 'name' });
+  });
+
+  it.each(['ArrowLeft', 'ArrowRight', 'Home', 'End'])('%s moves nothing', (name) => {
+    const event = t.key(t.cell(1, 0), name);
+    t.focus.onKey(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(t.focus.active()).toMatchObject({ row: 1, columnId: 'role' });
+  });
+
+  it.each([
+    ['ArrowUp', false],
+    ['Home', true],
+  ])('%s never goes above the first card', (name, ctrl) => {
+    t.focus.onKey(t.key(t.cell(1, 0), name, false, ctrl));
+    expect(t.focus.active()).toMatchObject({ row: 1 });
+  });
+
+  it('takes a click on the active card as no move', () => {
+    const before = t.focus.active();
+    t.cell(1, 0).focus();
+    expect(t.focus.active()).toBe(before);
+  });
+
+  it('gives the state cell as the target while there are no cards', () => {
+    show('loading');
+    expect(t.focus.focusTarget()).toBe(t.stateCell);
+    show('rows');
+    expect(t.focus.focusTarget()).toBe(t.cell(1, 0));
+  });
+
+  it('moves focus to the state cell when the cards go, and back when they return', () => {
+    t.cell(2, 0).focus();
+    show('error');
+    expect(document.activeElement).toBe(t.stateCell);
+
+    const reveal = vi.spyOn(t.cell(2, 0), 'scrollIntoView');
+    show('rows');
+    expect(document.activeElement).toBe(t.cell(2, 0));
+    expect(reveal).toHaveBeenCalledOnce();
+  });
+
+  it('leaves focus outside the grid alone', () => {
+    t.outside.focus();
+    show('error');
+    show('rows');
+    expect(document.activeElement).toBe(t.outside);
+  });
+
+  it('closes an open card, back in navigation mode', () => {
+    t.focus.observeWidgets();
+    t.cell(1, 0).append(t.first);
+    t.first.focus();
+    expect(t.focus.active()).toMatchObject({ mode: 'interaction' });
+
+    show('error');
+    expect(t.focus.active()).toMatchObject({ row: 1, mode: 'navigation' });
+  });
+
+  it('holds focus on the state cell, passed on from the host, until focus leaves', async () => {
+    show('empty');
+    t.host.focus();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(t.stateCell);
+    expect(t.focus.holds()).toBe(true);
+
+    t.outside.focus();
+    await Promise.resolve();
+    expect(t.focus.holds()).toBe(false);
+  });
+
+  it('goes to the first card when other rows arrive, else to the same card', () => {
+    t.focus.activate({ row: 2, column: 0 }, { moved: true });
+    t.rowKeys.set([]);
+    expect(t.focus.active()).toMatchObject({ row: 2, rowKey: 'b' });
+    t.rowKeys.set(['a', 'b']);
+    expect(t.focus.active()).toMatchObject({ row: 2 });
+
+    t.rowKeys.set([]);
+    t.focus.active();
+    t.rowKeys.set(['c', 'd']);
+    expect(t.focus.active()).toMatchObject({ row: 1, rowKey: 'c' });
   });
 });

@@ -1,5 +1,5 @@
 /** The top and bottom of a box, in px from the top of the viewport. */
-interface Span {
+export interface Span {
   readonly top: number;
   readonly bottom: number;
 }
@@ -11,16 +11,21 @@ interface Span {
  */
 export function shownHeight(element: HTMLElement): number {
   const box = element.getBoundingClientRect();
-  const ancestor = scrollingAncestor(element);
-  const clip = ancestor ? clientSpan(ancestor) : viewportSpan(element.ownerDocument);
+  const clip = scrolledSpan(element);
   return Math.max(0, Math.min(box.bottom, clip.bottom) - Math.max(box.top, clip.top));
+}
+
+/** The box `element` scrolls in: its nearest scrolling ancestor's, else the visual viewport. */
+export function scrolledSpan(element: HTMLElement): Span {
+  const ancestor = scrollingAncestor(element);
+  return ancestor ? clientSpan(ancestor) : viewportSpan(element.ownerDocument);
 }
 
 /**
  * The nearest ancestor that scrolls vertically, below the document's own scroll: null when the
  * page scrolls, or nothing does.
  */
-function scrollingAncestor(element: HTMLElement): HTMLElement | null {
+export function scrollingAncestor(element: HTMLElement): HTMLElement | null {
   const doc = element.ownerDocument;
   for (let node = element.parentElement; node; node = node.parentElement) {
     if (node === doc.body || node === doc.documentElement) {
@@ -35,8 +40,8 @@ function scrollingAncestor(element: HTMLElement): HTMLElement | null {
   return null;
 }
 
-/** The ancestor's padding box, without its borders and its horizontal scroll bar. */
-function clientSpan(ancestor: HTMLElement): Span {
+/** The box's padding box, without its borders and its horizontal scroll bar. */
+export function clientSpan(ancestor: HTMLElement): Span {
   const top = ancestor.getBoundingClientRect().top + ancestor.clientTop;
   return { top, bottom: top + ancestor.clientHeight };
 }

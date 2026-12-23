@@ -8,6 +8,7 @@ import {
   GridDims,
   GridPosition,
   GroupFocus,
+  HomeColumn,
   KeyMods,
   RESERVED,
   RowKeys,
@@ -30,6 +31,7 @@ import {
 import type { FocusPort } from '../../core/contracts/focus-port';
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { lastRow } from '../../core/logic/row-sections';
+import type { WjGridLayout } from '../../core/model/wj-grid-card';
 import { wrapIndex } from '../../core/logic/wrap-index';
 
 /**
@@ -45,6 +47,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   /** The grid holds DOM focus, or held it when its focused element was removed. */
   private hasFocus = false;
 
+  /** The state cell of the cards had focus: the cards take it back when they return (#328). */
+  private stateHadFocus = false;
+
   /** How `sync()` must reveal the active cell after it moved. */
   private revealPending: Reveal | null = null;
 
@@ -59,8 +64,13 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       keys: this.port.rowKeys(),
       ids: this.shownIds(),
       plan: this.port.columnModel.headerPlan(),
+      layout: this.port.layout(),
+      home: this.port.homeColumn() ?? undefined,
     }),
-    computation: (source, previous) => this.recover(previous?.value ?? null, source),
+    computation: (source, previous) => {
+      const parked = previous !== undefined && lastRow(countsOf(previous.source.keys)) === 0;
+      return this.recover(previous?.value ?? null, source, parked);
+    },
   });
 
   /**
@@ -102,16 +112,46 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
   /**
    * The active cell after the rows, the shown columns or the header plan changed. A group cell
-   * whose group has no shown column left goes to its origin column's leaf header.
+   * whose group has no shown column left goes to its origin column's leaf header. `parked` tells
+   * that there were no rows until now (#328, D8).
    */
-  private recover(active: ActiveCell | null, source: FocusSource): ActiveCell | null {
+  private recover(
+    active: ActiveCell | null,
+    source: FocusSource,
+    parked: boolean,
+  ): ActiveCell | null {
+    const { keys, ids, plan, layout, home } = source;
+    const recoverCell = (cell: CellFocus | null) =>
+      recoverFocus(cell, keys, ids, this.moved, { layout, home, parked });
     if (active?.kind !== 'group') {
-      return recoverFocus(active, source.keys, source.ids, this.moved);
+      return recoverCell(active);
     }
     return (
-      recoverGroupFocus(active, source.plan, source.ids) ??
-      recoverFocus(leafHeaderUnder(active, source.ids), source.keys, source.ids, this.moved)
+      recoverGroupFocus(active, plan, ids, layout) ?? recoverCell(leafHeaderUnder(active, ids))
     );
+  }
+
+  private isCards(): boolean {
+    return this.port.layout() === 'cards';
+  }
+
+  /** Card layout without cards: the state cell stands in for them (#328, D8). */
+  private showsStateCell(): boolean {
+    return this.isCards() && this.port.state() !== 'rows';
+  }
+
+  /** The element DOM focus belongs on; null while the active cell is not rendered. */
+  focusTarget(): HTMLElement | null {
+    if (this.showsStateCell()) {
+      return this.port.stateCell();
+    }
+    const active = this.current();
+    if (active === null) {
+      return null;
+    }
+    return active.kind === 'group'
+      ? this.port.groupCellAt(active.groupId, active.originColumnId)
+      : this.port.cellAt(active.row, active.column);
   }
 
   private shownIds(): readonly string[] {
@@ -272,7 +312,8 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     };
     const result = this.nextPosition(from, event.key, mods, {
       rowCount: rows ? lastRow(countsOf(this.port.rowKeys())) : 0,
-      columnCount: this.port.columnModel.resolved().length,
+      firstRow: this.isCards() ? 1 : 0,
+      columnCount: this.isCards() ? 1 : this.port.columnModel.resolved().length,
       pageTarget: (row, direction) => this.port.pageTarget(row, direction),
       rtl: this.port.isRtl(),
     });
@@ -291,13 +332,19 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     return 'stop';
   }
 
-  /** Group cells first (they depend on the header plan), then the cells of `nextCell`. */
+  /**
+   * Group cells first (they depend on the header plan), then the cells of `nextCell`. Cards are
+   * one column without group cells: the table column of the focus stays aside (#328, D10).
+   */
   private nextPosition(
     from: ActiveCell,
     key: string,
     mods: KeyMods,
     dims: GridDims,
   ): GroupPosition | GridPosition | typeof RESERVED | null {
+    if (this.isCards()) {
+      return nextCell({ row: activeRow(from), column: 0 }, key, mods, dims);
+    }
     const plan = this.port.columnModel.headerPlan();
     const grouped = nextGroupCell(from, key, mods, plan, this.shownIds(), dims);
     if (grouped !== null || from.kind === 'group') {
@@ -308,7 +355,12 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
   onFocusIn(event: FocusEvent): void {
     if (event.target === this.port.host) {
-      this.focusActiveCell();
+      this.focusTarget()?.focus({ preventScroll: true });
+      return;
+    }
+    if (event.target === this.port.stateCell()) {
+      this.hasFocus = true;
+      this.stateHadFocus = true;
       return;
     }
     const cell = this.port.ownFocusTarget(event.target);
@@ -330,16 +382,6 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     this.updateTooltip(cell);
   }
 
-  /** Focus that lands on the host (Tab into the grid) goes on to the active cell. */
-  private focusActiveCell(): void {
-    const active = this.current();
-    const element =
-      active?.kind === 'group'
-        ? this.port.groupCellAt(active.groupId, active.originColumnId)
-        : active && this.port.cellAt(active.row, active.column);
-    element?.focus({ preventScroll: true });
-  }
-
   private noteCellFocus(focused: HTMLElement): void {
     this.hasFocus = true;
     this.moved = true;
@@ -350,6 +392,10 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   private activateFocusedCell(cell: HTMLElement): void {
     const active = this.current();
     const key = cell.dataset['wjGridGroup'];
+    // The header of the table that is about to turn into cards: a menu that closes gives it focus.
+    if (this.isCards() && (key !== undefined || cell.dataset['row'] === '0')) {
+      return;
+    }
     if (key !== undefined) {
       const plan = this.port.columnModel.headerPlan();
       const group = focusOnFragment(key, active, plan, this.shownIds());
@@ -358,10 +404,17 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       }
       return;
     }
-    const { row, column } = positionOf(cell);
-    if (active?.kind !== 'cell' || row !== active.row || column !== active.column) {
-      this.current.set(this.port.activeAt({ row, column }));
+    const position = positionOf(cell);
+    if (!this.isActive(position, active)) {
+      this.current.set(this.port.activeAt(position));
     }
+  }
+
+  /** The active cell is at `position`; a card is the active one whatever its table column. */
+  private isActive({ row, column }: GridPosition, active: ActiveCell | null): boolean {
+    return (
+      active?.kind === 'cell' && row === active.row && (this.isCards() || column === active.column)
+    );
   }
 
   /** Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once. */
@@ -394,24 +447,26 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
   /**
    * Moves DOM focus to the active cell when the grid holds focus, or to the header cell of its
-   * column when its row is not rendered (error, loading), then reveals it after a key. Run by
-   * the component's `afterRenderEffect`.
+   * column when its row is not rendered (error, loading), then reveals it after a key. Cards
+   * without rows give it to the state cell. Run by the component's `afterRenderEffect`.
    */
   sync(): void {
+    if (this.showsStateCell()) {
+      this.syncStateCell();
+      return;
+    }
     const active = this.current();
     if (!active) {
       return;
     }
-    const cell = active.kind === 'cell' ? this.port.cellAt(active.row, active.column) : null;
+    const cell = this.focusTarget();
     // A group cell is in the header block; so is the header cell that stands for a row not drawn.
     const row = cell === null ? 0 : activeRow(active);
-    const target =
-      active.kind === 'group'
-        ? this.port.groupCellAt(active.groupId, active.originColumnId)
-        : (cell ?? this.port.cellAt(0, active.column));
+    const target = cell ?? (active.kind === 'cell' ? this.port.cellAt(0, active.column) : null);
     if (!target) {
       return;
     }
+    this.returnFromStateCell();
     // In this order: restoreFocus reads the open cell that closeStaleOpenCell may have closed.
     this.closeStaleOpenCell(target, active);
     if (this.hasFocus) {
@@ -422,6 +477,29 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (reveal) {
       this.revealCell(target, reveal, row);
     }
+  }
+
+  /**
+   * The cards are gone (#328, D8): nothing is open or waits to be revealed, and focus the grid
+   * held moves to the state cell instead of falling to the page.
+   */
+  private syncStateCell(): void {
+    this.closeCell();
+    this.revealPending = null;
+    const target = this.focusTarget();
+    if (!this.hasFocus || target === null) {
+      return;
+    }
+    this.stateHadFocus = true;
+    this.restoreFocus(target);
+  }
+
+  /** The rows are back: the scroll went to the top with the state cell, so the cell is shown. */
+  private returnFromStateCell(): void {
+    if (this.stateHadFocus && this.hasFocus) {
+      this.revealPending ??= 'nearest';
+    }
+    this.stateHadFocus = false;
   }
 
   /** The data moved the active cell elsewhere (or switched the mode back): park the old one. */
@@ -498,10 +576,14 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (focusLeftOpenCell && targetConnected) {
       this.closeCell();
     }
-    if (this.port.ownFocusTarget(focused) || !targetConnected) {
+    const isInGrid =
+      this.port.ownFocusTarget(focused) !== null ||
+      (focused !== null && focused === this.port.stateCell());
+    if (isInGrid || !targetConnected) {
       return;
     }
     this.hasFocus = false;
+    this.stateHadFocus = false;
   }
 }
 
@@ -510,6 +592,8 @@ interface FocusSource {
   readonly keys: RowKeys;
   readonly ids: readonly string[];
   readonly plan: HeaderPlan;
+  readonly layout: WjGridLayout;
+  readonly home: HomeColumn | undefined;
 }
 
 function positionOf(cell: HTMLElement): GridPosition {

@@ -5,6 +5,7 @@ import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
 import { HeaderMenuState } from '../features/header-menu/header-menu-state';
 import { columnSubject } from '../features/resizing/resize-subject';
 import { GestureList } from './gestures';
+import { LayoutSwitch } from './layout-switch';
 import { settle, useGrid } from './testing/grid-dom';
 
 /*
@@ -22,9 +23,15 @@ interface Row {
 
 @Component({
   imports: [WjGrid],
-  template: `<wj-grid ariaLabel="People" [columns]="columns()" [rows]="rows" />`,
+  template: `<wj-grid
+    ariaLabel="People"
+    [cardBelow]="cardBelow()"
+    [columns]="columns()"
+    [rows]="rows"
+  />`,
 })
 class OrderHost {
+  readonly cardBelow = signal<number | undefined>(undefined);
   readonly columns = signal<readonly WjGridColumn<Row>[]>([
     { id: 'name', header: 'Name', field: 'name', resizable: true, width: 10 },
     { id: 'age', header: 'Age', field: 'age', type: 'number' },
@@ -53,6 +60,27 @@ describe('WjGrid effect registration order (ADR-0007)', () => {
     expect(closeMenu).toHaveBeenCalled();
     expect(endGesture.mock.invocationCallOrder[0]).toBeLessThan(
       closeMenu.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('switches the layout after the gesture and the menu of a removed column ended (#328)', async () => {
+    const fixture = TestBed.createComponent(OrderHost);
+    useGrid(fixture);
+    await settle();
+    const grid = fixture.debugElement.query(By.directive(WjGrid)).componentInstance as WjGrid<Row>;
+    const name = grid['columnModel'].resolved()[0];
+    grid['resizing'].enterResizeMode(columnSubject(name, 10), 'now');
+    grid['menu'].menuTarget.set({ kind: 'column', columnId: name.id });
+    const closeMenu = vi.spyOn(HeaderMenuState.prototype, 'closeMenu');
+    const rowsChange = vi.spyOn(LayoutSwitch.prototype, 'rowsChange');
+
+    fixture.componentInstance.columns.update((columns) => columns.slice(1));
+    fixture.componentInstance.cardBelow.set(1000);
+    await settle();
+
+    expect(rowsChange.mock.calls[0][0].layout).toBe('cards');
+    expect(closeMenu.mock.invocationCallOrder[0]).toBeLessThan(
+      rowsChange.mock.invocationCallOrder[0],
     );
   });
 });

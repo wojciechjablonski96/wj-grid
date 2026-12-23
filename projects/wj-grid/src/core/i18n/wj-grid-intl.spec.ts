@@ -50,6 +50,16 @@ describe('text sets', () => {
     });
   }
 
+  it('names the cell shown in place of the cards (#328, D8)', () => {
+    const { rowsLoading, noRows, rowsFailed } = WJ_GRID_EN.texts;
+    expect([rowsLoading, noRows, rowsFailed]).toEqual([
+      'Loading',
+      'No rows',
+      'Could not load the rows',
+    ]);
+    expect(WJ_GRID_IT.texts.noRows).toBe('Nessuna riga');
+  });
+
   it('names End in the keys of resize mode', () => {
     expect(WJ_GRID_EN.texts.resizeStarted('Name')).toContain('End fits');
     expect(WJ_GRID_IT.texts.resizeStarted('Nome')).toContain('Fine per adattare');

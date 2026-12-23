@@ -18,6 +18,12 @@ export interface WjGridTexts {
   readonly yes: string;
   /** A `boolean` column's `false`. */
   readonly no: string;
+  /** The name of the cell shown in place of the cards while the rows load (#328). */
+  readonly rowsLoading: string;
+  /** The name of the cell shown in place of the cards when there are no rows. */
+  readonly noRows: string;
+  /** The name of the cell shown in place of the cards when the load failed. */
+  readonly rowsFailed: string;
   /** Ascending, a lowercase fragment for `sortedBy` and `sortKey`. */
   readonly sortAscending: string;
   /** Descending, a lowercase fragment for `sortedBy` and `sortKey`. */
@@ -317,6 +323,9 @@ export const WJ_GRID_EN: WjGridTextSet = {
   texts: {
     yes: 'Yes',
     no: 'No',
+    rowsLoading: 'Loading',
+    noRows: 'No rows',
+    rowsFailed: 'Could not load the rows',
     sortAscending: 'ascending',
     sortDescending: 'descending',
     sortedBy: (keys) =>
@@ -422,6 +431,9 @@ export const WJ_GRID_IT: WjGridTextSet = {
   texts: {
     yes: 'Sì',
     no: 'No',
+    rowsLoading: 'Caricamento',
+    noRows: 'Nessuna riga',
+    rowsFailed: 'Impossibile caricare le righe',
     sortAscending: 'crescente',
     sortDescending: 'decrescente',
     sortedBy: (keys) =>

@@ -17,6 +17,7 @@ import {
   pointer,
   gridElement,
   frames,
+  nextFrame,
   groupCell,
   inMoveMode,
   inResizeMode,
@@ -142,6 +143,20 @@ async function drag(name: string, x: number): Promise<void> {
 }
 
 describe('WjGrid mouse drag: move a column with the mouse', () => {
+  it('a font size change cancels the drag (#328, D13)', async () => {
+    await setUp();
+    await grab('Name', quarter('City', 'right'));
+    expect(dragging()).toBe(true);
+
+    document.documentElement.style.fontSize = '110%';
+    await nextFrame();
+    await settle();
+    document.documentElement.style.removeProperty('font-size');
+
+    expect(dragging()).toBe(false);
+    expect(host.writes).toEqual([]);
+  });
+
   it('a drop on the right half of a header places the column after it, once', async () => {
     await setUp();
     const cell = await grab('Name', quarter('City', 'right'));

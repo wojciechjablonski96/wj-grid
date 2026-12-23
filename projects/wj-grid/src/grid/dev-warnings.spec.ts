@@ -55,6 +55,7 @@ function inputsWith(
     items: signal(rows),
     rowMinHeight: signal(rowMinHeight),
     baseRowHeight: signal(2.5),
+    cardBelow: signal(undefined),
     growWithRows: signal(growWithRows),
   };
 }
@@ -316,5 +317,28 @@ describe('repeatedDescriptionProblems (#451, D4)', () => {
         message: 'wj-grid: group "who" has a headerDescription equal to its header; it is ignored.',
       },
     ]);
+  });
+});
+
+describe('warnInDevMode cardBelow (#328, D1)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** The `cardBelow` warnings logged for `value`. */
+  function warningsFor(value: number | undefined): string[] {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const inputs = { ...inputsWith(signal({})), cardBelow: signal(value) };
+    TestBed.runInInjectionContext(() => warnInDevMode(inputs));
+    TestBed.tick();
+    return warn.mock.calls.map(([message]) => String(message));
+  }
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('warns of %s', (value) => {
+    expect(warningsFor(value)).toEqual([
+      'wj-grid: cardBelow must be a positive number of rem; the card layout is off.',
+    ]);
+  });
+
+  it.each([undefined, 40])('accepts %s', (value) => {
+    expect(warningsFor(value)).toEqual([]);
   });
 });
