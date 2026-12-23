@@ -4,6 +4,7 @@ import type { TooltipText } from '../core/contracts/tooltip-port';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
 import type { GroupRowItem, HeaderPlan } from '../core/logic/column-groups';
 import type { ActiveCell } from '../core/logic/grid-navigation';
+import { domIdPart } from '../core/logic/dom-id';
 import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { descriptionOf } from '../core/logic/header-description';
 import { FragmentPin, PinLayout, fragmentPin } from '../core/logic/pin-layout';
@@ -246,7 +247,7 @@ interface GroupRowContext<T> {
 
 /** The id of the hidden element that holds a column's or a group's description (D7). */
 function descriptionId(gridId: string, kind: 'column' | 'group', id: string): string {
-  return `${gridId}-description-${kind}-${id}`;
+  return `${gridId}-description-${kind}-${domIdPart(id)}`;
 }
 
 function groupRowCell<T>(item: GroupRowItem, context: GroupRowContext<T>): GroupRowCell {
@@ -555,7 +556,7 @@ export class GridView<T> implements ViewMetrics {
       column.source.sortable ? `${gridId}-sort-hint` : null,
       column.source.resizable ? `${gridId}-resize-hint` : null,
       menu ? `${gridId}-menu-hint` : null,
-      (sort?.position ?? 0) > 1 ? `${gridId}-sort-${column.id}` : null,
+      (sort?.position ?? 0) > 1 ? `${gridId}-sort-${domIdPart(column.id)}` : null,
     ].filter((id) => id !== null);
     return ids.length > 0 ? ids.join(' ') : null;
   }

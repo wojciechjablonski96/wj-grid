@@ -209,6 +209,14 @@ describe('WjGridColumnChooser', () => {
       const separator = rowOf('name').querySelector('.reason [aria-hidden="true"]');
       expect(separator?.textContent).toBe(' · ');
     });
+
+    it('describes a row whose column id has a space (#548)', async () => {
+      await setUp((host) => host.rows.set(list([row('last name', 'Name', { pinned: 'left' })])));
+
+      const id = box('last name').getAttribute('aria-describedby')!;
+      expect(id).not.toMatch(/\s/);
+      expect(document.getElementById(id)?.textContent?.trim()).toBe('Pinned left');
+    });
   });
 
   describe('checkboxes', () => {

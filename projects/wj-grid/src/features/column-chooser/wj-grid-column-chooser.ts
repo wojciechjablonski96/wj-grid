@@ -13,6 +13,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 
 import { WjGridTexts } from '../../core/i18n/wj-grid-texts';
+import { domIdPart } from '../../core/logic/dom-id';
 
 /** One declared column in the chooser's list, in the grid's effective order. */
 export interface ChooserRow {
@@ -175,7 +176,7 @@ export class WjGridColumnChooser {
   }
 
   protected reasonId(row: ChooserRow): string {
-    return `${this.idPrefix()}-chooser-${row.id}-reason`;
+    return `${this.idPrefix()}-chooser-${domIdPart(row.id)}-reason`;
   }
 
   /** The texts under the row's name: why it reads as it does, then its pinned side. */
@@ -214,7 +215,7 @@ export class WjGridColumnChooser {
 
   /** The id base of a column row's move texts. */
   protected columnBase(row: ChooserRow): string {
-    return `${this.idPrefix()}-chooser-${row.id}`;
+    return `${this.idPrefix()}-chooser-${domIdPart(row.id)}`;
   }
 
   /** The id base of a group row's move texts, by its place in the list: never a group id. */

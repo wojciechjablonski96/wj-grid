@@ -207,6 +207,7 @@ Internal pure helpers:
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
   `core/services/pager-registry.ts`: `registerPagerPort`, `pagerPortOf`.
   `features/pagination/pager-math.ts`: the page arithmetic of the paginator.
+- `core/logic/dom-id.ts`: `domIdPart`.
 - `core/logic/to-date.ts`: `toDate`. `core/logic/visible-range.ts`: `visibleRange`, `VisibleRange`.
 
 ## Ownership
@@ -467,7 +468,7 @@ handle the keys inside their own popovers. The specs marked
   per side, without writing `order` (#447). Every function in `core/logic/column-order.ts`,
   `core/logic/column-moves.ts`,
   `core/logic/grid-navigation.ts`, `core/logic/sort-rows.ts`, `core/logic/visible-range.ts`,
-  `core/logic/to-date.ts` and `core/logic/resolve-column.ts` is pure.
+  `core/logic/to-date.ts`, `core/logic/dom-id.ts` and `core/logic/resolve-column.ts` is pure.
 - Widths are rem on a 1/16 rem grid, clamped to the column's `bounds` (`resolveColumn`: min
   `DEFAULT_MIN_WIDTH` 5 rem unless set, max `MAX_RESIZE_WIDTH` 100 rem unless set); a keyboard step
   is 0.5 rem, 4 rem with Shift.

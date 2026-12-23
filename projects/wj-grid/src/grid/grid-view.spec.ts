@@ -562,6 +562,16 @@ describe('GridView header class and description (#451)', () => {
     expect(view.headers().get('note')?.describedBy).toBeNull();
   });
 
+  it('keeps a column id with a space in one id, the same on both sides (#548)', () => {
+    const { view, setColumns } = setUp();
+
+    setColumns([{ id: 'last name', header: 'Name', headerDescription: 'Family name' }]);
+
+    const [description] = view.descriptions();
+    expect(description.id).not.toMatch(/\s/);
+    expect(view.headers().get('last name')?.describedBy?.split(' ')).toContain(description.id);
+  });
+
   it('ignores an empty description and one that repeats the header', () => {
     const { view, setColumns } = setUp();
 

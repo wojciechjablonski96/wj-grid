@@ -105,6 +105,18 @@ describe('RowModel', () => {
     ]);
   });
 
+  it('describes a key whose column id has a space under one id (#548)', () => {
+    const { model, sort, sortableIds } = setUp();
+
+    sortableIds.set(new Set(['age', 'last name']));
+    sort.set([
+      { columnId: 'age', direction: 'asc' },
+      { columnId: 'last name', direction: 'desc' },
+    ]);
+
+    expect(model.secondaryKeys().map((key) => key.id)).toEqual(['grid-1-sort-last%20name']);
+  });
+
   describe('pinned rows (#270)', () => {
     const TARGET: Row = { id: -2, name: 'Target', age: 0 };
     const TOTAL: Row = { id: -1, name: 'Total', age: 96 };

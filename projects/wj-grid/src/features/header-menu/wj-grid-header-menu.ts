@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { domIdPart } from '../../core/logic/dom-id';
 import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { placeMenu } from '../../core/logic/placement';
 import { wrapIndex } from '../../core/logic/wrap-index';
@@ -159,7 +160,7 @@ export class WjGridHeaderMenu {
     return this.contributions().flatMap((items, contributor) => {
       let captionId: string | null = null;
       return items.map((item) => {
-        const domId = `${prefix}-${contributor}-${item.id}`;
+        const domId = `${prefix}-${contributor}-${domIdPart(item.id)}`;
         if (item.kind === 'caption') {
           captionId = domId;
         }

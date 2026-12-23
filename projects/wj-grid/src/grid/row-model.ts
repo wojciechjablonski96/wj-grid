@@ -1,4 +1,5 @@
 import { Signal, computed, isSignal } from '@angular/core';
+import { domIdPart } from '../core/logic/dom-id';
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
@@ -181,7 +182,7 @@ export class RowModel<T> {
     return this.sortKeys()
       .slice(1)
       .map((key, index) => ({
-        id: `${this.idPrefix}-sort-${key.columnId}`,
+        id: `${this.idPrefix}-sort-${domIdPart(key.columnId)}`,
         text: texts.sortKey(
           index + 2,
           key.direction === 'asc' ? texts.sortAscending : texts.sortDescending,
