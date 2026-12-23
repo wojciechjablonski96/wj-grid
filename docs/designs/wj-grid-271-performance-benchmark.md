@@ -160,6 +160,8 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   | `firstPaint.wrapped`  | `50000, 30, 'wrapped'`        | `firstPaint.wrapped`                                                    |
   | `sort`                | `50000, 30, 'fixed'`          | `sort.text.asc`, `.desc`, `sort.number.asc`, `.desc`, `sort.accent.asc` |
   | `scroll`              | `50000, 30, 'fixed'`          | `scroll.block.*`, `scroll.inline.*`                                     |
+  | `cards` (#328)        | `50000, 8, 'phone', 'cards'`  | `cards.block.*`                                                         |
+  | `switch` (#328)       | `50000, 8, 'phone'`           | `switch.toCards`, `switch.toTable`                                      |
 
   Measurements:
 
@@ -175,6 +177,11 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   | `scroll.block.longestFrame`  | longest LoAF `duration` of a scroll sample, 0 when there is none           | 150 ms |
   | `scroll.inline.taskPerStep`  | as `scroll.block.taskPerStep`, along the columns                           | 8 ms   |
   | `scroll.inline.longestFrame` | as `scroll.block.longestFrame`, along the columns                          | 150 ms |
+  | `cards.block.*`              | as `scroll.block.*`, on cards not measured before                          | same   |
+  | `switch.toCards`, `.toTable` | `cardBelow` written, halfway down the rows → settled end point             | 200 ms |
+
+  The `cards` and `switch` groups came with the card layout; their data set, samples and bars are
+  in [#328](./wj-grid-328-card-layout.md), PR 3.
 
   The bars of first paint and sort are the quality bars. `firstPaint.wrapped` has none of its own
   and takes the first-paint bar. The scroll bars are the meaning of "smooth": a step costs at most
@@ -255,7 +262,11 @@ baseline stays manual, on the same bench app, with the #258 protocol.
       "scroll.block.taskPerStep": { "bar": 8, "budget": null },
       "scroll.block.longestFrame": { "bar": 150, "budget": null },
       "scroll.inline.taskPerStep": { "bar": 8, "budget": null },
-      "scroll.inline.longestFrame": { "bar": 150, "budget": null }
+      "scroll.inline.longestFrame": { "bar": 150, "budget": null },
+      "cards.block.taskPerStep": { "bar": 8, "budget": null },
+      "cards.block.longestFrame": { "bar": 150, "budget": null },
+      "switch.toCards": { "bar": 200, "budget": null },
+      "switch.toTable": { "bar": 200, "budget": null }
     }
   }
   ```
@@ -263,6 +274,9 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   PR 2 ships it as above: every measurement is `info`, shown against its bar. A measurement of
   D4 missing from the file, or a key in it that D4 does not name, is a run error (exit 2). Changing a budget is a reviewed change to
   that file.
+
+  Both calibration runs must hold every measurement, so the runs start after PR 3 of #328, which
+  adds the last four.
 
   **Calibration** (PR 3, and again whenever the CI runner's hardware changes) dispatches the
   calibration workflow (§ 6) twice, on different days: 8 single-run jobs each, 16 values per
@@ -272,7 +286,7 @@ baseline stays manual, on the same bench app, with the #258 protocol.
 
   > budget = max(floor, round up(worst value ÷ 0.7))
 
-  rounded up to 10 ms with a floor of 50 ms for first paint and sort, of 150 ms for
+  rounded up to 10 ms with a floor of 50 ms for first paint, sort and switch, of 150 ms for
   `longestFrame` (its bar: a frame under 150 ms is not a hitch, and LoAF reports none under
   50 ms, so a lower floor would gate on noise), and to
   0.5 ms with a floor of 4 ms for `taskPerStep`. The worst value is then at most 70 % of the
@@ -443,11 +457,13 @@ manual protocol and its pass rule rather than copying them.
 /** The measurement functions the driver calls (docs/designs/wj-grid-271-performance-benchmark.md). */
 export interface BenchApi {
   /** Resets the page and shows a fresh data set; resolves at the settled end point, never timed. */
-  load(rows: number, columns: number, sizing: MeasureSizing): Promise<void>;
+  load(rows: number, columns: number, sizing: MeasureSizing, layout?: WjGridLayout): Promise<void>;
   /** One first-paint sample (D4): ms from the write to the settled end point. */
   firstPaint(): Promise<number>;
   /** One sort sample (D4): ms from the write to the settled end point. */
   sort(key: WjGridSortKey, accented?: boolean): Promise<number>;
+  /** One switch sample (#328), halfway down the rows: ms from the write to the settled end point. */
+  switchLayout(to: WjGridLayout): Promise<number>;
   /** The untimed start of a scroll sample (D4): reset, settle, `gc()`, one rAF and message. */
   prepareScroll(): Promise<void>;
   /** The timed part of a scroll sample (D4) along `axis`; call it right after `prepareScroll`. */
@@ -470,7 +486,7 @@ declare global {
 }
 ```
 
-`MeasureSizing` comes from `grid-measure.ts`, `WjGridSortKey` from `@wojciechjablonski/grid`.
+`MeasureSizing` comes from `grid-measure.ts`, `WjGridSortKey` and `WjGridLayout` from `@wojciechjablonski/grid`.
 
 Rules every function follows:
 

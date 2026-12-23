@@ -66,18 +66,20 @@ async function measure(label: string, logged: string): Promise<string> {
   return result;
 }
 
-describe('Bench', () => {
-  beforeEach(async () => {
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: BENCH_ROW_COUNT, useValue: 20 },
-        { provide: GridMeasure, useClass: QuickMeasure },
-      ],
-    });
-    fixture = TestBed.createComponent(Bench);
-    page = fixture.nativeElement;
-    await fixture.whenStable();
+async function setUp(): Promise<void> {
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: BENCH_ROW_COUNT, useValue: 20 },
+      { provide: GridMeasure, useClass: QuickMeasure },
+    ],
   });
+  fixture = TestBed.createComponent(Bench);
+  page = fixture.nativeElement;
+  await fixture.whenStable();
+}
+
+describe('Bench', () => {
+  beforeEach(setUp);
 
   it('shows the toolbar and the grid on the generated data', () => {
     expect(page.querySelector('h1')?.textContent).toContain('Performance: 20 rows × 30 columns');
@@ -86,8 +88,9 @@ describe('Bench', () => {
       'Flexible widths',
       'Wrapped text',
       '100 columns',
+      'Phone width',
     ]);
-    expect(page.querySelectorAll('button').length).toBe(6);
+    expect(page.querySelectorAll('button').length).toBe(7);
     expect(page.querySelector('wj-grid')).not.toBeNull();
   });
 
@@ -152,81 +155,176 @@ describe('Bench', () => {
     expect(tall()).toBeGreaterThan(0);
   });
 
-  describe('window API (#271)', () => {
-    function api(): NonNullable<Window['wjGridBench']> {
-      const found = window.wjGridBench;
-      if (!found) throw new Error('No window.wjGridBench');
-      return found;
+  it('offers in cards only what needs no header', async () => {
+    await measure('Measure column geometry', 'alignment');
+    await check('Cards');
+    expect(page.querySelectorAll('.card').length).toBeGreaterThan(0);
+    const disabled = Array.from(page.querySelectorAll('button'))
+      .filter((candidate) => candidate.disabled)
+      .map((candidate) => candidate.textContent?.trim());
+    expect(disabled).toEqual(['Measure dragging', 'Measure column geometry', 'Measure sideways']);
+  });
+
+  it('measures switching the layout, then shows the one it found', async () => {
+    const select = page.querySelector('select') as HTMLSelectElement;
+    select.value = 'phone';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    await check('Cards');
+    const result = await measure('Measure switching layout', 'switch');
+    expect(result).toMatch(/to cards [\d.]+ ms · to table [\d.]+ ms$/);
+    expect(page.querySelectorAll('.card').length).toBeGreaterThan(0);
+  });
+});
+
+describe('Bench window API (#271)', () => {
+  beforeEach(setUp);
+
+  function api(): NonNullable<Window['wjGridBench']> {
+    const found = window.wjGridBench;
+    if (!found) throw new Error('No window.wjGridBench');
+    return found;
+  }
+
+  function gridElement(): HTMLElement {
+    return page.querySelector('wj-grid') as HTMLElement;
+  }
+
+  it('refuses to measure before data is loaded', async () => {
+    await expect(api().firstPaint()).rejects.toThrow('wjGridBench: no data loaded');
+    await expect(api().sort({ columnId: 'c0', direction: 'asc' })).rejects.toThrow(
+      'no data loaded',
+    );
+    await expect(api().prepareScroll()).rejects.toThrow('no data loaded');
+    await expect(api().scroll('block', 1)).rejects.toThrow('no data loaded');
+    await expect(api().switchLayout('cards')).rejects.toThrow('no data loaded');
+  });
+
+  it('runs one call at a time', async () => {
+    const loading = api().load(200, 30, 'fixed');
+    await expect(api().firstPaint()).rejects.toThrow('wjGridBench: busy');
+    await expect(api().switchLayout('cards')).rejects.toThrow('wjGridBench: busy');
+    await loading;
+    expect(await api().firstPaint()).toBeGreaterThanOrEqual(0);
+  });
+
+  it('times the first paint of the loaded rows', async () => {
+    await api().load(200, 8, 'flexible');
+    const time = await api().firstPaint();
+    expect(Number.isFinite(time) && time >= 0).toBe(true);
+    expect(rows().length).toBeGreaterThan(1);
+  });
+
+  it('re-sorts on every call, also with the same key', async () => {
+    await api().load(200, 30, 'fixed');
+    const key = { columnId: 'c0', direction: 'desc' } as const;
+    expect(await api().sort(key)).toBeGreaterThanOrEqual(0);
+    expect(await api().sort(key)).toBeGreaterThanOrEqual(0);
+    expect(await api().sort({ columnId: 'c1', direction: 'asc' })).toBeGreaterThanOrEqual(0);
+  });
+
+  it('sorts accented text, then restores the columns', async () => {
+    await api().load(200, 30, 'fixed');
+    expect(await api().sort({ columnId: 'c0', direction: 'asc' }, true)).toBeGreaterThanOrEqual(0);
+    await fixture.whenStable();
+    expect(gridElement().textContent).not.toContain('Élan');
+  });
+
+  it('scrolls only right after a prepare, from the start', async () => {
+    await api().load(200, 30, 'fixed');
+    await expect(api().scroll('block', 1)).rejects.toThrow('wjGridBench: not prepared');
+    const grid = gridElement();
+    grid.scrollTop = 200;
+    grid.scrollLeft = 200;
+    await api().prepareScroll();
+    expect([grid.scrollTop, grid.scrollLeft]).toEqual([0, 0]);
+
+    const cost = await api().scroll('block', 20);
+
+    expect(cost.steps).toBe(20);
+    for (const value of Object.values(cost)) {
+      expect(Number.isFinite(value) && value >= 0).toBe(true);
     }
+    await expect(api().scroll('inline', 20)).rejects.toThrow('not prepared');
+    await api().prepareScroll();
+    expect((await api().scroll('inline', 20)).elapsedMs).toBeGreaterThan(0);
+  });
 
-    function gridElement(): HTMLElement {
-      return page.querySelector('wj-grid') as HTMLElement;
-    }
-
-    it('refuses to measure before data is loaded', async () => {
-      await expect(api().firstPaint()).rejects.toThrow('wjGridBench: no data loaded');
-      await expect(api().sort({ columnId: 'c0', direction: 'asc' })).rejects.toThrow(
-        'no data loaded',
-      );
-      await expect(api().prepareScroll()).rejects.toThrow('no data loaded');
-      await expect(api().scroll('block', 1)).rejects.toThrow('no data loaded');
-    });
-
-    it('runs one call at a time', async () => {
-      const loading = api().load(200, 30, 'fixed');
-      await expect(api().firstPaint()).rejects.toThrow('wjGridBench: busy');
-      await loading;
-      expect(await api().firstPaint()).toBeGreaterThanOrEqual(0);
-    });
-
-    it('times the first paint of the loaded rows', async () => {
-      await api().load(200, 8, 'flexible');
-      const time = await api().firstPaint();
-      expect(Number.isFinite(time) && time >= 0).toBe(true);
-      expect(rows().length).toBeGreaterThan(1);
-    });
-
-    it('re-sorts on every call, also with the same key', async () => {
-      await api().load(200, 30, 'fixed');
-      const key = { columnId: 'c0', direction: 'desc' } as const;
-      expect(await api().sort(key)).toBeGreaterThanOrEqual(0);
-      expect(await api().sort(key)).toBeGreaterThanOrEqual(0);
-      expect(await api().sort({ columnId: 'c1', direction: 'asc' })).toBeGreaterThanOrEqual(0);
-    });
-
-    it('sorts accented text, then restores the columns', async () => {
-      await api().load(200, 30, 'fixed');
-      expect(await api().sort({ columnId: 'c0', direction: 'asc' }, true)).toBeGreaterThanOrEqual(
-        0,
-      );
-      await fixture.whenStable();
-      expect(gridElement().textContent).not.toContain('Élan');
-    });
-
-    it('scrolls only right after a prepare, from the start', async () => {
-      await api().load(200, 30, 'fixed');
-      await expect(api().scroll('block', 1)).rejects.toThrow('wjGridBench: not prepared');
-      const grid = gridElement();
-      grid.scrollTop = 200;
-      grid.scrollLeft = 200;
-      await api().prepareScroll();
-      expect([grid.scrollTop, grid.scrollLeft]).toEqual([0, 0]);
-
-      const cost = await api().scroll('block', 20);
-
-      expect(cost.steps).toBe(20);
-      for (const value of Object.values(cost)) {
-        expect(Number.isFinite(value) && value >= 0).toBe(true);
+  /** The layouts `work` goes through after the first one, each with its scroll position. */
+  async function layoutsDuring(
+    work: () => Promise<unknown>,
+  ): Promise<{ layout: string; scrollTop: number }[]> {
+    const grid = gridElement();
+    const shown = (): string => (grid.querySelector('[role="columnheader"]') ? 'table' : 'cards');
+    const seen: { layout: string; scrollTop: number }[] = [];
+    let last = shown();
+    const observer = new MutationObserver(() => {
+      if (shown() !== last) {
+        last = shown();
+        seen.push({ layout: last, scrollTop: grid.scrollTop });
       }
-      await expect(api().scroll('inline', 20)).rejects.toThrow('not prepared');
-      await api().prepareScroll();
-      expect((await api().scroll('inline', 20)).elapsedMs).toBeGreaterThan(0);
     });
+    observer.observe(grid, { childList: true, subtree: true });
+    await work();
+    observer.disconnect();
+    return seen;
+  }
 
-    it('goes away with the page', () => {
-      expect(window.wjGridBench).toBeDefined();
-      fixture.destroy();
-      expect(window.wjGridBench).toBeUndefined();
-    });
+  it('starts every switch from the other layout, also when asked for the one shown', async () => {
+    await api().load(200, 8, 'phone');
+    const toTable = await layoutsDuring(() => api().switchLayout('table'));
+    expect(toTable.map((step) => step.layout)).toEqual(['cards', 'table']);
+    await api().switchLayout('cards');
+    const toCards = await layoutsDuring(() => api().switchLayout('cards'));
+    expect(toCards.map((step) => step.layout)).toEqual(['table', 'cards']);
+  });
+
+  it('forgets the measured cards before a scroll, from the start', async () => {
+    await api().load(200, 8, 'phone', 'cards');
+    gridElement().scrollTop = 5000;
+    expect(await layoutsDuring(() => api().prepareScroll())).toEqual([
+      { layout: 'table', scrollTop: 0 },
+      { layout: 'cards', scrollTop: 0 },
+    ]);
+  });
+
+  it('times a switch to cards and back, more than once', async () => {
+    await api().load(200, 8, 'phone');
+    for (const layout of ['cards', 'table', 'table', 'cards', 'cards'] as const) {
+      const time = await api().switchLayout(layout);
+      expect(Number.isFinite(time) && time >= 0).toBe(true);
+      expect(page.querySelectorAll('.card').length > 0).toBe(layout === 'cards');
+      expect(gridElement().scrollTop).toBeGreaterThan(0);
+    }
+  });
+
+  it('refuses a switch that starts at the top, as nothing scrolls', async () => {
+    await api().load(1, 8, 'phone');
+    await expect(api().switchLayout('cards')).rejects.toThrow('wjGridBench: no work measured');
+  });
+
+  it('scrolls cards of different heights from the start, still as cards', async () => {
+    await api().load(200, 8, 'phone', 'cards');
+    expect(gridElement().offsetWidth).toBe(360);
+    const heights = Array.from(page.querySelectorAll('.card'), (card) => card.clientHeight);
+    expect(new Set(heights).size).toBeGreaterThan(1);
+    gridElement().scrollTop = 500;
+    await api().prepareScroll();
+    expect(gridElement().scrollTop).toBe(0);
+    expect(page.querySelectorAll('.card').length).toBeGreaterThan(0);
+    expect((await api().scroll('block', 20)).steps).toBe(20);
+  });
+
+  it('goes back to a full-width table on the next load', async () => {
+    await api().load(200, 8, 'phone', 'cards');
+    await api().load(200, 8, 'flexible');
+    expect(page.querySelector('.card')).toBeNull();
+    expect(gridElement().offsetWidth).toBe(page.offsetWidth);
+  });
+
+  it('goes away with the page', () => {
+    expect(window.wjGridBench).toBeDefined();
+    fixture.destroy();
+    expect(window.wjGridBench).toBeUndefined();
   });
 });

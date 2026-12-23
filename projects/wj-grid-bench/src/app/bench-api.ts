@@ -1,16 +1,24 @@
-import type { WjGridSortKey } from '@wojciechjablonski/grid';
+import type { WjGridLayout, WjGridSortKey } from '@wojciechjablonski/grid';
 
 import type { MeasureSizing } from './grid-measure';
 
 /** The measurement functions the driver calls (docs/designs/wj-grid-271-performance-benchmark.md). */
 export interface BenchApi {
-  /** Resets the page and shows a fresh data set; resolves at the settled end point, never timed. */
-  load(rows: number, columns: number, sizing: MeasureSizing): Promise<void>;
+  /**
+   * Resets the page and shows a fresh data set, as a table unless `layout` says cards (#328);
+   * resolves at the settled end point, never timed.
+   */
+  load(rows: number, columns: number, sizing: MeasureSizing, layout?: WjGridLayout): Promise<void>;
   /** One first-paint sample (D4): ms from the write to the settled end point. */
   firstPaint(): Promise<number>;
   /** One sort sample (D4): ms from the write to the settled end point. */
   sort(key: WjGridSortKey, accented?: boolean): Promise<number>;
-  /** The untimed start of a scroll sample (D4): reset, settle, `gc()`, one rAF and message. */
+  /** One switch sample (#328), halfway down the rows: ms from the write to the settled end point. */
+  switchLayout(to: WjGridLayout): Promise<number>;
+  /**
+   * The untimed start of a scroll sample (D4): reset, settle, `gc()`, one rAF and message. Cards
+   * lose their measured heights, so the scroll measures them again (#328).
+   */
   prepareScroll(): Promise<void>;
   /** The timed part of a scroll sample (D4) along `axis`; call it right after `prepareScroll`. */
   scroll(axis: 'block' | 'inline', steps: number): Promise<ScrollCost>;

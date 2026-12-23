@@ -51,6 +51,22 @@
     "scroll.inline.longestFrame": {
       "bar": 150,
       "budget": null
+    },
+    "cards.block.taskPerStep": {
+      "bar": 8,
+      "budget": null
+    },
+    "cards.block.longestFrame": {
+      "bar": 150,
+      "budget": null
+    },
+    "switch.toCards": {
+      "bar": 200,
+      "budget": null
+    },
+    "switch.toTable": {
+      "bar": 200,
+      "budget": null
     }
   }
 }

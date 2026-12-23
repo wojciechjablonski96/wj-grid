@@ -33,3 +33,8 @@ h1 {
   min-block-size: 0;
   border-block-start: 1px solid var(--mat-sys-outline-variant);
 }
+
+// 360 px, the narrowest phone the quality bars name (#328).
+.phone {
+  inline-size: 22.5rem;
+}

@@ -25,8 +25,9 @@ From `client/`:
 ## Interface
 
 - `Bench` (`src/app/bench.ts`): `<bench-root>`. The toolbar picks the column set (fixed widths,
-  flexible widths, wrapped text, or 100 columns with one stuck at each end), pinned rows (one at
-  the top, one at the bottom) and tall rows (every fifth row 4.5 rem). Each button runs one
+  flexible widths, wrapped text, 100 columns with one stuck at each end, or 8 columns at phone
+  width), pinned rows (one at the top, one at the bottom), tall rows (every fifth row 4.5 rem) and
+  cards instead of a table (#328), which disable what needs a header. Each button runs one
   measurement, shows its result on the page and logs it to the console:
   - **Measure**: time to the settled render of the rows, and the frames while scrolling down for 4 s;
   - **Measure sorting**: time from a sort to the settled render, on text, number and accented columns, median of 5;
@@ -36,11 +37,14 @@ From `client/`:
   - **Measure column geometry**: each header cell's offset and width, and the largest gap to the
     first body row;
   - **Measure sideways**: the frames while scrolling sideways at 50 and 200 px per frame, the
-    frames in which the band between the stuck columns showed no cell, and the cells rendered.
+    frames in which the band between the stuck columns showed no cell, and the cells rendered;
+  - **Measure switching layout**: time from a switch to cards, and back, to the settled render,
+    halfway down the rows, median of 5. Pick "Phone width" for the driver's data set.
 - `BENCH_ROW_COUNT`: the rows of every data set, 50,000; specs provide fewer.
 - `window.wjGridBench` (`BenchApi` in `src/app/bench-api.ts`, implemented by
   `BenchWindowApi`): what the driver calls, one call at a time: `load`, `firstPaint`, `sort`,
-  `prepareScroll`, `scroll`.
+  `switchLayout`, `prepareScroll`, `scroll`. `sampleSwitch` (`src/app/switch-sample.ts`) is the
+  switch sample both it and the page take.
 - `budgets.json`: the bar and the budget of each measurement the driver checks; a `null` budget
   reports without gating.
 - `GridMeasure` (`src/app/grid-measure.ts`): the harness. `generate`, `timeToRender` (from a

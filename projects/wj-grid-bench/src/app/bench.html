@@ -19,8 +19,21 @@
       <input type="checkbox" [checked]="tallRows()" (change)="changeTallRows($event)" />
       Tall rows
     </label>
+    <label>
+      <input
+        type="checkbox"
+        [disabled]="measuring()"
+        [checked]="cards()"
+        (change)="changeCards($event)"
+      />
+      Cards
+    </label>
     @for (measurement of measurements; track measurement.id) {
-      <button type="button" [disabled]="measuring()" (click)="run(measurement.id)">
+      <button
+        type="button"
+        [disabled]="measuring() || (measurement.tableOnly && cards())"
+        (click)="run(measurement.id)"
+      >
         {{ measurement.label }}
       </button>
     }
@@ -34,6 +47,8 @@
 <wj-grid
   #grid
   class="grid"
+  [class.phone]="phone()"
+  [cardBelow]="cardBelow()"
   [ariaLabel]="title()"
   [columns]="columns()"
   [rows]="rows()"

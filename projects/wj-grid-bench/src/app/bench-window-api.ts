@@ -1,15 +1,16 @@
 import { Injector, WritableSignal } from '@angular/core';
-import { WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
+import { WjGridColumn, WjGridLayout, WjGridSortKey } from '@wojciechjablonski/grid';
 
 import type { BenchApi, ScrollCost } from './bench-api';
-import { GridMeasure, MeasureRow, MeasureSizing, afterPaint } from './grid-measure';
+import { GridMeasure, MeasureRow, MeasureSizing, afterPaint, collectGarbage } from './grid-measure';
 import { SHUFFLE_SEED, shuffle } from './shuffle';
+import { SwitchTarget, sampleSwitch } from './switch-sample';
 
 /** The rows of the scrolled rowgroup: the data rows, without pinned rows (#270). */
 const DATA_ROW = '.sizer > [role=row]';
 
 /** What the window API drives on the bench page: its grid inputs and the grid element. */
-export interface BenchTarget {
+export interface BenchTarget extends SwitchTarget {
   readonly columns: WritableSignal<readonly WjGridColumn<MeasureRow>[]>;
   readonly rows: WritableSignal<readonly MeasureRow[]>;
   readonly sort: WritableSignal<readonly WjGridSortKey[]>;
@@ -17,7 +18,8 @@ export interface BenchTarget {
   readonly visibility: WritableSignal<Readonly<Record<string, boolean>>>;
   readonly pinned: WritableSignal<boolean>;
   readonly tallRows: WritableSignal<boolean>;
-  readonly grid: () => HTMLElement;
+  /** Whether the grid is as narrow as a phone (#328). */
+  readonly phone: WritableSignal<boolean>;
 }
 
 interface LoadedData {
@@ -29,11 +31,6 @@ interface LoadedData {
 interface Needs {
   readonly data?: boolean;
   readonly prepared?: boolean;
-}
-
-/** Collects garbage where Chromium runs with `--expose-gc` (D7); elsewhere does nothing. */
-function collectGarbage(): void {
-  (globalThis as { gc?: () => void }).gc?.();
 }
 
 /** The text of the first data row of `grid`, by `aria-rowindex`; empty without data rows. */
@@ -63,7 +60,12 @@ export class BenchWindowApi implements BenchApi {
     private readonly injector: Injector,
   ) {}
 
-  load(rows: number, columns: number, sizing: MeasureSizing): Promise<void> {
+  load(
+    rows: number,
+    columns: number,
+    sizing: MeasureSizing,
+    layout: WjGridLayout = 'table',
+  ): Promise<void> {
     return this.call({}, async () => {
       const generated = this.measure.generate(rows, columns, sizing);
       const data = { columns: generated.columns, rows: shuffle(generated.rows, SHUFFLE_SEED) };
@@ -77,6 +79,8 @@ export class BenchWindowApi implements BenchApi {
         target.visibility.set({});
         target.pinned.set(false);
         target.tallRows.set(false);
+        target.phone.set(sizing === 'phone');
+        target.cards.set(layout === 'cards');
         this.scrollToStart();
       });
     });
@@ -116,8 +120,21 @@ export class BenchWindowApi implements BenchApi {
     });
   }
 
+  switchLayout(to: WjGridLayout): Promise<number> {
+    return this.call({ data: true }, () =>
+      sampleSwitch(this.target, to, this.measure, this.injector),
+    );
+  }
+
   prepareScroll(): Promise<void> {
     return this.call({ data: true }, async () => {
+      if (this.target.cards()) {
+        // The grid forgets the heights it measured when its layout changes. From the start, or it
+        // would measure the cards around the last scroll position, which the timed scroll reaches.
+        await this.settle(() => this.scrollToStart());
+        await this.settle(() => this.target.cards.set(false));
+        await this.settle(() => this.target.cards.set(true));
+      }
       await this.settle(() => this.scrollToStart());
       collectGarbage();
       await afterPaint();

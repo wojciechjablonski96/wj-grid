@@ -112,10 +112,13 @@ function sortProbe(key, columnId, direction, accented = false) {
   return timedProbe(key, 'sort', [{ columnId, direction }, accented]);
 }
 
-/** One scroll sample along `axis` gives both its task time per step and its longest frame (D4). */
-function scrollProbe(axis) {
-  const taskKey = `scroll.${axis}.taskPerStep`;
-  const frameKey = `scroll.${axis}.longestFrame`;
+/**
+ * One scroll sample along `axis` gives both its task time per step and its longest frame (D4).
+ * The keys start with `prefix`: `scroll` for a table, `cards` for cards (#328).
+ */
+function scrollProbe(axis, prefix = 'scroll') {
+  const taskKey = `${prefix}.${axis}.taskPerStep`;
+  const frameKey = `${prefix}.${axis}.longestFrame`;
   return {
     keys: [taskKey, frameKey],
     async sample(session) {
@@ -147,6 +150,14 @@ const GROUPS = [
     ],
   },
   { load: [ROWS, 30, 'fixed'], probes: [scrollProbe('block'), scrollProbe('inline')] },
+  { load: [ROWS, 8, 'phone', 'cards'], probes: [scrollProbe('block', 'cards')] },
+  {
+    load: [ROWS, 8, 'phone'],
+    probes: [
+      timedProbe('switch.toCards', 'switchLayout', ['cards']),
+      timedProbe('switch.toTable', 'switchLayout', ['table']),
+    ],
+  },
 ];
 
 const MEASUREMENT_KEYS = GROUPS.flatMap((group) => group.probes.flatMap((probe) => probe.keys));

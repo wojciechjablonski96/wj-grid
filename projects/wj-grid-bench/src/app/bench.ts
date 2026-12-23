@@ -16,19 +16,23 @@ import { WjGrid, WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
 import { BenchWindowApi } from './bench-window-api';
 import { FrameStats, GridMeasure, MeasureRow, MeasureSizing } from './grid-measure';
 import { SHUFFLE_SEED, shuffle } from './shuffle';
+import { sampleSwitch } from './switch-sample';
 
 /** The rows of every data set: 50,000, the size the #258 requirement names. Specs pass fewer. */
 export const BENCH_ROW_COUNT = new InjectionToken<number>('BENCH_ROW_COUNT', {
   factory: () => 50_000,
 });
 
-/** The columns of each sizing: 30, except the flexible set (#264) and the wide set (#267). */
-const COLUMN_COUNTS: Partial<Record<MeasureSizing, number>> = { flexible: 8, wide: 100 };
+/** The columns of each sizing: 30, except the flexible (#264), wide (#267) and phone (#328) sets. */
+const COLUMN_COUNTS: Partial<Record<MeasureSizing, number>> = { flexible: 8, wide: 100, phone: 8 };
+
+/** A `cardBelow` above any window, in rem: the grid always shows cards. */
+const ALWAYS_CARDS = 1000;
 
 /** Warm-up run first, then the runs the median is taken from. */
 const MEDIAN_RUNS = 6;
 
-type Measurement = 'scroll' | 'sort' | 'drag' | 'columns' | 'alignment' | 'sideways';
+type Measurement = 'scroll' | 'sort' | 'drag' | 'columns' | 'alignment' | 'sideways' | 'switch';
 type DataSet = ReturnType<GridMeasure['generate']>;
 
 const ms = (value: number): string => value.toFixed(1);
@@ -71,14 +75,21 @@ export class Bench {
     { id: 'flexible', label: 'Flexible widths' },
     { id: 'wrapped', label: 'Wrapped text' },
     { id: 'wide', label: '100 columns' },
+    { id: 'phone', label: 'Phone width' },
   ];
-  protected readonly measurements: readonly { id: Measurement; label: string }[] = [
+  protected readonly measurements: readonly {
+    id: Measurement;
+    label: string;
+    /** Whether it needs the header, which cards do not have (#328). */
+    tableOnly?: boolean;
+  }[] = [
     { id: 'scroll', label: 'Measure' },
     { id: 'sort', label: 'Measure sorting' },
-    { id: 'drag', label: 'Measure dragging' },
+    { id: 'drag', label: 'Measure dragging', tableOnly: true },
     { id: 'columns', label: 'Measure move and hide' },
-    { id: 'alignment', label: 'Measure column geometry' },
-    { id: 'sideways', label: 'Measure sideways' },
+    { id: 'alignment', label: 'Measure column geometry', tableOnly: true },
+    { id: 'sideways', label: 'Measure sideways', tableOnly: true },
+    { id: 'switch', label: 'Measure switching layout' },
   ];
 
   protected readonly sizing = signal<MeasureSizing>('fixed');
@@ -91,6 +102,11 @@ export class Bench {
   protected readonly pinned = signal(false);
   /** Every fifth row 4.5 rem tall (#268): rows of given heights, at any density. */
   protected readonly tallRows = signal(false);
+  /** Cards instead of a table (#328). */
+  protected readonly cards = signal(false);
+  protected readonly cardBelow = computed(() => (this.cards() ? ALWAYS_CARDS : undefined));
+  /** The grid at the width of a phone, 22.5 rem, for the `phone` set (#328). */
+  protected readonly phone = signal(false);
 
   protected readonly columns = signal<readonly WjGridColumn<MeasureRow>[]>([]);
   protected readonly rows = signal<readonly MeasureRow[]>([]);
@@ -114,6 +130,7 @@ export class Bench {
     columns: () => this.measureColumns(),
     alignment: () => this.measureAlignment(),
     sideways: () => this.measureSideways(),
+    switch: () => this.measureSwitch(),
   };
 
   /** Exposes the measurement functions to the driver as `window.wjGridBench` (#271). */
@@ -131,6 +148,8 @@ export class Bench {
         visibility: this.visibility,
         pinned: this.pinned,
         tallRows: this.tallRows,
+        cards: this.cards,
+        phone: this.phone,
         grid: () => this.gridElement(),
       },
       this.measure,
@@ -140,7 +159,9 @@ export class Bench {
   }
 
   protected changeSizing(event: Event): void {
-    this.sizing.set((event.target as HTMLSelectElement).value as MeasureSizing);
+    const sizing = (event.target as HTMLSelectElement).value as MeasureSizing;
+    this.sizing.set(sizing);
+    this.phone.set(sizing === 'phone');
   }
 
   protected changePinned(event: Event): void {
@@ -149,6 +170,10 @@ export class Bench {
 
   protected changeTallRows(event: Event): void {
     this.tallRows.set((event.target as HTMLInputElement).checked);
+  }
+
+  protected changeCards(event: Event): void {
+    this.cards.set((event.target as HTMLInputElement).checked);
   }
 
   /** Runs one measurement, then shows its result and logs it. */
@@ -331,6 +356,27 @@ export class Bench {
       `${percent(at50.dropped)} %, frames with a gap ${uncoveredAt50}; at 200 px per frame ` +
       `p95 ${ms(at200.p95)} ms, dropped frames ${percent(at200.dropped)} %, frames with a gap ` +
       `${uncoveredAt200} · ${this.measure.dataCellCount(grid)} cells in the data rows`
+    );
+  }
+
+  /** Switching between table and cards (#328), halfway down the rows, each way. */
+  private async measureSwitch(): Promise<string> {
+    await this.showData();
+    const wasCards = this.cards();
+    const target = { cards: this.cards, grid: () => this.gridElement() };
+    const toCards: number[] = [];
+    const toTable: number[] = [];
+    try {
+      for (let run = 0; run < MEDIAN_RUNS; run++) {
+        toCards.push(await sampleSwitch(target, 'cards', this.measure, this.injector));
+        toTable.push(await sampleSwitch(target, 'table', this.measure, this.injector));
+      }
+    } finally {
+      this.cards.set(wasCards);
+    }
+    return (
+      `Switching layout (median of 5): to cards ${median(toCards)} ms · ` +
+      `to table ${median(toTable)} ms`
     );
   }
 

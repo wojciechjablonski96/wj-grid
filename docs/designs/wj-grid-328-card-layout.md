@@ -944,7 +944,7 @@ In card layout only; table layout keeps today's rules:
 | PR 2 is too large to review | Medium | PR 1 takes the logic; PR 2's file table is complete | PR 2's diff, specs excluded, under 1500 lines; above that, D7's description and the chooser reasons move to a PR 2b |
 | A column hidden by `hideBelow` now shows in the card | Low | Intended (D5); noted in the README | a spec: the card shows it |
 | One table frame before the cards | Low | The first measure reads the width (D1) | a spec: cards after the first `afterNextRender` |
-| Measured cards or a switch are slow | Low | The same observer as #268; benchmark in PR 3 | with 10 000 cards, the scroll frame time and the switch time within the budgets #271 sets for 10 000 table rows |
+| Measured cards or a switch are slow | Low | The same observer as #268; benchmark in PR 3 | with 50 000 rows, the `cards.*` and `switch.*` measurements of PR 3 under their bars |
 
 Security: the card and the default card render through Angular templates and interpolation
 only, with no `innerHTML`; nothing in this design reads or writes app data beyond the rows.
@@ -975,8 +975,8 @@ None. The row's type in a card template was settled in PR 2 by the optional type
 
 The follow-ups are separate issues:
 
-- `topUnstuck`: a top block taller than the viewport, in both layouts (D6);
-- a ready-made sort control (D7);
+- `topUnstuck` (#605): a top block taller than the viewport, in both layouts (D6);
+- a ready-made sort control (#606, D7);
 - the device check itself, if the project's owner decides to run it, and other virtual list
   options if it fails (D15).
 
@@ -1116,10 +1116,98 @@ The device check and its re-check were skipped (D15).
 
 ### PR 3: demo and quality bars
 
+Paths in this part are relative to `client/`.
+
 | File | Action | Steps |
 | :--- | :--- | :--- |
-| the `/dev/patterns` page | Modify | a card demo with a template (name, role, unit, status, actions) and a sort select shown in card layout; a second grid with the default card |
-| the benchmark app (#271) | Modify | scroll and switch timings with 10 000 cards |
+| `projects/rota/src/app/dev/patterns/cards-demo/cards-demo.{ts,html,scss,spec.ts}` | Create | the card demo below |
+| `projects/rota/src/app/dev/patterns/patterns.{ts,html}` | Modify | show `<app-cards-demo>` after the load-more grid |
+| `projects/rota/public/i18n/{en,it}.json` | Modify | the texts under `patterns.gridCards` |
+| `projects/rota/src/app/dev/patterns/README.md` | Modify | name the component |
+| `projects/wj-grid-bench/src/app/{bench-api,bench-window-api,bench,grid-measure}.ts`, `bench.{html,scss}`, their specs, `README.md` | Modify | the card layout and the switch, below |
+| `projects/wj-grid-bench/src/app/switch-sample.ts` | Create | one switch sample, for the API and the page |
+| `projects/wj-grid-bench/budgets.json` | Modify | the 4 new measurements, budgets `null` |
+| `scripts/bench-grid.mjs` | Modify | the 2 new groups, `scrollProbe`'s prefix |
+| `docs/designs/wj-grid-271-performance-benchmark.md` | Modify | D4 and § 2: the new groups, sizing and calls; D6: the rule, the JSON and the calibration note |
+
+**The demo** is a component of its own, `CardsDemo` (`app-cards-demo`): `patterns.ts` is long
+already, and one component is the example an app copies. It shows made-up people (name, role, unit,
+status, actions):
+
+- a width toggle, "Wide" (60 rem) and "Phone" (22.5 rem, 360 px), capped at the page. It sets the
+  width of a box around both grids, so both switch together;
+- a grid of 200 people that scrolls itself, with `cardBelow` 40, a `[wjGridCard]` template (the
+  name as its title, role and unit, status, the Edit and Delete buttons) and `[(sort)]`. Name, role
+  and status are sortable;
+- above it, only while its `layout()` is `'cards'`, a Material select bound to the same `sort`. Its
+  options are "Not sorted" and each sortable column in each direction, with values such as
+  `name:asc`. Its value is computed from `sort`: a sort by several keys, which the headers allow,
+  shows as a disabled "Several columns" option, present only then. The select never changes the
+  grid's width;
+- a grid of the first 6 people with `growWithRows`, `cardBelow` 40 and no template: the default
+  card, in the other scroll mode.
+
+The buttons write a message in a `role="status"` region and do nothing else, as in the page's
+first grid.
+
+**The benchmark** gains two groups, each `load`ed in a fresh page as in #271 (D4), on the 50 000
+rows of every data set, so the work that grows with the rows (the offsets, the keys) is in the
+time. Their set is a new sizing, `phone`: 8 columns, the first a row header, the second a `text`
+of one to three lines with `wrap: true`, so cards differ in height and the table measures its rows
+too; and the grid is 22.5 rem wide (360 px)
+in both layouts. The cards are default ones, so the library's own card is measured.
+
+| Group | `load` | Measurement | What is timed | Bar |
+| :--- | :--- | :--- | :--- | :--- |
+| `cards` | `50000, 8, 'phone', 'cards'` | `cards.block.taskPerStep` | as `scroll.block.taskPerStep` | 8 ms |
+| `cards` | same | `cards.block.longestFrame` | as `scroll.block.longestFrame` | 150 ms |
+| `switch` | `50000, 8, 'phone'` | `switch.toCards` | `cardBelow` written, halfway down the rows → settled end point | 200 ms |
+| `switch` | same | `switch.toTable` | the same, back to the table | 200 ms |
+
+- **The switch bar** is a ceiling set by #271's D4, as for `firstPaint.wrapped`, and takes the bar
+  of a first paint: a switch draws every row in view anew. The quality bars of `10-wj-grid.md` do
+  not change.
+- **The trigger is a write of `cardBelow`**, not of the grid's width. Both change `layout` through
+  the same computed (D1), and a width would add the wait for the browser's `ResizeObserver`.
+- **Each scroll sample measures cards not seen before.** The grid keeps the heights it measured
+  until the next epoch (D6), so scrolling the same cards again would measure none. In card layout
+  the untimed part, `prepareScroll`, first scrolls to the start, goes to the table and back, and
+  scrolls to the start again, settling after each: a switch starts a new epoch. Without the first
+  scroll, the switch would keep the last row in view (D12) and measure the cards around it, which
+  the timed scroll reaches at its end.
+- **A switch sample**, in this order: write the other layout and settle; then write `scrollTop` as
+  half of its range and settle, a second write because the switch sets the scroll itself (D12);
+  `gc()`, one rAF and message; start the clock, write `cardBelow`, wait for the settled end point.
+  It rejects with "no work measured" when `scrollTop` was 0 at the start, when no data row is
+  drawn at the end, or when the grid does not show the layout asked for (column headers exist in
+  table layout only, D3).
+- **Window API.** `load` takes a fourth argument, `layout: WjGridLayout = 'table'`.
+  `switchLayout(to: WjGridLayout): Promise<number>` takes one switch sample.
+- **Page state**, one for the API and the toolbar (#271, D9): two boolean signals of `Bench`,
+  passed in `BenchTarget`. `cards` gives `[cardBelow]` 1000 rem, above any window, or `undefined`;
+  `phone` gives the grid its width; `load` and the column-set select both set it to
+  `sizing === 'phone'`.
+- **The page** gains a "Phone width" option in the column sets, a "Cards" checkbox and a "Measure
+  switching layout" button: the median of 5 each way, through the same sample function as the API,
+  with "Cards" put back as it was. Dragging, column geometry and sideways need the header, so their
+  buttons are disabled while "Cards" is on.
+- **The driver:** `scrollProbe(axis, prefix = 'scroll')` names the `cards.block.*` keys;
+  `timedProbe` makes the two `switch` probes.
+- **Budgets** stay `null` until PR 3 of #271, which needs two calibration runs with the same
+  measurements. Its run A (2026-12-23) was taken before these four existed, so run A is dispatched
+  again once this PR is merged. #271's rule for first paint and sort (10 ms steps, a floor of
+  50 ms) covers `switch.*` too. The numbers of this PR's own run go into its description.
+
+**Specs:**
+
+- window API: `switchLayout` rejects before `load` and while another call runs; it gives a time in
+  both directions, twice in a row; `load` without a layout goes back to the table; `prepareScroll`
+  in cards ends in cards, at the top;
+- the `phone` set: its cards have different heights at 22.5 rem;
+- bench page: the three header buttons are disabled in cards; the switch button restores "Cards";
+- demo: the width toggle switches both grids; the select shows only in cards, writes `sort`, and
+  shows a sort made in the headers, one by several keys included; the card buttons write the
+  message.
 
 ## Verification Plan
 
@@ -1130,7 +1218,8 @@ The device check and its re-check were skipped (D15).
 | Unit specs of the pure functions (`layoutFor`, `nextCell`, `sectionPageTarget`, `recoverGroupFocus`, `recoverFocus`, `cardFocusAt`, `cardColumns`) and the card directive's type test | PR 1 | D2, D4, D5, D8, D9, D10 |
 | Unit specs of `RowLayout`, `RowMeasure`, `GridView`, `GridFocus`, the ports, the intl texts, the registration order, the dev warnings and the cell tooltip | PR 2 | D1, D5, D6, D8, D9, D11, D12 |
 | Component specs in `wj-grid-cards*.spec.ts`, by the groups listed under PR 2 | PR 2 | D1 to D14 |
-| Benchmark: scroll and switch with 10 000 cards, within the budgets #271 sets for 10 000 table rows | PR 3 | D6, D12 |
+| Benchmark: `cards.*` and `switch.*` with 50 000 rows, reported against their bars, gated once #271 calibrates them | PR 3 | D6, D12 |
+| Specs of the demo component, the window API and the bench page | PR 3 | D1, D4, D12 |
 | `npm run lint`, `npm test`, the API report and the style budget | every PR | — |
 
 ### Device check
@@ -1144,3 +1233,7 @@ Before PR 3 merges: 360, 840 and 1280 px; keyboard; screen readers (NVDA with Fi
 VoiceOver on macOS; VoiceOver on iOS and TalkBack only if the project's owner decides to run them
 then, as they were skipped for PR 2, D15); light, dark and forced colours; 200 % font
 size; EN and IT; a grid that scrolls itself and one with `growWithRows`.
+
+State on 2026-12-23: all done in Chromium but the screen readers. NVDA with Firefox and VoiceOver on
+macOS were not run; #328 stays open for them. PR 3 merges without them, as it changes only the
+development page and the benchmark.

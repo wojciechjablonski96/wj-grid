@@ -21,10 +21,11 @@ export interface FrameStats {
  * How the measure columns are sized: all `width: 8`, the flexible set of #264 (`flex` 1 and 2,
  * a `minWidth`, a `maxWidth`, a fixed width and a pinned first column), all `width: 8` with a
  * first column that wraps text of one to three lines, so rows take their content's height (#268),
- * or the wide set of #267: widths of 6 to 12 rem, the first column pinned at the start, the last
- * at the end, the second a row header.
+ * the wide set of #267: widths of 6 to 12 rem, the first column pinned at the start, the last at
+ * the end, the second a row header, or the phone set of #328: the first column a row header, the
+ * second a wrapping text of one to three lines, so cards differ in height.
  */
-export type MeasureSizing = 'fixed' | 'flexible' | 'wrapped' | 'wide';
+export type MeasureSizing = 'fixed' | 'flexible' | 'wrapped' | 'wide' | 'phone';
 
 /** How a scroll measure moves: along which axis, how many px per frame, and for how long. */
 export interface ScrollOptions {
@@ -68,6 +69,9 @@ function cell(i: number, j: number): string | number | boolean {
 function wrappedText(i: number): string {
   return Array.from({ length: 1 + (i % 3) * 3 }, (_, k) => WORDS[(i + k) % WORDS.length]).join(' ');
 }
+
+/** The column that holds `wrappedText`, in the sets that have one. */
+const WRAPPED_COLUMNS: Partial<Record<MeasureSizing, number>> = { wrapped: 0, phone: 1 };
 
 /** The sizing of column `j` in the flexible set: the first is pinned, the others cycle. */
 function flexibleSizing(j: number): Partial<WjGridColumn<MeasureRow>> {
@@ -117,6 +121,8 @@ function sizingOf(
       return flexibleSizing(j);
     case 'wide':
       return wideSizing(j, count);
+    case 'phone':
+      return { width: 8, rowHeader: j === 0 || undefined, wrap: j === 1 || undefined };
     default:
       return {
         width: 8,
@@ -253,6 +259,11 @@ export function afterPaint(): Promise<number> {
   );
 }
 
+/** Collects garbage where Chromium runs with `--expose-gc` (D7); elsewhere does nothing. */
+export function collectGarbage(): void {
+  (globalThis as { gc?: () => void }).gc?.();
+}
+
 /** How many frames in a row may still render before `timeToRender` gives up (D4). */
 const SETTLE_FRAMES = 10;
 
@@ -292,11 +303,11 @@ export class GridMeasure {
     cols: number,
     sizing: MeasureSizing = 'fixed',
   ): { rows: MeasureRow[]; columns: WjGridColumn<MeasureRow>[] } {
-    const wrapped = sizing === 'wrapped';
+    const wrappedColumn = WRAPPED_COLUMNS[sizing];
     const columns = Array.from({ length: cols }, (_, j): WjGridColumn<MeasureRow> => ({
       id: `c${j}`,
       header: String(j + 1),
-      type: TYPES[j % TYPES.length],
+      type: j === wrappedColumn ? 'text' : TYPES[j % TYPES.length],
       value: (row) => row.cells[j],
       sortable: true,
       // The first column resizes, for the drag measurement (#261).
@@ -306,7 +317,7 @@ export class GridMeasure {
     const data = Array.from({ length: rows }, (_, i) => ({
       id: i,
       cells: Array.from({ length: cols }, (_, j) =>
-        wrapped && j === 0 ? wrappedText(i) : cell(i, j),
+        j === wrappedColumn ? wrappedText(i) : cell(i, j),
       ),
     }));
     return { rows: data, columns };
