@@ -411,11 +411,25 @@ export class GridView<T> implements ViewMetrics {
     this.pinnedHeight(this.inputs.counts().bottom, this.inputs.measuredBottomRows()),
   );
 
+  /** The height of the top block in rem, whether it sticks or not: the header and the top rows. */
+  private readonly fullTopBlock = computed(() => this.headerBlockHeight() + this.topRowsHeight());
+
   /**
-   * What stays at the top while the data rows scroll, in rem: the header rows and the top rows.
-   * The scroll padding at the top, so a row scrolled into view is never under it.
+   * The top block scrolls away with the data instead of sticking: it leaves less than one row of
+   * the density in the box that scrolls (#605, D1). As `bottomUnstuck`, which gives way first.
    */
-  readonly topBlockHeight = computed(() => this.headerBlockHeight() + this.topRowsHeight());
+  readonly topUnstuck = computed(() => {
+    const viewport = this.inputs.viewportHeight();
+    const block = this.fullTopBlock();
+    const needed = block + this.inputs.rowBase();
+    return !this.inputs.growWithRows() && viewport > 0 && block > 0 && needed > viewport;
+  });
+
+  /** What stays at the top while the data rows scroll, in rem: the top block, if it sticks. */
+  readonly topBlockHeight = computed(() => (this.topUnstuck() ? 0 : this.fullTopBlock()));
+
+  /** How much further down the data start, in rem, for a top block that does not cover them. */
+  readonly bodyStart = computed(() => (this.topUnstuck() ? this.fullTopBlock() : 0));
 
   /**
    * The bottom rows follow the data instead of sticking: the header block, the top rows, the
@@ -426,7 +440,7 @@ export class GridView<T> implements ViewMetrics {
   readonly bottomUnstuck = computed(() => {
     const viewport = this.inputs.viewportHeight();
     const bottom = this.bottomRowsHeight();
-    const needed = this.headerBlockHeight() + this.topRowsHeight() + bottom + this.inputs.rowBase();
+    const needed = this.fullTopBlock() + bottom + this.inputs.rowBase();
     return !this.inputs.growWithRows() && viewport > 0 && bottom > 0 && needed > viewport;
   });
 
@@ -587,8 +601,8 @@ export class GridView<T> implements ViewMetrics {
 
   /**
    * Whether logical row `row` stays in view while the data rows scroll (#270, D9): the header
-   * rows and the top rows, and the bottom rows unless they follow the data (D11). Nothing sticks
-   * when the grid grows with its rows.
+   * rows and the top rows, and the bottom rows, unless they scroll with the data (D11, #605).
+   * Nothing sticks when the grid grows with its rows.
    */
   inStuckRow(row: number): boolean {
     if (this.inputs.growWithRows()) {
@@ -597,7 +611,7 @@ export class GridView<T> implements ViewMetrics {
     switch (placeOf(row, this.inputs.counts()).section) {
       case 'header':
       case 'top':
-        return true;
+        return !this.topUnstuck();
       case 'bottom':
         return !this.bottomUnstuck();
       case 'data':

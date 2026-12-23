@@ -1,8 +1,8 @@
 /**
  * The row a measure keeps in place (#268, D8 and D13): pure functions over where rows sit, in rem
  * and in body coordinates, where 0 is the top of the first row. The body in view runs from
- * `scrollTop` for `page` rem: the height of the box that scrolls, less the blocks that stick
- * above and below the data rows.
+ * `scrollTop`, negative above the first row, for `page` rem: the height of the box that scrolls,
+ * less the blocks that stick above and below the data rows.
  */
 
 /** Below this, two offsets in rem are equal: a sum of heights converted from pixels drifts. */
@@ -51,7 +51,8 @@ export function anchorOf(
 /**
  * The scroll position after a measure: moved by as much as the anchor moved, so it stays where
  * it was in view. The active row that was all in view shows its bottom too, but never its top
- * under the header (D13).
+ * under the header (D13). Negative above the first row, where a top block that does not stick is
+ * in view (#605).
  */
 export function scrollAfter(
   placement: AnchorPlacement,
@@ -65,5 +66,5 @@ export function scrollAfter(
     const bottom = placement.offsetOf(anchor.index + 1);
     next = Math.min(Math.max(next, bottom - page), top);
   }
-  return Math.max(0, next);
+  return next;
 }

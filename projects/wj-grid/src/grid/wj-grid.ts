@@ -79,6 +79,7 @@ import { GridSorting } from '../features/sorting/grid-sorting';
 import { GroupCollapsing } from '../features/collapsing/group-collapsing';
 import { identityOf } from '../core/logic/header-target';
 import { ColumnWindow } from './column-window';
+import { DataScroll } from './data-scroll';
 
 /** How much room a row takes: the row height is fixed per density. */
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
@@ -182,6 +183,7 @@ let nextGridId = 0;
     '[class.content-rows]': "rowLayout.mode() === 'content'",
     // As tall as its rows: the page scrolls, not the grid (#268, D9).
     '[class.grow-with-rows]': 'growWithRows()',
+    '[class.top-unstuck]': 'topUnstuck()',
     '[class.bottom-unstuck]': 'bottomUnstuck()',
     // Keeps a revealed cell clear of the stuck blocks: the header and top rows, the bottom rows
     // (WCAG 2.4.11).
@@ -227,6 +229,8 @@ export class WjGrid<T = unknown> implements OnInit {
    * the previous period. Drawn with the same columns, in this order, never sorted, and only while
    * the grid has data rows. Keep them few: they are always rendered and take height from the data
    * rows. Give them keys with `rowId`, so a focused cell stays when the list is replaced.
+   * On a grid too low for the header, these rows and one data row, the header and these rows
+   * scroll with the data instead, and the host has the class `top-unstuck`.
    */
   readonly pinnedTopRows = input<readonly T[] | Signal<readonly T[]>>([]);
 
@@ -549,6 +553,15 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The height of the box that scrolls, in rem. */
   private readonly viewportRem = computed(() => this.viewportHeight() / this.rootFontSize());
 
+  /** The scroll position in the data rows, whether the top block sticks or not (#605). */
+  private readonly dataScroll = new DataScroll({
+    host: this.host,
+    injector: this.injector,
+    scrollTop: this.scrollTop,
+    bodyStart: (): number => this.view.bodyStart() * this.rootFontSize(),
+    scrolled: () => this.onScroll(),
+  });
+
   /** Where each row sits, and the rows in view (#268). */
   protected readonly rowLayout = new RowLayout<T>({
     items: this.rowModel.items,
@@ -563,7 +576,7 @@ export class WjGrid<T = unknown> implements OnInit {
       () => CARD_GUESS.padding + CARD_GUESS.column * this.columnModel.cardColumns().length,
     ),
     rowMinHeight: this.rowMinHeight,
-    scrollTop: computed(() => this.scrollTop() / this.rootFontSize()),
+    scrollTop: computed(() => this.dataScroll.top() / this.rootFontSize()),
     viewportHeight: this.viewportRem,
     growWithRows: this.growWithRows,
   });
@@ -878,6 +891,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly headerHeight = this.view.headerHeight;
   /** The number of header rows, for the ARIA row indexes. */
   protected readonly headerRowCount = this.view.headerRowCount;
+  /** The header rows and the top rows scroll with the data on a low grid (#605). */
+  protected readonly topUnstuck = this.view.topUnstuck;
   /** The header rows and the top rows, in rem: the scroll padding at the top (#270). */
   protected readonly topBlockHeight = this.view.topBlockHeight;
   /** The bottom rows, in rem: the scroll padding at the bottom (#270). */
@@ -894,6 +909,7 @@ export class WjGrid<T = unknown> implements OnInit {
     layout: this.rowLayout,
     rootFontSize: this.rootFontSize,
     bodyHeight: () => this.view.bodyInView(),
+    dataScroll: this.dataScroll,
     activeIndex: () => {
       const active = this.focus.active();
       return active?.kind === 'cell' ? dataIndexOf(active.place, this.rowModel.counts()) : -1;
@@ -910,7 +926,7 @@ export class WjGrid<T = unknown> implements OnInit {
     counts: this.rowModel.counts,
     rootFontSize: this.rootFontSize,
     growWithRows: this.growWithRows,
-    scrollTop: this.scrollTop,
+    dataScroll: this.dataScroll,
     gestures: this.gestures,
     headerMenu: this.menu,
     focus: this.focus,
@@ -999,6 +1015,15 @@ export class WjGrid<T = unknown> implements OnInit {
         viewportHeight: this.viewportHeight(),
       };
       untracked(() => this.layoutSwitch.rowsChange(rows));
+    });
+
+    // The top block sticks, or no longer does: after the layout switch, which reads the position
+    // as drawn and may set another one. The height tells when a hidden grid is shown again.
+    effect(() => {
+      this.view.bodyStart();
+      this.rootFontSize();
+      this.viewportHeight();
+      untracked(() => this.dataScroll.bodyStartChanges());
     });
 
     // Focus follows the active cell after each render that changes the DOM under it.

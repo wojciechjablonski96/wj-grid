@@ -50,19 +50,26 @@ async function setUpTable(configure: (host: CardsHost) => void = () => undefined
   });
 }
 
-/** The bottom of what sticks at the top of a grid that scrolls itself, in px. */
+/** The bottom of what sticks at the top of a grid that scrolls itself, in px, or its top edge. */
 function line(): number {
-  return gridElement().querySelector('.stuck-top')!.getBoundingClientRect().bottom;
+  const grid = gridElement();
+  const block = grid.querySelector('.stuck-top')!;
+  return isUnstuck() ? grid.getBoundingClientRect().top : block.getBoundingClientRect().bottom;
+}
+
+/** The top block scrolls with the data (#605). */
+function isUnstuck(): boolean {
+  return gridElement().classList.contains('top-unstuck');
 }
 
 function topOf(id: number): number {
   return memberCell(id).parentElement!.getBoundingClientRect().top;
 }
 
-/** The first member whose row is not all scrolled past the line. */
+/** The first member whose row is not all scrolled past the line; the browser scrolls whole pixels. */
 function firstInView(): number {
   const rows = gridElement().querySelectorAll<HTMLElement>('.sizer > .row:not(.detached)');
-  const first = Array.from(rows).find((row) => row.getBoundingClientRect().bottom > line() + 0.5)!;
+  const first = Array.from(rows).find((row) => row.getBoundingClientRect().bottom > line() + 1)!;
   return Number(/member-(\d+)/.exec(first.className)![1]);
 }
 
@@ -433,5 +440,127 @@ describe('WjGrid cards: the column chooser (#328, D5, D12)', () => {
     expect(dialog()!.textContent).not.toContain('not enough space');
     expect(findMemberCell(0)!.textContent).toContain('Notes');
     expect(cards().length).toBeGreaterThan(0);
+  });
+});
+
+/* A pinned card as tall as a low grid, over rows of the base height (#605, D8). */
+describe('WjGrid cards: a switch where the top block no longer sticks (#605)', () => {
+  const PINNED = { id: 1000, name: 'Target', role: 'Goal', notes: 'pinned words '.repeat(30) };
+
+  function lowTable(configure: (host: CardsHost) => void = () => undefined) {
+    return setUpTable((h) => {
+      h.height.set(14);
+      h.top.set([PINNED]);
+      configure(h);
+    });
+  }
+
+  it('keeps the first row in view, to the cards and back', async () => {
+    const host = await lowTable();
+    expect(isUnstuck()).toBe(false);
+    await scrollTo(80 * 2.5 * REM);
+    const first = firstInView();
+
+    // More than once: a pixel lost on each switch would add up.
+    for (let i = 0; i < 3; i++) {
+      await toCards(host);
+      expect(isUnstuck()).toBe(true);
+      expect(firstInView()).toBe(first);
+      expect(Math.abs(topOf(first) - line())).toBeLessThan(1);
+
+      await toTable(host);
+      expect(isUnstuck()).toBe(false);
+      expect(firstInView()).toBe(first);
+      expect(Math.abs(topOf(first) - line())).toBeLessThan(1);
+    }
+  });
+
+  it('keeps the active card in view', async () => {
+    const host = await lowTable();
+    await scrollTo(80 * 2.5 * REM);
+    memberCell(81).focus();
+    await measured();
+
+    await toCards(host);
+    expect(active()).toBe(memberCell(81));
+    expect(topOf(81)).toBeGreaterThanOrEqual(line() - 1);
+    expect(topOf(81)).toBeLessThan(gridElement().getBoundingClientRect().bottom);
+  });
+
+  it('moves focus from a header to the first pinned card when no row is in view', async () => {
+    const host = await lowTable((h) => {
+      h.height.set(10);
+      h.top.set([
+        PINNED,
+        { ...PINNED, id: 1001 },
+        { ...PINNED, id: 1002 },
+        { ...PINNED, id: 1003 },
+      ]);
+    });
+    expect(isUnstuck()).toBe(true);
+    expect(topOf(0)).toBeGreaterThan(gridElement().getBoundingClientRect().bottom);
+    headerCell('Name').focus();
+
+    await toCards(host);
+    expect(active()).toBe(memberCell(PINNED.id));
+    expect(gridElement().scrollTop).toBe(0);
+  });
+
+  it('stays at the start, with the pinned card in view', async () => {
+    const host = await lowTable();
+    await toCards(host);
+    expect(isUnstuck()).toBe(true);
+    expect(gridElement().scrollTop).toBe(0);
+
+    await toTable(host);
+    expect(gridElement().scrollTop).toBe(0);
+  });
+
+  it('shows the focused pinned card, not the row in view', async () => {
+    const host = await lowTable();
+    memberCell(PINNED.id).focus();
+    await scrollTo(80 * 2.5 * REM);
+
+    await toCards(host);
+    const card = memberCell(PINNED.id).getBoundingClientRect();
+    const box = gridElement().getBoundingClientRect();
+    expect(active()).toBe(memberCell(PINNED.id));
+    expect(card.bottom).toBeGreaterThan(box.top + REM);
+    expect(card.top).toBeLessThan(box.bottom - REM);
+  });
+
+  it.each([
+    ['their measured heights', undefined],
+    ['their least heights', () => 14],
+  ])('opens as cards at its start when %s fill the grid', async (_, minHeight) => {
+    await setUpCards((h) => {
+      h.rows.set(members(50));
+      h.top.set([PINNED]);
+      h.height.set(10);
+      h.rowMinHeight.set(minHeight && ((row) => (row.id === PINNED.id ? minHeight() : 3)));
+    });
+    expect(isUnstuck()).toBe(true);
+    expect(gridElement().scrollTop).toBe(0);
+  });
+
+  it('is where it was when a hidden grid is shown again', async () => {
+    const host = await setUpCards((h) => {
+      h.rows.set(members(50));
+      h.top.set([PINNED]);
+      h.height.set(10);
+    });
+    await scrollTo(1500);
+    const first = firstInView();
+    const top = gridElement().scrollTop;
+
+    host.hidden.set(true);
+    await measured();
+    host.hidden.set(false);
+    await measured();
+    // Chromium may restore the position or start again; the grid must not add the block to it.
+    expect([0, top]).toContain(Math.round(gridElement().scrollTop));
+    if (gridElement().scrollTop > 0) {
+      expect(firstInView()).toBe(first);
+    }
   });
 });

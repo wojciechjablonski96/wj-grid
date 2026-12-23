@@ -48,8 +48,8 @@ describe('scrollAfter (#268, D8 and D13)', () => {
     expect(scrollAfter(placement([...TEN.slice(0, 9), 20]), anchor, 12, 8)).toBe(18);
   });
 
-  it('never goes above the first row', () => {
+  it('may go above the first row, where the caller stops it (#605)', () => {
     const anchor = { index: 0, top: 4, whole: false };
-    expect(scrollAfter(placement(TEN), anchor, 1, 8)).toBe(0);
+    expect(scrollAfter(placement(TEN), anchor, 1, 8)).toBe(-3);
   });
 });

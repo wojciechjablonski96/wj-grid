@@ -283,7 +283,9 @@ code, text or option names come from another grid.
   bottom rows follow the last data row, as on a grid whose data rows are short. The top block
   keeps sticking, so the body keeps its offset and nothing else changes. One switch keeps one
   layout per grid size; a block's height does not depend on whether it sticks, so the switch,
-  `bottomUnstuck` (§ 6), cannot oscillate.
+  `bottomUnstuck` (§ 6), cannot oscillate. Since
+  [#605](./wj-grid-605-top-unstuck.md) the top block stops sticking too, on a grid that it leaves
+  less than one base row.
 
 ## Critical User Journeys (CUJs)
 
@@ -971,9 +973,10 @@ the same.
 - **D11 unsticking both pinned blocks.** It keeps one more data row in view on short grids, but
   top rows in the flow shift the body by their height: `RowLayout` and `RowMeasure` would read
   and write an offset scroll, and the header would need its sticky rules back through
-  `display: contents`. Rejected by author for D11.
+  `display: contents`. Rejected by author for D11;
+  #605 does it, in a second stage, for grids where the top block alone leaves no room.
 - **D11 in two stages** (the bottom block first, then the top rows). The same offset cost as
-  above, plus a third layout. Rejected by author.
+  above, plus a third layout. Rejected by author, then taken up by #605 with the whole top block.
 - **Old keys from `linkedSignal`'s previous value instead of `CellFocus.place`.** It keeps
   `CellFocus` as it is, but recovery would depend on the previous keys as well as the active
   cell. Rejected by author for D5: recovery stays a pure function of the active cell and the

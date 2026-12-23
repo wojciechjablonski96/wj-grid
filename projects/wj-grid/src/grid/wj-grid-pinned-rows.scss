@@ -40,6 +40,11 @@
     z-index: auto;
   }
 
+  // A top block that leaves less than one row scrolls away with the data (#605).
+  :host(.top-unstuck) .stuck-top {
+    position: relative;
+  }
+
   // Focus the browser moves (a click, Tab into the grid, the app's own `.focus()`) scrolls a
   // focused element into view outside the scroll padding, which the stuck blocks fill. A margin as
   // deep as the padding puts their cells and widgets in view where they stand (D9). The host binds

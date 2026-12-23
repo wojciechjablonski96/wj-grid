@@ -442,7 +442,11 @@ handle the keys inside their own popovers. The specs marked
   stuck blocks take a negative `scroll-margin` as deep as the padding, so focus the browser moves
   (a click, Tab into the grid) does not scroll either. Ctrl+Home shows the top of the data,
   Ctrl+End its end. In a host too short for both blocks and one base row, the host class
-  `bottom-unstuck` lets the bottom rows follow the data rows instead of sticking (D11).
+  `bottom-unstuck` lets the bottom rows follow the data rows instead of sticking (D11). In a host
+  too low for the header, the top rows and one base row, `top-unstuck` lets the whole top block
+  scroll away with the data (#605): the data then start `GridView.bodyStart` further down, and
+  `DataScroll` (`grid/data-scroll.ts`) alone turns the host's `scrollTop` into the position in the
+  data rows and back. The row in view stays when the block sticks or no longer does.
 - Pinned rows (#270) take the columns, the column window, the cell templates, `rowClass` (with
   their index in their own section) and `cellClass` of the data rows, are never sorted, never
   striped, and are drawn only while the grid has data rows (not empty, loading or in error).

@@ -960,6 +960,10 @@ function shortGrid(height: number) {
   };
 }
 
+function topUnstuck(): boolean {
+  return grid.classList.contains('top-unstuck');
+}
+
 function bottomUnstuck(): boolean {
   return grid.classList.contains('bottom-unstuck');
 }
@@ -1019,8 +1023,12 @@ describe('WjGrid pinned rows: short grids (#270, D11, CUJ 4)', () => {
   });
 
   it('paints the top block over the bottom rows scrolled under it (§ 5)', async () => {
-    // Lower than the three blocks: scrolled to the end, the bottom row is under the top row.
-    await setUp(shortGrid(6));
+    // Bottom rows taller than what the top block leaves: at the end, one is under the top row.
+    await setUp((h) => {
+      shortGrid(8)(h);
+      h.bottom.set([total(-3, 'Total'), total(-4, 'Mean'), total(-5, 'Most')]);
+    });
+    expect(topUnstuck()).toBe(false);
     await scrollTo(maxScrollTop());
     const target = cell(SHORT_FIRST_DATA - 1, 0);
     const box = rect(target);
@@ -1029,5 +1037,121 @@ describe('WjGrid pinned rows: short grids (#270, D11, CUJ 4)', () => {
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
 
     expect(target.contains(hit)).toBe(true);
+  });
+});
+
+/*
+ * A low grid (#605): the header and the top row take 5.125 rem, so with less than a data row more
+ * they scroll away with the data. Same rows as the short grid.
+ */
+const LOW = 6;
+const LOW_FITS = 7.625;
+const LOW_BLOCK = 82;
+
+/** The first data row not all above the grid's edge or the stuck block, and where it starts. */
+function firstRowInView(): { row: number; top: number } {
+  const line = topUnstuck() ? rect(grid).top : rect(grid.querySelector('.stuck-top')!).bottom;
+  const rows = Array.from(grid.querySelectorAll<HTMLElement>('.sizer > .row:not(.detached)'));
+  const first = rows.find((element) => rect(element).bottom > line + 1)!;
+  return { row: Number(first.getAttribute('aria-rowindex')), top: rect(first).top - line };
+}
+
+function expectInView(element: Element): void {
+  expect(rect(element).top).toBeGreaterThanOrEqual(rect(grid).top - 1);
+  expect(rect(element).bottom).toBeLessThanOrEqual(rect(grid).bottom + 1);
+}
+
+describe('WjGrid pinned rows: low grids (#605)', () => {
+  it('keeps the top block stuck while it leaves room for one row', async () => {
+    await setUp(shortGrid(LOW_FITS));
+    expect(topUnstuck()).toBe(false);
+    await scrollTo(400);
+    expect(firstRowInView()).toEqual({ row: SHORT_FIRST_DATA + 10, top: 0 });
+  });
+
+  it('opens at the top, and shows every data row when scrolled', async () => {
+    await setUp(shortGrid(LOW));
+    expect(topUnstuck()).toBe(true);
+    expect(getComputedStyle(grid).scrollPaddingTop).toBe('0px');
+    expect(getComputedStyle(grid.querySelector('.stuck-top')!).position).toBe('relative');
+    expect(grid.scrollTop).toBe(0);
+    expectInView(headerCell('Name'));
+
+    await scrollTo(LOW_BLOCK);
+    expect(firstRowInView()).toEqual({ row: SHORT_FIRST_DATA, top: 0 });
+    expectInView(row(SHORT_FIRST_DATA));
+
+    await scrollTo(maxScrollTop() - rect(bottomBlock()!).height);
+    expectInView(row(SHORT_LAST_DATA));
+  });
+
+  it('keeps the active cell in view for the keys, up into the header', async () => {
+    await setUp(shortGrid(LOW));
+    await focusCell(cell(SHORT_FIRST_DATA, 0));
+    for (const key of ['{PageDown}', '{PageDown}', '{ArrowDown}', '{PageUp}']) {
+      await press(key);
+      expectInView(active());
+    }
+    await press('{Control>}{End}{/Control}');
+    expect(focusedRow()).toBe(SHORT_BOTTOM);
+    expectInView(active());
+
+    await press('{Control>}{Home}{/Control}');
+    expect(active()).toBe(headerCell('Name'));
+    expectInView(active());
+
+    await press('{ArrowDown}');
+    await press('{ArrowDown}');
+    await press('{ArrowDown}');
+    expect(focusedRow()).toBe(SHORT_FIRST_DATA + 1);
+    expectInView(active());
+    for (let i = 0; i < 3; i++) {
+      await press('{ArrowUp}');
+      expectInView(active());
+    }
+    expect(active()).toBe(headerCell('Name'));
+  });
+
+  it('keeps the first row in view when the grid gets lower and taller again', async () => {
+    await setUp(shortGrid(20));
+    await scrollTo(50 * 40 + 10);
+    const before = firstRowInView();
+
+    host.height.set(LOW);
+    await settle();
+    expect(topUnstuck()).toBe(true);
+    expect(firstRowInView()).toEqual(before);
+
+    host.height.set(20);
+    await settle();
+    expect(topUnstuck()).toBe(false);
+    expect(firstRowInView()).toEqual(before);
+  });
+
+  it('keeps the first row in view when a top row is added', async () => {
+    await setUp(shortGrid(LOW));
+    await scrollTo(50 * 40);
+    const before = firstRowInView();
+    host.top.update((rows) => [...rows, total(-2, 'Budget')]);
+    await settle();
+    await settle();
+    expect(firstRowInView().row).toBe(before.row + 1);
+    expect(firstRowInView().top).toBeCloseTo(before.top, 0);
+  });
+
+  it('shows the data rows of a grid that fits its blocks only at 100 % text', async () => {
+    await setUp(shortGrid(LOW_FITS));
+    grid.style.height = `${LOW_FITS * 16}px`;
+    document.documentElement.style.fontSize = '200%';
+    try {
+      await settle();
+      await settle();
+      const unstuck = topUnstuck();
+      await scrollTo(2 * LOW_BLOCK + 100);
+      expect(unstuck).toBe(true);
+      expect(rect(row(firstRowInView().row)).top).toBeLessThan(rect(grid).bottom);
+    } finally {
+      document.documentElement.style.removeProperty('font-size');
+    }
   });
 });

@@ -379,10 +379,8 @@ An app that provides its own `WjGridTexts` adds the three texts.
   - Pinned cards stick as pinned rows do, through `GridView.bottomUnstuck` (#270 D11), with no
     new rule. In card layout the header block is 0 and the row base is `rowBase`, so the
     bottom block stops sticking when the top block, the bottom block and one card minimum
-    together are taller than the viewport. In a grid that scrolls itself the top block always
-    sticks, in both layouts. A top
-    block taller than the viewport hides the rows under it; that limit is shared with table
-    layout and goes to a follow-up issue (a `topUnstuck`), opened when PR 2 merges.
+    together are taller than the viewport. A top block that leaves less than one card minimum
+    stops sticking too, in both layouts, since [#605](./wj-grid-605-top-unstuck.md).
 - **D7. Sort without a header.** The sort model and the row order do not change; only the
   header that shows and changes the sort is missing.
   - The current sort is still described to screen readers. In card layout the grid's
@@ -939,7 +937,7 @@ In card layout only; table layout keeps today's rules:
 | A hidden grid switches the layout | Medium | `layoutWidthRem` holds its value while the width is 0 (D1) | a spec: hiding and showing a grid in cards causes no switch |
 | The scroll size is wrong with unmeasured cards | Medium | The per-epoch estimate (D6) | after the first batch, the estimated total height is within 25 % of the fully measured total, in a spec with cards of mixed heights |
 | The layout flips near `cardBelow` | Low; Medium with `growWithRows` | No feedback path (D2); the state row at least one `rowBase` tall; the README rule on UI shown by `layout()` | specs in both directions with a page scrollbar: one switch |
-| Stuck pinned cards fill the viewport | Medium | `bottomUnstuck` (D6); a tall top block is a shared follow-up | a spec at 200 % font size: one card minimum stays in view |
+| Stuck pinned cards fill the viewport | Medium | `bottomUnstuck` (D6), and `topUnstuck` (#605) | a spec at 200 % font size: one card minimum stays in view |
 | A half-typed value in a card is lost on a switch | Low | Documented in the README (D12); templates save on `input` | a spec: a value saved on `input` survives a switch |
 | PR 2 is too large to review | Medium | PR 1 takes the logic; PR 2's file table is complete | PR 2's diff, specs excluded, under 1500 lines; above that, D7's description and the chooser reasons move to a PR 2b |
 | A column hidden by `hideBelow` now shows in the card | Low | Intended (D5); noted in the README | a spec: the card shows it |
@@ -975,7 +973,7 @@ None. The row's type in a card template was settled in PR 2 by the optional type
 
 The follow-ups are separate issues:
 
-- `topUnstuck` (#605): a top block taller than the viewport, in both layouts (D6);
+- `topUnstuck` (#605): a top block taller than the viewport, in both layouts (D6), done;
 - a ready-made sort control (#606, D7);
 - the device check itself, if the project's owner decides to run it, and other virtual list
   options if it fails (D15).

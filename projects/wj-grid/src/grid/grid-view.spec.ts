@@ -502,6 +502,39 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
     expect(view.bottomUnstuck()).toBe(false);
   });
 
+  it('unsticks the top block when it leaves less than a base row (#605, D1, D2)', () => {
+    const { view, counts, viewportHeight } = setUp();
+    counts.set({ top: 2, data: 10, bottom: 1 });
+    const block = 3.0625 + 5;
+
+    viewportHeight.set(block + 2.5);
+    expect(view.topUnstuck()).toBe(false);
+    expect(view.bottomUnstuck()).toBe(true);
+    expect(view.topBlockHeight()).toBe(block);
+    expect(view.bodyStart()).toBe(0);
+    expect(view.inStuckRow(0)).toBe(true);
+
+    viewportHeight.set(block + 2.4375);
+    expect(view.topUnstuck()).toBe(true);
+    expect(view.bottomUnstuck()).toBe(true);
+    expect(view.topBlockHeight()).toBe(0);
+    expect(view.bodyStart()).toBe(block);
+    expect(view.bodyInView()).toBe(viewportHeight());
+    expect([0, 1, 2, 3, 13].map((row) => view.inStuckRow(row))).toEqual(Array(5).fill(false));
+  });
+
+  it('keeps the top block stuck before the first measure, and in a grid that grows (#605)', () => {
+    const { view, viewportHeight, growWithRows } = setUp();
+    viewportHeight.set(0);
+    expect(view.topUnstuck()).toBe(false);
+
+    viewportHeight.set(4);
+    expect(view.topUnstuck()).toBe(true);
+    growWithRows.set(true);
+    expect(view.topUnstuck()).toBe(false);
+    expect(view.bodyStart()).toBe(0);
+  });
+
   it('says which logical rows stay in view as the data scroll (#270, D9)', () => {
     const { view, counts, viewportHeight, growWithRows } = setUp();
     counts.set({ top: 2, data: 10, bottom: 1 });
@@ -516,10 +549,10 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
     expect(stuck()).toEqual([false, false, false, false, false, false]);
   });
 
-  it('pages one base row in a host shorter than the header and one row (#270)', () => {
+  it('pages one base row in a host shorter than one row (#270)', () => {
     const { view, viewportHeight } = setUp();
 
-    viewportHeight.set(4);
+    viewportHeight.set(2);
 
     expect(view.bodyInView()).toBeLessThan(2.5);
     expect(view.pageTarget(1, 1)).toBe(2);

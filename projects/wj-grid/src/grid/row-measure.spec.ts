@@ -59,7 +59,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function setUp(count = 20, content = true, grow = false) {
+function setUp(count = 20, content = true, grow = false, bodyStart = 0) {
   const keys = Array.from({ length: count }, (_, index) => `r${index}`);
   const contentSized = signal(content);
   const scrolled = vi.fn();
@@ -87,6 +87,11 @@ function setUp(count = 20, content = true, grow = false) {
         host,
         layout,
         rootFontSize,
+        // A top block that does not stick starts the rows `bodyStart` further down (#605).
+        dataScroll: {
+          read: () => host.scrollTop - bodyStart,
+          write: (target) => (host.scrollTop = target + bodyStart),
+        },
         bodyHeight: () => 8,
         activeIndex,
         scrolled,
@@ -190,6 +195,24 @@ describe('RowMeasure (#268, D6 to D8)', () => {
     TestBed.tick();
     // Row 3 now runs from 6 to 12 rem; the body shows 8 rem.
     expect(host.scrollTop).toBe(4 * REM);
+  });
+
+  it('keeps the row at the top in place under a block that scrolls away, twice a frame (#605)', () => {
+    const { elements } = setUp(20, true, false, 10 * REM);
+    host.scrollTop = 14 * REM;
+    observer().fire(new Map([[elements[0], 6 * REM]]));
+    observer().fire(new Map([[elements[1], 3 * REM]]));
+    TestBed.tick();
+    expect(host.scrollTop).toBe(19 * REM);
+  });
+
+  it('does not scroll by itself for a row still below a block in view (#605)', () => {
+    const { elements, activeIndex, scrolled } = setUp(20, true, false, 10 * REM);
+    activeIndex.set(3);
+    observer().fire(new Map([[elements[0], 6 * REM]]));
+    TestBed.tick();
+    expect(host.scrollTop).toBe(0);
+    expect(scrolled).not.toHaveBeenCalled();
   });
 
   it('takes the heights but moves no scroll in a grid that grows with its rows (D9)', () => {

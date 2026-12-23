@@ -8,6 +8,7 @@ import {
   untracked,
 } from '@angular/core';
 import { anchorOf, scrollAfter } from '../core/logic/row-anchor';
+import type { DataScroll } from './data-scroll';
 import type { RowRegistry } from './measured-row';
 import type { RowLayout } from './row-layout';
 
@@ -23,6 +24,8 @@ export interface RowMeasureInputs {
     'mode' | 'measured' | 'offsetOf' | 'indexAt' | 'epoch' | 'indexOfKey'
   >;
   readonly rootFontSize: Signal<number>;
+  /** The scroll position in the data rows, in px. */
+  readonly dataScroll: Pick<DataScroll, 'read' | 'write'>;
   /** The height of the data rows in view: the box that scrolls, less the blocks that stick. */
   readonly bodyHeight: () => number;
   /**
@@ -39,7 +42,7 @@ export interface RowMeasureInputs {
 /** The row a layout switch keeps in place (#328, D12). */
 export interface SwitchAnchor {
   readonly key: unknown;
-  /** How far its top is below the top of the rows in view, in rem. */
+  /** How far its top is below the top of the rows in view, in rem; infinite: the grid's start. */
   readonly distanceRem: number;
   /** The epoch the switch started. */
   readonly epoch: number;
@@ -127,7 +130,7 @@ export class RowMeasure implements RowRegistry {
   }
 
   private onResize(entries: readonly ResizeObserverEntry[]): void {
-    const { host, layout } = this.inputs;
+    const { host, layout, dataScroll } = this.inputs;
     // A hidden grid has no box: its rows measure 0 and would lose their heights (D6).
     if (host.getClientRects().length === 0) {
       return;
@@ -151,7 +154,7 @@ export class RowMeasure implements RowRegistry {
       this.scrollAfterRender(anchorTop);
       return;
     }
-    const scrollTop = this.pendingTop ?? host.scrollTop / rem;
+    const scrollTop = this.pendingTop ?? dataScroll.read() / rem;
     const page = this.inputs.bodyHeight();
     const anchor = anchorOf(layout, scrollTop, page, this.inputs.activeIndex());
     if (!layout.measured(heights)) {
@@ -181,7 +184,7 @@ export class RowMeasure implements RowRegistry {
       return null;
     }
     layout.measured(heights);
-    return Math.max(0, layout.offsetOf(index) - anchor.distanceRem);
+    return layout.offsetOf(index) - anchor.distanceRem;
   }
 
   /**
@@ -217,7 +220,7 @@ export class RowMeasure implements RowRegistry {
           const top = this.pendingTop;
           this.pendingTop = null;
           if (top !== null) {
-            this.inputs.host.scrollTop = top * this.inputs.rootFontSize();
+            this.inputs.dataScroll.write(top * this.inputs.rootFontSize());
           }
         },
         // After the grid synced its focus: it would otherwise read the rows of the next render,

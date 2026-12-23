@@ -17,7 +17,8 @@ shown, cut to a bound paginator's range, and the sort state), `GridPager` (`grid
 `PagerPort` the grid registers, one bound paginator at a time, #269), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
-`MeasuredRow` directive in `measured-row.ts`, #268), each with its unit spec; `LayoutSwitch`
+`MeasuredRow` directive in `measured-row.ts`, #268) and `DataScroll` (`data-scroll.ts`: the scroll
+position in the data rows, #605), each with its unit spec; `LayoutSwitch`
 (`layout-switch.ts`: keeps the user's place when the table turns into cards or back, #328, covered
 by `wj-grid-cards-switch.spec.ts`); `BlockHeight`
 (`block-height.ts`: the `wjBlockHeight` directive, the height of a pinned rowgroup, #270) and
@@ -57,6 +58,10 @@ Behaviour that must not move:
   are swapped. The layout-switch effect comes after both (#328, D12).
 - The layout-switch effect runs before the render, and reads where the rows were from the offsets
   of the last render: when the grid changes width its old cards have already reflowed in the DOM.
+- The effect that calls `DataScroll.bodyStartChanges` comes after the layout-switch effect, which
+  reads the scroll position as drawn and may set a target; the later one keeps that target (#605).
+- Only `DataScroll` turns the host's scroll into the scroll of the data rows and back; `RowLayout`,
+  `RowMeasure` and `LayoutSwitch` work in the latter.
 - After a measure, `RowMeasure` scrolls in the `write` phase and reports the new scroll position in
   the `read` phase, after `GridFocus.sync`. Reported earlier, `sync` would read the rows of the next
   render and not run after it, and focus on a row that render moves would be lost.

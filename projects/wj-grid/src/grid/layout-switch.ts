@@ -1,10 +1,11 @@
-import { Injector, Signal, WritableSignal, afterNextRender } from '@angular/core';
+import { Injector, Signal, afterNextRender } from '@angular/core';
 import type { FocusCommands } from '../core/contracts/focus-commands';
 import type { GestureCommands } from '../core/contracts/gesture-commands';
 import { anchorOf } from '../core/logic/row-anchor';
 import { type RowOffsets, rowAt } from '../core/logic/row-offsets';
 import { type RowCounts, rowOf } from '../core/logic/row-sections';
 import type { WjGridLayout } from '../core/model/wj-grid-card';
+import type { DataScroll } from './data-scroll';
 import type { RowLayout } from './row-layout';
 import type { RowMeasure } from './row-measure';
 import { type Span, clientSpan, scrolledSpan, scrollingAncestor } from './shown-height';
@@ -31,8 +32,8 @@ export interface LayoutSwitchInputs {
   readonly counts: Signal<RowCounts>;
   readonly rootFontSize: Signal<number>;
   readonly growWithRows: () => boolean;
-  /** The scroll position the next render draws the rows for, in px. */
-  readonly scrollTop: WritableSignal<number>;
+  /** The scroll position in the data rows, in px. */
+  readonly dataScroll: Pick<DataScroll, 'read' | 'drawAt' | 'write'>;
   readonly gestures: Pick<GestureCommands, 'endGesture'>;
   readonly headerMenu: { closeMenu(): void };
   readonly focus: Pick<FocusCommands, 'activate'>;
@@ -47,9 +48,15 @@ interface Anchor {
   readonly index: number;
   /** The top of the area the user reads rows in, in px of the viewport. */
   readonly line: number;
-  /** How far the row's top is below the line, in px; 0 when it is partly scrolled past it. */
+  /**
+   * How far the row's top is below the line, in px; 0 when it is partly scrolled past it, and
+   * {@link AT_START} when the grid stays at its start.
+   */
   readonly distance: number;
 }
+
+/** Farther than any row can be from the line, so the grid scrolls to its start. */
+const AT_START = Infinity;
 
 /**
  * Keeps the user's place when the grid turns from a table into cards or back (#328, D12). The
@@ -112,7 +119,7 @@ export class LayoutSwitch {
     }
     const now = this.visibleArea();
     const area = { top: now.top, bottom: this.oldBottom(now, old.viewportHeight) };
-    const scrolled = (area.top - body.getBoundingClientRect().top) / rem;
+    const scrolled = this.scrolledPast(body, area.top) / rem;
     const page = (area.bottom - area.top) / rem;
     if (scrolled >= offsets.offsetOf(offsets.count) || scrolled + page <= 0) {
       return null;
@@ -121,7 +128,10 @@ export class LayoutSwitch {
       offsetOf: (index: number) => offsets.offsetOf(index),
       indexAt: (top: number) => rowAt(offsets, top),
     };
-    const { index, top } = anchorOf(placement, scrolled, page, this.activeIndex(old.keys));
+    // The browser scrolls whole pixels: a row with less than one in view is scrolled past, and one
+    // less than a pixel below the line is at the line. Otherwise each switch would add to it.
+    const active = this.activeIndex(old.keys);
+    const { index, top } = anchorOf(placement, scrolled + 1 / rem, page, active);
     // By key: the rows may have changed with the layout.
     const key = old.keys[index];
     const next = keys.indexOf(key);
@@ -129,8 +139,33 @@ export class LayoutSwitch {
       return null;
     }
     // A row partly scrolled past the line counts as at the line: the new one may be shorter.
-    const distance = Math.max(0, (top - scrolled) * rem);
+    const below = (top - scrolled) * rem;
+    const fromLine = below < 1 ? 0 : below;
+    const distance = this.staysAtStart(next) ? AT_START : fromLine;
     return { key, index: next, line: area.top, distance };
+  }
+
+  /**
+   * How far the data rows are scrolled past `line`, in px. In a grid that scrolls itself this is
+   * the scroll position, not a box: a top block that does not stick has already reflowed (#605).
+   */
+  private scrolledPast(body: Element, line: number): number {
+    return this.inputs.growWithRows()
+      ? line - body.getBoundingClientRect().top
+      : this.inputs.dataScroll.read();
+  }
+
+  /**
+   * A grid at its start stays there, so a top block that does not stick is in view (#605, D8):
+   * unless another row than the first is held, or focus is on a row or goes to one from the header.
+   */
+  private staysAtStart(index: number): boolean {
+    const { host, growWithRows } = this.inputs;
+    const focused = host.ownerDocument.activeElement;
+    const holdsFocus = ['.sizer', '.stuck-top > .header-rows'].some((part) =>
+      this.child(part)?.contains(focused),
+    );
+    return !growWithRows() && index === 0 && host.scrollTop === 0 && !holdsFocus;
   }
 
   /**
@@ -156,7 +191,10 @@ export class LayoutSwitch {
       return scrolledSpan(host);
     }
     const box = clientSpan(host);
-    const top = this.child('.stuck-top')?.getBoundingClientRect().bottom ?? box.top;
+    // The class says what is drawn: the signal may be a render ahead.
+    const isTopStuck = !host.classList.contains('top-unstuck');
+    const block = isTopStuck ? this.child('.stuck-top') : null;
+    const top = block?.getBoundingClientRect().bottom ?? box.top;
     const bottomRows = this.child('.pinned-rows.bottom')?.getBoundingClientRect().top;
     return { top, bottom: Math.min(box.bottom, bottomRows ?? box.bottom) };
   }
@@ -178,16 +216,17 @@ export class LayoutSwitch {
    * after it. Rows sized by their content move once measured, so the first measure holds it too.
    */
   private holdInGrid({ index, key, distance }: Anchor): void {
-    const { rowLayout, rowMeasure, rootFontSize, scrollTop, host } = this.inputs;
+    const { rowLayout, rowMeasure, rootFontSize, dataScroll } = this.inputs;
     const rem = rootFontSize();
-    const targetFor = (px: number) => Math.max(0, rowLayout.offsetOf(index) * rem - px);
-    scrollTop.set(targetFor(distance));
+    const targetFor = (px: number) => rowLayout.offsetOf(index) * rem - px;
+    dataScroll.drawAt(targetFor(distance));
     this.afterRender(() => {
-      const inView = Math.min(distance, this.lowestDistance(index));
+      const isAtStart = distance === AT_START;
+      const inView = isAtStart ? distance : Math.min(distance, this.lowestDistance(index));
       if (rowLayout.mode() === 'content') {
         rowMeasure.holdAnchor({ key, distanceRem: inView / rem, epoch: rowLayout.epoch() });
       }
-      host.scrollTop = targetFor(inView);
+      dataScroll.write(targetFor(inView));
       this.inputs.scrolled();
     });
   }
