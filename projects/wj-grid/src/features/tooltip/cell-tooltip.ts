@@ -94,6 +94,8 @@ export class CellTooltip<T> implements TooltipCommands {
     }
     const cell = this.tooltipTarget(event.target);
     if (!cell) {
+      // The cell that waited may have been replaced under the pointer, which sends no pointerout.
+      this.dropPendingShow();
       return;
     }
     clearTimeout(this.hideTimer);
@@ -119,8 +121,7 @@ export class CellTooltip<T> implements TooltipCommands {
     if (inside(this.pendingTooltipCell)) {
       return;
     }
-    clearTimeout(this.showTimer);
-    this.pendingTooltipCell = null;
+    this.dropPendingShow();
     if (this.tooltipCell && !this.tooltipByFocus) {
       // A delay, so the pointer can move onto the tooltip and keep it open.
       clearTimeout(this.hideTimer);
@@ -151,9 +152,12 @@ export class CellTooltip<T> implements TooltipCommands {
       // It would cover the menu or the header it belongs to.
       return;
     }
-    clearTimeout(this.showTimer);
     clearTimeout(this.hideTimer);
-    this.pendingTooltipCell = null;
+    this.dropPendingShow();
+    if (!cell.isConnected) {
+      // Rendered again while the pointer rested: it has no place to show next to.
+      return;
+    }
     const tip = this.port.tooltip().nativeElement;
     const text = isHeader(cell) ? this.port.headerText(cell) : null;
     if (text) {
@@ -174,9 +178,8 @@ export class CellTooltip<T> implements TooltipCommands {
   }
 
   hideTooltip(): void {
-    clearTimeout(this.showTimer);
     clearTimeout(this.hideTimer);
-    this.pendingTooltipCell = null;
+    this.dropPendingShow();
     this.tooltipCell = null;
     const doc = this.port.host.ownerDocument;
     doc.removeEventListener('keydown', this.onTooltipEscape, true);
@@ -200,8 +203,7 @@ export class CellTooltip<T> implements TooltipCommands {
    * view, closes.
    */
   onScroll(): void {
-    clearTimeout(this.showTimer);
-    this.pendingTooltipCell = null;
+    this.dropPendingShow();
     if (!this.tooltipCell) {
       return;
     }
@@ -210,6 +212,12 @@ export class CellTooltip<T> implements TooltipCommands {
     } else {
       this.hideTooltip();
     }
+  }
+
+  /** The pointer no longer waits for a tooltip; an open one stays. */
+  private dropPendingShow(): void {
+    clearTimeout(this.showTimer);
+    this.pendingTooltipCell = null;
   }
 
   private positionTooltip(): void {

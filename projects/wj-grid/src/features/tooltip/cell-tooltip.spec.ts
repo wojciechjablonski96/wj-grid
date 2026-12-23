@@ -100,6 +100,23 @@ describe('CellTooltip', () => {
       expect(t.open()).toBe(false);
     });
 
+    it('does not show for a cell taken out of the page meanwhile (#547)', () => {
+      t.pointerOver();
+      t.cell.remove();
+      vi.advanceTimersByTime(1000);
+
+      expect(t.open()).toBe(false);
+    });
+
+    it('drops a pending show when the pointer is on a cell that needs no tooltip (#547)', () => {
+      // No pointerout: a cell that is replaced under the pointer sends none.
+      t.pointerOver();
+      t.header.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+      vi.advanceTimersByTime(1000);
+
+      expect(t.open()).toBe(false);
+    });
+
     it('hides 300 ms after the pointer leaves, so the pointer can reach the tooltip', () => {
       t.pointerOver();
       vi.advanceTimersByTime(500);
