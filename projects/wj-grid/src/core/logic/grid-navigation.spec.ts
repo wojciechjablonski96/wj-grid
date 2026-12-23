@@ -5,6 +5,7 @@ import {
   KeyMods,
   RESERVED,
   RowKeys,
+  cardFocusAt,
   cellFocusAt,
   nextCell,
   recoverFocus,
@@ -77,6 +78,193 @@ describe('nextCell', () => {
     const empty = { ...DIMS, rowCount: 0 };
     expect(nextCell(at(0, 1), 'PageDown', NONE, empty)).toEqual(at(0, 1));
     expect(nextCell(at(0, 1), 'End', CTRL, empty)).toEqual(at(0, 4));
+  });
+});
+
+describe('nextCell in card layout (#328, D8 and D10)', () => {
+  const CARDS: GridDims = { ...DIMS, columnCount: 1, firstRow: 1 };
+
+  it.each<[string, number, string, KeyMods, number]>([
+    ['ArrowUp stops at the first card', 1, 'ArrowUp', NONE, 1],
+    ['ArrowUp moves to the previous card', 6, 'ArrowUp', NONE, 5],
+    ['ArrowDown moves to the next card', 5, 'ArrowDown', NONE, 6],
+    ['ArrowDown stops at the last card', 100, 'ArrowDown', NONE, 100],
+    ['ArrowLeft stays', 5, 'ArrowLeft', NONE, 5],
+    ['ArrowRight stays', 5, 'ArrowRight', NONE, 5],
+    ['Home stays', 5, 'Home', NONE, 5],
+    ['End stays', 5, 'End', NONE, 5],
+    ['Ctrl+Home goes to the first card', 50, 'Home', CTRL, 1],
+    ['Ctrl+End goes to the last card', 5, 'End', CTRL, 100],
+    ['PageDown moves by a page', 5, 'PageDown', NONE, 14],
+    ['PageUp stops at the first card', 5, 'PageUp', NONE, 1],
+  ])('%s', (_, row, key, mods, expected) => {
+    expect(nextCell(at(row, 0), key, mods, CARDS)).toEqual(at(expected, 0));
+  });
+
+  it('leaves Enter and F2 to the interaction mode, and keeps Space', () => {
+    expect(nextCell(at(5, 0), 'Enter', NONE, CARDS)).toBeNull();
+    expect(nextCell(at(5, 0), 'F2', NONE, CARDS)).toBeNull();
+    expect(nextCell(at(5, 0), ' ', NONE, CARDS)).toBe(RESERVED);
+  });
+});
+
+describe('cardFocusAt (#328, D9)', () => {
+  const ids = ['photo', 'name', 'city'];
+  const home = { column: 1, columnId: 'name' };
+  const keys: RowKeys = { top: ['t'], data: ['a', 'b'], bottom: [] };
+
+  it('keeps the table column of the previous cell, in navigation mode', () => {
+    const previous = cellFocusAt(2, 2, keys, ids, 'interaction');
+
+    expect(cardFocusAt(3, keys, previous, home)).toEqual(
+      cellFocusAt(3, 2, keys, ids, 'navigation'),
+    );
+  });
+
+  it('starts on the home column without a previous cell, or from a group cell', () => {
+    const onHome = cellFocusAt(2, 1, keys, ids, 'navigation');
+
+    expect(cardFocusAt(2, keys, null, home)).toEqual(onHome);
+    expect(
+      cardFocusAt(
+        2,
+        keys,
+        { kind: 'group', groupId: 'g', originColumnId: 'city', mode: 'navigation' },
+        home,
+      ),
+    ).toEqual(onHome);
+  });
+
+  it('takes the header row to the first card', () => {
+    expect(cardFocusAt(0, keys, null, home)).toMatchObject({
+      row: 1,
+      place: { section: 'top', index: 0 },
+      rowKey: 't',
+    });
+  });
+});
+
+describe('recoverFocus in card layout (#328, D8 and D9)', () => {
+  const ids = ['photo', 'name', 'city'];
+  const home = { column: 1, columnId: 'name' };
+  const CARDS = { layout: 'cards', home } as const;
+  const EMPTY: RowKeys = { top: [], data: [], bottom: [] };
+  const KEYS: RowKeys = { top: [], data: ['a', 'b', 'c'], bottom: [] };
+
+  function focusAt(
+    row: number,
+    column: number,
+    keys = KEYS,
+    mode: CellFocus['mode'] = 'navigation',
+  ) {
+    return cellFocusAt(row, column, keys, ids, mode);
+  }
+
+  it('has no active card without columns', () => {
+    expect(recoverFocus(focusAt(1, 0), KEYS, [], true, CARDS)).toBeNull();
+  });
+
+  it('parks the focus as it is while every section is empty, the header row included', () => {
+    const card = focusAt(2, 2, KEYS, 'interaction');
+    const header = focusAt(0, 2);
+
+    expect(recoverFocus(card, EMPTY, ids, true, CARDS)).toBe(card);
+    expect(recoverFocus(header, EMPTY, ids, true, CARDS)).toBe(header);
+    expect(recoverFocus(null, EMPTY, ids, false, CARDS)).toBeNull();
+  });
+
+  it('starts on the first card and the home column', () => {
+    expect(recoverFocus(null, KEYS, ids, false, CARDS)).toEqual(focusAt(1, 1));
+  });
+
+  it('takes the first card of the pinned top rows, when there are some', () => {
+    const keys = { ...KEYS, top: ['t'] };
+
+    expect(recoverFocus(null, keys, ids, false, CARDS)).toEqual(focusAt(1, 1, keys));
+  });
+
+  it('goes from the header row to the first card, keeping the column of a user who moved', () => {
+    expect(recoverFocus(focusAt(0, 2), KEYS, ids, true, CARDS)).toEqual(focusAt(1, 2));
+  });
+
+  it('takes the home column until the user moves, after the first render as a table', () => {
+    expect(recoverFocus(focusAt(1, 0), KEYS, ids, false, CARDS)).toEqual(focusAt(1, 1));
+  });
+
+  it('finds a parked card by its key, with the table column', () => {
+    const parked = { ...CARDS, parked: true };
+    const keys = { ...KEYS, data: ['x', 'b'] };
+
+    expect(recoverFocus(focusAt(2, 2), KEYS, ids, true, parked)).toEqual(focusAt(2, 2));
+    expect(recoverFocus(focusAt(2, 2), keys, ids, true, parked)).toEqual(focusAt(2, 2, keys));
+  });
+
+  it('goes to the first card when the key of a parked card is gone', () => {
+    const keys = { ...KEYS, data: ['x', 'y', 'z'] };
+
+    expect(recoverFocus(focusAt(3, 2), keys, ids, true, { ...CARDS, parked: true })).toEqual(
+      focusAt(1, 2, keys),
+    );
+  });
+
+  it('goes to the first card from a parked header', () => {
+    expect(recoverFocus(focusAt(0, 2), KEYS, ids, true, { ...CARDS, parked: true })).toEqual(
+      focusAt(1, 2),
+    );
+  });
+
+  it('follows the key, else keeps the index clamped, as in table layout', () => {
+    const moved = { ...KEYS, data: ['c', 'a', 'b'] };
+    const shorter = { ...KEYS, data: ['a', 'b'] };
+
+    expect(recoverFocus(focusAt(3, 2), moved, ids, true, CARDS)).toEqual(focusAt(1, 2, moved));
+    expect(recoverFocus(focusAt(3, 2), shorter, ids, true, CARDS)).toEqual(focusAt(2, 2, shorter));
+  });
+
+  it('goes to the data card next to an emptied pinned section', () => {
+    const pinned = { top: ['t'], data: ['a', 'b'], bottom: ['total'] };
+    const noTop = { ...pinned, top: [] };
+    const noBottom = { ...pinned, bottom: [] };
+
+    expect(recoverFocus(focusAt(1, 2, pinned), noTop, ids, true, CARDS)).toEqual(
+      focusAt(1, 2, noTop),
+    );
+    expect(recoverFocus(focusAt(4, 2, pinned), noBottom, ids, true, CARDS)).toEqual(
+      focusAt(3, 2, noBottom),
+    );
+  });
+
+  it('keeps the mode on the same card, and drops it on another', () => {
+    const open = focusAt(2, 2, KEYS, 'interaction');
+
+    expect(recoverFocus(open, { ...KEYS, data: ['b'] }, ids, true, CARDS)?.mode).toBe(
+      'interaction',
+    );
+    expect(recoverFocus(open, { ...KEYS, data: ['a', 'c'] }, ids, true, CARDS)?.mode).toBe(
+      'navigation',
+    );
+  });
+
+  it('returns the same object when nothing changed', () => {
+    const active = focusAt(2, 2);
+
+    expect(recoverFocus(active, { ...KEYS, data: [...KEYS.data] }, ids, true, CARDS)).toBe(active);
+  });
+
+  it('brings the table column back after table, cards, table, even while it is hidden', () => {
+    const narrow = ['name'];
+    const inTable = focusAt(2, 2);
+
+    const inCards = recoverFocus(inTable, KEYS, narrow, true, CARDS);
+    const next = cardFocusAt(3, KEYS, inCards, home);
+
+    expect(inCards).toBe(inTable);
+    expect(recoverFocus(next, KEYS, ids, true)).toEqual(focusAt(3, 2));
+    expect(recoverFocus(next, KEYS, narrow, true)).toMatchObject({
+      row: 3,
+      column: 0,
+      columnId: 'name',
+    });
   });
 });
 

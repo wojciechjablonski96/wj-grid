@@ -42,7 +42,8 @@ The other coding rules, and the size and complexity limits lint checks, are in
   - [pinning](./features/pinning/README.md): the pin items of the header menu;
   - [header-menu](./features/header-menu/README.md): the menu state and its popover;
   - [column-chooser](./features/column-chooser/README.md): Hide column, Columns… and the
-    chooser dialog.
+    chooser dialog;
+  - [cards](./features/cards/README.md): the template of the card layout (#328, not exported yet).
 - [grid](./grid/README.md): `WjGrid`, `ColumnModel`, `RowModel`, `RowLayout`, `GridView`,
   `KeyRouter`, `GestureList`, `ClickGate`, `LateBound`, and the DOM specs with
   `testing/grid-dom.ts`.
@@ -194,8 +195,10 @@ Internal pure helpers:
   (`setPointerCapture` that ignores a pointer already gone).
 - `core/contracts/gesture-owner.ts`: `GestureOwner`, `GestureOwnerBase`, `DRAG_THRESHOLD`.
 - `core/contracts/key-handler.ts`: `KeyHandler`, `KeyOutcome`.
-- `core/logic/grid-navigation.ts`: `nextCell`, `recoverFocus`, `RESERVED`; types
-  `GridMode`, `GridPosition`, `ActiveCell` (`CellFocus | GroupFocus`), `GridDims`, `KeyMods`.
+- `core/logic/grid-navigation.ts`: `nextCell`, `recoverFocus`, `cellFocusAt`, `cardFocusAt`,
+  `RESERVED`; types `GridMode`, `GridPosition`, `ActiveCell` (`CellFocus | GroupFocus`),
+  `GridDims`, `KeyMods`, `HomeColumn`, `FocusRecovery`.
+- `core/logic/grid-layout.ts`: `layoutFor`, table or cards by the grid's width (#328).
 - `core/logic/placement.ts`: `isTruncated`, `placeTooltip`, `placeMenu`; types `Size`, `Box`.
 - `core/logic/grid-widgets.ts`: `parkWidgets`, `widgetsOf`, `unparkWidgets`, `reparkWidgets`.
 - `core/logic/resolve-column.ts`: `resolveColumn`, `WjGridResolvedColumn`, `WjGridBounds`,

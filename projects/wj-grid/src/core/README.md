@@ -9,7 +9,7 @@ here knows about a feature or about `WjGrid`.
 ## Interface
 
 - `model/`: the public types (`WjGridColumn`, `WjGridColumnGroup`, `WjGridApi`, `WjGridSortKey`,
-  `WjGridPaginatorMode`)
+  `WjGridPaginatorMode`, and `WjGridLayout` and `WjGridCardContext`, not exported yet, #328)
   and the sort helpers.
 - `i18n/`: `WjGridIntl` and the text sets.
 - `logic/`: pure functions (order, column widths, pin layout, the header plan of column groups

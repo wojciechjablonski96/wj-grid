@@ -326,6 +326,58 @@ describe('ColumnModel: collapsible groups (#264, PR 2)', () => {
   });
 });
 
+describe('ColumnModel: card columns (#328, D5)', () => {
+  const cardIds = (model: ColumnModel<Row>) => model.cardColumns().map((column) => column.id);
+
+  it('shows a column hidden by hideBelow, and not one the user hid', () => {
+    const { model, hostWidth, visibility, shownIds } = setUp();
+    hostWidth.set(320);
+    expect(shownIds()).toEqual(['name', 'city']);
+    expect(cardIds(model)).toEqual(['name', 'city', 'note']);
+
+    visibility.set({ city: false });
+
+    expect(cardIds(model)).toEqual(['name', 'note']);
+  });
+
+  it('leaves out the columns of a collapsed group', () => {
+    const { model, columnGroups, openColumnGroups } = setUp([
+      NAME,
+      { id: 'start', header: 'Start', columnGroup: 'shift', showWhen: 'open' },
+      { id: 'hours', header: 'Hours', columnGroup: 'shift', showWhen: 'closed' },
+    ]);
+    columnGroups.set([{ id: 'shift', header: 'Shift' }]);
+    expect(cardIds(model)).toEqual(['name', 'hours']);
+
+    openColumnGroups.set({ shift: true });
+
+    expect(cardIds(model)).toEqual(['name', 'start']);
+  });
+
+  it('follows the display order, pinned columns first', () => {
+    const { model, order, pinning } = setUp();
+    order.set(['note', 'name', 'city']);
+    pinning.set({ city: 'start' });
+
+    expect(cardIds(model)).toEqual(['city', 'note', 'name']);
+  });
+
+  it('formats a value as its table cell does', () => {
+    const { model } = setUp([{ ...NAME, value: (row) => row.name, format: (name) => `<${name}>` }]);
+
+    expect(model.cardColumns()[0].text({ name: 'Anna' })).toBe('<Anna>');
+  });
+
+  it('is not computed again when the grid is resized', () => {
+    const { model, hostWidth } = setUp();
+    const before = model.cardColumns();
+
+    hostWidth.set(320);
+
+    expect(model.cardColumns()).toBe(before);
+  });
+});
+
 describe('ColumnModel: drafts', () => {
   it('the width draft wins over the widths entry, and is never written to widths', () => {
     const { model, widths } = setUp();

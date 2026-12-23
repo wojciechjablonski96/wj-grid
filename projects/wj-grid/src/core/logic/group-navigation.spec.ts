@@ -266,6 +266,14 @@ describe('recoverGroupFocus', () => {
 
     expect(recoverGroupFocus(group('shift', 'start'), planOf(ids), ids)).toBeNull();
   });
+
+  it('gives up in card layout, which draws no group cell (#328, D8)', () => {
+    const ids = ['name', 'start', 'end'];
+    const active = group('shift', 'end');
+
+    expect(recoverGroupFocus(active, planOf(ids), ids, 'cards')).toBeNull();
+    expect(recoverGroupFocus(active, planOf(ids), ids, 'table')).toBe(active);
+  });
 });
 
 describe('focusOnFragment', () => {

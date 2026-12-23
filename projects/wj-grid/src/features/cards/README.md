@@ -1,0 +1,30 @@
+# cards
+
+## Overview
+
+The card layout's part of the public API (#328,
+[design](../../../../../../docs/designs/wj-grid-328-card-layout.md)): `WjGridCard`
+(`wj-grid-card.ts`), the directive that marks the template of one card. Nothing uses or exports it
+yet: the grid draws cards from PR 2 of the design on.
+
+## Interface
+
+- `ng-template[wjGridCard]`, declared inside `<wj-grid>`; the grid reads `template`.
+- The template's context is `WjGridCardContext<T>` (`../../core/model/wj-grid-card.ts`).
+
+## Invariants
+
+- The directive holds the template and nothing else: when the grid shows cards, and how they take
+  focus, belong to `WjGrid` and `GridFocus`.
+- `ngTemplateContextGuard` only types the template's variables; it checks nothing at run time.
+  Angular cannot infer the row's type from the grid around the template, so `let-row` is `any`
+  (Open Questions of the design).
+
+## Side Effects
+
+- None.
+
+## Verification
+
+- `wj-grid-card.spec.ts`
+- Run (from `client/`): `ng test wj-grid --include='**/features/cards/**/*.spec.ts'`

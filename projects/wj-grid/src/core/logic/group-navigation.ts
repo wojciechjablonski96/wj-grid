@@ -4,6 +4,7 @@
  * by a row number; the leaf header row stays logical row 0.
  */
 
+import type { WjGridLayout } from '../model/wj-grid-card';
 import type { GroupCell, GroupRowItem, HeaderPlan } from './column-groups';
 import {
   ActiveCell,
@@ -83,14 +84,18 @@ export function activeFragment(
 /**
  * The group focus after the shown columns or the plan changed: the same focus while a fragment
  * of the group spans the origin column; else the group's first fragment, with its first column
- * as the origin; else `null`, and focus goes to the origin column's leaf header. Unchanged
- * input returns the same object.
+ * as the origin; else `null`, and focus goes to the origin column's leaf header. Card layout
+ * draws no group cell, so it always gives `null` (#328). Unchanged input returns the same object.
  */
 export function recoverGroupFocus(
   active: GroupFocus,
   plan: HeaderPlan,
   shownIds: readonly string[],
+  layout: WjGridLayout = 'table',
 ): GroupFocus | null {
+  if (layout === 'cards') {
+    return null;
+  }
   if (activeFragment(active, plan, shownIds)) {
     return active;
   }

@@ -154,7 +154,7 @@ scrolls.
 
 - Below `cardBelow`, every row is a card: data rows and pinned top and bottom rows. At or above
   `cardBelow`, the grid is a table, as today (D2).
-- The app draws a card with a template, typed with the row. Without a template, a default card
+- The app draws a card with a template. Without a template, a default card
   shows the card columns.
 - At 360 px, with `cardBelow` above 22.5 rem, nothing scrolls sideways, and every card is at
   least 48 px tall at the default font size. At 200 % font size a card's text wraps and the
@@ -255,8 +255,10 @@ An app that provides its own `WjGridTexts` adds the three texts.
   model, and the role would change under the user's focus on a rotation.
 - **D4. The card template.** The app declares it inside `<wj-grid>` as `<ng-template wjGridCard
   let-row let-text="text">…</ng-template>`, and the grid reads it with
-  `contentChild(WjGridCard)`. The directive has a static `ngTemplateContextGuard`, so `row` is
-  typed `T` in the template. The context:
+  `contentChild(WjGridCard)`. The directive has a static `ngTemplateContextGuard`, which gives the
+  template's variables the shape of the context. It does not give them the row's type: Angular
+  cannot infer `T` from the grid around the template, so `row` is `any` there (found in PR 1;
+  see Open Questions). The context:
 
   ```ts
   /** The context of a card template: one row, drawn as one card (#328). */
@@ -943,7 +945,12 @@ only, with no `innerHTML`; nothing in this design reads or writes app data beyon
 
 ## Open Questions
 
-None. The follow-ups are separate issues:
+- **The row's type in a card template (D4), to settle before PR 2 exports the directive.**
+  `let-row` is `any`, so a misspelt field is not caught at build time. The usual way out is an
+  optional input used only for its type, such as `[wjGridCard]="rows()"`: Angular then infers `T`
+  from it. It adds a binding that does nothing at run time to the public API.
+
+The follow-ups are separate issues:
 
 - `topUnstuck`: a top block taller than the viewport, in both layouts (D6);
 - a ready-made sort control (D7);

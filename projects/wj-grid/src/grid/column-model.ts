@@ -26,6 +26,7 @@ import {
 import { clampWidth, usableWidth } from '../core/logic/resize-width';
 import { columnWidths, sameWidths, sizingOf } from '../core/logic/column-widths';
 import {
+  HiddenReason,
   collapseStates,
   hiddenReasons,
   sameReasons,
@@ -207,18 +208,26 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   );
 
   /** The columns shown at the grid's current width, in display order, grouped by side. */
-  private readonly shownColumns = computed(() =>
-    shownColumns(
-      this.columns(),
-      pinSideOrder(this.displayOrder(), this.chosenSides()),
-      this.hidden(),
-    ),
-  );
+  private readonly shownColumns = computed(() => this.withoutHidden(this.hidden()));
 
   /** The shown columns, resolved for the current language. */
-  readonly resolved = computed(() =>
-    this.shownColumns().map((column) =>
-      resolveColumn(column, this.inputs.intl.locale(), this.inputs.intl.texts()),
+  readonly resolved = computed(() => this.resolveAll(this.shownColumns()));
+
+  /**
+   * The columns a card shows (#328, D5): the shown ones and those only `hideBelow` hides, since a
+   * card has room for them. It does not read the width, so a resize does not resolve them again.
+   */
+  readonly cardColumns = computed(() =>
+    this.resolveAll(
+      this.withoutHidden(
+        hiddenReasons(
+          this.columns(),
+          this.alwaysShown(),
+          this.visibility(),
+          Infinity,
+          this.collapsibleGroups(),
+        ),
+      ),
     ),
   );
 
@@ -382,6 +391,20 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
       column.source.minWidth ??
       DEFAULT_MIN_WIDTH
     );
+  }
+
+  /** The declared columns that are not `hidden`, in display order, grouped by side. */
+  private withoutHidden(hidden: ReadonlyMap<string, HiddenReason>): readonly WjGridColumn<T>[] {
+    return shownColumns(
+      this.columns(),
+      pinSideOrder(this.displayOrder(), this.chosenSides()),
+      hidden,
+    );
+  }
+
+  private resolveAll(columns: readonly WjGridColumn<T>[]): WjGridResolvedColumn<T>[] {
+    const { locale, texts } = this.inputs.intl;
+    return columns.map((column) => resolveColumn(column, locale(), texts()));
   }
 
   /** The size of `column`, solved or by the browser (`solved` null), and where it sticks. */

@@ -7,6 +7,7 @@
  * `r + 1`.
  */
 
+import type { WjGridLayout } from '../model/wj-grid-card';
 import { clamp } from './clamp';
 import {
   lastRow,
@@ -29,7 +30,7 @@ export interface GridPosition {
 /** A leaf header or a body cell as the active cell: logical row 0 is the leaf header row. */
 export interface CellFocus extends GridPosition {
   readonly kind: 'cell';
-  /** The row's section and its index in it, built with `row` by {@link cellFocusAt}. */
+  /** The row's section and its index in it, built with `row` by {@link focusOn}. */
   readonly place: RowPlace;
   /** The row's key, `null` on the header row. */
   readonly rowKey: unknown;
@@ -67,9 +68,26 @@ export interface GridDims {
   /** Rows below the header, in every section; logical rows run from 0 to `rowCount`. */
   readonly rowCount: number;
   readonly columnCount: number;
+  /** The first logical row there is: 0, the header (the default), or 1 in card layout (#328). */
+  readonly firstRow?: number;
   /** The logical row a Page key moves to from `row`: down by 1, up by -1 (#268, D11). */
   pageTarget(row: number, direction: 1 | -1): number;
   readonly rtl: boolean;
+}
+
+/** The column a card's focus starts on: its place among the shown columns and its id (#328). */
+export interface HomeColumn {
+  readonly column: number;
+  readonly columnId: string;
+}
+
+/** What {@link recoverFocus} needs to know of the layout; the default is a table. */
+export interface FocusRecovery {
+  readonly layout?: WjGridLayout;
+  /** Card layout: the column of a user who has not moved yet; default the first shown one. */
+  readonly home?: HomeColumn;
+  /** Card layout: there were no rows until now, so an old index means nothing. */
+  readonly parked?: boolean;
 }
 
 export interface KeyMods {
@@ -81,6 +99,9 @@ export interface KeyMods {
 
 /** A key the grid keeps for a later phase: its default is prevented and nothing moves. */
 export const RESERVED = 'reserved';
+
+/** The first logical row of card layout, which has no header row. */
+const FIRST_CARD = 1;
 
 const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
@@ -109,11 +130,12 @@ export function nextCell(
   if (ctrl) {
     return ctrlJump(key, dims);
   }
+  const firstRow = dims.firstRow ?? 0;
   const lastColumn = dims.columnCount - 1;
   const back = dims.rtl ? 1 : -1;
   switch (key) {
     case 'ArrowUp':
-      return { row: Math.max(0, pos.row - 1), column: pos.column };
+      return { row: Math.max(firstRow, pos.row - 1), column: pos.column };
     case 'ArrowDown':
       return { row: Math.min(dims.rowCount, pos.row + 1), column: pos.column };
     case 'ArrowLeft':
@@ -138,11 +160,14 @@ function isReservedKey(key: string, mods: KeyMods): boolean {
   return key === ' ' || (mods.shift && ARROWS.has(key));
 }
 
-/** Ctrl+Home goes to the first header cell, Ctrl+End to the last cell; other Ctrl keys are left. */
+/**
+ * Ctrl+Home goes to the first cell of the first row, the header or a card, Ctrl+End to the last
+ * cell; other Ctrl keys are left.
+ */
 function ctrlJump(key: string, dims: GridDims): GridPosition | null {
   switch (key) {
     case 'Home':
-      return { row: 0, column: 0 };
+      return { row: dims.firstRow ?? 0, column: 0 };
     case 'End':
       return { row: dims.rowCount, column: dims.columnCount - 1 };
     default:
@@ -157,16 +182,21 @@ function ctrlJump(key: string, dims: GridDims): GridPosition | null {
  * column is found by its id, else clamped. `moved` tells whether the user has moved or focused a
  * cell yet: before that, rows arriving after an empty load take the active cell from the header to
  * row 1. The mode is kept only on the same section, row key and column id. Unchanged input returns
- * the same object.
+ * the same object. Card layout has rules of its own ({@link recoverCardFocus}).
  */
 export function recoverFocus(
   active: CellFocus | null,
   rowKeys: RowKeys,
   columnIds: readonly string[],
   moved: boolean,
+  recovery: FocusRecovery = {},
 ): CellFocus | null {
   if (columnIds.length === 0) {
     return null;
+  }
+  if (recovery.layout === 'cards') {
+    const home = recovery.home ?? { column: 0, columnId: columnIds[0] };
+    return recoverCardFocus(active, rowKeys, moved, home, recovery.parked ?? false);
   }
   const counts = countsOf(rowKeys);
   if (active === null) {
@@ -174,22 +204,89 @@ export function recoverFocus(
   }
   const row = recoveredRow(active, rowKeys, counts, moved);
   const column = recoveredColumn(active, columnIds);
-  const next = cellFocusAt(row, column, rowKeys, columnIds, active.mode);
-  if (!isSameCell(next, active)) {
-    return { ...next, mode: 'navigation' };
-  }
-  return isSamePosition(next, active) ? active : next;
+  return settled(cellFocusAt(row, column, rowKeys, columnIds, 'navigation'), active);
 }
 
 /**
- * The one builder of cell foci, so `row` and `place` always agree: `place` and `rowKey` come from
- * `row` and the keys, for `0 <= row <= lastRow(countsOf(rowKeys))`.
+ * The active card after the rows, the columns or the layout changed (#328, D8). Without rows the
+ * focus is parked: kept as it is, a header cell included. The header, and a parked card whose key
+ * is gone, give the first card; any other card follows the rules of the table's rows. A card keeps
+ * the table column it came from, and takes `home` until the user moves.
+ */
+function recoverCardFocus(
+  active: CellFocus | null,
+  rowKeys: RowKeys,
+  moved: boolean,
+  home: HomeColumn,
+  parked: boolean,
+): CellFocus | null {
+  if (lastRow(countsOf(rowKeys)) === 0) {
+    return active;
+  }
+  const row = active === null ? FIRST_CARD : recoveredCardRow(active, rowKeys, parked);
+  const next = cardFocusAt(row, rowKeys, moved ? active : null, home);
+  return active === null ? next : settled(next, active);
+}
+
+/** The first card from the header or a parked card that is gone, else the row the table finds. */
+function recoveredCardRow(active: CellFocus, rowKeys: RowKeys, parked: boolean): number {
+  const place = active.place;
+  if (place.section === 'header') {
+    return FIRST_CARD;
+  }
+  if (parked && !rowKeys[place.section].includes(active.rowKey)) {
+    return FIRST_CARD;
+  }
+  return recoveredRow(active, rowKeys, countsOf(rowKeys), true);
+}
+
+/**
+ * `next` in the mode of `active` on the same cell, else in navigation mode; `active` itself when
+ * nothing changed.
+ */
+function settled(next: CellFocus, active: CellFocus): CellFocus {
+  if (!isSameCell(next, active)) {
+    return { ...next, mode: 'navigation' };
+  }
+  return isSamePosition(next, active) ? active : { ...next, mode: active.mode };
+}
+
+/**
+ * The focus of the table cell at `row` and `column`, for `0 <= row <= lastRow(countsOf(rowKeys))`.
  */
 export function cellFocusAt(
   row: number,
   column: number,
   rowKeys: RowKeys,
   columnIds: readonly string[],
+  mode: GridMode,
+): CellFocus {
+  return focusOn(row, { column, columnId: columnIds[column] }, rowKeys, mode);
+}
+
+/**
+ * The focus of the card at `row`, for a grid with rows (#328, D9). It keeps the table column of
+ * `previous`, which a card does not show, so the user finds it again back in the table; without a
+ * previous cell it takes `home`. The header row, which cards do not have, gives the first card.
+ */
+export function cardFocusAt(
+  row: number,
+  rowKeys: RowKeys,
+  previous: ActiveCell | null,
+  home: HomeColumn,
+): CellFocus {
+  const from = previous?.kind === 'cell' ? previous : home;
+  return focusOn(Math.max(FIRST_CARD, row), from, rowKeys, 'navigation');
+}
+
+/**
+ * The one builder of cell foci, so `row` and `place` always agree: `place` and `rowKey` come from
+ * `row` and the keys.
+ */
+function focusOn(
+  row: number,
+  { column, columnId }: HomeColumn,
+  rowKeys: RowKeys,
   mode: GridMode,
 ): CellFocus {
   const place = placeOf(row, countsOf(rowKeys));
@@ -199,7 +296,7 @@ export function cellFocusAt(
     column,
     place,
     rowKey: place.section === 'header' ? null : rowKeys[place.section][place.index],
-    columnId: columnIds[column],
+    columnId,
     mode,
   };
 }
@@ -254,8 +351,7 @@ function isSamePosition(next: CellFocus, active: CellFocus): boolean {
   return (
     next.row === active.row &&
     next.column === active.column &&
-    placeIndex(next.place) === placeIndex(active.place) &&
-    next.mode === active.mode
+    placeIndex(next.place) === placeIndex(active.place)
   );
 }
 

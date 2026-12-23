@@ -91,6 +91,13 @@ describe('sectionPageTarget', () => {
     }
   });
 
+  it('never reaches the header from a row below it, so card layout needs no rule (#328)', () => {
+    for (let row = 1; row <= lastRow(counts); row++) {
+      expect(target(row, 1)).toBeGreaterThanOrEqual(1);
+      expect(target(row, -1)).toBeGreaterThanOrEqual(1);
+    }
+  });
+
   it('gives the data target itself without pinned rows', () => {
     const plain = { top: 0, data: 50, bottom: 0 };
     expect(sectionPageTarget(0, 1, plain, dataTarget)).toBe(10);
