@@ -27,6 +27,11 @@ describe('pager math (#269)', () => {
     expect(effectivePageSize(-5)).toBe(25);
     expect(effectivePageSize(Number.NaN)).toBe(25);
     expect(effectivePageSize(2.5)).toBe(2);
+    expect(effectivePageSize(Number.POSITIVE_INFINITY)).toBe(25);
+  });
+
+  it('offers finite sizes only (#545)', () => {
+    expect(offeredPageSizes([10, Number.POSITIVE_INFINITY], 25)).toEqual([10, 25]);
   });
 
   it('cuts a page at the row count', () => {

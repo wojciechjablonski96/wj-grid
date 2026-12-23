@@ -4,10 +4,15 @@ import type { WjGridPaginatorMode } from '../../core/model/wj-grid-paginator-mod
 /** The page size used when the app's is not a whole number of at least 1 (#269). */
 export const DEFAULT_PAGE_SIZE = 25;
 
-/** `floor(size)` when that is at least 1, else {@link DEFAULT_PAGE_SIZE}; `NaN` too. */
+/** `floor(size)` when that is finite and at least 1, else {@link DEFAULT_PAGE_SIZE}. */
 export function effectivePageSize(size: number): number {
   const whole = Math.floor(size);
-  return whole >= 1 ? whole : DEFAULT_PAGE_SIZE;
+  return isPageSize(whole) ? whole : DEFAULT_PAGE_SIZE;
+}
+
+/** Whether a whole number is a page size: `NaN` and `Infinity` are not. */
+export function isPageSize(whole: number): boolean {
+  return Number.isFinite(whole) && whole >= 1;
 }
 
 /** `max(1, ceil(rowCount / size))`: an empty list still has one page. */
@@ -51,7 +56,7 @@ export function offeredPageSizes(options: readonly number[], size: number): numb
   const sizes = new Set([size]);
   for (const option of options) {
     const whole = Math.floor(option);
-    if (whole >= 1) sizes.add(whole);
+    if (isPageSize(whole)) sizes.add(whole);
   }
   return [...sizes].sort((a, b) => a - b);
 }

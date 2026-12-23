@@ -19,6 +19,7 @@ import { pagerPortOf } from '../../core/services/pager-registry';
 import {
   DEFAULT_PAGE_SIZE,
   effectivePageSize,
+  isPageSize,
   nextBatch,
   offeredPageSizes,
   pageCount,
@@ -188,7 +189,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   }
 
   private warnOfInvalidSize(size: number): void {
-    if (isDevMode() && !(Math.floor(size) >= 1)) {
+    if (isDevMode() && !isPageSize(Math.floor(size))) {
       console.warn(
         `wj-grid-paginator: pageSize ${size} is not a whole number of at least 1; ` +
           `${DEFAULT_PAGE_SIZE} rows per page are shown.`,
