@@ -63,7 +63,7 @@ conventions.
   the same machine and display, so the rule holds at 60 and 120 Hz), first paint under 200 ms,
   sort under 300 ms. First paint, sort, and main-thread cost and long frames while scrolling
   run in CI on every PR that changes the grid, on a production build: reported, and gated
-  against budgets once calibrated (#271, design in
+  against calibrated budgets (#271, design in
   `docs/designs/wj-grid-271-performance-benchmark.md`); frame rate against the baseline is
   measured by hand, numbers recorded in the PR, protocol in the #258 design.
 - A phase delivered in several PRs runs in each PR the bars that PR can affect; the closing PR

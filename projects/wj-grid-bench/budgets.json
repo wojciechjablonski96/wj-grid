@@ -1,72 +1,78 @@
 {
   "calibration": {
-    "date": null,
-    "cpuModels": []
+    "date": "2026-12-24",
+    "cpuModels": [
+      "AMD EPYC 7763 64-Core Processor",
+      "AMD EPYC 9V74 80-Core Processor",
+      "INTEL(R) XEON(R) PLATINUM 8573C",
+      "Intel(R) Xeon(R) 6973P-C",
+      "Intel(R) Xeon(R) 6975P-C"
+    ]
   },
   "measurements": {
     "firstPaint.fixed": {
       "bar": 200,
-      "budget": null
+      "budget": 50
     },
     "firstPaint.flexible": {
       "bar": 200,
-      "budget": null
+      "budget": 50
     },
     "firstPaint.wrapped": {
       "bar": 200,
-      "budget": null
+      "budget": 70
     },
     "sort.text.asc": {
       "bar": 300,
-      "budget": null
+      "budget": 230
     },
     "sort.text.desc": {
       "bar": 300,
-      "budget": null
+      "budget": 280
     },
     "sort.number.asc": {
       "bar": 300,
-      "budget": null
+      "budget": 130
     },
     "sort.number.desc": {
       "bar": 300,
-      "budget": null
+      "budget": 120
     },
     "sort.accent.asc": {
       "bar": 300,
-      "budget": null
+      "budget": 340
     },
     "scroll.block.taskPerStep": {
       "bar": 8,
-      "budget": null
+      "budget": 5.5
     },
     "scroll.block.longestFrame": {
       "bar": 150,
-      "budget": null
+      "budget": 150
     },
     "scroll.inline.taskPerStep": {
       "bar": 8,
-      "budget": null
+      "budget": 5.5
     },
     "scroll.inline.longestFrame": {
       "bar": 150,
-      "budget": null
+      "budget": 150
     },
     "cards.block.taskPerStep": {
       "bar": 8,
-      "budget": null
+      "budget": 4
     },
     "cards.block.longestFrame": {
       "bar": 150,
-      "budget": null
+      "budget": 150
     },
     "switch.toCards": {
       "bar": 200,
-      "budget": null
+      "budget": 80
     },
     "switch.toTable": {
       "bar": 200,
-      "budget": null
+      "budget": 60
     }
   }
 }

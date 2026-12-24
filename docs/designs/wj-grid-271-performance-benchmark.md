@@ -66,7 +66,7 @@ baseline stays manual, on the same bench app, with the #258 protocol.
 - **Bar:** the quality bar of a measurement, or the ceiling D4 gives it when the quality bars
   name none.
 - **Budget:** the upper limit a gated measurement's value must stay under, calibrated by D6.
-  `null` until PR 3. Bars and budgets live in `projects/wj-grid-bench/budgets.json`.
+  Set by PR 3. Bars and budgets live in `projects/wj-grid-bench/budgets.json`.
 - **Gated:** a measurement whose budget is not `null`.
 - **Verdict:** `info` (budget `null`), `pass`, `warn` (above 85 % of the budget) or `miss`.
 - **`GridMeasure`:** the measurement service of #258 (`grid-measure.ts`): it generates the data
@@ -271,7 +271,7 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   }
   ```
 
-  PR 2 ships it as above: every measurement is `info`, shown against its bar. A measurement of
+  PR 2 shipped it as above: every measurement is `info`, shown against its bar. A measurement of
   D4 missing from the file, or a key in it that D4 does not name, is a run error (exit 2). Changing a budget is a reviewed change to
   that file.
 
@@ -295,6 +295,32 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   A budget above its bar is flagged **over bar** in the report: the grid misses its quality bar
   on the CI runner. PR 4 fixes the cause; meanwhile the gate stays at the calibrated budget, so
   nothing gets worse. A budget is never raised above what the rule gives.
+
+  **Calibrated on 2026-12-24** on `develop`, runs 51408878890 (2026-12-23) and 51523973877
+  (2026-12-24), 16 jobs. CPUs: AMD EPYC 7763 (6 jobs) and 9V74 (4), Intel Xeon 6973P-C (4),
+  6975P-C (1) and Platinum 8573C (1). Milliseconds:
+
+  | Measurement | Median | p90 | Worst | IQR | Bar | Budget |
+  | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+  | `firstPaint.fixed` | 21.7 | 25.4 | 26.1 | 2.8 | 200 | 50 |
+  | `firstPaint.flexible` | 16.4 | 20.2 | 20.9 | 4.1 | 200 | 50 |
+  | `firstPaint.wrapped` | 36.0 | 44.0 | 48.3 | 6.7 | 200 | 70 |
+  | `sort.text.asc` | 120.7 | 140.4 | 158.7 | 29.3 | 300 | 230 |
+  | `sort.text.desc` | 117.2 | 175.0 | 194.3 | 33.2 | 300 | 280 |
+  | `sort.number.asc` | 53.9 | 79.3 | 87.4 | 22.7 | 300 | 130 |
+  | `sort.number.desc` | 52.2 | 78.4 | 82.1 | 20.6 | 300 | 120 |
+  | `sort.accent.asc` | 127.6 | 208.5 | 231.4 | 50.8 | 300 | 340 |
+  | `scroll.block.taskPerStep` | 3.1 | 3.6 | 3.7 | 0.7 | 8 | 5.5 |
+  | `scroll.block.longestFrame` | 0.0 | 67.8 | 80.1 | 0.0 | 150 | 150 |
+  | `scroll.inline.taskPerStep` | 2.9 | 3.5 | 3.7 | 0.7 | 8 | 5.5 |
+  | `scroll.inline.longestFrame` | 64.7 | 69.8 | 77.2 | 68.6 | 150 | 150 |
+  | `cards.block.taskPerStep` | 1.6 | 1.9 | 1.9 | 0.4 | 8 | 4 |
+  | `cards.block.longestFrame` | 0.0 | 0.0 | 0.0 | 0.0 | 150 | 150 |
+  | `switch.toCards` | 43.2 | 50.1 | 52.4 | 10.9 | 200 | 80 |
+  | `switch.toTable` | 27.1 | 31.4 | 35.8 | 3.6 | 200 | 60 |
+
+  `sort.accent.asc` is over bar: its worst value, 231 ms, meets the 300 ms bar, but the rule's
+  headroom does not. PR 4 had already halved that value.
 
 - **D7. Fixed environment.** Chromium launched with `channel: 'chromium'` and `headless: true`
   (the new headless mode of the full browser; without `channel`, `playwright` 1.65 launches the

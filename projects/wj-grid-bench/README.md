@@ -48,7 +48,8 @@ From `client/`:
   `switchLayout`, `prepareScroll`, `scroll`. `sampleSwitch` (`src/app/switch-sample.ts`) is the
   switch sample both it and the page take.
 - `budgets.json`: the bar and the budget of each measurement the driver checks; a `null` budget
-  reports without gating.
+  reports without gating. A value over its budget fails the `bench` job; how they are calibrated, and
+  when again, is D6 of `docs/designs/wj-grid-271-performance-benchmark.md`.
 - `GridMeasure` (`src/app/grid-measure.ts`): the harness. `generate`, `timeToRender` (from a
   write to the settled end point: the paint after the last render), `scrollCost` (long
   animation frames while scrolling), `scrollFrames` (down or sideways), `bandCoverage`, `cellOffsets`, `dataCellCount` (the rows of
