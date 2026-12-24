@@ -74,7 +74,7 @@ export class People {
 ### Filters
 
 Declare the columns `filterable`. Their header menu then has Filter…, a dialog with one or two
-conditions; a filtered column shows a funnel, and its filter in words in the menu and the tooltip.
+conditions, or a list of the column's values to choose from; a filtered column shows a funnel, and its filter in words in the menu and the tooltip.
 Bind `filters`, by column id, to read them, save them, or write your own:
 
 ```ts
@@ -100,7 +100,10 @@ readonly filters = signal<WjGridFilters>({
 - The paginator counts the rows that pass. A filter the app writes stays on the page shown: write
   `pageIndex` 0 too when it should go back to the first.
 - Cards have no header menu: call `openColumnFilter('name')` of the grid's API from a button of your
-  own. The dialog does not show a set of `values` yet, it only says that a condition replaces it.
+  own.
+- The values listed are those of all the rows. Give a column whose values are objects a `valueKey`,
+  so that two rows with the same one count as one value. A saved value that no row has any more shows
+  its key.
 - With no row left the grid shows your `wjGridEmpty` content, as with no data: read `filters` there
   to say which one it is.
 - Pinned rows are not filtered: compute totals from the rows you want in them.

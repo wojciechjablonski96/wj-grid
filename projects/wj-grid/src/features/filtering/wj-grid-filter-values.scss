@@ -1,0 +1,85 @@
+@use '../../core/styles/a11y';
+@use '../../core/styles/dialog';
+@use '../../core/styles/select';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  :host {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .search {
+    @include select.control;
+
+    box-sizing: border-box;
+    inline-size: 100%;
+  }
+
+  .all {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  // It scrolls by itself, so Apply stays near however many values there are. The padding leaves
+  // room for the focus ring of the boxes.
+  .choices {
+    max-block-size: min(18rem, 30dvh);
+    margin: 0;
+    padding: 0.25rem 0;
+    overflow: auto;
+    border-block: 1px solid tokens.$border-color;
+    list-style: none;
+  }
+
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.5rem;
+    padding-inline: 0.25rem 0.5rem;
+    cursor: pointer;
+
+    // A finger needs 48 px of target (WCAG 2.5.5).
+    @media (pointer: coarse) {
+      min-block-size: 3rem;
+    }
+  }
+
+  .box {
+    flex: none;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    accent-color: tokens.$accent-color;
+  }
+
+  .text {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .count {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+  }
+
+  .more {
+    margin: 0;
+  }
+
+  .action {
+    @include dialog.button;
+    @include dialog.action;
+  }
+
+  .live,
+  .visually-hidden {
+    @include a11y.visually-hidden;
+  }
+}

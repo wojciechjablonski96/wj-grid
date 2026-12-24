@@ -11,7 +11,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { WjGrid, WjGridColumn, WjGridFilters, WjGridSortKey } from '@wojciechjablonski/grid';
+import {
+  WjGrid,
+  type WjGridApi,
+  WjGridColumn,
+  WjGridFilters,
+  WjGridSortKey,
+} from '@wojciechjablonski/grid';
 
 import { BenchWindowApi } from './bench-window-api';
 import { FrameStats, GridMeasure, MeasureRow, MeasureSizing } from './grid-measure';
@@ -70,6 +76,7 @@ export class Bench {
   private readonly rowCount = inject(BENCH_ROW_COUNT);
   private readonly grid = viewChild.required('grid', { read: ElementRef });
   private readonly dataSets = new Map<MeasureSizing, DataSet>();
+  protected api!: WjGridApi<MeasureRow>;
 
   protected readonly sizings: readonly { id: MeasureSizing; label: string }[] = [
     { id: 'fixed', label: 'Fixed widths' },
@@ -299,8 +306,38 @@ export class Bench {
     this.sort.set([{ columnId: 'c0', direction: 'asc' }]);
     const sorted = await this.filterTime('c0');
     this.sort.set([]);
+    const values = await this.valueListTime('c0');
     this.columns.set(data.columns);
-    return `Filter to next frame (median of 5): text ${unsorted} ms · sorted rows ${sorted} ms`;
+    return (
+      `Filter to next frame (median of 5): text ${unsorted} ms · sorted rows ${sorted} ms · ` +
+      `list of values ${values} ms`
+    );
+  }
+
+  /** Showing the values of a column in the filter dialog (#273): it reads and sorts them all. */
+  private async valueListTime(columnId: string): Promise<string> {
+    const times: number[] = [];
+    for (let run = 0; run < MEDIAN_RUNS; run++) {
+      this.api.openColumnFilter(columnId);
+      await this.rendered();
+      const [, byValue] = this.gridElement().querySelectorAll<HTMLElement>('dialog [type=radio]');
+      times.push(await this.measure.timeToRender(() => byValue.click(), this.injector));
+      await this.closeDialog();
+    }
+    return median(times);
+  }
+
+  private async closeDialog(): Promise<void> {
+    const dialog = this.gridElement().querySelector('dialog');
+    if (!dialog) {
+      throw new Error('The filter dialog did not open');
+    }
+    const closed = new Promise((resolve) =>
+      dialog.addEventListener('close', resolve, { once: true }),
+    );
+    dialog.close();
+    await closed;
+    await this.rendered();
   }
 
   /** Filters by another digit each time, so every run does the work. */

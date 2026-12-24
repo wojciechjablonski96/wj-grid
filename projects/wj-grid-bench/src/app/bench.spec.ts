@@ -115,7 +115,8 @@ describe('Bench', () => {
 
   it('measures filtering and leaves every row', async () => {
     const result = await measure('Measure filtering', 'filter');
-    expect(result).toMatch(/text [\d.]+ ms · sorted rows [\d.]+ ms$/);
+    expect(result).toMatch(/text [\d.]+ ms · sorted rows [\d.]+ ms · list of values [\d.]+ ms$/);
+    expect(page.querySelector('dialog')).toBeNull();
     expect(page.querySelector('[role=grid]')?.getAttribute('aria-rowcount')).toBe('21');
   });
 

@@ -1,5 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { DistinctValue } from '../logic/distinct-values';
 import type { ReturnFocusPort } from '../logic/return-focus';
 import type { WjGridColumn } from '../model/wj-grid-column';
 import type { WjGridColumnFilter } from '../model/wj-grid-filter';
@@ -29,9 +30,9 @@ export interface FilteringPort<T> {
 export interface FilterDialogPort<T> extends ReturnFocusPort<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   readonly effectiveFilters: Signal<ReadonlyMap<string, WjGridColumnFilter>>;
-  /** The filters in words, by column id. */
-  readonly filterWords: Signal<ReadonlyMap<string, string>>;
   readonly gestures: Pick<GestureCommands, 'endGesture'>;
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
   readonly menuStatus: Pick<MenuStatus, 'close'>;
+  /** The values of a column in all the rows; it reads every row. */
+  distinctValues(columnId: string): readonly DistinctValue[];
 }

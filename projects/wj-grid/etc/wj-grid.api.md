@@ -649,6 +649,9 @@ export interface WjGridTexts {
   readonly filterAddCondition: string;
   readonly filterAnyValue: string;
   readonly filterApply: string;
+  readonly filterBlank: string;
+  readonly filterByCondition: string;
+  readonly filterByValue: string;
   readonly filterCancel: string;
   readonly filterCondition: (
     operator: WjGridFilterOperator,
@@ -668,16 +671,22 @@ export interface WjGridTexts {
   // (undocumented)
   readonly filterJoinAny: string;
   readonly filterJoined: (conditions: readonly string[], join: 'and' | 'or') => string;
+  readonly filterKind: string;
   readonly filterMissing: string;
+  readonly filterNoValue: string;
+  readonly filterOnlyThese: string;
   readonly filterOperator: (operator: WjGridFilterOperator, type: WjGridColumnType) => string;
   readonly filterRemoveCondition: (position: number) => string;
   readonly filterRemoved: (header: string) => string;
-  readonly filterReplacesValues: (filter: string) => string;
+  readonly filterSearch: string;
+  readonly filterSelectAll: string;
   readonly filterSet: (header: string, filter: string) => string;
   readonly filtersRemoved: string;
   readonly filterTitle: (header: string) => string;
   readonly filterTo: string;
   readonly filterValues: (count: number) => string;
+  readonly filterValuesFound: (count: number) => string;
+  readonly filterValuesShown: (shown: number, total: number) => string;
   readonly firstPage: string;
   readonly groupCollapsed: (header: string, shownCount: number) => string;
   readonly groupExpanded: (header: string, shownCount: number) => string;

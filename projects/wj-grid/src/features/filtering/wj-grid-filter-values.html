@@ -1,0 +1,62 @@
+@if (hasSearch()) {
+  <!-- Enter does not apply: the search only narrows the list. -->
+  <input
+    #field
+    class="search"
+    type="search"
+    autocomplete="off"
+    [attr.aria-label]="texts().filterSearch"
+    [placeholder]="texts().filterSearch"
+    (input)="search.set(field.value)"
+    (keydown.enter)="$event.preventDefault()"
+  />
+}
+<div class="live" aria-live="polite">{{ foundText() }}</div>
+@if (found().length > 0) {
+  <div class="all">
+    <label class="choice">
+      <input
+        #all
+        class="box"
+        type="checkbox"
+        [checked]="areAllChecked()"
+        [indeterminate]="areSomeChecked()"
+        [attr.aria-invalid]="problemId() ? 'true' : null"
+        [attr.aria-describedby]="problemId()"
+        (change)="toggleAll(all.checked)"
+      />
+      <span class="text">{{ texts().filterSelectAll }}</span>
+    </label>
+    @if (isSearching()) {
+      <button type="button" class="action" (click)="checkOnlyFound()">
+        {{ texts().filterOnlyThese }}
+      </button>
+    }
+  </div>
+  <ul class="choices" role="group" [attr.aria-label]="texts().filterByValue">
+    @for (choice of drawn(); track choice.key) {
+      <li role="presentation">
+        <label class="choice">
+          <input
+            #box
+            class="box"
+            type="checkbox"
+            [checked]="checked().has(choice.key)"
+            (change)="toggle(choice, box.checked)"
+          />
+          <span class="text">{{ textOf(choice) }}</span
+          >&ngsp; <span class="count" aria-hidden="true">{{ countText(choice.count) }}</span
+          >&ngsp;
+          <span class="visually-hidden">{{
+            texts().filteredRows(choice.count, choice.count)
+          }}</span>
+        </label>
+      </li>
+    }
+  </ul>
+  @if (drawn().length < found().length) {
+    <p class="more">{{ texts().filterValuesShown(drawn().length, found().length) }}</p>
+  }
+} @else {
+  <p class="more">{{ texts().filterValuesFound(0) }}</p>
+}

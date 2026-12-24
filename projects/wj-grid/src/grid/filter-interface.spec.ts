@@ -72,7 +72,7 @@ class InterfaceHost {
       filterable: true,
     },
   ]);
-  readonly rows = people(200);
+  readonly rows = signal(people(200));
   readonly rowId = (row: Person): number => row.id;
   readonly filters = signal<WjGridFilters>({});
   readonly cardBelow = signal<number | undefined>(undefined);
@@ -155,6 +155,14 @@ async function type(name: string, value: string): Promise<void> {
 
 async function select(name: string, value: string): Promise<void> {
   await userEvent.selectOptions(field<HTMLSelectElement>(name), value);
+  await settle();
+}
+
+async function pickKind(label: string): Promise<void> {
+  const kind = [...dialog()!.querySelectorAll('.kind')].find(
+    (candidate) => candidate.textContent!.trim() === label,
+  )!;
+  await userEvent.click(kind);
   await settle();
 }
 
@@ -450,33 +458,16 @@ describe('What the filter dialog writes, and when it closes (#273)', () => {
     expect(host.filters()).toEqual({});
   });
 
-  it('says that a condition replaces a set of values, and keeps the set without one', async () => {
-    const filters: WjGridFilters = { name: { values: ['P1', 'P2'] } };
-    await setUp(filters);
-    await openDialog('name');
-    expect(describedText(dialog()!)).toEqual(['Now: 2 values. A condition replaces it.']);
-    await press('Add a condition');
-    await press('Apply');
-    expect(host.filters()).toBe(filters);
-
-    await openDialog('name');
-    await type('Condition 1, value', 'P3');
-    await press('Apply');
-    expect(host.filters()['name']).toEqual({
-      conditions: [{ operator: 'contains', value: 'P3' }],
-    });
-  });
-
   it('asks nothing of a boolean column until an operator is chosen', async () => {
     await setUp();
     await openDialog('adult');
+    await pickKind('Condition');
     const operator = field<HTMLSelectElement>('Condition 1, operator');
     expect([...operator.options].map((option) => option.text.trim())).toEqual([
       'any value',
       'is blank',
       'is not blank',
     ]);
-    expect(document.activeElement).toBe(operator);
     await select('Condition 1, operator', 'notBlank');
     await press('Apply');
     expect(host.filters()).toEqual({ adult: { conditions: [{ operator: 'notBlank' }] } });
@@ -525,6 +516,248 @@ describe('What the filter dialog writes, and when it closes (#273)', () => {
     await type('Condition 1, value', 'P1');
     await press('Apply');
     expect(host.filters()['gone']).toBe(other);
+  });
+});
+
+/** The box of a value, or of Select all. */
+function box(text: string): HTMLInputElement {
+  const label = [...dialog()!.querySelectorAll('.choice')].find(
+    (choice) => choice.querySelector('.text')!.textContent!.trim() === text,
+  );
+  if (!label) {
+    throw new Error(`No value "${text}"`);
+  }
+  return label.querySelector('input')!;
+}
+
+async function toggle(text: string): Promise<void> {
+  box(text).click();
+  await settle();
+}
+
+function listed(): string[] {
+  return [...dialog()!.querySelectorAll('.choices .text')].map((text) => text.textContent!.trim());
+}
+
+async function search(text: string): Promise<void> {
+  await userEvent.fill(field('Search the values'), text);
+  await settle();
+}
+
+describe('The choice by value (#273, D10 and D11)', () => {
+  it('opens a boolean column on its values, and keeps the ones left checked', async () => {
+    await setUp();
+    await openDialog('adult');
+    expect(listed()).toEqual(['No', 'Yes']);
+    expect(document.activeElement).toBe(box('Select all'));
+    await toggle('No');
+    expect(box('Select all').indeterminate).toBe(true);
+    await press('Apply');
+    expect(host.filters()).toEqual({ adult: { values: ['true'] } });
+    expect(host.changes).toHaveLength(1);
+    expect(describedText(headerCell('Adult'))).toContain('Filtered: Yes');
+  });
+
+  it('lists the values of all the rows, with their rows, whatever the other filters', async () => {
+    await setUp({ age: { conditions: [{ operator: 'atLeast', value: 18 }] } });
+    await openDialog('adult');
+    const rows = [...dialog()!.querySelectorAll('.choices .choice')].map((choice) =>
+      choice.textContent!.replaceAll(/\s+/g, ' ').trim(),
+    );
+    const adults = host.rows().filter((row) => row.age >= 18).length;
+    expect(rows).toEqual([
+      `No ${200 - adults} ${200 - adults} rows`,
+      `Yes ${adults} ${adults} rows`,
+    ]);
+  });
+
+  it('searches without accents or case, and takes only what it finds', async () => {
+    await setUp();
+    await openDialog('name');
+    await pickKind('Values');
+    await search('p19');
+    const found = host
+      .rows()
+      .filter((row) => row.name.includes('P19'))
+      .map((row) => row.name);
+    expect(listed()).toHaveLength(found.length);
+    expect(dialog()!.querySelector('[aria-live]')!.textContent).toBe(
+      `${found.length} values found`,
+    );
+    await userEvent.keyboard('{Enter}');
+    await closing();
+    expect(dialog()).not.toBeNull();
+
+    await press('Only these');
+    await press('Apply');
+    expect([...host.filters()['name'].values!].sort()).toEqual([...found].sort());
+  });
+
+  it('acts with Select all on what the search finds, and says when it finds nothing', async () => {
+    await setUp();
+    await openDialog('name');
+    await pickKind('Values');
+    await search('p19');
+    await toggle('Select all');
+    await search('');
+    expect(box('P19').checked).toBe(false);
+    expect(box('P2').checked).toBe(true);
+    await search('zzz');
+    expect(dialog()!.querySelector('.more')!.textContent).toBe('No value found');
+  });
+});
+
+describe('What the choice by value starts from and writes (#273, D10 and D11)', () => {
+  it('opens on the current set, with the values no row has any more', async () => {
+    const filters: WjGridFilters = { name: { values: ['Gone', 'P2'] } };
+    await setUp(filters);
+    await openDialog('name');
+    expect(box('P2').checked).toBe(true);
+    expect(box('P3').checked).toBe(false);
+    expect(box('Gone').checked).toBe(true);
+    await press('Apply');
+    expect(host.filters()).toBe(filters);
+
+    await openDialog('name');
+    await toggle('Gone');
+    await press('Apply');
+    expect(host.filters()).toEqual({ name: { values: ['P2'] } });
+  });
+
+  it('removes the filter when everything is checked, and stops when nothing is', async () => {
+    await setUp({ adult: { values: ['true'] } });
+    await openDialog('adult');
+    await toggle('Yes');
+    await press('Apply');
+    expect(describedText(box('Select all'))).toEqual(['Choose at least one value']);
+    expect(document.activeElement).toBe(box('Select all'));
+
+    await toggle('Select all');
+    expect(dialog()!.querySelector('[role=alert]')).toBeNull();
+    await press('Apply');
+    expect(host.filters()).toEqual({});
+  });
+
+  it('changes nothing when only the kind changes, and keeps what the other kind holds', async () => {
+    const filters: WjGridFilters = { age: { conditions: [{ operator: 'atLeast', value: 5 }] } };
+    await setUp(filters);
+    await openDialog('age');
+    await type('Condition 1, value', '6');
+    await pickKind('Values');
+    await pickKind('Condition');
+    expect(field('Condition 1, value').value).toBe('6');
+    await pickKind('Values');
+    await press('Apply');
+    expect(host.filters()).toBe(filters);
+  });
+
+  it('leaves a set as it is without a condition, and replaces it with one', async () => {
+    const filters: WjGridFilters = { age: { values: ['5', '6'] } };
+    await setUp(filters);
+    await openDialog('age');
+    await pickKind('Condition');
+    await press('Add a condition');
+    await press('Apply');
+    expect(host.filters()).toBe(filters);
+
+    await openDialog('age');
+    await pickKind('Condition');
+    await type('Condition 1, value', '9');
+    await press('Apply');
+    expect(host.filters()['age'].values).toBeUndefined();
+    expect(host.filters()['age'].conditions).toHaveLength(1);
+  });
+
+  it('reads the values once, when first shown, and keeps them as they were', async () => {
+    await setUp();
+    let reads = 0;
+    host.columns.update((columns) =>
+      columns.map((column) =>
+        column.id === 'adult'
+          ? { ...column, valueKey: (value: unknown) => (reads++, String(value)) }
+          : column,
+      ),
+    );
+    await settle();
+    await openDialog('adult');
+    await pickKind('Condition');
+    const first = reads;
+    expect(first).toBeGreaterThan(0);
+    host.rows.set([]);
+    await settle();
+    await pickKind('Values');
+    expect(listed()).toEqual(['No', 'Yes']);
+    expect(reads).toBe(first);
+    await press('Cancel');
+
+    await openDialog('name');
+    expect(dialog()!.querySelector('.choices')).toBeNull();
+  });
+
+  it('offers the blank value, and names a saved one that no row has', async () => {
+    await setUp({ since: { values: ['1999-06-15', null] } });
+    host.columns.update((columns) =>
+      columns.map((column) =>
+        column.id === 'since'
+          ? { ...column, value: (row: Person) => (row.age < 3 ? null : '2020-06-15') }
+          : column,
+      ),
+    );
+    await settle();
+    await openDialog('since');
+    expect(listed()).toEqual(['Jun 15, 1999', 'Jun 15, 2020', '(blank)']);
+    expect(box('(blank)').checked).toBe(true);
+    await toggle('Jun 15, 1999');
+    await press('Apply');
+    expect(host.filters()).toEqual({ since: { values: [null] } });
+  });
+
+  it('has a search from 10 values, and starts there', async () => {
+    await setUp({ name: { values: ['P1'] } });
+    await openDialog('name');
+    expect(document.activeElement).toBe(field('Search the values'));
+    await press('Cancel');
+    host.rows.set(people(9));
+    host.filters.set({ age: { values: ['1'] } });
+    await settle();
+    await openDialog('age');
+    expect(dialog()!.querySelector('[type=search]')).toBeNull();
+  });
+
+  it('has somewhere to put focus when there is no value', async () => {
+    await setUp();
+    host.rows.set([]);
+    await settle();
+    await openDialog('adult');
+    expect((document.activeElement as HTMLInputElement).type).toBe('radio');
+  });
+
+  it('stops with nothing checked while the search finds nothing', async () => {
+    await setUp({ name: { values: ['P1'] } });
+    await openDialog('name');
+    await toggle('P1');
+    await search('zzz');
+    await press('Apply');
+    expect(dialog()!.querySelector('[role=alert]')!.textContent).toBe('Choose at least one value');
+    expect(document.activeElement).toBe(field('Search the values'));
+  });
+
+  it('draws the first 200 values, and Select all reaches the others', async () => {
+    await setUp();
+    host.rows.set(people(250));
+    await settle();
+    await openDialog('name');
+    await pickKind('Values');
+    expect(listed()).toHaveLength(200);
+    expect(dialog()!.querySelector('.more')!.textContent).toBe(
+      '200 of 250 values: search to see the others',
+    );
+    await toggle('Select all');
+    await search('p249');
+    expect(box('P249').checked).toBe(false);
+    await toggle('P249');
+    await press('Apply');
+    expect(host.filters()).toEqual({ name: { values: ['P249'] } });
   });
 });
 

@@ -488,8 +488,10 @@
 @if (filterDialog.subject(); as subject) {
   <wj-grid-filter-dialog
     [subject]="subject"
+    [distinctValues]="filterDialog.distinctValues"
     [fold]="rowModel.textFold()"
     [texts]="texts()"
+    [locale]="intl.locale()"
     [idPrefix]="gridId"
     (applied)="filtering.applyFilter(subject.columnId, $event)"
     (closed)="filterDialog.onClosed()"

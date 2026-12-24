@@ -233,12 +233,33 @@ export interface WjGridTexts {
   readonly filterRemoved: (header: string) => string;
   /** Announced when every filter is removed. */
   readonly filtersRemoved: string;
-  /** How many rows are left, announced after each of these: "12 of 200 rows", "200 rows". */
+  /**
+   * How many rows are left, announced after each of these: "12 of 200 rows", "200 rows".
+   * Also, with the two equal, the rows of a value in the dialog.
+   */
   readonly filteredRows: (count: number, total: number) => string;
   /** The title of the filter dialog. */
   readonly filterTitle: (header: string) => string;
-  /** Said in the dialog of a column filtered by a set of values, which it cannot show. */
-  readonly filterReplacesValues: (filter: string) => string;
+  /** The label of the choice between `filterByCondition` and `filterByValue`. */
+  readonly filterKind: string;
+  /** The choice of one or more conditions. */
+  readonly filterByCondition: string;
+  /** The choice among the values of the column; also names their list. */
+  readonly filterByValue: string;
+  /** The search among the values of the column. */
+  readonly filterSearch: string;
+  /** The box that checks or unchecks every value the search finds. */
+  readonly filterSelectAll: string;
+  /** The button, while searching, that checks the values found and no other. */
+  readonly filterOnlyThese: string;
+  /** The name of the blank value in the list. */
+  readonly filterBlank: string;
+  /** Read out while searching, and shown when nothing is found. */
+  readonly filterValuesFound: (count: number) => string;
+  /** Shown when the list is cut: the search reaches the other values. */
+  readonly filterValuesShown: (shown: number, total: number) => string;
+  /** The message when Apply finds no value checked. */
+  readonly filterNoValue: string;
   /** The accessible name of a field of the dialog; `position` is its condition's, from 1. */
   readonly filterField: (position: number, field: 'operator' | 'value' | 'from' | 'to') => string;
   /** The label of the first field of a range. */

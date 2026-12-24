@@ -230,6 +230,7 @@ Internal pure helpers:
 - `core/logic/filter-rows.ts` (#272): `effectiveFilter`, `filterTest`, `filterRows`, `conditionFit`, the operators;
   types `RowTest`, `FilterColumn`, `ConditionFit`. `core/logic/text-fold.ts`: `textFold`, texts that
   match whatever the case and the accents. `core/logic/value-key.ts`: `valueKeyOf`, `dayOf`.
+  `core/logic/distinct-values.ts`: the values of a column with their counts (#273).
   `core/logic/sanitize-filters.ts`: `sanitizeFilters`. `core/logic/blank.ts`: `isBlank`,
   `isOrderedNumber`. `core/logic/plain-object.ts`: `isPlainObject`.
 - `core/model/wj-grid-sort.ts` (internal part): `effectiveKeys`, `applySortAction`,

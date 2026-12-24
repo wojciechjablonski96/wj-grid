@@ -785,11 +785,11 @@ export class WjGrid<T = unknown> implements OnInit {
     columns: this.columns,
     columnModel: this.columnModel,
     effectiveFilters: this.rowModel.effectiveFilters,
-    filterWords: this.filtering.words,
     gestures: this.gestures,
     cellTooltip: this.cellTooltip,
     focus: this.focus,
     menuStatus: this.menuClose,
+    distinctValues: (columnId) => this.rowModel.distinctValues(columnId),
   });
   /** What `wj-grid-sort-control` reads and calls: cards have no header to sort from (#606). */
   private readonly sortControl = new GridSortControl<T>({

@@ -23,6 +23,22 @@ export function filterText(
   return joined(conditions, filter.join ?? 'and', texts);
 }
 
+/** The text of a key of a set that no row has: only a `boolean` and a day have one of their own. */
+export function keyFormat(
+  type: WjGridColumnType,
+  locale: string,
+  texts: WjGridTexts,
+): (key: string) => string {
+  switch (type) {
+    case 'boolean':
+      return (key) => ({ true: texts.yes, false: texts.no })[key] ?? key;
+    case 'date':
+      return operandFormat(type, locale);
+    default:
+      return (key) => key;
+  }
+}
+
 function joined(parts: readonly string[], join: 'and' | 'or', texts: WjGridTexts): string {
   return parts.length === 1 ? parts[0] : texts.filterJoined(parts, join);
 }

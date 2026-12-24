@@ -136,6 +136,19 @@ function itValues(count: number): string {
   return `${IT_NUMBER.format(count)} ${IT_PLURAL.select(count) === 'one' ? 'valore' : 'valori'}`;
 }
 
+/** "3 values found", "No value found". */
+function enValuesFound(count: number): string {
+  return count === 0 ? 'No value found' : `${enValues(count)} found`;
+}
+
+/** "3 valori trovati", "1 valore trovato", "Nessun valore trovato". */
+function itValuesFound(count: number): string {
+  if (count === 0) {
+    return 'Nessun valore trovato';
+  }
+  return `${itValues(count)} ${IT_PLURAL.select(count) === 'one' ? 'trovato' : 'trovati'}`;
+}
+
 /** "12 of 200 rows", "200 rows". */
 function enFilteredRows(count: number, total: number): string {
   const rows = EN_PLURAL.select(total) === 'one' ? 'row' : 'rows';
@@ -168,7 +181,17 @@ export const EN_FILTER_TEXTS = {
   filtersRemoved: 'All filters removed',
   filteredRows: enFilteredRows,
   filterTitle: (header) => `Filter ${header}`,
-  filterReplacesValues: (filter) => `Now: ${filter}. A condition replaces it.`,
+  filterKind: 'Filter by',
+  filterByCondition: 'Condition',
+  filterByValue: 'Values',
+  filterSearch: 'Search the values',
+  filterSelectAll: 'Select all',
+  filterOnlyThese: 'Only these',
+  filterBlank: '(blank)',
+  filterValuesFound: enValuesFound,
+  filterValuesShown: (shown, total) =>
+    `${EN_NUMBER.format(shown)} of ${EN_NUMBER.format(total)} values: search to see the others`,
+  filterNoValue: 'Choose at least one value',
   filterField: (position, field) => `Condition ${position}, ${EN_FIELDS[field]}`,
   filterFrom: 'From',
   filterTo: 'To',
@@ -199,7 +222,17 @@ export const IT_FILTER_TEXTS = {
   filtersRemoved: 'Tutti i filtri tolti',
   filteredRows: itFilteredRows,
   filterTitle: (header) => `Filtra ${header}`,
-  filterReplacesValues: (filter) => `Ora: ${filter}. Una condizione lo sostituisce.`,
+  filterKind: 'Filtra per',
+  filterByCondition: 'Condizione',
+  filterByValue: 'Valori',
+  filterSearch: 'Cerca tra i valori',
+  filterSelectAll: 'Seleziona tutto',
+  filterOnlyThese: 'Solo questi',
+  filterBlank: '(vuoto)',
+  filterValuesFound: itValuesFound,
+  filterValuesShown: (shown, total) =>
+    `${IT_NUMBER.format(shown)} di ${IT_NUMBER.format(total)} valori: cerca per vedere gli altri`,
+  filterNoValue: 'Scegli almeno un valore',
   filterField: (position, field) => `Condizione ${position}, ${IT_FIELDS[field]}`,
   filterFrom: 'Da',
   filterTo: 'A',

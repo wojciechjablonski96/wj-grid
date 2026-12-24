@@ -1,5 +1,6 @@
 import { computed, isDevMode, signal } from '@angular/core';
 import type { FilterDialogPort } from '../../core/contracts/filtering-port';
+import type { DistinctValue } from '../../core/logic/distinct-values';
 import { type ReturnTo, returnFocus } from '../../core/logic/return-focus';
 import type { WjGridColumnType } from '../../core/model/wj-grid-column';
 import type { WjGridColumnFilter } from '../../core/model/wj-grid-filter';
@@ -9,9 +10,8 @@ export interface FilterSubject {
   readonly columnId: string;
   readonly header: string;
   readonly type: WjGridColumnType;
-  /** The column's filter that takes effect, and the same in words; both null without one. */
+  /** The column's filter that takes effect, or null. */
   readonly filter: WjGridColumnFilter | null;
-  readonly words: string | null;
 }
 
 /** The filter dialog: which column it is open for, and where focus goes when it closes. */
@@ -26,6 +26,12 @@ export class FilterDialogState<T> {
     const subject = this.subject();
     return subject !== null && !this.filterable(subject.columnId);
   });
+
+  /** The values of its column in all the rows now; the dialog asks once, when it first shows them. */
+  readonly distinctValues = (): readonly DistinctValue[] => {
+    const subject = this.subject();
+    return subject ? this.port.distinctValues(subject.columnId) : [];
+  };
 
   constructor(private readonly port: FilterDialogPort<T>) {}
 
@@ -52,7 +58,6 @@ export class FilterDialogState<T> {
       header: column.header,
       type: column.type ?? 'text',
       filter: this.port.effectiveFilters().get(columnId) ?? null,
-      words: this.port.filterWords().get(columnId) ?? null,
     };
     this.open.set({ subject, returnTo });
   }

@@ -1,5 +1,6 @@
 import { Signal, computed, isSignal } from '@angular/core';
 import { domIdPart } from '../core/logic/dom-id';
+import { type DistinctValue, distinctValues } from '../core/logic/distinct-values';
 import { type RowTest, effectiveFilter, filterRows, filterTest } from '../core/logic/filter-rows';
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
@@ -8,6 +9,7 @@ import { sanitizeFilters } from '../core/logic/sanitize-filters';
 import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
 import { textFold } from '../core/logic/text-fold';
 import { TextOrder, textOrder } from '../core/logic/text-order';
+import { valueKeyOf } from '../core/logic/value-key';
 import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
@@ -259,6 +261,18 @@ export class RowModel<T> {
     private readonly inputs: RowModelInputs<T>,
     private readonly idPrefix: string,
   ) {}
+
+  /** The values of a column in all the rows, whatever the filters (#273, D11). */
+  distinctValues(columnId: string): readonly DistinctValue[] {
+    const column = this.inputs.columns().find((candidate) => candidate.id === columnId);
+    if (!column) {
+      return [];
+    }
+    const { intl } = this.inputs;
+    const { value, text } = resolveColumn(column, intl.locale(), intl.texts());
+    const order = sortColumn(column, value, text, this.textOrder());
+    return distinctValues(this.source(), valueKeyOf(column, value, text), text, order);
+  }
 
   private testOf(column: WjGridColumn<T>, filter: WjGridColumnFilter): RowTest<T> {
     const { intl } = this.inputs;

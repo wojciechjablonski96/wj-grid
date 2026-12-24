@@ -95,33 +95,36 @@ A filtered column is marked in its header, and the grid announces how many rows 
   - A row with something entered that the browser calls invalid ("4e"), or that `conditionFit` does not
     call `fits` (half a `between`, the year 12026), stops Apply: a message under the field, tied to
     it by `aria-describedby`, `aria-invalid`, and focus there. The form is `novalidate`.
-  - Until PR 2 a set opens as one empty row, under a line that also describes the dialog: "Now: 3
-    values. A condition replaces it." Apply without a condition leaves the set. A `boolean`
-    column gets Yes and No in PR 2.
+  - A set is on the other side of D10: its conditions are one empty row, and Apply without a
+    condition leaves the set. (PR 1 alone said in a line that a condition replaces it.)
 - **D9. Accessibility.** The dialog is named "Filter Name". Every field has a name of its own
   ("Condition 2, operator", "Condition 2, from"). Focus starts on the first value field, else on the
-  operator; "Add a condition" moves it to the new operator, and "Remove condition",
+  operator (by value: the search, else "Select all"); "Add a condition" moves it to the new operator, and "Remove condition",
   there when the rows are two or more, to the row before, else the first. On closing it returns as the
   chooser's does.
 
 ### The choice by value (PR 2)
 
-- **D10. Two kinds, one at a time,** as the model: "By condition" and "By value", radio buttons. The
+- **D10. Two kinds, one at a time,** as the model: by condition and by value, radio buttons
+  under "Filter by": Condition, Values. The
   dialog opens on the kind of the current filter, else on "By condition" ("By value" for
-  `boolean`). The kind not shown is kept until the dialog closes, but its fields are disabled, so
+  `boolean`). The kind not shown is kept until the dialog closes, but its fields are not drawn, so
   they cannot stop Apply. Changing only the kind is no change.
-- **D11. The values.** A search field, "Select all" (mixed when some are checked), and a checkbox for
+- **D11. The values.** A search field from 10 values (fewer are read at a glance), "Select all" (mixed when some are checked), and a checkbox for
   each value with its count.
   - They are the values of **all** rows, and so are the counts, whatever the other columns filter:
     only then does "all checked" mean no filter, and an unchecked value is one the user saw.
     `distinctValues` (`core/logic/distinct-values.ts`), pure and built on `valueKeyOf`, gives key, text
     (of the first row with it) and count, in the column's sort order, the blank one last. It runs
     once, when "By value" is first shown.
-  - Keys of the current filter that no row has are listed too, with 0.
+  - Keys of the current filter that no row has are listed too, first and with 0: a list cut at 200
+    must not hide them. No row gives their text: a boolean shows Yes or No, a day the locale's
+    date, the others their key.
   - They start as the current set says; all checked without one. All checked at Apply is no filter;
     none stops Apply: "Choose at least one value".
   - The search folds as #272 does. "Select all" acts on what it finds; "Only these", shown while
-    searching, checks what it finds and nothing else. Enter in the search does not apply. The
+    searching, checks what it finds and nothing else. Enter in the search does not apply; on a
+    checkbox it does, as in any form. The
     number found is read by a live region inside the dialog, as the modal silences the grid's.
   - At most 200 are drawn, with "200 of 4,312: search to see the others"; both actions take
     all that match. A virtual list in a dialog would need a keyboard model of its own.

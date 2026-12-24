@@ -1,7 +1,7 @@
 import { WJ_GRID_EN, WJ_GRID_IT, type WjGridTextSet } from '../../core/i18n/wj-grid-texts';
 import type { WjGridColumnType } from '../../core/model/wj-grid-column';
 import type { WjGridColumnFilter, WjGridFilterCondition } from '../../core/model/wj-grid-filter';
-import { filterText } from './filter-text';
+import { filterText, keyFormat } from './filter-text';
 
 function words(
   filter: WjGridColumnFilter,
@@ -78,5 +78,34 @@ describe('filterText (#273, D3)', () => {
     expect(words({ values: ['false', null] }, 'boolean')).toBe('No or is blank');
     expect(words({ values: ['maybe'] }, 'boolean')).toBe('1 value');
     expect(words({ values: [] }, 'boolean')).toBe('no value chosen');
+  });
+});
+
+describe('The texts of the values (#273, D11)', () => {
+  it('writes a key no row has as the column would', () => {
+    const { texts } = WJ_GRID_IT;
+    expect(keyFormat('boolean', 'it', texts)('true')).toBe('Sì');
+    expect(keyFormat('boolean', 'it', texts)('maybe')).toBe('maybe');
+    expect(keyFormat('date', 'it', texts)('2026-01-02')).toBe('2 gen 2026');
+    expect(keyFormat('number', 'it', texts)('10')).toBe('10');
+  });
+
+  it('counts the values found and shown in both languages', () => {
+    const { texts: en } = WJ_GRID_EN;
+    const { texts: it } = WJ_GRID_IT;
+    expect([0, 1, 2].map(en.filterValuesFound)).toEqual([
+      'No value found',
+      '1 value found',
+      '2 values found',
+    ]);
+    expect([0, 1, 2].map(it.filterValuesFound)).toEqual([
+      'Nessun valore trovato',
+      '1 valore trovato',
+      '2 valori trovati',
+    ]);
+    expect(en.filterValuesShown(200, 43120)).toBe('200 of 43,120 values: search to see the others');
+    expect(it.filterValuesShown(200, 43120)).toBe(
+      '200 di 43.120 valori: cerca per vedere gli altri',
+    );
   });
 });
