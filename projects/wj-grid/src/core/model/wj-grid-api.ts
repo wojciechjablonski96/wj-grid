@@ -23,6 +23,14 @@ export interface WjGridApi<T> {
   openColumnChooser(): void;
 
   /**
+   * Opens the filter dialog of a column, as the Filter… menu item does (#273): for cards, which
+   * have no header menu, or for the app's own button. A hidden column opens too, as its filter
+   * still applies. Focus returns to the element that had it. Does nothing while a dialog of the
+   * grid is open, or for a column that is not `filterable` (a warning in dev mode).
+   */
+  openColumnFilter(columnId: string): void;
+
+  /**
    * The grid's state (#266): every field of `WjGridState`, each the current value of its model,
    * empty ones included. Plain data, ready for `JSON.stringify`.
    */

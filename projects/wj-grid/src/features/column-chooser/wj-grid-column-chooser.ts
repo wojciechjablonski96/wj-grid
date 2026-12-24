@@ -33,6 +33,8 @@ export interface ChooserRow {
   readonly reason: 'cannot-hide' | 'space' | 'collapsed' | null;
   /** The physical edge the column sticks to, when it is pinned. */
   readonly pinned: 'left' | 'right' | null;
+  /** The column's filter in words, or null (#273, D4). */
+  readonly filter: string | null;
   /** 1-based place in the list, and the list's length. */
   readonly position: number;
   readonly count: number;
@@ -179,7 +181,7 @@ export class WjGridColumnChooser {
     return `${this.idPrefix()}-chooser-${domIdPart(row.id)}-reason`;
   }
 
-  /** The texts under the row's name: why it reads as it does, then its pinned side. */
+  /** The texts under the row's name: why it reads as it does, its pinned side, its filter. */
   protected notes(row: ChooserRow): string[] {
     const texts = this.texts();
     const notes: string[] = [];
@@ -194,6 +196,9 @@ export class WjGridColumnChooser {
       notes.push(texts.chooserPinnedLeft);
     } else if (row.pinned === 'right') {
       notes.push(texts.chooserPinnedRight);
+    }
+    if (row.filter !== null) {
+      notes.push(texts.filtered(row.filter));
     }
     return notes;
   }

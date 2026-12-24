@@ -9,6 +9,8 @@ export interface TooltipText {
   readonly header: string;
   /** The header's description, or null. */
   readonly description: string | null;
+  /** The column's filter in words, when it has one (#273, D4). */
+  readonly filter?: string | null;
 }
 
 /** What `CellTooltip` reads of the grid (ADR-0007). */

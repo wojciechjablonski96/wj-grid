@@ -3,6 +3,7 @@ import { HeaderPlan, NO_HEADER_PLAN, headerPlan } from '../core/logic/column-gro
 import { type ActiveCell, cellFocusAt } from '../core/logic/grid-navigation';
 import { NO_PIN_LAYOUT, PinLayout, pinLayout } from '../core/logic/pin-layout';
 import { fixedOffsets, pageTarget, runningOffsets } from '../core/logic/row-offsets';
+import { WJ_GRID_EN } from '../core/i18n/wj-grid-texts';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { RowCounts } from '../core/logic/row-sections';
 import type { WjGridLayout } from '../core/model/wj-grid-card';
@@ -84,6 +85,8 @@ function setUp(heights?: readonly number[]) {
     rowLayout: layout,
     sortKeys,
     sortState,
+    filterWords: signal<ReadonlyMap<string, string>>(new Map()),
+    texts: signal(WJ_GRID_EN.texts),
     active,
     hasMenu: (column) => menuOn().has(column.id),
     hasGroupMenu: () => false,
@@ -635,9 +638,16 @@ describe('GridView header class and description (#451)', () => {
     cell.dataset['row'] = '0';
     cell.dataset['col'] = '0';
 
-    expect(view.tooltipTextOf(cell)).toEqual({ header: 'Name', description: 'Full name' });
+    expect(view.tooltipTextOf(cell)).toMatchObject({
+      header: 'Name',
+      description: 'Full name',
+    });
     cell.dataset['col'] = '1';
-    expect(view.tooltipTextOf(cell)).toEqual({ header: 'Age', description: null });
+    expect(view.tooltipTextOf(cell)).toEqual({
+      header: 'Age',
+      description: null,
+      filter: null,
+    });
     cell.dataset['row'] = '3';
     expect(view.tooltipTextOf(cell)).toBeNull();
   });

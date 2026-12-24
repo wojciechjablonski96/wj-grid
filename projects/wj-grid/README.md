@@ -55,8 +55,7 @@ export class People {
   then has a toggle and `aria-expanded`, starts closed, and opens with Enter on its header or a
   click on the toggle. It must show a column in both states, or it does not collapse.
 - Two-way models, which the grid writes once per finished user action: `sort`, `widths`,
-  `order`, `visibility`, `pinning`, `openColumnGroups`; and `filters`, which only the app writes
-  for now. Bind them to keep the state, for example in storage.
+  `order`, `visibility`, `pinning`, `openColumnGroups`, `filters`. Bind them to keep the state, for example in storage.
 - Output: `apiReady` gives a `WjGridApi`.
 - Pagination: put a `wj-grid-paginator` next to the grid and bind it with a template reference:
   `<wj-grid #grid … growWithRows />` then
@@ -74,8 +73,9 @@ export class People {
 
 ### Filters
 
-Declare the columns `filterable` and bind `filters`, by column id. The grid draws no control yet:
-the app writes the model.
+Declare the columns `filterable`. Their header menu then has Filter…, a dialog with one or two
+conditions; a filtered column shows a funnel, and its filter in words in the menu and the tooltip.
+Bind `filters`, by column id, to read them, save them, or write your own:
 
 ```ts
 readonly filters = signal<WjGridFilters>({
@@ -99,6 +99,8 @@ readonly filters = signal<WjGridFilters>({
   as they are.
 - The paginator counts the rows that pass. A filter the app writes stays on the page shown: write
   `pageIndex` 0 too when it should go back to the first.
+- Cards have no header menu: call `openColumnFilter('name')` of the grid's API from a button of your
+  own. The dialog does not show a set of `values` yet, it only says that a condition replaces it.
 - With no row left the grid shows your `wjGridEmpty` content, as with no data: read `filters` there
   to say which one it is.
 - Pinned rows are not filtered: compute totals from the rows you want in them.

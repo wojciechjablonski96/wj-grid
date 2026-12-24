@@ -7,7 +7,7 @@
   [attr.aria-labelledby]="ariaLabelledby()"
   [attr.aria-rowcount]="ariaRowCount()"
   [attr.aria-colcount]="layout() === 'cards' ? 1 : columnModel.resolved().length"
-  [attr.aria-describedby]="describesSort() ? `${gridId}-sort-state` : null"
+  [attr.aria-describedby]="describedBy()"
   [attr.aria-busy]="loading() || null"
   [style.--wj-grid-row-height.rem]="rowBase()"
   [style.min-width.rem]="layout() === 'cards' ? null : columnModel.tableMinWidth()"
@@ -264,6 +264,10 @@
                   [attr.data-sort-position]="header.sortPosition"
                 ></span>
               }
+              @if (header.filtered) {
+                <!-- Not a control: a click on it is a click on the header (#273, D4). -->
+                <span class="filter-mark" aria-hidden="true"></span>
+              }
               @if (header.menu) {
                 <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10). -->
                 <span
@@ -388,6 +392,10 @@
   <!-- Cards have no header that shows the sort: it describes the grid (#328, D7). -->
   <span class="visually-hidden" [id]="`${gridId}-sort-state`">{{ sortSentence() }}</span>
 }
+@if (describesFilters()) {
+  <!-- Nor one that shows the filters (#273, D4). -->
+  <span class="visually-hidden" [id]="`${gridId}-filter-state`">{{ filtering.sentence() }}</span>
+}
 <div class="live" aria-live="polite">
   @switch (state()) {
     @case ('error') {
@@ -474,5 +482,16 @@
     (moveGroup)="chooser.onChooserGroupMove($event)"
     (resetColumns)="chooser.onChooserReset()"
     (closed)="chooser.onChooserClosed()"
+  />
+}
+<!-- The filter dialog of a column (#273): modal too, rendered only while open. -->
+@if (filterDialog.subject(); as subject) {
+  <wj-grid-filter-dialog
+    [subject]="subject"
+    [fold]="rowModel.textFold()"
+    [texts]="texts()"
+    [idPrefix]="gridId"
+    (applied)="filtering.applyFilter(subject.columnId, $event)"
+    (closed)="filterDialog.onClosed()"
   />
 }

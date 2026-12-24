@@ -3,9 +3,9 @@
 ## Overview
 
 The grid's internal header menu, on a leaf header or a group cell (#449). The items come from the menu contributors
-(`MenuContributor`, `../../core/contracts/menu-contributor.ts`): `GridSorting`, `ColumnResizing`,
+(`MenuContributor`, `../../core/contracts/menu-contributor.ts`): `GridSorting`, `GridFiltering`, `ColumnResizing`,
 `ColumnPinning`, `MoveMode` and `ColumnChooserState`, each building its own group with a pure
-builder next to it (`sort-menu-items.ts`, `width-menu-items.ts`, `pin-menu-items.ts`,
+builder next to it (`sort-menu-items.ts`, `filter-menu-items.ts`, `width-menu-items.ts`, `pin-menu-items.ts`,
 `move-menu-items.ts`, `column-menu-items.ts`) and running its own items. `HeaderMenuState` is the
 grid-side controller that tracks the open menu and hands a chosen item to its contributor;
 `WjGridHeaderMenu` is the presentational popover with the WAI-ARIA menu pattern, placement and dismissal. Nothing here is
@@ -17,7 +17,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 - `MenuItem` (`../../core/contracts/menu-contributor.ts`): `id` (a string the contributor
   reads back), `label`, `kind` (`'command' | 'radio' | 'caption'`), `checked?`, `disabled?`,
   `hint?` (a line under the label, read as the description), `group`
-  (`'sort' | 'width' | 'pin' | 'column'`).
+  (`'sort' | 'filter' | 'width' | 'pin' | 'column'`).
 - `MenuContributor<T>` (same file): `offersItems(column)` (whether the column has a menu because
   of this contributor), `menuItems(column)`, `runMenuItem(columnId, id)`; for a group cell
   `offersGroupItems(fragment)`, `groupMenuItems(fragment)`, `runGroupMenuItem(fragment, id)`.
@@ -48,10 +48,12 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 
 ## Invariants
 
-- The contributor order keeps the group order sort, width, pin, column:
+- The contributor order keeps the group order sort, filter, width, pin, column:
   - sort items only on a `sortable` column: the `sort-caption` caption (the whole sort in words),
     the `sort-asc` and `sort-desc` radios (checked by the column's direction), then `sort-remove` if the column is a key, else `sort-add` if the sort
     has any key;
+  - filter items: `filter-open` only on a `filterable` column, with its filter as the hint,
+    `filter-remove` when it has one, `filter-clear` when another column has one (#273);
   - width items only on a `resizable` column: `resize`, `fit`, `reset-width` (disabled without
     an own `widths` entry), `reset-all-widths` (disabled unless some resizable column, hidden
     included, has an entry);
@@ -72,7 +74,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   the chooser is available; no sort or Hide column items. `hasGroupMenu` is true when some contributor
   `offersGroupItems`, so pinning or moving alone gives a group cell a menu (D4).
 - `HeaderMenuState.hasMenu`: a column has a menu when some contributor `offersItems`: it is
-  sortable, resizable or `canHide`; the always-shown column also has one when the chooser is
+  sortable, filterable, resizable or `canHide`; the always-shown column also has one when the chooser is
   available. Pinning and moving never give a column a menu on their own; without one,
   `menuItemsOf` is empty. `canHide` is
   `hideable` and not the always-shown column, so being always shown only removes Hide column.

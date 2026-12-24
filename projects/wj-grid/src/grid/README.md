@@ -82,7 +82,8 @@ Behaviour that must not move:
   `wjBlockHeight` (#270; #328, D13).
 - `LayoutSwitch` scrolls the grid, or the box or page around a grid that grows with its rows.
 - `ColumnModel` writes `widths`, `order`, `visibility`, `pinning` and `openColumnGroups`.
-  `GridSorting`, built here, writes `sort`. After each write for a user action both call
+  `GridSorting`, built here, writes `sort`, and `GridFiltering` `filters`. After each write for a
+  user action they call
   `written()`, which queues one `stateChange` per task: a new writer of a model must call it too,
   or `stateChange` misses the action. Only `GridState` writes the models without it, to restore
   a state.

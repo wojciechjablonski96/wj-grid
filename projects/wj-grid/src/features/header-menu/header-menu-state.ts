@@ -128,7 +128,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /**
    * Opens a header's or a group cell's menu, or closes it when it is open (the glyph toggles).
    * The cell becomes the active cell, so focus comes back to it. Never in resize mode or during
-   * a press, nor over the column chooser.
+   * a press, nor over a dialog of the grid.
    */
   openMenu(target: HeaderTarget): void {
     const open = this.menuTarget();
@@ -136,7 +136,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
       this.closeMenu();
       return;
     }
-    if (this.port.gestures.busy() || this.port.chooser.chooserOpen()) {
+    if (this.port.gestures.busy() || this.port.dialogOpen()) {
       return;
     }
     const opened =
@@ -286,7 +286,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
    * the grid's. A right-click elsewhere keeps the browser's menu.
    */
   onContextMenu(event: MouseEvent): void {
-    if (this.menuTarget() !== null || this.port.chooser.chooserOpen()) {
+    if (this.menuTarget() !== null || this.port.dialogOpen()) {
       event.preventDefault();
     }
   }

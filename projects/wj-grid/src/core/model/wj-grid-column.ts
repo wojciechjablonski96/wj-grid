@@ -229,7 +229,8 @@ export interface WjGridColumn<T> {
   /**
    * Whether the grid's `filters` apply to the column. A `text` column filters by its text, as
    * shown, whatever the case and the accents; the other types by their value. The text is read
-   * for every row, not only for those in view. Off by default.
+   * for every row, not only for those in view. The column's header menu has Filter…. Off by
+   * default.
    */
   readonly filterable?: boolean;
   /**

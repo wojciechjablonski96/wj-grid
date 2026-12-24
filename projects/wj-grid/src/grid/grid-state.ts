@@ -23,8 +23,8 @@ const FIELDS: readonly Field[] = [
 
 /**
  * The grid's state as one object (#266): reads the seven models, restores them, and emits once per
- * user action. `ColumnModel` and `GridSorting` call {@link written} after each write; a restore
- * writes the models itself, so it never emits.
+ * user action. `ColumnModel`, `GridSorting` and `GridFiltering` call {@link written} after each
+ * write; a restore writes the models itself, so it never emits.
  */
 export class GridState {
   private emitPending = false;

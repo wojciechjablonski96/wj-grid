@@ -65,11 +65,16 @@ export class WjGrid<T = unknown> implements OnInit {
     facts: WjGridResolvedColumn<T>[];
   }>;
   readonly density: InputSignal<WjGridDensity>;
+  protected readonly describedBy: Signal<string | null>;
+  protected readonly describesFilters: Signal<boolean>;
   protected readonly describesSort: Signal<boolean>;
   protected readonly descriptions: Signal<HeaderDescription[]>;
   // (undocumented)
   protected readonly drag: ColumnDrag<T>;
   readonly error: InputSignalWithTransform<boolean, unknown>;
+  // (undocumented)
+  protected readonly filterDialog: FilterDialogState<T>;
+  protected readonly filtering: GridFiltering<T>;
   readonly filters: ModelSignal<Readonly<Record<string, WjGridColumnFilter>>>;
   // (undocumented)
   protected readonly focus: GridFocus<T>;
@@ -306,6 +311,7 @@ export type WjGridAlign = 'start' | 'center' | 'end';
 export interface WjGridApi<T> {
   getState(): WjGridState;
   openColumnChooser(): void;
+  openColumnFilter(columnId: string): void;
   setState(state: WjGridState): void;
 }
 
@@ -441,6 +447,9 @@ export type WjGridFilterCondition =
   | {
       readonly operator: 'blank' | 'notBlank';
     };
+
+// @public
+export type WjGridFilterOperator = WjGridFilterCondition['operator'];
 
 // @public
 export type WjGridFilters = Readonly<Record<string, WjGridColumnFilter>>;
@@ -637,6 +646,38 @@ export interface WjGridTexts {
   readonly columnsReset: string;
   readonly columnUnpinned: (header: string) => string;
   readonly columnWidth: (header: string, share: number) => string;
+  readonly filterAddCondition: string;
+  readonly filterAnyValue: string;
+  readonly filterApply: string;
+  readonly filterCancel: string;
+  readonly filterCondition: (
+    operator: WjGridFilterOperator,
+    type: WjGridColumnType,
+    value: string,
+    to: string,
+  ) => string;
+  readonly filtered: (filter: string) => string;
+  readonly filteredBy: (filters: readonly string[]) => string;
+  readonly filteredRows: (count: number, total: number) => string;
+  readonly filterField: (position: number, field: 'operator' | 'value' | 'from' | 'to') => string;
+  readonly filterFrom: string;
+  readonly filterInvalid: string;
+  readonly filterJoin: string;
+  // (undocumented)
+  readonly filterJoinAll: string;
+  // (undocumented)
+  readonly filterJoinAny: string;
+  readonly filterJoined: (conditions: readonly string[], join: 'and' | 'or') => string;
+  readonly filterMissing: string;
+  readonly filterOperator: (operator: WjGridFilterOperator, type: WjGridColumnType) => string;
+  readonly filterRemoveCondition: (position: number) => string;
+  readonly filterRemoved: (header: string) => string;
+  readonly filterReplacesValues: (filter: string) => string;
+  readonly filterSet: (header: string, filter: string) => string;
+  readonly filtersRemoved: string;
+  readonly filterTitle: (header: string) => string;
+  readonly filterTo: string;
+  readonly filterValues: (count: number) => string;
   readonly firstPage: string;
   readonly groupCollapsed: (header: string, shownCount: number) => string;
   readonly groupExpanded: (header: string, shownCount: number) => string;
@@ -664,7 +705,9 @@ export interface WjGridTexts {
   readonly keptInGroup: (group: string) => string;
   readonly lastPage: string;
   readonly menuAddToSort: string;
+  readonly menuClearFilters: string;
   readonly menuColumns: string;
+  readonly menuFilter: string;
   readonly menuFit: string;
   readonly menuHide: string;
   readonly menuHideGroup: (group: string) => string;
@@ -674,6 +717,7 @@ export interface WjGridTexts {
   readonly menuMoveGroup: (group: string) => string;
   readonly menuPinLeft: string;
   readonly menuPinRight: string;
+  readonly menuRemoveFilter: string;
   readonly menuRemoveFromSort: string;
   readonly menuResetAllWidths: string;
   readonly menuResetWidth: string;

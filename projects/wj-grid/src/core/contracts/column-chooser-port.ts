@@ -40,6 +40,8 @@ export interface ColumnChooserPort<T> {
       ColumnCommands,
       'move' | 'setVisible' | 'setVisibleMany' | 'setGroupOpen' | 'resetColumns'
     >;
+  /** The filters that take effect in words, by column id (#273). */
+  readonly filterWords: Signal<ReadonlyMap<string, string>>;
   readonly gestures: Pick<GestureCommands, 'endGesture'>;
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
   readonly focus: Pick<FocusCommands, 'activate' | 'activateGroup' | 'focusTarget'>;

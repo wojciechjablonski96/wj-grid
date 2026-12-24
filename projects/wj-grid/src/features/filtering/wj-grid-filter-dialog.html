@@ -1,0 +1,104 @@
+<dialog
+  #dialog
+  class="dialog"
+  tabindex="-1"
+  [attr.aria-labelledby]="titleId()"
+  [attr.aria-describedby]="replacedSet() ? noteId() : null"
+  (close)="closed.emit()"
+  (keydown)="onKeydown($event)"
+>
+  <form class="form" novalidate (submit)="onSubmit($event)">
+    <h2 class="title" [id]="titleId()">{{ texts().filterTitle(subject().header) }}</h2>
+    <div class="body">
+      @if (replacedSet(); as note) {
+        <p class="note" [id]="noteId()">{{ note }}</p>
+      }
+      @if (draft().rows.length > 1) {
+        <label class="join">
+          <span>{{ texts().filterJoin }}</span>
+          <select #join class="control" (change)="setJoin(join.value)">
+            <option value="and" [selected]="draft().join === 'and'">
+              {{ texts().filterJoinAll }}
+            </option>
+            <option value="or" [selected]="draft().join === 'or'">
+              {{ texts().filterJoinAny }}
+            </option>
+          </select>
+        </label>
+      }
+      @for (row of draft().rows; track row.key; let index = $index) {
+        <div class="condition" [attr.data-row]="row.key">
+          <div class="fields">
+            <select
+              #operator
+              class="control"
+              [attr.aria-label]="texts().filterField(index + 1, 'operator')"
+              (change)="setOperator(row, operator.value)"
+            >
+              @for (option of operators(); track option) {
+                <option [value]="option" [selected]="option === row.operator">
+                  {{ operatorLabel(option) }}
+                </option>
+              }
+            </select>
+            @for (end of endsOf(row.operator); track end) {
+              <span class="field">
+                <label class="field-label">
+                  @if (rangeLabel(row, end); as label) {
+                    <span>{{ label }}</span>
+                  }
+                  <!-- The attribute, not the property: it gives the first text only, and never writes
+                     over what is being typed. -->
+                  <input
+                    #field
+                    class="control"
+                    autocomplete="off"
+                    step="any"
+                    [attr.data-end]="end"
+                    [type]="inputType()"
+                    [attr.value]="row[end].text"
+                    [attr.aria-label]="fieldName(row, index, end)"
+                    [attr.aria-invalid]="isProblem(row, end) ? 'true' : null"
+                    [attr.aria-describedby]="isProblem(row, end) ? problemId() : null"
+                    (input)="setOperand(row, end, field)"
+                  />
+                </label>
+                @if (isProblem(row, end)) {
+                  <span class="problem" role="alert" [id]="problemId()">
+                    {{
+                      problem()?.kind === 'missing' ? texts().filterMissing : texts().filterInvalid
+                    }}
+                  </span>
+                }
+              </span>
+            }
+          </div>
+          @if ($count > 1) {
+            <button
+              type="button"
+              class="remove"
+              [attr.aria-label]="texts().filterRemoveCondition(index + 1)"
+              (click)="removeCondition(index)"
+            >
+              <span class="cross" aria-hidden="true"></span>
+            </button>
+          }
+        </div>
+      }
+      @if (canAdd()) {
+        <button type="button" class="action add" (click)="addCondition()">
+          {{ texts().filterAddCondition }}
+        </button>
+      }
+    </div>
+    <div class="actions">
+      @if (subject().filter) {
+        <button type="button" class="action remove-filter" (click)="remove()">
+          {{ texts().menuRemoveFilter }}
+        </button>
+      }
+      <button type="button" class="action" (click)="close()">{{ texts().filterCancel }}</button>
+      <button type="submit" class="action">{{ texts().filterApply }}</button>
+    </div>
+  </form>
+</dialog>

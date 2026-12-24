@@ -76,6 +76,9 @@ import { ColumnResizing } from '../features/resizing/column-resizing';
 import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
 import { HeaderMenuState } from '../features/header-menu/header-menu-state';
+import { FilterDialogState } from '../features/filtering/filter-dialog-state';
+import { GridFiltering } from '../features/filtering/grid-filtering';
+import { WjGridFilterDialog } from '../features/filtering/wj-grid-filter-dialog';
 import { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
 import { ColumnPinning } from '../features/pinning/column-pinning';
 import { GridSorting } from '../features/sorting/grid-sorting';
@@ -159,6 +162,7 @@ let nextGridId = 0;
     CardText,
     MeasuredRow,
     WjGridColumnChooser,
+    WjGridFilterDialog,
     WjGridHeaderMenu,
   ],
   templateUrl: './wj-grid.html',
@@ -416,6 +420,8 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** The open menu's element, to know whether it holds focus when it closes. */
   private readonly menuElement = viewChild(WjGridHeaderMenu, { read: ElementRef });
+  /** The open filter dialog. */
+  private readonly filterDialogElement = viewChild(WjGridFilterDialog);
 
   /** The app's template of one card (#328, D4); without it the grid draws the columns. */
   protected readonly cardTemplate = contentChild<WjGridCard<T>>(WjGridCard, {
@@ -685,9 +691,14 @@ export class WjGrid<T = unknown> implements OnInit {
   /** What `apiReady` emits; calls after destroy do nothing. */
   private readonly api: WjGridApi<T> = {
     openColumnChooser: () => {
-      if (!this.destroyed) {
-        const element = this.host.ownerDocument.activeElement;
-        this.chooser.openChooser({ element: element instanceof HTMLElement ? element : null });
+      // One dialog at a time.
+      if (!this.destroyed && !this.filterDialog.subject()) {
+        this.chooser.openChooser({ element: this.focusedElement() });
+      }
+    },
+    openColumnFilter: (columnId) => {
+      if (!this.destroyed && !this.chooser.chooserOpen()) {
+        this.filterDialog.openFor(columnId, { element: this.focusedElement() });
       }
     },
     getState: () => this.gridState.read(),
@@ -755,11 +766,30 @@ export class WjGrid<T = unknown> implements OnInit {
     sortKeys: this.rowModel.sortKeys,
     sortState: this.rowModel.sortState,
     focus: this.focus,
-    // A user sort: `stateChange`, and a paginator shows its first page (#269, D5).
-    written: () => {
-      this.gridState.written();
-      this.pager.viewChanged();
-    },
+    written: () => this.viewChangedByUser(),
+  });
+  /** The user's filters: the filter items of the menu, the dialog's writes, the words (#273). */
+  protected readonly filtering = new GridFiltering<T>(this.filters, {
+    intl: this.intl,
+    announcer: this.announcer,
+    columns: this.columns,
+    effectiveFilters: this.rowModel.effectiveFilters,
+    rowCount: this.rowModel.rowCount,
+    totalCount: this.rowModel.totalCount,
+    written: () => this.viewChangedByUser(),
+    openDialog: (columnId) => this.filterDialog.openFor(columnId, { columnId }),
+  });
+  protected readonly filterDialog = new FilterDialogState<T>({
+    ...this.dom,
+    layout: this.layout,
+    columns: this.columns,
+    columnModel: this.columnModel,
+    effectiveFilters: this.rowModel.effectiveFilters,
+    filterWords: this.filtering.words,
+    gestures: this.gestures,
+    cellTooltip: this.cellTooltip,
+    focus: this.focus,
+    menuStatus: this.menuClose,
   });
   /** What `wj-grid-sort-control` reads and calls: cards have no header to sort from (#606). */
   private readonly sortControl = new GridSortControl<T>({
@@ -774,6 +804,18 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly describesSort = computed(
     () => this.layout() === 'cards' && this.columnModel.anySortable(),
   );
+  /** Cards are described by their filters too (#273, D4). */
+  protected readonly describesFilters = computed(
+    () => this.layout() === 'cards' && this.filtering.words().size > 0,
+  );
+  /** `aria-describedby` of the grid, for cards. */
+  protected readonly describedBy = computed(() => {
+    const ids = [
+      this.describesSort() ? `${this.gridId}-sort-state` : null,
+      this.describesFilters() ? `${this.gridId}-filter-state` : null,
+    ].filter((id) => id !== null);
+    return ids.length > 0 ? ids.join(' ') : null;
+  });
   /** The sort in words, for the grid's description. */
   protected readonly sortSentence = computed(() => this.sorting.sortSentence());
   /** Opens and closes a collapsible column group (#264); the group toggle's click calls it. */
@@ -836,12 +878,13 @@ export class WjGrid<T = unknown> implements OnInit {
     columns: this.columns,
     layout: this.layout,
     columnModel: this.columnModel,
+    filterWords: this.filtering.words,
     gestures: this.gestures,
     cellTooltip: this.cellTooltip,
     focus: this.focus,
     menuStatus: this.menuClose,
   });
-  /** The menu's contributors, in menu order: sort, width, pin, then Move, Hide and Columns…. */
+  /** The menu's contributors, in menu order: sort, filter, width, pin, then Move, Hide and Columns…. */
   protected readonly menu = new HeaderMenuState<T>(
     {
       ...this.dom,
@@ -851,9 +894,11 @@ export class WjGrid<T = unknown> implements OnInit {
       gestures: this.gestures,
       cellTooltip: this.cellTooltip,
       focus: this.focus,
-      chooser: this.chooser,
+      dialogOpen: computed(
+        () => this.chooser.chooserOpen() !== null || this.filterDialog.subject() !== null,
+      ),
     },
-    [this.sorting, this.resizing, this.pinningFeature, this.moving, this.chooser],
+    [this.sorting, this.filtering, this.resizing, this.pinningFeature, this.moving, this.chooser],
   );
   /** What a data row renders: the columns in and near the band, and the kept ones (#267). */
   protected readonly columnWindow = new ColumnWindow<T>({
@@ -873,6 +918,8 @@ export class WjGrid<T = unknown> implements OnInit {
     rowLayout: this.rowLayout,
     sortKeys: this.rowModel.sortKeys,
     sortState: this.rowModel.sortState,
+    filterWords: this.filtering.words,
+    texts: this.texts,
     active: this.focus.active,
     hasMenu: (column) => this.menu.hasMenu(column),
     hasGroupMenu: (fragment) => this.menu.hasGroupMenu(fragment),
@@ -1030,6 +1077,14 @@ export class WjGrid<T = unknown> implements OnInit {
       });
     });
 
+    // The filter dialog closes, writing nothing, when its column can no longer be filtered (#273).
+    effect(() => {
+      const dialog = this.filterDialogElement();
+      if (dialog && this.filterDialog.isStale()) {
+        untracked(() => dialog.close());
+      }
+    });
+
     // A table turned into cards, or back: after the two effects above, so the gesture and the menu
     // of a column that left with the switch end as they do without one.
     effect(() => {
@@ -1097,6 +1152,18 @@ export class WjGrid<T = unknown> implements OnInit {
   /** Inputs are set, nothing is rendered yet: the saved state is shown on the first render. */
   ngOnInit(): void {
     this.gridState.restoreInitial(this.initialState());
+  }
+
+  /** The user sorted or filtered: `stateChange`, and a paginator shows its first page (#269, D5). */
+  private viewChangedByUser(): void {
+    this.gridState.written();
+    this.pager.viewChanged();
+  }
+
+  /** What has focus now: where it goes back when a dialog the app opened closes. */
+  private focusedElement(): HTMLElement | null {
+    const element = this.host.ownerDocument.activeElement;
+    return element instanceof HTMLElement ? element : null;
   }
 
   protected onScroll(): void {

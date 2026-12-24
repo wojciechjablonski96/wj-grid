@@ -1,3 +1,7 @@
+import type { WjGridColumnType } from '../model/wj-grid-column';
+import type { WjGridFilterOperator } from '../model/wj-grid-filter';
+import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
+
 /** One key of the sort as the announcement names it. */
 export interface WjGridSortedKey {
   /** The column's header. */
@@ -197,6 +201,68 @@ export interface WjGridTexts {
   readonly sortBy: string;
   /** An option of the sort control; `direction` is `sortAscending` or `sortDescending`. */
   readonly sortOption: (header: string, direction: string) => string;
+  /** The menu item that opens the filter dialog of a column (#273). */
+  readonly menuFilter: string;
+  /** The menu item, and the dialog's button, that remove a column's filter. */
+  readonly menuRemoveFilter: string;
+  /** The menu item that removes the filters of every column. */
+  readonly menuClearFilters: string;
+  /** An operator as the dialog offers it; dates may have words of their own ("before"). */
+  readonly filterOperator: (operator: WjGridFilterOperator, type: WjGridColumnType) => string;
+  /**
+   * A condition in words, a fragment for the sentences below: "contains “ann”", "from 16 to 20".
+   * `value` and `to` are already formatted, and empty when the operator takes none.
+   */
+  readonly filterCondition: (
+    operator: WjGridFilterOperator,
+    type: WjGridColumnType,
+    value: string,
+    to: string,
+  ) => string;
+  /** Two or more conditions in words, all required or any. */
+  readonly filterJoined: (conditions: readonly string[], join: 'and' | 'or') => string;
+  /** A set of values in words: "3 values", "no value chosen". */
+  readonly filterValues: (count: number) => string;
+  /** The description of a filtered column: "Filtered: contains “ann”". */
+  readonly filtered: (filter: string) => string;
+  /** The description of cards that are filtered; each filter is a `filterSet`. */
+  readonly filteredBy: (filters: readonly string[]) => string;
+  /** A column's filter in words, announced once applied. */
+  readonly filterSet: (header: string, filter: string) => string;
+  /** Announced when a column's filter is removed. */
+  readonly filterRemoved: (header: string) => string;
+  /** Announced when every filter is removed. */
+  readonly filtersRemoved: string;
+  /** How many rows are left, announced after each of these: "12 of 200 rows", "200 rows". */
+  readonly filteredRows: (count: number, total: number) => string;
+  /** The title of the filter dialog. */
+  readonly filterTitle: (header: string) => string;
+  /** Said in the dialog of a column filtered by a set of values, which it cannot show. */
+  readonly filterReplacesValues: (filter: string) => string;
+  /** The accessible name of a field of the dialog; `position` is its condition's, from 1. */
+  readonly filterField: (position: number, field: 'operator' | 'value' | 'from' | 'to') => string;
+  /** The label of the first field of a range. */
+  readonly filterFrom: string;
+  /** The label of the second field of a range. */
+  readonly filterTo: string;
+  /** The option of a `boolean` column that asks nothing. */
+  readonly filterAnyValue: string;
+  /** The label of the choice between `filterJoinAll` and `filterJoinAny`. */
+  readonly filterJoin: string;
+  readonly filterJoinAll: string;
+  readonly filterJoinAny: string;
+  /** The dialog's button that adds a condition. */
+  readonly filterAddCondition: string;
+  /** The button that removes the condition at `position`, from 1. */
+  readonly filterRemoveCondition: (position: number) => string;
+  /** The message under a field that needs a value. */
+  readonly filterMissing: string;
+  /** The message under a field whose value cannot be read. */
+  readonly filterInvalid: string;
+  /** The button that applies the dialog. */
+  readonly filterApply: string;
+  /** The button that closes the dialog and changes nothing. */
+  readonly filterCancel: string;
   /** The accessible name of the paginator's group (#269). */
   readonly pagination: string;
   /** The label of the paginator's page size `select`. */
@@ -420,6 +486,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     chooserDone: 'Done',
     sortBy: 'Sort by',
     sortOption: (header, direction) => `${header}, ${direction}`,
+    ...EN_FILTER_TEXTS,
     pagination: 'Pagination',
     rowsPerPage: 'Rows per page',
     pageRange: enPageRange,
@@ -535,6 +602,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     chooserDone: 'Fatto',
     sortBy: 'Ordina per',
     sortOption: (header, direction) => `${header}, ${direction}`,
+    ...IT_FILTER_TEXTS,
     pagination: 'Paginazione',
     rowsPerPage: 'Righe per pagina',
     pageRange: itPageRange,

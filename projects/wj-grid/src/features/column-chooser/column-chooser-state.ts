@@ -18,6 +18,7 @@ import type { MoveUnit, Placement } from '../../core/logic/column-moves';
 import type { MoveTarget } from '../../core/logic/column-order';
 import { pinSideOrder } from '../../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import { type ReturnTo, returnFocus } from '../../core/logic/return-focus';
 import { isCollapsedAway } from '../../core/logic/shown-columns';
 import type { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
 import type { ColumnChooserPort } from '../../core/contracts/column-chooser-port';
@@ -41,9 +42,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
    * The open chooser, and where focus goes when it closes: the header its menu came from, or the
    * element that had focus when the app opened it. Null while closed.
    */
-  readonly chooserOpen = signal<{ columnId: string } | { element: HTMLElement | null } | null>(
-    null,
-  );
+  readonly chooserOpen = signal<ReturnTo | null>(null);
 
   /** The chooser's last announcement: it has its own live region, as the modal makes ours inert. */
   readonly chooserAnnouncement = signal<ChooserAnnouncement | null>(null);
@@ -63,6 +62,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       (id) => byId.get(id) ?? [],
     );
     const rtl = this.port.isRtl();
+    const filterWords = this.port.filterWords();
     const isTable = this.port.layout() === 'table';
     return declared.map((column, index) => {
       const hideable = canHide(column, keep);
@@ -78,6 +78,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
         boxAction: reveal ? 'reveal' : hideable ? 'toggle' : 'none',
         reason: reasonOf(space, collapsed, hideable),
         pinned: pinnedEdge(side, rtl),
+        filter: filterWords.get(column.id) ?? null,
         position: index + 1,
         count: declared.length,
         up: this.stepOf({ kind: 'column', id: column.id }, 'up'),
@@ -154,7 +155,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
    * Opens the chooser. A gesture ends first, keeping its width as a release would; then the
    * menu and the tooltip close.
    */
-  openChooser(returnTo: { columnId: string } | { element: HTMLElement | null }): void {
+  openChooser(returnTo: ReturnTo): void {
     if (this.chooserOpen()) {
       return;
     }
@@ -473,22 +474,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     if (!returnTo) {
       return;
     }
-    if ('element' in returnTo) {
-      const target = returnTo.element?.isConnected
-        ? returnTo.element
-        : this.port.focus.focusTarget();
-      target?.focus({ preventScroll: true });
-      return;
-    }
-    const index = this.port.columnModel
-      .resolved()
-      .findIndex((column) => column.id === returnTo.columnId);
-    if (index >= 0 && this.port.layout() === 'table') {
-      this.port.focus.activate({ row: 0, column: index });
-      this.port.headerCellOf(returnTo.columnId)?.focus({ preventScroll: true });
-      return;
-    }
-    this.port.focus.focusTarget()?.focus({ preventScroll: true });
+    returnFocus(returnTo, this.port);
   }
 }
 

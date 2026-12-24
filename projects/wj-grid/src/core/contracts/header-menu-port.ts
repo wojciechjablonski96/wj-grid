@@ -15,8 +15,8 @@ export interface HeaderMenuPort<T> {
   readonly gestures: Pick<GestureCommands, 'busy'>;
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
   readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'activateGroup' | 'reclaim'>;
-  /** Whether the column chooser is open: no menu opens over it. */
-  readonly chooser: { readonly chooserOpen: Signal<unknown> };
+  /** The column chooser or the filter dialog is open: no menu opens over it. */
+  readonly dialogOpen: Signal<boolean>;
   headerCellOf(columnId: string): HTMLElement | null;
   /** The group cell of `groupId` over `originColumnId`, or null when none is rendered. */
   groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;

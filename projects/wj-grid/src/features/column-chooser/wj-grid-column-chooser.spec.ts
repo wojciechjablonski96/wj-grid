@@ -28,6 +28,7 @@ function row(id: string, header: string, extra: Partial<ChooserRow> = {}): Choos
     boxAction: 'toggle',
     reason: null,
     pinned: null,
+    filter: null,
     position: 1,
     count: 1,
     up: BLOCKED,

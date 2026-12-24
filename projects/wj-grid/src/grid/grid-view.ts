@@ -10,6 +10,7 @@ import { descriptionOf } from '../core/logic/header-description';
 import { FragmentPin, PinLayout, fragmentPin } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import { type RowCounts, placeOf, rowOf, sectionPageTarget } from '../core/logic/row-sections';
+import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
 import type { WjGridLayout } from '../core/model/wj-grid-card';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
@@ -42,6 +43,8 @@ export interface HeaderView {
   readonly sortPosition: number | null;
   /** The app's `headerCellClass` (#451). */
   readonly className: WjGridClass;
+  /** The column has a filter that takes effect: a funnel next to its text (#273, D4). */
+  readonly filtered: boolean;
 }
 
 /** A header description, rendered as a hidden element that `aria-describedby` points at (#451). */
@@ -139,6 +142,9 @@ export interface GridViewInputs<T> {
   readonly rowLayout: RowPlacement<T>;
   readonly sortKeys: Signal<readonly WjGridSortKey[]>;
   readonly sortState: Signal<ReadonlyMap<string, ColumnSort>>;
+  /** The filters that take effect in words, by column id (#273). */
+  readonly filterWords: Signal<ReadonlyMap<string, string>>;
+  readonly texts: Signal<Pick<WjGridTexts, 'filtered'>>;
   readonly active: Signal<ActiveCell | null>;
   readonly hasMenu: (column: WjGridColumn<T>) => boolean;
   /** Whether a group fragment has a header menu (#449). */
@@ -250,8 +256,8 @@ interface GroupRowContext<T> {
   readonly gridId: string;
 }
 
-/** The id of the hidden element that holds a column's or a group's description (D7). */
-function descriptionId(gridId: string, kind: 'column' | 'group', id: string): string {
+/** The id of the hidden element with a column's or a group's description (D7), or a filter. */
+function descriptionId(gridId: string, kind: 'column' | 'group' | 'filter', id: string): string {
   return `${gridId}-description-${kind}-${domIdPart(id)}`;
 }
 
@@ -498,8 +504,8 @@ export class GridView<T> implements ViewMetrics {
   });
 
   /**
-   * The descriptions of the shown columns and drawn groups (#451, D7): one hidden element each,
-   * shared by every fragment of a group.
+   * The descriptions of the shown columns and drawn groups (#451, D7), and the filters of the
+   * shown columns (#273, D4): one hidden element each, shared by every fragment of a group.
    */
   readonly descriptions = computed(() => {
     const gridId = this.inputs.gridId;
@@ -508,6 +514,10 @@ export class GridView<T> implements ViewMetrics {
       const text = descriptionOf(column.source);
       if (text) {
         result.push({ id: descriptionId(gridId, 'column', column.id), text });
+      }
+      const filter = this.filterTextOf(column.id);
+      if (filter) {
+        result.push({ id: descriptionId(gridId, 'filter', column.id), text: filter });
       }
     }
     const groupIds = new Set<string>();
@@ -538,7 +548,19 @@ export class GridView<T> implements ViewMetrics {
       return null;
     }
     const column = this.inputs.resolved()[Number(cell.dataset['col'])];
-    return column ? { header: column.header, description: descriptionOf(column.source) } : null;
+    return column
+      ? {
+          header: column.header,
+          description: descriptionOf(column.source),
+          filter: this.filterTextOf(column.id),
+        }
+      : null;
+  }
+
+  /** What a filtered header says besides its name: "Filtered: …"; null without a filter. */
+  private filterTextOf(columnId: string): string | null {
+    const words = this.inputs.filterWords().get(columnId);
+    return words === undefined ? null : this.inputs.texts().filtered(words);
   }
 
   /** The height of `count` pinned rows: at least one row of the density each, as measured. */
@@ -563,10 +585,11 @@ export class GridView<T> implements ViewMetrics {
       sort: sort?.direction ?? 'none',
       sortPosition: severalKeys ? (sort?.position ?? null) : null,
       className: column.source.headerCellClass ?? null,
+      filtered: this.inputs.filterWords().has(column.id),
     };
   }
 
-  /** The shared hints a header has, and the sort position of a secondary key. */
+  /** The header's description and filter, the shared hints it has, and the sort position of a secondary key. */
   private describedBy(
     column: WjGridResolvedColumn<T>,
     sort: ColumnSort | undefined,
@@ -575,6 +598,7 @@ export class GridView<T> implements ViewMetrics {
     const gridId = this.inputs.gridId;
     const ids = [
       descriptionOf(column.source) ? descriptionId(gridId, 'column', column.id) : null,
+      this.inputs.filterWords().has(column.id) ? descriptionId(gridId, 'filter', column.id) : null,
       column.source.sortable ? `${gridId}-sort-hint` : null,
       column.source.resizable ? `${gridId}-resize-hint` : null,
       menu ? `${gridId}-menu-hint` : null,

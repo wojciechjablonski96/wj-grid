@@ -3,7 +3,7 @@ import type { WjGridResolvedColumn } from '../logic/resolve-column';
 import type { WjGridColumn } from '../model/wj-grid-column';
 
 /** Items of different groups are separated in the header menu. */
-export type MenuGroup = 'sort' | 'width' | 'pin' | 'column';
+export type MenuGroup = 'sort' | 'filter' | 'width' | 'pin' | 'column';
 
 /** One item of a header's menu. */
 export interface MenuItem {

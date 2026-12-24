@@ -146,13 +146,16 @@ export class RowModel<T> {
   });
 
   /** One text folding per locale: a text filter matches as the reader's language does. */
-  private readonly textFold = computed(() => textFold(this.inputs.intl.locale()));
+  readonly textFold = computed(() => textFold(this.inputs.intl.locale()));
 
   /** What takes effect of the filters (#272, D3), by value: equal filters do not run again. */
   private readonly columnFilters = computed(
     () => effectiveFilters(this.inputs.columns(), this.inputs.filters(), this.textFold()),
     { equal: sameData },
   );
+
+  /** The filters that take effect, by column id, for the filter interface (#273). */
+  readonly effectiveFilters = computed(() => new Map(this.columnFilters()));
 
   /** The test of each filter that takes effect. */
   private readonly filterTests = computed(() => {
@@ -174,6 +177,9 @@ export class RowModel<T> {
   readonly areAllFilteredOut = computed(
     () => this.source().length > 0 && this.viewRows().length === 0,
   );
+
+  /** The number of rows given, before the filters. */
+  readonly totalCount = computed(() => this.source().length);
 
   /** The number of view rows, before the range applies (#269). */
   readonly rowCount = computed(() => this.viewRows().length);

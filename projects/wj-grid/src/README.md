@@ -41,6 +41,8 @@ The other coding rules, and the size and complexity limits lint checks, are in
   - [reordering](./features/reordering/README.md): move mode and mouse drag;
   - [pinning](./features/pinning/README.md): the pin items of the header menu;
   - [header-menu](./features/header-menu/README.md): the menu state and its popover;
+  - [filtering](./features/filtering/README.md): the filter items of the menu, the filter dialog and
+    the filters in words (#273).
   - [column-chooser](./features/column-chooser/README.md): Hide column, Columns… and the
     chooser dialog;
   - [cards](./features/cards/README.md): the template of the card layout (#328).
@@ -77,7 +79,7 @@ What `public-api.ts` exports:
   (`core/model/wj-grid-card.ts`).
 - `WjGridDensity` (`grid/wj-grid.ts`): the `density` values. `WjGridClass`
   (`core/model/wj-grid-class.ts`): the `rowClass` / `cellClass` return type and `headerCellClass`.
-- `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`, `getState()`,
+- `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`, `openColumnFilter(columnId)`, `getState()`,
   `setState(state)` (#266).
 - `WjGridState` (`core/model/wj-grid-state.ts`): the seven models as one plain object, each
   field optional (`sort`, `filters`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`).
@@ -159,6 +161,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   registers each rendered data row with it.
 - `LayoutSwitch` (`grid/layout-switch.ts`, #328): what happens when the table turns into cards or
   back: it ends the gesture, closes the header menu and keeps the row in view in place.
+- `GridFiltering`, `FilterDialogState` (`features/filtering/`, #273): the only writer of `filters`
+  for a user action, the filters in words, and the dialog; see its README.
 - `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
   `sortFromHeader`, `sortFromMenu`, `sortSentence`, `onKey` (Enter on a sortable header), and the
   sort items of the header menu.
@@ -248,6 +252,7 @@ their port, or change it by calling one of the owner's commands. No port holds a
 | :--------------------------------------------------------------------------------------- | :------------------- | :-------------------------------------------------------------------------------------------------- |
 | `order`, `visibility`, `pinning`, `widths` models; the width draft; the move preview     | `ColumnModel`        | `move`, `setVisible`, `pin`, `resize`, `resetWidth`, `resetAllWidths`, `resetColumns`, the drafts   |
 | `sort` model                                                                             | `GridSorting`        | `sortFromHeader`, `sortFromMenu`, the sort menu items                                               |
+| `filters` model                                                                          | `GridFiltering`      | `applyFilter`, `clearAll`, from the filter menu items and dialog                                    |
 | all seven models, only to restore a state; the pending `stateChange`                     | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit                |
 | the rows as shown, their keys, the sort state                                            | `RowModel`           | nothing: all `computed`, from `rows`, `sort` and `filters`                                          |
 | the offset and height of each row, the rendered range, the measured heights              | `RowLayout`          | `measured`; the rest `computed`, from the rows, `rowMinHeight`, `wrap`, the density and the scroll  |
@@ -275,9 +280,9 @@ every field it reads, and each owner is built after everything its port names:
 2. `ColumnModel`, then `RowModel`, then `RowLayout`.
 3. `GridAnnouncer`, `ClickGate`, an empty `GestureList`, the two `LateBound` holders
    (`MenuStatus`, `ViewMetrics`), the `dom` accessors and the `menuClose` adapter.
-4. `CellTooltip`, `GridFocus`, `GridSorting`, `ColumnResizing`, `MoveMode`, `ColumnDrag`,
+4. `CellTooltip`, `GridFocus`, `GridSorting`, `GridFiltering`, `FilterDialogState`, `ColumnResizing`, `MoveMode`, `ColumnDrag`,
    `ColumnPinning`, `ColumnChooserState`.
-5. `HeaderMenuState`, with its contributors in menu order: `GridSorting`, `ColumnResizing`,
+5. `HeaderMenuState`, with its contributors in menu order: `GridSorting`, `GridFiltering`, `ColumnResizing`,
    `ColumnPinning`, `MoveMode`, `ColumnChooserState`.
 6. `GridView`, then `KeyRouter`, then `RowMeasure`, whose effects (one starts and stops the row
    observer, one observes the rows again in a new epoch) are registered before the constructor's,

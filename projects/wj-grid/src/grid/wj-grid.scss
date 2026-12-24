@@ -235,6 +235,25 @@
     color: tokens.$header-sorted-color;
   }
 
+  // ----- Filter mark -----
+
+  // A funnel, drawn as a shape so it does not rest on colour; forced colours would drop its
+  // background, so it takes a system colour itself.
+  .filter-mark {
+    flex: none;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    margin-inline-start: 0.25rem;
+    translate: 0 0.125rem; // from the text's baseline to its middle
+    background: currentcolor;
+    clip-path: polygon(0 0, 100% 0, 100% 15%, 62% 55%, 62% 100%, 38% 85%, 38% 55%, 0 15%);
+
+    @include a11y.forced-colors {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+  }
+
   // ----- Resize handle -----
 
   // The handle sits on the cell's trailing edge, inside it, so the cell's overflow does not clip

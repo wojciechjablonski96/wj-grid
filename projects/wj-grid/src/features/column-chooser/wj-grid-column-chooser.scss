@@ -1,4 +1,5 @@
 @use '../../core/styles/a11y';
+@use '../../core/styles/dialog';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
@@ -6,47 +7,12 @@
     display: contents;
   }
 
-  // A modal dialog in the top layer; it appears and disappears at once, with no animation.
   .chooser {
-    box-sizing: border-box;
-    inline-size: min(30rem, 100% - 2rem);
-    max-block-size: 80dvh;
-    padding: 0;
-    border: 0;
-    border-radius: tokens.$dialog-border-radius;
-    color: tokens.$menu-color;
-    background: tokens.$menu-background;
-    box-shadow: tokens.$dialog-shadow;
-    font: tokens.$font;
-
-    @media (width < 40em) {
-      inline-size: 100%;
-      max-inline-size: 100%;
-      margin-inline: 0;
-    }
-
-    @include a11y.forced-colors {
-      border: 1px solid CanvasText;
-      color: CanvasText;
-      background: Canvas;
-    }
-
-    &[open] {
-      display: flex;
-      flex-direction: column;
-    }
-
-    &::backdrop {
-      background: rgb(0 0 0 / 32%);
-    }
+    @include dialog.frame;
   }
 
   .title {
-    margin: 0;
-    padding: 1.5rem 1.5rem 1rem;
-    font-size: 1.5em;
-    font-weight: 400;
-    line-height: 1.333;
+    @include dialog.title;
   }
 
   .list {
@@ -125,60 +91,17 @@
     margin-inline-start: auto;
   }
 
-  // Borderless buttons with a tint of their own colour on hover and focus. The transparent
-  // border shows in forced colours, where the system draws it.
   .move,
   .action {
-    min-block-size: 2.5rem;
-    border: 1px solid transparent;
-    color: inherit;
-    background: transparent;
-    font: inherit;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      background: color-mix(in srgb, currentcolor 10%, transparent);
-
-      @include a11y.forced-colors {
-        color: HighlightText;
-        background: Highlight;
-      }
-    }
-
-    &:focus-visible {
-      outline: 0.125rem solid tokens.$focus-ring-color;
-      outline-offset: 0.0625rem;
-    }
-
-    &[aria-disabled='true'] {
-      cursor: default;
-      opacity: tokens.$disabled-opacity;
-
-      @include a11y.forced-colors {
-        color: GrayText;
-        opacity: 1;
-      }
-    }
-
-    &[aria-disabled='true']:hover {
-      background: transparent;
-    }
+    @include dialog.button;
   }
 
   .move {
-    display: inline-grid;
-    place-items: center;
-    min-inline-size: 2.5rem;
-    padding: 0;
-    border-radius: 50%;
+    @include dialog.round;
   }
 
   .action {
-    padding: 0 0.75rem;
-    border-radius: 1.25rem;
-    color: tokens.$accent-text-color;
-    font-weight: 500;
+    @include dialog.action;
   }
 
   // A finger needs 48 px of target (WCAG 2.5.5).
@@ -218,12 +141,6 @@
   }
 
   .actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    padding: 1rem 1.5rem 1.5rem;
-    border-top: 1px solid currentcolor;
-    border-top-color: color-mix(in srgb, currentcolor 20%, transparent);
+    @include dialog.actions;
   }
 }

@@ -21,6 +21,9 @@ export type WjGridFilterCondition =
     }
   | { readonly operator: 'blank' | 'notBlank' };
 
+/** What a condition asks: every operator of every type. */
+export type WjGridFilterOperator = WjGridFilterCondition['operator'];
+
 /** A filter by conditions. */
 export interface WjGridConditionFilter {
   /** A condition that does not fit the column's type, or is not finished, is ignored. */

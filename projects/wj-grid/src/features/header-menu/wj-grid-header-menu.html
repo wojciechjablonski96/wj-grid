@@ -32,7 +32,8 @@
         [attr.data-index]="$index"
       >
         @if (item.hint) {
-          <!-- The hint says why the item is disabled or paused: a description, not the name. -->
+          <!-- The hint says why the item is disabled or paused, or the filter it edits: a description,
+               not the name. -->
           <span [id]="entry.labelId">{{ item.label }}</span>
           <span class="hint" [id]="entry.hintId">{{ item.hint }}</span>
         } @else {

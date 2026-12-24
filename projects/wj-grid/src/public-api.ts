@@ -26,6 +26,7 @@ export type {
   WjGridColumnFilter,
   WjGridConditionFilter,
   WjGridFilterCondition,
+  WjGridFilterOperator,
   WjGridFilters,
   WjGridOrderOperator,
   WjGridTextOperator,
