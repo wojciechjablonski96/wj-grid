@@ -56,6 +56,7 @@ import { ColumnModel } from './column-model';
 import { GridState } from './grid-state';
 import { RowModel } from './row-model';
 import { GridPager } from './grid-pager';
+import { GridSortControl } from './grid-sort-control';
 import { BlockHeight } from './block-height';
 import { MeasuredRow } from './measured-row';
 import { RowLayout } from './row-layout';
@@ -68,6 +69,7 @@ import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
 import { KeyRouter } from './key-router';
 import { GridAnnouncer } from '../core/services/grid-announcer';
+import { registerGridPorts } from '../core/services/grid-ports';
 import { CellTooltip } from '../features/tooltip/cell-tooltip';
 import { ColumnResizing } from '../features/resizing/column-resizing';
 import { MoveMode } from '../features/reordering/move-mode';
@@ -143,7 +145,7 @@ let nextGridId = 0;
  *
  * Below a width of `cardBelow` rem each row is a card instead: the app's `wjGridCard` template, or
  * the row's columns as a list of names and values. Cards have no header, so nothing in them sorts:
- * show a control of your own while `layout()` is `'cards'`.
+ * place a `wj-grid-sort-control`, or a control of your own shown while `layout()` is `'cards'`.
  *
  * `rowClass` and `cellClass` add classes you style from global styles; striping and hover
  * use component styles of low weight, so a class selector there wins (docs/analysis/10-wj-grid.md).
@@ -289,7 +291,7 @@ export class WjGrid<T = unknown> implements OnInit {
   /**
    * The sort, primary key first; two-way (`[(sort)]`). Keys of a column that is not in `columns`
    * or not sortable, and repeated keys, are kept but have no effect. Only a sort made from the
-   * header is announced, so setting it (a restored view) is silent.
+   * header or from a `wj-grid-sort-control` is announced, so setting it (a restored view) is silent.
    */
   readonly sort = model<readonly WjGridSortKey[]>([]);
 
@@ -525,7 +527,6 @@ export class WjGrid<T = unknown> implements OnInit {
    * which reads the range.
    */
   private readonly pager: GridPager = new GridPager({
-    grid: this,
     host: this.host,
     growWithRows: this.growWithRows,
     rowCount: () => this.rowModel.rowCount(),
@@ -746,6 +747,15 @@ export class WjGrid<T = unknown> implements OnInit {
       this.pager.viewChanged();
     },
   });
+  /** What `wj-grid-sort-control` reads and calls: cards have no header to sort from (#606). */
+  private readonly sortControl = new GridSortControl<T>({
+    intl: this.intl,
+    layout: this.layout,
+    columnModel: this.columnModel,
+    sortKeys: this.rowModel.sortKeys,
+    sorting: this.sorting,
+    focus: this.focus,
+  });
   /** Cards of a grid that sorts are described by the sort: no header shows it (#328, D7). */
   protected readonly describesSort = computed(
     () => this.layout() === 'cards' && this.columnModel.anySortable(),
@@ -941,6 +951,8 @@ export class WjGrid<T = unknown> implements OnInit {
   // first, so the gesture of a removed column ends before its menu closes and takes focus. See
   // "Behaviour that must not move" in src/grid/README.md.
   constructor() {
+    // For the components an app places next to the grid.
+    registerGridPorts(this, { pager: this.pager, sort: this.sortControl });
     // Bindings: the ports that read state built after them.
     this.menuStatus.bind(this.menu);
     this.viewMetrics.bind(this.view);

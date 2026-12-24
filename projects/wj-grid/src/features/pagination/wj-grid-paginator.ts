@@ -15,7 +15,7 @@ import {
 import type { BoundPager, PagerPort } from '../../core/contracts/pager-port';
 import { WjGridIntl } from '../../core/i18n/wj-grid-intl';
 import type { WjGridPaginatorMode } from '../../core/model/wj-grid-paginator-mode';
-import { pagerPortOf } from '../../core/services/pager-registry';
+import { gridPortsOf } from '../../core/services/grid-ports';
 import {
   DEFAULT_PAGE_SIZE,
   effectivePageSize,
@@ -180,7 +180,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   /** Binds to the grid's port, unbinding the previous grid (§ 1). */
   private bindTo(grid: object): void {
     this.unbind?.();
-    const port = pagerPortOf(grid);
+    const port = gridPortsOf(grid)?.pager;
     if (!port && isDevMode()) {
       console.warn('wj-grid-paginator: `for` is not a wj-grid; bind it with a template reference.');
     }

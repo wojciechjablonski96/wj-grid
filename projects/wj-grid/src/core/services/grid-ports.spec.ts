@@ -1,0 +1,21 @@
+import { type GridPorts, gridPortsOf, registerGridPorts } from './grid-ports';
+
+function portsStub(): GridPorts {
+  return { pager: {} as GridPorts['pager'], sort: {} as GridPorts['sort'] };
+}
+
+describe('grid ports (#269, D2; #606, D7)', () => {
+  it('finds the ports registered for a grid', () => {
+    const grid = {};
+    const ports = portsStub();
+    registerGridPorts(grid, ports);
+
+    expect(gridPortsOf(grid)).toBe(ports);
+  });
+
+  it('finds nothing for an object that is not a registered grid', () => {
+    registerGridPorts({}, portsStub());
+
+    expect(gridPortsOf({})).toBeUndefined();
+  });
+});

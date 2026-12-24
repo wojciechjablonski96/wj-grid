@@ -24,9 +24,9 @@ export interface WjGridTexts {
   readonly noRows: string;
   /** The name of the cell shown in place of the cards when the load failed. */
   readonly rowsFailed: string;
-  /** Ascending, a lowercase fragment for `sortedBy` and `sortKey`. */
+  /** Ascending, a lowercase fragment for `sortedBy`, `sortKey` and `sortOption`. */
   readonly sortAscending: string;
-  /** Descending, a lowercase fragment for `sortedBy` and `sortKey`. */
+  /** Descending, a lowercase fragment for `sortedBy`, `sortKey` and `sortOption`. */
   readonly sortDescending: string;
   /** Announced after a sort from the header: every key, primary first. */
   readonly sortedBy: (keys: readonly WjGridSortedKey[]) => string;
@@ -191,6 +191,10 @@ export interface WjGridTexts {
   readonly chooserReset: string;
   /** The button that closes the chooser. */
   readonly chooserDone: string;
+  /** The label of the sort control of the cards (#606). */
+  readonly sortBy: string;
+  /** An option of the sort control; `direction` is `sortAscending` or `sortDescending`. */
+  readonly sortOption: (header: string, direction: string) => string;
   /** The accessible name of the paginator's group (#269). */
   readonly pagination: string;
   /** The label of the paginator's page size `select`. */
@@ -411,6 +415,8 @@ export const WJ_GRID_EN: WjGridTextSet = {
     chooserPinnedRight: 'Pinned right',
     chooserReset: 'Reset columns',
     chooserDone: 'Done',
+    sortBy: 'Sort by',
+    sortOption: (header, direction) => `${header}, ${direction}`,
     pagination: 'Pagination',
     rowsPerPage: 'Rows per page',
     pageRange: enPageRange,
@@ -523,6 +529,8 @@ export const WJ_GRID_IT: WjGridTextSet = {
     chooserPinnedRight: 'Fissata a destra',
     chooserReset: 'Ripristina colonne',
     chooserDone: 'Fatto',
+    sortBy: 'Ordina per',
+    sortOption: (header, direction) => `${header}, ${direction}`,
     pagination: 'Paginazione',
     rowsPerPage: 'Righe per pagina',
     pageRange: itPageRange,

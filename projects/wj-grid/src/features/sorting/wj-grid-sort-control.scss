@@ -1,0 +1,28 @@
+@use '../../core/styles/select';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  :host {
+    display: block;
+    color: tokens.$color;
+    font: tokens.$font;
+  }
+
+  // The label wraps above the select when both do not fit. No least width, so it also shrinks
+  // where the app lays the host out as a flex box.
+  .control {
+    display: flex;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  // Never wider than the control: a long sort in words is cut by the select.
+  .select {
+    @include select.control;
+
+    max-inline-size: 100%;
+  }
+}

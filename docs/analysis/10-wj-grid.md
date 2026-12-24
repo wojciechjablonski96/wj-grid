@@ -166,7 +166,8 @@ Everything about the shape of the columns.
   done.
 - Card layout per row on narrow widths (#328, design in
   `docs/designs/wj-grid-328-card-layout.md`), from an app template or a default card; split
-  from #259.
+  from #259. A separate component, bound to the grid as the paginator is, sorts the cards (#606,
+  design in `docs/designs/wj-grid-606-sort-control.md`).
 - Benchmarks against the quality bar in CI, and fixes (#271, design in
   `docs/designs/wj-grid-271-performance-benchmark.md`).
 

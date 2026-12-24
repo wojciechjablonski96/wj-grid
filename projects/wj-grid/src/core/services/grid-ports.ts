@@ -1,0 +1,29 @@
+import type { PagerPort } from '../contracts/pager-port';
+import type { SortControlPort } from '../contracts/sort-control-port';
+
+/** What a grid gives the components an app places next to it. */
+export interface GridPorts {
+  /** For `wj-grid-paginator` (#269). */
+  readonly pager: PagerPort;
+  /** For `wj-grid-sort-control` (#606). */
+  readonly sort: SortControlPort;
+}
+
+/**
+ * Each grid's ports, by grid instance (#269, D2; #606, D7). A paginator is a sibling of its grid,
+ * not a descendant, so dependency injection cannot reach the grid; and a public member on
+ * the grid would be a call an app could make by mistake. The grid registers its ports when it is
+ * built, the sibling looks them up from the instance its `for` input names. A `WeakMap`, so a
+ * destroyed grid is collected with its ports.
+ */
+const portsByGrid = new WeakMap<object, GridPorts>();
+
+/** Registers a grid's ports; called once, by the grid. */
+export function registerGridPorts(grid: object, ports: GridPorts): void {
+  portsByGrid.set(grid, ports);
+}
+
+/** The ports of a grid, or `undefined` when `grid` is not one. */
+export function gridPortsOf(grid: object): GridPorts | undefined {
+  return portsByGrid.get(grid);
+}

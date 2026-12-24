@@ -60,6 +60,19 @@ export function applySortAction(
   return [...next, ...kept];
 }
 
+/**
+ * The sort after a choice in the sort control (#606, D5): `key` becomes the only effective key, or
+ * none is left. Keys of columns that are missing or not sortable are kept, as in `applySortAction`.
+ */
+export function applySortChoice(
+  sort: readonly WjGridSortKey[],
+  key: WjGridSortKey | null,
+  isSortable: (columnId: string) => boolean,
+): WjGridSortKey[] {
+  const kept = sort.filter((other) => !isSortable(other.columnId));
+  return key === null ? kept : [key, ...kept];
+}
+
 /** A sort item of the header menu: set a direction, add the column, or remove it. */
 export type WjGridSortCommand = 'asc' | 'desc' | 'add' | 'remove';
 

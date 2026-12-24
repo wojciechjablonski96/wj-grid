@@ -9,12 +9,14 @@ import {
   WjGridSortCommand,
   WjGridSortKey,
   applySortAction,
+  applySortChoice,
   applySortCommand,
 } from '../../core/model/wj-grid-sort';
 import { SortItemId, sortMenuItems } from './sort-menu-items';
 
 /**
- * Sorting: from a header (Enter or a click), from the header menu's sort items, and the sort in words. It owns the `sort` model; `RowModel` only reads it.
+ * Sorting: from a header (Enter or a click), from the header menu's sort items, from the sort
+ * control of the cards, and the sort in words. It owns the `sort` model; `RowModel` only reads it.
  */
 export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
   constructor(
@@ -66,6 +68,14 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
     this.sort.set(applySortCommand(this.sort(), columnId, command, (id) => sortable.has(id)));
     this.port.written?.();
     this.port.announcer.announceLater(() => this.sortSentence());
+  }
+
+  /** Sorts by one key only, or by none, from the control of the cards, and announces it (#606). */
+  sortBy(key: WjGridSortKey | null): void {
+    const sortable = this.port.columnModel.sortableIds();
+    this.sort.set(applySortChoice(this.sort(), key, (id) => sortable.has(id)));
+    this.port.written?.();
+    this.port.announcer.announce(this.sortSentence());
   }
 
   offersItems(column: WjGridColumn<T>): boolean {

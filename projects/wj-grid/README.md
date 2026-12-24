@@ -4,7 +4,7 @@
 
 The Angular data grid `@wojciechjablonski/grid` (`0.x`); roadmap in
 [`docs/analysis/10-wj-grid.md`](../../../docs/analysis/10-wj-grid.md). Source in `src/`, entry
-point `src/public-api.ts` (`WjGrid`, `WjGridCard`, `WjGridPaginator`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` and the public
+point `src/public-api.ts` (`WjGrid`, `WjGridCard`, `WjGridPaginator`, `WjGridSortControl`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` and the public
 types). ng-packagr builds it into `dist/wj-grid` (`ng-package.json`); `theme/material.scss` ships
 alongside as a stylesheet.
 
@@ -66,7 +66,8 @@ export class People {
   a sort keeps the rows shown. One paginator per grid.
 - Cards: see [Card layout](#card-layout).
 - Texts: English by default. `inject(WjGridIntl).use(WJ_GRID_IT)` switches them at runtime, and
-  `use({ ...WJ_GRID_EN, ...overrides })` replaces some of them.
+  `use({ ...WJ_GRID_EN, ...overrides })` replaces some of them. A text set written in full needs
+  every text of `WjGridTexts`, so also those a new version adds, such as `sortBy` and `sortOption`.
 - Theme: set the `--wj-grid-*` properties, or import `theme/material.scss` in an app that uses
   Material 3.
 
@@ -76,16 +77,21 @@ Set `cardBelow` to a width in rem, and each row becomes a card while the grid it
 page, is narrower than that:
 
 ```html
-<wj-grid #grid [columns]="columns" [rows]="people()" [cardBelow]="40" ariaLabel="People">
+<wj-grid-sort-control [for]="grid" />
+<wj-grid
+  #grid
+  [columns]="columns"
+  [rows]="people()"
+  [cardBelow]="40"
+  [(sort)]="sort"
+  ariaLabel="People"
+>
   <ng-template [wjGridCard]="people()" let-person let-text="text">
     <strong>{{ person.name }}</strong>
     <span>{{ text(bornColumn) }}</span>
     <button type="button" (click)="edit(person)">Edit</button>
   </ng-template>
 </wj-grid>
-@if (grid.layout() === 'cards') {
-<!-- your own sort control, bound to the same `sort` -->
-}
 ```
 
 - Without a template the grid draws the card: the row header column as its title, then the other
@@ -97,9 +103,11 @@ page, is narrower than that:
 - A card shows the columns that `hideBelow` hides, never those the user hid. `rowClass` applies
   to cards, `cellClass` does not. A card is as tall as its content, at least 3 rem, the
   density's row height or its `rowMinHeight`, whichever is more.
-- Cards have no header, so the grid offers no sort there: show a control of your own while
-  `layout()` is `'cards'`. What you show or hide on `layout()` must not change the grid's width,
-  or the two layouts would alternate.
+- Cards have no header to sort from: place a `wj-grid-sort-control` and name the grid in `for`. It
+  offers both directions of each sortable column a card shows, on the grid's own `sort`, and shows
+  only with cards. Or show a control of your own while `layout()` is `'cards'`. Neither may change
+  the grid's width when it shows, or the two layouts would alternate: above the grid is fine,
+  beside it is not.
 - Up, Down, the Page keys and Ctrl+Home or End move between cards; Enter or F2 goes to the buttons
   and fields in a card, Escape comes back.
 - A switch, on a rotation for example, keeps the row in view and focus where they were. It creates

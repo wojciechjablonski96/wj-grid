@@ -5,7 +5,7 @@ import { userEvent } from 'vitest/browser';
 import type { BoundPager, PagerPort } from '../../core/contracts/pager-port';
 import { WJ_GRID_EN, WJ_GRID_IT } from '../../core/i18n/wj-grid-texts';
 import type { WjGridPaginatorMode } from '../../core/model/wj-grid-paginator-mode';
-import { registerPagerPort } from '../../core/services/pager-registry';
+import { registerGridPorts } from '../../core/services/grid-ports';
 import { WjGridPaginator } from './wj-grid-paginator';
 
 /*
@@ -68,11 +68,15 @@ let fixture: ComponentFixture<PaginatorHost>;
 let host: PaginatorHost;
 let port: PortStub;
 
+function registerPager(grid: object, pager: PagerPort): void {
+  registerGridPorts(grid, { pager, sort: {} as never });
+}
+
 async function setUp(rowCount: number, configure: (h: PaginatorHost) => void = () => undefined) {
   port = new PortStub();
   port.rowCount.set(rowCount);
   const grid = {};
-  registerPagerPort(grid, port);
+  registerPager(grid, port);
   fixture = TestBed.createComponent(PaginatorHost);
   host = fixture.componentInstance;
   host.target.set(grid);
@@ -261,7 +265,7 @@ describe('WjGridPaginator (#269)', () => {
       await setUp(312);
       const other = new PortStub();
       const grid = {};
-      registerPagerPort(grid, other);
+      registerPager(grid, other);
 
       host.target.set(grid);
       await fixture.whenStable();

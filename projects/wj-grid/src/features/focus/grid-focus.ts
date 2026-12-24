@@ -154,6 +154,21 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       : this.port.cellAt(active.row, active.column);
   }
 
+  /**
+   * Moves DOM focus to the active cell, or to what stands for it, from an element outside the grid
+   * that goes away (#606). Nothing scrolls.
+   */
+  focusActiveCell(): void {
+    const active = this.current();
+    const target = this.focusTarget() ?? (active && this.standInHeader(active));
+    target?.focus({ preventScroll: true });
+  }
+
+  /** The header cell that stands for an active cell whose row is not drawn. */
+  private standInHeader(active: ActiveCell): HTMLElement | null {
+    return active.kind === 'cell' ? this.port.cellAt(0, active.column) : null;
+  }
+
   private shownIds(): readonly string[] {
     return this.port.columnModel.resolved().map((column) => column.id);
   }
@@ -462,7 +477,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     const cell = this.focusTarget();
     // A group cell is in the header block; so is the header cell that stands for a row not drawn.
     const row = cell === null ? 0 : activeRow(active);
-    const target = cell ?? (active.kind === 'cell' ? this.port.cellAt(0, active.column) : null);
+    const target = cell ?? this.standInHeader(active);
     if (!target) {
       return;
     }

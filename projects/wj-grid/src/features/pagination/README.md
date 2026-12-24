@@ -12,8 +12,8 @@ the range of either mode, the next batch and the page after a size change.
 
 ## Interface
 
-- Finds the grid's `PagerPort` (`../../core/contracts/pager-port.ts`) with `pagerPortOf`
-  (`../../core/services/pager-registry.ts`), a `WeakMap` from grid to port: no DOM lookup and no
+- Finds the grid's `PagerPort` (`../../core/contracts/pager-port.ts`) with `gridPortsOf`
+  (`../../core/services/grid-ports.ts`), a `WeakMap` from grid to ports: no DOM lookup and no
   injection, so it works wherever the grid is, before or after it in the template. A sibling is
   the recommended place.
 - `bind(pager)` gives the grid a `BoundPager`: the `range` signal and `viewChangedByUser`. It

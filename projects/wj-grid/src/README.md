@@ -103,6 +103,10 @@ What `public-api.ts` exports:
   `wj-grid-paginator`, a sibling of the grid. Inputs `for` (required, a template reference to a
   `wj-grid`), `mode`, `pageSizeOptions`; models `pageIndex`, `pageSize`. See
   [pagination](./features/pagination/README.md).
+- `WjGridSortControl` (`features/sorting/wj-grid-sort-control.ts`, #606): selector
+  `wj-grid-sort-control`, a sibling of the grid that sorts its cards. Input `for` (required, a
+  template reference to a `wj-grid`). Interface and invariants in
+  [sorting](./features/sorting/README.md).
 - `WjGridPaginatorMode` (`core/model/wj-grid-paginator-mode.ts`): `'pages' | 'load-more'`.
 
 ### Internal classes and helpers
@@ -136,6 +140,9 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   writes no model.
 - `RowModel` (`grid/row-model.ts`): the rows as shown (`items`, `keys`, cut to the bound
   paginator's range after sorting), the effective sort keys, `sortState` and `secondaryKeys`.
+- `GridSortControl` (`grid/grid-sort-control.ts`, #606): the grid's `SortControlPort`, for
+  `wj-grid-sort-control`: whether it shows, the columns it offers, and the calls to `GridSorting`
+  and `GridFocus`.
 - `GridPager` (`grid/grid-pager.ts`, #269): the grid's `PagerPort`, registered under the grid
   component; `range`, `bind`, `viewChanged` (after a user sort: page 0, D5), `showStart`, `announce`.
 - `RowLayout` (`grid/row-layout.ts`, #268): where each row sits (`mode`, `offsetOf`,
@@ -212,10 +219,11 @@ Internal pure helpers:
   `DEFAULT_MIN_WIDTH`, `MAX_RESIZE_WIDTH`.
 - `core/logic/sort-rows.ts`: `sortColumn`, `sortRows`, `SortColumn`, `SortSpec`.
 - `core/model/wj-grid-sort.ts` (internal part): `effectiveKeys`, `applySortAction`,
-  `applySortCommand`, `WjGridSortCommand`.
+  `applySortChoice`, `applySortCommand`, `WjGridSortCommand`.
 - `core/logic/clamp.ts`: `clamp`.
+- `core/contracts/sort-control-port.ts`: `SortControlPort`, `SortControlColumn`.
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
-  `core/services/pager-registry.ts`: `registerPagerPort`, `pagerPortOf`.
+  `core/services/grid-ports.ts`: `registerGridPorts`, `gridPortsOf`.
   `features/pagination/pager-math.ts`: the page arithmetic of the paginator.
 - `core/logic/dom-id.ts`: `domIdPart`.
 - `core/logic/to-date.ts`: `toDate`. `core/logic/visible-range.ts`: `visibleRange`, `VisibleRange`.

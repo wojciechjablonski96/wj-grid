@@ -1,4 +1,10 @@
-import { WjGridSortKey, applySortAction, applySortCommand, effectiveKeys } from './wj-grid-sort';
+import {
+  WjGridSortKey,
+  applySortAction,
+  applySortChoice,
+  applySortCommand,
+  effectiveKeys,
+} from './wj-grid-sort';
 
 /* The sort after a header sort, plain and additive, and after a sort item of the header menu. */
 
@@ -12,6 +18,19 @@ describe('effectiveKeys', () => {
       desc('b'),
       asc('a'),
     ]);
+  });
+});
+
+describe('applySortChoice (#606, D5)', () => {
+  it('sorts by the key alone, after which come the keys without effect', () => {
+    expect(applySortChoice([asc('x'), asc('a'), desc('b')], desc('c'), sortable)).toEqual([
+      desc('c'),
+      asc('x'),
+    ]);
+  });
+
+  it('removes every key that has effect', () => {
+    expect(applySortChoice([asc('x'), asc('a')], null, sortable)).toEqual([asc('x')]);
   });
 });
 

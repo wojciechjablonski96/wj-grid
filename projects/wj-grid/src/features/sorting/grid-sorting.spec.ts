@@ -50,6 +50,20 @@ function setUp(sortKeys: WjGridSortKey[] = []) {
 }
 
 describe('GridSorting', () => {
+  it('sortBy sorts by one key or none, and announces each once (#606)', () => {
+    const { sorting, sort, announcer } = setUp([
+      { columnId: 'age', direction: 'asc' },
+      { columnId: 'name', direction: 'asc' },
+    ]);
+    sorting.sortBy({ columnId: 'name', direction: 'desc' });
+    expect(sort()).toEqual([{ columnId: 'name', direction: 'desc' }]);
+    expect(announcer.announce.mock.calls).toEqual([['Sorted by Name, descending']]);
+
+    sorting.sortBy(null);
+    expect(sort()).toEqual([]);
+    expect(announcer.announce).toHaveBeenLastCalledWith('Not sorted');
+  });
+
   describe('onKey', () => {
     it('Enter on a sortable header sorts and stops, with the default prevented', () => {
       const { sorting, sort, enter } = setUp();

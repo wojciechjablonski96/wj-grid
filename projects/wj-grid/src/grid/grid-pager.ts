@@ -2,13 +2,10 @@ import { Signal, computed, signal, untracked } from '@angular/core';
 import type { BoundPager, PagerPort, RowRange } from '../core/contracts/pager-port';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { GridAnnouncer } from '../core/services/grid-announcer';
-import { registerPagerPort } from '../core/services/pager-registry';
 import { warnOfSecondPager } from './dev-warnings';
 
 /** What {@link GridPager} reads of the grid. */
 export interface GridPagerInputs {
-  /** The grid component: the key the paginator finds the port by. */
-  readonly grid: object;
   /** The grid's host, its scroll container (#267). */
   readonly host: HTMLElement;
   readonly growWithRows: Signal<boolean>;
@@ -21,8 +18,8 @@ export interface GridPagerInputs {
 }
 
 /**
- * The grid's side of pagination (#269): the port a paginator binds to, registered under the grid
- * component, and the bound pager's range, which `RowModel` cuts the view rows to. Only the binding
+ * The grid's side of pagination (#269): the port a paginator binds to, which the grid
+ * registers, and the bound pager's range, which `RowModel` cuts the view rows to. Only the binding
  * writes the bound pager; with none, the range is `null` and the grid shows every row (D4).
  */
 export class GridPager implements PagerPort {
@@ -39,7 +36,6 @@ export class GridPager implements PagerPort {
   constructor(private readonly inputs: GridPagerInputs) {
     this.intl = inputs.intl;
     this.gridElementId = inputs.gridElementId;
-    registerPagerPort(inputs.grid, this);
   }
 
   bind(pager: BoundPager): (() => void) | null {

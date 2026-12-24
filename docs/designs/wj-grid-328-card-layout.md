@@ -399,8 +399,8 @@ An app that provides its own `WjGridTexts` adds the three texts.
     shows the sort, and the row order is the sort.
   - The grid adds no sort control of its own. The app shows its own control, such as a select
     bound to `sort`, and can show it only while `layout()` is `'cards'`. The members list gets
-    one in #295. A ready-made sort control in the grid is a follow-up issue, opened when PR 2
-    merges. ADR-0007's "ready to use" rule does not make it part of this issue: the grid in card
+    one in #295. A ready-made sort control came with
+    [#606](./wj-grid-606-sort-control.md), placed by the app. ADR-0007's "ready to use" rule does not make it part of this issue: the grid in card
     layout is usable without it (the sort the app sets applies and is described), and the
     control needs its own design for labels and the column list.
 - **D8. No row 0 in card layout.** Logical rows keep their numbers. Row 1 is the first card:
@@ -974,7 +974,7 @@ None. The row's type in a card template was settled in PR 2 by the optional type
 The follow-ups are separate issues:
 
 - `topUnstuck` (#605): a top block taller than the viewport, in both layouts (D6), done;
-- a ready-made sort control (#606, D7);
+- a ready-made sort control (#606, D7), done: `wj-grid-sort-control`;
 - the device check itself, if the project's owner decides to run it, and other virtual list
   options if it fails (D15).
 

@@ -132,6 +132,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly texts: Signal<WjGridTexts>;
   protected readonly topBlockHeight: Signal<number>;
   protected readonly topRowsPx: WritableSignal<number>;
+  protected readonly topUnstuck: Signal<boolean>;
   protected readonly touchPointer: WritableSignal<boolean>;
   readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
   readonly widths: ModelSignal<Readonly<Record<string, number>>>;
@@ -500,6 +501,40 @@ export type WjGridPin = 'start' | 'end' | 'none';
 export type WjGridShowWhen = 'open' | 'closed' | 'always';
 
 // @public
+export class WjGridSortControl {
+  constructor();
+  protected choose(value: string): void;
+  readonly for: InputSignal<object>;
+  // (undocumented)
+  protected readonly isShown: Signal<boolean>;
+  protected readonly options: Signal<readonly SortOption[]>;
+  protected readonly otherSort: Signal<string | null>;
+  protected readonly selected: Signal<string>;
+  // (undocumented)
+  protected readonly texts: Signal<WjGridTexts | undefined>;
+  // (undocumented)
+  static ɵcmp: i0.ɵɵComponentDeclaration<
+    WjGridSortControl,
+    'wj-grid-sort-control',
+    never,
+    {
+      for: {
+        alias: 'for';
+        required: true;
+        isSignal: true;
+      };
+    },
+    {},
+    never,
+    never,
+    true,
+    never
+  >;
+  // (undocumented)
+  static ɵfac: i0.ɵɵFactoryDeclaration<WjGridSortControl, never>;
+}
+
+// @public
 export type WjGridSortDirection = 'asc' | 'desc';
 
 // @public
@@ -616,10 +651,12 @@ export interface WjGridTexts {
   readonly rowsShown: (shown: number, total: number) => string;
   readonly showMore: (count: number) => string;
   readonly sortAscending: string;
+  readonly sortBy: string;
   readonly sortDescending: string;
   readonly sortedBy: (keys: readonly WjGridSortedKey[]) => string;
   readonly sortHint: string;
   readonly sortKey: (position: number, direction: string) => string;
+  readonly sortOption: (header: string, direction: string) => string;
   readonly widthCancelled: (header: string, share: number) => string;
   readonly widthFitted: (header: string, share: number) => string;
   readonly widthMaximum: (header: string) => string;

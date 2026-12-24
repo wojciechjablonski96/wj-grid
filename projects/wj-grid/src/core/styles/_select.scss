@@ -1,0 +1,27 @@
+@use 'a11y';
+@use 'tokens';
+
+// A native `select` next to the grid: the paginator's page size and the sort control.
+@mixin control {
+  min-block-size: 2.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid tokens.$border-color;
+  border-radius: 0.25rem;
+  color: inherit;
+  background: tokens.$background;
+  font: inherit;
+
+  &:focus-visible {
+    outline: 0.125rem solid tokens.$focus-ring-color;
+    outline-offset: 0.0625rem;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5); the grid's touch class does not reach a sibling.
+  @media (pointer: coarse) {
+    min-block-size: 3rem;
+  }
+}
