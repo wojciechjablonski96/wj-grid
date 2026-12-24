@@ -5,6 +5,7 @@ import type { HeaderPlan } from '../../core/logic/column-groups';
 import {
   ActiveCell,
   CellFocus,
+  FilterFocus,
   GridDims,
   GridPosition,
   GroupFocus,
@@ -16,6 +17,12 @@ import {
   nextCell,
   recoverFocus,
 } from '../../core/logic/grid-navigation';
+import {
+  FilterPosition,
+  filterFocusAt,
+  nextFilterCell,
+  recoverFilterFocus,
+} from '../../core/logic/filter-navigation';
 import {
   GroupPosition,
   focusOnFragment,
@@ -66,6 +73,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       plan: this.port.columnModel.headerPlan(),
       layout: this.port.layout(),
       home: this.port.homeColumn() ?? undefined,
+      filterRow: this.port.filterRow(),
     }),
     computation: (source, previous) => {
       const parked = previous !== undefined && lastRow(countsOf(previous.source.keys)) === 0;
@@ -98,6 +106,13 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     this.current.set({ kind: 'group', groupId, originColumnId, mode: 'navigation' });
   }
 
+  /** Makes a cell of the filter row active, as {@link activate} does a cell (#273). */
+  activateFilter(columnId: string, options: ActivateOptions = {}): void {
+    this.applyOptions(options);
+    const ids = this.shownIds();
+    this.current.set(filterFocusAt(Math.max(0, ids.indexOf(columnId)), ids));
+  }
+
   private applyOptions(options: ActivateOptions): void {
     if (options.claimFocus) {
       this.hasFocus = true;
@@ -112,7 +127,8 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
   /**
    * The active cell after the rows, the shown columns or the header plan changed. A group cell
-   * whose group has no shown column left goes to its origin column's leaf header. `parked` tells
+   * whose group has no shown column left goes to its origin column's leaf header, a filter cell
+   * whose row went to its column's. `parked` tells
    * that there were no rows until now (#328, D8).
    */
   private recover(
@@ -120,15 +136,23 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     source: FocusSource,
     parked: boolean,
   ): ActiveCell | null {
-    const { keys, ids, plan, layout, home } = source;
+    const { keys, ids, plan, layout, home, filterRow } = source;
     const recoverCell = (cell: CellFocus | null) =>
       recoverFocus(cell, keys, ids, this.moved, { layout, home, parked });
-    if (active?.kind !== 'group') {
-      return recoverCell(active);
+    switch (active?.kind) {
+      case 'group':
+        return (
+          recoverGroupFocus(active, plan, ids, layout) ??
+          recoverCell(leafHeaderOf(active.originColumnId, ids))
+        );
+      case 'filter':
+        return (
+          recoverFilterFocus(active, ids, filterRow) ??
+          recoverCell(leafHeaderOf(active.columnId, ids))
+        );
+      default:
+        return recoverCell(active);
     }
-    return (
-      recoverGroupFocus(active, plan, ids, layout) ?? recoverCell(leafHeaderUnder(active, ids))
-    );
   }
 
   private isCards(): boolean {
@@ -149,9 +173,14 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (active === null) {
       return null;
     }
-    return active.kind === 'group'
-      ? this.port.groupCellAt(active.groupId, active.originColumnId)
-      : this.port.cellAt(active.row, active.column);
+    switch (active.kind) {
+      case 'group':
+        return this.port.groupCellAt(active.groupId, active.originColumnId);
+      case 'filter':
+        return this.port.filterCellOf(active.columnId);
+      default:
+        return this.port.cellAt(active.row, active.column);
+    }
   }
 
   /**
@@ -190,7 +219,17 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
     unparkWidgets(cell);
     this.openCell = cell;
-    this.current.set({ ...this.port.activeAt(positionOf(cell)), mode: 'interaction' });
+    this.current.set({ ...this.focusOf(cell), mode: 'interaction' });
+  }
+
+  /** The focus of a leaf header, a body cell or a filter cell, from its element. */
+  private focusOf(cell: HTMLElement): CellFocus | FilterFocus {
+    const columnId = filterColumnOf(cell);
+    if (columnId === undefined) {
+      return this.port.activeAt(positionOf(cell));
+    }
+    const ids = this.shownIds();
+    return filterFocusAt(ids.indexOf(columnId), ids);
   }
 
   /** Parks the open cell's widgets again and switches back to navigation mode. */
@@ -243,9 +282,12 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
   }
 
-  /** Tab to the next widget, Shift+Tab to the previous one, wrapping; a cell without any lets Tab go. */
+  /**
+   * Tab to the next widget, Shift+Tab to the previous one, wrapping; a cell without any lets Tab go.
+   * The controls of the filter row are one ring: filling several is what it is for (#273, D16).
+   */
   private cycleWidgets(event: KeyboardEvent, cell: HTMLElement): void {
-    const widgets = widgetsOf(cell);
+    const widgets = filterColumnOf(cell) === undefined ? widgetsOf(cell) : this.filterControls();
     if (widgets.length === 0) {
       return;
     }
@@ -255,6 +297,13 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     // From outside every widget, Tab goes to the first one and Shift+Tab to the last one.
     const from = focused < 0 && step < 0 ? 0 : focused;
     this.focusWidget(widgets[wrapIndex(from + step, widgets.length)], activeRow(this.current()));
+  }
+
+  private filterControls(): HTMLElement[] {
+    return this.shownIds().flatMap((id) => {
+      const cell = this.port.filterCellOf(id);
+      return cell ? widgetsOf(cell) : [];
+    });
   }
 
   /**
@@ -298,7 +347,8 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
     // From the active cell, which may be ahead of DOM focus when keys come fast. Until the render
     // that brings a newly active column in, it is not in the DOM: the key does nothing (#267, § 7).
-    const target = this.port.cellAt(active.row, active.column);
+    const target =
+      active.kind === 'filter' ? this.focusTarget() : this.port.cellAt(active.row, active.column);
     if (target === null) {
       return;
     }
@@ -306,7 +356,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (widgets.length > 0) {
       event.preventDefault();
       this.openCellAt(target);
-      this.focusWidget(widgets[0], active.row);
+      this.focusWidget(widgets[0], activeRow(active));
     }
   }
 
@@ -338,7 +388,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     event.preventDefault();
     if (result !== RESERVED) {
       const options: ActivateOptions = { reveal: revealFor(event, rows), moved: true };
-      if ('groupId' in result) {
+      if ('filterColumn' in result) {
+        this.activateFilter(this.shownIds()[result.filterColumn], options);
+      } else if ('groupId' in result) {
         this.activateGroup(result.groupId, result.originColumnId, options);
       } else {
         this.activate(result, options);
@@ -348,7 +400,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   }
 
   /**
-   * Group cells first (they depend on the header plan), then the cells of `nextCell`. Cards are
+   * The filter row first, then group cells (they depend on the header plan), then the cells of `nextCell`. Cards are
    * one column without group cells: the table column of the focus stays aside (#328, D10).
    */
   private nextPosition(
@@ -356,16 +408,22 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     key: string,
     mods: KeyMods,
     dims: GridDims,
-  ): GroupPosition | GridPosition | typeof RESERVED | null {
+  ): FilterPosition | GroupPosition | GridPosition | typeof RESERVED | null {
     if (this.isCards()) {
       return nextCell({ row: activeRow(from), column: 0 }, key, mods, dims);
     }
+    const filterCell = this.port.filterRow() ? nextFilterCell(from, key, mods, dims) : null;
+    if (filterCell !== null) {
+      return filterCell;
+    }
+    // A key the filter row has no rule for does what it does on the leaf header above.
+    const cell = from.kind === 'filter' ? leafHeaderOf(from.columnId, this.shownIds()) : from;
     const plan = this.port.columnModel.headerPlan();
-    const grouped = nextGroupCell(from, key, mods, plan, this.shownIds(), dims);
-    if (grouped !== null || from.kind === 'group') {
+    const grouped = nextGroupCell(cell, key, mods, plan, this.shownIds(), dims);
+    if (grouped !== null || cell.kind === 'group') {
       return grouped;
     }
-    return nextCell({ row: from.row, column: from.column }, key, mods, dims);
+    return nextCell({ row: cell.row, column: cell.column }, key, mods, dims);
   }
 
   onFocusIn(event: FocusEvent): void {
@@ -408,7 +466,16 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     const active = this.current();
     const key = cell.dataset['wjGridGroup'];
     // The header of the table that is about to turn into cards: a menu that closes gives it focus.
-    if (this.isCards() && (key !== undefined || cell.dataset['row'] === '0')) {
+    const filterColumn = filterColumnOf(cell);
+    const isInHeader =
+      key !== undefined || filterColumn !== undefined || cell.dataset['row'] === '0';
+    if (this.isCards() && isInHeader) {
+      return;
+    }
+    if (filterColumn !== undefined) {
+      if (active?.kind !== 'filter' || active.columnId !== filterColumn) {
+        this.current.set(this.focusOf(cell));
+      }
       return;
     }
     if (key !== undefined) {
@@ -609,6 +676,7 @@ interface FocusSource {
   readonly plan: HeaderPlan;
   readonly layout: WjGridLayout;
   readonly home: HomeColumn | undefined;
+  readonly filterRow: boolean;
 }
 
 function positionOf(cell: HTMLElement): GridPosition {
@@ -628,14 +696,19 @@ function isSameGroup(group: GroupFocus, active: ActiveCell | null): boolean {
   );
 }
 
-/** The leaf header of a group focus's origin column, for recovery to finish. */
-function leafHeaderUnder(group: GroupFocus, ids: readonly string[]): CellFocus {
+/** The column of a filter cell, which carries `data-wj-grid-filter` and no `data-wj-grid-cell`. */
+function filterColumnOf(element: HTMLElement): string | undefined {
+  return element.dataset['wjGridFilter'];
+}
+
+/** The leaf header of a column, under a group cell or over a filter cell, for recovery to finish. */
+function leafHeaderOf(columnId: string, ids: readonly string[]): CellFocus {
   return {
     kind: 'cell',
     row: 0,
-    column: Math.max(0, ids.indexOf(group.originColumnId)),
+    column: Math.max(0, ids.indexOf(columnId)),
     rowKey: null,
-    columnId: group.originColumnId,
+    columnId,
     place: { section: 'header' },
     mode: 'navigation',
   };
@@ -649,7 +722,7 @@ function revealFor(event: KeyboardEvent, rows: boolean): Reveal {
   return isCtrlOrMeta(event) && event.key === 'End' && rows ? 'bottom' : 'nearest';
 }
 
-/** The logical row of the active cell; a group cell, in the header block, counts as row 0. */
+/** The logical row of the active cell; a group or filter cell, in the header block, counts as 0. */
 function activeRow(active: ActiveCell | null): number {
   return active?.kind === 'cell' ? active.row : 0;
 }

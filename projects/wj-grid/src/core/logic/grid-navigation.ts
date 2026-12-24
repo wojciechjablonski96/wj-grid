@@ -49,8 +49,19 @@ export interface GroupFocus {
   readonly mode: 'navigation';
 }
 
+/**
+ * A cell of the filter row as the active cell (#273, D14): its column, and the column's place among
+ * the shown ones. It has no logical row: the leaf header stays 0 and the first body row 1.
+ */
+export interface FilterFocus {
+  readonly kind: 'filter';
+  readonly columnId: string;
+  readonly column: number;
+  readonly mode: GridMode;
+}
+
 /** The active cell: the grid's single Tab stop, whether or not the grid has focus. */
-export type ActiveCell = CellFocus | GroupFocus;
+export type ActiveCell = CellFocus | GroupFocus | FilterFocus;
 
 /** The keys of each section, in display order. */
 export interface RowKeys {

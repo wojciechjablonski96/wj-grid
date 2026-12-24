@@ -78,6 +78,7 @@ function setUp(heights?: readonly number[]) {
   const counts = signal<RowCounts>({ top: 0, data: 10, bottom: 0 });
   const keys = Array.from({ length: 10 }, (_, index) => index);
   const view = new GridView<number>({
+    filterRow: signal(false),
     columns,
     groups,
     resolved,

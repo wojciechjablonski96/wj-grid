@@ -130,12 +130,17 @@ export class CellTooltip<T> implements TooltipCommands {
   /**
    * A text cell (no template), a header or a group header of this grid whose text is cut off, or
    * a header or group header with a description (#451, D5) or a filter (#273); else null. Never a card: its text
-   * wraps, or its template takes care of what it cuts (#328, D11).
+   * wraps, or its template takes care of what it cuts (#328, D11). A filter cell only while its
+   * value cannot be read.
    */
   tooltipTarget(target: EventTarget | null): HTMLElement | null {
     const cell = this.port.ownFocusTarget(target);
     if (!cell || cell.dataset['wjGridCard'] !== undefined) {
       return null;
+    }
+    if (cell.dataset['wjGridFilter'] !== undefined) {
+      // Its control says the rest (#273, D13).
+      return cell.dataset['wjGridProblem'] === undefined ? null : cell;
     }
     if (isHeader(cell)) {
       const text = this.port.headerText(cell);
@@ -163,7 +168,7 @@ export class CellTooltip<T> implements TooltipCommands {
     if (text) {
       tip.replaceChildren(...tooltipLines(text, headerTruncated(cell), tip.ownerDocument));
     } else {
-      tip.textContent = cell.textContent?.trim() ?? '';
+      tip.textContent = cell.dataset['wjGridProblem'] ?? cell.textContent?.trim() ?? '';
     }
     if (!tip.matches(':popover-open')) {
       tip.showPopover();
@@ -187,6 +192,13 @@ export class CellTooltip<T> implements TooltipCommands {
     const tip = this.port.tooltip().nativeElement;
     if (tip.matches(':popover-open')) {
       tip.hidePopover();
+    }
+  }
+
+  /** Hides the tooltip of one cell; another cell's stays. */
+  hideOf(cell: HTMLElement | null): void {
+    if (cell !== null && this.tooltipCell === cell) {
+      this.hideTooltip();
     }
   }
 

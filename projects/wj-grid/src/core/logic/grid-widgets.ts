@@ -12,7 +12,7 @@ const FOCUSABLE =
   '[tabindex], [contenteditable]:not([contenteditable="false"])';
 
 /** Focusable descendants of cells, never the cells themselves, not yet parked. */
-const UNPARKED = `[data-wj-grid-cell] :is(${FOCUSABLE}):not([${MARK}])`;
+const UNPARKED = `:is([data-wj-grid-cell], [data-wj-grid-filter]) :is(${FOCUSABLE}):not([${MARK}])`;
 
 /** Takes every widget at or under `root` that is not parked yet out of the Tab order. */
 export function parkWidgets(root: Element): void {

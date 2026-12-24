@@ -75,6 +75,7 @@ export class WjGrid<T = unknown> implements OnInit {
   // (undocumented)
   protected readonly filterDialog: FilterDialogState<T>;
   protected readonly filtering: GridFiltering<T>;
+  readonly filterRow: InputSignalWithTransform<boolean, unknown>;
   readonly filters: ModelSignal<Readonly<Record<string, WjGridColumnFilter>>>;
   // (undocumented)
   protected readonly focus: GridFocus<T>;
@@ -94,6 +95,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly menu: HeaderMenuState<T>;
   ngOnInit(): void;
   protected onClick(event: MouseEvent): void;
+  protected onFilterProblem(columnId: string, header: string, message: string | null): void;
   protected onHeaderHeight(px: number): void;
   // (undocumented)
   protected onKeydown(event: KeyboardEvent): void;
@@ -123,6 +125,8 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rowMinHeight: InputSignal<((row: T) => number) | undefined>;
   protected readonly rowModel: RowModel<T>;
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
+  protected readonly rowsAboveBody: Signal<number>;
+  protected readonly showsFilterRow: Signal<boolean>;
   readonly sort: ModelSignal<readonly WjGridSortKey[]>;
   protected readonly sortSentence: Signal<string>;
   protected readonly state: Signal<BodyState>;
@@ -134,6 +138,7 @@ export class WjGrid<T = unknown> implements OnInit {
     end: number | null;
   }>;
   protected tabIndexOf(row: number, column: number): number;
+  protected tabIndexOfFilter(columnId: string): number;
   protected tabIndexOfGroup(key: string): number;
   protected readonly texts: Signal<WjGridTexts>;
   protected readonly topBlockHeight: Signal<number>;
@@ -220,6 +225,11 @@ export class WjGrid<T = unknown> implements OnInit {
       };
       filters: {
         alias: 'filters';
+        required: false;
+        isSignal: true;
+      };
+      filterRow: {
+        alias: 'filterRow';
         required: false;
         isSignal: true;
       };
@@ -647,6 +657,7 @@ export interface WjGridTexts {
   readonly columnUnpinned: (header: string) => string;
   readonly columnWidth: (header: string, share: number) => string;
   readonly filterAddCondition: string;
+  readonly filterAll: string;
   readonly filterAnyValue: string;
   readonly filterApply: string;
   readonly filterBlank: string;
@@ -673,11 +684,14 @@ export interface WjGridTexts {
   readonly filterJoined: (conditions: readonly string[], join: 'and' | 'or') => string;
   readonly filterKind: string;
   readonly filterMissing: string;
+  readonly filterNone: (header: string) => string;
   readonly filterNoValue: string;
   readonly filterOnlyThese: string;
   readonly filterOperator: (operator: WjGridFilterOperator, type: WjGridColumnType) => string;
   readonly filterRemoveCondition: (position: number) => string;
   readonly filterRemoved: (header: string) => string;
+  readonly filterRowField: (header: string, operator: string) => string;
+  readonly filterRowHint: string;
   readonly filterSearch: string;
   readonly filterSelectAll: string;
   readonly filterSet: (header: string, filter: string) => string;

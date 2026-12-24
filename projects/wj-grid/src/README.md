@@ -41,8 +41,8 @@ The other coding rules, and the size and complexity limits lint checks, are in
   - [reordering](./features/reordering/README.md): move mode and mouse drag;
   - [pinning](./features/pinning/README.md): the pin items of the header menu;
   - [header-menu](./features/header-menu/README.md): the menu state and its popover;
-  - [filtering](./features/filtering/README.md): the filter items of the menu, the filter dialog and
-    the filters in words (#273).
+  - [filtering](./features/filtering/README.md): the filter items of the menu, the filter dialog,
+    the filter row and the filters in words (#273).
   - [column-chooser](./features/column-chooser/README.md): Hide column, Columns… and the
     chooser dialog;
   - [cards](./features/cards/README.md): the template of the card layout (#328).
@@ -61,7 +61,7 @@ What `public-api.ts` exports:
     (`WjGridColumnGroup[]`, default `[]`), `rowId`, `density`
     (`WjGridDensity`, default `'comfortable'`), `pinnedTopRows` and `pinnedBottomRows` (arrays
     or `Signal`s, default `[]`, #270), `striped`, `loading`, `error`, `reorderColumns`,
-    `pinColumns`, `cardBelow` (rem, #328), `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`,
+    `pinColumns`, `filterRow` (off by default, #273), `cardBelow` (rem, #328), `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`,
     `initialState` (`WjGridState`, read once before the first render, #266).
   - Models: `sort` (`WjGridSortKey[]`, default `[]`), `filters` (`WjGridFilters`, by column id,
     `{}`, #272), `widths` (rem by column id, `{}`), `order`
@@ -162,7 +162,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `LayoutSwitch` (`grid/layout-switch.ts`, #328): what happens when the table turns into cards or
   back: it ends the gesture, closes the header menu and keeps the row in view in place.
 - `GridFiltering`, `FilterDialogState` (`features/filtering/`, #273): the only writer of `filters`
-  for a user action, the filters in words, and the dialog; see its README.
+  for a user action, the filters in words, and the dialog; with `WjGridFilterCell`, a cell of the
+  filter row; see its README.
 - `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
   `sortFromHeader`, `sortFromMenu`, `sortSentence`, `onKey` (Enter on a sortable header), and the
   sort items of the header menu.
@@ -207,6 +208,8 @@ Internal pure helpers:
   types `HeaderPlan`, `GroupCell`, `Spacer`, `GroupRowItem`, `PlannedColumn`, `PlannedGroup`.
 - `core/logic/group-navigation.ts`: `nextGroupCell`, `activeFragment`, `recoverGroupFocus`,
   `focusOnFragment`, `fragmentKeyOf`; types `GroupPosition`, `PlacedFragment`.
+- `core/logic/filter-navigation.ts` (#273): `nextFilterCell`, `recoverFilterFocus`,
+  `filterFocusAt`; type `FilterPosition`.
 - `core/logic/resize-width.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`,
   `applyResizeKey`, `usableWidth`, and `measureFit` (reads the DOM); types `ResizeModeState`,
   `ResizeEffect`, `ResizeKeyResult`.
@@ -219,7 +222,8 @@ Internal pure helpers:
 - `core/contracts/gesture-owner.ts`: `GestureOwner`, `GestureOwnerBase`, `DRAG_THRESHOLD`.
 - `core/contracts/key-handler.ts`: `KeyHandler`, `KeyOutcome`.
 - `core/logic/grid-navigation.ts`: `nextCell`, `recoverFocus`, `cellFocusAt`, `cardFocusAt`,
-  `RESERVED`; types `GridMode`, `GridPosition`, `ActiveCell` (`CellFocus | GroupFocus`),
+  `RESERVED`; types `GridMode`, `GridPosition`, `ActiveCell` (`CellFocus | GroupFocus |
+FilterFocus`),
   `GridDims`, `KeyMods`, `HomeColumn`, `FocusRecovery`.
 - `core/logic/grid-layout.ts`: `layoutFor`, table or cards by the grid's width (#328).
 - `core/logic/placement.ts`: `isTruncated`, `placeTooltip`, `placeMenu`; types `Size`, `Box`.
@@ -377,8 +381,12 @@ The grid is in one mode at a time. What a key does in each mode:
   - Enter or F2 on a cell with widgets opens it (interaction mode);
   - Space and Shift+arrows are reserved and do nothing;
   - Tab leaves the grid, and Alt+key is left to the content.
+  - The filter row (#273) is between the header and the rows for the arrows; Home and End go to its
+    ends; Enter or F2 goes into the control. Other keys do what they do on the leaf header above,
+    without the header's features.
 - **Interaction mode** (focus inside an open cell): Tab and Shift+Tab cycle the cell's widgets,
-  wrapping; Escape or F2 close the cell and focus it. Every other key belongs to the content.
+  wrapping, and in the filter row the controls of all its columns; Escape or F2 close the cell
+  and focus it. Every other key belongs to the content.
 - **Resize mode**:
   - arrows step 0.5 rem, or 4 rem with Shift;
   - Home goes to the minimum, End fits;
@@ -416,7 +424,7 @@ handle the keys inside their own popovers. The specs marked
 | column press (`ColumnDrag`)                     | a mouse is down on a header (`ColumnDrag`)                                                                              | Escape ends the press, or cancels its drag with an announcement; either way the click that follows does not sort. Every other key waits                                                                                                                       | every key                                                                                           |
 | resize mode (`ResizeMode`)                      | `ResizeMode.isOn()`                                                                                                     | `ResizeMode.onKey`, through `applyResizeKey`: arrows step, Home goes to the minimum, End fits, Delete or Backspace reset, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys, Shift+F10 and modified arrows do nothing. Exclusive, whatever the key | as `applyResizeKey` says: every key but Tab, Alt+Enter and the keys it passes on (letters, for one) |
 | move mode (`MoveMode`)                          | `MoveMode.moveMode`                                                                                                     | `onMoveKey`, through `applyMoveKey`: arrows step, Home/End go to the pin side's edge, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys (Space among them), Shift+F10 and modified keys do nothing. Exclusive, whatever the key                    | as `applyMoveKey` says: every key but Tab, Alt+Enter and the keys it passes on                      |
-| interaction mode (`GridFocus.onInteractionKey`) | the active cell is open                                                                                                 | from the open cell only (a key from another cell is ignored): Tab and Shift+Tab cycle the cell's widgets, wrapping; Escape or F2 close the cell and focus it. Every other key is the content's                                                                | Tab when the cell has widgets, Escape, F2                                                           |
+| interaction mode (`GridFocus.onInteractionKey`) | the active cell is open                                                                                                 | from the open cell only (a key from another cell is ignored): Tab and Shift+Tab cycle the cell's widgets, wrapping (in the filter row, those of all its columns); Escape or F2 close the cell and focus it. Every other key is the content's                  | Tab when the cell has widgets, Escape, F2                                                           |
 | widget target                                   | navigation mode, the target is inside the cell, not the cell                                                            | none: the key stays with the widget                                                                                                                                                                                                                           | no                                                                                                  |
 | menu key (`HeaderMenuState`)                    | a header or group cell with a menu, and Alt+ArrowDown, Shift+F10 or ContextMenu                                         | opens the header menu (not on a repeat)                                                                                                                                                                                                                       | yes                                                                                                 |
 | Ctrl/Cmd+Enter (`ResizeMode.onShortcut`)        | a resizable header, or a group cell spanning a resizable column, no Alt or Shift, not a repeat                          | enters resize mode, announced at once                                                                                                                                                                                                                         | yes                                                                                                 |
@@ -457,8 +465,9 @@ handle the keys inside their own popovers. The specs marked
   block, one sticky wrapper (`.stuck-top`, a generic element) before the data rows' rowgroup
   (`.sizer`); the bottom rows' rowgroup (`.pinned-rows.bottom`) sticks after it (#270). Logical
   rows follow visual order: 0 is the header, then the top rows, the data rows and the bottom
-  rows; `aria-rowindex` is the logical row plus `GridView.headerRowCount`
-  (`headerPlan().rowCount`), and `aria-rowcount` counts them all. `topBlockHeight` (the header
+  rows; the filter row (#273) is the last of the header block and has no logical row.
+  `aria-rowindex` is the logical row plus `GridView.rowsAboveBody` (`headerPlan().rowCount`, and
+  one with the filter row), and `aria-rowcount` counts them all. `topBlockHeight` (the header
   rows and the top rows) and `bottomBlockHeight` set the host's `scroll-padding-top` and
   `scroll-padding-bottom`, so a revealed cell is never under a stuck block; the page distance of
   PageUp and PageDown is the shown height less both blocks. A focus move into a stuck row never

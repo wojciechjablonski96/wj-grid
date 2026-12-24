@@ -240,6 +240,17 @@ export interface WjGridTexts {
   readonly filteredRows: (count: number, total: number) => string;
   /** The title of the filter dialog. */
   readonly filterTitle: (header: string) => string;
+  /**
+   * The name of a field of the filter row, "Filter Name, contains", and of a cell with a filter,
+   * "Filter Name, contains “ann”": `operator` is then the whole filter in words.
+   */
+  readonly filterRowField: (header: string, operator: string) => string;
+  /** The name of the cell of a column that does not filter. */
+  readonly filterNone: (header: string) => string;
+  /** Read out on a cell of the filter row: how to go in and out of its control. */
+  readonly filterRowHint: string;
+  /** The first choice of a boolean column in the filter row: no filter. */
+  readonly filterAll: string;
   /** The label of the choice between `filterByCondition` and `filterByValue`. */
   readonly filterKind: string;
   /** The choice of one or more conditions. */

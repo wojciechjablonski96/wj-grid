@@ -1,0 +1,44 @@
+@use '../../core/styles/a11y';
+@use '../../core/styles/select';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  .control {
+    @include select.control;
+
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    font-weight: normal;
+
+    // The cell clips what is drawn outside it.
+    &:focus-visible {
+      outline-offset: -0.125rem;
+    }
+
+    // Not by colour alone: a thicker, dashed border.
+    &[aria-invalid='true'] {
+      border: 0.125rem dashed tokens.$color;
+
+      @include a11y.forced-colors {
+        border-color: CanvasText;
+      }
+    }
+  }
+
+  :host-context(.wj-grid-touch) .control {
+    min-block-size: 3rem;
+  }
+
+  .words {
+    overflow: hidden;
+    cursor: pointer;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .visually-hidden {
+    @include a11y.visually-hidden;
+  }
+}

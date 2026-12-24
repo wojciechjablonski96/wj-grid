@@ -78,6 +78,7 @@ import { ColumnDrag } from '../features/reordering/column-drag';
 import { HeaderMenuState } from '../features/header-menu/header-menu-state';
 import { FilterDialogState } from '../features/filtering/filter-dialog-state';
 import { GridFiltering } from '../features/filtering/grid-filtering';
+import { WjGridFilterCell } from '../features/filtering/wj-grid-filter-cell';
 import { WjGridFilterDialog } from '../features/filtering/wj-grid-filter-dialog';
 import { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
 import { ColumnPinning } from '../features/pinning/column-pinning';
@@ -162,6 +163,7 @@ let nextGridId = 0;
     CardText,
     MeasuredRow,
     WjGridColumnChooser,
+    WjGridFilterCell,
     WjGridFilterDialog,
     WjGridHeaderMenu,
   ],
@@ -310,6 +312,13 @@ export class WjGrid<T = unknown> implements OnInit {
    * @example `{ name: { conditions: [{ operator: 'contains', value: 'ann' }] } }`
    */
   readonly filters = model<WjGridFilters>({});
+
+  /**
+   * Shows a row under the header with a field for each `filterable` column: a text it contains, a
+   * number or a day it is, or a boolean. It filters while the user types; the header menu's dialog
+   * has the other filters. Not in cards. Off by default.
+   */
+  readonly filterRow = input(false, { transform: booleanAttribute });
 
   /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
@@ -619,6 +628,14 @@ export class WjGrid<T = unknown> implements OnInit {
     return target?.kind === 'group' ? target.key : null;
   });
 
+  /** The filter row is drawn: in a table with a shown column that filters (#273, D12). */
+  protected readonly showsFilterRow = computed(
+    () =>
+      this.filterRow() &&
+      this.layout() === 'table' &&
+      this.columnModel.resolved().some((column) => column.source.filterable),
+  );
+
   /** What the body shows: the rows, or the slot of the state that replaces them. */
   protected readonly state = computed<BodyState>(() => {
     if (this.error()) {
@@ -636,9 +653,9 @@ export class WjGrid<T = unknown> implements OnInit {
    */
   protected readonly ariaRowCount = computed(() => {
     if (this.state() === 'rows') {
-      return this.headerRowCount() + lastRow(this.rowModel.counts());
+      return this.rowsAboveBody() + lastRow(this.rowModel.counts());
     }
-    return this.layout() === 'cards' ? 1 : this.headerRowCount();
+    return this.layout() === 'cards' ? 1 : this.rowsAboveBody();
   });
 
   /** The columns of a card without a template: the one that titles it, then the others. */
@@ -734,6 +751,8 @@ export class WjGrid<T = unknown> implements OnInit {
     groupCellAt: (groupId: string, originColumnId: string) =>
       this.groupCellAt(groupId, originColumnId),
     headerCellOf: (columnId: string) => this.headerCellOf(columnId),
+    filterCellOf: (columnId: string) =>
+      this.ownElement(`[data-wj-grid-filter="${CSS.escape(columnId)}"]`),
     activeAt: (position: GridPosition) => this.activeAt(position),
   };
   private readonly menuClose = { close: () => this.menuStatus.get().close() };
@@ -752,6 +771,7 @@ export class WjGrid<T = unknown> implements OnInit {
     state: this.state,
     layout: this.layout,
     homeColumn: this.homeColumn,
+    filterRow: this.showsFilterRow,
     rowKeys: this.rowModel.sectionKeys,
     columnModel: this.columnModel,
     gestures: this.gestures,
@@ -911,6 +931,7 @@ export class WjGrid<T = unknown> implements OnInit {
     fitSubject: computed(() => [...this.resizing.fitSubjectIds(), ...this.menu.menuColumnIds()]),
   });
   private readonly view = new GridView<T>({
+    filterRow: this.showsFilterRow,
     columns: this.columns,
     groups: computed(() => new Map(this.columnGroups().map((group) => [group.id, group]))),
     resolved: this.columnModel.resolved,
@@ -962,6 +983,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly headerHeight = this.view.headerHeight;
   /** The number of header rows, for the ARIA row indexes. */
   protected readonly headerRowCount = this.view.headerRowCount;
+  /** The header rows and the filter row, for the ARIA row indexes (#273). */
+  protected readonly rowsAboveBody = this.view.rowsAboveBody;
   /** The header rows and the top rows scroll with the data on a low grid (#605). */
   protected readonly topUnstuck = this.view.topUnstuck;
   /** The header rows and the top rows, in rem: the scroll padding at the top (#270). */
@@ -1123,6 +1146,7 @@ export class WjGrid<T = unknown> implements OnInit {
     // Dev warnings: inputs a developer should fix.
     if (isDevMode()) {
       warnInDevMode({
+        filterRow: this.filterRow,
         filters: this.filters,
         columns: this.columns,
         columnGroups: this.columnGroups,
@@ -1251,6 +1275,33 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.view.activeFragmentKey() === key ? 0 : -1;
   }
 
+  /** 0 for the active cell of the filter row, -1 for the others (#273, D18). */
+  protected tabIndexOfFilter(columnId: string): number {
+    const active = this.focus.active();
+    const state = this.state();
+    const isActive = active?.kind === 'filter' && active.columnId === columnId;
+    return isActive && state !== 'error' && state !== 'loading' ? 0 : -1;
+  }
+
+  /** A value of the filter row cannot be read: said, and shown while its cell has focus (D13). */
+  protected onFilterProblem(columnId: string, header: string, message: string | null): void {
+    if (message === null) {
+      this.cellTooltip.hideOf(this.dom.filterCellOf(columnId));
+      return;
+    }
+    this.announcer.announce(`${this.texts().filterTitle(header)}. ${message}`);
+    // The tooltip reads the cell, which has the message after this render.
+    afterNextRender(
+      () => {
+        const cell = this.dom.filterCellOf(columnId);
+        if (cell?.contains(this.host.ownerDocument.activeElement)) {
+          this.cellTooltip.showTooltip(cell, 'focus');
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
     this.router.route(event);
   }
@@ -1337,14 +1388,16 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   /**
-   * The cell or group cell of this grid that contains `target`, ignoring those of a nested
-   * grid. Only focus, keys and the tooltip read group cells (D11).
+   * The cell, group cell or filter cell of this grid that contains `target`, ignoring those of a
+   * nested grid. Only focus, keys and the tooltip read filter cells (#273, D14).
    */
   private ownFocusTarget(target: EventTarget | null): HTMLElement | null {
     if (!(target instanceof Element)) {
       return null;
     }
-    const cell = target.closest<HTMLElement>('[data-wj-grid-cell], [data-wj-grid-group]');
+    const cell = target.closest<HTMLElement>(
+      '[data-wj-grid-cell], [data-wj-grid-group], [data-wj-grid-filter]',
+    );
     return cell && cell.closest('wj-grid') === this.host ? cell : null;
   }
 

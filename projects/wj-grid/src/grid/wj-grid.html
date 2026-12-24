@@ -291,6 +291,46 @@
             </div>
           }
         </div>
+        @if (showsFilterRow()) {
+          <!-- A filter cell carries data-wj-grid-filter, never data-wj-grid-cell (#273, D14). -->
+          <div
+            class="row header filter-row"
+            role="row"
+            [attr.aria-rowindex]="rowsAboveBody()"
+            [style.--wj-grid-row-height.rem]="headerHeight()"
+          >
+            @for (column of columnModel.resolved(); track column.id) {
+              @let layout = columnModel.layout().get(column.id)!;
+              <wj-grid-filter-cell
+                class="cell"
+                [attr.aria-colindex]="$index + 1"
+                [tabindex]="tabIndexOfFilter(column.id)"
+                [style.flex]="layout.flex"
+                [style.min-width.rem]="layout.minWidth"
+                [style.max-width.rem]="layout.maxWidth"
+                [class.stuck]="layout.pin !== null"
+                [class.pin-edge]="layout.pinEdge"
+                [attr.data-pin]="layout.pin"
+                [style.inset-inline-start.rem]="layout.insetStart"
+                [style.inset-inline-end.rem]="layout.insetEnd"
+                [columnId]="column.id"
+                [header]="column.header"
+                [type]="column.source.type ?? 'text'"
+                [filterable]="!!column.source.filterable"
+                [filter]="rowModel.effectiveFilters().get(column.id) ?? null"
+                [words]="filtering.words().get(column.id) ?? null"
+                [clears]="filtering.clears()"
+                [fold]="rowModel.textFold()"
+                [texts]="texts()"
+                [idPrefix]="`${gridId}-filter-${$index}`"
+                [hintId]="`${gridId}-filter-hint`"
+                (applied)="filtering.applyFilter(column.id, $event)"
+                (opened)="filterDialog.openFor(column.id, { filterCellOf: column.id })"
+                (problemChange)="onFilterProblem(column.id, column.header, $event)"
+              />
+            }
+          </div>
+        }
       </div>
     }
     @if (state() === 'rows' && rowModel.topRows().length > 0) {
@@ -301,7 +341,7 @@
             role="row"
             [class]="classOfRow(entry.item, entry.index)"
             [style.min-height.rem]="rowLayout.pinnedMinHeights().get(entry.item)"
-            [attr.aria-rowindex]="entry.logicalRow + headerRowCount()"
+            [attr.aria-rowindex]="entry.logicalRow + rowsAboveBody()"
           >
             <ng-container
               *ngTemplateOutlet="
@@ -328,7 +368,7 @@
             role="row"
             [class]="classOfRow(entry.row, entry.index)"
             [class.odd]="entry.index % 2 === 1"
-            [attr.aria-rowindex]="entry.logicalRow + headerRowCount()"
+            [attr.aria-rowindex]="entry.logicalRow + rowsAboveBody()"
             [class.detached]="entry.detached"
             [style.transform]="entry.transform"
             [style.height.rem]="entry.height"
@@ -353,7 +393,7 @@
               role="row"
               [class]="classOfRow(entry.item, entry.index)"
               [style.min-height.rem]="rowLayout.pinnedMinHeights().get(entry.item)"
-              [attr.aria-rowindex]="entry.logicalRow + headerRowCount()"
+              [attr.aria-rowindex]="entry.logicalRow + rowsAboveBody()"
             >
               <ng-container
                 *ngTemplateOutlet="
@@ -428,6 +468,9 @@
       <span [id]="`${gridId}-group-menu-hint`">{{ texts().groupMenuHint }}</span>
     }
   </div>
+}
+@if (showsFilterRow()) {
+  <span class="visually-hidden" [id]="`${gridId}-filter-hint`">{{ texts().filterRowHint }}</span>
 }
 @if (descriptions().length > 0) {
   <!-- The header descriptions (#451), first in each header's aria-describedby. -->

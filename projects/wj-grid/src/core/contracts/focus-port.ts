@@ -26,7 +26,11 @@ export interface FocusPort<T> {
   stateCell(): HTMLElement | null;
   /** The element of a group cell: the fragment of `groupId` over `originColumnId`. */
   groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;
-  /** The cell or group cell of this grid that contains `target`. */
+  /** Whether the filter row is drawn (#273). */
+  readonly filterRow: Signal<boolean>;
+  /** The cell of a column in the filter row; null without the row. */
+  filterCellOf(columnId: string): HTMLElement | null;
+  /** The cell, group cell or filter cell of this grid that contains `target`. */
   ownFocusTarget(target: EventTarget | null): HTMLElement | null;
   isRtl(): boolean;
   /** Late-bound (`ViewMetrics`): the logical row PageUp or PageDown lands on from `row`. */

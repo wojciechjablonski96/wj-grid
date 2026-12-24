@@ -8,6 +8,7 @@ import type { WjGridLayout } from '../model/wj-grid-card';
 import type { GroupCell, GroupRowItem, HeaderPlan } from './column-groups';
 import {
   ActiveCell,
+  CellFocus,
   GridDims,
   GridPosition,
   GroupFocus,
@@ -34,7 +35,7 @@ export interface PlacedFragment {
  * `nextCell` (a cell without groups involved) or to the content, the browser and the OS.
  */
 export function nextGroupCell(
-  active: ActiveCell,
+  active: CellFocus | GroupFocus,
   key: string,
   mods: KeyMods,
   plan: HeaderPlan,

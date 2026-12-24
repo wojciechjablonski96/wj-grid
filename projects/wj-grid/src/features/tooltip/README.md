@@ -18,6 +18,7 @@ tooltip popover and its timers.
   - `headerText`, late-bound to `GridView.tooltipTextOf`: a header's text and description.
 - Implements `TooltipCommands` (`../../core/contracts/tooltip-commands.ts`): `tooltipTarget`,
   `showTooltip(cell, source)` (`TooltipSource`: `focus` or `pointer`), `hideTooltip`, `hideIfOpen`.
+- `hideOf(cell)`: closes the tooltip of that cell only, for a filter cell whose value was corrected.
 - `onPointerOver`, `onPointerOut` and `onScroll` are called from the host listeners.
 
 ## Invariants
@@ -27,6 +28,7 @@ tooltip popover and its timers.
 - A header's tooltip text comes from the model (`headerText`), never from the DOM: the
   description, the full header when it is cut off, or both on two lines, header first. A data
   cell's comes from its text.
+- On a cell of the filter row only while its value cannot be read, with the message (#273, D13).
 - Never on a card (`data-wj-grid-card`, #328): its text wraps.
 - One popover: at most one tooltip at a time.
 - A tooltip never shows while a gesture suppresses it (resize, move, column drag) or while the

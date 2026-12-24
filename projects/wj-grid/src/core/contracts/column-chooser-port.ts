@@ -44,11 +44,15 @@ export interface ColumnChooserPort<T> {
   readonly filterWords: Signal<ReadonlyMap<string, string>>;
   readonly gestures: Pick<GestureCommands, 'endGesture'>;
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
-  readonly focus: Pick<FocusCommands, 'activate' | 'activateGroup' | 'focusTarget'>;
+  readonly focus: Pick<
+    FocusCommands,
+    'activate' | 'activateFilter' | 'activateGroup' | 'focusTarget'
+  >;
   /** Late-bound: the header menu is built after the chooser. */
   readonly menuStatus: Pick<MenuStatus, 'close'>;
   /** The element of a group cell: the fragment of `groupId` over `originColumnId`. */
   groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;
   headerCellOf(columnId: string): HTMLElement | null;
+  filterCellOf(columnId: string): HTMLElement | null;
   isRtl(): boolean;
 }

@@ -30,6 +30,8 @@ export interface DevWarningInputs<T> {
   readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
   /** The `filters` model (#272). */
   readonly filters: Signal<WjGridFilters>;
+  /** The `filterRow` input (#273). */
+  readonly filterRow: Signal<boolean>;
   readonly order: Signal<readonly string[]>;
   readonly widths: Signal<Readonly<Record<string, number>>>;
   readonly ariaLabel: Signal<string | undefined>;
@@ -90,6 +92,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfManyGrownRows(inputs, warnOnce);
   warnOfBadCardBelow(inputs, warnOnce);
   warnOfBadFilters(inputs, warnOnce);
+  warnOfUselessFilterRow(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -204,6 +207,19 @@ function warnOfBadFilters<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): v
   effect(() => {
     for (const problem of filterProblems(inputs.columns(), sanitizeFilters(inputs.filters()))) {
       warnOnce(problem.key, problem.message);
+    }
+  });
+}
+
+/** A filter row with nothing to filter is not drawn (#273, D12). */
+function warnOfUselessFilterRow<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    const columns = inputs.columns();
+    if (inputs.filterRow() && columns.length > 0 && !columns.some((column) => column.filterable)) {
+      warnOnce(
+        'filterRow',
+        'wj-grid: "filterRow" is on but no column is filterable; no row is shown.',
+      );
     }
   });
 }

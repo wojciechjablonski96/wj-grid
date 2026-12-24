@@ -235,6 +235,14 @@
     color: tokens.$header-sorted-color;
   }
 
+  // ----- Filter row -----
+
+  // The control fills its cell, so there is nothing beside it to click (#273, D16).
+  .filter-row .cell {
+    align-items: center;
+    padding: 0.25rem;
+  }
+
   // ----- Filter mark -----
 
   // A funnel, drawn as a shape so it does not rest on colour; forced colours would drop its

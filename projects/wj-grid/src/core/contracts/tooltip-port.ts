@@ -23,7 +23,7 @@ export interface TooltipPort<T> {
   /** Late-bound: the header menu is built after the tooltip. */
   readonly menuStatus: Pick<MenuStatus, 'isOpen'>;
   isRtl(): boolean;
-  /** The cell or group cell of this grid that contains `target`. */
+  /** The cell, group cell or filter cell of this grid that contains `target`. */
   ownFocusTarget(target: EventTarget | null): HTMLElement | null;
   /** Late-bound: what a header or group cell's tooltip says; null for a data cell. */
   headerText(cell: HTMLElement): TooltipText | null;

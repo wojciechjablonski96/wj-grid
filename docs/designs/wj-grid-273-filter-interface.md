@@ -24,7 +24,7 @@ A filtered column is marked in its header, and the grid announces how many rows 
 | :--- | :--- | :--- |
 | 1 | the owner of the filters, the menu items, the header's mark, the dialog with conditions | D1 to D9 |
 | 2 | the choice by value in the dialog | D10, D11 |
-| 3 | the filter row | D12, D13, and a design of its focus first |
+| 3 | the filter row | D12 to D19 |
 
 ## Goals
 
@@ -131,18 +131,111 @@ A filtered column is marked in its header, and the grid announces how many rows 
 
 ### The filter row (PR 3)
 
-- **D12. `filterRow`,** a boolean input, off by default: a row under the leaf headers, sticky with
-  them, with a cell per shown column; not in cards. Each has the control of the simplest filter of
-  its type: `contains` for text, `equals` for numbers and dates, a `select` (all, yes, no, blank) for
-  booleans, named with its operator ("Filter Name, contains"). A filter it cannot show is a button
-  with its words, which opens the dialog. A column that is not `filterable` has an empty cell.
-- **D13. When it applies.** Text and numbers 300 ms after the last key; dates only on Enter or on
-  leaving the field, as a date field holds the year 0002 while 2026 is typed. Clearing the field
-  removes the filter; an invalid value, a half-typed date too (`badInput`), changes nothing and is marked. A write from elsewhere, or the
-  cell going away, drops what is pending.
-- **Focus** needs a new kind of active cell with an interaction mode, its own parking of widgets,
-  recovery, the cells' role (`aria-readonly="false"`), and row indexes apart from the leaf header's. That is a design of its own, written and
-  reviewed before PR 3.
+- **D12. `filterRow`,** a boolean input, off by default: a row under the leaf headers, the last of
+  `.header-rows`, with a cell per shown column. Not in cards, nor while no shown column is
+  `filterable`.
+  - Each `filterable` column has the control of the simplest filter of its type: a text field
+    (`contains`), a number or date field (`equals`), or for booleans a `select`: All, Yes, No,
+    (blank), written as no filter and the sets `['true']`, `['false']`, `[null]`.
+  - Its name holds the operator, "Filter Name, contains", and so does the placeholder of a text or
+    number field: "contains", "is". A date field has no placeholder; its operator is only in the name.
+  - A filter the control cannot show (another operator, two conditions, another set) is a button with
+    its words, which opens the dialog. Other columns have an empty cell.
+  - The controls belong to no form (`form=""`, the button is `type="button"`) and Enter is taken: the
+    app may have the grid in a form of its own.
+- **D13. When it applies.** 300 ms after the last change, for every type; at once on Enter. An empty
+  field, or All, removes the filter. It goes through `applyFilter` (D1), so nothing is written or
+  announced when nothing changed.
+  - **Leaving applies nothing at that moment,** or the rows would move between the press and the release
+    of the click that left. What is pending still applies when its time comes. The field is read again
+    on leaving, as some changes of a date send no `input` event: if it asks something other than the
+    remembered filter and no time is running, the 300 ms start then.
+  - **A date** starts its time only from the year 1000: a field holds 0002, 0020 and 0202 while 2026
+    is typed. An earlier year waits for Enter or for leaving.
+  - **While composing** the timer runs too: Android keyboards compose plain words, and a field is never
+    rewritten after its own write. Enter is then the composition's.
+  - **A value `readDraft` calls a problem** ("4e", half a date, the year 12026) writes nothing, as in the
+    dialog (D8). It is a problem only on Enter or
+    on leaving, as "-" is on the way to a number: the field is `aria-invalid`, with a thicker, dashed
+    border, not a colour alone, and the announcer says "Filter Age: this value is not valid". The words show in the grid's
+    tooltip, on Enter and then when the cell has focus or the pointer. The row keeps its height, so
+    nothing moves. The next change, a rewrite, or a leave that reads a good value clears it.
+  - **A write from elsewhere.** The field remembers the last effective filter of its column that it
+    wrote or was given. When the column's effective filter is another one, what is pending drops and the
+    field is rewritten; otherwise the field is left alone, so what the user types is not lost to an app
+    that sets the same filter again. An app that sends back an old value late does win: it owns the
+    model. So does one that refuses a filter at once: the field checks after each of its own writes, as
+    then nothing it reads has changed. "Clear all filters" rewrites every field, as
+    one with a problem has no filter that changes: `GridFiltering` counts the clears, and the cells read
+    the count. A rewrite sets the element's own `value`: a binding would not write the same text again.
+  - A cell that goes away drops what is pending. Its removal is not a leave: it reports no problem.
+
+### Focus in the filter row (PR 3)
+
+Today `ActiveCell` is a `CellFocus` (a leaf header or a body cell, by logical row and column) or a
+`GroupFocus` (a group cell, by group and column). Navigation mode moves between cells; interaction
+mode gives the keys to the widgets of one cell. Widgets are parked (`tabindex="-1"`) until then.
+
+- **D14. A third kind:** `FilterFocus { kind: 'filter', columnId, column, mode }`. The leaf header stays
+  logical row 0 and the first body row stays 1: row numbers feed the scroll, the sections, the page
+  keys and `isSortClick`, and a filter row among them would move all of them.
+  - The cell carries `data-wj-grid-filter="<columnId>"`, never `data-wj-grid-cell`: sort, drag, resize,
+    move and the click gate do not see it.
+  - The compiler finds the readers that take "not a group" for a cell: `recover`, `openActiveCell` and
+    `moveActiveCell` of `GridFocus`. It does not find those that read the DOM, which change by hand:
+    `openCellAt` and `activateFocusedCell` (both read `data-row`; one function from an element to a
+    focus of any kind replaces that), `CellTooltip.tooltipTarget`, and the selectors of
+    `ownFocusTarget`, `LayoutSwitch.tabStop` and `grid-widgets.ts`.
+  - The readers that ask for `kind === 'cell'` or `'group'` are right as they are: header menu,
+    resizing, collapsing, sorting, the column window.
+- **D15. Keys in navigation mode.**
+
+  | From | Key | To |
+  | :--- | :--- | :--- |
+  | leaf header | Down | the filter cell of the column |
+  | first body row | Up | the filter cell of the column |
+  | filter cell | Up / Down | the leaf header / the first body row; Down stays without rows |
+  | filter cell | Left, Right, Home, End | the filter cells of the row, empty ones too; swapped in RTL |
+  | filter cell | Enter, F2 | into its control; nothing on an empty cell |
+  | filter cell | any other key | as from the leaf header |
+
+  The rules are pure, in `core/logic/filter-navigation.ts`, asked before `nextGroupCell` and
+  `nextCell`, which stay as they are; "as from the leaf header" asks those two with it. Without the row
+  they are never asked. The keys of a header's features (Alt+Down, Shift+F10, Ctrl+Enter) do nothing.
+- **D16. Interaction mode.** The control is parked and opened as the widgets of a cell are. A click in it
+  opens its cell.
+  - Every filter cell is focusable, so a click on an empty one makes it active. A control fills its
+    cell: there is nothing beside it to click.
+  - Escape and F2 go back to the cell, as from any widget. They change nothing about what is pending.
+  - Tab and Shift+Tab go to the control of the next or previous column that has one, wrapping, as they
+    do among the widgets of a cell: filling several filters is what the row is for. The header draws
+    all its columns, so the target exists. Escape, then Tab, leaves the grid.
+  - In a date field too: Left and Right move between its parts, Tab does not.
+  - Every other key belongs to the control.
+- **D17. Focus while the rows change.** Filtering is the usual case, and it must not take focus from
+  the field, even with no row left: the header rows stay drawn in every state of the table, and the
+  active cell is the filter cell, not a row.
+  - A filter that turns the control into the button, or back, removes the focused element: `sync` gives
+    focus to the cell, in navigation mode. The dialog opened from the button returns there too: a third
+    `ReturnTo`, `{ filterCellOf: columnId }`, and the leaf header when the row is gone.
+- **D18. Recovery.** The column is found by its id, else kept at its index, clamped.
+  The same id keeps the mode, and unchanged input gives the same object, or each applied filter would
+  close the cell under the typing; another column gives navigation mode. Whether the row is shown is
+  part of what the active cell is computed from. A row that goes (the
+  input, no `filterable` column left, cards) gives the leaf header of the column, which the rules of
+  the other kinds take from there. While loading or failed it is not a Tab stop, like every cell.
+- **D19. Names and indexes.**
+  - A cell with a control is a `gridcell` with `aria-readonly="false"`, in a grid that is
+    `aria-readonly="true"`. Its `aria-label` is "Filter Name", with the filter in words when there is
+    one, as a cell read by its content would say only "ann"; with a problem, its description is the
+    message. A hint describes it: "Press Enter to edit, Escape to go back". The cell of a button is
+    the same: Enter goes to the button, which opens the dialog.
+  - An empty cell is named "Name, no filter".
+  - The row is `aria-rowindex` `headerRowCount + 1`. The body rows and `aria-rowcount` count it, through
+    one new number, `rowsAboveBody`; `headerRowCount` still means the header rows.
+  - The row has the header row's minimum height, so the minimum of the header block counts one more row;
+    the measured one includes it already. Controls are 40 px high, 48 px on touch. A date field is cut in a column under about 9 rem: the
+    README says so, and the header menu has the dialog.
 
 ## Alternatives
 
@@ -158,6 +251,8 @@ A filtered column is marked in its header, and the grid announces how many rows 
 | Risk | Mitigation |
 | :--- | :--- |
 | `distinctValues` reads and formats every row | only when "By value" is first shown; measured on 50 000 rows in the bench page |
+| A third kind of active cell touches every reader of `active()` | the compiler finds some, D14 lists the others; a spec for a click, for Tab into the grid and for focus by the app; the specs of the grid without the row stay unchanged |
+| A native date field or `select` differs by browser and on phones | checked by hand in Chromium; a phone and a screen reader are left to a person (#328) |
 | New texts for apps with their own set | listed in the PR; `{ ...WJ_GRID_EN.texts, … }` keeps working |
 
 ## Implementation Plan
@@ -175,7 +270,22 @@ A filtered column is marked in its header, and the grid announces how many rows 
 | `client/projects/rota/src/app/dev/patterns/filters-demo` | the grid's interface in place of the page's controls; the choice of roles stays until PR 2 |
 
 **PR 2:** `core/logic/distinct-values.ts`, the dialog and its state, the texts, the bench page.
-**PR 3:** `wj-grid-filter-cell`, and what its focus design lists.
+**PR 3**
+
+| File | Change |
+| :--- | :--- |
+| `features/filtering/wj-grid-filter-cell.{ts,html,scss}`, `simple-filter.ts` | D12, D13: the control; which filters it shows, on top of `filter-draft.ts` |
+| `core/logic/{grid-navigation,filter-navigation,grid-widgets,return-focus}.ts` | D14 to D18 |
+| `features/filtering/{grid-filtering,filter-dialog-state}.ts`, `core/contracts/filtering-port.ts` | the count of the clears (D13), the dialog opened from the row (D17) |
+| `features/tooltip/cell-tooltip.ts`, `core/contracts/tooltip-port.ts` | the message of a problem, nothing else of a filter cell |
+| `features/focus/grid-focus.ts`, `core/contracts/{focus-port,focus-commands}.ts` | the kind, its keys, Tab across the row, recovery |
+| `grid/{grid-view,wj-grid,layout-switch,dev-warnings}.ts`, `grid/wj-grid.{html,scss}` | the row, the indexes, the height; a warning for `filterRow` without a `filterable` column |
+| texts, READMEs (keyboard contract), API report, `filters-demo` with the row on | docs |
+
+Specs of PR 3: the timer and Enter; leaving with a value pending, with a two-digit year, with a date
+emptied by keys; a write from elsewhere (the same filter, another, an old one late); a problem that
+shows and clears; composition; the keys, with RTL, group cells and no rows; a control that turns into
+the button; a cell removed with a value pending; the grid in a form.
 
 Specs, test first. Pure: the words of each filter in both languages, the draft (each operator there and
 back, unfinished, unchanged, more than two), distinct values. The dialog: Apply, Cancel, Enter, the

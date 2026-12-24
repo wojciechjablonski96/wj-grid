@@ -3,7 +3,7 @@
 ## Overview
 
 Filtering by the user (#273): the filter items of the header menu, the dialog that edits the filter
-of one column, by condition or by value, and the filters in words. The rules that decide which rows pass are pure and live in
+of one column, by condition or by value, the filter row, and the filters in words. The rules that decide which rows pass are pure and live in
 `../../core/logic/filter-rows.ts` (#272); `RowModel` applies them. Design:
 `docs/designs/wj-grid-273-filter-interface.md`.
 
@@ -12,7 +12,7 @@ of one column, by condition or by value, and the filters in words. The rules tha
 - `GridFiltering<T>` (`grid-filtering.ts`), built with the `filters` model and a `FilteringPort`:
   - `words` (each filter that takes effect in words, by column id) and `sentence` (all of them, for
     cards), read by the header, the chooser and the dialog;
-  - `applyFilter(columnId, filter | null)`, `clearAll()`;
+  - `applyFilter(columnId, filter | null)`, `clearAll()`, and `clears`, how many times it was called;
   - a `MenuContributor`: Filter…, Remove filter, Clear all filters (`filter-menu-items.ts`).
 - `FilterDialogState<T>` (`filter-dialog-state.ts`), built with a `FilterDialogPort`: `subject` (what
   the dialog is about, `null` while closed), `isStale`, `openFor(columnId, returnTo)`, `onClosed()`,
@@ -28,6 +28,14 @@ of one column, by condition or by value, and the filters in words. The rules tha
   dialog: the search, Select all, Only these and a checkbox per value. Inputs `choices`, `fold`,
   `texts`, `locale`, `problemId`; model `checked`, the keys. What it lists and what it means as a filter is
   pure, in `value-draft.ts`; the values come from `../../core/logic/distinct-values.ts`.
+- `WjGridFilterCell` (`wj-grid-filter-cell.ts`), selector `wj-grid-filter-cell`: the element is the
+  `gridcell` of a column in the filter row.
+  - Inputs, all required: `columnId`, `header`, `type`, `filterable`, `filter` (the one that takes
+    effect), `words`, `clears`, `fold`, `texts`, `idPrefix`, `hintId`.
+  - Outputs: `applied` (the filter, or `null`), `opened` (the button asks for the dialog),
+    `problemChange` (the message of a value that cannot be read, or `null`).
+  - Which filters its control shows and writes is pure, in `simple-filter.ts`. `isSameFilter`
+    (`same-filter.ts`) compares two filters by what they ask.
 
 ## Invariants
 
@@ -44,6 +52,11 @@ of one column, by condition or by value, and the filters in words. The rules tha
   shown. Values of the current set that no row has come first, with 0.
 - Everything checked is no filter; nothing checked stops Apply.
 - The search is there from 10 values. At most 200 values are drawn, but Select all and Only these act on all the search finds.
+- A field of the filter row applies 300 ms after its last change, or on Enter. Leaving it applies
+  nothing at that moment, but reads it again: some changes of a date send no event.
+- A field is rewritten only when its column's filter is not the one it wrote or was given last, or
+  after `clearAll()`. It checks after each of its own writes too: the app may refuse one. Its value is set on the element, never bound.
+- A value that cannot be read is a problem only on Enter or on leaving.
 - One dialog of the grid is open at a time.
 - A half-typed value goes back to the last one that could be read when the kind changes.
 - A text the browser cannot read ("4e") stays in its field, which the draft never
@@ -59,5 +72,5 @@ of one column, by condition or by value, and the filters in words. The rules tha
 ## Verification
 
 - `filter-text.spec.ts`, `filter-draft.spec.ts`, `value-draft.spec.ts`, and on a real grid
-  `../../grid/filter-interface.spec.ts`.
+  `../../grid/filter-interface.spec.ts` and `../../grid/filter-row.spec.ts`; `simple-filter.spec.ts`.
 - Run (from `client/`): `ng test wj-grid --include='**/filter*.spec.ts'`

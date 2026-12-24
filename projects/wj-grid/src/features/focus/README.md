@@ -15,10 +15,11 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
   - the resolved columns, and the home column of the cards (#328);
   - the running gesture and whether the tooltip is suppressed;
   - the tooltip commands it shows and hides;
-  - the DOM accessors (`cellAt`, `stateCell`, `ownCell`, `activeAt`, `isRtl`);
+  - `filterRow`, whether the filter row is drawn (#273);
+  - the DOM accessors (`cellAt`, `filterCellOf`, `stateCell`, `ownCell`, `activeAt`, `isRtl`);
   - `pageTarget`, which is late-bound to `GridView`.
 - Implements `FocusCommands` (`../../core/contracts/focus-commands.ts`): `active` (read only),
-  `activate(position, options)`, `reclaim`, `holds`,
+  `activate(position, options)`, `activateFilter(columnId, options)`, `reclaim`, `holds`,
   `focusTarget` (the element DOM focus belongs on).
 - Implements `KeyHandler`. Its `onKey` is the last navigation handler: Enter or F2 opens a cell
   with widgets (until the render that brings a newly active column in, the key does nothing,
@@ -40,6 +41,10 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
 
 - One cell is tabbable, the active one, and only `GridFocus` writes it. After rows or columns
   change, `recoverFocus` finds it again: the row by its key, the column by its id.
+- A cell of the filter row is a `FilterFocus`, by its column (#273, D14): it has no logical row, and
+  counts as row 0. Its keys come first (`../../core/logic/filter-navigation.ts`); a key without a
+  rule there does what it does on the leaf header. Tab goes across the controls of the whole row.
+  When the row goes, focus goes to the column's leaf header.
 - `activate` writes, in this order, the focus claim, `moved` and the reveal, then the cell, so
   `sync` sees all of them together. Each write is a new object, so the same position still
   triggers a render.

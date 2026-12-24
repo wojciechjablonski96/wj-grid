@@ -1,4 +1,4 @@
-import { type WritableSignal, computed } from '@angular/core';
+import { type WritableSignal, computed, signal } from '@angular/core';
 import type { FilteringPort } from '../../core/contracts/filtering-port';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { isPlainObject } from '../../core/logic/plain-object';
@@ -7,23 +7,7 @@ import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import type { WjGridColumnFilter, WjGridFilters } from '../../core/model/wj-grid-filter';
 import { type FilterItemId, filterMenuItems } from './filter-menu-items';
 import { filterText } from './filter-text';
-
-/** Whether two filters ask the same, however they are written. */
-function isSameFilter(a: WjGridColumnFilter | null, b: WjGridColumnFilter | null): boolean {
-  return JSON.stringify(asked(a)) === JSON.stringify(asked(b));
-}
-
-function asked(filter: WjGridColumnFilter | null): unknown {
-  if (!filter?.conditions) {
-    return filter?.values ?? null;
-  }
-  const conditions = filter.conditions.map((condition) => [
-    condition.operator,
-    'value' in condition ? condition.value : null,
-    'to' in condition ? condition.to : null,
-  ]);
-  return { conditions, join: filter.join ?? 'and' };
-}
+import { isSameFilter } from './same-filter';
 
 /**
  * Filtering by the user: the only writer of the `filters` model after a user action, what it
@@ -54,6 +38,13 @@ export class GridFiltering<T> implements MenuContributor<T> {
     return filters.length > 0 ? texts.filteredBy(filters) : '';
   });
 
+  private readonly clearCount = signal(0);
+  /**
+   * How many times the user cleared every filter: a field of the filter row that shows a value it
+   * cannot read has no filter to change, and empties on this (#273, D13).
+   */
+  readonly clears = this.clearCount.asReadonly();
+
   constructor(
     private readonly filters: WritableSignal<WjGridFilters>,
     private readonly port: FilteringPort<T>,
@@ -79,6 +70,7 @@ export class GridFiltering<T> implements MenuContributor<T> {
 
   /** Removes the filters of every column. */
   clearAll(): void {
+    this.clearCount.update((count) => count + 1);
     if (this.entries().length > 0) {
       this.write({}, () => this.port.intl.texts().filtersRemoved);
     }

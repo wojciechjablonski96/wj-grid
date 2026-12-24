@@ -128,6 +128,8 @@ type RowPlacement<T> = Pick<
 
 /** What {@link GridView} reads. */
 export interface GridViewInputs<T> {
+  /** Whether the filter row is drawn (#273). */
+  readonly filterRow: Signal<boolean>;
   /** The declared columns. */
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   /** The declared groups, by id (#451, D8). */
@@ -368,6 +370,11 @@ export class GridView<T> implements ViewMetrics {
     this.inputs.layout() === 'cards' ? 0 : this.inputs.headerPlan().rowCount,
   );
 
+  /** The header rows and the filter row (#273): what `aria-rowindex` counts before the body. */
+  readonly rowsAboveBody = computed(
+    () => this.headerRowCount() + (this.inputs.filterRow() ? 1 : 0),
+  );
+
   /** The group rows, from the top, each cell with its width and where it sticks. */
   readonly groupRows = computed(() => {
     const context: GroupRowContext<T> = {
@@ -395,12 +402,12 @@ export class GridView<T> implements ViewMetrics {
   });
 
   /**
-   * The height of all the header rows in rem: what stays at the top while the body scrolls. At
+   * The height of all the header rows, the filter row included, in rem: what stays at the top while the body scrolls. At
    * least one header height per row; more when a label wraps, as measured (#268, D10). None over
    * cards, whatever the header measured before.
    */
   readonly headerBlockHeight = computed(() => {
-    const rows = this.headerRowCount();
+    const rows = this.rowsAboveBody();
     return rows === 0 ? 0 : Math.max(rows * this.headerHeight(), this.inputs.measuredHeaderBlock());
   });
 

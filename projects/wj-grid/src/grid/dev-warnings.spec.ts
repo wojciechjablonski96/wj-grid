@@ -43,6 +43,7 @@ function inputsWith(
     columns: signal([NAME]),
     columnGroups: signal([]),
     filters: signal({}),
+    filterRow: signal(false),
     order: signal([]),
     widths,
     ariaLabel: signal('People'),
@@ -99,6 +100,25 @@ describe('warnInDevMode widths (ADR-0007)', () => {
     expect(warnings('outside its bounds')).toEqual([
       'wj-grid: column "name" has a width outside its bounds; it is clamped.',
     ]);
+  });
+});
+
+describe('warnInDevMode filterRow (#273, D12)', () => {
+  it('warns of a filter row while no column is filterable', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const inputs = { ...inputsWith(signal({})), filterRow: signal(true) };
+    TestBed.runInInjectionContext(() => warnInDevMode(inputs));
+    TestBed.tick();
+    expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
+      'wj-grid: "filterRow" is on but no column is filterable; no row is shown.',
+    ]);
+
+    warn.mockClear();
+    const columns = signal([{ ...NAME, filterable: true }]);
+    TestBed.runInInjectionContext(() => warnInDevMode({ ...inputs, columns }));
+    TestBed.tick();
+    expect(warn).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
   });
 });
 

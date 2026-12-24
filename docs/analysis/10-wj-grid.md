@@ -180,7 +180,8 @@ Everything about the shape of the columns.
   (comparisons, range), boolean, set of values (with search and counts). Revisit #307 (registry)
   if a filter must be found by name. The rules and the `filters` model are done (#272, design in
   `docs/designs/wj-grid-272-column-filters.md`); the filter dialog, with conditions or a
-  choice by value with search and counts, is done too (#273); the filter row follows.
+  choice by value with search and counts, and the filter row under the header
+  (`filterRow`), are done too (#273).
 - Combination of conditions per column (and/or), floating filter row, filter menu in the header.
 - Quick filter over all columns; external filter function.
 - Filter model in `WjGridState`; active filters shown with an icon in the header, and in words in

@@ -50,6 +50,7 @@ function setUp() {
     state,
     layout,
     homeColumn: signal(home),
+    filterRow: signal(false),
     stateCell: () => (stateCell.isConnected ? stateCell : null),
     injector: { get: () => ({ onDestroy: (fn: () => void) => destroyCallbacks.push(fn) }) },
     rowKeys: sectionKeys,
@@ -64,6 +65,7 @@ function setUp() {
     },
     headerCellOf: () => null,
     groupCellAt: () => null,
+    filterCellOf: () => null,
     ownCell: (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLElement>('[data-wj-grid-cell]') : null,
     ownFocusTarget: (target: EventTarget | null) =>

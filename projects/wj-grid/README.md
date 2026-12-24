@@ -85,6 +85,9 @@ readonly filters = signal<WjGridFilters>({
 });
 ```
 
+- `filterRow` adds a row under the header with a field per `filterable` column: a text it contains, a
+  number or day it is, or yes and no. It filters while the user types; any other filter shows there
+  in words, on a button that opens the dialog. A date needs a column of about 9 rem.
 - A row shows when it passes the filter of every column. The conditions of one column all have to
   match; `join: 'or'` makes one enough.
 - `text` columns compare the text shown (`contains`, `notContains`, `startsWith`, `endsWith`,
@@ -99,7 +102,7 @@ readonly filters = signal<WjGridFilters>({
   as they are.
 - The paginator counts the rows that pass. A filter the app writes stays on the page shown: write
   `pageIndex` 0 too when it should go back to the first.
-- Cards have no header menu: call `openColumnFilter('name')` of the grid's API from a button of your
+- Cards have no header menu and no filter row: call `openColumnFilter('name')` of the grid's API from a button of your
   own.
 - The values listed are those of all the rows. Give a column whose values are objects a `valueKey`,
   so that two rows with the same one count as one value. A saved value that no row has any more shows

@@ -1,0 +1,47 @@
+@if (operatorName() !== null) {
+  @if (shownText() === null) {
+    <button
+      type="button"
+      class="control words"
+      [attr.aria-label]="cellName()"
+      (click)="opened.emit()"
+    >
+      {{ words() }}
+    </button>
+  } @else if (type() === 'boolean') {
+    <select
+      #field
+      form=""
+      class="control"
+      [attr.aria-label]="texts().filterRowField(header(), operatorName()!)"
+      (change)="onChange()"
+      (keydown.enter)="onEnter($event)"
+      (blur)="onBlur()"
+    >
+      <option value="">{{ texts().filterAll }}</option>
+      @for (choice of choices; track choice) {
+        <option [value]="choice">{{ choiceText(choice) }}</option>
+      }
+    </select>
+  } @else {
+    <!-- Its value is written by hand: a binding would not write the same text again (D13). -->
+    <input
+      #field
+      form=""
+      class="control"
+      autocomplete="off"
+      step="any"
+      [type]="type()"
+      [attr.aria-label]="texts().filterRowField(header(), operatorName()!)"
+      [attr.placeholder]="type() === 'date' ? null : operatorName()"
+      [attr.aria-invalid]="problem() ? 'true' : null"
+      [attr.aria-describedby]="problem() ? problemId() : null"
+      (input)="onChange()"
+      (keydown.enter)="onEnter($event)"
+      (blur)="onBlur()"
+    />
+  }
+  @if (problem(); as message) {
+    <span class="visually-hidden" [id]="problemId()">{{ message }}</span>
+  }
+}

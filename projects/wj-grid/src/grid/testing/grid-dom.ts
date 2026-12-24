@@ -188,7 +188,10 @@ export function description(element: HTMLElement): string {
 
 /** The leaf header row: the last header row, under any group rows. */
 function leafHeaderRow(): HTMLElement {
-  return found(grid().querySelector<HTMLElement>('.header:not(.group-row)'), 'the header row');
+  return found(
+    grid().querySelector<HTMLElement>('.header:not(.group-row, .filter-row)'),
+    'the header row',
+  );
 }
 
 export function inResizeMode(): boolean {

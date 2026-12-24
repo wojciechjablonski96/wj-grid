@@ -202,7 +202,7 @@ export class LayoutSwitch {
   /** The active cell as the old layout drew it; the active cell itself is already recovered. */
   private tabStop(): HTMLElement | null {
     const stops = this.inputs.host.querySelectorAll<HTMLElement>(
-      ':is([data-wj-grid-cell], [data-wj-grid-group])[tabindex="0"]',
+      ':is([data-wj-grid-cell], [data-wj-grid-group], [data-wj-grid-filter])[tabindex="0"]',
     );
     return Array.from(stops).find((stop) => stop.closest('wj-grid') === this.inputs.host) ?? null;
   }
