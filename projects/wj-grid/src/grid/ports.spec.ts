@@ -8,6 +8,7 @@ import type { HeaderMenuPort } from '../core/contracts/header-menu-port';
 import type { BoundPager, PagerPort } from '../core/contracts/pager-port';
 import type { MoveModePort } from '../core/contracts/move-mode-port';
 import type { PinningPort } from '../core/contracts/pinning-port';
+import type { QuickFilterPort, QuickFilteringPort } from '../core/contracts/quick-filter-port';
 import type { ResizingPort } from '../core/contracts/resizing-port';
 import type { SortControlPort } from '../core/contracts/sort-control-port';
 import type { SortingPort } from '../core/contracts/sorting-port';
@@ -34,6 +35,11 @@ describe('ports (ADR-0007: only the owner writes its state)', () => {
     }
 
     expectTypeOf<Leaky>().not.toExtend<NoWritable<Leaky>>();
+  });
+
+  it('QuickFilterPort and QuickFilteringPort hold no writable signal', () => {
+    expectTypeOf<QuickFilterPort>().toExtend<NoWritable<QuickFilterPort>>();
+    expectTypeOf<QuickFilteringPort>().toExtend<NoWritable<QuickFilteringPort>>();
   });
 
   it('TooltipPort holds no writable signal', () => {

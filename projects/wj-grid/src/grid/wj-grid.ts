@@ -78,6 +78,7 @@ import { ColumnDrag } from '../features/reordering/column-drag';
 import { HeaderMenuState } from '../features/header-menu/header-menu-state';
 import { FilterDialogState } from '../features/filtering/filter-dialog-state';
 import { GridFiltering } from '../features/filtering/grid-filtering';
+import { QuickFiltering } from '../features/filtering/quick-filtering';
 import { WjGridFilterCell } from '../features/filtering/wj-grid-filter-cell';
 import { WjGridFilterDialog } from '../features/filtering/wj-grid-filter-dialog';
 import { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
@@ -314,6 +315,23 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly filters = model<WjGridFilters>({});
 
   /**
+   * The quick filter; two-way (`[(quickFilter)]`). A row shows when each of its words is in the
+   * text of some column, whatever the case and the accents: "rossi night" finds Ada Rossi's night
+   * shift. Place a `wj-grid-quick-filter` next to the grid for a field that writes it, or bind
+   * your own: then the page and what screen readers hear are yours. Columns opt out with their
+   * own `quickFilter`.
+   */
+  readonly quickFilter = model('');
+
+  /**
+   * A filter of the app's own, on top of the user's: a row shows when it returns `true`. Signals
+   * it reads run it again when they change; it must not write any. Bind a field, not a method
+   * call or a function made in the template, which would run on every render. It is not part of
+   * the state, and the grid does not announce its result: read `filteredRowCount`.
+   */
+  readonly rowFilter = input<(row: T) => boolean>();
+
+  /**
    * Shows a row under the header with a field for each `filterable` column: a text it contains, a
    * number or a day it is, or a boolean. It filters while the user types; the header menu's dialog
    * has the other filters. Not in cards. Off by default.
@@ -472,11 +490,12 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The height of a row of the density, in rem; the header row's too, at least (#268). */
   protected readonly baseRowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
-  /** The seven models as one state (#266): read, restored, and `stateChange` after user writes. */
+  /** The eight models as one state (#266): read, restored, and `stateChange` after user writes. */
   private readonly gridState = new GridState(
     {
       sort: this.sort,
       filters: this.filters,
+      quickFilter: this.quickFilter,
       widths: this.widths,
       order: this.order,
       visibility: this.visibility,
@@ -525,6 +544,15 @@ export class WjGrid<T = unknown> implements OnInit {
     return usableWidth(cardBelow) ? cardBelow : undefined;
   });
 
+  /**
+   * The number of rows that pass the filters, on every page: `rows` without the pinned ones. For
+   * an app that says what its `rowFilter` left; the grid announces what its own filters leave. 0
+   * before the grid is first drawn, so a template may read it above the grid.
+   */
+  readonly filteredRowCount: Signal<number> = computed(() =>
+    this.hasInputs() ? this.rowModel.rowCount() : 0,
+  );
+
   /** Whether the grid shows a table or cards now: cards below `cardBelow`. */
   readonly layout: Signal<WjGridLayout> = computed(() =>
     layoutFor(this.layoutWidthRem(), this.cardBelowRem()),
@@ -572,6 +600,9 @@ export class WjGrid<T = unknown> implements OnInit {
       rowKey: (row) => this.rowKey(row),
       sort: this.sort,
       filters: this.filters,
+      quickFilter: this.quickFilter,
+      searchedColumns: this.columnModel.searched,
+      rowFilter: this.rowFilter,
       columns: this.columns,
       sortableIds: this.columnModel.sortableIds,
       intl: this.intl,
@@ -730,6 +761,9 @@ export class WjGrid<T = unknown> implements OnInit {
 
   private destroyed = false;
 
+  /** Whether the required inputs can be read: a template above the grid runs before they are set. */
+  private readonly hasInputs = signal(false);
+
   // ----- Owners, built in dependency order (ADR-0007): each takes its port -----
 
   private readonly gate = new ClickGate();
@@ -798,6 +832,17 @@ export class WjGrid<T = unknown> implements OnInit {
     totalCount: this.rowModel.totalCount,
     written: () => this.viewChangedByUser(),
     openDialog: (columnId) => this.filterDialog.openFor(columnId, { columnId }),
+  });
+  /** The quick filter written by the user, for `wj-grid-quick-filter` (#274). */
+  private readonly quickFiltering = new QuickFiltering(this.quickFilter, {
+    intl: this.intl,
+    announcer: this.announcer,
+    text: this.rowModel.quickText,
+    words: this.rowModel.quickWords,
+    rowCount: this.rowModel.rowCount,
+    totalCount: this.rowModel.totalCount,
+    stateWritten: () => this.gridState.written(),
+    rowsChanged: () => this.pager.viewChanged(),
   });
   protected readonly filterDialog = new FilterDialogState<T>({
     ...this.dom,
@@ -1036,7 +1081,11 @@ export class WjGrid<T = unknown> implements OnInit {
   // "Behaviour that must not move" in src/grid/README.md.
   constructor() {
     // For the components an app places next to the grid.
-    registerGridPorts(this, { pager: this.pager, sort: this.sortControl });
+    registerGridPorts(this, {
+      pager: this.pager,
+      sort: this.sortControl,
+      quickFilter: this.quickFiltering,
+    });
     // Bindings: the ports that read state built after them.
     this.menuStatus.bind(this.menu);
     this.viewMetrics.bind(this.view);
@@ -1175,6 +1224,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** Inputs are set, nothing is rendered yet: the saved state is shown on the first render. */
   ngOnInit(): void {
+    this.hasInputs.set(true);
     this.gridState.restoreInitial(this.initialState());
   }
 

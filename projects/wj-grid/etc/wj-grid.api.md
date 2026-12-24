@@ -74,6 +74,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly error: InputSignalWithTransform<boolean, unknown>;
   // (undocumented)
   protected readonly filterDialog: FilterDialogState<T>;
+  readonly filteredRowCount: Signal<number>;
   protected readonly filtering: GridFiltering<T>;
   readonly filterRow: InputSignalWithTransform<boolean, unknown>;
   readonly filters: ModelSignal<Readonly<Record<string, WjGridColumnFilter>>>;
@@ -109,6 +110,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly pinnedBottomRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly pinnedTopRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly pinning: ModelSignal<Readonly<Record<string, WjGridPin>>>;
+  readonly quickFilter: ModelSignal<string>;
   protected readonly rendered: Signal<RenderedRow<T>[]>;
   readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
   // (undocumented)
@@ -117,6 +119,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly resizingGroup: Signal<string | null>;
   protected readonly rowBase: Signal<number>;
   readonly rowClass: InputSignal<((row: T, index: number) => WjGridClass) | undefined>;
+  readonly rowFilter: InputSignal<((row: T) => boolean) | undefined>;
   readonly rowId: InputSignal<((row: T) => string | number) | undefined>;
   // (undocumented)
   protected rowKey(row: T): unknown;
@@ -228,6 +231,16 @@ export class WjGrid<T = unknown> implements OnInit {
         required: false;
         isSignal: true;
       };
+      quickFilter: {
+        alias: 'quickFilter';
+        required: false;
+        isSignal: true;
+      };
+      rowFilter: {
+        alias: 'rowFilter';
+        required: false;
+        isSignal: true;
+      };
       filterRow: {
         alias: 'filterRow';
         required: false;
@@ -297,6 +310,7 @@ export class WjGrid<T = unknown> implements OnInit {
     {
       sort: 'sortChange';
       filters: 'filtersChange';
+      quickFilter: 'quickFilterChange';
       widths: 'widthsChange';
       order: 'orderChange';
       visibility: 'visibilityChange';
@@ -391,6 +405,7 @@ export interface WjGridColumn<T> {
   readonly maxWidth?: number;
   readonly minWidth?: number;
   readonly pinned?: 'start' | 'end';
+  readonly quickFilter?: boolean;
   readonly resizable?: boolean;
   readonly rowHeader?: boolean;
   readonly showWhen?: WjGridShowWhen;
@@ -563,6 +578,46 @@ export type WjGridPaginatorMode = 'pages' | 'load-more';
 export type WjGridPin = 'start' | 'end' | 'none';
 
 // @public
+export class WjGridQuickFilter {
+  constructor();
+  // (undocumented)
+  protected clear(): void;
+  readonly for: InputSignal<object>;
+  protected readonly isFilled: WritableSignal<boolean>;
+  readonly label: InputSignal<string | undefined>;
+  protected onEnter(event: Event): void;
+  // (undocumented)
+  protected onInput(): void;
+  // (undocumented)
+  protected readonly texts: Signal<WjGridTexts | undefined>;
+  // (undocumented)
+  static ɵcmp: i0.ɵɵComponentDeclaration<
+    WjGridQuickFilter,
+    'wj-grid-quick-filter',
+    never,
+    {
+      for: {
+        alias: 'for';
+        required: true;
+        isSignal: true;
+      };
+      label: {
+        alias: 'label';
+        required: false;
+        isSignal: true;
+      };
+    },
+    {},
+    never,
+    never,
+    true,
+    never
+  >;
+  // (undocumented)
+  static ɵfac: i0.ɵɵFactoryDeclaration<WjGridQuickFilter, never>;
+}
+
+// @public
 export type WjGridShowWhen = 'open' | 'closed' | 'always';
 
 // @public
@@ -622,6 +677,7 @@ export interface WjGridState {
   readonly openColumnGroups?: Readonly<Record<string, boolean>>;
   readonly order?: readonly string[];
   readonly pinning?: Readonly<Record<string, WjGridPin>>;
+  readonly quickFilter?: string;
   readonly sort?: readonly WjGridSortKey[];
   readonly visibility?: Readonly<Record<string, boolean>>;
   readonly widths?: Readonly<Record<string, number>>;
@@ -762,6 +818,9 @@ export interface WjGridTexts {
   readonly pinNoSpace: string;
   readonly pinPaused: string;
   readonly previousPage: string;
+  readonly quickFilter: string;
+  readonly quickFilterClear: string;
+  readonly quickFilterRemoved: string;
   readonly resizeHint: string;
   readonly resizeStarted: (header: string) => string;
   readonly rowsFailed: string;

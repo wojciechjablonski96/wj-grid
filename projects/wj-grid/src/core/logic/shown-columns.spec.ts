@@ -4,6 +4,7 @@ import {
   collapseStates,
   hiddenReasons,
   sameReasons,
+  searchedColumns,
   sameStates,
   shownColumns,
 } from './shown-columns';
@@ -12,6 +13,34 @@ const column = (id: string, extra: Partial<WjGridColumn<unknown>> = {}): WjGridC
   id,
   header: id,
   ...extra,
+});
+
+describe('searchedColumns (#274, D3)', () => {
+  const idsOf = (
+    columns: readonly WjGridColumn<unknown>[],
+    visibility: Readonly<Record<string, boolean>> = {},
+  ): string[] => searchedColumns(columns, columns[0].id, visibility).map(({ id }) => id);
+
+  it('leaves out what the user hid, at any width, and what opts out', () => {
+    const columns = [
+      column('a'),
+      column('hidden', { hideable: true, hideBelow: 90 }),
+      column('narrow', { hideBelow: 90 }),
+      column('closed', { columnGroup: 'g', showWhen: 'open' }),
+      column('buttons', { quickFilter: false }),
+    ];
+    expect(idsOf(columns, { hidden: false })).toEqual(['a', 'narrow', 'closed']);
+  });
+
+  it('reads `visible` and `visibility` of a hideable column only, never of the always-shown one', () => {
+    const columns = [
+      column('a', { hideable: true, visible: false }),
+      column('b', { visible: false }),
+      column('c', { hideable: true, visible: false }),
+    ];
+    expect(idsOf(columns, { a: false, b: false })).toEqual(['a', 'b']);
+    expect(idsOf(columns, { c: true })).toEqual(['a', 'b', 'c']);
+  });
 });
 
 describe('hiddenReasons', () => {

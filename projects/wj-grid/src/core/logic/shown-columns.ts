@@ -66,6 +66,30 @@ function isHiddenByUser<T>(
   return column.hideable === true && (visibility[column.id] ?? column.visible ?? true) === false;
 }
 
+/**
+ * The columns the quick filter reads (#274, D3): all but those the user hid and those that opt
+ * out. Not those `hideBelow` or a closed group hides: a search finds the same rows at any width.
+ */
+export function searchedColumns<T>(
+  columns: readonly WjGridColumn<T>[],
+  alwaysShown: string | undefined,
+  visibility: Readonly<Record<string, boolean>>,
+): readonly WjGridColumn<T>[] {
+  return columns.filter(
+    (column) =>
+      column.quickFilter !== false &&
+      (column.id === alwaysShown || !isHiddenByUser(column, visibility)),
+  );
+}
+
+/** The same columns, the same objects, in the same order. */
+export function sameColumns<T>(
+  a: readonly WjGridColumn<T>[],
+  b: readonly WjGridColumn<T>[],
+): boolean {
+  return a.length === b.length && a.every((column, index) => column === b[index]);
+}
+
 /** The column's show condition matches its group's state. */
 function showsWhen<T>(column: WjGridColumn<T>, isOpen: boolean): boolean {
   const showWhen = column.showWhen ?? 'always';

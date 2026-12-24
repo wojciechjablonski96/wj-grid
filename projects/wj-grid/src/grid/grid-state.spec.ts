@@ -8,6 +8,7 @@ function models(): StateModels {
   return {
     sort: signal([]),
     filters: signal({}),
+    quickFilter: signal(''),
     widths: signal({}),
     order: signal([]),
     visibility: signal({}),
@@ -40,6 +41,7 @@ describe('GridState', () => {
     expect(state.read()).toEqual({
       sort: [],
       filters: {},
+      quickFilter: '',
       widths: { a: 100 },
       order: [],
       visibility: {},
@@ -55,6 +57,25 @@ describe('GridState', () => {
     expect(m.sort()).toEqual([{ columnId: 'a', direction: 'asc' }]);
     expect(m.widths()).toEqual({});
     expect(m.order()).toEqual([]);
+  });
+
+  it('restores the quick filter, and empties it when the state has none (#274, D1)', () => {
+    state.restore({ quickFilter: 'rossi ' });
+    expect(m.quickFilter()).toBe('rossi ');
+    state.restore({});
+    expect(m.quickFilter()).toBe('');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    state.restore({ quickFilter: 12 });
+    expect(m.quickFilter()).toBe('');
+    expect(String(warn.mock.calls[0][0])).toContain('quickFilter');
+    warn.mockRestore();
+  });
+
+  it('takes a bound quick filter that is not a text as none (#274, D1)', () => {
+    m.quickFilter.set(null as unknown as string);
+    expect(state.read().quickFilter).toBe('');
+    state.restoreInitial({ quickFilter: 'rossi' });
+    expect(m.quickFilter()).toBe('rossi');
   });
 
   it('restore writes only the models that change', () => {

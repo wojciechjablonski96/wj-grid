@@ -3,10 +3,11 @@ import { sanitizeState } from '../core/logic/grid-state';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import type { ColumnModels } from './column-model';
 
-/** The seven two-way models a {@link WjGridState} composes. */
+/** The eight two-way models a {@link WjGridState} composes. */
 export interface StateModels extends Omit<ColumnModels, 'written'> {
   readonly sort: WritableSignal<NonNullable<WjGridState['sort']>>;
   readonly filters: WritableSignal<NonNullable<WjGridState['filters']>>;
+  readonly quickFilter: WritableSignal<string>;
 }
 
 type Field = keyof StateModels;
@@ -14,6 +15,7 @@ type Field = keyof StateModels;
 const FIELDS: readonly Field[] = [
   'sort',
   'filters',
+  'quickFilter',
   'widths',
   'order',
   'visibility',
@@ -22,8 +24,8 @@ const FIELDS: readonly Field[] = [
 ];
 
 /**
- * The grid's state as one object (#266): reads the seven models, restores them, and emits once per
- * user action. `ColumnModel`, `GridSorting` and `GridFiltering` call {@link written} after each
+ * The grid's state as one object (#266): reads the eight models, restores them, and emits once per
+ * user action. `ColumnModel`, `GridSorting`, `GridFiltering` and `QuickFiltering` call {@link written} after each
  * write; a restore writes the models itself, so it never emits.
  */
 export class GridState {
@@ -40,6 +42,7 @@ export class GridState {
     return {
       sort: this.models.sort(),
       filters: this.models.filters(),
+      quickFilter: textOf(this.models.quickFilter()),
       widths: this.models.widths(),
       order: this.models.order(),
       visibility: this.models.visibility(),
@@ -112,11 +115,22 @@ export class GridState {
 }
 
 function emptyOf(field: Field): unknown {
+  if (field === 'quickFilter') {
+    return '';
+  }
   return field === 'sort' || field === 'order' ? [] : {};
 }
 
-function isEmpty(value: object): boolean {
-  return Object.keys(value).length === 0;
+/** The app may bind what it read from storage: something else than a text is none (#274, D1). */
+function textOf(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+/** Whether a model holds nothing; the quick filter's is a text, bound to `null` at times. */
+function isEmpty(value: object | string | null | undefined): boolean {
+  return typeof value === 'object' && value !== null
+    ? Object.keys(value).length === 0
+    : textOf(value) === '';
 }
 
 /** Plain JSON data only: the same entries in the same order. */

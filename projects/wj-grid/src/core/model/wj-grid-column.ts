@@ -79,7 +79,7 @@ export interface WjGridCellContext<T> {
  *   `const { width, ...flexible } = MONEY`. (`width: undefined` does the same, but does not
  *   compile under `exactOptionalPropertyTypes`.)
  * - Safe as grid-wide defaults: keys that mean the same on every column (`sortable`,
- *   `filterable`, `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`, `headerCellClass`). Not
+ *   `filterable`, `quickFilter`, `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`, `headerCellClass`). Not
  *   safe: keys that depend on a column's data or `type` (`field`, `value`, `format`, `compare`,
  *   `valueKey`, `align`, `width`,
  *   `rowHeader`, `hideBelow`, `visible`, `pinned`, `columnGroup`, `showWhen`,
@@ -233,6 +233,15 @@ export interface WjGridColumn<T> {
    * default.
    */
   readonly filterable?: boolean;
+  /**
+   * Whether the grid's `quickFilter` searches the column: yes, unless `false`, for a column of
+   * buttons or an internal code. A column the user hid is not searched; one hidden by `hideBelow`
+   * or in a closed group is. It searches the text `format` gives to a value: give one
+   * to a column of objects or with a cell template that shows something else. A column without
+   * `field` or `value` is not searched. A boolean is found by its words ("yes"), and "1234" does
+   * not find "1,234".
+   */
+  readonly quickFilter?: boolean;
   /**
    * The text that stands for a value of the column in a filter by a set of values. Give it when
    * the values are objects, or the saved filter would hold the text shown, which changes with the

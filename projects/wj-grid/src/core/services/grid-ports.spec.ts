@@ -1,7 +1,11 @@
 import { type GridPorts, gridPortsOf, registerGridPorts } from './grid-ports';
 
 function portsStub(): GridPorts {
-  return { pager: {} as GridPorts['pager'], sort: {} as GridPorts['sort'] };
+  return {
+    pager: {} as GridPorts['pager'],
+    sort: {} as GridPorts['sort'],
+    quickFilter: {} as GridPorts['quickFilter'],
+  };
 }
 
 describe('grid ports (#269, D2; #606, D7)', () => {

@@ -111,6 +111,48 @@ readonly filters = signal<WjGridFilters>({
   to say which one it is.
 - Pinned rows are not filtered: compute totals from the rows you want in them.
 
+### Search and a filter of your own
+
+`wj-grid-quick-filter` is a field that searches every column of the grid it is bound to. It writes the
+grid's `quickFilter`, which you can bind to read or store. `rowFilter` is a rule of yours, on top of
+the user's filters:
+
+```html
+<wj-grid-quick-filter [for]="grid" />
+<button type="button" [attr.aria-pressed]="onlyMyTeam()" (click)="toggleMyTeam()">My team</button>
+<wj-grid
+  #grid
+  [columns]="columns"
+  [rows]="rows()"
+  [rowFilter]="isWanted"
+  [(quickFilter)]="search"
+/>
+```
+
+```ts
+private readonly announcer = inject(LiveAnnouncer);
+private readonly grid = viewChild.required<WjGrid<Person>>('grid');
+protected readonly search = signal('');
+protected readonly onlyMyTeam = signal(false);
+protected readonly isWanted = (row: Person): boolean => !this.onlyMyTeam() || row.team === MY_TEAM;
+
+protected toggleMyTeam(): void {
+  this.onlyMyTeam.update((onlyMyTeam) => !onlyMyTeam);
+  void this.announcer.announce(`${this.grid().filteredRowCount()} people`);
+}
+```
+
+- A row is found when each word of the search is in the text of some column, whatever the case and the
+  accents: "rossi night" finds Ada Rossi's night shift.
+- It searches the text `format` gives to a value: give one to a column of objects, and a `value` to a
+  column that shows several fields. A column the user hid is not
+  searched; one hidden by `hideBelow` is, so a phone finds the same rows. `quickFilter: false` on a
+  column leaves it out.
+- `rowFilter` runs again when a signal it reads changes. The grid does not announce its result: tell it,
+  as above, with `filteredRowCount`.
+- With a field of your own bound to `quickFilter`, the announcement and going back to the first page
+  are yours too. With two grids on a page, give each control its `label`.
+
 ### Card layout
 
 Set `cardBelow` to a width in rem, and each row becomes a card while the grid itself, not the

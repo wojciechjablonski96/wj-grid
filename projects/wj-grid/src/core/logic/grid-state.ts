@@ -37,6 +37,7 @@ export function sanitizeState(value: unknown): SanitizedState {
   };
   keep('sort', (raw, path) => sortKeys(raw, path, dropped));
   keep('filters', (raw, path) => filtersOf(raw, path, dropped));
+  keep('quickFilter', (raw) => (typeof raw === 'string' ? raw : null));
   keep('order', (raw, path) => uniqueStrings(raw, path, dropped));
   keep('widths', (raw, path) => recordOf(raw, path, dropped, isWidth));
   keep('visibility', (raw, path) => recordOf(raw, path, dropped, isBoolean));

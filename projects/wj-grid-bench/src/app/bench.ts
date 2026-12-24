@@ -121,6 +121,7 @@ export class Bench {
   protected readonly rows = signal<readonly MeasureRow[]>([]);
   protected readonly sort = signal<readonly WjGridSortKey[]>([]);
   protected readonly filters = signal<WjGridFilters>({});
+  protected readonly quickFilter = signal('');
   protected readonly order = signal<readonly string[]>([]);
   protected readonly visibility = signal<Readonly<Record<string, boolean>>>({});
   protected readonly topRows = computed(() => this.pinnedRow(-1));
@@ -307,11 +308,38 @@ export class Bench {
     const sorted = await this.filterTime('c0');
     this.sort.set([]);
     const values = await this.valueListTime('c0');
+    const quick = await this.quickFilterTime(data.columns);
     this.columns.set(data.columns);
     return (
       `Filter to next frame (median of 5): text ${unsorted} ms · sorted rows ${sorted} ms · ` +
-      `list of values ${values} ms`
+      `list of values ${values} ms · quick filter, first word ${quick.first} ms, ` +
+      `then ${quick.next} ms`
     );
+  }
+
+  /**
+   * The quick filter over every column (#274): the first word reads the texts of all the rows, so
+   * each run starts from new columns; the next words only search them. Targets for 100,000 rows of
+   * 8 columns: 1 s and 200 ms (docs/designs/wj-grid-274-quick-filter.md).
+   */
+  private async quickFilterTime(
+    columns: readonly WjGridColumn<MeasureRow>[],
+  ): Promise<{ first: string; next: string }> {
+    const first = await this.medianTime(
+      () => this.quickFilter.set('1'),
+      () => {
+        this.quickFilter.set('');
+        this.columns.set(columns.map((column) => ({ ...column })));
+      },
+    );
+    this.quickFilter.set('1');
+    let run = 0;
+    const next = await this.medianTime(
+      () => this.quickFilter.set(`1 ${run++ % 10}`),
+      () => this.quickFilter.set('1'),
+    );
+    this.quickFilter.set('');
+    return { first, next };
   }
 
   /** Showing the values of a column in the filter dialog (#273): it reads and sorts them all. */

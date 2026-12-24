@@ -2,6 +2,7 @@ import { Signal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
+import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { RowRange } from '../core/contracts/pager-port';
 import { RowModel } from './row-model';
@@ -23,7 +24,14 @@ const COLUMNS: WjGridColumn<Row>[] = [
   { id: 'age', header: 'Age', field: 'age', type: 'number', sortable: true },
 ];
 
-function setUp(rows: readonly Row[] | Signal<readonly Row[]> = ROWS) {
+function setUp(
+  rows: readonly Row[] | Signal<readonly Row[]> = ROWS,
+  columns: readonly WjGridColumn<Row>[] = COLUMNS,
+) {
+  const quickFilter = signal('');
+  const searchedColumns = signal(columns);
+  const rowFilter = signal<((row: Row) => boolean) | undefined>(undefined);
+  const filters = signal<WjGridFilters>({});
   const rowsInput = signal<readonly Row[] | Signal<readonly Row[]>>(rows);
   const sort = signal<readonly WjGridSortKey[]>([]);
   const sortableIds = signal<ReadonlySet<string>>(new Set(['name', 'age']));
@@ -37,16 +45,89 @@ function setUp(rows: readonly Row[] | Signal<readonly Row[]> = ROWS) {
       pinnedBottomRows: bottom,
       rowKey: (row) => row.id,
       sort,
-      filters: signal({}),
-      columns: signal(COLUMNS),
+      filters,
+      quickFilter,
+      searchedColumns,
+      rowFilter,
+      columns: signal(columns),
       sortableIds,
       intl: TestBed.inject(WjGridIntl),
       range,
     },
     'grid-1',
   );
-  return { model, rowsInput, sort, sortableIds, top, bottom, range };
+  const search = { quickFilter, searchedColumns, rowFilter, filters };
+  return { model, rowsInput, sort, sortableIds, top, bottom, range, ...search };
 }
+
+describe('RowModel: quick filter and row filter (#274)', () => {
+  it('finds words in any searched column, and keeps the list without one', () => {
+    const { model, quickFilter, searchedColumns } = setUp();
+    quickFilter.set('  ');
+    expect(model.viewRows()).toBe(ROWS);
+    quickFilter.set('30 CARL');
+    expect(model.keys()).toEqual([1]);
+    searchedColumns.set(COLUMNS.slice(0, 1));
+    expect(model.keys()).toEqual([]);
+  });
+
+  it('reads the texts once, only for a word, whatever the words and the sort', () => {
+    const format = vi.fn(String);
+    const columns = [{ ...COLUMNS[0], format }, COLUMNS[1]];
+    const { model, quickFilter, sort } = setUp(ROWS, columns);
+    model.items();
+    expect(format).not.toHaveBeenCalled();
+    quickFilter.set('a');
+    expect(model.rowCount()).toBe(2);
+    quickFilter.set('an');
+    sort.set([{ columnId: 'age', direction: 'desc' }]);
+    expect(model.keys()).toEqual([2]);
+    expect(format).toHaveBeenCalledTimes(ROWS.length);
+  });
+
+  it('follows a signal that a format reads, and rows that change', () => {
+    const suffix = signal('x');
+    const columns = [{ ...COLUMNS[0], format: (name: unknown) => `${String(name)}${suffix()}` }];
+    const { model, quickFilter, rowsInput } = setUp(ROWS, columns);
+    quickFilter.set('annay');
+    expect(model.keys()).toEqual([]);
+    suffix.set('y');
+    expect(model.keys()).toEqual([2]);
+    rowsInput.set([{ id: 9, name: 'Joanna', age: 1 }]);
+    expect(model.keys()).toEqual([9]);
+  });
+
+  it('takes a bound value that is not a text as none', () => {
+    const { model, quickFilter } = setUp();
+    quickFilter.set(null as unknown as string);
+    expect(model.keys()).toEqual([1, 2, 3]);
+  });
+
+  it('keeps the rows the app keeps, again when a signal its function reads changes', () => {
+    const { model, rowFilter } = setUp();
+    const least = signal(0);
+    rowFilter.set((row) => row.age >= least());
+    expect(model.keys()).toEqual([1, 2, 3]);
+    least.set(30);
+    expect(model.keys()).toEqual([1, 2]);
+    expect(model.totalCount()).toBe(3);
+    least.set(99);
+    expect(model.areAllFilteredOut()).toBe(true);
+  });
+
+  it('asks a row to pass all three, and a word runs only the quick filter', () => {
+    const columns = COLUMNS.map((column) => ({ ...column, filterable: true }));
+    const { model, rowFilter, filters, quickFilter } = setUp(ROWS, columns);
+    const keep = vi.fn((row: Row) => row.id !== 3);
+    rowFilter.set(keep);
+    filters.set({ age: { conditions: [{ operator: 'greaterThan', value: 20 }] } });
+    expect(model.keys()).toEqual([1, 2]);
+    quickFilter.set('a');
+    quickFilter.set('ann');
+    expect(model.keys()).toEqual([2]);
+    expect(keep).toHaveBeenCalledTimes(ROWS.length);
+  });
+});
 
 describe('RowModel', () => {
   it('shows the rows in input order until a key takes effect', () => {

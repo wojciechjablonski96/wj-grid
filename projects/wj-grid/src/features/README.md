@@ -4,7 +4,7 @@
 
 One folder per interaction of `@wojciechjablonski/grid` (ADR-0007): `focus/` (the active cell
 and DOM focus), `tooltip/`, `resizing/`, `reordering/` (move mode and mouse drag),
-`sorting/` (the only writer of `sort`), `filtering/` (the user's filters, #273), `collapsing/` (the toggle of a collapsible column
+`sorting/` (the only writer of `sort`), `filtering/` (the user's filters, #273, and the search, #274), `collapsing/` (the toggle of a collapsible column
 group), `pinning/` (the pin items of the header menu), `header-menu/`, `column-chooser/`,
 `pagination/` (`WjGridPaginator`, the public sibling component that pages the rows, #269) and
 `cards/` (the template of the card layout, #328). Each holds the class that owns that interaction

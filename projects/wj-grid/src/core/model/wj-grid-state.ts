@@ -34,6 +34,8 @@ export interface WjGridState {
   readonly sort?: readonly WjGridSortKey[];
   /** The grid's `filters`. */
   readonly filters?: WjGridFilters;
+  /** The grid's `quickFilter`, as typed. */
+  readonly quickFilter?: string;
   /** The grid's `widths`, in rem. */
   readonly widths?: Readonly<Record<string, number>>;
   /** The grid's `order`. */

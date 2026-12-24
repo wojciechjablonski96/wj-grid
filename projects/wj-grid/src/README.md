@@ -61,15 +61,17 @@ What `public-api.ts` exports:
     (`WjGridColumnGroup[]`, default `[]`), `rowId`, `density`
     (`WjGridDensity`, default `'comfortable'`), `pinnedTopRows` and `pinnedBottomRows` (arrays
     or `Signal`s, default `[]`, #270), `striped`, `loading`, `error`, `reorderColumns`,
-    `pinColumns`, `filterRow` (off by default, #273), `cardBelow` (rem, #328), `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`,
+    `pinColumns`, `filterRow` (off by default, #273),
+    `rowFilter` (the app's own filter, #274), `cardBelow` (rem, #328), `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`,
     `initialState` (`WjGridState`, read once before the first render, #266).
   - Models: `sort` (`WjGridSortKey[]`, default `[]`), `filters` (`WjGridFilters`, by column id,
-    `{}`, #272), `widths` (rem by column id, `{}`), `order`
+    `{}`, #272), `quickFilter` (text, `''`, #274), `widths` (rem by column id, `{}`), `order`
     (column ids, `[]`), `visibility` (by column id, `{}`), `pinning` (`WjGridPin` by column id,
     `{}`, read only with `pinColumns`).
   - Outputs: `apiReady` (`WjGridApi<T>`), `stateChange` (`WjGridState`, once per user action
     that changed a model; never for `initialState`, `setState` or bindings).
-  - Signal: `layout` (`WjGridLayout`, read only): a table, or cards below `cardBelow` (#328).
+  - Signals, read only: `layout` (`WjGridLayout`): a table, or cards below `cardBelow` (#328);
+    `filteredRowCount`: the rows that pass every filter (#274).
   - Content template: `WjGridCard`, one card.
   - Content slots (`ng-content`, by attribute): `[wjGridError]`, `[wjGridLoading]`,
     `[wjGridEmpty]`: `error` shows the first even with rows; without rows, `loading` shows the
@@ -81,13 +83,13 @@ What `public-api.ts` exports:
   (`core/model/wj-grid-class.ts`): the `rowClass` / `cellClass` return type and `headerCellClass`.
 - `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`, `openColumnFilter(columnId)`, `getState()`,
   `setState(state)` (#266).
-- `WjGridState` (`core/model/wj-grid-state.ts`): the seven models as one plain object, each
-  field optional (`sort`, `filters`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`).
+- `WjGridState` (`core/model/wj-grid-state.ts`): the eight models as one plain object, each
+  field optional (`sort`, `filters`, `quickFilter`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`).
 - `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
   (`core/model/wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
   `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowHeader`, `hideBelow`,
-  `visible`, `hideable`, `sortable`, `compare`, `filterable`, `valueKey`, `columnGroup`, `showWhen`, `headerCellClass`,
+  `visible`, `hideable`, `sortable`, `compare`, `filterable`, `quickFilter`, `valueKey`, `columnGroup`, `showWhen`, `headerCellClass`,
   `headerDescription`).
 - `WjGridColumnGroup` (`core/model/wj-grid-column-group.ts`): a column group (`id`, `header`,
   `headerCellClass?`, `headerDescription?`, `label?`, `parent?`, `initiallyOpen?`,
@@ -164,6 +166,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `GridFiltering`, `FilterDialogState` (`features/filtering/`, #273): the only writer of `filters`
   for a user action, the filters in words, and the dialog; with `WjGridFilterCell`, a cell of the
   filter row; see its README.
+- `QuickFiltering` (`features/filtering/quick-filtering.ts`, #274): the only writer of `quickFilter`
+  for a user action, from `WjGridQuickFilter`, the public search field next to the grid.
 - `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
   `sortFromHeader`, `sortFromMenu`, `sortSentence`, `onKey` (Enter on a sortable header), and the
   sort items of the header menu.
@@ -210,6 +214,8 @@ Internal pure helpers:
   `focusOnFragment`, `fragmentKeyOf`; types `GroupPosition`, `PlacedFragment`.
 - `core/logic/filter-navigation.ts` (#273): `nextFilterCell`, `recoverFilterFocus`,
   `filterFocusAt`; type `FilterPosition`.
+- `core/logic/quick-filter.ts` (#274): `wordsOf`, `searchTexts`, `quickTest`; type
+  `SearchedColumn`.
 - `core/logic/resize-width.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`,
   `applyResizeKey`, `usableWidth`, and `measureFit` (reads the DOM); types `ResizeModeState`,
   `ResizeEffect`, `ResizeKeyResult`.
@@ -258,8 +264,9 @@ their port, or change it by calling one of the owner's commands. No port holds a
 | `order`, `visibility`, `pinning`, `widths` models; the width draft; the move preview     | `ColumnModel`        | `move`, `setVisible`, `pin`, `resize`, `resetWidth`, `resetAllWidths`, `resetColumns`, the drafts   |
 | `sort` model                                                                             | `GridSorting`        | `sortFromHeader`, `sortFromMenu`, the sort menu items                                               |
 | `filters` model                                                                          | `GridFiltering`      | `applyFilter`, `clearAll`, from the filter menu items and dialog                                    |
-| all seven models, only to restore a state; the pending `stateChange`                     | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit                |
-| the rows as shown, their keys, the sort state                                            | `RowModel`           | nothing: all `computed`, from `rows`, `sort` and `filters`                                          |
+| `quickFilter` model                                                                      | `QuickFiltering`     | `apply`, from `wj-grid-quick-filter`                                                                |
+| all eight models, only to restore a state; the pending `stateChange`                     | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit                |
+| the rows as shown, their keys, the sort state                                            | `RowModel`           | nothing: all `computed`, from `rows`, `sort`, `filters`, `quickFilter` and `rowFilter`              |
 | the offset and height of each row, the rendered range, the measured heights              | `RowLayout`          | `measured`; the rest `computed`, from the rows, `rowMinHeight`, `wrap`, the density and the scroll  |
 | the row observer, the scroll position pending after a measure                            | `RowMeasure`         | `register`, `unregister`, its observer callback                                                     |
 | the columns a data row renders and the gaps between them (#267)                          | `ColumnWindow`       | nothing: all `computed`, from the widths, the pins, the scroll, the active cell and the fit subject |

@@ -9,6 +9,7 @@ import { sanitizeFilters } from '../core/logic/sanitize-filters';
 import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
 import { textFold } from '../core/logic/text-fold';
 import { TextOrder, textOrder } from '../core/logic/text-order';
+import { quickTest, searchTexts, wordsOf } from '../core/logic/quick-filter';
 import { valueKeyOf } from '../core/logic/value-key';
 import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
@@ -72,6 +73,11 @@ function effectiveFilters<T>(
   return effective;
 }
 
+/** Whether two lists of words are equal word by word. */
+function sameWords(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((word, index) => word === b[index]);
+}
+
 /** Whether two values of plain data hold the same. */
 function sameData(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
@@ -88,6 +94,11 @@ export interface RowModelInputs<T> {
   readonly rowKey: (row: T) => unknown;
   readonly sort: Signal<readonly WjGridSortKey[]>;
   readonly filters: Signal<WjGridFilters>;
+  /** The `quickFilter` model, and the columns it searches (#274). */
+  readonly quickFilter: Signal<string>;
+  readonly searchedColumns: Signal<readonly WjGridColumn<T>[]>;
+  /** The app's own filter, run in a `computed`: a signal it reads runs it again (#274, D5). */
+  readonly rowFilter: Signal<((row: T) => boolean) | undefined>;
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   readonly sortableIds: Signal<ReadonlySet<string>>;
   readonly intl: WjGridIntl;
@@ -169,11 +180,46 @@ export class RowModel<T> {
     return filters.map(([id, filter]) => this.testOf(columns.get(id)!, filter));
   });
 
+  /** The rows that pass the app's filter, then those of the columns: all but the quick filter. */
+  private readonly filteredRows = computed(() => {
+    const rowFilter = this.inputs.rowFilter();
+    const tests = this.filterTests();
+    return filterRows(
+      this.sortedRows(),
+      rowFilter ? [(row: T) => rowFilter(row), ...tests] : tests,
+    );
+  });
+
+  /** The quick filter as a text: the app may bind what it read from storage. */
+  readonly quickText = computed(() => {
+    const text: unknown = this.inputs.quickFilter();
+    return typeof text === 'string' ? text : '';
+  });
+
+  /** The words of the quick filter, by value: a space added does not filter again. */
+  readonly quickWords = computed(() => wordsOf(this.quickText(), this.textFold()), {
+    equal: sameWords,
+  });
+
+  /** The text of every row for the quick filter; read only while there is a word (#274, D4). */
+  private readonly searchTexts = computed(() => {
+    const { intl } = this.inputs;
+    const columns = this.inputs
+      .searchedColumns()
+      .map((column) => resolveColumn(column, intl.locale(), intl.texts()));
+    return searchTexts(this.source(), columns, this.textFold());
+  });
+
   /**
    * The view rows: sorted, then filtered, so a filter that changes keeps the sorted list (#272,
-   * D8); the sorted list itself without filters (#269).
+   * D8); the sorted list itself without filters (#269). The quick filter is last and apart: a key
+   * press runs only that (#274, D6).
    */
-  readonly viewRows = computed(() => filterRows(this.sortedRows(), this.filterTests()));
+  readonly viewRows = computed(() => {
+    const rows = this.filteredRows();
+    const words = this.quickWords();
+    return words.length === 0 ? rows : filterRows(rows, [quickTest(words, this.searchTexts())]);
+  });
 
   /** Whether there are rows but the filters leave none. */
   readonly areAllFilteredOut = computed(

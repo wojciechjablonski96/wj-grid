@@ -1,6 +1,7 @@
 export { WjGrid } from './grid/wj-grid';
 export type { WjGridApi } from './core/model/wj-grid-api';
 export { WjGridPaginator } from './features/pagination/wj-grid-paginator';
+export { WjGridQuickFilter } from './features/filtering/wj-grid-quick-filter';
 export { WjGridSortControl } from './features/sorting/wj-grid-sort-control';
 export type { WjGridPaginatorMode } from './core/model/wj-grid-paginator-mode';
 export type { WjGridDensity } from './grid/wj-grid';

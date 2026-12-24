@@ -29,7 +29,9 @@ import {
   HiddenReason,
   collapseStates,
   hiddenReasons,
+  sameColumns,
   sameReasons,
+  searchedColumns,
   sameStates,
   shownColumns,
 } from '../core/logic/shown-columns';
@@ -185,6 +187,12 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
         this.collapsibleGroups(),
       ),
     { equal: sameReasons },
+  );
+
+  /** The columns the quick filter reads, by value, whatever the grid's width (#274, D3). */
+  readonly searched = computed(
+    () => searchedColumns(this.columns(), this.alwaysShown(), this.visibility()),
+    { equal: sameColumns },
   );
 
   /** The arranged order: every declared and unknown id, kept groups in one run (#447, D2). */

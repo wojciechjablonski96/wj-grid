@@ -251,6 +251,12 @@ export interface WjGridTexts {
   readonly filterRowHint: string;
   /** The first choice of a boolean column in the filter row: no filter. */
   readonly filterAll: string;
+  /** The label of the quick filter's field. */
+  readonly quickFilter: string;
+  /** The button that empties the quick filter. */
+  readonly quickFilterClear: string;
+  /** Announced when the quick filter is emptied, before the number of rows. */
+  readonly quickFilterRemoved: string;
   /** The label of the choice between `filterByCondition` and `filterByValue`. */
   readonly filterKind: string;
   /** The choice of one or more conditions. */

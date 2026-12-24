@@ -36,6 +36,11 @@ of one column, by condition or by value, the filter row, and the filters in word
     `problemChange` (the message of a value that cannot be read, or `null`).
   - Which filters its control shows and writes is pure, in `simple-filter.ts`. `isSameFilter`
     (`same-filter.ts`) compares two filters by what they ask.
+- `QuickFiltering` (`quick-filtering.ts`, #274), built with the `quickFilter` model and a
+  `QuickFilteringPort`: `text` and `apply(text)`, the `QuickFilterPort` the grid registers for the
+  control.
+- `WjGridQuickFilter` (`wj-grid-quick-filter.ts`), selector `wj-grid-quick-filter`, public: a sibling of
+  the grid. Inputs `for` (the grid, required) and `label`.
 
 ## Invariants
 
@@ -57,6 +62,8 @@ of one column, by condition or by value, the filter row, and the filters in word
 - A field is rewritten only when its column's filter is not the one it wrote or was given last, or
   after `clearAll()`. It checks after each of its own writes too: the app may refuse one. Its value is set on the element, never bound.
 - A value that cannot be read is a problem only on Enter or on leaving.
+- `QuickFiltering` is the only writer of `quickFilter` after a user action. Each write emits
+  `stateChange`; only one that changes the words goes to the first page and is announced.
 - One dialog of the grid is open at a time.
 - A half-typed value goes back to the last one that could be read when the kind changes.
 - A text the browser cannot read ("4e") stays in its field, which the draft never
@@ -72,5 +79,6 @@ of one column, by condition or by value, the filter row, and the filters in word
 ## Verification
 
 - `filter-text.spec.ts`, `filter-draft.spec.ts`, `value-draft.spec.ts`, and on a real grid
-  `../../grid/filter-interface.spec.ts` and `../../grid/filter-row.spec.ts`; `simple-filter.spec.ts`.
+  `../../grid/filter-interface.spec.ts` and `../../grid/filter-row.spec.ts`; `simple-filter.spec.ts`;
+  `../../grid/quick-filter.spec.ts`.
 - Run (from `client/`): `ng test wj-grid --include='**/filter*.spec.ts'`

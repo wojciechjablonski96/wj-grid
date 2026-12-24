@@ -1,4 +1,5 @@
 import type { PagerPort } from '../contracts/pager-port';
+import type { QuickFilterPort } from '../contracts/quick-filter-port';
 import type { SortControlPort } from '../contracts/sort-control-port';
 
 /** What a grid gives the components an app places next to it. */
@@ -7,6 +8,8 @@ export interface GridPorts {
   readonly pager: PagerPort;
   /** For `wj-grid-sort-control` (#606). */
   readonly sort: SortControlPort;
+  /** For `wj-grid-quick-filter` (#274). */
+  readonly quickFilter: QuickFilterPort;
 }
 
 /**
