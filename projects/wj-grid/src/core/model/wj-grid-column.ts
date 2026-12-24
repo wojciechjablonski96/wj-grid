@@ -184,6 +184,16 @@ export interface WjGridColumn<T> {
    * enough again; nothing is written. Unpinned by default.
    */
   readonly pinned?: 'start' | 'end';
+  /**
+   * A column of checkboxes that select the rows; its header has one for every row that passes the
+   * filters, with `rowSelection="multiple"`. A click anywhere in its cells counts. `header` names
+   * it for screen readers and in the column chooser, and is not drawn. Give it `width` (3 rem by
+   * default), `pinned`, `hideable`, `visible`, `hideBelow`, `columnGroup` or `showWhen`: the grid
+   * ignores its other options. In cards the checkbox comes first in each card. It is not drawn
+   * without the grid's `rowSelection`. Mark the column that names the row as `rowHeader`: the
+   * checkbox takes its text ("Select Ada Rossi").
+   */
+  readonly rowSelector?: boolean;
   /** Announces this column's cell as the row's header. Off by default. */
   readonly rowHeader?: boolean;
   /**

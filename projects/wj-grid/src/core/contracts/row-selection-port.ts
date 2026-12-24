@@ -16,6 +16,8 @@ export interface RowSelectionPort {
   readonly selectOnClick: Signal<boolean>;
   /** Whether the rows are drawn; an error takes their place, and the active row stays behind. */
   readonly hasRows: Signal<boolean>;
+  /** Whether a shown column, by its place, is one of checkboxes. */
+  isSelector(column: number): boolean;
   readonly counts: Signal<RowCounts>;
   /** The keys of the rows of the page, in display order. */
   readonly keys: Signal<readonly unknown[]>;

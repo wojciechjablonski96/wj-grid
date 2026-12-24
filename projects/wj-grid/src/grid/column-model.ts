@@ -129,10 +129,11 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     return width > 0 ? width / this.inputs.rootFontSize() : Infinity;
   });
 
-  /** The column that never hides: the row header, else the first declared column. */
+  /** The column that never hides: the row header, else the first declared one that has data. */
   readonly alwaysShown = computed(() => {
     const columns = this.columns();
-    return (columns.find((column) => column.rowHeader) ?? columns[0])?.id;
+    const named = columns.find((column) => column.rowHeader);
+    return (named ?? columns.find((column) => !column.rowSelector) ?? columns[0])?.id;
   });
 
   /** The column chooser has something to offer: a column the user can hide, or moves. */
@@ -221,11 +222,27 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** The shown columns, resolved for the current language. */
   readonly resolved = computed(() => this.resolveAll(this.shownColumns()));
 
+  /** The columns that hold data, of those a card has room for. */
+  readonly cardColumns = computed(() =>
+    this.columnsOfCards().filter((column) => !column.source.rowSelector),
+  );
+
+  /** Cards have a checkbox: there is a selector column the user did not hide (#275, D7). */
+  readonly cardsHaveSelector = computed(() =>
+    this.columnsOfCards().some((column) => column.source.rowSelector),
+  );
+
+  /** The text that names a row: its row header's, `''` without one. */
+  readonly rowName = computed(() => {
+    const named = this.columnsOfCards().find((column) => column.rowHeader);
+    return (row: T): string => named?.text(row) ?? '';
+  });
+
   /**
-   * The columns a card shows (#328, D5): the shown ones and those only `hideBelow` hides, since a
+   * The columns of a card (#328, D5): the shown ones and those only `hideBelow` hides, since a
    * card has room for them. It does not read the width, so a resize does not resolve them again.
    */
-  readonly cardColumns = computed(() =>
+  private readonly columnsOfCards = computed(() =>
     this.resolveAll(
       this.withoutHidden(
         hiddenReasons(

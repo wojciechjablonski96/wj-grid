@@ -58,6 +58,14 @@ export function reparkWidgets(cell: HTMLElement): void {
   }
 }
 
+/** The part of a cell or a card that selects rows, with its checkbox (#275, D6). */
+const SELECTOR = '[data-wj-grid-select]';
+
+/** Whether an event target is on a checkbox that selects rows, which is no widget of its cell. */
+export function isOnSelector(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(SELECTOR) !== null;
+}
+
 /** Whether an event target is a widget of `cell` or inside one, or a label, which acts for one. */
 export function isInWidget(target: Element, cell: HTMLElement): boolean {
   const widget = target.closest(`[${MARK}], label`);

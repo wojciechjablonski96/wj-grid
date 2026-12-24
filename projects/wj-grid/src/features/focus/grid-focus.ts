@@ -30,6 +30,7 @@ import {
   recoverGroupFocus,
 } from '../../core/logic/group-navigation';
 import {
+  isOnSelector,
   parkWidgets,
   reparkWidgets,
   unparkWidgets,
@@ -438,6 +439,11 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
     const cell = this.port.ownFocusTarget(event.target);
     if (!this.current() || !cell) {
+      return;
+    }
+    if (isOnSelector(event.target)) {
+      // A screen reader may focus the checkbox: the keys work from its cell (#275, D6).
+      cell.focus({ preventScroll: true });
       return;
     }
     this.noteCellFocus(event.target as HTMLElement);

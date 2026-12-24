@@ -7,7 +7,7 @@ const IT_PLURAL = new Intl.PluralRules('it');
 const EN_NUMBER = new Intl.NumberFormat('en');
 const IT_NUMBER = new Intl.NumberFormat('it');
 
-type SelectionTexts = Pick<WjGridTexts, 'rowsSelected'>;
+type SelectionTexts = Pick<WjGridTexts, 'rowsSelected' | 'selectRow' | 'selectAllRows'>;
 
 function enRowsSelected(count: number, hidden: number): string {
   if (count === 0) {
@@ -31,6 +31,14 @@ function itRowsSelected(count: number, hidden: number): string {
     : selected;
 }
 
-export const EN_SELECTION_TEXTS: SelectionTexts = { rowsSelected: enRowsSelected };
+export const EN_SELECTION_TEXTS: SelectionTexts = {
+  rowsSelected: enRowsSelected,
+  selectRow: (name) => (name === '' ? 'Select row' : `Select ${name}`),
+  selectAllRows: 'Select all rows',
+};
 
-export const IT_SELECTION_TEXTS: SelectionTexts = { rowsSelected: itRowsSelected };
+export const IT_SELECTION_TEXTS: SelectionTexts = {
+  rowsSelected: itRowsSelected,
+  selectRow: (name) => (name === '' ? 'Seleziona riga' : `Seleziona ${name}`),
+  selectAllRows: 'Seleziona tutte le righe',
+};

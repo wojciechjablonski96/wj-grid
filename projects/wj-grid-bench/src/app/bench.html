@@ -47,6 +47,7 @@
 <wj-grid
   #grid
   class="grid"
+  rowSelection="multiple"
   [class.phone]="phone()"
   [cardBelow]="cardBelow()"
   [ariaLabel]="title()"
@@ -59,6 +60,7 @@
   [(sort)]="sort"
   [(filters)]="filters"
   [(quickFilter)]="quickFilter"
+  [(selectedKeys)]="selectedKeys"
   [(order)]="order"
   [(visibility)]="visibility"
   (apiReady)="api = $event"

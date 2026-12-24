@@ -1,7 +1,7 @@
 import { type WritableSignal, computed } from '@angular/core';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { RowSelectionPort } from '../../core/contracts/row-selection-port';
-import { isInWidget } from '../../core/logic/grid-widgets';
+import { isInWidget, isOnSelector } from '../../core/logic/grid-widgets';
 import { hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
 import { areSameKeys, rangeBetween, toggleAll, withRange } from '../../core/logic/row-selection';
@@ -34,6 +34,20 @@ export class RowSelection implements KeyHandler {
     return new Set(keys.filter((key) => this.port.allKeys().has(key)).slice(0, 1));
   });
 
+  /** The rows that pass the filters, as the header's checkbox shows them; `null` without any. */
+  readonly allRows = computed<'all' | 'some' | 'none' | null>(() => {
+    const keys = this.port.viewKeys();
+    if (keys.length === 0 || !this.port.hasRows()) {
+      return null;
+    }
+    const selected = this.selected();
+    const count = keys.filter((key) => selected.has(key)).length;
+    if (count === keys.length) {
+      return 'all';
+    }
+    return count > 0 ? 'some' : 'none';
+  });
+
   private start: (RangeStart & RangeContext) | null = null;
 
   /** The data row that was active before the pointer went down, which moves focus. */
@@ -60,8 +74,18 @@ export class RowSelection implements KeyHandler {
       }
       return 'stop';
     }
+    if (hasCtrlMetaOrAlt(event)) {
+      return 'pass';
+    }
+    if (event.key === ' ' && this.isOnSelectorHeader()) {
+      event.preventDefault();
+      if (!event.repeat) {
+        this.toggleAll();
+      }
+      return 'stop';
+    }
     const index = this.activeRow();
-    if (index === null || hasCtrlMetaOrAlt(event)) {
+    if (index === null) {
       return 'pass';
     }
     if (event.key === ' ') {
@@ -88,9 +112,16 @@ export class RowSelection implements KeyHandler {
     this.rowBeforePress = this.port.focus.holds() ? this.activeRow() : null;
   }
 
-  /** Shift+click selects a range: the browser would mark the text up to it. */
+  /**
+   * Shift+click selects a range: the browser would mark the text up to it. A press on a checkbox
+   * focuses its cell, where the keys work.
+   */
   onMouseDown(event: MouseEvent, cell: HTMLElement | null): void {
-    if (event.shiftKey && cell && this.clickedRow(event, cell) !== null) {
+    if (!cell) {
+      return;
+    }
+    const isRange = event.shiftKey && this.clickedRow(event, cell) !== null;
+    if (isRange || isOnSelector(event.target)) {
       event.preventDefault();
       cell.focus({ preventScroll: true });
     }
@@ -101,14 +132,31 @@ export class RowSelection implements KeyHandler {
     const rowBefore = this.rowBeforePress;
     this.rowBeforePress = null;
     const isDrag = pressed !== null && pressed !== cell;
-    const index = cell && !isDrag ? this.clickedRow(event, cell) : null;
-    if (index === null || event.altKey) {
+    if (!cell || isDrag || event.altKey) {
+      return;
+    }
+    if (isOnSelector(event.target)) {
+      this.onSelectorClick(event, cell, rowBefore);
+      return;
+    }
+    const index = this.clickedRow(event, cell);
+    if (index === null) {
       return;
     }
     if (event.shiftKey || isCtrlOrMeta(event)) {
       this.pick(index, event.shiftKey, rowBefore);
-    } else if (!hasMarkedText(cell!)) {
+    } else if (!hasMarkedText(cell)) {
       this.selectOnly(index);
+    }
+  }
+
+  /** A click on a checkbox, or beside it in its cell: every row from the header, else its row. */
+  private onSelectorClick(event: MouseEvent, cell: HTMLElement, rowBefore: number | null): void {
+    const index = this.dataRowOf(cell);
+    if (index === null) {
+      this.toggleAll();
+    } else {
+      this.pick(index, event.shiftKey, rowBefore);
     }
   }
 
@@ -130,6 +178,13 @@ export class RowSelection implements KeyHandler {
     const key = this.port.keys()[index];
     this.write([key]);
     this.startAt(key);
+  }
+
+  /** Every view row besides those selected, for the app's own button (D7). */
+  selectAll(): void {
+    if (this.port.mode() === 'multiple' && this.port.hasRows()) {
+      this.write(withRange(this.selectedKeys(), this.port.viewKeys()));
+    }
   }
 
   /** Every view row, or none when all of them are selected (D5). */
@@ -218,8 +273,19 @@ export class RowSelection implements KeyHandler {
     if (event.defaultPrevented || isInWidget(event.target as Element, cell)) {
       return null;
     }
+    return this.dataRowOf(cell);
+  }
+
+  /** The index of a cell's data row on the page; `null` for a header or a pinned row. */
+  private dataRowOf(cell: HTMLElement): number | null {
     const place = placeOf(Number(cell.dataset['row']), this.port.counts());
     return place.section === 'data' ? place.index : null;
+  }
+
+  /** The active cell is the header of the checkboxes. */
+  private isOnSelectorHeader(): boolean {
+    const active = this.port.focus.active();
+    return active?.kind === 'cell' && active.row === 0 && this.port.isSelector(active.column);
   }
 
   /** The rows Shift+Up or Shift+Down moves by; 0 for any other key, and in `single` mode. */

@@ -15,7 +15,7 @@
   [style.--wj-grid-pin-start-internal.rem]="stuckSides().start"
 >
   <!-- The cells of one body row, shared by the sections (#270, § 5). -->
-  <ng-template #cells let-row let-logicalRow="logicalRow">
+  <ng-template #cells let-row let-logicalRow="logicalRow" let-section="section">
     @for (item of columnWindow.columns(); track item.key) {
       @if (item.kind === 'cell') {
         @let column = columnModel.resolved()[item.position];
@@ -30,6 +30,7 @@
           [tabindex]="tabIndexOf(logicalRow, item.position)"
           [class]="classOfCell(column, row)"
           [class.wrap]="column.source.wrap"
+          [class.selector]="column.source.rowSelector"
           [style.flex]="layout.flex"
           [style.min-width.rem]="layout.minWidth"
           [style.max-width.rem]="layout.maxWidth"
@@ -40,9 +41,13 @@
           [style.inset-inline-start.rem]="layout.insetStart"
           [style.inset-inline-end.rem]="layout.insetEnd"
         >
-          @if (column.cell; as template) {
+          @if (column.source.rowSelector) {
+            @if (section === 'data') {
+              <ng-container *ngTemplateOutlet="rowSelector; context: { $implicit: row }" />
+            }
+          } @else if (column.cell) {
             <ng-container
-              [ngTemplateOutlet]="template"
+              [ngTemplateOutlet]="column.cell"
               [ngTemplateOutletContext]="{
                 $implicit: column.value(row),
                 row: row,
@@ -58,6 +63,19 @@
       }
     }
   </ng-template>
+  <!-- What selects a row (#275, D6): the model alone draws the checkbox, so the browser does not
+       tick it, and it is no widget: its cell has the focus and the keys. -->
+  <ng-template #rowSelector let-row>
+    <span class="select" data-wj-grid-select>
+      <input
+        type="checkbox"
+        tabindex="-1"
+        [checked]="selection.isSelected(rowKey(row))"
+        [attr.aria-label]="texts().selectRow(columnModel.rowName()(row))"
+        (click)="$event.preventDefault()"
+      />
+    </span>
+  </ng-template>
   <!-- One card: a row's only cell, drawn by the app's template or the default one (#328). -->
   <ng-template #card let-row let-logicalRow="logicalRow" let-section="section">
     <div
@@ -69,7 +87,11 @@
       data-col="0"
       [attr.data-row]="logicalRow"
       [tabindex]="tabIndexOf(logicalRow, 0)"
+      [class.selectable]="section === 'data' && columnModel.cardsHaveSelector()"
     >
+      @if (section === 'data' && columnModel.cardsHaveSelector()) {
+        <ng-container *ngTemplateOutlet="rowSelector; context: { $implicit: row }" />
+      }
       @if (cardTemplate(); as custom) {
         <ng-container
           [ngTemplateOutlet]="custom.template"
@@ -247,15 +269,33 @@
               [class.sortable]="column.source.sortable"
               [class.resizable]="column.source.resizable"
               [class.has-menu]="header.menu"
+              [class.selector]="column.source.rowSelector"
               [class.resizing]="resizingColumn() === column.id"
               [class.moving]="columnModel.movingIds().has(column.id)"
               [attr.aria-sort]="header.ariaSort"
+              [attr.aria-label]="column.source.rowSelector ? column.header : null"
               [attr.aria-describedby]="header.describedBy"
               [attr.aria-haspopup]="header.menu ? 'menu' : null"
               [attr.aria-keyshortcuts]="header.menu ? 'Alt+ArrowDown Shift+F10' : null"
               [class]="header.className"
             >
-              <span class="header-text">{{ column.header }}</span>
+              @if (column.source.rowSelector) {
+                @if (rowSelection() === 'multiple') {
+                  <span class="select" data-wj-grid-select data-wj-grid-no-sort>
+                    <input
+                      type="checkbox"
+                      tabindex="-1"
+                      [checked]="selection.allRows() === 'all'"
+                      [indeterminate]="selection.allRows() === 'some'"
+                      [disabled]="selection.allRows() === null"
+                      [attr.aria-label]="texts().selectAllRows"
+                      (click)="$event.preventDefault()"
+                    />
+                  </span>
+                }
+              } @else {
+                <span class="header-text">{{ column.header }}</span>
+              }
               @if (column.source.sortable) {
                 <!-- The arrow and the key's position are drawn by CSS: no text, nothing read. -->
                 <span
@@ -269,8 +309,9 @@
                 <!-- Not a control: a click on it is a click on the header (#273, D4). -->
                 <span class="filter-mark" aria-hidden="true"></span>
               }
-              @if (header.menu) {
-                <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10). -->
+              @if (header.menu && !column.source.rowSelector) {
+                <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10). The
+                 checkboxes have no room for the glyph: there a right click or a long press does. -->
                 <span
                   class="menu-glyph"
                   data-wj-grid-no-sort

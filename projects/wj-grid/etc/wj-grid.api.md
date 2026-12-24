@@ -357,6 +357,7 @@ export interface WjGridApi<T> {
   getState(): WjGridState;
   openColumnChooser(): void;
   openColumnFilter(columnId: string): void;
+  selectAll(): void;
   setState(state: WjGridState): void;
 }
 
@@ -429,6 +430,7 @@ export interface WjGridColumn<T> {
   readonly quickFilter?: boolean;
   readonly resizable?: boolean;
   readonly rowHeader?: boolean;
+  readonly rowSelector?: boolean;
   readonly showWhen?: WjGridShowWhen;
   readonly sortable?: boolean;
   readonly type?: WjGridColumnType;
@@ -852,6 +854,8 @@ export interface WjGridTexts {
   readonly rowsPerPage: string;
   readonly rowsSelected: (count: number, hidden: number) => string;
   readonly rowsShown: (shown: number, total: number) => string;
+  readonly selectAllRows: string;
+  readonly selectRow: (name: string) => string;
   readonly showMore: (count: number) => string;
   readonly sortAscending: string;
   readonly sortBy: string;

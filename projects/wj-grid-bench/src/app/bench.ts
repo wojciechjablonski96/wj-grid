@@ -122,6 +122,7 @@ export class Bench {
   protected readonly sort = signal<readonly WjGridSortKey[]>([]);
   protected readonly filters = signal<WjGridFilters>({});
   protected readonly quickFilter = signal('');
+  protected readonly selectedKeys = signal<readonly unknown[]>([]);
   protected readonly order = signal<readonly string[]>([]);
   protected readonly visibility = signal<Readonly<Record<string, boolean>>>({});
   protected readonly topRows = computed(() => this.pinnedRow(-1));
@@ -309,11 +310,12 @@ export class Bench {
     this.sort.set([]);
     const values = await this.valueListTime('c0');
     const quick = await this.quickFilterTime(data.columns);
+    const selection = await this.selectionTime();
     this.columns.set(data.columns);
     return (
       `Filter to next frame (median of 5): text ${unsorted} ms · sorted rows ${sorted} ms · ` +
       `list of values ${values} ms · quick filter, first word ${quick.first} ms, ` +
-      `then ${quick.next} ms`
+      `then ${quick.next} ms · select all rows ${selection.all} ms, one row less ${selection.one} ms`
     );
   }
 
@@ -340,6 +342,22 @@ export class Bench {
     );
     this.quickFilter.set('');
     return { first, next };
+  }
+
+  /** Selecting every row, then taking one out (#275); target: 200 ms each for 100,000 rows. */
+  private async selectionTime(): Promise<{ all: string; one: string }> {
+    const all = await this.medianTime(
+      () => this.api.selectAll(),
+      () => this.selectedKeys.set([]),
+    );
+    this.api.selectAll();
+    const keys = this.selectedKeys();
+    const one = await this.medianTime(
+      () => this.selectedKeys.set(keys.slice(1)),
+      () => this.selectedKeys.set(keys),
+    );
+    this.selectedKeys.set([]);
+    return { all, one };
   }
 
   /** Showing the values of a column in the filter dialog (#273): it reads and sorts them all. */

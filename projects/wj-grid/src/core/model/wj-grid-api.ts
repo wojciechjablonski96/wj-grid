@@ -31,6 +31,13 @@ export interface WjGridApi<T> {
   openColumnFilter(columnId: string): void;
 
   /**
+   * Selects every row that passes the filters, on every page, besides those already selected, and
+   * announces how many there are: for cards, which have no header, or for the app's own button.
+   * To unselect, write `[]` to `selectedKeys`. Does nothing unless `rowSelection` is `'multiple'`.
+   */
+  selectAll(): void;
+
+  /**
    * The grid's state (#266): every field of `WjGridState`, each the current value of its model,
    * empty ones included. Plain data, ready for `JSON.stringify`.
    */

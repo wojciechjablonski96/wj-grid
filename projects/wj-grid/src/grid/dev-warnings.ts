@@ -11,6 +11,7 @@ import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
+import type { WjGridRowSelection } from '../core/model/wj-grid-row-selection';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import type { GroupRowCell } from './grid-view';
 import { RowMinHeight, givenHeight } from './row-layout';
@@ -27,6 +28,8 @@ export const GROW_WITH_ROWS_LIMIT = 1000;
 /** The inputs and computeds the dev-mode checks read. */
 export interface DevWarningInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  /** The `rowSelection` input (#275). */
+  readonly rowSelection: Signal<WjGridRowSelection | undefined>;
   readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
   /** The `filters` model (#272). */
   readonly filters: Signal<WjGridFilters>;
@@ -93,6 +96,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfBadCardBelow(inputs, warnOnce);
   warnOfBadFilters(inputs, warnOnce);
   warnOfUselessFilterRow(inputs, warnOnce);
+  warnOfUselessSelector(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -219,6 +223,20 @@ function warnOfUselessFilterRow<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOn
       warnOnce(
         'filterRow',
         'wj-grid: "filterRow" is on but no column is filterable; no row is shown.',
+      );
+    }
+  });
+}
+
+/** Checkboxes for rows that cannot be selected are not drawn (#275, D6). */
+function warnOfUselessSelector<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    const selector = inputs.columns().find((column) => column.rowSelector);
+    if (selector && inputs.rowSelection() === undefined) {
+      warnOnce(
+        'rowSelector',
+        `wj-grid: column "${selector.id}" has "rowSelector" but the grid has no "rowSelection"; ` +
+          'the column is not shown.',
       );
     }
   });

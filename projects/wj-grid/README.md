@@ -127,6 +127,9 @@ readonly filters = signal<WjGridFilters>({
 - Space selects the row of the active cell or unselects it, Shift+Space selects from the last row
   picked, Shift with the up and down arrows grows a range, and Ctrl+A (Cmd+A) selects every row that
   passes the filters, on every page. `rowSelection="single"` keeps one row.
+- Checkboxes: add a column `{ id: 'pick', header: 'Select', rowSelector: true, pinned: 'start' }`. Its
+  header selects every row that passes the filters. In cards the checkbox comes first in each card;
+  there call `selectAll()` of the grid's API from a button of your own.
 - `selectedKeys` holds the `rowId` of each row, in the order they were selected. Give `rowId`: without
   it the key is the row object, and the selection is lost when you load the rows again.
 - **Selected rows stay selected when a filter hides them,** and keys whose row is gone stay too. Show how

@@ -83,14 +83,14 @@ What `public-api.ts` exports:
   (`core/model/wj-grid-card.ts`).
 - `WjGridDensity` (`grid/wj-grid.ts`): the `density` values. `WjGridClass`
   (`core/model/wj-grid-class.ts`): the `rowClass` / `cellClass` return type and `headerCellClass`.
-- `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`, `openColumnFilter(columnId)`, `getState()`,
+- `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`, `openColumnFilter(columnId)`, `selectAll()` (#275), `getState()`,
   `setState(state)` (#266).
 - `WjGridState` (`core/model/wj-grid-state.ts`): the eight models as one plain object, each
   field optional (`sort`, `filters`, `quickFilter`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`).
 - `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
   (`core/model/wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
-  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowHeader`, `hideBelow`,
+  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowSelector` (#275), `rowHeader`, `hideBelow`,
   `visible`, `hideable`, `sortable`, `compare`, `filterable`, `quickFilter`, `valueKey`, `columnGroup`, `showWhen`, `headerCellClass`,
   `headerDescription`).
 - `WjGridColumnGroup` (`core/model/wj-grid-column-group.ts`): a column group (`id`, `header`,
@@ -219,6 +219,8 @@ Internal pure helpers:
   `focusOnFragment`, `fragmentKeyOf`; types `GroupPosition`, `PlacedFragment`.
 - `core/logic/filter-navigation.ts` (#273): `nextFilterCell`, `recoverFilterFocus`,
   `filterFocusAt`; type `FilterPosition`.
+- `core/logic/selector-column.ts` (#275): `withSelectorColumns`, what the grid reads of a `rowSelector`
+  column. Every part of the grid gets the columns after it, the development warnings the input.
 - `core/logic/row-selection.ts` (#275): `rangeBetween`, `withRange`, `toggleAll`.
 - `core/logic/quick-filter.ts` (#274): `wordsOf`, `searchTexts`, `quickTest`; type
   `SearchedColumn`.
@@ -395,7 +397,7 @@ The grid is in one mode at a time. What a key does in each mode:
   - Enter or F2 on a cell with widgets opens it (interaction mode);
   - with `rowSelection` (#275), on a data row: Space selects it or unselects it, Shift+Space a range,
     Shift+Up and Shift+Down move the active cell and the range with it; Ctrl+A (Cmd+A), on any
-    cell, selects every view row;
+    cell, selects every view row, as Space on the header of a `rowSelector` column does;
   - Space and Shift+arrows are else reserved and do nothing;
   - Tab leaves the grid, and Alt+key is left to the content.
   - The filter row (#273) is between the header and the rows for the arrows; Home and End go to its

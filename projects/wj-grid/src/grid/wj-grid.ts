@@ -44,6 +44,7 @@ import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import { withSelectorColumns } from '../core/logic/selector-column';
 import type { WjGridRowSelection } from '../core/model/wj-grid-row-selection';
 import { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { WjGridState } from '../core/model/wj-grid-state';
@@ -533,13 +534,18 @@ export class WjGrid<T = unknown> implements OnInit {
     () => this.destroyed,
   );
 
+  /** The columns as every part of the grid reads them (#275, D6); the warnings read the input. */
+  private readonly gridColumns = computed(() =>
+    withSelectorColumns(this.columns(), this.rowSelection() !== undefined),
+  );
+
   /**
    * The writer of `order`, `visibility`, `pinning`, `widths` and `openColumnGroups` for user
    * actions; `gridState` writes them only to restore a state.
    */
   protected readonly columnModel = new ColumnModel<T>(
     {
-      columns: this.columns,
+      columns: this.gridColumns,
       columnGroups: this.columnGroups,
       reorderColumns: this.reorderColumns,
       pinColumns: this.pinColumns,
@@ -630,7 +636,7 @@ export class WjGrid<T = unknown> implements OnInit {
       quickFilter: this.quickFilter,
       searchedColumns: this.columnModel.searched,
       rowFilter: this.rowFilter,
-      columns: this.columns,
+      columns: this.gridColumns,
       sortableIds: this.columnModel.sortableIds,
       intl: this.intl,
       range: this.pager.range,
@@ -776,6 +782,11 @@ export class WjGrid<T = unknown> implements OnInit {
         this.filterDialog.openFor(columnId, { element: this.focusedElement() });
       }
     },
+    selectAll: () => {
+      if (!this.destroyed) {
+        this.selection.selectAll();
+      }
+    },
     getState: () => this.gridState.read(),
     setState: (state) => {
       if (!this.destroyed) {
@@ -853,7 +864,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly filtering = new GridFiltering<T>(this.filters, {
     intl: this.intl,
     announcer: this.announcer,
-    columns: this.columns,
+    columns: this.gridColumns,
     effectiveFilters: this.rowModel.effectiveFilters,
     rowCount: this.rowModel.rowCount,
     totalCount: this.rowModel.totalCount,
@@ -879,6 +890,7 @@ export class WjGrid<T = unknown> implements OnInit {
     mode: this.rowSelection,
     selectOnClick: this.selectOnClick,
     hasRows: computed(() => this.state() === 'rows'),
+    isSelector: (column) => this.columnModel.resolved()[column]?.source.rowSelector === true,
     counts: this.rowModel.counts,
     keys: this.rowModel.keys,
     viewKeys: this.rowModel.viewKeys,
@@ -887,7 +899,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly filterDialog = new FilterDialogState<T>({
     ...this.dom,
     layout: this.layout,
-    columns: this.columns,
+    columns: this.gridColumns,
     columnModel: this.columnModel,
     effectiveFilters: this.rowModel.effectiveFilters,
     gestures: this.gestures,
@@ -937,7 +949,7 @@ export class WjGrid<T = unknown> implements OnInit {
     injector: this.injector,
     intl: this.intl,
     announcer: this.announcer,
-    columns: this.columns,
+    columns: this.gridColumns,
     rootFontSize: this.rootFontSize,
     columnModel: this.columnModel,
     gestures: this.gestures,
@@ -980,7 +992,7 @@ export class WjGrid<T = unknown> implements OnInit {
     ...this.dom,
     intl: this.intl,
     announcer: this.announcer,
-    columns: this.columns,
+    columns: this.gridColumns,
     layout: this.layout,
     columnModel: this.columnModel,
     filterWords: this.filtering.words,
@@ -1017,7 +1029,7 @@ export class WjGrid<T = unknown> implements OnInit {
   });
   private readonly view = new GridView<T>({
     filterRow: this.showsFilterRow,
-    columns: this.columns,
+    columns: this.gridColumns,
     groups: computed(() => new Map(this.columnGroups().map((group) => [group.id, group]))),
     resolved: this.columnModel.resolved,
     items: this.rowModel.items,
@@ -1239,6 +1251,7 @@ export class WjGrid<T = unknown> implements OnInit {
         filterRow: this.filterRow,
         filters: this.filters,
         columns: this.columns,
+        rowSelection: this.rowSelection,
         columnGroups: this.columnGroups,
         order: this.order,
         widths: this.widths,

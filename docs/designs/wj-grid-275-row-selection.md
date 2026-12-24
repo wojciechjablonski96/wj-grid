@@ -45,7 +45,7 @@ readonly selected = signal<readonly unknown[]>([]);
 - Every way to select has a key, and works with a screen reader and by touch.
 - A selection survives sorting, filtering, another page and new row objects with the same keys.
 - Selecting all of 100 000 rows, and then one more row, each show in under 200 ms on the machine of #268:
-  a target, recorded in the PR.
+  a target, recorded in the PR (measured: 16 and 13 ms).
 
 ## Non-Goals
 
@@ -105,7 +105,9 @@ readonly selected = signal<readonly unknown[]>([]);
     default such as `sortable: true` on all columns must not reach it. It is 3 rem wide unless `width`
     says otherwise. It is never the always-shown column: the first other one is.
   - Each cell of a data row has a native checkbox, "Select Ada Rossi" from the row's `rowHeader` text, else
-    "Select row". A pinned row has an empty cell.
+    "Select row". A pinned row has an empty cell. A click anywhere in the cell counts: a target of 48 px.
+    The header's text is only read, never shown, and its menu, if it has one, has no
+    glyph, for lack of room: the keys, a right click and a long press open it.
   - **The checkbox is a picture of the model that can be clicked,** not a widget of the cell: it is never a Tab
     stop and never opens the cell, or the arrows would stop working after each click. The grid cancels its
     `mousedown` and focuses the cell; focus that a screen reader puts on it goes to the cell. It cancels the
@@ -113,7 +115,7 @@ readonly selected = signal<readonly unknown[]>([]);
     click the `ClickGate` swallows, the box would else differ from the row.
   - With `'multiple'` its header has a checkbox too, "Select all rows": checked when every view row is
     selected, `indeterminate` when some are, disabled without any. Space on that header cell toggles it;
-    Enter does nothing. The header's text is then only read, not shown, for lack of room. It carries `data-wj-grid-no-sort`, so a press on it does not start a column drag.
+    Enter does nothing.  It carries `data-wj-grid-no-sort`, so a press on it does not start a column drag.
   - Without `rowSelection` the column is not shown, with a development warning.
 - **D7. Cards.** With a selector column the user did not hide, each card of a data row starts with the same
   checkbox, by the rules of D6, beside the app's or the default content; the column is in neither the facts

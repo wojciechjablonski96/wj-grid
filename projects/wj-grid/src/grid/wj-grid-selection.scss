@@ -30,4 +30,44 @@
   .sizer .row[aria-selected='true'] > :is(.cell, .card):first-child:focus-visible {
     outline-offset: -0.375rem;
   }
+
+  // ----- Checkboxes -----
+
+  // The target of a checkbox fills its cell, or the start of its card, whatever the height of the
+  // row; the checkbox sits on the first line. A stuck cell is already positioned.
+  .cell.selector:not(.stuck),
+  .card.selectable {
+    position: relative;
+  }
+
+  .card.selectable {
+    padding-inline-start: 3rem;
+  }
+
+  .select {
+    --wj-grid-select-line-internal: calc(#{tokens.$row-height} - 0.0625rem);
+
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-block-start: calc((var(--wj-grid-select-line-internal) - 1.125rem) / 2);
+  }
+
+  // A card's first line is one line of text, under the card's padding.
+  .card > .select {
+    --wj-grid-select-line-internal: calc(1rem + #{tokens.$line-height});
+
+    inset-inline-end: auto;
+    inline-size: 3rem;
+  }
+
+  .select > input {
+    flex: none;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    accent-color: tokens.$accent-color;
+  }
 }
