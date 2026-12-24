@@ -111,6 +111,32 @@ readonly filters = signal<WjGridFilters>({
   to say which one it is.
 - Pinned rows are not filtered: compute totals from the rows you want in them.
 
+### Select rows
+
+```html
+<wj-grid
+  [columns]="columns"
+  [rows]="rows()"
+  [rowId]="rowId"
+  rowSelection="multiple"
+  [(selectedKeys)]="selected"
+/>
+<button type="button" (click)="approve(selected())">Approve {{ selected().length }}</button>
+```
+
+- Space selects the row of the active cell or unselects it, Shift+Space selects from the last row
+  picked, Shift with the up and down arrows grows a range, and Ctrl+A (Cmd+A) selects every row that
+  passes the filters, on every page. `rowSelection="single"` keeps one row.
+- `selectedKeys` holds the `rowId` of each row, in the order they were selected. Give `rowId`: without
+  it the key is the row object, and the selection is lost when you load the rows again.
+- **Selected rows stay selected when a filter hides them,** and keys whose row is gone stay too. Show how
+  many there are before you delete or change them, and write `selectedKeys` after you did.
+- A click selects only with `selectOnClick`: then it selects the row alone, Ctrl+click adds one,
+  Shift+click a range. Links, buttons and fields in the cells work as before.
+- The selection is not part of `getState()`. Pinned rows cannot be selected.
+- The look: `--wj-grid-row-selected-background`, and `--wj-grid-row-selected-marker-color` for the bar at
+  the start of the row, which says it without colour.
+
 ### Search and a filter of your own
 
 `wj-grid-quick-filter` is a field that searches every column of the grid it is bound to. It writes the

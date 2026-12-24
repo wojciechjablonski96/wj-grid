@@ -57,3 +57,9 @@ export function reparkWidgets(cell: HTMLElement): void {
     widget.setAttribute('tabindex', '-1');
   }
 }
+
+/** Whether an event target is a widget of `cell` or inside one, or a label, which acts for one. */
+export function isInWidget(target: Element, cell: HTMLElement): boolean {
+  const widget = target.closest(`[${MARK}], label`);
+  return widget !== null && cell.contains(widget);
+}

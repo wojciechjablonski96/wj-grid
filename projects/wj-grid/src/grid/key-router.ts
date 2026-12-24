@@ -17,6 +17,8 @@ export interface KeyRouterDeps {
   /** Enter on a group cell (#264); before sorting, which takes Enter on a leaf header. */
   readonly collapsing: KeyHandler;
   readonly sorting: KeyHandler;
+  /** Space, Shift+arrows and Ctrl+A (#275); before focus, which reserves them. */
+  readonly selection: KeyHandler;
 }
 
 /**
@@ -30,7 +32,14 @@ export class KeyRouter {
   private readonly handlers: readonly KeyHandler[];
 
   constructor(private readonly deps: KeyRouterDeps) {
-    this.handlers = [deps.headerMenu, deps.resizing, deps.collapsing, deps.sorting, deps.focus];
+    this.handlers = [
+      deps.headerMenu,
+      deps.resizing,
+      deps.collapsing,
+      deps.sorting,
+      deps.selection,
+      deps.focus,
+    ];
   }
 
   route(event: KeyboardEvent): void {

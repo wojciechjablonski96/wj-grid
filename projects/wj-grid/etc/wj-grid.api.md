@@ -106,6 +106,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected onScroll(): void;
   readonly openColumnGroups: ModelSignal<Readonly<Record<string, boolean>>>;
   readonly order: ModelSignal<readonly string[]>;
+  protected ownCell(target: EventTarget | null): HTMLElement | null;
   readonly pinColumns: InputSignalWithTransform<boolean, unknown>;
   readonly pinnedBottomRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly pinnedTopRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
@@ -129,6 +130,10 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly rowModel: RowModel<T>;
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   protected readonly rowsAboveBody: Signal<number>;
+  readonly rowSelection: InputSignal<WjGridRowSelection | undefined>;
+  readonly selectedKeys: ModelSignal<readonly unknown[]>;
+  protected readonly selection: RowSelection;
+  readonly selectOnClick: InputSignalWithTransform<boolean, unknown>;
   protected readonly showsFilterRow: Signal<boolean>;
   readonly sort: ModelSignal<readonly WjGridSortKey[]>;
   protected readonly sortSentence: Signal<string>;
@@ -246,6 +251,21 @@ export class WjGrid<T = unknown> implements OnInit {
         required: false;
         isSignal: true;
       };
+      rowSelection: {
+        alias: 'rowSelection';
+        required: false;
+        isSignal: true;
+      };
+      selectedKeys: {
+        alias: 'selectedKeys';
+        required: false;
+        isSignal: true;
+      };
+      selectOnClick: {
+        alias: 'selectOnClick';
+        required: false;
+        isSignal: true;
+      };
       widths: {
         alias: 'widths';
         required: false;
@@ -311,6 +331,7 @@ export class WjGrid<T = unknown> implements OnInit {
       sort: 'sortChange';
       filters: 'filtersChange';
       quickFilter: 'quickFilterChange';
+      selectedKeys: 'selectedKeysChange';
       widths: 'widthsChange';
       order: 'orderChange';
       visibility: 'visibilityChange';
@@ -618,6 +639,9 @@ export class WjGridQuickFilter {
 }
 
 // @public
+export type WjGridRowSelection = 'single' | 'multiple';
+
+// @public
 export type WjGridShowWhen = 'open' | 'closed' | 'always';
 
 // @public
@@ -826,6 +850,7 @@ export interface WjGridTexts {
   readonly rowsFailed: string;
   readonly rowsLoading: string;
   readonly rowsPerPage: string;
+  readonly rowsSelected: (count: number, hidden: number) => string;
   readonly rowsShown: (shown: number, total: number) => string;
   readonly showMore: (count: number) => string;
   readonly sortAscending: string;

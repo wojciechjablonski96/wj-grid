@@ -33,4 +33,5 @@ export type {
   WjGridTextOperator,
   WjGridValueFilter,
 } from './core/model/wj-grid-filter';
+export type { WjGridRowSelection } from './core/model/wj-grid-row-selection';
 export type { WjGridState } from './core/model/wj-grid-state';

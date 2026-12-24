@@ -26,6 +26,8 @@
     --wj-grid-pinned-border-color: var(--mat-sys-outline-variant);
     --wj-grid-row-hover-background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
     --wj-grid-row-stripe-background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
+    --wj-grid-row-selected-background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent);
+    --wj-grid-row-selected-marker-color: var(--mat-sys-primary);
     --wj-grid-font: var(--mat-sys-body-medium);
     --wj-grid-line-height: var(--mat-sys-body-medium-line-height);
     --wj-grid-focus-ring-color: var(--mat-sys-primary);

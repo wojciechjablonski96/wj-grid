@@ -1,6 +1,7 @@
 import type { WjGridColumnType } from '../model/wj-grid-column';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
 import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
+import { EN_SELECTION_TEXTS, IT_SELECTION_TEXTS } from './selection-texts';
 
 /** One key of the sort as the announcement names it. */
 export interface WjGridSortedKey {
@@ -301,6 +302,11 @@ export interface WjGridTexts {
   readonly filterApply: string;
   /** The button that closes the dialog and changes nothing. */
   readonly filterCancel: string;
+  /**
+   * Announced when the user selects or unselects rows (#275): "3 rows selected, 1 hidden by the
+   * filters". `hidden` of the `count` rows do not pass the filters.
+   */
+  readonly rowsSelected: (count: number, hidden: number) => string;
   /** The accessible name of the paginator's group (#269). */
   readonly pagination: string;
   /** The label of the paginator's page size `select`. */
@@ -525,6 +531,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     sortBy: 'Sort by',
     sortOption: (header, direction) => `${header}, ${direction}`,
     ...EN_FILTER_TEXTS,
+    ...EN_SELECTION_TEXTS,
     pagination: 'Pagination',
     rowsPerPage: 'Rows per page',
     pageRange: enPageRange,
@@ -641,6 +648,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     sortBy: 'Ordina per',
     sortOption: (header, direction) => `${header}, ${direction}`,
     ...IT_FILTER_TEXTS,
+    ...IT_SELECTION_TEXTS,
     pagination: 'Paginazione',
     rowsPerPage: 'Righe per pagina',
     pageRange: itPageRange,

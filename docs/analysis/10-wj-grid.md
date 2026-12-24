@@ -193,7 +193,8 @@ Everything about the shape of the columns.
 
 ### Phase 5: selection and clipboard
 
-- Row selection: single, multiple, checkbox column, shift/ctrl ranges, select all (filtered).
+- Row selection: single, multiple, checkbox column, shift/ctrl ranges, select all (filtered)
+  (#275, `docs/designs/wj-grid-275-row-selection.md`).
 - Cell and range selection with the keyboard and the pointer; fill handle.
 - Copy cells and ranges to the clipboard (tab separated and HTML); paste into editable cells.
 - Context menu on cells, rows and headers, with app-supplied items.

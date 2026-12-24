@@ -44,6 +44,7 @@ import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import type { WjGridRowSelection } from '../core/model/wj-grid-row-selection';
 import { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import { CardText } from '../features/cards/card-text';
@@ -57,6 +58,7 @@ import { ColumnModel } from './column-model';
 import { GridState } from './grid-state';
 import { RowModel } from './row-model';
 import { GridPager } from './grid-pager';
+import { RowSelection } from '../features/selection/row-selection';
 import { GridSortControl } from './grid-sort-control';
 import { BlockHeight } from './block-height';
 import { MeasuredRow } from './measured-row';
@@ -171,6 +173,7 @@ let nextGridId = 0;
   templateUrl: './wj-grid.html',
   styleUrls: [
     './wj-grid.scss',
+    './wj-grid-selection.scss',
     './wj-grid-sort.scss',
     './wj-grid-groups.scss',
     './wj-grid-pinned-rows.scss',
@@ -214,6 +217,7 @@ let nextGridId = 0;
     '(pointerover)': 'cellTooltip.onPointerOver($event)',
     '(pointerout)': 'cellTooltip.onPointerOut($event)',
     '(pointerdown)': 'onPointerDown($event)',
+    '(mousedown)': 'selection.onMouseDown($event, ownCell($event.target))',
     '(click)': 'onClick($event)',
     '(contextmenu)': 'menu.onContextMenu($event)',
   },
@@ -337,6 +341,29 @@ export class WjGrid<T = unknown> implements OnInit {
    * has the other filters. Not in cards. Off by default.
    */
   readonly filterRow = input(false, { transform: booleanAttribute });
+
+  /**
+   * Lets the user select rows: one, or any number. Space selects the row of the active cell,
+   * Shift+Space and Shift with the up and down arrows a range, Ctrl+A every row that passes the
+   * filters, on every page. Off by default. Pinned rows cannot be selected.
+   */
+  readonly rowSelection = input<WjGridRowSelection>();
+
+  /**
+   * The keys of the selected rows, in the order they were selected; two-way (`[(selectedKeys)]`).
+   * A key is the row's `rowId`, else the row object, so give `rowId` to keep the selection when the
+   * data is replaced. Selected rows that a filter hides stay in it, and so do keys no row has:
+   * before you act on it, show how many there are. With `rowSelection="single"` only the first key
+   * that has a row counts. It is not part of `WjGridState`; a write by the app is not announced.
+   */
+  readonly selectedKeys = model<readonly unknown[]>([]);
+
+  /**
+   * A click on a cell selects its row alone, Ctrl+click (Cmd+click) adds or removes it, and
+   * Shift+click selects a range. A click on a link, a button or a field in the cell selects
+   * nothing. Read only with `rowSelection`. Off by default: a click also starts marking text.
+   */
+  readonly selectOnClick = input(false, { transform: booleanAttribute });
 
   /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
@@ -844,6 +871,19 @@ export class WjGrid<T = unknown> implements OnInit {
     stateWritten: () => this.gridState.written(),
     rowsChanged: () => this.pager.viewChanged(),
   });
+  /** The rows the user selects (#275). */
+  protected readonly selection = new RowSelection(this.selectedKeys, {
+    intl: this.intl,
+    announcer: this.announcer,
+    focus: this.focus,
+    mode: this.rowSelection,
+    selectOnClick: this.selectOnClick,
+    hasRows: computed(() => this.state() === 'rows'),
+    counts: this.rowModel.counts,
+    keys: this.rowModel.keys,
+    viewKeys: this.rowModel.viewKeys,
+    allKeys: this.rowModel.allKeys,
+  });
   protected readonly filterDialog = new FilterDialogState<T>({
     ...this.dom,
     layout: this.layout,
@@ -1014,6 +1054,7 @@ export class WjGrid<T = unknown> implements OnInit {
     resizing: this.resizing,
     collapsing: this.collapsing,
     sorting: this.sorting,
+    selection: this.selection,
   });
 
   // ----- What the template renders, from GridView -----
@@ -1207,7 +1248,7 @@ export class WjGrid<T = unknown> implements OnInit {
         // Every view row's key, so a key repeated on two pages is reported (#269, D3).
         sectionKeys: computed(() => ({
           ...this.rowModel.sectionKeys(),
-          data: this.rowModel.viewRows().map((row) => this.rowKey(row)),
+          data: this.rowModel.viewKeys(),
         })),
         items: this.rowModel.items,
         rowMinHeight: this.rowMinHeight,
@@ -1359,6 +1400,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected onPointerDown(event: PointerEvent): void {
     this.touchPointer.set(event.pointerType === 'touch');
     this.gate.clear();
+    this.selection.notePress();
     const cell = this.ownCell(event.target);
     this.gate.press(cell);
     // A header drags its column, a group cell its group (#447).
@@ -1384,7 +1426,8 @@ export class WjGrid<T = unknown> implements OnInit {
   /**
    * A click on a sortable header sorts (Shift adds a key), when the press started on that same
    * header and not on a part marked `data-wj-grid-no-sort` (a resize handle, a menu glyph). A
-   * click with no press before it, as a screen reader sends, sorts too.
+   * click with no press before it, as a screen reader sends, sorts too. On a data cell it may
+   * select the row (#275).
    */
   protected onClick(event: MouseEvent): void {
     const cell = this.ownCell(event.target);
@@ -1396,6 +1439,7 @@ export class WjGrid<T = unknown> implements OnInit {
       this.moving.onMoveClick(event, cell, pressed);
       return;
     }
+    this.selection.onClick(event, cell, pressed);
     if (!cell || !isSortClick(event, cell, pressed)) {
       return;
     }
@@ -1429,7 +1473,7 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   /** The cell of this grid that contains `target`, ignoring the cells of a nested grid. */
-  private ownCell(target: EventTarget | null): HTMLElement | null {
+  protected ownCell(target: EventTarget | null): HTMLElement | null {
     if (!(target instanceof Element)) {
       return null;
     }

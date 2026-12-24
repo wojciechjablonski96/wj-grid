@@ -1,0 +1,249 @@
+import { type WritableSignal, computed } from '@angular/core';
+import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
+import type { RowSelectionPort } from '../../core/contracts/row-selection-port';
+import { isInWidget } from '../../core/logic/grid-widgets';
+import { hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
+import { placeOf, rowOf } from '../../core/logic/row-sections';
+import { areSameKeys, rangeBetween, toggleAll, withRange } from '../../core/logic/row-selection';
+
+/** Where a range starts, and what was selected without it (#275, D4). */
+interface RangeStart {
+  readonly anchor: unknown;
+  readonly base: readonly unknown[];
+  /** The other end of the last range; not set until there is one. */
+  readonly target?: unknown;
+}
+
+/** What a {@link RangeStart} depends on: with another selection or other rows it is void. */
+interface RangeContext {
+  readonly selection: readonly unknown[];
+  readonly shown: readonly unknown[];
+}
+
+/**
+ * Row selection (#275): Space, Shift+arrows, Ctrl+A, and clicks when the app wants them. For a
+ * user action it is the only writer of the `selectedKeys` model.
+ */
+export class RowSelection implements KeyHandler {
+  /** The keys selected; in `single` mode the first that has a row. */
+  private readonly selected = computed<ReadonlySet<unknown>>(() => {
+    const keys = this.selectedKeys();
+    if (this.port.mode() !== 'single') {
+      return new Set(keys);
+    }
+    return new Set(keys.filter((key) => this.port.allKeys().has(key)).slice(0, 1));
+  });
+
+  private start: (RangeStart & RangeContext) | null = null;
+
+  /** The data row that was active before the pointer went down, which moves focus. */
+  private rowBeforePress: number | null = null;
+
+  constructor(
+    private readonly selectedKeys: WritableSignal<readonly unknown[]>,
+    private readonly port: RowSelectionPort,
+  ) {}
+
+  /** Whether a row is selected; `null` when rows cannot be, for `aria-selected`. */
+  isSelected(key: unknown): boolean | null {
+    return this.port.mode() === undefined ? null : this.selected().has(key);
+  }
+
+  onKey(event: KeyboardEvent): KeyOutcome {
+    if (this.port.mode() === undefined || event.altKey) {
+      return 'pass';
+    }
+    if (isSelectAll(event)) {
+      event.preventDefault();
+      if (!event.repeat) {
+        this.toggleAll();
+      }
+      return 'stop';
+    }
+    const index = this.activeRow();
+    if (index === null || hasCtrlMetaOrAlt(event)) {
+      return 'pass';
+    }
+    if (event.key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) {
+        this.pick(index, event.shiftKey, index);
+      }
+      return 'stop';
+    }
+    const step = this.stepOf(event);
+    if (step === 0) {
+      return 'pass';
+    }
+    event.preventDefault();
+    this.extend(index, index + step);
+    return 'stop';
+  }
+
+  /**
+   * The pointer went down: focus, and with it the active row, moves before the click. Without focus
+   * the user has not seen any row as the active one.
+   */
+  notePress(): void {
+    this.rowBeforePress = this.port.focus.holds() ? this.activeRow() : null;
+  }
+
+  /** Shift+click selects a range: the browser would mark the text up to it. */
+  onMouseDown(event: MouseEvent, cell: HTMLElement | null): void {
+    if (event.shiftKey && cell && this.clickedRow(event, cell) !== null) {
+      event.preventDefault();
+      cell.focus({ preventScroll: true });
+    }
+  }
+
+  /** A click on `cell`, the press having started on `pressed`; `null` without a press. */
+  onClick(event: MouseEvent, cell: HTMLElement | null, pressed: HTMLElement | null): void {
+    const rowBefore = this.rowBeforePress;
+    this.rowBeforePress = null;
+    const isDrag = pressed !== null && pressed !== cell;
+    const index = cell && !isDrag ? this.clickedRow(event, cell) : null;
+    if (index === null || event.altKey) {
+      return;
+    }
+    if (event.shiftKey || isCtrlOrMeta(event)) {
+      this.pick(index, event.shiftKey, rowBefore);
+    } else if (!hasMarkedText(cell!)) {
+      this.selectOnly(index);
+    }
+  }
+
+  /** Selects or unselects a row, or with Shift the range up to it. */
+  private pick(index: number, isRange: boolean, rowBefore: number | null): void {
+    if (isRange && this.port.mode() === 'multiple') {
+      this.selectRange(index, rowBefore ?? index);
+      return;
+    }
+    const key = this.port.keys()[index];
+    // In `single` mode, keys without a row may come before the selected one.
+    const isSelected = this.selected().has(key);
+    const keys = this.port.mode() === 'multiple' ? this.selectedKeys() : [];
+    this.write(isSelected ? keys.filter((other) => other !== key) : [...keys, key]);
+    this.startAt(key);
+  }
+
+  private selectOnly(index: number): void {
+    const key = this.port.keys()[index];
+    this.write([key]);
+    this.startAt(key);
+  }
+
+  /** Every view row, or none when all of them are selected (D5). */
+  private toggleAll(): void {
+    if (this.port.mode() === 'multiple' && this.port.hasRows()) {
+      this.write(toggleAll(this.selectedKeys(), this.port.viewKeys()));
+    }
+  }
+
+  /** Shift+arrow: the active cell goes from row `from` to row `to`, and the range with it (D4). */
+  private extend(from: number, to: number): void {
+    const active = this.port.focus.active();
+    const counts = this.port.counts();
+    if (active?.kind !== 'cell' || to < 0 || to >= counts.data) {
+      return;
+    }
+    const isSameRun = this.validStart()?.target === this.port.keys()[from];
+    if (!isSameRun) {
+      this.start = null;
+    }
+    this.port.focus.activate(
+      { row: rowOf('data', to, counts), column: active.column },
+      { reveal: 'nearest', moved: true },
+    );
+    this.selectRange(to, from);
+  }
+
+  /** The range from the anchor, or from row `from` without one, to row `to` (D4). */
+  private selectRange(to: number, from: number): void {
+    const shown = this.port.keys();
+    const start = this.validStart() ?? { anchor: shown[from], base: this.selectedKeys() };
+    const target = shown[to];
+    this.write(withRange(start.base, rangeBetween(shown, start.anchor, target)));
+    this.keepStart({ anchor: start.anchor, base: start.base, target });
+  }
+
+  /** Later ranges start at `key`, which was just selected or unselected. */
+  private startAt(key: unknown): void {
+    this.keepStart({ anchor: key, base: this.selectedKeys().filter((other) => other !== key) });
+  }
+
+  private keepStart(start: RangeStart): void {
+    this.start = { ...start, selection: this.selectedKeys(), shown: this.port.keys() };
+  }
+
+  /** The start of the ranges, unless the selection or the rows shown changed since. */
+  private validStart(): RangeStart | null {
+    const { start } = this;
+    const isValid =
+      start !== null &&
+      areSameKeys(start.selection, this.selectedKeys()) &&
+      areSameKeys(start.shown, this.port.keys());
+    return isValid ? start : null;
+  }
+
+  private write(keys: readonly unknown[]): void {
+    if (areSameKeys(keys, this.selectedKeys())) {
+      return;
+    }
+    this.selectedKeys.set(keys);
+    this.port.announcer.announceLater(() => this.sentence());
+  }
+
+  /** How many rows are selected, and how many of them the filters hide (D8). */
+  private sentence(): string {
+    const all = this.port.allKeys();
+    const selected = [...this.selected()].filter((key) => all.has(key));
+    const view = new Set(this.port.viewKeys());
+    const hidden = selected.filter((key) => !view.has(key));
+    return this.port.intl.texts().rowsSelected(selected.length, hidden.length);
+  }
+
+  /** The index of the active data row on the page; `null` on any other row, or without rows. */
+  private activeRow(): number | null {
+    const active = this.port.focus.active();
+    const isOnDataRow =
+      this.port.hasRows() && active?.kind === 'cell' && active.place.section === 'data';
+    return isOnDataRow ? active.place.index : null;
+  }
+
+  /** The index of the data row a click selects; `null` when it selects none. */
+  private clickedRow(event: MouseEvent, cell: HTMLElement): number | null {
+    if (this.port.mode() === undefined || !this.port.selectOnClick()) {
+      return null;
+    }
+    if (event.defaultPrevented || isInWidget(event.target as Element, cell)) {
+      return null;
+    }
+    const place = placeOf(Number(cell.dataset['row']), this.port.counts());
+    return place.section === 'data' ? place.index : null;
+  }
+
+  /** The rows Shift+Up or Shift+Down moves by; 0 for any other key, and in `single` mode. */
+  private stepOf(event: KeyboardEvent): -1 | 0 | 1 {
+    if (!event.shiftKey || this.port.mode() !== 'multiple') {
+      return 0;
+    }
+    switch (event.key) {
+      case 'ArrowUp':
+        return -1;
+      case 'ArrowDown':
+        return 1;
+      default:
+        return 0;
+    }
+  }
+}
+
+function isSelectAll(event: KeyboardEvent): boolean {
+  return isCtrlOrMeta(event) && !event.shiftKey && event.key.toLowerCase() === 'a';
+}
+
+/** The click ends a selection of text that started in the cell. */
+function hasMarkedText(cell: HTMLElement): boolean {
+  const selection = cell.ownerDocument.getSelection();
+  return !!selection && !selection.isCollapsed && cell.contains(selection.anchorNode);
+}

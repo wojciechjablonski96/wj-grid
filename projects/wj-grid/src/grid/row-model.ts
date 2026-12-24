@@ -242,6 +242,14 @@ export class RowModel<T> {
   /** The key of each displayed row, in displayed order. */
   readonly keys = computed(() => this.items().map((row) => this.inputs.rowKey(row)));
 
+  /** The keys of the view rows, on every page, for the selection (#275); read only on demand. */
+  readonly viewKeys = computed(() => this.viewRows().map((row) => this.inputs.rowKey(row)));
+
+  /** The keys of every row, whatever the filters (#275); read only on demand. */
+  readonly allKeys = computed<ReadonlySet<unknown>>(
+    () => new Set(this.source().map((row) => this.inputs.rowKey(row))),
+  );
+
   /** The rows pinned at the top, none while there are no data rows (#270, D2). */
   private readonly topItems = computed(() =>
     this.items().length === 0 ? [] : unwrap(this.inputs.pinnedTopRows()),

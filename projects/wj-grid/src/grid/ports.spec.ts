@@ -10,6 +10,7 @@ import type { MoveModePort } from '../core/contracts/move-mode-port';
 import type { PinningPort } from '../core/contracts/pinning-port';
 import type { QuickFilterPort, QuickFilteringPort } from '../core/contracts/quick-filter-port';
 import type { ResizingPort } from '../core/contracts/resizing-port';
+import type { RowSelectionPort } from '../core/contracts/row-selection-port';
 import type { SortControlPort } from '../core/contracts/sort-control-port';
 import type { SortingPort } from '../core/contracts/sorting-port';
 import type { TooltipPort } from '../core/contracts/tooltip-port';
@@ -40,6 +41,10 @@ describe('ports (ADR-0007: only the owner writes its state)', () => {
   it('QuickFilterPort and QuickFilteringPort hold no writable signal', () => {
     expectTypeOf<QuickFilterPort>().toExtend<NoWritable<QuickFilterPort>>();
     expectTypeOf<QuickFilteringPort>().toExtend<NoWritable<QuickFilteringPort>>();
+  });
+
+  it('RowSelectionPort holds no writable signal', () => {
+    expectTypeOf<RowSelectionPort>().toExtend<NoWritable<RowSelectionPort>>();
   });
 
   it('TooltipPort holds no writable signal', () => {

@@ -1,0 +1,33 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// Selected rows (#275). After wj-grid.scss: a selected row keeps its tint over stripes and hover.
+@layer wj-grid {
+  .sizer .row.row[aria-selected='true'] {
+    --wj-grid-row-tint-internal: #{tokens.$row-selected-background};
+
+    background: var(--wj-grid-row-tint-internal);
+  }
+
+  // The bar that says it without colour. It takes no room, and stays when the columns scroll,
+  // above the stuck cells.
+  .sizer .row[aria-selected='true']::before {
+    content: '';
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 2;
+    flex: 0 0 0.25rem;
+    margin-inline-end: -0.25rem;
+    background: tokens.$row-selected-marker-color;
+    pointer-events: none;
+
+    @include a11y.forced-colors {
+      background: Highlight;
+    }
+  }
+
+  // The focus ring beside the bar, not under it.
+  .sizer .row[aria-selected='true'] > :is(.cell, .card):first-child:focus-visible {
+    outline-offset: -0.375rem;
+  }
+}
