@@ -11,7 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { WjGrid, WjGridColumn, WjGridSortKey } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn, WjGridFilters, WjGridSortKey } from '@wojciechjablonski/grid';
 
 import { BenchWindowApi } from './bench-window-api';
 import { FrameStats, GridMeasure, MeasureRow, MeasureSizing } from './grid-measure';
@@ -32,7 +32,8 @@ const ALWAYS_CARDS = 1000;
 /** Warm-up run first, then the runs the median is taken from. */
 const MEDIAN_RUNS = 6;
 
-type Measurement = 'scroll' | 'sort' | 'drag' | 'columns' | 'alignment' | 'sideways' | 'switch';
+type Measurement =
+  'scroll' | 'sort' | 'filter' | 'drag' | 'columns' | 'alignment' | 'sideways' | 'switch';
 type DataSet = ReturnType<GridMeasure['generate']>;
 
 const ms = (value: number): string => value.toFixed(1);
@@ -85,6 +86,7 @@ export class Bench {
   }[] = [
     { id: 'scroll', label: 'Measure' },
     { id: 'sort', label: 'Measure sorting' },
+    { id: 'filter', label: 'Measure filtering' },
     { id: 'drag', label: 'Measure dragging', tableOnly: true },
     { id: 'columns', label: 'Measure move and hide' },
     { id: 'alignment', label: 'Measure column geometry', tableOnly: true },
@@ -111,6 +113,7 @@ export class Bench {
   protected readonly columns = signal<readonly WjGridColumn<MeasureRow>[]>([]);
   protected readonly rows = signal<readonly MeasureRow[]>([]);
   protected readonly sort = signal<readonly WjGridSortKey[]>([]);
+  protected readonly filters = signal<WjGridFilters>({});
   protected readonly order = signal<readonly string[]>([]);
   protected readonly visibility = signal<Readonly<Record<string, boolean>>>({});
   protected readonly topRows = computed(() => this.pinnedRow(-1));
@@ -126,6 +129,7 @@ export class Bench {
   private readonly runs: Record<Measurement, () => Promise<string>> = {
     scroll: () => this.measureScroll(),
     sort: () => this.measureSort(),
+    filter: () => this.measureFilter(),
     drag: () => this.measureDrag(),
     columns: () => this.measureColumns(),
     alignment: () => this.measureAlignment(),
@@ -280,6 +284,34 @@ export class Bench {
     return this.medianTime(
       () => this.sort.set([{ columnId, direction: run++ % 2 ? 'desc' : 'asc' }]),
       () => this.sort.set([]),
+    );
+  }
+
+  /**
+   * Filtering (#272): from setting a condition on a text column to the next frame, on the rows as
+   * they are and sorted by that column, which a filter must not sort again. Target: under 200 ms
+   * for 100,000 rows (docs/designs/wj-grid-272-column-filters.md).
+   */
+  private async measureFilter(): Promise<string> {
+    const data = await this.showData();
+    this.columns.set(data.columns.map((c) => (c.id === 'c0' ? { ...c, filterable: true } : c)));
+    const unsorted = await this.filterTime('c0');
+    this.sort.set([{ columnId: 'c0', direction: 'asc' }]);
+    const sorted = await this.filterTime('c0');
+    this.sort.set([]);
+    this.columns.set(data.columns);
+    return `Filter to next frame (median of 5): text ${unsorted} ms · sorted rows ${sorted} ms`;
+  }
+
+  /** Filters by another digit each time, so every run does the work. */
+  private filterTime(columnId: string): Promise<string> {
+    let run = 0;
+    return this.medianTime(
+      () =>
+        this.filters.set({
+          [columnId]: { conditions: [{ operator: 'contains', value: String(run++ % 10) }] },
+        }),
+      () => this.filters.set({}),
     );
   }
 

@@ -1,6 +1,9 @@
 import type { WjGridPin } from '../model/wj-grid-column';
+import type { WjGridFilters } from '../model/wj-grid-filter';
 import type { WjGridSortKey } from '../model/wj-grid-sort';
 import type { WjGridState } from '../model/wj-grid-state';
+import { isPlainObject } from './plain-object';
+import { sanitizeFilters } from './sanitize-filters';
 
 /** A state with what had the right shape, and the paths of what was dropped. */
 export interface SanitizedState {
@@ -33,6 +36,7 @@ export function sanitizeState(value: unknown): SanitizedState {
     }
   };
   keep('sort', (raw, path) => sortKeys(raw, path, dropped));
+  keep('filters', (raw, path) => filtersOf(raw, path, dropped));
   keep('order', (raw, path) => uniqueStrings(raw, path, dropped));
   keep('widths', (raw, path) => recordOf(raw, path, dropped, isWidth));
   keep('visibility', (raw, path) => recordOf(raw, path, dropped, isBoolean));
@@ -62,6 +66,10 @@ function sortKeys(raw: unknown, path: string, dropped: string[]): WjGridSortKey[
     }
   });
   return keys;
+}
+
+function filtersOf(raw: unknown, path: string, dropped: string[]): WjGridFilters | null {
+  return isPlainObject(raw) ? sanitizeFilters(raw, path, dropped) : null;
 }
 
 /** The strings of `raw`, the first of each. */
@@ -99,10 +107,6 @@ function recordOf<V>(
     }
   }
   return record;
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isBoolean(value: unknown): boolean {

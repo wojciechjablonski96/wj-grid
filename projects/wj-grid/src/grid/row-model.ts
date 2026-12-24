@@ -1,14 +1,18 @@
 import { Signal, computed, isSignal } from '@angular/core';
 import { domIdPart } from '../core/logic/dom-id';
+import { type RowTest, effectiveFilter, filterRows, filterTest } from '../core/logic/filter-rows';
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
+import { sanitizeFilters } from '../core/logic/sanitize-filters';
 import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
+import { textFold } from '../core/logic/text-fold';
 import { TextOrder, textOrder } from '../core/logic/text-order';
 import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
+import type { WjGridColumnFilter, WjGridFilters } from '../core/model/wj-grid-filter';
 import type { RowRange } from '../core/contracts/pager-port';
 import type { PinnedRowEntry } from './pinned-row-entry';
 
@@ -47,7 +51,31 @@ function sortSignature(keys: readonly WjGridSortKey[]): string {
   return keys.map((key) => `${key.columnId}:${key.direction}`).join(KEY_SEPARATOR);
 }
 
-/** What {@link RowModel} reads: inputs, the sort and the columns. */
+/** What takes effect of the filters, by the ids of their columns, hidden ones included. */
+function effectiveFilters<T>(
+  columns: readonly WjGridColumn<T>[],
+  filters: WjGridFilters,
+  fold: (text: string) => string,
+): (readonly [string, WjGridColumnFilter])[] {
+  // The app may bind what it read from storage: a filter of the wrong shape would throw.
+  const wellFormed = sanitizeFilters(filters);
+  const effective: (readonly [string, WjGridColumnFilter])[] = [];
+  for (const { id, type, filterable } of columns) {
+    const isFiltered = filterable && Object.hasOwn(wellFormed, id);
+    const filter = isFiltered ? effectiveFilter(wellFormed[id], type ?? 'text', fold) : null;
+    if (filter) {
+      effective.push([id, filter]);
+    }
+  }
+  return effective;
+}
+
+/** Whether two values of plain data hold the same. */
+function sameData(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** What {@link RowModel} reads: inputs, the sort, the filters and the columns. */
 export interface RowModelInputs<T> {
   readonly rows: Signal<readonly T[] | Signal<readonly T[]>>;
   /** The rows pinned at the top, below the header (#270). */
@@ -57,6 +85,7 @@ export interface RowModelInputs<T> {
   /** A row's identity: its `rowId`, else the row itself. */
   readonly rowKey: (row: T) => unknown;
   readonly sort: Signal<readonly WjGridSortKey[]>;
+  readonly filters: Signal<WjGridFilters>;
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   readonly sortableIds: Signal<ReadonlySet<string>>;
   readonly intl: WjGridIntl;
@@ -65,10 +94,10 @@ export interface RowModelInputs<T> {
 }
 
 /**
- * The rows as the grid shows them: the data rows sorted by the effective keys and cut to the
- * pager's range, the pinned rows in input order, each with its key; where the data rows sit is
+ * The rows as the grid shows them: the data rows sorted by the effective keys, filtered (#272)
+ * and cut to the pager's range, the pinned rows in input order, each with its key; where the data rows sit is
  * `RowLayout`'s. It reads the `sort`
- * model and never writes it (`GridSorting` does).
+ * model and never writes it (`GridSorting` does), nor `filters`.
  */
 export class RowModel<T> {
   /** The rows in input order. */
@@ -102,8 +131,8 @@ export class RowModel<T> {
     ),
   );
 
-  /** The view rows: sorted by the effective keys, else the input itself (#269). */
-  readonly viewRows = computed(() => {
+  /** The rows sorted by the effective keys, else the input itself. */
+  private readonly sortedRows = computed(() => {
     const rows = this.source();
     const keys = this.sortKeys();
     if (keys.length === 0) {
@@ -115,6 +144,36 @@ export class RowModel<T> {
       keys.map((key) => ({ column: columns.get(key.columnId)!, direction: key.direction })),
     );
   });
+
+  /** One text folding per locale: a text filter matches as the reader's language does. */
+  private readonly textFold = computed(() => textFold(this.inputs.intl.locale()));
+
+  /** What takes effect of the filters (#272, D3), by value: equal filters do not run again. */
+  private readonly columnFilters = computed(
+    () => effectiveFilters(this.inputs.columns(), this.inputs.filters(), this.textFold()),
+    { equal: sameData },
+  );
+
+  /** The test of each filter that takes effect. */
+  private readonly filterTests = computed(() => {
+    const filters = this.columnFilters();
+    if (filters.length === 0) {
+      return [];
+    }
+    const columns = new Map(this.inputs.columns().map((column) => [column.id, column]));
+    return filters.map(([id, filter]) => this.testOf(columns.get(id)!, filter));
+  });
+
+  /**
+   * The view rows: sorted, then filtered, so a filter that changes keeps the sorted list (#272,
+   * D8); the sorted list itself without filters (#269).
+   */
+  readonly viewRows = computed(() => filterRows(this.sortedRows(), this.filterTests()));
+
+  /** Whether there are rows but the filters leave none. */
+  readonly areAllFilteredOut = computed(
+    () => this.source().length > 0 && this.viewRows().length === 0,
+  );
 
   /** The number of view rows, before the range applies (#269). */
   readonly rowCount = computed(() => this.viewRows().length);
@@ -194,6 +253,12 @@ export class RowModel<T> {
     private readonly inputs: RowModelInputs<T>,
     private readonly idPrefix: string,
   ) {}
+
+  private testOf(column: WjGridColumn<T>, filter: WjGridColumnFilter): RowTest<T> {
+    const { intl } = this.inputs;
+    const { value, text } = resolveColumn(column, intl.locale(), intl.texts());
+    return filterTest(filter, { column, value, text, fold: this.textFold() });
+  }
 
   private entriesOf(section: RowSection, items: readonly T[]): PinnedRowEntry<T>[] {
     const counts = this.counts();

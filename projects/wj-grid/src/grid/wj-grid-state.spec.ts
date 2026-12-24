@@ -118,6 +118,7 @@ describe('WjGrid state: stateChange', () => {
     expect(host.changes).toHaveLength(1);
     expect(host.changes[0]).toEqual({
       sort: [AGE_ASC],
+      filters: {},
       widths: {},
       order: [],
       visibility: {},
@@ -152,6 +153,7 @@ describe('WjGrid state: getState and setState (CUJ 2)', () => {
     await setUp((h) => h.sort.set([AGE_ASC]));
     expect(host.api!.getState()).toEqual({
       sort: [AGE_ASC],
+      filters: {},
       widths: {},
       order: [],
       visibility: {},
@@ -233,6 +235,7 @@ describe('WjGrid state: broken saved data (CUJ 4)', () => {
     await setUp((h) =>
       h.initialState.set({
         sort: [AGE_ASC],
+        filters: {},
         widths: { name: '12', age: 6 },
         pinning: { age: 'left' },
       } as unknown as WjGridState),

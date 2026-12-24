@@ -1,3 +1,4 @@
+import { isBlank, isOrderedNumber } from './blank';
 import { toDate } from './to-date';
 import { WjGridColumn, WjGridColumnType } from '../model/wj-grid-column';
 import { WjGridSortDirection } from '../model/wj-grid-sort';
@@ -28,10 +29,6 @@ interface ColumnKeys<T> {
 export interface SortSpec<T> {
   readonly column: SortColumn<T>;
   readonly direction: WjGridSortDirection;
-}
-
-function isBlank(value: unknown): boolean {
-  return value === null || value === undefined || value === '';
 }
 
 function compareOrdered(a: unknown, b: unknown): number {
@@ -89,7 +86,7 @@ function numberKeyOf<T>(value: (row: T) => unknown): SortColumn<T> {
   return {
     keyOf: (row) => {
       const v = value(row);
-      return typeof v === 'bigint' || (typeof v === 'number' && !Number.isNaN(v)) ? v : EMPTY;
+      return isOrderedNumber(v) ? v : EMPTY;
     },
     compare: compareOrdered,
   };

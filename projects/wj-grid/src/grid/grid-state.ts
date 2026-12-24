@@ -3,15 +3,17 @@ import { sanitizeState } from '../core/logic/grid-state';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import type { ColumnModels } from './column-model';
 
-/** The six two-way models a {@link WjGridState} composes. */
+/** The seven two-way models a {@link WjGridState} composes. */
 export interface StateModels extends Omit<ColumnModels, 'written'> {
   readonly sort: WritableSignal<NonNullable<WjGridState['sort']>>;
+  readonly filters: WritableSignal<NonNullable<WjGridState['filters']>>;
 }
 
 type Field = keyof StateModels;
 
 const FIELDS: readonly Field[] = [
   'sort',
+  'filters',
   'widths',
   'order',
   'visibility',
@@ -20,7 +22,7 @@ const FIELDS: readonly Field[] = [
 ];
 
 /**
- * The grid's state as one object (#266): reads the six models, restores them, and emits once per
+ * The grid's state as one object (#266): reads the seven models, restores them, and emits once per
  * user action. `ColumnModel` and `GridSorting` call {@link written} after each write; a restore
  * writes the models itself, so it never emits.
  */
@@ -37,6 +39,7 @@ export class GridState {
   read(): WjGridState {
     return {
       sort: this.models.sort(),
+      filters: this.models.filters(),
       widths: this.models.widths(),
       order: this.models.order(),
       visibility: this.models.visibility(),

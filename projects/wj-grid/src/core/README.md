@@ -10,10 +10,10 @@ here knows about a feature or about `WjGrid`.
 
 - `model/`: the public types (`WjGridColumn`, `WjGridColumnGroup`, `WjGridApi`, `WjGridSortKey`,
   `WjGridPaginatorMode`, and `WjGridLayout` and `WjGridCardContext`, #328)
-  and the sort helpers.
+  the filters (`wj-grid-filter.ts`, #272) and the sort helpers.
 - `i18n/`: `WjGridIntl` and the text sets.
 - `logic/`: pure functions (order, column widths, pin layout, the header plan of column groups
-  and the keys on a group cell, resize maths, navigation, sorting, visible range,
+  and the keys on a group cell, resize maths, navigation, sorting, filtering, visible range,
   dates, placement, `clamp`, `wrapIndex`, widget parking), the key-modifier predicates every
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
   share (`mode-keys.ts`) and `capturePointer`.

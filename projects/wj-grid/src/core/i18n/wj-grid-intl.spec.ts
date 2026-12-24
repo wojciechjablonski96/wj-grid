@@ -51,10 +51,11 @@ describe('text sets', () => {
   }
 
   it('names the cell shown in place of the cards (#328, D8)', () => {
-    const { rowsLoading, noRows, rowsFailed } = WJ_GRID_EN.texts;
-    expect([rowsLoading, noRows, rowsFailed]).toEqual([
+    const { rowsLoading, noRows, noMatchingRows, rowsFailed } = WJ_GRID_EN.texts;
+    expect([rowsLoading, noRows, noMatchingRows, rowsFailed]).toEqual([
       'Loading',
       'No rows',
+      'No rows match the filters',
       'Could not load the rows',
     ]);
     expect(WJ_GRID_IT.texts.noRows).toBe('Nessuna riga');

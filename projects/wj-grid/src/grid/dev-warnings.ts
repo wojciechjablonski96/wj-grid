@@ -2,12 +2,15 @@ import { Signal, afterNextRender, afterRenderEffect, effect, isDevMode } from '@
 import { PlannedGroup, chainOf } from '../core/logic/column-groups';
 import { MoveGroups, isArranged } from '../core/logic/column-moves';
 import { duplicateIds } from '../core/logic/column-order';
+import { conditionFit } from '../core/logic/filter-rows';
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { repeatsHeader } from '../core/logic/header-description';
 import { usableWidth } from '../core/logic/resize-width';
+import { sanitizeFilters } from '../core/logic/sanitize-filters';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import type { GroupRowCell } from './grid-view';
 import { RowMinHeight, givenHeight } from './row-layout';
@@ -25,6 +28,8 @@ export const GROW_WITH_ROWS_LIMIT = 1000;
 export interface DevWarningInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
+  /** The `filters` model (#272). */
+  readonly filters: Signal<WjGridFilters>;
   readonly order: Signal<readonly string[]>;
   readonly widths: Signal<Readonly<Record<string, number>>>;
   readonly ariaLabel: Signal<string | undefined>;
@@ -58,7 +63,8 @@ export interface DevWarningInputs<T> {
  * cannot draw, a `showWhen` it ignores, a kept group the declared columns split, a header
  * description that repeats the header, a group label that holds a focusable element, a changed
  * `initialState`, a `rowMinHeight` value replaced by the base height, a grid that grows with
- * more rows than it draws quickly, a `cardBelow` it cannot use, no accessible name.
+ * more rows than it draws quickly, a `cardBelow` it cannot use, a filter it cannot apply, no
+ * accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -83,6 +89,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfReplacedRowHeights(inputs, warnOnce);
   warnOfManyGrownRows(inputs, warnOnce);
   warnOfBadCardBelow(inputs, warnOnce);
+  warnOfBadFilters(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -190,6 +197,41 @@ function warnOfBadCardBelow<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce):
       );
     }
   });
+}
+
+/** A filter the grid ignores for good; one that is only unfinished is no mistake (#272, D3). */
+function warnOfBadFilters<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    for (const problem of filterProblems(inputs.columns(), sanitizeFilters(inputs.filters()))) {
+      warnOnce(problem.key, problem.message);
+    }
+  });
+}
+
+/** Each filter of a column that is not filterable, and each condition not for its column. */
+export function filterProblems<T>(
+  columns: readonly WjGridColumn<T>[],
+  filters: WjGridFilters,
+): readonly Warning[] {
+  return columns
+    .filter((column) => Object.hasOwn(filters, column.id))
+    .flatMap((column) => {
+      if (!column.filterable) {
+        return [
+          {
+            key: `filter:${column.id}`,
+            message: `wj-grid: column "${column.id}" has a filter but is not filterable; the filter is ignored.`,
+          },
+        ];
+      }
+      const type = column.type ?? 'text';
+      return (filters[column.id].conditions ?? [])
+        .filter((condition) => conditionFit(condition, type, (text) => text) === 'wrong')
+        .map(({ operator }) => ({
+          key: `filter:${column.id}:${operator}`,
+          message: `wj-grid: the "${operator}" condition on the ${type} column "${column.id}" does not fit it; it is ignored.`,
+        }));
+    });
 }
 
 function warnOfRepeatedOrder<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {

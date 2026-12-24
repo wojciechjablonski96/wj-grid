@@ -41,6 +41,7 @@ import { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridLayout } from '../core/model/wj-grid-card';
 import { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import { WjGridSortKey } from '../core/model/wj-grid-sort';
@@ -296,6 +297,17 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly sort = model<readonly WjGridSortKey[]>([]);
 
   /**
+   * The filters, by column id; two-way (`[(filters)]`). A row is shown when it passes the filter of
+   * every `filterable` column, hidden ones included. An entry of another column, and a condition
+   * that is not finished or does not fit the column's type, are kept and have no effect. The
+   * paginator counts the rows that pass; pinned rows are not filtered. A write by the app is not
+   * announced and stays on the page shown.
+   *
+   * @example `{ name: { conditions: [{ operator: 'contains', value: 'ann' }] } }`
+   */
+  readonly filters = model<WjGridFilters>({});
+
+  /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
    * column's `width`, `flex`, `minWidth` and `maxWidth` and is shown clamped to the column's
    * bounds; the grid never writes the clamped value back. Entries of hidden or unknown columns,
@@ -445,10 +457,11 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The height of a row of the density, in rem; the header row's too, at least (#268). */
   protected readonly baseRowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
-  /** The six models as one state (#266): read, restored, and `stateChange` after user writes. */
+  /** The seven models as one state (#266): read, restored, and `stateChange` after user writes. */
   private readonly gridState = new GridState(
     {
       sort: this.sort,
+      filters: this.filters,
       widths: this.widths,
       order: this.order,
       visibility: this.visibility,
@@ -543,6 +556,7 @@ export class WjGrid<T = unknown> implements OnInit {
       pinnedBottomRows: this.pinnedBottomRows,
       rowKey: (row) => this.rowKey(row),
       sort: this.sort,
+      filters: this.filters,
       columns: this.columns,
       sortableIds: this.columnModel.sortableIds,
       intl: this.intl,
@@ -662,7 +676,7 @@ export class WjGrid<T = unknown> implements OnInit {
       case 'loading':
         return texts.rowsLoading;
       default:
-        return texts.noRows;
+        return this.rowModel.areAllFilteredOut() ? texts.noMatchingRows : texts.noRows;
     }
   });
 
@@ -1054,6 +1068,7 @@ export class WjGrid<T = unknown> implements OnInit {
     // Dev warnings: inputs a developer should fix.
     if (isDevMode()) {
       warnInDevMode({
+        filters: this.filters,
         columns: this.columns,
         columnGroups: this.columnGroups,
         order: this.order,

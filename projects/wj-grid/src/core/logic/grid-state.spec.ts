@@ -4,6 +4,7 @@ describe('sanitizeState (#266, D6)', () => {
   it('keeps a well-formed state as it is', () => {
     const state = {
       sort: [{ columnId: 'name', direction: 'asc' as const }],
+      filters: { name: { values: ['Ann', null] } },
       widths: { name: 12 },
       order: ['name', 'age'],
       visibility: { age: false },
@@ -79,6 +80,70 @@ describe('sanitizeState (#266, D6)', () => {
   });
 
   it('ignores members it does not know', () => {
-    expect(sanitizeState({ filters: [], version: 2 })).toEqual({ state: {}, dropped: [] });
+    expect(sanitizeState({ grouping: [], version: 2 })).toEqual({ state: {}, dropped: [] });
+  });
+
+  describe('filters (#272, D10)', () => {
+    const filtersOf = (filters: unknown): unknown => sanitizeState({ filters }).state.filters;
+
+    it('keeps conditions, a join, and an empty set, which matches no row', () => {
+      const filters = {
+        name: {
+          conditions: [{ operator: 'contains', value: 'a' }, { operator: 'blank' }],
+          join: 'or',
+        },
+        age: { conditions: [{ operator: 'between', value: 1, to: 5 }] },
+        role: { values: [] },
+      };
+      expect(sanitizeState({ filters })).toEqual({ state: { filters }, dropped: [] });
+    });
+
+    it('drops a wrong condition, key or join alone, and names each', () => {
+      const filters = {
+        name: {
+          conditions: [{ operator: 'like', value: 'a' }, { operator: 'blank' }],
+          join: 'xor',
+        },
+        age: {
+          conditions: [
+            { operator: 'equals', value: NaN },
+            { operator: 'between', value: 1 },
+            { operator: 'equals', value: 1 },
+          ],
+        },
+        role: { values: ['LEAD', 42] },
+      };
+      expect(sanitizeState({ filters })).toEqual({
+        state: {
+          filters: {
+            name: { conditions: [{ operator: 'blank' }] },
+            age: { conditions: [{ operator: 'equals', value: 1 }] },
+            role: { values: ['LEAD'] },
+          },
+        },
+        dropped: [
+          'filters.name.conditions.0',
+          'filters.name.join',
+          'filters.age.conditions.0',
+          'filters.age.conditions.1',
+          'filters.role.values.1',
+        ],
+      });
+    });
+
+    it('drops an entry with nothing right in it, or with both kinds of filter', () => {
+      const blank = { operator: 'blank' };
+      expect(
+        filtersOf({
+          a: { values: [42] },
+          b: { conditions: ['blank'] },
+          c: { values: ['x'], conditions: [blank] },
+          d: 'x',
+          e: {},
+          f: { conditions: [blank] },
+        }),
+      ).toEqual({ f: { conditions: [blank] } });
+      expect(filtersOf(['name'])).toBeUndefined();
+    });
   });
 });

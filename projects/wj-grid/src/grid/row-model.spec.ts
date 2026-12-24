@@ -37,6 +37,7 @@ function setUp(rows: readonly Row[] | Signal<readonly Row[]> = ROWS) {
       pinnedBottomRows: bottom,
       rowKey: (row) => row.id,
       sort,
+      filters: signal({}),
       columns: signal(COLUMNS),
       sortableIds,
       intl: TestBed.inject(WjGridIntl),

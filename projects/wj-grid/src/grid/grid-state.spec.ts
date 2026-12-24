@@ -7,6 +7,7 @@ import { GridState, StateModels } from './grid-state';
 function models(): StateModels {
   return {
     sort: signal([]),
+    filters: signal({}),
     widths: signal({}),
     order: signal([]),
     visibility: signal({}),
@@ -38,6 +39,7 @@ describe('GridState', () => {
     m.widths.set({ a: 100 });
     expect(state.read()).toEqual({
       sort: [],
+      filters: {},
       widths: { a: 100 },
       order: [],
       visibility: {},

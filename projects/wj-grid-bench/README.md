@@ -31,6 +31,8 @@ From `client/`:
   measurement, shows its result on the page and logs it to the console:
   - **Measure**: time to the settled render of the rows, and the frames while scrolling down for 4 s;
   - **Measure sorting**: time from a sort to the settled render, on text, number and accented columns, median of 5;
+  - **Measure filtering**: time from a condition on a text column to the settled render, on unsorted
+    and sorted rows, median of 5 (#272);
   - **Measure dragging**: the frames while dragging a column's resize handle;
   - **Measure move and hide**: time to the settled render after moving and hiding a column, through
     `columns` and through `order` and `visibility`, median of 5;

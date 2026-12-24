@@ -42,6 +42,7 @@ function inputsWith(
   return {
     columns: signal([NAME]),
     columnGroups: signal([]),
+    filters: signal({}),
     order: signal([]),
     widths,
     ariaLabel: signal('People'),

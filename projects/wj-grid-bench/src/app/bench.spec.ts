@@ -90,7 +90,7 @@ describe('Bench', () => {
       '100 columns',
       'Phone width',
     ]);
-    expect(page.querySelectorAll('button').length).toBe(7);
+    expect(page.querySelectorAll('button').length).toBe(8);
     expect(page.querySelector('wj-grid')).not.toBeNull();
   });
 
@@ -111,6 +111,12 @@ describe('Bench', () => {
     const result = await measure('Measure sorting', 'sort');
     expect(result).toMatch(/text [\d.]+ ms · number [\d.]+ ms · accented text [\d.]+ ms$/);
     expect(page.querySelector('[aria-sort="ascending"], [aria-sort="descending"]')).toBeNull();
+  });
+
+  it('measures filtering and leaves every row', async () => {
+    const result = await measure('Measure filtering', 'filter');
+    expect(result).toMatch(/text [\d.]+ ms · sorted rows [\d.]+ ms$/);
+    expect(page.querySelector('[role=grid]')?.getAttribute('aria-rowcount')).toBe('21');
   });
 
   it('measures dragging the first column', async () => {

@@ -79,8 +79,9 @@ export interface WjGridCellContext<T> {
  *   `const { width, ...flexible } = MONEY`. (`width: undefined` does the same, but does not
  *   compile under `exactOptionalPropertyTypes`.)
  * - Safe as grid-wide defaults: keys that mean the same on every column (`sortable`,
- *   `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`, `headerCellClass`). Not safe: keys that depend on a
- *   column's data or `type` (`field`, `value`, `format`, `compare`, `align`, `width`,
+ *   `filterable`, `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`, `headerCellClass`). Not
+ *   safe: keys that depend on a column's data or `type` (`field`, `value`, `format`, `compare`,
+ *   `valueKey`, `align`, `width`,
  *   `rowHeader`, `hideBelow`, `visible`, `pinned`, `columnGroup`, `showWhen`,
  *   `headerDescription`, `wrap`). A grid-wide `sortable: true`
  *   also reaches columns with no `field` or `value`: turn it off there. `hideable` has no effect on the always-shown
@@ -225,6 +226,19 @@ export interface WjGridColumn<T> {
    * order of the rows input.
    */
   readonly compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
+  /**
+   * Whether the grid's `filters` apply to the column. A `text` column filters by its text, as
+   * shown, whatever the case and the accents; the other types by their value. The text is read
+   * for every row, not only for those in view. Off by default.
+   */
+  readonly filterable?: boolean;
+  /**
+   * The text that stands for a value of the column in a filter by a set of values. Give it when
+   * the values are objects, or the saved filter would hold the text shown, which changes with the
+   * language. Blank values (`null`, `undefined`, `''`) never reach it. By default a date gives its
+   * day (`YYYY-MM-DD`) and a string, number or boolean itself.
+   */
+  readonly valueKey?: (value: unknown, row: T) => string;
   /**
    * The id of the column's innermost group, among the grid's `columnGroups`: its header spans
    * the column, and the group's parents stack above it. Moving the column never changes its

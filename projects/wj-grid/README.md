@@ -55,7 +55,8 @@ export class People {
   then has a toggle and `aria-expanded`, starts closed, and opens with Enter on its header or a
   click on the toggle. It must show a column in both states, or it does not collapse.
 - Two-way models, which the grid writes once per finished user action: `sort`, `widths`,
-  `order`, `visibility`, `pinning`, `openColumnGroups`. Bind them to keep the state, for example in storage.
+  `order`, `visibility`, `pinning`, `openColumnGroups`; and `filters`, which only the app writes
+  for now. Bind them to keep the state, for example in storage.
 - Output: `apiReady` gives a `WjGridApi`.
 - Pagination: put a `wj-grid-paginator` next to the grid and bind it with a template reference:
   `<wj-grid #grid … growWithRows />` then
@@ -70,6 +71,37 @@ export class People {
   every text of `WjGridTexts`, so also those a new version adds, such as `sortBy` and `sortOption`.
 - Theme: set the `--wj-grid-*` properties, or import `theme/material.scss` in an app that uses
   Material 3.
+
+### Filters
+
+Declare the columns `filterable` and bind `filters`, by column id. The grid draws no control yet:
+the app writes the model.
+
+```ts
+readonly filters = signal<WjGridFilters>({
+  name: { conditions: [{ operator: 'contains', value: 'ann' }] },
+  born: { conditions: [{ operator: 'between', value: '1980-01-01', to: '1989-12-31' }] },
+  role: { values: ['LEAD', null] },
+});
+```
+
+- A row shows when it passes the filter of every column. The conditions of one column all have to
+  match; `join: 'or'` makes one enough.
+- `text` columns compare the text shown (`contains`, `notContains`, `startsWith`, `endsWith`,
+  `equals`, `notEquals`), whatever the case and the accents, by the rules of the grid's language.
+  `number` and `date` columns compare the value (`equals`, `notEquals`, `lessThan`, `atMost`,
+  `greaterThan`, `atLeast`, `between`); a day is `YYYY-MM-DD`, in local time. Every type has
+  `blank` and `notBlank`.
+- `values` keeps the rows with one of those keys, `null` for a blank value; a boolean column filters
+  by `'true'` and `'false'`. The key is the value as a string, or the day of a date. Give a column
+  of objects a `valueKey`, so a saved filter does not depend on the language.
+- A condition with nothing to compare with yet has no effect, so a half-typed filter leaves the rows
+  as they are.
+- The paginator counts the rows that pass. A filter the app writes stays on the page shown: write
+  `pageIndex` 0 too when it should go back to the first.
+- With no row left the grid shows your `wjGridEmpty` content, as with no data: read `filters` there
+  to say which one it is.
+- Pinned rows are not filtered: compute totals from the rows you want in them.
 
 ### Card layout
 

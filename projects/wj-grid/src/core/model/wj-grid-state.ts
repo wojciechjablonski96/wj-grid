@@ -1,4 +1,5 @@
 import type { WjGridPin } from './wj-grid-column';
+import type { WjGridFilters } from './wj-grid-filter';
 import type { WjGridSortKey } from './wj-grid-sort';
 
 /**
@@ -31,6 +32,8 @@ import type { WjGridSortKey } from './wj-grid-sort';
 export interface WjGridState {
   /** The grid's `sort`. */
   readonly sort?: readonly WjGridSortKey[];
+  /** The grid's `filters`. */
+  readonly filters?: WjGridFilters;
   /** The grid's `widths`, in rem. */
   readonly widths?: Readonly<Record<string, number>>;
   /** The grid's `order`. */

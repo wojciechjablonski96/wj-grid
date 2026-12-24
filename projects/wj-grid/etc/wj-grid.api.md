@@ -70,6 +70,7 @@ export class WjGrid<T = unknown> implements OnInit {
   // (undocumented)
   protected readonly drag: ColumnDrag<T>;
   readonly error: InputSignalWithTransform<boolean, unknown>;
+  readonly filters: ModelSignal<Readonly<Record<string, WjGridColumnFilter>>>;
   // (undocumented)
   protected readonly focus: GridFocus<T>;
   protected readonly gridId: string;
@@ -212,6 +213,11 @@ export class WjGrid<T = unknown> implements OnInit {
         required: false;
         isSignal: true;
       };
+      filters: {
+        alias: 'filters';
+        required: false;
+        isSignal: true;
+      };
       widths: {
         alias: 'widths';
         required: false;
@@ -275,6 +281,7 @@ export class WjGrid<T = unknown> implements OnInit {
     },
     {
       sort: 'sortChange';
+      filters: 'filtersChange';
       widths: 'widthsChange';
       order: 'orderChange';
       visibility: 'visibilityChange';
@@ -356,6 +363,7 @@ export interface WjGridColumn<T> {
   readonly columnGroup?: string;
   readonly compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
   readonly field?: keyof T & string;
+  readonly filterable?: boolean;
   readonly flex?: number;
   readonly format?: (value: unknown, row: T) => string;
   readonly header: string;
@@ -373,10 +381,14 @@ export interface WjGridColumn<T> {
   readonly sortable?: boolean;
   readonly type?: WjGridColumnType;
   readonly value?: (row: T) => unknown;
+  readonly valueKey?: (value: unknown, row: T) => string;
   readonly visible?: boolean;
   readonly width?: number;
   readonly wrap?: boolean;
 }
+
+// @public
+export type WjGridColumnFilter = WjGridConditionFilter | WjGridValueFilter;
 
 // @public
 export interface WjGridColumnGroup {
@@ -401,7 +413,37 @@ export interface WjGridColumnGroupLabelContext {
 export type WjGridColumnType = 'text' | 'number' | 'date' | 'boolean';
 
 // @public
+export interface WjGridConditionFilter {
+  readonly conditions: readonly WjGridFilterCondition[];
+  readonly join?: 'and' | 'or';
+  // (undocumented)
+  readonly values?: never;
+}
+
+// @public
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
+
+// @public
+export type WjGridFilterCondition =
+  | {
+      readonly operator: WjGridTextOperator;
+      readonly value: string;
+    }
+  | {
+      readonly operator: WjGridOrderOperator;
+      readonly value: number | string;
+    }
+  | {
+      readonly operator: 'between';
+      readonly value: number | string;
+      readonly to: number | string;
+    }
+  | {
+      readonly operator: 'blank' | 'notBlank';
+    };
+
+// @public
+export type WjGridFilters = Readonly<Record<string, WjGridColumnFilter>>;
 
 // @public
 export class WjGridIntl {
@@ -416,6 +458,10 @@ export class WjGridIntl {
 
 // @public
 export type WjGridLayout = 'table' | 'cards';
+
+// @public
+export type WjGridOrderOperator =
+  'equals' | 'notEquals' | 'lessThan' | 'atMost' | 'greaterThan' | 'atLeast';
 
 // @public
 export class WjGridPaginator implements OnChanges, OnDestroy {
@@ -553,6 +599,7 @@ export interface WjGridSortKey {
 
 // @public
 export interface WjGridState {
+  readonly filters?: WjGridFilters;
   readonly openColumnGroups?: Readonly<Record<string, boolean>>;
   readonly order?: readonly string[];
   readonly pinning?: Readonly<Record<string, WjGridPin>>;
@@ -560,6 +607,10 @@ export interface WjGridState {
   readonly visibility?: Readonly<Record<string, boolean>>;
   readonly widths?: Readonly<Record<string, number>>;
 }
+
+// @public
+export type WjGridTextOperator =
+  'contains' | 'notContains' | 'startsWith' | 'endsWith' | 'equals' | 'notEquals';
 
 // @public
 export interface WjGridTexts {
@@ -635,6 +686,7 @@ export interface WjGridTexts {
   readonly moveStarted: (header: string, position: number, count: number) => string;
   readonly nextPage: string;
   readonly no: string;
+  readonly noMatchingRows: string;
   readonly noRows: string;
   readonly notSorted: string;
   readonly pageRange: (first: number, last: number, total: number) => string;
@@ -672,6 +724,13 @@ export interface WjGridTextSet {
   readonly locale: string;
   // (undocumented)
   readonly texts: WjGridTexts;
+}
+
+// @public
+export interface WjGridValueFilter {
+  // (undocumented)
+  readonly conditions?: never;
+  readonly values: readonly (string | null)[];
 }
 
 // (No @packageDocumentation comment for this package)

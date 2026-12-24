@@ -173,16 +173,18 @@ Everything about the shape of the columns.
 
 ### Phase 4: filtering
 
-- Value pipeline completed before filters, clipboard and editing rely on it: a column can give a
-  `parse(text, row)` (from what the user types or pastes to a value) and a key or equality for
-  object values (used by the set filter, grouping and selection of distinct values).
+- Value pipeline: a column gives a key for object values (`valueKey`, for the set filter, grouping
+  and distinct values); done (#272). `parse(text, row)`, from what the user types or pastes to a
+  value, comes with its first caller, paste (#277).
 - Per-column filters by type: text (contains, starts, ends, equals, not), number and date
   (comparisons, range), boolean, set of values (with search and counts). Revisit #307 (registry)
-  if a filter must be found by name.
+  if a filter must be found by name. The rules and the `filters` model are done (#272, design in
+  `docs/designs/wj-grid-272-column-filters.md`); the controls, search and counts are #273.
 - Combination of conditions per column (and/or), floating filter row, filter menu in the header.
 - Quick filter over all columns; external filter function.
 - Filter model in `WjGridState`; active filters shown with a word and an icon.
-- Case and diacritic-insensitive matching through `Intl.Collator`.
+- Case and diacritic-insensitive matching: `Intl.Collator` decides which letters are the same, and
+  texts are folded by its answers, as it cannot search inside a text (#272).
 
 ### Phase 5: selection and clipboard
 
