@@ -218,8 +218,9 @@ Everything about the shape of the columns.
 
 ### Phase 7: data sources
 
-- Row data as array or signal (in memory), with transactions: add, update and remove rows
-  without replacing the array, keeping scroll and selection.
+- Row data as array or signal (in memory); rows added, updated and removed by a new array with few
+  differences, which is cheap and keeps scroll, focus and selection (#282, design in
+  `docs/designs/wj-grid-282-row-changes.md`).
 - Remote data source: server-side paging, sorting and filtering, with a typed request/response
   contract; block cache; infinite scroll; retry and error states. Server-side sorting is
   designed here (#260 left it out): the grid then shows the sort without reordering the rows,

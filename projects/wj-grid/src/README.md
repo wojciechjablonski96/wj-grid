@@ -165,6 +165,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `RowLayout` (`grid/row-layout.ts`, #268): where each row sits (`mode`, `offsetOf`,
   `heightOf`, `indexAt`, `minHeightOf`, `total`), the rendered `range`, where a Page key lands
   (`pageTarget`), and the measured heights of rows sized by their content (`measured`).
+- `RowAnchoring` (`grid/row-anchoring.ts`, #282): keeps the rows in view in place when the app changes its rows, through `DataScroll.moveTo`.
+  `withRowChanges` (`core/logic/row-changes.ts`): makes the new array, for the app; the grid does not use it.
 - `RowMeasure` (`grid/row-measure.ts`, #268): the one `ResizeObserver` of rows sized by their
   content, while that mode lasts; it gives `RowLayout` their heights and keeps the anchor row in
   place (`core/logic/row-anchor.ts`). The `MeasuredRow` directive (`grid/measured-row.ts`)

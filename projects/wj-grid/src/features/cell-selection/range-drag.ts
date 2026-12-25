@@ -49,6 +49,8 @@ export class RangeDrag extends CellDrag<RangeDragPort> {
   }
 
   protected follow(cell: CellPlace): void {
+    // Rows may have come above it since.
+    this.anchor = this.port.selection.previewAnchor() ?? this.anchor;
     this.port.selection.preview(this.anchor!, cell);
   }
 

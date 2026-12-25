@@ -17,6 +17,8 @@ export interface SortColumn<T> {
    * with their comparison. Empty keys stay empty.
    */
   rekey?(keys: readonly unknown[]): ColumnKeys<T>;
+  /** The app's own comparison, which may read more than the keys: rows never keep their order. */
+  readonly isCustom?: boolean;
 }
 
 /** The keys of all the rows for one column, and how to compare two non-empty ones. */
@@ -78,6 +80,7 @@ function customKeyOf<T>(
       return isBlank(v) ? EMPTY : v;
     },
     compare: (a, b, rowA, rowB) => compare(a, b, rowA, rowB),
+    isCustom: true,
   };
 }
 
@@ -135,14 +138,53 @@ function textKeyOf<T>(
   };
 }
 
-/**
- * The rows ordered by the keys, primary first. Each key's values are computed once per row;
- * empty values come last in both directions; rows equal on every key keep their input order.
- */
+/** Rows with the keys they sort by: one list for each key of the sort. */
+export interface KeyedRows<T> {
+  readonly rows: readonly T[];
+  readonly specs: readonly SortSpec<T>[];
+  readonly keys: readonly (readonly unknown[])[];
+}
+
+/** Compares two rows by their index. */
+export type CompareIndexes = (i: number, j: number) => number;
+
+/** Reads the keys of every row, once each. */
+export function keyedRows<T>(rows: readonly T[], specs: readonly SortSpec<T>[]): KeyedRows<T> {
+  const keys = specs.map(({ column }) => rows.map((row) => column.keyOf(row)));
+  return { rows, specs, keys };
+}
+
+/** The rows ordered by the keys, as `sortedOrder` says. */
 export function sortRows<T>(rows: readonly T[], specs: readonly SortSpec<T>[]): T[] {
-  const columns = specs.map((spec) => columnKeys(spec.column, rows));
+  return sortedOrder(keyedRows(rows, specs)).map((index) => rows[index]);
+}
+
+/**
+ * The indexes of the rows ordered by the keys, primary first; empty values come last in both
+ * directions; rows equal on every key keep their input order.
+ */
+export function sortedOrder<T>({ rows, specs, keys }: KeyedRows<T>): number[] {
+  const columns = specs.map(({ column }, k) =>
+    column.rekey ? column.rekey(keys[k]) : { keys: keys[k], compare: column.compare },
+  );
+  return rows.map((_, index) => index).sort(compareRows(rows, specs, columns));
+}
+
+/** The order of `sortedOrder` for a few comparisons, without making faster keys first. */
+export function compareKeyed<T>({ rows, specs, keys }: KeyedRows<T>): CompareIndexes {
+  const columns = specs.map(({ column }, k) => ({
+    keys: keys[k],
+    compare: (a: unknown, b: unknown, rowA: T, rowB: T) => column.compare(a, b, rowA, rowB),
+  }));
+  return compareRows(rows, specs, columns);
+}
+
+function compareRows<T>(
+  rows: readonly T[],
+  specs: readonly SortSpec<T>[],
+  columns: readonly ColumnKeys<T>[],
+): CompareIndexes {
   const signs = specs.map((spec) => (spec.direction === 'desc' ? -1 : 1));
-  const order = rows.map((_, index) => index);
   const compareByKey = (k: number, i: number, j: number): number => {
     const a = columns[k].keys[i];
     const b = columns[k].keys[j];
@@ -151,7 +193,7 @@ export function sortRows<T>(rows: readonly T[], specs: readonly SortSpec<T>[]): 
     }
     return signs[k] * Math.sign(columns[k].compare(a, b, rows[i], rows[j]));
   };
-  order.sort((i, j) => {
+  return (i, j) => {
     for (let k = 0; k < specs.length; k++) {
       const result = compareByKey(k, i, j);
       if (result !== 0) {
@@ -159,14 +201,7 @@ export function sortRows<T>(rows: readonly T[], specs: readonly SortSpec<T>[]): 
       }
     }
     return i - j;
-  });
-  return order.map((index) => rows[index]);
-}
-
-/** The key of each row for a column, turned into faster keys when the column can. */
-function columnKeys<T>(column: SortColumn<T>, rows: readonly T[]): ColumnKeys<T> {
-  const keys = rows.map((row) => column.keyOf(row));
-  return column.rekey ? column.rekey(keys) : { keys, compare: column.compare };
+  };
 }
 
 /** Two keys, one of them or both empty: an empty key comes last, whatever the direction. */

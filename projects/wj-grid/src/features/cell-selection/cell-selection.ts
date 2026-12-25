@@ -22,14 +22,7 @@ import { hasAnyModifier, isSelectAll } from '../../core/logic/key-modifiers';
 import { lastRow, placeOf, rowOf } from '../../core/logic/row-sections';
 import { areSameKeys } from '../../core/logic/row-selection';
 import type { WjGridCellRange } from '../../core/model/wj-grid-cell-range';
-
-/** Two corners, and the page their places belong to (#276, D2). */
-interface HeldCorners {
-  readonly anchor: CellPlace;
-  /** The other corner, which is the active cell for as long as the corners hold. */
-  readonly end: CellPlace;
-  readonly page: CellPage;
-}
+import { type HeldCorners, cornersOn } from './held-corners';
 
 /**
  * The range of cells the user marks (#276): Shift with the keys that move, Ctrl+A, Escape and
@@ -56,15 +49,16 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     this.port.columnModel.resolved().map((column) => !column.source.rowSelector),
   );
 
-  /** The corners, while the active cell, the rows and the columns are those they were set for. */
+  /** The corners, while the active cell, the rows between them and the columns stay the same. */
   private readonly corners = computed(() => {
     const held = this.held();
     if (held === null) {
       return null;
     }
     const active = this.activePlace();
-    const isValid = active !== null && isSamePlace(active, held.end) && held.page === this.page();
-    return isValid ? held : null;
+    const placed = cornersOn(held, this.page());
+    const isValid = active !== null && placed !== null && isSamePlace(active, placed.end);
+    return isValid ? placed : null;
   });
 
   /** The marked rectangle; `null` for one cell, which is no range. */
@@ -240,6 +234,10 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     return this.beforeDrag() !== null && !this.isStale();
   }
 
+  previewAnchor(): CellPlace | null {
+    return this.isPreviewing() ? (this.corners()?.anchor ?? null) : null;
+  }
+
   preview(anchor: CellPlace, end: CellPlace): void {
     const corners = this.corners();
     const isDrawn =
@@ -260,9 +258,14 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
   }
 
   restore(): void {
-    const before = this.beforeDrag()?.held;
+    const held = this.beforeDrag()?.held;
     this.beforeDrag.set(null);
-    if (!before) {
+    if (!held) {
+      return;
+    }
+    const before = cornersOn(held, this.page());
+    if (before === null) {
+      this.held.set(null);
       return;
     }
     this.held.set(before);

@@ -40,6 +40,8 @@ export interface CellPage {
 export interface CellRangeCommands {
   /** Another object once a place may mean another cell. */
   readonly page: Signal<CellPage>;
+  /** The corner a drag started from, where its row is now; `null` when no drag marks. */
+  previewAnchor(): CellPlace | null;
   /** Follows a drag from `anchor` to `end`, without an event or a text. */
   preview(anchor: CellPlace, end: CellPlace): void;
   /** Ends a drag and keeps its range. */

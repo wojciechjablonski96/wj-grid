@@ -1,5 +1,6 @@
 import { Signal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { WJ_GRID_EN } from '../core/i18n/wj-grid-texts';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
@@ -95,6 +96,21 @@ describe('RowModel: quick filter and row filter (#274)', () => {
     expect(model.keys()).toEqual([2]);
     rowsInput.set([{ id: 9, name: 'Joanna', age: 1 }]);
     expect(model.keys()).toEqual([9]);
+  });
+
+  it('folds and sorts the same texts again in another language (#282)', () => {
+    const intl = TestBed.inject(WjGridIntl);
+    const rows = ['Åsa', 'Zoe', 'Asa'].map((name, index) => ({ id: index, name, age: 1 }));
+    const { model, quickFilter, sort } = setUp(rows);
+    sort.set([{ columnId: 'name', direction: 'asc' }]);
+    quickFilter.set('a');
+    expect(model.keys()).toEqual([0, 2]);
+    quickFilter.set('asa');
+    expect(model.keys()).toEqual([0, 2]);
+    intl.use({ ...WJ_GRID_EN, locale: 'sv' });
+    expect(model.keys()).toEqual([2]);
+    quickFilter.set('');
+    expect(model.keys()).toEqual([2, 1, 0]);
   });
 
   it('takes a bound value that is not a text as none', () => {

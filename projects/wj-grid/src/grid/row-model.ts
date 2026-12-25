@@ -1,4 +1,4 @@
-import { Signal, computed, isSignal } from '@angular/core';
+import { Signal, computed, isSignal, linkedSignal } from '@angular/core';
 import { domIdPart } from '../core/logic/dom-id';
 import { type DistinctValue, distinctValues } from '../core/logic/distinct-values';
 import { type RowTest, effectiveFilter, filterRows, filterTest } from '../core/logic/filter-rows';
@@ -6,10 +6,11 @@ import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
 import { sanitizeFilters } from '../core/logic/sanitize-filters';
-import { SortColumn, sortColumn, sortRows } from '../core/logic/sort-rows';
+import { type OrderedRows, orderAfter } from '../core/logic/sort-changes';
+import { type KeyedRows, SortColumn, keyedRows, sortColumn } from '../core/logic/sort-rows';
 import { textFold } from '../core/logic/text-fold';
 import { TextOrder, textOrder } from '../core/logic/text-order';
-import { quickTest, searchTexts, wordsOf } from '../core/logic/quick-filter';
+import { type SearchText, quickTest, searchTexts, wordsOf } from '../core/logic/quick-filter';
 import { valueKeyOf } from '../core/logic/value-key';
 import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
@@ -83,6 +84,9 @@ function sameData(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** Folds a text for searching. */
+type Fold = (text: string) => string;
+
 /** What {@link RowModel} reads: inputs, the sort, the filters and the columns. */
 export interface RowModelInputs<T> {
   readonly rows: Signal<readonly T[] | Signal<readonly T[]>>;
@@ -145,18 +149,32 @@ export class RowModel<T> {
     ),
   );
 
-  /** The rows sorted by the effective keys, else the input itself. */
-  private readonly sortedRows = computed(() => {
+  /** Every row with the keys it sorts by, `null` without a sort. */
+  private readonly keyedRows = computed(() => {
     const rows = this.source();
     const keys = this.sortKeys();
     if (keys.length === 0) {
-      return rows;
+      return null;
     }
     const columns = this.sortColumns();
-    return sortRows(
+    return keyedRows(
       rows,
       keys.map((key) => ({ column: columns.get(key.columnId)!, direction: key.direction })),
     );
+  });
+
+  /** The sorted order, made from the one before when few rows changed (#282, D2). */
+  private readonly orderedRows = linkedSignal<KeyedRows<T> | null, OrderedRows<T> | null>({
+    source: () => this.keyedRows(),
+    computation: (source, previous) =>
+      source === null ? null : { source, order: orderAfter(source, previous?.value ?? undefined) },
+  });
+
+  /** The rows sorted by the effective keys, else the input itself. */
+  private readonly sortedRows = computed(() => {
+    const ordered = this.orderedRows();
+    const rows = this.source();
+    return ordered === null ? rows : ordered.order.map((index) => rows[index]);
   });
 
   /** One text folding per locale: a text filter matches as the reader's language does. */
@@ -203,12 +221,16 @@ export class RowModel<T> {
   });
 
   /** The text of every row for the quick filter; read only while there is a word (#274, D4). */
-  private readonly searchTexts = computed(() => {
-    const { intl } = this.inputs;
-    const columns = this.inputs
-      .searchedColumns()
-      .map((column) => resolveColumn(column, intl.locale(), intl.texts()));
-    return searchTexts(this.source(), columns, this.textFold());
+  private readonly searchTexts = linkedSignal<Fold, ReadonlyMap<T, SearchText>>({
+    source: () => this.textFold(),
+    computation: (fold, previous) => {
+      const { intl } = this.inputs;
+      const columns = this.inputs
+        .searchedColumns()
+        .map((column) => resolveColumn(column, intl.locale(), intl.texts()));
+      const kept = previous?.source === fold ? previous.value : undefined;
+      return searchTexts(this.source(), columns, fold, kept);
+    },
   });
 
   /**

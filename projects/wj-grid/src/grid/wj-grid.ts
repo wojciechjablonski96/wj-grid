@@ -84,6 +84,7 @@ import { RowMeasure } from './row-measure';
 import { warnInDevMode } from './dev-warnings';
 import { shownHeight } from './shown-height';
 import { LayoutSwitch } from './layout-switch';
+import { RowAnchoring } from './row-anchoring';
 import { GridFocus } from '../features/focus/grid-focus';
 import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
@@ -270,7 +271,11 @@ export class WjGrid<T = unknown> implements OnInit {
    */
   readonly columnGroups = input<readonly WjGridColumnGroup[]>([]);
 
-  /** The rows: an array, or a signal of one. */
+  /**
+   * The rows: an array, or a signal of one. When some change, give a new array where the others are
+   * the same objects (`withRowChanges`): what the user sees and marks stays, and only those are
+   * sorted again (#282).
+   */
   readonly rows = input.required<readonly T[] | Signal<readonly T[]>>();
 
   /**
@@ -1439,6 +1444,14 @@ export class WjGrid<T = unknown> implements OnInit {
     scrolled: () => this.onScroll(),
     growWithRows: this.growWithRows,
   });
+  /** Keeps the rows in view in place when the app changes its rows (#282, D4). */
+  private readonly rowAnchoring = new RowAnchoring({
+    host: this.host,
+    dataScroll: this.dataScroll,
+    bodyHeight: () => this.view.bodyInView(),
+    growWithRows: this.growWithRows,
+    isDragging: () => this.rangeDrag.isActive() || this.fill.isActive(),
+  });
   /** Keeps the user's place when the table turns into cards or back (#328, D12). */
   private readonly layoutSwitch = new LayoutSwitch({
     host: this.host,
@@ -1595,6 +1608,27 @@ export class WjGrid<T = unknown> implements OnInit {
         viewportHeight: this.viewportHeight(),
       };
       untracked(() => this.layoutSwitch.rowsChange(rows));
+    });
+
+    // The app changed its rows: after the layout switch, which keeps its own place.
+    effect(() => {
+      const { rowModel } = this;
+      const rows = {
+        source: rowModel.source(),
+        items: rowModel.items(),
+        keys: rowModel.keys(),
+        offsets: this.rowLayout.rowOffsets(),
+        rem: this.rootFontSize(),
+        layout: this.layout(),
+        view: [
+          rowModel.sortKeys(),
+          rowModel.effectiveFilters(),
+          rowModel.quickWords(),
+          this.rowFilter(),
+          this.pager.range()?.start,
+        ],
+      };
+      untracked(() => this.rowAnchoring.rowsChange(rows));
     });
 
     // The top block sticks, or no longer does: after the layout switch, which reads the position

@@ -40,3 +40,19 @@ describe('quick filter (#274, D1 and D2)', () => {
     expect(finds('null', CITTA)).toBe(false);
   });
 });
+
+describe('searchTexts', () => {
+  it('folds only the texts that are not the same as before', () => {
+    let count = 0;
+    const counting = (text: string): string => {
+      count++;
+      return fold(text);
+    };
+    const row = { ...ROSSI };
+    const first = searchTexts([row, CITTA], COLUMNS, counting);
+    count = 0;
+    const next = searchTexts([CITTA, { ...ROSSI }], COLUMNS, counting, first);
+    expect(count).toBe(1);
+    expect([...next.values()]).toEqual([first.get(CITTA), first.get(row)]);
+  });
+});

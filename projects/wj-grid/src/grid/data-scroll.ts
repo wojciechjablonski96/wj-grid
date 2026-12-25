@@ -35,6 +35,37 @@ export class DataScroll {
     return this.inputs.host.scrollTop - this.drawnStart;
   }
 
+  /** The data scroll the next render draws the rows for, else the one now. */
+  nextTop(): number {
+    return this.pending ?? this.read();
+  }
+
+  /**
+   * The grid is at its start, with no DOM focus on a data row: it stays there when rows change or
+   * are measured, so that a row added at the top is seen (#282, D4).
+   */
+  isAtRest(): boolean {
+    const isAtStart = this.pending === null && this.inputs.host.scrollTop === 0;
+    return isAtStart && this.focusedIn('.sizer') === null;
+  }
+
+  /** The next render draws the rows for `target`, and the element scrolls there after it. */
+  moveTo(target: number): void {
+    this.drawAt(target);
+    afterNextRender(
+      {
+        // Before the grid syncs its focus, which may scroll to the active cell.
+        write: () => {
+          if (this.pending !== null) {
+            this.write(this.pending);
+          }
+        },
+        read: () => this.inputs.scrolled(),
+      },
+      { injector: this.inputs.injector },
+    );
+  }
+
   /** The next render draws the rows for `target`; the caller writes it after the render. */
   drawAt(target: number): void {
     this.pending = target;
@@ -70,24 +101,11 @@ export class DataScroll {
     if (start === this.drawnStart || host.getClientRects().length === 0) {
       return;
     }
-    const isAtStart = this.pending === null && host.scrollTop === 0;
-    if (isAtStart && !this.focusedIn('.sizer')) {
+    if (this.isAtRest()) {
       this.drawnStart = start;
       return;
     }
-    this.drawAt(this.pending ?? this.read());
-    afterNextRender(
-      {
-        // Before the grid syncs its focus, which may scroll to the active cell.
-        write: () => {
-          if (this.pending !== null) {
-            this.write(this.pending);
-          }
-        },
-        read: () => this.inputs.scrolled(),
-      },
-      { injector: this.inputs.injector },
-    );
+    this.moveTo(this.nextTop());
   }
 
   /** The element with DOM focus in a part of this grid's table. */

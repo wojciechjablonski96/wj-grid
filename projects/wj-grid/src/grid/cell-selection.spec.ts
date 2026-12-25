@@ -327,11 +327,11 @@ describe('marking with the mouse (#276, D4)', () => {
     expect(active()).toBe(cell(3, 0));
   });
 
-  it('ends with the rows it was over', async () => {
+  it('ends when one of the rows it is over goes', async () => {
     await setUp();
     mouseDown(cell(3, 0));
     await moveTo(middle(cell(5, 1)));
-    host.rows.set(people(4));
+    host.rows.set(people(8).filter((row) => row.id !== 2));
     await settle();
     await moveTo(middle(cell(4, 1)));
     expect(marked()).toEqual([]);

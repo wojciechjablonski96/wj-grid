@@ -18,33 +18,47 @@ export function wordsOf(quickFilter: string, fold: (text: string) => string): re
     .filter((word) => word !== '');
 }
 
+/** What the quick filter searches in a row. */
+export interface SearchText {
+  /** The texts as they are shown. */
+  readonly shown: string;
+  readonly folded: string;
+}
+
 /**
- * The folded texts of each row in one, by the row itself (#274, D4). For every row at once: a
- * `format` may read signals, which a text stored on demand would not follow.
+ * The texts of each row in one, by the row itself (#274, D4). All are read each time, as a
+ * `format` may read signals; a text that is the same as in `previous`, made with the same `fold`,
+ * is not folded again (#282, D3).
  */
 export function searchTexts<T>(
   rows: readonly T[],
   columns: readonly SearchedColumn<T>[],
   fold: (text: string) => string,
-): ReadonlyMap<T, string> {
-  return new Map(rows.map((row) => [row, searchText(row, columns, fold)]));
+  previous?: ReadonlyMap<T, SearchText>,
+): ReadonlyMap<T, SearchText> {
+  return new Map(
+    rows.map((row) => {
+      const shown = shownText(row, columns);
+      const before = previous?.get(row);
+      return [row, before?.shown === shown ? before : { shown, folded: fold(shown) }];
+    }),
+  );
 }
 
-function searchText<T>(
-  row: T,
-  columns: readonly SearchedColumn<T>[],
-  fold: (text: string) => string,
-): string {
+function shownText<T>(row: T, columns: readonly SearchedColumn<T>[]): string {
   return columns
     .filter((column) => !isBlank(column.value(row)))
-    .map((column) => fold(column.text(row)))
+    .map((column) => column.text(row))
     .join(TEXT_SEPARATOR);
 }
 
 /** A row passes when every word is in the text of one of its columns (#274, D2). */
-export function quickTest<T>(words: readonly string[], texts: ReadonlyMap<T, string>): RowTest<T> {
+export function quickTest<T>(
+  words: readonly string[],
+  texts: ReadonlyMap<T, SearchText>,
+): RowTest<T> {
   return (row) => {
-    const text = texts.get(row) ?? '';
+    const text = texts.get(row)?.folded ?? '';
     return words.every((word) => text.includes(word));
   };
 }

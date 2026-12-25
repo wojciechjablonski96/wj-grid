@@ -19,6 +19,9 @@ import { TemplateRef } from '@angular/core';
 import { WritableSignal } from '@angular/core';
 
 // @public
+export function withRowChanges<T>(rows: readonly T[], changes: WjGridRowChanges<T>): readonly T[];
+
+// @public
 export const WJ_GRID_EN: WjGridTextSet;
 
 // @public
@@ -807,6 +810,14 @@ export class WjGridQuickFilter {
   >;
   // (undocumented)
   static ɵfac: i0.ɵɵFactoryDeclaration<WjGridQuickFilter, never>;
+}
+
+// @public
+export interface WjGridRowChanges<T> {
+  readonly at?: 'start' | 'end' | number;
+  readonly put?: readonly T[];
+  readonly remove?: readonly (string | number)[] | ReadonlySet<string | number>;
+  readonly rowId: (row: T) => string | number;
 }
 
 // @public

@@ -111,6 +111,23 @@ readonly filters = signal<WjGridFilters>({
   to say which one it is.
 - Pinned rows are not filtered: compute totals from the rows you want in them.
 
+### Rows that change
+
+Keep your rows in a signal and give the grid a new array when some change. `withRowChanges` makes it:
+
+```ts
+this.shifts.update((rows) =>
+  withRowChanges(rows, { rowId: (shift) => shift.id, put: [changed, added], remove: [7] }),
+);
+```
+
+- `put` writes rows over those with their key and adds the others `at` the `'end'`, the `'start'` or an index. A changed row is a new object.
+- With `rowId`, focus, the selected rows and the marked cells stay on their rows, and what is in view does not move when rows come or go
+  above it. A grid at its start stays there, so a row added at the top is seen. Not with
+  `growWithRows`, where the page scrolls, nor while the user drags over cells.
+- When few rows change, only those are sorted again. Keep the other rows the same objects: with every row a new one, all are sorted.
+- A row that goes keeps its key in `selectedKeys`: take it out where you delete the row.
+
 ### Select rows
 
 ```html
@@ -150,8 +167,9 @@ drag of the mouse, Shift+click, or Ctrl+A for the page. Escape ends it. `cellRan
 ```
 
 - The event has `rows`, your row objects, and `columnIds`, or is `null` when nothing is marked. It comes
-  once at the end of a drag, and again when you replace the rows. Give `rowId`, or new row objects end the range.
-- The range ends when the active cell moves without Shift, and with a sort, a filter, another page or other columns.
+  once at the end of a drag, and again when one of its rows is another object. Give `rowId`, or new row objects end the range.
+- The range ends when the active cell moves without Shift, and with other columns, or when a row between its
+  corners comes, goes or moves. Rows that come and go elsewhere leave it.
 - It is for tables: cards and pinned rows have none. With `rowSelection` too, Space still selects the row, and the keys
   on the checkboxes are the rows'; `selectOnClick` does nothing then.
 - **Filling.** With `editable` on a column, Ctrl+D repeats the first marked row over the others, and a drag of the

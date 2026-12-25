@@ -25,7 +25,7 @@ export interface RowMeasureInputs {
   >;
   readonly rootFontSize: Signal<number>;
   /** The scroll position in the data rows, in px. */
-  readonly dataScroll: Pick<DataScroll, 'read' | 'write'>;
+  readonly dataScroll: Pick<DataScroll, 'read' | 'write' | 'isAtRest'>;
   /** The height of the data rows in view: the box that scrolls, less the blocks that stick. */
   readonly bodyHeight: () => number;
   /**
@@ -152,6 +152,10 @@ export class RowMeasure implements RowRegistry {
     const anchorTop = this.measureAroundSwitchAnchor(heights);
     if (anchorTop !== null) {
       this.scrollAfterRender(anchorTop);
+      return;
+    }
+    if (this.pendingTop === null && dataScroll.isAtRest()) {
+      layout.measured(heights);
       return;
     }
     const scrollTop = this.pendingTop ?? dataScroll.read() / rem;

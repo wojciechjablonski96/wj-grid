@@ -17,6 +17,7 @@ import {
   WjGridColumn,
   WjGridFilters,
   WjGridSortKey,
+  withRowChanges,
 } from '@wojciechjablonski/grid';
 
 import { BenchWindowApi } from './bench-window-api';
@@ -35,11 +36,22 @@ const COLUMN_COUNTS: Partial<Record<MeasureSizing, number>> = { flexible: 8, wid
 /** A `cardBelow` above any window, in rem: the grid always shows cards. */
 const ALWAYS_CARDS = 1000;
 
+/** The rows that change at once (#282). */
+const CHANGED_ROWS = 100;
+
 /** Warm-up run first, then the runs the median is taken from. */
 const MEDIAN_RUNS = 6;
 
 type Measurement =
-  'scroll' | 'sort' | 'filter' | 'drag' | 'columns' | 'alignment' | 'sideways' | 'switch';
+  | 'scroll'
+  | 'sort'
+  | 'changes'
+  | 'filter'
+  | 'drag'
+  | 'columns'
+  | 'alignment'
+  | 'sideways'
+  | 'switch';
 type DataSet = ReturnType<GridMeasure['generate']>;
 
 const ms = (value: number): string => value.toFixed(1);
@@ -93,6 +105,7 @@ export class Bench {
   }[] = [
     { id: 'scroll', label: 'Measure' },
     { id: 'sort', label: 'Measure sorting' },
+    { id: 'changes', label: 'Measure changed rows' },
     { id: 'filter', label: 'Measure filtering' },
     { id: 'drag', label: 'Measure dragging', tableOnly: true },
     { id: 'columns', label: 'Measure move and hide' },
@@ -140,6 +153,7 @@ export class Bench {
   private readonly runs: Record<Measurement, () => Promise<string>> = {
     scroll: () => this.measureScroll(),
     sort: () => this.measureSort(),
+    changes: () => this.measureChanges(),
     filter: () => this.measureFilter(),
     drag: () => this.measureDrag(),
     columns: () => this.measureColumns(),
@@ -295,6 +309,34 @@ export class Bench {
     return this.medianTime(
       () => this.sort.set([{ columnId, direction: run++ % 2 ? 'desc' : 'asc' }]),
       () => this.sort.set([]),
+    );
+  }
+
+  /**
+   * 100 rows that change at once (#282), of rows sorted by a text and by a number column, and of
+   * rows that all become new objects, which are sorted again. Target of the first two: under 50 ms
+   * (docs/designs/wj-grid-282-row-changes.md).
+   */
+  private async measureChanges(): Promise<string> {
+    const { rows } = await this.showData();
+    const put = rows
+      .slice(0, CHANGED_ROWS)
+      .map((row, index) => ({ ...row, cells: rows[rows.length - 1 - index].cells }));
+    const changeSome = (): void =>
+      this.rows.update((now) => withRowChanges(now, { rowId: this.rowId, put }));
+    const changeAll = (): void => this.rows.set(rows.map((row) => ({ ...row })));
+    const timeFor = (columnId: string, change: () => void): Promise<string> => {
+      this.sort.set([{ columnId, direction: 'asc' }]);
+      return this.medianTime(change, () => this.rows.set(rows));
+    };
+    const text = await timeFor('c0', changeSome);
+    const number = await timeFor('c1', changeSome);
+    const all = await timeFor('c0', changeAll);
+    this.sort.set([]);
+    this.rows.set(rows);
+    return (
+      `${CHANGED_ROWS} changed rows to next frame (median of 5): sorted by text ${text} ms · ` +
+      `by number ${number} ms · every row new, by text ${all} ms`
     );
   }
 

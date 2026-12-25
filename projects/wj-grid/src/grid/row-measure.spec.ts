@@ -91,6 +91,7 @@ function setUp(count = 20, content = true, grow = false, bodyStart = 0) {
         dataScroll: {
           read: () => host.scrollTop - bodyStart,
           write: (target) => (host.scrollTop = target + bodyStart),
+          isAtRest: () => false,
         },
         bodyHeight: () => 8,
         activeIndex,

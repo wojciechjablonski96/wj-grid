@@ -7,7 +7,8 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
 
 ## Interface
 
-- `CellSelection` (`cell-selection.ts`): the only writer of the range. Built with `CellSelectionPort`.
+- `CellSelection` (`cell-selection.ts`): the only writer of the range. Built with `CellSelectionPort`. Its corners move with
+  their rows (`held-corners.ts`, #282).
   - `range()`: the marked rows and column ids, for `cellRangeChange`; `edges(row, column)` and
     `isSelected(row, column)`: what a cell shows, by its logical row.
   - `onKey`: asked by `KeyRouter` before `RowSelection`, to which it leaves the rows' keys.
