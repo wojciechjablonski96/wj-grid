@@ -7,6 +7,7 @@ import type {
   WjGridRowsPage,
 } from '../model/wj-grid-remote';
 import { isPlainObject } from '../logic/plain-object';
+import { isSameData } from '../logic/same-data';
 import { registerRemotePort } from '../services/remote-ports';
 import { KeptPages, isSameView } from './kept-pages';
 import { loadOnce } from './load-once';
@@ -25,6 +26,8 @@ import { loadOnce } from './load-once';
  * <wj-grid #grid [rows]="shifts.rows" [remote]="shifts" … />
  * <wj-grid-paginator [for]="grid" />
  * ```
+ *
+ * Without a paginator the grid adds the next page as the user nears the end of the rows.
  *
  * Call it in an injection context, as in a field of a component: with it goes what is under way.
  * One serves one grid.
@@ -47,6 +50,14 @@ export function wjGridRemoteRows<T, P = undefined>(
   return remote;
 }
 
+const DEFAULT_PAGE_SIZE = 50;
+
+/** The rows of a list so far, and the page that comes next. */
+interface ListPart<T> {
+  readonly rows: readonly T[];
+  readonly nextPage: number;
+}
+
 /** The rows, the request under way and the pages kept; for the grid, a {@link RemotePort}. */
 class RemoteStore<T, P> implements RemotePort {
   readonly rows = signal<readonly T[]>([]);
@@ -56,30 +67,44 @@ class RemoteStore<T, P> implements RemotePort {
   readonly status = signal<WjGridRemoteStatus>('loading');
   readonly failure = signal<unknown>(undefined);
   readonly answered = signal<RemoteView | null>(null);
+  readonly isAdding = signal(false);
+  readonly hasMore = signal(false);
   readonly params = computed(() => this.options.params?.(), { equal: isSameData });
   readonly maxSortKeys: number;
+  readonly pageSize: number;
 
   private readonly kept = new KeptPages<T>();
   private asked: RemoteView | null = null;
+  /** How many pages the list shown has. */
+  private listPages = 0;
+  /** A reload was asked for and is not there yet: the rows shown are old. */
+  private isReloadDue = false;
+  /** Asks again what was asked last: a view, or a reload of it. */
+  private askAgain: () => void = () => undefined;
   /** Gives up the last request; nothing to do once it is answered. */
   private giveUp: () => void = () => undefined;
+  private lastRequest = 0;
+  private rowKey: (row: T) => unknown = (row) => row;
   private isConnected = false;
   private isDestroyed = false;
 
   constructor(private readonly options: WjGridRemoteOptions<T, P>) {
     this.maxSortKeys = options.maxSortKeys ?? Infinity;
+    this.pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
   }
 
-  connect(): (() => void) | null {
+  connect(rowKey: (row: unknown) => unknown): (() => void) | null {
     if (this.isConnected) {
       return null;
     }
     this.isConnected = true;
+    this.rowKey = rowKey;
     return () => {
       this.isConnected = false;
       this.giveUp();
       // The next grid asks for its view, also when it is the same.
       this.asked = null;
+      this.answered.set(null);
       this.kept.clear();
     };
   }
@@ -89,6 +114,10 @@ class RemoteStore<T, P> implements RemotePort {
       return;
     }
     this.asked = view;
+    if (view.isList) {
+      this.showList(view);
+      return;
+    }
     const kept = this.kept.get(view, untracked(this.total));
     if (kept) {
       this.giveUp();
@@ -99,15 +128,15 @@ class RemoteStore<T, P> implements RemotePort {
   }
 
   retry(): void {
-    if (this.asked && untracked(this.status) === 'error') {
-      this.ask(this.asked);
+    if (untracked(this.status) === 'error') {
+      this.askAgain();
     }
   }
 
   reload(): void {
     this.kept.clear();
     if (this.asked) {
-      this.ask(this.asked);
+      this.ask(this.asked, true);
     }
   }
 
@@ -117,15 +146,19 @@ class RemoteStore<T, P> implements RemotePort {
     if (untracked(this.answered) !== null) {
       this.changeRows(change);
     }
-    const isUnderWay = untracked(this.status) === 'loading';
-    const hasRowsElsewhere =
-      untracked(this.status) === 'ready' &&
-      untracked(this.rows).length === 0 &&
-      (untracked(this.total) ?? 0) > 0;
-    // An answer read before the change would undo it.
-    if (this.asked && (isUnderWay || hasRowsElsewhere)) {
-      this.ask(this.asked);
+    const status = untracked(this.status);
+    const hasRowsElsewhere = untracked(this.rows).length === 0 && (untracked(this.total) ?? 0) > 0;
+    if (this.asked && status === 'loading') {
+      // An answer read before the change would undo it.
+      this.askAgain();
+    } else if (this.asked && status === 'ready' && hasRowsElsewhere) {
+      this.ask(this.asked, true);
     }
+  }
+
+  destroy(): void {
+    this.isDestroyed = true;
+    this.giveUp();
   }
 
   private changeRows(change: (rows: readonly T[]) => readonly T[]): void {
@@ -137,31 +170,67 @@ class RemoteStore<T, P> implements RemotePort {
     }
   }
 
-  destroy(): void {
-    this.isDestroyed = true;
+  /** Adds the pages that are missing up to the one asked for, or takes away those after it. */
+  private showList(view: RemoteView): void {
+    if (this.isReloadDue && this.isShown(view)) {
+      this.ask(view, true);
+      return;
+    }
+    const pages = view.page + 1;
+    const isThere = this.isShown(view) && (pages <= this.listPages || !untracked(this.hasMore));
+    if (!isThere) {
+      this.ask(view);
+      return;
+    }
     this.giveUp();
+    if (pages < this.listPages) {
+      this.listPages = pages;
+      this.hasMore.set(true);
+      this.rows.update((rows) => rows.slice(0, pages * view.size));
+    }
+    this.place(view, untracked(this.rows));
   }
 
-  private ask(view: RemoteView): void {
+  private ask(view: RemoteView, isReload = false): void {
     this.giveUp();
     if (this.isDestroyed) {
       return;
     }
+    this.askAgain = () => this.ask(view, isReload);
+    this.isReloadDue = isReload;
+    const isNextPage = view.isList && !isReload && this.isShown(view);
+    this.isAdding.set(isNextPage);
     this.status.set('loading');
     this.failure.set(undefined);
-    const request = { ...view, params: view.params as P };
-    this.giveUp = untracked(() =>
+    if (view.isList) {
+      const shown = { rows: untracked(this.rows), nextPage: this.listPages };
+      this.askList(view, isNextPage ? shown : { rows: [], nextPage: 0 });
+    } else {
+      this.request(view, view.page, (page) => this.onPage(view, page));
+    }
+  }
+
+  private request(view: RemoteView, page: number, next: (page: WjGridRowsPage<T>) => void): void {
+    const { size, sort, filters, quickFilter } = view;
+    const params = view.params as P;
+    const request = { page, size, sort, filters, quickFilter, params };
+    const id = ++this.lastRequest;
+    const giveUp = untracked(() =>
       loadOnce((abortSignal) => this.options.load(request, abortSignal), {
-        next: (page) =>
-          isRowsPage(page)
-            ? this.onAnswer(view, page)
+        next: (answer) =>
+          isRowsPage(answer)
+            ? next(answer)
             : this.onFailure(view, new TypeError('`load` did not answer with `rows`')),
         error: (failure) => this.onFailure(view, failure),
       }),
     );
+    // A `load` with the rows at hand answered already, and the next page may be under way.
+    if (id === this.lastRequest) {
+      this.giveUp = giveUp;
+    }
   }
 
-  private onAnswer(view: RemoteView, { rows, total }: WjGridRowsPage<T>): void {
+  private onPage(view: RemoteView, { rows, total }: WjGridRowsPage<T>): void {
     this.count.set({ view, total });
     if (rows.length === 0 && isPastTheEnd(view, total)) {
       // The grid sees the new total and asks for the last page.
@@ -171,24 +240,61 @@ class RemoteStore<T, P> implements RemotePort {
     this.place(view, rows);
   }
 
+  /** Reads the pages after `part` one by one, and shows them when all are there. */
+  private askList(view: RemoteView, part: ListPart<T>): void {
+    this.request(view, part.nextPage, ({ rows, total }) => {
+      const pages = part.nextPage + 1;
+      const added = this.withoutThoseIn(part.rows, rows);
+      const list: ListPart<T> = { rows: [...part.rows, ...added], nextPage: pages };
+      // A page with nothing new: the server may send the same one for ever.
+      const isLast =
+        rows.length < view.size || added.length === 0 || pages * view.size >= (total ?? Infinity);
+      this.count.set({ view, total });
+      if (!isLast && pages <= view.page) {
+        this.askList(view, list);
+        return;
+      }
+      this.listPages = pages;
+      this.hasMore.set(!isLast);
+      this.place(view, list.rows);
+    });
+  }
+
+  /** Pages by number shift when a row comes in on the server: some rows come twice. */
+  private withoutThoseIn(before: readonly T[], rows: readonly T[]): readonly T[] {
+    const keys = new Set(before.map((row) => this.rowKey(row)));
+    return rows.filter((row) => !keys.has(this.rowKey(row)));
+  }
+
   private place(view: RemoteView, rows: readonly T[]): void {
     this.rows.set(rows);
     this.failure.set(undefined);
+    this.isAdding.set(false);
+    this.isReloadDue = false;
     this.status.set('ready');
-    if (!isSameView(untracked(this.answered), view)) {
-      this.answered.set(view);
+    if (!this.isShown(view)) {
+      this.answered.set(shownAs(view));
     }
   }
 
   private onFailure(view: RemoteView, failure: unknown): void {
     this.failure.set(failure);
     this.status.set('error');
-    if (!isSameView(untracked(this.answered), view)) {
+    if (!this.isShown(view)) {
       // Rows of another view would contradict the header.
       this.rows.set([]);
       this.answered.set(null);
     }
   }
+
+  private isShown(view: RemoteView): boolean {
+    return isSameView(untracked(this.answered), shownAs(view));
+  }
+}
+
+/** A list is the same view while it grows. */
+function shownAs(view: RemoteView): RemoteView {
+  return view.isList ? { ...view, page: 0 } : view;
 }
 
 /** Whether the app's `load` answered as its type says. */
@@ -203,9 +309,4 @@ function withRowsAdded(count: RemoteCount | null, added: number): RemoteCount | 
 /** Whether a page starts after the last row, while there are rows. */
 function isPastTheEnd({ page, size }: RemoteView, total = 0): boolean {
   return total > 0 && page * size >= total;
-}
-
-/** Whether two values of plain data hold the same. */
-function isSameData(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
 }

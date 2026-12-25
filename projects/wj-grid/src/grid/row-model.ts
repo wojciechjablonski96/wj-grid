@@ -5,6 +5,7 @@ import { type RowTest, effectiveFilter, filterRows, filterTest } from '../core/l
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
+import { isSameData } from '../core/logic/same-data';
 import { sanitizeFilters } from '../core/logic/sanitize-filters';
 import { type OrderedRows, orderAfter } from '../core/logic/sort-changes';
 import { type KeyedRows, SortColumn, keyedRows, sortColumn } from '../core/logic/sort-rows';
@@ -81,11 +82,6 @@ function sameWords(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((word, index) => word === b[index]);
 }
 
-/** Whether two values of plain data hold the same. */
-function sameData(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
 /** The values a column says it has; those of a `boolean` one are known. */
 function givenValues<T>(column: WjGridColumn<T>, texts: WjGridTexts): readonly DistinctValue[] {
   if (column.filterValues) {
@@ -125,7 +121,10 @@ export interface RowModelInputs<T> {
   /** The bound pager's range of the view rows, `null` without one (#269). */
   readonly range: Signal<RowRange | null>;
   /** The server that sorts, filters and pages the rows; `null` when the grid does (#283). */
-  readonly remote: Signal<Pick<RemotePort, 'count' | 'maxSortKeys'> | null>;
+  readonly remote: Signal<Pick<
+    RemotePort,
+    'answered' | 'count' | 'hasMore' | 'maxSortKeys'
+  > | null>;
 }
 
 /**
@@ -209,7 +208,7 @@ export class RowModel<T> {
   /** What takes effect of the filters (#272, D3), by value: equal filters do not run again. */
   private readonly columnFilters = computed(
     () => effectiveFilters(this.inputs.columns(), this.inputs.filters(), this.textFold()),
-    { equal: sameData },
+    { equal: isSameData },
   );
 
   /** The filters that take effect, by column id, for the filter interface (#273). */
@@ -282,9 +281,13 @@ export class RowModel<T> {
   });
 
   /** The number of view rows, before the range applies (#269); what a server says it is (#283). */
-  readonly rowCount = computed(
-    () => this.inputs.remote()?.count()?.total ?? this.viewRows().length,
-  );
+  readonly rowCount = computed(() => {
+    const remote = this.inputs.remote();
+    // A list that ended has what it has: rows that came twice were left out of it.
+    const hasAll = !!remote?.answered()?.isList && !remote.hasMore();
+    const total = hasAll ? undefined : remote?.count()?.total;
+    return total ?? this.viewRows().length;
+  });
 
   /** The number of rows given, before the filters; a server says only what is left (#283). */
   readonly totalCount = computed(() =>

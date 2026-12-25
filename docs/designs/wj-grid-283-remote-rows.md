@@ -15,7 +15,6 @@ order and with which filters, and shows what is under way or went wrong.
 
 ```ts
 protected readonly shifts = wjGridRemoteRows({
-  rowId: (shift: Shift) => shift.id,
   params: () => ({ unitId: this.unitId() }),
   maxSortKeys: 1,
   load: ({ page, size, sort: [key], quickFilter, params }) =>
@@ -48,7 +47,7 @@ Two words are used with one meaning. The **question** is the sort, the filters, 
 
 ## Decisions
 
-- **D1. `wjGridRemoteRows<T, P>({ load, rowId, params?, pageSize?, maxSortKeys? }): WjGridRemoteRows<T>`,** called in an injection context: destroyed with it, it gives up what is under way. One serves one grid; a second one is refused with a dev warning.
+- **D1. `wjGridRemoteRows<T, P>({ load, params?, pageSize?, maxSortKeys? }): WjGridRemoteRows<T>`,** called in an injection context: destroyed with it, it gives up what is under way. One serves one grid; a second one is refused with a dev warning.
   - `load(request, abortSignal)` returns a `Promise`, or an object with `subscribe` such as an `Observable`: the package needs no RxJS. The first value counts; giving up unsubscribes, and aborts the signal. It runs untracked. What it throws is a failure too.
   - `WjGridRowsRequest` is `{ page, size, sort, filters, quickFilter, params }`: `page` from 0, as `Page` in `05-api.md`; `sort` has the keys that take effect; `filters` has those that take effect, by column id, as typed, not folded; `quickFilter` is trimmed.
   - `params` is what else the server is asked: the function is tracked, and its value is compared by value.
@@ -70,13 +69,13 @@ Two words are used with one meaning. The **question** is the sort, the filters, 
   - A `reload()` or a next page (D6): the rows stay and there is no `error` state, but `status` is `'error'`, and `retry()` does the same again. For a page with a paginator the grid shows a strip below the rows, that of D6, with `rowsFailed` and the button. In any strip, pressing the button moves focus to the active cell without scrolling, as the button goes.
   - Both are announced with `rowsFailed`.
 - **D6. The list (no paginator, or one in `load-more` mode).** The rows are the pages 0 to n of the question, joined. A failed page takes nothing away, and none is dropped.
-  - Without a paginator the grid asks for the next page of `pageSize` (50) when the last rendered row is less than one height of the grid from the end; it checks after every answer too. In `load-more` mode the button asks, one request for each batch it shows and has not; a new question resets `pageIndex`.
+  - Without a paginator the grid asks for the next page of `pageSize` (50) when the last rendered row is less than one height of the grid from the end; it checks after every answer too. In `load-more` mode the button asks, one request for each batch it shows and has not; while one is under way it does nothing, and after a failure it asks that one again. A new question resets `pageIndex`.
   - The next page is the one after the last answered. The end is an answer with fewer rows than `size`, counted before any is left out, or pages × size that reach `total`.
-  - Rows with a key that is there already are left out: with pages by number, a row added on the server meanwhile comes twice. A row removed there is missed until `reload()`; the README says so.
+  - Rows with a key that is there already are left out; the grid gives its `rowId`, so the app says it once. A page with nothing new ends the list, as the server may send it for ever. The reason: with pages by number, a row added on the server meanwhile comes twice. A row removed there is missed until `reload()`; the README says so.
   - Below the rows, outside `role="grid"`, a strip says "Loading more rows", or "More rows could not be loaded" with "Try again". It is in the Tab order after the grid. A failure is announced, and "100 of 312 rows loaded" too when it follows a key; a scroll
     announces nothing. A failure stops the asking until "Try again" or a new question.
   - `aria-rowcount` is the total with the header and pinned rows, `-1` when it is not known. Ctrl+End and Page Down go where they go today, in the loaded rows, which loads more.
-  - With `growWithRows` every row is drawn, so the end is always near: without a paginator the grid adds nothing by itself and warns in dev mode.
+  - With `growWithRows` every row is drawn, so the end is always near: without a paginator the grid adds nothing by itself and warns in dev mode. The same when it has no height of its own and is taller than the window.
 - **D7. Pages are kept.** With a paginator in `pages` mode, the last 10 pages of the question and size are kept, so going back is at once. They go with a new question, a new size, an answer with another `total`, `reload()` and `update()`.
 - **D8. After a change.** `update((rows) => withRowChanges(rows, …))` changes the rows shown, for what the app knows without asking; `total` changes by the difference in rows. When it leaves no rows but `total` is more than 0, it reloads. `reload()` asks again for what is shown, in a list page by page from the first, and
   puts it in place when all is there: rows, focus and view stay by #282. A page that is now after the last one shows the last one (#269), which is asked for. Both give up what is under way and ask it again: an answer read before the change would undo it.
@@ -85,7 +84,7 @@ Two words are used with one meaning. The **question** is the sort, the filters, 
 - **D10. Values of a filter.** The list of values of a column (#273) is made from all rows, which the grid has not. With a remote it is offered for a column with `filterValues`, a list or signal of `{ key, label }` on `WjGridColumn`, with keys as in `filters` and `null` for blank, and for `boolean` columns: yes, no, blank. It has no counts, and an
   open dialog follows the signal. Other columns filter by condition only.
 - **D11. Selection and undo.** `selectedKeys` holds keys of any page, and the announcement counts them all. Ctrl+A and the checkbox of the header are about the loaded rows. Undo works on the loaded rows and drops a step whose rows are not there, as in #281; the README advises `clearHistory()` on a page change.
-- **D12. Owners.** `core/remote/wj-grid-remote-rows.ts`: the object, with `core/remote/kept-pages.ts` (the pages kept) and `load-once.ts` (one request). `core/contracts/remote-port.ts`: what the grid needs of it, `show(view)` and `more()`, reached through a `WeakMap` as the grid's own ports are, and not in the public type. `grid/remote-link.ts`: what D2 to D6 ask of the grid, in one place.
+- **D12. Owners.** `core/remote/wj-grid-remote-rows.ts`: the object, with `core/remote/kept-pages.ts` (the pages kept) and `load-once.ts` (one request). `core/contracts/remote-port.ts`: what the grid needs of it, `show(view)`, whose view says whether it is a list up to a page, reached through a `WeakMap` as the grid's own ports are, and not in the public type. `grid/remote-link.ts`: what D2 to D6 ask of the grid, in one place.
   `grid/row-model.ts`: D2, D10. The strip is a component in `features/pagination/`, where the pager's texts are.
 
 ## Alternatives
@@ -106,7 +105,7 @@ Two words are used with one meaning. The **question** is the sort, the filters, 
 
 ## Implementation Plan
 
-1. **PR 1:** all but D6 (so without `rowId` and `pageSize`) and the lists of D8, but with the strip for a failed `reload()`, with a paginator in `pages` mode, and a dev warning without one; texts; a demo with a made-up server that is slow and can fail; README, analysis, API report.
+1. **PR 1:** all but D6 (so without `pageSize`) and the lists of D8, but with the strip for a failed `reload()`, with a paginator in `pages` mode, and a dev warning without one; texts; a demo with a made-up server that is slow and can fail; README, analysis, API report.
 2. **PR 2:** D6, D8 for a list.
 
 Specs, test first: the pure pages; the remote with a `load` under the test's control (late, out of order, failed, given up, destroyed, a Promise, an Observable-like that answers at once); the grid with sort, filter, quick filter, page, size, saved state, no doubled request; states, retry, focus and announcements;

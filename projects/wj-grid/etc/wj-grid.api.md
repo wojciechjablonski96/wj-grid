@@ -834,6 +834,7 @@ export interface WjGridRemoteOptions<T, P = undefined> {
     abortSignal: AbortSignal,
   ) => PromiseLike<WjGridRowsPage<T>> | WjGridSubscribable<WjGridRowsPage<T>>;
   readonly maxSortKeys?: number;
+  readonly pageSize?: number;
   readonly params?: () => P;
 }
 
@@ -1110,6 +1111,8 @@ export interface WjGridTexts {
   readonly menuSortAscending: string;
   readonly menuSortDescending: string;
   readonly menuUnpin: string;
+  readonly moreRowsFailed: string;
+  readonly moreRowsLoading: string;
   readonly moveCancelled: (header: string, position: number, count: number) => string;
   readonly moveStarted: (header: string, position: number, count: number) => string;
   readonly nextPage: string;
@@ -1140,6 +1143,7 @@ export interface WjGridTexts {
   readonly resizeStarted: (header: string) => string;
   readonly retry: string;
   readonly rowsFailed: string;
+  readonly rowsLoaded: (count: number, total: number | null) => string;
   readonly rowsLoading: string;
   readonly rowsPerPage: string;
   readonly rowsSelected: (count: number, hidden: number) => string;

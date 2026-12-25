@@ -11,6 +11,8 @@ export interface RowRange {
 export interface PageRequest {
   readonly page: number;
   readonly size: number;
+  /** Whether the pages before it are shown too, as one list. */
+  readonly isList: boolean;
 }
 
 /** What a pager gives the grid it is bound to (#269). */
@@ -18,18 +20,26 @@ export interface BoundPager {
   /** The view rows the grid shows. */
   readonly range: Signal<RowRange>;
   /**
-   * The page asked for, also when it is after the last one: a server says how many there are.
-   * `null` when the pager does not show one page at a time.
+   * The page asked for, also when it is after the last one: a server says how many there are
+   * (#283).
    */
-  readonly requested: Signal<PageRequest | null>;
+  readonly requested: Signal<PageRequest>;
   /** Called by the grid after a user sort (later, a user filter): the view rows changed. */
   viewChangedByUser(): void;
+  /** Goes back to the first page: a server is asked something else (#283). */
+  showFirst(): void;
 }
 
 /** What a grid gives the pager bound to it (ADR-0007, #269). */
 export interface PagerPort {
   /** The number of view rows, before the range applies. */
   readonly rowCount: Signal<number>;
+  /**
+   * How many rows are here while a server has not sent all that was asked for, else `null` (#283).
+   */
+  readonly partlyShown: Signal<number | null>;
+  /** Asks a server again for what failed; nothing while it is under way (#283). */
+  askAgain(): void;
   /** The grid's texts and locale, so the pager speaks the grid's language. */
   readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
   /** The id of the element with `role="grid"`, for `aria-controls`. */

@@ -21,17 +21,29 @@ export interface RemoteCount {
 
 /** What remote rows give the grid they are bound to (#283, D12). */
 export interface RemotePort {
-  /** Binds the grid; returns the call that unbinds it, or `null` when another grid is bound. */
-  connect(): (() => void) | null;
+  /**
+   * Binds the grid, which tells one row from another with `rowKey`; returns the call that unbinds
+   * it, or `null` when another grid is bound.
+   */
+  connect(rowKey: (row: unknown) => unknown): (() => void) | null;
   /** Asks for a view, unless it is the one asked for last. */
   show(view: RemoteView): void;
   retry(): void;
   /** What the app's `params` returns; the same object while it is equal. */
   readonly params: Signal<unknown>;
-  /** The view that the rows answer: the same object until they answer another. */
+  /**
+   * The view that the rows answer: the same object until they answer another. That of a list stays
+   * while the list grows, with page 0.
+   */
   readonly answered: Signal<RemoteView | null>;
   readonly status: Signal<WjGridRemoteStatus>;
   /** What the last answer said, also one that a failure followed. */
   readonly count: Signal<RemoteCount | null>;
+  /** Whether the next page of a list is under way, or failed. */
+  readonly isAdding: Signal<boolean>;
+  /** Whether the list shown has rows after the last one. */
+  readonly hasMore: Signal<boolean>;
+  /** The rows of a page without a paginator. */
+  readonly pageSize: number;
   readonly maxSortKeys: number;
 }

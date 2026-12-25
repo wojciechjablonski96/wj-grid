@@ -345,8 +345,8 @@ export class WjGrid<T = unknown> implements OnInit {
   /**
    * The rows of a server, made with `wjGridRemoteRows`; give its `rows` to `rows` too. The server
    * then sorts, filters and pages: the grid asks it for the page it shows, says while it waits,
-   * and offers to try again after a failure, below the `wjGridError` slot. `rowFilter` does
-   * nothing. It needs a `wj-grid-paginator`.
+   * and offers to try again after a failure, below the `wjGridError` slot. Without a
+   * `wj-grid-paginator` the next rows come as the user nears the end. `rowFilter` does nothing.
    *
    * @example `<wj-grid #grid [rows]="shifts.rows" [remote]="shifts" … />`
    */
@@ -764,6 +764,8 @@ export class WjGrid<T = unknown> implements OnInit {
     announcer: this.announcer,
     gridElementId: this.gridId,
     isRemote: () => this.remotePort() !== null,
+    partlyShown: () => this.remoteLink.partlyShown(),
+    askAgain: () => this.remotePort()?.retry(),
     whenAnswered: (act) => this.remoteLink.whenAnswered(act),
   });
 
@@ -872,7 +874,9 @@ export class WjGrid<T = unknown> implements OnInit {
    */
   protected readonly ariaRowCount = computed(() => {
     if (this.state() === 'rows') {
-      return this.rowsAboveBody() + lastRow(this.rowModel.counts());
+      const rows = lastRow(this.rowModel.counts()) + this.remoteLink.rowsNotHere();
+      // ARIA's own way to say that the count is not known.
+      return this.remoteLink.isOpenEnded() ? -1 : this.rowsAboveBody() + rows;
     }
     return this.layout() === 'cards' ? 1 : this.rowsAboveBody();
   });
@@ -1020,6 +1024,14 @@ export class WjGrid<T = unknown> implements OnInit {
     pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
     inStuckRow: (row) => this.viewMetrics.get().inStuckRow(row),
   });
+  /** Less than one height of the grid is left below what is in view (#283, D6). */
+  private readonly isNearEnd = computed(() => {
+    const height = this.viewportRem();
+    const bottom = this.dataScroll.top() / this.rootFontSize() + height;
+    // A hidden grid has no height, and no end the user could near.
+    return height > 0 && this.rowLayout.total() - bottom < height;
+  });
+  private isLastInputKey = false;
   /** Asks a server for the rows the grid shows (#283). */
   protected readonly remoteLink: RemoteLink = new RemoteLink({
     remote: this.remote,
@@ -1027,6 +1039,16 @@ export class WjGrid<T = unknown> implements OnInit {
     pager: this.pager,
     rowModel: this.rowModel,
     rowFilter: this.rowFilter,
+    rowKey: (row) => this.rowKey(row as T),
+    growWithRows: this.growWithRows,
+    isNearEnd: this.isNearEnd,
+    isLastInputKey: () => this.isLastInputKey,
+    scrollToStart: () => {
+      this.pager.scrollToStart();
+      // At once: the event of the scroll comes after what depends on the position.
+      this.onScroll();
+    },
+    isAsTallAsRows: () => this.isAsTallAsRows(),
     focus: this.focus,
     announcer: this.announcer,
     texts: this.texts,
@@ -1777,6 +1799,15 @@ export class WjGrid<T = unknown> implements OnInit {
     return element instanceof HTMLElement ? element : null;
   }
 
+  /** Without a height of its own the host is as tall as its rows, and soon taller than the window. */
+  private isAsTallAsRows(): boolean {
+    const { clientHeight, scrollHeight, ownerDocument } = this.host;
+    const table = this.host.querySelector<HTMLElement>(':scope > .table');
+    const isFilled = (table?.offsetHeight ?? 0) + 1 >= clientHeight;
+    const windowHeight = ownerDocument.defaultView?.innerHeight ?? Infinity;
+    return isFilled && scrollHeight <= clientHeight && clientHeight > windowHeight;
+  }
+
   protected onScroll(): void {
     this.scrollTop.set(this.host.scrollTop);
     this.scrollLeft.set(this.host.scrollLeft);
@@ -1887,6 +1918,7 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    this.isLastInputKey = true;
     this.menuPress.onKeydown();
     const wasHandled = event.defaultPrevented;
     this.router.route(event);
@@ -1897,6 +1929,7 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   protected onPointerDown(event: PointerEvent): void {
+    this.isLastInputKey = false;
     this.touchPointer.set(event.pointerType === 'touch');
     this.penPointer.set(event.pointerType === 'pen');
     this.gate.clear();

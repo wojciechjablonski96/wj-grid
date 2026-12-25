@@ -518,7 +518,7 @@
               role="row"
               [class]="classOfRow(entry.item, entry.index)"
               [style.min-height.rem]="rowLayout.pinnedMinHeights().get(entry.item)"
-              [attr.aria-rowindex]="entry.logicalRow + rowsAboveBody()"
+              [attr.aria-rowindex]="entry.logicalRow + rowsAboveBody() + remoteLink.rowsNotHere()"
             >
               <ng-container
                 *ngTemplateOutlet="
@@ -574,10 +574,10 @@
     }
   }
 </div>
-@if (remoteLink.failure(); as failed) {
+@if (remoteLink.failure() || remoteLink.isAddingRows()) {
   <wj-grid-load-strip
-    [button]="texts().retry"
-    [text]="failed === 'reload' ? texts().rowsFailed : null"
+    [button]="remoteLink.failure() ? texts().retry : null"
+    [text]="remoteLink.stripText()"
     (pressed)="remoteLink.retry()"
   />
 }

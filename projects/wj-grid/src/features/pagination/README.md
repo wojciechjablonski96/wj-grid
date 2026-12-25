@@ -17,12 +17,14 @@ the range of either mode, the next batch and the page after a size change.
   injection, so it works wherever the grid is, before or after it in the template. A sibling is
   the recommended place.
 - `bind(pager)` gives the grid a `BoundPager`: the `range` signal, `requested` (the page asked for, not clamped, as
-  only a server knows how many there are, #283) and `viewChangedByUser`. It
+  only a server knows how many there are, #283), `viewChangedByUser`, and `showFirst`, for when a server is asked
+  something else. It
   returns the function that unbinds, or `null` when another paginator is already bound.
 - Reads `rowCount` from the port, and calls `showStart` and `announce` after each user action. With rows of a
-  server both wait for the answer, so `announce` takes a function.
-- `WjGridLoadStrip` (`wj-grid-load-strip.ts`), which the grid draws below the rows: why a server's rows did not
-  come, and "Try again" (#283). Not public.
+  server both wait for the answer, so `announce` takes a function; `partlyShown` counts the rows here meanwhile,
+  and `askAgain` asks again after a failure, so that the button of `load-more` does not skip a page.
+- `WjGridLoadStrip` (`wj-grid-load-strip.ts`), which the grid draws below the rows: that a server's next rows are on
+  their way, or why they did not come and "Try again" (#283). Not public.
 
 ## Invariants
 

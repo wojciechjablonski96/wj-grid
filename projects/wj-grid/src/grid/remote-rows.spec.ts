@@ -7,7 +7,6 @@ import {
   WjGridFilterValue,
   WjGridFilters,
   WjGridPaginator,
-  WjGridPaginatorMode,
   WjGridQuickFilter,
   WjGridRowSelection,
   WjGridRowsPage,
@@ -75,12 +74,7 @@ interface Call {
       <p wjGridError>Sorry</p>
     </wj-grid>
     @if (paged()) {
-      <wj-grid-paginator
-        [for]="grid"
-        [mode]="mode()"
-        [(pageIndex)]="pageIndex"
-        [(pageSize)]="pageSize"
-      />
+      <wj-grid-paginator [for]="grid" [(pageIndex)]="pageIndex" [(pageSize)]="pageSize" />
     }
     @if (hasSecond()) {
       <wj-grid ariaLabel="Second" [columns]="columns()" [remote]="remote" [rows]="remote.rows" />
@@ -129,7 +123,6 @@ class RemoteHost {
   readonly hasSecond = signal(false);
   readonly pageIndex = signal(0);
   readonly pageSize = signal(SIZE);
-  readonly mode = signal<WjGridPaginatorMode>('pages');
   readonly sort = signal<readonly WjGridSortKey[]>([]);
   readonly filters = signal<WjGridFilters>({});
 }
@@ -564,8 +557,6 @@ describe('remote rows: dev warnings', () => {
 
   it.each<[string, (h: RemoteHost) => void]>([
     ['rowFilter', (h) => h.rowFilter.set(() => true)],
-    ['wj-grid-paginator', (h) => h.paged.set(false)],
-    ['"pages" mode', (h) => h.mode.set('load-more')],
     ['another grid', (h) => h.hasSecond.set(true)],
   ])('names what does not work: %s', async (words, configure) => {
     await setUp(configure);

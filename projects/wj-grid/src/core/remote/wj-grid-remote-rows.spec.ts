@@ -12,6 +12,7 @@ const VIEW: RemoteView = {
   filters: {},
   quickFilter: '',
   params: undefined,
+  isList: false,
 };
 
 /** One call of `load`, which the test answers when it likes. */
@@ -61,7 +62,8 @@ describe('wjGridRemoteRows', () => {
 
   it('asks for the view, and has its rows and total once answered', async () => {
     port.show(VIEW);
-    expect(calls[0].request).toEqual(VIEW);
+    const { page, size, sort, filters, quickFilter, params } = VIEW;
+    expect(calls[0].request).toEqual({ page, size, sort, filters, quickFilter, params });
     await calls[0].answer({ rows: ['a', 'b'], total: 5 });
     expect(remote.rows()).toEqual(['a', 'b']);
     expect(remote.total()).toBe(5);
@@ -241,22 +243,22 @@ describe('wjGridRemoteRows: changes, params and grids', () => {
   });
 
   it('serves one grid, and asks again for the next one', async () => {
-    const disconnect = port.connect()!;
-    expect(port.connect()).toBeNull();
+    const disconnect = port.connect(String)!;
+    expect(port.connect(String)).toBeNull();
     port.show(VIEW);
     disconnect();
     expect(calls[0].abortSignal.aborted).toBe(true);
-    expect(port.connect()).not.toBeNull();
+    expect(port.connect(String)).not.toBeNull();
     port.show(VIEW);
     expect(calls).toHaveLength(2);
   });
 
   it('keeps no page for the next grid', async () => {
-    const disconnect = port.connect()!;
+    const disconnect = port.connect(String)!;
     port.show(VIEW);
     await calls[0].answer({ rows: ['a'], total: 5 });
     disconnect();
-    port.connect();
+    port.connect(String);
     port.show(VIEW);
     expect(calls).toHaveLength(2);
   });
@@ -269,5 +271,147 @@ describe('wjGridRemoteRows: changes, params and grids', () => {
     expect(remote.rows()).toEqual([]);
     remote.reload();
     expect(calls).toHaveLength(1);
+  });
+});
+
+describe('wjGridRemoteRows: a list', () => {
+  const LIST: RemoteView = { ...VIEW, isList: true };
+  const upTo = (page: number): RemoteView => ({ ...LIST, page });
+
+  beforeEach(() => port.connect(String));
+
+  async function showFirstPage(): Promise<void> {
+    port.show(LIST);
+    await calls[0].answer({ rows: ['a', 'b'], total: 5 });
+  }
+
+  it('adds the next page below, as the same view, until the total is there', async () => {
+    await showFirstPage();
+    const answered = port.answered();
+    expect(port.hasMore()).toBe(true);
+    port.show(upTo(1));
+    expect(port.isAdding()).toBe(true);
+    expect(calls[1].request.page).toBe(1);
+    await calls[1].answer({ rows: ['c', 'd'], total: 5 });
+    expect(remote.rows()).toEqual(['a', 'b', 'c', 'd']);
+    port.show(upTo(2));
+    await calls[2].answer({ rows: ['e'], total: 5 });
+    expect(port.hasMore()).toBe(false);
+    expect(port.answered()).toBe(answered);
+    port.show(upTo(3));
+    expect(calls).toHaveLength(3);
+    expect(remote.status()).toBe('ready');
+  });
+
+  it('ends without a total at a page that is not full, or that has nothing new', async () => {
+    port.show(LIST);
+    await calls[0].answer({ rows: ['a', 'b'] });
+    expect(port.hasMore()).toBe(true);
+    port.show(upTo(1));
+    await calls[1].answer({ rows: ['a', 'b'] });
+    expect(port.hasMore()).toBe(false);
+    expect(remote.rows()).toEqual(['a', 'b']);
+  });
+
+  it('leaves out a row that comes twice, and goes on', async () => {
+    await showFirstPage();
+    port.show(upTo(1));
+    await calls[1].answer({ rows: ['b', 'c'], total: 6 });
+    expect(remote.rows()).toEqual(['a', 'b', 'c']);
+    expect(port.hasMore()).toBe(true);
+  });
+
+  it('keeps the rows when the next page fails, and asks that page again', async () => {
+    await showFirstPage();
+    port.show(upTo(1));
+    await calls[1].fail('offline');
+    expect(remote.status()).toBe('error');
+    expect(port.isAdding()).toBe(true);
+    expect(remote.rows()).toEqual(['a', 'b']);
+    remote.retry();
+    expect(calls[2].request.page).toBe(1);
+    await calls[2].answer({ rows: ['c', 'd'], total: 5 });
+    expect(remote.rows()).toHaveLength(4);
+  });
+
+  it('reads the pages of a reload one by one, and shows them when all are there', async () => {
+    await showFirstPage();
+    port.show(upTo(1));
+    await calls[1].answer({ rows: ['c', 'd'], total: 5 });
+    remote.reload();
+    expect(port.isAdding()).toBe(false);
+    await calls[2].answer({ rows: ['A', 'B'], total: 5 });
+    expect(remote.rows()).toEqual(['a', 'b', 'c', 'd']);
+    expect(calls[3].request.page).toBe(1);
+    await calls[3].answer({ rows: ['C', 'D'], total: 5 });
+    expect(remote.rows()).toEqual(['A', 'B', 'C', 'D']);
+  });
+
+  it('starts a reload again, not a page, when the rows change meanwhile', async () => {
+    await showFirstPage();
+    remote.reload();
+    remote.update((rows) => rows.slice(1));
+    expect(calls[2].request.page).toBe(0);
+    await calls[2].answer({ rows: ['b', 'c'], total: 4 });
+    expect(remote.rows()).toEqual(['b', 'c']);
+  });
+
+  it('keeps a reload that is due when more is asked for, also after it failed', async () => {
+    await showFirstPage();
+    remote.reload();
+    port.show(upTo(1));
+    expect(calls[2].request.page).toBe(0);
+    await calls[2].fail('offline');
+    remote.retry();
+    await calls[3].answer({ rows: ['A', 'B'], total: 5 });
+    await calls[4].answer({ rows: ['C', 'D'], total: 5 });
+    expect(remote.rows()).toEqual(['A', 'B', 'C', 'D']);
+  });
+
+  it('asks from the start when pages become a list, and shows a kept page after', async () => {
+    port.show({ ...VIEW, page: 1 });
+    await calls[0].answer({ rows: ['c', 'd'], total: 5 });
+    port.show(LIST);
+    await calls[1].answer({ rows: ['a', 'b'], total: 5 });
+    expect(port.hasMore()).toBe(true);
+    port.show({ ...VIEW, page: 1 });
+    // One of the pages kept.
+    expect(calls).toHaveLength(2);
+    expect(remote.rows()).toEqual(['c', 'd']);
+  });
+
+  it('reads all the pages of a saved place, and takes away those after a smaller one', async () => {
+    port.show(upTo(1));
+    await calls[0].answer({ rows: ['a', 'b'], total: 5 });
+    expect(remote.rows()).toEqual([]);
+    await calls[1].answer({ rows: ['c', 'd'], total: 5 });
+    expect(remote.rows()).toHaveLength(4);
+    port.show(LIST);
+    expect(remote.rows()).toEqual(['a', 'b']);
+    expect(port.hasMore()).toBe(true);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('gives up a page that comes after one answered at once', () => {
+    const abortSignals: AbortSignal[] = [];
+    injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    remote = injector.runInContext(() =>
+      wjGridRemoteRows<string>({
+        load: ({ page }, abortSignal) => {
+          abortSignals.push(abortSignal);
+          return {
+            subscribe: (observer) => {
+              if (page === 0) {
+                observer.next({ rows: ['a', 'b'], total: 5 });
+              }
+              return { unsubscribe: () => undefined };
+            },
+          };
+        },
+      }),
+    );
+    remotePortOf(remote)!.show(upTo(1));
+    injector.destroy();
+    expect(abortSignals.map(({ aborted }) => aborted)).toEqual([false, true]);
   });
 });

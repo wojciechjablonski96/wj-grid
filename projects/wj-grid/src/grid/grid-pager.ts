@@ -17,6 +17,9 @@ export interface GridPagerInputs {
   readonly gridElementId: string;
   /** The rows are a server's (#283). */
   readonly isRemote: () => boolean;
+  /** See `PagerPort.partlyShown` and `PagerPort.askAgain` (#283). */
+  readonly partlyShown: () => number | null;
+  readonly askAgain: () => void;
   /** Runs `act` when the rows asked for are there: at once without a server (#283). */
   readonly whenAnswered: (act: () => void) => void;
 }
@@ -38,6 +41,7 @@ export class GridPager implements PagerPort {
     () => this.boundPager()?.requested() ?? null,
   );
 
+  readonly partlyShown = computed(() => this.inputs.partlyShown());
   readonly rowCount = computed(() => this.inputs.rowCount());
   readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
   readonly gridElementId: string;
@@ -62,7 +66,20 @@ export class GridPager implements PagerPort {
 
   /** After a user sort: the bound pager decides what its position becomes (D5). */
   viewChanged(): void {
+    if (this.inputs.isRemote()) {
+      this.showFirst();
+      return;
+    }
     untracked(this.boundPager)?.viewChangedByUser();
+  }
+
+  /** A server is asked something else: the bound pager goes back to its first page (#283). */
+  showFirst(): void {
+    untracked(this.boundPager)?.showFirst();
+  }
+
+  askAgain(): void {
+    this.inputs.askAgain();
   }
 
   showStart(): void {

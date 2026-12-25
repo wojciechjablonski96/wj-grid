@@ -151,7 +151,11 @@ readonly shifts = wjGridRemoteRows({
 - Call `wjGridRemoteRows` where you can `inject`, such as in a field of a component; one serves one grid. `load` returns
   a `Promise` or an `Observable`, whose first value counts. An answer that is no longer needed is given up: the
   `Observable` is unsubscribed, and the `AbortSignal` that `load` gets as its second argument is aborted.
-- A paginator in `pages` mode is needed, and so is the `total` of the answer.
+- With a paginator the `total` of the answer is needed; its `load-more` mode adds a page at each press.
+- Without a paginator the rows are one list: the next `pageSize` rows (50) come as the user nears its end, which is a page that is
+  not full, or the `total`. Give the grid a height. With `growWithRows` use a paginator: every row is drawn, so the end is always near.
+- When rows come or go on the server, the pages of a list shift. Rows that come twice are left out, which needs `rowId`; one
+  may be missed until `reload()`, which reads all the pages shown again. Prefer `update()` after a save.
 - `params` is what else the server is asked. When a signal it reads makes it another value, the first page shows. Signals
   read in `load` are not followed.
 - `sort` and `filters` have only what takes effect; the texts of the filters are as the user typed them. With an empty `sort`

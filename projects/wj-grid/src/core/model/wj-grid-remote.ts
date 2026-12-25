@@ -21,7 +21,10 @@ export interface WjGridRowsRequest<P = undefined> {
 /** What `load` answers. */
 export interface WjGridRowsPage<T> {
   readonly rows: readonly T[];
-  /** The rows of all the pages, with the filters. A paginator needs it. */
+  /**
+   * The rows of all the pages, with the filters. A paginator needs it. Without it a list ends with
+   * a page that has fewer rows than asked for.
+   */
   readonly total?: number;
 }
 
@@ -50,6 +53,8 @@ export interface WjGridRemoteOptions<T, P = undefined> {
    * signal it reads makes it another value, the grid shows the first page for it.
    */
   readonly params?: () => P;
+  /** The rows read at a time without a paginator; 50 by default. */
+  readonly pageSize?: number;
   /** How many keys the server sorts by; any number by default. */
   readonly maxSortKeys?: number;
 }

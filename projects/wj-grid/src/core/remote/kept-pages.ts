@@ -1,10 +1,11 @@
 import type { RemoteView } from '../contracts/remote-port';
+import { isSameData } from '../logic/same-data';
 
 const MAX_KEPT = 10;
 
 /** Whether two views, which are plain data, ask for the same. */
 export function isSameView(a: RemoteView | null, b: RemoteView | null): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return isSameData(a, b);
 }
 
 /**

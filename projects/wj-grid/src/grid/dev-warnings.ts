@@ -118,19 +118,23 @@ export function warnOfSecondPager(): void {
 }
 
 /** Rows of a server that the grid cannot show as asked (#283); each is said once. */
-export function warnOfRemote(problem: keyof typeof REMOTE_PROBLEMS): void {
+export function warnOfRemote(problem: RemoteProblem): void {
   if (isDevMode()) {
     console.warn(`wj-grid: ${REMOTE_PROBLEMS[problem]}`);
   }
 }
+
+export type RemoteProblem = keyof typeof REMOTE_PROBLEMS;
 
 const REMOTE_PROBLEMS = {
   notRemote: '"remote" was not made by wjGridRemoteRows; it is ignored.',
   shared: 'the "remote" of this grid serves another grid; make one with wjGridRemoteRows for each.',
   rowFilter:
     '"rowFilter" does nothing with "remote", as a server cannot run it; send it as params.',
-  noPaginator:
-    'with "remote" the grid needs a wj-grid-paginator in "pages" mode; it shows the first page only.',
+  growWithRows:
+    'with "remote" and "growWithRows" the grid shows the first rows only; add a wj-grid-paginator.',
+  noHeight:
+    'a grid with "remote" and no paginator needs a height, or it would read every row; it stops here.',
   noTotal: 'the paginator needs the "total" of the answers of "load"; it counts the rows loaded.',
 } as const;
 

@@ -36,6 +36,12 @@ export interface WjGridTexts {
   readonly rowsFailed: string;
   /** The button that asks a server again after a failure (#283). */
   readonly retry: string;
+  /** Below the rows of a server while the next ones are on their way (#283). */
+  readonly moreRowsLoading: string;
+  /** There when they did not come; announced too. */
+  readonly moreRowsFailed: string;
+  /** Announced to who reads the last rows when more came; `total` is `null` when not known. */
+  readonly rowsLoaded: (count: number, total: number | null) => string;
   /** Ascending, a lowercase fragment for `sortedBy`, `sortKey` and `sortOption`. */
   readonly sortAscending: string;
   /** Descending, a lowercase fragment for `sortedBy`, `sortKey` and `sortOption`. */
@@ -505,6 +511,12 @@ export const WJ_GRID_EN: WjGridTextSet = {
     noMatchingRows: 'No rows match the filters',
     rowsFailed: 'Could not load the rows',
     retry: 'Try again',
+    moreRowsLoading: 'Loading more rows',
+    moreRowsFailed: 'More rows could not be loaded',
+    rowsLoaded: (count, total) =>
+      total === null
+        ? `${EN_NUMBER.format(count)} rows loaded`
+        : `${EN_NUMBER.format(count)} of ${EN_NUMBER.format(total)} rows loaded`,
     sortAscending: 'ascending',
     sortDescending: 'descending',
     sortedBy: (keys) =>
@@ -633,6 +645,12 @@ export const WJ_GRID_IT: WjGridTextSet = {
     noMatchingRows: 'Nessuna riga corrisponde ai filtri',
     rowsFailed: 'Impossibile caricare le righe',
     retry: 'Riprova',
+    moreRowsLoading: 'Caricamento di altre righe',
+    moreRowsFailed: 'Impossibile caricare altre righe',
+    rowsLoaded: (count, total) =>
+      total === null
+        ? `${IT_NUMBER.format(count)} righe caricate`
+        : `${IT_NUMBER.format(count)} righe caricate su ${IT_NUMBER.format(total)}`,
     sortAscending: 'crescente',
     sortDescending: 'decrescente',
     sortedBy: (keys) =>

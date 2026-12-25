@@ -13,6 +13,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 export class WjGridLoadStrip {
   /** `null` when something else says it already. */
   readonly text = input.required<string | null>();
-  readonly button = input.required<string>();
+  /** `null` while there is nothing to press. */
+  readonly button = input.required<string | null>();
   readonly pressed = output<void>();
 }

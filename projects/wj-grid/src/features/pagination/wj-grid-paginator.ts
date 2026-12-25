@@ -108,23 +108,29 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   /** "26–50 of 312". */
   protected readonly rangeText = computed(() => this.texts().pageRange(...this.rangeNumbers()));
 
+  /** How many rows are shown in `load-more` mode: a server may still owe the last ones (#283). */
+  private readonly shownEnd = computed(() => this.port()?.partlyShown() ?? this.range().end);
+
   /** The rows the `load-more` button adds; 0 when every row is shown. */
   protected readonly nextBatchCount = computed(() =>
-    nextBatch(this.range().end, this.size(), this.rowCount()),
+    nextBatch(this.shownEnd(), this.size(), this.rowCount()),
   );
   /** "50 of 312 rows shown", in `load-more` mode. */
   protected readonly shownText = computed(() =>
-    this.texts().rowsShown(this.range().end, this.rowCount()),
+    this.texts().rowsShown(this.shownEnd(), this.rowCount()),
   );
 
   private readonly boundPager: BoundPager = {
     range: this.range,
-    requested: computed(() =>
-      this.mode() === 'pages' ? { page: requestedPage(this.pageIndex()), size: this.size() } : null,
-    ),
+    requested: computed(() => ({
+      page: requestedPage(this.pageIndex()),
+      size: this.size(),
+      isList: this.mode() === 'load-more',
+    })),
     viewChangedByUser: () => {
       if (this.mode() === 'pages') this.pageIndex.set(0);
     },
+    showFirst: () => this.pageIndex.set(0),
   };
 
   /** Binds when `for` changes; warns of an invalid `pageSize`. */
@@ -169,7 +175,11 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   protected more(): void {
     const port = this.port();
     if (!port || this.nextBatchCount() === 0) return;
-    this.pageIndex.set(this.shownIndex() + 1);
+    if (port.partlyShown() === null) {
+      this.pageIndex.set(this.shownIndex() + 1);
+    } else {
+      port.askAgain();
+    }
     port.announce(() => this.shownText());
   }
 

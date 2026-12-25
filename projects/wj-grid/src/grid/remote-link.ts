@@ -1,27 +1,43 @@
-import { Signal, afterRenderEffect, computed, effect, signal, untracked } from '@angular/core';
+import {
+  Signal,
+  afterRenderEffect,
+  computed,
+  effect,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import type { FocusCommands } from '../core/contracts/focus-commands';
 import type { RemotePort, RemoteView } from '../core/contracts/remote-port';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
 import type { ActiveCell } from '../core/logic/grid-navigation';
 import { rowOf } from '../core/logic/row-sections';
+import { isSameData } from '../core/logic/same-data';
 import type { GridAnnouncer } from '../core/services/grid-announcer';
-import { warnOfRemote } from './dev-warnings';
+import { type RemoteProblem, warnOfRemote } from './dev-warnings';
 import type { GridPager } from './grid-pager';
 import type { RowModel } from './row-model';
-
-/** The rows asked for without a paginator, which the grid warns of. */
-const DEFAULT_SIZE = 50;
 
 /** What {@link RemoteLink} reads and calls. */
 export interface RemoteLinkInputs {
   /** The `remote` input, and its port: `null` without one. */
   readonly remote: Signal<object | undefined>;
   readonly port: Signal<RemotePort | null>;
-  readonly pager: Pick<GridPager, 'requested' | 'viewChanged' | 'scrollToStart'>;
+  readonly pager: Pick<GridPager, 'requested' | 'showFirst'>;
   readonly rowModel: Pick<
     RowModel<unknown>,
-    'sortKeys' | 'effectiveFilters' | 'quickText' | 'quickWords' | 'counts'
+    'sortKeys' | 'effectiveFilters' | 'quickText' | 'quickWords' | 'counts' | 'rowCount'
   >;
+  readonly rowKey: (row: unknown) => unknown;
+  /** Whether the user last pressed a key in the grid, not a pointer. */
+  readonly isLastInputKey: () => boolean;
+  /** Scrolls to the first data row, and reads the scroll position again. */
+  readonly scrollToStart: () => void;
+  /** The grid has no height of its own: it is as tall as its rows, and never scrolls. */
+  readonly isAsTallAsRows: () => boolean;
+  readonly growWithRows: Signal<boolean>;
+  /** Less than one height of the grid is left below what is in view. */
+  readonly isNearEnd: Signal<boolean>;
   /** The `rowFilter` input, which a server cannot run. */
   readonly rowFilter: Signal<unknown>;
   readonly focus: Pick<FocusCommands, 'activate'> & {
@@ -38,21 +54,81 @@ export interface RemoteLinkInputs {
  * and does what waits for the answer. Without a `remote` it does nothing.
  */
 export class RemoteLink {
-  /** An answer is on its way. */
-  readonly isWaiting = computed(() => this.inputs.port()?.status() === 'loading');
+  /** An answer is on its way that will take the place of the rows. */
+  readonly isWaiting = computed(() => this.isLoading() && !this.inputs.port()?.isAdding());
+
+  /** The next rows of a list are on their way. */
+  readonly isAddingRows = computed(() => this.isLoading() && !!this.inputs.port()?.isAdding());
 
   /** The grid waits, and nothing was shown before. */
   readonly isFirstLoad = computed(() => this.isWaiting() && this.hasNoAnswer());
 
-  /** What failed: the view asked for, which has no rows then, or a reload of the one shown. */
-  readonly failure = computed<'view' | 'reload' | null>(() => {
-    if (this.inputs.port()?.status() !== 'error') {
+  /**
+   * What failed: the view asked for, which has no rows then, a reload of the one shown, or more
+   * rows of a list.
+   */
+  readonly failure = computed<'view' | 'reload' | 'more' | null>(() => {
+    const port = this.inputs.port();
+    if (port?.status() !== 'error') {
       return null;
     }
-    return this.hasNoAnswer() ? 'view' : 'reload';
+    if (this.hasNoAnswer()) {
+      return 'view';
+    }
+    return port.isAdding() ? 'more' : 'reload';
   });
 
+  /** What the strip below the rows says; `null` when it has a button only, or is not there. */
+  readonly stripText = computed(() => {
+    const texts = this.inputs.texts();
+    if (this.isAddingRows()) {
+      return texts.moreRowsLoading;
+    }
+    return this.failure() === 'view' ? null : this.failureText();
+  });
+
+  /** How many rows of a list are on the server only, as far as is known. */
+  readonly rowsNotHere = computed(() => {
+    const { port, rowModel } = this.inputs;
+    const total = port()?.count()?.total ?? 0;
+    return port()?.hasMore() && this.isList() ? Math.max(total - rowModel.counts().data, 0) : 0;
+  });
+
+  /** A list goes on, and nobody knows how far. */
+  readonly isOpenEnded = computed(() => {
+    const port = this.inputs.port();
+    return this.isList() && !!port?.hasMore() && port.count()?.total === undefined;
+  });
+
+  /** How many rows a list has while more were asked for; else `null`. */
+  readonly partlyShown = computed(() => {
+    const { port, pager, rowModel } = this.inputs;
+    const isWaitingOrFailed = port() !== null && port()?.status() !== 'ready';
+    return isWaitingOrFailed && pager.requested()?.isList ? rowModel.counts().data : null;
+  });
+
+  private readonly isLoading = computed(() => this.inputs.port()?.status() === 'loading');
+  private readonly isList = computed(() => !!this.inputs.port()?.answered()?.isList);
+
   private readonly hasNoAnswer = computed(() => this.inputs.port()?.answered() === null);
+
+  /** What a server is asked, whatever the page. */
+  private readonly question = computed(
+    () => {
+      const { rowModel, port } = this.inputs;
+      const hasWords = rowModel.quickWords().length > 0;
+      return {
+        sort: rowModel.sortKeys(),
+        filters: Object.fromEntries(rowModel.effectiveFilters()),
+        quickFilter: hasWords ? rowModel.quickText().trim() : '',
+        params: port()?.params(),
+      };
+    },
+    { equal: isSameData },
+  );
+
+  /** The last page of a list without a paginator, which grows until the question changes. */
+  private readonly listPage = linkedSignal({ source: this.question, computation: () => 0 });
 
   /** What the grid shows, as a server is asked for it. */
   private readonly view = computed<RemoteView | null>(() => {
@@ -60,18 +136,10 @@ export class RemoteLink {
     if (!port) {
       return null;
     }
-    const { rowModel, pager } = this.inputs;
-    const { page, size } = pager.requested() ?? { page: 0, size: DEFAULT_SIZE };
-    const hasWords = rowModel.quickWords().length > 0;
-    const view: RemoteView = {
-      page,
-      size,
-      sort: rowModel.sortKeys(),
-      filters: Object.fromEntries(rowModel.effectiveFilters()),
-      quickFilter: hasWords ? rowModel.quickText().trim() : '',
-      params: port.params(),
-    };
-    return { ...view, page: Math.min(page, lastPageOf(view, port)) };
+    const list = { page: this.listPage(), size: port.pageSize, isList: true };
+    const view: RemoteView = { ...this.question(), ...(this.inputs.pager.requested() ?? list) };
+    // A list ends by itself, with what the server says while it is read.
+    return view.isList ? view : { ...view, page: Math.min(view.page, lastPageOf(view, port)) };
   });
 
   /** The port that serves this grid. */
@@ -81,6 +149,7 @@ export class RemoteLink {
   /** The column whose header has focus since the user tried again: it goes to the rows. */
   private retriedFrom: string | null = null;
   private isFailureSaid = false;
+  private readonly warned = new Set<RemoteProblem>();
 
   constructor(private readonly inputs: RemoteLinkInputs) {}
 
@@ -106,6 +175,7 @@ export class RemoteLink {
   start(): void {
     this.connect();
     this.showFirstPageOfNewParams();
+    this.addRowsNearEnd();
     this.showStartOfNewView();
     // After the render: a paginator is bound by then, and the changes of one step are together.
     afterRenderEffect(() => {
@@ -124,7 +194,7 @@ export class RemoteLink {
   private connect(): void {
     effect((onCleanup) => {
       const port = this.inputs.port();
-      const disconnect = untracked(() => port?.connect()) ?? null;
+      const disconnect = untracked(() => port?.connect(this.inputs.rowKey)) ?? null;
       if (disconnect) {
         this.connected.set(port);
         onCleanup(disconnect);
@@ -148,9 +218,66 @@ export class RemoteLink {
       const isChange = last !== null && last.port === port && last.params !== params;
       last = { port, params };
       if (isChange) {
-        untracked(() => this.inputs.pager.viewChanged());
+        untracked(() => this.inputs.pager.showFirst());
       }
     });
+  }
+
+  /** Without a paginator the next rows come as the user nears the end; checked after each answer. */
+  private addRowsNearEnd(): void {
+    afterRenderEffect(() => {
+      const { pager, isNearEnd, growWithRows } = this.inputs;
+      const port = this.connected();
+      const isFree = port?.status() === 'ready' && port.hasMore() && this.isList();
+      if (isFree && pager.requested() === null && isNearEnd() && !growWithRows()) {
+        untracked(() => this.addRows());
+      }
+    });
+  }
+
+  private addRows(): void {
+    if (this.inputs.isAsTallAsRows()) {
+      // Every row that comes makes the grid taller, so its end would be near for ever.
+      this.warnOnce('noHeight');
+      return;
+    }
+    if (this.isAtLastRows()) {
+      const question = this.question();
+      this.held.set(() => {
+        if (question === this.question()) {
+          this.inputs.announcer.announce(this.rowsLoadedText());
+        }
+      });
+    }
+    this.listPage.update((page) => page + 1);
+  }
+
+  /** The keyboard is on the last rows, so who uses it hears of more; a scroll says nothing. */
+  private isAtLastRows(): boolean {
+    const { focus, rowModel, port } = this.inputs;
+    const active = focus.active();
+    const isOnRow = active?.kind === 'cell' && active.place.section === 'data';
+    const lastRows = rowModel.counts().data - (port()?.pageSize ?? 0);
+    // After a click the user scrolls, whatever cell has the focus.
+    const isByKeyboard = focus.holds() && this.inputs.isLastInputKey();
+    return isByKeyboard && isOnRow && active.place.index >= lastRows;
+  }
+
+  private rowsLoadedText(): string {
+    const { texts, rowModel, port } = this.inputs;
+    return texts().rowsLoaded(
+      rowModel.counts().data,
+      port()?.count()?.total === undefined ? null : rowModel.rowCount(),
+    );
+  }
+
+  private failureText(): string | null {
+    const texts = this.inputs.texts();
+    const failure = this.failure();
+    if (failure === null) {
+      return null;
+    }
+    return failure === 'more' ? texts.moreRowsFailed : texts.rowsFailed;
   }
 
   private showStartOfNewView(): void {
@@ -158,7 +285,7 @@ export class RemoteLink {
       const answered = this.inputs.port()?.answered();
       if (answered) {
         untracked(() => {
-          this.inputs.pager.scrollToStart();
+          this.inputs.scrollToStart();
           this.moveFocusToRows();
         });
       }
@@ -199,31 +326,33 @@ export class RemoteLink {
     this.retriedFrom = null;
     if (!this.isFailureSaid) {
       this.isFailureSaid = true;
-      this.inputs.announcer.announce(this.inputs.texts().rowsFailed);
+      this.inputs.announcer.announce(this.failureText() ?? '');
+    }
+  }
+
+  private warnOnce(problem: RemoteProblem): void {
+    if (!this.warned.has(problem)) {
+      this.warned.add(problem);
+      warnOfRemote(problem);
     }
   }
 
   private warn(): void {
-    const warned = new Set<string>();
-    const warnOnce = (problem: Parameters<typeof warnOfRemote>[0]): void => {
-      if (!warned.has(problem)) {
-        warned.add(problem);
-        warnOfRemote(problem);
-      }
-    };
     afterRenderEffect(() => {
       const port = this.connected();
       if (!port) {
         return;
       }
       if (this.inputs.rowFilter()) {
-        warnOnce('rowFilter');
+        this.warnOnce('rowFilter');
       }
       const count = port.count();
       if (this.inputs.pager.requested() === null) {
-        warnOnce('noPaginator');
+        if (this.inputs.growWithRows()) {
+          this.warnOnce('growWithRows');
+        }
       } else if (count !== null && count.total === undefined) {
-        warnOnce('noTotal');
+        this.warnOnce('noTotal');
       }
     });
   }
@@ -239,8 +368,8 @@ function lastPageOf(view: RemoteView, port: RemotePort): number {
 }
 
 function isSameQuestion(a: RemoteView, b: RemoteView): boolean {
-  const question = (view: RemoteView): string => JSON.stringify({ ...view, page: 0, size: 0 });
-  return question(a) === question(b);
+  const question = (view: RemoteView): unknown => ({ ...view, page: 0, size: 0, isList: false });
+  return isSameData(question(a), question(b));
 }
 
 function headerColumnOf(active: ActiveCell | null): string | null {
