@@ -1,0 +1,34 @@
+import type { ElementRef, Signal } from '@angular/core';
+import type { CellRect } from '../logic/cell-range';
+import type { RowCounts } from '../logic/row-sections';
+import type { WjGridCellMenu } from '../model/wj-grid-menu';
+import type { WjGridCellRange } from '../model/wj-grid-cell-range';
+import type { CellMenuCommands } from './cell-menu-commands';
+import type { ColumnReads } from './column-commands';
+import type { FocusCommands } from './focus-commands';
+import type { TooltipCommands } from './tooltip-commands';
+
+/** What `CellMenuState` reads of the grid and calls on other owners (ADR-0007). */
+export interface CellMenuPort<T> {
+  readonly host: HTMLElement;
+  /** The app's items, or whether there is a menu at all. */
+  readonly cellMenu: Signal<WjGridCellMenu<T> | boolean>;
+  readonly isTable: Signal<boolean>;
+  /** The open menu's popover, once rendered. */
+  readonly menuElement: Signal<ElementRef | undefined>;
+  readonly columnModel: Pick<ColumnReads<T>, 'resolved'>;
+  readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
+  readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'focusTarget' | 'reclaim'>;
+  readonly selection: {
+    readonly range: Signal<WjGridCellRange<T> | null>;
+    /** The marked rectangle; `null` for one cell. */
+    readonly rect: Signal<CellRect | null>;
+  };
+  /** The grid's own items. */
+  readonly commands: CellMenuCommands;
+  readonly counts: Signal<RowCounts>;
+  /** The rows of the page and their keys, in display order. */
+  readonly items: Signal<readonly T[]>;
+  readonly keys: Signal<readonly unknown[]>;
+  cellAt(row: number, column: number): HTMLElement | null;
+}

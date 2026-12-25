@@ -21,6 +21,7 @@ function setUp(
     outcomes?: Partial<
       Record<
         | 'menu'
+        | 'cellMenu'
         | 'resizing'
         | 'collapsing'
         | 'sorting'
@@ -68,6 +69,7 @@ function setUp(
     gestures: { current: () => (options.gesture ? gesture : null) },
     focus,
     headerMenu: handler('menu', calls, options.outcomes?.menu),
+    cellMenu: handler('cellMenu', calls, options.outcomes?.cellMenu),
     resizing: handler('resizing', calls, options.outcomes?.resizing),
     collapsing: handler('collapsing', calls, options.outcomes?.collapsing),
     sorting: handler('sorting', calls, options.outcomes?.sorting),
@@ -160,6 +162,7 @@ describe('KeyRouter', () => {
 
     expect(calls).toEqual([
       'menu',
+      'cellMenu',
       'resizing',
       'collapsing',
       'sorting',
@@ -176,7 +179,7 @@ describe('KeyRouter', () => {
 
     press();
 
-    expect(calls).toEqual(['menu', 'resizing']);
+    expect(calls).toEqual(['menu', 'cellMenu', 'resizing']);
   });
 
   it('never prevents the default itself', () => {

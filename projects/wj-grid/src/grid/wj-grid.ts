@@ -50,6 +50,7 @@ import { CellSelection } from '../features/cell-selection/cell-selection';
 import type { CellDragPort } from '../core/contracts/range-drag-port';
 import { isOnFillHandle } from '../core/logic/grid-widgets';
 import type { WjGridCellsChange } from '../core/model/wj-grid-cells-change';
+import { CellCommands } from '../features/cell-selection/cell-commands';
 import { CellClipboard } from '../features/cell-selection/cell-clipboard';
 import { CellFill } from '../features/cell-selection/cell-fill';
 import { PointerCells } from '../features/cell-selection/pointer-cells';
@@ -60,7 +61,7 @@ import { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import { CardText } from '../features/cards/card-text';
 import { WjGridCard } from '../features/cards/wj-grid-card';
-import { WjGridHeaderMenu } from '../features/header-menu/wj-grid-header-menu';
+import { WjGridMenu } from '../features/menu/wj-grid-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/model/wj-grid-api';
 import { type BodyState, GridView } from './grid-view';
@@ -88,7 +89,11 @@ import { CellTooltip } from '../features/tooltip/cell-tooltip';
 import { ColumnResizing } from '../features/resizing/column-resizing';
 import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
-import { HeaderMenuState } from '../features/header-menu/header-menu-state';
+import { AppHeaderItems } from '../features/menu/app-menu-items';
+import { CellMenuState } from '../features/menu/cell-menu-state';
+import { MenuPress } from '../features/menu/menu-press';
+import type { WjGridCellMenu, WjGridHeaderMenu } from '../core/model/wj-grid-menu';
+import { HeaderMenuState } from '../features/menu/header-menu-state';
 import { FilterDialogState } from '../features/filtering/filter-dialog-state';
 import { GridFiltering } from '../features/filtering/grid-filtering';
 import { QuickFiltering } from '../features/filtering/quick-filtering';
@@ -98,7 +103,6 @@ import { ColumnChooserState } from '../features/column-chooser/column-chooser-st
 import { ColumnPinning } from '../features/pinning/column-pinning';
 import { GridSorting } from '../features/sorting/grid-sorting';
 import { GroupCollapsing } from '../features/collapsing/group-collapsing';
-import { identityOf } from '../core/logic/header-target';
 import { ColumnWindow } from './column-window';
 import { DataScroll } from './data-scroll';
 
@@ -179,11 +183,12 @@ let nextGridId = 0;
     WjGridColumnChooser,
     WjGridFilterCell,
     WjGridFilterDialog,
-    WjGridHeaderMenu,
+    WjGridMenu,
   ],
   templateUrl: './wj-grid.html',
   styleUrls: [
     './wj-grid.scss',
+    './wj-grid-header-controls.scss',
     './wj-grid-selection.scss',
     './wj-grid-cell-range.scss',
     './wj-grid-sort.scss',
@@ -203,6 +208,8 @@ let nextGridId = 0;
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses.
     '[class.wj-grid-touch]': 'touchPointer()',
+    // A finger held on a cell opens its menu, and must not mark its text (#278).
+    '[class.has-cell-menu]': 'cellMenu() !== false',
     // Rows of given heights sit one after another in the body, cells top-aligned (#268); rows
     // sized by their content grow with it.
     '[class.variable-rows]': "rowLayout.mode() !== 'fixed'",
@@ -232,7 +239,7 @@ let nextGridId = 0;
     '(pointerdown)': 'onPointerDown($event)',
     '(mousedown)': 'onMouseDown($event)',
     '(click)': 'onClick($event)',
-    '(contextmenu)': 'menu.onContextMenu($event)',
+    '(contextmenu)': 'menuPress.onContextMenu($event)',
   },
 })
 export class WjGrid<T = unknown> implements OnInit {
@@ -379,6 +386,27 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly selectOnClick = input(false, { transform: booleanAttribute });
 
   /**
+   * The menu a right click, a finger held, Shift+F10 or the ContextMenu key opens on a data cell of
+   * the table: a function that returns your items for it, or `true` for the grid's own only. With
+   * `cellSelection` these are Copy, Paste, Fill down and Select up to here. `false`, the default,
+   * leaves the browser's menu, which also stays on links and other widgets of a cell, and where
+   * there are no items. Cards have no such menu: put buttons in their template.
+   *
+   * ```ts
+   * readonly cellMenu: WjGridCellMenu<Shift> = ({ row }) => [
+   *   { label: 'Delete', disabled: row.locked, run: () => this.remove(row) },
+   * ];
+   * ```
+   */
+  readonly cellMenu = input<WjGridCellMenu<T> | boolean>(false);
+
+  /**
+   * Your items for a column, at the end of its header menu; with any, the column has a menu. It is
+   * asked for every column when the header is drawn: keep it quick.
+   */
+  readonly headerMenu = input<WjGridHeaderMenu>();
+
+  /**
    * The user can mark a rectangle of cells: Shift with the arrow, Home, End and Page keys, Ctrl+A,
    * a drag of the mouse and Shift+click; Escape ends it. Only data rows of the page and only in a
    * table, not in cards. A drag over several cells then marks cells, not text. Off by default.
@@ -508,7 +536,7 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly injector = inject(Injector);
 
   /** The open menu's element, to know whether it holds focus when it closes. */
-  private readonly menuElement = viewChild(WjGridHeaderMenu, { read: ElementRef });
+  private readonly menuElement = viewChild(WjGridMenu, { read: ElementRef });
   /** The open filter dialog. */
   private readonly filterDialogElement = viewChild(WjGridFilterDialog);
 
@@ -721,7 +749,6 @@ export class WjGrid<T = unknown> implements OnInit {
   });
 
   /** A menu target's identity: the open menu is placed again when it changes. */
-  protected readonly identityOf = identityOf;
 
   /** The key of the group fragment being resized, for its outline; else null (#448). */
   protected readonly resizingGroup = computed(() => {
@@ -1057,7 +1084,10 @@ export class WjGrid<T = unknown> implements OnInit {
     focus: this.focus,
     menuStatus: this.menuClose,
   });
-  /** The menu's contributors, in menu order: sort, filter, width, pin, then Move, Hide and Columns…. */
+  private readonly isDialogOpen = computed(
+    () => this.chooser.chooserOpen() !== null || this.filterDialog.subject() !== null,
+  );
+  /** The menu's contributors, in menu order: sort, filter, width, pin, then Move, Hide and Columns…, the app's. */
   protected readonly menu = new HeaderMenuState<T>(
     {
       ...this.dom,
@@ -1067,11 +1097,18 @@ export class WjGrid<T = unknown> implements OnInit {
       gestures: this.gestures,
       cellTooltip: this.cellTooltip,
       focus: this.focus,
-      dialogOpen: computed(
-        () => this.chooser.chooserOpen() !== null || this.filterDialog.subject() !== null,
-      ),
+      dialogOpen: this.isDialogOpen,
+      closeCellMenu: () => this.cellMenuState.close(),
     },
-    [this.sorting, this.filtering, this.resizing, this.pinningFeature, this.moving, this.chooser],
+    [
+      this.sorting,
+      this.filtering,
+      this.resizing,
+      this.pinningFeature,
+      this.moving,
+      this.chooser,
+      new AppHeaderItems<T>(this.headerMenu),
+    ],
   );
   /** What a data row renders: the columns in and near the band, and the kept ones (#267). */
   protected readonly columnWindow = new ColumnWindow<T>({
@@ -1148,6 +1185,7 @@ export class WjGrid<T = unknown> implements OnInit {
   });
   /** Copies the marked cells, and pastes on them (#277). */
   private readonly clipboard = new CellClipboard<T>({
+    isDestroyed: () => this.destroyed,
     host: this.host,
     intl: this.intl,
     announcer: this.announcer,
@@ -1156,14 +1194,63 @@ export class WjGrid<T = unknown> implements OnInit {
     columnModel: this.columnModel,
     selection: this.marking,
     items: this.rowModel.items,
+    keys: this.rowModel.keys,
     isOn: this.marksCells,
     emit: (change) => this.cellsChange.emit(change),
+  });
+  /** What the marked cells offer in the menu of a cell (#278). */
+  private readonly cellCommands = new CellCommands<T>(
+    this.intl,
+    this.marking,
+    this.fill,
+    this.clipboard,
+  );
+  /** The menu of a data cell (#278). */
+  protected readonly cellMenuState = new CellMenuState<T>({
+    ...this.dom,
+    cellMenu: this.cellMenu,
+    isTable: computed(() => this.layout() === 'table'),
+    menuElement: this.menuElement,
+    columnModel: this.columnModel,
+    cellTooltip: this.cellTooltip,
+    focus: this.focus,
+    selection: this.marking,
+    commands: this.cellCommands,
+    counts: this.rowModel.counts,
+    items: this.rowModel.items,
+    keys: this.rowModel.keys,
+  });
+  /** Both menus, of which one is open at most. */
+  private readonly menus = {
+    isOpen: () => this.menu.isOpen() || this.cellMenuState.isOpen(),
+    close: () => {
+      this.menu.close();
+      this.cellMenuState.close();
+    },
+    closeMenu: () => {
+      this.menu.closeMenu();
+      this.cellMenuState.closeMenu();
+    },
+  };
+  /** Right clicks and long presses (#278). */
+  protected readonly menuPress = new MenuPress({
+    ...this.dom,
+    openMenu: (cell, point) => {
+      for (const drag of [this.drag, this.rangeDrag, this.fill]) {
+        drag.giveUpPress();
+      }
+      const isFree = !this.gestures.busy();
+      return isFree && (this.menu.openAt(cell, point) || this.cellMenuState.openAt(cell, point));
+    },
+    isCovered: () => this.menus.isOpen() || this.isDialogOpen(),
+    swallowClick: () => this.gate.swallowNext(),
   });
   private readonly router = new KeyRouter({
     ownFocusTarget: (target) => this.ownFocusTarget(target),
     gestures: this.gestures,
     focus: this.focus,
     headerMenu: this.menu,
+    cellMenu: this.cellMenuState,
     resizing: this.resizing,
     collapsing: this.collapsing,
     sorting: this.sorting,
@@ -1224,7 +1311,7 @@ export class WjGrid<T = unknown> implements OnInit {
     growWithRows: this.growWithRows,
     dataScroll: this.dataScroll,
     gestures: this.gestures,
-    headerMenu: this.menu,
+    menus: this.menus,
     focus: this.focus,
     scrolled: () => this.onScroll(),
   });
@@ -1244,7 +1331,7 @@ export class WjGrid<T = unknown> implements OnInit {
       quickFilter: this.quickFiltering,
     });
     // Bindings: the ports that read state built after them.
-    this.menuStatus.bind(this.menu);
+    this.menuStatus.bind(this.menus);
     this.viewMetrics.bind(this.view);
     this.headerTexts.bind(this.view);
     this.gestures.register([this.resizing, this.drag, this.moving, this.rangeDrag, this.fill]);
@@ -1267,6 +1354,7 @@ export class WjGrid<T = unknown> implements OnInit {
     this.destroyRef.onDestroy(() => {
       this.rangeDrag.destroy();
       this.fill.destroy();
+      this.menuPress.destroy();
       this.destroyed = true;
       this.cellTooltip.hideTooltip();
       this.announcer.cancel();
@@ -1306,6 +1394,13 @@ export class WjGrid<T = unknown> implements OnInit {
           this.menu.closeMenu();
         }
       });
+    });
+
+    // The menu of a cell closes when its row or its column is gone (#278).
+    effect(() => {
+      if (this.cellMenuState.isStale()) {
+        untracked(() => this.cellMenuState.closeMenu());
+      }
     });
 
     // A range of cells ends for good when its rows, its columns or the active cell change (#276).
@@ -1538,6 +1633,7 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    this.menuPress.onKeydown();
     this.router.route(event);
   }
 
@@ -1546,6 +1642,11 @@ export class WjGrid<T = unknown> implements OnInit {
     this.penPointer.set(event.pointerType === 'pen');
     this.gate.clear();
     this.selection.notePress();
+    // A press outside an open menu has closed it by now; one inside is the menu's.
+    if (!this.menus.isOpen()) {
+      this.marking.notePress();
+    }
+    this.menuPress.onPointerDown(event);
     const cell = this.ownCell(event.target);
     this.gate.press(cell);
     // A header drags its column, a group cell its group (#447).

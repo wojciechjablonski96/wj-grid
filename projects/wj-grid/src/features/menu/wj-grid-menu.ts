@@ -15,7 +15,7 @@ import {
 
 import { domIdPart } from '../../core/logic/dom-id';
 import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
-import { placeMenu } from '../../core/logic/placement';
+import { type Box, placeMenu } from '../../core/logic/placement';
 import { wrapIndex } from '../../core/logic/wrap-index';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
 
@@ -26,6 +26,14 @@ export type MenuCloseReason = 'escape' | 'tab' | 'outside' | 'dismiss';
 export interface MenuChoice {
   readonly contributor: number;
   readonly id: string;
+}
+
+/** Where a menu is placed. */
+export interface MenuAnchor {
+  /** The box of its cell, or the empty one of a point, in the viewport. */
+  readonly box: Box;
+  /** What opens and closes the menu itself, such as the glyph of a header. */
+  readonly toggle: Element | null;
 }
 
 /** One rendered item, with its contributor, the id that names it in the DOM, and its ARIA. */
@@ -46,6 +54,10 @@ interface MenuEntry {
 /** A caption or a disabled item does nothing when chosen. */
 function isChoosable(entry: MenuEntry): boolean {
   return entry.item.kind !== 'caption' && !entry.item.disabled;
+}
+
+function isNewGroup({ item }: MenuEntry, before: MenuEntry): boolean {
+  return item.startsGroup === true || item.group !== before.item.group;
 }
 
 /** The entry of `item`; `captionId` is its contributor's caption, which describes its radios. */
@@ -71,32 +83,32 @@ function toEntry(
 }
 
 /**
- * The menu of one header: a popover in the top layer,
- * placed under its header, with the ARIA menu pattern's keys. It lives only while open: the grid
- * renders it for the open column and removes it to close it. Not part of the public API.
+ * The menu of a header or of a cell (#278): a popover in the top layer, placed under it or at a
+ * point, with the ARIA menu pattern's keys. It lives only while open: the grid renders it for the
+ * open target and removes it to close it. Not part of the public API.
  *
  * It is outside the grid's focus model: while an item has focus, the grid does not.
  */
 @Component({
-  selector: 'wj-grid-header-menu',
-  templateUrl: './wj-grid-header-menu.html',
-  styleUrl: './wj-grid-header-menu.scss',
+  selector: 'wj-grid-menu',
+  templateUrl: './wj-grid-menu.html',
+  styleUrl: './wj-grid-menu.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class WjGridHeaderMenu {
+export class WjGridMenu {
   /**
-   * The identity of the header cell the menu is open on, a column's or a group fragment's
-   * (#449); a new one places the menu again and focuses its first item.
+   * The identity of what the menu is open on: a column, a group fragment (#449) or a cell; a new
+   * one places the menu again and focuses its first item.
    */
-  readonly column = input.required<string>();
+  readonly target = input.required<string>();
   /** The items of each contributor, in menu order. */
   readonly contributions = input.required<readonly (readonly MenuItem[])[]>();
   /** The accessible name of the menu. */
   readonly label = input.required<string>();
   /** The id prefix of the items, unique per grid. */
   readonly idPrefix = input.required<string>();
-  /** The header cell the menu belongs to, looked up when needed (it can be re-created). */
-  readonly anchor = input.required<() => HTMLElement | null>();
+  /** Looked up when needed: a header cell can be re-created. */
+  readonly anchor = input.required<() => MenuAnchor | null>();
   readonly rtl = input(false);
 
   /** An enabled item was chosen. */
@@ -112,7 +124,7 @@ export class WjGridHeaderMenu {
     // the glyph's own (it toggles).
     const onPress = (event: Event): void => {
       const target = event.target as Node;
-      const glyph = this.anchor()()?.querySelector('.menu-glyph');
+      const glyph = this.anchor()()?.toggle;
       if (!this.root().nativeElement.contains(target) && !glyph?.contains(target)) {
         this.closed.emit('outside');
       }
@@ -124,17 +136,28 @@ export class WjGridHeaderMenu {
         this.closed.emit('dismiss');
       }
     };
-    const onResize = (): void => this.closed.emit('dismiss');
+    // A change of height only, as from the on-screen keyboard that leaves, keeps the menu.
+    const widths = (): string => `${view?.innerWidth} ${view?.visualViewport?.width}`;
+    const openedAt = widths();
+    const onResize = (): void => {
+      if (widths() === openedAt) {
+        this.place();
+      } else {
+        this.closed.emit('dismiss');
+      }
+    };
 
     afterRenderEffect(() => {
-      this.column();
+      this.target();
       untracked(() => {
         const menu = this.root().nativeElement;
         if (!menu.matches(':popover-open')) {
           menu.showPopover();
         }
         this.place();
-        this.enabled()[0]?.focus({ preventScroll: true });
+        // On macOS a right click marks a word, which Ctrl+C would then copy.
+        doc.getSelection()?.removeAllRanges();
+        (this.enabled()[0] ?? this.itemElements()[0])?.focus({ preventScroll: true });
       });
     });
     afterNextRender(() => {
@@ -177,7 +200,7 @@ export class WjGridHeaderMenu {
   /** A separator goes before an item that starts a new group. */
   protected startsGroup(index: number): boolean {
     const entries = this.entries();
-    return index > 0 && entries[index].item.group !== entries[index - 1].item.group;
+    return index > 0 && isNewGroup(entries[index], entries[index - 1]);
   }
 
   protected onKeydown(event: KeyboardEvent): void {
@@ -283,7 +306,7 @@ export class WjGridHeaderMenu {
     const page = menu.ownerDocument.documentElement;
     menu.style.maxBlockSize = '';
     const { top, left, maxHeight } = placeMenu(
-      anchor.getBoundingClientRect(),
+      anchor.box,
       { width: menu.offsetWidth, height: menu.offsetHeight },
       { width: page.clientWidth, height: page.clientHeight },
       4,

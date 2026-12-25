@@ -7,12 +7,13 @@ import type {
   MenuItem,
 } from '../../core/contracts/menu-contributor';
 import { fragmentKeyOf } from '../../core/logic/group-navigation';
-import { HeaderTarget, sameTarget } from '../../core/logic/header-target';
+import { HeaderTarget, identityOf, sameTarget } from '../../core/logic/header-target';
+import type { Box } from '../../core/logic/placement';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import { isMenuKey } from './menu-key';
 import { menuFragmentOf } from './menu-fragment';
-import type { MenuChoice, MenuCloseReason } from './wj-grid-header-menu';
+import type { MenuAnchor, MenuChoice, MenuCloseReason } from './wj-grid-menu';
 import type { HeaderMenuPort } from '../../core/contracts/header-menu-port';
 
 /**
@@ -22,6 +23,9 @@ import type { HeaderMenuPort } from '../../core/contracts/header-menu-port';
 export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** The header cell whose menu is open, or null. */
   readonly menuTarget = signal<HeaderTarget | null>(null);
+
+  /** Where a right click or a long press opened it; `null` under the header. */
+  private point: Box | null = null;
 
   /**
    * The items of the open menu, one list per contributor, in menu order. None when its column
@@ -55,6 +59,18 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
       return [target.columnId];
     }
     return this.fragmentOf(target.key)?.columns.map((column) => column.id) ?? [];
+  });
+
+  /** How many times a menu was opened. */
+  private opened = 0;
+
+  /**
+   * Another one each time: a second right click may close the menu and open it on the same header
+   * before anything is drawn, and it is then placed anew.
+   */
+  readonly menuIdentity = computed(() => {
+    const target = this.menuTarget();
+    return target === null ? '' : `${identityOf(target)}#${this.opened}`;
   });
 
   /** The accessible name of the open menu. */
@@ -130,7 +146,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
    * The cell becomes the active cell, so focus comes back to it. Never in resize mode or during
    * a press, nor over a dialog of the grid.
    */
-  openMenu(target: HeaderTarget): void {
+  openMenu(target: HeaderTarget, point: Box | null = null): void {
     const open = this.menuTarget();
     if (open !== null && sameTarget(open, target)) {
       this.closeMenu();
@@ -143,6 +159,9 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
       target.kind === 'group' ? this.activateGroupCell(target.key) : this.activateHeader(target);
     if (opened) {
       this.port.cellTooltip.hideTooltip();
+      this.port.closeCellMenu();
+      this.opened++;
+      this.point = point;
       this.menuTarget.set(target);
     }
   }
@@ -262,9 +281,39 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
     }
   }
 
-  /** The cell the menu is placed under, looked up when the menu needs it. */
-  menuAnchor(target: HeaderTarget): () => HTMLElement | null {
-    return () => this.cellOf(target);
+  /** Where the menu is placed, looked up when the menu needs it. */
+  menuAnchor(target: HeaderTarget): () => MenuAnchor | null {
+    return () => {
+      const cell = this.cellOf(target);
+      return (
+        cell && {
+          box: this.point ?? cell.getBoundingClientRect(),
+          toggle: cell.querySelector('.menu-glyph'),
+        }
+      );
+    };
+  }
+
+  /**
+   * Opens the menu of a header or a group cell at `point`, or under the cell (#278); `false` when it
+   * has none.
+   */
+  openAt(cell: HTMLElement, point: Box | null): boolean {
+    const target = this.targetOf(cell);
+    if (target === null) {
+      return false;
+    }
+    this.openMenu(target, point);
+    return this.isOpen();
+  }
+
+  private targetOf({ dataset }: HTMLElement): HeaderTarget | null {
+    if (dataset['wjGridGroup'] !== undefined) {
+      return this.fragmentOf(dataset['wjGridGroup'])?.target ?? null;
+    }
+    const column =
+      dataset['row'] === '0' && this.port.columnModel.resolved()[Number(dataset['col'])];
+    return column ? { kind: 'column', columnId: column.id } : null;
   }
 
   /** The shown column with this id. */
@@ -279,15 +328,5 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
       this.port.columnModel.headerPlan(),
       this.port.columnModel.resolved(),
     );
-  }
-
-  /**
-   * Shift+F10 also fires `contextmenu` in some browsers: the browser's menu must not open over
-   * the grid's. A right-click elsewhere keeps the browser's menu.
-   */
-  onContextMenu(event: MouseEvent): void {
-    if (this.menuTarget() !== null || this.port.dialogOpen()) {
-      event.preventDefault();
-    }
   }
 }

@@ -24,8 +24,11 @@ export interface CellClipboardPort<T> {
   };
   /** The rows of the page, in display order. */
   readonly items: Signal<readonly T[]>;
+  readonly keys: Signal<readonly unknown[]>;
   /** Cells can be marked: `cellSelection` is on, in a table. */
   readonly isOn: Signal<boolean>;
+  /** The grid went away, maybe while the browser asked the user. */
+  isDestroyed(): boolean;
   /** Tells the app what to change. */
   emit(change: WjGridCellsChange<T>): void;
 }

@@ -47,6 +47,8 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly cellClass: InputSignal<
     ((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined
   >;
+  readonly cellMenu: InputSignal<boolean | WjGridCellMenu<T>>;
+  protected readonly cellMenuState: CellMenuState<T>;
   readonly cellRangeChange: OutputEmitterRef<WjGridCellRange<T> | null>;
   readonly cellsChange: OutputEmitterRef<WjGridCellsChange<T>>;
   readonly cellSelection: InputSignalWithTransform<boolean, unknown>;
@@ -88,9 +90,9 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly groupRows: Signal<GroupRowCell[][]>;
   readonly growWithRows: InputSignalWithTransform<boolean, unknown>;
   protected readonly headerHeight: Signal<number>;
+  readonly headerMenu: InputSignal<WjGridHeaderMenu | undefined>;
   protected readonly headerRowCount: Signal<number>;
   protected readonly headers: Signal<Map<string, HeaderView>>;
-  protected readonly identityOf: typeof identityOf;
   readonly initialState: InputSignal<WjGridState | undefined>;
   // (undocumented)
   protected isRtl(): boolean;
@@ -100,6 +102,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly marksCells: Signal<boolean>;
   protected measureAfterResize(): void;
   protected readonly menu: HeaderMenuState<T>;
+  protected readonly menuPress: MenuPress;
   ngOnInit(): void;
   protected onClick(event: MouseEvent): void;
   protected onFilterProblem(columnId: string, header: string, message: string | null): void;
@@ -276,6 +279,16 @@ export class WjGrid<T = unknown> implements OnInit {
         required: false;
         isSignal: true;
       };
+      cellMenu: {
+        alias: 'cellMenu';
+        required: false;
+        isSignal: true;
+      };
+      headerMenu: {
+        alias: 'headerMenu';
+        required: false;
+        isSignal: true;
+      };
       cellSelection: {
         alias: 'cellSelection';
         required: false;
@@ -431,6 +444,18 @@ export interface WjGridCellContext<T> {
 }
 
 // @public
+export type WjGridCellMenu<T> = (context: WjGridCellMenuContext<T>) => readonly WjGridMenuItem[];
+
+// @public
+export interface WjGridCellMenuContext<T> {
+  // (undocumented)
+  readonly columnId: string;
+  readonly range: WjGridCellRange<T> | null;
+  // (undocumented)
+  readonly row: T;
+}
+
+// @public
 export interface WjGridCellRange<T> {
   readonly columnIds: readonly string[];
   readonly rows: readonly T[];
@@ -542,6 +567,9 @@ export type WjGridFilterOperator = WjGridFilterCondition['operator'];
 export type WjGridFilters = Readonly<Record<string, WjGridColumnFilter>>;
 
 // @public
+export type WjGridHeaderMenu = (columnId: string) => readonly WjGridMenuItem[];
+
+// @public
 export class WjGridIntl {
   readonly locale: Signal<string>;
   readonly texts: Signal<WjGridTexts>;
@@ -554,6 +582,15 @@ export class WjGridIntl {
 
 // @public
 export type WjGridLayout = 'table' | 'cards';
+
+// @public
+export interface WjGridMenuItem {
+  readonly disabled?: boolean;
+  readonly hint?: string;
+  readonly label: string;
+  run(): void;
+  readonly startsGroup?: boolean;
+}
 
 // @public
 export type WjGridOrderOperator =
@@ -755,6 +792,7 @@ export type WjGridTextOperator =
 // @public
 export interface WjGridTexts {
   readonly allRowsShown: string;
+  readonly cellMenuLabel: string;
   readonly cellsCleared: string;
   readonly cellsCopied: (rows: number, columns: number) => string;
   readonly cellsFilled: (count: number) => string;
@@ -782,6 +820,9 @@ export interface WjGridTexts {
   readonly columnsReset: string;
   readonly columnUnpinned: (header: string) => string;
   readonly columnWidth: (header: string, share: number) => string;
+  readonly copyCells: string;
+  // (undocumented)
+  readonly fillDown: string;
   readonly filterAddCondition: string;
   readonly filterAll: string;
   readonly filterAnyValue: string;
@@ -853,6 +894,7 @@ export interface WjGridTexts {
   readonly groupUnpinned: (header: string) => string;
   readonly keptInGroup: (group: string) => string;
   readonly lastPage: string;
+  readonly markUpToHere: string;
   readonly menuAddToSort: string;
   readonly menuClearFilters: string;
   readonly menuColumns: string;
@@ -881,10 +923,14 @@ export interface WjGridTexts {
   readonly no: string;
   readonly noMatchingRows: string;
   readonly noRows: string;
+  readonly notCopied: string;
+  readonly nothingPasted: string;
   readonly notSorted: string;
   readonly pageRange: (first: number, last: number, total: number) => string;
   readonly pageRangeSpoken: (first: number, last: number, total: number) => string;
   readonly pagination: string;
+  // (undocumented)
+  readonly pasteCells: string;
   readonly pinNoSpace: string;
   readonly pinPaused: string;
   readonly previousPage: string;

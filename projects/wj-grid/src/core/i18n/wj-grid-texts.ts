@@ -68,6 +68,18 @@ export interface WjGridTexts {
   readonly widthsReset: string;
   /** The accessible name of a header's menu: the header and the word for the menu. */
   readonly menuLabel: (header: string) => string;
+  /** The accessible name of the menu of a data cell (#278). */
+  readonly cellMenuLabel: string;
+  /** Items of that menu, on the marked cells. */
+  readonly copyCells: string;
+  readonly pasteCells: string;
+  readonly fillDown: string;
+  /** Marks from the cell that was active up to the one the menu is on. */
+  readonly markUpToHere: string;
+  /** The browser refused a copy. */
+  readonly notCopied: string;
+  /** The browser or the user refused a paste, or the cells changed meanwhile. */
+  readonly nothingPasted: string;
   /** The description of every header with a menu: the keys that open it. */
   readonly menuHint: string;
   /** The accessible name of a group cell's menu (#449). */
@@ -479,6 +491,13 @@ export const WJ_GRID_EN: WjGridTextSet = {
       `${header} fitted, ${EN_PERCENT.format(share)} of the grid width`,
     widthsReset: 'All column widths reset',
     menuLabel: (header) => `${header} column menu`,
+    cellMenuLabel: 'Cell menu',
+    copyCells: 'Copy',
+    pasteCells: 'Paste',
+    fillDown: 'Fill down',
+    markUpToHere: 'Select up to here',
+    notCopied: 'Could not copy',
+    nothingPasted: 'Nothing pasted',
     menuHint: 'Alt+Down arrow or Shift+F10 for the column menu',
     groupMenuLabel: (header) => `${header} group menu`,
     groupMenuHint: 'Alt+Down arrow or Shift+F10 for the group menu',
@@ -593,6 +612,13 @@ export const WJ_GRID_IT: WjGridTextSet = {
       `${header} adattata, ${IT_PERCENT.format(share)} della larghezza della griglia`,
     widthsReset: 'Larghezze di tutte le colonne ripristinate',
     menuLabel: (header) => `Menu della colonna ${header}`,
+    cellMenuLabel: 'Menu della cella',
+    copyCells: 'Copia',
+    pasteCells: 'Incolla',
+    fillDown: 'Riempi in giù',
+    markUpToHere: 'Seleziona fino a qui',
+    notCopied: 'Copia non riuscita',
+    nothingPasted: 'Nessun dato incollato',
     menuHint: 'Alt+Freccia giù o Maiusc+F10 per il menu della colonna',
     groupMenuLabel: (header) => `Menu del gruppo ${header}`,
     groupMenuHint: 'Alt+Freccia giù o Maiusc+F10 per il menu del gruppo',

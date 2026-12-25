@@ -17,6 +17,8 @@ export interface HeaderMenuPort<T> {
   readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'activateGroup' | 'reclaim'>;
   /** The column chooser or the filter dialog is open: no menu opens over it. */
   readonly dialogOpen: Signal<boolean>;
+  /** One menu is open at most. */
+  closeCellMenu(): void;
   headerCellOf(columnId: string): HTMLElement | null;
   /** The group cell of `groupId` over `originColumnId`, or null when none is rendered. */
   groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;

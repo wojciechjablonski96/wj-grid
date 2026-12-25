@@ -181,7 +181,7 @@ if (pressed && pressed !== cell) {
   return;
 }
 // The click that chose Move column in the menu bubbles here once the mode is on.
-if ((event.target as Element).closest('wj-grid-header-menu')) {
+if ((event.target as Element).closest('wj-grid-menu')) {
   return;
 }
 

@@ -180,6 +180,29 @@ drag of the mouse, Shift+click, or Ctrl+A for the page. Escape ends it. `cellRan
 
 - The look: `--wj-grid-cell-range-background`, and `--wj-grid-cell-range-border-color` for the line around it.
 
+### A menu on cells and headers
+
+With `cellMenu` a right click, a finger held for half a second, Shift+F10 or the ContextMenu key opens a menu on a
+data cell of the table. Give a function that returns your items, or `true` for the grid's own only:
+
+```ts
+protected readonly cellMenu: WjGridCellMenu<Shift> = ({ row, range }) => [
+  { label: 'Open', run: () => this.open(row) },
+  { label: 'Delete', startsGroup: true, disabled: row.locked, hint: 'Locked', run: () => this.remove(row) },
+];
+```
+
+- The function is asked once, when the menu opens. `range` has the marked cells when the menu is on one of them.
+- Labels are already translated, and unique in the menu. When `run` is called the menu is closed and the focus is
+  back on the cell, where a dialog you open will return it.
+- With `cellSelection` the grid adds Copy, Paste, Fill down and Select up to here, so a finger can mark and copy too:
+  tap the first cell, hold the last one, choose Select up to here. Copy and Paste need HTTPS, and the browser may ask the user.
+  It may also clean what a menu copies, so "007" can reach a spreadsheet as 7: Ctrl+C is the exact way.
+- The browser's menu stays on links and other widgets of a cell, on marked text, and where there are no items.
+- Users do not see that there is a menu: mention it, and offer what matters in another place too.
+- `headerMenu` adds items at the end of a column's header menu: `(columnId) => [...]`. It is asked for every column when the
+  header is drawn, so keep it quick. Every header menu opens with a right click and a held finger too.
+
 ### Search and a filter of your own
 
 `wj-grid-quick-filter` is a field that searches every column of the grid it is bound to. It writes the

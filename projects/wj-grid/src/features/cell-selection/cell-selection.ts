@@ -68,7 +68,7 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
   });
 
   /** The marked rectangle; `null` for one cell, which is no range. */
-  private readonly rect = computed<CellRect | null>(() => {
+  readonly rect = computed<CellRect | null>(() => {
     const corners = this.corners();
     if (corners === null) {
       return null;
@@ -101,6 +101,9 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     },
     { equal: isSameRange },
   );
+
+  /** Where the last press could mark from. */
+  private noted: { readonly rowKey: unknown; readonly columnId: string } | null = null;
 
   constructor(private readonly port: CellSelectionPort<T>) {}
 
@@ -180,6 +183,40 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     } else {
       this.held.set(null);
     }
+  }
+
+  /** Before a press moves the active cell: where Shift would mark from (#278, D6). */
+  notePress(): void {
+    const active = this.port.focus.holds() ? this.activePlace() : null;
+    const start = this.corners()?.anchor ?? active;
+    this.noted = start && {
+      rowKey: this.port.keys()[start.row],
+      columnId: this.columnIds()[start.column],
+    };
+  }
+
+  /** The cell the last press could mark from up to `end`; `null` when there is no other. */
+  pressStart(end: CellPlace): CellPlace | null {
+    if (this.noted === null) {
+      return null;
+    }
+    const start = {
+      row: this.port.keys().indexOf(this.noted.rowKey),
+      column: this.columnIds().indexOf(this.noted.columnId),
+    };
+    return this.canMark(start) && !isSamePlace(start, end) ? start : null;
+  }
+
+  markFromPress(end: CellPlace): void {
+    const start = this.pressStart(end);
+    if (start) {
+      this.mark(start, end, null);
+    }
+  }
+
+  /** Whether a cell of the data rows can be in a range. */
+  canMark({ row, column }: CellPlace): boolean {
+    return this.port.isOn() && row >= 0 && this.isDataColumn()[column] === true;
   }
 
   placeOfCell(cell: HTMLElement): CellPlace | null {

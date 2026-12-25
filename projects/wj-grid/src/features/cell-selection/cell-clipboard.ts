@@ -1,15 +1,28 @@
 import type { CellClipboardPort } from '../../core/contracts/cell-clipboard-port';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
+import { mayBeEditable } from '../../core/logic/cell-fill';
 import { type CopiedCells, pasteBlock } from '../../core/logic/cell-paste';
-import type { CellRect } from '../../core/logic/cell-range';
+import { type CellRect, isSameRect } from '../../core/logic/cell-range';
 import { readTable, writeHtml, writeText } from '../../core/logic/clipboard-table';
 import { isPaste } from '../../core/logic/key-modifiers';
 import { isSameText } from '../../core/logic/parse-text';
 
+/** What a copy puts on the clipboard, and what the grid remembers of it. */
+interface Copy extends CopiedCells {
+  readonly html: string;
+}
+
+/** What must stay as it is while the browser reads the clipboard; new row objects may come. */
+interface PlaceToPaste {
+  readonly source: CellRect | null;
+  readonly keys: readonly unknown[];
+  readonly columnIds: readonly string[];
+}
+
 /**
- * Copying the marked cells and pasting on them (#277), with the events of the browser: they need no permission, and
- * come from its menu as well as from the keyboard.
- * A paste tells the app what to write.
+ * Copying the marked cells and pasting on them (#277), with the events of the browser: they need no
+ * permission, and come from its menu as well as from the keyboard. The grid's own menu has no such
+ * event, and asks for the clipboard (#278). A paste tells the app what to write.
  */
 export class CellClipboard<T> implements KeyHandler {
   /** The last copy, whose values come back exact (D5). */
@@ -42,22 +55,81 @@ export class CellClipboard<T> implements KeyHandler {
       return;
     }
     event.preventDefault();
+    const copy = this.copyOf(source);
+    event.clipboardData.setData('text/plain', copy.text);
+    event.clipboardData.setData('text/html', copy.html);
+    this.onCopied(copy);
+  }
+
+  /** Whether the browser lets a menu write cells; not on a page without HTTPS. */
+  canCopy(): boolean {
+    return typeof ClipboardItem !== 'undefined' && this.systemClipboard()?.write !== undefined;
+  }
+
+  /** Whether a menu can read the clipboard, and something could be written from `source` on. */
+  canPaste(source: CellRect): boolean {
+    const columns = this.port.columnModel.resolved().slice(source.firstColumn);
+    return (
+      this.systemClipboard()?.readText !== undefined &&
+      columns.some((column) => mayBeEditable(column.source))
+    );
+  }
+
+  /** Copies from a menu, where there is no event of the browser (#278). */
+  async copy(): Promise<void> {
+    const source = this.port.selection.source();
+    if (!source) {
+      return;
+    }
+    const copy = this.copyOf(source);
+    try {
+      const item = new ClipboardItem({
+        'text/plain': new Blob([copy.text], { type: 'text/plain' }),
+        'text/html': new Blob([copy.html], { type: 'text/html' }),
+      });
+      await this.systemClipboard()!.write([item]);
+      this.onCopied(copy);
+    } catch {
+      this.port.announcer.announce(this.port.intl.texts().notCopied);
+    }
+  }
+
+  /** Pastes from a menu. The browser may ask the user first, so the grid may have changed. */
+  async paste(): Promise<void> {
+    const before = this.placeToPaste();
+    const text = await this.readClipboard();
+    if (this.port.isDestroyed()) {
+      return;
+    }
+    const marked = this.port.selection.source();
+    if (text === '' || !marked || !isSamePlaceToPaste(before, this.placeToPaste())) {
+      this.port.announcer.announce(this.port.intl.texts().nothingPasted);
+    } else {
+      this.pasteText(marked, text);
+    }
+  }
+
+  private onCopied({ text, columnIds, values }: Copy): void {
+    this.copied = { text, columnIds, values };
+    this.port.announcer.announce(
+      this.port.intl.texts().cellsCopied(values.length, columnIds.length),
+    );
+  }
+
+  private copyOf(source: CellRect): Copy {
     const columns = this.port.columnModel
       .resolved()
       .slice(source.firstColumn, source.lastColumn + 1)
       .filter((column) => !column.source.rowSelector);
     const rows = this.port.items().slice(source.firstRow, source.lastRow + 1);
     const table = rows.map((row) => columns.map((column) => column.text(row)));
-    const text = writeText(table);
     const isText = columns.map((column) => (column.source.type ?? 'text') === 'text');
-    event.clipboardData.setData('text/plain', text);
-    event.clipboardData.setData('text/html', writeHtml(table, isText));
-    this.copied = {
-      text,
+    return {
+      text: writeText(table),
+      html: writeHtml(table, isText),
       columnIds: columns.map((column) => column.id),
       values: rows.map((row) => columns.map((column) => column.value(row))),
     };
-    this.port.announcer.announce(this.port.intl.texts().cellsCopied(table.length, columns.length));
   }
 
   private onPaste(event: ClipboardEvent): void {
@@ -67,6 +139,10 @@ export class CellClipboard<T> implements KeyHandler {
       return;
     }
     event.preventDefault();
+    this.pasteText(marked, text);
+  }
+
+  private pasteText(marked: CellRect, text: string): void {
     const { changes, pasted, refused, target } = pasteBlock({
       block: readTable(text),
       copied: this.copied && isSameText(this.copied.text, text) ? this.copied : null,
@@ -86,6 +162,27 @@ export class CellClipboard<T> implements KeyHandler {
       this.port.emit({ source: 'paste', changes });
     }
     this.port.announcer.announce(this.port.intl.texts().cellsPasted(pasted, refused));
+  }
+
+  /** The text of the clipboard; `''` when the browser or the user refuses it. */
+  private async readClipboard(): Promise<string> {
+    try {
+      return (await this.systemClipboard()?.readText()) ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  private systemClipboard(): Clipboard | undefined {
+    return this.port.host.ownerDocument.defaultView?.navigator.clipboard;
+  }
+
+  private placeToPaste(): PlaceToPaste {
+    return {
+      source: this.port.gestures.busy() ? null : this.port.selection.source(),
+      keys: this.port.keys(),
+      columnIds: this.port.columnModel.resolved().map((column) => column.id),
+    };
   }
 
   /** The marked cells, when the event is meant for them; `null` leaves it to others. */
@@ -109,4 +206,18 @@ export class CellClipboard<T> implements KeyHandler {
       cell!.contains(marked.anchorNode)
     );
   }
+}
+
+function isSamePlaceToPaste(before: PlaceToPaste, after: PlaceToPaste): boolean {
+  return (
+    before.source !== null &&
+    after.source !== null &&
+    isSameRect(before.source, after.source) &&
+    isSameList(before.keys, after.keys) &&
+    isSameList(before.columnIds, after.columnIds)
+  );
+}
+
+function isSameList(before: readonly unknown[], after: readonly unknown[]): boolean {
+  return before.length === after.length && before.every((item, index) => item === after[index]);
 }

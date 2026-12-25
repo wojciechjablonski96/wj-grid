@@ -40,7 +40,7 @@ The other coding rules, and the size and complexity limits lint checks, are in
   - [resizing](./features/resizing/README.md): handle drag, fit, resize mode, width resets;
   - [reordering](./features/reordering/README.md): move mode and mouse drag;
   - [pinning](./features/pinning/README.md): the pin items of the header menu;
-  - [header-menu](./features/header-menu/README.md): the menu state and its popover;
+  - [menu](./features/menu/README.md): the menu state and its popover;
   - [filtering](./features/filtering/README.md): the filter items of the menu, the filter dialog,
     the filter row and the filters in words (#273).
   - [cell-selection](./features/cell-selection/README.md): the cells the user marks (#276);
@@ -170,11 +170,11 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   place (`core/logic/row-anchor.ts`). The `MeasuredRow` directive (`grid/measured-row.ts`)
   registers each rendered data row with it.
 - `LayoutSwitch` (`grid/layout-switch.ts`, #328): what happens when the table turns into cards or
-  back: it ends the gesture, closes the header menu and keeps the row in view in place.
+  back: it ends the gesture, closes the open menu and keeps the row in view in place.
 - `GridFiltering`, `FilterDialogState` (`features/filtering/`, #273): the only writer of `filters`
   for a user action, the filters in words, and the dialog; with `WjGridFilterCell`, a cell of the
   filter row; see its README.
-- `CellSelection`, `RangeDrag`, `CellFill`, `CellClipboard` (#277), `PointerCells` (`features/cell-selection/`, #276): the only writer of the marked
+- `CellSelection`, `RangeDrag`, `CellFill`, `CellClipboard` (#277), `CellCommands` (#278), `PointerCells` (`features/cell-selection/`, #276): the only writer of the marked
   range, the gesture that marks with the mouse, and the cell under a pointer.
 - `RowSelection` (`features/selection/row-selection.ts`, #275): the only writer of `selectedKeys` for a
   user action; `isSelected`, `onKey`, `notePress`, `onMouseDown`, `onClick`.
@@ -194,9 +194,9 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `warnInDevMode` (`grid/dev-warnings.ts`): the dev-mode warnings about corrected inputs.
 - `GridAnnouncer` (`core/services/grid-announcer.ts`): `announcement`, `announce`, `announceLater`,
   `cancel`.
-- Header menu: [header-menu](./features/header-menu/README.md) (`HeaderMenuState`,
-  `WjGridHeaderMenu`); its items come from the `MenuContributor`s
-  (`core/contracts/menu-contributor.ts`).
+- Menus: [menu](./features/menu/README.md) (`HeaderMenuState`, `CellMenuState` (#278), `MenuPress` for right clicks and
+  held fingers, `WjGridMenu`). A header's items come from the `MenuContributor`s
+  (`core/contracts/menu-contributor.ts`), a cell's from the app and from `CellCommands`.
 - `ColumnPinning` (`features/pinning/column-pinning.ts`): the pin items of the header menu.
 - Column chooser: [column-chooser](./features/column-chooser/README.md) (`ColumnChooserState`,
   `WjGridColumnChooser`).
@@ -316,11 +316,12 @@ every field it reads, and each owner is built after everything its port names:
 4. `CellTooltip`, `GridFocus`, `GridSorting`, `GridFiltering`, `FilterDialogState`, `ColumnResizing`, `MoveMode`, `ColumnDrag`,
    `ColumnPinning`, `ColumnChooserState`.
 5. `HeaderMenuState`, with its contributors in menu order: `GridSorting`, `GridFiltering`, `ColumnResizing`,
-   `ColumnPinning`, `MoveMode`, `ColumnChooserState`.
-6. `GridView`, then `KeyRouter`, then `RowMeasure`, whose effects (one starts and stops the row
+   `ColumnPinning`, `MoveMode`, `ColumnChooserState`, `AppHeaderItems`.
+6. `GridView`, the drags and `CellClipboard`, then `CellCommands`, `CellMenuState`, `menus` (both menus as one `MenuStatus`)
+   and `MenuPress`, then `KeyRouter`, then `RowMeasure`, whose effects (one starts and stops the row
    observer, one observes the rows again in a new epoch) are registered before the constructor's,
    then `LayoutSwitch`.
-7. The constructor binds the late-bound points (`menuStatus.bind(menu)`,
+7. The constructor binds the late-bound points (`menuStatus.bind(menus)`,
    `viewMetrics.bind(view)`) and registers the gesture owners (`ColumnResizing`, `ColumnDrag`,
    `MoveMode`). It then registers, in this order:
    - `afterNextRender`: `apiReady`, the first measure, the `ResizeObserver`, the widget observer;
@@ -353,7 +354,8 @@ template. Each flow lists who acts, in order.
   (Shift adds a key). It does not sort when the press began on another cell or on a part marked
   `data-wj-grid-no-sort` (a resize handle, a menu glyph), or with Ctrl, Cmd or Alt.
 - **Double-click** on a handle: `ColumnResizing.onHandleDblClick` fits the column.
-- **Context menu** (`contextmenu`): `HeaderMenuState.onContextMenu` opens the header's menu.
+- **Context menu** (`contextmenu`) and a finger held 500 ms: `MenuPress` opens the menu of the header or the cell. It hears
+  each press and key first, as a `contextmenu` after a key has no point.
 - **Pointer over and out**: `CellTooltip` schedules the tooltip of a truncated cell (500 ms to
   show, 300 ms to hide).
 - **Key** (`keydown`): `KeyRouter.route`, see the keyboard map below.
@@ -447,9 +449,9 @@ The grid is in one mode at a time. What a key does in each mode:
 which takes it in the levels below, top to bottom; the first level that applies ends it. The
 guards, the widget target and the order are the router's; each row below is the `onKey` of the
 handler named in brackets: a running gesture (`gestures.current()`) and interaction mode take
-every key, then `HeaderMenuState`, `ColumnResizing`, `GridSorting` and `GridFocus` are asked
+every key, then `HeaderMenuState`, `CellMenuState`, `ColumnResizing`, `GridSorting` and `GridFocus` are asked
 in turn until one returns `'stop'`. The router never calls `preventDefault()`. Before it, out of band: `CellTooltip`'s capture listener on the
-document takes Escape while a tooltip is open, and `WjGridHeaderMenu` and `WjGridColumnChooser`
+document takes Escape while a tooltip is open, and `WjGridMenu` and `WjGridColumnChooser`
 handle the keys inside their own popovers. The specs marked
 "characterization" pin each row's `preventDefault()`.
 
@@ -465,6 +467,7 @@ handle the keys inside their own popovers. The specs marked
 | interaction mode (`GridFocus.onInteractionKey`)                     | the active cell is open                                                                                                 | from the open cell only (a key from another cell is ignored): Tab and Shift+Tab cycle the cell's widgets, wrapping (in the filter row, those of all its columns); Escape or F2 close the cell and focus it. Every other key is the content's                  | Tab when the cell has widgets, Escape, F2                                                           |
 | widget target                                                       | navigation mode, the target is inside the cell, not the cell                                                            | none: the key stays with the widget                                                                                                                                                                                                                           | no                                                                                                  |
 | menu key (`HeaderMenuState`)                                        | a header or group cell with a menu, and Alt+ArrowDown, Shift+F10 or ContextMenu                                         | opens the header menu (not on a repeat)                                                                                                                                                                                                                       | yes                                                                                                 |
+| Shift+F10, ContextMenu (`CellMenuState`)                            | a data cell of a table with `cellMenu`, and items for it                                                                | opens the menu of the cell (not on a repeat)                                                                                                                                                                                                                  | yes                                                                                                 |
 | Ctrl/Cmd+Enter (`ResizeMode.onShortcut`)                            | a resizable header, or a group cell spanning a resizable column, no Alt or Shift, not a repeat                          | enters resize mode, announced at once                                                                                                                                                                                                                         | yes                                                                                                 |
 | Enter (`GroupCollapsing`)                                           | a collapsible group cell, no Shift, Ctrl, Cmd or Alt                                                                    | opens or closes the group, keeps focus on it, announces (not on a repeat)                                                                                                                                                                                     | yes                                                                                                 |
 | Enter (`GridSorting`)                                               | a sortable header, no Ctrl, Cmd or Alt                                                                                  | sorts from the active cell (Shift adds a key; not on a repeat)                                                                                                                                                                                                | yes                                                                                                 |

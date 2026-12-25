@@ -35,7 +35,7 @@ export interface LayoutSwitchInputs {
   /** The scroll position in the data rows, in px. */
   readonly dataScroll: Pick<DataScroll, 'read' | 'drawAt' | 'write'>;
   readonly gestures: Pick<GestureCommands, 'endGesture'>;
-  readonly headerMenu: { closeMenu(): void };
+  readonly menus: { closeMenu(): void };
   readonly focus: Pick<FocusCommands, 'activate'>;
   /** Reads the scroll position again, after the switch moved it. */
   readonly scrolled: () => void;
@@ -82,7 +82,7 @@ export class LayoutSwitch {
     }
     // Before the anchor is recorded: a menu that closes gives focus back to its header.
     this.inputs.gestures.endGesture('cancel');
-    this.inputs.headerMenu.closeMenu();
+    this.inputs.menus.closeMenu();
     const anchor = this.findAnchor(old, next.keys);
     if (anchor === null) {
       return;

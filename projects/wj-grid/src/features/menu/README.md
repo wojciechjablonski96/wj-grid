@@ -1,14 +1,15 @@
-# header-menu
+# menu
 
 ## Overview
 
-The grid's internal header menu, on a leaf header or a group cell (#449). The items come from the menu contributors
+The grid's menus: on a leaf header or a group cell (#265, #449), and on a data cell (#278,
+`docs/designs/wj-grid-278-context-menu.md`). One component draws both. A header's items come from the menu contributors
 (`MenuContributor`, `../../core/contracts/menu-contributor.ts`): `GridSorting`, `GridFiltering`, `ColumnResizing`,
-`ColumnPinning`, `MoveMode` and `ColumnChooserState`, each building its own group with a pure
+`ColumnPinning`, `MoveMode`, `ColumnChooserState` and, for those of the app, `AppHeaderItems`, each building its own group with a pure
 builder next to it (`sort-menu-items.ts`, `filter-menu-items.ts`, `width-menu-items.ts`, `pin-menu-items.ts`,
 `move-menu-items.ts`, `column-menu-items.ts`) and running its own items. `HeaderMenuState` is the
 grid-side controller that tracks the open menu and hands a chosen item to its contributor;
-`WjGridHeaderMenu` is the presentational popover with the WAI-ARIA menu pattern, placement and dismissal. Nothing here is
+`WjGridMenu` is the presentational popover with the WAI-ARIA menu pattern, placement and dismissal. Nothing here is
 exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with its
 `HeaderMenuPort` (`../../core/contracts/header-menu-port.ts`).
 
@@ -17,7 +18,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 - `MenuItem` (`../../core/contracts/menu-contributor.ts`): `id` (a string the contributor
   reads back), `label`, `kind` (`'command' | 'radio' | 'caption'`), `checked?`, `disabled?`,
   `hint?` (a line under the label, read as the description), `group`
-  (`'sort' | 'filter' | 'width' | 'pin' | 'column'`).
+  (`'sort' | 'filter' | 'width' | 'pin' | 'column' | 'app' | 'cells'`), `startsGroup?` (a line before it, within its group).
 - `MenuContributor<T>` (same file): `offersItems(column)` (whether the column has a menu because
   of this contributor), `menuItems(column)`, `runMenuItem(columnId, id)`; for a group cell
   `offersGroupItems(fragment)`, `groupMenuItems(fragment)`, `runGroupMenuItem(fragment, id)`.
@@ -26,7 +27,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   `menuFragmentOf(key, plan, resolved)` (`menu-fragment.ts`).
 - `HeaderTarget` (`../../core/logic/header-target.ts`): `{ kind: 'column', columnId }` or
   `{ kind: 'group', key, groupId, originColumnId }`, compared by `sameTarget`; `identityOf` gives
-  the string the menu's `column` input takes.
+  the string the menu's `target` input takes.
 - `HeaderMenuState<T>` (`header-menu-state.ts`): controller built with a `HeaderMenuPort<T>` and the
   contributor list, in menu order.
   - Signals: `menuTarget` (the open `HeaderTarget` or `null`); computed `menuItemsOf` (one item
@@ -35,16 +36,23 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   - Methods: `hasMenu(column)`, `hasGroupMenu(fragment)`, `canHide`, `openMenu(target)`
     (toggles), `openGroupMenu(key)` (the group glyph), `closeMenu()`, `close()`,
     `onMenuClosed(reason)`, `runMenuItem(target, choice)`, `menuAnchor(target)`,
-    `onContextMenu(event)`, `onKey(event)` (a `KeyHandler` of the key router: the menu key on
+    `menuIdentity` (another one per opening), `openAt(cell, point)` (for `MenuPress`), `onKey(event)` (a `KeyHandler` of the key router: the menu key on
     the active header or group cell opens its menu).
+- `CellMenuState<T>` (`cell-menu-state.ts`): the menu of a data cell, built with a `CellMenuPort<T>`. `open()` holds the row key,
+  the column and the items, taken once; `openAt(cell, point)`, `onKey`, `closeMenu()`, `runMenuItem(choice)`; `isStale()` tells an
+  effect of the grid to close it.
+- `MenuPress` (`menu-press.ts`): `onContextMenu(event)` and the finger held 500 ms, whichever comes first; `onPointerDown` and
+  `onKeydown` tell it what came before.
+- `appMenuItems(items)`, `AppHeaderItems<T>` (`app-menu-items.ts`): the app's items (`WjGridMenuItem`), the label as `id`.
+- `isContextMenuKey(event)` (`menu-key.ts`): Shift+F10 or ContextMenu; Alt+ArrowDown is the header's only.
 - `isMenuKey(event)` (`menu-key.ts`): Alt+ArrowDown, Shift+F10 or ContextMenu, with no other
   modifier.
-- `WjGridHeaderMenu` (`wj-grid-header-menu.ts`): OnPush component, selector
-  `wj-grid-header-menu`.
-  - Inputs: `column` (the open target's identity), `contributions` (one `MenuItem` list per contributor), `label`,
-    `idPrefix`, `anchor` (`() => HTMLElement | null`), all required; `rtl` (default `false`).
+- `WjGridMenu` (`wj-grid-menu.ts`): OnPush component, selector
+  `wj-grid-menu`.
+  - Inputs: `target` (the open target's identity), `contributions` (one `MenuItem` list per contributor), `label`,
+    `idPrefix`, `anchor` (`() => MenuAnchor | null`: the box to be placed at, and the `toggle` whose presses it leaves alone), all required; `rtl` (default `false`).
   - Outputs: `choose` (`MenuChoice`: `{ contributor, id }`), `closed` (`MenuCloseReason`).
-- `MenuCloseReason` (`wj-grid-header-menu.ts`): `'escape' | 'tab' | 'outside' | 'dismiss'`.
+- `MenuCloseReason` (`wj-grid-menu.ts`): `'escape' | 'tab' | 'outside' | 'dismiss'`.
 
 ## Invariants
 
@@ -101,15 +109,19 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   (`aria-describedby`); the radios of a contributor with a caption are also described by it.
 - A caption is text, not an item: no role, not focusable, skipped by the keys and never chosen.
   Item ids are `<idPrefix>-<contributor index>-<item id>`.
-- `WjGridHeaderMenu` keys (Ctrl, Meta and IME composition ignored): Down/Up move through every
+- `WjGridMenu` keys (Ctrl, Meta and IME composition ignored): Down/Up move through every
   item, disabled included, wrapping; Home/End go to the first/last; Enter/Space choose, not on
   key repeat; Escape and Alt+Up close (`'escape'`, propagation stopped); Tab closes (`'tab'`)
   and lets the browser move on.
 - Disabled items (`aria-disabled="true"`, still focusable) never emit `choose`. Each time
-  `column` changes, the first enabled item gets focus.
-- A press outside the menu closes it (`'outside'`), except on the anchor's `.menu-glyph`, which
-  toggles it itself; a scroll outside the menu or a window/visual-viewport resize closes it
-  (`'dismiss'`).
+  `target` changes, the first enabled item gets focus, else the first one, and marked text is dropped.
+- A press outside the menu closes it (`'outside'`), except on the anchor's `toggle` (the glyph), which
+  toggles it itself; a scroll outside the menu or a new width of the window or visual viewport closes it
+  (`'dismiss'`). A new height only, as from the on-screen keyboard, places it again.
+- The menu of a cell gives focus back on a press outside too, at `pointerdown`, so Shift+press marks from that cell. It closes when
+  its row key, its column or the range it was opened on is gone, and with the switch to cards; new row objects leave it.
+- `MenuPress` leaves the browser its menu on widgets of a cell, on text marked before the press and where nothing opens. It cancels
+  every `contextmenu` while a menu or a dialog of the grid is open.
 - The menu is placed under the header, aligned to its start edge (RTL aware), or above it when
   there is more room there (`placeMenu`, 4 px gap); its `maxBlockSize` is capped to the room.
 
@@ -123,8 +135,9 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   `widths`, `pinning`, `order` or `visibility` (Hide group in one write), enters resize or move
   mode, or opens the chooser;
   the pin items announce through `grid.announcer`.
-- `onContextMenu` calls `preventDefault` while a menu or the chooser is open.
-- `WjGridHeaderMenu` calls `showPopover()` (`popover="manual"`, top layer), writes inline `top`,
+- `MenuPress` cancels the `touchmove`s and the `touchend` of the finger that opened a menu, and swallows its click; it listens on the
+  document only while a finger is down.
+- `WjGridMenu` calls `showPopover()` (`popover="manual"`, top layer), writes inline `top`,
   `left` and `maxBlockSize`, and moves focus between items (also on pointer hover).
 - It adds document `pointerdown` and `scroll` listeners (capture), and window and
   `visualViewport` `resize` listeners, removed on destroy.

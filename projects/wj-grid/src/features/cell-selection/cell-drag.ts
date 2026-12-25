@@ -78,6 +78,13 @@ export abstract class CellDrag<P extends CellDragPort> extends GestureOwnerBase 
     }
   }
 
+  /** A press that is not yet a drag becomes something else, such as a menu (#278). */
+  giveUpPress(): void {
+    if (!this.dragging()) {
+      this.stop();
+    }
+  }
+
   /** The grid goes away. */
   destroy(): void {
     this.stop();

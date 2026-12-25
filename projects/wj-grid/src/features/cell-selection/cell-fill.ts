@@ -76,17 +76,19 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
   }
 
   /** Repeats the first row of the range over its others; `false` when it cannot. */
-  private fillDown(): boolean {
+  fillDown(): boolean {
     const source = this.port.selection.source();
-    const canFill =
-      source !== null &&
-      source.firstRow < source.lastRow &&
-      this.editableColumns(source).length > 0;
+    const canFill = source !== null && this.canFillDown(source);
     if (canFill) {
       const first = { ...source, lastRow: source.firstRow };
       this.fill(first, { ...source, firstRow: source.firstRow + 1 });
     }
     return canFill;
+  }
+
+  /** Whether `source` has rows below its first one, and a column to write. */
+  canFillDown(source: CellRect): boolean {
+    return source.firstRow < source.lastRow && this.editableColumns(source).length > 0;
   }
 
   onPointerDown(event: PointerEvent): void {

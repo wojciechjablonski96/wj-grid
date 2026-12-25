@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { userEvent } from 'vitest/browser';
 
 import type { MenuItem } from '../../core/contracts/menu-contributor';
-import { MenuChoice, MenuCloseReason, WjGridHeaderMenu } from './wj-grid-header-menu';
+import { MenuAnchor, MenuChoice, MenuCloseReason, WjGridMenu } from './wj-grid-menu';
 
 /*
  * The menu of one header on its own:
@@ -19,7 +19,7 @@ const ITEMS: MenuItem[] = [
 ];
 
 @Component({
-  imports: [WjGridHeaderMenu],
+  imports: [WjGridMenu],
   template: `
     <div #header class="header">
       Name
@@ -27,8 +27,8 @@ const ITEMS: MenuItem[] = [
     </div>
     <button type="button" class="outside">Outside</button>
     @if (open()) {
-      <wj-grid-header-menu
-        column="name"
+      <wj-grid-menu
+        target="name"
         label="Name column menu"
         idPrefix="g-menu"
         [contributions]="shown()"
@@ -48,7 +48,11 @@ class MenuHost {
   readonly shown = computed(() => this.contributions() ?? [this.items()]);
   readonly choose = vi.fn((choice: MenuChoice) => choice);
   readonly closed = vi.fn((reason: MenuCloseReason) => reason);
-  readonly anchor = (): HTMLElement | null => document.querySelector<HTMLElement>('.header');
+  readonly header = (): HTMLElement => document.querySelector<HTMLElement>('.header')!;
+  readonly anchor = (): MenuAnchor => ({
+    box: this.header().getBoundingClientRect(),
+    toggle: this.header().querySelector('.menu-glyph'),
+  });
 }
 
 let fixture: ComponentFixture<MenuHost>;
@@ -98,12 +102,12 @@ function pointerdown(target: Element): PointerEvent {
   return event;
 }
 
-describe('WjGridHeaderMenu', () => {
+describe('WjGridMenu', () => {
   it('opens in the top layer, under its header, on the first enabled item', async () => {
     await setUp();
 
     expect(menu().matches(':popover-open')).toBe(true);
-    const header = host.anchor()!.getBoundingClientRect();
+    const header = host.header().getBoundingClientRect();
     const box = menu().getBoundingClientRect();
     expect(box.top).toBeCloseTo(header.bottom + 4, 0);
     expect(box.left).toBeCloseTo(header.left, 0);
@@ -182,7 +186,7 @@ describe('WjGridHeaderMenu', () => {
   });
 });
 
-describe('WjGridHeaderMenu: several contributors', () => {
+describe('WjGridMenu: several contributors', () => {
   const SORT: MenuItem[] = [
     { id: 'sort-caption', label: 'Sorted by Name', kind: 'caption', group: 'sort' },
     { id: 'sort-asc', label: 'Ascending', kind: 'radio', checked: true, group: 'sort' },
@@ -267,7 +271,7 @@ describe('WjGridHeaderMenu: several contributors', () => {
   });
 });
 
-describe('WjGridHeaderMenu', () => {
+describe('WjGridMenu', () => {
   it('separates three groups, sort, width and column, with two separators', async () => {
     fixture = TestBed.createComponent(MenuHost);
     host = fixture.componentInstance;
@@ -296,7 +300,7 @@ describe('WjGridHeaderMenu', () => {
   });
 });
 
-describe('WjGridHeaderMenu: keys', () => {
+describe('WjGridMenu: keys', () => {
   it('the arrows move through every item, disabled ones too, and wrap', async () => {
     await setUp();
 
@@ -368,7 +372,7 @@ describe('WjGridHeaderMenu: keys', () => {
   });
 });
 
-describe('WjGridHeaderMenu: the pointer', () => {
+describe('WjGridMenu: the pointer', () => {
   it('a click chooses an enabled item; a disabled one does nothing', async () => {
     await setUp();
 
@@ -409,15 +413,20 @@ describe('WjGridHeaderMenu: the pointer', () => {
   });
 });
 
-describe('WjGridHeaderMenu: moves under the menu', () => {
-  it('a scroll outside the menu or a resize dismisses it; its own scroll does not', async () => {
+describe('WjGridMenu: moves under the menu', () => {
+  it('a scroll outside the menu or a new width dismisses it; its own scroll does not', async () => {
     await setUp();
 
     menu().dispatchEvent(new Event('scroll'));
     expect(host.closed).not.toHaveBeenCalled();
 
     document.dispatchEvent(new Event('scroll'));
+    // The on-screen keyboard changes the height only.
     window.dispatchEvent(new Event('resize'));
+    expect(host.closed).toHaveBeenCalledOnce();
+    vi.stubGlobal('innerWidth', window.innerWidth - 1);
+    window.dispatchEvent(new Event('resize'));
+    vi.unstubAllGlobals();
     expect(host.closed.mock.calls).toEqual([['dismiss'], ['dismiss']]);
   });
 
@@ -433,7 +442,7 @@ describe('WjGridHeaderMenu: moves under the menu', () => {
   });
 });
 
-describe('WjGridHeaderMenu', () => {
+describe('WjGridMenu', () => {
   it('keeps focus on its item when the items change', async () => {
     await setUp();
     await userEvent.keyboard('{End}');

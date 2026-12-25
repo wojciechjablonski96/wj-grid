@@ -14,6 +14,18 @@ export interface Box {
   readonly right: number;
 }
 
+/** The nearest box inside `area`: empty, at its edge, when `box` is out of it. */
+export function boxInside(box: Box, area: Box): Box {
+  const inside = (value: number, min: number, max: number): number =>
+    Math.min(Math.max(value, min), max);
+  return {
+    top: inside(box.top, area.top, area.bottom),
+    bottom: inside(box.bottom, area.top, area.bottom),
+    left: inside(box.left, area.left, area.right),
+    right: inside(box.right, area.left, area.right),
+  };
+}
+
 /** The text of `el` does not fit its box: CSS cut it with an ellipsis. One layout read. */
 export function isTruncated(element: HTMLElement): boolean {
   return element.scrollWidth > element.clientWidth;

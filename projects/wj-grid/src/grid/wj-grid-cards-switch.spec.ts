@@ -325,9 +325,9 @@ describe('WjGrid cards: focus and the header on a switch (#328, D12)', () => {
     const host = await setUpTable();
     await userEvent.click(headerCell('Role').querySelector('.menu-glyph')!);
     await measured();
-    expect(gridElement().querySelector('wj-grid-header-menu')).not.toBeNull();
+    expect(gridElement().querySelector('wj-grid-menu')).not.toBeNull();
     await toCards(host);
-    expect(gridElement().querySelector('wj-grid-header-menu')).toBeNull();
+    expect(gridElement().querySelector('wj-grid-menu')).toBeNull();
     expect(active()).toBe(memberCell(0));
   });
 
@@ -341,10 +341,10 @@ describe('WjGrid cards: focus and the header on a switch (#328, D12)', () => {
     groupCell('Who').focus();
     await press('{Shift>}{F10}{/Shift}');
     await measured();
-    expect(gridElement().querySelector('wj-grid-header-menu')).not.toBeNull();
+    expect(gridElement().querySelector('wj-grid-menu')).not.toBeNull();
 
     await toCards(host);
-    expect(gridElement().querySelector('wj-grid-header-menu')).toBeNull();
+    expect(gridElement().querySelector('wj-grid-menu')).toBeNull();
     expect(active()).toBe(memberCell(0));
     await toTable(host);
     expect(active().dataset['col']).toBe('0');

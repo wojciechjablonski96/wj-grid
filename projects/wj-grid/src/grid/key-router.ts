@@ -13,6 +13,8 @@ export interface KeyRouterDeps {
     onInteractionKey(event: KeyboardEvent, cell: HTMLElement): void;
   };
   readonly headerMenu: KeyHandler;
+  /** Shift+F10 and ContextMenu on a data cell (#278). */
+  readonly cellMenu: KeyHandler;
   readonly resizing: KeyHandler;
   /** Enter on a group cell (#264); before sorting, which takes Enter on a leaf header. */
   readonly collapsing: KeyHandler;
@@ -40,6 +42,7 @@ export class KeyRouter {
   constructor(private readonly deps: KeyRouterDeps) {
     this.handlers = [
       deps.headerMenu,
+      deps.cellMenu,
       deps.resizing,
       deps.collapsing,
       deps.sorting,

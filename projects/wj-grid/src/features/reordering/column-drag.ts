@@ -99,6 +99,13 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     return true;
   }
 
+  /** A press that is not yet a drag becomes something else, such as a menu (#278). */
+  giveUpPress(): void {
+    if (this.press() && !this.press()?.dragging) {
+      this.endColumnPress();
+    }
+  }
+
   /** No tooltip while a column drag is shown. */
   override suppressesTooltip(): boolean {
     return this.columnDrag() !== null;

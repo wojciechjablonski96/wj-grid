@@ -2,10 +2,10 @@ import type { GroupTarget } from '../logic/header-target';
 import type { WjGridResolvedColumn } from '../logic/resolve-column';
 import type { WjGridColumn } from '../model/wj-grid-column';
 
-/** Items of different groups are separated in the header menu. */
-export type MenuGroup = 'sort' | 'filter' | 'width' | 'pin' | 'column';
+/** Items of different groups are separated in the menu. */
+export type MenuGroup = 'sort' | 'filter' | 'width' | 'pin' | 'column' | 'app' | 'cells';
 
-/** One item of a header's menu. */
+/** One item of a menu. */
 export interface MenuItem {
   /** Unique within its contributor, e.g. `'sort-asc'`. */
   readonly id: string;
@@ -16,6 +16,8 @@ export interface MenuItem {
    */
   readonly kind: 'command' | 'radio' | 'caption';
   readonly group: MenuGroup;
+  /** Separated from the item before it, though of the same group. */
+  readonly startsGroup?: boolean;
   /** Radios only. */
   readonly checked?: boolean;
   /** A disabled item is still a stop for the arrows, and does nothing when chosen. */

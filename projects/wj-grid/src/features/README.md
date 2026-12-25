@@ -6,7 +6,7 @@ One folder per interaction of `@wojciechjablonski/grid` (ADR-0007): `focus/` (th
 and DOM focus), `tooltip/`, `resizing/`, `reordering/` (move mode and mouse drag),
 `sorting/` (the only writer of `sort`), `filtering/` (the user's filters, #273, and the search, #274), `cell-selection/` (the cells the user marks, #276), `selection/` (the rows the user selects,
 #275), `collapsing/` (the toggle of a collapsible column
-group), `pinning/` (the pin items of the header menu), `header-menu/`, `column-chooser/`,
+group), `pinning/` (the pin items of the header menu), `menu/` (the menus of headers and of cells, #265 and #278), `column-chooser/`,
 `pagination/` (`WjGridPaginator`, the public sibling component that pages the rows, #269) and
 `cards/` (the template of the card layout, #328). Each holds the class that owns that interaction
 and, when it has one, its Angular component.
@@ -17,7 +17,7 @@ and, when it has one, its Angular component.
   [focus](./focus/README.md), [tooltip](./tooltip/README.md), [sorting](./sorting/README.md),
   [cell-selection](./cell-selection/README.md), [filtering](./filtering/README.md), [selection](./selection/README.md),
   [collapsing](./collapsing/README.md), [resizing](./resizing/README.md), [reordering](./reordering/README.md),
-  [pinning](./pinning/README.md), [header-menu](./header-menu/README.md),
+  [pinning](./pinning/README.md), [menu](./menu/README.md),
   [column-chooser](./column-chooser/README.md), [pagination](./pagination/README.md),
   [cards](./cards/README.md).
 

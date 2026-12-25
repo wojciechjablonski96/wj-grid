@@ -1,0 +1,174 @@
+import { computed, signal } from '@angular/core';
+import type { CellMenuPort } from '../../core/contracts/cell-menu-port';
+import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
+import type { MenuItem } from '../../core/contracts/menu-contributor';
+import type { MenuStatus } from '../../core/contracts/menu-status';
+import { type CellPlace, edgesAt, rectBetween } from '../../core/logic/cell-range';
+import { type Box, boxInside } from '../../core/logic/placement';
+import { placeOf, rowOf } from '../../core/logic/row-sections';
+import type { WjGridMenuItem } from '../../core/model/wj-grid-menu';
+import { appMenuItems } from './app-menu-items';
+import { isContextMenuKey } from './menu-key';
+import type { MenuAnchor, MenuChoice } from './wj-grid-menu';
+
+/** The place of the app's items among the lists of the menu. */
+const APP = 0;
+
+/** The open menu; everything in it is as it was when it opened. */
+interface OpenCellMenu {
+  /** Another one each time, for the menu to be placed anew. */
+  readonly id: string;
+  readonly rowKey: unknown;
+  readonly columnId: string;
+  readonly isOnRange: boolean;
+  readonly appItems: readonly WjGridMenuItem[];
+  /** One list per part of the menu: the app's, then the grid's. */
+  readonly items: readonly (readonly MenuItem[])[];
+  readonly anchor: MenuAnchor;
+}
+
+/** The menu of a data cell (#278): where it is open, its items, and how it closes. */
+export class CellMenuState<T> implements KeyHandler, MenuStatus {
+  readonly open = signal<OpenCellMenu | null>(null);
+
+  /** The row, the column or the range of the open menu is gone, or the grid turned into cards. */
+  readonly isStale = computed(() => {
+    const open = this.open();
+    if (open === null) {
+      return false;
+    }
+    const hasColumn = this.port.columnModel.resolved().some(({ id }) => id === open.columnId);
+    const hasRange = !open.isOnRange || this.port.selection.rect() !== null;
+    return (
+      !hasColumn || !hasRange || !this.port.isTable() || !this.port.keys().includes(open.rowKey)
+    );
+  });
+
+  readonly anchor = (): MenuAnchor | null => this.open()?.anchor ?? null;
+
+  private opened = 0;
+
+  constructor(private readonly port: CellMenuPort<T>) {}
+
+  /** Shift+F10 or ContextMenu on a data cell. */
+  onKey(event: KeyboardEvent, cell: HTMLElement): KeyOutcome {
+    if (!isContextMenuKey(event)) {
+      return 'pass';
+    }
+    // A held key opens it once; its repeats must not open the browser's.
+    if (!event.repeat && !this.openAt(cell, null)) {
+      return 'pass';
+    }
+    event.preventDefault();
+    return 'stop';
+  }
+
+  /**
+   * Opens the menu of a data cell at `point`, or under the cell; `false` when it has none. The cell
+   * becomes the active one, but in a range, which stays as it is with its active cell.
+   */
+  openAt(cell: HTMLElement, point: Box | null): boolean {
+    const place = this.placeOfCell(cell);
+    if (place === null) {
+      return false;
+    }
+    const isOnRange = this.isMarked(place);
+    const appItems = this.appItemsFor(place, isOnRange);
+    const items = [
+      appMenuItems(appItems),
+      this.port.commands.menuItems({
+        cell: place,
+        source: (isOnRange && this.port.selection.rect()) || rectBetween(place, place),
+        isByPress: point !== null,
+      }),
+    ];
+    if (items.every((part) => part.length === 0)) {
+      return false;
+    }
+    const box = point ?? cell.getBoundingClientRect();
+    if (!isOnRange) {
+      const row = rowOf('data', place.row, this.port.counts());
+      this.port.focus.activate({ row, column: place.column }, { reveal: null });
+    }
+    this.port.cellTooltip.hideTooltip();
+    this.open.set({
+      id: `cell-${++this.opened}`,
+      rowKey: this.port.keys()[place.row],
+      columnId: this.port.columnModel.resolved()[place.column].id,
+      isOnRange,
+      appItems,
+      items,
+      // A cell may be drawn out of view, where the menu must not be.
+      anchor: { box: boxInside(box, this.port.host.getBoundingClientRect()), toggle: null },
+    });
+    return true;
+  }
+
+  isOpen(): boolean {
+    return this.open() !== null;
+  }
+
+  close(): void {
+    this.open.set(null);
+  }
+
+  /** Closes the menu and, when focus is in it, gives focus back to the active cell. */
+  closeMenu(): void {
+    const menu = this.port.menuElement()?.nativeElement as HTMLElement | undefined;
+    if (this.isOpen() && menu?.contains(menu.ownerDocument.activeElement)) {
+      const cell = this.port.focus.focusTarget();
+      if (cell) {
+        cell.focus({ preventScroll: true });
+      } else {
+        this.port.focus.reclaim();
+      }
+    }
+    this.close();
+  }
+
+  /** The items see the menu closed and focus back in the grid. */
+  runMenuItem({ contributor, id }: MenuChoice): void {
+    const open = this.open();
+    this.closeMenu();
+    if (open === null) {
+      return;
+    }
+    if (contributor === APP) {
+      open.appItems.find(({ label }) => label === id)?.run();
+      return;
+    }
+    const cell = {
+      row: this.port.keys().indexOf(open.rowKey),
+      column: this.port.columnModel.resolved().findIndex((column) => column.id === open.columnId),
+    };
+    this.port.commands.runMenuItem(id, cell);
+  }
+
+  private placeOfCell(cell: HTMLElement): CellPlace | null {
+    const isCell = this.port.isTable() && cell.dataset['wjGridCell'] !== undefined;
+    if (!isCell || this.port.cellMenu() === false) {
+      return null;
+    }
+    const place = placeOf(Number(cell.dataset['row']), this.port.counts());
+    return place.section === 'data'
+      ? { row: place.index, column: Number(cell.dataset['col']) }
+      : null;
+  }
+
+  private appItemsFor(place: CellPlace, isOnRange: boolean): readonly WjGridMenuItem[] {
+    const cellMenu = this.port.cellMenu();
+    if (typeof cellMenu !== 'function') {
+      return [];
+    }
+    return cellMenu({
+      row: this.port.items()[place.row],
+      columnId: this.port.columnModel.resolved()[place.column].id,
+      range: isOnRange ? this.port.selection.range() : null,
+    });
+  }
+
+  private isMarked(place: CellPlace): boolean {
+    const rect = this.port.selection.rect();
+    return rect !== null && edgesAt(rect, place.row, place.column) !== null;
+  }
+}

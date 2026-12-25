@@ -396,5 +396,5 @@ function limitDirection(key: KeyboardEvent, rtl: boolean): MoveDirection | null 
 
 /** The click that chose Move column in the menu bubbles to the grid once the mode is on. */
 function isInsideMenu(event: MouseEvent): boolean {
-  return (event.target as Element).closest('wj-grid-header-menu') !== null;
+  return (event.target as Element).closest('wj-grid-menu') !== null;
 }

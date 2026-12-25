@@ -24,7 +24,7 @@ import {
 /*
  * The header menu in the grid: its openers, its
  * commands, every way it closes and where focus goes, ARIA on the headers, and touch. The menu
- * on its own is in header-menu/wj-grid-header-menu.spec.ts. Name sorts and is 10 rem, Age only
+ * on its own is in menu/wj-grid-menu.spec.ts. Name sorts and is 10 rem, Age only
  * resizes and is 8 rem; Joined neither sorts nor resizes, so it has no menu; City sorts and hides
  * below 30 rem.
  */
@@ -340,12 +340,15 @@ describe('WjGrid header menu: closing', () => {
     expect(focusedText()).toBe(T.menuResize);
   });
 
-  it('a scroll of the grid or the page, or a resize, closes it onto the header', async () => {
+  it('a scroll of the grid or the page, or a new width, closes it onto the header', async () => {
     await setUp();
     for (const move of [
       () => grid.dispatchEvent(new Event('scroll')),
       () => document.dispatchEvent(new Event('scroll')),
-      () => window.dispatchEvent(new Event('resize')),
+      () => {
+        vi.stubGlobal('innerWidth', window.innerWidth - 1);
+        window.dispatchEvent(new Event('resize'));
+      },
     ]) {
       await openByKey(1);
       move();
@@ -354,6 +357,7 @@ describe('WjGrid header menu: closing', () => {
       expect(menu()).toBeNull();
       expect(document.activeElement).toBe(headerCell('Age'));
     }
+    vi.unstubAllGlobals();
   });
 
   it('a scroll inside the menu keeps it open', async () => {

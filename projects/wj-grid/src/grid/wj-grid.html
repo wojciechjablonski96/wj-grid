@@ -554,10 +554,10 @@
 <!-- The full text of a truncated cell or header, or a header's description; the cell already
      carries both for screen readers, its description through aria-describedby. -->
 <div #tooltip class="tooltip" popover="manual" aria-hidden="true"></div>
-<!-- The open header menu: rendered only while open. -->
+<!-- The open menu, of a header or of a cell: rendered only while open. -->
 @if (menu.menuTarget(); as target) {
-  <wj-grid-header-menu
-    [column]="identityOf(target)"
+  <wj-grid-menu
+    [target]="menu.menuIdentity()"
     [contributions]="menu.menuItemsOf()"
     [label]="menu.menuLabel()"
     [idPrefix]="`${gridId}-menu`"
@@ -565,6 +565,17 @@
     [rtl]="isRtl()"
     (choose)="menu.runMenuItem(target, $event)"
     (closed)="menu.onMenuClosed($event)"
+  />
+} @else if (cellMenuState.open(); as open) {
+  <wj-grid-menu
+    [target]="open.id"
+    [contributions]="open.items"
+    [label]="texts().cellMenuLabel"
+    [idPrefix]="`${gridId}-menu`"
+    [anchor]="cellMenuState.anchor"
+    [rtl]="isRtl()"
+    (choose)="cellMenuState.runMenuItem($event)"
+    (closed)="cellMenuState.closeMenu()"
   />
 }
 <!-- The column chooser: a modal dialog, rendered only while open. -->

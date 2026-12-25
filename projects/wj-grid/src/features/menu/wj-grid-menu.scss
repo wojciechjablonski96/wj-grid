@@ -49,6 +49,9 @@
       @include a11y.forced-colors {
         color: HighlightText;
         background: Highlight;
+
+        // Else the browser paints Canvas behind the text, which is as light as it.
+        forced-color-adjust: none;
       }
     }
 

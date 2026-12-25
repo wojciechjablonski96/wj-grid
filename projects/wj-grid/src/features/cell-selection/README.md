@@ -12,6 +12,7 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
     `isSelected(row, column)`: what a cell shows, by its logical row.
   - `onKey`: asked by `KeyRouter` before `RowSelection`, to which it leaves the rows' keys.
   - `onMouseDown(event, cell)`: Shift+press marks, a plain press ends the range, one for the menu keeps it.
+  - `notePress()`, before a press moves the active cell, and `pressStart`, `markFromPress`: Select up to here.
   - `dropStale()`: run by an effect of the grid when `isStale()`.
   - `CellRangeCommands`: `preview`, `commit` and `restore`, for a drag.
 - `CellDrag` (`cell-drag.ts`): what the two drags share: the press followed on the document, the
@@ -21,6 +22,8 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
   `hasHandle`, `targetEdges` and `isReadonly` are what a cell shows; `emit` of its port tells the app.
 - `CellClipboard` (`cell-clipboard.ts`): takes the browser's `copy` and `paste` when the focus is on a data cell and no
   gesture runs. `listen()` starts it on the document, `cellSelection` on; it returns what stops it.
+  `copy()` and `paste()` do the same from the grid's menu, through `navigator.clipboard`.
+- `CellCommands` (`cell-commands.ts`): the grid's own items in the menu of a cell (#278), a `CellMenuCommands`.
 - `PointerCells` (`pointer-cells.ts`): the data cell nearest a point, and the scroll at the edges.
 
 ## Invariants
@@ -34,6 +37,8 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
   has the old cells.
 - A fill or a paste writes no row: the app does. A drag of the fill handle that is interrupted, by a lost
   pointer too, fills nothing.
+- A paste from the menu waits for the browser: it writes only when the marked cells, the row keys and the
+  columns are still the same.
 - Text marked inside the active cell is the browser's to copy, unless there is a range.
 - Without `cellSelection` nothing here reads the rows, the columns or the active cell.
 

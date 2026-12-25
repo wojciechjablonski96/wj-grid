@@ -17,7 +17,7 @@ import type { WjGridAlign, WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridColumnGroupLabelContext } from '../core/model/wj-grid-column-group-label-context';
 import type { WjGridSortDirection, WjGridSortKey } from '../core/model/wj-grid-sort';
-import { menuFragment } from '../features/header-menu/menu-fragment';
+import { menuFragment } from '../features/menu/menu-fragment';
 import type { RowLayout } from './row-layout';
 
 /**

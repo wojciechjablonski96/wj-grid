@@ -200,7 +200,8 @@ Everything about the shape of the columns.
   `editable` and the event of changes forward from phase 6.
 - Copy cells and ranges to the clipboard (tab separated and HTML); paste into editable cells (#277,
   `docs/designs/wj-grid-277-clipboard.md`).
-- Context menu on cells, rows and headers, with app-supplied items.
+- Context menu on cells, with the app's items and the grid's commands; the app's items in the header menu (#278,
+  `docs/designs/wj-grid-278-context-menu.md`).
 
 ### Phase 6: editing
 
