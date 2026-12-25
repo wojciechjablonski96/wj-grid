@@ -15,6 +15,7 @@ export class GridAnnouncer {
 
   /** A pending width or entry announcement. */
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
+  private waiting: (() => string) | null = null;
 
   /** Writes the live region. */
   announce(text: string): void {
@@ -26,11 +27,19 @@ export class GridAnnouncer {
   /** Writes the live region after a pause, replacing a pending announcement. */
   announceLater(text: () => string): void {
     this.cancel();
+    this.waiting = text;
     this.announceTimer = setTimeout(() => this.announce(text()), ANNOUNCE_DELAY);
+  }
+
+  /** Writes the live region with what is pending before it, instead of dropping that. */
+  announceAfterPending(text: string): void {
+    const pending = this.waiting?.() ?? '';
+    this.announce(pending === '' ? text : `${pending}. ${text}`);
   }
 
   /** Drops a pending announcement. */
   cancel(): void {
     clearTimeout(this.announceTimer);
+    this.waiting = null;
   }
 }

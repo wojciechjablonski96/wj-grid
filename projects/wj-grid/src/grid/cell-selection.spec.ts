@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { userEvent } from 'vitest/browser';
 import { By } from '@angular/platform-browser';
 import {
   WjGrid,
@@ -451,7 +452,9 @@ describe('where a drag goes (#276, D4)', () => {
   it('keeps the focus ring clear of the line around the range', async () => {
     await setUp();
     await focusOn(3, 0);
-    await shift('ArrowDown');
+    // Real keys: made-up ones do not make the browser show the ring after a real pointer.
+    await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
+    await settle();
     expect(getComputedStyle(active(), '::after').top).toBe('2px');
     expect(getComputedStyle(cell(3, 0), '::after').top).toBe('0px');
   });

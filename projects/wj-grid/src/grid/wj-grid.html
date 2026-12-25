@@ -20,6 +20,7 @@
       @if (item.kind === 'cell') {
         @let column = columnModel.resolved()[item.position];
         @let layout = columnModel.layout().get(column.id)!;
+        @let problem = errorOf(column, row);
         <div
           class="cell"
           data-wj-grid-cell
@@ -30,6 +31,10 @@
           [tabindex]="tabIndexOf(logicalRow, item.position)"
           [class]="classOfCell(column, row)"
           [class.wrap]="column.source.wrap"
+          [class.invalid]="problem"
+          [class.error-at-start]="column.align === 'end'"
+          [attr.aria-invalid]="problem ? 'true' : null"
+          [attr.data-wj-grid-problem]="problem"
           [class.selector]="column.source.rowSelector"
           [class.editing]="section === 'data' && editing.isEditing(rowKey(row), column.id)"
           [attr.aria-selected]="
@@ -68,6 +73,14 @@
           } @else {
             {{ column.text(row) }}
           }
+          @if (problem) {
+            <span
+              class="cell-error"
+              data-wj-grid-overlay
+              role="img"
+              [attr.aria-label]="problem"
+            ></span>
+          }
           @let isEdited = section === 'data' && editing.isEditing(rowKey(row), column.id);
           @if (isEdited) {
             @let edited = editing.edited()!;
@@ -77,6 +90,13 @@
                   [ngTemplateOutlet]="edited.editor.template"
                   [ngTemplateOutletContext]="edited.context"
                 />
+                @if (editing.error(); as reason) {
+                  <wj-grid-cell-message
+                    [text]="reason"
+                    [messageId]="`${gridId}-edit-error`"
+                    [rtl]="isRtl()"
+                  />
+                }
               </div>
             } @else {
               <wj-grid-cell-editor
@@ -93,7 +113,12 @@
           }
           @if (section === 'data' && !isEdited && fill.hasHandle(logicalRow, item.position)) {
             <!-- For the mouse only (#276, D10): Ctrl+D is its key. -->
-            <span class="fill-handle" data-wj-grid-fill aria-hidden="true"></span>
+            <span
+              class="fill-handle"
+              data-wj-grid-fill
+              data-wj-grid-overlay
+              aria-hidden="true"
+            ></span>
           }
         </div>
       } @else {
@@ -177,6 +202,11 @@
       />
     } @else {
       {{ column.text(row) }}
+    }
+    @if (errorOf(column, row); as problem) {
+      <span class="card-error"
+        ><span class="cell-error" aria-hidden="true"></span>{{ problem }}</span
+      >
     }
   </ng-template>
   <!-- What stays at the top: the header rows, then the top rows (#270, § 5). -->

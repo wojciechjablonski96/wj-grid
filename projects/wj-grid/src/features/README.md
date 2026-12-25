@@ -5,7 +5,7 @@
 One folder per interaction of `@wojciechjablonski/grid` (ADR-0007): `focus/` (the active cell
 and DOM focus), `tooltip/`, `resizing/`, `reordering/` (move mode and mouse drag),
 `sorting/` (the only writer of `sort`), `filtering/` (the user's filters, #273, and the search, #274), `cell-selection/` (the cells the user marks, #276), `selection/` (the rows the user selects,
-#275), `editing/` (one cell in a control, #279), `collapsing/` (the toggle of a collapsible column
+#275), `editing/` (one cell in a control, #279), `validation/` (the errors the app tells, #280), `collapsing/` (the toggle of a collapsible column
 group), `pinning/` (the pin items of the header menu), `menu/` (the menus of headers and of cells, #265 and #278), `column-chooser/`,
 `pagination/` (`WjGridPaginator`, the public sibling component that pages the rows, #269) and
 `cards/` (the template of the card layout, #328). Each holds the class that owns that interaction
@@ -15,7 +15,7 @@ and, when it has one, its Angular component.
 
 - Each folder has a README with its port, what it owns, its invariants and its side effects:
   [focus](./focus/README.md), [tooltip](./tooltip/README.md), [sorting](./sorting/README.md),
-  [cell-selection](./cell-selection/README.md), [editing](./editing/README.md), [filtering](./filtering/README.md), [selection](./selection/README.md),
+  [cell-selection](./cell-selection/README.md), [editing](./editing/README.md), [validation](./validation/README.md), [filtering](./filtering/README.md), [selection](./selection/README.md),
   [collapsing](./collapsing/README.md), [resizing](./resizing/README.md), [reordering](./reordering/README.md),
   [pinning](./pinning/README.md), [menu](./menu/README.md),
   [column-chooser](./column-chooser/README.md), [pagination](./pagination/README.md),

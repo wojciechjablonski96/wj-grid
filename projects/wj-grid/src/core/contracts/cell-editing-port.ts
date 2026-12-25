@@ -37,6 +37,8 @@ export interface CellEditingPort<T> {
   /** The rows are drawn, in a table. */
   readonly isOn: Signal<boolean>;
   readonly cellSelection: Signal<boolean>;
+  /** The id of the line that says why a value cannot be kept. */
+  readonly errorId: string;
   readonly field: Signal<EditorField | undefined>;
   /** Draws the grid now, so a field is there before the key that opened it is written. */
   render(): void;

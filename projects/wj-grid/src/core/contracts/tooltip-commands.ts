@@ -7,6 +7,8 @@ export interface TooltipCommands {
   tooltipTarget(target: EventTarget | null): HTMLElement | null;
   /** Shows the tooltip for `cell`. */
   showTooltip(cell: HTMLElement, source: TooltipSource): void;
+  /** The tooltip of another cell than `cell` is open: the pointer rests there. */
+  isOpenElsewhere(cell: HTMLElement): boolean;
   /** Hides the tooltip at once. */
   hideTooltip(): void;
   /** Hides the tooltip when one is open or pending. */

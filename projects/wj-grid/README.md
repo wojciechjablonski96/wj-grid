@@ -212,6 +212,26 @@ changes no row: `cellsChange` comes with `source: 'edit'` and one change, and yo
 - Columns that were `editable` for filling and pasting are edited too. Cards and pinned rows are not.
 - With an input method that writes its first letter in another place, press F2 first.
 
+### Saying what is wrong
+
+Two functions of a column, with your own words, already translated:
+
+```ts
+{ id: 'hours', header: 'Hours', field: 'hours', type: 'number', editable: true,
+  validate: (hours) => (Number(hours) > 24 ? 'At most 24 hours' : null),
+  cellError: (row) => this.answers()[row.id] ?? null }
+```
+
+- `validate` refuses a value before it is sent: the field stays open with the message, and a fill or a paste leaves the cell out. It must answer
+  at once. It is asked about new values only.
+- `cellError` marks a cell as it is, whoever put the value there: an icon that says the message, `aria-invalid`, and the tooltip. In the default
+  card it is a text; in your own card template, call it yourself.
+- **A check on a server**: in `cellsChange` write the value, clear the old answer of that cell, ask the server, and put the answer in a signal
+  `cellError` reads. The grid announces the errors of the cells the user changed, whenever they come.
+- A rule about two editable columns, such as a start before an end, belongs to `cellError`: a paste may change both.
+- In your own `editor` template bind `error()` to `aria-invalid` and `errorId` to `aria-describedby`; the grid draws the line.
+- The look: `--wj-grid-cell-error-color`.
+
 ### A menu on cells and headers
 
 With `cellMenu` a right click, a finger held for half a second, Shift+F10 or the ContextMenu key opens a menu on a

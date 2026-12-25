@@ -48,6 +48,9 @@ $row-selected-marker-color: var(--wj-grid-row-selected-marker-color, light-dark(
 $cell-range-background: var(--wj-grid-cell-range-background, light-dark(#3b5ba926, #a9c0f533));
 $cell-range-border-color: var(--wj-grid-cell-range-border-color, light-dark(#3b5ba9, #a9c0f5));
 
+// A cell with an error (#280): its icon and its line; and the line under a field that says why.
+$cell-error-color: var(--wj-grid-cell-error-color, light-dark(#b3261e, #f2b8b5));
+
 // Pinned rows (#270): opaque, as the data rows scroll under them; a 2 px line, in this colour,
 // parts them from the data rows.
 $pinned-row-background: var(--wj-grid-pinned-row-background, #{$background});

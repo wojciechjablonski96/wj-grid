@@ -95,10 +95,14 @@ function oneLineWidth(text: HTMLElement): number {
   return width;
 }
 
-/** The laid-out width of a node's contents, overflow included. */
+/** The laid-out width of a node's contents, overflow included, without what lies over them. */
 function rangeWidth(node: Node): number {
   const range = (node.ownerDocument ?? document).createRange();
   range.selectNodeContents(node);
+  const overlay = node instanceof Element && node.querySelector(':scope > [data-wj-grid-overlay]');
+  if (overlay) {
+    range.setEndBefore(overlay);
+  }
   return range.getBoundingClientRect().width;
 }
 

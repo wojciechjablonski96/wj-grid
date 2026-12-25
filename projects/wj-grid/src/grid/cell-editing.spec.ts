@@ -529,7 +529,7 @@ describe('editing a cell (#279): what cannot be read', () => {
     outside().focus();
     await settle();
     expect(field()).toBeNull();
-    expect(announcement()).toBe('Not changed');
+    expect(announcement()).toBe('Not changed: Not a number');
     expect(host.events).toEqual([]);
   });
 

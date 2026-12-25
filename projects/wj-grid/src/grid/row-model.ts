@@ -114,7 +114,8 @@ export interface RowModelInputs<T> {
  */
 export class RowModel<T> {
   /** The rows in input order. */
-  private readonly source = computed(() => unwrap(this.inputs.rows()));
+  /** Every row, on each page and those that filters leave out too. */
+  readonly source = computed(() => unwrap(this.inputs.rows()));
 
   /**
    * The keys that take effect, compared by value: a new but equal `sort`, or a key without effect
@@ -262,6 +263,12 @@ export class RowModel<T> {
 
   /** Every pinned row, top then bottom: the rows `RowLayout` gives their least height. */
   readonly pinnedItems = computed(() => [...this.topItems(), ...this.bottomItems()]);
+
+  /** The rows of a section. */
+  itemsOf(section: RowSection): readonly T[] {
+    const items = { top: this.topItems, data: this.items, bottom: this.bottomItems };
+    return items[section]();
+  }
 
   /** How many rows each section holds, compared by value: an unchanged count is no change. */
   readonly counts = computed<RowCounts>(

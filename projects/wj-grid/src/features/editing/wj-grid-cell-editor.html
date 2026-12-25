@@ -7,11 +7,20 @@
       [checked]="field.start === 'true'"
       [indeterminate]="field.start === ''"
       [attr.aria-label]="label()"
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-describedby]="error() ? errorId() : null"
       (change)="typed.emit()"
     />
   }
   @case ('options') {
-    <select #control class="control" [attr.aria-label]="label()" (change)="typed.emit()">
+    <select
+      #control
+      class="control"
+      [attr.aria-label]="label()"
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-describedby]="error() ? errorId() : null"
+      (change)="typed.emit()"
+    >
       @if (field.start === '-1') {
         <option value="-1" selected disabled>{{ shown() }}</option>
       }
@@ -51,13 +60,10 @@
   }
 }
 @if (error(); as text) {
-  <div
-    #message
-    class="message"
-    popover="manual"
-    [id]="errorId()"
-    (mousedown)="$event.preventDefault()"
-  >
-    {{ text }}
-  </div>
+  <wj-grid-cell-message
+    [text]="text"
+    [messageId]="errorId()"
+    [rtl]="rtl()"
+    [anchor]="panelElement()"
+  />
 }

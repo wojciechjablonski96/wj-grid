@@ -153,7 +153,7 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
 
   private fill(source: CellRect, target: CellRect): void {
     const rows = this.port.items();
-    const changes = fillChanges(
+    const { changes, refused } = fillChanges(
       rows.slice(source.firstRow, source.lastRow + 1),
       rows.slice(target.firstRow, target.lastRow + 1),
       this.editableColumns(source),
@@ -161,7 +161,7 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
     if (changes.length > 0) {
       this.port.emit({ source: 'fill', changes });
     }
-    this.port.announcer.announce(this.port.intl.texts().cellsFilled(changes.length));
+    this.port.announcer.announce(this.port.intl.texts().cellsFilled(changes.length, refused));
   }
 
   private editableColumns(rect: CellRect): readonly WjGridResolvedColumn<T>[] {

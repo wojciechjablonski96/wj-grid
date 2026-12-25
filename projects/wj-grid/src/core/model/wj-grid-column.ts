@@ -220,6 +220,20 @@ export interface WjGridColumn<T> {
    * text the cell shows already, nor for cells copied in the same column, which keep their value.
    */
   readonly parse?: (text: string, row: T) => unknown;
+  /**
+   * Why `value` may not be kept in the cell of `row`, translated, or `null`: the field of the user
+   * stays open with it, and a fill or a paste leaves the cell out. Asked before `cellsChange`, about new values only, and must
+   * answer at once. For a check on a server write the value, and tell the answer with `cellError`. A
+   * rule about two editable columns belongs there too: a paste may change both.
+   */
+  readonly validate?: (value: unknown, row: T) => string | null;
+  /**
+   * What is wrong with the cell of `row` as it is, translated, or `null`. The cell gets an icon that
+   * says it, and its tooltip too. Asked for each drawn cell, so keep it quick; what it reads from
+   * signals updates the cell. When the message of a cell the user changed comes later, the grid
+   * announces it, for which it needs `rowId`. A card template of yours calls it itself.
+   */
+  readonly cellError?: (row: T) => string | null;
   /** Announces this column's cell as the row's header. Off by default. */
   readonly rowHeader?: boolean;
   /**

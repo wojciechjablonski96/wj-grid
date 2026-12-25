@@ -11,6 +11,7 @@ import {
   takesTyping,
 } from '../../core/logic/cell-editor';
 import { isEditableAt, isSameValue } from '../../core/logic/cell-fill';
+import { cellName, errorOf, refusalOf } from '../../core/logic/cell-validation';
 import type { CellPlace } from '../../core/logic/cell-range';
 import { firstEditorControl, isInWidget, widgetsOf } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
@@ -33,8 +34,8 @@ export interface EditedCell<T> {
   readonly context: WjGridEditorContext<T>;
 }
 
-/** What the user made of a cell: nothing new, something that cannot be read, or a value. */
-type Outcome = 'same' | 'refused' | { readonly value: unknown };
+/** What the user made of a cell: nothing new, a value, or one that cannot be kept, and why. */
+type Outcome = 'same' | { readonly value: unknown } | { readonly refusal: string };
 
 /** Editing one cell (#279): how it starts, how it ends, and what the app is told. */
 export class CellEditing<T> implements KeyHandler, CellMenuCommands {
@@ -124,7 +125,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     this.port.marks.clear();
     this.port.cellTooltip.hideTooltip();
     this.close();
-    const label = this.labelOf(column, row);
+    const label = cellName(this.port.columnModel.resolved(), column, row);
     // The app's control may answer late, when another cell is edited.
     const whileOpen = (act: () => void): void => {
       if (this.edited() === edited) {
@@ -143,12 +144,15 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
         row,
         columnId: column.id,
         label,
+        error: this.error.asReadonly(),
+        errorId: this.port.errorId,
         change: (value) => whileOpen(() => this.onValue(value)),
         commit: () => whileOpen(() => this.endWith('keep')),
         cancel: () => whileOpen(() => this.endWith('drop')),
       },
     };
     this.edited.set(edited);
+    this.error.set(errorOf(column, row));
     this.port.render();
     this.focusField(!isTyped);
     return true;
@@ -163,13 +167,6 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     }
   }
 
-  /** The header, and the text that names the row. */
-  private labelOf(column: WjGridResolvedColumn<T>, row: T): string {
-    const naming = this.port.columnModel.resolved().find(({ rowHeader }) => rowHeader);
-    const name = naming && naming !== column ? naming.text(row) : '';
-    return name === '' ? column.header : `${column.header}, ${name}`;
-  }
-
   // ----- While a cell is edited -----
 
   /** The user goes on typing after what could not be read. */
@@ -180,9 +177,10 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   /** The value of the app's control. */
   private onValue(value: unknown): void {
     this.draft = { value };
+    this.error.set(null);
     // Its panel is drawn elsewhere, and focus may never come back here.
     if (!this.hasFocusInGrid()) {
-      this.keep();
+      this.keepOrExplain();
     }
   }
 
@@ -248,7 +246,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
         return;
       }
       if (edited.editor.kind === 'template' && cell === null) {
-        this.keep();
+        this.keepOrExplain();
       } else {
         this.leave();
       }
@@ -275,14 +273,14 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       this.port.focus.focusTarget()?.focus({ preventScroll: true });
     }
     if (isLost) {
-      this.port.announcer.announce(this.port.intl.texts().cellNotChanged);
+      this.port.announcer.announce(this.port.intl.texts().cellNotChanged(null));
     }
   }
 
   /** Ends with focus on the cell; a value that cannot be read keeps the field open. */
   private endWith(how: 'keep' | 'drop'): void {
     const edited = this.edited();
-    if (edited === null || (how === 'keep' && !this.keepOrExplain(edited))) {
+    if (edited === null || (how === 'keep' && !this.keepOrExplain())) {
       return;
     }
     this.close();
@@ -291,10 +289,10 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
 
   /** Ends where focus went elsewhere. */
   private leave(): void {
-    const isKept = this.keep();
+    const refusal = this.keep();
     this.close();
-    if (!isKept) {
-      this.port.announcer.announce(this.port.intl.texts().cellNotChanged);
+    if (refusal !== null) {
+      this.port.announcer.announce(this.port.intl.texts().cellNotChanged(refusal));
     }
   }
 
@@ -312,7 +310,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       column += step;
     }
     const next = columns[column]?.id;
-    if (!this.keepOrExplain(edited)) {
+    if (!this.keepOrExplain()) {
       return;
     }
     // The app may have changed the rows and the columns by now.
@@ -330,28 +328,28 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     this.sent = null;
   }
 
-  private keepOrExplain(edited: EditedCell<T>): boolean {
-    const isKept = this.keep();
-    if (!isKept) {
-      const reason = this.reasonOf(edited);
-      this.error.set(reason);
-      this.port.announcer.announce(reason);
+  /** Sends what is new, or shows and says why not. */
+  private keepOrExplain(): boolean {
+    const refusal = this.keep();
+    if (refusal !== null) {
+      this.error.set(refusal);
+      this.port.announcer.announce(refusal);
     }
-    return isKept;
+    return refusal === null;
   }
 
-  /** Sends what is new; `false` when it cannot be read. */
-  private keep(): boolean {
+  /** Sends what is new. Why it cannot be kept, or `null` when nothing is left to send. */
+  private keep(): string | null {
     const edited = this.edited();
     const place = edited && this.placeOf(edited);
     if (!edited || !place) {
-      return true;
+      return null;
     }
     const column = this.port.columnModel.resolved()[place.column];
     const row = this.port.items()[place.row];
-    const outcome = this.outcome(edited.editor, column.value(row));
-    if (outcome === 'refused') {
-      return false;
+    const outcome = this.outcome(edited.editor, column, row);
+    if (outcome !== 'same' && 'refusal' in outcome) {
+      return outcome.refusal;
     }
     this.draft = null;
     if (outcome !== 'same') {
@@ -360,10 +358,10 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       this.port.emit({ source: 'edit', changes: [{ row, columnId: column.id, value }] });
       this.port.announcer.announceLater(() => this.changeStillToCome(edited, value));
     }
-    return true;
+    return null;
   }
 
-  private outcome(editor: CellEditor<T>, current: unknown): Outcome {
+  private outcome(editor: CellEditor<T>, column: WjGridResolvedColumn<T>, row: T): Outcome {
     if (!this.hasUnsent(editor)) {
       return 'same';
     }
@@ -371,10 +369,13 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     // The value of an option may be `undefined`.
     const mayBeUndefined = editor.kind === 'template' || editor.kind === 'options';
     if (value === undefined && !mayBeUndefined) {
-      return 'refused';
+      return { refusal: this.whyUnread(editor, column) };
     }
-    const before = this.sent === null ? current : this.sent.value;
-    return isSameValue(value, before) ? 'same' : { value };
+    if (isSameValue(value, this.sent === null ? column.value(row) : this.sent.value)) {
+      return 'same';
+    }
+    const refusal = refusalOf(column, value, row);
+    return refusal === null ? { value } : { refusal };
   }
 
   /** A field that is as it started is not read, whatever the cell has by now (D6). */
@@ -399,13 +400,12 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     return isShown ? '' : this.port.intl.texts().cellChanged;
   }
 
-  private reasonOf({ editor, columnId }: EditedCell<T>): string {
+  private whyUnread({ kind }: CellEditor<T>, column: WjGridResolvedColumn<T>): string {
     const texts = this.port.intl.texts();
-    const column = this.port.columnModel.resolved().find(({ id }) => id === columnId);
-    if (editor.kind === 'date') {
+    if (kind === 'date') {
       return texts.notADate;
     }
-    return editor.kind === 'number' && !column?.source.parse ? texts.notANumber : texts.notReadable;
+    return kind === 'number' && !column.source.parse ? texts.notANumber : texts.notReadable;
   }
 
   // ----- Places -----

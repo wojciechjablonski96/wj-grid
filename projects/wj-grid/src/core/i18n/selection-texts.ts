@@ -15,6 +15,7 @@ type SelectionTexts = Pick<
   | 'cellsSelected'
   | 'cellsCleared'
   | 'cellsFilled'
+  | 'cellsNotValid'
   | 'cellsCopied'
   | 'cellsPasted'
 >;
@@ -71,18 +72,31 @@ function itSize(rows: number, columns: number): string {
   return `${IT_NUMBER.format(rows)} ${rowWord}, ${IT_NUMBER.format(columns)} ${columnWord}`;
 }
 
-function enCellsFilled(count: number): string {
-  if (count === 0) {
-    return 'Nothing to fill';
+function enCellsFilled(filled: number, refused: number): string {
+  const notValid = refused === 0 ? '' : `, ${EN_NUMBER.format(refused)} not valid`;
+  if (filled === 0) {
+    return refused === 0 ? 'Nothing to fill' : `Nothing filled${notValid}`;
   }
-  return `${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'cell' : 'cells'} filled`;
+  const cells = EN_PLURAL.select(filled) === 'one' ? 'cell' : 'cells';
+  return `${EN_NUMBER.format(filled)} ${cells} filled${notValid}`;
 }
 
-function itCellsFilled(count: number): string {
-  if (count === 0) {
-    return 'Niente da riempire';
+function enCellsNotValid(count: number): string {
+  return `${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'cell is' : 'cells are'} not valid`;
+}
+
+function itCellsFilled(filled: number, refused: number): string {
+  const kind = IT_PLURAL.select(refused) === 'one' ? 'non valida' : 'non valide';
+  const notValid = refused === 0 ? '' : `, ${IT_NUMBER.format(refused)} ${kind}`;
+  if (filled === 0) {
+    return refused === 0 ? 'Niente da riempire' : `Nessuna cella riempita${notValid}`;
   }
-  const cells = IT_PLURAL.select(count) === 'one' ? 'cella riempita' : 'celle riempite';
+  const cells = IT_PLURAL.select(filled) === 'one' ? 'cella riempita' : 'celle riempite';
+  return `${IT_NUMBER.format(filled)} ${cells}${notValid}`;
+}
+
+function itCellsNotValid(count: number): string {
+  const cells = IT_PLURAL.select(count) === 'one' ? 'cella non valida' : 'celle non valide';
   return `${IT_NUMBER.format(count)} ${cells}`;
 }
 
@@ -111,6 +125,7 @@ export const EN_SELECTION_TEXTS: SelectionTexts = {
   cellsSelected: enCellsSelected,
   cellsCleared: 'Selection cleared',
   cellsFilled: enCellsFilled,
+  cellsNotValid: enCellsNotValid,
   cellsCopied: enCellsCopied,
   cellsPasted: enCellsPasted,
 };
@@ -122,6 +137,7 @@ export const IT_SELECTION_TEXTS: SelectionTexts = {
   cellsSelected: itCellsSelected,
   cellsCleared: 'Selezione annullata',
   cellsFilled: itCellsFilled,
+  cellsNotValid: itCellsNotValid,
   cellsCopied: itCellsCopied,
   cellsPasted: itCellsPasted,
 };

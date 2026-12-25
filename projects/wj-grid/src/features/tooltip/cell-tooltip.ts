@@ -23,17 +23,21 @@ function headerTruncated(cell: HTMLElement): boolean {
  * What a header's tooltip shows (D6), one line each: the full header when it is cut off or has
  * nothing else to say, its description, its filter (#273). Plain text, never HTML.
  */
-function tooltipLines(text: TooltipText, truncated: boolean, document: Document): Node[] {
+function headerLines(text: TooltipText, truncated: boolean): readonly string[] {
   const about = [text.description, text.filter].filter((line) => !!line) as string[];
-  const lines = truncated || about.length === 0 ? [text.header, ...about] : about;
+  return truncated || about.length === 0 ? [text.header, ...about] : about;
+}
+
+function linesIn(lines: readonly string[], document: Document): Node[] {
   if (lines.length === 1) {
     return [document.createTextNode(lines[0])];
   }
   return lines.map((line) => {
-    const span = document.createElement('span');
-    span.className = 'tooltip-line';
-    span.textContent = line;
-    return span;
+    // A block by itself: the styles of the grid do not reach an element made here.
+    const block = document.createElement('div');
+    block.className = 'tooltip-line';
+    block.textContent = line;
+    return block;
   });
 }
 
@@ -146,10 +150,17 @@ export class CellTooltip<T> implements TooltipCommands {
       const text = this.port.headerText(cell);
       return text?.description || text?.filter || headerTruncated(cell) ? cell : null;
     }
-    if (this.port.columnModel.resolved()[Number(cell.dataset['col'])]?.cell) {
+    if (cell.classList.contains('editing')) {
+      // The line under the field says it (#280, D4).
       return null;
     }
-    return isTruncated(cell) ? cell : null;
+    return cell.dataset['wjGridProblem'] !== undefined || this.isTextCut(cell) ? cell : null;
+  }
+
+  /** The text of a data cell is cut off; a template takes care of what it cuts. */
+  private isTextCut(cell: HTMLElement): boolean {
+    const column = this.port.columnModel.resolved()[Number(cell.dataset['col'])];
+    return !column?.cell && isTruncated(cell);
   }
 
   showTooltip(cell: HTMLElement, source: TooltipSource): void {
@@ -165,11 +176,8 @@ export class CellTooltip<T> implements TooltipCommands {
     }
     const tip = this.port.tooltip().nativeElement;
     const text = isHeader(cell) ? this.port.headerText(cell) : null;
-    if (text) {
-      tip.replaceChildren(...tooltipLines(text, headerTruncated(cell), tip.ownerDocument));
-    } else {
-      tip.textContent = cell.dataset['wjGridProblem'] ?? cell.textContent?.trim() ?? '';
-    }
+    const lines = text ? headerLines(text, headerTruncated(cell)) : this.cellLines(cell);
+    tip.replaceChildren(...linesIn(lines, tip.ownerDocument));
     if (!tip.matches(':popover-open')) {
       tip.showPopover();
     }
@@ -180,6 +188,21 @@ export class CellTooltip<T> implements TooltipCommands {
     doc.addEventListener('keydown', this.onTooltipEscape, true);
     // Scroll does not bubble: only the capture phase sees every scrolling box.
     doc.addEventListener('scroll', this.onOuterScroll, { capture: true, passive: true });
+  }
+
+  /** What a data or filter cell says: its text when it is cut off, then what is wrong with it. */
+  private cellLines(cell: HTMLElement): readonly string[] {
+    const problem = cell.dataset['wjGridProblem'];
+    const isWhole = cell.dataset['wjGridFilter'] !== undefined || !this.isTextCut(cell);
+    if (problem !== undefined && isWhole) {
+      return [problem];
+    }
+    const text = cell.textContent?.trim() ?? '';
+    return problem === undefined ? [text] : [text, problem];
+  }
+
+  isOpenElsewhere(cell: HTMLElement): boolean {
+    return this.tooltipCell !== null && this.tooltipCell !== cell;
   }
 
   hideTooltip(): void {

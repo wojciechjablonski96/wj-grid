@@ -1,5 +1,6 @@
 import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import type { WjGridColumn } from '../model/wj-grid-column';
+import { refusalOf } from './cell-validation';
 import type { WjGridResolvedColumn } from './resolve-column';
 
 /** Whether some cell of the column may be changed; a function is asked only per row. */
@@ -16,6 +17,12 @@ export function isEditableAt<T>(column: WjGridColumn<T>, row: T): boolean {
   return typeof column.editable === 'function' ? column.editable(row) : true;
 }
 
+export interface FillResult<T> {
+  readonly changes: readonly WjGridCellChange<T>[];
+  /** How many cells the app refused with `validate` (#280). */
+  readonly refused: number;
+}
+
 /**
  * What the targets get when the source rows are repeated over them (#276, D10): target `i` the values
  * of source row `i mod n`. Cells that are not editable, or have the value already, are left out.
@@ -24,19 +31,17 @@ export function fillChanges<T>(
   sources: readonly T[],
   targets: readonly T[],
   columns: readonly WjGridResolvedColumn<T>[],
-): readonly WjGridCellChange<T>[] {
-  return targets.flatMap((row, index) =>
+): FillResult<T> {
+  const cells = targets.flatMap((row, index) =>
     columns
       .filter((column) => isEditableAt(column.source, row))
-      .map((column) => ({
-        row,
-        columnId: column.id,
-        value: column.value(sources[index % sources.length]),
-        previous: column.value(row),
-      }))
-      .filter((change) => !isSameValue(change.value, change.previous))
-      .map(({ row: target, columnId, value }) => ({ row: target, columnId, value })),
+      .map((column) => ({ row, column, value: column.value(sources[index % sources.length]) }))
+      .filter(({ column, value }) => !isSameValue(value, column.value(row))),
   );
+  const changes = cells
+    .filter(({ row, column, value }) => refusalOf(column, value, row) === null)
+    .map(({ row, column, value }) => ({ row, columnId: column.id, value }));
+  return { changes, refused: cells.length - changes.length };
 }
 
 /** The same value, or two dates of the same time. */

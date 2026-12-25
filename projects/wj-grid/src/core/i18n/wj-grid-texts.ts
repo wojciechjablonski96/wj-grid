@@ -78,7 +78,10 @@ export interface WjGridTexts {
   /** The column's `parse` could not read it. */
   readonly notReadable: string;
   /** An editing ended without its value. */
-  readonly cellNotChanged: string;
+  readonly cellNotChanged: (reason: string | null) => string;
+  /** A cell the user changed has an error (#280); `cell` is its column and row. */
+  readonly cellNotValid: (cell: string, message: string) => string;
+  readonly cellsNotValid: (count: number) => string;
   /** An editing ended, and the cell does not show its value yet. */
   readonly cellChanged: string;
   /** Items of that menu, on the marked cells. */
@@ -334,8 +337,11 @@ export interface WjGridTexts {
   readonly cellsSelected: (rows: number, columns: number) => string;
   /** Announced when Escape ends the range. */
   readonly cellsCleared: string;
-  /** Announced after a fill (#276): how many cells the app was asked to change, 0 for none. */
-  readonly cellsFilled: (count: number) => string;
+  /**
+   * Announced after a fill (#276): how many cells the app was asked to change, and how many it refused
+   * with `validate`.
+   */
+  readonly cellsFilled: (filled: number, refused: number) => string;
   /** Announced after the user copies cells (#277); 1 and 1 for one cell. */
   readonly cellsCopied: (rows: number, columns: number) => string;
   /** Announced after a paste (#277): cells pasted, and cells that could not be. */
@@ -507,7 +513,8 @@ export const WJ_GRID_EN: WjGridTextSet = {
     notANumber: 'Not a number',
     notADate: 'Not a date',
     notReadable: 'Cannot be read',
-    cellNotChanged: 'Not changed',
+    cellNotChanged: (reason) => (reason ? `Not changed: ${reason}` : 'Not changed'),
+    cellNotValid: (cell, message) => `${cell}: ${message}`,
     cellChanged: 'Changed',
     copyCells: 'Copy',
     pasteCells: 'Paste',
@@ -634,7 +641,8 @@ export const WJ_GRID_IT: WjGridTextSet = {
     notANumber: 'Non è un numero',
     notADate: 'Non è una data',
     notReadable: 'Valore non leggibile',
-    cellNotChanged: 'Non modificata',
+    cellNotChanged: (reason) => (reason ? `Non modificata: ${reason}` : 'Non modificata'),
+    cellNotValid: (cell, message) => `${cell}: ${message}`,
     cellChanged: 'Modificata',
     copyCells: 'Copia',
     pasteCells: 'Incolla',

@@ -211,7 +211,7 @@ Everything about the shape of the columns.
   (#279).
   Revisit #307 (registry) if a custom editor must be found by name.
 - Validation per cell with messages from the app; async validation; invalid cells marked by icon
-  and text.
+  and text (#280, design in `docs/designs/wj-grid-280-cell-validation.md`).
 - Full-row editing mode; batch editing with apply/discard; undo and redo.
 - Changes emitted as events and applied by the app (the grid never mutates the rows).
 

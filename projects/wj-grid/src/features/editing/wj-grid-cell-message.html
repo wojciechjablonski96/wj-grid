@@ -1,0 +1,9 @@
+<div
+  #popover
+  class="message"
+  popover="manual"
+  [id]="messageId()"
+  (mousedown)="$event.preventDefault()"
+>
+  {{ text() }}
+</div>

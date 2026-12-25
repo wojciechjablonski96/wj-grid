@@ -258,7 +258,7 @@ function warnOfEditingWithoutRowId<T>(inputs: DevWarningInputs<T>, warnOnce: War
       warnOnce(
         'editable',
         `wj-grid: column "${column.id}" is "editable" but the grid has no "rowId"; focus and an ` +
-          'open field are lost when the app replaces the row objects.',
+          'open field are lost, and errors are not announced, when the app replaces the row objects.',
       );
     }
   });

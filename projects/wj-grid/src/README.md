@@ -91,7 +91,7 @@ What `public-api.ts` exports:
 - `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
   (`core/model/wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
-  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowSelector` (#275), `editable` (#276), `parse` (#277), `editor` (#279), `rowHeader`, `hideBelow`,
+  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowSelector` (#275), `editable` (#276), `parse` (#277), `editor` (#279), `validate` and `cellError` (#280), `rowHeader`, `hideBelow`,
   `visible`, `hideable`, `sortable`, `compare`, `filterable`, `quickFilter`, `valueKey`, `columnGroup`, `showWhen`, `headerCellClass`,
   `headerDescription`).
 - `WjGridColumnGroup` (`core/model/wj-grid-column-group.ts`): a column group (`id`, `header`,
@@ -178,6 +178,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   range, the gesture that marks with the mouse, and the cell under a pointer.
 - `CellEditing`, `WjGridCellEditor` (`features/editing/`, #279): the only writer of the cell that is edited, and its built-in
   controls.
+- `CellErrors` (`features/validation/`, #280): announces the errors of the cells the user changed.
 - `RowSelection` (`features/selection/row-selection.ts`, #275): the only writer of `selectedKeys` for a
   user action; `isSelected`, `onKey`, `notePress`, `onMouseDown`, `onClick`.
 - `QuickFiltering` (`features/filtering/quick-filtering.ts`, #274): the only writer of `quickFilter`
@@ -234,6 +235,7 @@ Internal pure helpers:
 - `core/logic/clipboard-table.ts` (#277): `writeText`, `writeHtml`, `readTable`.
 - `core/logic/parse-text.ts` (#277): `textReader`, how a column takes a pasted text; `isSameText`.
 - `core/logic/cell-editor.ts` (#279): `cellEditor`, what a cell is edited with; `canEdit`.
+- `core/logic/cell-validation.ts` (#280): `refusalOf`, `errorOf`, `cellName`.
 - `core/logic/cell-paste.ts` (#277): `pasteBlock`.
 - `core/logic/cell-fill.ts` (#276): `fillChanges`, `isEditableAt`, `mayBeEditable`.
 - `core/logic/row-selection.ts` (#275): `rangeBetween`, `withRange`, `toggleAll`.

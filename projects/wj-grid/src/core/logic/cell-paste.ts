@@ -3,6 +3,7 @@ import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import { isEditableAt, isSameValue } from './cell-fill';
 import type { CellRect } from './cell-range';
 import type { TextTable } from './clipboard-table';
+import { refusalOf } from './cell-validation';
 import { type TextReader, textReader } from './parse-text';
 import type { WjGridResolvedColumn } from './resolve-column';
 
@@ -29,7 +30,7 @@ export interface PasteResult<T> {
   readonly changes: readonly WjGridCellChange<T>[];
   /** How many cells took their text, those that had the value already too. */
   readonly pasted: number;
-  /** How many could not: not editable, not readable, or outside the grid. */
+  /** How many could not: not editable, not readable, not valid, or outside the grid. */
   readonly refused: number;
   /** The cells covered, inside the grid. */
   readonly target: CellRect;
@@ -129,5 +130,8 @@ function pasteCell<T>(
   if (!exact && value === undefined) {
     return 'refused';
   }
-  return isSameValue(value, column.value(row)) ? 'same' : { row, columnId: column.id, value };
+  if (isSameValue(value, column.value(row))) {
+    return 'same';
+  }
+  return refusalOf(column, value, row) === null ? { row, columnId: column.id, value } : 'refused';
 }

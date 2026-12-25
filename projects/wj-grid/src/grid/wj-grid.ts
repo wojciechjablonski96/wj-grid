@@ -90,6 +90,9 @@ import { CellTooltip } from '../features/tooltip/cell-tooltip';
 import { ColumnResizing } from '../features/resizing/column-resizing';
 import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
+import { CellErrors } from '../features/validation/cell-errors';
+import { errorOf } from '../core/logic/cell-validation';
+import { WjGridCellMessage } from '../features/editing/wj-grid-cell-message';
 import { CellEditing } from '../features/editing/cell-editing';
 import { WjGridCellEditor } from '../features/editing/wj-grid-cell-editor';
 import { AppHeaderItems } from '../features/menu/app-menu-items';
@@ -187,6 +190,7 @@ let nextGridId = 0;
     WjGridFilterCell,
     WjGridFilterDialog,
     WjGridCellEditor,
+    WjGridCellMessage,
     WjGridMenu,
   ],
   templateUrl: './wj-grid.html',
@@ -195,6 +199,7 @@ let nextGridId = 0;
     './wj-grid-header-controls.scss',
     './wj-grid-selection.scss',
     './wj-grid-cell-range.scss',
+    './wj-grid-cell-error.scss',
     './wj-grid-sort.scss',
     './wj-grid-groups.scss',
     './wj-grid-pinned-rows.scss',
@@ -1190,7 +1195,7 @@ export class WjGrid<T = unknown> implements OnInit {
     dragScrolls: computed(() => this.touchPointer() || this.penPointer()),
     counts: this.rowModel.counts,
     items: this.rowModel.items,
-    emit: (change) => this.cellsChange.emit(change),
+    emit: (change) => this.changeCells(change),
   });
   /** Copies the marked cells, and pastes on them (#277). */
   private readonly clipboard = new CellClipboard<T>({
@@ -1205,8 +1210,29 @@ export class WjGrid<T = unknown> implements OnInit {
     items: this.rowModel.items,
     keys: this.rowModel.keys,
     isOn: this.marksCells,
-    emit: (change) => this.cellsChange.emit(change),
+    emit: (change) => this.changeCells(change),
   });
+  /** Says the errors that come to the cells the user changed (#280). */
+  private readonly cellErrors = new CellErrors<T>({
+    intl: this.intl,
+    announcer: this.announcer,
+    columns: this.columnModel.allResolved,
+    rows: this.rowModel.source,
+    rowKey: (row) => this.rowKey(row),
+  });
+  /** What is wrong with the active cell. */
+  private readonly activeError = computed(() => {
+    const active = this.focus.active();
+    if (active?.kind !== 'cell' || active.place.section === 'header') {
+      return null;
+    }
+    const { section, index } = active.place;
+    const column = this.columnModel.resolved()[active.column];
+    const row = this.rowModel.itemsOf(section)[index];
+    return column && row !== undefined ? errorOf(column, row) : null;
+  });
+  /** What is wrong with a cell (#280). */
+  protected readonly errorOf = errorOf;
   /** Editing a cell (#279). */
   protected readonly editing = new CellEditing<T>({
     ...this.dom,
@@ -1222,9 +1248,10 @@ export class WjGrid<T = unknown> implements OnInit {
     keys: this.rowModel.keys,
     isOn: computed(() => this.layout() === 'table' && this.state() === 'rows'),
     cellSelection: this.marksCells,
+    errorId: `${this.gridId}-edit-error`,
     field: this.cellEditor,
     render: () => this.changeDetector.detectChanges(),
-    emit: (change) => this.cellsChange.emit(change),
+    emit: (change) => this.changeCells(change),
   });
   /** What the marked cells offer in the menu of a cell (#278). */
   private readonly cellCommands = new CellCommands<T>(
@@ -1432,6 +1459,10 @@ export class WjGrid<T = unknown> implements OnInit {
       }
     });
 
+    // An error the app tells of a cell the user changed is announced, whenever it comes (#280).
+    effect(() => this.cellErrors.check());
+    this.destroyRef.onDestroy(() => this.cellErrors.stop());
+
     // Editing ends when its row or its column is gone (#279).
     effect(() => {
       if (this.editing.isStale()) {
@@ -1503,6 +1534,14 @@ export class WjGrid<T = unknown> implements OnInit {
       this.layout();
       // Reads the active cell too.
       this.focus.sync();
+    });
+
+    // The tooltip of the focused cell follows its error, which the cell has after the render (#280),
+    // and comes back when the cell is no longer edited.
+    afterRenderEffect(() => {
+      this.activeError();
+      this.editing.edited();
+      untracked(() => this.focus.refreshTooltip());
     });
 
     // Dev warnings: inputs a developer should fix.
@@ -1709,6 +1748,12 @@ export class WjGrid<T = unknown> implements OnInit {
     } else {
       this.gate.clear();
     }
+  }
+
+  /** Tells the app what the user changes. */
+  private changeCells(change: WjGridCellsChange<T>): void {
+    this.cellErrors.watch(change.changes);
+    this.cellsChange.emit(change);
   }
 
   protected onFocusIn(event: FocusEvent): void {

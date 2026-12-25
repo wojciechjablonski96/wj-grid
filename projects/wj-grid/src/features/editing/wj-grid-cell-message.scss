@@ -1,0 +1,27 @@
+@use '../../core/styles/a11y';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  .message {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    max-inline-size: min(20rem, 100vi);
+    margin: 0;
+    padding: 0.25rem tokens.$cell-padding;
+    border: 1px solid tokens.$border-color;
+    border-inline-start: 0.25rem solid tokens.$cell-error-color;
+    border-radius: 0.25rem;
+    color: tokens.$color;
+    background: tokens.$background;
+    font: tokens.$font;
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+    text-align: start;
+    white-space: normal;
+
+    @include a11y.forced-colors {
+      border-color: CanvasText;
+    }
+  }
+}

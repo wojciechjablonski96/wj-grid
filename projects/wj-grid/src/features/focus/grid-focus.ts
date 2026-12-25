@@ -505,6 +505,15 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     );
   }
 
+  /** What the focused cell says changed; a tooltip the pointer reads elsewhere stays. */
+  refreshTooltip(): void {
+    const cell = this.focusTarget();
+    const hasFocus = cell !== null && cell === cell.ownerDocument.activeElement;
+    if (hasFocus && !this.port.cellTooltip.isOpenElsewhere(cell)) {
+      this.updateTooltip(cell);
+    }
+  }
+
   /** Keyboard focus, and a tap (which also fired pointerover), show the tooltip at once. */
   private updateTooltip(cell: HTMLElement): void {
     if (this.port.gestures.tooltipSuppressed()) {

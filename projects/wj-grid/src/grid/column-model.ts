@@ -219,6 +219,9 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** The columns shown at the grid's current width, in display order, grouped by side. */
   private readonly shownColumns = computed(() => this.withoutHidden(this.hidden()));
 
+  /** Every declared column, the hidden ones too, resolved for the current language. */
+  readonly allResolved = computed(() => this.resolveAll(this.columns()));
+
   /** The shown columns, resolved for the current language. */
   readonly resolved = computed(() => this.resolveAll(this.shownColumns()));
 

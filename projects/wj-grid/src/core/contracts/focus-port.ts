@@ -21,7 +21,10 @@ export interface FocusPort<T> {
   readonly rowKeys: Signal<RowKeys>;
   readonly columnModel: Pick<ColumnReads<T>, 'resolved' | 'headerPlan'>;
   readonly gestures: Pick<GestureCommands, 'current' | 'tooltipSuppressed'>;
-  readonly cellTooltip: Pick<TooltipCommands, 'tooltipTarget' | 'showTooltip' | 'hideIfOpen'>;
+  readonly cellTooltip: Pick<
+    TooltipCommands,
+    'tooltipTarget' | 'showTooltip' | 'hideIfOpen' | 'isOpenElsewhere'
+  >;
   activeAt(position: GridPosition): CellFocus;
   cellAt(row: number, column: number): HTMLElement | null;
   /** The cell shown in place of the cards while there are none (#328, D8), else null. */

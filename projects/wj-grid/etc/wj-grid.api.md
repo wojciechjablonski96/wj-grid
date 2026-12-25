@@ -78,6 +78,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly drag: ColumnDrag<T>;
   protected readonly editing: CellEditing<T>;
   readonly error: InputSignalWithTransform<boolean, unknown>;
+  protected readonly errorOf: typeof errorOf;
   protected readonly fill: CellFill<T>;
   // (undocumented)
   protected readonly filterDialog: FilterDialogState<T>;
@@ -479,6 +480,7 @@ export type WjGridClass = string | string[] | null | undefined;
 export interface WjGridColumn<T> {
   readonly align?: WjGridAlign;
   readonly cell?: TemplateRef<WjGridCellContext<T>>;
+  readonly cellError?: (row: T) => string | null;
   readonly columnGroup?: string;
   readonly compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
   readonly editable?: boolean | ((row: T) => boolean);
@@ -504,6 +506,7 @@ export interface WjGridColumn<T> {
   readonly showWhen?: WjGridShowWhen;
   readonly sortable?: boolean;
   readonly type?: WjGridColumnType;
+  readonly validate?: (value: unknown, row: T) => string | null;
   readonly value?: (row: T) => unknown;
   readonly valueKey?: (value: unknown, row: T) => string;
   readonly visible?: boolean;
@@ -563,6 +566,8 @@ export interface WjGridEditorContext<T> {
   // (undocumented)
   readonly columnId: string;
   readonly commit: () => void;
+  readonly error: Signal<string | null>;
+  readonly errorId: string;
   readonly label: string;
   // (undocumented)
   readonly row: T;
@@ -827,10 +832,13 @@ export interface WjGridTexts {
   readonly allRowsShown: string;
   readonly cellChanged: string;
   readonly cellMenuLabel: string;
-  readonly cellNotChanged: string;
+  readonly cellNotChanged: (reason: string | null) => string;
+  readonly cellNotValid: (cell: string, message: string) => string;
   readonly cellsCleared: string;
   readonly cellsCopied: (rows: number, columns: number) => string;
-  readonly cellsFilled: (count: number) => string;
+  readonly cellsFilled: (filled: number, refused: number) => string;
+  // (undocumented)
+  readonly cellsNotValid: (count: number) => string;
   readonly cellsPasted: (pasted: number, refused: number) => string;
   readonly cellsSelected: (rows: number, columns: number) => string;
   readonly chooserCannotHide: string;

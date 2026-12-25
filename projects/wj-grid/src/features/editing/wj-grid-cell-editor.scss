@@ -47,8 +47,7 @@
     background: tokens.$background;
   }
 
-  .panel,
-  .message {
+  .panel {
     position: fixed;
     inset: auto;
     box-sizing: border-box;
@@ -75,11 +74,5 @@
       resize: none;
       text-align: start;
     }
-  }
-
-  .message {
-    max-inline-size: min(20rem, 100vi);
-    padding: 0.25rem tokens.$cell-padding;
-    border-inline-start-width: 0.25rem;
   }
 }

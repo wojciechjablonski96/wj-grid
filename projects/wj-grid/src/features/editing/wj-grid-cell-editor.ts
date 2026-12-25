@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   afterEveryRender,
   computed,
@@ -12,7 +11,8 @@ import {
 } from '@angular/core';
 import type { EditorField } from '../../core/contracts/cell-editing-port';
 import { FIRST_DAY, type FieldEditor } from '../../core/logic/cell-editor';
-import { placeTooltip } from '../../core/logic/placement';
+import { showAt, whenPageMoves } from './editing-popover';
+import { WjGridCellMessage } from './wj-grid-cell-message';
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -23,6 +23,7 @@ type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
  */
 @Component({
   selector: 'wj-grid-cell-editor',
+  imports: [WjGridCellMessage],
   templateUrl: './wj-grid-cell-editor.html',
   styleUrl: './wj-grid-cell-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +36,7 @@ export class WjGridCellEditor implements EditorField {
   readonly shown = input('');
   /** The field starts empty: what is typed takes the place of the value. */
   readonly isTyped = input(false);
-  /** Why the text cannot be kept. */
+  /** Why the value cannot be kept, or what is wrong with it from the start. */
   readonly error = input<string | null>(null);
   readonly errorId = input.required<string>();
   readonly rtl = input(false);
@@ -50,26 +51,20 @@ export class WjGridCellEditor implements EditorField {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly control = viewChild.required<ElementRef<Control>>('control');
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
-  private readonly message = viewChild<ElementRef<HTMLElement>>('message');
+
+  protected readonly panelElement = computed(() => this.panel()?.nativeElement);
 
   /** Some text was in the field since typing opened it. */
   private isWritten = false;
 
   constructor() {
     // Also after a render that moved the row, which closes a popover.
-    afterEveryRender(() => this.showPopovers());
-    const page = this.host.ownerDocument;
-    const place = (): void => this.placePopovers();
-    page.addEventListener('scroll', place, { capture: true, passive: true });
-    page.defaultView?.addEventListener('resize', place);
-    inject(DestroyRef).onDestroy(() => {
-      page.removeEventListener('scroll', place, { capture: true });
-      page.defaultView?.removeEventListener('resize', place);
-    });
+    afterEveryRender(() => this.showPanel());
+    whenPageMoves(this.host.ownerDocument, () => this.showPanel());
   }
 
   focus(marksAll: boolean): void {
-    this.showPopovers();
+    this.showPanel();
     const control = this.control().nativeElement;
     control.focus({ preventScroll: true });
     if (marksAll && 'select' in control) {
@@ -94,55 +89,18 @@ export class WjGridCellEditor implements EditorField {
     this.typed.emit();
   }
 
-  private showPopovers(): void {
-    const page = this.host.ownerDocument;
-    for (const popover of this.popovers()) {
-      if (!popover.matches(':popover-open')) {
-        popover.showPopover();
-      }
+  /** The large text lies on the cell, not under it. */
+  private showPanel(): void {
+    const panel = this.panel()?.nativeElement;
+    if (!panel) {
+      return;
     }
-    this.placePopovers();
-    if (this.panel() && page.activeElement === page.body) {
+    const { top, left, right } = this.host.getBoundingClientRect();
+    showAt(panel, { top, bottom: top, left, right }, this.rtl());
+    // A popover that closes loses the focus.
+    const page = this.host.ownerDocument;
+    if (page.activeElement === page.body) {
       this.control().nativeElement.focus({ preventScroll: true });
     }
   }
-
-  private popovers(): HTMLElement[] {
-    return [this.panel(), this.message()].flatMap((popover) => popover?.nativeElement ?? []);
-  }
-
-  private placePopovers(): void {
-    const cell = this.host.getBoundingClientRect();
-    const panel = this.panel()?.nativeElement;
-    if (panel) {
-      // On the cell, not under it.
-      this.place(panel, { ...edgesOf(cell), bottom: cell.top });
-    }
-    const message = this.message()?.nativeElement;
-    if (message) {
-      this.place(message, edgesOf(panel?.getBoundingClientRect() ?? cell));
-    }
-  }
-
-  private place(popover: HTMLElement, anchor: ReturnType<typeof edgesOf>): void {
-    const page = popover.ownerDocument.documentElement;
-    const { top, left } = placeTooltip(
-      anchor,
-      { width: popover.offsetWidth, height: popover.offsetHeight },
-      { width: page.clientWidth, height: page.clientHeight },
-      0,
-      this.rtl(),
-    );
-    popover.style.top = `${top}px`;
-    popover.style.left = `${left}px`;
-  }
-}
-
-function edgesOf({ top, bottom, left, right }: DOMRect): {
-  top: number;
-  bottom: number;
-  left: number;
-  right: number;
-} {
-  return { top, bottom, left, right };
 }
