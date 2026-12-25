@@ -76,6 +76,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly descriptions: Signal<HeaderDescription[]>;
   // (undocumented)
   protected readonly drag: ColumnDrag<T>;
+  protected readonly editing: CellEditing<T>;
   readonly error: InputSignalWithTransform<boolean, unknown>;
   protected readonly fill: CellFill<T>;
   // (undocumented)
@@ -106,6 +107,10 @@ export class WjGrid<T = unknown> implements OnInit {
   ngOnInit(): void;
   protected onClick(event: MouseEvent): void;
   protected onFilterProblem(columnId: string, header: string, message: string | null): void;
+  // (undocumented)
+  protected onFocusIn(event: FocusEvent): void;
+  // (undocumented)
+  protected onFocusOut(event: FocusEvent): void;
   protected onHeaderHeight(px: number): void;
   // (undocumented)
   protected onKeydown(event: KeyboardEvent): void;
@@ -464,7 +469,7 @@ export interface WjGridCellRange<T> {
 // @public
 export interface WjGridCellsChange<T> {
   readonly changes: readonly WjGridCellChange<T>[];
-  readonly source: 'fill' | 'paste';
+  readonly source: 'fill' | 'paste' | 'edit';
 }
 
 // @public
@@ -477,6 +482,7 @@ export interface WjGridColumn<T> {
   readonly columnGroup?: string;
   readonly compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
   readonly editable?: boolean | ((row: T) => boolean);
+  readonly editor?: WjGridEditor<T>;
   readonly field?: keyof T & string;
   readonly filterable?: boolean;
   readonly flex?: number;
@@ -542,6 +548,27 @@ export interface WjGridConditionFilter {
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
 
 // @public
+export type WjGridEditor<T> =
+  | 'large-text'
+  | {
+      readonly options: readonly WjGridOption[];
+    }
+  | TemplateRef<WjGridEditorContext<T>>;
+
+// @public
+export interface WjGridEditorContext<T> {
+  readonly $implicit: unknown;
+  readonly cancel: () => void;
+  readonly change: (value: unknown) => void;
+  // (undocumented)
+  readonly columnId: string;
+  readonly commit: () => void;
+  readonly label: string;
+  // (undocumented)
+  readonly row: T;
+}
+
+// @public
 export type WjGridFilterCondition =
   | {
       readonly operator: WjGridTextOperator;
@@ -590,6 +617,12 @@ export interface WjGridMenuItem {
   readonly label: string;
   run(): void;
   readonly startsGroup?: boolean;
+}
+
+// @public
+export interface WjGridOption {
+  readonly label: string;
+  readonly value: unknown;
 }
 
 // @public
@@ -792,7 +825,9 @@ export type WjGridTextOperator =
 // @public
 export interface WjGridTexts {
   readonly allRowsShown: string;
+  readonly cellChanged: string;
   readonly cellMenuLabel: string;
+  readonly cellNotChanged: string;
   readonly cellsCleared: string;
   readonly cellsCopied: (rows: number, columns: number) => string;
   readonly cellsFilled: (count: number) => string;
@@ -821,6 +856,7 @@ export interface WjGridTexts {
   readonly columnUnpinned: (header: string) => string;
   readonly columnWidth: (header: string, share: number) => string;
   readonly copyCells: string;
+  readonly editCell: string;
   // (undocumented)
   readonly fillDown: string;
   readonly filterAddCondition: string;
@@ -923,8 +959,12 @@ export interface WjGridTexts {
   readonly no: string;
   readonly noMatchingRows: string;
   readonly noRows: string;
+  // (undocumented)
+  readonly notADate: string;
+  readonly notANumber: string;
   readonly notCopied: string;
   readonly nothingPasted: string;
+  readonly notReadable: string;
   readonly notSorted: string;
   readonly pageRange: (first: number, last: number, total: number) => string;
   readonly pageRangeSpoken: (first: number, last: number, total: number) => string;

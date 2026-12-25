@@ -1,5 +1,6 @@
 import { TemplateRef } from '@angular/core';
 import type { WjGridClass } from './wj-grid-class';
+import type { WjGridEditor } from './wj-grid-editor';
 
 /** What a column holds; it picks the default format and alignment. */
 export type WjGridColumnType = 'text' | 'number' | 'date' | 'boolean';
@@ -204,7 +205,15 @@ export interface WjGridColumn<T> {
    */
   readonly editable?: boolean | ((row: T) => boolean);
   /**
-   * The value for a text the user pasted in a cell of `row`; `undefined` when it cannot be read, and
+   * How the user edits a cell of an `editable` column: `'large-text'` for several lines, `options` for
+   * a list, a template for a control of your own. Without it `type` says: a field for a text, a
+   * number or a date, a checkbox for a boolean. Without `parse` a text field needs a text or nothing
+   * in the cell, a number field a number, a date field a `Date` or `YYYY-MM-DD`: other cells have no
+   * editor, and an empty date gets `YYYY-MM-DD`.
+   */
+  readonly editor?: WjGridEditor<T>;
+  /**
+   * The value for a text the user typed or pasted in a cell of `row`; `undefined` when it cannot be read, and
    * the cell then stays as it is: do not throw, or nothing is pasted. An empty text comes as `''`. Without it a text is taken as it is
    * (line breaks as `\n`) where the cell holds a text or nothing, a number is read as the grid's locale writes it, and a
    * boolean by its words; a date, and any column with `format`, need it. It is not called for the

@@ -82,7 +82,7 @@ function booleanParser(locale: string, texts: Texts): (text: string) => boolean 
  * Reads numbers as the locale writes them, and refuses the rest: groups must be where the locale
  * puts them, so "1.5" is not 15 where the point groups thousands.
  */
-function numberParser(locale: string): (text: string) => number | null | undefined {
+export function numberParser(locale: string): (text: string) => number | null | undefined {
   const plain = plainNumbers(locale);
   // `true` groups 1234 too, which some locales show without.
   const grouping = new Intl.NumberFormat(locale, { useGrouping: true });

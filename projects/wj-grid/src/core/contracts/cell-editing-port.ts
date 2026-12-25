@@ -1,0 +1,46 @@
+import type { Signal } from '@angular/core';
+import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { RowCounts } from '../logic/row-sections';
+import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
+import type { GridAnnouncer } from '../services/grid-announcer';
+import type { ColumnReads } from './column-commands';
+import type { FocusCommands } from './focus-commands';
+import type { GestureCommands } from './gesture-commands';
+import type { TooltipCommands } from './tooltip-commands';
+
+/** The control of the cell that is edited, once drawn. */
+export interface EditorField {
+  /** Moves focus to it, with what it has marked when `marksAll`. */
+  focus(marksAll: boolean): void;
+  /**
+   * What it has now: `null` for what it cannot tell, such as half a date; `undefined` when it waited
+   * for typing and nothing was written.
+   */
+  text(): string | null | undefined;
+}
+
+/** What `CellEditing` reads of the grid and calls on other owners (ADR-0007). */
+export interface CellEditingPort<T> {
+  readonly host: HTMLElement;
+  readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
+  readonly announcer: Pick<GridAnnouncer, 'announce' | 'announceLater'>;
+  readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'focusTarget'>;
+  readonly gestures: Pick<GestureCommands, 'busy'>;
+  readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
+  /** The marked cells (#276), which end when an editing starts. */
+  readonly marks: { clear(): void };
+  readonly columnModel: Pick<ColumnReads<T>, 'resolved'>;
+  readonly counts: Signal<RowCounts>;
+  /** The rows of the page and their keys, in display order. */
+  readonly items: Signal<readonly T[]>;
+  readonly keys: Signal<readonly unknown[]>;
+  /** The rows are drawn, in a table. */
+  readonly isOn: Signal<boolean>;
+  readonly cellSelection: Signal<boolean>;
+  readonly field: Signal<EditorField | undefined>;
+  /** Draws the grid now, so a field is there before the key that opened it is written. */
+  render(): void;
+  ownFocusTarget(target: EventTarget | null): HTMLElement | null;
+  /** Tells the app what to change. */
+  emit(change: WjGridCellsChange<T>): void;
+}

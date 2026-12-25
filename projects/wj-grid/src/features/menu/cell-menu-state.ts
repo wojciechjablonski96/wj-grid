@@ -74,13 +74,14 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
     }
     const isOnRange = this.isMarked(place);
     const appItems = this.appItemsFor(place, isOnRange);
+    const subject = {
+      cell: place,
+      source: (isOnRange && this.port.selection.rect()) || rectBetween(place, place),
+      isByPress: point !== null,
+    };
     const items = [
       appMenuItems(appItems),
-      this.port.commands.menuItems({
-        cell: place,
-        source: (isOnRange && this.port.selection.rect()) || rectBetween(place, place),
-        isByPress: point !== null,
-      }),
+      ...this.port.commands.map((commands) => commands.menuItems(subject)),
     ];
     if (items.every((part) => part.length === 0)) {
       return false;
@@ -141,7 +142,7 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
       row: this.port.keys().indexOf(open.rowKey),
       column: this.port.columnModel.resolved().findIndex((column) => column.id === open.columnId),
     };
-    this.port.commands.runMenuItem(id, cell);
+    this.port.commands[contributor - 1].runMenuItem(id, cell);
   }
 
   private placeOfCell(cell: HTMLElement): CellPlace | null {

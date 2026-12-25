@@ -70,6 +70,17 @@ export interface WjGridTexts {
   readonly menuLabel: (header: string) => string;
   /** The accessible name of the menu of a data cell (#278). */
   readonly cellMenuLabel: string;
+  /** Edits the cell of that menu (#279). */
+  readonly editCell: string;
+  /** What a cell that is edited cannot take; shown under the field and announced. */
+  readonly notANumber: string;
+  readonly notADate: string;
+  /** The column's `parse` could not read it. */
+  readonly notReadable: string;
+  /** An editing ended without its value. */
+  readonly cellNotChanged: string;
+  /** An editing ended, and the cell does not show its value yet. */
+  readonly cellChanged: string;
   /** Items of that menu, on the marked cells. */
   readonly copyCells: string;
   readonly pasteCells: string;
@@ -492,6 +503,12 @@ export const WJ_GRID_EN: WjGridTextSet = {
     widthsReset: 'All column widths reset',
     menuLabel: (header) => `${header} column menu`,
     cellMenuLabel: 'Cell menu',
+    editCell: 'Edit',
+    notANumber: 'Not a number',
+    notADate: 'Not a date',
+    notReadable: 'Cannot be read',
+    cellNotChanged: 'Not changed',
+    cellChanged: 'Changed',
     copyCells: 'Copy',
     pasteCells: 'Paste',
     fillDown: 'Fill down',
@@ -613,6 +630,12 @@ export const WJ_GRID_IT: WjGridTextSet = {
     widthsReset: 'Larghezze di tutte le colonne ripristinate',
     menuLabel: (header) => `Menu della colonna ${header}`,
     cellMenuLabel: 'Menu della cella',
+    editCell: 'Modifica',
+    notANumber: 'Non è un numero',
+    notADate: 'Non è una data',
+    notReadable: 'Valore non leggibile',
+    cellNotChanged: 'Non modificata',
+    cellChanged: 'Modificata',
     copyCells: 'Copia',
     pasteCells: 'Incolla',
     fillDown: 'Riempi in giù',

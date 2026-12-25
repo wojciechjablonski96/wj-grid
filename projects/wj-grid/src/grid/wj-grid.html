@@ -31,6 +31,7 @@
           [class]="classOfCell(column, row)"
           [class.wrap]="column.source.wrap"
           [class.selector]="column.source.rowSelector"
+          [class.editing]="section === 'data' && editing.isEditing(rowKey(row), column.id)"
           [attr.aria-selected]="
             section === 'data' ? marking.isSelected(logicalRow, item.position) : null
           "
@@ -40,7 +41,7 @@
           [attr.data-wj-grid-fill-target]="
             section === 'data' ? fill.targetEdges(logicalRow, item.position) : null
           "
-          [attr.aria-readonly]="section === 'data' ? fill.isReadonly(column, row) : null"
+          [attr.aria-readonly]="section === 'data' ? editing.isReadonly(column, row) : null"
           [style.flex]="layout.flex"
           [style.min-width.rem]="layout.minWidth"
           [style.max-width.rem]="layout.maxWidth"
@@ -67,7 +68,30 @@
           } @else {
             {{ column.text(row) }}
           }
-          @if (section === 'data' && fill.hasHandle(logicalRow, item.position)) {
+          @let isEdited = section === 'data' && editing.isEditing(rowKey(row), column.id);
+          @if (isEdited) {
+            @let edited = editing.edited()!;
+            @if (edited.editor.kind === 'template') {
+              <div class="own-editor" data-wj-grid-editor>
+                <ng-container
+                  [ngTemplateOutlet]="edited.editor.template"
+                  [ngTemplateOutletContext]="edited.context"
+                />
+              </div>
+            } @else {
+              <wj-grid-cell-editor
+                [editor]="edited.editor"
+                [label]="edited.label"
+                [shown]="edited.shown"
+                [isTyped]="edited.isTyped"
+                [error]="editing.error()"
+                [errorId]="`${gridId}-edit-error`"
+                [rtl]="isRtl()"
+                (typed)="editing.onInput()"
+              />
+            }
+          }
+          @if (section === 'data' && !isEdited && fill.hasHandle(logicalRow, item.position)) {
             <!-- For the mouse only (#276, D10): Ctrl+D is its key. -->
             <span class="fill-handle" data-wj-grid-fill aria-hidden="true"></span>
           }

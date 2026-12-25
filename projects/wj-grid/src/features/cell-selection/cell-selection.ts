@@ -131,6 +131,11 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
   /** There are corners that no longer hold. */
   readonly isStale = computed(() => this.held() !== null && this.corners() === null);
 
+  /** Ends the range; the active cell stays. */
+  clear(): void {
+    this.held.set(null);
+  }
+
   /** Forgets corners that no longer hold, so rows sorted back do not bring them to life. */
   dropStale(): void {
     if (this.isStale()) {

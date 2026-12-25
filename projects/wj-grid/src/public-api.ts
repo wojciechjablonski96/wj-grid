@@ -35,6 +35,7 @@ export type {
 } from './core/model/wj-grid-filter';
 export type { WjGridCellRange } from './core/model/wj-grid-cell-range';
 export type { WjGridCellChange, WjGridCellsChange } from './core/model/wj-grid-cells-change';
+export type { WjGridEditor, WjGridEditorContext, WjGridOption } from './core/model/wj-grid-editor';
 export type {
   WjGridCellMenu,
   WjGridCellMenuContext,

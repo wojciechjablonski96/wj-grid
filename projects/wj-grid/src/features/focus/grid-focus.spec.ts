@@ -72,6 +72,7 @@ function setUp() {
       target instanceof Element ? target.closest<HTMLElement>('[data-wj-grid-cell]') : null,
     gestures: { tooltipSuppressed: () => false, current: () => gesture },
     cellTooltip: { tooltipTarget: () => null, showTooltip: vi.fn(), hideIfOpen: vi.fn() },
+    staysOpen: () => false,
     inStuckRow: (row: number) => stuckRows.has(row),
     isRtl: () => false,
     pageTarget: (row: number) => row,

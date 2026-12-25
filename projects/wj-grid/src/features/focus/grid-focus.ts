@@ -661,7 +661,8 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
    */
   private onFocusLeft(focused: Element | null, targetConnected: boolean): void {
     const focusLeftOpenCell = this.openCell !== null && !this.openCell.contains(focused);
-    if (focusLeftOpenCell && targetConnected) {
+    const isStillOpen = this.port.staysOpen() && this.port.ownFocusTarget(focused) === null;
+    if (focusLeftOpenCell && targetConnected && !isStillOpen) {
       this.closeCell();
     }
     const isInGrid =

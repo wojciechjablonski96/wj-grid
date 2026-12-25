@@ -24,8 +24,8 @@ export interface CellMenuPort<T> {
     /** The marked rectangle; `null` for one cell. */
     readonly rect: Signal<CellRect | null>;
   };
-  /** The grid's own items. */
-  readonly commands: CellMenuCommands;
+  /** The grid's own items, in menu order. */
+  readonly commands: readonly CellMenuCommands[];
   readonly counts: Signal<RowCounts>;
   /** The rows of the page and their keys, in display order. */
   readonly items: Signal<readonly T[]>;

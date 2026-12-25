@@ -12,6 +12,11 @@ export interface KeyRouterDeps {
     active(): ActiveCell | null;
     onInteractionKey(event: KeyboardEvent, cell: HTMLElement): void;
   };
+  /** The cell that is edited takes every key; else Enter, F2 and what writes start it (#279). */
+  readonly editing: KeyHandler & {
+    edited(): object | null;
+    onFieldKey(event: KeyboardEvent): void;
+  };
   readonly headerMenu: KeyHandler;
   /** Shift+F10 and ContextMenu on a data cell (#278). */
   readonly cellMenu: KeyHandler;
@@ -43,6 +48,7 @@ export class KeyRouter {
     this.handlers = [
       deps.headerMenu,
       deps.cellMenu,
+      deps.editing,
       deps.resizing,
       deps.collapsing,
       deps.sorting,
@@ -65,6 +71,10 @@ export class KeyRouter {
     const gesture = this.deps.gestures.current();
     if (gesture) {
       gesture.onKey(event, cell);
+      return;
+    }
+    if (this.deps.editing.edited() !== null) {
+      this.deps.editing.onFieldKey(event);
       return;
     }
     if (active.mode === 'interaction') {

@@ -91,7 +91,7 @@ What `public-api.ts` exports:
 - `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
   (`core/model/wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
-  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowSelector` (#275), `editable` (#276), `parse` (#277), `rowHeader`, `hideBelow`,
+  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowSelector` (#275), `editable` (#276), `parse` (#277), `editor` (#279), `rowHeader`, `hideBelow`,
   `visible`, `hideable`, `sortable`, `compare`, `filterable`, `quickFilter`, `valueKey`, `columnGroup`, `showWhen`, `headerCellClass`,
   `headerDescription`).
 - `WjGridColumnGroup` (`core/model/wj-grid-column-group.ts`): a column group (`id`, `header`,
@@ -176,6 +176,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   filter row; see its README.
 - `CellSelection`, `RangeDrag`, `CellFill`, `CellClipboard` (#277), `CellCommands` (#278), `PointerCells` (`features/cell-selection/`, #276): the only writer of the marked
   range, the gesture that marks with the mouse, and the cell under a pointer.
+- `CellEditing`, `WjGridCellEditor` (`features/editing/`, #279): the only writer of the cell that is edited, and its built-in
+  controls.
 - `RowSelection` (`features/selection/row-selection.ts`, #275): the only writer of `selectedKeys` for a
   user action; `isSelected`, `onKey`, `notePress`, `onMouseDown`, `onClick`.
 - `QuickFiltering` (`features/filtering/quick-filtering.ts`, #274): the only writer of `quickFilter`
@@ -196,7 +198,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   `cancel`.
 - Menus: [menu](./features/menu/README.md) (`HeaderMenuState`, `CellMenuState` (#278), `MenuPress` for right clicks and
   held fingers, `WjGridMenu`). A header's items come from the `MenuContributor`s
-  (`core/contracts/menu-contributor.ts`), a cell's from the app and from `CellCommands`.
+  (`core/contracts/menu-contributor.ts`), a cell's from the app, `CellEditing` and `CellCommands`.
 - `ColumnPinning` (`features/pinning/column-pinning.ts`): the pin items of the header menu.
 - Column chooser: [column-chooser](./features/column-chooser/README.md) (`ColumnChooserState`,
   `WjGridColumnChooser`).
@@ -231,6 +233,7 @@ Internal pure helpers:
 - `core/logic/cell-range.ts` (#276): `rectBetween`, `isOneCell`, `edgesAt`, `dataColumnNear`.
 - `core/logic/clipboard-table.ts` (#277): `writeText`, `writeHtml`, `readTable`.
 - `core/logic/parse-text.ts` (#277): `textReader`, how a column takes a pasted text; `isSameText`.
+- `core/logic/cell-editor.ts` (#279): `cellEditor`, what a cell is edited with; `canEdit`.
 - `core/logic/cell-paste.ts` (#277): `pasteBlock`.
 - `core/logic/cell-fill.ts` (#276): `fillChanges`, `isEditableAt`, `mayBeEditable`.
 - `core/logic/row-selection.ts` (#275): `rangeBetween`, `withRange`, `toggleAll`.
@@ -408,6 +411,7 @@ The grid is in one mode at a time. What a key does in each mode:
     column, enters resize mode (#448);
   - Alt+ArrowDown, Shift+F10 or ContextMenu on a header, or on a group cell with a menu (#449),
     opens its menu;
+  - Enter, F2 or a character on a cell that can be edited edits it (#279); Enter on one with widgets goes to them;
   - Enter or F2 on a cell with widgets opens it (interaction mode);
   - with `cellSelection` (#276), on a data cell of a table outside a column of checkboxes: Shift with the
     arrows, Home, End, Page Up and Page Down, and Ctrl+Shift+Home and End (Cmd) move the active cell and the
@@ -425,6 +429,8 @@ The grid is in one mode at a time. What a key does in each mode:
 - **Interaction mode** (focus inside an open cell): Tab and Shift+Tab cycle the cell's widgets,
   wrapping, and in the filter row the controls of all its columns; Escape or F2 close the cell
   and focus it. Every other key belongs to the content.
+- **A cell that is edited** (#279): Enter (in a large text Ctrl/Cmd+Enter) keeps the value, Tab and Shift+Tab keep it and edit the next
+  or previous cell of the row, Escape gives up. Every other key belongs to the control.
 - **Resize mode**:
   - arrows step 0.5 rem, or 4 rem with Shift;
   - Home goes to the minimum, End fits;
@@ -449,7 +455,7 @@ The grid is in one mode at a time. What a key does in each mode:
 which takes it in the levels below, top to bottom; the first level that applies ends it. The
 guards, the widget target and the order are the router's; each row below is the `onKey` of the
 handler named in brackets: a running gesture (`gestures.current()`) and interaction mode take
-every key, then `HeaderMenuState`, `CellMenuState`, `ColumnResizing`, `GridSorting` and `GridFocus` are asked
+every key, then `HeaderMenuState`, `CellMenuState`, `CellEditing`, `ColumnResizing`, `GridSorting` and `GridFocus` are asked
 in turn until one returns `'stop'`. The router never calls `preventDefault()`. Before it, out of band: `CellTooltip`'s capture listener on the
 document takes Escape while a tooltip is open, and `WjGridMenu` and `WjGridColumnChooser`
 handle the keys inside their own popovers. The specs marked
@@ -464,10 +470,12 @@ handle the keys inside their own popovers. The specs marked
 | drag over cells (`RangeDrag`)                                       | the mouse marks cells (#276)                                                                                            | Escape goes back to the range before the drag. Every other key waits                                                                                                                                                                                          | every key                                                                                           |
 | resize mode (`ResizeMode`)                                          | `ResizeMode.isOn()`                                                                                                     | `ResizeMode.onKey`, through `applyResizeKey`: arrows step, Home goes to the minimum, End fits, Delete or Backspace reset, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys, Shift+F10 and modified arrows do nothing. Exclusive, whatever the key | as `applyResizeKey` says: every key but Tab, Alt+Enter and the keys it passes on (letters, for one) |
 | move mode (`MoveMode`)                                              | `MoveMode.moveMode`                                                                                                     | `onMoveKey`, through `applyMoveKey`: arrows step, Home/End go to the pin side's edge, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys (Space among them), Shift+F10 and modified keys do nothing. Exclusive, whatever the key                    | as `applyMoveKey` says: every key but Tab, Alt+Enter and the keys it passes on                      |
+| edited cell (`CellEditing.onFieldKey`)                              | a cell is edited (#279)                                                                                                 | Enter keeps the value (Ctrl/Cmd+Enter in a large text), Tab keeps it and goes on, Escape gives up; every other key is the control's                                                                                                                           |
 | interaction mode (`GridFocus.onInteractionKey`)                     | the active cell is open                                                                                                 | from the open cell only (a key from another cell is ignored): Tab and Shift+Tab cycle the cell's widgets, wrapping (in the filter row, those of all its columns); Escape or F2 close the cell and focus it. Every other key is the content's                  | Tab when the cell has widgets, Escape, F2                                                           |
 | widget target                                                       | navigation mode, the target is inside the cell, not the cell                                                            | none: the key stays with the widget                                                                                                                                                                                                                           | no                                                                                                  |
 | menu key (`HeaderMenuState`)                                        | a header or group cell with a menu, and Alt+ArrowDown, Shift+F10 or ContextMenu                                         | opens the header menu (not on a repeat)                                                                                                                                                                                                                       | yes                                                                                                 |
 | Shift+F10, ContextMenu (`CellMenuState`)                            | a data cell of a table with `cellMenu`, and items for it                                                                | opens the menu of the cell (not on a repeat)                                                                                                                                                                                                                  | yes                                                                                                 |
+| Enter, F2, a character (`CellEditing`)                              | a data cell of a table that can be edited (#279); Enter only without widgets                                            | opens its control; a character is written in it by the browser; a held Enter or F2 does nothing                                                                                                                                                               |
 | Ctrl/Cmd+Enter (`ResizeMode.onShortcut`)                            | a resizable header, or a group cell spanning a resizable column, no Alt or Shift, not a repeat                          | enters resize mode, announced at once                                                                                                                                                                                                                         | yes                                                                                                 |
 | Enter (`GroupCollapsing`)                                           | a collapsible group cell, no Shift, Ctrl, Cmd or Alt                                                                    | opens or closes the group, keeps focus on it, announces (not on a repeat)                                                                                                                                                                                     | yes                                                                                                 |
 | Enter (`GridSorting`)                                               | a sortable header, no Ctrl, Cmd or Alt                                                                                  | sorts from the active cell (Shift adds a key; not on a repeat)                                                                                                                                                                                                | yes                                                                                                 |

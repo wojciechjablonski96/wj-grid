@@ -1,0 +1,85 @@
+@use '../../core/styles/a11y';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  // Over the content of the cell, which keeps its place and the height of the row.
+  :host {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: inherit;
+    padding-inline: tokens.$cell-padding;
+    background: tokens.$background;
+    outline: 2px solid tokens.$focus-ring-color;
+    outline-offset: -2px;
+  }
+
+  .control {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    color: tokens.$color;
+    background: transparent;
+    font: inherit;
+    text-align: inherit;
+
+    // The line around the cell shows the focus.
+    outline: none;
+
+    // Not by colour alone: a line under the text, and the message.
+    &[aria-invalid='true'] {
+      text-decoration: underline wavy;
+    }
+  }
+
+  // iOS zooms in on a field with a smaller text.
+  :host-context(.wj-grid-touch) .control {
+    font-size: max(1em, 1rem);
+  }
+
+  option {
+    color: tokens.$color;
+    background: tokens.$background;
+  }
+
+  .panel,
+  .message {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    margin: 0;
+    border: 1px solid tokens.$border-color;
+    border-radius: 0.25rem;
+    color: tokens.$color;
+    background: tokens.$background;
+    font: tokens.$font;
+
+    @include a11y.forced-colors {
+      border-color: CanvasText;
+    }
+  }
+
+  .panel {
+    inline-size: min(20rem, 100vi);
+    block-size: 6rem;
+    padding: 0.5rem tokens.$cell-padding;
+    outline: 2px solid tokens.$focus-ring-color;
+    outline-offset: -2px;
+
+    .control {
+      resize: none;
+      text-align: start;
+    }
+  }
+
+  .message {
+    max-inline-size: min(20rem, 100vi);
+    padding: 0.25rem tokens.$cell-padding;
+    border-inline-start-width: 0.25rem;
+  }
+}

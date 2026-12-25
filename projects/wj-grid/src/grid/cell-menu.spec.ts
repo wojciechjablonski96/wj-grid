@@ -527,12 +527,12 @@ describe("the grid's own items (#278)", () => {
     keydown({ key: 'Escape' });
     await settle();
     await rightClick(cell(5, 1));
-    expect(labels()).toEqual(['Copy', 'Paste', 'Select up to here']);
+    expect(labels()).toEqual(['Edit', 'Copy', 'Paste', 'Select up to here']);
     keydown({ key: 'Escape' });
     await settle();
     keydown({ key: 'F10', shiftKey: true });
     await settle();
-    expect(labels()).toEqual(['Copy', 'Paste']);
+    expect(labels()).toEqual(['Edit', 'Copy', 'Paste']);
     keydown({ key: 'Escape' });
     host.columns.set(COLUMNS);
     await settle();
@@ -543,7 +543,7 @@ describe("the grid's own items (#278)", () => {
   it('are not on a page without a clipboard, nor on the checkboxes', async () => {
     vi.stubGlobal('navigator', {});
     await setUpCells();
-    expect(await rightClick(cell(3, 1))).toBe(false);
+    expect(await rightClick(cell(3, 0))).toBe(false);
     expect(await rightClick(cell(3, 2))).toBe(false);
   });
 

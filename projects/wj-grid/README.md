@@ -180,6 +180,38 @@ drag of the mouse, Shift+click, or Ctrl+A for the page. Escape ends it. `cellRan
 
 - The look: `--wj-grid-cell-range-background`, and `--wj-grid-cell-range-border-color` for the line around it.
 
+### Editing cells
+
+Enter, F2, a double click or typing edits a cell of an `editable` column. Enter and Tab keep the value, Escape gives up. The grid
+changes no row: `cellsChange` comes with `source: 'edit'` and one change, and you write it. Give the grid `rowId`.
+
+```ts
+{ id: 'hours', header: 'Hours', field: 'hours', type: 'number', editable: true }
+{ id: 'role', header: 'Role', field: 'role', editable: true, editor: { options: [{ value: 'nurse', label: 'Nurse' }] } }
+{ id: 'notes', header: 'Notes', field: 'notes', editable: true, editor: 'large-text' }
+```
+
+- The `type` chooses the control: a text, a number as the grid's locale writes it, a date (`Date` or `YYYY-MM-DD`) or a checkbox. The user
+  edits the value, not the text of `format`.
+- With `parse` the user edits the text the cell shows, and `parse` reads it; a date comes as `YYYY-MM-DD`. Return `undefined` for a text you cannot
+  read: the field stays open and says so.
+- A cell whose value the control cannot hold, such as an object without `parse`, a letter in a `boolean` column or a text of several lines without
+  `'large-text'`, is not edited. An empty `date` cell gives `YYYY-MM-DD`: use `parse` when your rows hold a `Date`.
+- **Your own control**: give `editor` a template. It gets the value, `row`, `columnId`, `label` (its accessible name), `change`, `commit` and
+  `cancel`:
+
+  ```html
+  <ng-template #shift let-value let-label="label" let-change="change">
+    <app-shift-picker [value]="value" [label]="label" (picked)="change($event)" />
+  </ng-template>
+  ```
+
+  Enter, Tab and Escape work as in the other cells, unless your control calls `preventDefault()`. It stays open while focus is in a panel of
+  yours outside the grid, and what you give to `change` then is sent at once.
+
+- Columns that were `editable` for filling and pasting are edited too. Cards and pinned rows are not.
+- With an input method that writes its first letter in another place, press F2 first.
+
 ### A menu on cells and headers
 
 With `cellMenu` a right click, a finger held for half a second, Shift+F10 or the ContextMenu key opens a menu on a
@@ -195,7 +227,8 @@ protected readonly cellMenu: WjGridCellMenu<Shift> = ({ row, range }) => [
 - The function is asked once, when the menu opens. `range` has the marked cells when the menu is on one of them.
 - Labels are already translated, and unique in the menu. When `run` is called the menu is closed and the focus is
   back on the cell, where a dialog you open will return it.
-- With `cellSelection` the grid adds Copy, Paste, Fill down and Select up to here, so a finger can mark and copy too:
+- The grid adds Edit on a cell that can be edited (above).
+- With `cellSelection` it adds Copy, Paste, Fill down and Select up to here, so a finger can mark and copy too:
   tap the first cell, hold the last one, choose Select up to here. Copy and Paste need HTTPS, and the browser may ask the user.
   It may also clean what a menu copies, so "007" can reach a spreadsheet as 7: Ctrl+C is the exact way.
 - The browser's menu stays on links and other widgets of a cell, on marked text, and where there are no items.

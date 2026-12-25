@@ -2,7 +2,7 @@ import { computed, signal } from '@angular/core';
 import type { CellFillPort } from '../../core/contracts/cell-fill-port';
 import type { CellPage } from '../../core/contracts/cell-selection-port';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
-import { fillChanges, isEditableAt, mayBeEditable } from '../../core/logic/cell-fill';
+import { fillChanges, mayBeEditable } from '../../core/logic/cell-fill';
 import { type CellPlace, type CellRect, edgesAt, isSameRect } from '../../core/logic/cell-range';
 import { isCtrlOrMeta, isLetterKey } from '../../core/logic/key-modifiers';
 import { rowOf } from '../../core/logic/row-sections';
@@ -49,11 +49,6 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
   targetEdges(row: number, column: number): string | null {
     const target = this.target();
     return target && edgesAt(target, this.dataRow(row), column);
-  }
-
-  /** `aria-readonly` of a cell: the grid says `true`, so only what may be changed says `false`. */
-  isReadonly(column: WjGridResolvedColumn<T>, row: T): false | null {
-    return this.port.isOn() && isEditableAt(column.source, row) ? false : null;
   }
 
   /** Ctrl+D (Cmd+D); during a drag every key is the drag's. */

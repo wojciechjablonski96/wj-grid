@@ -1,0 +1,63 @@
+@let field = editor();
+@switch (field.kind) {
+  @case ('boolean') {
+    <input
+      #control
+      type="checkbox"
+      [checked]="field.start === 'true'"
+      [indeterminate]="field.start === ''"
+      [attr.aria-label]="label()"
+      (change)="typed.emit()"
+    />
+  }
+  @case ('options') {
+    <select #control class="control" [attr.aria-label]="label()" (change)="typed.emit()">
+      @if (field.start === '-1') {
+        <option value="-1" selected disabled>{{ shown() }}</option>
+      }
+      @for (option of field.options; track $index) {
+        <option [value]="$index" [selected]="field.start === $index.toString()">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+  }
+  @case ('large-text') {
+    <div #panel class="panel" popover="manual">
+      <textarea
+        #control
+        class="control"
+        [value]="start()"
+        [attr.aria-label]="label()"
+        [attr.aria-invalid]="error() ? 'true' : null"
+        [attr.aria-describedby]="error() ? errorId() : null"
+        (input)="onInput()"
+      ></textarea>
+    </div>
+  }
+  @default {
+    <input
+      #control
+      class="control"
+      autocomplete="off"
+      [type]="field.kind === 'date' ? 'date' : 'text'"
+      [attr.min]="field.kind === 'date' ? firstDay : null"
+      [value]="start()"
+      [attr.aria-label]="label()"
+      [attr.aria-invalid]="error() ? 'true' : null"
+      [attr.aria-describedby]="error() ? errorId() : null"
+      (input)="onInput()"
+    />
+  }
+}
+@if (error(); as text) {
+  <div
+    #message
+    class="message"
+    popover="manual"
+    [id]="errorId()"
+    (mousedown)="$event.preventDefault()"
+  >
+    {{ text }}
+  </div>
+}

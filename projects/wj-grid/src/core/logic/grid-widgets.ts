@@ -58,6 +58,17 @@ export function reparkWidgets(cell: HTMLElement): void {
   }
 }
 
+/** The first control of the app's own editor in a cell of `grid` (#279), parked or not. */
+export function firstEditorControl(grid: HTMLElement): HTMLElement | undefined {
+  const controls = grid.querySelectorAll<HTMLElement>(`[data-wj-grid-editor] :is(${FOCUSABLE})`);
+  return Array.from(controls).find(
+    (control) =>
+      control.closest('wj-grid') === grid &&
+      !control.matches(':disabled') &&
+      control.checkVisibility(),
+  );
+}
+
 /** The part of a cell or a card that selects rows, with its checkbox (#275, D6). */
 const SELECTOR = '[data-wj-grid-select]';
 

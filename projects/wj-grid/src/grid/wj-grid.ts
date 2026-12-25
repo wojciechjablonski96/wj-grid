@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
@@ -89,6 +90,8 @@ import { CellTooltip } from '../features/tooltip/cell-tooltip';
 import { ColumnResizing } from '../features/resizing/column-resizing';
 import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
+import { CellEditing } from '../features/editing/cell-editing';
+import { WjGridCellEditor } from '../features/editing/wj-grid-cell-editor';
 import { AppHeaderItems } from '../features/menu/app-menu-items';
 import { CellMenuState } from '../features/menu/cell-menu-state';
 import { MenuPress } from '../features/menu/menu-press';
@@ -183,6 +186,7 @@ let nextGridId = 0;
     WjGridColumnChooser,
     WjGridFilterCell,
     WjGridFilterDialog,
+    WjGridCellEditor,
     WjGridMenu,
   ],
   templateUrl: './wj-grid.html',
@@ -231,8 +235,9 @@ let nextGridId = 0;
     '[style.scroll-padding-inline-end.rem]': 'stuckSides().end',
     '(scroll)': 'onScroll()',
     '(keydown)': 'onKeydown($event)',
-    '(focusin)': 'focus.onFocusIn($event)',
-    '(focusout)': 'focus.onFocusOut($event)',
+    '(focusin)': 'onFocusIn($event)',
+    '(focusout)': 'onFocusOut($event)',
+    '(dblclick)': 'editing.onDoubleClick($event)',
     // Delegated: pointerenter and pointerleave do not bubble.
     '(pointerover)': 'cellTooltip.onPointerOver($event)',
     '(pointerout)': 'cellTooltip.onPointerOut($event)',
@@ -422,9 +427,10 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * Emits what the user wants changed in the `editable` cells, once per action: Ctrl+D or the handle of
-   * the marked cells repeats their values over the rows below, Ctrl+V pastes on them. The grid changes no row: write the
-   * values to your rows and pass them back. It has announced the change by then, so tell the user
-   * when you refuse it.
+   * the marked cells repeats their values over the rows below, Ctrl+V pastes on them, and Enter, F2, a double click or typing
+   * edits one cell. The grid changes no row: write the values to your rows and pass them back, and
+   * give it `rowId` when that makes new row objects. It has announced the change by then, so tell
+   * the user when you refuse it.
    */
   readonly cellsChange = output<WjGridCellsChange<T>>();
 
@@ -534,8 +540,10 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
+  private readonly changeDetector = inject(ChangeDetectorRef);
 
   /** The open menu's element, to know whether it holds focus when it closes. */
+  private readonly cellEditor = viewChild(WjGridCellEditor);
   private readonly menuElement = viewChild(WjGridMenu, { read: ElementRef });
   /** The open filter dialog. */
   private readonly filterDialogElement = viewChild(WjGridFilterDialog);
@@ -905,6 +913,7 @@ export class WjGrid<T = unknown> implements OnInit {
     headerText: (cell) => this.headerTexts.get().tooltipTextOf(cell),
   });
   protected readonly focus = new GridFocus<T>({
+    staysOpen: (): boolean => this.editing.staysOpen(),
     ...this.dom,
     injector: this.injector,
     state: this.state,
@@ -1198,6 +1207,25 @@ export class WjGrid<T = unknown> implements OnInit {
     isOn: this.marksCells,
     emit: (change) => this.cellsChange.emit(change),
   });
+  /** Editing a cell (#279). */
+  protected readonly editing = new CellEditing<T>({
+    ...this.dom,
+    intl: this.intl,
+    announcer: this.announcer,
+    focus: this.focus,
+    gestures: this.gestures,
+    cellTooltip: this.cellTooltip,
+    marks: this.marking,
+    columnModel: this.columnModel,
+    counts: this.rowModel.counts,
+    items: this.rowModel.items,
+    keys: this.rowModel.keys,
+    isOn: computed(() => this.layout() === 'table' && this.state() === 'rows'),
+    cellSelection: this.marksCells,
+    field: this.cellEditor,
+    render: () => this.changeDetector.detectChanges(),
+    emit: (change) => this.cellsChange.emit(change),
+  });
   /** What the marked cells offer in the menu of a cell (#278). */
   private readonly cellCommands = new CellCommands<T>(
     this.intl,
@@ -1215,7 +1243,7 @@ export class WjGrid<T = unknown> implements OnInit {
     cellTooltip: this.cellTooltip,
     focus: this.focus,
     selection: this.marking,
-    commands: this.cellCommands,
+    commands: [this.editing, this.cellCommands],
     counts: this.rowModel.counts,
     items: this.rowModel.items,
     keys: this.rowModel.keys,
@@ -1251,6 +1279,7 @@ export class WjGrid<T = unknown> implements OnInit {
     focus: this.focus,
     headerMenu: this.menu,
     cellMenu: this.cellMenuState,
+    editing: this.editing,
     resizing: this.resizing,
     collapsing: this.collapsing,
     sorting: this.sorting,
@@ -1403,6 +1432,13 @@ export class WjGrid<T = unknown> implements OnInit {
       }
     });
 
+    // Editing ends when its row or its column is gone (#279).
+    effect(() => {
+      if (this.editing.isStale()) {
+        untracked(() => this.editing.dropStale());
+      }
+    });
+
     // A range of cells ends for good when its rows, its columns or the active cell change (#276).
     effect(() => {
       this.marking.isStale();
@@ -1496,6 +1532,7 @@ export class WjGrid<T = unknown> implements OnInit {
         growWithRows: this.growWithRows,
         resolved: this.columnModel.resolved,
         alwaysShown: this.columnModel.alwaysShown,
+        hasRowId: computed(() => this.rowId() !== undefined),
         groupRows: this.groupRows,
         host: this.host,
       });
@@ -1672,6 +1709,18 @@ export class WjGrid<T = unknown> implements OnInit {
     } else {
       this.gate.clear();
     }
+  }
+
+  protected onFocusIn(event: FocusEvent): void {
+    if (!this.editing.takesFocusBack(event)) {
+      this.editing.onFocusIn(event);
+      this.focus.onFocusIn(event);
+    }
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    this.editing.onFocusOut(event);
+    this.focus.onFocusOut(event);
   }
 
   protected onMouseDown(event: MouseEvent): void {

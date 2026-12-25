@@ -205,8 +205,10 @@ Everything about the shape of the columns.
 
 ### Phase 6: editing
 
-- Inline cell editing: start on Enter, F2, typing or double click; stop on Enter, Tab, Escape.
-- Built-in editors: text, number, date, select, checkbox, large text; custom editors as slots.
+- Inline cell editing: start on Enter, F2, typing or double click; stop on Enter, Tab, Escape (#279, design in
+  `docs/designs/wj-grid-279-cell-editing.md`).
+- Built-in editors: text, number, date, select, checkbox, large text; custom editors as slots
+  (#279).
   Revisit #307 (registry) if a custom editor must be found by name.
 - Validation per cell with messages from the app; async validation; invalid cells marked by icon
   and text.

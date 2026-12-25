@@ -21,6 +21,7 @@ function setUp(
     outcomes?: Partial<
       Record<
         | 'menu'
+        | 'editing'
         | 'cellMenu'
         | 'resizing'
         | 'collapsing'
@@ -36,6 +37,7 @@ function setUp(
     gesture?: boolean;
     mode?: GridMode;
     active?: boolean;
+    editing?: boolean;
   } = {},
 ) {
   const calls: string[] = [];
@@ -70,6 +72,11 @@ function setUp(
     focus,
     headerMenu: handler('menu', calls, options.outcomes?.menu),
     cellMenu: handler('cellMenu', calls, options.outcomes?.cellMenu),
+    editing: {
+      ...handler('editing', calls, options.outcomes?.editing),
+      edited: () => (options.editing ? {} : null),
+      onFieldKey: () => calls.push('field'),
+    },
     resizing: handler('resizing', calls, options.outcomes?.resizing),
     collapsing: handler('collapsing', calls, options.outcomes?.collapsing),
     sorting: handler('sorting', calls, options.outcomes?.sorting),
@@ -138,6 +145,14 @@ describe('KeyRouter', () => {
     expect(calls).toEqual(['gesture']);
   });
 
+  it('the cell that is edited takes every key, before interaction mode', () => {
+    const { calls, widget, press } = setUp({ editing: true, mode: 'interaction' });
+
+    press(widget);
+
+    expect(calls).toEqual(['field']);
+  });
+
   it('interaction mode takes every key, from the cell or a widget in it', () => {
     const { calls, widget, press } = setUp({ mode: 'interaction' });
 
@@ -163,6 +178,7 @@ describe('KeyRouter', () => {
     expect(calls).toEqual([
       'menu',
       'cellMenu',
+      'editing',
       'resizing',
       'collapsing',
       'sorting',
@@ -179,7 +195,7 @@ describe('KeyRouter', () => {
 
     press();
 
-    expect(calls).toEqual(['menu', 'cellMenu', 'resizing']);
+    expect(calls).toEqual(['menu', 'cellMenu', 'editing', 'resizing']);
   });
 
   it('never prevents the default itself', () => {

@@ -55,6 +55,7 @@ function inputsWith(
     sectionKeys: signal<RowKeys>({ top: [], data: [0], bottom: [] }),
     resolved: signal([resolveColumn(NAME, 'en-US', WJ_GRID_EN.texts)]),
     alwaysShown: signal('name'),
+    hasRowId: signal(true),
     groupRows: signal([]),
     host: document.createElement('div'),
     items: signal(rows),

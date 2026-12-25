@@ -1,3 +1,4 @@
+import { mayBeEditable } from '../core/logic/cell-fill';
 import { Signal, afterNextRender, afterRenderEffect, effect, isDevMode } from '@angular/core';
 import { PlannedGroup, chainOf } from '../core/logic/column-groups';
 import { MoveGroups, isArranged } from '../core/logic/column-moves';
@@ -60,6 +61,8 @@ export interface DevWarningInputs<T> {
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
   /** `ColumnModel.alwaysShown`. */
   readonly alwaysShown: Signal<string | undefined>;
+  /** The `rowId` input is given. */
+  readonly hasRowId: Signal<boolean>;
   /** `GridView.groupRows`, and the grid's element, for the label templates as rendered. */
   readonly groupRows: Signal<readonly (readonly GroupRowCell[])[]>;
   readonly host: HTMLElement;
@@ -101,6 +104,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfUselessFilterRow(inputs, warnOnce);
   warnOfUselessSelector(inputs, warnOnce);
   warnOfTwoMeaningsOfClick(inputs, warnOnce);
+  warnOfEditingWithoutRowId(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -241,6 +245,20 @@ function warnOfUselessSelector<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
         'rowSelector',
         `wj-grid: column "${selector.id}" has "rowSelector" but the grid has no "rowSelection"; ` +
           'the column is not shown.',
+      );
+    }
+  });
+}
+
+/** A changed row that is a new object is another row without `rowId` (#279, D1). */
+function warnOfEditingWithoutRowId<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    const column = inputs.columns().find((candidate) => mayBeEditable(candidate));
+    if (column && !inputs.hasRowId()) {
+      warnOnce(
+        'editable',
+        `wj-grid: column "${column.id}" is "editable" but the grid has no "rowId"; focus and an ` +
+          'open field are lost when the app replaces the row objects.',
       );
     }
   });

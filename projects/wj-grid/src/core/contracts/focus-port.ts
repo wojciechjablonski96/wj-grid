@@ -7,6 +7,8 @@ import type { TooltipCommands } from './tooltip-commands';
 
 /** What `GridFocus` reads of the grid and calls on other owners (ADR-0007). */
 export interface FocusPort<T> {
+  /** The app's own control edits the open cell: its panel may have focus elsewhere (#279, D9). */
+  staysOpen(): boolean;
   readonly host: HTMLElement;
   readonly injector: Injector;
   /** What the body shows: the rows, or the slot of the state that replaces them. */

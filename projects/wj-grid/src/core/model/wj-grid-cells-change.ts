@@ -11,9 +11,9 @@ export interface WjGridCellChange<T> {
 export interface WjGridCellsChange<T> {
   /**
    * `fill`: values repeated over the rows below, with the handle or Ctrl+D; `paste`: from the
-   * clipboard (#277).
+   * clipboard (#277); `edit`: typed in a cell (#279), one change.
    */
-  readonly source: 'fill' | 'paste';
+  readonly source: 'fill' | 'paste' | 'edit';
   /** At least one; cells the user may not change, or that have the value already, are left out. */
   readonly changes: readonly WjGridCellChange<T>[];
 }

@@ -126,6 +126,20 @@
     line-height: tokens.$line-height;
   }
 
+  // The control of an edited cell lies over its content (#279); a stuck cell is positioned already.
+  .cell.editing:not(.stuck) {
+    position: relative;
+  }
+
+  .own-editor {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    background: tokens.$background;
+  }
+
   // A wrapping column breaks its text onto more lines, long words too, and never cuts it (D3).
   .cell.wrap {
     overflow-wrap: anywhere;
