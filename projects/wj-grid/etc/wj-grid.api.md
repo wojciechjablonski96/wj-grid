@@ -95,6 +95,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly gridId: string;
   protected readonly groupRows: Signal<GroupRowCell[][]>;
   readonly growWithRows: InputSignalWithTransform<boolean, unknown>;
+  protected readonly hasTabStop: Signal<boolean>;
   protected readonly headerHeight: Signal<number>;
   readonly headerMenu: InputSignal<WjGridHeaderMenu | undefined>;
   protected readonly headerRowCount: Signal<number>;
@@ -135,6 +136,8 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly quickFilter: ModelSignal<string>;
   // (undocumented)
   protected readonly rangeDrag: RangeDrag;
+  readonly remote: InputSignal<WjGridRemoteRows<T> | undefined>;
+  protected readonly remoteLink: RemoteLink;
   protected readonly rendered: Signal<RenderedRow<T>[]>;
   readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
   // (undocumented)
@@ -244,6 +247,11 @@ export class WjGrid<T = unknown> implements OnInit {
       };
       loading: {
         alias: 'loading';
+        required: false;
+        isSignal: true;
+      };
+      remote: {
+        alias: 'remote';
         required: false;
         isSignal: true;
       };
@@ -516,6 +524,7 @@ export interface WjGridColumn<T> {
   readonly editor?: WjGridEditor<T>;
   readonly field?: keyof T & string;
   readonly filterable?: boolean;
+  readonly filterValues?: readonly WjGridFilterValue[] | Signal<readonly WjGridFilterValue[]>;
   readonly flex?: number;
   readonly format?: (value: unknown, row: T) => string;
   readonly header: string;
@@ -655,6 +664,12 @@ export type WjGridFilterOperator = WjGridFilterCondition['operator'];
 
 // @public
 export type WjGridFilters = Readonly<Record<string, WjGridColumnFilter>>;
+
+// @public
+export interface WjGridFilterValue {
+  readonly key: string | null;
+  readonly label: string;
+}
 
 // @public
 export type WjGridHeaderMenu = (columnId: string) => readonly WjGridMenuItem[];
@@ -813,6 +828,36 @@ export class WjGridQuickFilter {
 }
 
 // @public
+export interface WjGridRemoteOptions<T, P = undefined> {
+  readonly load: (
+    request: WjGridRowsRequest<P>,
+    abortSignal: AbortSignal,
+  ) => PromiseLike<WjGridRowsPage<T>> | WjGridSubscribable<WjGridRowsPage<T>>;
+  readonly maxSortKeys?: number;
+  readonly params?: () => P;
+}
+
+// @public
+export interface WjGridRemoteRows<T> {
+  readonly failure: Signal<unknown>;
+  reload(): void;
+  retry(): void;
+  readonly rows: Signal<readonly T[]>;
+  // (undocumented)
+  readonly status: Signal<WjGridRemoteStatus>;
+  readonly total: Signal<number | undefined>;
+  update(change: (rows: readonly T[]) => readonly T[]): void;
+}
+
+// @public
+export function wjGridRemoteRows<T, P = undefined>(
+  options: WjGridRemoteOptions<T, P>,
+): WjGridRemoteRows<T>;
+
+// @public
+export type WjGridRemoteStatus = 'loading' | 'ready' | 'error';
+
+// @public
 export interface WjGridRowChanges<T> {
   readonly at?: 'start' | 'end' | number;
   readonly put?: readonly T[];
@@ -828,6 +873,23 @@ export interface WjGridRowEditEnd<T> {
 
 // @public
 export type WjGridRowSelection = 'single' | 'multiple';
+
+// @public
+export interface WjGridRowsPage<T> {
+  // (undocumented)
+  readonly rows: readonly T[];
+  readonly total?: number;
+}
+
+// @public
+export interface WjGridRowsRequest<P = undefined> {
+  readonly filters: WjGridFilters;
+  readonly page: number;
+  readonly params: P;
+  readonly quickFilter: string;
+  readonly size: number;
+  readonly sort: readonly WjGridSortKey[];
+}
 
 // @public
 export type WjGridShowWhen = 'open' | 'closed' | 'always';
@@ -893,6 +955,18 @@ export interface WjGridState {
   readonly sort?: readonly WjGridSortKey[];
   readonly visibility?: Readonly<Record<string, boolean>>;
   readonly widths?: Readonly<Record<string, number>>;
+}
+
+// @public
+export interface WjGridSubscribable<V> {
+  // (undocumented)
+  subscribe(observer: {
+    next: (value: V) => void;
+    error: (failure: unknown) => void;
+    complete: () => void;
+  }): {
+    unsubscribe(): void;
+  };
 }
 
 // @public
@@ -1064,6 +1138,7 @@ export interface WjGridTexts {
   readonly quickFilterRemoved: string;
   readonly resizeHint: string;
   readonly resizeStarted: (header: string) => string;
+  readonly retry: string;
   readonly rowsFailed: string;
   readonly rowsLoading: string;
   readonly rowsPerPage: string;

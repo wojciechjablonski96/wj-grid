@@ -29,8 +29,13 @@ export interface WjGridTexts {
   readonly noRows: string;
   /** The name of that cell when the filters leave no row (#272). */
   readonly noMatchingRows: string;
-  /** The name of the cell shown in place of the cards when the load failed. */
+  /**
+   * The name of the cell shown in place of the cards when the load failed. Also announced, and shown
+   * below the rows, when a server does not answer (#283).
+   */
   readonly rowsFailed: string;
+  /** The button that asks a server again after a failure (#283). */
+  readonly retry: string;
   /** Ascending, a lowercase fragment for `sortedBy`, `sortKey` and `sortOption`. */
   readonly sortAscending: string;
   /** Descending, a lowercase fragment for `sortedBy`, `sortKey` and `sortOption`. */
@@ -499,6 +504,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     noRows: 'No rows',
     noMatchingRows: 'No rows match the filters',
     rowsFailed: 'Could not load the rows',
+    retry: 'Try again',
     sortAscending: 'ascending',
     sortDescending: 'descending',
     sortedBy: (keys) =>
@@ -626,6 +632,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     noRows: 'Nessuna riga',
     noMatchingRows: 'Nessuna riga corrisponde ai filtri',
     rowsFailed: 'Impossibile caricare le righe',
+    retry: 'Riprova',
     sortAscending: 'crescente',
     sortDescending: 'decrescente',
     sortedBy: (keys) =>

@@ -9,7 +9,7 @@
   [attr.aria-rowcount]="ariaRowCount()"
   [attr.aria-colcount]="layout() === 'cards' ? 1 : columnModel.resolved().length"
   [attr.aria-describedby]="describedBy()"
-  [attr.aria-busy]="loading() || null"
+  [attr.aria-busy]="loading() || remoteLink.isWaiting() || null"
   [style.--wj-grid-row-height.rem]="rowBase()"
   [style.min-width.rem]="layout() === 'cards' ? null : columnModel.tableMinWidth()"
   [style.--wj-grid-pin-start-internal.rem]="stuckSides().start"
@@ -474,6 +474,9 @@
         }
       </div>
     }
+    @if (remoteLink.isWaiting()) {
+      <div class="busy-line" aria-hidden="true"></div>
+    }
   </div>
   @switch (state()) {
     @case ('rows') {
@@ -543,7 +546,7 @@
         aria-colindex="1"
         data-wj-grid-state
         [attr.aria-label]="stateLabel()"
-        [tabindex]="state() === 'empty' ? 0 : -1"
+        [tabindex]="hasTabStop() ? 0 : -1"
       ></div>
     </div>
   }
@@ -571,6 +574,13 @@
     }
   }
 </div>
+@if (remoteLink.failure(); as failed) {
+  <wj-grid-load-strip
+    [button]="texts().retry"
+    [text]="failed === 'reload' ? texts().rowsFailed : null"
+    (pressed)="remoteLink.retry()"
+  />
+}
 @if (anyMenu() || anyGroupMenu()) {
   <!-- What headers are described by (aria-describedby): the hints, secondary keys. -->
   <div class="visually-hidden">

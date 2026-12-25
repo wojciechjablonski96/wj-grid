@@ -23,7 +23,9 @@ the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row 
 position in the data rows, #605), each with its unit spec; `LayoutSwitch`
 (`layout-switch.ts`: keeps the user's place when the table turns into cards or back, #328, covered
 by `wj-grid-cards-switch.spec.ts`); `RowAnchoring` (`row-anchoring.ts`: keeps the rows in view in
-place when the app changes its rows, #282, covered by `row-changes.spec.ts`); `BlockHeight`
+place when the app changes its rows, #282, covered by `row-changes.spec.ts`); `RemoteLink`
+(`remote-link.ts`: asks a server for the view the grid shows, and does what waits for the answer, #283, covered
+by `remote-rows.spec.ts`); `BlockHeight`
 (`block-height.ts`: the `wjBlockHeight` directive, the height of a pinned rowgroup, #270) and
 `PinnedRowEntry` (`pinned-row-entry.ts`: a pinned row as the template renders it, #270); `shownHeight`
 (`shown-height.ts`: the part of a grid that grows with its rows the page shows, for its page

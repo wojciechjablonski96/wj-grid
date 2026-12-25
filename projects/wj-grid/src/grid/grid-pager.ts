@@ -1,5 +1,5 @@
 import { Signal, computed, signal, untracked } from '@angular/core';
-import type { BoundPager, PagerPort, RowRange } from '../core/contracts/pager-port';
+import type { BoundPager, PageRequest, PagerPort, RowRange } from '../core/contracts/pager-port';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { GridAnnouncer } from '../core/services/grid-announcer';
 import { warnOfSecondPager } from './dev-warnings';
@@ -15,6 +15,10 @@ export interface GridPagerInputs {
   readonly announcer: Pick<GridAnnouncer, 'announce'>;
   /** The id of the element with `role="grid"`. */
   readonly gridElementId: string;
+  /** The rows are a server's (#283). */
+  readonly isRemote: () => boolean;
+  /** Runs `act` when the rows asked for are there: at once without a server (#283). */
+  readonly whenAnswered: (act: () => void) => void;
 }
 
 /**
@@ -28,6 +32,11 @@ export class GridPager implements PagerPort {
 
   /** The bound pager's range of the view rows, `null` without one. */
   readonly range: Signal<RowRange | null> = computed(() => this.boundPager()?.range() ?? null);
+
+  /** The page the bound pager asks for, `null` without one (#283). */
+  readonly requested: Signal<PageRequest | null> = computed(
+    () => this.boundPager()?.requested() ?? null,
+  );
 
   readonly rowCount = computed(() => this.inputs.rowCount());
   readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
@@ -57,12 +66,19 @@ export class GridPager implements PagerPort {
   }
 
   showStart(): void {
+    if (!this.inputs.isRemote()) {
+      this.scrollToStart();
+    }
+  }
+
+  /** Scrolls a scrolling grid to its first data row. */
+  scrollToStart(): void {
     if (!untracked(this.inputs.growWithRows)) {
       this.inputs.host.scrollTop = 0;
     }
   }
 
-  announce(text: string): void {
-    this.inputs.announcer.announce(text);
+  announce(text: () => string): void {
+    this.inputs.whenAnswered(() => this.inputs.announcer.announce(text()));
   }
 }

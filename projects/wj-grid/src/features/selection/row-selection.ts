@@ -31,7 +31,7 @@ export class RowSelection implements KeyHandler {
     if (this.port.mode() !== 'single') {
       return new Set(keys);
     }
-    return new Set(keys.filter((key) => this.port.allKeys().has(key)).slice(0, 1));
+    return new Set(this.keysOfRows(keys).slice(0, 1));
   });
 
   /** The rows that pass the filters, as the header's checkbox shows them; `null` without any. */
@@ -250,11 +250,18 @@ export class RowSelection implements KeyHandler {
 
   /** How many rows are selected, and how many of them the filters hide (D8). */
   private sentence(): string {
-    const all = this.port.allKeys();
-    const selected = [...this.selected()].filter((key) => all.has(key));
+    const selected = this.keysOfRows([...this.selected()]);
+    const isKnown = this.port.allKeys() !== null;
     const view = new Set(this.port.viewKeys());
-    const hidden = selected.filter((key) => !view.has(key));
+    // A row of another page of a server may pass the filters or not.
+    const hidden = isKnown ? selected.filter((key) => !view.has(key)) : [];
     return this.port.intl.texts().rowsSelected(selected.length, hidden.length);
+  }
+
+  /** The keys that have a row, as far as is known. */
+  private keysOfRows(keys: readonly unknown[]): readonly unknown[] {
+    const all = this.port.allKeys();
+    return all === null ? keys : keys.filter((key) => all.has(key));
   }
 
   /** The index of the active data row on the page; `null` on any other row, or without rows. */

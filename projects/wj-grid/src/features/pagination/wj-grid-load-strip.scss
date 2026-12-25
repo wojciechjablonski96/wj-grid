@@ -1,0 +1,49 @@
+@use '../../core/styles/a11y';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  // At the start of what is in view, also when the columns are scrolled sideways.
+  :host {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+    box-sizing: border-box;
+    padding: 0.5rem 1rem;
+    position: sticky;
+    inset-inline-start: 0;
+    color: tokens.$state-color;
+  }
+
+  .button {
+    min-block-size: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid tokens.$border-color;
+    border-radius: 1.25rem;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, currentcolor 10%, transparent);
+    }
+
+    &:focus-visible {
+      outline: 0.125rem solid tokens.$focus-ring-color;
+      outline-offset: 0.0625rem;
+
+      @include a11y.forced-colors {
+        outline-color: Highlight;
+      }
+    }
+
+    // A finger needs 48 px of target (WCAG 2.5.5).
+    @media (pointer: coarse) {
+      min-block-size: 3rem;
+      border-radius: 1.5rem;
+    }
+  }
+}

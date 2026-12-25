@@ -12,11 +12,13 @@ export type SortItemId = 'sort-caption' | 'sort-asc' | 'sort-desc' | 'sort-add' 
  * one. None for a column that does not sort.
  *
  * @param sort the effective keys by column id, hidden columns included.
+ * @param most how many keys a sort may have.
  * @param sentence the whole sort in words, as a sort from the header announces it.
  */
 export function sortMenuItems<T>(
   column: WjGridColumn<T>,
   sort: ReadonlyMap<string, { direction: WjGridSortDirection }>,
+  most: number,
   sentence: string,
   texts: WjGridTexts,
 ): MenuItem[] {
@@ -48,7 +50,7 @@ export function sortMenuItems<T>(
       kind: 'command',
       group: 'sort',
     });
-  } else if (sort.size > 0) {
+  } else if (sort.size > 0 && sort.size < most) {
     items.push({ id: 'sort-add', label: texts.menuAddToSort, kind: 'command', group: 'sort' });
   }
   return items;

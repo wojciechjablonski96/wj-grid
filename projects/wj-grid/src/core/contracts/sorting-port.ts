@@ -12,6 +12,8 @@ export interface SortingPort<T> {
   readonly columnModel: Pick<ColumnReads<T>, 'resolved' | 'sortableIds' | 'headerOf'>;
   /** The keys that take effect. */
   readonly sortKeys: Signal<readonly WjGridSortKey[]>;
+  /** How many keys may take effect: a server may sort by few (#283). */
+  readonly maxSortKeys: Signal<number>;
   readonly sortState: Signal<
     ReadonlyMap<string, { direction: WjGridSortDirection; position: number }>
   >;

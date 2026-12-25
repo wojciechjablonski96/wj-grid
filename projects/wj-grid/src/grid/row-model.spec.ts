@@ -54,6 +54,7 @@ function setUp(
       sortableIds,
       intl: TestBed.inject(WjGridIntl),
       range,
+      remote: signal(null),
     },
     'grid-1',
   );

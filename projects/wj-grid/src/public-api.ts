@@ -13,6 +13,7 @@ export type {
   WjGridCellContext,
   WjGridColumn,
   WjGridColumnType,
+  WjGridFilterValue,
   WjGridPin,
   WjGridShowWhen,
 } from './core/model/wj-grid-column';
@@ -37,6 +38,15 @@ export type { WjGridCellRange } from './core/model/wj-grid-cell-range';
 export type { WjGridCellChange, WjGridCellsChange } from './core/model/wj-grid-cells-change';
 export { wjGridDraft } from './core/draft/wj-grid-draft';
 export type { WjGridDraft, WjGridDraftOptions } from './core/draft/wj-grid-draft';
+export { wjGridRemoteRows } from './core/remote/wj-grid-remote-rows';
+export type {
+  WjGridRemoteOptions,
+  WjGridRemoteRows,
+  WjGridRemoteStatus,
+  WjGridRowsPage,
+  WjGridRowsRequest,
+  WjGridSubscribable,
+} from './core/model/wj-grid-remote';
 export { withRowChanges, type WjGridRowChanges } from './core/logic/row-changes';
 export type { WjGridRowEditEnd } from './core/model/wj-grid-row-edit-end';
 export type { WjGridEditor, WjGridEditorContext, WjGridOption } from './core/model/wj-grid-editor';

@@ -180,6 +180,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   range, the gesture that marks with the mouse, and the cell under a pointer.
 - `CellEditing`, `WjGridCellEditor` (`features/editing/`, #279): the only writer of the cell that is edited, and its built-in
   controls.
+- `RemoteLink` (`grid/`, #283): `remote`. `wjGridRemoteRows` (`core/remote/`): reads the pages of a server.
 - `RowEditing` (`features/editing/`, #281): `rowEditEnd`. `wjGridDraft` (`core/draft/`): changes not saved yet, for the app; the grid does not use it.
 - `CellHistory` (`features/history/`, #281): undo and redo of cells. `CellClear` (`features/cell-selection/`): Delete.
 - `CellErrors` (`features/validation/`, #280): announces the errors of the cells the user changed.

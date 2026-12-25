@@ -6,8 +6,8 @@ export interface DistinctValue {
   readonly key: string | null;
   /** The value as the first row with it shows it; `''` for the blank one. */
   readonly text: string;
-  /** The number of rows with it. */
-  readonly count: number;
+  /** The number of rows with it; `null` when only a server knows (#283). */
+  readonly count: number | null;
 }
 
 /** The values of a column in the rows, each once: in the column's sort order, the blank one last. */

@@ -16,9 +16,13 @@ the range of either mode, the next batch and the page after a size change.
   (`../../core/services/grid-ports.ts`), a `WeakMap` from grid to ports: no DOM lookup and no
   injection, so it works wherever the grid is, before or after it in the template. A sibling is
   the recommended place.
-- `bind(pager)` gives the grid a `BoundPager`: the `range` signal and `viewChangedByUser`. It
+- `bind(pager)` gives the grid a `BoundPager`: the `range` signal, `requested` (the page asked for, not clamped, as
+  only a server knows how many there are, #283) and `viewChangedByUser`. It
   returns the function that unbinds, or `null` when another paginator is already bound.
-- Reads `rowCount` from the port, and calls `showStart` and `announce` after each user action.
+- Reads `rowCount` from the port, and calls `showStart` and `announce` after each user action. With rows of a
+  server both wait for the answer, so `announce` takes a function.
+- `WjGridLoadStrip` (`wj-grid-load-strip.ts`), which the grid draws below the rows: why a server's rows did not
+  come, and "Try again" (#283). Not public.
 
 ## Invariants
 

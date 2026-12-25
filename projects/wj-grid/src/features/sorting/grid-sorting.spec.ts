@@ -9,7 +9,7 @@ import { GridSorting } from './grid-sorting';
 const HEADERS: Record<string, string> = { name: 'Name', age: 'Age', note: 'Note' };
 
 /** Two sortable columns and one that is not; the active cell on the first header. */
-function setUp(sortKeys: WjGridSortKey[] = []) {
+function setUp(sortKeys: WjGridSortKey[] = [], maxSortKeys = Infinity) {
   const sort = signal<readonly WjGridSortKey[]>(sortKeys);
   const sortableIds = signal<ReadonlySet<string>>(new Set(['name', 'age']));
   const active = signal<ActiveCell | null>({
@@ -31,6 +31,7 @@ function setUp(sortKeys: WjGridSortKey[] = []) {
   const sorting = new GridSorting(sort, {
     columnModel: { resolved, sortableIds, headerOf: (id) => HEADERS[id] ?? id },
     sortKeys: keys,
+    maxSortKeys: signal(maxSortKeys),
     sortState: computed(
       () =>
         new Map(

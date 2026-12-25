@@ -128,6 +128,41 @@ this.shifts.update((rows) =>
 - When few rows change, only those are sorted again. Keep the other rows the same objects: with every row a new one, all are sorted.
 - A row that goes keeps its key in `selectedKeys`: take it out where you delete the row.
 
+### Rows of a server
+
+When a server sorts, filters and pages the rows, say how to read one page. The grid asks for the page it shows:
+
+```ts
+readonly shifts = wjGridRemoteRows({
+  params: () => ({ unitId: this.unitId() }),
+  maxSortKeys: 1,
+  load: ({ page, size, sort: [key], quickFilter, params }) =>
+    this.api
+      .shifts({ ...params, page, size, q: quickFilter, sort: key?.columnId, direction: key?.direction })
+      .pipe(map(({ content, totalElements }) => ({ rows: content, total: totalElements }))),
+});
+```
+
+```html
+<wj-grid #grid [rows]="shifts.rows" [remote]="shifts" [columns]="columns" [rowId]="rowId" />
+<wj-grid-paginator [for]="grid" />
+```
+
+- Call `wjGridRemoteRows` where you can `inject`, such as in a field of a component; one serves one grid. `load` returns
+  a `Promise` or an `Observable`, whose first value counts. An answer that is no longer needed is given up: the
+  `Observable` is unsubscribed, and the `AbortSignal` that `load` gets as its second argument is aborted.
+- A paginator in `pages` mode is needed, and so is the `total` of the answer.
+- `params` is what else the server is asked. When a signal it reads makes it another value, the first page shows. Signals
+  read in `load` are not followed.
+- `sort` and `filters` have only what takes effect; the texts of the filters are as the user typed them. With an empty `sort`
+  the server answers in its own order. With `maxSortKeys` the user cannot sort by more columns.
+- While the grid waits, the rows shown stay, and a line moves under the header. When it fails, `wjGridError` shows
+  with a "Try again" button. `status`, `failure` and `retry()` are there for your own page.
+- After a save, `update((rows) => withRowChanges(rows, …))` changes the rows shown without asking the server; `reload()` asks again. The last ten pages are kept until then, so going back is at once.
+- The filter of a column offers values to choose from when the column has `filterValues`; `boolean` columns always do.
+- `rowFilter` does nothing. Ctrl+A and the checkbox of the header select the rows of the page; `selectedKeys` may hold keys of
+  other pages. Undo works on the rows of the page: call `clearHistory()` when the page changes if you would rather not have it.
+
 ### Select rows
 
 ```html

@@ -9,6 +9,12 @@ import type { GestureCommands } from './gesture-commands';
 import type { MenuStatus } from './menu-status';
 import type { TooltipCommands } from './tooltip-commands';
 
+/**
+ * Where the filter dialog has the values of a column from: all the `rows`; the column's
+ * `filterValues`, `given` as a server has the rows; or `nowhere`, so it offers none (#283, D10).
+ */
+export type FilterValuesFrom = 'rows' | 'given' | 'nowhere';
+
 /** What `GridFiltering` reads of the grid (ADR-0007); the `filters` model is a separate argument. */
 export interface FilteringPort<T> {
   readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
@@ -33,6 +39,8 @@ export interface FilterDialogPort<T> extends ReturnFocusPort<T> {
   readonly gestures: Pick<GestureCommands, 'endGesture'>;
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
   readonly menuStatus: Pick<MenuStatus, 'close'>;
-  /** The values of a column in all the rows; it reads every row. */
+  /** Where the values of a column come from (#283). */
+  filterValuesFrom(columnId: string): FilterValuesFrom;
+  /** The values of a column, in all the rows or given; it may read every row. */
   distinctValues(columnId: string): readonly DistinctValue[];
 }

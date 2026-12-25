@@ -44,12 +44,14 @@
             [checked]="checked().has(choice.key)"
             (change)="toggle(choice, box.checked)"
           />
-          <span class="text">{{ textOf(choice) }}</span
-          >&ngsp; <span class="count" aria-hidden="true">{{ countText(choice.count) }}</span
-          >&ngsp;
-          <span class="visually-hidden">{{
-            texts().filteredRows(choice.count, choice.count)
-          }}</span>
+          <span class="text">{{ textOf(choice) }}</span>
+          @if (choice.count !== null) {
+            &ngsp;<span class="count" aria-hidden="true">{{ countText(choice.count) }}</span
+            >&ngsp;
+            <span class="visually-hidden">{{
+              texts().filteredRows(choice.count, choice.count)
+            }}</span>
+          }
         </label>
       </li>
     }

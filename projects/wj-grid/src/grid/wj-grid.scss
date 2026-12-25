@@ -181,6 +181,44 @@
     z-index: 1;
   }
 
+  // A server is asked for rows (#283): a line along the bottom of the header, that moves unless the
+  // user wants less motion. It takes no room, so nothing jumps when it comes and goes.
+  .busy-line {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 0.125rem;
+    overflow: hidden;
+    color: tokens.$accent-text-color;
+    pointer-events: none;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: currentcolor;
+
+      @include a11y.forced-colors {
+        background: Highlight;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        inline-size: 30%;
+        animation: wj-grid-busy 1.2s ease-in-out infinite alternate;
+      }
+    }
+  }
+
+  @keyframes wj-grid-busy {
+    from {
+      inset-inline-start: 0;
+    }
+
+    to {
+      inset-inline-start: 70%;
+    }
+  }
+
   // A grid as tall as its rows: the page scrolls, and the header and the pinned rows scroll away
   // (#268, D9).
   :host(.grow-with-rows) {

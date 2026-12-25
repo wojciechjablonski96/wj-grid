@@ -11,6 +11,7 @@ import {
   applySortAction,
   applySortChoice,
   applySortCommand,
+  limitSortKeys,
 } from '../../core/model/wj-grid-sort';
 import { SortItemId, sortMenuItems } from './sort-menu-items';
 
@@ -46,9 +47,15 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
 
   /** Applies a header action to the sort and announces the result. */
   sortFromHeader(columnId: string, additive: boolean): void {
-    const sortable = this.port.columnModel.sortableIds();
-    this.sort.set(applySortAction(this.sort(), columnId, additive, (id) => sortable.has(id)));
-    this.port.written?.();
+    const most = this.port.maxSortKeys();
+    const state = this.port.sortState();
+    // With one key, Shift sorts by the column alone.
+    const isAdded = additive && most > 1;
+    const isFull = state.size >= most && !state.has(columnId);
+    if (!isAdded || !isFull) {
+      this.sort.set(applySortAction(this.keptSort(), columnId, isAdded, this.isSortable));
+      this.port.written?.();
+    }
     this.port.announcer.announce(this.sortSentence());
   }
 
@@ -64,16 +71,14 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
     ) {
       return;
     }
-    const sortable = this.port.columnModel.sortableIds();
-    this.sort.set(applySortCommand(this.sort(), columnId, command, (id) => sortable.has(id)));
+    this.sort.set(applySortCommand(this.keptSort(), columnId, command, this.isSortable));
     this.port.written?.();
     this.port.announcer.announceLater(() => this.sortSentence());
   }
 
   /** Sorts by one key only, or by none, from the control of the cards, and announces it (#606). */
   sortBy(key: WjGridSortKey | null): void {
-    const sortable = this.port.columnModel.sortableIds();
-    this.sort.set(applySortChoice(this.sort(), key, (id) => sortable.has(id)));
+    this.sort.set(applySortChoice(this.sort(), key, this.isSortable));
     this.port.written?.();
     this.port.announcer.announce(this.sortSentence());
   }
@@ -87,6 +92,7 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
     return sortMenuItems(
       column.source,
       this.port.sortState(),
+      this.port.maxSortKeys(),
       this.sortSentence(),
       this.port.intl.texts(),
     );
@@ -107,6 +113,14 @@ export class GridSorting<T> implements KeyHandler, MenuContributor<T> {
         this.sortFromMenu(columnId, 'remove');
         break;
     }
+  }
+
+  private readonly isSortable = (columnId: string): boolean =>
+    this.port.columnModel.sortableIds().has(columnId);
+
+  /** Without the keys that are too many: they would take effect once another one goes. */
+  private keptSort(): readonly WjGridSortKey[] {
+    return limitSortKeys(this.sort(), this.port.maxSortKeys(), this.isSortable);
   }
 
   /** The effective sort in words: `sortedBy` its keys, or `notSorted`. */

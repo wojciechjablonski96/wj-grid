@@ -12,12 +12,14 @@ import { textFold } from '../core/logic/text-fold';
 import { TextOrder, textOrder } from '../core/logic/text-order';
 import { type SearchText, quickTest, searchTexts, wordsOf } from '../core/logic/quick-filter';
 import { valueKeyOf } from '../core/logic/value-key';
-import { WjGridSortKey, effectiveKeys } from '../core/model/wj-grid-sort';
+import { WjGridSortKey, effectiveKeys, limitSortKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnFilter, WjGridFilters } from '../core/model/wj-grid-filter';
+import type { FilterValuesFrom } from '../core/contracts/filtering-port';
 import type { RowRange } from '../core/contracts/pager-port';
+import type { RemotePort } from '../core/contracts/remote-port';
 import type { PinnedRowEntry } from './pinned-row-entry';
 
 /** Joins sort keys into one string; a character no id is expected to contain. */
@@ -84,6 +86,20 @@ function sameData(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** The values a column says it has; those of a `boolean` one are known. */
+function givenValues<T>(column: WjGridColumn<T>, texts: WjGridTexts): readonly DistinctValue[] {
+  if (column.filterValues) {
+    const values = unwrap(column.filterValues);
+    return values.map(({ key, label }) => ({ key, text: label, count: null }));
+  }
+  const yesNoBlank: readonly DistinctValue[] = [
+    { key: 'true', text: texts.yes, count: null },
+    { key: 'false', text: texts.no, count: null },
+    { key: null, text: '', count: null },
+  ];
+  return column.type === 'boolean' ? yesNoBlank : [];
+}
+
 /** Folds a text for searching. */
 type Fold = (text: string) => string;
 
@@ -108,18 +124,24 @@ export interface RowModelInputs<T> {
   readonly intl: WjGridIntl;
   /** The bound pager's range of the view rows, `null` without one (#269). */
   readonly range: Signal<RowRange | null>;
+  /** The server that sorts, filters and pages the rows; `null` when the grid does (#283). */
+  readonly remote: Signal<Pick<RemotePort, 'count' | 'maxSortKeys'> | null>;
 }
 
 /**
  * The rows as the grid shows them: the data rows sorted by the effective keys, filtered (#272)
  * and cut to the pager's range, the pinned rows in input order, each with its key; where the data rows sit is
  * `RowLayout`'s. It reads the `sort`
- * model and never writes it (`GridSorting` does), nor `filters`.
+ * model and never writes it (`GridSorting` does), nor `filters`. The rows of a server come sorted,
+ * filtered and cut: they are shown as they are (#283).
  */
 export class RowModel<T> {
   /** The rows in input order. */
   /** Every row, on each page and those that filters leave out too. */
   readonly source = computed(() => unwrap(this.inputs.rows()));
+
+  /** How many keys may take effect. */
+  readonly maxSortKeys = computed(() => this.inputs.remote()?.maxSortKeys ?? Infinity);
 
   /**
    * The keys that take effect, compared by value: a new but equal `sort`, or a key without effect
@@ -128,7 +150,11 @@ export class RowModel<T> {
   readonly sortKeys = computed(
     () => {
       const sortable = this.inputs.sortableIds();
-      return effectiveKeys(this.inputs.sort(), (id) => sortable.has(id));
+      const isSortable = (id: string): boolean => sortable.has(id);
+      return effectiveKeys(
+        limitSortKeys(this.inputs.sort(), this.maxSortKeys(), isSortable),
+        isSortable,
+      );
     },
     { equal: (a, b) => sortSignature(a) === sortSignature(b) },
   );
@@ -153,7 +179,7 @@ export class RowModel<T> {
   private readonly keyedRows = computed(() => {
     const rows = this.source();
     const keys = this.sortKeys();
-    if (keys.length === 0) {
+    if (keys.length === 0 || this.inputs.remote() !== null) {
       return null;
     }
     const columns = this.sortColumns();
@@ -239,26 +265,36 @@ export class RowModel<T> {
    * press runs only that (#274, D6).
    */
   readonly viewRows = computed(() => {
+    if (this.inputs.remote() !== null) {
+      return this.source();
+    }
     const rows = this.filteredRows();
     const words = this.quickWords();
     return words.length === 0 ? rows : filterRows(rows, [quickTest(words, this.searchTexts())]);
   });
 
   /** Whether there are rows but the filters leave none. */
-  readonly areAllFilteredOut = computed(
-    () => this.source().length > 0 && this.viewRows().length === 0,
+  readonly areAllFilteredOut = computed(() => {
+    // A server does not say what there would be without the filters.
+    const isFiltered = this.columnFilters().length > 0 || this.quickWords().length > 0;
+    const hasRows = this.inputs.remote() === null ? this.source().length > 0 : isFiltered;
+    return hasRows && this.viewRows().length === 0;
+  });
+
+  /** The number of view rows, before the range applies (#269); what a server says it is (#283). */
+  readonly rowCount = computed(
+    () => this.inputs.remote()?.count()?.total ?? this.viewRows().length,
   );
 
-  /** The number of rows given, before the filters. */
-  readonly totalCount = computed(() => this.source().length);
-
-  /** The number of view rows, before the range applies (#269). */
-  readonly rowCount = computed(() => this.viewRows().length);
+  /** The number of rows given, before the filters; a server says only what is left (#283). */
+  readonly totalCount = computed(() =>
+    this.inputs.remote() === null ? this.source().length : this.rowCount(),
+  );
 
   /** The rows in displayed order: the pager's range of the view rows, else all of them (#269). */
   readonly items = computed(() => {
     const rows = this.viewRows();
-    const range = this.inputs.range();
+    const range = this.inputs.remote() === null ? this.inputs.range() : null;
     return range ? rows.slice(range.start, range.end) : rows;
   });
 
@@ -268,9 +304,14 @@ export class RowModel<T> {
   /** The keys of the view rows, on every page, for the selection (#275); read only on demand. */
   readonly viewKeys = computed(() => this.viewRows().map((row) => this.inputs.rowKey(row)));
 
-  /** The keys of every row, whatever the filters (#275); read only on demand. */
-  readonly allKeys = computed<ReadonlySet<unknown>>(
-    () => new Set(this.source().map((row) => this.inputs.rowKey(row))),
+  /**
+   * The keys of every row, whatever the filters (#275); read only on demand. `null` with a server,
+   * which has rows that are not here.
+   */
+  readonly allKeys = computed<ReadonlySet<unknown> | null>(() =>
+    this.inputs.remote() === null
+      ? new Set(this.source().map((row) => this.inputs.rowKey(row)))
+      : null,
   );
 
   /** The rows pinned at the top, none while there are no data rows (#270, D2). */
@@ -345,13 +386,28 @@ export class RowModel<T> {
     private readonly idPrefix: string,
   ) {}
 
-  /** The values of a column in all the rows, whatever the filters (#273, D11). */
+  /** Where {@link distinctValues} has the values of a column from (#283, D10). */
+  filterValuesFrom(columnId: string): FilterValuesFrom {
+    if (this.inputs.remote() === null) {
+      return 'rows';
+    }
+    const column = this.inputs.columns().find((candidate) => candidate.id === columnId);
+    return column?.filterValues || column?.type === 'boolean' ? 'given' : 'nowhere';
+  }
+
+  /**
+   * The values of a column in all the rows, whatever the filters (#273, D11), else the ones its
+   * column gives.
+   */
   distinctValues(columnId: string): readonly DistinctValue[] {
     const column = this.inputs.columns().find((candidate) => candidate.id === columnId);
     if (!column) {
       return [];
     }
     const { intl } = this.inputs;
+    if (this.inputs.remote() !== null) {
+      return givenValues(column, intl.texts());
+    }
     const { value, text } = resolveColumn(column, intl.locale(), intl.texts());
     const order = sortColumn(column, value, text, this.textOrder());
     return distinctValues(this.source(), valueKeyOf(column, value, text), text, order);

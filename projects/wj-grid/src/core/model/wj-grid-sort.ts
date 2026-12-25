@@ -28,6 +28,23 @@ export function effectiveKeys(
 }
 
 /**
+ * The sort without the keys after the first `most` that take effect, for a server that sorts by no
+ * more (#283). Keys of columns that are missing or not sortable are kept.
+ */
+export function limitSortKeys(
+  sort: readonly WjGridSortKey[],
+  most: number,
+  isSortable: (columnId: string) => boolean,
+): readonly WjGridSortKey[] {
+  const effective = effectiveKeys(sort, isSortable);
+  if (effective.length <= most) {
+    return sort;
+  }
+  const kept = new Set(effective.slice(0, most));
+  return sort.filter((key) => kept.has(key) || !isSortable(key.columnId));
+}
+
+/**
  * The sort after Enter or a click on a sortable header (`additive` for Shift):
  *
  * - plain: a column already sorted reverses and becomes the only key; another column becomes

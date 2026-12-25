@@ -7,10 +7,21 @@ export interface RowRange {
   readonly end: number;
 }
 
+/** A page of rows: which one, from 0, and how many rows it has (#283). */
+export interface PageRequest {
+  readonly page: number;
+  readonly size: number;
+}
+
 /** What a pager gives the grid it is bound to (#269). */
 export interface BoundPager {
   /** The view rows the grid shows. */
   readonly range: Signal<RowRange>;
+  /**
+   * The page asked for, also when it is after the last one: a server says how many there are.
+   * `null` when the pager does not show one page at a time.
+   */
+  readonly requested: Signal<PageRequest | null>;
   /** Called by the grid after a user sort (later, a user filter): the view rows changed. */
   viewChangedByUser(): void;
 }
@@ -28,8 +39,11 @@ export interface PagerPort {
    * already bound. A refused pager shows a row count of 0 and its actions do nothing.
    */
   bind(pager: BoundPager): (() => void) | null;
-  /** Scrolls a scrolling grid to its first data row (D9); nothing under `growWithRows`. */
+  /**
+   * Scrolls a scrolling grid to its first data row (D9); nothing under `growWithRows`, nor with
+   * rows of a server, which scroll when they come (#283).
+   */
   showStart(): void;
-  /** Writes the grid's live region (D7). */
-  announce(text: string): void;
+  /** Writes the grid's live region (D7), with rows of a server once they are there (#283). */
+  announce(text: () => string): void;
 }

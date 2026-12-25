@@ -37,6 +37,7 @@ import {
   choicesOf,
   initialKeys,
   valueFilterOf,
+  withNewKeys,
 } from './value-draft';
 import { WjGridFilterValues } from './wj-grid-filter-values';
 
@@ -44,7 +45,10 @@ import { WjGridFilterValues } from './wj-grid-filter-values';
 type FilterKind = 'condition' | 'value';
 
 /** What the dialog opens on: the kind of the filter, else the one that suits the type (D10). */
-function kindOf({ filter, type }: FilterSubject): FilterKind {
+function kindOf({ filter, type, valuesFrom }: FilterSubject): FilterKind {
+  if (valuesFrom === 'nowhere') {
+    return 'condition';
+  }
   if (filter) {
     return filter.values ? 'value' : 'condition';
   }
@@ -98,21 +102,32 @@ export class WjGridFilterDialog {
   protected readonly canAdd = computed(
     () => this.subject().type !== 'boolean' && this.draft().rows.length < MOST_CONDITIONS,
   );
-  protected readonly kinds: readonly FilterKind[] = ['condition', 'value'];
+  protected readonly kinds = computed<readonly FilterKind[]>(() =>
+    this.subject().valuesFrom === 'nowhere' ? ['condition'] : ['condition', 'value'],
+  );
   protected readonly kind = linkedSignal<FilterKind>(() => kindOf(this.subject()));
 
-  /** The values as they were when first shown (D6): reading them reads every row. */
+  /**
+   * The values as they were when first shown (D6): reading them reads every row. Those the app
+   * gives are followed, as they may come later (#283, D10).
+   */
   protected readonly choices = computed(() => {
-    const { filter, type } = this.subject();
-    return untracked(() => {
+    const { filter, type, valuesFrom } = this.subject();
+    const read = () => {
       const textOfKey = keyFormat(type, this.locale(), this.texts());
       return choicesOf(this.distinctValues()(), filter, textOfKey);
-    });
+    };
+    return valuesFrom === 'given' ? read() : untracked(read);
   });
   private readonly checkedAtFirst = computed(() =>
     initialKeys(this.choices(), this.subject().filter),
   );
-  protected readonly checked = linkedSignal<CheckedKeys>(() => this.checkedAtFirst());
+  /** What the user checked stays when more values come. */
+  protected readonly checked = linkedSignal<CheckedKeys, CheckedKeys>({
+    source: () => this.checkedAtFirst(),
+    computation: (first, previous) =>
+      previous ? withNewKeys(previous.value, first, previous.source) : first,
+  });
   /** Apply found no value checked, until one is. */
   protected readonly needsValue = signal(false);
 

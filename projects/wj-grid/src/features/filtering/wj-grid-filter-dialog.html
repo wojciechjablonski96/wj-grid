@@ -9,23 +9,25 @@
   <form class="form" novalidate (submit)="onSubmit($event)">
     <h2 class="title" [id]="titleId()">{{ texts().filterTitle(subject().header) }}</h2>
     <div class="body">
-      <fieldset class="kinds">
-        <legend class="legend">{{ texts().filterKind }}</legend>
-        @for (option of kinds; track option) {
-          <label class="kind">
-            <input
-              class="radio"
-              type="radio"
-              [name]="kindName()"
-              [checked]="kind() === option"
-              (change)="setKind(option)"
-            />
-            <span>{{
-              option === 'condition' ? texts().filterByCondition : texts().filterByValue
-            }}</span>
-          </label>
-        }
-      </fieldset>
+      @if (kinds().length > 1) {
+        <fieldset class="kinds">
+          <legend class="legend">{{ texts().filterKind }}</legend>
+          @for (option of kinds(); track option) {
+            <label class="kind">
+              <input
+                class="radio"
+                type="radio"
+                [name]="kindName()"
+                [checked]="kind() === option"
+                (change)="setKind(option)"
+              />
+              <span>{{
+                option === 'condition' ? texts().filterByCondition : texts().filterByValue
+              }}</span>
+            </label>
+          }
+        </fieldset>
+      }
       <div class="panel">
         @if (kind() === 'value') {
           <wj-grid-filter-values

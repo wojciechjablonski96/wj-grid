@@ -15,15 +15,25 @@ const SENTENCE = 'Sorted by A, ascending';
 const SORTS: WjGridColumn<Row> = { id: 'sorts', header: 'Sorts', field: 'a', sortable: true };
 const PLAIN: WjGridColumn<Row> = { id: 'plain', header: 'Plain', field: 'a', resizable: true };
 
-function itemsOf(column: WjGridColumn<Row>, sort: Record<string, WjGridSortDirection> = {}) {
+function itemsOf(
+  column: WjGridColumn<Row>,
+  sort: Record<string, WjGridSortDirection> = {},
+  most = Infinity,
+) {
   const keys = new Map(Object.entries(sort).map(([id, direction]) => [id, { direction }]));
-  return sortMenuItems(column, keys, SENTENCE, T);
+  return sortMenuItems(column, keys, most, SENTENCE, T);
 }
 
 describe('sortMenuItems', () => {
   it('agrees with offersItems: items exactly for a sortable column', () => {
     expect(itemsOf(SORTS).length).toBeGreaterThan(0);
     expect(itemsOf(PLAIN, { sorts: 'asc' })).toEqual([]);
+  });
+
+  it('offers to add a column only while the sort has room', () => {
+    const ids = (most: number) => itemsOf(SORTS, { other: 'asc' }, most).map(({ id }) => id);
+    expect(ids(2)).toContain('sort-add');
+    expect(ids(1)).not.toContain('sort-add');
   });
 
   it('starts with the whole sort in words, as a caption', () => {

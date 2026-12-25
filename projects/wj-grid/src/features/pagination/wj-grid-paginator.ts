@@ -25,6 +25,7 @@ import {
   pageCount,
   pageIndexAfterSizeChange,
   pageRange,
+  requestedPage,
   shownPageIndex,
 } from './pager-math';
 
@@ -118,6 +119,9 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
 
   private readonly boundPager: BoundPager = {
     range: this.range,
+    requested: computed(() =>
+      this.mode() === 'pages' ? { page: requestedPage(this.pageIndex()), size: this.size() } : null,
+    ),
     viewChangedByUser: () => {
       if (this.mode() === 'pages') this.pageIndex.set(0);
     },
@@ -166,7 +170,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
     const port = this.port();
     if (!port || this.nextBatchCount() === 0) return;
     this.pageIndex.set(this.shownIndex() + 1);
-    port.announce(this.shownText());
+    port.announce(() => this.shownText());
   }
 
   /** The `select`'s choice: the page that holds the first row shown (D11). */
@@ -203,7 +207,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
     if (!port) return;
     this.pageIndex.set(index);
     port.showStart();
-    port.announce(this.texts().pageRangeSpoken(...this.rangeNumbers()));
+    port.announce(() => this.texts().pageRangeSpoken(...this.rangeNumbers()));
   }
 
   /** The range, 1-based, and the row count: `[0, 0, 0]` with no rows. */

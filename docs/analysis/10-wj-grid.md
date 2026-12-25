@@ -221,10 +221,11 @@ Everything about the shape of the columns.
 - Row data as array or signal (in memory); rows added, updated and removed by a new array with few
   differences, which is cheap and keeps scroll, focus and selection (#282, design in
   `docs/designs/wj-grid-282-row-changes.md`).
-- Remote data source: server-side paging, sorting and filtering, with a typed request/response
-  contract; block cache; infinite scroll; retry and error states. Server-side sorting is
-  designed here (#260 left it out): the grid then shows the sort without reordering the rows,
-  limits the number of keys a server accepts, and says what an empty sort means to it.
+- Remote data source (#283, design in `docs/designs/wj-grid-283-remote-rows.md`): server-side
+  paging, sorting and filtering, with a typed request/response contract; the last pages kept;
+  retry and error states; without a paginator, more rows as the user scrolls. The grid shows the
+  sort without reordering the rows, limits the number of keys a server accepts, and an empty sort
+  means the server's own order.
 - Live updates: value changes flash in the cell (respecting reduced motion).
 
 ### Phase 8: row structures

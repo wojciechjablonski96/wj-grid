@@ -36,8 +36,8 @@ class PortStub implements PagerPort {
     this.starts++;
   }
 
-  announce(text: string): void {
-    this.announced.push(text);
+  announce(text: () => string): void {
+    this.announced.push(text());
   }
 }
 

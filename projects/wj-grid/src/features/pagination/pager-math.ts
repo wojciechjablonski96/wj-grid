@@ -20,6 +20,11 @@ export function pageCount(rowCount: number, size: number): number {
   return Math.max(1, Math.ceil(rowCount / size));
 }
 
+/** The page to ask a server for, whose last page is not known: whole, from 0. */
+export function requestedPage(index: number): number {
+  return Number.isFinite(index) ? Math.max(Math.floor(index), 0) : 0;
+}
+
 /** The requested index, floored and clamped to the pages there are (D5); `NaN` counts as 0. */
 export function shownPageIndex(requested: number, count: number): number {
   const whole = Math.floor(requested);

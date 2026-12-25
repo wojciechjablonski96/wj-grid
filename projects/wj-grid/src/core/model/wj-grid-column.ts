@@ -1,4 +1,4 @@
-import { TemplateRef } from '@angular/core';
+import { Signal, TemplateRef } from '@angular/core';
 import type { WjGridClass } from './wj-grid-class';
 import type { WjGridEditor } from './wj-grid-editor';
 
@@ -13,6 +13,14 @@ export type WjGridAlign = 'start' | 'center' | 'end';
  * direction; `none` unpins a column declared `pinned`.
  */
 export type WjGridPin = 'start' | 'end' | 'none';
+
+/** A value the user can choose in the filter of a column (#283). */
+export interface WjGridFilterValue {
+  /** What `filters` holds for it; `null` for blank. */
+  readonly key: string | null;
+  /** What the user reads; a blank value has the grid's own text. */
+  readonly label: string;
+}
 
 /** The context of a column's `cell` template. */
 export interface WjGridCellContext<T> {
@@ -82,7 +90,7 @@ export interface WjGridCellContext<T> {
  * - Safe as grid-wide defaults: keys that mean the same on every column (`sortable`,
  *   `filterable`, `quickFilter`, `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`, `headerCellClass`). Not
  *   safe: keys that depend on a column's data or `type` (`field`, `value`, `format`, `compare`,
- *   `valueKey`, `align`, `width`,
+ *   `valueKey`, `filterValues`, `align`, `width`,
  *   `rowHeader`, `hideBelow`, `visible`, `pinned`, `columnGroup`, `showWhen`,
  *   `headerDescription`, `wrap`). A grid-wide `sortable: true`
  *   also reaches columns with no `field` or `value`: turn it off there. `hideable` has no effect on the always-shown
@@ -299,6 +307,13 @@ export interface WjGridColumn<T> {
    * day (`YYYY-MM-DD`) and a string, number or boolean itself.
    */
   readonly valueKey?: (value: unknown, row: T) => string;
+  /**
+   * The values the user can choose in the filter, when the grid reads its rows from a server
+   * (`remote`) and so does not know them. A signal may give them later. Without it such a column
+   * is filtered by condition only; a `boolean` one always offers yes, no and blank. With all the
+   * rows in the grid it is not read.
+   */
+  readonly filterValues?: readonly WjGridFilterValue[] | Signal<readonly WjGridFilterValue[]>;
   /**
    * The id of the column's innermost group, among the grid's `columnGroups`: its header spans
    * the column, and the group's parents stack above it. Moving the column never changes its

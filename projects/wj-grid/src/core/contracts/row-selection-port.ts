@@ -23,6 +23,6 @@ export interface RowSelectionPort {
   readonly keys: Signal<readonly unknown[]>;
   /** The keys of the rows that pass the filters, on every page. */
   readonly viewKeys: Signal<readonly unknown[]>;
-  /** The keys of every row, whatever the filters. */
-  readonly allKeys: Signal<ReadonlySet<unknown>>;
+  /** The keys of every row, whatever the filters; `null` when a server has the others (#283). */
+  readonly allKeys: Signal<ReadonlySet<unknown> | null>;
 }

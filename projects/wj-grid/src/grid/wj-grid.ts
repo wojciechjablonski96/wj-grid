@@ -75,6 +75,10 @@ import { ColumnModel } from './column-model';
 import { GridState } from './grid-state';
 import { RowModel } from './row-model';
 import { GridPager } from './grid-pager';
+import { RemoteLink } from './remote-link';
+import { remotePortOf } from '../core/services/remote-ports';
+import type { WjGridRemoteRows } from '../core/model/wj-grid-remote';
+import { WjGridLoadStrip } from '../features/pagination/wj-grid-load-strip';
 import { RowSelection } from '../features/selection/row-selection';
 import { GridSortControl } from './grid-sort-control';
 import { BlockHeight } from './block-height';
@@ -196,6 +200,7 @@ let nextGridId = 0;
     WjGridFilterDialog,
     WjGridCellEditor,
     WjGridCellMessage,
+    WjGridLoadStrip,
     WjGridMenu,
   ],
   templateUrl: './wj-grid.html',
@@ -336,6 +341,16 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** The rows are being loaded. Shows the `wjGridLoading` slot while there are no rows yet. */
   readonly loading = input(false, { transform: booleanAttribute });
+
+  /**
+   * The rows of a server, made with `wjGridRemoteRows`; give its `rows` to `rows` too. The server
+   * then sorts, filters and pages: the grid asks it for the page it shows, says while it waits,
+   * and offers to try again after a failure, below the `wjGridError` slot. `rowFilter` does
+   * nothing. It needs a `wj-grid-paginator`.
+   *
+   * @example `<wj-grid #grid [rows]="shifts.rows" [remote]="shifts" … />`
+   */
+  readonly remote = input<WjGridRemoteRows<T>>();
 
   /** The load failed. Shows the `wjGridError` slot instead of the rows. */
   readonly error = input(false, { transform: booleanAttribute });
@@ -726,6 +741,17 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The grid's live region: sorts, resizes, moves and a paginator's actions. */
   protected readonly announcer = new GridAnnouncer();
 
+  /** The server the rows come from, `null` when the app gives all of them (#283). */
+  private readonly remotePort = computed(() => {
+    const remote = this.remote();
+    return remote ? (remotePortOf(remote) ?? null) : null;
+  });
+
+  /** Announces rows left by a filter, once a server has said how many (#283). */
+  private readonly answerAnnouncer: Pick<GridAnnouncer, 'announceLater'> = {
+    announceLater: (text) => this.remoteLink.whenAnswered(() => this.announcer.announceLater(text)),
+  };
+
   /**
    * The port a paginator binds to (#269), and its range of the view rows. Built above `rowModel`,
    * which reads the range.
@@ -737,6 +763,8 @@ export class WjGrid<T = unknown> implements OnInit {
     intl: this.intl,
     announcer: this.announcer,
     gridElementId: this.gridId,
+    isRemote: () => this.remotePort() !== null,
+    whenAnswered: (act) => this.remoteLink.whenAnswered(act),
   });
 
   /** The rows as shown: sorted, keyed and cut to a paginator's range. Reads `sort`, never writes it. */
@@ -755,6 +783,7 @@ export class WjGrid<T = unknown> implements OnInit {
       sortableIds: this.columnModel.sortableIds,
       intl: this.intl,
       range: this.pager.range,
+      remote: this.remotePort,
     },
     this.gridId,
   );
@@ -817,15 +846,24 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The user can mark cells: in a table, not in cards (#276, D1). */
   protected readonly marksCells = computed(() => this.cellSelection() && this.layout() === 'table');
 
+  /**
+   * Whether a cell of the grid can be reached with Tab: not while the app's rows load or failed.
+   * With rows of a server the headers can, as another sort or filter is a way out (#283, D5).
+   */
+  protected readonly hasTabStop = computed(() => {
+    const isWithoutRows = this.state() === 'loading' || this.state() === 'error';
+    return !isWithoutRows || (this.remotePort() !== null && !this.loading() && !this.error());
+  });
+
   /** What the body shows: the rows, or the slot of the state that replaces them. */
   protected readonly state = computed<BodyState>(() => {
-    if (this.error()) {
+    if (this.error() || this.remoteLink.failure() === 'view') {
       return 'error';
     }
     if (this.rowModel.items().length > 0) {
       return 'rows';
     }
-    return this.loading() ? 'loading' : 'empty';
+    return this.loading() || this.remoteLink.isFirstLoad() ? 'loading' : 'empty';
   });
 
   /**
@@ -982,19 +1020,31 @@ export class WjGrid<T = unknown> implements OnInit {
     pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
     inStuckRow: (row) => this.viewMetrics.get().inStuckRow(row),
   });
+  /** Asks a server for the rows the grid shows (#283). */
+  protected readonly remoteLink: RemoteLink = new RemoteLink({
+    remote: this.remote,
+    port: this.remotePort,
+    pager: this.pager,
+    rowModel: this.rowModel,
+    rowFilter: this.rowFilter,
+    focus: this.focus,
+    announcer: this.announcer,
+    texts: this.texts,
+  });
   private readonly sorting = new GridSorting<T>(this.sort, {
     intl: this.intl,
     announcer: this.announcer,
     columnModel: this.columnModel,
     sortKeys: this.rowModel.sortKeys,
     sortState: this.rowModel.sortState,
+    maxSortKeys: this.rowModel.maxSortKeys,
     focus: this.focus,
     written: () => this.viewChangedByUser(),
   });
   /** The user's filters: the filter items of the menu, the dialog's writes, the words (#273). */
   protected readonly filtering = new GridFiltering<T>(this.filters, {
     intl: this.intl,
-    announcer: this.announcer,
+    announcer: this.answerAnnouncer,
     columns: this.gridColumns,
     effectiveFilters: this.rowModel.effectiveFilters,
     rowCount: this.rowModel.rowCount,
@@ -1005,7 +1055,7 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The quick filter written by the user, for `wj-grid-quick-filter` (#274). */
   private readonly quickFiltering = new QuickFiltering(this.quickFilter, {
     intl: this.intl,
-    announcer: this.announcer,
+    announcer: this.answerAnnouncer,
     text: this.rowModel.quickText,
     words: this.rowModel.quickWords,
     rowCount: this.rowModel.rowCount,
@@ -1053,6 +1103,7 @@ export class WjGrid<T = unknown> implements OnInit {
     cellTooltip: this.cellTooltip,
     focus: this.focus,
     menuStatus: this.menuClose,
+    filterValuesFrom: (columnId) => this.rowModel.filterValuesFrom(columnId),
     distinctValues: (columnId) => this.rowModel.distinctValues(columnId),
   });
   /** What `wj-grid-sort-control` reads and calls: cards have no header to sort from (#606). */
@@ -1626,6 +1677,8 @@ export class WjGrid<T = unknown> implements OnInit {
           rowModel.quickWords(),
           this.rowFilter(),
           this.pager.range()?.start,
+          // Rows of a server are of another view only when its answer is there.
+          this.remotePort()?.answered(),
         ],
       };
       untracked(() => this.rowAnchoring.rowsChange(rows));
@@ -1639,6 +1692,9 @@ export class WjGrid<T = unknown> implements OnInit {
       this.viewportHeight();
       untracked(() => this.dataScroll.bodyStartChanges());
     });
+
+    // Rows of a server: asked for after the render, when a paginator is bound.
+    this.remoteLink.start();
 
     // Focus follows the active cell after each render that changes the DOM under it.
     afterRenderEffect(() => {
@@ -1788,8 +1844,7 @@ export class WjGrid<T = unknown> implements OnInit {
    */
   protected tabIndexOf(row: number, column: number): number {
     const active = this.focus.active();
-    const state = this.state();
-    if (!active || state === 'error' || state === 'loading') {
+    if (!active || !this.hasTabStop()) {
       return -1;
     }
     const isActiveColumn =
@@ -1799,8 +1854,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** 0 for the active group cell, -1 for the others; no Tab stop while loading or failed. */
   protected tabIndexOfGroup(key: string): number {
-    const state = this.state();
-    if (state === 'error' || state === 'loading') {
+    if (!this.hasTabStop()) {
       return -1;
     }
     return this.view.activeFragmentKey() === key ? 0 : -1;
@@ -1809,9 +1863,8 @@ export class WjGrid<T = unknown> implements OnInit {
   /** 0 for the active cell of the filter row, -1 for the others (#273, D18). */
   protected tabIndexOfFilter(columnId: string): number {
     const active = this.focus.active();
-    const state = this.state();
     const isActive = active?.kind === 'filter' && active.columnId === columnId;
-    return isActive && state !== 'error' && state !== 'loading' ? 0 : -1;
+    return isActive && this.hasTabStop() ? 0 : -1;
   }
 
   /** A value of the filter row cannot be read: said, and shown while its cell has focus (D13). */
