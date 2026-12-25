@@ -44,6 +44,11 @@ import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import { isSameRange } from '../core/logic/cell-range';
+import type { WjGridCellRange } from '../core/model/wj-grid-cell-range';
+import { CellSelection } from '../features/cell-selection/cell-selection';
+import { PointerCells } from '../features/cell-selection/pointer-cells';
+import { RangeDrag } from '../features/cell-selection/range-drag';
 import { withSelectorColumns } from '../core/logic/selector-column';
 import type { WjGridRowSelection } from '../core/model/wj-grid-row-selection';
 import { WjGridSortKey } from '../core/model/wj-grid-sort';
@@ -175,6 +180,7 @@ let nextGridId = 0;
   styleUrls: [
     './wj-grid.scss',
     './wj-grid-selection.scss',
+    './wj-grid-cell-range.scss',
     './wj-grid-sort.scss',
     './wj-grid-groups.scss',
     './wj-grid-pinned-rows.scss',
@@ -188,6 +194,7 @@ let nextGridId = 0;
     '[class.striped]': 'striped()',
     '[class.wj-grid-dragging]': 'columnModel.draft()?.inMode === false',
     '[class.wj-grid-moving-column]': 'drag.columnDrag() !== null',
+    '[class.wj-grid-marking]': 'rangeDrag.isActive()',
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses.
     '[class.wj-grid-touch]': 'touchPointer()',
@@ -218,7 +225,7 @@ let nextGridId = 0;
     '(pointerover)': 'cellTooltip.onPointerOver($event)',
     '(pointerout)': 'cellTooltip.onPointerOut($event)',
     '(pointerdown)': 'onPointerDown($event)',
-    '(mousedown)': 'selection.onMouseDown($event, ownCell($event.target))',
+    '(mousedown)': 'onMouseDown($event)',
     '(click)': 'onClick($event)',
     '(contextmenu)': 'menu.onContextMenu($event)',
   },
@@ -365,6 +372,20 @@ export class WjGrid<T = unknown> implements OnInit {
    * nothing. Read only with `rowSelection`. Off by default: a click also starts marking text.
    */
   readonly selectOnClick = input(false, { transform: booleanAttribute });
+
+  /**
+   * The user can mark a rectangle of cells: Shift with the arrow, Home, End and Page keys, Ctrl+A,
+   * a drag of the mouse and Shift+click; Escape ends it. Only data rows of the page and only in a
+   * table, not in cards. A drag over several cells then marks cells, not text. Off by default.
+   */
+  readonly cellSelection = input(false, { transform: booleanAttribute });
+
+  /**
+   * Emits the marked cells after each change by the user, once at the end of a drag, and again when
+   * their row objects are replaced; `null` when there is no range any more. The range ends when
+   * the active cell moves without Shift, and when the rows of the page or the shown columns change.
+   */
+  readonly cellRangeChange = output<WjGridCellRange<T> | null>();
 
   /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
@@ -700,6 +721,9 @@ export class WjGrid<T = unknown> implements OnInit {
       this.columnModel.resolved().some((column) => column.source.filterable),
   );
 
+  /** The user can mark cells: in a table, not in cards (#276, D1). */
+  protected readonly marksCells = computed(() => this.cellSelection() && this.layout() === 'table');
+
   /** What the body shows: the rows, or the slot of the state that replaces them. */
   protected readonly state = computed<BodyState>(() => {
     if (this.error()) {
@@ -888,13 +912,29 @@ export class WjGrid<T = unknown> implements OnInit {
     announcer: this.announcer,
     focus: this.focus,
     mode: this.rowSelection,
-    selectOnClick: this.selectOnClick,
+    selectOnClick: computed(() => this.selectOnClick() && !this.marksCells()),
     hasRows: computed(() => this.state() === 'rows'),
     isSelector: (column) => this.columnModel.resolved()[column]?.source.rowSelector === true,
     counts: this.rowModel.counts,
     keys: this.rowModel.keys,
     viewKeys: this.rowModel.viewKeys,
     allKeys: this.rowModel.allKeys,
+  });
+  /** The cells the user marks (#276). */
+  protected readonly marking = new CellSelection<T>({
+    ...this.dom,
+    intl: this.intl,
+    announcer: this.announcer,
+    focus: this.focus,
+    cellTooltip: this.cellTooltip,
+    columnModel: this.columnModel,
+    isOn: this.marksCells,
+    hasRows: computed(() => this.state() === 'rows'),
+    rowSelection: this.rowSelection,
+    counts: this.rowModel.counts,
+    items: this.rowModel.items,
+    keys: this.rowModel.keys,
+    pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
   });
   protected readonly filterDialog = new FilterDialogState<T>({
     ...this.dom,
@@ -1058,6 +1098,23 @@ export class WjGrid<T = unknown> implements OnInit {
     movingIds: this.columnModel.movingIds,
     counts: this.rowModel.counts,
   });
+  protected readonly rangeDrag = new RangeDrag({
+    ...this.dom,
+    selection: this.marking,
+    cells: new PointerCells<T>({
+      ...this.dom,
+      rootFontSize: this.rootFontSize,
+      counts: this.rowModel.counts,
+      columnModel: this.columnModel,
+      topBlockHeight: this.view.topBlockHeight,
+      bottomBlockHeight: this.view.bottomBlockHeight,
+      dataTop: () => this.dataTop(),
+      rowAt: (top) => this.rowLayout.indexAt(top),
+    }),
+    gestures: this.gestures,
+    gate: this.gate,
+    cellTooltip: this.cellTooltip,
+  });
   private readonly router = new KeyRouter({
     ownFocusTarget: (target) => this.ownFocusTarget(target),
     gestures: this.gestures,
@@ -1066,6 +1123,7 @@ export class WjGrid<T = unknown> implements OnInit {
     resizing: this.resizing,
     collapsing: this.collapsing,
     sorting: this.sorting,
+    cellSelection: this.marking,
     selection: this.selection,
   });
 
@@ -1143,7 +1201,7 @@ export class WjGrid<T = unknown> implements OnInit {
     this.menuStatus.bind(this.menu);
     this.viewMetrics.bind(this.view);
     this.headerTexts.bind(this.view);
-    this.gestures.register([this.resizing, this.drag, this.moving]);
+    this.gestures.register([this.resizing, this.drag, this.moving, this.rangeDrag]);
 
     // After the first render: the API, the first measure, the size observer, widget focus.
     afterNextRender(() => {
@@ -1161,6 +1219,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
     // On destroy: nothing is left running or pending.
     this.destroyRef.onDestroy(() => {
+      this.rangeDrag.destroy();
       this.destroyed = true;
       this.cellTooltip.hideTooltip();
       this.announcer.cancel();
@@ -1200,6 +1259,22 @@ export class WjGrid<T = unknown> implements OnInit {
           this.menu.closeMenu();
         }
       });
+    });
+
+    // A range of cells ends for good when its rows, its columns or the active cell change (#276).
+    effect(() => {
+      this.marking.isStale();
+      untracked(() => this.marking.dropStale());
+    });
+
+    // The app hears of the marked cells once per change, and not while a drag goes on.
+    let emitted: WjGridCellRange<T> | null = null;
+    effect(() => {
+      const range = this.marking.range();
+      if (!this.marking.isPreviewing() && !isSameRange(range, emitted)) {
+        emitted = range;
+        untracked(() => this.cellRangeChange.emit(range));
+      }
     });
 
     // The filter dialog closes, writing nothing, when its column can no longer be filtered (#273).
@@ -1252,6 +1327,8 @@ export class WjGrid<T = unknown> implements OnInit {
         filters: this.filters,
         columns: this.columns,
         rowSelection: this.rowSelection,
+        selectOnClick: this.selectOnClick,
+        cellSelection: this.cellSelection,
         columnGroups: this.columnGroups,
         order: this.order,
         widths: this.widths,
@@ -1424,6 +1501,7 @@ export class WjGrid<T = unknown> implements OnInit {
     }
     const owner = this.gestures.current();
     if (!owner) {
+      this.rangeDrag.onPointerDown(event, cell);
       return;
     }
     // Resize mode places the edge or confirms. After the confirm, which clears it: the click
@@ -1434,6 +1512,12 @@ export class WjGrid<T = unknown> implements OnInit {
     } else {
       this.gate.clear();
     }
+  }
+
+  protected onMouseDown(event: MouseEvent): void {
+    const cell = this.ownCell(event.target);
+    this.marking.onMouseDown(event, cell);
+    this.selection.onMouseDown(event, cell);
   }
 
   /**
@@ -1525,6 +1609,11 @@ export class WjGrid<T = unknown> implements OnInit {
   private cellAt(row: number, column: number): HTMLElement | null {
     const shownColumn = this.layout() === 'cards' && row > 0 ? 0 : column;
     return this.ownElement(`[data-wj-grid-cell][data-row="${row}"][data-col="${shownColumn}"]`);
+  }
+
+  /** The viewport y the data rows start at, as scrolled now. */
+  private dataTop(): number | null {
+    return this.ownElement('.sizer')?.getBoundingClientRect().top ?? null;
   }
 
   private stateCell(): HTMLElement | null {

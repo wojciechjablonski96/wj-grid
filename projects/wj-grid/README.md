@@ -140,6 +140,22 @@ readonly filters = signal<WjGridFilters>({
 - The look: `--wj-grid-row-selected-background`, and `--wj-grid-row-selected-marker-color` for the bar at
   the start of the row, which says it without colour.
 
+### Marking cells
+
+With `cellSelection` the user marks a rectangle of cells: Shift with the arrow, Home, End and Page keys, a
+drag of the mouse, Shift+click, or Ctrl+A for the page. Escape ends it. `cellRangeChange` tells you which:
+
+```html
+<wj-grid cellSelection (cellRangeChange)="range.set($event)" ... />
+```
+
+- The event has `rows`, your row objects, and `columnIds`, or is `null` when nothing is marked. It comes
+  once at the end of a drag, and again when you replace the rows. Give `rowId`, or new row objects end the range.
+- The range ends when the active cell moves without Shift, and with a sort, a filter, another page or other columns.
+- It is for tables: cards and pinned rows have none. With `rowSelection` too, Space still selects the row, and the keys
+  on the checkboxes are the rows'; `selectOnClick` does nothing then.
+- The look: `--wj-grid-cell-range-background`, and `--wj-grid-cell-range-border-color` for the line around it.
+
 ### Search and a filter of your own
 
 `wj-grid-quick-filter` is a field that searches every column of the grid it is bound to. It writes the

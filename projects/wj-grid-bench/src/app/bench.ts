@@ -122,6 +122,8 @@ export class Bench {
   protected readonly sort = signal<readonly WjGridSortKey[]>([]);
   protected readonly filters = signal<WjGridFilters>({});
   protected readonly quickFilter = signal('');
+  /** On only while its own time is taken, so the other numbers stay comparable. */
+  protected readonly marksCells = signal(false);
   protected readonly selectedKeys = signal<readonly unknown[]>([]);
   protected readonly order = signal<readonly string[]>([]);
   protected readonly visibility = signal<Readonly<Record<string, boolean>>>({});
@@ -311,11 +313,13 @@ export class Bench {
     const values = await this.valueListTime('c0');
     const quick = await this.quickFilterTime(data.columns);
     const selection = await this.selectionTime();
+    const range = await this.rangeTime();
     this.columns.set(data.columns);
     return (
       `Filter to next frame (median of 5): text ${unsorted} ms · sorted rows ${sorted} ms · ` +
       `list of values ${values} ms · quick filter, first word ${quick.first} ms, ` +
-      `then ${quick.next} ms · select all rows ${selection.all} ms, one row less ${selection.one} ms`
+      `then ${quick.next} ms · select all rows ${selection.all} ms, one row less ${selection.one} ms · ` +
+      `range of every cell, one row less ${range} ms`
     );
   }
 
@@ -358,6 +362,25 @@ export class Bench {
     );
     this.selectedKeys.set([]);
     return { all, one };
+  }
+
+  /** Shift+ArrowUp with every cell marked (#276); target: 50 ms. */
+  private async rangeTime(): Promise<string> {
+    this.marksCells.set(true);
+    await this.rendered();
+    document.querySelector<HTMLElement>('[data-wj-grid-cell][data-row="1"]')?.focus();
+    const press = (key: string, keys: KeyboardEventInit): void => {
+      const init = { key, bubbles: true, cancelable: true, ...keys };
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', init));
+    };
+    press('a', { ctrlKey: true });
+    await this.rendered();
+    const time = await this.medianTime(
+      () => press('ArrowUp', { shiftKey: true }),
+      () => press('ArrowDown', { shiftKey: true }),
+    );
+    this.marksCells.set(false);
+    return time;
   }
 
   /** Showing the values of a column in the filter dialog (#273): it reads and sorts them all. */

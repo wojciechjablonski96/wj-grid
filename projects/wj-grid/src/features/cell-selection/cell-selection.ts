@@ -1,0 +1,338 @@
+import { computed, signal } from '@angular/core';
+import type {
+  CellPage,
+  CellRangeCommands,
+  CellSelectionPort,
+} from '../../core/contracts/cell-selection-port';
+import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
+import {
+  type CellPlace,
+  type CellRect,
+  dataColumnNear,
+  edgesAt,
+  isOneCell,
+  isSameRange,
+  rectBetween,
+} from '../../core/logic/cell-range';
+import { clamp } from '../../core/logic/clamp';
+import { RESERVED, nextCell } from '../../core/logic/grid-navigation';
+import { isInWidget } from '../../core/logic/grid-widgets';
+import { hasAnyModifier, isSelectAll } from '../../core/logic/key-modifiers';
+import { lastRow, placeOf, rowOf } from '../../core/logic/row-sections';
+import { areSameKeys } from '../../core/logic/row-selection';
+import type { WjGridCellRange } from '../../core/model/wj-grid-cell-range';
+
+/** Two corners, and the page their places belong to (#276, D2). */
+interface HeldCorners {
+  readonly anchor: CellPlace;
+  /** The other corner, which is the active cell for as long as the corners hold. */
+  readonly end: CellPlace;
+  readonly page: CellPage;
+}
+
+/**
+ * The range of cells the user marks (#276): Shift with the keys that move, Ctrl+A, Escape and
+ * Shift+press. The only writer of the range; a drag goes through {@link CellRangeCommands}.
+ */
+export class CellSelection<T> implements KeyHandler, CellRangeCommands {
+  private readonly held = signal<HeldCorners | null>(null);
+
+  /** A drag runs: what was held before it, for Escape. */
+  private readonly beforeDrag = signal<{ readonly held: HeldCorners | null } | null>(null);
+
+  private readonly columnIds = computed(() =>
+    this.port.columnModel.resolved().map((column) => column.id),
+  );
+
+  /** The same object while the rows and the columns stay as they are, in the same order. */
+  readonly page = computed<CellPage>(
+    () => ({ keys: this.port.keys(), columnIds: this.columnIds() }),
+    { equal: (a, b) => areSameKeys(a.keys, b.keys) && areSameKeys(a.columnIds, b.columnIds) },
+  );
+
+  /** Which shown columns have data: the others are of checkboxes. */
+  private readonly isDataColumn = computed(() =>
+    this.port.columnModel.resolved().map((column) => !column.source.rowSelector),
+  );
+
+  /** The corners, while the active cell, the rows and the columns are those they were set for. */
+  private readonly corners = computed(() => {
+    const held = this.held();
+    if (held === null) {
+      return null;
+    }
+    const active = this.activePlace();
+    const isValid = active !== null && isSamePlace(active, held.end) && held.page === this.page();
+    return isValid ? held : null;
+  });
+
+  /** The marked rectangle; `null` for one cell, which is no range. */
+  private readonly rect = computed<CellRect | null>(() => {
+    const corners = this.corners();
+    if (corners === null) {
+      return null;
+    }
+    const rect = rectBetween(corners.anchor, corners.end);
+    return isOneCell(rect) ? null : rect;
+  });
+
+  /** The marked cells for the app; the same object until they change. */
+  readonly range = computed<WjGridCellRange<T> | null>(
+    () => {
+      const rect = this.rect();
+      return (
+        rect && {
+          rows: this.port.items().slice(rect.firstRow, rect.lastRow + 1),
+          columnIds: this.columnIds().filter(
+            (_, column) =>
+              column >= rect.firstColumn &&
+              column <= rect.lastColumn &&
+              this.isDataColumn()[column],
+          ),
+        }
+      );
+    },
+    { equal: isSameRange },
+  );
+
+  constructor(private readonly port: CellSelectionPort<T>) {}
+
+  /**
+   * The edges of the range the cell of a data row is on, for `data-wj-grid-range`; `null` outside it.
+   * `row` is the logical row, as the template has it.
+   */
+  edges(row: number, column: number): string | null {
+    const rect = this.rect();
+    return rect && edgesAt(rect, row - rowOf('data', 0, this.port.counts()), column);
+  }
+
+  /** `aria-selected` of a data cell; `null` when it cannot be marked. */
+  isSelected(row: number, column: number): boolean | null {
+    if (!this.port.isOn() || !this.isDataColumn()[column]) {
+      return null;
+    }
+    return this.edges(row, column) !== null;
+  }
+
+  hasRange(): boolean {
+    return this.rect() !== null;
+  }
+
+  /** There are corners that no longer hold. */
+  readonly isStale = computed(() => this.held() !== null && this.corners() === null);
+
+  /** Forgets corners that no longer hold, so rows sorted back do not bring them to life. */
+  dropStale(): void {
+    if (this.isStale()) {
+      this.held.set(null);
+      this.beforeDrag.set(null);
+    }
+  }
+
+  onKey(event: KeyboardEvent): KeyOutcome {
+    if (!this.port.isOn() || event.altKey) {
+      return 'pass';
+    }
+    if (event.key === 'Escape') {
+      return this.onEscape(event);
+    }
+    if (isSelectAll(event)) {
+      return this.onSelectAll(event);
+    }
+    const from = this.activePlace();
+    if (from === null || !event.shiftKey || event.key === ' ') {
+      return 'pass';
+    }
+    const to = this.targetOf(event, from);
+    if (to === null) {
+      return 'pass';
+    }
+    event.preventDefault();
+    if (!isSamePlace(from, to)) {
+      this.extendTo(to);
+    }
+    return 'stop';
+  }
+
+  /** A press moves focus before anything else, so it marks or ends a range first (D4). */
+  onMouseDown(event: MouseEvent, cell: HTMLElement | null): void {
+    const place = cell && this.placeOfCell(cell);
+    if (!cell || !place || isInWidget(event.target as Element, cell)) {
+      return;
+    }
+    if (event.button === 0 && event.shiftKey) {
+      event.preventDefault();
+      this.pressWithShift(place);
+      cell.focus({ preventScroll: true });
+      return;
+    }
+    const isForMenu = event.button === 2 || event.ctrlKey;
+    const rect = this.rect();
+    if (isForMenu && rect && edgesAt(rect, place.row, place.column) !== null) {
+      event.preventDefault();
+    } else {
+      this.held.set(null);
+    }
+  }
+
+  placeOfCell(cell: HTMLElement): CellPlace | null {
+    const column = Number(cell.dataset['col']);
+    const place = placeOf(Number(cell.dataset['row']), this.port.counts());
+    const canBeMarked = this.port.isOn() && place.section === 'data' && this.isDataColumn()[column];
+    return canBeMarked ? { row: place.index, column } : null;
+  }
+
+  anchorFor(pressed: CellPlace): CellPlace {
+    const corners = this.corners();
+    return corners && isSamePlace(corners.end, pressed) ? corners.anchor : pressed;
+  }
+
+  isPreviewing(): boolean {
+    return this.beforeDrag() !== null && !this.isStale();
+  }
+
+  preview(anchor: CellPlace, end: CellPlace): void {
+    const corners = this.corners();
+    const isDrawn =
+      corners !== null && isSamePlace(corners.anchor, anchor) && isSamePlace(corners.end, end);
+    if (this.isPreviewing() && isDrawn) {
+      return;
+    }
+    if (!this.isPreviewing()) {
+      this.beforeDrag.set({ held: corners ?? this.cornersAt(anchor, anchor) });
+    }
+    this.hold(anchor, end);
+    this.activate(end);
+  }
+
+  commit(): void {
+    this.beforeDrag.set(null);
+    this.announceRange();
+  }
+
+  restore(): void {
+    const before = this.beforeDrag()?.held;
+    this.beforeDrag.set(null);
+    if (!before) {
+      return;
+    }
+    this.held.set(before);
+    this.activate(before.end, 'nearest');
+    this.port.announcer.announce(this.sentence() || this.port.intl.texts().cellsCleared);
+  }
+
+  /** From the corner held, else from the active cell; without focus the user saw no such cell. */
+  private pressWithShift(place: CellPlace): void {
+    if (this.corners() !== null || (this.port.focus.holds() && this.activePlace() !== null)) {
+      this.extendTo(place, null);
+    } else {
+      this.activate(place);
+    }
+  }
+
+  private onEscape(event: KeyboardEvent): KeyOutcome {
+    if (hasAnyModifier(event) || !this.hasRange()) {
+      return 'pass';
+    }
+    event.preventDefault();
+    this.held.set(null);
+    this.port.announcer.announce(this.port.intl.texts().cellsCleared);
+    return 'stop';
+  }
+
+  /** Every data cell of the page; where there is none, the browser must not mark the page. */
+  private onSelectAll(event: KeyboardEvent): KeyOutcome {
+    const active = this.port.focus.active();
+    const isOnSelector = active?.kind === 'cell' && !this.isDataColumn()[active.column];
+    if (this.port.rowSelection() === 'multiple' || isOnSelector) {
+      return 'pass';
+    }
+    event.preventDefault();
+    if (this.activePlace() !== null) {
+      const columns = this.isDataColumn();
+      const end = { row: this.port.counts().data - 1, column: columns.lastIndexOf(true) };
+      this.mark({ row: 0, column: columns.indexOf(true) }, end, null);
+    }
+    return 'stop';
+  }
+
+  /** Where the key goes without Shift, kept in the data cells; `null` for a key that stays. */
+  private targetOf(event: KeyboardEvent, from: CellPlace): CellPlace | null {
+    const counts = this.port.counts();
+    const target = nextCell(
+      { row: rowOf('data', from.row, counts), column: from.column },
+      event.key,
+      { ctrl: event.ctrlKey, meta: event.metaKey, shift: false, alt: false },
+      {
+        rowCount: lastRow(counts),
+        columnCount: this.columnIds().length,
+        pageTarget: (row, direction) => this.port.pageTarget(row, direction),
+        rtl: this.port.isRtl(),
+      },
+    );
+    if (target === null || target === RESERVED) {
+      return null;
+    }
+    return {
+      row: clamp(target.row - rowOf('data', 0, counts), 0, counts.data - 1),
+      column: dataColumnNear(target.column, from.column, this.isDataColumn()),
+    };
+  }
+
+  /** Moves the end of the range, and the active cell with it. */
+  private extendTo(end: CellPlace, reveal: 'nearest' | null = 'nearest'): void {
+    const anchor = this.corners()?.anchor ?? this.activePlace() ?? end;
+    this.mark(anchor, end, reveal);
+  }
+
+  private mark(anchor: CellPlace, end: CellPlace, reveal: 'nearest' | null): void {
+    this.hold(anchor, end);
+    this.port.cellTooltip.hideTooltip();
+    this.activate(end, reveal);
+    this.announceRange();
+  }
+
+  private hold(anchor: CellPlace, end: CellPlace): void {
+    this.held.set(this.cornersAt(anchor, end));
+  }
+
+  private cornersAt(anchor: CellPlace, end: CellPlace): HeldCorners {
+    return { anchor, end, page: this.page() };
+  }
+
+  private activate(place: CellPlace, reveal: 'nearest' | null = null): void {
+    const row = rowOf('data', place.row, this.port.counts());
+    this.port.focus.activate({ row, column: place.column }, { reveal, moved: true });
+  }
+
+  private announceRange(): void {
+    this.port.announcer.announceLater(() => this.sentence());
+  }
+
+  /** The size of the range; `''`, which is not read, when it is gone. */
+  private sentence(): string {
+    const range = this.range();
+    return range === null
+      ? ''
+      : this.port.intl.texts().cellsSelected(range.rows.length, range.columnIds.length);
+  }
+
+  /** The active cell, when it can be in a range. */
+  private activePlace(): CellPlace | null {
+    const active = this.port.focus.active();
+    if (!this.port.isOn() || !this.port.hasRows() || active?.kind !== 'cell') {
+      return null;
+    }
+    const isDataCell =
+      active.mode === 'navigation' &&
+      active.place.section === 'data' &&
+      this.isDataColumn()[active.column];
+    return isDataCell && active.place.section === 'data'
+      ? { row: active.place.index, column: active.column }
+      : null;
+  }
+}
+
+function isSamePlace(a: CellPlace, b: CellPlace): boolean {
+  return a.row === b.row && a.column === b.column;
+}

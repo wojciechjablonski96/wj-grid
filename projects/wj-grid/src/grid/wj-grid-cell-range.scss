@@ -1,0 +1,50 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// Marked cells (#276): a tint over that of their row, and a line on the outer edges. Drawn over the
+// cell, so it takes no room and is right in a pinned column too.
+@layer wj-grid {
+  .cell[data-wj-grid-range]:not(.stuck) {
+    position: relative;
+  }
+
+  .cell[data-wj-grid-range]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 0 solid tokens.$cell-range-border-color;
+    background: tokens.$cell-range-background;
+    pointer-events: none;
+
+    @include a11y.forced-colors {
+      border-color: Highlight;
+      background: none;
+    }
+  }
+
+  .cell[data-wj-grid-range~='top']::after {
+    border-block-start-width: 2px;
+  }
+
+  .cell[data-wj-grid-range~='bottom']::after {
+    border-block-end-width: 2px;
+  }
+
+  .cell[data-wj-grid-range~='start']::after {
+    border-inline-start-width: 2px;
+  }
+
+  .cell[data-wj-grid-range~='end']::after {
+    border-inline-end-width: 2px;
+  }
+
+  // The active cell is a corner of the range: its focus ring is outside the line, not under it.
+  .cell[data-wj-grid-range]:focus-visible::after {
+    inset: 0.125rem;
+  }
+
+  // A drag over cells marks them, not their text.
+  :host(.wj-grid-marking) {
+    user-select: none;
+  }
+}

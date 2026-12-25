@@ -19,7 +19,10 @@ function handler(name: string, calls: string[], outcome: KeyOutcome = 'pass'): K
 function setUp(
   options: {
     outcomes?: Partial<
-      Record<'menu' | 'resizing' | 'collapsing' | 'sorting' | 'selection' | 'focus', KeyOutcome>
+      Record<
+        'menu' | 'resizing' | 'collapsing' | 'sorting' | 'cells' | 'selection' | 'focus',
+        KeyOutcome
+      >
     >;
     gesture?: boolean;
     mode?: GridMode;
@@ -60,6 +63,7 @@ function setUp(
     resizing: handler('resizing', calls, options.outcomes?.resizing),
     collapsing: handler('collapsing', calls, options.outcomes?.collapsing),
     sorting: handler('sorting', calls, options.outcomes?.sorting),
+    cellSelection: handler('cells', calls, options.outcomes?.cells),
     selection: handler('selection', calls, options.outcomes?.selection),
   });
   host.addEventListener('keydown', (event) => router.route(event));
@@ -144,7 +148,15 @@ describe('KeyRouter', () => {
 
     press();
 
-    expect(calls).toEqual(['menu', 'resizing', 'collapsing', 'sorting', 'selection', 'focus']);
+    expect(calls).toEqual([
+      'menu',
+      'resizing',
+      'collapsing',
+      'sorting',
+      'cells',
+      'selection',
+      'focus',
+    ]);
   });
 
   it('stops at the first handler that returns stop', () => {

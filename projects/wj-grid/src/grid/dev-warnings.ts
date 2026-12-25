@@ -28,6 +28,9 @@ export const GROW_WITH_ROWS_LIMIT = 1000;
 /** The inputs and computeds the dev-mode checks read. */
 export interface DevWarningInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  /** The `selectOnClick` and `cellSelection` inputs (#276, D5). */
+  readonly selectOnClick: Signal<boolean>;
+  readonly cellSelection: Signal<boolean>;
   /** The `rowSelection` input (#275). */
   readonly rowSelection: Signal<WjGridRowSelection | undefined>;
   readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
@@ -97,6 +100,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfBadFilters(inputs, warnOnce);
   warnOfUselessFilterRow(inputs, warnOnce);
   warnOfUselessSelector(inputs, warnOnce);
+  warnOfTwoMeaningsOfClick(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -237,6 +241,19 @@ function warnOfUselessSelector<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
         'rowSelector',
         `wj-grid: column "${selector.id}" has "rowSelector" but the grid has no "rowSelection"; ` +
           'the column is not shown.',
+      );
+    }
+  });
+}
+
+/** A click cannot both select a row and start a range (#276, D5). */
+function warnOfTwoMeaningsOfClick<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    if (inputs.selectOnClick() && inputs.cellSelection()) {
+      warnOnce(
+        'selectOnClick',
+        'wj-grid: "selectOnClick" does nothing in a table with "cellSelection": a click there ' +
+          'starts a range of cells.',
       );
     }
   });

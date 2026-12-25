@@ -47,6 +47,8 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly cellClass: InputSignal<
     ((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined
   >;
+  readonly cellRangeChange: OutputEmitterRef<WjGridCellRange<T> | null>;
+  readonly cellSelection: InputSignalWithTransform<boolean, unknown>;
   // (undocumented)
   protected readonly cellTooltip: CellTooltip<T>;
   // (undocumented)
@@ -92,6 +94,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected isRtl(): boolean;
   readonly layout: Signal<WjGridLayout>;
   readonly loading: InputSignalWithTransform<boolean, unknown>;
+  protected readonly marking: CellSelection<T>;
+  protected readonly marksCells: Signal<boolean>;
   protected measureAfterResize(): void;
   protected readonly menu: HeaderMenuState<T>;
   ngOnInit(): void;
@@ -100,6 +104,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected onHeaderHeight(px: number): void;
   // (undocumented)
   protected onKeydown(event: KeyboardEvent): void;
+  // (undocumented)
+  protected onMouseDown(event: MouseEvent): void;
   // (undocumented)
   protected onPointerDown(event: PointerEvent): void;
   // (undocumented)
@@ -112,6 +118,8 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly pinnedTopRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly pinning: ModelSignal<Readonly<Record<string, WjGridPin>>>;
   readonly quickFilter: ModelSignal<string>;
+  // (undocumented)
+  protected readonly rangeDrag: RangeDrag;
   protected readonly rendered: Signal<RenderedRow<T>[]>;
   readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
   // (undocumented)
@@ -266,6 +274,11 @@ export class WjGrid<T = unknown> implements OnInit {
         required: false;
         isSignal: true;
       };
+      cellSelection: {
+        alias: 'cellSelection';
+        required: false;
+        isSignal: true;
+      };
       widths: {
         alias: 'widths';
         required: false;
@@ -332,6 +345,7 @@ export class WjGrid<T = unknown> implements OnInit {
       filters: 'filtersChange';
       quickFilter: 'quickFilterChange';
       selectedKeys: 'selectedKeysChange';
+      cellRangeChange: 'cellRangeChange';
       widths: 'widthsChange';
       order: 'orderChange';
       visibility: 'visibilityChange';
@@ -403,6 +417,12 @@ export interface WjGridCellContext<T> {
   readonly $implicit: unknown;
   readonly column: WjGridColumn<T>;
   readonly row: T;
+}
+
+// @public
+export interface WjGridCellRange<T> {
+  readonly columnIds: readonly string[];
+  readonly rows: readonly T[];
 }
 
 // @public
@@ -716,6 +736,8 @@ export type WjGridTextOperator =
 // @public
 export interface WjGridTexts {
   readonly allRowsShown: string;
+  readonly cellsCleared: string;
+  readonly cellsSelected: (rows: number, columns: number) => string;
   readonly chooserCannotHide: string;
   readonly chooserDone: string;
   readonly chooserHiddenByCollapse: string;

@@ -2,7 +2,7 @@ import { type WritableSignal, computed } from '@angular/core';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { RowSelectionPort } from '../../core/contracts/row-selection-port';
 import { isInWidget, isOnSelector } from '../../core/logic/grid-widgets';
-import { hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
+import { hasCtrlMetaOrAlt, isCtrlOrMeta, isSelectAll } from '../../core/logic/key-modifiers';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
 import { areSameKeys, rangeBetween, toggleAll, withRange } from '../../core/logic/row-selection';
 
@@ -302,10 +302,6 @@ export class RowSelection implements KeyHandler {
         return 0;
     }
   }
-}
-
-function isSelectAll(event: KeyboardEvent): boolean {
-  return isCtrlOrMeta(event) && !event.shiftKey && event.key.toLowerCase() === 'a';
 }
 
 /** The click ends a selection of text that started in the cell. */

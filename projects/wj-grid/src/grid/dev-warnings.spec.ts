@@ -45,6 +45,8 @@ function inputsWith(
     filters: signal({}),
     filterRow: signal(false),
     rowSelection: signal(undefined),
+    selectOnClick: signal(false),
+    cellSelection: signal(false),
     order: signal([]),
     widths,
     ariaLabel: signal('People'),

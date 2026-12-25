@@ -44,6 +44,10 @@ $row-hover-background: var(--wj-grid-row-hover-background, light-dark(#e8e8ee, #
 $row-selected-background: var(--wj-grid-row-selected-background, light-dark(#d9e2f7, #2f3b54));
 $row-selected-marker-color: var(--wj-grid-row-selected-marker-color, light-dark(#3b5ba9, #a9c0f5));
 
+// The marked cells (#276): a tint over that of their row, and the line around them.
+$cell-range-background: var(--wj-grid-cell-range-background, light-dark(#3b5ba926, #a9c0f533));
+$cell-range-border-color: var(--wj-grid-cell-range-border-color, light-dark(#3b5ba9, #a9c0f5));
+
 // Pinned rows (#270): opaque, as the data rows scroll under them; a 2 px line, in this colour,
 // parts them from the data rows.
 $pinned-row-background: var(--wj-grid-pinned-row-background, #{$background});

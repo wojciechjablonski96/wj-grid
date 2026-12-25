@@ -195,7 +195,8 @@ Everything about the shape of the columns.
 
 - Row selection: single, multiple, checkbox column, shift/ctrl ranges, select all (filtered)
   (#275, `docs/designs/wj-grid-275-row-selection.md`).
-- Cell and range selection with the keyboard and the pointer; fill handle.
+- Cell and range selection with the keyboard and the pointer (#276,
+  `docs/designs/wj-grid-276-cell-selection.md`); fill handle.
 - Copy cells and ranges to the clipboard (tab separated and HTML); paste into editable cells.
 - Context menu on cells, rows and headers, with app-supplied items.
 

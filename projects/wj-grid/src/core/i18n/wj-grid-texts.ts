@@ -307,6 +307,10 @@ export interface WjGridTexts {
    * filters". `hidden` of the `count` rows do not pass the filters.
    */
   readonly rowsSelected: (count: number, hidden: number) => string;
+  /** Announced after the user marks cells (#276): the size of the range. */
+  readonly cellsSelected: (rows: number, columns: number) => string;
+  /** Announced when Escape ends the range. */
+  readonly cellsCleared: string;
   /** The checkbox of a row (#275); `name` is the text of its row header, `''` without one. */
   readonly selectRow: (name: string) => string;
   /** The checkbox in the header, for every row that passes the filters. */

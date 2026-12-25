@@ -26,6 +26,11 @@ export function hasAnyModifier(event: ModifierFlags): boolean {
   return hasCtrlMetaOrAlt(event) || event.shiftKey;
 }
 
+/** Whether the keys are Ctrl+A, or Cmd+A. */
+export function isSelectAll(event: ModifierFlags & { readonly key: string }): boolean {
+  return isCtrlOrMeta(event) && !event.shiftKey && event.key.toLowerCase() === 'a';
+}
+
 /** Whether the key is F10 with Shift held, whatever the other modifiers. */
 export function isShiftF10(event: ModifierFlags & { readonly key: string }): boolean {
   return event.key === 'F10' && event.shiftKey;

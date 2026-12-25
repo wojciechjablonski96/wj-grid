@@ -2,7 +2,7 @@
   class="table"
   role="grid"
   aria-readonly="true"
-  [attr.aria-multiselectable]="rowSelection() === 'multiple' || null"
+  [attr.aria-multiselectable]="rowSelection() === 'multiple' || marksCells() || null"
   [id]="gridId"
   [attr.aria-label]="ariaLabel()"
   [attr.aria-labelledby]="ariaLabelledby()"
@@ -31,6 +31,12 @@
           [class]="classOfCell(column, row)"
           [class.wrap]="column.source.wrap"
           [class.selector]="column.source.rowSelector"
+          [attr.aria-selected]="
+            section === 'data' ? marking.isSelected(logicalRow, item.position) : null
+          "
+          [attr.data-wj-grid-range]="
+            section === 'data' ? marking.edges(logicalRow, item.position) : null
+          "
           [style.flex]="layout.flex"
           [style.min-width.rem]="layout.minWidth"
           [style.max-width.rem]="layout.maxWidth"

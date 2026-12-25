@@ -1,13 +1,16 @@
 import type { WjGridTexts } from './wj-grid-texts';
 
-/* The texts of row selection (#275), spread into the sets of wj-grid-texts.ts. */
+/* The texts of row selection (#275) and of cell selection (#276), spread into the sets of wj-grid-texts.ts. */
 
 const EN_PLURAL = new Intl.PluralRules('en');
 const IT_PLURAL = new Intl.PluralRules('it');
 const EN_NUMBER = new Intl.NumberFormat('en');
 const IT_NUMBER = new Intl.NumberFormat('it');
 
-type SelectionTexts = Pick<WjGridTexts, 'rowsSelected' | 'selectRow' | 'selectAllRows'>;
+type SelectionTexts = Pick<
+  WjGridTexts,
+  'rowsSelected' | 'selectRow' | 'selectAllRows' | 'cellsSelected' | 'cellsCleared'
+>;
 
 function enRowsSelected(count: number, hidden: number): string {
   if (count === 0) {
@@ -31,14 +34,30 @@ function itRowsSelected(count: number, hidden: number): string {
     : selected;
 }
 
+function enCellsSelected(rows: number, columns: number): string {
+  const rowWord = EN_PLURAL.select(rows) === 'one' ? 'row' : 'rows';
+  const columnWord = EN_PLURAL.select(columns) === 'one' ? 'column' : 'columns';
+  return `${EN_NUMBER.format(rows)} ${rowWord}, ${EN_NUMBER.format(columns)} ${columnWord} selected`;
+}
+
+function itCellsSelected(rows: number, columns: number): string {
+  const rowWord = IT_PLURAL.select(rows) === 'one' ? 'riga' : 'righe';
+  const columnWord = IT_PLURAL.select(columns) === 'one' ? 'colonna' : 'colonne';
+  return `Selezione: ${IT_NUMBER.format(rows)} ${rowWord}, ${IT_NUMBER.format(columns)} ${columnWord}`;
+}
+
 export const EN_SELECTION_TEXTS: SelectionTexts = {
   rowsSelected: enRowsSelected,
   selectRow: (name) => (name === '' ? 'Select row' : `Select ${name}`),
   selectAllRows: 'Select all rows',
+  cellsSelected: enCellsSelected,
+  cellsCleared: 'Selection cleared',
 };
 
 export const IT_SELECTION_TEXTS: SelectionTexts = {
   rowsSelected: itRowsSelected,
   selectRow: (name) => (name === '' ? 'Seleziona riga' : `Seleziona ${name}`),
   selectAllRows: 'Seleziona tutte le righe',
+  cellsSelected: itCellsSelected,
+  cellsCleared: 'Selezione annullata',
 };
