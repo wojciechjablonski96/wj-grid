@@ -53,6 +53,8 @@ import { isOnFillHandle } from '../core/logic/grid-widgets';
 import type { WjGridCellsChange } from '../core/model/wj-grid-cells-change';
 import { CellCommands } from '../features/cell-selection/cell-commands';
 import { CellClipboard } from '../features/cell-selection/cell-clipboard';
+import { CellHistory } from '../features/history/cell-history';
+import { CellClear } from '../features/cell-selection/cell-clear';
 import { CellFill } from '../features/cell-selection/cell-fill';
 import { PointerCells } from '../features/cell-selection/pointer-cells';
 import { RangeDrag } from '../features/cell-selection/range-drag';
@@ -432,12 +434,20 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * Emits what the user wants changed in the `editable` cells, once per action: Ctrl+D or the handle of
-   * the marked cells repeats their values over the rows below, Ctrl+V pastes on them, and Enter, F2, a double click or typing
+   * the marked cells repeats their values over the rows below, Ctrl+V pastes on them, Delete empties them, and Enter, F2, a double click or typing
    * edits one cell. The grid changes no row: write the values to your rows and pass them back, and
    * give it `rowId` when that makes new row objects. It has announced the change by then, so tell
    * the user when you refuse it.
    */
   readonly cellsChange = output<WjGridCellsChange<T>>();
+
+  /**
+   * Ctrl+Z takes back the last change of cells the user made here, and Ctrl+Y or Ctrl+Shift+Z does it
+   * again; buttons call `undo()` and `redo()` of the grid's API. The grid asks for the values with
+   * `cellsChange`. A cell that has another value since stays as it is. The last 100 changes are
+   * kept until `clearHistory()`, which to call too when you refuse a change; give `rowId`, or a changed row that is a new object is not found. Off by default.
+   */
+  readonly undo = input(false, { transform: booleanAttribute });
 
   /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
@@ -867,6 +877,19 @@ export class WjGrid<T = unknown> implements OnInit {
         this.selection.selectAll();
       }
     },
+    undo: () => {
+      if (this.canStep()) {
+        this.history.undo();
+      }
+    },
+    redo: () => {
+      if (this.canStep()) {
+        this.history.redo();
+      }
+    },
+    canUndo: computed(() => this.history.canUndo()),
+    canRedo: computed(() => this.history.canRedo()),
+    clearHistory: () => this.history.clear(),
     getState: () => this.gridState.read(),
     setState: (state) => {
       if (!this.destroyed) {
@@ -1197,6 +1220,31 @@ export class WjGrid<T = unknown> implements OnInit {
     items: this.rowModel.items,
     emit: (change) => this.changeCells(change),
   });
+  /** Delete empties the marked cells (#281). */
+  private readonly clearing = new CellClear<T>({
+    intl: this.intl,
+    announcer: this.announcer,
+    columnModel: this.columnModel,
+    selection: this.marking,
+    isOn: this.marksCells,
+    items: this.rowModel.items,
+    emit: (change) => this.changeCells(change),
+  });
+  /** Takes back what the user changed in cells (#281). */
+  private readonly history: CellHistory<T> = new CellHistory<T>({
+    intl: this.intl,
+    announcer: this.announcer,
+    focus: this.focus,
+    columnModel: this.columnModel,
+    isOn: this.undo,
+    hasKeys: computed(() => this.layout() === 'table'),
+    columns: this.columnModel.allResolved,
+    rows: this.rowModel.source,
+    counts: this.rowModel.counts,
+    items: this.rowModel.items,
+    rowKey: (row) => this.rowKey(row),
+    emit: (change) => this.changeCells(change),
+  });
   /** Copies the marked cells, and pastes on them (#277). */
   private readonly clipboard = new CellClipboard<T>({
     isDestroyed: () => this.destroyed,
@@ -1310,7 +1358,9 @@ export class WjGrid<T = unknown> implements OnInit {
     resizing: this.resizing,
     collapsing: this.collapsing,
     sorting: this.sorting,
+    history: this.history,
     cellFill: this.fill,
+    cellClear: this.clearing,
     clipboard: this.clipboard,
     cellSelection: this.marking,
     selection: this.selection,
@@ -1536,6 +1586,8 @@ export class WjGrid<T = unknown> implements OnInit {
       this.focus.sync();
     });
 
+    effect(() => this.history.forgetWritten());
+
     // The tooltip of the focused cell follows its error, which the cell has after the render (#280),
     // and comes back when the cell is no longer edited.
     afterRenderEffect(() => {
@@ -1750,9 +1802,15 @@ export class WjGrid<T = unknown> implements OnInit {
     }
   }
 
+  /** Whether the app may undo now: an open field has a value of its own to keep first. */
+  private canStep(): boolean {
+    return !this.destroyed && this.undo() && this.editing.edited() === null;
+  }
+
   /** Tells the app what the user changes. */
   private changeCells(change: WjGridCellsChange<T>): void {
     this.cellErrors.watch(change.changes);
+    this.history.note(change);
     this.cellsChange.emit(change);
   }
 

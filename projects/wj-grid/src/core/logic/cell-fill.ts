@@ -40,7 +40,12 @@ export function fillChanges<T>(
   );
   const changes = cells
     .filter(({ row, column, value }) => refusalOf(column, value, row) === null)
-    .map(({ row, column, value }) => ({ row, columnId: column.id, value }));
+    .map(({ row, column, value }) => ({
+      row,
+      columnId: column.id,
+      value,
+      previous: column.value(row),
+    }));
   return { changes, refused: cells.length - changes.length };
 }
 

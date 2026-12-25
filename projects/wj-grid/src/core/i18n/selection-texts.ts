@@ -1,6 +1,6 @@
 import type { WjGridTexts } from './wj-grid-texts';
 
-/* The texts of row selection (#275) and of cell selection (#276, #277), spread into the sets of wj-grid-texts.ts. */
+/* The texts of row selection (#275) and of cell selection (#276, #277, #281), spread into the sets of wj-grid-texts.ts. */
 
 const EN_PLURAL = new Intl.PluralRules('en');
 const IT_PLURAL = new Intl.PluralRules('it');
@@ -18,6 +18,11 @@ type SelectionTexts = Pick<
   | 'cellsNotValid'
   | 'cellsCopied'
   | 'cellsPasted'
+  | 'cellsEmptied'
+  | 'cellsUndone'
+  | 'cellsRedone'
+  | 'nothingToUndo'
+  | 'nothingToRedo'
 >;
 
 function enRowsSelected(count: number, hidden: number): string {
@@ -100,22 +105,65 @@ function itCellsNotValid(count: number): string {
   return `${IT_NUMBER.format(count)} ${cells}`;
 }
 
-function enCellsPasted(pasted: number, refused: number): string {
-  if (pasted === 0) {
-    return 'Nothing pasted';
+function enCellsEmptied(emptied: number, refused: number): string {
+  if (emptied === 0) {
+    return refused === 0 ? 'Nothing to empty' : 'Nothing emptied';
   }
-  const cells = EN_PLURAL.select(pasted) === 'one' ? 'cell' : 'cells';
-  const text = `${EN_NUMBER.format(pasted)} ${cells} pasted`;
-  return refused > 0 ? `${text}, ${EN_NUMBER.format(refused)} not` : text;
+  return `${enCells(emptied)} emptied${enNot(refused)}`;
+}
+
+function enCellsPasted(pasted: number, refused: number): string {
+  return pasted === 0 ? 'Nothing pasted' : `${enCells(pasted)} pasted${enNot(refused)}`;
+}
+
+function enCellsUndone(undone: number, left: number): string {
+  return undone === 0 ? 'Nothing undone' : `Undone, ${enCells(undone)}${enNot(left)}`;
+}
+
+function enCellsRedone(redone: number, left: number): string {
+  return redone === 0 ? 'Nothing redone' : `Redone, ${enCells(redone)}${enNot(left)}`;
+}
+
+/** "3 cells". */
+function enCells(count: number): string {
+  return `${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'cell' : 'cells'}`;
+}
+
+function enNot(count: number): string {
+  return count === 0 ? '' : `, ${EN_NUMBER.format(count)} not`;
+}
+
+function itCellsEmptied(emptied: number, refused: number): string {
+  if (emptied === 0) {
+    return refused === 0 ? 'Niente da svuotare' : 'Nessuna cella svuotata';
+  }
+  const isOne = IT_PLURAL.select(emptied) === 'one';
+  return `${itCells(emptied)} ${isOne ? 'svuotata' : 'svuotate'}${itNot(refused)}`;
 }
 
 function itCellsPasted(pasted: number, refused: number): string {
   if (pasted === 0) {
     return 'Niente incollato';
   }
-  const cells = IT_PLURAL.select(pasted) === 'one' ? 'cella incollata' : 'celle incollate';
-  const text = `${IT_NUMBER.format(pasted)} ${cells}`;
-  return refused > 0 ? `${text}, ${IT_NUMBER.format(refused)} no` : text;
+  const isOne = IT_PLURAL.select(pasted) === 'one';
+  return `${itCells(pasted)} ${isOne ? 'incollata' : 'incollate'}${itNot(refused)}`;
+}
+
+function itCellsUndone(undone: number, left: number): string {
+  return undone === 0 ? 'Niente annullato' : `Annullato, ${itCells(undone)}${itNot(left)}`;
+}
+
+function itCellsRedone(redone: number, left: number): string {
+  return redone === 0 ? 'Niente ripetuto' : `Ripetuto, ${itCells(redone)}${itNot(left)}`;
+}
+
+/** "3 celle". */
+function itCells(count: number): string {
+  return `${IT_NUMBER.format(count)} ${IT_PLURAL.select(count) === 'one' ? 'cella' : 'celle'}`;
+}
+
+function itNot(count: number): string {
+  return count === 0 ? '' : `, ${IT_NUMBER.format(count)} no`;
 }
 
 export const EN_SELECTION_TEXTS: SelectionTexts = {
@@ -128,6 +176,11 @@ export const EN_SELECTION_TEXTS: SelectionTexts = {
   cellsNotValid: enCellsNotValid,
   cellsCopied: enCellsCopied,
   cellsPasted: enCellsPasted,
+  cellsEmptied: enCellsEmptied,
+  cellsUndone: enCellsUndone,
+  cellsRedone: enCellsRedone,
+  nothingToUndo: 'Nothing to undo',
+  nothingToRedo: 'Nothing to redo',
 };
 
 export const IT_SELECTION_TEXTS: SelectionTexts = {
@@ -140,4 +193,9 @@ export const IT_SELECTION_TEXTS: SelectionTexts = {
   cellsNotValid: itCellsNotValid,
   cellsCopied: itCellsCopied,
   cellsPasted: itCellsPasted,
+  cellsEmptied: itCellsEmptied,
+  cellsUndone: itCellsUndone,
+  cellsRedone: itCellsRedone,
+  nothingToUndo: 'Niente da annullare',
+  nothingToRedo: 'Niente da ripetere',
 };

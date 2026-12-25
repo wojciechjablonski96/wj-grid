@@ -584,7 +584,10 @@ describe("the grid's own items (#278)", () => {
     await rightClick(cell(3, 1));
     await choose('Paste');
     expect(host.events).toEqual([
-      { source: 'paste', changes: [{ row: host.rows()[1], columnId: 'age', value: 7 }] },
+      {
+        source: 'paste',
+        changes: [{ row: host.rows()[1], columnId: 'age', value: 7, previous: expect.any(Number) }],
+      },
     ]);
     expect(announcement()).toBe('1 cell pasted');
   });

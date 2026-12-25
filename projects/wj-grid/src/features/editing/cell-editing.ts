@@ -355,7 +355,8 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     if (outcome !== 'same') {
       const { value } = outcome;
       this.sent = outcome;
-      this.port.emit({ source: 'edit', changes: [{ row, columnId: column.id, value }] });
+      const previous = column.value(row);
+      this.port.emit({ source: 'edit', changes: [{ row, columnId: column.id, value, previous }] });
       this.port.announcer.announceLater(() => this.changeStillToCome(edited, value));
     }
     return null;

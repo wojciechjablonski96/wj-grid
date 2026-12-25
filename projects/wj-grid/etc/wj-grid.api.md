@@ -172,6 +172,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly topRowsPx: WritableSignal<number>;
   protected readonly topUnstuck: Signal<boolean>;
   protected readonly touchPointer: WritableSignal<boolean>;
+  readonly undo: InputSignalWithTransform<boolean, unknown>;
   readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
   readonly widths: ModelSignal<Readonly<Record<string, number>>>;
   // (undocumented)
@@ -300,6 +301,11 @@ export class WjGrid<T = unknown> implements OnInit {
         required: false;
         isSignal: true;
       };
+      undo: {
+        alias: 'undo';
+        required: false;
+        isSignal: true;
+      };
       widths: {
         alias: 'widths';
         required: false;
@@ -390,11 +396,16 @@ export type WjGridAlign = 'start' | 'center' | 'end';
 
 // @public
 export interface WjGridApi<T> {
+  readonly canRedo: Signal<boolean>;
+  readonly canUndo: Signal<boolean>;
+  clearHistory(): void;
   getState(): WjGridState;
   openColumnChooser(): void;
   openColumnFilter(columnId: string): void;
+  redo(): void;
   selectAll(): void;
   setState(state: WjGridState): void;
+  undo(): void;
 }
 
 // @public
@@ -438,6 +449,7 @@ export interface WjGridCardContext<T> {
 export interface WjGridCellChange<T> {
   // (undocumented)
   readonly columnId: string;
+  readonly previous: unknown;
   readonly row: T;
   readonly value: unknown;
 }
@@ -470,7 +482,7 @@ export interface WjGridCellRange<T> {
 // @public
 export interface WjGridCellsChange<T> {
   readonly changes: readonly WjGridCellChange<T>[];
-  readonly source: 'fill' | 'paste' | 'edit';
+  readonly source: 'fill' | 'paste' | 'edit' | 'clear' | 'undo' | 'redo';
 }
 
 // @public
@@ -836,11 +848,14 @@ export interface WjGridTexts {
   readonly cellNotValid: (cell: string, message: string) => string;
   readonly cellsCleared: string;
   readonly cellsCopied: (rows: number, columns: number) => string;
+  readonly cellsEmptied: (emptied: number, refused: number) => string;
   readonly cellsFilled: (filled: number, refused: number) => string;
   // (undocumented)
   readonly cellsNotValid: (count: number) => string;
   readonly cellsPasted: (pasted: number, refused: number) => string;
+  readonly cellsRedone: (redone: number, left: number) => string;
   readonly cellsSelected: (rows: number, columns: number) => string;
+  readonly cellsUndone: (undone: number, left: number) => string;
   readonly chooserCannotHide: string;
   readonly chooserDone: string;
   readonly chooserHiddenByCollapse: string;
@@ -972,6 +987,8 @@ export interface WjGridTexts {
   readonly notANumber: string;
   readonly notCopied: string;
   readonly nothingPasted: string;
+  readonly nothingToRedo: string;
+  readonly nothingToUndo: string;
   readonly notReadable: string;
   readonly notSorted: string;
   readonly pageRange: (first: number, last: number, total: number) => string;

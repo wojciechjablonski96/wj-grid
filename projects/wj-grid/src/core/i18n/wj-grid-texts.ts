@@ -342,6 +342,19 @@ export interface WjGridTexts {
    * with `validate`.
    */
   readonly cellsFilled: (filled: number, refused: number) => string;
+  /** Announced after Delete (#281): cells emptied, and cells `validate` or `parse` would not have empty. */
+  readonly cellsEmptied: (emptied: number, refused: number) => string;
+  /**
+   * Announced after Ctrl+Z (#281): cells that got their value back, and cells left as they are because
+   * they have another value since, or are gone.
+   */
+  readonly cellsUndone: (undone: number, left: number) => string;
+  /** Announced after Ctrl+Y (#281), as `cellsUndone` is. */
+  readonly cellsRedone: (redone: number, left: number) => string;
+  /** Announced after Ctrl+Z with no change to take back. */
+  readonly nothingToUndo: string;
+  /** Announced after Ctrl+Y with no change to do again. */
+  readonly nothingToRedo: string;
   /** Announced after the user copies cells (#277); 1 and 1 for one cell. */
   readonly cellsCopied: (rows: number, columns: number) => string;
   /** Announced after a paste (#277): cells pasted, and cells that could not be. */

@@ -130,8 +130,10 @@ function pasteCell<T>(
   if (!exact && value === undefined) {
     return 'refused';
   }
-  if (isSameValue(value, column.value(row))) {
+  const previous = column.value(row);
+  if (isSameValue(value, previous)) {
     return 'same';
   }
-  return refusalOf(column, value, row) === null ? { row, columnId: column.id, value } : 'refused';
+  const isRefused = refusalOf(column, value, row) !== null;
+  return isRefused ? 'refused' : { row, columnId: column.id, value, previous };
 }

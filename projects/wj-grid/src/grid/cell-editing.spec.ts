@@ -340,7 +340,12 @@ describe('editing a cell (#279): ending', () => {
     await settle();
     await press('{Enter}');
     expect(host.events).toEqual([
-      { source: 'edit', changes: [{ row: expect.any(Object), columnId: 'hours', value: 7.5 }] },
+      {
+        source: 'edit',
+        changes: [
+          { row: expect.any(Object), columnId: 'hours', value: 7.5, previous: expect.any(Number) },
+        ],
+      },
     ]);
     expect(cell(2, HOURS).textContent).toContain('7.50');
     expect(active()).toBe(cell(2, HOURS));

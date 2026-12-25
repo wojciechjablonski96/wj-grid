@@ -1,3 +1,4 @@
+import type { Signal } from '@angular/core';
 import type { WjGridState } from './wj-grid-state';
 
 /**
@@ -36,6 +37,23 @@ export interface WjGridApi<T> {
    * To unselect, write `[]` to `selectedKeys`. Does nothing unless `rowSelection` is `'multiple'`.
    */
   selectAll(): void;
+
+  /**
+   * Takes back the last change the user made in cells, as Ctrl+Z does, or does it again, as Ctrl+Y:
+   * for cards, which have no keys for it, or for the app's own buttons. The grid asks for the
+   * values with `cellsChange`. Nothing happens unless the `undo` input is on, nor while a cell is edited.
+   */
+  undo(): void;
+  /** Does again what was taken back last, as Ctrl+Y does; see `undo()`. */
+  redo(): void;
+  /** Whether there is a change to take back. */
+  readonly canUndo: Signal<boolean>;
+  /** Whether there is a change to do again. */
+  readonly canRedo: Signal<boolean>;
+
+  /** Forgets the changes that could be taken back: when the app saves, refuses a change, or shows
+   * other rows. */
+  clearHistory(): void;
 
   /**
    * The grid's state (#266): every field of `WjGridState`, each the current value of its model,

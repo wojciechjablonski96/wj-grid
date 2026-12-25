@@ -232,6 +232,29 @@ Two functions of a column, with your own words, already translated:
 - In your own `editor` template bind `error()` to `aria-invalid` and `errorId` to `aria-describedby`; the grid draws the line.
 - The look: `--wj-grid-cell-error-color`.
 
+### Undo, redo and Delete
+
+```html
+<wj-grid
+  undo
+  cellSelection
+  [rowId]="rowId"
+  (cellsChange)="write($event)"
+  (apiReady)="api = $event"
+  …
+/>
+<button [attr.aria-disabled]="!api?.canUndo()" (click)="api?.undo()">Undo</button>
+```
+
+- With `undo`, Ctrl+Z takes back the last change made in the cells, and Ctrl+Y or Ctrl+Shift+Z does it again. The grid asks for the values with
+  `cellsChange` (`source: 'undo'` or `'redo'`): the same handler writes them, and your server hears of them too.
+- A cell that has another value since stays as it is, so undo does not overwrite what someone else wrote.
+- `disabled` on a button that has just been pressed takes focus away: use `aria-disabled`, or `disabledInteractive` of Angular Material.
+- Give `rowId`. Call `clearHistory()` when you refuse a change, which undo would else ask for; when you save, if a saved change must stay, and when you show other rows.
+- With `cellSelection`, Delete and Backspace empty the marked cells that are `editable`: `''` for a text, `null` for a number or a date, `parse('')` with
+  `parse`. Checkboxes and options need `parse` for it. Refuse an empty value with `validate`.
+- Each change has `previous`, the value the cell had.
+
 ### A menu on cells and headers
 
 With `cellMenu` a right click, a finger held for half a second, Shift+F10 or the ContextMenu key opens a menu on a

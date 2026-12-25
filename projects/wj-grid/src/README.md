@@ -84,7 +84,7 @@ What `public-api.ts` exports:
   (`core/model/wj-grid-card.ts`).
 - `WjGridDensity` (`grid/wj-grid.ts`): the `density` values. `WjGridClass`
   (`core/model/wj-grid-class.ts`): the `rowClass` / `cellClass` return type and `headerCellClass`.
-- `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`, `openColumnFilter(columnId)`, `selectAll()` (#275), `getState()`,
+- `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`, `openColumnFilter(columnId)`, `selectAll()` (#275), `undo()`, `redo()`, `canUndo`, `canRedo`, `clearHistory()` (#281), `getState()`,
   `setState(state)` (#266).
 - `WjGridState` (`core/model/wj-grid-state.ts`): the eight models as one plain object, each
   field optional (`sort`, `filters`, `quickFilter`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`).
@@ -178,6 +178,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   range, the gesture that marks with the mouse, and the cell under a pointer.
 - `CellEditing`, `WjGridCellEditor` (`features/editing/`, #279): the only writer of the cell that is edited, and its built-in
   controls.
+- `CellHistory` (`features/history/`, #281): undo and redo of cells. `CellClear` (`features/cell-selection/`): Delete.
 - `CellErrors` (`features/validation/`, #280): announces the errors of the cells the user changed.
 - `RowSelection` (`features/selection/row-selection.ts`, #275): the only writer of `selectedKeys` for a
   user action; `isSelected`, `onKey`, `notePress`, `onMouseDown`, `onClick`.
@@ -235,6 +236,7 @@ Internal pure helpers:
 - `core/logic/clipboard-table.ts` (#277): `writeText`, `writeHtml`, `readTable`.
 - `core/logic/parse-text.ts` (#277): `textReader`, how a column takes a pasted text; `isSameText`.
 - `core/logic/cell-editor.ts` (#279): `cellEditor`, what a cell is edited with; `canEdit`.
+- `core/logic/undo-steps.ts`, `core/logic/cell-clear.ts` (#281): the steps of undo, and what emptying cells changes.
 - `core/logic/cell-validation.ts` (#280): `refusalOf`, `errorOf`, `cellName`.
 - `core/logic/cell-paste.ts` (#277): `pasteBlock`.
 - `core/logic/cell-fill.ts` (#276): `fillChanges`, `isEditableAt`, `mayBeEditable`.
@@ -481,6 +483,8 @@ handle the keys inside their own popovers. The specs marked
 | Ctrl/Cmd+Enter (`ResizeMode.onShortcut`)                            | a resizable header, or a group cell spanning a resizable column, no Alt or Shift, not a repeat                          | enters resize mode, announced at once                                                                                                                                                                                                                         | yes                                                                                                 |
 | Enter (`GroupCollapsing`)                                           | a collapsible group cell, no Shift, Ctrl, Cmd or Alt                                                                    | opens or closes the group, keeps focus on it, announces (not on a repeat)                                                                                                                                                                                     | yes                                                                                                 |
 | Enter (`GridSorting`)                                               | a sortable header, no Ctrl, Cmd or Alt                                                                                  | sorts from the active cell (Shift adds a key; not on a repeat)                                                                                                                                                                                                | yes                                                                                                 |
+| Ctrl/Cmd+Z, Y, Shift+Z (`CellHistory`)                              | the `undo` input, in a table, no Alt                                                                                    | asks the app for the values before, or after, the last change (#281; a held key goes on)                                                                                                                                                                      | yes                                                                                                 |
+| Delete, Backspace (`CellClear`)                                     | an editable column that can be emptied among the marked cells, no modifier                                              | asks the app to empty them (#281; not on a repeat)                                                                                                                                                                                                            | yes                                                                                                 |
 | Ctrl/Cmd+D (`CellFill`)                                             | a range of more than one row with an editable column, no Shift or Alt                                                   | asks the app to repeat its first row (#276; not on a repeat)                                                                                                                                                                                                  | yes                                                                                                 |
 | Ctrl/Cmd+V, repeated (`CellClipboard`)                              | `cellSelection` is set, in a table                                                                                      | nothing, and the browser pastes no more (#277)                                                                                                                                                                                                                | yes                                                                                                 |
 | Shift with the keys that move, Ctrl/Cmd+A, Escape (`CellSelection`) | `cellSelection` is set, in a table, no Alt                                                                              | marks cells (#276): at the edge nothing happens; Escape only with a range; on a column of checkboxes, and Ctrl+A with `rowSelection="multiple"`, passed on to `RowSelection`                                                                                  | yes                                                                                                 |

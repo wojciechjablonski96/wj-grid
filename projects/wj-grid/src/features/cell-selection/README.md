@@ -21,6 +21,8 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
 - `RangeDrag` (`range-drag.ts`): marks cells. A press becomes a drag only in another cell.
 - `CellFill` (`cell-fill.ts`): the fill handle and Ctrl+D, asked by `KeyRouter` before `CellSelection`.
   `hasHandle` and `targetEdges` are what a cell shows; `emit` of its port tells the app.
+- `CellClear` (`cell-clear.ts`, #281): Delete and Backspace empty the marked cells, or the active one. What empty is comes from
+  `../../core/logic/cell-clear.ts`.
 - `CellClipboard` (`cell-clipboard.ts`): takes the browser's `copy` and `paste` when the focus is on a data cell and no
   gesture runs. `listen()` starts it on the document, `cellSelection` on; it returns what stops it.
   `copy()` and `paste()` do the same from the grid's menu, through `navigator.clipboard`.

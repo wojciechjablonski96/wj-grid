@@ -26,6 +26,10 @@ export interface KeyRouterDeps {
   readonly sorting: KeyHandler;
   /** Ctrl+D with a range (#276). */
   readonly cellFill: KeyHandler;
+  /** Ctrl+Z and Ctrl+Y (#281). */
+  readonly history: KeyHandler;
+  /** Delete and Backspace (#281). */
+  readonly cellClear: KeyHandler;
   /** A held Ctrl+V (#277). */
   readonly clipboard: KeyHandler;
   /** Shift with the keys that move, Ctrl+A and Escape (#276); it leaves the rows' keys to them. */
@@ -52,7 +56,9 @@ export class KeyRouter {
       deps.resizing,
       deps.collapsing,
       deps.sorting,
+      deps.history,
       deps.cellFill,
+      deps.cellClear,
       deps.clipboard,
       deps.cellSelection,
       deps.selection,

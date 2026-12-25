@@ -18,7 +18,7 @@ describe('fillChanges (#276, D10)', () => {
     const targets = rows(9, 9, 9);
     const { changes } = fillChanges(rows(1, 2), targets, [HOURS]);
     expect(changes.map((change) => change.value)).toEqual([1, 2, 1]);
-    expect(changes[2]).toEqual({ row: targets[2], columnId: 'hours', value: 1 });
+    expect(changes[2]).toEqual({ row: targets[2], columnId: 'hours', value: 1, previous: 9 });
   });
 
   it('leaves out what is the same already, a date of the same time too', () => {

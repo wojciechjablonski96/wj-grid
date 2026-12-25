@@ -73,7 +73,7 @@ export function cellEditor<T>(
 }
 
 /** The control the type of a column stands for; `null` for options and a template. */
-function typedKindOf<T>({ editor, type }: WjGridColumn<T>): TypedKind | null {
+export function typedKindOf<T>({ editor, type }: WjGridColumn<T>): TypedKind | null {
   return typeof editor === 'object' ? null : (editor ?? type ?? 'text');
 }
 
@@ -84,7 +84,7 @@ const LINE_BREAK = /[\r\n]/;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Whether a control has all of the value, so that nothing is lost or changes its type. */
-function isCarriedBy(kind: TypedKind, value: unknown): boolean {
+export function isCarriedBy(kind: TypedKind, value: unknown): boolean {
   if (value === null || value === undefined) {
     return true;
   }
