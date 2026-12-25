@@ -91,7 +91,7 @@ What `public-api.ts` exports:
 - `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
   (`core/model/wj-grid-column.ts`):
   the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
-  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowSelector` (#275), `editable` (#276), `rowHeader`, `hideBelow`,
+  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowSelector` (#275), `editable` (#276), `parse` (#277), `rowHeader`, `hideBelow`,
   `visible`, `hideable`, `sortable`, `compare`, `filterable`, `quickFilter`, `valueKey`, `columnGroup`, `showWhen`, `headerCellClass`,
   `headerDescription`).
 - `WjGridColumnGroup` (`core/model/wj-grid-column-group.ts`): a column group (`id`, `header`,
@@ -174,7 +174,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `GridFiltering`, `FilterDialogState` (`features/filtering/`, #273): the only writer of `filters`
   for a user action, the filters in words, and the dialog; with `WjGridFilterCell`, a cell of the
   filter row; see its README.
-- `CellSelection`, `RangeDrag`, `CellFill`, `PointerCells` (`features/cell-selection/`, #276): the only writer of the marked
+- `CellSelection`, `RangeDrag`, `CellFill`, `CellClipboard` (#277), `PointerCells` (`features/cell-selection/`, #276): the only writer of the marked
   range, the gesture that marks with the mouse, and the cell under a pointer.
 - `RowSelection` (`features/selection/row-selection.ts`, #275): the only writer of `selectedKeys` for a
   user action; `isSelected`, `onKey`, `notePress`, `onMouseDown`, `onClick`.
@@ -229,6 +229,9 @@ Internal pure helpers:
 - `core/logic/selector-column.ts` (#275): `withSelectorColumns`, what the grid reads of a `rowSelector`
   column. Every part of the grid gets the columns after it, the development warnings the input.
 - `core/logic/cell-range.ts` (#276): `rectBetween`, `isOneCell`, `edgesAt`, `dataColumnNear`.
+- `core/logic/clipboard-table.ts` (#277): `writeText`, `writeHtml`, `readTable`.
+- `core/logic/parse-text.ts` (#277): `textReader`, how a column takes a pasted text; `isSameText`.
+- `core/logic/cell-paste.ts` (#277): `pasteBlock`.
 - `core/logic/cell-fill.ts` (#276): `fillChanges`, `isEditableAt`, `mayBeEditable`.
 - `core/logic/row-selection.ts` (#275): `rangeBetween`, `withRange`, `toggleAll`.
 - `core/logic/quick-filter.ts` (#274): `wordsOf`, `searchTexts`, `quickTest`; type
@@ -407,7 +410,8 @@ The grid is in one mode at a time. What a key does in each mode:
   - with `cellSelection` (#276), on a data cell of a table outside a column of checkboxes: Shift with the
     arrows, Home, End, Page Up and Page Down, and Ctrl+Shift+Home and End (Cmd) move the active cell and the
     range with it; Escape ends a range; Ctrl+A marks the page, unless rows are selected with `'multiple'`;
-    Ctrl+D (Cmd+D) repeats the first row of the range where a column is `editable`;
+    Ctrl+D (Cmd+D) repeats the first row of the range where a column is `editable`; Ctrl+C (the browser's `copy`)
+    copies the marked cells or the active one, and Ctrl+V (`paste`) writes on the `editable` ones (#277);
   - with `rowSelection` (#275), on a data row: Space selects it or unselects it, Shift+Space a range,
     Shift+Up and Shift+Down move the active cell and the range with it; Ctrl+A (Cmd+A), on any
     cell, selects every view row, as Space on the header of a `rowSelector` column does;
@@ -465,6 +469,7 @@ handle the keys inside their own popovers. The specs marked
 | Enter (`GroupCollapsing`)                                           | a collapsible group cell, no Shift, Ctrl, Cmd or Alt                                                                    | opens or closes the group, keeps focus on it, announces (not on a repeat)                                                                                                                                                                                     | yes                                                                                                 |
 | Enter (`GridSorting`)                                               | a sortable header, no Ctrl, Cmd or Alt                                                                                  | sorts from the active cell (Shift adds a key; not on a repeat)                                                                                                                                                                                                | yes                                                                                                 |
 | Ctrl/Cmd+D (`CellFill`)                                             | a range of more than one row with an editable column, no Shift or Alt                                                   | asks the app to repeat its first row (#276; not on a repeat)                                                                                                                                                                                                  | yes                                                                                                 |
+| Ctrl/Cmd+V, repeated (`CellClipboard`)                              | `cellSelection` is set, in a table                                                                                      | nothing, and the browser pastes no more (#277)                                                                                                                                                                                                                | yes                                                                                                 |
 | Shift with the keys that move, Ctrl/Cmd+A, Escape (`CellSelection`) | `cellSelection` is set, in a table, no Alt                                                                              | marks cells (#276): at the edge nothing happens; Escape only with a range; on a column of checkboxes, and Ctrl+A with `rowSelection="multiple"`, passed on to `RowSelection`                                                                                  | yes                                                                                                 |
 | Space, Shift+Up/Down, Ctrl/Cmd+A (`RowSelection`)                   | `rowSelection` is set; but for Ctrl+A, a data row is active                                                             | selects (#275; Space and Ctrl+A not on a repeat); at the edge of the page Shift+arrow does nothing                                                                                                                                                            | yes                                                                                                 |
 | Enter or F2 (`GridFocus`)                                           | no modifier                                                                                                             | opens the active cell (from `active`, which may be ahead of DOM focus) and focuses its first widget; a cell without widgets ignores the key                                                                                                                   | only when the cell has widgets                                                                      |

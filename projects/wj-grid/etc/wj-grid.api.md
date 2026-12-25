@@ -439,7 +439,7 @@ export interface WjGridCellRange<T> {
 // @public
 export interface WjGridCellsChange<T> {
   readonly changes: readonly WjGridCellChange<T>[];
-  readonly source: 'fill';
+  readonly source: 'fill' | 'paste';
 }
 
 // @public
@@ -464,6 +464,7 @@ export interface WjGridColumn<T> {
   readonly id: string;
   readonly maxWidth?: number;
   readonly minWidth?: number;
+  readonly parse?: (text: string, row: T) => unknown;
   readonly pinned?: 'start' | 'end';
   readonly quickFilter?: boolean;
   readonly resizable?: boolean;
@@ -755,7 +756,9 @@ export type WjGridTextOperator =
 export interface WjGridTexts {
   readonly allRowsShown: string;
   readonly cellsCleared: string;
+  readonly cellsCopied: (rows: number, columns: number) => string;
   readonly cellsFilled: (count: number) => string;
+  readonly cellsPasted: (pasted: number, refused: number) => string;
   readonly cellsSelected: (rows: number, columns: number) => string;
   readonly chooserCannotHide: string;
   readonly chooserDone: string;

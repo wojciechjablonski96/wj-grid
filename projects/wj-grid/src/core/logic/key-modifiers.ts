@@ -26,9 +26,31 @@ export function hasAnyModifier(event: ModifierFlags): boolean {
   return hasCtrlMetaOrAlt(event) || event.shiftKey;
 }
 
+/** The key of a keyboard event. */
+export interface PressedKey {
+  readonly key: string;
+  readonly code?: string;
+}
+
+/**
+ * Whether the key is a letter of a shortcut. On a keyboard that writes no Latin letters the place
+ * of the key counts, as it does for the browser's own shortcuts.
+ */
+export function isLetterKey({ key, code }: PressedKey, letter: string): boolean {
+  const isOtherScript = key.length === 1 && key > '\u007f';
+  return key.toLowerCase() === letter || (isOtherScript && code === `Key${letter.toUpperCase()}`);
+}
+
 /** Whether the keys are Ctrl+A, or Cmd+A. */
-export function isSelectAll(event: ModifierFlags & { readonly key: string }): boolean {
-  return isCtrlOrMeta(event) && !event.shiftKey && event.key.toLowerCase() === 'a';
+export function isSelectAll(event: ModifierFlags & PressedKey): boolean {
+  return isCtrlOrMeta(event) && !event.shiftKey && isLetterKey(event, 'a');
+}
+
+/** Whether the keys paste: Ctrl+V or Cmd+V, with or without Shift, or Shift+Insert. */
+export function isPaste(event: ModifierFlags & PressedKey): boolean {
+  return isCtrlOrMeta(event)
+    ? !event.altKey && isLetterKey(event, 'v')
+    : event.shiftKey && !event.altKey && event.key === 'Insert';
 }
 
 /** Whether the key is F10 with Shift held, whatever the other modifiers. */

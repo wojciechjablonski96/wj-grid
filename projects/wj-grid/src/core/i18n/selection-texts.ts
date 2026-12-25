@@ -1,6 +1,6 @@
 import type { WjGridTexts } from './wj-grid-texts';
 
-/* The texts of row selection (#275) and of cell selection (#276), spread into the sets of wj-grid-texts.ts. */
+/* The texts of row selection (#275) and of cell selection (#276, #277), spread into the sets of wj-grid-texts.ts. */
 
 const EN_PLURAL = new Intl.PluralRules('en');
 const IT_PLURAL = new Intl.PluralRules('it');
@@ -9,7 +9,14 @@ const IT_NUMBER = new Intl.NumberFormat('it');
 
 type SelectionTexts = Pick<
   WjGridTexts,
-  'rowsSelected' | 'selectRow' | 'selectAllRows' | 'cellsSelected' | 'cellsCleared' | 'cellsFilled'
+  | 'rowsSelected'
+  | 'selectRow'
+  | 'selectAllRows'
+  | 'cellsSelected'
+  | 'cellsCleared'
+  | 'cellsFilled'
+  | 'cellsCopied'
+  | 'cellsPasted'
 >;
 
 function enRowsSelected(count: number, hidden: number): string {
@@ -35,15 +42,33 @@ function itRowsSelected(count: number, hidden: number): string {
 }
 
 function enCellsSelected(rows: number, columns: number): string {
+  return `${enSize(rows, columns)} selected`;
+}
+
+function enCellsCopied(rows: number, columns: number): string {
+  return rows * columns === 1 ? 'Cell copied' : `${enSize(rows, columns)} copied`;
+}
+
+/** "3 rows, 2 columns". */
+function enSize(rows: number, columns: number): string {
   const rowWord = EN_PLURAL.select(rows) === 'one' ? 'row' : 'rows';
   const columnWord = EN_PLURAL.select(columns) === 'one' ? 'column' : 'columns';
-  return `${EN_NUMBER.format(rows)} ${rowWord}, ${EN_NUMBER.format(columns)} ${columnWord} selected`;
+  return `${EN_NUMBER.format(rows)} ${rowWord}, ${EN_NUMBER.format(columns)} ${columnWord}`;
 }
 
 function itCellsSelected(rows: number, columns: number): string {
+  return `Selezione: ${itSize(rows, columns)}`;
+}
+
+function itCellsCopied(rows: number, columns: number): string {
+  return rows * columns === 1 ? 'Cella copiata' : `Copiato: ${itSize(rows, columns)}`;
+}
+
+/** "3 righe, 2 colonne". */
+function itSize(rows: number, columns: number): string {
   const rowWord = IT_PLURAL.select(rows) === 'one' ? 'riga' : 'righe';
   const columnWord = IT_PLURAL.select(columns) === 'one' ? 'colonna' : 'colonne';
-  return `Selezione: ${IT_NUMBER.format(rows)} ${rowWord}, ${IT_NUMBER.format(columns)} ${columnWord}`;
+  return `${IT_NUMBER.format(rows)} ${rowWord}, ${IT_NUMBER.format(columns)} ${columnWord}`;
 }
 
 function enCellsFilled(count: number): string {
@@ -61,6 +86,24 @@ function itCellsFilled(count: number): string {
   return `${IT_NUMBER.format(count)} ${cells}`;
 }
 
+function enCellsPasted(pasted: number, refused: number): string {
+  if (pasted === 0) {
+    return 'Nothing pasted';
+  }
+  const cells = EN_PLURAL.select(pasted) === 'one' ? 'cell' : 'cells';
+  const text = `${EN_NUMBER.format(pasted)} ${cells} pasted`;
+  return refused > 0 ? `${text}, ${EN_NUMBER.format(refused)} not` : text;
+}
+
+function itCellsPasted(pasted: number, refused: number): string {
+  if (pasted === 0) {
+    return 'Niente incollato';
+  }
+  const cells = IT_PLURAL.select(pasted) === 'one' ? 'cella incollata' : 'celle incollate';
+  const text = `${IT_NUMBER.format(pasted)} ${cells}`;
+  return refused > 0 ? `${text}, ${IT_NUMBER.format(refused)} no` : text;
+}
+
 export const EN_SELECTION_TEXTS: SelectionTexts = {
   rowsSelected: enRowsSelected,
   selectRow: (name) => (name === '' ? 'Select row' : `Select ${name}`),
@@ -68,6 +111,8 @@ export const EN_SELECTION_TEXTS: SelectionTexts = {
   cellsSelected: enCellsSelected,
   cellsCleared: 'Selection cleared',
   cellsFilled: enCellsFilled,
+  cellsCopied: enCellsCopied,
+  cellsPasted: enCellsPasted,
 };
 
 export const IT_SELECTION_TEXTS: SelectionTexts = {
@@ -77,4 +122,6 @@ export const IT_SELECTION_TEXTS: SelectionTexts = {
   cellsSelected: itCellsSelected,
   cellsCleared: 'Selezione annullata',
   cellsFilled: itCellsFilled,
+  cellsCopied: itCellsCopied,
+  cellsPasted: itCellsPasted,
 };

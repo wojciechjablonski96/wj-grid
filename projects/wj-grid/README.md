@@ -162,6 +162,22 @@ drag of the mouse, Shift+click, or Ctrl+A for the page. Escape ends it. `cellRan
   { id: 'hours', header: 'Hours', field: 'hours', type: 'number', editable: (row) => !row.approved }
   ```
 
+- **Copying.** Ctrl+C copies the marked cells, or the active one, as text and as a table for spreadsheets:
+  the text the column's `format` gives. Give a `format` to a column with a `cell` template that shows
+  something else. Plain text that starts with `=` is a formula for a program that reads no HTML.
+- **Pasting.** Ctrl+V writes cells from a spreadsheet, or from the grid, on the `editable` cells: `cellsChange`
+  comes with `source: 'paste'`. One cell pasted on a range fills it. A text is taken as it is where the cell
+  holds a text or nothing, a boolean is read by its words (yes, no, `true`, `false`), a number is read as
+  the grid's locale writes it; a date, and a column with `format`, need a `parse`:
+
+  ```ts
+  { id: 'day', header: 'Day', field: 'day', type: 'date', editable: true, parse: (text) => parseDay(text) }
+  ```
+
+  Return `undefined` for a text you cannot read. Cells pasted in the column they were copied from keep their
+  exact value. From a spreadsheet in another language "1,234" may mean another number, and one that shows
+  fewer decimals than the grid gives back rounded numbers: neither can be told from what the user meant.
+
 - The look: `--wj-grid-cell-range-background`, and `--wj-grid-cell-range-border-color` for the line around it.
 
 ### Search and a filter of your own

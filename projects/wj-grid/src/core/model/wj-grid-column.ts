@@ -196,13 +196,21 @@ export interface WjGridColumn<T> {
   readonly rowSelector?: boolean;
   /**
    * The user may change the cells of this column, or those the function says. The grid changes no
-   * row: it emits `cellsChange`, and the app writes. Today a user changes cells only by filling
-   * them, in a grid with `cellSelection`. Give the grid `rowId`: with new row objects and no
+   * row: it emits `cellsChange`, and the app writes. Today a user changes cells by filling them
+   * and by pasting (see `parse`), in a grid with `cellSelection`. Give the grid `rowId`: with new row objects and no
    * `rowId` the marked cells are lost after each change. Needs `field` or `value`. With a mouse
    * the bottom end corner of the marked cells holds the fill handle, 1.5 rem wide: keep widgets of a
    * `cell` template away from there. Off by default.
    */
   readonly editable?: boolean | ((row: T) => boolean);
+  /**
+   * The value for a text the user pasted in a cell of `row`; `undefined` when it cannot be read, and
+   * the cell then stays as it is: do not throw, or nothing is pasted. An empty text comes as `''`. Without it a text is taken as it is
+   * (line breaks as `\n`) where the cell holds a text or nothing, a number is read as the grid's locale writes it, and a
+   * boolean by its words; a date, and any column with `format`, need it. It is not called for the
+   * text the cell shows already, nor for cells copied in the same column, which keep their value.
+   */
+  readonly parse?: (text: string, row: T) => unknown;
   /** Announces this column's cell as the row's header. Off by default. */
   readonly rowHeader?: boolean;
   /**

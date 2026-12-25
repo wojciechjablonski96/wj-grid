@@ -9,8 +9,11 @@ export interface WjGridCellChange<T> {
 
 /** What one action of the user changes (#276); the app applies it to its rows. */
 export interface WjGridCellsChange<T> {
-  /** `fill`: values repeated over the rows below, with the handle or Ctrl+D. */
-  readonly source: 'fill';
+  /**
+   * `fill`: values repeated over the rows below, with the handle or Ctrl+D; `paste`: from the
+   * clipboard (#277).
+   */
+  readonly source: 'fill' | 'paste';
   /** At least one; cells the user may not change, or that have the value already, are left out. */
   readonly changes: readonly WjGridCellChange<T>[];
 }

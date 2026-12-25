@@ -2,8 +2,8 @@
 
 ## Overview
 
-The rectangle of cells the user marks, by keyboard and mouse, and repeats over the rows below (#276, design in
-`docs/designs/wj-grid-276-cell-selection.md`).
+The rectangle of cells the user marks, by keyboard and mouse, repeats over the rows below (#276) and
+copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`, `docs/designs/wj-grid-277-clipboard.md`.
 
 ## Interface
 
@@ -19,6 +19,8 @@ The rectangle of cells the user marks, by keyboard and mouse, and repeats over t
 - `RangeDrag` (`range-drag.ts`): marks cells. A press becomes a drag only in another cell.
 - `CellFill` (`cell-fill.ts`): the fill handle and Ctrl+D, asked by `KeyRouter` before `CellSelection`.
   `hasHandle`, `targetEdges` and `isReadonly` are what a cell shows; `emit` of its port tells the app.
+- `CellClipboard` (`cell-clipboard.ts`): takes the browser's `copy` and `paste` when the focus is on a data cell and no
+  gesture runs. `listen()` starts it on the document, `cellSelection` on; it returns what stops it.
 - `PointerCells` (`pointer-cells.ts`): the data cell nearest a point, and the scroll at the edges.
 
 ## Invariants
@@ -30,7 +32,9 @@ The rectangle of cells the user marks, by keyboard and mouse, and repeats over t
 - While `isPreviewing()` the app gets no event and nothing is announced.
 - The place under a pointer comes from row offsets and column widths: right after a scroll the DOM still
   has the old cells.
-- A fill writes no row, and a drag of it that is interrupted, by a lost pointer too, fills nothing.
+- A fill or a paste writes no row: the app does. A drag of the fill handle that is interrupted, by a lost
+  pointer too, fills nothing.
+- Text marked inside the active cell is the browser's to copy, unless there is a range.
 - Without `cellSelection` nothing here reads the rows, the columns or the active cell.
 
 ## Side Effects
@@ -38,9 +42,12 @@ The rectangle of cells the user marks, by keyboard and mouse, and repeats over t
 - Moves the active cell, and focus with it; announces the size of the range after a pause.
 - Cancels the `mousedown` of a Shift+press and of a secondary press in the range; a drag drops the
   marked text, captures the pointer on the host, scrolls the grid and swallows its click.
+- Cancels a `copy` or `paste` it takes and announces it. The values of the last copy are kept, for an exact
+  paste in the same column.
+- Cancels the repeats of a held Ctrl+V.
 - No tooltip opens while a range is marked.
 
 ## Verification
 
-- `../../core/logic/{cell-range,cell-fill}.spec.ts` and the DOM specs `../../grid/{cell-selection,cell-fill}.spec.ts`
+- `../../core/logic/{cell-range,cell-fill,cell-paste,clipboard-table,parse-text}.spec.ts` and the DOM specs `../../grid/{cell-selection,cell-fill,cell-clipboard}.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/cell-*.spec.ts'`

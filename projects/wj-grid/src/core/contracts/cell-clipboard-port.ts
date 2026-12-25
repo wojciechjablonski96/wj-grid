@@ -1,0 +1,31 @@
+import type { Signal } from '@angular/core';
+import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { CellPlace, CellRect } from '../logic/cell-range';
+import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
+import type { GridAnnouncer } from '../services/grid-announcer';
+import type { ColumnReads } from './column-commands';
+import type { FocusCommands } from './focus-commands';
+import type { GestureCommands } from './gesture-commands';
+
+/** What `CellClipboard` reads of the grid and calls on other owners (ADR-0007). */
+export interface CellClipboardPort<T> {
+  readonly host: HTMLElement;
+  readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
+  readonly announcer: Pick<GridAnnouncer, 'announce'>;
+  readonly focus: Pick<FocusCommands, 'focusTarget'>;
+  readonly gestures: Pick<GestureCommands, 'busy'>;
+  readonly columnModel: Pick<ColumnReads<T>, 'resolved'>;
+  readonly selection: {
+    /** The marked rectangle, else the active cell; `null` when that is no data cell. */
+    readonly source: Signal<CellRect | null>;
+    hasRange(): boolean;
+    /** Marks a range without a text. */
+    select(anchor: CellPlace, end: CellPlace): void;
+  };
+  /** The rows of the page, in display order. */
+  readonly items: Signal<readonly T[]>;
+  /** Cells can be marked: `cellSelection` is on, in a table. */
+  readonly isOn: Signal<boolean>;
+  /** Tells the app what to change. */
+  emit(change: WjGridCellsChange<T>): void;
+}

@@ -313,6 +313,10 @@ export interface WjGridTexts {
   readonly cellsCleared: string;
   /** Announced after a fill (#276): how many cells the app was asked to change, 0 for none. */
   readonly cellsFilled: (count: number) => string;
+  /** Announced after the user copies cells (#277); 1 and 1 for one cell. */
+  readonly cellsCopied: (rows: number, columns: number) => string;
+  /** Announced after a paste (#277): cells pasted, and cells that could not be. */
+  readonly cellsPasted: (pasted: number, refused: number) => string;
   /** The checkbox of a row (#275); `name` is the text of its row header, `''` without one. */
   readonly selectRow: (name: string) => string;
   /** The checkbox in the header, for every row that passes the filters. */

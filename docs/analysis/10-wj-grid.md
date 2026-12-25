@@ -175,7 +175,7 @@ Everything about the shape of the columns.
 
 - Value pipeline: a column gives a key for object values (`valueKey`, for the set filter, grouping
   and distinct values); done (#272). `parse(text, row)`, from what the user types or pastes to a
-  value, comes with its first caller, paste (#277).
+  value, came with its first caller, paste (#277).
 - Per-column filters by type: text (contains, starts, ends, equals, not), number and date
   (comparisons, range), boolean, set of values (with search and counts). Revisit #307 (registry)
   if a filter must be found by name. The rules and the `filters` model are done (#272, design in
@@ -198,7 +198,8 @@ Everything about the shape of the columns.
 - Cell and range selection with the keyboard and the pointer (#276,
   `docs/designs/wj-grid-276-cell-selection.md`); fill handle and Ctrl+D, which bring the column's
   `editable` and the event of changes forward from phase 6.
-- Copy cells and ranges to the clipboard (tab separated and HTML); paste into editable cells.
+- Copy cells and ranges to the clipboard (tab separated and HTML); paste into editable cells (#277,
+  `docs/designs/wj-grid-277-clipboard.md`).
 - Context menu on cells, rows and headers, with app-supplied items.
 
 ### Phase 6: editing

@@ -4,7 +4,7 @@ import type { CellPage } from '../../core/contracts/cell-selection-port';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
 import { fillChanges, isEditableAt, mayBeEditable } from '../../core/logic/cell-fill';
 import { type CellPlace, type CellRect, edgesAt, isSameRect } from '../../core/logic/cell-range';
-import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
+import { isCtrlOrMeta, isLetterKey } from '../../core/logic/key-modifiers';
 import { rowOf } from '../../core/logic/row-sections';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { CellDrag } from './cell-drag';
@@ -180,5 +180,5 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
 }
 
 function isFillKey(event: KeyboardEvent): boolean {
-  return isCtrlOrMeta(event) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'd';
+  return isCtrlOrMeta(event) && !event.shiftKey && !event.altKey && isLetterKey(event, 'd');
 }

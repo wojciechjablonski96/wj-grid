@@ -50,6 +50,7 @@ import { CellSelection } from '../features/cell-selection/cell-selection';
 import type { CellDragPort } from '../core/contracts/range-drag-port';
 import { isOnFillHandle } from '../core/logic/grid-widgets';
 import type { WjGridCellsChange } from '../core/model/wj-grid-cells-change';
+import { CellClipboard } from '../features/cell-selection/cell-clipboard';
 import { CellFill } from '../features/cell-selection/cell-fill';
 import { PointerCells } from '../features/cell-selection/pointer-cells';
 import { RangeDrag } from '../features/cell-selection/range-drag';
@@ -393,7 +394,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * Emits what the user wants changed in the `editable` cells, once per action: Ctrl+D or the handle of
-   * the marked cells repeats their values over the rows below. The grid changes no row: write the
+   * the marked cells repeats their values over the rows below, Ctrl+V pastes on them. The grid changes no row: write the
    * values to your rows and pass them back. It has announced the change by then, so tell the user
    * when you refuse it.
    */
@@ -1145,6 +1146,19 @@ export class WjGrid<T = unknown> implements OnInit {
     items: this.rowModel.items,
     emit: (change) => this.cellsChange.emit(change),
   });
+  /** Copies the marked cells, and pastes on them (#277). */
+  private readonly clipboard = new CellClipboard<T>({
+    host: this.host,
+    intl: this.intl,
+    announcer: this.announcer,
+    focus: this.focus,
+    gestures: this.gestures,
+    columnModel: this.columnModel,
+    selection: this.marking,
+    items: this.rowModel.items,
+    isOn: this.marksCells,
+    emit: (change) => this.cellsChange.emit(change),
+  });
   private readonly router = new KeyRouter({
     ownFocusTarget: (target) => this.ownFocusTarget(target),
     gestures: this.gestures,
@@ -1154,6 +1168,7 @@ export class WjGrid<T = unknown> implements OnInit {
     collapsing: this.collapsing,
     sorting: this.sorting,
     cellFill: this.fill,
+    clipboard: this.clipboard,
     cellSelection: this.marking,
     selection: this.selection,
   });
@@ -1297,6 +1312,13 @@ export class WjGrid<T = unknown> implements OnInit {
     effect(() => {
       this.marking.isStale();
       untracked(() => this.marking.dropStale());
+    });
+
+    // Copying and pasting are the grid's only while cells can be marked (#277).
+    effect((onCleanup) => {
+      if (this.marksCells()) {
+        onCleanup(this.clipboard.listen());
+      }
     });
 
     // The app hears of the marked cells once per change, and not while a drag goes on.
