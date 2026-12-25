@@ -311,6 +311,8 @@ export interface WjGridTexts {
   readonly cellsSelected: (rows: number, columns: number) => string;
   /** Announced when Escape ends the range. */
   readonly cellsCleared: string;
+  /** Announced after a fill (#276): how many cells the app was asked to change, 0 for none. */
+  readonly cellsFilled: (count: number) => string;
   /** The checkbox of a row (#275); `name` is the text of its row header, `''` without one. */
   readonly selectRow: (name: string) => string;
   /** The checkbox in the header, for every row that passes the filters. */

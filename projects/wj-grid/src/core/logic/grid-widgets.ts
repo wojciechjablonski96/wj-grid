@@ -61,6 +61,15 @@ export function reparkWidgets(cell: HTMLElement): void {
 /** The part of a cell or a card that selects rows, with its checkbox (#275, D6). */
 const SELECTOR = '[data-wj-grid-select]';
 
+/**
+ * Whether an event target is the handle that fills the cells of `grid` (#276, D10), not of a grid
+ * inside one of its cells. The handle is no widget either.
+ */
+export function isOnFillHandle(target: EventTarget | null, grid: HTMLElement): boolean {
+  const handle = target instanceof Element ? target.closest('[data-wj-grid-fill]') : null;
+  return handle !== null && handle.closest('wj-grid') === grid;
+}
+
 /** Whether an event target is on a checkbox that selects rows, which is no widget of its cell. */
 export function isOnSelector(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(SELECTOR) !== null;

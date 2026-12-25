@@ -21,6 +21,7 @@ import {
   settle,
   useGrid,
 } from './testing/grid-dom';
+import { MOUSE, middle, mouseDown, moveTo, release } from './testing/mouse';
 import { type Person, people } from './testing/people';
 
 /* Marking cells by keyboard and mouse (#276). Row 1 is the header, so P0 is row 2. */
@@ -126,36 +127,6 @@ function grid(): {
 
 function gridHost(): HTMLElement {
   return gridElement().closest('wj-grid')!;
-}
-
-function middle(element: Element): { clientX: number; clientY: number } {
-  const box = element.getBoundingClientRect();
-  return { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
-}
-
-const MOUSE = { pointerId: 1, pointerType: 'mouse', isPrimary: true, bubbles: true };
-
-/** A press as the browser sends it: the pointer event, the mouse event, then focus. */
-function mouseDown(target: HTMLElement, init: PointerEventInit = {}): MouseEvent {
-  const at = { ...MOUSE, ...middle(target), button: 0, buttons: 1, ...init };
-  pointerOn(target, 'pointerdown', at);
-  const down = new MouseEvent('mousedown', { ...at, cancelable: true });
-  target.dispatchEvent(down);
-  if (!down.defaultPrevented) {
-    target.focus({ preventScroll: true });
-  }
-  return down;
-}
-
-async function moveTo(point: { clientX: number; clientY: number }, buttons = 1): Promise<void> {
-  pointerOn(document.body, 'pointermove', { ...MOUSE, ...point, buttons });
-  await frames(2);
-  await settle();
-}
-
-async function release(): Promise<void> {
-  pointerOn(document.body, 'pointerup', { ...MOUSE, buttons: 0 });
-  await settle();
 }
 
 describe('cell selection by keyboard (#276, D3)', () => {

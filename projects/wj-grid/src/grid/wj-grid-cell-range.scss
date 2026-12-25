@@ -43,6 +43,69 @@
     inset: 0.125rem;
   }
 
+  // The rows a fill would change: a dashed line, whatever the edges the cell is on.
+  .cell[data-wj-grid-fill-target]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 0 dashed tokens.$cell-range-border-color;
+    pointer-events: none;
+
+    @include a11y.forced-colors {
+      border-color: Highlight;
+    }
+  }
+
+  .cell[data-wj-grid-fill-target]:not(.stuck),
+  .cell:has(> .fill-handle):not(.stuck) {
+    position: relative;
+
+    // The handle is above the content, and with it below the pinned cells.
+    isolation: isolate;
+  }
+
+  .cell[data-wj-grid-fill-target~='bottom']::after {
+    border-block-end-width: 2px;
+  }
+
+  .cell[data-wj-grid-fill-target~='start']::after {
+    border-inline-start-width: 2px;
+  }
+
+  .cell[data-wj-grid-fill-target~='end']::after {
+    border-inline-end-width: 2px;
+  }
+
+  // The handle: a square in the corner, in a larger target (WCAG 2.5.8) that stays in its cell.
+  .fill-handle {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    z-index: 1;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    cursor: crosshair;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-end: 0;
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      background: tokens.$cell-range-border-color;
+
+      @include a11y.forced-colors {
+        background: Highlight;
+      }
+    }
+  }
+
+  // The active cell alone shows it only with the focus: a grid nobody used yet has none.
+  .cell:not([data-wj-grid-range], :focus-within) > .fill-handle {
+    display: none;
+  }
+
   // A drag over cells marks them, not their text.
   :host(.wj-grid-marking) {
     user-select: none;

@@ -1,0 +1,35 @@
+import type { Signal } from '@angular/core';
+import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { CellPlace, CellRect } from '../logic/cell-range';
+import type { RowCounts } from '../logic/row-sections';
+import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
+import type { GridAnnouncer } from '../services/grid-announcer';
+import type { CellPage } from './cell-selection-port';
+import type { ColumnReads } from './column-commands';
+import type { FocusCommands } from './focus-commands';
+import type { CellDragPort } from './range-drag-port';
+
+/** What `CellFill` reads of the grid and calls on other owners (ADR-0007). */
+export interface CellFillPort<T> extends CellDragPort {
+  readonly intl: Pick<WjGridIntl, 'texts'>;
+  readonly announcer: Pick<GridAnnouncer, 'announce'>;
+  readonly focus: Pick<FocusCommands, 'focusTarget' | 'holds'>;
+  readonly columnModel: Pick<ColumnReads<T>, 'resolved'>;
+  readonly selection: {
+    /** Another object once a place may mean another cell. */
+    readonly page: Signal<CellPage>;
+    /** The marked rectangle, else the active cell; `null` when that is no data cell. */
+    readonly source: Signal<CellRect | null>;
+    /** Marks a range without a text. */
+    select(anchor: CellPlace, end: CellPlace): void;
+  };
+  /** Cells can be marked: `cellSelection` is on, in a table. */
+  readonly isOn: Signal<boolean>;
+  /** The last pointer was a finger or a pen, whose drag scrolls: there is no handle. */
+  readonly dragScrolls: Signal<boolean>;
+  readonly counts: Signal<RowCounts>;
+  /** The rows of the page, in display order. */
+  readonly items: Signal<readonly T[]>;
+  /** Tells the app what to change. */
+  emit(change: WjGridCellsChange<T>): void;
+}

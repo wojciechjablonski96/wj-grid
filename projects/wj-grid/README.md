@@ -154,6 +154,14 @@ drag of the mouse, Shift+click, or Ctrl+A for the page. Escape ends it. `cellRan
 - The range ends when the active cell moves without Shift, and with a sort, a filter, another page or other columns.
 - It is for tables: cards and pinned rows have none. With `rowSelection` too, Space still selects the row, and the keys
   on the checkboxes are the rows'; `selectOnClick` does nothing then.
+- **Filling.** With `editable` on a column, Ctrl+D repeats the first marked row over the others, and a drag of the
+  handle in the corner repeats the marked rows below. The grid changes no row: `cellsChange` has one event
+  per action with the `changes` (`row`, `columnId`, `value`), and you write them:
+
+  ```ts
+  { id: 'hours', header: 'Hours', field: 'hours', type: 'number', editable: (row) => !row.approved }
+  ```
+
 - The look: `--wj-grid-cell-range-background`, and `--wj-grid-cell-range-border-color` for the line around it.
 
 ### Search and a filter of your own

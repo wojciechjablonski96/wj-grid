@@ -48,6 +48,7 @@ export class WjGrid<T = unknown> implements OnInit {
     ((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined
   >;
   readonly cellRangeChange: OutputEmitterRef<WjGridCellRange<T> | null>;
+  readonly cellsChange: OutputEmitterRef<WjGridCellsChange<T>>;
   readonly cellSelection: InputSignalWithTransform<boolean, unknown>;
   // (undocumented)
   protected readonly cellTooltip: CellTooltip<T>;
@@ -74,6 +75,7 @@ export class WjGrid<T = unknown> implements OnInit {
   // (undocumented)
   protected readonly drag: ColumnDrag<T>;
   readonly error: InputSignalWithTransform<boolean, unknown>;
+  protected readonly fill: CellFill<T>;
   // (undocumented)
   protected readonly filterDialog: FilterDialogState<T>;
   readonly filteredRowCount: Signal<number>;
@@ -346,6 +348,7 @@ export class WjGrid<T = unknown> implements OnInit {
       quickFilter: 'quickFilterChange';
       selectedKeys: 'selectedKeysChange';
       cellRangeChange: 'cellRangeChange';
+      cellsChange: 'cellsChange';
       widths: 'widthsChange';
       order: 'orderChange';
       visibility: 'visibilityChange';
@@ -413,6 +416,14 @@ export interface WjGridCardContext<T> {
 }
 
 // @public
+export interface WjGridCellChange<T> {
+  // (undocumented)
+  readonly columnId: string;
+  readonly row: T;
+  readonly value: unknown;
+}
+
+// @public
 export interface WjGridCellContext<T> {
   readonly $implicit: unknown;
   readonly column: WjGridColumn<T>;
@@ -426,6 +437,12 @@ export interface WjGridCellRange<T> {
 }
 
 // @public
+export interface WjGridCellsChange<T> {
+  readonly changes: readonly WjGridCellChange<T>[];
+  readonly source: 'fill';
+}
+
+// @public
 export type WjGridClass = string | string[] | null | undefined;
 
 // @public
@@ -434,6 +451,7 @@ export interface WjGridColumn<T> {
   readonly cell?: TemplateRef<WjGridCellContext<T>>;
   readonly columnGroup?: string;
   readonly compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
+  readonly editable?: boolean | ((row: T) => boolean);
   readonly field?: keyof T & string;
   readonly filterable?: boolean;
   readonly flex?: number;
@@ -737,6 +755,7 @@ export type WjGridTextOperator =
 export interface WjGridTexts {
   readonly allRowsShown: string;
   readonly cellsCleared: string;
+  readonly cellsFilled: (count: number) => string;
   readonly cellsSelected: (rows: number, columns: number) => string;
   readonly chooserCannotHide: string;
   readonly chooserDone: string;

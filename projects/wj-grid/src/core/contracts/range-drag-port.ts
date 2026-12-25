@@ -11,12 +11,16 @@ export interface PointerCellCommands {
   scrollAtEdge(x: number, y: number, anchor: CellPlace, elapsedMs: number): void;
 }
 
-/** What `RangeDrag` reads of the grid and calls on other owners (ADR-0007). */
-export interface RangeDragPort {
+/** What every drag of the mouse over cells reads and calls (`CellDrag`). */
+export interface CellDragPort {
   readonly host: HTMLElement;
-  readonly selection: CellRangeCommands;
   readonly cells: PointerCellCommands;
   readonly gestures: Pick<GestureCommands, 'busy'>;
   readonly gate: { swallowNext(): void };
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
+}
+
+/** What `RangeDrag` reads of the grid and calls on other owners (ADR-0007). */
+export interface RangeDragPort extends CellDragPort {
+  readonly selection: CellRangeCommands;
 }

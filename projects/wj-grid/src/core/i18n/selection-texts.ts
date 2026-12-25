@@ -9,7 +9,7 @@ const IT_NUMBER = new Intl.NumberFormat('it');
 
 type SelectionTexts = Pick<
   WjGridTexts,
-  'rowsSelected' | 'selectRow' | 'selectAllRows' | 'cellsSelected' | 'cellsCleared'
+  'rowsSelected' | 'selectRow' | 'selectAllRows' | 'cellsSelected' | 'cellsCleared' | 'cellsFilled'
 >;
 
 function enRowsSelected(count: number, hidden: number): string {
@@ -46,12 +46,28 @@ function itCellsSelected(rows: number, columns: number): string {
   return `Selezione: ${IT_NUMBER.format(rows)} ${rowWord}, ${IT_NUMBER.format(columns)} ${columnWord}`;
 }
 
+function enCellsFilled(count: number): string {
+  if (count === 0) {
+    return 'Nothing to fill';
+  }
+  return `${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'cell' : 'cells'} filled`;
+}
+
+function itCellsFilled(count: number): string {
+  if (count === 0) {
+    return 'Niente da riempire';
+  }
+  const cells = IT_PLURAL.select(count) === 'one' ? 'cella riempita' : 'celle riempite';
+  return `${IT_NUMBER.format(count)} ${cells}`;
+}
+
 export const EN_SELECTION_TEXTS: SelectionTexts = {
   rowsSelected: enRowsSelected,
   selectRow: (name) => (name === '' ? 'Select row' : `Select ${name}`),
   selectAllRows: 'Select all rows',
   cellsSelected: enCellsSelected,
   cellsCleared: 'Selection cleared',
+  cellsFilled: enCellsFilled,
 };
 
 export const IT_SELECTION_TEXTS: SelectionTexts = {
@@ -60,4 +76,5 @@ export const IT_SELECTION_TEXTS: SelectionTexts = {
   selectAllRows: 'Seleziona tutte le righe',
   cellsSelected: itCellsSelected,
   cellsCleared: 'Selezione annullata',
+  cellsFilled: itCellsFilled,
 };

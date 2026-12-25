@@ -2,7 +2,7 @@
 
 ## Overview
 
-The rectangle of cells the user marks, by keyboard and mouse (#276, design in
+The rectangle of cells the user marks, by keyboard and mouse, and repeats over the rows below (#276, design in
 `docs/designs/wj-grid-276-cell-selection.md`).
 
 ## Interface
@@ -14,7 +14,11 @@ The rectangle of cells the user marks, by keyboard and mouse (#276, design in
   - `onMouseDown(event, cell)`: Shift+press marks, a plain press ends the range, one for the menu keeps it.
   - `dropStale()`: run by an effect of the grid when `isStale()`.
   - `CellRangeCommands`: `preview`, `commit` and `restore`, for a drag.
-- `RangeDrag` (`range-drag.ts`): a `GestureOwner`. A press becomes a drag only in another cell.
+- `CellDrag` (`cell-drag.ts`): what the two drags share: the press followed on the document, the
+  threshold, the capture, the frame loop. A `GestureOwner`.
+- `RangeDrag` (`range-drag.ts`): marks cells. A press becomes a drag only in another cell.
+- `CellFill` (`cell-fill.ts`): the fill handle and Ctrl+D, asked by `KeyRouter` before `CellSelection`.
+  `hasHandle`, `targetEdges` and `isReadonly` are what a cell shows; `emit` of its port tells the app.
 - `PointerCells` (`pointer-cells.ts`): the data cell nearest a point, and the scroll at the edges.
 
 ## Invariants
@@ -26,7 +30,8 @@ The rectangle of cells the user marks, by keyboard and mouse (#276, design in
 - While `isPreviewing()` the app gets no event and nothing is announced.
 - The place under a pointer comes from row offsets and column widths: right after a scroll the DOM still
   has the old cells.
-- Without a range nothing here reads the rows, the columns or the active cell.
+- A fill writes no row, and a drag of it that is interrupted, by a lost pointer too, fills nothing.
+- Without `cellSelection` nothing here reads the rows, the columns or the active cell.
 
 ## Side Effects
 
@@ -37,5 +42,5 @@ The rectangle of cells the user marks, by keyboard and mouse (#276, design in
 
 ## Verification
 
-- `../../core/logic/cell-range.spec.ts` and the DOM spec `../../grid/cell-selection.spec.ts`
+- `../../core/logic/{cell-range,cell-fill}.spec.ts` and the DOM specs `../../grid/{cell-selection,cell-fill}.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/cell-*.spec.ts'`

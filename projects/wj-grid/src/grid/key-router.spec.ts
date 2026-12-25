@@ -20,7 +20,7 @@ function setUp(
   options: {
     outcomes?: Partial<
       Record<
-        'menu' | 'resizing' | 'collapsing' | 'sorting' | 'cells' | 'selection' | 'focus',
+        'menu' | 'resizing' | 'collapsing' | 'sorting' | 'fill' | 'cells' | 'selection' | 'focus',
         KeyOutcome
       >
     >;
@@ -63,6 +63,7 @@ function setUp(
     resizing: handler('resizing', calls, options.outcomes?.resizing),
     collapsing: handler('collapsing', calls, options.outcomes?.collapsing),
     sorting: handler('sorting', calls, options.outcomes?.sorting),
+    cellFill: handler('fill', calls, options.outcomes?.fill),
     cellSelection: handler('cells', calls, options.outcomes?.cells),
     selection: handler('selection', calls, options.outcomes?.selection),
   });
@@ -153,6 +154,7 @@ describe('KeyRouter', () => {
       'resizing',
       'collapsing',
       'sorting',
+      'fill',
       'cells',
       'selection',
       'focus',

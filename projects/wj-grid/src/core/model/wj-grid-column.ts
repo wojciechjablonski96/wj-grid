@@ -194,6 +194,15 @@ export interface WjGridColumn<T> {
    * checkbox takes its text ("Select Ada Rossi").
    */
   readonly rowSelector?: boolean;
+  /**
+   * The user may change the cells of this column, or those the function says. The grid changes no
+   * row: it emits `cellsChange`, and the app writes. Today a user changes cells only by filling
+   * them, in a grid with `cellSelection`. Give the grid `rowId`: with new row objects and no
+   * `rowId` the marked cells are lost after each change. Needs `field` or `value`. With a mouse
+   * the bottom end corner of the marked cells holds the fill handle, 1.5 rem wide: keep widgets of a
+   * `cell` template away from there. Off by default.
+   */
+  readonly editable?: boolean | ((row: T) => boolean);
   /** Announces this column's cell as the row's header. Off by default. */
   readonly rowHeader?: boolean;
   /**

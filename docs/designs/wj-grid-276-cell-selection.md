@@ -154,9 +154,11 @@ below: the grid works out which cell gets which value, and the app writes them.
     one row and an editable column: else it stays the browser's. A held key fills once. The range stays as it is.
   - **Handle:** a square of 0.5 rem inside the bottom end corner of the range, or of the active cell, with a
     target of 1.5 rem. The cell draws it, so nothing is clipped or covers a neighbour, and it goes with the
-    cell when that is not drawn. It is there for the mouse (not after a touch), when a column of the range is editable:
+    cell when that is not drawn. It is there for the mouse (not after a touch or a pen), when a column of the range is editable:
     any `editable` but `false` counts, the function is asked per row when filling. It is hidden from screen
     readers and no widget.
+  - For the active cell alone it shows only while the cell has the focus, and never on the last row, below which
+    there is nothing.
   - A press on it does not end the range, and focuses the active cell without scrolling if the grid had no focus, or
     Escape would not reach it. Dragging it down shows the target rows with a dashed line and scrolls
     as D4. Row `i` of the target gets row `i mod n` of the `n` source rows. The release fills. A

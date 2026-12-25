@@ -25,6 +25,19 @@ export function rectBetween(anchor: CellPlace, end: CellPlace): CellRect {
   };
 }
 
+export function isSamePlace(a: CellPlace, b: CellPlace): boolean {
+  return a.row === b.row && a.column === b.column;
+}
+
+export function isSameRect(a: CellRect, b: CellRect): boolean {
+  return (
+    a.firstRow === b.firstRow &&
+    a.lastRow === b.lastRow &&
+    a.firstColumn === b.firstColumn &&
+    a.lastColumn === b.lastColumn
+  );
+}
+
 /** One cell is no range: the active cell stands for itself (D2). */
 export function isOneCell(rect: CellRect): boolean {
   return rect.firstRow === rect.lastRow && rect.firstColumn === rect.lastColumn;

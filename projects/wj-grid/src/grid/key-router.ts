@@ -17,6 +17,8 @@ export interface KeyRouterDeps {
   /** Enter on a group cell (#264); before sorting, which takes Enter on a leaf header. */
   readonly collapsing: KeyHandler;
   readonly sorting: KeyHandler;
+  /** Ctrl+D with a range (#276). */
+  readonly cellFill: KeyHandler;
   /** Shift with the keys that move, Ctrl+A and Escape (#276); it leaves the rows' keys to them. */
   readonly cellSelection: KeyHandler;
   /** Space, Shift+arrows and Ctrl+A (#275); before focus, which reserves them. */
@@ -39,6 +41,7 @@ export class KeyRouter {
       deps.resizing,
       deps.collapsing,
       deps.sorting,
+      deps.cellFill,
       deps.cellSelection,
       deps.selection,
       deps.focus,

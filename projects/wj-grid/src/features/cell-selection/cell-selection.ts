@@ -11,6 +11,7 @@ import {
   dataColumnNear,
   edgesAt,
   isOneCell,
+  isSamePlace,
   isSameRange,
   rectBetween,
 } from '../../core/logic/cell-range';
@@ -74,6 +75,12 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     }
     const rect = rectBetween(corners.anchor, corners.end);
     return isOneCell(rect) ? null : rect;
+  });
+
+  /** What a fill repeats: the marked rectangle, else the active cell. */
+  readonly source = computed<CellRect | null>(() => {
+    const active = this.activePlace();
+    return this.rect() ?? (active && rectBetween(active, active));
   });
 
   /** The marked cells for the app; the same object until they change. */
@@ -286,10 +293,15 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
   }
 
   private mark(anchor: CellPlace, end: CellPlace, reveal: 'nearest' | null): void {
+    this.select(anchor, end, reveal);
+    this.announceRange();
+  }
+
+  /** Marks a range without a text. */
+  select(anchor: CellPlace, end: CellPlace, reveal: 'nearest' | null = null): void {
     this.hold(anchor, end);
     this.port.cellTooltip.hideTooltip();
     this.activate(end, reveal);
-    this.announceRange();
   }
 
   private hold(anchor: CellPlace, end: CellPlace): void {
@@ -331,8 +343,4 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
       ? { row: active.place.index, column: active.column }
       : null;
   }
-}
-
-function isSamePlace(a: CellPlace, b: CellPlace): boolean {
-  return a.row === b.row && a.column === b.column;
 }

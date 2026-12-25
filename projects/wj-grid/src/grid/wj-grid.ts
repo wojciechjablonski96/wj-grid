@@ -47,6 +47,10 @@ import { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import { isSameRange } from '../core/logic/cell-range';
 import type { WjGridCellRange } from '../core/model/wj-grid-cell-range';
 import { CellSelection } from '../features/cell-selection/cell-selection';
+import type { CellDragPort } from '../core/contracts/range-drag-port';
+import { isOnFillHandle } from '../core/logic/grid-widgets';
+import type { WjGridCellsChange } from '../core/model/wj-grid-cells-change';
+import { CellFill } from '../features/cell-selection/cell-fill';
 import { PointerCells } from '../features/cell-selection/pointer-cells';
 import { RangeDrag } from '../features/cell-selection/range-drag';
 import { withSelectorColumns } from '../core/logic/selector-column';
@@ -194,7 +198,7 @@ let nextGridId = 0;
     '[class.striped]': 'striped()',
     '[class.wj-grid-dragging]': 'columnModel.draft()?.inMode === false',
     '[class.wj-grid-moving-column]': 'drag.columnDrag() !== null',
-    '[class.wj-grid-marking]': 'rangeDrag.isActive()',
+    '[class.wj-grid-marking]': 'rangeDrag.isActive() || fill.isActive()',
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses.
     '[class.wj-grid-touch]': 'touchPointer()',
@@ -388,6 +392,14 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly cellRangeChange = output<WjGridCellRange<T> | null>();
 
   /**
+   * Emits what the user wants changed in the `editable` cells, once per action: Ctrl+D or the handle of
+   * the marked cells repeats their values over the rows below. The grid changes no row: write the
+   * values to your rows and pass them back. It has announced the change by then, so tell the user
+   * when you refuse it.
+   */
+  readonly cellsChange = output<WjGridCellsChange<T>>();
+
+  /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
    * column's `width`, `flex`, `minWidth` and `maxWidth` and is shown clamped to the column's
    * bounds; the grid never writes the clamped value back. Entries of hidden or unknown columns,
@@ -530,6 +542,9 @@ export class WjGrid<T = unknown> implements OnInit {
    * next touch starts, as the browser reads `touch-action` when a touch begins.
    */
   protected readonly touchPointer = signal(false);
+
+  /** A pen was: a drag of it scrolls, as a finger's does. */
+  private readonly penPointer = signal(false);
 
   /** Per-grid id prefix for the descriptions of sortable and resizable headers. */
   protected readonly gridId = `wj-grid-${nextGridId++}`;
@@ -1098,9 +1113,9 @@ export class WjGrid<T = unknown> implements OnInit {
     movingIds: this.columnModel.movingIds,
     counts: this.rowModel.counts,
   });
-  protected readonly rangeDrag = new RangeDrag({
-    ...this.dom,
-    selection: this.marking,
+  /** What the drags over cells share. */
+  private readonly cellDragPort: CellDragPort = {
+    host: this.host,
     cells: new PointerCells<T>({
       ...this.dom,
       rootFontSize: this.rootFontSize,
@@ -1114,6 +1129,21 @@ export class WjGrid<T = unknown> implements OnInit {
     gestures: this.gestures,
     gate: this.gate,
     cellTooltip: this.cellTooltip,
+  };
+  protected readonly rangeDrag = new RangeDrag({ ...this.cellDragPort, selection: this.marking });
+  /** Repeats values over the rows below (#276). */
+  protected readonly fill = new CellFill<T>({
+    ...this.cellDragPort,
+    intl: this.intl,
+    announcer: this.announcer,
+    focus: this.focus,
+    columnModel: this.columnModel,
+    selection: this.marking,
+    isOn: this.marksCells,
+    dragScrolls: computed(() => this.touchPointer() || this.penPointer()),
+    counts: this.rowModel.counts,
+    items: this.rowModel.items,
+    emit: (change) => this.cellsChange.emit(change),
   });
   private readonly router = new KeyRouter({
     ownFocusTarget: (target) => this.ownFocusTarget(target),
@@ -1123,6 +1153,7 @@ export class WjGrid<T = unknown> implements OnInit {
     resizing: this.resizing,
     collapsing: this.collapsing,
     sorting: this.sorting,
+    cellFill: this.fill,
     cellSelection: this.marking,
     selection: this.selection,
   });
@@ -1201,7 +1232,7 @@ export class WjGrid<T = unknown> implements OnInit {
     this.menuStatus.bind(this.menu);
     this.viewMetrics.bind(this.view);
     this.headerTexts.bind(this.view);
-    this.gestures.register([this.resizing, this.drag, this.moving, this.rangeDrag]);
+    this.gestures.register([this.resizing, this.drag, this.moving, this.rangeDrag, this.fill]);
 
     // After the first render: the API, the first measure, the size observer, widget focus.
     afterNextRender(() => {
@@ -1220,6 +1251,7 @@ export class WjGrid<T = unknown> implements OnInit {
     // On destroy: nothing is left running or pending.
     this.destroyRef.onDestroy(() => {
       this.rangeDrag.destroy();
+      this.fill.destroy();
       this.destroyed = true;
       this.cellTooltip.hideTooltip();
       this.announcer.cancel();
@@ -1489,6 +1521,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   protected onPointerDown(event: PointerEvent): void {
     this.touchPointer.set(event.pointerType === 'touch');
+    this.penPointer.set(event.pointerType === 'pen');
     this.gate.clear();
     this.selection.notePress();
     const cell = this.ownCell(event.target);
@@ -1501,7 +1534,11 @@ export class WjGrid<T = unknown> implements OnInit {
     }
     const owner = this.gestures.current();
     if (!owner) {
-      this.rangeDrag.onPointerDown(event, cell);
+      if (isOnFillHandle(event.target, this.host)) {
+        this.fill.onPointerDown(event);
+      } else {
+        this.rangeDrag.onPointerDown(event, cell);
+      }
       return;
     }
     // Resize mode places the edge or confirms. After the confirm, which clears it: the click
@@ -1515,6 +1552,10 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   protected onMouseDown(event: MouseEvent): void {
+    if (isOnFillHandle(event.target, this.host)) {
+      this.fill.onMouseDown(event);
+      return;
+    }
     const cell = this.ownCell(event.target);
     this.marking.onMouseDown(event, cell);
     this.selection.onMouseDown(event, cell);
