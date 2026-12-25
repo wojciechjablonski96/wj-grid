@@ -7,6 +7,9 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
 
 ## Interface
 
+- `RowEditing` (`row-editing.ts`, #281), built with `RowEditingPort`: tells the app, with `rowEditEnd`, when the user is done with the rows they
+  changed. `note` before each `cellsChange`; `settle` after a render, run by an effect of the grid, so the rows have the last value; `onKey`: Escape
+  gives the active row up, asked by `KeyRouter` after `CellSelection`.
 - `CellEditing` (`cell-editing.ts`): the only writer of the cell that is edited. Built with `CellEditingPort`.
   - `edited()`, `isEditing(rowKey, columnId)`, `error()`: what the template draws; `isReadonly` is `aria-readonly` of a cell.
   - `onKey`: asked by `KeyRouter` after the menus; `onFieldKey` gets every key while a cell is edited.

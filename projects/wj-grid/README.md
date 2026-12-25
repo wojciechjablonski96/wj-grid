@@ -255,6 +255,47 @@ Two functions of a column, with your own words, already translated:
   `parse`. Checkboxes and options need `parse` for it. Refuse an empty value with `validate`.
 - Each change has `previous`, the value the cell had.
 
+### Saving changes together, or row by row
+
+`wjGridDraft` keeps the changes until you save or discard them:
+
+```ts
+readonly draft = wjGridDraft({ rows: this.shifts, rowId: (shift) => shift.id });
+```
+
+```html
+<wj-grid
+  [rows]="draft.rows()"
+  [rowId]="shiftId"
+  [cellChanged]="draft.isChanged"
+  (cellsChange)="draft.write($event)"
+  …
+/>
+<button (click)="save(draft.changes())">Save {{ draft.count() }}</button>
+<button (click)="draft.discard()">Discard</button>
+```
+
+- Once your rows have the new values, the changes are gone by themselves: saving needs no call. Call `draft.discard(rowKey)` after you write your rows when the
+  server stores another value than it was sent, when a value is an object or a list, or when nothing shows the draft at that time.
+- Changes of a row that is no longer in your rows, as on another page of a server, are kept until it is back. Save or ask before you change
+  page, or warn with `draft.asideCount()`.
+- Where a column's `id` is not the name of a field, give `read` and `write`.
+- `cellChanged` marks the cells; its colour is `--wj-grid-cell-changed-color`.
+
+To save each row as the user leaves it, set `rowEditing`:
+
+```html
+<wj-grid rowEditing [rows]="draft.rows()" … (rowEditEnd)="onRowEnd($event)" />
+```
+
+```ts
+onRowEnd({ row, isKept }: WjGridRowEditEnd<Shift>): void {
+  if (isKept) { this.saveShift(row); } else { this.draft.discard(row.id); }
+}
+```
+
+It comes when another row becomes active or focus leaves the grid, and with `isKept: false` when the user presses Escape on the row.
+
 ### A menu on cells and headers
 
 With `cellMenu` a right click, a finger held for half a second, Shift+F10 or the ContextMenu key opens a menu on a

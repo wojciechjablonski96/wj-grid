@@ -44,6 +44,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly cardBelow: InputSignal<number | undefined>;
   protected readonly cardSources: Signal<WjGridColumn<T>[]>;
   protected readonly cardTemplate: Signal<WjGridCard<T> | undefined>;
+  readonly cellChanged: InputSignal<((row: T, columnId: string) => boolean) | undefined>;
   readonly cellClass: InputSignal<
     ((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined
   >;
@@ -139,6 +140,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly resizingGroup: Signal<string | null>;
   protected readonly rowBase: Signal<number>;
   readonly rowClass: InputSignal<((row: T, index: number) => WjGridClass) | undefined>;
+  readonly rowEditEnd: OutputEmitterRef<WjGridRowEditEnd<T>>;
+  readonly rowEditing: InputSignalWithTransform<boolean, unknown>;
   readonly rowFilter: InputSignal<((row: T) => boolean) | undefined>;
   readonly rowId: InputSignal<((row: T) => string | number) | undefined>;
   // (undocumented)
@@ -306,6 +309,16 @@ export class WjGrid<T = unknown> implements OnInit {
         required: false;
         isSignal: true;
       };
+      rowEditing: {
+        alias: 'rowEditing';
+        required: false;
+        isSignal: true;
+      };
+      cellChanged: {
+        alias: 'cellChanged';
+        required: false;
+        isSignal: true;
+      };
       widths: {
         alias: 'widths';
         required: false;
@@ -374,6 +387,7 @@ export class WjGrid<T = unknown> implements OnInit {
       selectedKeys: 'selectedKeysChange';
       cellRangeChange: 'cellRangeChange';
       cellsChange: 'cellsChange';
+      rowEditEnd: 'rowEditEnd';
       widths: 'widthsChange';
       order: 'orderChange';
       visibility: 'visibilityChange';
@@ -561,6 +575,35 @@ export interface WjGridConditionFilter {
 
 // @public
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
+
+// @public
+export interface WjGridDraft<T> {
+  readonly asideCount: Signal<number>;
+  readonly changes: Signal<readonly WjGridCellChange<T>[]>;
+  readonly count: Signal<number>;
+  discard(rowKey?: string | number): void;
+  readonly isChanged: (row: T, columnId: string) => boolean;
+  readonly rows: Signal<readonly T[]>;
+  write(change: WjGridCellsChange<T>): void;
+}
+
+// @public
+export function wjGridDraft<T extends object>(options: WjGridDraftOptions<T>): WjGridDraft<T>;
+
+// @public
+export type WjGridDraftOptions<T> = {
+  readonly rows: Signal<readonly T[]>;
+  readonly rowId: (row: T) => string | number;
+} & (
+  | {
+      readonly read: (row: T, columnId: string) => unknown;
+      readonly write: (row: T, columnId: string, value: unknown) => T;
+    }
+  | {
+      readonly read?: undefined;
+      readonly write?: undefined;
+    }
+);
 
 // @public
 export type WjGridEditor<T> =
@@ -764,6 +807,12 @@ export class WjGridQuickFilter {
   >;
   // (undocumented)
   static ɵfac: i0.ɵɵFactoryDeclaration<WjGridQuickFilter, never>;
+}
+
+// @public
+export interface WjGridRowEditEnd<T> {
+  readonly isKept: boolean;
+  readonly row: T;
 }
 
 // @public

@@ -317,6 +317,7 @@ describe('`validate` (#280, D1 and D2)', () => {
       const at = cell(2, ROLE).getBoundingClientRect();
       expect(line()!.getBoundingClientRect().top).toBeCloseTo(at.bottom, -1);
       await userEvent.fill(own, 'porter');
+      await settle();
       expect(line()).toBeNull();
     });
 

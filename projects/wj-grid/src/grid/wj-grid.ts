@@ -53,6 +53,8 @@ import { isOnFillHandle } from '../core/logic/grid-widgets';
 import type { WjGridCellsChange } from '../core/model/wj-grid-cells-change';
 import { CellCommands } from '../features/cell-selection/cell-commands';
 import { CellClipboard } from '../features/cell-selection/cell-clipboard';
+import type { WjGridRowEditEnd } from '../core/model/wj-grid-row-edit-end';
+import { RowEditing } from '../features/editing/row-editing';
 import { CellHistory } from '../features/history/cell-history';
 import { CellClear } from '../features/cell-selection/cell-clear';
 import { CellFill } from '../features/cell-selection/cell-fill';
@@ -202,6 +204,7 @@ let nextGridId = 0;
     './wj-grid-selection.scss',
     './wj-grid-cell-range.scss',
     './wj-grid-cell-error.scss',
+    './wj-grid-cell-changed.scss',
     './wj-grid-sort.scss',
     './wj-grid-groups.scss',
     './wj-grid-pinned-rows.scss',
@@ -448,6 +451,25 @@ export class WjGrid<T = unknown> implements OnInit {
    * kept until `clearHistory()`, which to call too when you refuse a change; give `rowId`, or a changed row that is a new object is not found. Off by default.
    */
   readonly undo = input(false, { transform: booleanAttribute });
+
+  /**
+   * Whether the user is done with a row is of interest: `rowEditEnd` then says it, and Escape gives
+   * the changes of the active row up. Off by default.
+   */
+  readonly rowEditing = input(false, { transform: booleanAttribute });
+
+  /**
+   * With `rowEditing`, emits each row the user changed once they are done with it, to save it: when
+   * another row becomes active or focus leaves the grid, after you wrote the last `cellsChange`. `isKept` is `false`
+   * after Escape. Undo changes rows too. Rows that one action changed end together. Give `rowId`.
+   */
+  readonly rowEditEnd = output<WjGridRowEditEnd<T>>();
+
+  /**
+   * Whether a cell has a change that is not saved yet, as `isChanged` of a `wjGridDraft` tells: it
+   * gets a mark at its corner, and a card the word. Asked for each drawn cell, so keep it quick.
+   */
+  readonly cellChanged = input<(row: T, columnId: string) => boolean>();
 
   /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
@@ -1245,6 +1267,16 @@ export class WjGrid<T = unknown> implements OnInit {
     rowKey: (row) => this.rowKey(row),
     emit: (change) => this.changeCells(change),
   });
+  /** Tells when the user is done with a row (#281). */
+  private readonly changedRows = new RowEditing<T>({
+    host: this.host,
+    isOn: this.rowEditing,
+    focus: this.focus,
+    staysOpen: () => this.editing.staysOpen(),
+    rows: this.rowModel.source,
+    rowKey: (row) => this.rowKey(row),
+    emit: (end) => this.rowEditEnd.emit(end),
+  });
   /** Copies the marked cells, and pastes on them (#277). */
   private readonly clipboard = new CellClipboard<T>({
     isDestroyed: () => this.destroyed,
@@ -1363,6 +1395,7 @@ export class WjGrid<T = unknown> implements OnInit {
     cellClear: this.clearing,
     clipboard: this.clipboard,
     cellSelection: this.marking,
+    rowEditing: this.changedRows,
     selection: this.selection,
   });
 
@@ -1596,6 +1629,12 @@ export class WjGrid<T = unknown> implements OnInit {
       untracked(() => this.focus.refreshTooltip());
     });
 
+    // After focus went where it belongs, and the rows have what the app wrote (#281).
+    afterRenderEffect(() => {
+      this.changedRows.track();
+      untracked(() => this.changedRows.settle());
+    });
+
     // Dev warnings: inputs a developer should fix.
     if (isDevMode()) {
       warnInDevMode({
@@ -1762,7 +1801,12 @@ export class WjGrid<T = unknown> implements OnInit {
 
   protected onKeydown(event: KeyboardEvent): void {
     this.menuPress.onKeydown();
+    const wasHandled = event.defaultPrevented;
     this.router.route(event);
+    if (event.key === 'Escape' && event.defaultPrevented && !wasHandled) {
+      // A Material dialog around the grid closes on any Escape it hears of.
+      event.stopPropagation();
+    }
   }
 
   protected onPointerDown(event: PointerEvent): void {
@@ -1811,6 +1855,7 @@ export class WjGrid<T = unknown> implements OnInit {
   private changeCells(change: WjGridCellsChange<T>): void {
     this.cellErrors.watch(change.changes);
     this.history.note(change);
+    this.changedRows.note(change.changes);
     this.cellsChange.emit(change);
   }
 
@@ -1824,6 +1869,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected onFocusOut(event: FocusEvent): void {
     this.editing.onFocusOut(event);
     this.focus.onFocusOut(event);
+    this.changedRows.onFocusOut();
   }
 
   protected onMouseDown(event: MouseEvent): void {

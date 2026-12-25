@@ -81,6 +81,14 @@
               [attr.aria-label]="problem"
             ></span>
           }
+          @if (cellChanged()?.(row, column.id)) {
+            <span
+              class="cell-changed"
+              data-wj-grid-overlay
+              role="img"
+              [attr.aria-label]="texts().cellChanged"
+            ></span>
+          }
           @let isEdited = section === 'data' && editing.isEditing(rowKey(row), column.id);
           @if (isEdited) {
             @let edited = editing.edited()!;
@@ -202,6 +210,9 @@
       />
     } @else {
       {{ column.text(row) }}
+    }
+    @if (cellChanged()?.(row, column.id)) {
+      <span class="card-changed">{{ texts().cellChanged }}</span>
     }
     @if (errorOf(column, row); as problem) {
       <span class="card-error"

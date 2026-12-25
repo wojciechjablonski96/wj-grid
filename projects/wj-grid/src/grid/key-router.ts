@@ -34,6 +34,8 @@ export interface KeyRouterDeps {
   readonly clipboard: KeyHandler;
   /** Shift with the keys that move, Ctrl+A and Escape (#276); it leaves the rows' keys to them. */
   readonly cellSelection: KeyHandler;
+  /** Escape on a changed row (#281); after the marked cells, whose range Escape ends first. */
+  readonly rowEditing: KeyHandler;
   /** Space, Shift+arrows and Ctrl+A (#275); before focus, which reserves them. */
   readonly selection: KeyHandler;
 }
@@ -61,6 +63,7 @@ export class KeyRouter {
       deps.cellClear,
       deps.clipboard,
       deps.cellSelection,
+      deps.rowEditing,
       deps.selection,
       deps.focus,
     ];

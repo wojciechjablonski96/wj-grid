@@ -7,19 +7,19 @@ import { userEvent } from 'vitest/browser';
  * private state, so the specs survive any change to the classes behind it.
  *
  * A spec calls `useGrid(fixture)` once its host is created; every helper then works on the
- * grid inside it. After each test the grid is forgotten and real timers are back.
+ * grid inside it. After each test the grid is forgotten and real timers are back: each helper sees
+ * to its own, because the spec files share one page, where an `afterEach` of this module would run
+ * for the first file alone.
  */
 
 let current: ComponentFixture<unknown> | null = null;
 
-afterEach(() => {
-  current = null;
-  vi.useRealTimers();
-});
-
 /** Makes the helpers work on the `wj-grid` inside `fixture`. Call it right after creating it. */
 export function useGrid(fixture: ComponentFixture<unknown>): void {
   current = fixture;
+  onTestFinished(() => {
+    current = null;
+  });
 }
 
 function fixture(): ComponentFixture<unknown> {
@@ -78,6 +78,9 @@ export async function settle(): Promise<void> {
  */
 export function fakeDelays(): void {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
 }
 
 /** With `fakeDelays()`: moves time on by `ms`, or past every pending delay, then settles. */

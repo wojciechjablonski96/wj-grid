@@ -24,7 +24,7 @@ readonly draft = wjGridDraft({ rows: this.weeks, rowId: (week) => week.id });
 <button [disabled]="draft.count() === 0" (click)="save(draft.changes())">Save {{ draft.count() }}</button>
 ```
 
-To save row by row, bind `(rowEditEnd)` instead of the button.
+To save row by row, set `rowEditing` and bind `(rowEditEnd)` instead of the button.
 
 ## Goals
 
@@ -74,17 +74,19 @@ To save row by row, bind `(rowEditEnd)` instead of the button.
     value changes to a third one the draft keeps the user's.
   - Changes of a row that leaves the app's rows, on another page of a server or during a reload, are kept aside: not in `changes` or `count`, and back when the row is. `discard()` forgets them too. An app that pages on a server saves
     or asks before it changes page, or warns with `asideCount`.
-  - When the server stores another value than it was sent, the app calls `discard(rowKey)` after it writes its rows.
+  - The app calls `discard(rowKey)` after it writes its rows when the server stores another value than it was sent, when a value is an object, which comes back as
+    another one, or when nothing reads the draft at that time, as it then may miss a value that is overwritten.
 - **D5. `cellChanged?: (row: T, columnId: string) => boolean`,** an input: marks a cell with a small corner at the top and start, `--wj-grid-cell-changed-color`, and the word "changed" for a screen reader, as the icon of #280 (`role="img"`). The
   default card shows the word.
-- **D6. `rowEditEnd`,** an output, for saving row by row. `{ row: T, isKept: boolean }`, once, when the user is done with a row they changed:
+- **D6. `rowEditing`,** an input, off by default, and `rowEditEnd`, an output, for saving row by row. It is an input so that Escape is left to the page where nobody listens. `{ row: T, isKept: boolean }`, once, when the user is done with a row they changed:
   - `isKept: true` when the active cell moves to another row, or focus leaves the grid. Another window, the grid's own menus and dialogs, and the panel of the app's control
     (#279, D9) do not count; if that control ends with focus outside, the event comes then;
   - `isKept: false` on Escape in navigation mode, on that row: the app discards it (`draft.discard(key)`), and Ctrl+Z does not bring it back. Escape first ends a marked range (#276), as today.
   - A row counts as changed from any `cellsChange` of one of its cells, undo and redo too, until the event. When one action changed several rows, moving among them sends nothing, the event comes for each when the
-    user leaves them all, and Escape ends only the active one. A changed row that is not on the page counts as left when the active row is.
+    user leaves them all, and Escape ends only the active one: the others still wait until the user leaves them all. A changed row that is not on the page counts as left when the active row is.
     A change that comes while focus is outside the grid, as from `undo()` on a button, counts as left at once, unless the app's control is still open.
-  - The event comes after the render that follows the last `cellsChange`, so `row` has the last value; it is found by key among all the app's rows. A row that is gone gets no event.
+  - The event comes after the render that follows the last `cellsChange`, so `row` has the last value; it is found by key among all the app's rows. A row that is gone gets its event when it is back: a reload may empty the rows for a while.
+  - A held Escape gives nothing up. An Escape that the grid takes, for a row, a field or a range, does not reach the page: a Material dialog around it would close.
 - **D7. Owners.** `core/logic/undo-steps.ts` and `cell-clear.ts`: pure. `features/history/`: `CellHistory`, a `KeyHandler` before `CellFill`. `features/cell-selection/cell-clear.ts`: Delete. `features/editing/row-editing.ts`: D6, asked after
   `CellSelection`; it takes Escape only on a changed row, and cancels the key so that a dialog around the grid stays open.
   `core/draft/wj-grid-draft.ts`: D4, which imports nothing of the grid but types and `isSameValue`.

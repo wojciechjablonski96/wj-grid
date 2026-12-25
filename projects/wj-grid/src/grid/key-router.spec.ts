@@ -80,6 +80,7 @@ function setUp(
     resizing: handler('resizing', calls, options.outcomes?.resizing),
     collapsing: handler('collapsing', calls, options.outcomes?.collapsing),
     sorting: handler('sorting', calls, options.outcomes?.sorting),
+    rowEditing: handler('rowEditing', calls),
     history: handler('history', calls),
     cellClear: handler('clear', calls),
     cellFill: handler('fill', calls, options.outcomes?.fill),
@@ -189,6 +190,7 @@ describe('KeyRouter', () => {
       'clear',
       'clipboard',
       'cells',
+      'rowEditing',
       'selection',
       'focus',
     ]);

@@ -1,0 +1,34 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// A cell that is not saved yet (#281): a corner at the top, where the row starts.
+// Large enough to show beside the focus ring.
+@layer wj-grid {
+  .cell:has(> .cell-changed):not(.stuck) {
+    position: relative;
+  }
+
+  .cell-changed {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    background: tokens.$cell-changed-color;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+
+    &:dir(rtl) {
+      clip-path: polygon(0 0, 100% 0, 100% 100%);
+    }
+
+    @include a11y.forced-colors {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+
+  .card-changed {
+    margin-inline-start: 0.5rem;
+    color: tokens.$cell-changed-color;
+  }
+}
