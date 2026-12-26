@@ -66,6 +66,7 @@ export interface DevWarningInputs<T> {
   readonly flashChanges: Signal<boolean>;
   /** The `parentId` input, the `groupBy` model and the rows below themselves (#286). */
   readonly parentId: Signal<unknown>;
+  readonly lazyChildren: Signal<unknown>;
   readonly isTree: Signal<boolean>;
   readonly groupBy: Signal<readonly string[]>;
   readonly circularRows: Signal<readonly unknown[]>;
@@ -314,6 +315,9 @@ function warnOfFlashWithoutRowId<T>(inputs: DevWarningInputs<T>, warnOnce: WarnO
 function warnOfBadTree<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   effect(() => {
     if (!inputs.parentId()) {
+      if (inputs.lazyChildren()) {
+        warnOnce('lazyChildren', 'wj-grid: "lazyChildren" needs "parentId".');
+      }
       return;
     }
     if (!inputs.hasRowId()) {

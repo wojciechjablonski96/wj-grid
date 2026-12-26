@@ -3,6 +3,7 @@ import { domIdPart } from '../core/logic/dom-id';
 import { type DistinctValue, distinctValues } from '../core/logic/distinct-values';
 import { type RowTest, effectiveFilter, filterRows, filterTest } from '../core/logic/filter-rows';
 import { type DataItem, isAppRow } from '../core/logic/group-rows';
+import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
@@ -127,6 +128,8 @@ export interface RowModelInputs<T> {
   readonly rowGroupFooters: Signal<boolean>;
   /** The parent of each row, and the rows the user opened or closed (#286). */
   readonly parentId: Signal<((row: T) => string | number | null | undefined) | undefined>;
+  /** The rows of a tree that load those under them (#286, D6). */
+  readonly lazyChildren: Signal<WjGridLazyChildren<T> | undefined>;
   readonly openRows: Signal<Readonly<Record<string, boolean>>>;
   readonly rowsOpen: Signal<boolean>;
   readonly sortableIds: Signal<ReadonlySet<string>>;

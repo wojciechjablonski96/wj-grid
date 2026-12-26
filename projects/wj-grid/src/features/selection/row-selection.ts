@@ -242,6 +242,11 @@ export class RowSelection implements KeyHandler {
     }
   }
 
+  /** Selects rows that no key and no click picked: nothing is announced (#286, D9). */
+  addSilently(keys: readonly unknown[]): void {
+    this.selectedKeys.set(withRange(this.selectedKeys(), keys));
+  }
+
   /** Every row, or none when all of them are selected (D5). */
   private toggleAll(): void {
     if (this.port.mode() === 'multiple' && this.port.hasRows()) {

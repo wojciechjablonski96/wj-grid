@@ -64,9 +64,28 @@ export class TreeToggle<T> implements KeyHandler {
     return true;
   }
 
-  /** Whether there is something under a row to show. */
+  /** Whether there is something under a row to show, or to load. */
   hasToggle(node: TreeRow<T>): boolean {
-    return this.port.rows.childrenOf(node).length > 0;
+    const { rows } = this.port;
+    return rows.childrenOf(node).length > 0 || rows.isToLoad(node) || this.isLoading(node);
+  }
+
+  isLoading(node: TreeRow<T>): boolean {
+    return this.port.rows.loadOf(node) === 'loading';
+  }
+
+  /** What is wrong with a row whose load failed; `null` without a failure. */
+  failureOf(node: TreeRow<T>): string | null {
+    return this.port.rows.loadOf(node) === 'failed'
+      ? this.port.intl.texts().rowTreeFailed(this.port.nameOf(node.row))
+      : null;
+  }
+
+  /** What a row says of its load to a screen reader. */
+  loadNote(node: TreeRow<T>): string | null {
+    return this.isLoading(node)
+      ? this.port.intl.texts().rowTreeLoading(this.port.nameOf(node.row))
+      : this.failureOf(node);
   }
 
   /** `aria-expanded` of a row; `null` without a toggle. */
@@ -78,7 +97,10 @@ export class TreeToggle<T> implements KeyHandler {
   labelOf(node: TreeRow<T>): string {
     const texts = this.port.intl.texts();
     const name = this.port.nameOf(node.row);
-    return this.port.rows.isOpen(node.key) ? texts.rowTreeClose(name) : texts.rowTreeOpen(name);
+    if (!this.port.rows.isOpen(node.key)) {
+      return texts.rowTreeOpen(name);
+    }
+    return this.port.rows.needsLoad(node) ? texts.rowTreeLoad(name) : texts.rowTreeClose(name);
   }
 
   /** Opens or closes every row that has others under it, for the app's own buttons. */
@@ -87,7 +109,9 @@ export class TreeToggle<T> implements KeyHandler {
     if (!isOn()) {
       return;
     }
-    const parents = [...tree().byKey.values()].filter(({ children }) => children.length > 0);
+    const parents = [...tree().byKey.values()].filter(
+      (node) => node.children.length > 0 || this.isLoading(node),
+    );
     if (isFiltering()) {
       this.models.closedInFilter.set(new Set(isOpen ? [] : parents.map(({ key }) => key)));
       return;
@@ -110,9 +134,13 @@ export class TreeToggle<T> implements KeyHandler {
   /** Right opens, Left closes or goes to the parent; `false` leaves the key to the focus. */
   private moveIn(node: TreeRow<T>, direction: 'in' | 'out' | null): boolean {
     const isOpen = this.expanded(node);
-    const isToggled = (direction === 'in' && isOpen === false) || (direction === 'out' && isOpen);
-    if (isToggled) {
+    const opens = isOpen === false || this.port.rows.needsLoad(node);
+    if (direction === 'in' && opens) {
       this.toggle(node);
+      return true;
+    }
+    if (direction === 'out' && isOpen) {
+      this.openOrClose(node, false);
       return true;
     }
     if (direction !== 'out' || node.parent === null) {
@@ -122,23 +150,57 @@ export class TreeToggle<T> implements KeyHandler {
     return true;
   }
 
+  /** Writes that a row is closed, for when the filters no longer hold it open: its load failed. */
+  closeInModel(key: unknown): void {
+    this.writeOpen(key, false);
+  }
+
   private toggle(node: TreeRow<T>): void {
+    if (this.port.rows.needsLoad(node)) {
+      this.openToLoad(node);
+    } else {
+      this.openOrClose(node, !this.port.rows.isOpen(node.key));
+    }
+  }
+
+  /** Opens a row for good, under a filter too, and asks for what is under it (D6). */
+  private openToLoad(node: TreeRow<T>): void {
     if (this.port.gestures.busy()) {
       return;
     }
-    const isOpen = !this.port.rows.isOpen(node.key);
+    this.writeOpen(node.key, true);
+    if (this.port.rows.isFiltering()) {
+      this.setOpen(node.key, true);
+    }
+    // Last: it may fail at once, and close the row.
+    this.port.load(node);
+  }
+
+  private openOrClose(node: TreeRow<T>, isOpen: boolean): void {
+    if (this.port.gestures.busy()) {
+      return;
+    }
     this.setOpen(node.key, isOpen);
-    const texts = this.port.intl.texts();
-    const name = this.port.nameOf(node.row);
+    this.port.announcer.announce(isOpen ? this.openedText(node) : this.closedText(node));
+  }
+
+  private openedText(node: TreeRow<T>): string {
     const count = this.port.rows.childrenOf(node).length;
-    this.port.announcer.announce(
-      isOpen ? texts.rowTreeOpened(name, count) : texts.rowTreeClosed(name),
-    );
+    const name = this.port.nameOf(node.row);
+    return this.loadNote(node) ?? this.port.intl.texts().rowTreeOpened(name, count);
+  }
+
+  private closedText({ row }: TreeRow<T>): string {
+    return this.port.intl.texts().rowTreeClosed(this.port.nameOf(row));
+  }
+
+  private writeOpen(key: unknown, isOpen: boolean): void {
+    this.models.openRows.update((open) => ({ ...open, [String(key)]: isOpen }));
   }
 
   private setOpen(key: unknown, isOpen: boolean): void {
     if (!this.port.rows.isFiltering()) {
-      this.models.openRows.update((open) => ({ ...open, [String(key)]: isOpen }));
+      this.writeOpen(key, isOpen);
       return;
     }
     this.models.closedInFilter.update((closed) => {

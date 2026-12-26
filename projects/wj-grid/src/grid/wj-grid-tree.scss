@@ -36,13 +36,47 @@
       color: CanvasText;
     }
 
-    &::after {
+    &:not(.open, .loading, .failed)::after {
       content: '+' / '';
     }
 
-    &.open::after {
+    &.open:not(.loading, .failed)::after {
       content: '\2212' / '';
     }
+  }
+
+  // The rows under it are on their way: a ring with a gap, which turns unless motion is unwelcome.
+  .tree-toggle.loading::after {
+    content: '' / '';
+    display: inline-block;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border: 2px solid currentcolor;
+    border-block-start-style: none;
+    border-radius: 50%;
+    vertical-align: middle;
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: wj-grid-turn 1s linear infinite;
+    }
+  }
+
+  @keyframes wj-grid-turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  // They could not be loaded: a press asks again.
+  .tree-toggle.failed::after {
+    content: '!' / '';
+    color: tokens.$cell-error-color;
+    font-weight: bold;
+  }
+
+  .tree-note {
+    margin: 0;
+    color: tokens.$cell-error-color;
   }
 
   // Shown only for the rows under it.

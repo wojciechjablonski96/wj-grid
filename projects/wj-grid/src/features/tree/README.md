@@ -2,7 +2,8 @@
 
 ## Overview
 
-Rows in a tree (#286, design in `docs/designs/wj-grid-286-tree-data.md`): `TreeToggle` opens and closes rows. The
+Rows in a tree (#286, design in `docs/designs/wj-grid-286-tree-data.md`): `TreeToggle` opens and closes rows, and
+`ChildLoads` loads what is under one when the user opens it. The
 tree itself is made in `core/logic/row-tree.ts` and held by `grid/tree-rows.ts`.
 
 ## Interface
@@ -12,8 +13,13 @@ tree itself is made in `core/logic/row-tree.ts` and held by `grid/tree-rows.ts`.
 - `onMouseDown`, `onClick`: the button of a row. `expanded`, `labelOf`: what the template draws of it. `setAllOpen`: for
   the grid's API.
 
+- `ChildLoads.start(node)`: asks the app; `follow()`, in an effect: rows that come and go; `stop()`: with the grid. It
+  writes what came of each load, which `grid/tree-rows.ts` holds, and tells `TreeToggle` to close a row.
+
 ## Invariants
 
+- A load starts from the user only: a row with some to load is closed whatever `openRows` says, or open for a filter.
+- One load at a time for a row. It is over at the first answer; what comes later does nothing.
 - Only writer of `openRows`, and of what is closed while the user filters (`closedInFilter`), which never reaches
   `openRows`.
 - The button is no widget of its cell: a press on it leaves the focus on the cell, and starts no range, selection or
@@ -26,5 +32,5 @@ tree itself is made in `core/logic/row-tree.ts` and held by `grid/tree-rows.ts`.
 
 ## Verification
 
-- `../../grid/tree-rows.spec.ts`, `../../core/logic/row-tree.spec.ts`
+- `../../grid/tree-rows.spec.ts`, `../../grid/tree-loads.spec.ts`, `../../core/logic/row-tree.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/*tree*.spec.ts'`

@@ -275,6 +275,16 @@ export interface WjGridTexts {
   readonly rowTreeClosed: (name: string) => string;
   /** Said of a row that is there only for the ones under it, as the filters leave it out. */
   readonly rowTreeNoMatch: string;
+  /** The name of the button of a row that is open for a filter, and has rows to load. */
+  readonly rowTreeLoad: (name: string) => string;
+  /** Said of a row while the rows under it load, and announced when that takes long. */
+  readonly rowTreeLoading: (name: string) => string;
+  /** Said of a row whose load failed, announced, and in its tooltip. */
+  readonly rowTreeFailed: (name: string) => string;
+  /** Announced after a load that brought no row. */
+  readonly rowTreeEmpty: (name: string) => string;
+  /** Announced after a load that brought `count` rows, none of which passes the filters. */
+  readonly rowTreeNoneMatch: (name: string, count: number) => string;
   /** The menu item that opens the filter dialog of a column (#273). */
   readonly menuFilter: string;
   /** The menu item, and the dialog's button, that remove a column's filter. */

@@ -9,6 +9,7 @@ import {
   OnInit,
   Signal,
   afterNextRender,
+  ErrorHandler,
   afterRenderEffect,
   booleanAttribute,
   computed,
@@ -25,6 +26,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { SelectableGroup } from '../core/contracts/row-selection-port';
+import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
 import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
 import { layoutFor } from '../core/logic/grid-layout';
@@ -99,6 +101,7 @@ import { CellFlash, type FlashRow } from './cell-flash';
 import type { PinnedRowEntry } from './pinned-row-entry';
 import { RowGrouping } from '../features/row-grouping/row-grouping';
 import { StuckGroups } from '../features/row-grouping/stuck-groups';
+import { ChildLoads } from '../features/tree/child-loads';
 import { TreeToggle } from '../features/tree/tree-toggle';
 import type { TreeRow } from '../core/logic/row-tree';
 import { WjGridRowGroupLabel } from '../features/row-grouping/wj-grid-row-group-label';
@@ -571,6 +574,12 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rowsOpen = input(false, { transform: booleanAttribute });
 
   /**
+   * The rows of a tree that load those under them, into the app's `rows`, when the user opens them;
+   * never from `openRows`, `rowsOpen` or the API (#286). Until then such a row shows closed.
+   */
+  readonly lazyChildren = input<WjGridLazyChildren<T>>();
+
+  /**
    * What the header's checkbox, Ctrl+A and `selectAll()` take: the rows that pass the filters, or
    * with `'all'` every row, those the filters hide too. With `remote` it is always the first.
    */
@@ -880,6 +889,7 @@ export class WjGrid<T = unknown> implements OnInit {
       rowGroupsOpen: this.rowGroupsOpen,
       rowGroupFooters: this.rowGroupFooters,
       parentId: computed(() => (this.rowId() ? this.parentId() : undefined)),
+      lazyChildren: this.lazyChildren,
       openRows: this.openRows,
       rowsOpen: this.rowsOpen,
       sortableIds: this.columnModel.sortableIds,
@@ -1300,8 +1310,25 @@ export class WjGrid<T = unknown> implements OnInit {
       keys: this.rowModel.keys,
       nameOf: (row) => this.treeName(row),
       isRtl: () => this.isRtl(),
+      load: (node) => this.childLoads.start(node),
     },
   );
+  /** Rows of a tree that come when the user opens the one above (#286, D6). */
+  private readonly childLoads = new ChildLoads<T>(this.rowModel.treeRows.loads, {
+    intl: this.intl,
+    announcer: this.announcer,
+    errorHandler: inject(ErrorHandler),
+    lazyChildren: this.lazyChildren,
+    rows: this.rowModel.treeRows,
+    nameOf: (row) => this.treeName(row),
+    close: (key) => this.treeToggle.closeInModel(key),
+    selectUnder: (key, added) => {
+      if (this.selectableTree() !== null && this.selection.isSelected(key)) {
+        this.selection.addSilently(added);
+      }
+    },
+    afterRender: (run) => afterNextRender(run, { injector: this.injector }),
+  });
   private readonly sortControl = new GridSortControl<T>({
     intl: this.intl,
     layout: this.layout,
@@ -1858,6 +1885,10 @@ export class WjGrid<T = unknown> implements OnInit {
     effect(() => this.cellErrors.check());
     this.destroyRef.onDestroy(() => this.cellErrors.stop());
 
+    // Loads follow the rows of the app: what comes, and what goes (#286, D6).
+    effect(() => this.childLoads.follow());
+    this.destroyRef.onDestroy(() => this.childLoads.stop());
+
     // Editing ends when its row or its column is gone (#279).
     effect(() => {
       if (this.editing.isStale()) {
@@ -1988,6 +2019,7 @@ export class WjGrid<T = unknown> implements OnInit {
         columns: this.columns,
         flashChanges: this.flashChanges,
         parentId: this.parentId,
+        lazyChildren: this.lazyChildren,
         isTree: this.rowModel.treeRows.isOn,
         groupBy: this.groupBy,
         circularRows: computed(() =>

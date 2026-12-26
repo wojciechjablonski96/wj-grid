@@ -57,6 +57,7 @@ function inputsWith(
     alwaysShown: signal('name'),
     flashChanges: signal(false),
     parentId: signal<unknown>(undefined),
+    lazyChildren: signal<unknown>(undefined),
     isTree: signal(false),
     groupBy: signal<readonly string[]>([]),
     circularRows: signal<readonly unknown[]>([]),
@@ -395,6 +396,19 @@ describe('warnInDevMode parentId (#286)', () => {
       expect.stringContaining('"parentId" needs "rowId"'),
       expect.stringContaining('"groupBy" does nothing with "parentId"'),
       expect.stringContaining('the row "7" is below itself'),
+    ]);
+    vi.restoreAllMocks();
+  });
+});
+
+describe('warnInDevMode lazyChildren (#286)', () => {
+  it('warns that it needs `parentId`', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const inputs = { ...inputsWith(signal({})), lazyChildren: signal({}) };
+    TestBed.runInInjectionContext(() => warnInDevMode(inputs));
+    TestBed.tick();
+    expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
+      expect.stringContaining('"lazyChildren" needs "parentId"'),
     ]);
     vi.restoreAllMocks();
   });

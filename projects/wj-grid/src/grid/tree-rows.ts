@@ -1,4 +1,6 @@
-import { type Signal, computed, linkedSignal } from '@angular/core';
+import { type Signal, computed, linkedSignal, signal } from '@angular/core';
+import type { LoadPhase, RowLoad } from '../core/logic/row-load';
+import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
 import {
   type RowTree,
   type TreePlace,
@@ -26,6 +28,7 @@ export interface TreeRowsInputs<T> {
   readonly rowsOpen: Signal<boolean>;
   /** The filters of the user, by value; `null` without any. The app's `rowFilter` is not one. */
   readonly userFilters: Signal<unknown>;
+  readonly lazyChildren: Signal<WjGridLazyChildren<T> | undefined>;
   /** A server gives the rows: it would have to make the tree. */
   readonly isRemote: Signal<boolean>;
 }
@@ -66,6 +69,9 @@ export class TreeRows<T> {
     computation: () => NO_KEYS,
   });
 
+  /** What came of the loads of the rows under some, by the key of the row they are under (D6). */
+  readonly loads = signal<ReadonlyMap<unknown, RowLoad<T>>>(new Map());
+
   /** While the user filters, every row is open until closed, so no match is hidden. */
   readonly isFiltering = computed(() => this.inputs.userFilters() !== null);
 
@@ -99,12 +105,51 @@ export class TreeRows<T> {
   }
 
   isOpen(key: unknown): boolean {
+    const node = this.nodeWith(key);
+    const isUnread = node !== null && this.isUnread(node);
     if (this.isFiltering()) {
-      return !this.closedInFilter().has(key);
+      const hasMatches = !isUnread || this.childrenOf(node).length > 0;
+      return hasMatches && !this.closedInFilter().has(key);
     }
     const id = String(key);
     const open = this.inputs.openRows();
-    return Object.hasOwn(open, id) ? open[id] : this.inputs.rowsOpen();
+    return !isUnread && (Object.hasOwn(open, id) ? open[id] : this.inputs.rowsOpen());
+  }
+
+  loadOf(node: TreeRow<T>): LoadPhase | null {
+    const load = this.loads().get(node.key);
+    if (load === undefined) {
+      return null;
+    }
+    const isOutdated =
+      (load.phase === 'failed' && !this.saysToLoad(node)) ||
+      (load.phase === 'loaded' && this.isEmptyAgain(node, load.row)) ||
+      (load.phase === 'empty' && (load.row !== node.row || node.children.length > 0));
+    return isOutdated ? null : load.phase;
+  }
+
+  isToLoad(node: TreeRow<T>): boolean {
+    return this.saysToLoad(node) && this.loadOf(node) !== 'empty';
+  }
+
+  needsLoad(node: TreeRow<T>): boolean {
+    const isLoadedAndClosed = this.loadOf(node) === 'loaded' && !this.isOpen(node.key);
+    return this.isToLoad(node) && (this.isUnread(node) || isLoadedAndClosed);
+  }
+
+  /** Whether a row has some to load that the user did not ask for yet: it is not simply open. */
+  private isUnread(node: TreeRow<T>): boolean {
+    const load = this.loadOf(node);
+    return load !== 'loading' && load !== 'loaded' && this.isToLoad(node);
+  }
+
+  /** Whether the app took away what a row had loaded: a refresh, for one. */
+  private isEmptyAgain(node: TreeRow<T>, loadedRow: T): boolean {
+    return node.row !== loadedRow && node.children.length === 0 && this.saysToLoad(node);
+  }
+
+  private saysToLoad({ row }: TreeRow<T>): boolean {
+    return this.inputs.lazyChildren()?.toLoad(row) === true;
   }
 
   /** Whether a row is there only for those under it: the filters leave it out (D3). */

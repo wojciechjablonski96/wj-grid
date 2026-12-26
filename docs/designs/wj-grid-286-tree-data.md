@@ -84,7 +84,7 @@ A grid is a tree when `parentId` is set. Unlike a group of #285, a parent is a r
   | :--- | :--- | :--- |
   | to load | closed | the user opens it: *loading*, and open |
   | loading | a sign that turns, or a still one with reduced motion | done: *loaded*; failure: *failed*, and closed. Closing it does not stop it; opening it again does not ask twice |
-  | failed | an error sign; hidden text and the tooltip say "Could not load the rows"; in cards the text shows | the user opens it: *loading*; `toLoad` turns false: no state |
+  | failed | an error sign; hidden text and the tooltip say "Could not load the rows of Ward 3"; in cards the text shows | the user opens it: *loading*; `toLoad` turns false: no state |
   | loaded | as `toLoad` and its children say | - |
 
   - Children show as soon as `rows` has them, before the end too.
@@ -115,9 +115,9 @@ A grid is a tree when `parentId` is set. Unlike a group of #285, a parent is a r
   - Ctrl+A and the header's checkbox have the matching rows as their targets, by the same rule: unselecting takes out the ancestors too. With `selectAllRows="all"` the targets are every row, the one exception for context rows.
   - "3 of them hidden by the filters" counts selected rows that are left out; context rows are on the screen.
   - The counts of parents are made in one pass over the structure, for the rows of `selectedKeys`.
-  - A change of `rows` never writes the selection, but for one case: with `rowSelection="multiple"` and `'descendants'`, all the descendants that first appear under a row while its `load` runs, or at its end, are selected if that row is selected at that moment, matching or not, as the user meant what is in it. `ChildLoads` tells the grid, which calls `RowSelection.addSilently(keys)`.
+  - A change of `rows` never writes the selection, but for one case: with `rowSelection="multiple"` and `'descendants'`, all the descendants new to `rows` that come under a row (not those moved there) while its `load` runs, or at its end, are selected if that row is selected at that moment, matching or not, as the user meant what is in it. `ChildLoads` tells the grid, which calls `RowSelection.addSilently(keys)`.
 - **D10. The rest.** Marked cells, copying, editing, undo, the menus, `rowClass`, flashes and drafts see rows as in a flat grid, except for context rows (D3); what is closed is not among the rows of the page. Pages count the rows shown, as in #285, and the user stays on the page when a row opens. Pinned rows are not in the tree.
-- **D11. Texts** (en, it): `rowTreeOpen`, `rowTreeClose` (the button), `rowTreeOpened`, `rowTreeClosed`, `rowTreeNoMatch`; with D6 `rowTreeLoading`, `rowTreeFailed`, `rowTreeEmpty`, `rowTreeNoneMatch`. Those of #285 say "group".
+- **D11. Texts** (en, it): `rowTreeOpen`, `rowTreeClose` (the button), `rowTreeOpened`, `rowTreeClosed`, `rowTreeNoMatch`; with D6 `rowTreeLoad` (the button of a row that a filter holds open), `rowTreeLoading`, `rowTreeFailed`, `rowTreeEmpty`, `rowTreeNoneMatch`. Those of #285 say "group".
 - **D12. Owners.** `core/logic/row-tree.ts`: D2 to D4, pure; `core/logic/tree-selection.ts`: D9, pure; `grid/tree-rows.ts`: signals; `features/tree/row-tree.ts` (`RowTree`, a `KeyHandler`): D5, D7; `features/tree/child-loads.ts` (`ChildLoads`): D6; `features/selection`: D9 through its port. The direction of an arrow, shared with `RowGrouping`, moves to `core/logic`.
 
 ## Alternatives

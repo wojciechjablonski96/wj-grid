@@ -1,5 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { LoadPhase } from '../logic/row-load';
 import type { RowTree, TreeRow } from '../logic/row-tree';
 import type { RowCounts } from '../logic/row-sections';
 import type { WjGridLayout } from '../model/wj-grid-card';
@@ -17,6 +18,12 @@ export interface TreeReads<T> {
   /** The rows directly under a row that the filters leave. */
   childrenOf(node: TreeRow<T>): readonly TreeRow<T>[];
   isOpen(key: unknown): boolean;
+  /** Whether a row has others that are not there yet (D6). */
+  isToLoad(node: TreeRow<T>): boolean;
+  /** Whether the user, to open a row, has to load what is under it. */
+  needsLoad(node: TreeRow<T>): boolean;
+  /** What came of the last load of a row; `null` without one that still counts. */
+  loadOf(node: TreeRow<T>): LoadPhase | null;
 }
 
 /** What `TreeToggle` reads of the grid and calls (ADR-0007, #286); its models are arguments. */
@@ -35,4 +42,6 @@ export interface TreeTogglePort<T> {
   /** What names a row. */
   nameOf(row: T): string;
   isRtl(): boolean;
+  /** Loads what is under a row, which is open by then. */
+  load(node: TreeRow<T>): void;
 }

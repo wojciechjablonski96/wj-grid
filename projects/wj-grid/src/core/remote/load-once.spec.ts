@@ -46,6 +46,21 @@ describe('loadOnce', () => {
     expect(handler.error).toHaveBeenCalledExactlyOnceWith(expect.any(Error));
   });
 
+  it('hands on an end without a value to those who take it', () => {
+    const end = vi.fn();
+    const answer: WjGridSubscribable<string> = {
+      subscribe: (observer) => {
+        observer.complete();
+        observer.next('late');
+        return { unsubscribe };
+      },
+    };
+    loadOnce(() => answer, { ...handler, end });
+    expect(end).toHaveBeenCalledOnce();
+    expect(handler.next).not.toHaveBeenCalled();
+    expect(handler.error).not.toHaveBeenCalled();
+  });
+
   it('hands on a rejection and what the call throws', async () => {
     loadOnce(() => Promise.reject(new Error('late')), handler);
     await Promise.resolve();

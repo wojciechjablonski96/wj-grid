@@ -123,6 +123,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly labelColumn: Signal<number>;
   protected readonly labelWidth: Signal<number>;
   readonly layout: Signal<WjGridLayout>;
+  readonly lazyChildren: InputSignal<WjGridLazyChildren<T> | undefined>;
   readonly loading: InputSignalWithTransform<boolean, unknown>;
   protected readonly marking: CellSelection<T>;
   protected readonly marksCells: Signal<boolean>;
@@ -410,6 +411,11 @@ export class WjGrid<T = unknown> implements OnInit {
       };
       rowsOpen: {
         alias: 'rowsOpen';
+        required: false;
+        isSignal: true;
+      };
+      lazyChildren: {
+        alias: 'lazyChildren';
         required: false;
         isSignal: true;
       };
@@ -794,6 +800,15 @@ export class WjGridIntl {
 
 // @public
 export type WjGridLayout = 'table' | 'cards';
+
+// @public
+export interface WjGridLazyChildren<T> {
+  readonly load: (
+    row: T,
+    abortSignal: AbortSignal,
+  ) => PromiseLike<unknown> | WjGridSubscribable<unknown>;
+  readonly toLoad: (row: T) => boolean;
+}
 
 // @public
 export interface WjGridMenuItem {
@@ -1320,7 +1335,12 @@ export interface WjGridTexts {
   readonly rowsShown: (shown: number, total: number) => string;
   readonly rowTreeClose: (name: string) => string;
   readonly rowTreeClosed: (name: string) => string;
+  readonly rowTreeEmpty: (name: string) => string;
+  readonly rowTreeFailed: (name: string) => string;
+  readonly rowTreeLoad: (name: string) => string;
+  readonly rowTreeLoading: (name: string) => string;
   readonly rowTreeNoMatch: string;
+  readonly rowTreeNoneMatch: (name: string, count: number) => string;
   readonly rowTreeOpen: (name: string) => string;
   readonly rowTreeOpened: (name: string, count: number) => string;
   readonly selectAllRows: string;

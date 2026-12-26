@@ -4,6 +4,8 @@ import type { WjGridSubscribable } from '../model/wj-grid-remote';
 export interface AnswerHandler<V> {
   next(value: V): void;
   error(failure: unknown): void;
+  /** An end without a value, for those to whom that is an answer too; else it is a failure. */
+  end?(): void;
 }
 
 /**
@@ -26,7 +28,10 @@ export function loadOnce<V>(
   };
   const next = (value: V): void => settle(() => handler.next(value));
   const error = (failure: unknown): void => settle(() => handler.error(failure));
-  const complete = (): void => error(new Error('`load` ended without an answer'));
+  const complete = (): void =>
+    handler.end
+      ? settle(() => handler.end?.())
+      : error(new Error('`load` ended without an answer'));
   try {
     const answer = load(controller.signal);
     if ('subscribe' in answer) {

@@ -56,6 +56,7 @@ function setUp(
       rowGroupsOpen: signal(true),
       rowGroupFooters: signal(false),
       parentId: signal(undefined),
+      lazyChildren: signal(undefined),
       openRows: signal({}),
       rowsOpen: signal(false),
       sortableIds,

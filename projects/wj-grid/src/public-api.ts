@@ -1,4 +1,5 @@
 export { WjGrid } from './grid/wj-grid';
+export type { WjGridLazyChildren } from './core/model/wj-grid-lazy-children';
 export type { WjGridApi } from './core/model/wj-grid-api';
 export { WjGridPaginator } from './features/pagination/wj-grid-paginator';
 export { WjGridQuickFilter } from './features/filtering/wj-grid-quick-filter';

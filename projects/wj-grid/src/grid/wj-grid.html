@@ -39,7 +39,7 @@
           [class.invalid]="problem"
           [class.error-at-start]="column.align === 'end' && !node"
           [attr.aria-invalid]="problem ? 'true' : null"
-          [attr.data-wj-grid-problem]="problem"
+          [attr.data-wj-grid-problem]="problem ?? (node && treeToggle.failureOf(node))"
           [class.selector]="column.source.rowSelector"
           [class.in-group]="isLabel"
           [class.in-tree]="node"
@@ -84,6 +84,9 @@
                 {{ column.text(row) }}
               }
               <ng-container *ngTemplateOutlet="noMatch; context: { $implicit: row }" />
+              @if (treeToggle.loadNote(node); as note) {
+                <span class="visually-hidden">, {{ note }}</span>
+              }
             </span>
           } @else if (column.cell) {
             <ng-container
@@ -312,6 +315,8 @@
         class="tree-toggle"
         tabindex="-1"
         data-wj-grid-tree-toggle
+        [class.failed]="treeToggle.failureOf(node)"
+        [class.loading]="treeToggle.isLoading(node)"
         [class.open]="expanded"
         [attr.aria-label]="treeToggle.labelOf(node)"
       ></button>
@@ -447,6 +452,9 @@
         }
         @if (node) {
           <ng-container *ngTemplateOutlet="noMatch; context: { $implicit: row }" />
+          @if (treeToggle.loadNote(node); as note) {
+            <p class="tree-note" [class.visually-hidden]="treeToggle.isLoading(node)">{{ note }}</p>
+          }
         }
       </div>
     </div>

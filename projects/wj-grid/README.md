@@ -282,6 +282,25 @@ protected readonly parentOf = (unit: Unit) => unit.parentId; // null or undefine
 - With `rowSelection="multiple"` selecting a row selects those under it too, shown or not, but not the ones a filter leaves out.
   Unselecting one also unselects the rows above it, and selecting all of them does not select those above. `treeSelection="self"` selects each row alone.
   A row added later is not selected with its parent.
+- `lazyChildren` loads what is under a row when the user opens it, into your own `rows`:
+
+  ```ts
+  protected readonly lazy: WjGridLazyChildren<Unit> = {
+    toLoad: (unit) => unit.hasMore,
+    load: async (unit, abortSignal) => {
+      const children = await this.api.childrenOf(unit.id, abortSignal);
+      this.units.update((units) =>
+        withRowChanges(units, { rowId: this.unitId, put: children }).map((other) =>
+          other.id === unit.id ? { ...other, hasMore: false } : other,
+        ),
+      );
+    },
+  };
+  ```
+
+  Such a row shows closed until the user opens it, whatever `openRows` says: code never starts a load. One that fails closes, says so, and goes to
+  Angular's `ErrorHandler`; opening it asks again. Rows that come under a selected one are selected too, unless `treeSelection` is `"self"`.
+
 - Pages count the rows shown. `groupBy` does nothing in a tree, and `parentId` nothing with `remote` or without `rowId`.
 
 ### Marking cells
