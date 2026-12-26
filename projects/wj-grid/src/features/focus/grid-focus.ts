@@ -265,7 +265,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
   /** The place of a cell; the column of the focus, when that is on it, may be a covered one (#288). */
   private positionOn(cell: HTMLElement): GridPosition {
-    const position = positionOf(cell);
+    const position = this.positionOf(cell);
     const active = this.current();
     const column = rowOfFocus(active)?.column;
     return this.isActive(position, active) && column !== undefined
@@ -275,8 +275,20 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
   /** The master of a detail, in the column of the last active cell: it has none of its own. */
   private masterOf(detail: HTMLElement): GridPosition {
-    const column = rowOfFocus(this.current())?.column ?? 0;
-    return { row: Number(detail.dataset['row']), column };
+    return { row: Number(detail.dataset['row']), column: this.lastColumn() };
+  }
+
+  private lastColumn(): number {
+    return rowOfFocus(this.current())?.column ?? 0;
+  }
+
+  /** Where a cell is; one without a column, of a full-width row, is in the last one (#288, D10). */
+  private positionOf({ dataset }: HTMLElement): GridPosition {
+    const column = dataset['col'];
+    return {
+      row: Number(dataset['row']),
+      column: column === undefined ? this.lastColumn() : Number(column),
+    };
   }
 
   /** Parks the open cell's widgets again and switches back to navigation mode. */
@@ -591,7 +603,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       }
       return;
     }
-    const position = positionOf(cell);
+    const position = this.positionOf(cell);
     if (!this.isActive(position, active)) {
       this.current.set(this.port.activeAt(position));
     }
@@ -839,10 +851,6 @@ function recoverDetail(
     return next && { ...next, mode: 'navigation' };
   }
   return next === master ? active : { ...detailUnder(next), mode: active.mode };
-}
-
-function positionOf(cell: HTMLElement): GridPosition {
-  return { row: Number(cell.dataset['row']), column: Number(cell.dataset['col']) };
 }
 
 /** A group cell carries `data-wj-grid-group` and no `data-wj-grid-cell` (D11). */

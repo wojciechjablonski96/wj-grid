@@ -1,0 +1,42 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// A row that is one cell (#288), as wide as the grid and stuck to its start, so it stays while the
+// columns scroll sideways.
+@layer wj-grid {
+  .full-width-cell {
+    position: sticky;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    inline-size: var(--wj-grid-detail-width-internal);
+    padding: calc((#{tokens.$row-height} - 0.0625rem - #{tokens.$line-height}) / 2)
+      tokens.$cell-padding;
+    overflow: hidden;
+    line-height: tokens.$line-height;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // In a row of one line a second one would be cut in the middle.
+  .full-width-cell.tall,
+  .content-rows > .row > .full-width-cell {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  // As the row of any focused cell.
+  .sizer > .row:has(> .full-width-cell:focus-visible) {
+    --wj-grid-row-tint-internal: #{tokens.$row-hover-background};
+
+    background: var(--wj-grid-row-tint-internal);
+  }
+
+  .full-width-cell:focus-visible {
+    outline: 0.125rem solid tokens.$focus-ring-color;
+    outline-offset: -0.125rem;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
+  }
+}

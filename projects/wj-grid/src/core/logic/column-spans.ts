@@ -3,7 +3,7 @@ import {
   type GridDims,
   type GridPosition,
   type KeyMods,
-  type RESERVED,
+  RESERVED,
   nextCell,
 } from './grid-navigation';
 import type { PinSide } from './pin-layout';
@@ -102,10 +102,14 @@ export function widthOf({ first, last }: ColumnSpan, widths: readonly number[]):
   return widths.slice(first, last + 1).reduce((sum, width) => sum + width, 0);
 }
 
+function isPosition(target: GridPosition | typeof RESERVED | null): target is GridPosition {
+  return target !== null && target !== RESERVED;
+}
+
 /**
  * Where a key goes, as {@link nextCell}, among cells that may stand for several columns (D7): Left
  * and Right go on from the side of the cell, and stop in the own column of the one they reach. Other
- * keys keep the column, covered or not.
+ * keys keep the column, covered or not. In a cell over the whole row no key goes sideways.
  */
 export function nextCellOver(
   from: GridPosition,
@@ -114,14 +118,18 @@ export function nextCellOver(
   dims: GridDims,
   spanAt: (row: number, column: number) => ColumnSpan,
 ): GridPosition | typeof RESERVED | null {
-  if (key !== 'ArrowLeft' && key !== 'ArrowRight') {
-    return nextCell(from, key, mods, dims);
-  }
   const span = spanAt(from.row, from.column);
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight') {
+    const next = nextCell(from, key, mods, dims);
+    // A cell over the whole row has no other column to go to, and keeps that of the focus (D10).
+    const isOnlyCell = span.first === 0 && span.last === dims.columnCount - 1;
+    const isStill = isOnlyCell && isPosition(next) && next.row === from.row;
+    return isStill ? from : next;
+  }
   const isForward = (key === 'ArrowRight') !== dims.rtl;
   const side = isForward ? span.last : span.first;
   const target = nextCell({ row: from.row, column: side }, key, mods, dims);
-  if (target === null || typeof target === 'string') {
+  if (!isPosition(target)) {
     return target;
   }
   const isAtEnd = isInSpan(span, target.column);

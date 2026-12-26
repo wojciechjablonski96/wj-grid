@@ -5,6 +5,7 @@ import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
 import type { MenuStatus } from '../../core/contracts/menu-status';
 import { type CellPlace, edgesAt, rectBetween } from '../../core/logic/cell-range';
+import { isFullWidthRow } from '../../core/logic/grid-widgets';
 import { type Box, boxInside } from '../../core/logic/placement';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
 import type { WjGridMenuItem } from '../../core/model/wj-grid-menu';
@@ -22,6 +23,8 @@ interface OpenCellMenu {
   readonly rowKey: unknown;
   readonly columnId: string;
   readonly isOnRange: boolean;
+  /** Of a row of the app, not of a group. */
+  readonly isOnRow: boolean;
   readonly appItems: readonly WjGridMenuItem[];
   /** One list per part of the menu: the app's, then the grid's. */
   readonly items: readonly (readonly MenuItem[])[];
@@ -40,9 +43,10 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
     }
     const hasColumn = this.port.columnModel.resolved().some(({ id }) => id === open.columnId);
     const hasRange = !open.isOnRange || this.port.selection.rect() !== null;
-    return (
-      !hasColumn || !hasRange || !this.port.isTable() || !this.port.keys().includes(open.rowKey)
-    );
+    const row = this.port.keys().indexOf(open.rowKey);
+    // A row that became one cell has none of its own (#288).
+    const hasCell = row >= 0 && (!open.isOnRow || this.port.rowAt(row) !== null);
+    return !hasColumn || !hasRange || !hasCell || !this.port.isTable();
   });
 
   readonly anchor = (): MenuAnchor | null => this.open()?.anchor ?? null;
@@ -98,6 +102,7 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
       rowKey: this.port.keys()[place.row],
       columnId: this.port.columnModel.resolved()[place.column].id,
       isOnRange,
+      isOnRow: this.port.rowAt(place.row) !== null,
       appItems,
       items,
       // A cell may be drawn out of view, where the menu must not be.
@@ -160,7 +165,7 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
 
   private placeOfCell(cell: HTMLElement): CellPlace | null {
     const isCell = this.port.isTable() && cell.dataset['wjGridCell'] !== undefined;
-    if (!isCell || this.port.cellMenu() === false) {
+    if (!isCell || isFullWidthRow(cell) || this.port.cellMenu() === false) {
       return null;
     }
     const place = placeOf(Number(cell.dataset['row']), this.port.counts());

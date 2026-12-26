@@ -451,7 +451,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   }
 
   private placeOfCell({ dataset }: HTMLElement): CellPlace | null {
-    if (dataset['wjGridCell'] === undefined) {
+    if (dataset['wjGridCell'] === undefined || dataset['wjGridFullRow'] !== undefined) {
       return null;
     }
     const place = placeOf(Number(dataset['row']), this.port.counts());

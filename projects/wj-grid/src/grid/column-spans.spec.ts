@@ -374,6 +374,15 @@ describe('spanColumns: marked cells (#288, D7, D8)', () => {
     expect(marked()).toEqual([`${ABOVE}:${TUE}`, `${BELOW}:${TUE}`]);
   });
 
+  it('widens a range to the first column from a covered place of the first cell', async () => {
+    await setUp((h) => h.order.set(['mon', 'tue', 'wed', 'thu', 'name']));
+    await focusOn(ABOVE, 1);
+    await press('{Shift>}{ArrowDown}{/Shift}');
+    expect(marked()).toEqual([`${ABOVE}:1`]);
+    await press('{Shift>}{Home}{/Shift}');
+    expect(marked()).toEqual([`${ABOVE}:0`, `${ABOVE}:1`, `${WIDE}:0`]);
+  });
+
   it('keeps a covered column when the menu of the cell opens and closes', async () => {
     await setUp();
     await onCovered();

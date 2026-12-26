@@ -18,8 +18,8 @@ import {
 import { clamp } from '../../core/logic/clamp';
 import { nextCellOver } from '../../core/logic/column-spans';
 import { RESERVED } from '../../core/logic/grid-navigation';
-import { appRowsOf } from '../../core/logic/group-rows';
-import { isInWidget } from '../../core/logic/grid-widgets';
+import { isAppRow } from '../../core/logic/group-rows';
+import { isFullWidthRow, isInWidget } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, isSelectAll } from '../../core/logic/key-modifiers';
 import { lastRow, placeOf, rowOf } from '../../core/logic/row-sections';
 import { areSameKeys } from '../../core/logic/row-selection';
@@ -73,9 +73,9 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     return isOneCell(rect) ? null : rect;
   });
 
-  /** What a fill repeats: the marked rectangle, else the active cell. */
+  /** What a fill repeats: the marked rectangle, else the active cell when it is one of a column. */
   readonly source = computed<CellRect | null>(() => {
-    const active = this.activeCell();
+    const active = this.isOnFullWidthRow() ? null : this.activeCell();
     return this.rect() ?? (active && rectBetween(active, active));
   });
 
@@ -83,7 +83,8 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
   readonly range = computed<WjGridCellRange<T> | null>(
     () => {
       const rect = this.rect();
-      const rows = rect && appRowsOf(this.port.items().slice(rect.firstRow, rect.lastRow + 1));
+      const rows =
+        rect && this.port.rowsWithCells(this.port.items().slice(rect.firstRow, rect.lastRow + 1));
       // Cells of group rows alone are of no row of the app (#285).
       if (!rect || !rows?.length) {
         return null;
@@ -165,8 +166,14 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
 
   /** A press moves focus before anything else, so it marks or ends a range first (D4). */
   onMouseDown(event: MouseEvent, cell: HTMLElement | null): void {
-    const place = cell && this.placeOfCell(cell);
-    if (!cell || !place || isInWidget(event.target as Element, cell)) {
+    if (!cell || isInWidget(event.target as Element, cell)) {
+      return;
+    }
+    if (isFullWidthRow(cell) && event.button === 0) {
+      this.held.set(null);
+    }
+    const place = this.placeOfCell(cell);
+    if (!place) {
       return;
     }
     if (event.button === 0 && event.shiftKey) {
@@ -226,8 +233,20 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
   }
 
   drawnPlace({ row, column }: CellPlace): CellPlace {
+    // A full-width row has no column of its own, so the one of the focus stays (#288, D10).
+    const isWithoutCells = this.isFullWidthAt(row);
     const span = this.port.spanAt(rowOf('data', row, this.port.counts()), column);
-    return { row, column: span.first };
+    return { row, column: isWithoutCells ? column : span.first };
+  }
+
+  private isOnFullWidthRow(): boolean {
+    const active = this.activePlace();
+    return active !== null && this.isFullWidthAt(active.row);
+  }
+
+  private isFullWidthAt(row: number): boolean {
+    const item = this.port.items()[row];
+    return item !== undefined && isAppRow(item) && this.port.rowsWithCells([item]).length === 0;
   }
 
   anchorFor(pressed: CellPlace): CellPlace {

@@ -101,6 +101,9 @@ export class WjGrid<T = unknown> implements OnInit {
   // (undocumented)
   protected readonly focus: GridFocus<T>;
   protected footerLabel(input: GroupFooter<T>): string;
+  readonly fullWidthRow: InputSignal<((row: T) => boolean) | undefined>;
+  protected readonly fullWidthRows: FullWidthRows<T>;
+  protected readonly fullWidthTemplate: Signal<WjGridFullWidthRow<T> | undefined>;
   protected readonly gridId: string;
   readonly groupBy: ModelSignal<readonly string[]>;
   protected groupFacts(item: GroupItem<T>): readonly {
@@ -124,6 +127,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected isDetailEntered(row: number): boolean;
   // (undocumented)
   protected isFooter(item: GroupItem<T>): item is GroupFooter<T>;
+  // (undocumented)
+  protected isFullWidthItem(item: DataItem<T>): boolean;
   protected isRowSelected(item: DataItem<T>): boolean | null;
   // (undocumented)
   protected isRtl(): boolean;
@@ -439,6 +444,11 @@ export class WjGrid<T = unknown> implements OnInit {
         required: false;
         isSignal: true;
       };
+      fullWidthRow: {
+        alias: 'fullWidthRow';
+        required: false;
+        isSignal: true;
+      };
       hasRowDetail: {
         alias: 'hasRowDetail';
         required: false;
@@ -530,7 +540,7 @@ export class WjGrid<T = unknown> implements OnInit {
       stateChange: 'stateChange';
       apiReady: 'apiReady';
     },
-    ['rowGroupLabelTemplate', 'detailTemplate', 'cardTemplate'],
+    ['rowGroupLabelTemplate', 'detailTemplate', 'fullWidthTemplate', 'cardTemplate'],
     ['[wjGridError]', '[wjGridLoading]', '[wjGridEmpty]'],
     true,
     never
@@ -810,6 +820,42 @@ export type WjGridFilters = Readonly<Record<string, WjGridColumnFilter>>;
 export interface WjGridFilterValue {
   readonly key: string | null;
   readonly label: string;
+}
+
+// @public
+export class WjGridFullWidthRow<T> {
+  static ngTemplateContextGuard<T>(
+    _: WjGridFullWidthRow<T>,
+    ctx: unknown,
+  ): ctx is WjGridFullWidthRowContext<T>;
+  readonly rows: InputSignal<'' | readonly T[] | Signal<readonly T[]>>;
+  // (undocumented)
+  readonly template: TemplateRef<WjGridFullWidthRowContext<T>>;
+  // (undocumented)
+  static ɵdir: i0.ɵɵDirectiveDeclaration<
+    WjGridFullWidthRow<any>,
+    'ng-template[wjGridFullWidthRow]',
+    never,
+    {
+      rows: {
+        alias: 'wjGridFullWidthRow';
+        required: false;
+        isSignal: true;
+      };
+    },
+    {},
+    never,
+    never,
+    true,
+    never
+  >;
+  // (undocumented)
+  static ɵfac: i0.ɵɵFactoryDeclaration<WjGridFullWidthRow<any>, never>;
+}
+
+// @public
+export interface WjGridFullWidthRowContext<T> {
+  readonly $implicit: T;
 }
 
 // @public

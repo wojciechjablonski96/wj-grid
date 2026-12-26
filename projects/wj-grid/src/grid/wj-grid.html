@@ -519,6 +519,31 @@
       >
     }
   </ng-template>
+  <!-- A row that is one cell (#288, D10). It has no data-col: it stands for every column. In cards it
+       is a card with the same content (D11). -->
+  <ng-template #fullWidthCell let-row let-isTall="isTall" let-logicalRow="logicalRow">
+    @let isCard = layout() === 'cards';
+    <div
+      data-wj-grid-cell
+      data-wj-grid-full-row
+      role="gridcell"
+      aria-colindex="1"
+      [attr.aria-colspan]="isCard ? null : columnModel.resolved().length"
+      [attr.data-row]="logicalRow"
+      [attr.data-col]="isCard ? 0 : null"
+      [attr.data-wj-grid-card]="isCard ? '' : null"
+      [class.card]="isCard"
+      [class.full-width-cell]="!isCard"
+      [class.tall]="isTall"
+      [style.--wj-grid-detail-width-internal.rem]="detailWidth()"
+      [tabindex]="tabIndexOf(logicalRow, 0, columnModel.resolved().length - 1)"
+    >
+      <ng-container
+        [ngTemplateOutlet]="fullWidthTemplate()!.template"
+        [ngTemplateOutletContext]="{ $implicit: row }"
+      />
+    </div>
+  </ng-template>
   <!-- What stays at the top: the header rows, then the top rows (#270, § 5). -->
   <div class="stuck-top">
     @if (layout() === 'table') {
@@ -847,6 +872,17 @@
                 *ngTemplateOutlet="
                   layout() === 'cards' ? groupCard : groupCells;
                   context: { $implicit: groupItem, logicalRow: entry.logicalRow }
+                "
+              />
+            } @else if (isFullWidthItem(entry.row)) {
+              <ng-container
+                *ngTemplateOutlet="
+                  fullWidthCell;
+                  context: {
+                    $implicit: entry.row,
+                    logicalRow: entry.logicalRow,
+                    isTall: entry.height !== null && entry.height > rowBase(),
+                  }
                 "
               />
             } @else {

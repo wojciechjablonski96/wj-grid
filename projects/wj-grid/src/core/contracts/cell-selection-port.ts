@@ -27,6 +27,8 @@ export interface CellSelectionPort<T> {
   /** The rows of the page and their keys, in display order. */
   readonly items: Signal<readonly DataItem<T>[]>;
   readonly keys: Signal<readonly unknown[]>;
+  /** Those of some displayed rows that are rows of the app with cells (#285, #288). */
+  rowsWithCells(items: readonly DataItem<T>[]): readonly T[];
   /** The columns the cell at a place stands for; `row` is the logical row (#288). */
   spanAt(row: number, column: number): ColumnSpan;
   isRtl(): boolean;

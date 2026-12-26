@@ -363,6 +363,22 @@ Put a template in the grid, and each row has a button that shows it under the ro
 - A covered cell is not shown, copied, filled, pasted on, emptied nor edited. Sorting, filters and totals still use its value: give the row the values you mean.
 - It works in pinned rows too, as "Total" over the names. It does nothing in cards, nor in the first column of the other rows of a grid with groups, a tree or details.
 
+### A row that is one cell
+
+`fullWidthRow` says which rows are one cell as wide as the grid, such as a notice between the others; the template is what they show:
+
+```html
+<wj-grid [columns]="columns" [rows]="rows()" [fullWidthRow]="isNotice">
+  <ng-template [wjGridFullWidthRow]="rows()" let-row>{{ row.text }}</ng-template>
+</wj-grid>
+```
+
+- It is a row as the others: sorted, filtered, grouped, paged and counted with them. Without a value in the sorted column it goes last, and a filter may hide it. To keep it in its place, give it the values that put it there, or do not make those columns sortable.
+- It has the height of the others: one line, whose end is cut with dots, or more with `rowMinHeight` or where a column wraps.
+- Up and Down go through it in the same column; Enter goes into its controls.
+- It cannot be selected, edited, filled or copied, and has no detail and no cell menu.
+- In cards it is a card. It does nothing for pinned rows, nor with `parentId`.
+
 ### Marking cells
 
 With `cellSelection` the user marks a rectangle of cells: Shift with the arrow, Home, End and Page keys, a

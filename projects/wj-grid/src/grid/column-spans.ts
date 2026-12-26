@@ -28,6 +28,8 @@ export interface ColumnSpansInputs<T> {
   readonly drawn: Signal<readonly BodyColumn[]>;
   readonly counts: Signal<RowCounts>;
   readonly itemsOf: (section: RowSection) => readonly DataItem<T>[];
+  /** Whether a data row is one cell over all columns (D10). */
+  readonly isFullWidth: (row: T) => boolean;
 }
 
 const NONE_COVERED: ReadonlySet<string> = new Set();
@@ -52,6 +54,8 @@ export class ColumnSpans<T> {
 
   private readonly ids = computed(() => this.inputs.resolved().map((column) => column.id));
 
+  private readonly allIds = computed<ReadonlySet<string>>(() => new Set(this.ids()));
+
   constructor(private readonly inputs: ColumnSpansInputs<T>) {}
 
   /** The cells of a row of the app that cover others. */
@@ -67,18 +71,25 @@ export class ColumnSpans<T> {
 
   /** What the cell at a place stands for; `row` is the logical row. */
   at(row: number, column: number): ColumnSpan {
-    if (this.spanning().length === 0) {
+    const place = placeOf(row, this.inputs.counts());
+    if (place.section === 'header' || !this.inputs.isTable()) {
       return { first: column, last: column };
     }
-    const place = placeOf(row, this.inputs.counts());
-    const item =
-      place.section === 'header' ? undefined : this.inputs.itemsOf(place.section)[place.index];
-    const isRowOfApp = place.section !== 'header' && item !== undefined && isAppRow(item);
-    return spanOver(isRowOfApp ? this.of(item, place.section) : NO_SPANS, column);
+    const item = this.inputs.itemsOf(place.section)[place.index];
+    if (item === undefined || !isAppRow(item)) {
+      return { first: column, last: column };
+    }
+    if (place.section === 'data' && this.inputs.isFullWidth(item)) {
+      return { first: 0, last: this.ids().length - 1 };
+    }
+    return spanOver(this.of(item, place.section), column);
   }
 
-  /** The ids of the columns whose cells are under another one in a data row. */
+  /** The ids of the columns without a cell of their own in a data row: under another one, or all. */
   coveredIn(row: T): ReadonlySet<string> {
+    if (this.inputs.isFullWidth(row)) {
+      return this.allIds();
+    }
     const spans = this.of(row, 'data');
     if (spans.length === 0) {
       return NONE_COVERED;
@@ -88,6 +99,9 @@ export class ColumnSpans<T> {
 
   /** Whether the cells of a column stand for the same columns in two data rows. */
   isSameIn(row: T, other: T, columnId: string): boolean {
+    if (this.inputs.isFullWidth(row) || this.inputs.isFullWidth(other)) {
+      return false;
+    }
     if (this.spanningInData().length === 0) {
       return true;
     }

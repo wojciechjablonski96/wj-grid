@@ -70,6 +70,8 @@ export interface DevWarningInputs<T> {
   readonly isTree: Signal<boolean>;
   /** The app gives a `wjGridRowDetail` template (#287). */
   readonly hasRowDetails: Signal<boolean>;
+  /** Why `fullWidthRow` does nothing (#288). */
+  readonly fullWidthProblem: Signal<'template' | 'tree' | null>;
   readonly groupBy: Signal<readonly string[]>;
   readonly circularRows: Signal<readonly unknown[]>;
   /** The `rowId` input is given. */
@@ -120,6 +122,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfFlashWithoutRowId(inputs, warnOnce);
   warnOfBadTree(inputs, warnOnce);
   warnOfUnusedDetails(inputs, warnOnce);
+  warnOfUselessFullWidthRow(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -366,6 +369,21 @@ function warnOfUnusedDetails<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce)
       warnOnce('row-detail', 'wj-grid: "wjGridRowDetail" needs "rowId"; no row has details.');
     } else if (inputs.parentId()) {
       warnOnce('row-detail-tree', 'wj-grid: "wjGridRowDetail" does nothing with "parentId".');
+    }
+  });
+}
+
+/** Rows that cannot be one cell are drawn as the others (#288, D12). */
+function warnOfUselessFullWidthRow<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    const problem = inputs.fullWidthProblem();
+    if (problem === 'template') {
+      warnOnce(
+        'fullWidthRow',
+        'wj-grid: "fullWidthRow" needs an ng-template[wjGridFullWidthRow] inside the grid; it is ignored.',
+      );
+    } else if (problem === 'tree') {
+      warnOnce('fullWidthRow-tree', 'wj-grid: "fullWidthRow" does nothing with "parentId".');
     }
   });
 }

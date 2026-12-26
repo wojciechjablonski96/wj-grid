@@ -9,6 +9,8 @@ export type { WjGridDensity } from './grid/wj-grid';
 export { WjGridCard } from './features/cards/wj-grid-card';
 export { WjGridRowDetail } from './features/row-detail/wj-grid-row-detail';
 export type { WjGridRowDetailContext } from './core/model/wj-grid-row-detail';
+export { WjGridFullWidthRow } from './features/full-width-row/wj-grid-full-width-row';
+export type { WjGridFullWidthRowContext } from './core/model/wj-grid-full-width-row';
 export { WjGridRowGroupLabel } from './features/row-grouping/wj-grid-row-group-label';
 export type { WjGridRowGroupLabelContext } from './core/model/wj-grid-row-group-label-context';
 export type { WjGridAggregate } from './core/model/wj-grid-aggregate';

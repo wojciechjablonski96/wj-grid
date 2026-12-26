@@ -7,7 +7,6 @@ import { type CellPlace, type CellRect, edgesAt, isSameRect } from '../../core/l
 import { isCtrlOrMeta, isLetterKey } from '../../core/logic/key-modifiers';
 import { rowOf } from '../../core/logic/row-sections';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
-import { appRowsOf } from '../../core/logic/group-rows';
 import { CellDrag } from './cell-drag';
 
 /**
@@ -159,9 +158,9 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
     this.target.set(null);
   }
 
-  /** The app's rows of a rectangle: a group row is neither filled nor repeated (#285, D11). */
+  /** The rows with cells of a rectangle: a group row is neither filled nor repeated (#285, D11). */
   private rowsIn(rect: CellRect): readonly T[] {
-    return appRowsOf(this.port.items().slice(rect.firstRow, rect.lastRow + 1));
+    return this.port.rowsWithCells(this.port.items().slice(rect.firstRow, rect.lastRow + 1));
   }
 
   private fill(sources: readonly T[], targets: readonly T[], rect: CellRect): void {

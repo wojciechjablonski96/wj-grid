@@ -81,6 +81,8 @@ import { WjGridCard } from '../features/cards/wj-grid-card';
 import { RowDetailCell } from '../features/row-detail/row-detail-cell';
 import { RowDetailToggle } from '../features/row-detail/row-detail-toggle';
 import { WjGridRowDetail } from '../features/row-detail/wj-grid-row-detail';
+import { WjGridFullWidthRow } from '../features/full-width-row/wj-grid-full-width-row';
+import { FullWidthRows } from './full-width-rows';
 import { WjGridMenu } from '../features/menu/wj-grid-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/model/wj-grid-api';
@@ -241,6 +243,7 @@ let nextGridId = 0;
     './wj-grid-tree.scss',
     './wj-grid-row-detail.scss',
     './wj-grid-row-runs.scss',
+    './wj-grid-full-width-row.scss',
     './wj-grid-cell-range.scss',
     './wj-grid-cell-error.scss',
     './wj-grid-cell-changed.scss',
@@ -600,6 +603,17 @@ export class WjGrid<T = unknown> implements OnInit {
    */
   readonly openRowDetails = model<Readonly<Record<string, boolean>>>({});
 
+  /**
+   * Whether a data row is one cell as wide as the grid, as a notice between the others (#288): its
+   * content is the `ng-template[wjGridFullWidthRow]` of the grid, without which this does nothing.
+   *
+   * It is a row as the others: it is sorted, filtered, grouped, paged and counted with them, by the
+   * values its columns have. Give it those that put it in its place. It cannot be selected, edited,
+   * filled or copied, and has no detail. A key of such a row in `selectedKeys` stays there. It does nothing with `parentId`, nor for pinned rows. Asked
+   * often, so keep it quick; it may read signals.
+   */
+  readonly fullWidthRow = input<(row: T) => boolean>();
+
   /** Which rows have a detail (#287); every row without it. */
   readonly hasRowDetail = input<(row: T) => boolean>();
 
@@ -731,6 +745,11 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** What the app shows under an open row (#287). */
   protected readonly detailTemplate = contentChild<WjGridRowDetail<T>>(WjGridRowDetail, {
+    descendants: false,
+  });
+
+  /** What the app shows in a full-width row (#288). */
+  protected readonly fullWidthTemplate = contentChild<WjGridFullWidthRow<T>>(WjGridFullWidthRow, {
     descendants: false,
   });
 
@@ -929,6 +948,15 @@ export class WjGrid<T = unknown> implements OnInit {
     this.gridId,
   );
 
+  /** The rows that are one cell as wide as the grid (#288). */
+  protected readonly fullWidthRows = new FullWidthRows<T>({
+    fullWidthRow: this.fullWidthRow,
+    hasTemplate: computed(() => this.fullWidthTemplate() !== undefined),
+    isTree: this.rowModel.treeRows.isOn,
+    source: this.rowModel.source,
+    rowKey: (row) => this.rowKey(row),
+  });
+
   /** The rows that show more under them, and which are open (#287). */
   protected readonly rowDetails = new RowDetails<T>({
     isOn: computed(
@@ -940,7 +968,10 @@ export class WjGrid<T = unknown> implements OnInit {
     items: this.rowModel.items,
     keys: this.rowModel.keys,
     openRowDetails: this.openRowDetails,
-    hasRowDetail: this.hasRowDetail,
+    hasRowDetail: computed(() => {
+      const hasDetail = this.hasRowDetail();
+      return (row: T) => !this.fullWidthRows.isFullWidth(row) && (hasDetail?.(row) ?? true);
+    }),
     rowKey: (row) => this.rowKey(row),
   });
 
@@ -1289,12 +1320,15 @@ export class WjGrid<T = unknown> implements OnInit {
     allKeys: this.rowModel.allKeys,
     selectableKeys: computed(() => {
       const all = this.selectAllRows() === 'all' ? this.rowModel.allKeys() : null;
-      return all === null ? this.rowModel.viewKeys() : [...all];
+      return this.fullWidthRows.withoutThem(all === null ? this.rowModel.viewKeys() : [...all]);
     }),
     selectsNothing: (key) => {
       const { rowGroups, treeRows } = this.rowModel;
       return (
-        rowGroups.isFooter(key) || rowGroups.groupWith(key) !== null || treeRows.isContext(key)
+        rowGroups.isFooter(key) ||
+        rowGroups.groupWith(key) !== null ||
+        treeRows.isContext(key) ||
+        this.fullWidthRows.hasKey(key)
       );
     },
     tree: this.selectableTree,
@@ -1313,6 +1347,7 @@ export class WjGrid<T = unknown> implements OnInit {
     rowSelection: this.rowSelection,
     counts: this.rowModel.counts,
     items: this.rowModel.items,
+    rowsWithCells: (items) => this.fullWidthRows.rowsWithCells(items),
     keys: this.rowModel.keys,
     pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
   });
@@ -1562,6 +1597,7 @@ export class WjGrid<T = unknown> implements OnInit {
     drawn: this.columnWindow.columns,
     counts: this.rowModel.counts,
     itemsOf: (section) => this.rowModel.itemsOf(section),
+    isFullWidth: (row) => this.fullWidthRows.isFullWidth(row),
   });
   protected readonly spanOver = spanOver;
   private readonly view = new GridView<T>({
@@ -1652,6 +1688,7 @@ export class WjGrid<T = unknown> implements OnInit {
     dragScrolls: computed(() => this.touchPointer() || this.penPointer()),
     counts: this.rowModel.counts,
     items: this.rowModel.items,
+    rowsWithCells: (items) => this.fullWidthRows.rowsWithCells(items),
     mayWrite: (row, columnId) => this.mayWrite(row, columnId),
     isCovered: (row, columnId) => this.columnSpans.coveredIn(row).has(columnId),
     emit: (change) => this.changeCells(change),
@@ -1754,7 +1791,8 @@ export class WjGrid<T = unknown> implements OnInit {
     const { first } = this.columnSpans.at(active.row, active.column);
     const column = this.columnModel.resolved()[first];
     const row = this.rowModel.itemsOf(section)[index];
-    return column && row !== undefined && isAppRow(row) ? errorOf(column, row) : null;
+    const isRowWithCells = row !== undefined && isAppRow(row) && !this.isFullWidthAt(active.row);
+    return column && isRowWithCells ? errorOf(column, row) : null;
   });
   /** What is wrong with a cell (#280). */
   protected readonly errorOf = errorOf;
@@ -1769,7 +1807,7 @@ export class WjGrid<T = unknown> implements OnInit {
     marks: this.marking,
     columnModel: this.columnModel,
     counts: this.rowModel.counts,
-    rowAt: (index) => this.rowModel.rowAt(index),
+    rowAt: (index) => this.rowWithCellsAt(index),
     keys: this.rowModel.keys,
     isOn: computed(() => this.layout() === 'table' && this.state() === 'rows'),
     cellSelection: this.marksCells,
@@ -1797,7 +1835,7 @@ export class WjGrid<T = unknown> implements OnInit {
     selection: this.marking,
     commands: [this.editing, this.cellCommands],
     counts: this.rowModel.counts,
-    rowAt: (index) => this.rowModel.rowAt(index),
+    rowAt: (index) => this.rowWithCellsAt(index),
     keys: this.rowModel.keys,
   });
   /** Both menus, of which one is open at most. */
@@ -2154,6 +2192,7 @@ export class WjGrid<T = unknown> implements OnInit {
         lazyChildren: this.lazyChildren,
         isTree: this.rowModel.treeRows.isOn,
         hasRowDetails: computed(() => this.detailTemplate() !== undefined),
+        fullWidthProblem: this.fullWidthRows.problem,
         groupBy: this.groupBy,
         circularRows: computed(() =>
           this.rowModel.treeRows.isOn() ? this.rowModel.treeRows.links().circular : [],
@@ -2318,7 +2357,12 @@ export class WjGrid<T = unknown> implements OnInit {
     if (group === null) {
       return null;
     }
-    const keys = (): readonly unknown[] => group.rows.map((row) => this.rowKey(row));
+    // Asked at each render, so only up to the first row that can be selected.
+    if (!group.rows.some((row) => this.fullWidthRows.hasCells(row))) {
+      return null;
+    }
+    const keys = (): readonly unknown[] =>
+      this.fullWidthRows.rowsWithCells(group.rows).map((row) => this.rowKey(row));
     return { keys, isOpen: rowGroups.isOpen(group), isInTree: false };
   }
 
@@ -2332,6 +2376,10 @@ export class WjGrid<T = unknown> implements OnInit {
     return isAppRow(item) ? null : item;
   }
 
+  protected isFullWidthItem(item: DataItem<T>): boolean {
+    return isAppRow(item) && this.fullWidthRows.isFullWidth(item);
+  }
+
   protected isFooter(item: GroupItem<T>): item is GroupFooter<T> {
     return item instanceof GroupFooter;
   }
@@ -2339,7 +2387,8 @@ export class WjGrid<T = unknown> implements OnInit {
   /** `aria-selected` of a data row: of a group row when all its rows are selected. */
   protected isRowSelected(item: DataItem<T>): boolean | null {
     if (isAppRow(item)) {
-      return this.selection.isSelected(this.rowKey(item));
+      const isPickable = !this.fullWidthRows.isFullWidth(item);
+      return isPickable ? this.selection.isSelected(this.rowKey(item)) : null;
     }
     const part = this.isFooter(item) ? null : this.selection.groupPart(item.key);
     return part === null ? null : part === 'all';
@@ -2675,9 +2724,24 @@ export class WjGrid<T = unknown> implements OnInit {
     return !this.isContextRow(row) && !this.columnSpans.coveredIn(row).has(columnId);
   }
 
+  private isFullWidthAt(logicalRow: number): boolean {
+    const place = placeOf(logicalRow, this.rowModel.counts());
+    const row = place.section === 'data' ? this.rowModel.rowAt(place.index) : null;
+    return row !== null && this.fullWidthRows.isFullWidth(row);
+  }
+
+  /** The row at an index, when it has cells to read and write. */
+  private rowWithCellsAt(index: number): T | null {
+    const row = this.rowModel.rowAt(index);
+    return row !== null && this.fullWidthRows.isFullWidth(row) ? null : row;
+  }
+
   /** A card is the one cell of its row, whatever the column; a covered place has that over it. */
   private cellAt(row: number, column: number): HTMLElement | null {
     const isCard = this.layout() === 'cards' && row > 0;
+    if (!isCard && this.isFullWidthAt(row)) {
+      return this.ownElement(`[data-wj-grid-full-row][data-row="${row}"]`);
+    }
     const shownColumn = isCard ? 0 : this.columnSpans.at(row, column).first;
     return this.ownElement(`[data-wj-grid-cell][data-row="${row}"][data-col="${shownColumn}"]`);
   }
@@ -2708,7 +2772,9 @@ export class WjGrid<T = unknown> implements OnInit {
       ...pinned('top', this.rowModel.topRows()),
       // Totals do not flash: an edit of the user would make those of its groups do so.
       ...this.rendered().flatMap(({ row, logicalRow }) =>
-        isAppRow(row) ? [{ section: 'data' as const, key: this.rowKey(row), row, logicalRow }] : [],
+        isAppRow(row) && !this.fullWidthRows.isFullWidth(row)
+          ? [{ section: 'data' as const, key: this.rowKey(row), row, logicalRow }]
+          : [],
       ),
       ...pinned('bottom', this.rowModel.bottomRows()),
     ];

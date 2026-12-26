@@ -156,3 +156,8 @@ export function isInWidget(target: Element, cell: HTMLElement): boolean {
   const widget = target.closest(`[${MARK}], label`);
   return widget !== null && cell.contains(widget);
 }
+
+/** The cell of a full-width row carries `data-wj-grid-cell`, but no `data-col` (#288). */
+export function isFullWidthRow(cell: HTMLElement): boolean {
+  return cell.dataset['wjGridFullRow'] !== undefined;
+}
