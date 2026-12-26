@@ -318,6 +318,10 @@ export interface WjGridTexts {
   readonly rowMoveCancelled: (name: string) => string;
   /** Why rows cannot move now: announced, and under the menu item. */
   readonly rowMoveOrdered: string;
+  /** The menu item that gives a row to another grid, by its `rowExchange` label. */
+  readonly menuMoveRowTo: (label: string) => string;
+  /** Announced once the app took the rows out, for that grid. */
+  readonly rowsMovedTo: (name: string, label: string) => string;
   /** The menu item that opens the filter dialog of a column (#273). */
   readonly menuFilter: string;
   /** The menu item, and the dialog's button, that remove a column's filter. */

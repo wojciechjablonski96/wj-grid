@@ -1,4 +1,5 @@
 import type { WjGridCellChange } from './wj-grid-cells-change';
+import type { WjGridRowsReceive } from './wj-grid-row-exchange';
 
 /** Where the user wants rows to go (#289); the app changes its rows, for example with {@link wjGridMoveRows}. */
 export interface WjGridRowsMove<T> {
@@ -20,18 +21,20 @@ export interface WjGridRowsMove<T> {
 /**
  * The app's rows after a move, as a new array: the moved rows next to the anchor, or last without
  * one. Rows are told apart by identity, so call it before you change them. Moved rows that are not in
- * the array are left out; the same array comes back when the anchor is not in it.
+ * the array are left out; the same array comes back when the anchor is not in it. Rows of another
+ * grid (`rowsReceive`) are put in, last when the anchor is not there, so that none is lost.
  */
-export function wjGridMoveRows<T>(rows: readonly T[], move: WjGridRowsMove<T>): readonly T[] {
+export function wjGridMoveRows<T>(
+  rows: readonly T[],
+  move: WjGridRowsMove<T> | WjGridRowsReceive<T>,
+): readonly T[] {
+  const isReceived = 'from' in move;
   const present = new Set(rows);
-  const moved = new Set(move.rows.filter((row) => present.has(row)));
+  const moved = new Set(move.rows.filter((row) => isReceived || present.has(row)));
   const staying = rows.filter((row) => !moved.has(row));
-  if (move.anchor === null) {
-    return [...staying, ...moved];
-  }
-  const anchor = staying.indexOf(move.anchor);
+  const anchor = move.anchor === null ? -1 : staying.indexOf(move.anchor);
   if (anchor < 0) {
-    return rows;
+    return move.anchor === null || isReceived ? [...staying, ...moved] : rows;
   }
   const place = move.side === 'before' ? anchor : anchor + 1;
   return [...staying.slice(0, place), ...moved, ...staying.slice(place)];

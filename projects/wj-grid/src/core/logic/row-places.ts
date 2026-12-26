@@ -29,7 +29,7 @@ export interface RowsToPlace {
   /** In display order. */
   readonly rows: readonly PlaceRow[];
   readonly moved: ReadonlySet<unknown>;
-  /** The key of the row whose handle started the move. */
+  /** The key of the row whose handle started the move; `undefined` for rows of another grid. */
   readonly held: unknown;
   /** The last row that stays in a group the moved rows may go to; `null` when they may not. */
   anchorIn(group: unknown): unknown;
@@ -65,7 +65,7 @@ export interface PointOnRow {
 export function rowPlaces(input: RowsToPlace): RowPlaces | null {
   const { rows, held } = input;
   const heldAt = rows.findIndex(({ key }) => key === held);
-  if (heldAt < 0) {
+  if (heldAt < 0 && held !== undefined) {
     return null;
   }
   const list = new PlaceList(input, heldAt);
@@ -74,7 +74,8 @@ export function rowPlaces(input: RowsToPlace): RowPlaces | null {
     at = rows[at].kind === 'row' ? list.addRows(at) : list.addGroupRow(at);
   }
   list.findHome();
-  return list.places.length === 1 && list.home === 0 ? null : list;
+  const isHomeOnly = list.places.length === 1 && list.home === 0;
+  return list.places.length === 0 || isHomeOnly ? null : list;
 }
 
 /** The place at a point of a displayed row; -1 without any. */
@@ -257,6 +258,9 @@ class PlaceList implements RowPlaces {
   /** Where the held row is, unless the moved ones are apart: then going there brings them together. */
   findHome(): void {
     const { rows, moved } = this.input;
+    if (this.start < 0) {
+      return;
+    }
     const first = rows.findIndex(({ key }) => moved.has(key));
     const together = rows.slice(first, first + moved.size);
     // Fewer when some are in a closed group: those are not there yet.

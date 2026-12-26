@@ -133,4 +133,13 @@
       min(var(--wj-grid-row-depth-internal), 3) * min(#{tokens.$row-group-indent}, 6%)
     );
   }
+
+  // Rows of another grid would go to it as a whole.
+  :host(.wj-grid-takes-rows) {
+    outline: 2px solid tokens.$focus-ring-color;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
+  }
 }

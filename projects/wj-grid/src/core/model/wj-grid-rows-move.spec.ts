@@ -26,6 +26,13 @@ describe('wjGridMoveRows (#289, D1)', () => {
     expect(ids(wjGridMoveRows(rows, move([b], 'after', null)))).toBe('acdeb');
   });
 
+  it('puts in the rows of another grid, last when the anchor is gone', () => {
+    const received = { ...move([d, e], 'before', b), from: 'other' };
+    expect(ids(wjGridMoveRows([a, b], received))).toBe('adeb');
+    expect(ids(wjGridMoveRows([a], received))).toBe('ade');
+    expect(ids(wjGridMoveRows([], { ...received, anchor: null }))).toBe('de');
+  });
+
   it('leaves out what is not in the array', () => {
     expect(ids(wjGridMoveRows([a, b], move([c, a], 'after', b)))).toBe('ba');
   });

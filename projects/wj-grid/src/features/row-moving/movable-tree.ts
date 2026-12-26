@@ -3,6 +3,7 @@ import type { MovableTreePort } from '../../core/contracts/movable-tree-port';
 import { type RowPlace, type RowPlaces, areBeside } from '../../core/logic/row-places';
 import type { TreeRow } from '../../core/logic/row-tree';
 import { type TreePageRow, treePlaces } from '../../core/logic/tree-places';
+import { withDescendants } from '../../core/logic/tree-selection';
 import type { WjGridRowsMove } from '../../core/model/wj-grid-rows-move';
 import type { HeldRows, MoveScope, PositionWithin } from './move-scope';
 
@@ -62,6 +63,14 @@ export class MovableTree<T> implements MoveScope<T> {
       siblings: tree.siblingsUnder(node.parent),
       next: this.nextAfterPage(moved),
     });
+  }
+
+  /** Also what a filter hides or another page has: else they would be left without a parent. */
+  leaving(moved: ReadonlySet<unknown>): readonly T[] {
+    const nodes = [...this.byKey().keys()]
+      .filter((key) => moved.has(key))
+      .map((key) => this.port.tree.nodeWith(key)!);
+    return withDescendants(nodes).map(({ row }) => row);
   }
 
   requestFor(place: RowPlace): Omit<WjGridRowsMove<T>, 'rows'> {

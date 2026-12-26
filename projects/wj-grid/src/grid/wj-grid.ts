@@ -83,6 +83,9 @@ import { WjGridCard } from '../features/cards/wj-grid-card';
 import { RowDetailCell } from '../features/row-detail/row-detail-cell';
 import { RowDrag } from '../features/row-moving/row-drag';
 import { RowMoving } from '../features/row-moving/row-moving';
+import { RowExchange } from '../features/row-moving/row-exchange';
+import { RowExchanges } from '../core/services/row-exchanges';
+import type { WjGridRowExchange, WjGridRowsReceive } from '../core/model/wj-grid-row-exchange';
 import { RowDetailToggle } from '../features/row-detail/row-detail-toggle';
 import { WjGridRowDetail } from '../features/row-detail/wj-grid-row-detail';
 import { WjGridFullWidthRow } from '../features/full-width-row/wj-grid-full-width-row';
@@ -268,6 +271,7 @@ let nextGridId = 0;
     '[class.wj-grid-dragging]': 'columnModel.draft()?.inMode === false',
     '[class.wj-grid-moving-column]': 'drag.columnDrag() !== null',
     '[class.wj-grid-moving-row]': 'rowDrag.isActive()',
+    '[class.wj-grid-takes-rows]': 'rowExchanging.isAimedAt()',
     '[class.wj-grid-marking]': 'rangeDrag.isActive() || fill.isActive()',
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses.
@@ -715,6 +719,17 @@ export class WjGrid<T = unknown> implements OnInit {
   /** Where the user wants rows to go (see `moveRows`); `wjGridMoveRows` gives the new rows. */
   readonly rowsMove = output<WjGridRowsMove<T>>();
 
+  /**
+   * Lets the user give rows to the other grids with the same `group`, and get theirs (#289): dragged by
+   * their handle, or with "Move to {label}" in the menu of the row. The grid that gets them emits
+   * `rowsReceive`. Without `moveRows` rows keep their order here; a function there also says which of
+   * them can go. It needs `rowId` to give rows.
+   */
+  readonly rowExchange = input<WjGridRowExchange>();
+
+  /** Rows of another grid that the user wants here (see `rowExchange`): write both lists. */
+  readonly rowsReceive = output<WjGridRowsReceive<T>>();
+
   /** The user can pin columns: the grid reads `pinning`. Off by default (declared sides only). */
   readonly pinColumns = input(false, { transform: booleanAttribute });
 
@@ -841,7 +856,10 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** Whether rows have handles (#289): from the inputs alone, as the columns depend on it. */
   protected readonly offersMoving = computed(
-    () => this.moveRows() !== false && this.rowId() !== undefined && !this.isRemoteTree(),
+    () =>
+      (this.moveRows() !== false || this.rowExchange() !== undefined) &&
+      this.rowId() !== undefined &&
+      !this.isRemoteTree(),
   );
 
   /** The rows of a server are in no tree, even with `parentId` (#286): a move would lose it. */
@@ -1482,7 +1500,37 @@ export class WjGrid<T = unknown> implements OnInit {
     reveal: (key) => this.detailScroll.revealOnceMeasured(key),
   });
   /** Rows the user moves (#289). */
+  /** The rows as moves see them, in this grid or from another (#289). */
+  private readonly movableRows = {
+    items: this.rowModel.items,
+    groups: {
+      columns: this.rowModel.rowGroups.columns,
+      isOpen: (group: GroupRow<T>) => this.rowModel.rowGroups.isOpen(group),
+      groupOfRow: (key: unknown) => this.rowModel.rowGroups.groupOfRow(key),
+      labelOf: (group: GroupRow<T>) => this.rowModel.rowGroups.labelOf(group),
+    },
+    rowKey: (row: T) => this.rowKey(row),
+    mayWrite: (row: T, columnId: string) => this.mayWrite(row, columnId),
+    keys: this.rowModel.keys,
+    isSorted: computed(() => this.rowModel.sortKeys().length > 0),
+    offsetOf: (index: number) => this.rowLayout.offsetOf(index),
+    extentOf: (index: number) => this.rowLayout.extentOf(index),
+  };
+  protected readonly rowExchanging = new RowExchange<T>({
+    ...this.movableRows,
+    host: this.host,
+    exchanges: inject(RowExchanges),
+    exchange: this.rowExchange,
+    pointer: {
+      nearestRow: (y) => this.pointerCells.nearestRow(y),
+      scrollAtTopOrBottom: (y, elapsedMs) => this.pointerCells.scrollAtTopOrBottom(y, elapsedMs),
+    },
+    tree: this.rowModel.treeRows,
+    heightOf: (index) => this.rowLayout.heightOf(index),
+    emit: (rows) => this.rowsReceive.emit(rows),
+  });
   protected readonly rowMoving = new RowMoving<T>({
+    ...this.movableRows,
     ...this.dom,
     intl: this.intl,
     announcer: this.announcer,
@@ -1492,22 +1540,11 @@ export class WjGrid<T = unknown> implements OnInit {
     layout: this.layout,
     moveRows: this.moveRows,
     isOffered: this.offersMoving,
-    isSorted: computed(() => this.rowModel.sortKeys().length > 0),
-    items: this.rowModel.items,
-    groups: {
-      columns: this.rowModel.rowGroups.columns,
-      isOpen: (group) => this.rowModel.rowGroups.isOpen(group),
-      groupOfRow: (key) => this.rowModel.rowGroups.groupOfRow(key),
-      labelOf: (group) => this.rowModel.rowGroups.labelOf(group),
-    },
     tree: this.rowModel.treeRows,
-    rowKey: (row) => this.rowKey(row),
-    mayWrite: (row, columnId) => this.mayWrite(row, columnId),
     handleColumn: computed(() =>
       this.columnModel.resolved().findIndex((column) => column.source.rowHandle),
     ),
     counts: this.rowModel.counts,
-    keys: this.rowModel.keys,
     rowAt: (index) => this.rowModel.rowAt(index),
     isFullWidth: (row) => this.fullWidthRows.isFullWidth(row),
     isSelected: (key) =>
@@ -1516,9 +1553,10 @@ export class WjGrid<T = unknown> implements OnInit {
     rowTotal: () => this.knownRowCount(),
     nameOf: (row) => this.rowLabel(row),
     pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
-    offsetOf: (index) => this.rowLayout.offsetOf(index),
-    extentOf: (index) => this.rowLayout.extentOf(index),
     cellAt: (row, column) => this.cellAt(row, column),
+    openMenu: (cell) => this.cellMenuState.openAt(cell, null),
+    exchange: this.rowExchanging,
+    rows: this.rowModel.source,
     emit: (move) => this.rowsMove.emit(move),
   });
   protected readonly isControlColumn = isControlColumn;
@@ -2108,10 +2146,8 @@ export class WjGrid<T = unknown> implements OnInit {
 
     // On destroy: nothing is left running or pending.
     this.destroyRef.onDestroy(() => {
-      this.rowDrag.destroy();
-      this.rangeDrag.destroy();
-      this.fill.destroy();
-      this.menuPress.destroy();
+      const parts = [this.rowDrag, this.rowExchanging, this.rangeDrag, this.fill, this.menuPress];
+      parts.forEach((part) => part.destroy());
       this.destroyed = true;
       this.cellTooltip.hideTooltip();
       this.announcer.cancel();
@@ -2293,6 +2329,8 @@ export class WjGrid<T = unknown> implements OnInit {
         isTree: this.rowModel.treeRows.isOn,
         hasRowDetails: computed(() => this.detailTemplate() !== undefined),
         movesRows: computed(() => this.moveRows() !== false),
+        rowExchange: this.rowExchange,
+        exchangeGrids: this.rowExchanging.others,
         hasCellMenu: computed(() => this.cellMenu() !== false),
         fullWidthProblem: this.fullWidthRows.problem,
         groupBy: this.groupBy,
@@ -2703,7 +2741,10 @@ export class WjGrid<T = unknown> implements OnInit {
   protected onKeydown(event: KeyboardEvent): void {
     this.isLastInputKey = true;
     this.menuPress.onKeydown();
-    this.rowMoving.forgetAsked();
+    // The key that chose an item of a menu may have asked for the move.
+    if (!event.defaultPrevented) {
+      this.rowMoving.forgetAsked();
+    }
     const wasHandled = event.defaultPrevented;
     this.router.route(event);
     if (event.key === 'Escape' && event.defaultPrevented && !wasHandled) {

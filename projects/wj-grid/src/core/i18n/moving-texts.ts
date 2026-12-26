@@ -17,6 +17,8 @@ type MovingTexts = Pick<
   | 'rowsMoved'
   | 'rowMoveCancelled'
   | 'rowMoveOrdered'
+  | 'menuMoveRowTo'
+  | 'rowsMovedTo'
 >;
 
 function enPosition(position: number, total: number | null, group: string | null): string {
@@ -42,6 +44,8 @@ export const EN_MOVING_TEXTS: MovingTexts = {
   rowsMoved: (name) => `${name} moved`.trim(),
   rowMoveCancelled: (name) => `${name} not moved`.trim(),
   rowMoveOrdered: 'Remove the sort to move rows',
+  menuMoveRowTo: (label) => `Move to ${label}`,
+  rowsMovedTo: (name, label) => `${name} moved to ${label}`.trim(),
 };
 
 export const IT_MOVING_TEXTS: MovingTexts = {
@@ -55,4 +59,6 @@ export const IT_MOVING_TEXTS: MovingTexts = {
   rowsMoved: (name) => `Spostamento eseguito: ${name}`,
   rowMoveCancelled: (name) => `Spostamento annullato: ${name}`,
   rowMoveOrdered: "Togli l'ordinamento per spostare le righe",
+  menuMoveRowTo: (label) => `Sposta in ${label}`,
+  rowsMovedTo: (name, label) => `Spostamento in ${label} eseguito: ${name}`,
 };

@@ -61,6 +61,8 @@ function inputsWith(
     isTree: signal(false),
     hasRowDetails: signal(false),
     movesRows: signal(false),
+    rowExchange: signal(undefined),
+    exchangeGrids: signal([]),
     hasCellMenu: signal(false),
     fullWidthProblem: signal<'template' | 'tree' | null>(null),
     groupBy: signal<readonly string[]>([]),

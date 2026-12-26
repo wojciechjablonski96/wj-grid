@@ -20,9 +20,17 @@ pointer, and tells `RowMoving` the place. The places are listed in
   `MoveScope` (`move-scope.ts`), the only thing `RowMoving` knows of groups and trees.
 - `canMove`, `isOn`, `isMoving`, `line`: what the template draws.
 - `noteRows()`: after the rows changed; `forgetAsked()`: at the next key or press; `dropStale()`: in an effect.
+- `RowExchange` (`row-exchange.ts`): the grid as the others of its group see it (`ExchangeGrid`), and what `RowMoving`
+  calls to give them rows (`RowGiveCommands`). The grids and the rows dragged between two are in
+  `core/services/row-exchanges.ts`, a root service.
+- `lineAt` (`row-line.ts`): where a place is drawn, for rows of this grid or of another.
 
 ## Invariants
 
+- Of two grids the source keeps the pointer, the keys and the end of a drag; the target finds the place, scrolls, draws
+  the line and emits `rowsReceive`. The source emits nothing.
+- Rows are given once some of them are gone from the app's `rows`, not from the page: a filter gives none away.
+- A grid that goes away ends what is dragged from it or over it.
 - It changes no row: it emits `rowsMove`, once for a move, and never for a place where the rows are already.
 - The anchor of a place is always a row of the group it is in, so `changes` are the anchor's values.
 - A place is a row and a side, not an index, so it holds when the rows change.
@@ -37,6 +45,6 @@ pointer, and tells `RowMoving` the place. The places are listed in
 ## Verification
 
 - `../../grid/row-moving.spec.ts`, `../../grid/row-dragging.spec.ts`, `../../grid/row-group-moves.spec.ts`,
-  `../../grid/row-tree-moves.spec.ts`,
+  `../../grid/row-tree-moves.spec.ts`, `../../grid/row-exchange.spec.ts`,
   `../../core/logic/row-places.spec.ts`, `../../core/logic/tree-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/row-moving.spec.ts'`

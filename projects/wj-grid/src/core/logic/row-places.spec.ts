@@ -133,6 +133,25 @@ describe('rowPlaces in groups (#289, D9)', () => {
   });
 });
 
+describe('rowPlaces for rows of another grid (#289, D11)', () => {
+  const fromElsewhere = (input: RowsToPlace): RowsToPlace => ({
+    ...input,
+    moved: new Set(),
+    held: undefined,
+  });
+
+  it('has every place, and none where they are', () => {
+    const input = fromElsewhere(flat('ab', ''));
+    expect(placesOf(input)).toEqual(['before a', 'after a', 'after b']);
+    expect(rowPlaces(input)).toMatchObject({ start: -1, home: -1 });
+  });
+
+  it('has none when no group takes them', () => {
+    expect(placesOf(fromElsewhere(grouped('X:ab Y*c', '', 'X')))).toEqual(['inside after c']);
+    expect(rowPlaces(fromElsewhere(grouped('X:ab Y*c', '', 'XY')))).toBeNull();
+  });
+});
+
 describe('the home of the moved rows (#289, D1)', () => {
   const isHome = (input: RowsToPlace, index: number): boolean => rowPlaces(input)?.home === index;
 

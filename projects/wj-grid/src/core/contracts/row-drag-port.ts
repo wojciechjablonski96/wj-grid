@@ -1,5 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { GestureCommands } from './gesture-commands';
+import type { ExchangeGrid } from '../services/row-exchanges';
 import type { PointerDragPort } from './pointer-drag-port';
 
 /** The data row a pointer is on. */
@@ -39,6 +40,13 @@ export interface RowMoveCommands {
   /** Whether rows are still held: they end when one goes, or a sort comes. */
   isHeld(): boolean;
   placeOn(point: PointerOnRow): void;
+  /** Whether there is another grid that takes rows: then a release on none moves nothing. */
+  canGive(): boolean;
+  leaveGrids(): void;
+  /** The other grid at a point of the viewport that takes the rows. */
+  gridAt(x: number, y: number): ExchangeGrid | null;
+  /** The rows are over another grid, at a height of the viewport. */
+  offerTo(grid: ExchangeGrid, y: number): void;
   /** Moves the rows to the place, or gives up. */
   letGo(how: 'commit' | 'cancel'): void;
   /** Gives up without a word. */

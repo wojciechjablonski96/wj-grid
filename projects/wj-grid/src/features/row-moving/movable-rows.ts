@@ -12,6 +12,8 @@ import {
 import type { WjGridRowsMove } from '../../core/model/wj-grid-rows-move';
 import { type HeldRows, type MoveScope, type PositionWithin, rowsWith } from './move-scope';
 
+const NO_KEYS: ReadonlySet<unknown> = new Set();
+
 /**
  * The rows of a page as a move sees them (#289, D3 and D9): those of closed groups with them, and the
  * groups they may go to. Read while rows move, or are about to.
@@ -43,7 +45,7 @@ export class MovableRows<T> implements MoveScope<T> {
   }
 
   placesFor({ held, moved }: HeldRows): RowPlaces | null {
-    const entry = this.entryOf(moved);
+    const entry = this.entryOf(this.leaving(moved));
     return rowPlaces({
       rows: this.displayed(),
       held,
@@ -52,9 +54,29 @@ export class MovableRows<T> implements MoveScope<T> {
     });
   }
 
-  requestFor(place: RowPlace, moved: ReadonlySet<unknown>): Omit<WjGridRowsMove<T>, 'rows'> {
+  /** Where rows of another grid can go; `null` when they cannot. */
+  placesForOthers(rows: readonly T[]): RowPlaces | null {
+    const entry = this.entryOf(rows);
+    return rowPlaces({
+      rows: this.displayed(),
+      held: undefined,
+      moved: NO_KEYS,
+      anchorIn: (group) => this.anchorIn(group as GroupRow<T>, NO_KEYS, entry),
+    });
+  }
+
+  requestForOthers(place: RowPlace, rows: readonly T[]): Omit<WjGridRowsMove<T>, 'rows'> {
     const anchor = this.byKey().get(place.anchorKey) as T;
-    return { anchor, side: place.side, changes: this.entryOf(moved).changesTo(anchor) };
+    return { anchor, side: place.side, changes: this.entryOf(rows).changesTo(anchor) };
+  }
+
+  /** All that leaves the grid with them. */
+  leaving(moved: ReadonlySet<unknown>): readonly T[] {
+    return rowsWith(this.byKey(), moved);
+  }
+
+  requestFor(place: RowPlace, moved: ReadonlySet<unknown>): Omit<WjGridRowsMove<T>, 'rows'> {
+    return this.requestForOthers(place, this.leaving(moved));
   }
 
   positionOf(place: RowPlace, { held, moved }: HeldRows): PositionWithin | null {
@@ -80,11 +102,9 @@ export class MovableRows<T> implements MoveScope<T> {
     return areInGroup && areBeside([...this.byKey().keys()], place, moved);
   }
 
-  private entryOf(moved: ReadonlySet<unknown>): GroupEntry<T> {
-    return new GroupEntry(
-      rowsWith(this.byKey(), moved),
-      this.port.groups.columns(),
-      (row, columnId) => this.port.mayWrite(row, columnId),
+  private entryOf(rows: readonly T[]): GroupEntry<T> {
+    return new GroupEntry(rows, this.port.groups.columns(), (row, columnId) =>
+      this.port.mayWrite(row, columnId),
     );
   }
 

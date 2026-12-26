@@ -406,6 +406,35 @@ move(move: WjGridRowsMove<Task>) {
 - `rowsMove` names the row they go next to (`anchor`) and the `side` of it, not an index: that is right with a filter or pages too, and it is what to send to a server. An app that refuses a move does nothing.
 - It needs `rowId`. Rows do not move while a sort is in effect (the handles are dimmed and say why). Pinned and full-width rows have no handle.
 
+#### Rows between grids
+
+Grids with the same `group` in `rowExchange` give rows to each other: dragged by their handle, or with "Move to …" in the menu of the row, which needs no `cellMenu` on a column with handles.
+
+```html
+<wj-grid
+  [columns]="columns"
+  [rowExchange]="{ group: 'tasks', id: 'later', label: 'Later' }"
+  [rowId]="taskId"
+  [rows]="later()"
+  (rowsReceive)="receive($event)"
+/>
+```
+
+```ts
+receive(move: WjGridRowsReceive<Task>) {
+  this.later.update((tasks) => wjGridMoveRows(tasks, move));
+  const moved = new Set(move.rows);
+  this.today.update((tasks) => tasks.filter((task) => !moved.has(task)));
+}
+```
+
+- The grid that gets the rows emits `rowsReceive`, with `from`, the `id` of the other one. Write both lists in the same handler, so that a row is never in two or in none.
+- The rows of a group have the same type. Each grid needs an `id` of its own.
+- Without `moveRows` rows have no order of the user's here, and only go to other grids. A function there also says which ones may go. A sort does not stop them from going.
+- An empty or sorted grid, or one with a tree, takes rows as a whole: `anchor` is `null`. From a tree, a row goes with all that is under it, which is in `rows` too, also what `moveRows` does not let the user move by itself. Between two trees, write `parent` only for the rows whose own parent is not in `rows`.
+- With groups, `changes` has the values that put the rows in theirs: write them after `wjGridMoveRows`.
+- Rows let go outside the grids stay where they are.
+
 ### Marking cells
 
 With `cellSelection` the user marks a rectangle of cells: Shift with the arrow, Home, End and Page keys, a

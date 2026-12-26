@@ -128,10 +128,13 @@ onMove(move: WjGridRowsMove<Task>): void {
 ### Two grids (PR 5)
 
 - **D11. `rowExchange = input<WjGridRowExchange>()`** with `{ group: string; id: string; label: string }`. Every grid of a `group` gives and gets rows, which must have the same type; two with the same `id` give a dev warning. The grid that gets them emits `rowsReceive`, a `WjGridRowsReceive<T>`: a `WjGridRowsMove<T>` with `from`, the `id` of the other. One event, on one side, so the app writes both lists at once. `wjGridMoveRows` knows it by `from`: it puts in the rows that are not there, last when the anchor is gone, so none is lost.
-  - `RowExchanges`, a root service, holds the grids of each group, and the drag as one signal: source, target and place. Each grid draws its own line from it, so a grid that goes away clears both. The target is the grid of the topmost element under the pointer, looked up at each frame and at the release; it finds the place in its own list, and only it scrolls. The source keeps the capture, the keys and the end.
+  - `RowExchanges`, a root service, holds the grids of each group, and the drag as one signal: source, target and rows. The place is the target's own, found from it, and each grid draws its own line, so a grid that goes away clears both. The target is the grid of the topmost element under the pointer, looked up at each frame and at the release; it finds the place in its own list, and only it scrolls. The source keeps the capture, the keys and the end.
   - A grid that is empty, sorted, or in a tree has one place, with `anchor: null` and an outline on the whole grid. In a grid with groups the rows go to a group as in D9.
   - A sort stops moving within a grid, not giving: with another grid in the group the handle is not dimmed. `moveRows` is about the order: a grid with `rowExchange` only has handles too, and its own rows have no places in it.
-- **D12. With keys and taps:** "Move to {label}" in the menu of the row (D7), one item for each other grid of the group. The rows go last, `anchor: null`, with no `changes`; so a grid with groups shows them in their own. Focus stays in the source, on the first row that stays after the held one, else before it; "moved to {label}" is said there.
+  - A grid that is given rows it cannot place (no group of it takes them) shows nothing, and a drop there moves none.
+  - With another grid in the group, a release outside both moves nothing: the edge of a grid is no longer the nearest row.
+  - From a tree go all the rows under the moved ones, also those a filter hides or another page has. They are in `rows`, and `parent` is for those whose own parent is not.
+- **D12. With keys and taps:** a handle whose rows have no place here (no `moveRows`, a sort, or no other row) opens this menu. "Move to {label}" in the menu of the row (D7), one item for each other grid of the group. The rows go last, `anchor: null`, with no `changes`; so a grid with groups shows them in their own. Focus stays in the source, on the first row that stays after the held one, else before it; "moved to {label}" is said there.
 
 ## Alternatives
 

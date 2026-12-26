@@ -14,6 +14,8 @@ import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { WjGridColumn } from '../core/model/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
+import type { WjGridRowExchange } from '../core/model/wj-grid-row-exchange';
+import type { ExchangeGrid } from '../core/services/row-exchanges';
 import type { WjGridRowSelection } from '../core/model/wj-grid-row-selection';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import type { GroupRowCell } from './grid-view';
@@ -72,6 +74,9 @@ export interface DevWarningInputs<T> {
   readonly hasRowDetails: Signal<boolean>;
   /** The `moveRows` input is on, and whether there is a menu to move rows with (#289). */
   readonly movesRows: Signal<boolean>;
+  /** The `rowExchange` input, and the other grids of its group. */
+  readonly rowExchange: Signal<WjGridRowExchange | undefined>;
+  readonly exchangeGrids: Signal<readonly ExchangeGrid[]>;
   readonly hasCellMenu: Signal<boolean>;
   /** Why `fullWidthRow` does nothing (#288). */
   readonly fullWidthProblem: Signal<'template' | 'tree' | null>;
@@ -299,15 +304,26 @@ function warnOfUselessSelector<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
 function warnOfUselessMoving<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   effect(() => {
     const handles = inputs.columns().find((column) => column.rowHandle);
-    if (handles && !inputs.movesRows()) {
+    const exchange = inputs.rowExchange();
+    if (handles && !inputs.movesRows() && !exchange) {
       warnOnce(
         'rowHandle',
-        `wj-grid: column "${handles.id}" has "rowHandle" but the grid has no "moveRows"; ` +
-          'the column is not shown.',
+        `wj-grid: column "${handles.id}" has "rowHandle" but the grid has no "moveRows", nor ` +
+          '"rowExchange"; the column is not shown.',
       );
     }
     if (inputs.movesRows() && !inputs.hasRowId()) {
       warnOnce('moveRows', 'wj-grid: "moveRows" needs "rowId"; no row can be moved.');
+    }
+    if (exchange && handles && !inputs.hasRowId()) {
+      warnOnce('rowExchange', 'wj-grid: "rowExchange" needs "rowId"; no row can be given.');
+    }
+    if (exchange && inputs.exchangeGrids().some((grid) => grid.exchange()?.id === exchange.id)) {
+      warnOnce(
+        'rowExchangeId',
+        `wj-grid: two grids of the group "${exchange.group}" have the "rowExchange" id ` +
+          `"${exchange.id}"; rows may go to the wrong one.`,
+      );
     }
     if (inputs.movesRows() && !handles && !inputs.hasCellMenu()) {
       warnOnce(

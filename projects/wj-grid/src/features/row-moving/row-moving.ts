@@ -6,6 +6,7 @@ import type { MenuItem } from '../../core/contracts/menu-contributor';
 import type { PointerOnRow, RowMoveCommands } from '../../core/contracts/row-drag-port';
 import type { RowMovingPort } from '../../core/contracts/row-moving-port';
 import type { CellPlace } from '../../core/logic/cell-range';
+import type { ExchangeGrid } from '../../core/services/row-exchanges';
 import { clamp } from '../../core/logic/clamp';
 import { isInWidget, isOnRowHandle } from '../../core/logic/grid-widgets';
 import { hasAnyModifier } from '../../core/logic/key-modifiers';
@@ -14,8 +15,12 @@ import { placeOf, rowOf } from '../../core/logic/row-sections';
 import { MovableRows } from './movable-rows';
 import { MovableTree } from './movable-tree';
 import { type HeldRows, type MoveScope, rowsWith } from './move-scope';
+import { lineAt } from './row-line';
 
 const MOVE_ROW = 'move-row';
+
+/** Before the id of the other grid. */
+const MOVE_ROW_TO = 'move-row-to:';
 
 /** How far to the side a drag goes to another level of a tree, in rem. */
 const LEVEL_STEP = 1.5;
@@ -26,18 +31,19 @@ interface RowMove extends HeldRows {
   readonly name: string;
 }
 
-/** A line at a height, or with a `height` of its own around a row, in rem. */
-interface RowLine {
-  readonly top: number;
-  readonly height: number | null;
-  /** How deep it starts in a tree; 0 without one. */
-  readonly level: number;
-}
-
 /** A move the app was asked for, until its rows show it. */
 interface AskedMove {
   readonly move: RowMove;
   readonly place: RowPlace;
+}
+
+/** Rows another grid asked its app for, until they are gone from this one. */
+interface GivenRows {
+  readonly move: RowMove;
+  /** The name of that grid. */
+  readonly label: string;
+  /** The row that takes the focus. */
+  readonly heir: unknown;
 }
 
 /**
@@ -48,13 +54,23 @@ export class RowMoving<T>
   extends GestureOwnerBase
   implements KeyHandler, CellMenuCommands, RowMoveCommands
 {
-  /** Whether rows can move now. */
-  readonly isOn = computed(() => this.port.isOffered() && !this.port.isSorted());
+  /** Whether rows can move within the grid now. */
+  readonly isOn = computed(
+    () => this.port.isOffered() && this.port.moveRows() !== false && !this.port.isSorted(),
+  );
+
+  /** Whether a handle does something now: rows move here, or go to another grid. */
+  readonly isUsable = computed(() => this.isOn() || this.canGive());
+
+  readonly canGive = computed(() => this.port.exchange.others().length > 0);
 
   private readonly move = signal<RowMove | null>(null);
 
   /** A drag holds the rows, and is the gesture that runs: not the move mode. */
   private readonly isDragged = signal(false);
+
+  /** The pointer of a drag is on no grid: letting go there moves nothing. */
+  private readonly isOutside = signal(false);
 
   /** The place chosen; `null` for where the held row is. Apart, so a step keeps the list of places. */
   private readonly place = signal<RowPlace | null>(null);
@@ -65,7 +81,7 @@ export class RowMoving<T>
   /** The places of the move, for the rows there are now; `null` without any. */
   private readonly options = computed<RowPlaces | null>(() => {
     const move = this.move();
-    return move && this.rows().placesFor(move);
+    return move && this.placesFor(move);
   });
 
   /** Tells whether a row goes along; `null` without a move. */
@@ -80,10 +96,11 @@ export class RowMoving<T>
     return options === null ? -1 : indexOfPlace(options, this.place());
   });
 
-  /** Where the line is drawn, in rem from the first row; `null` without a move. */
+  /** Where the line is drawn, in rem from the first row; `null` without one in this grid. */
   readonly line = computed(() => {
-    const place = this.chosen();
-    return place && this.lineAt(place);
+    const isElsewhere = this.isOutside() || this.port.exchange.isAway();
+    const place = isElsewhere ? null : this.chosen();
+    return place && lineAt(place, this.port);
   });
 
   /** What moves is gone, or cannot move any more. */
@@ -92,10 +109,18 @@ export class RowMoving<T>
     if (move === null) {
       return false;
     }
-    return !this.isOn() || this.options() === null || !this.canAllMove(move.moved);
+    const isNowhere = this.options() === null && !(this.isDragged() && this.canGive());
+    return isNowhere || !this.canAllMove(move.moved);
+  });
+
+  /** What goes to another grid. */
+  private readonly leaving = computed<readonly T[]>(() => {
+    const move = this.move();
+    return move ? this.rows().leaving(move.moved) : [];
   });
 
   private asked: AskedMove | null = null;
+  private given: GivenRows | null = null;
 
   /** The last click placed rows. */
   private isPlacedByClick = false;
@@ -121,10 +146,11 @@ export class RowMoving<T>
     return this.isActive();
   }
 
-  /** Whether the user may move a row, now or without a sort. */
+  /** Whether the user may move a row, now or without a sort, or give it to another grid. */
   canMove(row: T): boolean {
     const moveRows = this.port.moveRows();
-    const isAllowed = typeof moveRows === 'function' ? moveRows(row) : moveRows;
+    // Without `moveRows` there are handles for another grid only.
+    const isAllowed = typeof moveRows !== 'function' || moveRows(row);
     return isAllowed && this.port.isOffered() && !this.port.isFullWidth(row);
   }
 
@@ -217,7 +243,7 @@ export class RowMoving<T>
 
   drop(): void {
     this.port.announcer.cancel();
-    this.move.set(null);
+    this.endMove();
   }
 
   /** Ends a move whose rows went, or that a sort came over. */
@@ -230,6 +256,141 @@ export class RowMoving<T>
   menuItems({ cell }: CellMenuSubject): readonly MenuItem[] {
     const row = this.port.rowAt(cell.row);
     if (row === null || !this.canMove(row)) {
+      return [];
+    }
+    return [...this.moveItems(cell.row), ...this.giveItems()];
+  }
+
+  runMenuItem(id: string, cell: CellPlace): void {
+    if (id === MOVE_ROW) {
+      this.start(cell.row);
+    } else {
+      this.giveLast(id.slice(MOVE_ROW_TO.length), cell.row);
+    }
+  }
+
+  /** The user went on: what the app does later with a move is no answer to it. */
+  forgetAsked(): void {
+    this.asked = null;
+    this.given = null;
+  }
+
+  /** The rows changed: when they show the move that was asked, says so and shows the row. */
+  noteRows(): void {
+    this.noteGiven();
+    const { asked } = this;
+    if (asked === null || !this.rows().areAt(asked.place, asked.move.moved)) {
+      return;
+    }
+    this.asked = null;
+    this.port.announcer.announce(this.port.intl.texts().rowsMoved(asked.move.name));
+    if (this.port.focus.holds()) {
+      this.activate(asked.move.held, 'nearest');
+    }
+  }
+
+  canDrag(index: number): boolean {
+    const row = this.port.rowAt(index);
+    const canMove = row !== null && this.canMove(row);
+    return canMove && (this.canGive() || (this.isOn() && this.staysAny(index)));
+  }
+
+  takeUp(index: number): void {
+    const row = this.port.rowAt(index);
+    const move = row === null ? null : this.moveOf(index, row);
+    // Without a place to go to, as when no group takes it, the row stays down.
+    if (move && (this.canGive() || this.placesFor(move) !== null)) {
+      this.isDragged.set(true);
+      this.hold(index, move);
+    }
+  }
+
+  isHeld(): boolean {
+    return this.move() !== null;
+  }
+
+  /** On a row without a place of its own, such as one of a group they may not go to, back home. */
+  placeOn({ row, part, aside }: PointerOnRow): void {
+    this.isOutside.set(false);
+    this.port.exchange.withdraw();
+    const options = this.options();
+    if (options) {
+      const level = options.places[options.start].level + Math.round(aside / LEVEL_STEP);
+      this.place.set(options.places[placeBeside(options, row, { part, level })] ?? null);
+    }
+  }
+
+  gridAt(x: number, y: number): ExchangeGrid | null {
+    return this.port.exchange.gridAt(x, y);
+  }
+
+  leaveGrids(): void {
+    this.port.exchange.withdraw();
+    this.isOutside.set(true);
+  }
+
+  offerTo(grid: ExchangeGrid, y: number): void {
+    this.isOutside.set(false);
+    this.port.exchange.offerTo(grid, this.leaving(), y);
+  }
+
+  letGo(how: 'commit' | 'cancel'): void {
+    if (how === 'cancel' || this.isOutside()) {
+      this.cancel();
+    } else if (this.port.exchange.isAway()) {
+      this.give();
+    } else {
+      this.commit();
+    }
+  }
+
+  /** Starts move mode with the row at a place of the page. */
+  private start(index: number): void {
+    const row = this.port.rowAt(index);
+    if (row === null || !this.canMove(row) || this.port.gestures.busy()) {
+      return;
+    }
+    if (!this.isOn()) {
+      this.startElsewhere(index);
+      return;
+    }
+    const move = this.moveOf(index, row);
+    if (this.placesFor(move) === null && this.canGive()) {
+      this.startElsewhere(index);
+      return;
+    }
+    if (this.placesFor(move) === null) {
+      this.port.announcer.announce(this.port.intl.texts().rowMoveCancelled(move.name));
+      return;
+    }
+    this.port.cellTooltip.hideTooltip();
+    this.isDragged.set(false);
+    this.hold(index, move);
+    this.choice.set({});
+    this.port.announcer.announceLater(() => {
+      return this.port.intl.texts().rowMoveStarted(move.name, ...this.position());
+    });
+  }
+
+  /** The row has no other place here: the menu has the grids it can go to. */
+  private startElsewhere(index: number): void {
+    const row = rowOf('data', index, this.port.counts());
+    const cell = this.canGive() ? this.port.cellAt(row, this.focusColumn()) : null;
+    if (cell) {
+      this.port.openMenu(cell);
+    } else if (this.port.isSorted()) {
+      this.port.announcer.announce(this.port.intl.texts().rowMoveOrdered);
+    }
+  }
+
+  /** Where rows can go in this grid; `null` when they cannot. */
+  private placesFor(move: RowMove): RowPlaces | null {
+    return this.isOn() ? this.rows().placesFor(move) : null;
+  }
+
+  private moveItems(index: number): readonly MenuItem[] {
+    const canOnlyGive = this.canGive() && this.isOn() && !this.staysAny(index);
+    if (this.port.moveRows() === false || canOnlyGive) {
       return [];
     }
     const texts = this.port.intl.texts();
@@ -246,87 +407,85 @@ export class RowMoving<T>
     ];
   }
 
-  runMenuItem(_id: string, cell: CellPlace): void {
-    this.start(cell.row);
+  private giveItems(): readonly MenuItem[] {
+    const texts = this.port.intl.texts();
+    return this.port.exchange.others().map((grid, index) => {
+      const { id, label } = grid.exchange()!;
+      return {
+        id: `${MOVE_ROW_TO}${id}`,
+        label: texts.menuMoveRowTo(label),
+        kind: 'command',
+        group: 'cells',
+        startsGroup: index === 0,
+      };
+    });
   }
 
-  /** The user went on: what the app does later with a move is no answer to it. */
-  forgetAsked(): void {
-    this.asked = null;
+  /** The grid the rows are over asks its app for them. */
+  private give(): void {
+    const move = this.move()!;
+    const label = this.port.exchange.give();
+    this.endMove();
+    this.waitForGone(move, label);
   }
 
-  /** The rows changed: when they show the move that was asked, says so and shows the row. */
-  noteRows(): void {
-    const { asked } = this;
-    if (asked === null || !this.rows().areAt(asked.place, asked.move.moved)) {
-      return;
-    }
-    this.asked = null;
-    this.port.announcer.announce(this.port.intl.texts().rowsMoved(asked.move.name));
-    if (this.port.focus.holds()) {
-      this.activate(asked.move.held, 'nearest');
-    }
-  }
-
-  canDrag(index: number): boolean {
+  private giveLast(id: string, index: number): void {
     const row = this.port.rowAt(index);
-    const canMove = row !== null && this.canMove(row) && this.isOn();
-    return canMove && this.staysAny(index);
-  }
-
-  takeUp(index: number): void {
-    const row = this.port.rowAt(index);
-    const move = row === null ? null : this.moveOf(index, row);
-    // Without a place to go to, as when no group takes it, the row stays down.
-    if (move && this.rows().placesFor(move) !== null) {
-      this.isDragged.set(true);
-      this.hold(index, move);
+    if (row !== null) {
+      const move = this.moveOf(index, row);
+      this.waitForGone(move, this.port.exchange.giveLast(id, this.rows().leaving(move.moved)));
     }
   }
 
-  isHeld(): boolean {
-    return this.move() !== null;
-  }
-
-  /** On a row without a place of its own, such as one of a group they may not go to, back home. */
-  placeOn({ row, part, aside }: PointerOnRow): void {
-    const options = this.options();
-    if (options) {
-      const level = options.places[options.start].level + Math.round(aside / LEVEL_STEP);
-      this.place.set(options.places[placeBeside(options, row, { part, level })] ?? null);
-    }
-  }
-
-  letGo(how: 'commit' | 'cancel'): void {
-    if (how === 'commit') {
-      this.commit();
-    } else {
-      this.cancel();
-    }
-  }
-
-  /** Starts move mode with the row at a place of the page. */
-  private start(index: number): void {
-    const row = this.port.rowAt(index);
-    if (row === null || !this.canMove(row) || this.port.gestures.busy()) {
-      return;
-    }
-    if (!this.isOn()) {
-      this.port.announcer.announce(this.port.intl.texts().rowMoveOrdered);
-      return;
-    }
-    const move = this.moveOf(index, row);
-    if (this.rows().placesFor(move) === null) {
+  private waitForGone(move: RowMove, label: string | null): void {
+    if (label === null) {
       this.port.announcer.announce(this.port.intl.texts().rowMoveCancelled(move.name));
       return;
     }
-    this.port.cellTooltip.hideTooltip();
-    this.isDragged.set(false);
-    this.hold(index, move);
-    this.choice.set({});
-    this.port.announcer.announceLater(() => {
-      return this.port.intl.texts().rowMoveStarted(move.name, ...this.position());
-    });
+    this.asked = null;
+    this.given = { move, label, heir: this.heirOf(move) };
+  }
+
+  /** The first row that stays after the held one, else the last before it. */
+  private heirOf({ held, moved }: RowMove): unknown {
+    const goes = this.rows().whichGo(moved);
+    const keys = this.port.keys();
+    const at = keys.indexOf(held);
+    const stays = (key: unknown, index: number): boolean =>
+      !goes(key) && this.port.rowAt(index) !== null;
+    const after = keys.findIndex((key, index) => index > at && stays(key, index));
+    const before = keys.reduce<number>(
+      (last, key, index) => (index < at && stays(key, index) ? index : last),
+      -1,
+    );
+    return keys[after < 0 ? before : after];
+  }
+
+  /** The app took out rows given away, maybe not all: says so, and the row after has the focus. */
+  private noteGiven(): void {
+    const { given } = this;
+    if (given === null) {
+      return;
+    }
+    const { move, label, heir } = given;
+    const left = new Set(this.port.rows().map((row) => this.port.rowKey(row)));
+    const gone = [...move.moved].filter((key) => !left.has(key));
+    if (gone.length === 0) {
+      return;
+    }
+    this.given = null;
+    const texts = this.port.intl.texts();
+    const name = gone.length === move.moved.size ? move.name : texts.rowsToMove(gone.length);
+    this.port.announcer.announce(texts.rowsMovedTo(name, label));
+    if (this.port.focus.holds() && !left.has(move.held)) {
+      this.activate(heir, 'nearest');
+    }
+  }
+
+  private endMove(): void {
+    this.port.exchange.withdraw();
+    this.isOutside.set(false);
+    this.move.set(null);
   }
 
   /** Whether a row stays when the one at `index` moves: without the list of places. */
@@ -472,16 +631,18 @@ export class RowMoving<T>
     const move = this.move();
     const place = this.chosen();
     if (!move || !place) {
+      this.cancel();
       return;
     }
     const isHome = this.options()!.home === this.index();
-    this.move.set(null);
+    this.endMove();
     this.activate(move.held, null);
     if (isHome) {
       this.port.announcer.announce(this.port.intl.texts().rowMoveCancelled(move.name));
       return;
     }
     this.port.announcer.cancel();
+    this.given = null;
     this.asked = { move, place };
     const rows = rowsWith(this.rows().byKey(), move.moved);
     this.port.emit({ rows, ...this.rows().requestFor(place, move.moved) });
@@ -490,7 +651,7 @@ export class RowMoving<T>
   private cancel(): void {
     const move = this.move();
     if (move) {
-      this.move.set(null);
+      this.endMove();
       this.port.announcer.announce(this.port.intl.texts().rowMoveCancelled(move.name));
     }
   }
@@ -499,17 +660,6 @@ export class RowMoving<T>
   private canAllMove(moved: ReadonlySet<unknown>): boolean {
     const rows = rowsWith(this.rows().byKey(), moved);
     return rows.length === moved.size && rows.every((row) => this.canMove(row));
-  }
-
-  private lineAt({ kind, key, level }: RowPlace): RowLine {
-    const row = this.port.keys().indexOf(key);
-    const start = this.port.offsetOf(row);
-    const extent = this.port.extentOf(row);
-    return {
-      top: kind === 'after' ? start + extent : start,
-      height: kind === 'inside' ? extent : null,
-      level: kind === 'inside' ? 0 : level,
-    };
   }
 
   /** The place chosen, or where the held row is. */

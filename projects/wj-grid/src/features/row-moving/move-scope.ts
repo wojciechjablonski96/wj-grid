@@ -25,6 +25,8 @@ export interface MoveScope<T> {
   movedOf(keys: readonly unknown[]): ReadonlySet<unknown>;
   /** Tells whether a row goes when some move: it is one, or is under one. */
   whichGo(moved: ReadonlySet<unknown>): (key: unknown) => boolean;
+  /** The rows that leave the grid with some: in a tree with all that is under them. */
+  leaving(moved: ReadonlySet<unknown>): readonly T[];
   /** Where they can go; `null` when they cannot. */
   placesFor(rows: HeldRows): RowPlaces | null;
   /** What to ask the app, but for the rows. */

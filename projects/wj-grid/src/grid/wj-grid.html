@@ -392,7 +392,7 @@
         class="row-handle"
         tabindex="-1"
         data-wj-grid-row-handle
-        [attr.aria-disabled]="rowMoving.isOn() ? null : 'true'"
+        [attr.aria-disabled]="rowMoving.isUsable() ? null : 'true'"
         [attr.aria-label]="texts().rowHandle(rowLabel(row))"
       ></button>
     }
@@ -867,7 +867,7 @@
         [style.height.rem]="bodyHeight()"
         [style.padding-top.rem]="bodyPadding()"
       >
-        @if (rowMoving.line(); as line) {
+        @if (rowMoving.line() ?? rowExchanging.line(); as line) {
           <div
             #rowLine
             aria-hidden="true"

@@ -1,5 +1,6 @@
 import type { PointedRow, RowDragPort } from '../../core/contracts/row-drag-port';
 import { isOnRowHandle } from '../../core/logic/grid-widgets';
+import type { ExchangeGrid } from '../../core/services/row-exchanges';
 import { PointerDrag } from '../../core/services/pointer-drag';
 
 /** The row the pointer is on, and how far to the side it is from the press, in rem. */
@@ -7,8 +8,19 @@ interface DraggedTo extends PointedRow {
   readonly aside: number;
 }
 
+/** Another grid the pointer is on, at a height of the viewport. */
+interface OverGrid {
+  readonly grid: ExchangeGrid;
+  readonly y: number;
+}
+
+/** The pointer is on no grid, though rows can go to another. */
+const OUTSIDE = 'outside';
+
+type DragTarget = DraggedTo | OverGrid | typeof OUTSIDE;
+
 /** Dragging rows by their handle, with any pointer (#289, D8). `RowMoving` holds what moves. */
-export class RowDrag extends PointerDrag<DraggedTo, RowDragPort> {
+export class RowDrag extends PointerDrag<DragTarget, RowDragPort> {
   /** Rows are not moved by accident. */
   protected readonly outcomeWhenLost = 'cancel';
 
@@ -50,14 +62,32 @@ export class RowDrag extends PointerDrag<DraggedTo, RowDragPort> {
           port.moving.canDrag(pressed.row);
   }
 
-  protected targetAt(x: number, y: number): DraggedTo | null {
+  protected targetAt(x: number, y: number): DragTarget | null {
+    const grid = this.port.moving.gridAt(x, y);
+    if (grid !== null) {
+      return { grid, y };
+    }
+    if (this.port.moving.canGive() && !this.isOnHost(x, y)) {
+      return OUTSIDE;
+    }
     const pointed = this.port.rows.nearestRow(y);
     const right = (x - this.pressed!.x) / this.port.rootFontSize();
     return pointed && { ...pointed, aside: this.port.isRtl() ? -right : right };
   }
 
-  protected scrollAt(_x: number, y: number, elapsedMs: number): void {
-    this.port.rows.scrollAtTopOrBottom(y, elapsedMs);
+  /** Only the grid the pointer is on. */
+  protected scrollAt(x: number, y: number, elapsedMs: number): void {
+    const grid = this.port.moving.gridAt(x, y);
+    if (grid === null) {
+      this.port.rows.scrollAtTopOrBottom(y, elapsedMs);
+    } else {
+      grid.scrollAtEdge(y, elapsedMs);
+    }
+  }
+
+  private isOnHost(x: number, y: number): boolean {
+    const { left, right, top, bottom } = this.port.host.getBoundingClientRect();
+    return x >= left && x <= right && y >= top && y <= bottom;
   }
 
   protected isDragTo(): boolean {
@@ -69,7 +99,16 @@ export class RowDrag extends PointerDrag<DraggedTo, RowDragPort> {
   }
 
   /** The open detail of a row counts as after it. */
-  protected follow({ row, offset, aside }: DraggedTo): void {
+  protected follow(target: DragTarget): void {
+    if (target === OUTSIDE) {
+      this.port.moving.leaveGrids();
+      return;
+    }
+    if ('grid' in target) {
+      this.port.moving.offerTo(target.grid, target.y);
+      return;
+    }
+    const { row, offset, aside } = target;
     this.port.moving.placeOn({ row, part: offset / this.port.heightOf(row), aside });
   }
 

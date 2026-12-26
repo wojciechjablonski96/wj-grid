@@ -6,6 +6,7 @@ import type { WjGridRowsMove } from '../model/wj-grid-rows-move';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { FocusCommands } from './focus-commands';
 import type { GestureCommands } from './gesture-commands';
+import type { RowGiveCommands } from './row-give-commands';
 import type { MovableRowsPort } from './movable-rows-port';
 import type { MovableTreePort } from './movable-tree-port';
 import type { TooltipCommands } from './tooltip-commands';
@@ -21,13 +22,15 @@ export interface RowMovingPort<T> extends MovableRowsPort<T>, MovableTreePort<T>
   readonly layout: Signal<WjGridLayout>;
   /** The `moveRows` input. */
   readonly moveRows: Signal<boolean | ((row: T) => boolean)>;
-  /** Whether there are handles: `moveRows` is on, and rows can be told apart and are in no tree. */
+  /** Whether there are handles: `moveRows` or `rowExchange` is on, and rows can be told apart. */
   readonly isOffered: Signal<boolean>;
   /** A sort says where each row is. */
   readonly isSorted: Signal<boolean>;
   /** The place of the shown column with the handles; -1 without one. */
   readonly handleColumn: Signal<number>;
   readonly counts: Signal<RowCounts>;
+  /** The app's rows, also those a filter hides or another page has. */
+  readonly rows: Signal<readonly T[]>;
   /** The keys of the rows of the page, in display order. */
   readonly keys: Signal<readonly unknown[]>;
   /** The app's row at a place of the page; `null` for a group row, or for none. */
@@ -47,6 +50,10 @@ export interface RowMovingPort<T> extends MovableRowsPort<T>, MovableTreePort<T>
   offsetOf(index: number): number;
   extentOf(index: number): number;
   cellAt(row: number, column: number): HTMLElement | null;
+  /** Opens the menu of a cell, for the commands of its row. */
+  openMenu(cell: HTMLElement): void;
+  /** The other grids that take rows. */
+  readonly exchange: RowGiveCommands<T>;
   /** Tells the app. */
   emit(move: WjGridRowsMove<T>): void;
 }
