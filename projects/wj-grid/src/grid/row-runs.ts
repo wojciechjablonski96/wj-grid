@@ -1,3 +1,4 @@
+import { isControlColumn } from '../core/logic/control-columns';
 import { type Signal, computed } from '@angular/core';
 import { type DataItem, isAppRow } from '../core/logic/group-rows';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
@@ -43,7 +44,7 @@ export class RowRuns<T> {
 
   /** How the cell of a data row is drawn; `null` when it is in no run. */
   cellAt(column: WjGridResolvedColumn<T>, index: number): RunCell | null {
-    if (!column.source.spanRows || column.source.rowSelector) {
+    if (!column.source.spanRows || isControlColumn(column.source)) {
       return null;
     }
     const isJoined = this.joinsAbove(column, index);

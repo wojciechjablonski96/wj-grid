@@ -117,6 +117,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly groupRows: Signal<GroupRowCell[][]>;
   readonly growWithRows: InputSignalWithTransform<boolean, unknown>;
   readonly hasRowDetail: InputSignal<((row: T) => boolean) | undefined>;
+  protected hasRowMenu(row: T, section: RowSection): boolean;
   protected readonly hasTabStop: Signal<boolean>;
   protected readonly headerHeight: Signal<number>;
   readonly headerMenu: InputSignal<WjGridHeaderMenu | undefined>;
@@ -124,6 +125,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly headers: Signal<Map<string, HeaderView>>;
   readonly initialState: InputSignal<WjGridState | undefined>;
   protected isContextRow(item: DataItem<T>): boolean;
+  // (undocumented)
+  protected readonly isControlColumn: typeof isControlColumn;
   protected isDetailEntered(row: number): boolean;
   // (undocumented)
   protected isFooter(item: GroupItem<T>): item is GroupFooter<T>;
@@ -143,8 +146,15 @@ export class WjGrid<T = unknown> implements OnInit {
   protected measureAfterResize(): void;
   protected readonly menu: HeaderMenuState<T>;
   protected readonly menuPress: MenuPress;
+  readonly moveRows: InputSignalWithTransform<
+    boolean | ((row: T) => boolean),
+    string | boolean | ((row: T) => boolean)
+  >;
   ngOnInit(): void;
+  protected readonly offersMoving: Signal<boolean>;
   protected onClick(event: MouseEvent): void;
+  // (undocumented)
+  protected onDoubleClick(event: MouseEvent): void;
   protected onFilterProblem(columnId: string, header: string, message: string | null): void;
   // (undocumented)
   protected onFocusIn(event: FocusEvent): void;
@@ -196,13 +206,16 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rowId: InputSignal<((row: T) => string | number) | undefined>;
   // (undocumented)
   protected rowKey(row: T): unknown;
+  protected rowLabel(row: T): string;
   protected readonly rowLayout: RowLayout<T>;
   protected readonly rowMeasure: RowMeasure;
   readonly rowMinHeight: InputSignal<((row: T) => number) | undefined>;
   protected readonly rowModel: RowModel<T>;
+  protected readonly rowMoving: RowMoving<T>;
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   protected readonly rowsAboveBody: Signal<number>;
   readonly rowSelection: InputSignal<WjGridRowSelection | undefined>;
+  readonly rowsMove: OutputEmitterRef<WjGridRowsMove<T>>;
   readonly rowsOpen: InputSignalWithTransform<boolean, unknown>;
   protected runOf(column: WjGridResolvedColumn<T>, logicalRow: number): RunCell | null;
   readonly selectAllRows: InputSignal<WjGridSelectAllRows>;
@@ -494,6 +507,11 @@ export class WjGrid<T = unknown> implements OnInit {
         required: false;
         isSignal: true;
       };
+      moveRows: {
+        alias: 'moveRows';
+        required: false;
+        isSignal: true;
+      };
       pinColumns: {
         alias: 'pinColumns';
         required: false;
@@ -538,6 +556,7 @@ export class WjGrid<T = unknown> implements OnInit {
       pinning: 'pinningChange';
       openColumnGroups: 'openColumnGroupsChange';
       stateChange: 'stateChange';
+      rowsMove: 'rowsMove';
       apiReady: 'apiReady';
     },
     ['rowGroupLabelTemplate', 'detailTemplate', 'fullWidthTemplate', 'cardTemplate'],
@@ -688,6 +707,7 @@ export interface WjGridColumn<T> {
   readonly pinned?: 'start' | 'end';
   readonly quickFilter?: boolean;
   readonly resizable?: boolean;
+  readonly rowHandle?: boolean;
   readonly rowHeader?: boolean;
   readonly rowSelector?: boolean;
   readonly showWhen?: WjGridShowWhen;
@@ -892,6 +912,9 @@ export interface WjGridMenuItem {
   run(): void;
   readonly startsGroup?: boolean;
 }
+
+// @public
+export function wjGridMoveRows<T>(rows: readonly T[], move: WjGridRowsMove<T>): readonly T[];
 
 // @public
 export interface WjGridOption {
@@ -1148,6 +1171,14 @@ export interface WjGridRowGroupLabelContext<T> {
 export type WjGridRowSelection = 'single' | 'multiple';
 
 // @public
+export interface WjGridRowsMove<T> {
+  readonly anchor: T | null;
+  readonly changes: readonly WjGridCellChange<T>[];
+  readonly rows: readonly T[];
+  readonly side: 'before' | 'after';
+}
+
+// @public
 export interface WjGridRowsPage<T> {
   // (undocumented)
   readonly rows: readonly T[];
@@ -1386,6 +1417,7 @@ export interface WjGridTexts {
   readonly menuLabel: (header: string) => string;
   readonly menuMove: string;
   readonly menuMoveGroup: (group: string) => string;
+  readonly menuMoveRow: string;
   readonly menuPinLeft: string;
   readonly menuPinRight: string;
   readonly menuRemoveFilter: string;
@@ -1439,13 +1471,20 @@ export interface WjGridTexts {
   readonly rowGroupFooter: (value: string) => string;
   readonly rowGroupLabel: (value: string, count: number) => string;
   readonly rowGroupOpened: (value: string, count: number) => string;
+  readonly rowHandle: (name: string) => string;
+  readonly rowMoveCancelled: (name: string) => string;
+  readonly rowMoveOrdered: string;
+  readonly rowMoveStarted: (name: string, position: number, total: number | null) => string;
+  readonly rowPosition: (position: number, total: number | null) => string;
   readonly rowsFailed: string;
   readonly rowsGroupedBy: (headers: readonly string[]) => string;
   readonly rowsLoaded: (count: number, total: number | null) => string;
   readonly rowsLoading: string;
+  readonly rowsMoved: (name: string) => string;
   readonly rowsPerPage: string;
   readonly rowsSelected: (count: number, hidden: number) => string;
   readonly rowsShown: (shown: number, total: number) => string;
+  readonly rowsToMove: (count: number) => string;
   readonly rowTreeClose: (name: string) => string;
   readonly rowTreeClosed: (name: string) => string;
   readonly rowTreeEmpty: (name: string) => string;

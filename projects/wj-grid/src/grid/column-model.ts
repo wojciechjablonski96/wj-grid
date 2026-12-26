@@ -1,3 +1,4 @@
+import { isControlColumn } from '../core/logic/control-columns';
 import { Signal, WritableSignal, computed, signal } from '@angular/core';
 import type {
   ColumnCommands,
@@ -133,7 +134,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   readonly alwaysShown = computed(() => {
     const columns = this.columns();
     const named = columns.find((column) => column.rowHeader);
-    return (named ?? columns.find((column) => !column.rowSelector) ?? columns[0])?.id;
+    return (named ?? columns.find((column) => !isControlColumn(column)) ?? columns[0])?.id;
   });
 
   /** The column chooser has something to offer: a column the user can hide, or moves. */
@@ -227,12 +228,17 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /** The columns that hold data, of those a card has room for. */
   readonly cardColumns = computed(() =>
-    this.columnsOfCards().filter((column) => !column.source.rowSelector),
+    this.columnsOfCards().filter((column) => !isControlColumn(column.source)),
   );
 
   /** Cards have a checkbox: there is a selector column the user did not hide (#275, D7). */
   readonly cardsHaveSelector = computed(() =>
     this.columnsOfCards().some((column) => column.source.rowSelector),
+  );
+
+  /** Cards have a handle: there is a column of handles the user did not hide (#289, D4). */
+  readonly cardsHaveHandle = computed(() =>
+    this.columnsOfCards().some((column) => column.source.rowHandle),
   );
 
   /** The text that names a row: its row header's, `''` without one. */

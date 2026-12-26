@@ -1,3 +1,4 @@
+import { isControlColumn } from './control-columns';
 import { type BodyColumn, bodyColumns } from './body-columns';
 import {
   type GridDims,
@@ -54,7 +55,7 @@ function lastCovered<T>(
   const canCover = (column: number): boolean =>
     column < columns.length &&
     named.includes(columns[column].id) &&
-    !columns[column].source.rowSelector &&
+    !isControlColumn(columns[column].source) &&
     sideOf(column) === sideOf(first);
   let last = first;
   while (canCover(last + 1)) {

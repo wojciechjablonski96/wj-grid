@@ -27,6 +27,10 @@ export interface CellMenuPort<T> {
   };
   /** The grid's own items, in menu order. */
   readonly commands: readonly CellMenuCommands[];
+  /** Those among them that are about the row, the only ones of a card or a handle (#289, D7). */
+  readonly rowCommands: CellMenuCommands;
+  /** Whether a shown column has the handles of the rows. */
+  isHandle(column: number): boolean;
   readonly counts: Signal<RowCounts>;
   /** The app's row at a place of the page; `null` for a group row, or for none. */
   rowAt(index: number): T | null;

@@ -1,3 +1,4 @@
+import { isControlColumn } from './control-columns';
 import { isSameValue } from './cell-fill';
 import type { WjGridResolvedColumn } from './resolve-column';
 
@@ -18,7 +19,7 @@ export function changedColumns<T>(
   }
   return columns.filter(
     (column) =>
-      !column.source.rowSelector &&
+      !isControlColumn(column.source) &&
       !looksSame(
         column,
         { value: column.value(before), row: before },

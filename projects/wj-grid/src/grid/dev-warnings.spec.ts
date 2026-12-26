@@ -60,6 +60,8 @@ function inputsWith(
     lazyChildren: signal<unknown>(undefined),
     isTree: signal(false),
     hasRowDetails: signal(false),
+    movesRows: signal(false),
+    hasCellMenu: signal(false),
     fullWidthProblem: signal<'template' | 'tree' | null>(null),
     groupBy: signal<readonly string[]>([]),
     circularRows: signal<readonly unknown[]>([]),

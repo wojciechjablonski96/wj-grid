@@ -1,3 +1,4 @@
+import { isControlColumn } from '../core/logic/control-columns';
 import { type Signal, computed } from '@angular/core';
 import type { BodyColumn } from '../core/logic/body-columns';
 import {
@@ -45,7 +46,9 @@ export class ColumnSpans<T> {
     }
     return this.inputs
       .resolved()
-      .flatMap(({ source }, place) => (source.spanColumns && !source.rowSelector ? [place] : []));
+      .flatMap(({ source }, place) =>
+        source.spanColumns && !isControlColumn(source) ? [place] : [],
+      );
   });
 
   private readonly spanningInData = computed(() =>

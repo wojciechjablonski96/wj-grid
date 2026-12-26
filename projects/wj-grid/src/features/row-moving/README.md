@@ -1,0 +1,33 @@
+# row-moving
+
+## Overview
+
+Rows the user moves (#289, design in `docs/designs/wj-grid-289-row-dragging.md`): `RowMoving` holds what moves and
+where it would go, and runs the move mode, for keys and for two taps. The places are listed in
+`core/logic/row-places.ts`.
+
+## Interface
+
+- Reads `RowMovingPort`: the rows of the page, the selection, the active cell, where rows are and the texts.
+- Implements `KeyHandler`: Enter on a handle, and every key in move mode. Implements `CellMenuCommands`: "Move row".
+- Is a gesture of the grid while it moves rows (`GestureOwner`).
+- `onMouseDown`, `onClick`: the handle of a row. `onModeClick`: any click in move mode.
+- `canMove`, `isOn`, `isMoving`, `line`: what the template draws.
+- `noteRows()`: after the rows changed; `forgetAsked()`: at the next key or press; `dropStale()`: in an effect.
+
+## Invariants
+
+- It changes no row: it emits `rowsMove`, once for a move, and never for a place where the rows are already.
+- A place is a row and a side, not an index, so it holds when the rows change.
+- "Moved" is said, and the row shown, only once the app's rows show the move, and not after the user went on.
+- The handle is no widget of its cell: a press on it leaves the focus on the cell.
+- `isOffered` comes from the grid's inputs alone: the columns depend on it.
+
+## Side Effects
+
+- Moves the focus to the handle's cell, announces, and emits.
+
+## Verification
+
+- `../../grid/row-moving.spec.ts`, `../../core/logic/row-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`
+- Run (from `client/`): `ng test wj-grid --include='**/row-moving.spec.ts'`

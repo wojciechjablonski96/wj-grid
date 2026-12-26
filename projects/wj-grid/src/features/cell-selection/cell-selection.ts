@@ -1,3 +1,4 @@
+import { isControlColumn } from '../../core/logic/control-columns';
 import { computed, signal } from '@angular/core';
 import type {
   CellPage,
@@ -48,7 +49,7 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
 
   /** Which shown columns have data: the others are of checkboxes. */
   private readonly isDataColumn = computed(() =>
-    this.port.columnModel.resolved().map((column) => !column.source.rowSelector),
+    this.port.columnModel.resolved().map((column) => !isControlColumn(column.source)),
   );
 
   /** The corners, while the active cell, the rows between them and the columns stay the same. */

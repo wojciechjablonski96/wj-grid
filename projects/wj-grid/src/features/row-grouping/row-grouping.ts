@@ -1,3 +1,4 @@
+import { isControlColumn } from '../../core/logic/control-columns';
 import type { WritableSignal } from '@angular/core';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
@@ -202,7 +203,7 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
   /** While the rows are grouped every column can end it: the one they are grouped by may hide. */
   offersItems(column: WjGridColumn<T>): boolean {
     const isOffered = column.groupable === true || this.port.groups.isGrouped();
-    return isOffered && !column.rowSelector && this.port.canGroup();
+    return isOffered && !isControlColumn(column) && this.port.canGroup();
   }
 
   menuItems({ source }: WjGridResolvedColumn<T>): readonly MenuItem[] {

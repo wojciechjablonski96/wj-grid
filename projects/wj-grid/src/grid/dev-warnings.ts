@@ -70,6 +70,9 @@ export interface DevWarningInputs<T> {
   readonly isTree: Signal<boolean>;
   /** The app gives a `wjGridRowDetail` template (#287). */
   readonly hasRowDetails: Signal<boolean>;
+  /** The `moveRows` input is on, and whether there is a menu to move rows with (#289). */
+  readonly movesRows: Signal<boolean>;
+  readonly hasCellMenu: Signal<boolean>;
   /** Why `fullWidthRow` does nothing (#288). */
   readonly fullWidthProblem: Signal<'template' | 'tree' | null>;
   readonly groupBy: Signal<readonly string[]>;
@@ -117,6 +120,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfUselessFilterRow(inputs, warnOnce);
   warnOfUselessSelector(inputs, warnOnce);
   warnOfSpanningSelector(inputs, warnOnce);
+  warnOfUselessMoving(inputs, warnOnce);
   warnOfTwoMeaningsOfClick(inputs, warnOnce);
   warnOfEditingWithoutRowId(inputs, warnOnce);
   warnOfFlashWithoutRowId(inputs, warnOnce);
@@ -286,6 +290,29 @@ function warnOfUselessSelector<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
         'rowSelector',
         `wj-grid: column "${selector.id}" has "rowSelector" but the grid has no "rowSelection"; ` +
           'the column is not shown.',
+      );
+    }
+  });
+}
+
+/** Rows that move need keys, and something to start from (#289, D2, D4). */
+function warnOfUselessMoving<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    const handles = inputs.columns().find((column) => column.rowHandle);
+    if (handles && !inputs.movesRows()) {
+      warnOnce(
+        'rowHandle',
+        `wj-grid: column "${handles.id}" has "rowHandle" but the grid has no "moveRows"; ` +
+          'the column is not shown.',
+      );
+    }
+    if (inputs.movesRows() && !inputs.hasRowId()) {
+      warnOnce('moveRows', 'wj-grid: "moveRows" needs "rowId"; no row can be moved.');
+    }
+    if (inputs.movesRows() && !handles && !inputs.hasCellMenu()) {
+      warnOnce(
+        'moveRowsHandle',
+        'wj-grid: "moveRows" needs a column with "rowHandle", or "cellMenu", for the user to move rows.',
       );
     }
   });

@@ -151,6 +151,11 @@ export function isOnSelector(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(SELECTOR) !== null;
 }
 
+/** Whether an event target is on the handle that moves a row (#289), which is no widget either. */
+export function isOnRowHandle(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('[data-wj-grid-row-handle]') !== null;
+}
+
 /** Whether an event target is a widget of `cell` or inside one, or a label, which acts for one. */
 export function isInWidget(target: Element, cell: HTMLElement): boolean {
   const widget = target.closest(`[${MARK}], label`);

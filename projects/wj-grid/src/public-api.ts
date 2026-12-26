@@ -44,6 +44,7 @@ export type {
 } from './core/model/wj-grid-filter';
 export type { WjGridCellRange } from './core/model/wj-grid-cell-range';
 export type { WjGridCellChange, WjGridCellsChange } from './core/model/wj-grid-cells-change';
+export { type WjGridRowsMove, wjGridMoveRows } from './core/model/wj-grid-rows-move';
 export { wjGridDraft } from './core/draft/wj-grid-draft';
 export type { WjGridDraft, WjGridDraftOptions } from './core/draft/wj-grid-draft';
 export { wjGridRemoteRows } from './core/remote/wj-grid-remote-rows';

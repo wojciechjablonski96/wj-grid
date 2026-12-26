@@ -31,7 +31,7 @@ conventions.
   (resize, reorder, drag, pin) has a keyboard and menu equivalent, and works by touch (a long press
   opens the context menu, resize works by touch through the header menu, columns move by touch
   through move mode and the column chooser, never by a finger drag, which would fight horizontal
-  scrolling). WCAG 2.2 AA, 48 px
+  scrolling; rows do by their handle, a target of its own, #289). WCAG 2.2 AA, 48 px
   touch targets, no information by colour alone, no text reachable only by hovering.
 - **Virtual by default.** Rows (and, from phase 3, columns) are rendered only when visible; the cost
   of a grid does not grow with its data.
@@ -240,7 +240,7 @@ Everything about the shape of the columns.
   behaviours are inputs with these defaults.
 - Row details (#287, design in `docs/designs/wj-grid-287-row-details.md`): a row opens into any template, a nested grid too.
 - Row and column spanning; full-width rows (#288, design in `docs/designs/wj-grid-288-spanning.md`).
-- Row dragging and reordering, with keyboard alternative; drag between two grids.
+- Row dragging and reordering (#289, design in `docs/designs/wj-grid-289-row-dragging.md`), with keyboard alternative; drag between two grids.
 
 ### Phase 9: output and tools
 

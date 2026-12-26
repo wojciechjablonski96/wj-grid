@@ -1,5 +1,6 @@
 import { EN_GROUPING_TEXTS, IT_GROUPING_TEXTS } from './grouping-texts';
 import { EN_DETAIL_TEXTS, IT_DETAIL_TEXTS } from './detail-texts';
+import { EN_MOVING_TEXTS, IT_MOVING_TEXTS } from './moving-texts';
 import { EN_TREE_TEXTS, IT_TREE_TEXTS } from './tree-texts';
 import type { WjGridColumnType } from '../model/wj-grid-column';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
@@ -292,6 +293,25 @@ export interface WjGridTexts {
   readonly rowDetailOpened: (name: string) => string;
   /** Announced after the user closed it. */
   readonly rowDetailClosed: (name: string) => string;
+  /** The menu item that starts moving a row (#289). */
+  readonly menuMoveRow: string;
+  /** The name of the handle of a row; `name` may be empty. */
+  readonly rowHandle: (name: string) => string;
+  /** What several rows that move together are called, "3 rows". */
+  readonly rowsToMove: (count: number) => string;
+  /**
+   * Announced when the user starts moving rows: what they are called, the position they are at, and
+   * of how many; `null` when a server does not tell.
+   */
+  readonly rowMoveStarted: (name: string, position: number, total: number | null) => string;
+  /** Announced at each step. */
+  readonly rowPosition: (position: number, total: number | null) => string;
+  /** Announced once the app moved them. */
+  readonly rowsMoved: (name: string) => string;
+  /** Announced when the user gave up. */
+  readonly rowMoveCancelled: (name: string) => string;
+  /** Why rows cannot move now: announced, and under the menu item. */
+  readonly rowMoveOrdered: string;
   /** The menu item that opens the filter dialog of a column (#273). */
   readonly menuFilter: string;
   /** The menu item, and the dialog's button, that remove a column's filter. */
@@ -674,6 +694,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     ...EN_GROUPING_TEXTS,
     ...EN_DETAIL_TEXTS,
     ...EN_TREE_TEXTS,
+    ...EN_MOVING_TEXTS,
     ...EN_FILTER_TEXTS,
     ...EN_SELECTION_TEXTS,
     pagination: 'Pagination',
@@ -815,6 +836,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     ...IT_GROUPING_TEXTS,
     ...IT_DETAIL_TEXTS,
     ...IT_TREE_TEXTS,
+    ...IT_MOVING_TEXTS,
     ...IT_FILTER_TEXTS,
     ...IT_SELECTION_TEXTS,
     pagination: 'Paginazione',

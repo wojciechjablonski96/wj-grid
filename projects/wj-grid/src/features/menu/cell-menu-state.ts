@@ -21,7 +21,8 @@ interface OpenCellMenu {
   /** Another one each time, for the menu to be placed anew. */
   readonly id: string;
   readonly rowKey: unknown;
-  readonly columnId: string;
+  /** `null` for a menu about the row only. */
+  readonly columnId: string | null;
   readonly isOnRange: boolean;
   /** Of a row of the app, not of a group. */
   readonly isOnRow: boolean;
@@ -41,12 +42,14 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
     if (open === null) {
       return false;
     }
-    const hasColumn = this.port.columnModel.resolved().some(({ id }) => id === open.columnId);
+    const isOfRow = open.columnId === null;
+    const hasColumn =
+      isOfRow || this.port.columnModel.resolved().some(({ id }) => id === open.columnId);
     const hasRange = !open.isOnRange || this.port.selection.rect() !== null;
     const row = this.port.keys().indexOf(open.rowKey);
     // A row that became one cell has none of its own (#288).
     const hasCell = row >= 0 && (!open.isOnRow || this.port.rowAt(row) !== null);
-    return !hasColumn || !hasRange || !hasCell || !this.port.isTable();
+    return !hasColumn || !hasRange || !hasCell || (!isOfRow && !this.port.isTable());
   });
 
   readonly anchor = (): MenuAnchor | null => this.open()?.anchor ?? null;
@@ -77,9 +80,13 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
     if (place === null) {
       return false;
     }
+    const isOfRow = this.isOnlyOfRow(place.column);
+    if (!isOfRow && this.port.cellMenu() === false) {
+      return false;
+    }
     // By key it is that of the range, which may end on a cell that is not marked (#288, D7).
-    const isOnRange = this.isMarked(place) || (point === null && this.hasRange());
-    const appItems = this.appItemsFor(place, isOnRange);
+    const isOnRange = !isOfRow && (this.isMarked(place) || (point === null && this.hasRange()));
+    const appItems = isOfRow ? [] : this.appItemsFor(place, isOnRange);
     const subject = {
       cell: place,
       source: (isOnRange && this.port.selection.rect()) || rectBetween(place, place),
@@ -87,7 +94,10 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
     };
     const items = [
       appMenuItems(appItems),
-      ...this.port.commands.map((commands) => commands.menuItems(subject)),
+      // An empty list for those left out: an item is found by the place of its list.
+      ...this.port.commands.map((commands) =>
+        isOfRow && commands !== this.port.rowCommands ? [] : commands.menuItems(subject),
+      ),
     ];
     if (items.every((part) => part.length === 0)) {
       return false;
@@ -100,7 +110,7 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
     this.open.set({
       id: `cell-${++this.opened}`,
       rowKey: this.port.keys()[place.row],
-      columnId: this.port.columnModel.resolved()[place.column].id,
+      columnId: isOfRow ? null : this.port.columnModel.resolved()[place.column].id,
       isOnRange,
       isOnRow: this.port.rowAt(place.row) !== null,
       appItems,
@@ -164,14 +174,19 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
   }
 
   private placeOfCell(cell: HTMLElement): CellPlace | null {
-    const isCell = this.port.isTable() && cell.dataset['wjGridCell'] !== undefined;
-    if (!isCell || isFullWidthRow(cell) || this.port.cellMenu() === false) {
+    const isCell = cell.dataset['wjGridCell'] !== undefined;
+    if (!isCell || isFullWidthRow(cell)) {
       return null;
     }
     const place = placeOf(Number(cell.dataset['row']), this.port.counts());
     return place.section === 'data'
       ? { row: place.index, column: Number(cell.dataset['col']) }
       : null;
+  }
+
+  /** In a card, and on a handle without a menu of the cells, the items are those of the row. */
+  private isOnlyOfRow(column: number): boolean {
+    return !this.port.isTable() || (this.port.cellMenu() === false && this.port.isHandle(column));
   }
 
   private appItemsFor(place: CellPlace, isOnRange: boolean): readonly WjGridMenuItem[] {

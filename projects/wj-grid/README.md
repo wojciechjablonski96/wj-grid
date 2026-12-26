@@ -379,6 +379,27 @@ Put a template in the grid, and each row has a button that shows it under the ro
 - It cannot be selected, edited, filled or copied, and has no detail and no cell menu.
 - In cards it is a card. It does nothing for pinned rows, nor with `parentId`.
 
+### Rows the user moves
+
+`moveRows` lets the user put rows in an order of their own: `true`, or a function that says which rows. The grid moves none itself. It emits `rowsMove`, and `wjGridMoveRows` gives the rows in their new order:
+
+```html
+<wj-grid moveRows [columns]="columns" [rowId]="taskId" [rows]="tasks()" (rowsMove)="move($event)" />
+```
+
+```ts
+columns = [{ id: 'move', header: 'Move', rowHandle: true }, …];
+move(move: WjGridRowsMove<Task>) {
+  this.tasks.update((tasks) => wjGridMoveRows(tasks, move));
+}
+```
+
+- A column with `rowHandle` has a handle in each row that may move; in cards the handle is at the end of the card. The menu of a cell (`cellMenu`) has "Move row" too, and so has that of a handle or a card.
+- Enter on the cell of the handle or a click on the handle starts the move; on a card, a click on it, or the menu (Shift+F10). The arrows, Page Up, Page Down, Home and End choose the place, Enter confirms and Escape gives up. A click on a row confirms too: on its upper half the rows go before it, on the lower one after it.
+- When the row is selected, the selected rows of the page that may move go with it, and end up together.
+- `rowsMove` names the row they go next to (`anchor`) and the `side` of it, not an index: that is right with a filter or pages too, and it is what to send to a server. An app that refuses a move does nothing.
+- It needs `rowId`. Rows do not move while a sort is in effect or they are in groups (the handles are dimmed and say why), nor with `parentId`. Pinned and full-width rows have no handle.
+
 ### Marking cells
 
 With `cellSelection` the user marks a rectangle of cells: Shift with the arrow, Home, End and Page keys, a

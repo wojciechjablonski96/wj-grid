@@ -234,8 +234,8 @@ Internal pure helpers:
   `focusOnFragment`, `fragmentKeyOf`; types `GroupPosition`, `PlacedFragment`.
 - `core/logic/filter-navigation.ts` (#273): `nextFilterCell`, `recoverFilterFocus`,
   `filterFocusAt`; type `FilterPosition`.
-- `core/logic/selector-column.ts` (#275): `withSelectorColumns`, what the grid reads of a `rowSelector`
-  column. Every part of the grid gets the columns after it, the development warnings the input.
+- `core/logic/control-columns.ts` (#275, #289): `isControlColumn`, a column without data, and `withControlColumns`,
+  what the grid reads of a `rowSelector` or `rowHandle` column. Every part of the grid gets the columns after it, the development warnings the input.
 - `core/logic/cell-range.ts` (#276): `rectBetween`, `isOneCell`, `edgesAt`, `dataColumnNear`.
 - `core/logic/clipboard-table.ts` (#277): `writeText`, `writeHtml`, `readTable`.
 - `core/logic/parse-text.ts` (#277): `textReader`, how a column takes a pasted text; `isSameText`.

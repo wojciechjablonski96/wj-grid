@@ -1,0 +1,51 @@
+import type { Signal } from '@angular/core';
+import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { RowCounts } from '../logic/row-sections';
+import type { WjGridLayout } from '../model/wj-grid-card';
+import type { WjGridRowsMove } from '../model/wj-grid-rows-move';
+import type { GridAnnouncer } from '../services/grid-announcer';
+import type { FocusCommands } from './focus-commands';
+import type { GestureCommands } from './gesture-commands';
+import type { TooltipCommands } from './tooltip-commands';
+
+/** What `RowMoving` reads of the grid and calls on other owners (ADR-0007, #289). */
+export interface RowMovingPort<T> {
+  readonly host: HTMLElement;
+  readonly intl: Pick<WjGridIntl, 'texts'>;
+  readonly announcer: Pick<GridAnnouncer, 'announce' | 'announceLater' | 'cancel'>;
+  readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'holds'>;
+  readonly gestures: Pick<GestureCommands, 'busy'>;
+  readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
+  readonly layout: Signal<WjGridLayout>;
+  /** The `moveRows` input. */
+  readonly moveRows: Signal<boolean | ((row: T) => boolean)>;
+  /** Whether there are handles: `moveRows` is on, and rows can be told apart and are in no tree. */
+  readonly isOffered: Signal<boolean>;
+  /** A sort or groups say where each row is. */
+  readonly isOrdered: Signal<boolean>;
+  /** The place of the shown column with the handles; -1 without one. */
+  readonly handleColumn: Signal<number>;
+  readonly counts: Signal<RowCounts>;
+  /** The keys of the rows of the page, in display order. */
+  readonly keys: Signal<readonly unknown[]>;
+  /** The app's row at a place of the page; `null` for a group row, or for none. */
+  rowAt(index: number): T | null;
+  /** Whether a row is one cell (#288), which has no handle. */
+  isFullWidth(row: T): boolean;
+  isSelected(key: unknown): boolean;
+  /** The number of rows on the pages before this one. */
+  rowsBefore(): number;
+  /** The number of rows on all pages; `null` when a server does not tell it. */
+  rowTotal(): number | null;
+  /** What names a row. */
+  nameOf(row: T): string;
+  /** The logical row a page away from another. */
+  pageTarget(row: number, direction: 1 | -1): number;
+  /** Where a row starts, and how tall it is with its detail, in rem. */
+  offsetOf(index: number): number;
+  extentOf(index: number): number;
+  cellAt(row: number, column: number): HTMLElement | null;
+  ownCell(target: EventTarget | null): HTMLElement | null;
+  /** Tells the app. */
+  emit(move: WjGridRowsMove<T>): void;
+}

@@ -62,6 +62,7 @@
           [class.error-at-start]="column.align === 'end' && !labelId"
           [attr.aria-invalid]="problem ? 'true' : null"
           [attr.data-wj-grid-problem]="problem ?? (node && treeToggle.failureOf(node))"
+          [class.handle]="column.source.rowHandle"
           [class.selector]="column.source.rowSelector"
           [class.in-group]="isLabel"
           [class.in-tree]="labelId"
@@ -89,6 +90,10 @@
           @if (column.source.rowSelector) {
             @if (section === 'data') {
               <ng-container *ngTemplateOutlet="rowSelector; context: { $implicit: row }" />
+            }
+          } @else if (column.source.rowHandle) {
+            @if (section === 'data') {
+              <ng-container *ngTemplateOutlet="rowHandle; context: { $implicit: row }" />
             }
           } @else if (labelId) {
             @if (node) {
@@ -204,6 +209,7 @@
           [attr.data-wj-grid-range]="marking.edges(logicalRow, slot.position)"
           [attr.data-wj-grid-fill-target]="fill.targetEdges(logicalRow, slot.position)"
           [tabindex]="tabIndexOf(logicalRow, slot.position)"
+          [class.handle]="column.source.rowHandle"
           [class.selector]="column.source.rowSelector"
           [class.in-group]="isLabel"
           [class.stuck]="layout.pin !== null"
@@ -378,6 +384,19 @@
       />
     </span>
   </ng-template>
+  <!-- What moves a row (#289, D4): no widget either. -->
+  <ng-template #rowHandle let-row>
+    @if (rowMoving.canMove(row)) {
+      <button
+        type="button"
+        class="row-handle"
+        tabindex="-1"
+        data-wj-grid-row-handle
+        [attr.aria-disabled]="rowMoving.isOn() ? null : 'true'"
+        [attr.aria-label]="texts().rowHandle(rowLabel(row))"
+      ></button>
+    }
+  </ng-template>
   <!-- What a copy of a group row shows (#285, D14): no cell, so it takes no key and no click of one. -->
   <ng-template #stuckCells let-group>
     @for (item of columnWindow.columns(); track item.key) {
@@ -404,7 +423,7 @@
             @if (total) {
               <span class="row-group-total">{{ total }}</span>
             }
-          } @else if (!column.source.rowSelector) {
+          } @else if (!isControlColumn(column.source)) {
             {{ total }}
           }
         </div>
@@ -441,8 +460,14 @@
       [attr.aria-labelledby]="labelId"
       [attr.data-row]="logicalRow"
       [tabindex]="tabIndexOf(logicalRow, 0)"
+      [attr.aria-haspopup]="hasRowMenu(row, section) ? 'menu' : null"
+      [attr.aria-keyshortcuts]="hasRowMenu(row, section) ? 'Shift+F10' : null"
+      [class.movable]="section === 'data' && columnModel.cardsHaveHandle()"
       [class.selectable]="section === 'data' && columnModel.cardsHaveSelector()"
     >
+      @if (section === 'data' && columnModel.cardsHaveHandle()) {
+        <ng-container *ngTemplateOutlet="rowHandle; context: { $implicit: row }" />
+      }
       @if (section === 'data' && columnModel.cardsHaveSelector()) {
         <ng-container *ngTemplateOutlet="rowSelector; context: { $implicit: row }" />
       }
@@ -672,11 +697,12 @@
               [class.sortable]="column.source.sortable"
               [class.resizable]="column.source.resizable"
               [class.has-menu]="header.menu"
+              [class.handle]="column.source.rowHandle"
               [class.selector]="column.source.rowSelector"
               [class.resizing]="resizingColumn() === column.id"
               [class.moving]="columnModel.movingIds().has(column.id)"
               [attr.aria-sort]="header.ariaSort"
-              [attr.aria-label]="column.source.rowSelector ? column.header : null"
+              [attr.aria-label]="isControlColumn(column.source) ? column.header : null"
               [attr.aria-describedby]="header.describedBy"
               [attr.aria-haspopup]="header.menu ? 'menu' : null"
               [attr.aria-keyshortcuts]="header.menu ? 'Alt+ArrowDown Shift+F10' : null"
@@ -696,7 +722,7 @@
                     />
                   </span>
                 }
-              } @else {
+              } @else if (!column.source.rowHandle) {
                 <span class="header-text">{{ column.header }}</span>
               }
               @if (column.source.sortable) {
@@ -712,7 +738,7 @@
                 <!-- Not a control: a click on it is a click on the header (#273, D4). -->
                 <span class="filter-mark" aria-hidden="true"></span>
               }
-              @if (header.menu && !column.source.rowSelector) {
+              @if (header.menu && !isControlColumn(column.source)) {
                 <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10). The
                  checkboxes have no room for the glyph: there a right click or a long press does. -->
                 <span
@@ -841,6 +867,9 @@
         [style.height.rem]="bodyHeight()"
         [style.padding-top.rem]="bodyPadding()"
       >
+        @if (rowMoving.line(); as line) {
+          <div #rowLine aria-hidden="true" class="row-line" [style.top.rem]="line.top"></div>
+        }
         @for (entry of rendered(); track itemKey(entry.row)) {
           @let groupItem = groupItemOf(entry.row);
           @let place = rowModel.placeInLevel(entry.index);
@@ -851,6 +880,7 @@
             [class.odd]="entry.index % 2 === 1"
             [class.row-group]="groupItem !== null"
             [class.context]="isContextRow(entry.row)"
+            [class.moving]="rowMoving.isMoving(itemKey(entry.row))"
             [attr.aria-selected]="isRowSelected(entry.row)"
             [attr.aria-level]="place?.level"
             [attr.aria-posinset]="place?.position"

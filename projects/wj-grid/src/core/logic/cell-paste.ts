@@ -1,3 +1,4 @@
+import { isControlColumn } from './control-columns';
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
 import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import { isEditableAt, isSameValue } from './cell-fill';
@@ -105,7 +106,7 @@ export function pasteBlock<T>(input: PasteInput<T>): PasteResult<T> {
 function columnsFrom<T>({ columns, marked, locale, texts }: PasteInput<T>): PasteColumn<T>[] {
   return columns
     .map((column, place) => ({ column, place }))
-    .filter(({ column, place }) => place >= marked.firstColumn && !column.source.rowSelector)
+    .filter(({ column, place }) => place >= marked.firstColumn && !isControlColumn(column.source))
     .map(({ column, place }) => ({ column, place, reader: textReader(column, locale, texts) }));
 }
 

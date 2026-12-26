@@ -1,3 +1,4 @@
+import { isControlColumn } from '../../core/logic/control-columns';
 import type { CellClipboardPort } from '../../core/contracts/cell-clipboard-port';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import { mayBeEditable } from '../../core/logic/cell-fill';
@@ -127,7 +128,7 @@ export class CellClipboard<T> implements KeyHandler {
     const columns = this.port.columnModel
       .resolved()
       .slice(source.firstColumn, source.lastColumn + 1)
-      .filter((column) => !column.source.rowSelector);
+      .filter((column) => !isControlColumn(column.source));
     const rows = this.port.items().slice(source.firstRow, source.lastRow + 1);
     const cells = rows.map((row) => this.cellsOf(row, columns));
     const table = cells.map((line) => line.map(({ text }) => text));

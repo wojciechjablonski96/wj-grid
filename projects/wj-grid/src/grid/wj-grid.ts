@@ -1,3 +1,4 @@
+import { isControlColumn, withControlColumns } from '../core/logic/control-columns';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -58,6 +59,8 @@ import { CellSelection } from '../features/cell-selection/cell-selection';
 import type { CellDragPort } from '../core/contracts/range-drag-port';
 import { FOCUS_CELLS, isDetail, isOnFillHandle } from '../core/logic/grid-widgets';
 import { ENCLOSING_DETAIL, type EnclosingDetail } from '../core/contracts/enclosing-detail';
+import type { RowSection } from '../core/logic/row-sections';
+import type { WjGridRowsMove } from '../core/model/wj-grid-rows-move';
 import type { WjGridCellsChange } from '../core/model/wj-grid-cells-change';
 import { CellCommands } from '../features/cell-selection/cell-commands';
 import { CellClipboard } from '../features/cell-selection/cell-clipboard';
@@ -68,7 +71,6 @@ import { CellClear } from '../features/cell-selection/cell-clear';
 import { CellFill } from '../features/cell-selection/cell-fill';
 import { PointerCells } from '../features/cell-selection/pointer-cells';
 import { RangeDrag } from '../features/cell-selection/range-drag';
-import { withSelectorColumns } from '../core/logic/selector-column';
 import type {
   WjGridRowSelection,
   WjGridSelectAllRows,
@@ -79,6 +81,7 @@ import type { WjGridState } from '../core/model/wj-grid-state';
 import { CardText } from '../features/cards/card-text';
 import { WjGridCard } from '../features/cards/wj-grid-card';
 import { RowDetailCell } from '../features/row-detail/row-detail-cell';
+import { RowMoving } from '../features/row-moving/row-moving';
 import { RowDetailToggle } from '../features/row-detail/row-detail-toggle';
 import { WjGridRowDetail } from '../features/row-detail/wj-grid-row-detail';
 import { WjGridFullWidthRow } from '../features/full-width-row/wj-grid-full-width-row';
@@ -244,6 +247,7 @@ let nextGridId = 0;
     './wj-grid-row-detail.scss',
     './wj-grid-row-runs.scss',
     './wj-grid-full-width-row.scss',
+    './wj-grid-row-moving.scss',
     './wj-grid-cell-range.scss',
     './wj-grid-cell-error.scss',
     './wj-grid-cell-changed.scss',
@@ -293,7 +297,7 @@ let nextGridId = 0;
     '(keydown)': 'onKeydown($event)',
     '(focusin)': 'onFocusIn($event)',
     '(focusout)': 'onFocusOut($event)',
-    '(dblclick)': 'editing.onDoubleClick($event)',
+    '(dblclick)': 'onDoubleClick($event)',
     // Delegated: pointerenter and pointerleave do not bubble.
     '(pointerover)': 'cellTooltip.onPointerOver($event)',
     '(pointerout)': 'cellTooltip.onPointerOut($event)',
@@ -692,6 +696,22 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The user can move columns. Off by default. */
   readonly reorderColumns = input(false, { transform: booleanAttribute });
 
+  /**
+   * The rows the user may move (#289): `true`, or those the function says. The grid moves none: it
+   * emits `rowsMove`, and the app writes `rows`. Give it a column of handles (`rowHandle`), or
+   * `cellMenu`, whose menu has "Move row". It needs `rowId`. Rows do not move while a sort is in
+   * effect or the rows are in groups, nor in a tree, nor pinned or full-width ones.
+   */
+  readonly moveRows = input<
+    boolean | ((row: T) => boolean),
+    boolean | string | ((row: T) => boolean)
+  >(false, {
+    transform: (value) => (typeof value === 'function' ? value : booleanAttribute(value)),
+  });
+
+  /** Where the user wants rows to go (see `moveRows`); `wjGridMoveRows` gives the new rows. */
+  readonly rowsMove = output<WjGridRowsMove<T>>();
+
   /** The user can pin columns: the grid reads `pinning`. Off by default (declared sides only). */
   readonly pinColumns = input(false, { transform: booleanAttribute });
 
@@ -734,6 +754,8 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The open menu's element, to know whether it holds focus when it closes. */
   private readonly cellEditor = viewChild(WjGridCellEditor);
   private readonly menuElement = viewChild(WjGridMenu, { read: ElementRef });
+  /** Where moved rows would go (#289). */
+  private readonly rowLine = viewChild<ElementRef<HTMLElement>>('rowLine');
   /** The open filter dialog. */
   private readonly filterDialogElement = viewChild(WjGridFilterDialog);
 
@@ -814,9 +836,17 @@ export class WjGrid<T = unknown> implements OnInit {
     () => this.destroyed,
   );
 
+  /** Whether rows have handles (#289): from the inputs alone, as the columns depend on it. */
+  protected readonly offersMoving = computed(
+    () => this.moveRows() !== false && this.rowId() !== undefined && this.parentId() === undefined,
+  );
+
   /** The columns as every part of the grid reads them (#275, D6); the warnings read the input. */
   private readonly gridColumns = computed(() =>
-    withSelectorColumns(this.columns(), this.rowSelection() !== undefined),
+    withControlColumns(this.columns(), {
+      canSelect: this.rowSelection() !== undefined,
+      canMove: this.offersMoving(),
+    }),
   );
 
   /**
@@ -1368,9 +1398,15 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The shown column with the labels of group rows, or the toggles of rows; -1 without any. */
   protected readonly labelColumn = computed(() =>
     this.rowModel.hasLevels() || this.rowDetails.isOn()
-      ? this.columnModel.resolved().findIndex((column) => !column.source.rowSelector)
+      ? this.columnModel.resolved().findIndex((column) => !isControlColumn(column.source))
       : -1,
   );
+  /** The first shown column with data: names a row when no column does. */
+  private readonly nameColumn = computed(() => {
+    const isCards = this.layout() === 'cards';
+    const shown = isCards ? this.columnModel.cardColumns() : this.columnModel.resolved();
+    return shown.find((column) => !isControlColumn(column.source));
+  });
   /** The width of a detail, in rem: what the columns share, once measured (#287, D6). */
   protected readonly detailWidth = computed(() => {
     const width = this.columnModel.contentWidthRem();
@@ -1435,6 +1471,40 @@ export class WjGrid<T = unknown> implements OnInit {
     nameOf: (row) => this.rowLabel(row),
     reveal: (key) => this.detailScroll.revealOnceMeasured(key),
   });
+  /** Rows the user moves (#289). */
+  protected readonly rowMoving = new RowMoving<T>({
+    ...this.dom,
+    intl: this.intl,
+    announcer: this.announcer,
+    focus: this.focus,
+    gestures: this.gestures,
+    cellTooltip: this.cellTooltip,
+    layout: this.layout,
+    moveRows: this.moveRows,
+    isOffered: this.offersMoving,
+    isOrdered: computed(
+      () => this.rowModel.sortKeys().length > 0 || this.rowModel.rowGroups.isGrouped(),
+    ),
+    handleColumn: computed(() =>
+      this.columnModel.resolved().findIndex((column) => column.source.rowHandle),
+    ),
+    counts: this.rowModel.counts,
+    keys: this.rowModel.keys,
+    rowAt: (index) => this.rowModel.rowAt(index),
+    isFullWidth: (row) => this.fullWidthRows.isFullWidth(row),
+    isSelected: (key) =>
+      this.rowSelection() !== undefined && this.selection.isSelected(key) === true,
+    rowsBefore: () => this.pager.range()?.start ?? 0,
+    rowTotal: () => this.knownRowCount(),
+    nameOf: (row) => this.rowLabel(row),
+    pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
+    offsetOf: (index) => this.rowLayout.offsetOf(index),
+    extentOf: (index) => this.rowLayout.extentOf(index),
+    cellAt: (row, column) => this.cellAt(row, column),
+    ownCell: (target) => this.ownCell(target),
+    emit: (move) => this.rowsMove.emit(move),
+  });
+  protected readonly isControlColumn = isControlColumn;
   /** Rows of a tree that come when the user opens the one above (#286, D6). */
   private readonly childLoads = new ChildLoads<T>(this.rowModel.treeRows.loads, {
     intl: this.intl,
@@ -1833,7 +1903,9 @@ export class WjGrid<T = unknown> implements OnInit {
     cellTooltip: this.cellTooltip,
     focus: this.focus,
     selection: this.marking,
-    commands: [this.editing, this.cellCommands],
+    commands: [this.editing, this.cellCommands, this.rowMoving],
+    rowCommands: this.rowMoving,
+    isHandle: (column) => this.columnModel.resolved()[column]?.source.rowHandle === true,
     counts: this.rowModel.counts,
     rowAt: (index) => this.rowWithCellsAt(index),
     keys: this.rowModel.keys,
@@ -1872,6 +1944,7 @@ export class WjGrid<T = unknown> implements OnInit {
     editing: this.editing,
     resizing: this.resizing,
     rowGrouping: this.rowGrouping,
+    rowMoving: this.rowMoving,
     treeToggle: this.treeToggle,
     rowDetailToggle: this.rowDetailToggle,
     collapsing: this.collapsing,
@@ -1976,7 +2049,14 @@ export class WjGrid<T = unknown> implements OnInit {
     this.menuStatus.bind(this.menus);
     this.viewMetrics.bind(this.view);
     this.headerTexts.bind(this.view);
-    this.gestures.register([this.resizing, this.drag, this.moving, this.rangeDrag, this.fill]);
+    this.gestures.register([
+      this.resizing,
+      this.drag,
+      this.moving,
+      this.rowMoving,
+      this.rangeDrag,
+      this.fill,
+    ]);
 
     // After the first render: the API, the first measure, the size observer, widget focus.
     afterNextRender(() => {
@@ -1992,6 +2072,7 @@ export class WjGrid<T = unknown> implements OnInit {
       this.focus.observeWidgets();
     });
     afterRenderEffect(() => this.lookAround());
+    afterRenderEffect(() => this.showRowLine());
 
     // On destroy: nothing is left running or pending.
     this.destroyRef.onDestroy(() => {
@@ -2008,23 +2089,7 @@ export class WjGrid<T = unknown> implements OnInit {
     // silently; columns replaced with the same ids leave it running.
     effect(() => {
       const ids = new Set(this.columnModel.resolved().map((column) => column.id));
-      untracked(() => {
-        const owner = this.gestures.current();
-        const draft = this.columnModel.draft();
-        // A group resize also ends when one of the columns it changes left.
-        const staleDraft = !!draft && Object.keys(draft.widths).some((id) => !ids.has(id));
-        if (owner) {
-          const id = owner.columnId();
-          if ((id !== null && !ids.has(id)) || staleDraft) {
-            this.gestures.endGesture('cancel');
-          }
-          return;
-        }
-        // Not expected: every path that releases a dragged press finishes it in the same step.
-        if (staleDraft) {
-          this.resizing.finishResize();
-        }
-      });
+      untracked(() => this.endGestureWithout(ids));
     });
 
     // The open menu closes when its column is no longer shown or its group fragment left the
@@ -2066,6 +2131,8 @@ export class WjGrid<T = unknown> implements OnInit {
       this.marking.isStale();
       untracked(() => this.marking.dropStale());
     });
+
+    this.followMovedRows();
 
     // Copying and pasting are the grid's only while cells can be marked (#277).
     effect((onCleanup) => {
@@ -2192,6 +2259,8 @@ export class WjGrid<T = unknown> implements OnInit {
         lazyChildren: this.lazyChildren,
         isTree: this.rowModel.treeRows.isOn,
         hasRowDetails: computed(() => this.detailTemplate() !== undefined),
+        movesRows: computed(() => this.moveRows() !== false),
+        hasCellMenu: computed(() => this.cellMenu() !== false),
         fullWidthProblem: this.fullWidthRows.problem,
         groupBy: this.groupBy,
         circularRows: computed(() =>
@@ -2336,11 +2405,8 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   /** What names a row for its toggle: its header cell, else what is beside the toggle. */
-  private rowLabel(row: T): string {
-    const [first] = this.columnModel.cardColumns();
-    const column =
-      this.layout() === 'cards' ? first : this.columnModel.resolved()[this.labelColumn()];
-    return this.columnModel.rowName()(row) || (column?.text(row) ?? '');
+  protected rowLabel(row: T): string {
+    return this.columnModel.rowName()(row) || (this.nameColumn()?.text(row) ?? '');
   }
 
   /** What a displayed row selects instead of itself; `null` when it does not (#285, #286). */
@@ -2473,6 +2539,56 @@ export class WjGrid<T = unknown> implements OnInit {
     return active.kind === 'cell' && active.row === row && isActiveColumn ? 0 : -1;
   }
 
+  /** Ends the gesture of a column that is not among the shown ones. */
+  private endGestureWithout(shownIds: ReadonlySet<string>): void {
+    const owner = this.gestures.current();
+    const draft = this.columnModel.draft();
+    // A group resize also ends when one of the columns it changes left.
+    const staleDraft = !!draft && Object.keys(draft.widths).some((id) => !shownIds.has(id));
+    if (owner) {
+      const id = owner.columnId();
+      if ((id !== null && !shownIds.has(id)) || staleDraft) {
+        this.gestures.endGesture('cancel');
+      }
+      return;
+    }
+    // Not expected: every path that releases a dragged press finishes it in the same step.
+    if (staleDraft) {
+      this.resizing.finishResize();
+    }
+  }
+
+  /** A move ends when its rows go or a sort comes; the app's rows may show one it was asked for. */
+  private followMovedRows(): void {
+    effect(() => {
+      this.rowMoving.isStale();
+      this.rowModel.keys();
+      untracked(() => {
+        this.rowMoving.dropStale();
+        this.rowMoving.noteRows();
+      });
+    });
+  }
+
+  /**
+   * Scrolls to the place the user chose for rows, up or down only: the line is as wide as the rows.
+   * Not when the line moves by itself: the user may have scrolled on to the next place.
+   */
+  private showRowLine(): void {
+    const line = this.rowMoving.choice() && untracked(this.rowLine)?.nativeElement;
+    if (line) {
+      const { scrollLeft } = this.host;
+      line.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      this.host.scrollLeft = scrollLeft;
+    }
+  }
+
+  /** The rows on all pages; `null` when a server does not say how many there are. */
+  private knownRowCount(): number | null {
+    const remote = this.remotePort();
+    return remote === null ? this.rowModel.rowCount() : (remote.count()?.total ?? null);
+  }
+
   /** Tells whether the detail that may be around the grid holds it directly, or in another cell. */
   private lookAround(): void {
     const detail = this.enclosingDetail;
@@ -2542,6 +2658,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected onKeydown(event: KeyboardEvent): void {
     this.isLastInputKey = true;
     this.menuPress.onKeydown();
+    this.rowMoving.forgetAsked();
     const wasHandled = event.defaultPrevented;
     this.router.route(event);
     if (event.key === 'Escape' && event.defaultPrevented && !wasHandled) {
@@ -2555,6 +2672,7 @@ export class WjGrid<T = unknown> implements OnInit {
     this.touchPointer.set(event.pointerType === 'touch');
     this.penPointer.set(event.pointerType === 'pen');
     this.gate.clear();
+    this.rowMoving.forgetAsked();
     this.selection.notePress();
     // A press outside an open menu has closed it by now; one inside is the menu's.
     if (!this.menus.isOpen()) {
@@ -2621,6 +2739,7 @@ export class WjGrid<T = unknown> implements OnInit {
       return;
     }
     const cell = this.ownCell(event.target);
+    this.rowMoving.onMouseDown(event, cell);
     this.treeToggle.onMouseDown(event, cell);
     this.rowDetailToggle.onMouseDown(event, cell);
     this.marking.onMouseDown(event, cell);
@@ -2643,8 +2762,13 @@ export class WjGrid<T = unknown> implements OnInit {
       this.moving.onMoveClick(event, cell, pressed);
       return;
     }
+    if (this.rowMoving.isActive() && this.rowMoving.onModeClick(event, cell, pressed)) {
+      return;
+    }
     const isOnToggle =
-      this.treeToggle.onClick(event, cell) || this.rowDetailToggle.onClick(event, cell);
+      this.rowMoving.onClick(event, cell) ||
+      this.treeToggle.onClick(event, cell) ||
+      this.rowDetailToggle.onClick(event, cell);
     if (isOnToggle || this.rowGrouping.onClick(event, cell, pressed)) {
       return;
     }
@@ -2655,6 +2779,17 @@ export class WjGrid<T = unknown> implements OnInit {
     const column = this.columnModel.resolved()[Number(cell.dataset['col'])];
     if (column?.source.sortable) {
       this.sorting.sortFromHeader(column.id, event.shiftKey);
+    }
+  }
+
+  /** Whether a card has a menu of its row (#289, D7). */
+  protected hasRowMenu(row: T, section: RowSection): boolean {
+    return section === 'data' && this.rowMoving.canMove(row);
+  }
+
+  protected onDoubleClick(event: MouseEvent): void {
+    if (!this.rowMoving.endsWithDoubleClick()) {
+      this.editing.onDoubleClick(event);
     }
   }
 

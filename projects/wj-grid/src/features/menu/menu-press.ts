@@ -1,5 +1,5 @@
 import type { MenuPressPort } from '../../core/contracts/menu-press-port';
-import { isInWidget, isOnSelector } from '../../core/logic/grid-widgets';
+import { isInWidget, isOnRowHandle, isOnSelector } from '../../core/logic/grid-widgets';
 import type { Box } from '../../core/logic/placement';
 
 /** How long a finger is held, in ms, as Android does. */
@@ -159,7 +159,8 @@ export class MenuPress {
 
 /** On a widget of the cell, such as a link, the browser has more to offer. */
 function isBrowsers(target: EventTarget | null, cell: HTMLElement): boolean {
-  return target instanceof Element && isInWidget(target, cell) && !isOnSelector(target);
+  const isOnRowControl = isOnSelector(target) || isOnRowHandle(target);
+  return target instanceof Element && isInWidget(target, cell) && !isOnRowControl;
 }
 
 function hasMarkedText(cell: HTMLElement): boolean {

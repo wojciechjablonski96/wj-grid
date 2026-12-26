@@ -18,6 +18,8 @@ export interface KeyRouterDeps {
     onFieldKey(event: KeyboardEvent): void;
   };
   readonly headerMenu: KeyHandler;
+  /** Enter on the handle of a row (#289); before what takes Enter on a cell. */
+  readonly rowMoving: KeyHandler;
   /** Enter, Left and Right on the label of a row of a tree (#286); before editing, which takes Enter. */
   readonly treeToggle: KeyHandler;
   /** Enter on the label of a row with a detail (#287); before editing too. */
@@ -60,6 +62,7 @@ export class KeyRouter {
     this.handlers = [
       deps.headerMenu,
       deps.cellMenu,
+      deps.rowMoving,
       deps.treeToggle,
       deps.rowDetailToggle,
       deps.editing,

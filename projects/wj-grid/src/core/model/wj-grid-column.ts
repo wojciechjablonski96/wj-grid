@@ -205,6 +205,12 @@ export interface WjGridColumn<T> {
    */
   readonly rowSelector?: boolean;
   /**
+   * A column of handles that move the rows (#289), in a grid with `moveRows`; without it the column
+   * is not drawn. `header` names it for screen readers and in the column chooser, and is not drawn.
+   * It takes the same few options as a `rowSelector` column. In cards the handle is in each card.
+   */
+  readonly rowHandle?: boolean;
+  /**
    * The user may change the cells of this column, or those the function says. The grid changes no
    * row: it emits `cellsChange`, and the app writes. Today a user changes cells by filling them
    * and by pasting (see `parse`), in a grid with `cellSelection`. Give the grid `rowId`: with new row objects and no
