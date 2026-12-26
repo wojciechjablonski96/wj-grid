@@ -67,7 +67,9 @@ function setUp(count = 20, content = true, grow = false, bodyStart = 0) {
   const items = signal(keys);
   const layoutInput = signal<WjGridLayout>('table');
   const rootFontSize = signal(REM);
+  const openDetails = signal<ReadonlySet<unknown>>(new Set());
   const layout = new RowLayout<string>({
+    openDetails,
     items,
     keys: items,
     pinnedItems: signal([]),
@@ -113,6 +115,7 @@ function setUp(count = 20, content = true, grow = false, bodyStart = 0) {
     measure,
     elements,
     contentSized,
+    openDetails,
     scrolled,
     activeIndex,
   };

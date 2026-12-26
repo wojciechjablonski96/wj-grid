@@ -176,6 +176,7 @@ describe('GridView', () => {
           height: null,
           minHeight: null,
           detached: false,
+          detailTransform: null,
         })),
       );
       expect(view.bodyPadding()).toBeNull();
@@ -216,6 +217,7 @@ describe('GridView', () => {
         height: 2.5,
         minHeight: null,
         detached: true,
+        detailTransform: 'translateY(27.5rem)',
       });
     });
 

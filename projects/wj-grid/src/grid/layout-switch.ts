@@ -27,7 +27,10 @@ export interface LayoutSwitchInputs {
   /** The box that scrolls, unless the grid grows with its rows. */
   readonly host: HTMLElement;
   readonly injector: Injector;
-  readonly rowLayout: Pick<RowLayout<unknown>, 'mode' | 'offsetOf' | 'minHeightOf' | 'epoch'>;
+  readonly rowLayout: Pick<
+    RowLayout<unknown>,
+    'mode' | 'hasDetails' | 'offsetOf' | 'minHeightOf' | 'epoch'
+  >;
   readonly rowMeasure: Pick<RowMeasure, 'keyOf' | 'holdAnchor'>;
   readonly counts: Signal<RowCounts>;
   readonly rootFontSize: Signal<number>;
@@ -126,6 +129,7 @@ export class LayoutSwitch {
     }
     const placement = {
       offsetOf: (index: number) => offsets.offsetOf(index),
+      heightOf: (index: number) => offsets.offsetOf(index + 1) - offsets.offsetOf(index),
       indexAt: (top: number) => rowAt(offsets, top),
     };
     // The browser scrolls whole pixels: a row with less than one in view is scrolled past, and one
@@ -180,7 +184,7 @@ export class LayoutSwitch {
 
   /** The index of the active data row as the old layout drew it; -1 when another cell is active. */
   private activeIndex(keys: readonly unknown[]): number {
-    const row = this.tabStop()?.closest('.sizer > .row');
+    const row = this.tabStop()?.closest('.sizer > :is(.row, .row-detail)');
     return row ? keys.indexOf(this.inputs.rowMeasure.keyOf(row)) : -1;
   }
 
@@ -202,7 +206,7 @@ export class LayoutSwitch {
   /** The active cell as the old layout drew it; the active cell itself is already recovered. */
   private tabStop(): HTMLElement | null {
     const stops = this.inputs.host.querySelectorAll<HTMLElement>(
-      ':is([data-wj-grid-cell], [data-wj-grid-group], [data-wj-grid-filter])[tabindex="0"]',
+      ':is([data-wj-grid-cell], [data-wj-grid-group], [data-wj-grid-filter], [data-wj-grid-detail])[tabindex="0"]',
     );
     return Array.from(stops).find((stop) => stop.closest('wj-grid') === this.inputs.host) ?? null;
   }
@@ -213,7 +217,7 @@ export class LayoutSwitch {
 
   /**
    * The grid scrolls: the render draws the rows around the anchor, and the element scrolls there
-   * after it. Rows sized by their content move once measured, so the first measure holds it too.
+   * after it. Rows sized by their content, and open details, move once measured, so the first measure holds it too.
    */
   private holdInGrid({ index, key, distance }: Anchor): void {
     const { rowLayout, rowMeasure, rootFontSize, dataScroll } = this.inputs;
@@ -223,7 +227,7 @@ export class LayoutSwitch {
     this.afterRender(() => {
       const isAtStart = distance === AT_START;
       const inView = isAtStart ? distance : Math.min(distance, this.lowestDistance(index));
-      if (rowLayout.mode() === 'content') {
+      if (rowLayout.mode() === 'content' || rowLayout.hasDetails()) {
         rowMeasure.holdAnchor({ key, distanceRem: inView / rem, epoch: rowLayout.epoch() });
       }
       dataScroll.write(targetFor(inView));
@@ -249,7 +253,7 @@ export class LayoutSwitch {
   private restorePageScroll({ index, line, distance }: Anchor): void {
     const { host } = this.inputs;
     const scroller = scrollingAncestor(host) ?? host.ownerDocument.scrollingElement;
-    const row = this.child('.sizer')?.children[index];
+    const row = this.child('.sizer')?.querySelectorAll(':scope > .row')[index];
     if (row) {
       const moved = row.getBoundingClientRect().top - (line + distance);
       scroller?.scrollBy({ top: moved, behavior: 'instant' });

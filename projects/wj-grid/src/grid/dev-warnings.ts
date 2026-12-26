@@ -68,6 +68,8 @@ export interface DevWarningInputs<T> {
   readonly parentId: Signal<unknown>;
   readonly lazyChildren: Signal<unknown>;
   readonly isTree: Signal<boolean>;
+  /** The app gives a `wjGridRowDetail` template (#287). */
+  readonly hasRowDetails: Signal<boolean>;
   readonly groupBy: Signal<readonly string[]>;
   readonly circularRows: Signal<readonly unknown[]>;
   /** The `rowId` input is given. */
@@ -116,6 +118,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfEditingWithoutRowId(inputs, warnOnce);
   warnOfFlashWithoutRowId(inputs, warnOnce);
   warnOfBadTree(inputs, warnOnce);
+  warnOfUnusedDetails(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -331,6 +334,20 @@ function warnOfBadTree<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void
         `tree-circle:${String(key)}`,
         `wj-grid: the row "${String(key)}" is below itself by "parentId"; it is shown at the top.`,
       );
+    }
+  });
+}
+
+/** Details that cannot be shown (#287, D10). */
+function warnOfUnusedDetails<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    if (!inputs.hasRowDetails()) {
+      return;
+    }
+    if (!inputs.hasRowId()) {
+      warnOnce('row-detail', 'wj-grid: "wjGridRowDetail" needs "rowId"; no row has details.');
+    } else if (inputs.parentId()) {
+      warnOnce('row-detail-tree', 'wj-grid: "wjGridRowDetail" does nothing with "parentId".');
     }
   });
 }

@@ -17,6 +17,7 @@ import {
   WjGridColumn,
   WjGridFilters,
   WjGridSortKey,
+  WjGridRowDetail,
   withRowChanges,
 } from '@wojciechjablonski/grid';
 
@@ -55,6 +56,7 @@ type Measurement =
   | 'filter'
   | 'groups'
   | 'tree'
+  | 'details'
   | 'drag'
   | 'columns'
   | 'alignment'
@@ -86,7 +88,7 @@ function frameText(stats: FrameStats): string {
  */
 @Component({
   selector: 'bench-root',
-  imports: [WjGrid],
+  imports: [WjGrid, WjGridRowDetail],
   templateUrl: './bench.html',
   styleUrl: './bench.scss',
 })
@@ -117,6 +119,7 @@ export class Bench {
     { id: 'filter', label: 'Measure filtering' },
     { id: 'groups', label: 'Measure groups' },
     { id: 'tree', label: 'Measure a tree' },
+    { id: 'details', label: 'Measure row details' },
     { id: 'drag', label: 'Measure dragging', tableOnly: true },
     { id: 'columns', label: 'Measure move and hide' },
     { id: 'alignment', label: 'Measure column geometry', tableOnly: true },
@@ -149,6 +152,9 @@ export class Bench {
   protected readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
   protected readonly parentId = signal<((row: MeasureRow) => number | null) | undefined>(undefined);
   protected readonly openRows = signal<Readonly<Record<string, boolean>>>({});
+  /** Rows have a detail only while that is measured, so the other numbers stay comparable (#287). */
+  protected readonly hasRowDetails = signal(false);
+  protected readonly openRowDetails = signal<Readonly<Record<string, boolean>>>({});
   /** On only while its own time is taken, so the other numbers stay comparable. */
   protected readonly marksCells = signal(false);
   protected readonly selectedKeys = signal<readonly unknown[]>([]);
@@ -171,6 +177,7 @@ export class Bench {
     filter: () => this.measureFilter(),
     groups: () => this.measureGroups(),
     tree: () => this.measureTree(),
+    details: () => this.measureDetails(),
     drag: () => this.measureDrag(),
     columns: () => this.measureColumns(),
     alignment: () => this.measureAlignment(),
@@ -462,6 +469,32 @@ export class Bench {
       `Tree to next frame (median of 5): open one ${one} ms · open ${parents} rows ${all} ms · ` +
       `select ${selected} rows from the first ${select} ms · next word of the quick filter ${filter} ms`
     );
+  }
+
+  /**
+   * The details of rows (#287): opening the first one, which gives every row a running offset, and one
+   * more. The budget is 300 ms, that of a sort (docs/designs/wj-grid-287-row-details.md).
+   */
+  private async measureDetails(): Promise<string> {
+    await this.showData();
+    this.hasRowDetails.set(true);
+    await this.rendered();
+    // The first ones shown, so that drawing them counts.
+    const [one, two] = this.rows().map(({ id }) => id);
+    this.gridElement().scrollTop = 0;
+    await this.rendered();
+    const first = await this.medianTime(
+      () => this.openRowDetails.set({ [one]: true }),
+      () => this.openRowDetails.set({}),
+    );
+    const next = await this.medianTime(
+      () => this.openRowDetails.set({ [one]: true, [two]: true }),
+      () => this.openRowDetails.set({ [one]: true }),
+    );
+    const shown = this.gridElement().querySelectorAll('[data-wj-grid-detail]').length;
+    this.openRowDetails.set({});
+    this.hasRowDetails.set(false);
+    return `Details to next frame (median of 5): open the first ${first} ms · one more ${next} ms · ${shown} shown`;
   }
 
   /**

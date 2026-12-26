@@ -5,6 +5,7 @@ import type { HeaderPlan } from '../../core/logic/column-groups';
 import {
   ActiveCell,
   CellFocus,
+  DetailFocus,
   FilterFocus,
   GridDims,
   GridPosition,
@@ -16,6 +17,7 @@ import {
   countsOf,
   nextCell,
   recoverFocus,
+  rowOfFocus,
 } from '../../core/logic/grid-navigation';
 import {
   FilterPosition,
@@ -24,6 +26,12 @@ import {
   recoverFilterFocus,
 } from '../../core/logic/filter-navigation';
 import {
+  type DetailPosition,
+  detailUnder,
+  masterCellOf,
+  nextDetailCell,
+} from '../../core/logic/detail-navigation';
+import {
   GroupPosition,
   focusOnFragment,
   nextGroupCell,
@@ -31,6 +39,7 @@ import {
 } from '../../core/logic/group-navigation';
 import {
   isOnSelector,
+  markWidgets,
   parkWidgets,
   reparkWidgets,
   unparkWidgets,
@@ -75,6 +84,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       layout: this.port.layout(),
       home: this.port.homeColumn() ?? undefined,
       filterRow: this.port.filterRow(),
+      openDetails: this.port.openDetails(),
     }),
     computation: (source, previous) => {
       const parked = previous !== undefined && lastRow(countsOf(previous.source.keys)) === 0;
@@ -114,6 +124,16 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     this.current.set(filterFocusAt(Math.max(0, ids.indexOf(columnId)), ids));
   }
 
+  /** Makes the detail of a row active, as {@link activate} does a cell (#287). */
+  activateDetail(master: GridPosition, options: ActivateOptions = {}): void {
+    this.applyOptions(options);
+    this.current.set(this.detailAt(master));
+  }
+
+  private detailAt(master: GridPosition): DetailFocus {
+    return detailUnder(this.port.activeAt(master));
+  }
+
   private applyOptions(options: ActivateOptions): void {
     if (options.claimFocus) {
       this.hasFocus = true;
@@ -137,7 +157,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     source: FocusSource,
     parked: boolean,
   ): ActiveCell | null {
-    const { keys, ids, plan, layout, home, filterRow } = source;
+    const { keys, ids, plan, layout, home, filterRow, openDetails } = source;
     const recoverCell = (cell: CellFocus | null) =>
       recoverFocus(cell, keys, ids, this.moved, { layout, home, parked });
     switch (active?.kind) {
@@ -151,7 +171,10 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
           recoverFilterFocus(active, ids, filterRow) ??
           recoverCell(leafHeaderOf(active.columnId, ids))
         );
-      default:
+      case 'detail':
+        return recoverDetail(active, recoverCell, openDetails);
+      case 'cell':
+      case undefined:
         return recoverCell(active);
     }
   }
@@ -179,7 +202,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
         return this.port.groupCellAt(active.groupId, active.originColumnId);
       case 'filter':
         return this.port.filterCellOf(active.columnId);
-      default:
+      case 'detail':
+        return this.port.detailCellAt(active.row);
+      case 'cell':
         return this.port.cellAt(active.row, active.column);
     }
   }
@@ -196,7 +221,8 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
   /** The header cell that stands for an active cell whose row is not drawn. */
   private standInHeader(active: ActiveCell): HTMLElement | null {
-    return active.kind === 'cell' ? this.port.cellAt(0, active.column) : null;
+    const onRow = rowOfFocus(active);
+    return onRow ? this.port.cellAt(0, onRow.column) : null;
   }
 
   private shownIds(): readonly string[] {
@@ -223,14 +249,23 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     this.current.set({ ...this.focusOf(cell), mode: 'interaction' });
   }
 
-  /** The focus of a leaf header, a body cell or a filter cell, from its element. */
-  private focusOf(cell: HTMLElement): CellFocus | FilterFocus {
+  /** The focus of a leaf header, a body cell, a filter cell or a detail, from its element. */
+  private focusOf(cell: HTMLElement): CellFocus | FilterFocus | DetailFocus {
+    if (isDetail(cell)) {
+      return this.detailAt(this.masterOf(cell));
+    }
     const columnId = filterColumnOf(cell);
     if (columnId === undefined) {
       return this.port.activeAt(positionOf(cell));
     }
     const ids = this.shownIds();
     return filterFocusAt(ids.indexOf(columnId), ids);
+  }
+
+  /** The master of a detail, in the column of the last active cell: it has none of its own. */
+  private masterOf(detail: HTMLElement): GridPosition {
+    const column = rowOfFocus(this.current())?.column ?? 0;
+    return { row: Number(detail.dataset['row']), column };
   }
 
   /** Parks the open cell's widgets again and switches back to navigation mode. */
@@ -257,7 +292,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     const widgets = new MutationObserver((records) => {
       for (const record of records) {
         record.addedNodes.forEach((node) => {
-          if (node instanceof Element) {
+          if (node instanceof Element && this.isInEnteredDetail(node)) {
+            markWidgets(node);
+          } else if (node instanceof Element) {
             parkWidgets(node);
           }
         });
@@ -267,12 +304,22 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     this.port.injector.get(DestroyRef).onDestroy(() => widgets.disconnect());
   }
 
+  /** Tab in a detail is the browser's, so a control that comes late must stay in its order (#287). */
+  private isInEnteredDetail(node: Element): boolean {
+    const open = this.openCell;
+    return open !== null && isDetail(open) && open.contains(node);
+  }
+
   /**
    * Interaction mode: Tab and Shift+Tab cycle through the cell's widgets, wrapping (focus stays
-   * in the cell on purpose); Escape or F2 go back to the cell. Every other key is the content's.
+   * in the cell on purpose); Escape or F2 go back to the cell. Every other key is the content's. In a
+   * detail only Escape is the grid's (#287, D7).
    */
   onInteractionKey(event: KeyboardEvent, cell: HTMLElement): void {
     if (cell !== this.openCell) {
+      return;
+    }
+    if (isDetail(cell) && event.key !== 'Escape') {
       return;
     }
     if (event.key === 'Tab' && !hasCtrlMetaOrAlt(event)) {
@@ -338,7 +385,21 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       this.openActiveCell(event, active);
       return 'stop';
     }
+    if (active.kind === 'detail' && this.scrollsDetail(event)) {
+      event.preventDefault();
+      return 'stop';
+    }
     return this.moveActiveCell(event, active);
+  }
+
+  /** Up, Down and the Page keys show the rest of a tall detail before they leave it (#287, D5). */
+  private scrollsDetail(event: KeyboardEvent): boolean {
+    const direction = SCROLL_KEYS.get(event.key);
+    const cell = this.focusTarget();
+    if (direction === undefined || hasAnyModifier(event) || cell === null) {
+      return false;
+    }
+    return this.port.scrollDetail(cell, direction);
   }
 
   /** Into the widgets of the active cell; a cell without any, and a group cell, ignore the key. */
@@ -349,7 +410,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     // From the active cell, which may be ahead of DOM focus when keys come fast. Until the render
     // that brings a newly active column in, it is not in the DOM: the key does nothing (#267, § 7).
     const target =
-      active.kind === 'filter' ? this.focusTarget() : this.port.cellAt(active.row, active.column);
+      active.kind === 'cell' ? this.port.cellAt(active.row, active.column) : this.focusTarget();
     if (target === null) {
       return;
     }
@@ -370,10 +431,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     const rows = this.port.state() === 'rows';
     // From the active cell, not the focused element: keys pressed faster than the grid renders
     // (key repeat) each move on from the previous one. Without rows, focus is on the header.
+    const onRow = rowOfFocus(active);
     const from: ActiveCell =
-      active.kind === 'cell' && !rows
-        ? { ...active, row: 0, place: { section: 'header' } }
-        : active;
+      onRow && !rows ? { ...onRow, kind: 'cell', row: 0, place: { section: 'header' } } : active;
     const mods = {
       ctrl: event.ctrlKey,
       meta: event.metaKey,
@@ -393,7 +453,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     event.preventDefault();
     if (result !== RESERVED) {
       const options: ActivateOptions = { reveal: revealFor(event, rows), moved: true };
-      if ('filterColumn' in result) {
+      if ('detailRow' in result) {
+        this.activateDetail({ row: result.detailRow, column: result.column }, options);
+      } else if ('filterColumn' in result) {
         this.activateFilter(this.shownIds()[result.filterColumn], options);
       } else if ('groupId' in result) {
         this.activateGroup(result.groupId, result.originColumnId, options);
@@ -405,7 +467,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   }
 
   /**
-   * The filter row first, then group cells (they depend on the header plan), then the cells of `nextCell`. Cards are
+   * Details first (#287), then the filter row, then group cells (they depend on the header plan), then the cells of `nextCell`. Cards are
    * one column without group cells: the table column of the focus stays aside (#328, D10).
    */
   private nextPosition(
@@ -413,7 +475,17 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     key: string,
     mods: KeyMods,
     dims: GridDims,
-  ): FilterPosition | GroupPosition | GridPosition | typeof RESERVED | null {
+  ): DetailPosition | FilterPosition | GroupPosition | GridPosition | typeof RESERVED | null {
+    const toDetail = nextDetailCell(from, key, mods, {
+      rowCount: dims.rowCount,
+      hasDetail: (row) => this.port.hasOpenDetail(row),
+    });
+    if (toDetail !== null) {
+      return toDetail;
+    }
+    if (from.kind === 'detail') {
+      return this.nextPosition(masterCellOf(from), key, mods, dims);
+    }
     if (this.isCards()) {
       return nextCell({ row: activeRow(from), column: 0 }, key, mods, dims);
     }
@@ -484,6 +556,13 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
     if (filterColumn !== undefined) {
       if (active?.kind !== 'filter' || active.columnId !== filterColumn) {
+        this.current.set(this.focusOf(cell));
+      }
+      return;
+    }
+    if (isDetail(cell)) {
+      const isSame = active?.kind === 'detail' && active.row === Number(cell.dataset['row']);
+      if (!isSame) {
         this.current.set(this.focusOf(cell));
       }
       return;
@@ -697,6 +776,39 @@ interface FocusSource {
   readonly layout: WjGridLayout;
   readonly home: HomeColumn | undefined;
   readonly filterRow: boolean;
+  /** The keys of the rows whose detail is open (#287). */
+  readonly openDetails: ReadonlySet<unknown>;
+}
+
+/** The keys that scroll a detail taller than the view, with their direction. */
+const SCROLL_KEYS: ReadonlyMap<string, 1 | -1> = new Map([
+  ['ArrowDown', 1],
+  ['PageDown', 1],
+  ['ArrowUp', -1],
+  ['PageUp', -1],
+]);
+
+/**
+ * A detail follows its master, and gives it the focus when it closes (#287, D5). It has no column of
+ * its own, so it stays entered when that of its master's cell goes.
+ */
+function recoverDetail(
+  active: DetailFocus,
+  recoverCell: (cell: CellFocus) => CellFocus | null,
+  openDetails: ReadonlySet<unknown>,
+): ActiveCell | null {
+  const master = masterCellOf(active);
+  const next = recoverCell(master);
+  const isOpen = next?.rowKey === active.rowKey && openDetails.has(active.rowKey);
+  if (next === null || next.place.section !== 'data' || !isOpen) {
+    return next && { ...next, mode: 'navigation' };
+  }
+  return next === master ? active : { ...detailUnder(next), mode: active.mode };
+}
+
+/** A detail carries `data-wj-grid-detail` and no `data-wj-grid-cell` (#287). */
+function isDetail(element: HTMLElement): boolean {
+  return element.dataset['wjGridDetail'] !== undefined;
 }
 
 function positionOf(cell: HTMLElement): GridPosition {
@@ -742,7 +854,7 @@ function revealFor(event: KeyboardEvent, rows: boolean): Reveal {
   return isCtrlOrMeta(event) && event.key === 'End' && rows ? 'bottom' : 'nearest';
 }
 
-/** The logical row of the active cell; a group or filter cell, in the header block, counts as 0. */
+/** The logical row of the active cell or detail; a group or filter cell, in the header block, counts as 0. */
 function activeRow(active: ActiveCell | null): number {
-  return active?.kind === 'cell' ? active.row : 0;
+  return rowOfFocus(active)?.row ?? 0;
 }

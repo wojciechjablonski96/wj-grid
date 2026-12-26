@@ -1,4 +1,4 @@
-import { Signal, computed, linkedSignal } from '@angular/core';
+import { Signal, computed, linkedSignal, untracked } from '@angular/core';
 import {
   RowOffsets,
   RunningOffsets,
@@ -26,6 +26,8 @@ export type RowMinHeight<T> = (row: T) => number;
 
 /** What {@link RowLayout} reads. Heights and positions are in rem. */
 export interface RowLayoutInputs<T> {
+  /** The keys of the rows whose detail is open: its height is part of theirs (#287, D3). */
+  readonly openDetails: Signal<ReadonlySet<unknown>>;
   /** The rows in displayed order, group rows among them (#285). */
   readonly items: Signal<readonly DataItem<T>[]>;
   /** The pinned rows, top then bottom: they take their `rowMinHeight` too (#270, § 4). */
@@ -68,12 +70,20 @@ interface MeasureSource extends MeasureEpoch {
   readonly keys: readonly unknown[];
 }
 
+/** What the measured heights of details are kept for. */
+interface DetailSource extends MeasureEpoch {
+  readonly open: ReadonlySet<unknown>;
+}
+
 /** The measured heights by row key, and the height taken for a card not measured yet. */
 interface MeasuredHeights {
   readonly heights: Map<unknown, number>;
   /** The mean of the first cards measured in the epoch; null before them (#328, D6). */
   estimate: number | null;
 }
+
+/** The height a detail is taken to have before it is measured, in rem (#287, D3). */
+const DETAIL_GUESS = 10;
 
 /** No keys: outside the content mode they are never read, so a fixed grid does no O(n) work. */
 const NO_KEYS: readonly unknown[] = [];
@@ -93,7 +103,8 @@ export class RowLayout<T> {
     if (this.isCards() || this.inputs.contentSized()) {
       return 'content';
     }
-    return this.inputs.rowMinHeight() === undefined ? 'fixed' : 'given';
+    const isUniform = this.inputs.rowMinHeight() === undefined && !this.hasDetails();
+    return isUniform ? 'fixed' : 'given';
   });
 
   /**
@@ -157,9 +168,22 @@ export class RowLayout<T> {
     },
   }).asReadonly();
 
-  /** The index of each row by key, in the content mode only. */
+  /** Whether a detail is open: its height is measured in every mode. */
+  readonly hasDetails = computed(() => this.inputs.openDetails().size > 0);
+
+  /** The measured heights of the open details by the key of their row, in rem (#287, D3). */
+  private readonly detailHeights = linkedSignal<DetailSource, ReadonlyMap<unknown, number>>({
+    source: () => ({ ...this.epochSource(), open: this.inputs.openDetails() }),
+    computation: (source, previous) => {
+      const kept = previous && isSameEpoch(source, previous.source) ? [...previous.value] : [];
+      return new Map(kept.filter(([key]) => source.open.has(key)));
+    },
+  });
+
+  /** The index of each row by key, only while something is measured. */
   private readonly indexByKey = computed(() => {
-    const keys = this.mode() === 'content' ? this.inputs.keys() : NO_KEYS;
+    const isMeasured = this.mode() === 'content' || this.hasDetails();
+    const keys = isMeasured ? this.inputs.keys() : NO_KEYS;
     return new Map(keys.map((key, index) => [key, index]));
   });
 
@@ -194,13 +218,23 @@ export class RowLayout<T> {
     return this.offsets().offsetOf(index);
   }
 
-  /** The height of row `index` (0-based, in displayed order). */
+  /** The height of row `index` (0-based, in displayed order), without its detail. */
   heightOf(index: number): number {
+    return this.extentOf(index) - this.detailHeightOf(index);
+  }
+
+  /** The height of a row with its open detail: what lies between its top and the next one's. */
+  extentOf(index: number): number {
     const offsets = this.offsets();
     return offsets.offsetOf(index + 1) - offsets.offsetOf(index);
   }
 
-  /** The index of the row with this key, in the content mode only; undefined when not shown. */
+  /** Whether the open detail of a row has been measured. */
+  hasMeasuredDetail(key: unknown): boolean {
+    return this.detailHeights().has(key);
+  }
+
+  /** The index of the row with this key, while something is measured; undefined when not shown. */
   indexOfKey(key: unknown): number | undefined {
     return this.indexByKey().get(key);
   }
@@ -244,8 +278,38 @@ export class RowLayout<T> {
       }
     }
     const changes = new Map(
-      [...found].filter(([index, height]) => height !== this.heightOf(index)),
+      [...found]
+        .map(([index, height]) => [index, height + this.detailHeightOf(index)] as const)
+        .filter(([index, extent]) => extent !== this.extentOf(index)),
     );
+    if (changes.size > 0) {
+      this.offsets.set(current.withHeights(changes));
+    }
+    return changes.size > 0;
+  }
+
+  /** Takes the measured heights of details by the key of their row; whether a row moved. */
+  measuredDetails(heights: ReadonlyMap<unknown, number>): boolean {
+    const current = this.offsets();
+    const open = this.inputs.openDetails();
+    const found = [...heights].filter(
+      ([key]) => open.has(key) && this.indexOfKey(key) !== undefined,
+    );
+    if (found.length === 0 || !('withHeights' in current)) {
+      return false;
+    }
+    const changes = new Map(
+      found
+        .map(([key, height]) => {
+          const index = this.indexOfKey(key)!;
+          return [index, this.heightOf(index) + height] as const;
+        })
+        .filter(([index, extent]) => extent !== this.extentOf(index)),
+    );
+    // A detail tells its height each time it is drawn: nothing is written when it is the same.
+    if (found.some(([key, height]) => this.detailHeights().get(key) !== height)) {
+      this.detailHeights.update((before) => new Map([...before, ...found]));
+    }
     if (changes.size > 0) {
       this.offsets.set(current.withHeights(changes));
     }
@@ -291,20 +355,39 @@ export class RowLayout<T> {
     // Read in every mode, so the heights see the content mode end and are cleared (D7); outside
     // it they read no keys.
     const measured = this.measuredHeights();
+    // As above: the heights of details that closed are dropped now, not when one opens again.
+    this.inputs.openDetails();
+    untracked(() => this.detailHeights());
     if (mode === 'fixed') {
       return fixedOffsets(items.length, this.inputs.rowBase());
     }
     if (mode === 'given') {
-      return runningOffsets(items.map((_, index) => this.minHeightOf(index)));
+      return runningOffsets(this.withDetails(items.map((_, index) => this.minHeightOf(index))));
     }
     const keys = this.inputs.keys();
     const unmeasured = this.unmeasuredHeight(measured);
-    return runningOffsets(
-      items.map((item, index) => {
-        const guess = isAppRow(item) ? unmeasured : 0;
-        return Math.max(this.minHeightOf(index), measured.heights.get(keys[index]) ?? guess);
-      }),
-    );
+    const heights = items.map((item, index) => {
+      const guess = isAppRow(item) ? unmeasured : 0;
+      return Math.max(this.minHeightOf(index), measured.heights.get(keys[index]) ?? guess);
+    });
+    return runningOffsets(this.withDetails(heights));
+  }
+
+  /** The heights of the rows with those of their open details. */
+  private withDetails(heights: readonly number[]): readonly number[] {
+    if (!this.hasDetails()) {
+      return heights;
+    }
+    // Untracked: a new measure of a detail replaces the offsets in part instead.
+    return untracked(() => heights.map((height, index) => height + this.detailHeightOf(index)));
+  }
+
+  private detailHeightOf(index: number): number {
+    if (!this.hasDetails()) {
+      return 0;
+    }
+    const key = this.inputs.keys()[index];
+    return this.inputs.openDetails().has(key) ? (this.detailHeights().get(key) ?? DETAIL_GUESS) : 0;
   }
 
   /**

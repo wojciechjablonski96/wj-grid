@@ -4,7 +4,7 @@ import type { MenuFragment } from '../core/contracts/menu-contributor';
 import type { TooltipText } from '../core/contracts/tooltip-port';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
 import type { GroupRowItem, HeaderPlan } from '../core/logic/column-groups';
-import type { ActiveCell } from '../core/logic/grid-navigation';
+import { type ActiveCell, rowOfFocus } from '../core/logic/grid-navigation';
 import { domIdPart } from '../core/logic/dom-id';
 import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { descriptionOf } from '../core/logic/header-description';
@@ -114,6 +114,8 @@ export interface RenderedRow<T> {
   readonly minHeight: number | null;
   /** The active row out of the rows in view, placed at its offset outside the flow. */
   readonly detached: boolean;
+  /** `translateY` of its open detail when the row is detached, else null: it follows it (#287). */
+  readonly detailTransform: string | null;
 }
 
 /** A sorted column's direction and position among the sort keys, from 1. */
@@ -233,6 +235,7 @@ function renderedRows<T>(
       height: mode === 'given' ? layout.heightOf(index) : null,
       minHeight: mode === 'content' ? layout.minHeightOf(index) : null,
       detached,
+      detailTransform: detached ? `translateY(${offset + layout.heightOf(index)}rem)` : null,
     };
   };
   const range = layout.range();
@@ -471,8 +474,7 @@ export class GridView<T> implements ViewMetrics {
   readonly rendered = computed(() => {
     // Only an active data row needs keeping: the header, a group cell and the pinned rows are
     // rendered outside the data rows.
-    const active = this.inputs.active();
-    const place = active?.kind === 'cell' ? active.place : null;
+    const place = rowOfFocus(this.inputs.active())?.place;
     const activeIndex = place?.section === 'data' ? place.index : -1;
     return renderedRows(
       this.inputs.items(),

@@ -238,7 +238,7 @@ Everything about the shape of the columns.
 - Selection over groups and trees: selecting a group or parent selects its children (and shows a
   partial state when only some are selected), and "select all" honours the active filter; both
   behaviours are inputs with these defaults.
-- Master/detail: a row expands into a nested grid or any template.
+- Row details (#287, design in `docs/designs/wj-grid-287-row-details.md`): a row opens into any template, a nested grid too.
 - Row and column spanning; full-width rows.
 - Row dragging and reordering, with keyboard alternative; drag between two grids.
 

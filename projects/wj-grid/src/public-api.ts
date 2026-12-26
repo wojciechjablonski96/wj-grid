@@ -7,6 +7,8 @@ export { WjGridSortControl } from './features/sorting/wj-grid-sort-control';
 export type { WjGridPaginatorMode } from './core/model/wj-grid-paginator-mode';
 export type { WjGridDensity } from './grid/wj-grid';
 export { WjGridCard } from './features/cards/wj-grid-card';
+export { WjGridRowDetail } from './features/row-detail/wj-grid-row-detail';
+export type { WjGridRowDetailContext } from './core/model/wj-grid-row-detail';
 export { WjGridRowGroupLabel } from './features/row-grouping/wj-grid-row-group-label';
 export type { WjGridRowGroupLabelContext } from './core/model/wj-grid-row-group-label-context';
 export type { WjGridAggregate } from './core/model/wj-grid-aggregate';

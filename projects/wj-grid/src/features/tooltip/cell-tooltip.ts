@@ -134,12 +134,13 @@ export class CellTooltip<T> implements TooltipCommands {
   /**
    * A text cell (no template), a header or a group header of this grid whose text is cut off, or
    * a header or group header with a description (#451, D5) or a filter (#273); else null. Never a card: its text
-   * wraps, or its template takes care of what it cuts (#328, D11). A filter cell only while its
+   * wraps, or its template takes care of what it cuts (#328, D11); nor a detail (#287). A filter cell only while its
    * value cannot be read.
    */
   tooltipTarget(target: EventTarget | null): HTMLElement | null {
     const cell = this.port.ownFocusTarget(target);
-    if (!cell || cell.dataset['wjGridCard'] !== undefined) {
+    const isDetail = cell?.dataset['wjGridDetail'] !== undefined;
+    if (!cell || isDetail || cell.dataset['wjGridCard'] !== undefined) {
       return null;
     }
     if (cell.dataset['wjGridFilter'] !== undefined) {

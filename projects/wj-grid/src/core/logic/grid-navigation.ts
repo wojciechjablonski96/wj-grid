@@ -60,8 +60,24 @@ export interface FilterFocus {
   readonly mode: GridMode;
 }
 
+/**
+ * The detail of a row as the active cell (#287, D5): the row is that of its master, and the column
+ * the one focus came from, which it goes back to.
+ */
+export interface DetailFocus extends Omit<CellFocus, 'kind'> {
+  readonly kind: 'detail';
+}
+
 /** The active cell: the grid's single Tab stop, whether or not the grid has focus. */
-export type ActiveCell = CellFocus | GroupFocus | FilterFocus;
+export type ActiveCell = CellFocus | GroupFocus | FilterFocus | DetailFocus;
+
+/**
+ * The focus as one on a row, for what asks for the row and not for its cell: a detail is a part of
+ * its row (#287). `null` for a group or a filter cell.
+ */
+export function rowOfFocus(active: ActiveCell | null): CellFocus | DetailFocus | null {
+  return active?.kind === 'cell' || active?.kind === 'detail' ? active : null;
+}
 
 /** The keys of each section, in display order. */
 export interface RowKeys {
@@ -291,7 +307,7 @@ export function cardFocusAt(
   previous: ActiveCell | null,
   home: HomeColumn,
 ): CellFocus {
-  const from = previous?.kind === 'cell' ? previous : home;
+  const from = rowOfFocus(previous) ?? home;
   return focusOn(Math.max(FIRST_CARD, row), from, rowKeys, 'navigation');
 }
 

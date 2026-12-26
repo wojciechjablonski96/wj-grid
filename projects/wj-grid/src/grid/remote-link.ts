@@ -10,7 +10,7 @@ import {
 import type { FocusCommands } from '../core/contracts/focus-commands';
 import type { RemotePort, RemoteView } from '../core/contracts/remote-port';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
-import type { ActiveCell } from '../core/logic/grid-navigation';
+import { type ActiveCell, rowOfFocus } from '../core/logic/grid-navigation';
 import { rowOf } from '../core/logic/row-sections';
 import { isSameData } from '../core/logic/same-data';
 import type { GridAnnouncer } from '../core/services/grid-announcer';
@@ -259,12 +259,11 @@ export class RemoteLink {
   /** The keyboard is on the last rows, so who uses it hears of more; a scroll says nothing. */
   private isAtLastRows(): boolean {
     const { focus, rowModel, port } = this.inputs;
-    const active = focus.active();
-    const isOnRow = active?.kind === 'cell' && active.place.section === 'data';
+    const place = rowOfFocus(focus.active())?.place;
     const lastRows = rowModel.counts().data - (port()?.pageSize ?? 0);
     // After a click the user scrolls, whatever cell has the focus.
     const isByKeyboard = focus.holds() && this.inputs.isLastInputKey();
-    return isByKeyboard && isOnRow && active.place.index >= lastRows;
+    return isByKeyboard && place?.section === 'data' && place.index >= lastRows;
   }
 
   private rowsLoadedText(): string {

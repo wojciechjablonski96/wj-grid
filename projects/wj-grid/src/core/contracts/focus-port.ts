@@ -35,7 +35,15 @@ export interface FocusPort<T> {
   readonly filterRow: Signal<boolean>;
   /** The cell of a column in the filter row; null without the row. */
   filterCellOf(columnId: string): HTMLElement | null;
-  /** The cell, group cell or filter cell of this grid that contains `target`. */
+  /** The keys of the rows whose detail is open (#287). */
+  readonly openDetails: Signal<ReadonlySet<unknown>>;
+  /** Whether a logical row has its detail open. */
+  hasOpenDetail(row: number): boolean;
+  /** The cell of the detail of a logical row; null while it is not drawn. */
+  detailCellAt(row: number): HTMLElement | null;
+  /** Scrolls on in a detail that goes on out of view; `false` when it does not. */
+  scrollDetail(cell: HTMLElement, direction: 1 | -1): boolean;
+  /** The cell, group cell, filter cell or detail of this grid that contains `target`. */
   ownFocusTarget(target: EventTarget | null): HTMLElement | null;
   isRtl(): boolean;
   /** Late-bound (`ViewMetrics`): the logical row PageUp or PageDown lands on from `row`. */

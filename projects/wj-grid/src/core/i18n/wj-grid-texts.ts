@@ -1,4 +1,5 @@
 import { EN_GROUPING_TEXTS, IT_GROUPING_TEXTS } from './grouping-texts';
+import { EN_DETAIL_TEXTS, IT_DETAIL_TEXTS } from './detail-texts';
 import { EN_TREE_TEXTS, IT_TREE_TEXTS } from './tree-texts';
 import type { WjGridColumnType } from '../model/wj-grid-column';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
@@ -285,6 +286,12 @@ export interface WjGridTexts {
   readonly rowTreeEmpty: (name: string) => string;
   /** Announced after a load that brought `count` rows, none of which passes the filters. */
   readonly rowTreeNoneMatch: (name: string, count: number) => string;
+  /** Names the detail of a row, and the button that opens it (#287). */
+  readonly rowDetail: (name: string) => string;
+  /** Announced after the user opened it. */
+  readonly rowDetailOpened: (name: string) => string;
+  /** Announced after the user closed it. */
+  readonly rowDetailClosed: (name: string) => string;
   /** The menu item that opens the filter dialog of a column (#273). */
   readonly menuFilter: string;
   /** The menu item, and the dialog's button, that remove a column's filter. */
@@ -665,6 +672,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     sortBy: 'Sort by',
     sortOption: (header, direction) => `${header}, ${direction}`,
     ...EN_GROUPING_TEXTS,
+    ...EN_DETAIL_TEXTS,
     ...EN_TREE_TEXTS,
     ...EN_FILTER_TEXTS,
     ...EN_SELECTION_TEXTS,
@@ -805,6 +813,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     sortBy: 'Ordina per',
     sortOption: (header, direction) => `${header}, ${direction}`,
     ...IT_GROUPING_TEXTS,
+    ...IT_DETAIL_TEXTS,
     ...IT_TREE_TEXTS,
     ...IT_FILTER_TEXTS,
     ...IT_SELECTION_TEXTS,

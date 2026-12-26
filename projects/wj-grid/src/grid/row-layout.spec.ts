@@ -17,6 +17,7 @@ function setUp(items: readonly Row[], rowMinHeight?: RowMinHeight<Row>, contentS
   const layoutInput = signal<WjGridLayout>('table');
   const baseRowHeight = signal(2);
   const inputs = {
+    openDetails: signal<ReadonlySet<unknown>>(new Set()),
     items: itemsInput,
     pinnedItems: signal<readonly Row[]>([]),
     keys: computed(() => {
@@ -375,5 +376,59 @@ describe('RowLayout: cards (#328, D6)', () => {
     const { layout } = setUpCards(rows(3));
     expect(layout.indexOfKey(2)).toBe(2);
     expect(layout.indexOfKey(9)).toBeUndefined();
+  });
+
+  describe('with open details (#287, D3)', () => {
+    it('adds a guess to the row until the detail is measured', () => {
+      const { layout, openDetails } = setUp(rows(10));
+      openDetails.set(new Set([2]));
+      expect(layout.mode()).toBe('given');
+      expect(layout.heightOf(2)).toBe(2);
+      expect(layout.extentOf(2)).toBe(12);
+      expect(layout.offsetOf(3)).toBe(16);
+      expect(layout.measuredDetails(new Map([[2, 5]]))).toBe(true);
+      expect(layout.heightOf(2)).toBe(2);
+      expect(layout.offsetOf(3)).toBe(11);
+      expect(layout.total()).toBe(25);
+      expect(layout.hasMeasuredDetail(2)).toBe(true);
+      expect(layout.measuredDetails(new Map([[2, 5]]))).toBe(false);
+    });
+
+    it('goes back to the arithmetic of one height once all are closed', () => {
+      const { layout, openDetails } = setUp(rows(10));
+      openDetails.set(new Set([2]));
+      layout.measuredDetails(new Map([[2, 5]]));
+      openDetails.set(new Set());
+      expect(layout.mode()).toBe('fixed');
+      expect(layout.total()).toBe(20);
+      openDetails.set(new Set([2]));
+      expect(layout.extentOf(2)).toBe(12);
+    });
+
+    it('keeps the height of a detail as its row moves, and as others open', () => {
+      const { layout, openDetails, items } = setUp(rows(4), byHeight);
+      openDetails.set(new Set([0]));
+      layout.measuredDetails(new Map([[0, 4]]));
+      items.set([...rows(4)].reverse());
+      openDetails.set(new Set([0, 1]));
+      expect(layout.extentOf(3)).toBe(6);
+      expect(layout.extentOf(2)).toBe(12);
+    });
+
+    it('keeps the two heights apart when the content sizes the rows', () => {
+      const { layout, openDetails } = setUp(rows(4), undefined, true);
+      openDetails.set(new Set([1]));
+      layout.measuredDetails(new Map([[1, 7]]));
+      layout.measured(new Map([[1, 3]]));
+      expect(layout.heightOf(1)).toBe(3);
+      expect(layout.extentOf(1)).toBe(10);
+    });
+
+    it('takes no height of a detail that has closed', () => {
+      const { layout, openDetails } = setUp(rows(4));
+      openDetails.set(new Set([1]));
+      expect(layout.measuredDetails(new Map([[0, 7]]))).toBe(false);
+      expect(layout.total()).toBe(18);
+    });
   });
 });

@@ -1,7 +1,7 @@
 import { Signal, computed } from '@angular/core';
 import { BodyColumn, bodyColumns, sameBodyColumns } from '../core/logic/body-columns';
 import { columnRange } from '../core/logic/column-range';
-import type { ActiveCell } from '../core/logic/grid-navigation';
+import { type ActiveCell, rowOfFocus } from '../core/logic/grid-navigation';
 import type { PinLayout } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import type { VisibleRange } from '../core/logic/visible-range';
@@ -76,8 +76,9 @@ export class ColumnWindow<T> {
       const side = this.inputs.pinLayout().side;
       const active = this.inputs.active();
       const ids = new Set(this.inputs.fitSubject());
-      if (active?.kind === 'cell') {
-        ids.add(active.columnId);
+      const activeColumn = rowOfFocus(active)?.columnId;
+      if (activeColumn !== undefined) {
+        ids.add(activeColumn);
       }
       const labelColumn = this.inputs.labelColumn();
       if (labelColumn !== null) {

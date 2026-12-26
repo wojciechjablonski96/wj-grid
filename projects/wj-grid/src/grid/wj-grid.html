@@ -23,11 +23,12 @@
         @let problem = errorOf(column, row);
         @let isLabel = section === 'data' && item.position === labelColumn();
         @let node = isLabel ? treeNodeOf(row) : null;
-        @let labelId = node ? `${gridId}-tree-${logicalRow}` : null;
+        @let opensDetail = isLabel && rowDetails.isOn();
+        @let labelId = node || opensDetail ? `${gridId}-tree-${logicalRow}` : null;
         <div
           class="cell"
           data-wj-grid-cell
-          [attr.aria-expanded]="node && treeToggle.expanded(node)"
+          [attr.aria-expanded]="expandedOf(row, node, opensDetail)"
           [attr.aria-labelledby]="labelId && `${labelId} ${labelId}-error ${labelId}-changed`"
           [attr.role]="column.rowHeader ? 'rowheader' : 'gridcell'"
           [attr.data-row]="logicalRow"
@@ -37,12 +38,12 @@
           [class]="classOfCell(column, row)"
           [class.wrap]="column.source.wrap"
           [class.invalid]="problem"
-          [class.error-at-start]="column.align === 'end' && !node"
+          [class.error-at-start]="column.align === 'end' && !labelId"
           [attr.aria-invalid]="problem ? 'true' : null"
           [attr.data-wj-grid-problem]="problem ?? (node && treeToggle.failureOf(node))"
           [class.selector]="column.source.rowSelector"
           [class.in-group]="isLabel"
-          [class.in-tree]="node"
+          [class.in-tree]="labelId"
           [class.editing]="section === 'data' && editing.isEditing(rowKey(row), column.id)"
           [attr.aria-selected]="
             section === 'data' ? marking.isSelected(logicalRow, item.position) : null
@@ -57,7 +58,7 @@
           [style.flex]="layout.flex"
           [style.min-width.rem]="layout.minWidth"
           [style.max-width.rem]="layout.maxWidth"
-          [style.text-align]="node ? 'start' : column.align"
+          [style.text-align]="labelId ? 'start' : column.align"
           [class.stuck]="layout.pin !== null"
           [class.pin-edge]="layout.pinEdge"
           [attr.data-pin]="layout.pin"
@@ -68,8 +69,12 @@
             @if (section === 'data') {
               <ng-container *ngTemplateOutlet="rowSelector; context: { $implicit: row }" />
             }
-          } @else if (node) {
-            <ng-container *ngTemplateOutlet="treeButton; context: { $implicit: node }" />
+          } @else if (labelId) {
+            @if (node) {
+              <ng-container *ngTemplateOutlet="treeButton; context: { $implicit: node }" />
+            } @else {
+              <ng-container *ngTemplateOutlet="detailButton; context: { $implicit: row }" />
+            }
             <span [attr.id]="labelId">
               @if (column.cell) {
                 <ng-container
@@ -84,7 +89,7 @@
                 {{ column.text(row) }}
               }
               <ng-container *ngTemplateOutlet="noMatch; context: { $implicit: row }" />
-              @if (treeToggle.loadNote(node); as note) {
+              @if (node && treeToggle.loadNote(node); as note) {
                 <span class="visually-hidden">, {{ note }}</span>
               }
             </span>
@@ -322,6 +327,21 @@
       ></button>
     }
   </ng-template>
+  <!-- What opens and closes the detail of a row (#287, D4), as the one above. -->
+  <ng-template #detailButton let-row>
+    @let expanded = rowDetailToggle.expanded(row);
+    @if (expanded !== null) {
+      <button
+        type="button"
+        class="tree-toggle"
+        tabindex="-1"
+        data-wj-grid-detail-toggle
+        [attr.aria-expanded]="expanded"
+        [attr.aria-label]="rowDetailToggle.labelOf(row)"
+        [class.open]="expanded"
+      ></button>
+    }
+  </ng-template>
   <!-- What the dimmed text of a row says (#286, D3). -->
   <ng-template #noMatch let-row>
     @if (isContextRow(row)) {
@@ -393,7 +413,8 @@
   <!-- One card: a row's only cell, drawn by the app's template or the default one (#328). -->
   <ng-template #card let-row let-logicalRow="logicalRow" let-section="section">
     @let node = section === 'data' ? treeNodeOf(row) : null;
-    @let labelId = node ? `${gridId}-tree-${logicalRow}` : null;
+    @let opensDetail = section === 'data' && rowDetails.isOn();
+    @let labelId = node || opensDetail ? `${gridId}-tree-${logicalRow}` : null;
     <div
       class="card"
       role="gridcell"
@@ -401,8 +422,8 @@
       data-wj-grid-cell
       data-wj-grid-card
       data-col="0"
-      [class.in-tree]="node"
-      [attr.aria-expanded]="node && treeToggle.expanded(node)"
+      [class.in-tree]="labelId"
+      [attr.aria-expanded]="expandedOf(row, node, opensDetail)"
       [attr.aria-labelledby]="labelId"
       [attr.data-row]="logicalRow"
       [tabindex]="tabIndexOf(logicalRow, 0)"
@@ -413,6 +434,8 @@
       }
       @if (node) {
         <ng-container *ngTemplateOutlet="treeButton; context: { $implicit: node }" />
+      } @else if (opensDetail) {
+        <ng-container *ngTemplateOutlet="detailButton; context: { $implicit: row }" />
       }
       <!-- What names the card: not its button. -->
       <div [attr.id]="labelId">
@@ -790,9 +813,11 @@
             [attr.aria-level]="place?.level"
             [attr.aria-posinset]="place?.position"
             [attr.aria-setsize]="place?.count"
-            [style.--wj-grid-row-depth-internal]="place && place.level - 1"
+            [style.--wj-grid-row-depth-internal]="place ? place.level - 1 : 0"
             [style.--wj-grid-row-cover-internal.rem]="place && stuckGroups.coverOf(place.level - 1)"
-            [attr.aria-rowindex]="entry.logicalRow + rowsAboveBody()"
+            [attr.aria-rowindex]="
+              entry.logicalRow + rowsAboveBody() + rowDetails.countAbove(entry.index)
+            "
             [class.detached]="entry.detached"
             [style.transform]="entry.transform"
             [style.height.rem]="entry.height"
@@ -816,6 +841,47 @@
               />
             }
           </div>
+          @if (detailTemplate(); as detail) {
+            @if (rowDetails.isOpenAt(entry.index)) {
+              @let detailId = `${gridId}-detail-${entry.logicalRow}`;
+              <!-- A part of the row above, with a row of its own for ARIA only (#287, D2, D6). -->
+              <div
+                class="row-detail"
+                role="row"
+                [attr.aria-level]="place?.level"
+                [attr.aria-rowindex]="
+                  entry.logicalRow + rowsAboveBody() + rowDetails.countAbove(entry.index) + 1
+                "
+                [class.detached]="entry.detached"
+                [style.--wj-grid-row-cover-internal.rem]="
+                  place && stuckGroups.coverOf(place.level - 1)
+                "
+                [style.transform]="entry.detailTransform"
+                [wjMeasuredRow]="rowMeasure.details"
+                [wjMeasuredRowKey]="itemKey(entry.row)"
+              >
+                <div
+                  class="detail-cell"
+                  role="gridcell"
+                  aria-colindex="1"
+                  data-wj-grid-detail
+                  [attr.aria-colspan]="layout() === 'cards' ? null : columnModel.resolved().length"
+                  [attr.aria-label]="detailLabel(entry.row)"
+                  [attr.data-row]="entry.logicalRow"
+                  [style.--wj-grid-detail-width-internal.rem]="detailWidth()"
+                  [tabindex]="tabIndexOfDetail(entry.logicalRow)"
+                  [wjRowDetailCell]="detailId"
+                >
+                  <div class="detail-content" [id]="detailId">
+                    <ng-container
+                      [ngTemplateOutlet]="detail.template"
+                      [ngTemplateOutletContext]="{ $implicit: entry.row }"
+                    />
+                  </div>
+                </div>
+              </div>
+            }
+          }
         }
       </div>
       @if (rowModel.bottomRows().length > 0) {
@@ -826,7 +892,9 @@
               role="row"
               [class]="classOfRow(entry.item, entry.index)"
               [style.min-height.rem]="rowLayout.pinnedMinHeights().get(entry.item)"
-              [attr.aria-rowindex]="entry.logicalRow + rowsAboveBody() + remoteLink.rowsNotHere()"
+              [attr.aria-rowindex]="
+                entry.logicalRow + rowsAboveBody() + remoteLink.rowsNotHere() + rowDetails.count()
+              "
             >
               <ng-container
                 *ngTemplateOutlet="

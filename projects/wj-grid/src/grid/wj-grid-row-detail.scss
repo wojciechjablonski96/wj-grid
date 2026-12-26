@@ -1,0 +1,49 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// What the app shows under an open row (#287). It is in the flow of the body after its row, whose
+// height it adds to.
+@layer wj-grid {
+  .sizer > .row-detail {
+    position: relative;
+    box-sizing: border-box;
+    border-bottom: 1px solid tokens.$border-color;
+
+    @include a11y.forced-colors {
+      border-bottom-color: CanvasText;
+    }
+  }
+
+  // With its row, active and out of view.
+  .sizer > .row-detail.detached {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+  }
+
+  // As wide as the grid and stuck to its start, so it stays while the columns scroll sideways.
+  .detail-cell {
+    position: sticky;
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    inline-size: var(--wj-grid-detail-width-internal);
+    padding: 0.5rem tokens.$cell-padding;
+    line-height: tokens.$line-height;
+    overflow-wrap: anywhere;
+  }
+
+  // Inside, as the ring of a cell.
+  .detail-cell:focus-visible {
+    outline: 0.125rem solid tokens.$focus-ring-color;
+    outline-offset: -0.125rem;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
+  }
+
+  // The margins of the app's first and last blocks stay inside, where the height is measured.
+  .detail-content {
+    display: flow-root;
+  }
+}

@@ -1,11 +1,15 @@
 import { AnchorPlacement, anchorOf, scrollAfter } from './row-anchor';
 import { rowAt, runningOffsets } from './row-offsets';
 
-/** Rows of the given heights, as the anchor reads them. */
-function placement(heights: readonly number[]): AnchorPlacement {
-  const offsets = runningOffsets(heights);
+/** Rows of the given heights, as the anchor reads them, the row at an index with a detail. */
+function placement(
+  heights: readonly number[],
+  details: Readonly<Record<number, number>> = {},
+): AnchorPlacement {
+  const offsets = runningOffsets(heights.map((height, index) => height + (details[index] ?? 0)));
   return {
     offsetOf: (index) => offsets.offsetOf(index),
+    heightOf: (index) => heights[index],
     indexAt: (top) => rowAt(offsets, top),
   };
 }
@@ -51,5 +55,13 @@ describe('scrollAfter (#268, D8 and D13)', () => {
   it('may go above the first row, where the caller stops it (#605)', () => {
     const anchor = { index: 0, top: 4, whole: false };
     expect(scrollAfter(placement(TEN), anchor, 1, 8)).toBe(-3);
+  });
+});
+
+describe('the active row with an open detail (#287, D3)', () => {
+  it('stays where it is as its detail grows past the view', () => {
+    const anchor = anchorOf(placement(TEN, { 4: 3 }), 5, 8, 4);
+    expect(anchor).toEqual({ index: 4, top: 8, whole: true });
+    expect(scrollAfter(placement(TEN, { 4: 30 }), anchor, 5, 8)).toBe(5);
   });
 });

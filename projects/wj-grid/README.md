@@ -303,6 +303,26 @@ protected readonly parentOf = (unit: Unit) => unit.parentId; // null or undefine
 
 - Pages count the rows shown. `groupBy` does nothing in a tree, and `parentId` nothing with `remote` or without `rowId`.
 
+### More under a row
+
+Put a template in the grid, and each row has a button that shows it under the row:
+
+```html
+<wj-grid [rows]="orders()" [rowId]="orderId" [columns]="columns" [(openRowDetails)]="open">
+  <ng-template [wjGridRowDetail]="orders()" let-order>
+    <p>{{ order.notes }}</p>
+  </ng-template>
+</wj-grid>
+```
+
+- It needs `rowId`, and does nothing in a tree. `hasRowDetail` says which rows have one; without it, all.
+- `openRowDetails` says which are open, by `rowId`. It is not in `getState()`: save it with your data.
+  For one at a time, keep only the key that became `true` last in `(openRowDetailsChange)`.
+- It may hold anything, a form too, as tall as it likes. It is made again when its row comes back from another page or from far out of view, so keep what the user types in your own code.
+- The first column that is not the checkboxes has the button. Enter on its cells opens and closes; F2, typing or a double click edits. In cards the button is at the start of the card.
+- Down goes from a row to what is under it, and on to the next row. Enter or F2 goes to its first control, Tab through them, and Escape back. Selecting, marking, copying, sorting and pages pass it by.
+- A grid inside it is not supported yet.
+
 ### Marking cells
 
 With `cellSelection` the user marks a rectangle of cells: Shift with the arrow, Home, End and Page keys, a

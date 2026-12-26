@@ -12,18 +12,33 @@ const FOCUSABLE =
   '[tabindex], [contenteditable]:not([contenteditable="false"])';
 
 /** Focusable descendants of cells, never the cells themselves, not yet parked. */
-const UNPARKED = `:is([data-wj-grid-cell], [data-wj-grid-filter]) :is(${FOCUSABLE}):not([${MARK}])`;
+const UNPARKED = `:is([data-wj-grid-cell], [data-wj-grid-filter], [data-wj-grid-detail]) :is(${FOCUSABLE}):not([${MARK}])`;
 
 /** Takes every widget at or under `root` that is not parked yet out of the Tab order. */
 export function parkWidgets(root: Element): void {
+  for (const widget of markWidgets(root)) {
+    widget.setAttribute('tabindex', '-1');
+  }
+}
+
+/**
+ * Notes every widget at or under `root` that is not noted yet, and returns them. They stay in the Tab
+ * order: they came into a detail the user is in (#287, D7).
+ */
+export function markWidgets(root: Element): readonly Element[] {
   const widgets = Array.from(root.querySelectorAll(UNPARKED));
   if (root.matches(UNPARKED)) {
     widgets.unshift(root);
   }
   for (const widget of widgets) {
     widget.setAttribute(MARK, widget.getAttribute('tabindex') ?? '');
-    widget.setAttribute('tabindex', '-1');
   }
+  return widgets;
+}
+
+/** Whether a cell has anything that takes focus, parked or not. */
+export function hasControls(cell: Element): boolean {
+  return cell.querySelector(FOCUSABLE) !== null;
 }
 
 /**

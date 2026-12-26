@@ -59,6 +59,7 @@ function inputsWith(
     parentId: signal<unknown>(undefined),
     lazyChildren: signal<unknown>(undefined),
     isTree: signal(false),
+    hasRowDetails: signal(false),
     groupBy: signal<readonly string[]>([]),
     circularRows: signal<readonly unknown[]>([]),
     hasRowId: signal(true),
@@ -382,6 +383,7 @@ describe('warnInDevMode parentId (#286)', () => {
       parentId: signal(() => null),
       hasRowId: signal(false),
       isTree: signal(false),
+      hasRowDetails: signal(false),
       groupBy: signal(['ward']),
       circularRows: signal<readonly unknown[]>([]),
     };
@@ -396,6 +398,22 @@ describe('warnInDevMode parentId (#286)', () => {
       expect.stringContaining('"parentId" needs "rowId"'),
       expect.stringContaining('"groupBy" does nothing with "parentId"'),
       expect.stringContaining('the row "7" is below itself'),
+    ]);
+    vi.restoreAllMocks();
+  });
+});
+
+describe('warnInDevMode wjGridRowDetail (#287, D10)', () => {
+  it.each([
+    ['without `rowId`', { hasRowId: signal(false) }, '"wjGridRowDetail" needs "rowId"'],
+    ['in a tree', { parentId: signal(() => null) }, 'does nothing with "parentId"'],
+  ])('warns %s', (_, inputs, message) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const all = { ...inputsWith(signal({})), hasRowDetails: signal(true), ...inputs };
+    TestBed.runInInjectionContext(() => warnInDevMode(all));
+    TestBed.tick();
+    expect(warn.mock.calls.map(([text]) => String(text))).toEqual([
+      expect.stringContaining(message),
     ]);
     vi.restoreAllMocks();
   });

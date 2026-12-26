@@ -11,7 +11,7 @@ export interface KeptRow {
 }
 
 /** The rows in view: from `first` to before `end`. */
-interface RowsInView {
+export interface RowsInView {
   readonly first: number;
   readonly end: number;
 }

@@ -66,6 +66,8 @@ function setUp() {
     headerCellOf: () => null,
     groupCellAt: () => null,
     filterCellOf: () => null,
+    openDetails: signal(new Set()),
+    hasOpenDetail: () => false,
     ownCell: (target: EventTarget | null) =>
       target instanceof Element ? target.closest<HTMLElement>('[data-wj-grid-cell]') : null,
     ownFocusTarget: (target: EventTarget | null) =>

@@ -20,6 +20,8 @@ export interface KeyRouterDeps {
   readonly headerMenu: KeyHandler;
   /** Enter, Left and Right on the label of a row of a tree (#286); before editing, which takes Enter. */
   readonly treeToggle: KeyHandler;
+  /** Enter on the label of a row with a detail (#287); before editing too. */
+  readonly rowDetailToggle: KeyHandler;
   /** Shift+F10 and ContextMenu on a data cell (#278). */
   readonly cellMenu: KeyHandler;
   readonly resizing: KeyHandler;
@@ -59,6 +61,7 @@ export class KeyRouter {
       deps.headerMenu,
       deps.cellMenu,
       deps.treeToggle,
+      deps.rowDetailToggle,
       deps.editing,
       deps.resizing,
       deps.rowGrouping,

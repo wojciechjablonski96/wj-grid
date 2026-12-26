@@ -12,6 +12,8 @@ const EPSILON = 1e-6;
 export interface AnchorPlacement {
   /** The top of row `index`; `offsetOf(index + 1)` is its bottom. */
   offsetOf(index: number): number;
+  /** The height of row `index` without its open detail, which may be taller than the view (#287). */
+  heightOf(index: number): number;
   /** The row at height `top`. */
   indexAt(top: number): number;
 }
@@ -21,7 +23,7 @@ export interface RowAnchor {
   readonly index: number;
   /** Its top before the measure. */
   readonly top: number;
-  /** The active row, all of it in view: it stays all in view where it fits (D13). */
+  /** The active row, in view but for its detail: it stays all in view where it fits (D13). */
   readonly whole: boolean;
 }
 
@@ -40,7 +42,8 @@ export function anchorOf(
     const top = placement.offsetOf(active);
     const bottom = placement.offsetOf(active + 1);
     if (bottom > scrollTop + EPSILON && top < scrollTop + page - EPSILON) {
-      const whole = top >= scrollTop - EPSILON && bottom <= scrollTop + page + EPSILON;
+      const rowBottom = top + placement.heightOf(active);
+      const whole = top >= scrollTop - EPSILON && rowBottom <= scrollTop + page + EPSILON;
       return { index: active, top, whole };
     }
   }
@@ -63,7 +66,7 @@ export function scrollAfter(
   const top = placement.offsetOf(anchor.index);
   let next = scrollTop + top - anchor.top;
   if (anchor.whole) {
-    const bottom = placement.offsetOf(anchor.index + 1);
+    const bottom = top + placement.heightOf(anchor.index);
     next = Math.min(Math.max(next, bottom - page), top);
   }
   return next;

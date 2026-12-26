@@ -68,5 +68,10 @@
   [(openRows)]="openRows"
   [(order)]="order"
   [(visibility)]="visibility"
+  [(openRowDetails)]="openRowDetails"
   (apiReady)="api = $event"
-/>
+>
+  @if (hasRowDetails()) {
+    <ng-template let-row [wjGridRowDetail]="rows()">Details of {{ row.id }}</ng-template>
+  }
+</wj-grid>

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { RowEditingPort } from '../../core/contracts/row-editing-port';
+import { rowOfFocus } from '../../core/logic/grid-navigation';
 import { hasAnyModifier } from '../../core/logic/key-modifiers';
 import type { WjGridCellChange } from '../../core/model/wj-grid-cells-change';
 
@@ -31,7 +32,9 @@ export class RowEditing<T> implements KeyHandler {
   /** Escape on a changed row gives it up. */
   onKey(event: KeyboardEvent): KeyOutcome {
     const key = this.activeRow();
-    const isForRow = this.port.isOn() && this.changed().has(key);
+    // From its detail Escape has only left what is in it (#287, D5).
+    const isOnCell = this.port.focus.active()?.kind === 'cell';
+    const isForRow = this.port.isOn() && isOnCell && this.changed().has(key);
     if (event.key !== 'Escape' || hasAnyModifier(event) || !isForRow) {
       return 'pass';
     }
@@ -102,8 +105,8 @@ export class RowEditing<T> implements KeyHandler {
   }
 
   private activeRow(): unknown {
-    const active = this.port.focus.active();
-    return active?.kind === 'cell' && active.place.section === 'data' ? active.rowKey : undefined;
+    const active = rowOfFocus(this.port.focus.active());
+    return active?.place.section === 'data' ? active.rowKey : undefined;
   }
 
   /** Focus is outside the grid, its menus and dialogs, and the panel of the app's control. */
