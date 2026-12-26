@@ -70,6 +70,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly columnGroups: InputSignal<readonly WjGridColumnGroup[]>;
   protected readonly columnModel: ColumnModel<T>;
   readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
+  protected readonly columnSpans: ColumnSpans<T>;
   protected readonly columnWindow: ColumnWindow<T>;
   protected readonly defaultCard: Signal<{
     title: WjGridResolvedColumn<T> | undefined;
@@ -206,6 +207,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly showsFilterRow: Signal<boolean>;
   readonly sort: ModelSignal<readonly WjGridSortKey[]>;
   protected readonly sortSentence: Signal<string>;
+  // (undocumented)
+  protected readonly spanOver: typeof spanOver;
   protected readonly state: Signal<BodyState>;
   readonly stateChange: OutputEmitterRef<WjGridState>;
   protected readonly stateLabel: Signal<string>;
@@ -215,7 +218,7 @@ export class WjGrid<T = unknown> implements OnInit {
     start: number | null;
     end: number | null;
   }>;
-  protected tabIndexOf(row: number, column: number): number;
+  protected tabIndexOf(row: number, column: number, lastColumn?: number): number;
   protected tabIndexOfDetail(row: number): number;
   protected tabIndexOfFilter(columnId: string): number;
   protected tabIndexOfGroup(key: string): number;
@@ -679,6 +682,7 @@ export interface WjGridColumn<T> {
   readonly rowSelector?: boolean;
   readonly showWhen?: WjGridShowWhen;
   readonly sortable?: boolean;
+  readonly spanColumns?: (row: T) => readonly string[];
   readonly spanRows?: boolean | ((row: T, above: T) => boolean);
   readonly type?: WjGridColumnType;
   readonly validate?: (value: unknown, row: T) => string | null;

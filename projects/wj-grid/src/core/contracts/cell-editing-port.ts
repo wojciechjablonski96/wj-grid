@@ -1,3 +1,4 @@
+import type { ColumnSpan } from '../logic/column-spans';
 import type { Signal } from '@angular/core';
 import type { WjGridIntl } from '../i18n/wj-grid-intl';
 import type { RowCounts } from '../logic/row-sections';
@@ -43,6 +44,8 @@ export interface CellEditingPort<T> {
   readonly field: Signal<EditorField | undefined>;
   /** Draws the grid now, so a field is there before the key that opened it is written. */
   render(): void;
+  /** The columns the cell at a place stands for; `row` is the logical row (#288). */
+  spanAt(row: number, column: number): ColumnSpan;
   ownFocusTarget(target: EventTarget | null): HTMLElement | null;
   /** Tells the app what to change. */
   emit(change: WjGridCellsChange<T>): void;

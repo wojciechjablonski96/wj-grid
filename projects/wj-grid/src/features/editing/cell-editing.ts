@@ -12,7 +12,7 @@ import {
 } from '../../core/logic/cell-editor';
 import { isEditableAt, isSameValue } from '../../core/logic/cell-fill';
 import { cellName, errorOf, refusalOf } from '../../core/logic/cell-validation';
-import type { CellPlace } from '../../core/logic/cell-range';
+import { type CellPlace, edgesAt, isSamePlace } from '../../core/logic/cell-range';
 import { firstEditorControl, isInWidget, widgetsOf } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
@@ -104,9 +104,13 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     }
   }
 
-  menuItems({ cell }: CellMenuSubject): readonly MenuItem[] {
+  menuItems({ cell, source }: CellMenuSubject): readonly MenuItem[] {
     const label = this.port.intl.texts().editCell;
-    return this.canEditAt(cell) ? [{ id: 'edit', label, kind: 'command', group: 'cells' }] : [];
+    // A range may end on a cell that is not marked (#288, D8).
+    const isMarked = edgesAt(source, cell.row, cell.column) !== null;
+    return isMarked && this.canEditAt(cell)
+      ? [{ id: 'edit', label, kind: 'command', group: 'cells' }]
+      : [];
   }
 
   runMenuItem(_: string, cell: CellPlace): void {
@@ -124,7 +128,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     if (editor === null || !isTakenByTyping || this.port.gestures.busy()) {
       return false;
     }
-    this.activate(place);
+    this.activateCell(place);
     this.port.marks.clear();
     this.port.cellTooltip.hideTooltip();
     this.close();
@@ -307,9 +311,8 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       return;
     }
     const columns = this.port.columnModel.resolved();
-    const row = this.port.rowAt(place.row)!;
     let column = place.column + step;
-    while (columns[column] && !canEdit(columns[column], row)) {
+    while (columns[column] && !this.canEditAt({ row: place.row, column })) {
       column += step;
     }
     const next = columns[column]?.id;
@@ -417,7 +420,13 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   private canEditAt({ row, column }: CellPlace): boolean {
     const resolved = this.port.columnModel.resolved()[column];
     const item = this.port.rowAt(row);
-    return this.port.isOn() && !!resolved && item !== null && canEdit(resolved, item);
+    const isCell = this.port.isOn() && !!resolved && item !== null;
+    return isCell && this.drawnColumn(row, column) === column && canEdit(resolved, item);
+  }
+
+  /** The own column of the cell that is drawn at a place (#288, D7). */
+  private drawnColumn(row: number, column: number): number {
+    return this.port.spanAt(rowOf('data', row, this.port.counts()), column).first;
   }
 
   /** Where the edited cell is now; `null` when it is gone or may not be edited any longer. */
@@ -434,9 +443,11 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
 
   private activePlace(): CellPlace | null {
     const active = this.port.focus.active();
-    return active?.kind === 'cell' && active.place.section === 'data'
-      ? { row: active.place.index, column: active.column }
-      : null;
+    if (active?.kind !== 'cell' || active.place.section !== 'data') {
+      return null;
+    }
+    const { index } = active.place;
+    return { row: index, column: this.drawnColumn(index, active.column) };
   }
 
   private placeOfCell({ dataset }: HTMLElement): CellPlace | null {
@@ -457,8 +468,13 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     );
   }
 
-  private activate({ row, column }: CellPlace): void {
-    const position = { row: rowOf('data', row, this.port.counts()), column };
+  /** Focus that is on the cell keeps its column, maybe a covered one. */
+  private activateCell(place: CellPlace): void {
+    const active = this.port.focus.active();
+    const activePlace = this.activePlace();
+    const isActive = active?.kind === 'cell' && activePlace && isSamePlace(activePlace, place);
+    const column = isActive ? active.column : place.column;
+    const position = { row: rowOf('data', place.row, this.port.counts()), column };
     this.port.focus.activate(position, { reveal: 'nearest', moved: true });
   }
 }

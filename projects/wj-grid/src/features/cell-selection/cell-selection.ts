@@ -16,7 +16,8 @@ import {
   rectBetween,
 } from '../../core/logic/cell-range';
 import { clamp } from '../../core/logic/clamp';
-import { RESERVED, nextCell } from '../../core/logic/grid-navigation';
+import { nextCellOver } from '../../core/logic/column-spans';
+import { RESERVED } from '../../core/logic/grid-navigation';
 import { appRowsOf } from '../../core/logic/group-rows';
 import { isInWidget } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, isSelectAll } from '../../core/logic/key-modifiers';
@@ -74,7 +75,7 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
 
   /** What a fill repeats: the marked rectangle, else the active cell. */
   readonly source = computed<CellRect | null>(() => {
-    const active = this.activePlace();
+    const active = this.activeCell();
     return this.rect() ?? (active && rectBetween(active, active));
   });
 
@@ -101,11 +102,11 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
 
   /**
    * The edges of the range the cell of a data row is on, for `data-wj-grid-range`; `null` outside it.
-   * `row` is the logical row, as the template has it.
+   * `row` is the logical row, as the template has it; `lastColumn` the last one the cell covers.
    */
-  edges(row: number, column: number): string | null {
+  edges(row: number, column: number, lastColumn = column): string | null {
     const rect = this.rect();
-    return rect && edgesAt(rect, row - rowOf('data', 0, this.port.counts()), column);
+    return rect && edgesAt(rect, row - rowOf('data', 0, this.port.counts()), column, lastColumn);
   }
 
   /** `aria-selected` of a data cell; `null` when it cannot be marked. */
@@ -146,7 +147,8 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     if (isSelectAll(event)) {
       return this.onSelectAll(event);
     }
-    const from = this.activePlace();
+    // A new range starts from the cell; one that is there ends where the focus is, covered or not.
+    const from = this.corners() === null ? this.activeCell() : this.activePlace();
     if (from === null || !event.shiftKey || event.key === ' ') {
       return 'pass';
     }
@@ -184,7 +186,7 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
 
   /** Before a press moves the active cell: where Shift would mark from (#278, D6). */
   notePress(): void {
-    const active = this.port.focus.holds() ? this.activePlace() : null;
+    const active = this.port.focus.holds() ? this.activeCell() : null;
     const start = this.corners()?.anchor ?? active;
     this.noted = start && {
       rowKey: this.port.keys()[start.row],
@@ -221,6 +223,11 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     const place = placeOf(Number(cell.dataset['row']), this.port.counts());
     const canBeMarked = this.port.isOn() && place.section === 'data' && this.isDataColumn()[column];
     return canBeMarked ? { row: place.index, column } : null;
+  }
+
+  drawnPlace({ row, column }: CellPlace): CellPlace {
+    const span = this.port.spanAt(rowOf('data', row, this.port.counts()), column);
+    return { row, column: span.first };
   }
 
   anchorFor(pressed: CellPlace): CellPlace {
@@ -309,7 +316,7 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
   /** Where the key goes without Shift, kept in the data cells; `null` for a key that stays. */
   private targetOf(event: KeyboardEvent, from: CellPlace): CellPlace | null {
     const counts = this.port.counts();
-    const target = nextCell(
+    const target = nextCellOver(
       { row: rowOf('data', from.row, counts), column: from.column },
       event.key,
       { ctrl: event.ctrlKey, meta: event.metaKey, shift: false, alt: false },
@@ -319,6 +326,7 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
         pageTarget: (row, direction) => this.port.pageTarget(row, direction),
         rtl: this.port.isRtl(),
       },
+      (row, column) => this.port.spanAt(row, column),
     );
     if (target === null || target === RESERVED) {
       return null;
@@ -331,7 +339,7 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
 
   /** Moves the end of the range, and the active cell with it. */
   private extendTo(end: CellPlace, reveal: 'nearest' | null = 'nearest'): void {
-    const anchor = this.corners()?.anchor ?? this.activePlace() ?? end;
+    const anchor = this.corners()?.anchor ?? this.activeCell() ?? end;
     this.mark(anchor, end, reveal);
   }
 
@@ -372,7 +380,13 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
       : this.port.intl.texts().cellsSelected(range.rows.length, range.columnIds.length);
   }
 
-  /** The active cell, when it can be in a range. */
+  /** The active cell by its own column, when it can be in a range (#288, D7). */
+  private activeCell(): CellPlace | null {
+    const active = this.activePlace();
+    return active && this.drawnPlace(active);
+  }
+
+  /** The place of the focus, when it can be in a range; its column may be a covered one. */
   private activePlace(): CellPlace | null {
     const active = this.port.focus.active();
     if (!this.port.isOn() || !this.port.hasRows() || active?.kind !== 'cell') {

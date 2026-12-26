@@ -350,6 +350,19 @@ Put a template in the grid, and each row has a button that shows it under the ro
 - The cells of a run have the background of the grid, without stripes nor a colour given with `rowClass`: colour them with `cellClass`.
 - It does nothing in cards, nor in the first column of a grid with groups, a tree or details. Use it for values to read: a button in a hidden value is not seen.
 
+### A cell over several columns
+
+`spanColumns` on a column names the columns its cell covers in a row:
+
+```ts
+{ id: 'mon', header: 'Mon', field: 'mon', spanColumns: (row) => (row.mon === 'leave' ? row.leaveDays : []) },
+```
+
+- It covers the named columns that follow it without a gap. One that the user moves, hides or pins apart shows its own cell again.
+- Up and Down keep the column across a wide cell; Left and Right go on from its sides.
+- A covered cell is not shown, copied, filled, pasted on, emptied nor edited. Sorting, filters and totals still use its value: give the row the values you mean.
+- It works in pinned rows too, as "Total" over the names. It does nothing in cards, nor in the first column of the other rows of a grid with groups, a tree or details.
+
 ### Marking cells
 
 With `cellSelection` the user marks a rectangle of cells: Shift with the arrow, Home, End and Page keys, a

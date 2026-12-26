@@ -92,7 +92,7 @@ export interface WjGridCellContext<T> {
  *   `filterable`, `quickFilter`, `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`, `headerCellClass`, `groupable`). Not
  *   safe: keys that depend on a column's data or `type` (`field`, `value`, `format`, `compare`,
  *   `valueKey`, `filterValues`, `aggregate`, `aggregateFormat`, `align`, `width`,
- *   `rowHeader`, `hideBelow`, `visible`, `pinned`, `columnGroup`, `showWhen`,
+ *   `rowHeader`, `spanRows`, `spanColumns`, `hideBelow`, `visible`, `pinned`, `columnGroup`, `showWhen`,
  *   `headerDescription`, `wrap`). A grid-wide `sortable: true`
  *   also reaches columns with no `field` or `value`: turn it off there. `hideable` has no effect on the always-shown
  *   column.
@@ -254,6 +254,15 @@ export interface WjGridColumn<T> {
    * `cellClass`. Off by default.
    */
   readonly spanRows?: boolean | ((row: T, above: T) => boolean);
+  /**
+   * The ids of the columns the cell covers in this row (#288): a leave over three days, "Total" over
+   * the names. It covers those that follow it without a gap; moved, hidden or pinned apart, a column
+   * shows its own cell again. A covered cell is not shown, copied nor changed, while sorting, filters
+   * and totals still use its value. It is asked in pinned rows too; not in cards, nor in the first
+   * column of the other rows of a grid with groups, a tree or details. Asked often, so keep it
+   * quick; it may read signals.
+   */
+  readonly spanColumns?: (row: T) => readonly string[];
   /** Announces this column's cell as the row's header. Off by default. */
   readonly rowHeader?: boolean;
   /**

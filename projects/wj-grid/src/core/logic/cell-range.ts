@@ -56,9 +56,15 @@ export function isSameRange<T>(
 
 /**
  * The edges of the range a cell is on, as `data-wj-grid-range` holds them: `"top start"`, `""` for a
- * cell inside, `null` for one outside.
+ * cell inside, `null` for one outside. A cell that covers others up to `lastColumn` counts by its own
+ * column, and ends where they do (#288, D8).
  */
-export function edgesAt(rect: CellRect, row: number, column: number): string | null {
+export function edgesAt(
+  rect: CellRect,
+  row: number,
+  column: number,
+  lastColumn = column,
+): string | null {
   const isInside =
     row >= rect.firstRow &&
     row <= rect.lastRow &&
@@ -71,7 +77,7 @@ export function edgesAt(rect: CellRect, row: number, column: number): string | n
     { name: 'top', isOn: row === rect.firstRow },
     { name: 'bottom', isOn: row === rect.lastRow },
     { name: 'start', isOn: column === rect.firstColumn },
-    { name: 'end', isOn: column === rect.lastColumn },
+    { name: 'end', isOn: lastColumn >= rect.lastColumn },
   ];
   return edges
     .filter((edge) => edge.isOn)

@@ -1,3 +1,4 @@
+import type { ColumnSpan } from '../logic/column-spans';
 import type { Injector, Signal } from '@angular/core';
 import type { CellFocus, GridPosition, HomeColumn, RowKeys } from '../logic/grid-navigation';
 import type { WjGridLayout } from '../model/wj-grid-card';
@@ -27,6 +28,8 @@ export interface FocusPort<T> {
   >;
   activeAt(position: GridPosition): CellFocus;
   cellAt(row: number, column: number): HTMLElement | null;
+  /** The columns the cell at a place stands for; `row` is the logical row (#288). */
+  spanAt(row: number, column: number): ColumnSpan;
   /** The cell shown in place of the cards while there are none (#328, D8), else null. */
   stateCell(): HTMLElement | null;
   /** The element of a group cell: the fragment of `groupId` over `originColumnId`. */

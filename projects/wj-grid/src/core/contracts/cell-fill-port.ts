@@ -21,6 +21,8 @@ export interface CellFillPort<T> extends CellDragPort {
     readonly page: Signal<CellPage>;
     /** The marked rectangle, else the active cell; `null` when that is no data cell. */
     readonly source: Signal<CellRect | null>;
+    /** The place of the cell that is drawn at a place: its own column (#288). */
+    drawnPlace(place: CellPlace): CellPlace;
     /** Marks a range without a text. */
     select(anchor: CellPlace, end: CellPlace): void;
   };
@@ -31,8 +33,13 @@ export interface CellFillPort<T> extends CellDragPort {
   readonly counts: Signal<RowCounts>;
   /** The rows of the page, in display order. */
   readonly items: Signal<readonly DataItem<T>[]>;
-  /** Not for a row of a tree that is there only for the ones under it (#286, D3). */
-  mayWrite(row: T): boolean;
+  /**
+   * Not for a row of a tree that is there only for the ones under it (#286, D3), nor for a cell
+   * under another one (#288, D8).
+   */
+  mayWrite(row: T, columnId: string): boolean;
+  /** Whether a cell is under another one, which shows nothing of it (#288). */
+  isCovered(row: T, columnId: string): boolean;
   /** Tells the app what to change. */
   emit(change: WjGridCellsChange<T>): void;
 }

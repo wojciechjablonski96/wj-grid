@@ -115,8 +115,15 @@ export class CellErrors<T> {
     return this.port.columns().flatMap((column) =>
       [...(this.watched.get(column.id) ?? [])].flatMap(([key, cell]) => {
         const row = this.rowsByKey().get(key);
-        return row === undefined ? [] : [{ cell, column, row, key, message: errorOf(column, row) }];
+        return row === undefined
+          ? []
+          : [{ cell, column, row, key, message: this.shownError(column, row) }];
       }),
     );
+  }
+
+  /** What is wrong with a cell; nothing the user could see under another one (#288, D8). */
+  private shownError(column: WjGridResolvedColumn<T>, row: T): string | null {
+    return this.port.isCovered(row, column.id) ? null : errorOf(column, row);
   }
 }

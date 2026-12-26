@@ -93,7 +93,7 @@ describe('exact values (#277, D5)', () => {
   const copied: CopiedCells = {
     text: '0.123\t2',
     columnIds: ['a', 'x'],
-    values: [[0.12345, 2]],
+    values: [[{ value: 0.12345 }, { value: 2 }]],
   };
 
   it('come back in the column they were copied from, else the text is read', () => {
@@ -102,7 +102,7 @@ describe('exact values (#277, D5)', () => {
 
   it('win over the text the cell shows, and need no parse', () => {
     const day = { ...COLUMNS[0], format: () => 'same' };
-    const same: CopiedCells = { text: 'same', columnIds: ['a'], values: [[5]] };
+    const same: CopiedCells = { text: 'same', columnIds: ['a'], values: [[{ value: 5 }]] };
     expect(paste([['same']], rect(1, 0), same, [day]).cells).toBe('1a=5');
     expect(paste([['same']], rect(1, 0), null, [day])).toMatchObject({ cells: '', pasted: 1 });
     expect(paste([['other']], rect(1, 0), null, [day])).toMatchObject({ pasted: 0, refused: 1 });

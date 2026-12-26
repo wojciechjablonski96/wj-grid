@@ -2,6 +2,7 @@ import { type Signal, computed } from '@angular/core';
 import { type DataItem, isAppRow } from '../core/logic/group-rows';
 import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import { type ViewStart, joinsRows, viewStartAt } from '../core/logic/row-runs';
+import type { ColumnSpans } from './column-spans';
 import type { RowDetails } from './row-details';
 import type { RowLayout } from './row-layout';
 
@@ -11,6 +12,8 @@ export interface RowRunsInputs<T> {
   readonly items: Signal<readonly DataItem<T>[]>;
   readonly details: Pick<RowDetails<T>, 'isOpenAt'>;
   readonly rows: Pick<RowLayout<T>, 'indexAt' | 'offsetOf'>;
+  /** Whether the cells of a column stand for the same columns in two rows. */
+  readonly spans: Pick<ColumnSpans<T>, 'isSameIn'>;
   /** Where the view of the rows starts, under what is stuck, in rem; `null` when all are drawn. */
   readonly viewTop: Signal<number | null>;
 }
@@ -60,7 +63,8 @@ export class RowRuns<T> {
     if (!areNeighbours || !isAppRow(row) || !isAppRow(above)) {
       return false;
     }
-    return !this.inputs.details.isOpenAt(index - 1) && joinsRows(column, row, above);
+    const isJoined = !this.inputs.details.isOpenAt(index - 1) && joinsRows(column, row, above);
+    return isJoined && this.inputs.spans.isSameIn(row, above, column.id);
   }
 
   /** The first row of the run shows it, or the first one wholly in view, or else the last one. */

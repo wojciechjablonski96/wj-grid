@@ -38,7 +38,13 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
       source.lastRow < this.port.counts().data - 1 &&
       this.rowsIn(source).length > 0 &&
       this.editableColumns(source).length > 0;
-    return canFill ? { row: source.lastRow, column: source.lastColumn } : null;
+    if (!canFill) {
+      return null;
+    }
+    const corner = { row: source.lastRow, column: source.lastColumn };
+    const cell = this.port.selection.drawnPlace(corner);
+    // The cell there may start before the marked ones, and is not marked then (#288, D8).
+    return cell.column >= source.firstColumn ? cell : null;
   });
 
   /** Whether the cell at a logical row draws the handle. */
@@ -48,9 +54,9 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
   }
 
   /** The edges of the rows to fill a cell is on; `null` outside them. */
-  targetEdges(row: number, column: number): string | null {
+  targetEdges(row: number, column: number, lastColumn = column): string | null {
     const target = this.target();
-    return target && edgesAt(target, this.dataRow(row), column);
+    return target && edgesAt(target, this.dataRow(row), column, lastColumn);
   }
 
   /** Ctrl+D (Cmd+D); during a drag every key is the drag's. */
@@ -159,9 +165,10 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
   }
 
   private fill(sources: readonly T[], targets: readonly T[], rect: CellRect): void {
-    const { changes, refused } = fillChanges(sources, targets, this.editableColumns(rect), (row) =>
-      this.port.mayWrite(row),
-    );
+    const { changes, refused } = fillChanges(sources, targets, this.editableColumns(rect), {
+      mayRead: (row, columnId) => !this.port.isCovered(row, columnId),
+      mayWrite: (row, columnId) => this.port.mayWrite(row, columnId),
+    });
     if (changes.length > 0) {
       this.port.emit({ source: 'fill', changes });
     }

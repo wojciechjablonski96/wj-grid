@@ -59,6 +59,7 @@ function setUp() {
       layout() === 'cards'
         ? cardFocusAt(row, sectionKeys(), untracked(focus.active), home)
         : cellFocusAt(row, column, sectionKeys(), ids, 'navigation'),
+    spanAt: (_: number, column: number) => ({ first: column, last: column }),
     cellAt: (row: number, column: number): HTMLElement | null => {
       const cell = cells.get(`${row},${layout() === 'cards' ? 0 : column}`);
       return cell?.isConnected ? cell : null;

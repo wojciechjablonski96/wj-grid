@@ -44,6 +44,8 @@ import { hasCtrlMetaOrAlt } from '../core/logic/key-modifiers';
 import { usableWidth } from '../core/logic/resize-width';
 import { WjGridResolvedColumn } from '../core/logic/resolve-column';
 import { type RunCell, RowRuns } from './row-runs';
+import { type ColumnSpan, isInSpan, spanOver } from '../core/logic/column-spans';
+import { ColumnSpans } from './column-spans';
 import type { WjGridLayout } from '../core/model/wj-grid-card';
 import { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
@@ -1162,6 +1164,7 @@ export class WjGrid<T = unknown> implements OnInit {
     ownCell: (target: EventTarget | null) => this.ownCell(target),
     ownFocusTarget: (target: EventTarget | null) => this.ownFocusTarget(target),
     cellAt: (row: number, column: number) => this.cellAt(row, column),
+    spanAt: (row: number, column: number): ColumnSpan => this.columnSpans.at(row, column),
     detailCellAt: (row: number) => this.ownElement(`[data-wj-grid-detail][data-row="${row}"]`),
     stateCell: () => this.stateCell(),
     groupCellAt: (groupId: string, originColumnId: string) =>
@@ -1548,6 +1551,19 @@ export class WjGrid<T = unknown> implements OnInit {
     fitSubject: computed(() => [...this.resizing.fitSubjectIds(), ...this.menu.menuColumnIds()]),
     labelColumn: computed(() => this.columnModel.resolved()[this.labelColumn()]?.id ?? null),
   });
+  /** The cells that cover the columns after them (#288). */
+  protected readonly columnSpans: ColumnSpans<T> = new ColumnSpans<T>({
+    isTable: computed(() => this.layout() === 'table'),
+    resolved: this.columnModel.resolved,
+    solvedWidths: this.columnModel.solvedWidths,
+    pinLayout: this.columnModel.pinLayout,
+    layout: this.columnModel.layout,
+    labelColumn: this.labelColumn,
+    drawn: this.columnWindow.columns,
+    counts: this.rowModel.counts,
+    itemsOf: (section) => this.rowModel.itemsOf(section),
+  });
+  protected readonly spanOver = spanOver;
   private readonly view = new GridView<T>({
     filterRow: this.showsFilterRow,
     columns: this.gridColumns,
@@ -1599,6 +1615,7 @@ export class WjGrid<T = unknown> implements OnInit {
     items: this.rowModel.items,
     details: this.rowDetails,
     rows: this.rowLayout,
+    spans: this.columnSpans,
     viewTop: computed(() =>
       this.growWithRows()
         ? null
@@ -1635,7 +1652,8 @@ export class WjGrid<T = unknown> implements OnInit {
     dragScrolls: computed(() => this.touchPointer() || this.penPointer()),
     counts: this.rowModel.counts,
     items: this.rowModel.items,
-    mayWrite: (row) => !this.isContextRow(row),
+    mayWrite: (row, columnId) => this.mayWrite(row, columnId),
+    isCovered: (row, columnId) => this.columnSpans.coveredIn(row).has(columnId),
     emit: (change) => this.changeCells(change),
   });
   /** Delete empties the marked cells (#281). */
@@ -1646,7 +1664,7 @@ export class WjGrid<T = unknown> implements OnInit {
     selection: this.marking,
     isOn: this.marksCells,
     items: this.rowModel.items,
-    mayWrite: (row) => !this.isContextRow(row),
+    mayWrite: (row, columnId) => this.mayWrite(row, columnId),
     emit: (change) => this.changeCells(change),
   });
   /** Takes back what the user changed in cells (#281). */
@@ -1710,7 +1728,8 @@ export class WjGrid<T = unknown> implements OnInit {
     columnModel: this.columnModel,
     selection: this.marking,
     items: this.rowModel.items,
-    mayWrite: (row) => !this.isContextRow(row),
+    mayWrite: (row, columnId) => this.mayWrite(row, columnId),
+    coveredIn: (row) => this.columnSpans.coveredIn(row),
     keys: this.rowModel.keys,
     groupText: (group, column) => this.groupText(group, column),
     isOn: this.marksCells,
@@ -1722,6 +1741,7 @@ export class WjGrid<T = unknown> implements OnInit {
     announcer: this.announcer,
     columns: this.columnModel.allResolved,
     rows: this.rowModel.source,
+    isCovered: (row, columnId) => this.columnSpans.coveredIn(row).has(columnId),
     rowKey: (row) => this.rowKey(row),
   });
   /** What is wrong with the active cell. */
@@ -1731,7 +1751,8 @@ export class WjGrid<T = unknown> implements OnInit {
       return null;
     }
     const { section, index } = active.place;
-    const column = this.columnModel.resolved()[active.column];
+    const { first } = this.columnSpans.at(active.row, active.column);
+    const column = this.columnModel.resolved()[first];
     const row = this.rowModel.itemsOf(section)[index];
     return column && row !== undefined && isAppRow(row) ? errorOf(column, row) : null;
   });
@@ -2392,13 +2413,14 @@ export class WjGrid<T = unknown> implements OnInit {
    * 0 for the active cell, -1 for the others; no Tab stop while loading or failed. A card is the
    * active one by its row alone: the focus keeps its table column aside (#328, D9).
    */
-  protected tabIndexOf(row: number, column: number): number {
+  protected tabIndexOf(row: number, column: number, lastColumn = column): number {
     const active = this.focus.active();
     if (!active || !this.hasTabStop()) {
       return -1;
     }
     const isActiveColumn =
-      this.layout() === 'cards' || (active.kind === 'cell' && active.column === column);
+      this.layout() === 'cards' ||
+      (active.kind === 'cell' && isInSpan({ first: column, last: lastColumn }, active.column));
     return active.kind === 'cell' && active.row === row && isActiveColumn ? 0 : -1;
   }
 
@@ -2648,15 +2670,24 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.ownElement(`[data-wj-grid-group="${CSS.escape(key)}"]`);
   }
 
-  /** A card is the one cell of its row, whatever the column. */
+  /** Whether the user's changes may reach a cell. */
+  private mayWrite(row: T, columnId: string): boolean {
+    return !this.isContextRow(row) && !this.columnSpans.coveredIn(row).has(columnId);
+  }
+
+  /** A card is the one cell of its row, whatever the column; a covered place has that over it. */
   private cellAt(row: number, column: number): HTMLElement | null {
-    const shownColumn = this.layout() === 'cards' && row > 0 ? 0 : column;
+    const isCard = this.layout() === 'cards' && row > 0;
+    const shownColumn = isCard ? 0 : this.columnSpans.at(row, column).first;
     return this.ownElement(`[data-wj-grid-cell][data-row="${row}"][data-col="${shownColumn}"]`);
   }
 
   /** What shows a value: its cell, its place in the default card, or the whole card of the app. */
   private valueElement(logicalRow: number, columnId: string): HTMLElement | null {
     const position = this.columnModel.resolved().findIndex(({ id }) => id === columnId);
+    if (this.columnSpans.at(logicalRow, position).first !== position) {
+      return null;
+    }
     const cell = this.cellAt(logicalRow, position);
     if (this.layout() === 'table' || this.cardTemplate()) {
       return cell;

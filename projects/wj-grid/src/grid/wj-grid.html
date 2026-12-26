@@ -31,10 +31,12 @@
   </ng-template>
   <!-- The cells of one body row, shared by the sections (#270, § 5). -->
   <ng-template #cells let-row let-logicalRow="logicalRow" let-section="section">
-    @for (item of columnWindow.columns(); track item.key) {
+    @let spans = columnSpans.of(row, section);
+    @for (item of columnSpans.drawn(spans); track item.key) {
       @if (item.kind === 'cell') {
         @let column = columnModel.resolved()[item.position];
-        @let layout = columnModel.layout().get(column.id)!;
+        @let span = spanOver(spans, item.position);
+        @let layout = columnSpans.layoutOf(span);
         @let problem = errorOf(column, row);
         @let isLabel = section === 'data' && item.position === labelColumn();
         @let node = isLabel ? treeNodeOf(row) : null;
@@ -50,7 +52,8 @@
           [attr.data-row]="logicalRow"
           [attr.data-col]="item.position"
           [attr.aria-colindex]="item.position + 1"
-          [tabindex]="tabIndexOf(logicalRow, item.position)"
+          [attr.aria-colspan]="columnSpans.countOf(span)"
+          [tabindex]="tabIndexOf(logicalRow, span.first, span.last)"
           [class]="classOfCell(column, row)"
           [class.wrap]="column.source.wrap"
           [class.invalid]="problem"
@@ -67,10 +70,10 @@
             section === 'data' ? marking.isSelected(logicalRow, item.position) : null
           "
           [attr.data-wj-grid-range]="
-            section === 'data' ? marking.edges(logicalRow, item.position) : null
+            section === 'data' ? marking.edges(logicalRow, span.first, span.last) : null
           "
           [attr.data-wj-grid-fill-target]="
-            section === 'data' ? fill.targetEdges(logicalRow, item.position) : null
+            section === 'data' ? fill.targetEdges(logicalRow, span.first, span.last) : null
           "
           [attr.aria-readonly]="section === 'data' ? editing.isReadonly(column, row) : null"
           [style.flex]="layout.flex"

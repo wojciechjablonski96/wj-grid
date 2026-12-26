@@ -15,7 +15,6 @@ import {
   RESERVED,
   RowKeys,
   countsOf,
-  nextCell,
   recoverFocus,
   rowOfFocus,
 } from '../../core/logic/grid-navigation';
@@ -50,6 +49,7 @@ import type { FocusPort } from '../../core/contracts/focus-port';
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { lastRow } from '../../core/logic/row-sections';
 import type { WjGridLayout } from '../../core/model/wj-grid-card';
+import { isInSpan, nextCellOver } from '../../core/logic/column-spans';
 import { wrapIndex } from '../../core/logic/wrap-index';
 
 /**
@@ -257,10 +257,20 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
     const columnId = filterColumnOf(cell);
     if (columnId === undefined) {
-      return this.port.activeAt(positionOf(cell));
+      return this.port.activeAt(this.positionOn(cell));
     }
     const ids = this.shownIds();
     return filterFocusAt(ids.indexOf(columnId), ids);
+  }
+
+  /** The place of a cell; the column of the focus, when that is on it, may be a covered one (#288). */
+  private positionOn(cell: HTMLElement): GridPosition {
+    const position = positionOf(cell);
+    const active = this.current();
+    const column = rowOfFocus(active)?.column;
+    return this.isActive(position, active) && column !== undefined
+      ? { ...position, column }
+      : position;
   }
 
   /** The master of a detail, in the column of the last active cell: it has none of its own. */
@@ -488,7 +498,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       return this.nextPosition(masterCellOf(from), key, mods, dims);
     }
     if (this.isCards()) {
-      return nextCell({ row: activeRow(from), column: 0 }, key, mods, dims);
+      return this.nextCell({ row: activeRow(from), column: 0 }, key, mods, dims);
     }
     const filterCell = this.port.filterRow() ? nextFilterCell(from, key, mods, dims) : null;
     if (filterCell !== null) {
@@ -501,7 +511,11 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (grouped !== null || cell.kind === 'group') {
       return grouped;
     }
-    return nextCell({ row: cell.row, column: cell.column }, key, mods, dims);
+    return this.nextCell({ row: cell.row, column: cell.column }, key, mods, dims);
+  }
+
+  private nextCell(from: GridPosition, key: string, mods: KeyMods, dims: GridDims) {
+    return nextCellOver(from, key, mods, dims, (row, column) => this.port.spanAt(row, column));
   }
 
   onFocusIn(event: FocusEvent): void {
@@ -583,11 +597,15 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
   }
 
-  /** The active cell is at `position`; a card is the active one whatever its table column. */
+  /**
+   * The active cell is the one drawn at `position`, also in a column that it covers (#288). A card is
+   * the active one whatever its table column.
+   */
   private isActive({ row, column }: GridPosition, active: ActiveCell | null): boolean {
-    return (
-      active?.kind === 'cell' && row === active.row && (this.isCards() || column === active.column)
-    );
+    if (active?.kind !== 'cell' || row !== active.row) {
+      return false;
+    }
+    return this.isCards() || isInSpan(this.port.spanAt(row, column), active.column);
   }
 
   /** What the focused cell says changed; a tooltip the pointer reads elsewhere stays. */

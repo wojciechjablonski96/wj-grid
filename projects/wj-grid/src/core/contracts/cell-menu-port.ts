@@ -1,3 +1,4 @@
+import type { ColumnSpan } from '../logic/column-spans';
 import type { ElementRef, Signal } from '@angular/core';
 import type { CellRect } from '../logic/cell-range';
 import type { RowCounts } from '../logic/row-sections';
@@ -32,4 +33,6 @@ export interface CellMenuPort<T> {
   /** The keys of the rows of the page, in display order. */
   readonly keys: Signal<readonly unknown[]>;
   cellAt(row: number, column: number): HTMLElement | null;
+  /** The columns the cell at a place stands for; `row` is the logical row (#288). */
+  spanAt(row: number, column: number): ColumnSpan;
 }

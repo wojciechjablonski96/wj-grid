@@ -1,16 +1,22 @@
 import type { CellClipboardPort } from '../../core/contracts/cell-clipboard-port';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import { mayBeEditable } from '../../core/logic/cell-fill';
-import { type CopiedCells, pasteBlock } from '../../core/logic/cell-paste';
+import { type CopiedCells, type ExactValue, pasteBlock } from '../../core/logic/cell-paste';
 import { type CellRect, isSameRect } from '../../core/logic/cell-range';
 import { readTable, writeHtml, writeText } from '../../core/logic/clipboard-table';
 import { isPaste } from '../../core/logic/key-modifiers';
-import { isAppRow } from '../../core/logic/group-rows';
+import { type DataItem, isAppRow } from '../../core/logic/group-rows';
+import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { isSameText } from '../../core/logic/parse-text';
 
 /** What a copy puts on the clipboard, and what the grid remembers of it. */
 interface Copy extends CopiedCells {
   readonly html: string;
+}
+
+interface CopiedCell {
+  readonly text: string;
+  readonly exact: ExactValue | null;
 }
 
 /** What must stay as it is while the browser reads the clipboard; new row objects may come. */
@@ -123,20 +129,31 @@ export class CellClipboard<T> implements KeyHandler {
       .slice(source.firstColumn, source.lastColumn + 1)
       .filter((column) => !column.source.rowSelector);
     const rows = this.port.items().slice(source.firstRow, source.lastRow + 1);
-    const table = rows.map((row) =>
-      columns.map((column) =>
-        isAppRow(row) ? column.text(row) : this.port.groupText(row, column),
-      ),
-    );
+    const cells = rows.map((row) => this.cellsOf(row, columns));
+    const table = cells.map((line) => line.map(({ text }) => text));
     const isText = columns.map((column) => (column.source.type ?? 'text') === 'text');
     return {
       text: writeText(table),
       html: writeHtml(table, isText),
       columnIds: columns.map((column) => column.id),
-      values: rows.map((row) =>
-        isAppRow(row) ? columns.map((column) => column.value(row)) : null,
-      ),
+      values: cells.map((line) => line.map(({ exact }) => exact)),
     };
+  }
+
+  /** What the cells of a row show, and what is behind it: nothing of one under another (#288, D8). */
+  private cellsOf(
+    row: DataItem<T>,
+    columns: readonly WjGridResolvedColumn<T>[],
+  ): readonly CopiedCell[] {
+    if (!isAppRow(row)) {
+      return columns.map((column) => ({ text: this.port.groupText(row, column), exact: null }));
+    }
+    const covered = this.port.coveredIn(row);
+    return columns.map((column) =>
+      covered.has(column.id)
+        ? { text: '', exact: null }
+        : { text: column.text(row), exact: { value: column.value(row) } },
+    );
   }
 
   private onPaste(event: ClipboardEvent): void {
@@ -155,7 +172,7 @@ export class CellClipboard<T> implements KeyHandler {
       copied: this.copied && isSameText(this.copied.text, text) ? this.copied : null,
       marked,
       rows: this.port.items(),
-      mayWrite: (row) => this.port.mayWrite(row),
+      mayWrite: (row, columnId) => this.port.mayWrite(row, columnId),
       columns: this.port.columnModel.resolved(),
       locale: this.port.intl.locale(),
       texts: this.port.intl.texts(),

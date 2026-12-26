@@ -24,10 +24,10 @@ export class CellClear<T> implements KeyHandler {
     }
     event.preventDefault();
     if (!event.repeat) {
-      const rows = appRowsOf(this.port.items().slice(source.firstRow, source.lastRow + 1)).filter(
-        (row) => this.port.mayWrite(row),
+      const rows = appRowsOf(this.port.items().slice(source.firstRow, source.lastRow + 1));
+      const { changes, refused } = clearChanges(rows, columns, (row, columnId) =>
+        this.port.mayWrite(row, columnId),
       );
-      const { changes, refused } = clearChanges(rows, columns);
       if (changes.length > 0) {
         this.port.emit({ source: 'clear', changes });
       }

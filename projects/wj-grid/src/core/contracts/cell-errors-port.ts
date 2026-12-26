@@ -11,4 +11,6 @@ export interface CellErrorsPort<T> {
   readonly columns: Signal<readonly WjGridResolvedColumn<T>[]>;
   readonly rows: Signal<readonly T[]>;
   rowKey(row: T): unknown;
+  /** Whether a cell is under another one, which shows nothing of it (#288). */
+  isCovered(row: T, columnId: string): boolean;
 }

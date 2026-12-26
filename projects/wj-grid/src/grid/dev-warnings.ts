@@ -291,12 +291,16 @@ function warnOfUselessSelector<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
 /** The cells of the selector hold a checkbox each (#288, D12). */
 function warnOfSpanningSelector<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   effect(() => {
-    const selector = inputs.columns().find((column) => column.rowSelector && column.spanRows);
-    if (selector) {
-      warnOnce(
-        'spanRows',
-        `wj-grid: column "${selector.id}" has "rowSelector": "spanRows" is ignored.`,
-      );
+    for (const { id, rowSelector, spanRows, spanColumns } of inputs.columns()) {
+      if (rowSelector && spanRows) {
+        warnOnce('spanRows', `wj-grid: column "${id}" has "rowSelector": "spanRows" is ignored.`);
+      }
+      if (rowSelector && spanColumns) {
+        warnOnce(
+          'spanColumns',
+          `wj-grid: column "${id}" has "rowSelector": "spanColumns" is ignored.`,
+        );
+      }
     }
   });
 }

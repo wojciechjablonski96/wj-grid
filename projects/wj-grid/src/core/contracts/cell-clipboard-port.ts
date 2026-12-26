@@ -26,8 +26,13 @@ export interface CellClipboardPort<T> {
   };
   /** The rows of the page, in display order. */
   readonly items: Signal<readonly DataItem<T>[]>;
-  /** Not for a row of a tree that is there only for the ones under it (#286, D3). */
-  mayWrite(row: T): boolean;
+  /**
+   * Not for a row of a tree that is there only for the ones under it (#286, D3), nor for a cell
+   * under another one (#288, D8).
+   */
+  mayWrite(row: T, columnId: string): boolean;
+  /** The ids of the columns whose cells are under another one in a row (#288). */
+  coveredIn(row: T): ReadonlySet<string>;
   readonly keys: Signal<readonly unknown[]>;
   /** What a cell of a group row or footer shows (#285). */
   groupText(item: GroupItem<T>, column: WjGridResolvedColumn<T>): string;

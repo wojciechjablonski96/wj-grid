@@ -40,7 +40,8 @@ export class RangeDrag extends CellDrag<RangeDragPort> {
   }
 
   protected isDragTo(cell: CellPlace): boolean {
-    return this.pressed !== null && !isSamePlace(cell, this.pressed.place);
+    const { pressed } = this;
+    return pressed !== null && !isSamePlace(this.endAt(cell, pressed.place), pressed.place);
   }
 
   protected begin(): CellPlace {
@@ -51,7 +52,15 @@ export class RangeDrag extends CellDrag<RangeDragPort> {
   protected follow(cell: CellPlace): void {
     // Rows may have come above it since.
     this.anchor = this.port.selection.previewAnchor() ?? this.anchor;
-    this.port.selection.preview(this.anchor!, cell);
+    this.port.selection.preview(this.anchor!, this.endAt(cell, this.anchor!));
+  }
+
+  /**
+   * Where a range ends with the pointer at a place. In the row of the anchor a cell over several
+   * columns counts as one; in the others the column stays, so a drag down one marks one (#288, D8).
+   */
+  private endAt(cell: CellPlace, anchor: CellPlace): CellPlace {
+    return cell.row === anchor.row ? this.port.selection.drawnPlace(cell) : cell;
   }
 
   protected finish(how: 'commit' | 'cancel'): void {

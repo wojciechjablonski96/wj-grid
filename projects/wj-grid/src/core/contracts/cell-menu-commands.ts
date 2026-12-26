@@ -4,7 +4,7 @@ import type { MenuItem } from './menu-contributor';
 /** What a menu is about to open on. */
 export interface CellMenuSubject {
   readonly cell: CellPlace;
-  /** The marked cells when `cell` is one of them, else `cell` alone. */
+  /** The marked cells, when `cell` is one of them or the end of their range, else `cell` alone. */
   readonly source: CellRect;
   /** By a click or a finger, not by a key. */
   readonly isByPress: boolean;

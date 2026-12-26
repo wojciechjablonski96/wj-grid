@@ -12,8 +12,11 @@ import type { WjGridResolvedColumn } from './resolve-column';
 export interface CopiedCells {
   readonly text: string;
   readonly columnIds: readonly string[];
-  /** By row; `null` for a group row, which has only its text (#285). */
-  readonly values: readonly (readonly unknown[] | null)[];
+  /**
+   * By row and column; `null` for a cell that has only its text: of a group row (#285), or under
+   * another one (#288).
+   */
+  readonly values: readonly (readonly (ExactValue | null)[])[];
 }
 
 export interface PasteInput<T> {
@@ -23,8 +26,8 @@ export interface PasteInput<T> {
   readonly marked: CellRect;
   /** The rows of the page and the shown columns, which `marked` counts by. */
   readonly rows: readonly DataItem<T>[];
-  /** Whether a row takes values: the text for one that does not is refused. */
-  mayWrite?(row: T): boolean;
+  /** Whether a cell takes a value: the text for one that does not is refused. */
+  mayWrite?(row: T, columnId: string): boolean;
   readonly columns: readonly WjGridResolvedColumn<T>[];
   readonly locale: string;
   readonly texts: Pick<WjGridTexts, 'yes' | 'no'>;
@@ -48,7 +51,8 @@ interface PasteColumn<T> {
   readonly reader: TextReader<T>;
 }
 
-interface ExactValue {
+/** A value in a box, as it may be `undefined`. */
+export interface ExactValue {
   readonly value: unknown;
 }
 
@@ -67,7 +71,7 @@ export function pasteBlock<T>(input: PasteInput<T>): PasteResult<T> {
   // Only what is inside the grid is gone through: the clipboard may hold far more.
   const targetRows = rows.slice(marked.firstRow, marked.firstRow + height);
   const targetColumns = columns.slice(0, width);
-  const mayWrite = (row: DataItem<T>): row is T => isAppRow(row) && (input.mayWrite?.(row) ?? true);
+  const mayWrite = (row: T, columnId: string): boolean => input.mayWrite?.(row, columnId) ?? true;
   const outcomes = targetRows.flatMap((row, down) =>
     targetColumns.map((target, across) => {
       const from = { line: down % block.length, column: across % blockWidth };
@@ -76,7 +80,7 @@ export function pasteBlock<T>(input: PasteInput<T>): PasteResult<T> {
       if (text === undefined) {
         return 'missing';
       }
-      return mayWrite(row)
+      return isAppRow(row) && mayWrite(row, target.column.id)
         ? pasteCell(target, row, text, exactValue(input.copied, target.column.id, from))
         : 'refused';
     }),
@@ -110,14 +114,14 @@ function coveredLength(marked: number, block: number): number {
   return marked % block === 0 ? marked : block;
 }
 
-/** The copied value in a box, as it may be `undefined`; `null` when the text must be read. */
+/** The copied value; `null` when the text must be read. */
 function exactValue(
   copied: CopiedCells | null,
   columnId: string,
   from: { readonly line: number; readonly column: number },
 ): ExactValue | null {
-  const values = copied?.columnIds[from.column] === columnId ? copied.values[from.line] : null;
-  return values && { value: values[from.column] };
+  const isSameColumn = copied?.columnIds[from.column] === columnId;
+  return isSameColumn ? copied.values[from.line][from.column] : null;
 }
 
 /** What one cell of the target gets: the first rule of D4 that applies decides. */

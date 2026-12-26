@@ -23,22 +23,34 @@ export interface FillResult<T> {
   readonly refused: number;
 }
 
+/** What a fill passes by; the default is nothing. */
+export interface FillLimits<T> {
+  /** Whether a cell has a value to repeat. */
+  mayRead(row: T, columnId: string): boolean;
+  mayWrite(row: T, columnId: string): boolean;
+}
+
+const NO_LIMITS: FillLimits<unknown> = { mayRead: () => true, mayWrite: () => true };
+
 /**
  * What the targets get when the source rows are repeated over them (#276, D10): target `i` the values
- * of source row `i mod n`. Rows that may not be written, and cells that are not editable, or have the value already, are left out.
+ * of source row `i mod n`. Cells outside the limits, not editable, or with the value already, are
+ * left out.
  */
 export function fillChanges<T>(
   sources: readonly T[],
   targets: readonly T[],
   columns: readonly WjGridResolvedColumn<T>[],
-  mayWrite: (row: T) => boolean = () => true,
+  limits: FillLimits<T> = NO_LIMITS,
 ): FillResult<T> {
-  const cells = targets.flatMap((row, index) =>
-    columns
-      .filter((column) => mayWrite(row) && isEditableAt(column.source, row))
-      .map((column) => ({ row, column, value: column.value(sources[index % sources.length]) }))
-      .filter(({ column, value }) => !isSameValue(value, column.value(row))),
-  );
+  const cells = targets.flatMap((row, index) => {
+    const source = sources[index % sources.length];
+    return columns
+      .filter(({ id }) => limits.mayRead(source, id) && limits.mayWrite(row, id))
+      .filter((column) => isEditableAt(column.source, row))
+      .map((column) => ({ row, column, value: column.value(source) }))
+      .filter(({ column, value }) => !isSameValue(value, column.value(row)));
+  });
   const changes = cells
     .filter(({ row, column, value }) => refusalOf(column, value, row) === null)
     .map(({ row, column, value }) => ({

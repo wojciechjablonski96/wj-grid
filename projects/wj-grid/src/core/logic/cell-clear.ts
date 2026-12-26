@@ -14,8 +14,11 @@ export interface ClearResult<T> {
 export function clearChanges<T>(
   rows: readonly T[],
   columns: readonly WjGridResolvedColumn<T>[],
+  mayWrite: (row: T, columnId: string) => boolean = () => true,
 ): ClearResult<T> {
-  const outcomes = rows.flatMap((row) => columns.map((column) => clearCell(column, row)));
+  const outcomes = rows.flatMap((row) =>
+    columns.filter(({ id }) => mayWrite(row, id)).map((column) => clearCell(column, row)),
+  );
   return {
     changes: outcomes.filter((outcome) => typeof outcome === 'object'),
     refused: outcomes.filter((outcome) => outcome === 'refused').length,

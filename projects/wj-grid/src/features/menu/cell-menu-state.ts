@@ -1,3 +1,4 @@
+import { isInSpan } from '../../core/logic/column-spans';
 import { computed, signal } from '@angular/core';
 import type { CellMenuPort } from '../../core/contracts/cell-menu-port';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
@@ -72,7 +73,8 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
     if (place === null) {
       return false;
     }
-    const isOnRange = this.isMarked(place);
+    // By key it is that of the range, which may end on a cell that is not marked (#288, D7).
+    const isOnRange = this.isMarked(place) || (point === null && this.hasRange());
     const appItems = this.appItemsFor(place, isOnRange);
     const subject = {
       cell: place,
@@ -88,8 +90,7 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
     }
     const box = point ?? cell.getBoundingClientRect();
     if (!isOnRange) {
-      const row = rowOf('data', place.row, this.port.counts());
-      this.port.focus.activate({ row, column: place.column }, { reveal: null });
+      this.activate(place);
     }
     this.port.cellTooltip.hideTooltip();
     this.open.set({
@@ -103,6 +104,18 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
       anchor: { box: boxInside(box, this.port.host.getBoundingClientRect()), toggle: null },
     });
     return true;
+  }
+
+  /** Focus that is on the cell keeps its column, maybe a covered one (#288, D7). */
+  private activate(place: CellPlace): void {
+    const row = rowOf('data', place.row, this.port.counts());
+    const active = this.port.focus.active();
+    const isOnCell =
+      active?.kind === 'cell' &&
+      active.row === row &&
+      isInSpan(this.port.spanAt(row, place.column), active.column);
+    const column = isOnCell ? active.column : place.column;
+    this.port.focus.activate({ row, column }, { reveal: null });
   }
 
   isOpen(): boolean {
@@ -167,6 +180,10 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
       columnId: this.port.columnModel.resolved()[place.column].id,
       range: isOnRange ? this.port.selection.range() : null,
     });
+  }
+
+  private hasRange(): boolean {
+    return this.port.selection.rect() !== null;
   }
 
   private isMarked(place: CellPlace): boolean {

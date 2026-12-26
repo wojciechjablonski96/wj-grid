@@ -50,7 +50,13 @@ export class ResizeWidths<T> {
     }
     const cells = Array.from(
       this.port.host.querySelectorAll<HTMLElement>(`[data-wj-grid-cell][data-col="${index}"]`),
-    ).filter((cell) => cell !== header && cell.closest('wj-grid') === this.port.host);
+    ).filter(
+      // A cell over several columns has the width of them all (#288, D6).
+      (cell) =>
+        cell !== header &&
+        cell.closest('wj-grid') === this.port.host &&
+        !cell.hasAttribute('aria-colspan'),
+    );
     const width = measureFit(header, cells, this.port.rootFontSize());
     return clamp(width, column.bounds.min, column.bounds.max);
   }

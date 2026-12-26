@@ -1,3 +1,4 @@
+import type { ColumnSpan } from '../logic/column-spans';
 import type { Signal } from '@angular/core';
 import type { DataItem } from '../logic/group-rows';
 import type { WjGridIntl } from '../i18n/wj-grid-intl';
@@ -26,6 +27,8 @@ export interface CellSelectionPort<T> {
   /** The rows of the page and their keys, in display order. */
   readonly items: Signal<readonly DataItem<T>[]>;
   readonly keys: Signal<readonly unknown[]>;
+  /** The columns the cell at a place stands for; `row` is the logical row (#288). */
+  spanAt(row: number, column: number): ColumnSpan;
   isRtl(): boolean;
   /** The logical row a Page key goes to from `row`. */
   pageTarget(row: number, direction: 1 | -1): number;
@@ -55,6 +58,8 @@ export interface CellRangeCommands {
   anchorFor(pressed: CellPlace): CellPlace;
   /** The place of a data cell that can be in a range; `null` for any other cell. */
   placeOfCell(cell: HTMLElement): CellPlace | null;
+  /** The place of the cell that is drawn at a place: its own column (#288). */
+  drawnPlace(place: CellPlace): CellPlace;
   /** Whether more than one cell is marked. */
   hasRange(): boolean;
 }
