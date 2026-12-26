@@ -8,7 +8,7 @@ export interface PointerCellsPort<T> {
   readonly rootFontSize: Signal<number>;
   readonly counts: Signal<RowCounts>;
   readonly columnModel: Pick<ColumnReads<T>, 'resolved' | 'solvedWidths' | 'pinLayout'>;
-  /** The heights of what sticks above and below the data rows, in rem. */
+  /** The heights of what stays above and below the data rows, group rows with them, in rem. */
   readonly topBlockHeight: Signal<number>;
   readonly bottomBlockHeight: Signal<number>;
   isRtl(): boolean;

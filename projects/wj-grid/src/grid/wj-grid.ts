@@ -93,6 +93,7 @@ import { GridFocus } from '../features/focus/grid-focus';
 import { CellFlash, type FlashRow } from './cell-flash';
 import type { PinnedRowEntry } from './pinned-row-entry';
 import { RowGrouping } from '../features/row-grouping/row-grouping';
+import { StuckGroups } from '../features/row-grouping/stuck-groups';
 import { WjGridRowGroupLabel } from '../features/row-grouping/wj-grid-row-group-label';
 import type { WjGridRowGroupLabelContext } from '../core/model/wj-grid-row-group-label-context';
 import { GroupFooter } from '../core/logic/group-footer';
@@ -247,6 +248,7 @@ let nextGridId = 0;
     '[class.grow-with-rows]': 'growWithRows()',
     '[class.top-unstuck]': 'topUnstuck()',
     '[class.bottom-unstuck]': 'bottomUnstuck()',
+    '[class.has-stuck-groups]': 'stuckGroups.most() > 0',
     // Keeps a revealed cell clear of the stuck blocks: the header and top rows, the bottom rows
     // (WCAG 2.4.11).
     '[style.scroll-padding-top.rem]': 'topBlockHeight()',
@@ -1402,6 +1404,21 @@ export class WjGrid<T = unknown> implements OnInit {
     solvedWidths: this.columnModel.solvedWidths,
     movingIds: this.columnModel.movingIds,
     counts: this.rowModel.counts,
+    stuckGroups: computed(() => this.stuckGroups.height()),
+  });
+  /** The group rows that stay in view while their rows scroll (#285). */
+  protected readonly stuckGroups: StuckGroups<T> = new StuckGroups<T>({
+    items: this.rowModel.items,
+    isGrouped: this.rowModel.rowGroups.isGrouped,
+    canStick: computed(
+      () => this.state() === 'rows' && !this.growWithRows() && !this.view.topUnstuck(),
+    ),
+    scrollTop: computed(() => this.dataScroll.top() / this.rootFontSize()),
+    bodyInView: this.view.bodyInView,
+    rowBase: this.rowBase,
+    offsetOf: (index) => this.rowLayout.offsetOf(index),
+    indexAt: (top) => this.rowLayout.indexAt(top),
+    scrollTo: (top) => this.dataScroll.moveTo(top * this.rootFontSize()),
   });
   /** What the drags over cells share. */
   private readonly cellDragPort: CellDragPort = {
@@ -1411,7 +1428,7 @@ export class WjGrid<T = unknown> implements OnInit {
       rootFontSize: this.rootFontSize,
       counts: this.rowModel.counts,
       columnModel: this.columnModel,
-      topBlockHeight: this.view.topBlockHeight,
+      topBlockHeight: computed(() => this.view.topBlockHeight() + this.stuckGroups.height()),
       bottomBlockHeight: this.view.bottomBlockHeight,
       dataTop: () => this.dataTop(),
       rowAt: (top) => this.rowLayout.indexAt(top),
@@ -2234,7 +2251,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected onClick(event: MouseEvent): void {
     const cell = this.ownCell(event.target);
     const { swallowed, pressed } = this.gate.consume();
-    if (swallowed) {
+    if (swallowed || this.stuckGroups.continuesReveal(event)) {
       return;
     }
     if (this.moving.moveMode) {

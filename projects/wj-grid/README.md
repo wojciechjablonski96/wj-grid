@@ -236,6 +236,7 @@ Columns that are `groupable` can group the rows; those with an `aggregate` show 
 - Groups are in the order of the sort when it is by their column or by a total, else in that of their column; blanks come last.
 - `rowGroupFooters` adds a row with the totals under the rows of each open group; the group row then has them only while closed. No column with an `aggregate`, shown or not, no such rows.
 - Enter opens or closes a group, Left and Right too on its label, and a click on the label.
+- While the rows of an open group scroll in the grid, its row stays in view under the header, up to three levels; a click there scrolls to the row itself.
 - With `rowSelection="multiple"` a group has a checkbox for its rows, unless `rowGroupSelection` is `false`; `selectedKeys` has the keys of rows only.
   `selectAllRows="all"` makes Ctrl+A and the header's checkbox take every row, also those the filters hide.
 - `cell`, `cellClass` and `rowClass` never get a group. Your own label:

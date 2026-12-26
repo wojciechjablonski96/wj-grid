@@ -130,6 +130,8 @@ type RowPlacement<T> = Pick<
 
 /** What {@link GridView} reads. */
 export interface GridViewInputs<T> {
+  /** What copies of group rows cover of the data rows, in rem (#285, D14). */
+  readonly stuckGroups: Signal<number>;
   /** Whether the filter row is drawn (#273). */
   readonly filterRow: Signal<boolean>;
   /** The declared columns. */
@@ -624,7 +626,7 @@ export class GridView<T> implements ViewMetrics {
    */
   pageTarget(row: number, direction: 1 | -1): number {
     const base = this.inputs.rowBase();
-    const view = this.inputs.shownHeight?.() ?? this.bodyInView();
+    const view = this.inputs.shownHeight?.() ?? this.bodyInView() - this.inputs.stuckGroups();
     const page = Math.max(view - base, base);
     const layout = this.inputs.rowLayout;
     return sectionPageTarget(row, direction, this.inputs.counts(), (position, towards) =>

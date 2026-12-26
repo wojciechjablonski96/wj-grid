@@ -357,6 +357,10 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (widgets.length > 0) {
       event.preventDefault();
       this.openCellAt(target);
+      if (active.kind === 'cell') {
+        // The app's widgets have no scroll margin: their cell has, for what covers the rows (#285).
+        this.revealCell(target, 'nearest', active.row);
+      }
       this.focusWidget(widgets[0], activeRow(active));
     }
   }

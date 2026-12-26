@@ -12,13 +12,14 @@
   }
 
   // How far in the label column starts: once for each group around the row.
-  .sizer > .row {
+  .sizer > .row,
+  .stuck-groups > .row {
     --wj-grid-row-inset-internal: calc(
       var(--wj-grid-row-depth-internal) * #{tokens.$row-group-indent}
     );
   }
 
-  .sizer .row.row-group {
+  .row.row-group {
     font-weight: tokens.$row-group-font-weight;
   }
 
@@ -57,6 +58,50 @@
 
   .row-group-total {
     margin-inline-start: 0.75rem;
+  }
+
+  // ----- Group rows that stay in view -----
+
+  // Over the first rows in view, taking no room, so nothing moves when they come and go. What the
+  // next group pushes up goes under the header.
+  .stuck-groups {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    overflow: clip;
+  }
+
+  .stuck-groups > .row {
+    position: absolute;
+    inset-inline: 0;
+    cursor: pointer;
+
+    // Opaque even when the app's colour of a group row is not.
+    background:
+      linear-gradient(var(--wj-grid-row-tint-internal), var(--wj-grid-row-tint-internal)),
+      var(--wj-grid-row-base-internal);
+
+    --wj-grid-row-tint-internal: #{tokens.$row-group-background};
+  }
+
+  .stuck-groups > .row > .cell {
+    user-select: none;
+  }
+
+  // The room of the plus or minus, so the label stands where that of the row does.
+  .stuck-groups .in-group::before {
+    display: inline-block;
+    inline-size: 1.25rem;
+    content: '';
+  }
+
+  .stuck-groups .in-group.selectable {
+    padding-inline-start: calc(3rem + var(--wj-grid-row-inset-internal));
+  }
+
+  // A row that is scrolled to, by the grid or the browser, stops under the group rows (WCAG 2.4.11).
+  :host(.has-stuck-groups) .sizer * {
+    scroll-margin-top: var(--wj-grid-row-cover-internal);
   }
 
   // ----- Cards -----

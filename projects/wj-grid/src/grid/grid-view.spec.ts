@@ -68,6 +68,7 @@ function setUp(heights?: readonly number[]) {
   const layoutInput = signal<WjGridLayout>('table');
   const viewportHeight = signal(25);
   const growWithRows = signal(false);
+  const stuckGroups = signal(0);
   const measuredHeaderBlock = signal(0);
   const measuredTopRows = signal(0);
   const measuredBottomRows = signal(0);
@@ -78,6 +79,7 @@ function setUp(heights?: readonly number[]) {
   const counts = signal<RowCounts>({ top: 0, data: 10, bottom: 0 });
   const keys = Array.from({ length: 10 }, (_, index) => index);
   const view = new GridView<number>({
+    stuckGroups,
     filterRow: signal(false),
     columns,
     groups,
@@ -119,6 +121,7 @@ function setUp(heights?: readonly number[]) {
     );
   return {
     view,
+    stuckGroups,
     mode: layout.mode,
     layoutInput,
     columns,
@@ -395,6 +398,13 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
     expect(view.headerHeight()).toBe(3.0625);
     // (25 - 3.0625) / 2.5 rows fit, minus one of context: 7 rows down.
     expect(view.pageTarget(1, 1)).toBe(8);
+  });
+
+  it('takes the copies of group rows off a page (#285, D14)', () => {
+    const { view, stuckGroups } = setUp();
+
+    stuckGroups.set(2 * ROW);
+    expect(view.pageTarget(1, 1)).toBe(6);
   });
 
   it('has one header row, so the header block is as high as the header row', () => {

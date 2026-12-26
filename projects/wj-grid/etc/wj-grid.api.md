@@ -193,6 +193,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly stateChange: OutputEmitterRef<WjGridState>;
   protected readonly stateLabel: Signal<string>;
   readonly striped: InputSignalWithTransform<boolean, unknown>;
+  protected readonly stuckGroups: StuckGroups<T>;
   protected readonly stuckSides: Signal<{
     start: number | null;
     end: number | null;

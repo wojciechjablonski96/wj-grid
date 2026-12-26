@@ -16,6 +16,8 @@ closes groups and changes what the rows are grouped by. The groups themselves ar
   (`group-menu-items.ts`).
 - `onClick`: a click on a label. `setAllOpen`: for the grid's API. `groupOnlyBy`: the select beside the
   sort control.
+- `StuckGroups` (`stuck-groups.ts`): the copies of group rows that stay under the header, for the eyes only; the
+  positions are computed in `core/logic/stuck-groups.ts`.
 - `WjGridRowGroupLabel`: the public directive of the template of a label.
 
 ## Invariants
@@ -32,6 +34,6 @@ closes groups and changes what the rows are grouped by. The groups themselves ar
 
 ## Verification
 
-- `../../grid/row-grouping.spec.ts`, `../../grid/row-groups.spec.ts` and
+- `../../grid/row-grouping.spec.ts`, `../../grid/stuck-groups.spec.ts`, `../../grid/row-groups.spec.ts` and
   `../../core/logic/group-rows.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/row-group*.spec.ts'`

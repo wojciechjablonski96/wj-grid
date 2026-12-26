@@ -208,15 +208,19 @@
         aria-hidden="true"
         [class.open]="rowModel.rowGroups.isOpen(group)"
       ></span>
-      @if (rowGroupLabelTemplate(); as custom) {
-        <ng-container
-          [ngTemplateOutlet]="custom.template"
-          [ngTemplateOutletContext]="groupLabelContext(group)"
-        />
-      } @else {
-        {{ groupLabel(group) }}
-      }
+      <ng-container *ngTemplateOutlet="rowGroupName; context: { $implicit: group }" />
     </span>
+  </ng-template>
+  <!-- The app's label of a group, or the default one. -->
+  <ng-template #rowGroupName let-group>
+    @if (rowGroupLabelTemplate(); as custom) {
+      <ng-container
+        [ngTemplateOutlet]="custom.template"
+        [ngTemplateOutletContext]="groupLabelContext(group)"
+      />
+    } @else {
+      {{ groupLabel(group) }}
+    }
   </ng-template>
   <!-- What selects the rows of a group (#285, D10). -->
   <ng-template #groupSelector let-group>
@@ -284,6 +288,52 @@
         [attr.aria-label]="texts().selectRow(columnModel.rowName()(row))"
         (click)="$event.preventDefault()"
       />
+    </span>
+  </ng-template>
+  <!-- What a copy of a group row shows (#285, D14): no cell, so it takes no key and no click of one. -->
+  <ng-template #stuckCells let-group>
+    @for (item of columnWindow.columns(); track item.key) {
+      @if (item.kind === 'cell') {
+        @let column = columnModel.resolved()[item.position];
+        @let layout = columnModel.layout().get(column.id)!;
+        @let isLabel = item.position === labelColumn();
+        <div
+          class="cell"
+          [class.in-group]="isLabel"
+          [class.stuck]="layout.pin !== null"
+          [class.pin-edge]="layout.pinEdge"
+          [attr.data-pin]="layout.pin"
+          [style.flex]="layout.flex"
+          [style.min-width.rem]="layout.minWidth"
+          [style.max-width.rem]="layout.maxWidth"
+          [style.text-align]="isLabel ? 'start' : column.align"
+          [style.inset-inline-start.rem]="layout.insetStart"
+          [style.inset-inline-end.rem]="layout.insetEnd"
+        >
+          @let total = rowModel.rowGroups.shownTotal(group, column);
+          @if (isLabel) {
+            <ng-container *ngTemplateOutlet="stuckLabel; context: { $implicit: group }" />
+            @if (total) {
+              <span class="row-group-total">{{ total }}</span>
+            }
+          } @else if (!column.source.rowSelector) {
+            {{ total }}
+          }
+        </div>
+      } @else {
+        <div class="gap" [style.flex-basis.rem]="item.width"></div>
+      }
+    }
+  </ng-template>
+  <ng-template #stuckCard let-group>
+    <div class="cell in-group" [class.selectable]="columnModel.cardsHaveSelector()">
+      <ng-container *ngTemplateOutlet="stuckLabel; context: { $implicit: group }" />
+    </div>
+  </ng-template>
+  <!-- Inert: a link in the app's label takes no focus, and a click on it is one on the copy. -->
+  <ng-template #stuckLabel let-group>
+    <span inert>
+      <ng-container *ngTemplateOutlet="rowGroupName; context: { $implicit: group }" />
     </span>
   </ng-template>
   <!-- One card: a row's only cell, drawn by the app's template or the default one (#328). -->
@@ -613,6 +663,34 @@
         }
       </div>
     }
+    @if (stuckGroups.shown(); as stuck) {
+      @if (stuck.length > 0) {
+        <!-- Copies of the group rows above the rows in view (#285, D14): for the eyes only. -->
+        <div
+          class="stuck-groups"
+          aria-hidden="true"
+          [style.height.rem]="stuckGroups.height()"
+          (mousedown)="$event.preventDefault()"
+        >
+          @for (entry of stuck; track entry.group.key) {
+            <div
+              class="row row-group"
+              [style.top.rem]="entry.top"
+              [style.z-index]="$count - $index"
+              [style.--wj-grid-row-depth-internal]="entry.group.level - 1"
+              (click)="stuckGroups.reveal(entry, $event)"
+            >
+              <ng-container
+                *ngTemplateOutlet="
+                  layout() === 'cards' ? stuckCard : stuckCells;
+                  context: { $implicit: entry.group }
+                "
+              />
+            </div>
+          }
+        </div>
+      }
+    }
     @if (remoteLink.isWaiting()) {
       <div class="busy-line" aria-hidden="true"></div>
     }
@@ -639,6 +717,7 @@
             [attr.aria-posinset]="place?.position"
             [attr.aria-setsize]="place?.count"
             [style.--wj-grid-row-depth-internal]="place && place.level - 1"
+            [style.--wj-grid-row-cover-internal.rem]="place && stuckGroups.coverOf(place.level - 1)"
             [attr.aria-rowindex]="entry.logicalRow + rowsAboveBody()"
             [class.detached]="entry.detached"
             [style.transform]="entry.transform"
