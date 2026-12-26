@@ -398,8 +398,10 @@ move(move: WjGridRowsMove<Task>) {
 - Enter on the cell of the handle or a click on the handle starts the move; on a card, a click on it, or the menu (Shift+F10). The arrows, Page Up, Page Down, Home and End choose the place, Enter confirms and Escape gives up. A click on a row confirms too: on its upper half the rows go before it, on the lower one after it.
 - The handle drags the row too, with the mouse, a pen or a finger; near the top or the bottom the grid scrolls. Escape gives up. With `growWithRows` the page does not scroll by itself during a drag: use the keys or two taps to go further.
 - When the row is selected, the selected rows of the page that may move go with it, and end up together.
+- Rows in groups move within their group, and to another one. Then `changes` has the values that put them there, one for each row and column that differs: call `wjGridMoveRows` first, as it knows the rows by identity, then write them. A closed group takes the rows as its last ones.
+- A group takes only rows that may have its value: the column needs `editable`, and `validate` must accept it. It takes none when it says less than the value, such as the day of a date with a time, or a `valueKey` of a plain value: the row would get an hour or a day that nobody chose.
 - `rowsMove` names the row they go next to (`anchor`) and the `side` of it, not an index: that is right with a filter or pages too, and it is what to send to a server. An app that refuses a move does nothing.
-- It needs `rowId`. Rows do not move while a sort is in effect or they are in groups (the handles are dimmed and say why), nor with `parentId`. Pinned and full-width rows have no handle.
+- It needs `rowId`. Rows do not move while a sort is in effect (the handles are dimmed and say why), nor with `parentId`. Pinned and full-width rows have no handle.
 
 ### Marking cells
 

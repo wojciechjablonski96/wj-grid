@@ -93,12 +93,25 @@
     z-index: 3;
     block-size: 0.125rem;
     margin-block-start: -0.0625rem;
-    scroll-margin-block: 3rem;
+    scroll-margin-block: calc(3rem + var(--wj-grid-row-cover-internal)) 3rem;
     background: tokens.$focus-ring-color;
     pointer-events: none;
 
     @include a11y.forced-colors {
       background: Highlight;
+    }
+  }
+
+  // A closed group they would go to, instead of a line between two rows.
+  .row-line.inside {
+    box-sizing: border-box;
+    margin-block-start: 0;
+    border: 2px solid tokens.$focus-ring-color;
+    background: none;
+
+    @include a11y.forced-colors {
+      border-color: Highlight;
+      background: none;
     }
   }
 }

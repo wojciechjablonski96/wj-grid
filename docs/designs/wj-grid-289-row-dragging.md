@@ -63,7 +63,7 @@ onMove(move: WjGridRowsMove<Task>): void {
 
   - `wjGridMoveRows(rows, move)` is a pure function that gives the new array: without the moved rows, then with them together at the anchor, or last without one. Rows are found by identity, so the app calls it before it writes `changes`. Moved rows that are not in the array are left out, and an anchor that is not there gives the same array back, so an answer of a server that came in between neither doubles nor loses a row.
   - Like `cellsChange`, the grid waits for `rows`: until the app writes, nothing has moved. A move is not told to the app when the moved rows are already together at that place on the page, whatever rows a filter hides between them.
-- **D2. Off while a sort is in effect.** The handle is dimmed and `aria-disabled`; the menu item is disabled with the hint "Remove the sort and the groups to move rows", which Enter or a press on the handle announces. Rows of a server (`remote`) follow the same rule: without a sort the app tells the server and reloads. Without `rowId` moving is off, with a dev warning; so there is for `moveRows` with neither a handle (D4) nor `cellMenu`.
+- **D2. Off while a sort is in effect.** The handle is dimmed and `aria-disabled`; the menu item is disabled with the hint "Remove the sort to move rows", which Enter or a press on the handle announces. Rows of a server (`remote`) follow the same rule: without a sort the app tells the server and reloads. Without `rowId` moving is off, with a dev warning; so there is for `moveRows` with neither a handle (D4) nor `cellMenu`.
 - **D3. What moves:** the held row; when it is selected, all the selected rows of the page that `moveRows` allows, those in closed groups too. They end up together, in displayed order. When no row of the page stays there is no place, and the move does not start.
 - **D4. The handle is a column, `rowHandle: true`,** as the checkboxes are (`rowSelector`): 3 rem wide, 48 px, keeping only what makes sense for it, left out without `moveRows`. In cards it is at the end of the card, with the checkbox at the start: two targets a finger does not confuse. It is a `<button tabindex="-1">` named "Move" and the row's name; as the button of a tree it is no widget of its cell. A row that may not move has none.
   - One predicate, `isControlColumn` (`rowSelector` or `rowHandle`), takes the place of each test of `rowSelector` that means "has no data": the label column, the title and facts of a card, spans, runs, ranges, copy, paste, "changed" marks and "Group by". So a handle as the first column does not take the button of a tree or the label of a group.
@@ -79,7 +79,7 @@ onMove(move: WjGridRowsMove<Task>): void {
   }
   ```
 
-  - `kind`, `key` and `level` come with groups and trees (PR 3, PR 4): in flat rows `anchorKey` and `side` say it all.
+  - `level` comes with trees (PR 4). Each displayed row has the index of the place on its upper side and on its lower one, so the pointer finds it without a search.
   - In flat rows: before each row that stays, and after the last. A full-width row (#288) is one of them.
   - The anchor of a place between two rows is the one the held row came from the direction of: going down the row above, going up the row below, so that with rows hidden by a filter in between, it lands next to the row it was seen to reach. At the held row's own place, where several rows come together, it is the row above, else the one below.
   - The list is built when a move starts and when the rows of the page change, not for each frame. The place is kept by `kind`, `key` and `level`; when it is gone, the place is `start` again. When a moved row is gone, or a sort comes, the move ends as cancelled.
@@ -113,6 +113,9 @@ onMove(move: WjGridRowsMove<Task>): void {
 
 - **D9.** Within its group a row moves as above. A place in another group asks for that group's values too: `changes` holds, for each row and each column of `groupBy` whose key differs, the anchor's value.
   - Another group has places only when every moved row may take each value: `editable`, `mayWrite` and `validate` allow it, as for a fill. A column whose key says less than its value, is a date with a time, or has a `valueKey` over a plain value: a group in which that key differs has no places, as the row would get a day or an hour nobody chose. An app that groups by month can get its own rule later.
+  - A group with no other row than those that move keeps one place, where the held row is, and going there moves nothing: there is no anchor to name. Selected rows cannot gather in such a group: hold one of a group where another row stays. A group open with none of its rows on the page has none.
+  - A group takes the rows only when the value of each row that stays in it is whole (not a date with an hour, say), so every place in it can be used.
+  - Under a pointer or a click, a group the rows may not go to gives back where the held row is, so letting go there moves nothing.
   - The anchor is always a row of the same group. A closed group is one place, `inside`, whose anchor is its last row that stays. A group row, or a footer, under the pointer gives the nearest place of its group. Groups themselves do not move: their order is that of their values (#285). Said: "Position 2 of 5 in {group}".
 
 ### Trees (PR 4)

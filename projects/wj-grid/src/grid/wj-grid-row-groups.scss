@@ -101,7 +101,7 @@
   }
 
   // A row that is scrolled to, by the grid or the browser, stops under the group rows (WCAG 2.4.11).
-  :host(.has-stuck-groups) .sizer * {
+  :host(.has-stuck-groups) .sizer *:not(.row-line) {
     scroll-margin-top: var(--wj-grid-row-cover-internal);
   }
 

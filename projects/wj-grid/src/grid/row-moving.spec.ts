@@ -194,7 +194,7 @@ describe('moveRows: the handles (#289, D2, D4)', () => {
     expect(handleOf(cell(2, HANDLE))?.getAttribute('aria-label')).toBe('Move Task a');
   });
 
-  it('is off while rows are in groups, whose labels are in the first column with data', async () => {
+  it('leaves the labels of groups in the first column with data', async () => {
     await setUp((h) => h.groupBy.set(['team']));
     const group = gridElement().querySelector<HTMLElement>('[role=row][aria-level="1"]')!;
     expect(group.querySelector('[data-col="0"]')!.textContent!.trim()).toBe('');

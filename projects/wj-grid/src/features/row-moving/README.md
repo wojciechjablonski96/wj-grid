@@ -14,12 +14,15 @@ pointer, and tells `RowMoving` the place. The places are listed in
 - Is a gesture of the grid in move mode (`GestureOwner`); during a drag `RowDrag` is.
 - `canDrag`, `takeUp`, `isHeld`, `placeOnSide`, `letGo`: what `RowDrag` calls (`RowMoveCommands`).
 - `onMouseDown`, `onClick`: the handle of a row. `onModeClick`: any click in move mode.
+- `MovableRows` (`movable-rows.ts`): the rows of the page as a move sees them, those of closed groups with them, and
+  the groups they may go to with the values that takes (`core/logic/group-moves.ts`).
 - `canMove`, `isOn`, `isMoving`, `line`: what the template draws.
 - `noteRows()`: after the rows changed; `forgetAsked()`: at the next key or press; `dropStale()`: in an effect.
 
 ## Invariants
 
 - It changes no row: it emits `rowsMove`, once for a move, and never for a place where the rows are already.
+- The anchor of a place is always a row of the group it is in, so `changes` are the anchor's values.
 - A place is a row and a side, not an index, so it holds when the rows change.
 - "Moved" is said, and the row shown, only once the app's rows show the move, and not after the user went on.
 - The handle is no widget of its cell: a press on it leaves the focus on the cell.
@@ -31,5 +34,6 @@ pointer, and tells `RowMoving` the place. The places are listed in
 
 ## Verification
 
-- `../../grid/row-moving.spec.ts`, `../../grid/row-dragging.spec.ts`, `../../core/logic/row-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`
+- `../../grid/row-moving.spec.ts`, `../../grid/row-dragging.spec.ts`, `../../grid/row-group-moves.spec.ts`,
+  `../../core/logic/row-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/row-moving.spec.ts'`

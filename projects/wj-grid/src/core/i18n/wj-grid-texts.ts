@@ -301,11 +301,17 @@ export interface WjGridTexts {
   readonly rowsToMove: (count: number) => string;
   /**
    * Announced when the user starts moving rows: what they are called, the position they are at, and
-   * of how many; `null` when a server does not tell.
+   * of how many; `null` when a server does not tell. In groups they are those of the `group`, whose
+   * label follows; else it is `null`.
    */
-  readonly rowMoveStarted: (name: string, position: number, total: number | null) => string;
+  readonly rowMoveStarted: (
+    name: string,
+    position: number,
+    total: number | null,
+    group: string | null,
+  ) => string;
   /** Announced at each step. */
-  readonly rowPosition: (position: number, total: number | null) => string;
+  readonly rowPosition: (position: number, total: number | null, group: string | null) => string;
   /** Announced once the app moved them. */
   readonly rowsMoved: (name: string) => string;
   /** Announced when the user gave up. */

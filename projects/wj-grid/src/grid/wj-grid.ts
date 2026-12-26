@@ -702,7 +702,8 @@ export class WjGrid<T = unknown> implements OnInit {
    * The rows the user may move (#289): `true`, or those the function says. The grid moves none: it
    * emits `rowsMove`, and the app writes `rows`. Give it a column of handles (`rowHandle`), or
    * `cellMenu`, whose menu has "Move row". It needs `rowId`. Rows do not move while a sort is in
-   * effect or the rows are in groups, nor in a tree, nor pinned or full-width ones.
+   * effect, nor in a tree, nor pinned or full-width ones. In groups they go to another one when
+   * they may have its value.
    */
   readonly moveRows = input<
     boolean | ((row: T) => boolean),
@@ -1484,9 +1485,16 @@ export class WjGrid<T = unknown> implements OnInit {
     layout: this.layout,
     moveRows: this.moveRows,
     isOffered: this.offersMoving,
-    isOrdered: computed(
-      () => this.rowModel.sortKeys().length > 0 || this.rowModel.rowGroups.isGrouped(),
-    ),
+    isSorted: computed(() => this.rowModel.sortKeys().length > 0),
+    items: this.rowModel.items,
+    groups: {
+      columns: this.rowModel.rowGroups.columns,
+      isOpen: (group) => this.rowModel.rowGroups.isOpen(group),
+      groupOfRow: (key) => this.rowModel.rowGroups.groupOfRow(key),
+      labelOf: (group) => this.rowModel.rowGroups.labelOf(group),
+    },
+    rowKey: (row) => this.rowKey(row),
+    mayWrite: (row, columnId) => this.mayWrite(row, columnId),
     handleColumn: computed(() =>
       this.columnModel.resolved().findIndex((column) => column.source.rowHandle),
     ),

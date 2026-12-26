@@ -19,14 +19,16 @@ type MovingTexts = Pick<
   | 'rowMoveOrdered'
 >;
 
-function enPosition(position: number, total: number | null): string {
+function enPosition(position: number, total: number | null, group: string | null): string {
+  const inGroup = group === null ? '' : ` in ${group}`;
   const of = total === null ? '' : ` of ${EN_NUMBER.format(total)}`;
-  return `position ${EN_NUMBER.format(position)}${of}`;
+  return `position ${EN_NUMBER.format(position)}${of}${inGroup}`;
 }
 
-function itPosition(position: number, total: number | null): string {
+function itPosition(position: number, total: number | null, group: string | null): string {
+  const inGroup = group === null ? '' : ` in ${group}`;
   const of = total === null ? '' : ` di ${IT_NUMBER.format(total)}`;
-  return `posizione ${IT_NUMBER.format(position)}${of}`;
+  return `posizione ${IT_NUMBER.format(position)}${of}${inGroup}`;
 }
 
 export const EN_MOVING_TEXTS: MovingTexts = {
@@ -34,12 +36,12 @@ export const EN_MOVING_TEXTS: MovingTexts = {
   rowHandle: (name) => `Move ${name}`.trim(),
   rowsToMove: (count) =>
     `${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'row' : 'rows'}`,
-  rowMoveStarted: (name, position, total) =>
-    `Moving ${name}, ${enPosition(position, total)}. Arrows to move, Enter to confirm, Escape to cancel`,
+  rowMoveStarted: (name, position, total, group) =>
+    `Moving ${name}, ${enPosition(position, total, group)}. Arrows to move, Enter to confirm, Escape to cancel`,
   rowPosition: enPosition,
   rowsMoved: (name) => `${name} moved`.trim(),
   rowMoveCancelled: (name) => `${name} not moved`.trim(),
-  rowMoveOrdered: 'Remove the sort and the groups to move rows',
+  rowMoveOrdered: 'Remove the sort to move rows',
 };
 
 export const IT_MOVING_TEXTS: MovingTexts = {
@@ -47,10 +49,10 @@ export const IT_MOVING_TEXTS: MovingTexts = {
   rowHandle: (name) => `Sposta ${name}`.trim(),
   rowsToMove: (count) =>
     `${IT_NUMBER.format(count)} ${IT_PLURAL.select(count) === 'one' ? 'riga' : 'righe'}`,
-  rowMoveStarted: (name, position, total) =>
-    `Spostamento di ${name}, ${itPosition(position, total)}. Frecce per spostare, Invio per confermare, Esc per annullare`,
+  rowMoveStarted: (name, position, total, group) =>
+    `Spostamento di ${name}, ${itPosition(position, total, group)}. Frecce per spostare, Invio per confermare, Esc per annullare`,
   rowPosition: itPosition,
   rowsMoved: (name) => `Spostamento eseguito: ${name}`,
   rowMoveCancelled: (name) => `Spostamento annullato: ${name}`,
-  rowMoveOrdered: "Togli l'ordinamento e i gruppi per spostare le righe",
+  rowMoveOrdered: "Togli l'ordinamento per spostare le righe",
 };

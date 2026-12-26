@@ -1476,8 +1476,13 @@ export interface WjGridTexts {
   readonly rowHandle: (name: string) => string;
   readonly rowMoveCancelled: (name: string) => string;
   readonly rowMoveOrdered: string;
-  readonly rowMoveStarted: (name: string, position: number, total: number | null) => string;
-  readonly rowPosition: (position: number, total: number | null) => string;
+  readonly rowMoveStarted: (
+    name: string,
+    position: number,
+    total: number | null,
+    group: string | null,
+  ) => string;
+  readonly rowPosition: (position: number, total: number | null, group: string | null) => string;
   readonly rowsFailed: string;
   readonly rowsGroupedBy: (headers: readonly string[]) => string;
   readonly rowsLoaded: (count: number, total: number | null) => string;

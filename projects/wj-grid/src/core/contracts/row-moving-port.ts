@@ -6,10 +6,11 @@ import type { WjGridRowsMove } from '../model/wj-grid-rows-move';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { FocusCommands } from './focus-commands';
 import type { GestureCommands } from './gesture-commands';
+import type { MovableRowsPort } from './movable-rows-port';
 import type { TooltipCommands } from './tooltip-commands';
 
 /** What `RowMoving` reads of the grid and calls on other owners (ADR-0007, #289). */
-export interface RowMovingPort<T> {
+export interface RowMovingPort<T> extends MovableRowsPort<T> {
   readonly host: HTMLElement;
   readonly intl: Pick<WjGridIntl, 'texts'>;
   readonly announcer: Pick<GridAnnouncer, 'announce' | 'announceLater' | 'cancel'>;
@@ -21,8 +22,8 @@ export interface RowMovingPort<T> {
   readonly moveRows: Signal<boolean | ((row: T) => boolean)>;
   /** Whether there are handles: `moveRows` is on, and rows can be told apart and are in no tree. */
   readonly isOffered: Signal<boolean>;
-  /** A sort or groups say where each row is. */
-  readonly isOrdered: Signal<boolean>;
+  /** A sort says where each row is. */
+  readonly isSorted: Signal<boolean>;
   /** The place of the shown column with the handles; -1 without one. */
   readonly handleColumn: Signal<number>;
   readonly counts: Signal<RowCounts>;

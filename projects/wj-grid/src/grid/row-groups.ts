@@ -164,6 +164,11 @@ export class RowGroups<T> {
     return this.groupsByKey().get(key) ?? null;
   }
 
+  /** The innermost group of a row; `null` when it is in none. */
+  groupOfRow(key: unknown): GroupRow<T> | null {
+    return this.isGrouped() ? (this.groupsByRow().get(key) ?? null) : null;
+  }
+
   /** Whether a key is that of a footer. */
   isFooter(key: unknown): boolean {
     return this.footerKeys().has(key);

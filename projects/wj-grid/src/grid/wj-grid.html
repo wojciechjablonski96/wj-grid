@@ -868,7 +868,17 @@
         [style.padding-top.rem]="bodyPadding()"
       >
         @if (rowMoving.line(); as line) {
-          <div #rowLine aria-hidden="true" class="row-line" [style.top.rem]="line.top"></div>
+          <div
+            #rowLine
+            aria-hidden="true"
+            class="row-line"
+            [class.inside]="line.height !== null"
+            [style.--wj-grid-row-cover-internal.rem]="
+              stuckGroups.coverOf(rowModel.rowGroups.columns().length)
+            "
+            [style.height.rem]="line.height"
+            [style.top.rem]="line.top"
+          ></div>
         }
         @for (entry of rendered(); track itemKey(entry.row)) {
           @let groupItem = groupItemOf(entry.row);
