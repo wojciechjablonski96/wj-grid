@@ -115,7 +115,10 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
 
   private start(place: CellPlace, isTyped: boolean): boolean {
     const column = this.port.columnModel.resolved()[place.column];
-    const row = this.port.items()[place.row];
+    const row = this.port.rowAt(place.row);
+    if (row === null) {
+      return false;
+    }
     const editor = cellEditor(column, row, this.port.intl.locale());
     const isTakenByTyping = !isTyped || (editor !== null && takesTyping(editor.kind));
     if (editor === null || !isTakenByTyping || this.port.gestures.busy()) {
@@ -304,7 +307,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       return;
     }
     const columns = this.port.columnModel.resolved();
-    const row = this.port.items()[place.row];
+    const row = this.port.rowAt(place.row)!;
     let column = place.column + step;
     while (columns[column] && !canEdit(columns[column], row)) {
       column += step;
@@ -346,7 +349,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       return null;
     }
     const column = this.port.columnModel.resolved()[place.column];
-    const row = this.port.items()[place.row];
+    const row = this.port.rowAt(place.row)!;
     const outcome = this.outcome(edited.editor, column, row);
     if (outcome !== 'same' && 'refusal' in outcome) {
       return outcome.refusal;
@@ -397,7 +400,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   private changeStillToCome(edited: EditedCell<T>, value: unknown): string {
     const place = this.placeOf(edited);
     const column = place && this.port.columnModel.resolved()[place.column];
-    const isShown = column && isSameValue(column.value(this.port.items()[place.row]), value);
+    const isShown = column && isSameValue(column.value(this.port.rowAt(place.row)!), value);
     return isShown ? '' : this.port.intl.texts().cellChanged;
   }
 
@@ -413,8 +416,8 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
 
   private canEditAt({ row, column }: CellPlace): boolean {
     const resolved = this.port.columnModel.resolved()[column];
-    const item = this.port.items()[row];
-    return this.port.isOn() && !!resolved && item !== undefined && canEdit(resolved, item);
+    const item = this.port.rowAt(row);
+    return this.port.isOn() && !!resolved && item !== null && canEdit(resolved, item);
   }
 
   /** Where the edited cell is now; `null` when it is gone or may not be edited any longer. */

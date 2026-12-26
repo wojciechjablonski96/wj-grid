@@ -1,7 +1,7 @@
 <div
   class="table"
-  role="grid"
   aria-readonly="true"
+  [attr.role]="rowModel.rowGroups.isGrouped() ? 'treegrid' : 'grid'"
   [attr.aria-multiselectable]="rowSelection() === 'multiple' || marksCells() || null"
   [id]="gridId"
   [attr.aria-label]="ariaLabel()"
@@ -36,6 +36,7 @@
           [attr.aria-invalid]="problem ? 'true' : null"
           [attr.data-wj-grid-problem]="problem"
           [class.selector]="column.source.rowSelector"
+          [class.in-group]="section === 'data' && item.position === labelColumn()"
           [class.editing]="section === 'data' && editing.isEditing(rowKey(row), column.id)"
           [attr.aria-selected]="
             section === 'data' ? marking.isSelected(logicalRow, item.position) : null
@@ -133,6 +134,131 @@
         <div class="gap" aria-hidden="true" [style.flex-basis.rem]="item.width"></div>
       }
     }
+  </ng-template>
+  <!-- The cells of a group row (#285): never those of a row, so no template or class of the app for
+       its rows gets a group. -->
+  <ng-template #groupCells let-group let-logicalRow="logicalRow">
+    @for (item of columnWindow.columns(); track item.key) {
+      @if (item.kind === 'cell') {
+        @let column = columnModel.resolved()[item.position];
+        @let layout = columnModel.layout().get(column.id)!;
+        @let isLabel = item.position === labelColumn();
+        <div
+          class="cell"
+          data-wj-grid-cell
+          data-wj-grid-row-group
+          [attr.role]="isLabel ? 'rowheader' : 'gridcell'"
+          [attr.data-row]="logicalRow"
+          [attr.data-col]="item.position"
+          [attr.aria-colindex]="item.position + 1"
+          [attr.aria-expanded]="isLabel ? rowModel.rowGroups.isOpen(group) : null"
+          [attr.aria-selected]="marking.isSelected(logicalRow, item.position)"
+          [attr.data-wj-grid-range]="marking.edges(logicalRow, item.position)"
+          [attr.data-wj-grid-fill-target]="fill.targetEdges(logicalRow, item.position)"
+          [tabindex]="tabIndexOf(logicalRow, item.position)"
+          [class.selector]="column.source.rowSelector"
+          [class.in-group]="isLabel"
+          [class.stuck]="layout.pin !== null"
+          [class.pin-edge]="layout.pinEdge"
+          [attr.data-pin]="layout.pin"
+          [style.flex]="layout.flex"
+          [style.min-width.rem]="layout.minWidth"
+          [style.max-width.rem]="layout.maxWidth"
+          [style.text-align]="isLabel ? 'start' : column.align"
+          [style.inset-inline-start.rem]="layout.insetStart"
+          [style.inset-inline-end.rem]="layout.insetEnd"
+        >
+          @let total = rowModel.rowGroups.totalText(group, column);
+          @if (column.source.rowSelector) {
+            <ng-container *ngTemplateOutlet="groupSelector; context: { $implicit: group }" />
+          } @else if (isLabel) {
+            <ng-container *ngTemplateOutlet="rowGroupLabel; context: { $implicit: group }" />
+            @if (total) {
+              <span class="row-group-total">{{ total }}</span>
+            }
+          } @else {
+            {{ total }}
+          }
+          @if (fill.hasHandle(logicalRow, item.position)) {
+            <span
+              class="fill-handle"
+              data-wj-grid-fill
+              data-wj-grid-overlay
+              aria-hidden="true"
+            ></span>
+          }
+        </div>
+      } @else {
+        <div class="gap" aria-hidden="true" [style.flex-basis.rem]="item.width"></div>
+      }
+    }
+  </ng-template>
+  <!-- A click on it opens and closes the group; the keys work on its cell (#285, D7). -->
+  <ng-template #rowGroupLabel let-group>
+    <span class="row-group-label" data-wj-grid-row-group-label>
+      <span
+        class="row-group-toggle"
+        aria-hidden="true"
+        [class.open]="rowModel.rowGroups.isOpen(group)"
+      ></span>
+      @if (rowGroupLabelTemplate(); as custom) {
+        <ng-container
+          [ngTemplateOutlet]="custom.template"
+          [ngTemplateOutletContext]="groupLabelContext(group)"
+        />
+      } @else {
+        {{ groupLabel(group) }}
+      }
+    </span>
+  </ng-template>
+  <!-- What selects the rows of a group (#285, D10). -->
+  <ng-template #groupSelector let-group>
+    @if (selection.groupPart(group.key); as part) {
+      <span class="select" data-wj-grid-select>
+        <input
+          type="checkbox"
+          tabindex="-1"
+          [checked]="part === 'all'"
+          [indeterminate]="part === 'some'"
+          [attr.aria-label]="texts().selectRowGroup(rowModel.rowGroups.labelOf(group))"
+          (click)="$event.preventDefault()"
+        />
+      </span>
+    }
+  </ng-template>
+  <!-- A group among the cards: its label and its totals. -->
+  <ng-template #groupCard let-group let-logicalRow="logicalRow">
+    <div
+      class="card row-group-card"
+      role="rowheader"
+      aria-colindex="1"
+      data-wj-grid-cell
+      data-wj-grid-card
+      data-wj-grid-row-group
+      data-col="0"
+      [attr.data-row]="logicalRow"
+      [attr.aria-expanded]="rowModel.rowGroups.isOpen(group)"
+      [tabindex]="tabIndexOf(logicalRow, 0)"
+      [class.selectable]="columnModel.cardsHaveSelector()"
+    >
+      @if (columnModel.cardsHaveSelector()) {
+        <ng-container *ngTemplateOutlet="groupSelector; context: { $implicit: group }" />
+      }
+      <div class="card-title">
+        <ng-container *ngTemplateOutlet="rowGroupLabel; context: { $implicit: group }" />
+      </div>
+      @let facts = groupFacts(group);
+      @if (facts.length > 0) {
+        <dl class="card-facts">
+          @for (fact of facts; track $index) {
+            <div class="card-fact">
+              <dt>{{ fact.header }}</dt>
+              <dd>{{ fact.text }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    </div>
   </ng-template>
   <!-- What selects a row (#275, D6): the model alone draws the checkbox, so the browser does not
        tick it, and it is no widget: its cell has the focus and the keys. -->
@@ -486,27 +612,43 @@
         [style.height.rem]="bodyHeight()"
         [style.padding-top.rem]="bodyPadding()"
       >
-        @for (entry of rendered(); track rowKey(entry.row)) {
+        @for (entry of rendered(); track itemKey(entry.row)) {
+          @let group = groupOf(entry.row);
+          @let place = rowModel.placeInGroups(entry.index);
           <div
             class="row"
             role="row"
             [class]="classOfRow(entry.row, entry.index)"
             [class.odd]="entry.index % 2 === 1"
-            [attr.aria-selected]="selection.isSelected(rowKey(entry.row))"
+            [class.row-group]="group !== null"
+            [attr.aria-selected]="isRowSelected(entry.row)"
+            [attr.aria-level]="place?.level"
+            [attr.aria-posinset]="place?.position"
+            [attr.aria-setsize]="place?.count"
+            [style.--wj-grid-row-depth-internal]="place && place.level - 1"
             [attr.aria-rowindex]="entry.logicalRow + rowsAboveBody()"
             [class.detached]="entry.detached"
             [style.transform]="entry.transform"
             [style.height.rem]="entry.height"
             [style.min-height.rem]="entry.minHeight"
             [wjMeasuredRow]="rowMeasure"
-            [wjMeasuredRowKey]="rowKey(entry.row)"
+            [wjMeasuredRowKey]="itemKey(entry.row)"
           >
-            <ng-container
-              *ngTemplateOutlet="
-                layout() === 'cards' ? card : cells;
-                context: { $implicit: entry.row, logicalRow: entry.logicalRow, section: 'data' }
-              "
-            />
+            @if (group) {
+              <ng-container
+                *ngTemplateOutlet="
+                  layout() === 'cards' ? groupCard : groupCells;
+                  context: { $implicit: group, logicalRow: entry.logicalRow }
+                "
+              />
+            } @else {
+              <ng-container
+                *ngTemplateOutlet="
+                  layout() === 'cards' ? card : cells;
+                  context: { $implicit: entry.row, logicalRow: entry.logicalRow, section: 'data' }
+                "
+              />
+            }
           </div>
         }
       </div>

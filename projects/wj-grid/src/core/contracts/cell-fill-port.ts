@@ -1,4 +1,5 @@
 import type { Signal } from '@angular/core';
+import type { DataItem } from '../logic/group-rows';
 import type { WjGridIntl } from '../i18n/wj-grid-intl';
 import type { CellPlace, CellRect } from '../logic/cell-range';
 import type { RowCounts } from '../logic/row-sections';
@@ -29,7 +30,7 @@ export interface CellFillPort<T> extends CellDragPort {
   readonly dragScrolls: Signal<boolean>;
   readonly counts: Signal<RowCounts>;
   /** The rows of the page, in display order. */
-  readonly items: Signal<readonly T[]>;
+  readonly items: Signal<readonly DataItem<T>[]>;
   /** Tells the app what to change. */
   emit(change: WjGridCellsChange<T>): void;
 }

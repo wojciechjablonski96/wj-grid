@@ -1,6 +1,10 @@
-import { type WritableSignal, computed } from '@angular/core';
+import { type Signal, type WritableSignal, computed } from '@angular/core';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
-import type { RowSelectionPort } from '../../core/contracts/row-selection-port';
+import type {
+  RowSelectionPort,
+  SelectableGroup,
+  SelectedPart,
+} from '../../core/contracts/row-selection-port';
 import { isInWidget, isOnSelector } from '../../core/logic/grid-widgets';
 import { hasCtrlMetaOrAlt, isCtrlOrMeta, isSelectAll } from '../../core/logic/key-modifiers';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
@@ -34,19 +38,14 @@ export class RowSelection implements KeyHandler {
     return new Set(this.keysOfRows(keys).slice(0, 1));
   });
 
-  /** The rows that pass the filters, as the header's checkbox shows them; `null` without any. */
-  readonly allRows = computed<'all' | 'some' | 'none' | null>(() => {
-    const keys = this.port.viewKeys();
-    if (keys.length === 0 || !this.port.hasRows()) {
-      return null;
-    }
-    const selected = this.selected();
-    const count = keys.filter((key) => selected.has(key)).length;
-    if (count === keys.length) {
-      return 'all';
-    }
-    return count > 0 ? 'some' : 'none';
+  /** All the rows, as the header's checkbox shows them; `null` without any. */
+  readonly allRows = computed<SelectedPart | null>(() => {
+    const keys = this.port.selectableKeys();
+    return keys.length === 0 || !this.port.hasRows() ? null : partOf(keys, this.selected());
   });
+
+  /** What each group shown so far has selected (#285), by its key, which the grid keeps too. */
+  private readonly groupParts = new Map<unknown, Signal<SelectedPart>>();
 
   private start: (RangeStart & RangeContext) | null = null;
 
@@ -61,6 +60,18 @@ export class RowSelection implements KeyHandler {
   /** Whether a row is selected; `null` when rows cannot be, for `aria-selected`. */
   isSelected(key: unknown): boolean | null {
     return this.port.mode() === undefined ? null : this.selected().has(key);
+  }
+
+  /** How many rows of a group are selected; `null` when it cannot be selected (#285, D10). */
+  groupPart(key: unknown): SelectedPart | null {
+    if (!this.canSelectGroups()) {
+      return null;
+    }
+    const part =
+      this.groupParts.get(key) ??
+      computed(() => partOf(this.port.groupOf(key)?.keys() ?? [], this.selected()));
+    this.groupParts.set(key, part);
+    return part();
   }
 
   onKey(event: KeyboardEvent): KeyOutcome {
@@ -167,6 +178,11 @@ export class RowSelection implements KeyHandler {
       return;
     }
     const key = this.port.keys()[index];
+    const group = this.port.groupOf(key);
+    if (group) {
+      this.pickGroup(key, group);
+      return;
+    }
     // In `single` mode, keys without a row may come before the selected one.
     const isSelected = this.selected().has(key);
     const keys = this.port.mode() === 'multiple' ? this.selectedKeys() : [];
@@ -174,23 +190,41 @@ export class RowSelection implements KeyHandler {
     this.startAt(key);
   }
 
-  private selectOnly(index: number): void {
-    const key = this.port.keys()[index];
-    this.write([key]);
-    this.startAt(key);
-  }
-
-  /** Every view row besides those selected, for the app's own button (D7). */
-  selectAll(): void {
-    if (this.port.mode() === 'multiple' && this.port.hasRows()) {
-      this.write(withRange(this.selectedKeys(), this.port.viewKeys()));
+  /** Selects the rows of a group, or none of them when all are. */
+  private pickGroup(key: unknown, group: SelectableGroup): void {
+    if (this.canSelectGroups()) {
+      this.write(toggleAll(this.selectedKeys(), group.keys()));
+      this.keepStart({ anchor: key, base: this.selectedKeys() });
     }
   }
 
-  /** Every view row, or none when all of them are selected (D5). */
+  private selectOnly(index: number): void {
+    const key = this.port.keys()[index];
+    const group = this.port.groupOf(key);
+    if (!group) {
+      this.write([key]);
+      this.startAt(key);
+    } else if (this.canSelectGroups()) {
+      this.write(group.keys());
+      this.keepStart({ anchor: key, base: this.selectedKeys() });
+    }
+  }
+
+  private canSelectGroups(): boolean {
+    return this.port.mode() === 'multiple' && this.port.selectsGroups();
+  }
+
+  /** Every row besides those selected, for the app's own button (D7). */
+  selectAll(): void {
+    if (this.port.mode() === 'multiple' && this.port.hasRows()) {
+      this.write(withRange(this.selectedKeys(), this.port.selectableKeys()));
+    }
+  }
+
+  /** Every row, or none when all of them are selected (D5). */
   private toggleAll(): void {
     if (this.port.mode() === 'multiple' && this.port.hasRows()) {
-      this.write(toggleAll(this.selectedKeys(), this.port.viewKeys()));
+      this.write(toggleAll(this.selectedKeys(), this.port.selectableKeys()));
     }
   }
 
@@ -217,8 +251,26 @@ export class RowSelection implements KeyHandler {
     const shown = this.port.keys();
     const start = this.validStart() ?? { anchor: shown[from], base: this.selectedKeys() };
     const target = shown[to];
-    this.write(withRange(start.base, rangeBetween(shown, start.anchor, target)));
+    const range = rangeBetween(shown, start.anchor, target);
+    this.write(
+      withRange(
+        start.base,
+        range.flatMap((key) => this.keysIn(key)),
+      ),
+    );
     this.keepStart({ anchor: start.anchor, base: start.base, target });
+  }
+
+  /**
+   * What a row shown adds to a range: a closed group its rows; an open one nothing, as they are
+   * shown too, so a range never shrinks as it grows (#285, D10).
+   */
+  private keysIn(key: unknown): readonly unknown[] {
+    const group = this.port.groupOf(key);
+    if (!group) {
+      return [key];
+    }
+    return group.isOpen || !this.canSelectGroups() ? [] : group.keys();
   }
 
   /** Later ranges start at `key`, which was just selected or unselected. */
@@ -309,6 +361,14 @@ export class RowSelection implements KeyHandler {
         return 0;
     }
   }
+}
+
+function partOf(keys: readonly unknown[], selected: ReadonlySet<unknown>): SelectedPart {
+  const count = keys.filter((key) => selected.has(key)).length;
+  if (count === keys.length) {
+    return 'all';
+  }
+  return count > 0 ? 'some' : 'none';
 }
 
 /** The click ends a selection of text that started in the cell. */

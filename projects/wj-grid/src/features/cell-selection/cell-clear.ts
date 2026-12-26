@@ -2,6 +2,7 @@ import type { CellClearPort } from '../../core/contracts/cell-clear-port';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import { canBeCleared, clearChanges } from '../../core/logic/cell-clear';
 import { mayBeEditable } from '../../core/logic/cell-fill';
+import { appRowsOf } from '../../core/logic/group-rows';
 import { hasAnyModifier } from '../../core/logic/key-modifiers';
 
 /** Delete and Backspace empty the marked cells, or the active one (#281, D3). */
@@ -23,7 +24,7 @@ export class CellClear<T> implements KeyHandler {
     }
     event.preventDefault();
     if (!event.repeat) {
-      const rows = this.port.items().slice(source.firstRow, source.lastRow + 1);
+      const rows = appRowsOf(this.port.items().slice(source.firstRow, source.lastRow + 1));
       const { changes, refused } = clearChanges(rows, columns);
       if (changes.length > 0) {
         this.port.emit({ source: 'clear', changes });

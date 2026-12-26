@@ -38,6 +38,8 @@ export interface RemoteLinkInputs {
   readonly growWithRows: Signal<boolean>;
   /** Less than one height of the grid is left below what is in view. */
   readonly isNearEnd: Signal<boolean>;
+  /** The `groupBy` model, which would need every row (#285). */
+  readonly groupBy: Signal<readonly string[]>;
   /** The `rowFilter` input, which a server cannot run. */
   readonly rowFilter: Signal<unknown>;
   readonly focus: Pick<FocusCommands, 'activate'> & {
@@ -345,6 +347,9 @@ export class RemoteLink {
       }
       if (this.inputs.rowFilter()) {
         this.warnOnce('rowFilter');
+      }
+      if (this.inputs.groupBy().length > 0) {
+        this.warnOnce('groupBy');
       }
       const count = port.count();
       if (this.inputs.pager.requested() === null) {

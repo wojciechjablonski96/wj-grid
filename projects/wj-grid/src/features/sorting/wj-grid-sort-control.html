@@ -1,16 +1,34 @@
 @if (texts(); as texts) {
-  <label class="control">
-    <span>{{ texts.sortBy }}</span>
-    <select #select class="select" (change)="choose(select.value)">
-      <option value="" [selected]="selected() === ''">{{ texts.notSorted }}</option>
-      @for (option of options(); track option.value) {
-        <option [value]="option.value" [selected]="option.value === selected()">
-          {{ option.label }}
-        </option>
-      }
-      @if (otherSort(); as sentence) {
-        <option value="other" disabled selected>{{ sentence }}</option>
-      }
-    </select>
-  </label>
+  @if (options().length > 0 || !canGroup()) {
+    <label class="control">
+      <span>{{ texts.sortBy }}</span>
+      <select #select class="select" (change)="choose(select.value)">
+        <option value="" [selected]="selected() === ''">{{ texts.notSorted }}</option>
+        @for (option of options(); track option.value) {
+          <option [value]="option.value" [selected]="option.value === selected()">
+            {{ option.label }}
+          </option>
+        }
+        @if (otherSort(); as sentence) {
+          <option value="other" disabled selected>{{ sentence }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (canGroup()) {
+    <label class="control">
+      <span>{{ texts.groupBy }}</span>
+      <select #groupSelect class="select" (change)="chooseGroup(groupSelect.value)">
+        <option value="" [selected]="group() === ''">{{ texts.notGrouped }}</option>
+        @for (column of groupColumns(); track column.id) {
+          <option [value]="`by:${column.id}`" [selected]="`by:${column.id}` === group()">
+            {{ column.header }}
+          </option>
+        }
+        @if (otherGroups(); as sentence) {
+          <option value="other" disabled selected>{{ sentence }}</option>
+        }
+      </select>
+    </label>
+  }
 }

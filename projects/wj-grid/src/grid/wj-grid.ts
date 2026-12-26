@@ -92,6 +92,10 @@ import { RowAnchoring } from './row-anchoring';
 import { GridFocus } from '../features/focus/grid-focus';
 import { CellFlash, type FlashRow } from './cell-flash';
 import type { PinnedRowEntry } from './pinned-row-entry';
+import { RowGrouping } from '../features/row-grouping/row-grouping';
+import { WjGridRowGroupLabel } from '../features/row-grouping/wj-grid-row-group-label';
+import type { WjGridRowGroupLabelContext } from '../core/model/wj-grid-row-group-label-context';
+import { type DataItem, type GroupRow, isAppRow } from '../core/logic/group-rows';
 import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
 import { KeyRouter } from './key-router';
@@ -210,6 +214,7 @@ let nextGridId = 0;
     './wj-grid.scss',
     './wj-grid-header-controls.scss',
     './wj-grid-selection.scss',
+    './wj-grid-row-groups.scss',
     './wj-grid-cell-range.scss',
     './wj-grid-cell-error.scss',
     './wj-grid-cell-changed.scss',
@@ -453,7 +458,8 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * Emits the marked cells after each change by the user, once at the end of a drag, and again when
-   * their row objects are replaced; `null` when there is no range any more. The range ends when
+   * their row objects are replaced; `null` when there is no range any more, or it has only cells of
+   * group rows. The range ends when
    * the active cell moves without Shift, and when the rows of the page or the shown columns change.
    */
   readonly cellRangeChange = output<WjGridCellRange<T> | null>();
@@ -501,6 +507,34 @@ export class WjGrid<T = unknown> implements OnInit {
    * sort or another page. Nothing is announced: say what matters yourself.
    */
   readonly flashChanges = input(false, { transform: booleanAttribute });
+
+  /**
+   * Ids of the columns to group the rows by, the outermost first; two-way (`[(groupBy)]`), as the
+   * user groups by a `groupable` column from its header menu (#285). Other ids are kept and do
+   * nothing; with `remote` nothing does.
+   */
+  readonly groupBy = model<readonly string[]>([]);
+
+  /**
+   * The groups of rows the user opened (`true`) or closed, by their path of values; two-way. The
+   * others are as `rowGroupsOpen` says.
+   */
+  readonly openRowGroups = model<Readonly<Record<string, boolean>>>({});
+
+  /** Whether groups of rows are open until the user closes them. */
+  readonly rowGroupsOpen = input(true, { transform: booleanAttribute });
+
+  /**
+   * Whether a group row has a checkbox that selects its rows, with `rowSelection="multiple"`.
+   * `selectedKeys` never holds a group, only the keys of its rows.
+   */
+  readonly rowGroupSelection = input(true, { transform: booleanAttribute });
+
+  /**
+   * What the header's checkbox, Ctrl+A and `selectAll()` take: the rows that pass the filters, or
+   * with `'all'` every row, those the filters hide too. With `remote` it is always the first.
+   */
+  readonly selectAllRows = input<'filtered' | 'all'>('filtered');
 
   /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
@@ -617,6 +651,12 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly filterDialogElement = viewChild(WjGridFilterDialog);
 
   /** The app's template of one card (#328, D4); without it the grid draws the columns. */
+  /** The app's own label of the group rows (#285, D5). */
+  protected readonly rowGroupLabelTemplate = contentChild<WjGridRowGroupLabel<T>>(
+    WjGridRowGroupLabel,
+    { descendants: false },
+  );
+
   protected readonly cardTemplate = contentChild<WjGridCard<T>>(WjGridCard, {
     descendants: false,
   });
@@ -670,6 +710,8 @@ export class WjGrid<T = unknown> implements OnInit {
       visibility: this.visibility,
       pinning: this.pinning,
       openColumnGroups: this.openColumnGroups,
+      groupBy: this.groupBy,
+      openRowGroups: this.openRowGroups,
     },
     (state) => this.stateChange.emit(state),
     () => this.destroyed,
@@ -770,7 +812,7 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly pager: GridPager = new GridPager({
     host: this.host,
     growWithRows: this.growWithRows,
-    rowCount: () => this.rowModel.rowCount(),
+    rowCount: () => this.rowModel.shownCount(),
     intl: this.intl,
     announcer: this.announcer,
     gridElementId: this.gridId,
@@ -793,6 +835,9 @@ export class WjGrid<T = unknown> implements OnInit {
       searchedColumns: this.columnModel.searched,
       rowFilter: this.rowFilter,
       columns: this.gridColumns,
+      groupBy: this.groupBy,
+      openRowGroups: this.openRowGroups,
+      rowGroupsOpen: this.rowGroupsOpen,
       sortableIds: this.columnModel.sortableIds,
       intl: this.intl,
       range: this.pager.range,
@@ -957,6 +1002,8 @@ export class WjGrid<T = unknown> implements OnInit {
         this.selection.selectAll();
       }
     },
+    openAllRowGroups: () => this.setAllRowGroupsOpen(true),
+    closeAllRowGroups: () => this.setAllRowGroupsOpen(false),
     undo: () => {
       if (this.canStep()) {
         this.history.undo();
@@ -1049,6 +1096,7 @@ export class WjGrid<T = unknown> implements OnInit {
     port: this.remotePort,
     pager: this.pager,
     rowModel: this.rowModel,
+    groupBy: this.groupBy,
     rowFilter: this.rowFilter,
     rowKey: (row) => this.rowKey(row as T),
     growWithRows: this.growWithRows,
@@ -1109,6 +1157,20 @@ export class WjGrid<T = unknown> implements OnInit {
     keys: this.rowModel.keys,
     viewKeys: this.rowModel.viewKeys,
     allKeys: this.rowModel.allKeys,
+    selectableKeys: computed(() => {
+      const all = this.selectAllRows() === 'all' ? this.rowModel.allKeys() : null;
+      return all === null ? this.rowModel.viewKeys() : [...all];
+    }),
+    selectsGroups: this.rowGroupSelection,
+    groupOf: (key) => {
+      const group = this.rowModel.rowGroups.groupWith(key);
+      return (
+        group && {
+          keys: () => group.rows.map((row) => this.rowKey(row)),
+          isOpen: this.rowModel.rowGroups.isOpen(group),
+        }
+      );
+    },
   });
   /** The cells the user marks (#276). */
   protected readonly marking = new CellSelection<T>({
@@ -1140,12 +1202,43 @@ export class WjGrid<T = unknown> implements OnInit {
     distinctValues: (columnId) => this.rowModel.distinctValues(columnId),
   });
   /** What `wj-grid-sort-control` reads and calls: cards have no header to sort from (#606). */
+  /** The shown column with the labels of the group rows; -1 without any (#285, D5). */
+  protected readonly labelColumn = computed(() =>
+    this.rowModel.rowGroups.isGrouped()
+      ? this.columnModel.resolved().findIndex((column) => !column.source.rowSelector)
+      : -1,
+  );
+  /** Rows in groups (#285). */
+  protected readonly rowGrouping = new RowGrouping<T>(
+    { groupBy: this.groupBy, openRowGroups: this.openRowGroups },
+    {
+      intl: this.intl,
+      announcer: this.announcer,
+      focus: this.focus,
+      gestures: this.gestures,
+      layout: this.layout,
+      groups: this.rowModel.rowGroups,
+      labelColumn: this.labelColumn,
+      counts: this.rowModel.counts,
+      items: this.rowModel.items,
+      keys: this.rowModel.keys,
+      isRemote: computed(() => this.remotePort() !== null),
+      isRtl: () => this.isRtl(),
+      written: () => this.gridState.written(),
+      viewChanged: () => this.pager.viewChanged(),
+    },
+  );
   private readonly sortControl = new GridSortControl<T>({
     intl: this.intl,
     layout: this.layout,
     columnModel: this.columnModel,
     sortKeys: this.rowModel.sortKeys,
     sorting: this.sorting,
+    groupColumns: computed(() =>
+      this.remotePort() === null ? this.gridColumns().filter((column) => column.groupable) : [],
+    ),
+    groupedBy: computed(() => this.rowModel.rowGroups.columns().map((column) => column.id)),
+    grouping: this.rowGrouping,
     focus: this.focus,
   });
   /** Cards of a grid that sorts are described by the sort: no header shows it (#328, D7). */
@@ -1235,7 +1328,7 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly isDialogOpen = computed(
     () => this.chooser.chooserOpen() !== null || this.filterDialog.subject() !== null,
   );
-  /** The menu's contributors, in menu order: sort, filter, width, pin, then Move, Hide and Columns…, the app's. */
+  /** The menu's contributors, in menu order: sort, filter, rows, width, pin, then Move, Hide and Columns…, the app's. */
   protected readonly menu = new HeaderMenuState<T>(
     {
       ...this.dom,
@@ -1251,6 +1344,7 @@ export class WjGrid<T = unknown> implements OnInit {
     [
       this.sorting,
       this.filtering,
+      this.rowGrouping,
       this.resizing,
       this.pinningFeature,
       this.moving,
@@ -1267,6 +1361,7 @@ export class WjGrid<T = unknown> implements OnInit {
     scroll: computed(() => Math.abs(this.scrollLeft()) / this.rootFontSize()),
     active: this.focus.active,
     fitSubject: computed(() => [...this.resizing.fitSubjectIds(), ...this.menu.menuColumnIds()]),
+    labelColumn: computed(() => this.columnModel.resolved()[this.labelColumn()]?.id ?? null),
   });
   private readonly view = new GridView<T>({
     filterRow: this.showsFilterRow,
@@ -1403,6 +1498,7 @@ export class WjGrid<T = unknown> implements OnInit {
     selection: this.marking,
     items: this.rowModel.items,
     keys: this.rowModel.keys,
+    groupText: (group, column) => this.groupText(group, column),
     isOn: this.marksCells,
     emit: (change) => this.changeCells(change),
   });
@@ -1423,7 +1519,7 @@ export class WjGrid<T = unknown> implements OnInit {
     const { section, index } = active.place;
     const column = this.columnModel.resolved()[active.column];
     const row = this.rowModel.itemsOf(section)[index];
-    return column && row !== undefined ? errorOf(column, row) : null;
+    return column && row !== undefined && isAppRow(row) ? errorOf(column, row) : null;
   });
   /** What is wrong with a cell (#280). */
   protected readonly errorOf = errorOf;
@@ -1438,7 +1534,7 @@ export class WjGrid<T = unknown> implements OnInit {
     marks: this.marking,
     columnModel: this.columnModel,
     counts: this.rowModel.counts,
-    items: this.rowModel.items,
+    rowAt: (index) => this.rowModel.rowAt(index),
     keys: this.rowModel.keys,
     isOn: computed(() => this.layout() === 'table' && this.state() === 'rows'),
     cellSelection: this.marksCells,
@@ -1466,7 +1562,7 @@ export class WjGrid<T = unknown> implements OnInit {
     selection: this.marking,
     commands: [this.editing, this.cellCommands],
     counts: this.rowModel.counts,
-    items: this.rowModel.items,
+    rowAt: (index) => this.rowModel.rowAt(index),
     keys: this.rowModel.keys,
   });
   /** Both menus, of which one is open at most. */
@@ -1502,6 +1598,7 @@ export class WjGrid<T = unknown> implements OnInit {
     cellMenu: this.cellMenuState,
     editing: this.editing,
     resizing: this.resizing,
+    rowGrouping: this.rowGrouping,
     collapsing: this.collapsing,
     sorting: this.sorting,
     history: this.history,
@@ -1734,6 +1831,7 @@ export class WjGrid<T = unknown> implements OnInit {
           rowModel.effectiveFilters(),
           rowModel.quickWords(),
           this.rowFilter(),
+          rowModel.rowGroups.columns(),
           this.pager.range()?.start,
           // Rows of a server are of another view only when its answer is there.
           this.remotePort()?.answered(),
@@ -1904,8 +2002,66 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.rowId()?.(row) ?? row;
   }
 
-  protected classOfRow(row: T, index: number): WjGridClass {
-    return this.rowClass()?.(row, index);
+  private setAllRowGroupsOpen(isOpen: boolean): void {
+    if (!this.destroyed) {
+      this.rowGrouping.setAllOpen(isOpen);
+    }
+  }
+
+  /** The key of a displayed row, a group's too (#285). */
+  protected itemKey(item: DataItem<T>): unknown {
+    return isAppRow(item) ? this.rowKey(item) : item.key;
+  }
+
+  protected groupOf(item: DataItem<T>): GroupRow<T> | null {
+    return isAppRow(item) ? null : item;
+  }
+
+  /** `aria-selected` of a data row: of a group row when all its rows are selected. */
+  protected isRowSelected(item: DataItem<T>): boolean | null {
+    if (isAppRow(item)) {
+      return this.selection.isSelected(this.rowKey(item));
+    }
+    const part = this.selection.groupPart(item.key);
+    return part === null ? null : part === 'all';
+  }
+
+  /** What a cell of a group row says: the label and the total of its column, or only that. */
+  private groupText(group: GroupRow<T>, column: WjGridResolvedColumn<T>): string {
+    const total = this.rowModel.rowGroups.totalText(group, column);
+    const isLabel = this.columnModel.resolved()[this.labelColumn()] === column;
+    return isLabel ? [this.groupLabel(group), total].filter(Boolean).join(' ') : total;
+  }
+
+  /** "Ward 3 (12)". */
+  protected groupLabel(group: GroupRow<T>): string {
+    const value = this.rowModel.rowGroups.labelOf(group);
+    return this.texts().rowGroupLabel(value, group.rows.length);
+  }
+
+  protected groupLabelContext(group: GroupRow<T>): WjGridRowGroupLabelContext<T> {
+    return {
+      $implicit: this.rowModel.rowGroups.labelOf(group),
+      text: this.groupLabel(group),
+      columnId: group.columnId,
+      count: group.rows.length,
+      rows: group.rows,
+    };
+  }
+
+  /** The totals on the card of a group (#285, D5). */
+  protected groupFacts(group: GroupRow<T>): readonly { header: string; text: string }[] {
+    return this.columnModel
+      .cardColumns()
+      .map((column) => ({
+        header: column.header,
+        text: this.rowModel.rowGroups.totalText(group, column),
+      }))
+      .filter(({ text }) => text !== '');
+  }
+
+  protected classOfRow(row: DataItem<T>, index: number): WjGridClass {
+    return isAppRow(row) ? this.rowClass()?.(row, index) : undefined;
   }
 
   protected classOfCell(column: WjGridResolvedColumn<T>, row: T): WjGridClass {
@@ -2062,6 +2218,9 @@ export class WjGrid<T = unknown> implements OnInit {
       this.moving.onMoveClick(event, cell, pressed);
       return;
     }
+    if (this.rowGrouping.onClick(event, cell, pressed)) {
+      return;
+    }
     this.selection.onClick(event, cell, pressed);
     if (!cell || !isSortClick(event, cell, pressed)) {
       return;
@@ -2158,12 +2317,10 @@ export class WjGrid<T = unknown> implements OnInit {
       }));
     return [
       ...pinned('top', this.rowModel.topRows()),
-      ...this.rendered().map(({ row, logicalRow }) => ({
-        section: 'data' as const,
-        key: this.rowKey(row),
-        row,
-        logicalRow,
-      })),
+      // Totals do not flash: an edit of the user would make those of its groups do so.
+      ...this.rendered().flatMap(({ row, logicalRow }) =>
+        isAppRow(row) ? [{ section: 'data' as const, key: this.rowKey(row), row, logicalRow }] : [],
+      ),
       ...pinned('bottom', this.rowModel.bottomRows()),
     ];
   }

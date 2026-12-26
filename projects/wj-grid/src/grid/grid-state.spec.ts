@@ -14,6 +14,8 @@ function models(): StateModels {
     visibility: signal({}),
     pinning: signal({}),
     openColumnGroups: signal({}),
+    groupBy: signal([]),
+    openRowGroups: signal({}),
   };
 }
 
@@ -47,6 +49,8 @@ describe('GridState', () => {
       visibility: {},
       pinning: {},
       openColumnGroups: {},
+      groupBy: [],
+      openRowGroups: {},
     });
   });
 

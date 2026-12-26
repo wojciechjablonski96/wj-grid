@@ -1,4 +1,6 @@
 import { mayBeEditable } from '../core/logic/cell-fill';
+import { type DataItem, appRowsOf } from '../core/logic/group-rows';
+import type { RowSection } from '../core/logic/row-sections';
 import { Signal, afterNextRender, afterRenderEffect, effect, isDevMode } from '@angular/core';
 import { PlannedGroup, chainOf } from '../core/logic/column-groups';
 import { MoveGroups, isArranged } from '../core/logic/column-moves';
@@ -50,7 +52,7 @@ export interface DevWarningInputs<T> {
    */
   readonly sectionKeys: Signal<RowKeys>;
   /** `RowModel.items`, the row height function and the density's row height in rem (#268). */
-  readonly items: Signal<readonly T[]>;
+  readonly items: Signal<readonly DataItem<T>[]>;
   readonly rowMinHeight: Signal<RowMinHeight<T> | undefined>;
   readonly baseRowHeight: Signal<number>;
   /** The `cardBelow` input (#328, D1). */
@@ -133,6 +135,7 @@ const REMOTE_PROBLEMS = {
   shared: 'the "remote" of this grid serves another grid; make one with wjGridRemoteRows for each.',
   rowFilter:
     '"rowFilter" does nothing with "remote", as a server cannot run it; send it as params.',
+  groupBy: '"groupBy" does nothing with "remote", as the grid has only some of the rows.',
   growWithRows:
     'with "remote" and "growWithRows" the grid shows the first rows only; add a wj-grid-paginator.',
   noHeight:
@@ -150,7 +153,7 @@ interface Warning {
 }
 
 /** The input each section comes from, for the warning. */
-const SECTION_INPUTS: Readonly<Record<keyof RowKeys, string>> = {
+const SECTION_INPUTS: Readonly<Record<RowSection, string>> = {
   top: 'pinnedTopRows',
   data: 'rows',
   bottom: 'pinnedBottomRows',
@@ -158,7 +161,7 @@ const SECTION_INPUTS: Readonly<Record<keyof RowKeys, string>> = {
 
 /** Duplicate keys within one section, once per section; a key shared across sections is fine. */
 function warnOfDuplicateKeys<T>(inputs: DevWarningInputs<T>): void {
-  const warned = new Set<keyof RowKeys>();
+  const warned = new Set<RowSection>();
   effect(() => {
     const sectionKeys = inputs.sectionKeys();
     for (const section of ['top', 'data', 'bottom'] as const) {
@@ -656,7 +659,7 @@ function warnOfReplacedRowHeights<T>(inputs: DevWarningInputs<T>, warnOnce: Warn
       return;
     }
     const base = inputs.baseRowHeight();
-    const items = inputs.items();
+    const items = appRowsOf(inputs.items());
     const scanned = Math.min(items.length, ROW_MIN_HEIGHT_SCAN);
     for (let index = 0; index < scanned; index++) {
       const value = rowMinHeight(items[index]);

@@ -1,4 +1,5 @@
 import { Signal, TemplateRef, computed } from '@angular/core';
+import type { DataItem } from '../core/logic/group-rows';
 import type { MenuFragment } from '../core/contracts/menu-contributor';
 import type { TooltipText } from '../core/contracts/tooltip-port';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
@@ -95,7 +96,8 @@ export interface GroupRowCell extends FragmentPin {
  * one after another in the body, except the active row out of view, which sits at its offset.
  */
 export interface RenderedRow<T> {
-  readonly row: T;
+  /** A row of the app, or a group (#285). */
+  readonly row: DataItem<T>;
   readonly index: number;
   /** Its logical row: `rowOf('data', index)`, below the header and the top rows (#270). */
   readonly logicalRow: number;
@@ -136,8 +138,8 @@ export interface GridViewInputs<T> {
   readonly groups: Signal<ReadonlyMap<string, WjGridColumnGroup>>;
   /** The shown columns, by position. */
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
-  /** The sorted rows. */
-  readonly items: Signal<readonly T[]>;
+  /** The rows in displayed order, group rows among them (#285). */
+  readonly items: Signal<readonly DataItem<T>[]>;
   /** The number of rows of each section below the header (#270). */
   readonly counts: Signal<RowCounts>;
   /** Where the rows sit and which are in view (#268). */
@@ -211,7 +213,7 @@ function ariaSortOf(
  * order. `activeIndex` is the active row's index in `items`, negative off the data rows.
  */
 function renderedRows<T>(
-  items: readonly T[],
+  items: readonly DataItem<T>[],
   layout: RowPlacement<T>,
   activeIndex: number,
   counts: RowCounts,

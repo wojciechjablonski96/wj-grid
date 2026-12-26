@@ -1,4 +1,5 @@
 import type { Signal } from '@angular/core';
+import type { DataItem } from '../logic/group-rows';
 import type { WjGridIntl } from '../i18n/wj-grid-intl';
 import type { RowCounts } from '../logic/row-sections';
 import type { WjGridResolvedColumn } from '../logic/resolve-column';
@@ -22,7 +23,7 @@ export interface CellHistoryPort<T> {
   readonly rows: Signal<readonly T[]>;
   readonly counts: Signal<RowCounts>;
   /** The rows of the page, in display order. */
-  readonly items: Signal<readonly T[]>;
+  readonly items: Signal<readonly DataItem<T>[]>;
   rowKey(row: T): unknown;
   /** Tells the app what to change. */
   emit(change: WjGridCellsChange<T>): void;

@@ -31,8 +31,9 @@ export interface CellEditingPort<T> {
   readonly marks: { clear(): void };
   readonly columnModel: Pick<ColumnReads<T>, 'resolved'>;
   readonly counts: Signal<RowCounts>;
-  /** The rows of the page and their keys, in display order. */
-  readonly items: Signal<readonly T[]>;
+  /** The app's row at a place of the page; `null` for a group row, or for none. */
+  rowAt(index: number): T | null;
+  /** The keys of the rows of the page, in display order. */
   readonly keys: Signal<readonly unknown[]>;
   /** The rows are drawn, in a table. */
   readonly isOn: Signal<boolean>;

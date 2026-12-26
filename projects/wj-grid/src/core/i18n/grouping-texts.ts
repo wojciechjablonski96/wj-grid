@@ -1,0 +1,53 @@
+import type { WjGridTexts } from './wj-grid-texts';
+
+/* The texts of rows in groups (#285), spread into the sets of wj-grid-texts.ts. */
+
+const EN_PLURAL = new Intl.PluralRules('en');
+const IT_PLURAL = new Intl.PluralRules('it');
+const EN_NUMBER = new Intl.NumberFormat('en');
+const IT_NUMBER = new Intl.NumberFormat('it');
+
+type GroupingTexts = Pick<
+  WjGridTexts,
+  | 'groupBy'
+  | 'notGrouped'
+  | 'rowsGroupedBy'
+  | 'menuGroupBy'
+  | 'menuStopGroupingBy'
+  | 'menuStopGrouping'
+  | 'rowGroupBlank'
+  | 'rowGroupLabel'
+  | 'rowGroupOpened'
+  | 'rowGroupClosed'
+  | 'selectRowGroup'
+>;
+
+export const EN_GROUPING_TEXTS: GroupingTexts = {
+  groupBy: 'Group by',
+  notGrouped: 'Not grouped',
+  rowsGroupedBy: (headers) => `Grouped by ${headers.join(', then by ')}`,
+  menuGroupBy: (header) => `Group by ${header}`,
+  menuStopGroupingBy: (header) => `Stop grouping by ${header}`,
+  menuStopGrouping: 'Stop grouping',
+  rowGroupBlank: 'Blank',
+  rowGroupLabel: (value, count) => `${value} (${EN_NUMBER.format(count)})`,
+  rowGroupOpened: (value, count) =>
+    `${value} open, ${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'row' : 'rows'}`,
+  rowGroupClosed: (value) => `${value} closed`,
+  selectRowGroup: (value) => `Select the rows of ${value}`,
+};
+
+export const IT_GROUPING_TEXTS: GroupingTexts = {
+  groupBy: 'Raggruppa per',
+  notGrouped: 'Nessun gruppo',
+  rowsGroupedBy: (headers) => `Raggruppamento per ${headers.join(', poi per ')}`,
+  menuGroupBy: (header) => `Raggruppa per ${header}`,
+  menuStopGroupingBy: (header) => `Non raggruppare più per ${header}`,
+  menuStopGrouping: 'Non raggruppare più',
+  rowGroupBlank: 'Senza valore',
+  rowGroupLabel: (value, count) => `${value} (${IT_NUMBER.format(count)})`,
+  rowGroupOpened: (value, count) =>
+    `${value}: gruppo aperto, ${IT_NUMBER.format(count)} ${IT_PLURAL.select(count) === 'one' ? 'riga' : 'righe'}`,
+  rowGroupClosed: (value) => `${value}: gruppo chiuso`,
+  selectRowGroup: (value) => `Seleziona le righe di ${value}`,
+};

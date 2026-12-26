@@ -1,4 +1,5 @@
 import type { Signal } from '@angular/core';
+import type { DataItem } from '../logic/group-rows';
 import type { WjGridIntl } from '../i18n/wj-grid-intl';
 import type { CellRect } from '../logic/cell-range';
 import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
@@ -15,7 +16,7 @@ export interface CellClearPort<T> {
   /** Cells can be marked: `cellSelection` is on, in a table. */
   readonly isOn: Signal<boolean>;
   /** The rows of the page, in display order. */
-  readonly items: Signal<readonly T[]>;
+  readonly items: Signal<readonly DataItem<T>[]>;
   /** Tells the app what to change. */
   emit(change: WjGridCellsChange<T>): void;
 }

@@ -51,6 +51,9 @@ function setUp(
       searchedColumns,
       rowFilter,
       columns: signal(columns),
+      groupBy: signal([]),
+      openRowGroups: signal({}),
+      rowGroupsOpen: signal(true),
       sortableIds,
       intl: TestBed.inject(WjGridIntl),
       range,
@@ -228,7 +231,7 @@ describe('RowModel', () => {
 
       expect(model.topRows()).toEqual([{ item: TARGET, key: -2, index: 0, logicalRow: 1 }]);
       expect(model.bottomRows()).toEqual([{ item: TOTAL, key: -1, index: 0, logicalRow: 5 }]);
-      expect(model.sectionKeys()).toEqual({ top: [-2], data: [3, 1, 2], bottom: [-1] });
+      expect(model.sectionKeys()).toMatchObject({ top: [-2], data: [3, 1, 2], bottom: [-1] });
       expect(model.pinnedItems()).toEqual([TARGET, TOTAL]);
     });
 

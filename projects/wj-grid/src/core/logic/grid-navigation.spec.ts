@@ -268,6 +268,38 @@ describe('recoverFocus in card layout (#328, D8 and D9)', () => {
   });
 });
 
+describe('recoverFocus with rows in groups (#285, D7)', () => {
+  const ids = ['name'];
+  const group = { path: 'g' };
+  const at = (row: number, rowKey: unknown): CellFocus => ({
+    kind: 'cell',
+    row,
+    column: 0,
+    rowKey,
+    columnId: 'name',
+    place: { section: 'data', index: row - 1 },
+    mode: 'navigation',
+  });
+  const keys = (data: readonly unknown[], heir: unknown): RowKeys => ({
+    top: [],
+    data,
+    bottom: [],
+    heirOf: () => heir,
+  });
+
+  it('goes to the group row that stands for a row no longer shown', () => {
+    expect(recoverFocus(at(3, 'b'), keys([group, 'x', 'y', 'z'], group), ids, true)).toEqual(
+      at(1, group),
+    );
+  });
+
+  it('keeps the index when there is none, or it is on another page', () => {
+    const next = at(3, 'y');
+    expect(recoverFocus(at(3, 'b'), keys([group, 'x', 'y', 'z'], null), ids, true)).toEqual(next);
+    expect(recoverFocus(at(3, 'b'), keys(['w', 'x', 'y', 'z'], group), ids, true)).toEqual(next);
+  });
+});
+
 describe('recoverFocus', () => {
   const ids = ['name', 'age', 'city'];
 

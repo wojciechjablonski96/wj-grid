@@ -63,6 +63,7 @@ function setUp(count = 100) {
     scroll: signal(0),
     active: signal<ActiveCell | null>(null),
     fitSubject: signal<readonly string[]>([]),
+    labelColumn: signal<string | null>(null),
   };
   return { inputs, window: new ColumnWindow(inputs) };
 }

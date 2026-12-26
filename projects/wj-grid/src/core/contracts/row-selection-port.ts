@@ -5,6 +5,16 @@ import type { WjGridRowSelection } from '../model/wj-grid-row-selection';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { FocusCommands } from './focus-commands';
 
+/** A group row, as the selection sees it. */
+export interface SelectableGroup {
+  /** The keys of its rows that pass the filters; made at each call. */
+  keys(): readonly unknown[];
+  readonly isOpen: boolean;
+}
+
+/** How many of some rows are selected. */
+export type SelectedPart = 'all' | 'some' | 'none';
+
 /** What `RowSelection` reads and calls (ADR-0007); the `selectedKeys` model is an argument. */
 export interface RowSelectionPort {
   readonly intl: Pick<WjGridIntl, 'texts'>;
@@ -23,6 +33,12 @@ export interface RowSelectionPort {
   readonly keys: Signal<readonly unknown[]>;
   /** The keys of the rows that pass the filters, on every page. */
   readonly viewKeys: Signal<readonly unknown[]>;
+  /** The keys of what "all rows" are: the view's, or every row there is (#285, D10). */
+  readonly selectableKeys: Signal<readonly unknown[]>;
+  /** Whether group rows select their rows (#285). */
+  readonly selectsGroups: Signal<boolean>;
+  /** The keys of the rows of the group with this key; `null` when it is no group's. */
+  groupOf(key: unknown): SelectableGroup | null;
   /** The keys of every row, whatever the filters; `null` when a server has the others (#283). */
   readonly allKeys: Signal<ReadonlySet<unknown> | null>;
 }

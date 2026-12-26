@@ -55,7 +55,7 @@ export class People {
   then has a toggle and `aria-expanded`, starts closed, and opens with Enter on its header or a
   click on the toggle. It must show a column in both states, or it does not collapse.
 - Two-way models, which the grid writes once per finished user action: `sort`, `widths`,
-  `order`, `visibility`, `pinning`, `openColumnGroups`, `filters`. Bind them to keep the state, for example in storage.
+  `order`, `visibility`, `pinning`, `openColumnGroups`, `filters`, `groupBy`, `openRowGroups`. Bind them to keep the state, for example in storage.
 - Output: `apiReady` gives a `WjGridApi`.
 - Pagination: put a `wj-grid-paginator` next to the grid and bind it with a template reference:
   `<wj-grid #grid … growWithRows />` then
@@ -213,6 +213,40 @@ readonly shifts = wjGridRemoteRows({
 - The selection is not part of `getState()`. Pinned rows cannot be selected.
 - The look: `--wj-grid-row-selected-background`, and `--wj-grid-row-selected-marker-color` for the bar at
   the start of the row, which says it without colour.
+
+### Rows in groups
+
+Columns that are `groupable` can group the rows; those with an `aggregate` show a total on each group:
+
+```ts
+{ id: 'ward', header: 'Ward', field: 'ward', groupable: true },
+{ id: 'hours', header: 'Hours', field: 'hours', type: 'number', aggregate: 'sum' },
+```
+
+```html
+<wj-grid [rows]="shifts()" [columns]="columns" [(groupBy)]="groupBy" [(openRowGroups)]="open" />
+```
+
+- `groupBy` has the ids of the columns, the outermost first. The user changes it from the header menu, and in cards from
+  `wj-grid-sort-control`, which has a "Group by" too.
+- `openRowGroups` says which groups the user opened or closed, by a key you can save; the others are as `rowGroupsOpen` says.
+  `openAllRowGroups()` and `closeAllRowGroups()` of the API do it for all. Give a column of objects a `valueKey`, or its groups count by their text.
+- `aggregate` is `sum`, `count`, `min`, `max`, `average` or your function of the values that are not blank and of the rows. Only rows that pass the
+  filters count. `min` and `max` show with the column's `format`; the text of the others comes from `aggregateFormat`.
+- Groups are in the order of the sort when it is by their column or by a total, else in that of their column; blanks come last.
+- Enter opens or closes a group, Left and Right too on its label, and a click on the label.
+- With `rowSelection="multiple"` a group has a checkbox for its rows, unless `rowGroupSelection` is `false`; `selectedKeys` has the keys of rows only.
+  `selectAllRows="all"` makes Ctrl+A and the header's checkbox take every row, also those the filters hide.
+- `cell`, `cellClass` and `rowClass` never get a group. Your own label:
+
+  ```html
+  <ng-template [wjGridRowGroupLabel]="shifts()" let-value let-rows="rows">{{ value }}, {{ rows.length }} shifts</ng-template>
+  ```
+
+- Pages count the rows shown, those of groups included.
+- The grid has `role="treegrid"` while its rows are in groups: a test that looks for `role="grid"` does not find it then.
+- `groupBy` does nothing with `remote`, as the grid has only some of the rows.
+- The look: `--wj-grid-row-group-background`, `--wj-grid-row-group-font-weight` and `--wj-grid-row-group-indent`.
 
 ### Marking cells
 

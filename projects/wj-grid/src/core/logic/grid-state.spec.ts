@@ -10,6 +10,8 @@ describe('sanitizeState (#266, D6)', () => {
       visibility: { age: false },
       pinning: { name: 'start' as const },
       openColumnGroups: { details: true },
+      groupBy: ['ward'],
+      openRowGroups: { '[["ward","A"]]': false },
     };
 
     expect(sanitizeState(state)).toEqual({ state, dropped: [] });
@@ -77,6 +79,15 @@ describe('sanitizeState (#266, D6)', () => {
       pinning: { a: 'end', b: 'none' },
     });
     expect(dropped).toEqual(['visibility.b', 'pinning.c', 'openColumnGroups.h']);
+  });
+
+  it('keeps the texts of groupBy, once each, and booleans in openRowGroups (#285)', () => {
+    const { state, dropped } = sanitizeState({
+      groupBy: ['a', 'a', 3],
+      openRowGroups: { x: true, y: null },
+    });
+    expect(state).toEqual({ groupBy: ['a'], openRowGroups: { x: true } });
+    expect(dropped).toEqual(['groupBy.1', 'groupBy.2', 'openRowGroups.y']);
   });
 
   it('ignores members it does not know', () => {

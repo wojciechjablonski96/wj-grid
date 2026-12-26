@@ -17,6 +17,7 @@ import {
 } from '../../core/logic/cell-range';
 import { clamp } from '../../core/logic/clamp';
 import { RESERVED, nextCell } from '../../core/logic/grid-navigation';
+import { appRowsOf } from '../../core/logic/group-rows';
 import { isInWidget } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, isSelectAll } from '../../core/logic/key-modifiers';
 import { lastRow, placeOf, rowOf } from '../../core/logic/row-sections';
@@ -77,21 +78,18 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     return this.rect() ?? (active && rectBetween(active, active));
   });
 
-  /** The marked cells for the app; the same object until they change. */
+  /** The marked cells for the app, `null` without a row of its own; the same object until they change. */
   readonly range = computed<WjGridCellRange<T> | null>(
     () => {
       const rect = this.rect();
-      return (
-        rect && {
-          rows: this.port.items().slice(rect.firstRow, rect.lastRow + 1),
-          columnIds: this.columnIds().filter(
-            (_, column) =>
-              column >= rect.firstColumn &&
-              column <= rect.lastColumn &&
-              this.isDataColumn()[column],
-          ),
-        }
-      );
+      const rows = rect && appRowsOf(this.port.items().slice(rect.firstRow, rect.lastRow + 1));
+      // Cells of group rows alone are of no row of the app (#285).
+      if (!rect || !rows?.length) {
+        return null;
+      }
+      const isIn = (column: number): boolean =>
+        column >= rect.firstColumn && column <= rect.lastColumn && this.isDataColumn()[column];
+      return { rows, columnIds: this.columnIds().filter((_, column) => isIn(column)) };
     },
     { equal: isSameRange },
   );

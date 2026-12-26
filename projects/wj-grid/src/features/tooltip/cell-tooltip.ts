@@ -160,7 +160,9 @@ export class CellTooltip<T> implements TooltipCommands {
   /** The text of a data cell is cut off; a template takes care of what it cuts. */
   private isTextCut(cell: HTMLElement): boolean {
     const column = this.port.columnModel.resolved()[Number(cell.dataset['col'])];
-    return !column?.cell && isTruncated(cell);
+    // A group row shows text of its own in a column with a template (#285).
+    const isText = !column?.cell || cell.dataset['wjGridRowGroup'] !== undefined;
+    return isText && isTruncated(cell);
   }
 
   showTooltip(cell: HTMLElement, source: TooltipSource): void {

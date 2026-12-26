@@ -6,7 +6,7 @@ The top layer of `@wojciechjablonski/grid` (ADR-0007): the `WjGrid` component (`
 `.html`, `.scss`), which builds every owner in dependency order and hands each feature its
 port, `GridView` (`grid-view.ts`: what the template renders, and `pageTarget`), `LateBound`
 (`late-bound.ts`: the holders of `MenuStatus` and `ViewMetrics`, built after their readers),
-`GridState` (`grid-state.ts`: the eight models as one `WjGridState`, restored and emitted, #266),
+`GridState` (`grid-state.ts`: the ten models as one `WjGridState`, restored and emitted, #266),
 `ClickGate`
 (`click-gate.ts`: whether the click that ends a press may sort), `GestureList` (`gestures.ts`:
 which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where a key goes),
@@ -25,7 +25,8 @@ position in the data rows, #605), each with its unit spec; `LayoutSwitch`
 by `wj-grid-cards-switch.spec.ts`); `RowAnchoring` (`row-anchoring.ts`: keeps the rows in view in
 place when the app changes its rows, #282, covered by `row-changes.spec.ts`); `RemoteLink`
 (`remote-link.ts`: asks a server for the view the grid shows, and does what waits for the answer, #283, covered
-by `remote-rows.spec.ts` and `remote-list.spec.ts`); `CellFlash` (`cell-flash.ts`: shows which values changed, #284; what
+by `remote-rows.spec.ts` and `remote-list.spec.ts`); `RowGroups` (`row-groups.ts`: the groups of the rows, which are open, their labels and
+totals, #285, used by `RowModel` alone); `CellFlash` (`cell-flash.ts`: shows which values changed, #284; what
 differs is told by `core/logic/changed-cells.ts`); `BlockHeight`
 (`block-height.ts`: the `wjBlockHeight` directive, the height of a pinned rowgroup, #270) and
 `PinnedRowEntry` (`pinned-row-entry.ts`: a pinned row as the template renders it, #270); `shownHeight`

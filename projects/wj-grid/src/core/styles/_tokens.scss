@@ -44,6 +44,11 @@ $row-hover-background: var(--wj-grid-row-hover-background, light-dark(#e8e8ee, #
 $row-selected-background: var(--wj-grid-row-selected-background, light-dark(#d9e2f7, #2f3b54));
 $row-selected-marker-color: var(--wj-grid-row-selected-marker-color, light-dark(#3b5ba9, #a9c0f5));
 
+// Group rows (#285): the header's look unless set, and how far in each level starts.
+$row-group-background: var(--wj-grid-row-group-background, #{$header-background});
+$row-group-font-weight: var(--wj-grid-row-group-font-weight, #{$header-font-weight});
+$row-group-indent: var(--wj-grid-row-group-indent, 1.25rem);
+
 // The marked cells (#276): a tint over that of their row, and the line around them.
 $cell-range-background: var(--wj-grid-cell-range-background, light-dark(#3b5ba926, #a9c0f533));
 $cell-range-border-color: var(--wj-grid-cell-range-border-color, light-dark(#3b5ba9, #a9c0f5));

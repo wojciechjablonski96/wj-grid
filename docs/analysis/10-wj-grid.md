@@ -231,7 +231,7 @@ Everything about the shape of the columns.
 
 ### Phase 8: row structures
 
-- Row grouping by one or more columns, with expand/collapse, group rows, and aggregation
+- Row grouping (#285, design in `docs/designs/wj-grid-285-row-grouping.md`) by one or more columns, with expand/collapse, group rows, and aggregation
   (sum, count, min, max, average, custom) shown on group and footer rows; group rows that stick
   while their section scrolls (sticky section headers, split from #270).
 - Tree data (rows with a parent path) and lazy-loaded children.

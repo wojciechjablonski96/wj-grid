@@ -46,4 +46,8 @@ export interface WjGridState {
   readonly pinning?: Readonly<Record<string, WjGridPin>>;
   /** The grid's `openColumnGroups`. */
   readonly openColumnGroups?: Readonly<Record<string, boolean>>;
+  /** The grid's `groupBy`. */
+  readonly groupBy?: readonly string[];
+  /** The grid's `openRowGroups`. */
+  readonly openRowGroups?: Readonly<Record<string, boolean>>;
 }

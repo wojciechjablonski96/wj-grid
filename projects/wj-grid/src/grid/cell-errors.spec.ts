@@ -407,7 +407,8 @@ describe('`cellError` (#280, D3 to D8)', () => {
     await setUp((h) => h.answers.set({ 1: 'Holiday' }));
     await on(2, HOURS);
     await userEvent.hover(cell(3, HOURS));
-    await vi.waitFor(() => expect(tooltip()).toBe('Holiday'));
+    // It shows after half a second, and later on a busy machine.
+    await vi.waitFor(() => expect(tooltip()).toBe('Holiday'), { timeout: 5000 });
     await answer({ 0: 'Closed day', 1: 'Holiday' });
     expect(tooltip()).toBe('Holiday');
   });

@@ -43,6 +43,8 @@ export function sanitizeState(value: unknown): SanitizedState {
   keep('visibility', (raw, path) => recordOf(raw, path, dropped, isBoolean));
   keep('pinning', (raw, path) => recordOf(raw, path, dropped, (pin) => PINS.has(pin)));
   keep('openColumnGroups', (raw, path) => recordOf(raw, path, dropped, isBoolean));
+  keep('groupBy', (raw, path) => uniqueStrings(raw, path, dropped));
+  keep('openRowGroups', (raw, path) => recordOf(raw, path, dropped, isBoolean));
   return { state: state as WjGridState, dropped };
 }
 

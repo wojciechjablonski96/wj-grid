@@ -62,6 +62,7 @@ interface Call {
       [filterRow]="filterRow()"
       [initialState]="initialState"
       [remote]="remote"
+      [groupBy]="groupBy()"
       [rowFilter]="rowFilter()"
       [rowId]="rowId"
       [rows]="remote.rows"
@@ -114,6 +115,7 @@ class RemoteHost {
   ]);
   readonly initialState = RemoteHost.state;
   readonly rowId = (row: Person): number => row.id;
+  readonly groupBy = signal<readonly string[]>([]);
   readonly rowFilter = signal<((row: Person) => boolean) | undefined>(undefined);
   readonly rowSelection = signal<WjGridRowSelection | undefined>(undefined);
   readonly selectedKeys = signal<readonly unknown[]>([]);
@@ -557,6 +559,7 @@ describe('remote rows: dev warnings', () => {
 
   it.each<[string, (h: RemoteHost) => void]>([
     ['rowFilter', (h) => h.rowFilter.set(() => true)],
+    ['groupBy', (h) => h.groupBy.set(['name'])],
     ['another grid', (h) => h.hasSecond.set(true)],
   ])('names what does not work: %s', async (words, configure) => {
     await setUp(configure);

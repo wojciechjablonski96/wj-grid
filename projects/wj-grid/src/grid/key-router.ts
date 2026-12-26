@@ -21,6 +21,8 @@ export interface KeyRouterDeps {
   /** Shift+F10 and ContextMenu on a data cell (#278). */
   readonly cellMenu: KeyHandler;
   readonly resizing: KeyHandler;
+  /** Enter, Left and Right on a group row (#285); after editing, which passes on them. */
+  readonly rowGrouping: KeyHandler;
   /** Enter on a group cell (#264); before sorting, which takes Enter on a leaf header. */
   readonly collapsing: KeyHandler;
   readonly sorting: KeyHandler;
@@ -56,6 +58,7 @@ export class KeyRouter {
       deps.cellMenu,
       deps.editing,
       deps.resizing,
+      deps.rowGrouping,
       deps.collapsing,
       deps.sorting,
       deps.history,

@@ -39,6 +39,9 @@ const ALWAYS_CARDS = 1000;
 /** The rows that change at once (#282). */
 const CHANGED_ROWS = 100;
 
+/** The groups the rows are put in (#285). */
+const GROUPS = 500;
+
 /** Warm-up run first, then the runs the median is taken from. */
 const MEDIAN_RUNS = 6;
 
@@ -47,6 +50,7 @@ type Measurement =
   | 'sort'
   | 'changes'
   | 'filter'
+  | 'groups'
   | 'drag'
   | 'columns'
   | 'alignment'
@@ -107,6 +111,7 @@ export class Bench {
     { id: 'sort', label: 'Measure sorting' },
     { id: 'changes', label: 'Measure changed rows' },
     { id: 'filter', label: 'Measure filtering' },
+    { id: 'groups', label: 'Measure groups' },
     { id: 'drag', label: 'Measure dragging', tableOnly: true },
     { id: 'columns', label: 'Measure move and hide' },
     { id: 'alignment', label: 'Measure column geometry', tableOnly: true },
@@ -135,6 +140,8 @@ export class Bench {
   protected readonly sort = signal<readonly WjGridSortKey[]>([]);
   protected readonly filters = signal<WjGridFilters>({});
   protected readonly quickFilter = signal('');
+  protected readonly groupBy = signal<readonly string[]>([]);
+  protected readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
   /** On only while its own time is taken, so the other numbers stay comparable. */
   protected readonly marksCells = signal(false);
   protected readonly selectedKeys = signal<readonly unknown[]>([]);
@@ -155,6 +162,7 @@ export class Bench {
     sort: () => this.measureSort(),
     changes: () => this.measureChanges(),
     filter: () => this.measureFilter(),
+    groups: () => this.measureGroups(),
     drag: () => this.measureDrag(),
     columns: () => this.measureColumns(),
     alignment: () => this.measureAlignment(),
@@ -362,6 +370,45 @@ export class Bench {
       `list of values ${values} ms · quick filter, first word ${quick.first} ms, ` +
       `then ${quick.next} ms · select all rows ${selection.all} ms, one row less ${selection.one} ms · ` +
       `range of every cell, one row less ${range} ms`
+    );
+  }
+
+  /**
+   * Grouping by a column of 500 values with a total (#285), closing one group and opening them all.
+   * Targets: that of a sort, under 300 ms (docs/designs/wj-grid-285-row-grouping.md).
+   */
+  private async measureGroups(): Promise<string> {
+    const data = await this.showData();
+    this.columns.set(
+      data.columns.map((column) => {
+        if (column.id === 'c0') {
+          return { ...column, groupable: true, value: (row) => `Group ${row.id % GROUPS}` };
+        }
+        return column.id === 'c1' ? { ...column, aggregate: 'sum' } : column;
+      }),
+    );
+    const group = await this.medianTime(
+      () => this.groupBy.set(['c0']),
+      () => this.groupBy.set([]),
+    );
+    this.groupBy.set(['c0']);
+    this.api.closeAllRowGroups();
+    const closed = this.openRowGroups();
+    const [first] = Object.keys(closed);
+    const one = await this.medianTime(
+      () => this.openRowGroups.set({ [first]: false }),
+      () => this.openRowGroups.set({}),
+    );
+    const all = await this.medianTime(
+      () => this.openRowGroups.set({}),
+      () => this.openRowGroups.set(closed),
+    );
+    this.groupBy.set([]);
+    this.openRowGroups.set({});
+    this.columns.set(data.columns);
+    return (
+      `Groups to next frame (median of 5): group ${group} ms · close one ${one} ms · ` +
+      `open all ${all} ms`
     );
   }
 

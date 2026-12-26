@@ -26,6 +26,8 @@ export interface ColumnWindowInputs<T> {
   readonly active: Signal<ActiveCell | null>;
   /** The ids of the columns a fit may measure (D4). */
   readonly fitSubject: Signal<readonly string[]>;
+  /** The id of the column with the labels of group rows, `null` without any (#285, D5). */
+  readonly labelColumn: Signal<string | null>;
 }
 
 /** The stuck columns at each end and the width left between them. */
@@ -76,6 +78,10 @@ export class ColumnWindow<T> {
       const ids = new Set(this.inputs.fitSubject());
       if (active?.kind === 'cell') {
         ids.add(active.columnId);
+      }
+      const labelColumn = this.inputs.labelColumn();
+      if (labelColumn !== null) {
+        ids.add(labelColumn);
       }
       for (const column of this.inputs.resolved()) {
         if (side.has(column.id) || column.rowHeader || column.source.wrap) {

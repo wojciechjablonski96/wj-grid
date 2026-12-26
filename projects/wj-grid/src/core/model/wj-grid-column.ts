@@ -1,3 +1,4 @@
+import type { WjGridAggregate } from './wj-grid-aggregate';
 import { Signal, TemplateRef } from '@angular/core';
 import type { WjGridClass } from './wj-grid-class';
 import type { WjGridEditor } from './wj-grid-editor';
@@ -88,9 +89,9 @@ export interface WjGridCellContext<T> {
  *   `const { width, ...flexible } = MONEY`. (`width: undefined` does the same, but does not
  *   compile under `exactOptionalPropertyTypes`.)
  * - Safe as grid-wide defaults: keys that mean the same on every column (`sortable`,
- *   `filterable`, `quickFilter`, `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`, `headerCellClass`). Not
+ *   `filterable`, `quickFilter`, `resizable`, `hideable`, `flex`, `minWidth`, `maxWidth`, `headerCellClass`, `groupable`). Not
  *   safe: keys that depend on a column's data or `type` (`field`, `value`, `format`, `compare`,
- *   `valueKey`, `filterValues`, `align`, `width`,
+ *   `valueKey`, `filterValues`, `aggregate`, `aggregateFormat`, `align`, `width`,
  *   `rowHeader`, `hideBelow`, `visible`, `pinned`, `columnGroup`, `showWhen`,
  *   `headerDescription`, `wrap`). A grid-wide `sortable: true`
  *   also reaches columns with no `field` or `value`: turn it off there. `hideable` has no effect on the always-shown
@@ -277,6 +278,18 @@ export interface WjGridColumn<T> {
    * value. Off by default.
    */
   readonly sortable?: boolean;
+  /**
+   * The user can group the rows by this column, from its header menu; without it `groupBy` ignores
+   * the column (#285). Rows with the same `valueKey` are a group, dates by their day.
+   */
+  readonly groupable?: boolean;
+  /** The total of this column on group rows (#285). */
+  readonly aggregate?: WjGridAggregate<T>;
+  /**
+   * The text of that total, never blank here. Without it `min` and `max` have the `format` of the
+   * row they are from, a function the default format of the `type`, the others that of a number.
+   */
+  readonly aggregateFormat?: (total: unknown) => string;
   /**
    * Compares two values of the column (`value(row)`, or `row[field]`) in ascending order, in
    * place of the default of its `type`. Empty values (`null`, `undefined`, `''`) never reach it:

@@ -12,8 +12,8 @@ import {
 import type { WjGridSortKey } from '../../core/model/wj-grid-sort';
 import { gridPortsOf } from '../../core/services/grid-ports';
 
-/** The value of the option for a sort the list does not offer. */
-const OTHER_SORT = 'other';
+/** The value of the option for a sort, or for groups, the list does not offer. */
+const OTHER = 'other';
 
 /** One choice of the control: a column and a direction. */
 interface SortOption {
@@ -23,8 +23,8 @@ interface SortOption {
 }
 
 /**
- * Sorts a `wj-grid` drawn as cards, which has no header to sort from (#606). A sibling of the
- * grid, bound with a template reference:
+ * Sorts a `wj-grid` drawn as cards, which has no header to sort from (#606), and groups its rows
+ * (#285). A sibling of the grid, bound with a template reference:
  *
  * ```html
  * <wj-grid-sort-control [for]="grid" />
@@ -33,7 +33,7 @@ interface SortOption {
  *
  * A `select` with both directions of each sortable column a card shows, and "Not sorted". It writes
  * the grid's own `sort`, as a header does: the new sort is announced and a paginator goes back to
- * the first page. It shows only while the grid draws cards; a table sorts from its headers.
+ * the first page. A second `select` groups by one of the `groupable` columns, when there are any. It shows only while the grid draws cards; a table sorts from its headers.
  */
 @Component({
   selector: 'wj-grid-sort-control',
@@ -50,6 +50,7 @@ export class WjGridSortControl {
   /** The grid's port; `undefined` when `for` is not a grid, and the control is then hidden. */
   private readonly port = computed(() => gridPortsOf(this.for())?.sort);
   private readonly select = viewChild<ElementRef<HTMLSelectElement>>('select');
+  private readonly groupSelect = viewChild<ElementRef<HTMLSelectElement>>('groupSelect');
 
   protected readonly isShown = computed(() => this.port()?.isShown() ?? false);
   protected readonly texts = computed(() => this.port()?.intl.texts());
@@ -78,12 +79,31 @@ export class WjGridSortControl {
     const value = valueOf(first);
     const isOffered =
       others.length === 0 && this.options().some((option) => option.value === value);
-    return isOffered ? value : OTHER_SORT;
+    return isOffered ? value : OTHER;
   });
 
   /** A sort by several keys, or by a column not offered, in words; null for any other (D4). */
   protected readonly otherSort = computed(() =>
-    this.selected() === OTHER_SORT ? (this.port()?.sortSentence() ?? null) : null,
+    this.selected() === OTHER ? (this.port()?.sortSentence() ?? null) : null,
+  );
+
+  protected readonly groupColumns = computed(() => this.port()?.groupColumns() ?? []);
+  protected readonly canGroup = computed(
+    () => this.groupColumns().length > 0 || (this.port()?.groupedBy().length ?? 0) > 0,
+  );
+
+  /** The value of the option that stands for the grid's groups; empty without any (#285, D8). */
+  protected readonly group = computed(() => {
+    const [first, ...others] = this.port()?.groupedBy() ?? [];
+    if (first === undefined) {
+      return '';
+    }
+    return others.length === 0 ? `by:${first}` : OTHER;
+  });
+
+  /** Groups in groups, which the list does not offer, in words. */
+  protected readonly otherGroups = computed(() =>
+    this.group() === OTHER ? (this.port()?.groupSentence() ?? null) : null,
   );
 
   constructor() {
@@ -97,8 +117,10 @@ export class WjGridSortControl {
 
     // After the render, so the table that takes the place of the cards has its cells (D6).
     afterRenderEffect(() => {
-      const select = this.select()?.nativeElement;
-      const hasFocus = select !== undefined && select === select.ownerDocument.activeElement;
+      const selects = [this.select()?.nativeElement, this.groupSelect()?.nativeElement];
+      const hasFocus = selects.some(
+        (select) => select !== undefined && select === select.ownerDocument.activeElement,
+      );
       if (!this.isShown() && hasFocus) {
         this.port()?.focusGrid();
       }
@@ -109,6 +131,11 @@ export class WjGridSortControl {
   protected choose(value: string): void {
     const option = this.options().find((candidate) => candidate.value === value);
     this.port()?.sortBy(option?.key ?? null);
+  }
+
+  /** The user chose what to group by: one column, or none. */
+  protected chooseGroup(value: string): void {
+    this.port()?.groupBy(value === '' ? null : value.slice('by:'.length));
   }
 }
 

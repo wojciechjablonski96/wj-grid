@@ -1,0 +1,75 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// Rows in groups (#285), apart from wj-grid.scss to keep each stylesheet under the component style
+// budget. After wj-grid-selection.scss, whose tint a selected group row keeps.
+@layer wj-grid {
+  // Neither a stripe nor a hover hides what a group row is.
+  .sizer .row.row-group:not([aria-selected='true']) {
+    --wj-grid-row-tint-internal: #{tokens.$row-group-background};
+
+    background: var(--wj-grid-row-tint-internal);
+  }
+
+  // How far in the label column starts: once for each group around the row.
+  .sizer > .row {
+    --wj-grid-row-inset-internal: calc(
+      var(--wj-grid-row-depth-internal) * #{tokens.$row-group-indent}
+    );
+  }
+
+  .sizer .row.row-group {
+    font-weight: tokens.$row-group-font-weight;
+  }
+
+  // The label of a group, and that column in the rows, start further in for each group around them.
+  .cell.in-group {
+    padding-inline-start: calc(#{tokens.$cell-padding} + var(--wj-grid-row-inset-internal));
+  }
+
+  .row-group-label {
+    cursor: pointer;
+  }
+
+  // A click opens and closes, and marks no text.
+  .row-group .row-group-label {
+    user-select: none;
+  }
+
+  // Plus to open, minus to close, as in the header's groups.
+  .row-group-toggle {
+    display: inline-block;
+    inline-size: 1.25rem;
+    color: tokens.$menu-glyph-color;
+
+    @include a11y.forced-colors {
+      color: CanvasText;
+    }
+
+    &::after {
+      content: '+' / '';
+    }
+
+    &.open::after {
+      content: '\2212' / '';
+    }
+  }
+
+  .row-group-total {
+    margin-inline-start: 0.75rem;
+  }
+
+  // ----- Cards -----
+
+  .card.row-group-card {
+    padding-inline-start: calc(#{tokens.$cell-padding} + var(--wj-grid-row-inset-internal));
+  }
+
+  .card.row-group-card.selectable {
+    padding-inline-start: calc(3rem + var(--wj-grid-row-inset-internal));
+
+    > .select {
+      inset-inline-start: var(--wj-grid-row-inset-internal);
+    }
+  }
+}

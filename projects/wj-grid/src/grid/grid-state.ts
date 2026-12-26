@@ -3,11 +3,13 @@ import { sanitizeState } from '../core/logic/grid-state';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import type { ColumnModels } from './column-model';
 
-/** The eight two-way models a {@link WjGridState} composes. */
+/** The two-way models a {@link WjGridState} composes. */
 export interface StateModels extends Omit<ColumnModels, 'written'> {
   readonly sort: WritableSignal<NonNullable<WjGridState['sort']>>;
   readonly filters: WritableSignal<NonNullable<WjGridState['filters']>>;
   readonly quickFilter: WritableSignal<string>;
+  readonly groupBy: WritableSignal<NonNullable<WjGridState['groupBy']>>;
+  readonly openRowGroups: WritableSignal<NonNullable<WjGridState['openRowGroups']>>;
 }
 
 type Field = keyof StateModels;
@@ -21,10 +23,12 @@ const FIELDS: readonly Field[] = [
   'visibility',
   'pinning',
   'openColumnGroups',
+  'groupBy',
+  'openRowGroups',
 ];
 
 /**
- * The grid's state as one object (#266): reads the eight models, restores them, and emits once per
+ * The grid's state as one object (#266): reads the models, restores them, and emits once per
  * user action. `ColumnModel`, `GridSorting`, `GridFiltering` and `QuickFiltering` call {@link written} after each
  * write; a restore writes the models itself, so it never emits.
  */
@@ -48,6 +52,8 @@ export class GridState {
       visibility: this.models.visibility(),
       pinning: this.models.pinning(),
       openColumnGroups: this.models.openColumnGroups(),
+      groupBy: this.models.groupBy(),
+      openRowGroups: this.models.openRowGroups(),
     };
   }
 
@@ -118,7 +124,8 @@ function emptyOf(field: Field): unknown {
   if (field === 'quickFilter') {
     return '';
   }
-  return field === 'sort' || field === 'order' ? [] : {};
+  const isList = field === 'sort' || field === 'order' || field === 'groupBy';
+  return isList ? [] : {};
 }
 
 /** The app may bind what it read from storage: something else than a text is none (#274, D1). */

@@ -2,6 +2,7 @@ import { Signal, computed, isSignal, linkedSignal } from '@angular/core';
 import { domIdPart } from '../core/logic/dom-id';
 import { type DistinctValue, distinctValues } from '../core/logic/distinct-values';
 import { type RowTest, effectiveFilter, filterRows, filterTest } from '../core/logic/filter-rows';
+import { type DataItem, GroupRow } from '../core/logic/group-rows';
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
@@ -21,6 +22,7 @@ import type { WjGridColumnFilter, WjGridFilters } from '../core/model/wj-grid-fi
 import type { FilterValuesFrom } from '../core/contracts/filtering-port';
 import type { RowRange } from '../core/contracts/pager-port';
 import type { RemotePort } from '../core/contracts/remote-port';
+import { RowGroups, type RowPlace } from './row-groups';
 import type { PinnedRowEntry } from './pinned-row-entry';
 
 /** Joins sort keys into one string; a character no id is expected to contain. */
@@ -116,6 +118,10 @@ export interface RowModelInputs<T> {
   /** The app's own filter, run in a `computed`: a signal it reads runs it again (#274, D5). */
   readonly rowFilter: Signal<((row: T) => boolean) | undefined>;
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  /** The groups of the rows, and those the user opened or closed (#285). */
+  readonly groupBy: Signal<readonly string[]>;
+  readonly openRowGroups: Signal<Readonly<Record<string, boolean>>>;
+  readonly rowGroupsOpen: Signal<boolean>;
   readonly sortableIds: Signal<ReadonlySet<string>>;
   readonly intl: WjGridIntl;
   /** The bound pager's range of the view rows, `null` without one (#269). */
@@ -294,15 +300,28 @@ export class RowModel<T> {
     this.inputs.remote() === null ? this.source().length : this.rowCount(),
   );
 
-  /** The rows in displayed order: the pager's range of the view rows, else all of them (#269). */
-  readonly items = computed(() => {
-    const rows = this.viewRows();
+  /** The rows in groups (#285). */
+  readonly rowGroups: RowGroups<T>;
+
+  /** The number of rows shown on all the pages: groups count, what is in closed ones does not. */
+  readonly shownCount = computed(() =>
+    this.rowGroups.isGrouped() ? this.rowGroups.items().length : this.rowCount(),
+  );
+
+  /**
+   * The rows in displayed order, group rows among them (#285): the pager's range of what is shown,
+   * else all of it (#269).
+   */
+  readonly items = computed<readonly DataItem<T>[]>(() => {
+    const rows = this.rowGroups.items();
     const range = this.inputs.remote() === null ? this.inputs.range() : null;
     return range ? rows.slice(range.start, range.end) : rows;
   });
 
   /** The key of each displayed row, in displayed order. */
-  readonly keys = computed(() => this.items().map((row) => this.inputs.rowKey(row)));
+  readonly keys = computed(() =>
+    this.items().map((item) => (item instanceof GroupRow ? item.key : this.inputs.rowKey(item))),
+  );
 
   /** The keys of the view rows, on every page, for the selection (#275); read only on demand. */
   readonly viewKeys = computed(() => this.viewRows().map((row) => this.inputs.rowKey(row)));
@@ -330,8 +349,19 @@ export class RowModel<T> {
   /** Every pinned row, top then bottom: the rows `RowLayout` gives their least height. */
   readonly pinnedItems = computed(() => [...this.topItems(), ...this.bottomItems()]);
 
-  /** The rows of a section. */
-  itemsOf(section: RowSection): readonly T[] {
+  /** The app's row at an index of the data rows; `null` for a group row, or for none. */
+  rowAt(index: number): T | null {
+    const item = this.items()[index];
+    return item === undefined || item instanceof GroupRow ? null : item;
+  }
+
+  /** Where a data row is among the groups; `null` while the rows are not grouped (#285, D9). */
+  placeInGroups(index: number): RowPlace | null {
+    return this.rowGroups.placeAt((this.inputs.range()?.start ?? 0) + index);
+  }
+
+  /** The rows of a section, group rows among the data rows. */
+  itemsOf(section: RowSection): readonly DataItem<T>[] {
     const items = { top: this.topItems, data: this.items, bottom: this.bottomItems };
     return items[section]();
   }
@@ -356,6 +386,7 @@ export class RowModel<T> {
   readonly sectionKeys = computed<RowKeys>(() => ({
     top: this.topRows().map((entry) => entry.key),
     data: this.keys(),
+    heirOf: (key) => this.rowGroups.heirOf(key),
     bottom: this.bottomRows().map((entry) => entry.key),
   }));
 
@@ -387,7 +418,15 @@ export class RowModel<T> {
   constructor(
     private readonly inputs: RowModelInputs<T>,
     private readonly idPrefix: string,
-  ) {}
+  ) {
+    this.rowGroups = new RowGroups<T>({
+      ...inputs,
+      viewRows: this.viewRows,
+      sortKeys: this.sortKeys,
+      textOrder: this.textOrder,
+      isRemote: computed(() => inputs.remote() !== null),
+    });
+  }
 
   /** Where {@link distinctValues} has the values of a column from (#283, D10). */
   filterValuesFrom(columnId: string): FilterValuesFrom {

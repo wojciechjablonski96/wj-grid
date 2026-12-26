@@ -24,6 +24,7 @@ function setUp(
         | 'editing'
         | 'cellMenu'
         | 'resizing'
+        | 'rowGrouping'
         | 'collapsing'
         | 'sorting'
         | 'fill'
@@ -78,6 +79,7 @@ function setUp(
       onFieldKey: () => calls.push('field'),
     },
     resizing: handler('resizing', calls, options.outcomes?.resizing),
+    rowGrouping: handler('rowGrouping', calls, options.outcomes?.rowGrouping),
     collapsing: handler('collapsing', calls, options.outcomes?.collapsing),
     sorting: handler('sorting', calls, options.outcomes?.sorting),
     rowEditing: handler('rowEditing', calls),
@@ -183,6 +185,7 @@ describe('KeyRouter', () => {
       'cellMenu',
       'editing',
       'resizing',
+      'rowGrouping',
       'collapsing',
       'sorting',
       'history',

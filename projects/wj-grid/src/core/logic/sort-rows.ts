@@ -7,6 +7,11 @@ import { TextKey, TextOrder } from './text-order';
 /** Marks an empty value: it sorts last in both directions. */
 const EMPTY = Symbol('empty');
 
+/** Whether a key is of an empty value, which no comparison gets. */
+export function isEmptyKey(key: unknown): boolean {
+  return key === EMPTY;
+}
+
 /** How one column sorts: the value of a row to compare (or `EMPTY`), and how to compare two. */
 export interface SortColumn<T> {
   keyOf(row: T): unknown;

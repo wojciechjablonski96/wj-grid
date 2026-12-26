@@ -5,6 +5,7 @@ import { type CopiedCells, pasteBlock } from '../../core/logic/cell-paste';
 import { type CellRect, isSameRect } from '../../core/logic/cell-range';
 import { readTable, writeHtml, writeText } from '../../core/logic/clipboard-table';
 import { isPaste } from '../../core/logic/key-modifiers';
+import { isAppRow } from '../../core/logic/group-rows';
 import { isSameText } from '../../core/logic/parse-text';
 
 /** What a copy puts on the clipboard, and what the grid remembers of it. */
@@ -122,13 +123,19 @@ export class CellClipboard<T> implements KeyHandler {
       .slice(source.firstColumn, source.lastColumn + 1)
       .filter((column) => !column.source.rowSelector);
     const rows = this.port.items().slice(source.firstRow, source.lastRow + 1);
-    const table = rows.map((row) => columns.map((column) => column.text(row)));
+    const table = rows.map((row) =>
+      columns.map((column) =>
+        isAppRow(row) ? column.text(row) : this.port.groupText(row, column),
+      ),
+    );
     const isText = columns.map((column) => (column.source.type ?? 'text') === 'text');
     return {
       text: writeText(table),
       html: writeHtml(table, isText),
       columnIds: columns.map((column) => column.id),
-      values: rows.map((row) => columns.map((column) => column.value(row))),
+      values: rows.map((row) =>
+        isAppRow(row) ? columns.map((column) => column.value(row)) : null,
+      ),
     };
   }
 

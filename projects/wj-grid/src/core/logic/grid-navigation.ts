@@ -68,6 +68,11 @@ export interface RowKeys {
   readonly top: readonly unknown[];
   readonly data: readonly unknown[];
   readonly bottom: readonly unknown[];
+  /**
+   * The key of the group row that stands for a data row, or a group, that is in a closed group
+   * (#285); `null` when it is in none. Without groups there is no such function.
+   */
+  readonly heirOf?: (key: unknown) => unknown;
 }
 
 /** The number of rows of each section: the lengths of its keys. */
@@ -314,7 +319,8 @@ function focusOn(
 
 /**
  * The header stays the header, unless rows arrived before the user moved; any other row is found
- * by its key in its own section, else kept at its index clamped to that section.
+ * by its key in its own section, or by that of its group when it closed (#285), else kept at its
+ * index clamped to that section.
  */
 function recoveredRow(
   active: CellFocus,
@@ -330,7 +336,9 @@ function recoveredRow(
   if (keys.length === 0) {
     return rowNearEmptied(place.section, counts);
   }
-  const index = keys.indexOf(active.rowKey);
+  const own = keys.indexOf(active.rowKey);
+  const isGone = own < 0 && place.section === 'data';
+  const index = isGone ? keys.indexOf(rowKeys.heirOf?.(active.rowKey) ?? null) : own;
   return rowOf(place.section, index >= 0 ? index : Math.min(place.index, keys.length - 1), counts);
 }
 

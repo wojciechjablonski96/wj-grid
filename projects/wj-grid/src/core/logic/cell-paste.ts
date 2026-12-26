@@ -2,6 +2,7 @@ import type { WjGridTexts } from '../i18n/wj-grid-texts';
 import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import { isEditableAt, isSameValue } from './cell-fill';
 import type { CellRect } from './cell-range';
+import { type DataItem, isAppRow } from './group-rows';
 import type { TextTable } from './clipboard-table';
 import { refusalOf } from './cell-validation';
 import { type TextReader, textReader } from './parse-text';
@@ -11,7 +12,8 @@ import type { WjGridResolvedColumn } from './resolve-column';
 export interface CopiedCells {
   readonly text: string;
   readonly columnIds: readonly string[];
-  readonly values: readonly (readonly unknown[])[];
+  /** By row; `null` for a group row, which has only its text (#285). */
+  readonly values: readonly (readonly unknown[] | null)[];
 }
 
 export interface PasteInput<T> {
@@ -20,7 +22,7 @@ export interface PasteInput<T> {
   readonly copied: CopiedCells | null;
   readonly marked: CellRect;
   /** The rows of the page and the shown columns, which `marked` counts by. */
-  readonly rows: readonly T[];
+  readonly rows: readonly DataItem<T>[];
   readonly columns: readonly WjGridResolvedColumn<T>[];
   readonly locale: string;
   readonly texts: Pick<WjGridTexts, 'yes' | 'no'>;
@@ -108,19 +110,18 @@ function exactValue(
   columnId: string,
   from: { readonly line: number; readonly column: number },
 ): ExactValue | null {
-  return copied?.columnIds[from.column] === columnId
-    ? { value: copied.values[from.line][from.column] }
-    : null;
+  const values = copied?.columnIds[from.column] === columnId ? copied.values[from.line] : null;
+  return values && { value: values[from.column] };
 }
 
 /** What one cell of the target gets: the first rule of D4 that applies decides. */
 function pasteCell<T>(
   { column, reader }: PasteColumn<T>,
-  row: T,
+  row: DataItem<T>,
   text: string,
   exact: ExactValue | null,
 ): Outcome<T> {
-  if (!isEditableAt(column.source, row)) {
+  if (!isAppRow(row) || !isEditableAt(column.source, row)) {
     return 'refused';
   }
   if (!exact && reader.isShown(text, row)) {

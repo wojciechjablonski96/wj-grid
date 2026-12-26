@@ -1,4 +1,5 @@
 import type { Signal } from '@angular/core';
+import type { DataItem } from '../logic/group-rows';
 import type { WjGridIntl } from '../i18n/wj-grid-intl';
 import type { CellPlace } from '../logic/cell-range';
 import type { RowCounts } from '../logic/row-sections';
@@ -23,7 +24,7 @@ export interface CellSelectionPort<T> {
   readonly rowSelection: Signal<WjGridRowSelection | undefined>;
   readonly counts: Signal<RowCounts>;
   /** The rows of the page and their keys, in display order. */
-  readonly items: Signal<readonly T[]>;
+  readonly items: Signal<readonly DataItem<T>[]>;
   readonly keys: Signal<readonly unknown[]>;
   isRtl(): boolean;
   /** The logical row a Page key goes to from `row`. */

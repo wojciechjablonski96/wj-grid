@@ -182,7 +182,7 @@ export class CellHistory<T> implements KeyHandler {
 
   /** Makes the first of the cells that is shown the active one. */
   private show(found: readonly FoundCell<T>[]): void {
-    const places = new Map(this.port.items().map((row, index) => [row, index]));
+    const places = new Map<unknown, number>(this.port.items().map((row, index) => [row, index]));
     const columns = new Map(
       this.port.columnModel.resolved().map((column, index) => [column.id, index]),
     );

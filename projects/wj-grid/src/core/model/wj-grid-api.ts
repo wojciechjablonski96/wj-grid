@@ -32,11 +32,20 @@ export interface WjGridApi<T> {
   openColumnFilter(columnId: string): void;
 
   /**
-   * Selects every row that passes the filters, on every page, besides those already selected, and
+   * Selects every row that passes the filters, on every page, or every row at all with
+   * `selectAllRows="all"`, besides those already selected, and
    * announces how many there are: for cards, which have no header, or for the app's own button.
    * To unselect, write `[]` to `selectedKeys`. Does nothing unless `rowSelection` is `'multiple'`.
    */
   selectAll(): void;
+
+  /**
+   * Opens every group of rows there is, those in other groups too (#285). A group that comes later
+   * is as `rowGroupsOpen` says.
+   */
+  openAllRowGroups(): void;
+  /** Closes every group of rows there is; see `openAllRowGroups()`. */
+  closeAllRowGroups(): void;
 
   /**
    * Takes back the last change the user made in cells, as Ctrl+Z does, or does it again, as Ctrl+Y:

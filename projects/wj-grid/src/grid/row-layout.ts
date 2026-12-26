@@ -9,6 +9,7 @@ import {
   runningOffsets,
 } from '../core/logic/row-offsets';
 import { VisibleRange, visibleRange } from '../core/logic/visible-range';
+import { type DataItem, appRowsOf, isAppRow } from '../core/logic/group-rows';
 import type { WjGridLayout } from '../core/model/wj-grid-card';
 
 /** Rows rendered above and below the viewport, so a fast scroll does not show blanks. */
@@ -25,8 +26,8 @@ export type RowMinHeight<T> = (row: T) => number;
 
 /** What {@link RowLayout} reads. Heights and positions are in rem. */
 export interface RowLayoutInputs<T> {
-  /** The rows in displayed order. */
-  readonly items: Signal<readonly T[]>;
+  /** The rows in displayed order, group rows among them (#285). */
+  readonly items: Signal<readonly DataItem<T>[]>;
   /** The pinned rows, top then bottom: they take their `rowMinHeight` too (#270, § 4). */
   readonly pinnedItems: Signal<readonly T[]>;
   /** The key of each row, in displayed order: measured heights are kept by key (D7). */
@@ -100,7 +101,7 @@ export class RowLayout<T> {
    * the rows without calling it again; new rows call it for themselves.
    */
   private readonly givenValues = linkedSignal<
-    { items: readonly T[]; rowMinHeight: RowMinHeight<T> | undefined },
+    { items: readonly DataItem<T>[]; rowMinHeight: RowMinHeight<T> | undefined },
     GivenValues<T>
   >({
     source: () => ({ items: this.inputs.items(), rowMinHeight: this.inputs.rowMinHeight() }),
@@ -209,10 +210,14 @@ export class RowLayout<T> {
     return rowAt(this.offsets(), top);
   }
 
-  /** The least height of row `index`: its `rowMinHeight` value, else the base height. */
+  /**
+   * The least height of row `index`: its `rowMinHeight` value, else the base height, which a group
+   * row has too (#285).
+   */
   minHeightOf(index: number): number {
     const base = this.inputs.rowBase();
-    const value = this.givenValues().byRow.get(this.inputs.items()[index]);
+    const row = this.inputs.items()[index];
+    const value = isAppRow(row) ? this.givenValues().byRow.get(row) : undefined;
     return value === undefined ? base : givenHeight(value, base);
   }
 
@@ -230,9 +235,13 @@ export class RowLayout<T> {
     const cache = this.measuredHeights();
     const found = this.takeHeights(heights, cache);
     if (this.isCards() && cache.estimate === null && found.size > 0) {
-      cache.estimate = meanOf([...found.values()]);
-      this.offsets.set(this.allOffsets());
-      return true;
+      // A group's card is short: it says nothing of the others.
+      const cards = [...found].filter(([index]) => isAppRow(this.inputs.items()[index]));
+      if (cards.length > 0) {
+        cache.estimate = meanOf(cards.map(([, height]) => height));
+        this.offsets.set(this.allOffsets());
+        return true;
+      }
     }
     const changes = new Map(
       [...found].filter(([index, height]) => height !== this.heightOf(index)),
@@ -291,9 +300,10 @@ export class RowLayout<T> {
     const keys = this.inputs.keys();
     const unmeasured = this.unmeasuredHeight(measured);
     return runningOffsets(
-      items.map((_, index) =>
-        Math.max(this.minHeightOf(index), measured.heights.get(keys[index]) ?? unmeasured),
-      ),
+      items.map((item, index) => {
+        const guess = isAppRow(item) ? unmeasured : 0;
+        return Math.max(this.minHeightOf(index), measured.heights.get(keys[index]) ?? guess);
+      }),
     );
   }
 
@@ -349,7 +359,7 @@ function meanOf(values: readonly number[]): number {
 
 /** The value of each row, reusing the previous ones when the function is the same. */
 function valuesOf<T>(
-  items: readonly T[],
+  items: readonly DataItem<T>[],
   rowMinHeight: RowMinHeight<T> | undefined,
   previous: GivenValues<T> | undefined,
 ): GivenValues<T> {
@@ -358,7 +368,7 @@ function valuesOf<T>(
   }
   const kept = previous?.rowMinHeight === rowMinHeight ? previous.byRow : undefined;
   const byRow = new Map<T, number>();
-  for (const row of items) {
+  for (const row of appRowsOf(items)) {
     byRow.set(row, kept?.get(row) ?? rowMinHeight(row));
   }
   return { rowMinHeight, byRow };

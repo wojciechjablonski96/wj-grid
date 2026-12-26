@@ -1,3 +1,4 @@
+import { EN_GROUPING_TEXTS, IT_GROUPING_TEXTS } from './grouping-texts';
 import type { WjGridColumnType } from '../model/wj-grid-column';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
 import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
@@ -239,6 +240,28 @@ export interface WjGridTexts {
   readonly sortBy: string;
   /** An option of the sort control; `direction` is `sortAscending` or `sortDescending`. */
   readonly sortOption: (header: string, direction: string) => string;
+  /** The label of the control that groups the rows of the cards (#285). */
+  readonly groupBy: string;
+  /** Said when the rows are no longer in groups; the control's option for it too. */
+  readonly notGrouped: string;
+  /** Announced when the user groups the rows: the headers of the columns, the outermost first. */
+  readonly rowsGroupedBy: (headers: readonly string[]) => string;
+  /** The menu item that puts the rows of the same value in a group. */
+  readonly menuGroupBy: (header: string) => string;
+  /** The menu item that no longer groups by one column. */
+  readonly menuStopGroupingBy: (header: string) => string;
+  /** The menu item that no longer groups at all. */
+  readonly menuStopGrouping: string;
+  /** What the group of the rows without a value is called. */
+  readonly rowGroupBlank: string;
+  /** What a group row shows: the value its rows share and how many they are, "Ward 3 (12)". */
+  readonly rowGroupLabel: (value: string, count: number) => string;
+  /** Announced after the user opened a group of rows. */
+  readonly rowGroupOpened: (value: string, count: number) => string;
+  /** Announced after the user closed a group of rows. */
+  readonly rowGroupClosed: (value: string) => string;
+  /** The name of the checkbox of a group row. */
+  readonly selectRowGroup: (value: string) => string;
   /** The menu item that opens the filter dialog of a column (#273). */
   readonly menuFilter: string;
   /** The menu item, and the dialog's button, that remove a column's filter. */
@@ -618,6 +641,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     chooserDone: 'Done',
     sortBy: 'Sort by',
     sortOption: (header, direction) => `${header}, ${direction}`,
+    ...EN_GROUPING_TEXTS,
     ...EN_FILTER_TEXTS,
     ...EN_SELECTION_TEXTS,
     pagination: 'Pagination',
@@ -756,6 +780,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     chooserDone: 'Fatto',
     sortBy: 'Ordina per',
     sortOption: (header, direction) => `${header}, ${direction}`,
+    ...IT_GROUPING_TEXTS,
     ...IT_FILTER_TEXTS,
     ...IT_SELECTION_TEXTS,
     pagination: 'Paginazione',

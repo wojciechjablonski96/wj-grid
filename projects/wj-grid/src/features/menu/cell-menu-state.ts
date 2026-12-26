@@ -158,11 +158,12 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
 
   private appItemsFor(place: CellPlace, isOnRange: boolean): readonly WjGridMenuItem[] {
     const cellMenu = this.port.cellMenu();
-    if (typeof cellMenu !== 'function') {
+    const row = this.port.rowAt(place.row);
+    if (typeof cellMenu !== 'function' || row === null) {
       return [];
     }
     return cellMenu({
-      row: this.port.items()[place.row],
+      row,
       columnId: this.port.columnModel.resolved()[place.column].id,
       range: isOnRange ? this.port.selection.range() : null,
     });

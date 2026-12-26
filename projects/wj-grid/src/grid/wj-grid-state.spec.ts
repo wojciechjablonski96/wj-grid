@@ -125,6 +125,8 @@ describe('WjGrid state: stateChange', () => {
       visibility: {},
       pinning: {},
       openColumnGroups: {},
+      groupBy: [],
+      openRowGroups: {},
     });
   });
 
@@ -161,6 +163,8 @@ describe('WjGrid state: getState and setState (CUJ 2)', () => {
       visibility: {},
       pinning: {},
       openColumnGroups: {},
+      groupBy: [],
+      openRowGroups: {},
     });
   });
 

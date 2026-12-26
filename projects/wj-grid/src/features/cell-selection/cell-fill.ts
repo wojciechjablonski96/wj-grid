@@ -7,6 +7,7 @@ import { type CellPlace, type CellRect, edgesAt, isSameRect } from '../../core/l
 import { isCtrlOrMeta, isLetterKey } from '../../core/logic/key-modifiers';
 import { rowOf } from '../../core/logic/row-sections';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import { appRowsOf } from '../../core/logic/group-rows';
 import { CellDrag } from './cell-drag';
 
 /**
@@ -35,6 +36,7 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
     const canFill =
       source !== null &&
       source.lastRow < this.port.counts().data - 1 &&
+      this.rowsIn(source).length > 0 &&
       this.editableColumns(source).length > 0;
     return canFill ? { row: source.lastRow, column: source.lastColumn } : null;
   });
@@ -75,15 +77,15 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
     const source = this.port.selection.source();
     const canFill = source !== null && this.canFillDown(source);
     if (canFill) {
-      const first = { ...source, lastRow: source.firstRow };
-      this.fill(first, { ...source, firstRow: source.firstRow + 1 });
+      const [first, ...others] = this.rowsIn(source);
+      this.fill([first], others, source);
     }
     return canFill;
   }
 
-  /** Whether `source` has rows below its first one, and a column to write. */
+  /** Whether `source` has a row to repeat and others to fill, and a column to write. */
   canFillDown(source: CellRect): boolean {
-    return source.firstRow < source.lastRow && this.editableColumns(source).length > 0;
+    return this.rowsIn(source).length > 1 && this.editableColumns(source).length > 0;
   }
 
   onPointerDown(event: PointerEvent): void {
@@ -143,7 +145,7 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
         { row: source.firstRow, column: source.firstColumn },
         { row: target.lastRow, column: source.lastColumn },
       );
-      this.fill(source, target);
+      this.fill(this.rowsIn(source), this.rowsIn(target), source);
     }
   }
 
@@ -151,13 +153,13 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
     this.target.set(null);
   }
 
-  private fill(source: CellRect, target: CellRect): void {
-    const rows = this.port.items();
-    const { changes, refused } = fillChanges(
-      rows.slice(source.firstRow, source.lastRow + 1),
-      rows.slice(target.firstRow, target.lastRow + 1),
-      this.editableColumns(source),
-    );
+  /** The app's rows of a rectangle: a group row is neither filled nor repeated (#285, D11). */
+  private rowsIn(rect: CellRect): readonly T[] {
+    return appRowsOf(this.port.items().slice(rect.firstRow, rect.lastRow + 1));
+  }
+
+  private fill(sources: readonly T[], targets: readonly T[], rect: CellRect): void {
+    const { changes, refused } = fillChanges(sources, targets, this.editableColumns(rect));
     if (changes.length > 0) {
       this.port.emit({ source: 'fill', changes });
     }
