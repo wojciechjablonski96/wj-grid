@@ -326,13 +326,14 @@
   <!-- What selects a row (#275, D6): the model alone draws the checkbox, so the browser does not
        tick it, and it is no widget: its cell has the focus and the keys. -->
   <ng-template #rowSelector let-row>
+    @let part = selection.rowPart(rowKey(row));
     <span class="select" data-wj-grid-select>
       <input
         type="checkbox"
         tabindex="-1"
-        [checked]="selection.isSelected(rowKey(row)) && !isContextRow(row)"
-        [disabled]="isContextRow(row)"
-        [indeterminate]="selection.isSelected(rowKey(row)) && isContextRow(row)"
+        [checked]="part === 'all'"
+        [disabled]="!selection.canPick(rowKey(row))"
+        [indeterminate]="part === 'some'"
         [attr.aria-label]="texts().selectRow(columnModel.rowName()(row))"
         (click)="$event.preventDefault()"
       />

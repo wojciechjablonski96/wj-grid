@@ -279,6 +279,9 @@ protected readonly parentOf = (unit: Unit) => unit.parentId; // null or undefine
 - Rows are sorted among those with the same parent.
 - A row that passes a filter shows with those above it, open. One that does not pass itself is dimmed (`--wj-grid-row-context-color`), and is not
   selected, filled, pasted on or emptied. What the user closes meanwhile is forgotten with the filter. `rowFilter` leaves rows out in the same way, but opens none.
+- With `rowSelection="multiple"` selecting a row selects those under it too, shown or not, but not the ones a filter leaves out.
+  Unselecting one also unselects the rows above it, and selecting all of them does not select those above. `treeSelection="self"` selects each row alone.
+  A row added later is not selected with its parent.
 - Pages count the rows shown. `groupBy` does nothing in a tree, and `parentId` nothing with `remote` or without `rowId`.
 
 ### Marking cells

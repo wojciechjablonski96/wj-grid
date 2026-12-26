@@ -9,6 +9,7 @@ import {
   shownTree,
   treeLinks,
 } from '../core/logic/row-tree';
+import { countsUnder, withDescendants } from '../core/logic/tree-selection';
 
 /** What {@link TreeRows} reads. */
 export interface TreeRowsInputs<T> {
@@ -30,6 +31,7 @@ export interface TreeRowsInputs<T> {
 }
 
 const NO_KEYS: ReadonlySet<unknown> = new Set();
+const NO_COUNTS: ReadonlyMap<unknown, number> = new Map();
 
 /** The rows in a tree, and which of them are open (#286). */
 export class TreeRows<T> {
@@ -78,6 +80,12 @@ export class TreeRows<T> {
   /** The rows shown, on every page. */
   readonly items = computed(() => this.shown().rows);
 
+  /** Every row, a parent before those under it. */
+  private readonly inOrder = computed(() => withDescendants(this.tree().roots));
+
+  /** How many matching rows each row has under it, by its key (D9). */
+  readonly countsUnder = computed(() => countsUnder(this.inOrder(), (key) => this.isMatch(key)));
+
   constructor(private readonly inputs: TreeRowsInputs<T>) {}
 
   /** The row with this key, whether shown or not. */
@@ -106,6 +114,31 @@ export class TreeRows<T> {
     }
     const node = this.nodeWith(key);
     return node !== null && this.kept()!.has(node);
+  }
+
+  /** The same of some rows only. */
+  countsUnderOf(keys: ReadonlySet<unknown>): ReadonlyMap<unknown, number> {
+    if (keys.size === 0) {
+      return NO_COUNTS;
+    }
+    return countsUnder(this.inOrder(), (key) => keys.has(key) && this.isMatch(key));
+  }
+
+  /** The keys of the matching rows among `node` and all those under it, shown or not (D9). */
+  matchesFrom(node: TreeRow<T>): readonly unknown[] {
+    return withDescendants([node])
+      .map(({ key }) => key)
+      .filter((key) => this.isMatch(key));
+  }
+
+  /** The keys of some rows and of all those above them. */
+  withAbove(keys: readonly unknown[]): ReadonlySet<unknown> {
+    const nodes = matchesAndAbove(this.tree(), keys);
+    return new Set([...nodes].map(({ key }) => key));
+  }
+
+  private isMatch(key: unknown): boolean {
+    return this.matching()?.has(key) ?? true;
   }
 
   placeAt(index: number): TreePlace | null {

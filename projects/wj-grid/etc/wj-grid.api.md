@@ -212,6 +212,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly topUnstuck: Signal<boolean>;
   protected readonly touchPointer: WritableSignal<boolean>;
   protected treeNodeOf(row: T): TreeRow<T> | null;
+  readonly treeSelection: InputSignal<WjGridTreeSelection>;
   protected readonly treeToggle: TreeToggle<T>;
   readonly undo: InputSignalWithTransform<boolean, unknown>;
   readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
@@ -389,6 +390,11 @@ export class WjGrid<T = unknown> implements OnInit {
       };
       rowGroupSelection: {
         alias: 'rowGroupSelection';
+        required: false;
+        isSignal: true;
+      };
+      treeSelection: {
+        alias: 'treeSelection';
         required: false;
         isSignal: true;
       };
@@ -1344,6 +1350,9 @@ export interface WjGridTextSet {
   // (undocumented)
   readonly texts: WjGridTexts;
 }
+
+// @public
+export type WjGridTreeSelection = 'descendants' | 'self';
 
 // @public
 export interface WjGridValueFilter {

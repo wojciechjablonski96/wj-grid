@@ -22,16 +22,19 @@ export function rangeBetween(
   return shown.slice(Math.min(start, end), Math.max(start, end) + 1);
 }
 
-/** `base` and the keys of `range` it does not have. */
+/** `base` and the keys of `range` it does not have, each once. */
 export function withRange(base: readonly unknown[], range: readonly unknown[]): readonly unknown[] {
-  const selected = new Set(base);
-  return [...base, ...range.filter((key) => !selected.has(key))];
+  return [...new Set([...base, ...range])];
 }
 
-/** Every view row selected, or none of them if they all were; other keys stay (#275, D5). */
+/**
+ * Every view row selected, or none of them if they all were; other keys stay (#275, D5), but for
+ * what goes with those unselected: in a tree, the rows above them (#286, D9).
+ */
 export function toggleAll(
   keys: readonly unknown[],
   viewKeys: readonly unknown[],
+  goingWith: (unselected: readonly unknown[]) => ReadonlySet<unknown> = (all) => new Set(all),
 ): readonly unknown[] {
   if (viewKeys.length === 0) {
     return keys;
@@ -40,6 +43,6 @@ export function toggleAll(
   if (viewKeys.some((key) => !selected.has(key))) {
     return withRange(keys, viewKeys);
   }
-  const unselected = new Set(viewKeys);
+  const unselected = goingWith(viewKeys);
   return keys.filter((key) => !unselected.has(key));
 }

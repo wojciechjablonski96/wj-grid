@@ -136,7 +136,7 @@ describe('Bench', () => {
   it('measures a tree and leaves the rows without', async () => {
     const result = await measure('Measure a tree', 'tree');
     expect(result).toMatch(
-      /open one [\d.]+ ms · open all [\d.]+ ms · next word of the quick filter [\d.]+ ms$/,
+      /open one [\d.]+ ms · open 1 rows [\d.]+ ms · select [1-9]\d* rows from the first [\d.]+ ms · next word of the quick filter [\d.]+ ms$/,
     );
     expect(page.querySelector('[role=treegrid]')).toBeNull();
   });

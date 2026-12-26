@@ -14,6 +14,8 @@ import { areSameKeys, rangeBetween, toggleAll, withRange } from '../../core/logi
 interface RangeStart {
   readonly anchor: unknown;
   readonly base: readonly unknown[];
+  /** Whether the anchor was picked, and adds all it selects, open or not (#286, D9). */
+  readonly isPicked?: boolean;
   /** The other end of the last range; not set until there is one. */
   readonly target?: unknown;
 }
@@ -44,6 +46,11 @@ export class RowSelection implements KeyHandler {
     return keys.length === 0 || !this.port.hasRows() ? null : partOf(keys, this.selected());
   });
 
+  /** How many rows under each row of a tree are selected (#286, D9), by its key. */
+  private readonly selectedUnder = computed(
+    () => this.port.tree()?.countsUnderOf(this.selected()) ?? null,
+  );
+
   /** What each group shown so far has selected (#285), by its key, which the grid keeps too. */
   private readonly groupParts = new Map<unknown, Signal<SelectedPart>>();
 
@@ -62,9 +69,25 @@ export class RowSelection implements KeyHandler {
     return this.port.mode() === undefined ? null : this.selected().has(key);
   }
 
+  /** What the checkbox of a row shows: in a tree, also of the rows under it (#286, D9). */
+  rowPart(key: unknown): SelectedPart {
+    const isSelected = this.selected().has(key);
+    const selectedUnder = this.selectedUnder()?.get(key) ?? 0;
+    if (!isSelected && selectedUnder === 0) {
+      return 'none';
+    }
+    const isWhole = selectedUnder === (this.port.tree()?.countsUnder().get(key) ?? 0);
+    return isSelected && isWhole && !this.port.selectsNothing(key) ? 'all' : 'some';
+  }
+
+  /** Whether the checkbox of a row does something. */
+  canPick(key: unknown): boolean {
+    return this.port.groupOf(key) !== null || !this.port.selectsNothing(key);
+  }
+
   /** How many rows of a group are selected; `null` when it cannot be selected (#285, D10). */
   groupPart(key: unknown): SelectedPart | null {
-    if (!this.canSelectGroups()) {
+    if (this.port.groupOf(key) === null) {
       return null;
     }
     const part =
@@ -178,12 +201,13 @@ export class RowSelection implements KeyHandler {
       return;
     }
     const key = this.port.keys()[index];
-    if (this.port.selectsNothing(key)) {
-      return;
-    }
     const group = this.port.groupOf(key);
     if (group) {
-      this.pickGroup(key, group);
+      this.write(this.toggled(group.keys()));
+      this.startAtGroup(key, group);
+      return;
+    }
+    if (this.port.selectsNothing(key)) {
       return;
     }
     // In `single` mode, keys without a row may come before the selected one.
@@ -193,31 +217,22 @@ export class RowSelection implements KeyHandler {
     this.startAt(key);
   }
 
-  /** Selects the rows of a group, or none of them when all are. */
-  private pickGroup(key: unknown, group: SelectableGroup): void {
-    if (this.canSelectGroups()) {
-      this.write(toggleAll(this.selectedKeys(), group.keys()));
-      this.keepStart({ anchor: key, base: this.selectedKeys() });
-    }
-  }
-
   private selectOnly(index: number): void {
     const key = this.port.keys()[index];
-    if (this.port.selectsNothing(key)) {
-      return;
-    }
     const group = this.port.groupOf(key);
-    if (!group) {
+    if (group) {
+      this.write(group.keys());
+      this.startAtGroup(key, group);
+    } else if (!this.port.selectsNothing(key)) {
       this.write([key]);
       this.startAt(key);
-    } else if (this.canSelectGroups()) {
-      this.write(group.keys());
-      this.keepStart({ anchor: key, base: this.selectedKeys() });
     }
   }
 
-  private canSelectGroups(): boolean {
-    return this.port.mode() === 'multiple' && this.port.selectsGroups();
+  /** The selection with all of `keys`, or without any when it has them all. */
+  private toggled(keys: readonly unknown[]): readonly unknown[] {
+    const tree = this.port.tree();
+    return toggleAll(this.selectedKeys(), keys, tree ? (all) => tree.withAbove(all) : undefined);
   }
 
   /** Every row besides those selected, for the app's own button (D7). */
@@ -230,7 +245,7 @@ export class RowSelection implements KeyHandler {
   /** Every row, or none when all of them are selected (D5). */
   private toggleAll(): void {
     if (this.port.mode() === 'multiple' && this.port.hasRows()) {
-      this.write(toggleAll(this.selectedKeys(), this.port.selectableKeys()));
+      this.write(this.toggled(this.port.selectableKeys()));
     }
   }
 
@@ -241,8 +256,7 @@ export class RowSelection implements KeyHandler {
     if (active?.kind !== 'cell' || to < 0 || to >= counts.data) {
       return;
     }
-    const isSameRun = this.validStart()?.target === this.port.keys()[from];
-    if (!isSameRun) {
+    if (!this.isRunAt(this.port.keys()[from])) {
       this.start = null;
     }
     this.port.focus.activate(
@@ -252,39 +266,58 @@ export class RowSelection implements KeyHandler {
     this.selectRange(to, from);
   }
 
+  /** Whether a range goes on from a row: it ended there, or a row of a tree was picked there. */
+  private isRunAt(key: unknown): boolean {
+    const start = this.validStart();
+    const isAtPick = start?.isPicked === true && start.target === undefined;
+    return start !== null && key === (isAtPick ? start.anchor : start.target);
+  }
+
   /** The range from the anchor, or from row `from` without one, to row `to` (D4). */
   private selectRange(to: number, from: number): void {
     const shown = this.port.keys();
-    const start = this.validStart() ?? { anchor: shown[from], base: this.selectedKeys() };
+    const start: RangeStart = this.validStart() ?? {
+      anchor: shown[from],
+      base: this.selectedKeys(),
+    };
     const target = shown[to];
     const range = rangeBetween(shown, start.anchor, target);
+    const isWhole = (key: unknown): boolean => start.isPicked === true && key === start.anchor;
     this.write(
       withRange(
         start.base,
-        range.flatMap((key) => this.keysIn(key)),
+        range.flatMap((key) => this.keysIn(key, isWhole(key))),
       ),
     );
-    this.keepStart({ anchor: start.anchor, base: start.base, target });
+    this.keepStart({ ...start, target });
   }
 
   /**
-   * What a row shown adds to a range: a closed group its rows; an open one nothing, as they are
-   * shown too, so a range never shrinks as it grows (#285, D10).
+   * What a row shown adds to a range: a closed group its rows; an open one only itself, if it is a
+   * row, as the others are shown too, so a range never shrinks as it grows (#285, D10).
    */
-  private keysIn(key: unknown): readonly unknown[] {
-    if (this.port.selectsNothing(key)) {
-      return [];
-    }
+  private keysIn(key: unknown, isWhole: boolean): readonly unknown[] {
     const group = this.port.groupOf(key);
-    if (!group) {
-      return [key];
+    if (group && (isWhole || !group.isOpen)) {
+      return group.keys();
     }
-    return group.isOpen || !this.canSelectGroups() ? [] : group.keys();
+    return this.port.selectsNothing(key) ? [] : [key];
   }
 
   /** Later ranges start at `key`, which was just selected or unselected. */
   private startAt(key: unknown): void {
     this.keepStart({ anchor: key, base: this.selectedKeys().filter((other) => other !== key) });
+  }
+
+  /** The same for a row that selects others. */
+  private startAtGroup(key: unknown, group: SelectableGroup): void {
+    if (!group.isInTree) {
+      this.keepStart({ anchor: key, base: this.selectedKeys() });
+      return;
+    }
+    const picked = new Set(group.keys());
+    const base = this.selectedKeys().filter((other) => !picked.has(other));
+    this.keepStart({ anchor: key, base, isPicked: true });
   }
 
   private keepStart(start: RangeStart): void {

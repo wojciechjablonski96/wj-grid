@@ -421,23 +421,34 @@ export class Bench {
   }
 
   /**
-   * A tree of ten rows under each (#286): opening one with every row shown, opening them all, and
-   * the next word of the quick filter. Targets: that of a sort, under 300 ms
+   * A tree of ten rows under each (#286): opening one with every row shown, opening them all,
+   * selecting one with all those under it, and the next word of the quick filter. Targets: that of a sort, under 300 ms
    * (docs/designs/wj-grid-286-tree-data.md).
    */
   private async measureTree(): Promise<string> {
     await this.showData();
-    this.parentId.set(({ id }) => (id < CHILDREN ? null : Math.floor(id / CHILDREN)));
+    // Under row 0 are rows 10 to 19, and so on: five levels for 50,000 rows.
+    this.parentId.set(({ id }) => (id < CHILDREN ? null : Math.floor(id / CHILDREN) - 1));
+    // The grid has its tree once it renders, and knows what to open.
+    await this.rendered();
     this.api.openAllRows();
     const open = this.openRows();
+    const parents = Object.keys(open).length;
     const one = await this.medianTime(
       () => this.openRows.set(open),
-      () => this.openRows.set({ ...open, 1: false }),
+      () => this.openRows.set({ ...open, 0: false }),
     );
     const all = await this.medianTime(
       () => this.openRows.set(open),
       () => this.openRows.set({}),
     );
+    const select = await this.medianTime(
+      () => this.pressOnFirstRow(' '),
+      () => this.selectedKeys.set([]),
+    );
+    // Counts are told, so that a measure of nothing shows.
+    const selected = this.selectedKeys().length;
+    this.selectedKeys.set([]);
     // Its texts are read once, before what is measured.
     this.quickFilter.set('1');
     const filter = await this.medianTime(
@@ -448,8 +459,8 @@ export class Bench {
     this.parentId.set(undefined);
     this.openRows.set({});
     return (
-      `Tree to next frame (median of 5): open one ${one} ms · open all ${all} ms · ` +
-      `next word of the quick filter ${filter} ms`
+      `Tree to next frame (median of 5): open one ${one} ms · open ${parents} rows ${all} ms · ` +
+      `select ${selected} rows from the first ${select} ms · next word of the quick filter ${filter} ms`
     );
   }
 
@@ -476,6 +487,13 @@ export class Bench {
     );
     this.quickFilter.set('');
     return { first, next };
+  }
+
+  private pressOnFirstRow(key: string): void {
+    const grid: HTMLElement = this.grid().nativeElement;
+    const cell = grid.querySelector<HTMLElement>('.sizer [data-col="0"]')!;
+    cell.focus();
+    cell.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
   }
 
   /** Selecting every row, then taking one out (#275); target: 200 ms each for 100,000 rows. */

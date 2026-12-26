@@ -5,11 +5,23 @@ import type { WjGridRowSelection } from '../model/wj-grid-row-selection';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { FocusCommands } from './focus-commands';
 
-/** A group row, as the selection sees it. */
+/** A row that selects others: that of a group, or a row of a tree. */
 export interface SelectableGroup {
-  /** The keys of its rows that pass the filters; made at each call. */
+  /** The keys it selects: of its rows that pass the filters; made at each call. */
   keys(): readonly unknown[];
   readonly isOpen: boolean;
+  /** A row of the app in a tree (#286, D9), which is among what it selects if it passes too. */
+  readonly isInTree: boolean;
+}
+
+/** The rows at any depth under those of a tree that pass the filters (#286, D9). */
+export interface SelectableTree {
+  /** How many each row has, by its key; not there without any. */
+  readonly countsUnder: Signal<ReadonlyMap<unknown, number>>;
+  /** The same for some of the rows only. */
+  countsUnderOf(keys: ReadonlySet<unknown>): ReadonlyMap<unknown, number>;
+  /** Some rows and all those above them. */
+  withAbove(keys: readonly unknown[]): ReadonlySet<unknown>;
 }
 
 /** How many of some rows are selected. */
@@ -35,13 +47,13 @@ export interface RowSelectionPort {
   readonly viewKeys: Signal<readonly unknown[]>;
   /** The keys of what "all rows" are: the view's, or every row there is (#285, D10). */
   readonly selectableKeys: Signal<readonly unknown[]>;
-  /** Whether group rows select their rows (#285). */
-  readonly selectsGroups: Signal<boolean>;
-  /** The keys of the rows of the group with this key; `null` when it is no group's. */
+  /** What the row with this key selects instead of itself; `null` when it does not. */
   groupOf(key: unknown): SelectableGroup | null;
+  /** The tree whose rows select those under them; `null` without one (#286, D9). */
+  readonly tree: Signal<SelectableTree | null>;
   /**
-   * Whether a row shown can not be selected: the footer of a group, or a row of a tree that is there
-   * only for the ones under it (#286, D3).
+   * Whether a row shown is never selected itself: that of a group, its footer, or a row of a tree
+   * that is there only for the ones under it (#286, D3).
    */
   selectsNothing(key: unknown): boolean;
   /** The keys of every row, whatever the filters; `null` when a server has the others (#283). */

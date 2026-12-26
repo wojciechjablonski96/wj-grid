@@ -59,5 +59,9 @@ export type {
   WjGridHeaderMenu,
   WjGridMenuItem,
 } from './core/model/wj-grid-menu';
-export type { WjGridRowSelection, WjGridSelectAllRows } from './core/model/wj-grid-row-selection';
+export type {
+  WjGridRowSelection,
+  WjGridSelectAllRows,
+  WjGridTreeSelection,
+} from './core/model/wj-grid-row-selection';
 export type { WjGridState } from './core/model/wj-grid-state';

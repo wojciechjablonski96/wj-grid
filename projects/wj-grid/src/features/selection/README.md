@@ -9,6 +9,7 @@ wants it, by click. For a user action it is the only writer of the `selectedKeys
 
 - Built with the `selectedKeys` model and `RowSelectionPort` (`../../core/contracts/row-selection-port.ts`).
 - `isSelected(key)`: for `aria-selected` and the row's checkbox; `null` without `rowSelection`.
+- `rowPart(key)`, `canPick(key)`: what the checkbox of a row shows, and whether it does something.
 - `allRows()`: what the header's checkbox shows; `null`, disabled, without a row that passes the filters.
 - `selectAll()`: for `WjGridApi`.
 - `onKey`: Space, Shift+Space, Shift+Up, Shift+Down and Ctrl+A (Cmd+A). `KeyRouter` asks it before
@@ -22,6 +23,10 @@ wants it, by click. For a user action it is the only writer of the `selectedKeys
 - **Where a range starts** is kept with the selection and the page's rows it belongs to. When either holds
   other keys (a write by the app, a sort, a filter, a page), the next range starts anew; an app that
   stores a copy of the keys changes nothing.
+- **A row that selects others** (`groupOf`): a group's never is in `selectedKeys`; a row of a tree (#286) is, with those
+  under it. Unselecting takes out the rows above too (`tree.withAbove`); nothing selects them again.
+- A range adds the rows under a closed row, and an open one by itself, but all those of the row that was picked where
+  it starts: it never shrinks as it grows.
 - Shift+arrow goes on with a range only from the row where that range ended.
 - `notePress` reads the active row at `pointerdown`: the browser moves focus before the click.
 - `viewKeys` and `allKeys` are read only by a select all, the checkbox of the header, an announcement and, for `allKeys`, the
@@ -37,5 +42,6 @@ wants it, by click. For a user action it is the only writer of the `selectedKeys
 
 ## Verification
 
-- `../../core/logic/row-selection.spec.ts` and the DOM spec `../../grid/row-selection.spec.ts`
+- `../../core/logic/row-selection.spec.ts`, `../../core/logic/tree-selection.spec.ts` and the DOM specs
+  `../../grid/row-selection.spec.ts` and `../../grid/tree-selection.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/row-selection.spec.ts'`

@@ -24,6 +24,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import type { SelectableGroup } from '../core/contracts/row-selection-port';
 import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
 import { layoutFor } from '../core/logic/grid-layout';
@@ -61,7 +62,11 @@ import { CellFill } from '../features/cell-selection/cell-fill';
 import { PointerCells } from '../features/cell-selection/pointer-cells';
 import { RangeDrag } from '../features/cell-selection/range-drag';
 import { withSelectorColumns } from '../core/logic/selector-column';
-import type { WjGridRowSelection, WjGridSelectAllRows } from '../core/model/wj-grid-row-selection';
+import type {
+  WjGridRowSelection,
+  WjGridSelectAllRows,
+  WjGridTreeSelection,
+} from '../core/model/wj-grid-row-selection';
 import { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import { CardText } from '../features/cards/card-text';
@@ -542,6 +547,12 @@ export class WjGrid<T = unknown> implements OnInit {
    * `selectedKeys` never holds a group, only the keys of its rows.
    */
   readonly rowGroupSelection = input(true, { transform: booleanAttribute });
+
+  /**
+   * What selecting a row of a tree selects, with `rowSelection="multiple"`: the row with all those
+   * under it that pass the filters, or with `'self'` the row alone.
+   */
+  readonly treeSelection = input<WjGridTreeSelection>('descendants');
 
   /**
    * The `rowId` of the parent of a row, `null` or `undefined` at the top: the rows are then a tree
@@ -1180,6 +1191,12 @@ export class WjGrid<T = unknown> implements OnInit {
     stateWritten: () => this.gridState.written(),
     rowsChanged: () => this.pager.viewChanged(),
   });
+  /** The tree whose rows select those under them (#286, D9). */
+  private readonly selectableTree = computed(() => {
+    const { treeRows } = this.rowModel;
+    const isOn = treeRows.isOn() && this.treeSelection() === 'descendants';
+    return isOn && this.rowSelection() === 'multiple' ? treeRows : null;
+  });
   /** The rows the user selects (#275). */
   protected readonly selection = new RowSelection(this.selectedKeys, {
     intl: this.intl,
@@ -1197,18 +1214,14 @@ export class WjGrid<T = unknown> implements OnInit {
       const all = this.selectAllRows() === 'all' ? this.rowModel.allKeys() : null;
       return all === null ? this.rowModel.viewKeys() : [...all];
     }),
-    selectsGroups: this.rowGroupSelection,
-    selectsNothing: (key) =>
-      this.rowModel.rowGroups.isFooter(key) || this.rowModel.treeRows.isContext(key),
-    groupOf: (key) => {
-      const group = this.rowModel.rowGroups.groupWith(key);
+    selectsNothing: (key) => {
+      const { rowGroups, treeRows } = this.rowModel;
       return (
-        group && {
-          keys: () => group.rows.map((row) => this.rowKey(row)),
-          isOpen: this.rowModel.rowGroups.isOpen(group),
-        }
+        rowGroups.isFooter(key) || rowGroups.groupWith(key) !== null || treeRows.isContext(key)
       );
     },
+    tree: this.selectableTree,
+    groupOf: (key) => this.selectableGroup(key),
   });
   /** The cells the user marks (#276). */
   protected readonly marking = new CellSelection<T>({
@@ -2118,6 +2131,24 @@ export class WjGrid<T = unknown> implements OnInit {
     const column =
       this.layout() === 'cards' ? first : this.columnModel.resolved()[this.labelColumn()];
     return this.columnModel.rowName()(row) || (column?.text(row) ?? '');
+  }
+
+  /** What a displayed row selects instead of itself; `null` when it does not (#285, #286). */
+  private selectableGroup(key: unknown): SelectableGroup | null {
+    const tree = this.selectableTree();
+    const node = tree?.nodeWith(key);
+    if (tree && node) {
+      const keys = (): readonly unknown[] => tree.matchesFrom(node);
+      return { keys, isOpen: tree.isOpen(key), isInTree: true };
+    }
+    const { rowGroups } = this.rowModel;
+    const selectsGroups = this.rowSelection() === 'multiple' && this.rowGroupSelection();
+    const group = selectsGroups ? rowGroups.groupWith(key) : null;
+    if (group === null) {
+      return null;
+    }
+    const keys = (): readonly unknown[] => group.rows.map((row) => this.rowKey(row));
+    return { keys, isOpen: rowGroups.isOpen(group), isInTree: false };
   }
 
   /** The key of a displayed row, a group's too (#285). */

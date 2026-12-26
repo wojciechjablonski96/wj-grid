@@ -458,12 +458,12 @@ describe('a tree with filters (#286, D3)', () => {
     host.quick.set('ward 1');
     await settle();
     const boxes = [...gridElement().querySelectorAll<HTMLInputElement>('.sizer .select > input')];
-    expect(boxes.map(({ disabled }) => disabled)).toEqual([true, true, false]);
+    expect(boxes.map(({ disabled }) => disabled)).toEqual([false, false, false]);
     await goTo(0, 1);
     await press(' ');
-    expect(host.selected()).toEqual([]);
-    await press('{Control>}a{/Control}');
     expect(host.selected()).toEqual([4]);
+    await press('{Control>}a{/Control}');
+    expect(host.selected()).toEqual([]);
   });
 
   it('empties no cell of a row that does not match', async () => {
