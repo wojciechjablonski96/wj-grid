@@ -23,6 +23,7 @@ function setUp(
         | 'menu'
         | 'editing'
         | 'cellMenu'
+        | 'treeToggle'
         | 'resizing'
         | 'rowGrouping'
         | 'collapsing'
@@ -73,6 +74,7 @@ function setUp(
     focus,
     headerMenu: handler('menu', calls, options.outcomes?.menu),
     cellMenu: handler('cellMenu', calls, options.outcomes?.cellMenu),
+    treeToggle: handler('treeToggle', calls, options.outcomes?.treeToggle),
     editing: {
       ...handler('editing', calls, options.outcomes?.editing),
       edited: () => (options.editing ? {} : null),
@@ -183,6 +185,7 @@ describe('KeyRouter', () => {
     expect(calls).toEqual([
       'menu',
       'cellMenu',
+      'treeToggle',
       'editing',
       'resizing',
       'rowGrouping',
@@ -204,7 +207,7 @@ describe('KeyRouter', () => {
 
     press();
 
-    expect(calls).toEqual(['menu', 'cellMenu', 'editing', 'resizing']);
+    expect(calls).toEqual(['menu', 'cellMenu', 'treeToggle', 'editing', 'resizing']);
   });
 
   it('never prevents the default itself', () => {

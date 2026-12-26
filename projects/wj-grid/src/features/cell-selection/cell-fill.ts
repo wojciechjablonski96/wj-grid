@@ -159,7 +159,9 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
   }
 
   private fill(sources: readonly T[], targets: readonly T[], rect: CellRect): void {
-    const { changes, refused } = fillChanges(sources, targets, this.editableColumns(rect));
+    const { changes, refused } = fillChanges(sources, targets, this.editableColumns(rect), (row) =>
+      this.port.mayWrite(row),
+    );
     if (changes.length > 0) {
       this.port.emit({ source: 'fill', changes });
     }

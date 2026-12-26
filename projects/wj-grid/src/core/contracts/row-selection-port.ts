@@ -39,8 +39,11 @@ export interface RowSelectionPort {
   readonly selectsGroups: Signal<boolean>;
   /** The keys of the rows of the group with this key; `null` when it is no group's. */
   groupOf(key: unknown): SelectableGroup | null;
-  /** Whether a key is that of the footer of a group, which selects nothing. */
-  isFooter(key: unknown): boolean;
+  /**
+   * Whether a row shown can not be selected: the footer of a group, or a row of a tree that is there
+   * only for the ones under it (#286, D3).
+   */
+  selectsNothing(key: unknown): boolean;
   /** The keys of every row, whatever the filters; `null` when a server has the others (#283). */
   readonly allKeys: Signal<ReadonlySet<unknown> | null>;
 }

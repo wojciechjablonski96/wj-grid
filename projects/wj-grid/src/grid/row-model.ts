@@ -22,7 +22,9 @@ import type { WjGridColumnFilter, WjGridFilters } from '../core/model/wj-grid-fi
 import type { FilterValuesFrom } from '../core/contracts/filtering-port';
 import type { RowRange } from '../core/contracts/pager-port';
 import type { RemotePort } from '../core/contracts/remote-port';
-import { RowGroups, type RowPlace } from './row-groups';
+import type { TreePlace } from '../core/logic/row-tree';
+import { RowGroups } from './row-groups';
+import { TreeRows } from './tree-rows';
 import type { PinnedRowEntry } from './pinned-row-entry';
 
 /** Joins sort keys into one string; a character no id is expected to contain. */
@@ -123,6 +125,10 @@ export interface RowModelInputs<T> {
   readonly openRowGroups: Signal<Readonly<Record<string, boolean>>>;
   readonly rowGroupsOpen: Signal<boolean>;
   readonly rowGroupFooters: Signal<boolean>;
+  /** The parent of each row, and the rows the user opened or closed (#286). */
+  readonly parentId: Signal<((row: T) => string | number | null | undefined) | undefined>;
+  readonly openRows: Signal<Readonly<Record<string, boolean>>>;
+  readonly rowsOpen: Signal<boolean>;
   readonly sortableIds: Signal<ReadonlySet<string>>;
   readonly intl: WjGridIntl;
   /** The bound pager's range of the view rows, `null` without one (#269). */
@@ -301,12 +307,33 @@ export class RowModel<T> {
     this.inputs.remote() === null ? this.source().length : this.rowCount(),
   );
 
+  /** Not with the rows of a server (#285, D13), nor in a tree (#286, D4). */
+  readonly canGroup = computed(() => this.inputs.remote() === null && !this.treeRows.isOn());
+
   /** The rows in groups (#285). */
   readonly rowGroups: RowGroups<T>;
 
-  /** The number of rows shown on all the pages: groups count, what is in closed ones does not. */
+  /** The rows in a tree (#286). */
+  readonly treeRows: TreeRows<T>;
+
+  /** Whether some rows are in others: in groups or in a tree. */
+  readonly hasLevels = computed(() => this.treeRows.isOn() || this.rowGroups.isGrouped());
+
+  /** What puts the rows in others; without levels its items are the view rows. */
+  private readonly levels = computed<TreeRows<T> | RowGroups<T>>(() =>
+    this.treeRows.isOn() ? this.treeRows : this.rowGroups,
+  );
+
+  /** The filters of the user that take effect; `null` without any. */
+  private readonly userFilters = computed(() => {
+    const filters = this.columnFilters();
+    const words = this.quickWords();
+    return filters.length > 0 || words.length > 0 ? { filters, words } : null;
+  });
+
+  /** The number of rows shown on all the pages: groups count, what is in closed ones or under closed rows does not. */
   readonly shownCount = computed(() =>
-    this.rowGroups.isGrouped() ? this.rowGroups.items().length : this.rowCount(),
+    this.hasLevels() ? this.levels().items().length : this.rowCount(),
   );
 
   /**
@@ -314,7 +341,7 @@ export class RowModel<T> {
    * else all of it (#269).
    */
   readonly items = computed<readonly DataItem<T>[]>(() => {
-    const rows = this.rowGroups.items();
+    const rows = this.levels().items();
     const range = this.inputs.remote() === null ? this.inputs.range() : null;
     return range ? rows.slice(range.start, range.end) : rows;
   });
@@ -356,9 +383,9 @@ export class RowModel<T> {
     return item === undefined || !isAppRow(item) ? null : item;
   }
 
-  /** Where a data row is among the groups; `null` while the rows are not grouped (#285, D9). */
-  placeInGroups(index: number): RowPlace | null {
-    return this.rowGroups.placeAt((this.inputs.range()?.start ?? 0) + index);
+  /** Where a data row is among those with it in a group or under a row; `null` without levels. */
+  placeInLevel(index: number): TreePlace | null {
+    return this.levels().placeAt((this.inputs.range()?.start ?? 0) + index);
   }
 
   /** The rows of a section, group rows among the data rows. */
@@ -387,7 +414,7 @@ export class RowModel<T> {
   readonly sectionKeys = computed<RowKeys>(() => ({
     top: this.topRows().map((entry) => entry.key),
     data: this.keys(),
-    heirOf: (key) => this.rowGroups.heirOf(key),
+    heirOf: (key) => this.levels().heirOf(key),
     bottom: this.bottomRows().map((entry) => entry.key),
   }));
 
@@ -425,6 +452,14 @@ export class RowModel<T> {
       viewRows: this.viewRows,
       sortKeys: this.sortKeys,
       textOrder: this.textOrder,
+      canGroup: this.canGroup,
+    });
+    this.treeRows = new TreeRows<T>({
+      ...inputs,
+      source: this.source,
+      sortedRows: this.sortedRows,
+      viewRows: this.viewRows,
+      userFilters: this.userFilters,
       isRemote: computed(() => inputs.remote() !== null),
     });
   }

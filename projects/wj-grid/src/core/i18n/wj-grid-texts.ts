@@ -1,4 +1,5 @@
 import { EN_GROUPING_TEXTS, IT_GROUPING_TEXTS } from './grouping-texts';
+import { EN_TREE_TEXTS, IT_TREE_TEXTS } from './tree-texts';
 import type { WjGridColumnType } from '../model/wj-grid-column';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
 import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
@@ -264,6 +265,16 @@ export interface WjGridTexts {
   readonly rowGroupClosed: (value: string) => string;
   /** The name of the checkbox of a group row. */
   readonly selectRowGroup: (value: string) => string;
+  /** The name of the button that opens a row of a tree (#286); `name` may be empty. */
+  readonly rowTreeOpen: (name: string) => string;
+  /** The name of the button that closes it. */
+  readonly rowTreeClose: (name: string) => string;
+  /** Announced after the user opened a row, with how many rows show directly under it. */
+  readonly rowTreeOpened: (name: string, count: number) => string;
+  /** Announced after the user closed a row. */
+  readonly rowTreeClosed: (name: string) => string;
+  /** Said of a row that is there only for the ones under it, as the filters leave it out. */
+  readonly rowTreeNoMatch: string;
   /** The menu item that opens the filter dialog of a column (#273). */
   readonly menuFilter: string;
   /** The menu item, and the dialog's button, that remove a column's filter. */
@@ -644,6 +655,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     sortBy: 'Sort by',
     sortOption: (header, direction) => `${header}, ${direction}`,
     ...EN_GROUPING_TEXTS,
+    ...EN_TREE_TEXTS,
     ...EN_FILTER_TEXTS,
     ...EN_SELECTION_TEXTS,
     pagination: 'Pagination',
@@ -783,6 +795,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     sortBy: 'Ordina per',
     sortOption: (header, direction) => `${header}, ${direction}`,
     ...IT_GROUPING_TEXTS,
+    ...IT_TREE_TEXTS,
     ...IT_FILTER_TEXTS,
     ...IT_SELECTION_TEXTS,
     pagination: 'Paginazione',

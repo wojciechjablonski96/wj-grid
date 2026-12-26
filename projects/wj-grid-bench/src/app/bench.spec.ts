@@ -90,7 +90,7 @@ describe('Bench', () => {
       '100 columns',
       'Phone width',
     ]);
-    expect(page.querySelectorAll('button').length).toBe(10);
+    expect(page.querySelectorAll('button').length).toBe(11);
     expect(page.querySelector('wj-grid')).not.toBeNull();
   });
 
@@ -130,6 +130,14 @@ describe('Bench', () => {
   it('measures groups and leaves the rows without', async () => {
     const result = await measure('Measure groups', 'groups');
     expect(result).toMatch(/group [\d.]+ ms · close one [\d.]+ ms · open all [\d.]+ ms$/);
+    expect(page.querySelector('[role=treegrid]')).toBeNull();
+  });
+
+  it('measures a tree and leaves the rows without', async () => {
+    const result = await measure('Measure a tree', 'tree');
+    expect(result).toMatch(
+      /open one [\d.]+ ms · open all [\d.]+ ms · next word of the quick filter [\d.]+ ms$/,
+    );
     expect(page.querySelector('[role=treegrid]')).toBeNull();
   });
 

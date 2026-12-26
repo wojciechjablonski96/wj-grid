@@ -36,8 +36,8 @@ export interface RowGroupingPort<T> {
   /** The rows of the page and their keys, in display order. */
   readonly items: Signal<readonly DataItem<T>[]>;
   readonly keys: Signal<readonly unknown[]>;
-  /** A server gives the rows, which are not grouped then (D13). */
-  readonly isRemote: Signal<boolean>;
+  /** Not with the rows of a server (D13), nor in a tree (#286, D4). */
+  readonly canGroup: Signal<boolean>;
   isRtl(): boolean;
   /** The user wrote a model: the grid emits `stateChange`. */
   written(): void;

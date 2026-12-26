@@ -40,6 +40,8 @@ export interface RemoteLinkInputs {
   readonly isNearEnd: Signal<boolean>;
   /** The `groupBy` model, which would need every row (#285). */
   readonly groupBy: Signal<readonly string[]>;
+  /** The `parentId` input, which would need every row too (#286). */
+  readonly parentId: Signal<unknown>;
   /** The `rowFilter` input, which a server cannot run. */
   readonly rowFilter: Signal<unknown>;
   readonly focus: Pick<FocusCommands, 'activate'> & {
@@ -350,6 +352,9 @@ export class RemoteLink {
       }
       if (this.inputs.groupBy().length > 0) {
         this.warnOnce('groupBy');
+      }
+      if (this.inputs.parentId()) {
+        this.warnOnce('parentId');
       }
       const count = port.count();
       if (this.inputs.pager.requested() === null) {

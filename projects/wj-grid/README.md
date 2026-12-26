@@ -252,6 +252,35 @@ Columns that are `groupable` can group the rows; those with an `aggregate` show 
 - `groupBy` does nothing with `remote`, as the grid has only some of the rows.
 - The look: `--wj-grid-row-group-background`, `--wj-grid-row-group-font-weight` and `--wj-grid-row-group-indent`.
 
+### Rows in a tree
+
+Say the parent of each row, and the rows open and close:
+
+```html
+<wj-grid
+  [rows]="units()"
+  [rowId]="unitId"
+  [parentId]="parentOf"
+  [columns]="columns"
+  [(openRows)]="open"
+/>
+```
+
+```ts
+protected readonly unitId = (unit: Unit) => unit.id;
+protected readonly parentOf = (unit: Unit) => unit.parentId; // null or undefined at the top
+```
+
+- `rows` stays a flat list, in any order: add, move and remove rows as in any grid. A row whose parent is not there is at the top.
+- `openRows` says which rows the user opened or closed, by `rowId`; the others are as `rowsOpen` says, closed by default. It is not in
+  `getState()`: save it with your data. `openAllRows()` and `closeAllRows()` of the API do it for all.
+- The first column that is not the checkboxes has the button of each row. On its cells Enter opens or closes a row, Right opens it, Left closes it
+  or goes to its parent; F2, typing or a double click edits the cell. In cards the button is at the start of the card, and the keys work on it.
+- Rows are sorted among those with the same parent.
+- A row that passes a filter shows with those above it, open. One that does not pass itself is dimmed (`--wj-grid-row-context-color`), and is not
+  selected, filled, pasted on or emptied. What the user closes meanwhile is forgotten with the filter. `rowFilter` leaves rows out in the same way, but opens none.
+- Pages count the rows shown. `groupBy` does nothing in a tree, and `parentId` nothing with `remote` or without `rowId`.
+
 ### Marking cells
 
 With `cellSelection` the user marks a rectangle of cells: Shift with the arrow, Home, End and Page keys, a

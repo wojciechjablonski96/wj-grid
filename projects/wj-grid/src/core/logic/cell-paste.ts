@@ -23,6 +23,8 @@ export interface PasteInput<T> {
   readonly marked: CellRect;
   /** The rows of the page and the shown columns, which `marked` counts by. */
   readonly rows: readonly DataItem<T>[];
+  /** Whether a row takes values: the text for one that does not is refused. */
+  mayWrite?(row: T): boolean;
   readonly columns: readonly WjGridResolvedColumn<T>[];
   readonly locale: string;
   readonly texts: Pick<WjGridTexts, 'yes' | 'no'>;
@@ -65,14 +67,18 @@ export function pasteBlock<T>(input: PasteInput<T>): PasteResult<T> {
   // Only what is inside the grid is gone through: the clipboard may hold far more.
   const targetRows = rows.slice(marked.firstRow, marked.firstRow + height);
   const targetColumns = columns.slice(0, width);
+  const mayWrite = (row: DataItem<T>): row is T => isAppRow(row) && (input.mayWrite?.(row) ?? true);
   const outcomes = targetRows.flatMap((row, down) =>
     targetColumns.map((target, across) => {
       const from = { line: down % block.length, column: across % blockWidth };
       const text = block[from.line][from.column];
       // A short row changes nothing where its cells are missing.
-      return text === undefined
-        ? 'missing'
-        : pasteCell(target, row, text, exactValue(input.copied, target.column.id, from));
+      if (text === undefined) {
+        return 'missing';
+      }
+      return mayWrite(row)
+        ? pasteCell(target, row, text, exactValue(input.copied, target.column.id, from))
+        : 'refused';
     }),
   );
   const refused = outcomes.filter((outcome) => outcome === 'refused').length;
@@ -117,11 +123,11 @@ function exactValue(
 /** What one cell of the target gets: the first rule of D4 that applies decides. */
 function pasteCell<T>(
   { column, reader }: PasteColumn<T>,
-  row: DataItem<T>,
+  row: T,
   text: string,
   exact: ExactValue | null,
 ): Outcome<T> {
-  if (!isAppRow(row) || !isEditableAt(column.source, row)) {
+  if (!isEditableAt(column.source, row)) {
     return 'refused';
   }
   if (!exact && reader.isShown(text, row)) {

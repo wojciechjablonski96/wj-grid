@@ -234,7 +234,7 @@ Everything about the shape of the columns.
 - Row grouping (#285, design in `docs/designs/wj-grid-285-row-grouping.md`) by one or more columns, with expand/collapse, group rows, and aggregation
   (sum, count, min, max, average, custom) shown on group and footer rows; group rows that stick
   while their section scrolls (sticky section headers, split from #270).
-- Tree data (rows with a parent path) and lazy-loaded children.
+- Tree data (#286, design in `docs/designs/wj-grid-286-tree-data.md`): rows that say their parent, and lazy-loaded children.
 - Selection over groups and trees: selecting a group or parent selects its children (and shows a
   partial state when only some are selected), and "select all" honours the active filter; both
   behaviours are inputs with these defaults.

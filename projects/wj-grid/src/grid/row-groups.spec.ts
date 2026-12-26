@@ -24,7 +24,7 @@ function setUp(
 ) {
   const intl = TestBed.inject(WjGridIntl);
   const viewRows = signal(rows);
-  const isRemote = signal(false);
+  const canGroup = signal(true);
   const openRowGroups = signal<Readonly<Record<string, boolean>>>({});
   const groups = new RowGroups<Shift>({
     viewRows,
@@ -37,7 +37,7 @@ function setUp(
     textOrder: signal(textOrder('en')),
     intl,
     rowKey: (row) => row.id,
-    isRemote,
+    canGroup,
   });
   const total = (group: GroupRow<Shift>, id: string): string =>
     groups.totalText(
@@ -49,18 +49,18 @@ function setUp(
       ),
     );
   const labels = (): string[] => groups.groups().map((group) => groups.labelOf(group));
-  return { groups, viewRows, isRemote, openRowGroups, total, labels };
+  return { groups, viewRows, canGroup, openRowGroups, total, labels };
 }
 
 const WARD: WjGridColumn<Shift> = { id: 'ward', header: 'Ward', field: 'ward', groupable: true };
 const HOURS: WjGridColumn<Shift> = { id: 'hours', header: 'Hours', field: 'hours', type: 'number' };
 
 describe('RowGroups', () => {
-  it('leaves the list of rows as it is without groups, and with a server', () => {
+  it('leaves the list of rows as it is without groups, and where it cannot group', () => {
     const rows = [{ id: 1, ward: 'A' }];
     expect(setUp(rows, [WARD], []).groups.items()).toBe(rows);
-    const { groups, isRemote } = setUp(rows, [WARD]);
-    isRemote.set(true);
+    const { groups, canGroup } = setUp(rows, [WARD]);
+    canGroup.set(false);
     expect(groups.items()).toBe(rows);
   });
 

@@ -56,6 +56,10 @@ function inputsWith(
     resolved: signal([resolveColumn(NAME, 'en-US', WJ_GRID_EN.texts)]),
     alwaysShown: signal('name'),
     flashChanges: signal(false),
+    parentId: signal<unknown>(undefined),
+    isTree: signal(false),
+    groupBy: signal<readonly string[]>([]),
+    circularRows: signal<readonly unknown[]>([]),
     hasRowId: signal(true),
     groupRows: signal([]),
     host: document.createElement('div'),
@@ -366,6 +370,33 @@ describe('warnInDevMode cardBelow (#328, D1)', () => {
 
   it.each([undefined, 40])('accepts %s', (value) => {
     expect(warningsFor(value)).toEqual([]);
+  });
+});
+
+describe('warnInDevMode parentId (#286)', () => {
+  it('warns of what keeps the rows from being a tree', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const inputs = {
+      ...inputsWith(signal({})),
+      parentId: signal(() => null),
+      hasRowId: signal(false),
+      isTree: signal(false),
+      groupBy: signal(['ward']),
+      circularRows: signal<readonly unknown[]>([]),
+    };
+    TestBed.runInInjectionContext(() => warnInDevMode(inputs));
+    TestBed.tick();
+    // The list is grouped until there is a tree.
+    expect(warn).toHaveBeenCalledTimes(1);
+    inputs.isTree.set(true);
+    inputs.circularRows.set([7]);
+    TestBed.tick();
+    expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
+      expect.stringContaining('"parentId" needs "rowId"'),
+      expect.stringContaining('"groupBy" does nothing with "parentId"'),
+      expect.stringContaining('the row "7" is below itself'),
+    ]);
+    vi.restoreAllMocks();
   });
 });
 

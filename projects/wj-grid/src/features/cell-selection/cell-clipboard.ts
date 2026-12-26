@@ -155,6 +155,7 @@ export class CellClipboard<T> implements KeyHandler {
       copied: this.copied && isSameText(this.copied.text, text) ? this.copied : null,
       marked,
       rows: this.port.items(),
+      mayWrite: (row) => this.port.mayWrite(row),
       columns: this.port.columnModel.resolved(),
       locale: this.port.intl.locale(),
       texts: this.port.intl.texts(),

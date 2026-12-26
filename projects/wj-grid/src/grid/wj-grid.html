@@ -1,7 +1,7 @@
 <div
   class="table"
   aria-readonly="true"
-  [attr.role]="rowModel.rowGroups.isGrouped() ? 'treegrid' : 'grid'"
+  [attr.role]="rowModel.hasLevels() ? 'treegrid' : 'grid'"
   [attr.aria-multiselectable]="rowSelection() === 'multiple' || marksCells() || null"
   [id]="gridId"
   [attr.aria-label]="ariaLabel()"
@@ -21,9 +21,14 @@
         @let column = columnModel.resolved()[item.position];
         @let layout = columnModel.layout().get(column.id)!;
         @let problem = errorOf(column, row);
+        @let isLabel = section === 'data' && item.position === labelColumn();
+        @let node = isLabel ? treeNodeOf(row) : null;
+        @let labelId = node ? `${gridId}-tree-${logicalRow}` : null;
         <div
           class="cell"
           data-wj-grid-cell
+          [attr.aria-expanded]="node && treeToggle.expanded(node)"
+          [attr.aria-labelledby]="labelId && `${labelId} ${labelId}-error ${labelId}-changed`"
           [attr.role]="column.rowHeader ? 'rowheader' : 'gridcell'"
           [attr.data-row]="logicalRow"
           [attr.data-col]="item.position"
@@ -32,11 +37,12 @@
           [class]="classOfCell(column, row)"
           [class.wrap]="column.source.wrap"
           [class.invalid]="problem"
-          [class.error-at-start]="column.align === 'end'"
+          [class.error-at-start]="column.align === 'end' && !node"
           [attr.aria-invalid]="problem ? 'true' : null"
           [attr.data-wj-grid-problem]="problem"
           [class.selector]="column.source.rowSelector"
-          [class.in-group]="section === 'data' && item.position === labelColumn()"
+          [class.in-group]="isLabel"
+          [class.in-tree]="node"
           [class.editing]="section === 'data' && editing.isEditing(rowKey(row), column.id)"
           [attr.aria-selected]="
             section === 'data' ? marking.isSelected(logicalRow, item.position) : null
@@ -51,7 +57,7 @@
           [style.flex]="layout.flex"
           [style.min-width.rem]="layout.minWidth"
           [style.max-width.rem]="layout.maxWidth"
-          [style.text-align]="column.align"
+          [style.text-align]="node ? 'start' : column.align"
           [class.stuck]="layout.pin !== null"
           [class.pin-edge]="layout.pinEdge"
           [attr.data-pin]="layout.pin"
@@ -62,6 +68,23 @@
             @if (section === 'data') {
               <ng-container *ngTemplateOutlet="rowSelector; context: { $implicit: row }" />
             }
+          } @else if (node) {
+            <ng-container *ngTemplateOutlet="treeButton; context: { $implicit: node }" />
+            <span [attr.id]="labelId">
+              @if (column.cell) {
+                <ng-container
+                  [ngTemplateOutlet]="column.cell"
+                  [ngTemplateOutletContext]="{
+                    $implicit: column.value(row),
+                    row: row,
+                    column: column.source,
+                  }"
+                />
+              } @else {
+                {{ column.text(row) }}
+              }
+              <ng-container *ngTemplateOutlet="noMatch; context: { $implicit: row }" />
+            </span>
           } @else if (column.cell) {
             <ng-container
               [ngTemplateOutlet]="column.cell"
@@ -79,6 +102,7 @@
               class="cell-error"
               data-wj-grid-overlay
               role="img"
+              [attr.id]="labelId && `${labelId}-error`"
               [attr.aria-label]="problem"
             ></span>
           }
@@ -87,6 +111,7 @@
               class="cell-changed"
               data-wj-grid-overlay
               role="img"
+              [attr.id]="labelId && `${labelId}-changed`"
               [attr.aria-label]="texts().cellChanged"
             ></span>
           }
@@ -277,6 +302,27 @@
       }
     </div>
   </ng-template>
+  <!-- What opens and closes a row of a tree (#286, D5). The keys work on its cell, so it is no widget
+       of it, and its name is left out of the name of the cell. -->
+  <ng-template #treeButton let-node>
+    @let expanded = treeToggle.expanded(node);
+    @if (expanded !== null) {
+      <button
+        type="button"
+        class="tree-toggle"
+        tabindex="-1"
+        data-wj-grid-tree-toggle
+        [class.open]="expanded"
+        [attr.aria-label]="treeToggle.labelOf(node)"
+      ></button>
+    }
+  </ng-template>
+  <!-- What the dimmed text of a row says (#286, D3). -->
+  <ng-template #noMatch let-row>
+    @if (isContextRow(row)) {
+      <span class="visually-hidden">, {{ texts().rowTreeNoMatch }}</span>
+    }
+  </ng-template>
   <!-- What selects a row (#275, D6): the model alone draws the checkbox, so the browser does not
        tick it, and it is no widget: its cell has the focus and the keys. -->
   <ng-template #rowSelector let-row>
@@ -284,7 +330,9 @@
       <input
         type="checkbox"
         tabindex="-1"
-        [checked]="selection.isSelected(rowKey(row))"
+        [checked]="selection.isSelected(rowKey(row)) && !isContextRow(row)"
+        [disabled]="isContextRow(row)"
+        [indeterminate]="selection.isSelected(rowKey(row)) && isContextRow(row)"
         [attr.aria-label]="texts().selectRow(columnModel.rowName()(row))"
         (click)="$event.preventDefault()"
       />
@@ -338,6 +386,8 @@
   </ng-template>
   <!-- One card: a row's only cell, drawn by the app's template or the default one (#328). -->
   <ng-template #card let-row let-logicalRow="logicalRow" let-section="section">
+    @let node = section === 'data' ? treeNodeOf(row) : null;
+    @let labelId = node ? `${gridId}-tree-${logicalRow}` : null;
     <div
       class="card"
       role="gridcell"
@@ -345,6 +395,9 @@
       data-wj-grid-cell
       data-wj-grid-card
       data-col="0"
+      [class.in-tree]="node"
+      [attr.aria-expanded]="node && treeToggle.expanded(node)"
+      [attr.aria-labelledby]="labelId"
       [attr.data-row]="logicalRow"
       [tabindex]="tabIndexOf(logicalRow, 0)"
       [class.selectable]="section === 'data' && columnModel.cardsHaveSelector()"
@@ -352,38 +405,49 @@
       @if (section === 'data' && columnModel.cardsHaveSelector()) {
         <ng-container *ngTemplateOutlet="rowSelector; context: { $implicit: row }" />
       }
-      @if (cardTemplate(); as custom) {
-        <ng-container
-          [ngTemplateOutlet]="custom.template"
-          [ngTemplateOutletContext]="{
-            $implicit: row,
-            row: row,
-            columns: cardSources(),
-            text: row | wjCardText: columnModel.cardColumns(),
-            section: section,
-          }"
-        />
-      } @else {
-        @if (defaultCard().title; as title) {
-          <div class="card-title" [attr.data-wj-grid-value]="title.id">
-            <ng-container *ngTemplateOutlet="cardValue; context: { $implicit: title, row: row }" />
-          </div>
-        }
-        @if (defaultCard().facts.length > 0) {
-          <dl class="card-facts">
-            @for (column of defaultCard().facts; track column.id) {
-              <div class="card-fact">
-                <dt>{{ column.header }}</dt>
-                <dd [attr.data-wj-grid-value]="column.id">
-                  <ng-container
-                    *ngTemplateOutlet="cardValue; context: { $implicit: column, row: row }"
-                  />
-                </dd>
-              </div>
-            }
-          </dl>
-        }
+      @if (node) {
+        <ng-container *ngTemplateOutlet="treeButton; context: { $implicit: node }" />
       }
+      <!-- What names the card: not its button. -->
+      <div [attr.id]="labelId">
+        @if (cardTemplate(); as custom) {
+          <ng-container
+            [ngTemplateOutlet]="custom.template"
+            [ngTemplateOutletContext]="{
+              $implicit: row,
+              row: row,
+              columns: cardSources(),
+              text: row | wjCardText: columnModel.cardColumns(),
+              section: section,
+            }"
+          />
+        } @else {
+          @if (defaultCard().title; as title) {
+            <div class="card-title" [attr.data-wj-grid-value]="title.id">
+              <ng-container
+                *ngTemplateOutlet="cardValue; context: { $implicit: title, row: row }"
+              />
+            </div>
+          }
+          @if (defaultCard().facts.length > 0) {
+            <dl class="card-facts">
+              @for (column of defaultCard().facts; track column.id) {
+                <div class="card-fact">
+                  <dt>{{ column.header }}</dt>
+                  <dd [attr.data-wj-grid-value]="column.id">
+                    <ng-container
+                      *ngTemplateOutlet="cardValue; context: { $implicit: column, row: row }"
+                    />
+                  </dd>
+                </div>
+              }
+            </dl>
+          }
+        }
+        @if (node) {
+          <ng-container *ngTemplateOutlet="noMatch; context: { $implicit: row }" />
+        }
+      </div>
     </div>
   </ng-template>
   <!-- A column's value in the default card, as its table cell shows it. -->
@@ -705,13 +769,14 @@
       >
         @for (entry of rendered(); track itemKey(entry.row)) {
           @let groupItem = groupItemOf(entry.row);
-          @let place = rowModel.placeInGroups(entry.index);
+          @let place = rowModel.placeInLevel(entry.index);
           <div
             class="row"
             role="row"
             [class]="classOfRow(entry.row, entry.index)"
             [class.odd]="entry.index % 2 === 1"
             [class.row-group]="groupItem !== null"
+            [class.context]="isContextRow(entry.row)"
             [attr.aria-selected]="isRowSelected(entry.row)"
             [attr.aria-level]="place?.level"
             [attr.aria-posinset]="place?.position"

@@ -113,6 +113,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly headerRowCount: Signal<number>;
   protected readonly headers: Signal<Map<string, HeaderView>>;
   readonly initialState: InputSignal<WjGridState | undefined>;
+  protected isContextRow(item: DataItem<T>): boolean;
   // (undocumented)
   protected isFooter(item: GroupItem<T>): item is GroupFooter<T>;
   protected isRowSelected(item: DataItem<T>): boolean | null;
@@ -120,6 +121,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected isRtl(): boolean;
   protected itemKey(item: DataItem<T>): unknown;
   protected readonly labelColumn: Signal<number>;
+  protected readonly labelWidth: Signal<number>;
   readonly layout: Signal<WjGridLayout>;
   readonly loading: InputSignalWithTransform<boolean, unknown>;
   protected readonly marking: CellSelection<T>;
@@ -145,8 +147,10 @@ export class WjGrid<T = unknown> implements OnInit {
   protected onScroll(): void;
   readonly openColumnGroups: ModelSignal<Readonly<Record<string, boolean>>>;
   readonly openRowGroups: ModelSignal<Readonly<Record<string, boolean>>>;
+  readonly openRows: ModelSignal<Readonly<Record<string, boolean>>>;
   readonly order: ModelSignal<readonly string[]>;
   protected ownCell(target: EventTarget | null): HTMLElement | null;
+  readonly parentId: InputSignal<((row: T) => string | number | null | undefined) | undefined>;
   readonly pinColumns: InputSignalWithTransform<boolean, unknown>;
   readonly pinnedBottomRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   readonly pinnedTopRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
@@ -182,6 +186,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   protected readonly rowsAboveBody: Signal<number>;
   readonly rowSelection: InputSignal<WjGridRowSelection | undefined>;
+  readonly rowsOpen: InputSignalWithTransform<boolean, unknown>;
   readonly selectAllRows: InputSignal<WjGridSelectAllRows>;
   readonly selectedKeys: ModelSignal<readonly unknown[]>;
   protected readonly selection: RowSelection;
@@ -206,6 +211,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly topRowsPx: WritableSignal<number>;
   protected readonly topUnstuck: Signal<boolean>;
   protected readonly touchPointer: WritableSignal<boolean>;
+  protected treeNodeOf(row: T): TreeRow<T> | null;
+  protected readonly treeToggle: TreeToggle<T>;
   readonly undo: InputSignalWithTransform<boolean, unknown>;
   readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
   readonly widths: ModelSignal<Readonly<Record<string, number>>>;
@@ -385,6 +392,21 @@ export class WjGrid<T = unknown> implements OnInit {
         required: false;
         isSignal: true;
       };
+      parentId: {
+        alias: 'parentId';
+        required: false;
+        isSignal: true;
+      };
+      openRows: {
+        alias: 'openRows';
+        required: false;
+        isSignal: true;
+      };
+      rowsOpen: {
+        alias: 'rowsOpen';
+        required: false;
+        isSignal: true;
+      };
       selectAllRows: {
         alias: 'selectAllRows';
         required: false;
@@ -461,6 +483,7 @@ export class WjGrid<T = unknown> implements OnInit {
       rowEditEnd: 'rowEditEnd';
       groupBy: 'groupByChange';
       openRowGroups: 'openRowGroupsChange';
+      openRows: 'openRowsChange';
       widths: 'widthsChange';
       order: 'orderChange';
       visibility: 'visibilityChange';
@@ -496,8 +519,10 @@ export interface WjGridApi<T> {
   readonly canUndo: Signal<boolean>;
   clearHistory(): void;
   closeAllRowGroups(): void;
+  closeAllRows(): void;
   getState(): WjGridState;
   openAllRowGroups(): void;
+  openAllRows(): void;
   openColumnChooser(): void;
   openColumnFilter(columnId: string): void;
   redo(): void;
@@ -1287,6 +1312,11 @@ export interface WjGridTexts {
   readonly rowsPerPage: string;
   readonly rowsSelected: (count: number, hidden: number) => string;
   readonly rowsShown: (shown: number, total: number) => string;
+  readonly rowTreeClose: (name: string) => string;
+  readonly rowTreeClosed: (name: string) => string;
+  readonly rowTreeNoMatch: string;
+  readonly rowTreeOpen: (name: string) => string;
+  readonly rowTreeOpened: (name: string, count: number) => string;
   readonly selectAllRows: string;
   readonly selectRow: (name: string) => string;
   readonly selectRowGroup: (value: string) => string;

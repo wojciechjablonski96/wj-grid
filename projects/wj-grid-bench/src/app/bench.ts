@@ -42,6 +42,9 @@ const CHANGED_ROWS = 100;
 /** The groups the rows are put in (#285). */
 const GROUPS = 500;
 
+/** The rows under each row of the tree (#286). */
+const CHILDREN = 10;
+
 /** Warm-up run first, then the runs the median is taken from. */
 const MEDIAN_RUNS = 6;
 
@@ -51,6 +54,7 @@ type Measurement =
   | 'changes'
   | 'filter'
   | 'groups'
+  | 'tree'
   | 'drag'
   | 'columns'
   | 'alignment'
@@ -112,6 +116,7 @@ export class Bench {
     { id: 'changes', label: 'Measure changed rows' },
     { id: 'filter', label: 'Measure filtering' },
     { id: 'groups', label: 'Measure groups' },
+    { id: 'tree', label: 'Measure a tree' },
     { id: 'drag', label: 'Measure dragging', tableOnly: true },
     { id: 'columns', label: 'Measure move and hide' },
     { id: 'alignment', label: 'Measure column geometry', tableOnly: true },
@@ -142,6 +147,8 @@ export class Bench {
   protected readonly quickFilter = signal('');
   protected readonly groupBy = signal<readonly string[]>([]);
   protected readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
+  protected readonly parentId = signal<((row: MeasureRow) => number | null) | undefined>(undefined);
+  protected readonly openRows = signal<Readonly<Record<string, boolean>>>({});
   /** On only while its own time is taken, so the other numbers stay comparable. */
   protected readonly marksCells = signal(false);
   protected readonly selectedKeys = signal<readonly unknown[]>([]);
@@ -163,6 +170,7 @@ export class Bench {
     changes: () => this.measureChanges(),
     filter: () => this.measureFilter(),
     groups: () => this.measureGroups(),
+    tree: () => this.measureTree(),
     drag: () => this.measureDrag(),
     columns: () => this.measureColumns(),
     alignment: () => this.measureAlignment(),
@@ -409,6 +417,39 @@ export class Bench {
     return (
       `Groups to next frame (median of 5): group ${group} ms · close one ${one} ms · ` +
       `open all ${all} ms`
+    );
+  }
+
+  /**
+   * A tree of ten rows under each (#286): opening one with every row shown, opening them all, and
+   * the next word of the quick filter. Targets: that of a sort, under 300 ms
+   * (docs/designs/wj-grid-286-tree-data.md).
+   */
+  private async measureTree(): Promise<string> {
+    await this.showData();
+    this.parentId.set(({ id }) => (id < CHILDREN ? null : Math.floor(id / CHILDREN)));
+    this.api.openAllRows();
+    const open = this.openRows();
+    const one = await this.medianTime(
+      () => this.openRows.set(open),
+      () => this.openRows.set({ ...open, 1: false }),
+    );
+    const all = await this.medianTime(
+      () => this.openRows.set(open),
+      () => this.openRows.set({}),
+    );
+    // Its texts are read once, before what is measured.
+    this.quickFilter.set('1');
+    const filter = await this.medianTime(
+      () => this.quickFilter.set('12'),
+      () => this.quickFilter.set('1'),
+    );
+    this.quickFilter.set('');
+    this.parentId.set(undefined);
+    this.openRows.set({});
+    return (
+      `Tree to next frame (median of 5): open one ${one} ms · open all ${all} ms · ` +
+      `next word of the quick filter ${filter} ms`
     );
   }
 

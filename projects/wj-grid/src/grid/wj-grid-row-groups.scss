@@ -11,11 +11,12 @@
     background: var(--wj-grid-row-tint-internal);
   }
 
-  // How far in the label column starts: once for each group around the row.
+  // How far in the label column starts: once for each group around the row, half the column at most.
   .sizer > .row,
   .stuck-groups > .row {
-    --wj-grid-row-inset-internal: calc(
-      var(--wj-grid-row-depth-internal) * #{tokens.$row-group-indent}
+    --wj-grid-row-inset-internal: min(
+      var(--wj-grid-row-depth-internal) * #{tokens.$row-group-indent},
+      var(--wj-grid-label-width-internal) / 2
     );
   }
 

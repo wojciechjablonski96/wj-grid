@@ -25,16 +25,17 @@ export interface FillResult<T> {
 
 /**
  * What the targets get when the source rows are repeated over them (#276, D10): target `i` the values
- * of source row `i mod n`. Cells that are not editable, or have the value already, are left out.
+ * of source row `i mod n`. Rows that may not be written, and cells that are not editable, or have the value already, are left out.
  */
 export function fillChanges<T>(
   sources: readonly T[],
   targets: readonly T[],
   columns: readonly WjGridResolvedColumn<T>[],
+  mayWrite: (row: T) => boolean = () => true,
 ): FillResult<T> {
   const cells = targets.flatMap((row, index) =>
     columns
-      .filter((column) => isEditableAt(column.source, row))
+      .filter((column) => mayWrite(row) && isEditableAt(column.source, row))
       .map((column) => ({ row, column, value: column.value(sources[index % sources.length]) }))
       .filter(({ column, value }) => !isSameValue(value, column.value(row))),
   );

@@ -178,7 +178,7 @@ export class RowSelection implements KeyHandler {
       return;
     }
     const key = this.port.keys()[index];
-    if (this.port.isFooter(key)) {
+    if (this.port.selectsNothing(key)) {
       return;
     }
     const group = this.port.groupOf(key);
@@ -203,7 +203,7 @@ export class RowSelection implements KeyHandler {
 
   private selectOnly(index: number): void {
     const key = this.port.keys()[index];
-    if (this.port.isFooter(key)) {
+    if (this.port.selectsNothing(key)) {
       return;
     }
     const group = this.port.groupOf(key);
@@ -272,7 +272,7 @@ export class RowSelection implements KeyHandler {
    * shown too, so a range never shrinks as it grows (#285, D10).
    */
   private keysIn(key: unknown): readonly unknown[] {
-    if (this.port.isFooter(key)) {
+    if (this.port.selectsNothing(key)) {
       return [];
     }
     const group = this.port.groupOf(key);
@@ -315,7 +315,9 @@ export class RowSelection implements KeyHandler {
     const isKnown = this.port.allKeys() !== null;
     const view = new Set(this.port.viewKeys());
     // A row of another page of a server may pass the filters or not.
-    const hidden = isKnown ? selected.filter((key) => !view.has(key)) : [];
+    const hidden = isKnown
+      ? selected.filter((key) => !view.has(key) && !this.port.selectsNothing(key))
+      : [];
     return this.port.intl.texts().rowsSelected(selected.length, hidden.length);
   }
 

@@ -17,6 +17,8 @@ export interface CellClearPort<T> {
   readonly isOn: Signal<boolean>;
   /** The rows of the page, in display order. */
   readonly items: Signal<readonly DataItem<T>[]>;
+  /** Not for a row of a tree that is there only for the ones under it (#286, D3). */
+  mayWrite(row: T): boolean;
   /** Tells the app what to change. */
   emit(change: WjGridCellsChange<T>): void;
 }

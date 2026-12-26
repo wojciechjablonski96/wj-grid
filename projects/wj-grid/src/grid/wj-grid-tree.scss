@@ -1,0 +1,83 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// Rows in a tree (#286). The indent of the label column is that of rows in groups.
+@layer wj-grid {
+  // The room of the button, which a row with nothing under it has too. Whatever the cell holds, a
+  // block of the app's template as well, starts after it.
+  .cell.in-tree {
+    padding-inline-start: calc(
+      #{tokens.$cell-padding} + var(--wj-grid-row-inset-internal) + 1.5rem
+    );
+  }
+
+  // A stuck cell is positioned already.
+  .cell.in-tree:not(.stuck) {
+    position: relative;
+  }
+
+  // Plus to open, minus to close, as in the rows of groups.
+  .tree-toggle {
+    position: absolute;
+    inset-block-start: calc((#{tokens.$row-height} - 1.5625rem) / 2);
+    inset-inline-start: calc(#{tokens.$cell-padding} + var(--wj-grid-row-inset-internal) - 0.25rem);
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: tokens.$menu-glyph-color;
+    cursor: pointer;
+    font: inherit;
+    line-height: 1.5rem;
+    text-align: center;
+
+    @include a11y.forced-colors {
+      color: CanvasText;
+    }
+
+    &::after {
+      content: '+' / '';
+    }
+
+    &.open::after {
+      content: '\2212' / '';
+    }
+  }
+
+  // Shown only for the rows under it.
+  .sizer > .row.context {
+    color: tokens.$row-context-color;
+
+    @include a11y.forced-colors {
+      font-style: italic;
+    }
+  }
+
+  // ----- Cards -----
+
+  // Three levels at most, each a small part of the card, so that a narrow one with large text keeps
+  // its width.
+  .card.in-tree {
+    --wj-grid-tree-start-internal: 0rem;
+    --wj-grid-tree-inset-internal: calc(
+      min(var(--wj-grid-row-depth-internal), 3) * min(#{tokens.$row-group-indent}, 6%)
+    );
+
+    position: relative;
+    padding-inline-start: calc(
+      var(--wj-grid-tree-start-internal) + var(--wj-grid-tree-inset-internal) + 2.5rem
+    );
+
+    > .tree-toggle {
+      inset-block-start: calc(0.5rem + (#{tokens.$line-height} - 1.5rem) / 2);
+      inset-inline-start: calc(
+        var(--wj-grid-tree-start-internal) + var(--wj-grid-tree-inset-internal) + 0.75rem
+      );
+    }
+  }
+
+  .card.in-tree.selectable {
+    --wj-grid-tree-start-internal: 2.25rem;
+  }
+}

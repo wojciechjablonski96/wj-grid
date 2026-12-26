@@ -13,6 +13,7 @@ import {
   shownItems,
 } from '../core/logic/group-rows';
 import { type WjGridResolvedColumn, resolveColumn } from '../core/logic/resolve-column';
+import type { TreePlace } from '../core/logic/row-tree';
 import { type SortColumn, type SortSpec, sortColumn } from '../core/logic/sort-rows';
 import type { TextOrder } from '../core/logic/text-order';
 import { valueKeyOf } from '../core/logic/value-key';
@@ -32,16 +33,8 @@ export interface RowGroupsInputs<T> {
   readonly textOrder: Signal<TextOrder>;
   readonly intl: WjGridIntl;
   readonly rowKey: (row: T) => unknown;
-  /** A server gives the rows: it would have to make the groups (#285, D13). */
-  readonly isRemote: Signal<boolean>;
-}
-
-/** Where a row is in its group, from 1, and how deep that is. */
-export interface RowPlace {
-  readonly level: number;
-  readonly position: number;
-  /** How many rows or groups its group has. */
-  readonly count: number;
+  /** Not with the rows of a server (#285, D13), nor in a tree (#286, D4). */
+  readonly canGroup: Signal<boolean>;
 }
 
 /** The groups of the rows, which are open, and their totals (#285). */
@@ -58,7 +51,7 @@ export class RowGroups<T> {
 
   /** The columns that take effect, the outermost first. */
   readonly columns = computed<readonly WjGridResolvedColumn<T>[]>(() => {
-    if (this.inputs.groupBy().length === 0 || this.inputs.isRemote()) {
+    if (this.inputs.groupBy().length === 0 || !this.inputs.canGroup()) {
       return [];
     }
     return [...new Set(this.inputs.groupBy())]
@@ -177,7 +170,7 @@ export class RowGroups<T> {
   }
 
   /** Where the row at `index` of {@link items} is among the groups; `null` without groups. */
-  placeAt(index: number): RowPlace | null {
+  placeAt(index: number): TreePlace | null {
     if (!this.isGrouped() || index >= this.items().length) {
       return null;
     }

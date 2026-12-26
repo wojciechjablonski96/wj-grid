@@ -26,6 +26,8 @@ export interface CellClipboardPort<T> {
   };
   /** The rows of the page, in display order. */
   readonly items: Signal<readonly DataItem<T>[]>;
+  /** Not for a row of a tree that is there only for the ones under it (#286, D3). */
+  mayWrite(row: T): boolean;
   readonly keys: Signal<readonly unknown[]>;
   /** What a cell of a group row or footer shows (#285). */
   groupText(item: GroupItem<T>, column: WjGridResolvedColumn<T>): string;

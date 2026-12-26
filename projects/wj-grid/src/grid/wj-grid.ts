@@ -94,6 +94,8 @@ import { CellFlash, type FlashRow } from './cell-flash';
 import type { PinnedRowEntry } from './pinned-row-entry';
 import { RowGrouping } from '../features/row-grouping/row-grouping';
 import { StuckGroups } from '../features/row-grouping/stuck-groups';
+import { TreeToggle } from '../features/tree/tree-toggle';
+import type { TreeRow } from '../core/logic/row-tree';
 import { WjGridRowGroupLabel } from '../features/row-grouping/wj-grid-row-group-label';
 import type { WjGridRowGroupLabelContext } from '../core/model/wj-grid-row-group-label-context';
 import { GroupFooter } from '../core/logic/group-footer';
@@ -217,6 +219,7 @@ let nextGridId = 0;
     './wj-grid-header-controls.scss',
     './wj-grid-selection.scss',
     './wj-grid-row-groups.scss',
+    './wj-grid-tree.scss',
     './wj-grid-cell-range.scss',
     './wj-grid-cell-error.scss',
     './wj-grid-cell-changed.scss',
@@ -258,6 +261,7 @@ let nextGridId = 0;
     '[style.--wj-grid-top-block-internal.rem]': 'growWithRows() ? 0 : topBlockHeight()',
     '[style.--wj-grid-bottom-block-internal.rem]': 'growWithRows() ? 0 : bottomBlockHeight()',
     // ... and beside the stuck columns, never under them.
+    '[style.--wj-grid-label-width-internal.rem]': 'labelWidth()',
     '[style.scroll-padding-inline-start.rem]': 'stuckSides().start',
     '[style.scroll-padding-inline-end.rem]': 'stuckSides().end',
     '(scroll)': 'onScroll()',
@@ -538,6 +542,22 @@ export class WjGrid<T = unknown> implements OnInit {
    * `selectedKeys` never holds a group, only the keys of its rows.
    */
   readonly rowGroupSelection = input(true, { transform: booleanAttribute });
+
+  /**
+   * The `rowId` of the parent of a row, `null` or `undefined` at the top: the rows are then a tree
+   * whose rows open and close (#286). It needs `rowId`. Rows are sorted among those with the same
+   * parent; one that passes a filter shows with those above it. Not with `remote` or `groupBy`.
+   */
+  readonly parentId = input<(row: T) => string | number | null | undefined>();
+
+  /**
+   * The rows of a tree the user opened (`true`) or closed, by `rowId`; two-way. The others are as
+   * `rowsOpen` says. Not in `getState()`, as it is about the data: save it with them.
+   */
+  readonly openRows = model<Readonly<Record<string, boolean>>>({});
+
+  /** Whether the rows of a tree are open until the user closes them. */
+  readonly rowsOpen = input(false, { transform: booleanAttribute });
 
   /**
    * What the header's checkbox, Ctrl+A and `selectAll()` take: the rows that pass the filters, or
@@ -848,6 +868,9 @@ export class WjGrid<T = unknown> implements OnInit {
       openRowGroups: this.openRowGroups,
       rowGroupsOpen: this.rowGroupsOpen,
       rowGroupFooters: this.rowGroupFooters,
+      parentId: computed(() => (this.rowId() ? this.parentId() : undefined)),
+      openRows: this.openRows,
+      rowsOpen: this.rowsOpen,
       sortableIds: this.columnModel.sortableIds,
       intl: this.intl,
       range: this.pager.range,
@@ -1014,6 +1037,8 @@ export class WjGrid<T = unknown> implements OnInit {
     },
     openAllRowGroups: () => this.setAllRowGroupsOpen(true),
     closeAllRowGroups: () => this.setAllRowGroupsOpen(false),
+    openAllRows: () => this.setAllRowsOpen(true),
+    closeAllRows: () => this.setAllRowsOpen(false),
     undo: () => {
       if (this.canStep()) {
         this.history.undo();
@@ -1107,6 +1132,7 @@ export class WjGrid<T = unknown> implements OnInit {
     pager: this.pager,
     rowModel: this.rowModel,
     groupBy: this.groupBy,
+    parentId: this.parentId,
     rowFilter: this.rowFilter,
     rowKey: (row) => this.rowKey(row as T),
     growWithRows: this.growWithRows,
@@ -1172,7 +1198,8 @@ export class WjGrid<T = unknown> implements OnInit {
       return all === null ? this.rowModel.viewKeys() : [...all];
     }),
     selectsGroups: this.rowGroupSelection,
-    isFooter: (key) => this.rowModel.rowGroups.isFooter(key),
+    selectsNothing: (key) =>
+      this.rowModel.rowGroups.isFooter(key) || this.rowModel.treeRows.isContext(key),
     groupOf: (key) => {
       const group = this.rowModel.rowGroups.groupWith(key);
       return (
@@ -1213,11 +1240,17 @@ export class WjGrid<T = unknown> implements OnInit {
     distinctValues: (columnId) => this.rowModel.distinctValues(columnId),
   });
   /** What `wj-grid-sort-control` reads and calls: cards have no header to sort from (#606). */
-  /** The shown column with the labels of the group rows; -1 without any (#285, D5). */
+  /** The shown column with the labels of group rows, or the toggles of a tree; -1 without any. */
   protected readonly labelColumn = computed(() =>
-    this.rowModel.rowGroups.isGrouped()
+    this.rowModel.hasLevels()
       ? this.columnModel.resolved().findIndex((column) => !column.source.rowSelector)
       : -1,
+  );
+  /** The width of that column, or of a card, in rem: the indent takes half of it at most. */
+  protected readonly labelWidth = computed(() =>
+    this.layout() === 'cards'
+      ? this.columnModel.contentWidthRem()
+      : (this.columnModel.solvedWidths()[this.labelColumn()] ?? 0),
   );
   /** Rows in groups (#285). */
   protected readonly rowGrouping = new RowGrouping<T>(
@@ -1233,10 +1266,27 @@ export class WjGrid<T = unknown> implements OnInit {
       counts: this.rowModel.counts,
       items: this.rowModel.items,
       keys: this.rowModel.keys,
-      isRemote: computed(() => this.remotePort() !== null),
+      canGroup: this.rowModel.canGroup,
       isRtl: () => this.isRtl(),
       written: () => this.gridState.written(),
       viewChanged: () => this.pager.viewChanged(),
+    },
+  );
+  /** Rows in a tree (#286). */
+  protected readonly treeToggle = new TreeToggle<T>(
+    { openRows: this.openRows, closedInFilter: this.rowModel.treeRows.closedInFilter },
+    {
+      intl: this.intl,
+      announcer: this.announcer,
+      focus: this.focus,
+      gestures: this.gestures,
+      layout: this.layout,
+      rows: this.rowModel.treeRows,
+      labelColumn: this.labelColumn,
+      counts: this.rowModel.counts,
+      keys: this.rowModel.keys,
+      nameOf: (row) => this.treeName(row),
+      isRtl: () => this.isRtl(),
     },
   );
   private readonly sortControl = new GridSortControl<T>({
@@ -1246,7 +1296,7 @@ export class WjGrid<T = unknown> implements OnInit {
     sortKeys: this.rowModel.sortKeys,
     sorting: this.sorting,
     groupColumns: computed(() =>
-      this.remotePort() === null ? this.gridColumns().filter((column) => column.groupable) : [],
+      this.rowModel.canGroup() ? this.gridColumns().filter((column) => column.groupable) : [],
     ),
     groupedBy: computed(() => this.rowModel.rowGroups.columns().map((column) => column.id)),
     grouping: this.rowGrouping,
@@ -1450,6 +1500,7 @@ export class WjGrid<T = unknown> implements OnInit {
     dragScrolls: computed(() => this.touchPointer() || this.penPointer()),
     counts: this.rowModel.counts,
     items: this.rowModel.items,
+    mayWrite: (row) => !this.isContextRow(row),
     emit: (change) => this.changeCells(change),
   });
   /** Delete empties the marked cells (#281). */
@@ -1460,6 +1511,7 @@ export class WjGrid<T = unknown> implements OnInit {
     selection: this.marking,
     isOn: this.marksCells,
     items: this.rowModel.items,
+    mayWrite: (row) => !this.isContextRow(row),
     emit: (change) => this.changeCells(change),
   });
   /** Takes back what the user changed in cells (#281). */
@@ -1523,6 +1575,7 @@ export class WjGrid<T = unknown> implements OnInit {
     columnModel: this.columnModel,
     selection: this.marking,
     items: this.rowModel.items,
+    mayWrite: (row) => !this.isContextRow(row),
     keys: this.rowModel.keys,
     groupText: (group, column) => this.groupText(group, column),
     isOn: this.marksCells,
@@ -1625,6 +1678,7 @@ export class WjGrid<T = unknown> implements OnInit {
     editing: this.editing,
     resizing: this.resizing,
     rowGrouping: this.rowGrouping,
+    treeToggle: this.treeToggle,
     collapsing: this.collapsing,
     sorting: this.sorting,
     history: this.history,
@@ -1920,6 +1974,12 @@ export class WjGrid<T = unknown> implements OnInit {
         filters: this.filters,
         columns: this.columns,
         flashChanges: this.flashChanges,
+        parentId: this.parentId,
+        isTree: this.rowModel.treeRows.isOn,
+        groupBy: this.groupBy,
+        circularRows: computed(() =>
+          this.rowModel.treeRows.isOn() ? this.rowModel.treeRows.links().circular : [],
+        ),
         rowSelection: this.rowSelection,
         selectOnClick: this.selectOnClick,
         cellSelection: this.cellSelection,
@@ -2032,6 +2092,32 @@ export class WjGrid<T = unknown> implements OnInit {
     if (!this.destroyed) {
       this.rowGrouping.setAllOpen(isOpen);
     }
+  }
+
+  private setAllRowsOpen(isOpen: boolean): void {
+    if (!this.destroyed) {
+      this.treeToggle.setAllOpen(isOpen);
+    }
+  }
+
+  /** The place of a row in the tree; `null` without a tree (#286). */
+  protected treeNodeOf(row: T): TreeRow<T> | null {
+    const { treeRows } = this.rowModel;
+    return treeRows.isOn() ? treeRows.nodeWith(this.rowKey(row)) : null;
+  }
+
+  /** Whether a row shows only for the ones under it, as the filters leave it out (#286, D3). */
+  protected isContextRow(item: DataItem<T>): boolean {
+    const { treeRows } = this.rowModel;
+    return treeRows.isOn() && isAppRow(item) && treeRows.isContext(this.rowKey(item));
+  }
+
+  /** What names a row for its toggle: its header cell, else what is beside the toggle. */
+  private treeName(row: T): string {
+    const [first] = this.columnModel.cardColumns();
+    const column =
+      this.layout() === 'cards' ? first : this.columnModel.resolved()[this.labelColumn()];
+    return this.columnModel.rowName()(row) || (column?.text(row) ?? '');
   }
 
   /** The key of a displayed row, a group's too (#285). */
@@ -2238,6 +2324,7 @@ export class WjGrid<T = unknown> implements OnInit {
       return;
     }
     const cell = this.ownCell(event.target);
+    this.treeToggle.onMouseDown(event, cell);
     this.marking.onMouseDown(event, cell);
     this.selection.onMouseDown(event, cell);
   }
@@ -2258,7 +2345,7 @@ export class WjGrid<T = unknown> implements OnInit {
       this.moving.onMoveClick(event, cell, pressed);
       return;
     }
-    if (this.rowGrouping.onClick(event, cell, pressed)) {
+    if (this.treeToggle.onClick(event, cell) || this.rowGrouping.onClick(event, cell, pressed)) {
       return;
     }
     this.selection.onClick(event, cell, pressed);

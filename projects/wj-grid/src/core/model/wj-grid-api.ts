@@ -47,6 +47,11 @@ export interface WjGridApi<T> {
   /** Closes every group of rows there is; see `openAllRowGroups()`. */
   closeAllRowGroups(): void;
 
+  /** Opens every row of a tree that has others under it (#286); while the user filters, only until the filters change. */
+  openAllRows(): void;
+  /** Closes them; see `openAllRows()`. */
+  closeAllRows(): void;
+
   /**
    * Takes back the last change the user made in cells, as Ctrl+Z does, or does it again, as Ctrl+Y:
    * for cards, which have no keys for it, or for the app's own buttons. The grid asks for the

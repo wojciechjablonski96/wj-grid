@@ -199,7 +199,7 @@ export class CellTooltip<T> implements TooltipCommands {
     if (problem !== undefined && isWhole) {
       return [problem];
     }
-    const text = cell.textContent?.trim() ?? '';
+    const text = shownTextOf(cell);
     return problem === undefined ? [text] : [text, problem];
   }
 
@@ -285,4 +285,11 @@ export class CellTooltip<T> implements TooltipCommands {
       rect.left < box.right
     );
   }
+}
+
+/** The text of a cell, without what is said to screen readers alone. */
+function shownTextOf(cell: HTMLElement): string {
+  const copy = cell.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('.visually-hidden').forEach((hidden) => hidden.remove());
+  return copy.textContent?.trim() ?? '';
 }

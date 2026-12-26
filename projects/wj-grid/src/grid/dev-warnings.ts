@@ -64,6 +64,11 @@ export interface DevWarningInputs<T> {
   /** `ColumnModel.alwaysShown`. */
   readonly alwaysShown: Signal<string | undefined>;
   readonly flashChanges: Signal<boolean>;
+  /** The `parentId` input, the `groupBy` model and the rows below themselves (#286). */
+  readonly parentId: Signal<unknown>;
+  readonly isTree: Signal<boolean>;
+  readonly groupBy: Signal<readonly string[]>;
+  readonly circularRows: Signal<readonly unknown[]>;
   /** The `rowId` input is given. */
   readonly hasRowId: Signal<boolean>;
   /** `GridView.groupRows`, and the grid's element, for the label templates as rendered. */
@@ -109,6 +114,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfTwoMeaningsOfClick(inputs, warnOnce);
   warnOfEditingWithoutRowId(inputs, warnOnce);
   warnOfFlashWithoutRowId(inputs, warnOnce);
+  warnOfBadTree(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -136,6 +142,7 @@ const REMOTE_PROBLEMS = {
   rowFilter:
     '"rowFilter" does nothing with "remote", as a server cannot run it; send it as params.',
   groupBy: '"groupBy" does nothing with "remote", as the grid has only some of the rows.',
+  parentId: '"parentId" does nothing with "remote", as the grid has only some of the rows.',
   growWithRows:
     'with "remote" and "growWithRows" the grid shows the first rows only; add a wj-grid-paginator.',
   noHeight:
@@ -298,6 +305,27 @@ function warnOfFlashWithoutRowId<T>(inputs: DevWarningInputs<T>, warnOnce: WarnO
       warnOnce(
         'flashChanges',
         'wj-grid: "flashChanges" needs "rowId" to tell a changed row from a new one.',
+      );
+    }
+  });
+}
+
+/** Rows that cannot be a tree as asked (#286, D1, D2, D4). */
+function warnOfBadTree<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    if (!inputs.parentId()) {
+      return;
+    }
+    if (!inputs.hasRowId()) {
+      warnOnce('parentId', 'wj-grid: "parentId" needs "rowId"; the rows are shown as a list.');
+    }
+    if (inputs.isTree() && inputs.groupBy().length > 0) {
+      warnOnce('tree-groupBy', 'wj-grid: "groupBy" does nothing with "parentId".');
+    }
+    for (const key of inputs.circularRows()) {
+      warnOnce(
+        `tree-circle:${String(key)}`,
+        `wj-grid: the row "${String(key)}" is below itself by "parentId"; it is shown at the top.`,
       );
     }
   });

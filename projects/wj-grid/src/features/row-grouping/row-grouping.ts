@@ -4,6 +4,7 @@ import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contri
 import type { RowGroupingPort } from '../../core/contracts/row-grouping-port';
 import { GroupFooter } from '../../core/logic/group-footer';
 import { type GroupItem, GroupRow, isAppRow } from '../../core/logic/group-rows';
+import { arrowDirection } from '../../core/logic/arrow-direction';
 import { isInWidget } from '../../core/logic/grid-widgets';
 import { hasAnyModifier } from '../../core/logic/key-modifiers';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
@@ -48,7 +49,7 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
   }
 
   private onFooterKey(event: KeyboardEvent, { group }: GroupFooter<T>): KeyOutcome {
-    if (!this.isOnLabel() || this.directionOf(event) !== 'out') {
+    if (!this.isOnLabel() || arrowDirection(event, this.port.isRtl()) !== 'out') {
       return 'pass';
     }
     event.preventDefault();
@@ -64,7 +65,8 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
       }
       return 'stop';
     }
-    const isTaken = this.isOnLabel() && this.moveIn(group, this.directionOf(event));
+    const isTaken =
+      this.isOnLabel() && this.moveIn(group, arrowDirection(event, this.port.isRtl()));
     if (!isTaken) {
       return 'pass';
     }
@@ -142,13 +144,6 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
     }
   }
 
-  private directionOf(event: KeyboardEvent): 'in' | 'out' | null {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
-      return null;
-    }
-    return (event.key === 'ArrowRight') === this.port.isRtl() ? 'out' : 'in';
-  }
-
   /** The active cell has the label: a card always does. */
   private isOnLabel(): boolean {
     const active = this.port.focus.active();
@@ -207,7 +202,7 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
   /** While the rows are grouped every column can end it: the one they are grouped by may hide. */
   offersItems(column: WjGridColumn<T>): boolean {
     const isOffered = column.groupable === true || this.port.groups.isGrouped();
-    return isOffered && !column.rowSelector && !this.port.isRemote();
+    return isOffered && !column.rowSelector && this.port.canGroup();
   }
 
   menuItems({ source }: WjGridResolvedColumn<T>): readonly MenuItem[] {
