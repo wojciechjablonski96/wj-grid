@@ -226,7 +226,8 @@ Everything about the shape of the columns.
   retry and error states; without a paginator, more rows as the user scrolls. The grid shows the
   sort without reordering the rows, limits the number of keys a server accepts, and an empty sort
   means the server's own order.
-- Live updates: value changes flash in the cell (respecting reduced motion).
+- Live updates (#284, design in `docs/designs/wj-grid-284-live-updates.md`): values changed by others
+  flash in the cell or card, on request; no fade with reduced motion; nothing is announced.
 
 ### Phase 8: row structures
 

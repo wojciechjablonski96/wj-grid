@@ -36,6 +36,8 @@ export interface WjGridResolvedColumn<T> {
   readonly source: WjGridColumn<T>;
   value(row: T): unknown;
   text(row: T): string;
+  /** The text the row would have with this value. */
+  textOf(value: unknown, row: T): string;
 }
 
 /** Applies the defaults of a column; `locale` and `texts` give its default format. */
@@ -52,6 +54,8 @@ export function resolveColumn<T>(
     return column.field ? row[column.field] : undefined;
   };
   const defaultText = defaultFormat(type, locale, texts);
+  const textOf = (cellValue: unknown, row: T): string =>
+    column.format ? column.format(cellValue, row) : defaultText(cellValue);
   const fixed = column.width !== undefined;
   return {
     id: column.id,
@@ -67,10 +71,8 @@ export function resolveColumn<T>(
     rowHeader: column.rowHeader ?? false,
     source: column,
     value,
-    text: (row) => {
-      const v = value(row);
-      return column.format ? column.format(v, row) : defaultText(v);
-    },
+    text: (row) => textOf(value(row), row),
+    textOf,
   };
 }
 

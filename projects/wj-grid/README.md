@@ -128,6 +128,24 @@ this.shifts.update((rows) =>
 - When few rows change, only those are sorted again. Keep the other rows the same objects: with every row a new one, all are sorted.
 - A row that goes keeps its key in `selectedKeys`: take it out where you delete the row.
 
+### Values that change
+
+`flashChanges` shows which values changed while the user looks: the cell, or the value in a card, gets a tint that fades within
+a second. In a card of your own the whole card does.
+
+```html
+<wj-grid flashChanges [rowId]="rowId" [rows]="shifts()" [columns]="columns" />
+```
+
+- It compares the row objects drawn for the same `rowId`, which it needs. A row changed in place is not seen, nor what a cell reads outside its
+  text and its value.
+- With a `cell` template the value counts too; one that is a new object or array each time counts as changed, unless the column has a `valueKey`.
+- What the user changed does not flash, once you write the value of `cellsChange`; rows that come or move, a sort, a filter or another page do not either.
+- When the same rows show another period, put the period in `rowId`, that of pinned rows included; with `remote` the grid knows by itself.
+- With reduced motion the tint does not fade; with forced colours it is a dotted line. A cell never flashes more than twice a second.
+- Nothing is announced, as a stream of changes would cover the rest: announce what matters to your users yourself.
+- The look: `--wj-grid-cell-flash-background`. Keep it pale, with a good contrast with the text; do not style `::before` of the cells.
+
 ### Rows of a server
 
 When a server sorts, filters and pages the rows, say how to read one page. The grid asks for the page it shows:

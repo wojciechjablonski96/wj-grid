@@ -25,7 +25,8 @@ position in the data rows, #605), each with its unit spec; `LayoutSwitch`
 by `wj-grid-cards-switch.spec.ts`); `RowAnchoring` (`row-anchoring.ts`: keeps the rows in view in
 place when the app changes its rows, #282, covered by `row-changes.spec.ts`); `RemoteLink`
 (`remote-link.ts`: asks a server for the view the grid shows, and does what waits for the answer, #283, covered
-by `remote-rows.spec.ts`); `BlockHeight`
+by `remote-rows.spec.ts` and `remote-list.spec.ts`); `CellFlash` (`cell-flash.ts`: shows which values changed, #284; what
+differs is told by `core/logic/changed-cells.ts`); `BlockHeight`
 (`block-height.ts`: the `wjBlockHeight` directive, the height of a pinned rowgroup, #270) and
 `PinnedRowEntry` (`pinned-row-entry.ts`: a pinned row as the template renders it, #270); `shownHeight`
 (`shown-height.ts`: the part of a grid that grows with its rows the page shows, for its page

@@ -1,0 +1,37 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// A value that changed (#284): a layer behind the text, which `CellFlash` fades. It covers the
+// tints of the row, and a pinned cell stays opaque under it.
+@layer wj-grid {
+  [data-wj-grid-flash] {
+    isolation: isolate;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: tokens.$cell-flash-background;
+      pointer-events: none;
+    }
+  }
+
+  [data-wj-grid-flash]:not(.stuck) {
+    position: relative;
+  }
+
+  // A value in a card: a little larger than its text.
+  [data-wj-grid-value][data-wj-grid-flash]::before {
+    inset: -0.125rem -0.25rem;
+  }
+
+  // Backgrounds are the system's: a line, and not the one of the focus ring. A cell with an error
+  // keeps its own.
+  @include a11y.forced-colors {
+    [data-wj-grid-flash]:not(.invalid)::before {
+      border: 2px dotted CanvasText;
+      background: none;
+    }
+  }
+}

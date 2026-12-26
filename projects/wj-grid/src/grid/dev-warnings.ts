@@ -61,6 +61,7 @@ export interface DevWarningInputs<T> {
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
   /** `ColumnModel.alwaysShown`. */
   readonly alwaysShown: Signal<string | undefined>;
+  readonly flashChanges: Signal<boolean>;
   /** The `rowId` input is given. */
   readonly hasRowId: Signal<boolean>;
   /** `GridView.groupRows`, and the grid's element, for the label templates as rendered. */
@@ -105,6 +106,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfUselessSelector(inputs, warnOnce);
   warnOfTwoMeaningsOfClick(inputs, warnOnce);
   warnOfEditingWithoutRowId(inputs, warnOnce);
+  warnOfFlashWithoutRowId(inputs, warnOnce);
   warnAfterFirstRender(inputs);
 }
 
@@ -281,6 +283,18 @@ function warnOfEditingWithoutRowId<T>(inputs: DevWarningInputs<T>, warnOnce: War
         `wj-grid: column "${column.id}" is "editable" but the grid has no "rowId"; focus and an ` +
           'open field are lost, errors are not announced and undo finds no cell when the app replaces ' +
           'the row objects.',
+      );
+    }
+  });
+}
+
+/** A changed row that is a new object is another row without `rowId` (#284, D1). */
+function warnOfFlashWithoutRowId<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    if (inputs.flashChanges() && !inputs.hasRowId()) {
+      warnOnce(
+        'flashChanges',
+        'wj-grid: "flashChanges" needs "rowId" to tell a changed row from a new one.',
       );
     }
   });

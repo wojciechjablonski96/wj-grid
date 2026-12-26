@@ -90,6 +90,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly filtering: GridFiltering<T>;
   readonly filterRow: InputSignalWithTransform<boolean, unknown>;
   readonly filters: ModelSignal<Readonly<Record<string, WjGridColumnFilter>>>;
+  readonly flashChanges: InputSignalWithTransform<boolean, unknown>;
   // (undocumented)
   protected readonly focus: GridFocus<T>;
   protected readonly gridId: string;
@@ -327,6 +328,11 @@ export class WjGrid<T = unknown> implements OnInit {
       };
       cellChanged: {
         alias: 'cellChanged';
+        required: false;
+        isSignal: true;
+      };
+      flashChanges: {
+        alias: 'flashChanges';
         required: false;
         isSignal: true;
       };

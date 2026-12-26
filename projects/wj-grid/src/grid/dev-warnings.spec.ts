@@ -55,6 +55,7 @@ function inputsWith(
     sectionKeys: signal<RowKeys>({ top: [], data: [0], bottom: [] }),
     resolved: signal([resolveColumn(NAME, 'en-US', WJ_GRID_EN.texts)]),
     alwaysShown: signal('name'),
+    flashChanges: signal(false),
     hasRowId: signal(true),
     groupRows: signal([]),
     host: document.createElement('div'),
@@ -365,5 +366,22 @@ describe('warnInDevMode cardBelow (#328, D1)', () => {
 
   it.each([undefined, 40])('accepts %s', (value) => {
     expect(warningsFor(value)).toEqual([]);
+  });
+});
+
+describe('warnInDevMode flashChanges (#284, D1)', () => {
+  it('warns that it needs `rowId`', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const inputs = {
+      ...inputsWith(signal({})),
+      flashChanges: signal(true),
+      hasRowId: signal(false),
+    };
+    TestBed.runInInjectionContext(() => warnInDevMode(inputs));
+    TestBed.tick();
+    expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
+      expect.stringContaining('"flashChanges" needs "rowId"'),
+    ]);
+    vi.restoreAllMocks();
   });
 });

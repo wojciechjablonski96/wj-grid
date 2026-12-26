@@ -90,6 +90,8 @@ import { shownHeight } from './shown-height';
 import { LayoutSwitch } from './layout-switch';
 import { RowAnchoring } from './row-anchoring';
 import { GridFocus } from '../features/focus/grid-focus';
+import { CellFlash, type FlashRow } from './cell-flash';
+import type { PinnedRowEntry } from './pinned-row-entry';
 import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
 import { KeyRouter } from './key-router';
@@ -211,6 +213,7 @@ let nextGridId = 0;
     './wj-grid-cell-range.scss',
     './wj-grid-cell-error.scss',
     './wj-grid-cell-changed.scss',
+    './wj-grid-cell-flash.scss',
     './wj-grid-sort.scss',
     './wj-grid-groups.scss',
     './wj-grid-pinned-rows.scss',
@@ -490,6 +493,14 @@ export class WjGrid<T = unknown> implements OnInit {
    * gets a mark at its corner, and a card the word. Asked for each drawn cell, so keep it quick.
    */
   readonly cellChanged = input<(row: T, columnId: string) => boolean>();
+
+  /**
+   * Shows which values change under the user's eyes: such a cell gets a tint that fades within a
+   * second (#284). It compares the row objects drawn for the same `rowId`, which it needs; a row
+   * changed in place is not seen. What the user changed does not flash, nor do rows that come, a
+   * sort or another page. Nothing is announced: say what matters yourself.
+   */
+  readonly flashChanges = input(false, { transform: booleanAttribute });
 
   /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
@@ -1353,7 +1364,32 @@ export class WjGrid<T = unknown> implements OnInit {
     staysOpen: () => this.editing.staysOpen(),
     rows: this.rowModel.source,
     rowKey: (row) => this.rowKey(row),
-    emit: (end) => this.rowEditEnd.emit(end),
+    emit: (end) => {
+      if (!end.isKept) {
+        this.cellFlash.noteTakenBack(end.row);
+      }
+      this.rowEditEnd.emit(end);
+    },
+  });
+  /** Shows which values changed (#284). */
+  private readonly cellFlash = new CellFlash<T>({
+    host: this.host,
+    isOn: this.flashChanges,
+    drawnRows: computed(() => this.flashRows()),
+    drawnColumns: computed(() => {
+      const columns = this.columnModel.resolved();
+      return this.layout() === 'cards'
+        ? this.columnModel.cardColumns()
+        : this.columnWindow
+            .columns()
+            .flatMap((item) => (item.kind === 'cell' ? [columns[item.position]] : []));
+    }),
+    question: computed(() => this.remotePort()?.answered()),
+    rows: this.rowModel.source,
+    columns: this.columnModel.allResolved,
+    rowKey: (row) => this.rowKey(row),
+    isEditing: (key, columnId) => this.editing.isEditing(key, columnId),
+    elementOf: ({ logicalRow }, columnId) => this.valueElement(logicalRow, columnId),
   });
   /** Copies the marked cells, and pastes on them (#277). */
   private readonly clipboard = new CellClipboard<T>({
@@ -1741,6 +1777,12 @@ export class WjGrid<T = unknown> implements OnInit {
       untracked(() => this.focus.refreshTooltip());
     });
 
+    // Values that changed, once the render shows them (#284).
+    afterRenderEffect({
+      earlyRead: () => this.cellFlash.changedElements(),
+      write: (elements) => this.cellFlash.flash(elements()),
+    });
+
     // After focus went where it belongs, and the rows have what the app wrote (#281).
     afterRenderEffect(() => {
       this.changedRows.track();
@@ -1753,6 +1795,7 @@ export class WjGrid<T = unknown> implements OnInit {
         filterRow: this.filterRow,
         filters: this.filters,
         columns: this.columns,
+        flashChanges: this.flashChanges,
         rowSelection: this.rowSelection,
         selectOnClick: this.selectOnClick,
         cellSelection: this.cellSelection,
@@ -1975,6 +2018,7 @@ export class WjGrid<T = unknown> implements OnInit {
   private changeCells(change: WjGridCellsChange<T>): void {
     this.cellErrors.watch(change.changes);
     this.history.note(change);
+    this.cellFlash.note(change.changes);
     this.changedRows.note(change.changes);
     this.cellsChange.emit(change);
   }
@@ -2091,6 +2135,37 @@ export class WjGrid<T = unknown> implements OnInit {
   private cellAt(row: number, column: number): HTMLElement | null {
     const shownColumn = this.layout() === 'cards' && row > 0 ? 0 : column;
     return this.ownElement(`[data-wj-grid-cell][data-row="${row}"][data-col="${shownColumn}"]`);
+  }
+
+  /** What shows a value: its cell, its place in the default card, or the whole card of the app. */
+  private valueElement(logicalRow: number, columnId: string): HTMLElement | null {
+    const position = this.columnModel.resolved().findIndex(({ id }) => id === columnId);
+    const cell = this.cellAt(logicalRow, position);
+    if (this.layout() === 'table' || this.cardTemplate()) {
+      return cell;
+    }
+    return cell?.querySelector(`[data-wj-grid-value="${CSS.escape(columnId)}"]`) ?? null;
+  }
+
+  private flashRows(): readonly FlashRow<T>[] {
+    const pinned = (section: 'top' | 'bottom', rows: readonly PinnedRowEntry<T>[]): FlashRow<T>[] =>
+      rows.map(({ item, key, index, logicalRow }) => ({
+        section,
+        // Without `rowId` the key is the row itself, so its place tells it.
+        key: this.rowId() ? key : index,
+        row: item,
+        logicalRow,
+      }));
+    return [
+      ...pinned('top', this.rowModel.topRows()),
+      ...this.rendered().map(({ row, logicalRow }) => ({
+        section: 'data' as const,
+        key: this.rowKey(row),
+        row,
+        logicalRow,
+      })),
+      ...pinned('bottom', this.rowModel.bottomRows()),
+    ];
   }
 
   /** The viewport y the data rows start at, as scrolled now. */

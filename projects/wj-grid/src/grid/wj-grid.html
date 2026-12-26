@@ -176,7 +176,7 @@
         />
       } @else {
         @if (defaultCard().title; as title) {
-          <div class="card-title">
+          <div class="card-title" [attr.data-wj-grid-value]="title.id">
             <ng-container *ngTemplateOutlet="cardValue; context: { $implicit: title, row: row }" />
           </div>
         }
@@ -185,7 +185,7 @@
             @for (column of defaultCard().facts; track column.id) {
               <div class="card-fact">
                 <dt>{{ column.header }}</dt>
-                <dd>
+                <dd [attr.data-wj-grid-value]="column.id">
                   <ng-container
                     *ngTemplateOutlet="cardValue; context: { $implicit: column, row: row }"
                   />
@@ -456,7 +456,7 @@
     }
     @if (state() === 'rows' && rowModel.topRows().length > 0) {
       <div class="pinned-rows top" role="rowgroup" (wjBlockHeight)="topRowsPx.set($event)">
-        @for (entry of rowModel.topRows(); track entry.key) {
+        @for (entry of rowModel.topRows(); track rowId() ? entry.key : entry.index) {
           <div
             class="row pinned-row"
             role="row"
@@ -512,7 +512,7 @@
       </div>
       @if (rowModel.bottomRows().length > 0) {
         <div class="pinned-rows bottom" role="rowgroup" (wjBlockHeight)="bottomRowsPx.set($event)">
-          @for (entry of rowModel.bottomRows(); track entry.key) {
+          @for (entry of rowModel.bottomRows(); track rowId() ? entry.key : entry.index) {
             <div
               class="row pinned-row"
               role="row"
