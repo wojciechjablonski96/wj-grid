@@ -32,7 +32,7 @@ This design adds:
 - **A driver**, `scripts/bench-grid.mjs`: a Node script that serves the built app, drives it in
   headless Chromium through the `playwright` library, compares the numbers with the budgets and
   writes a JSON report and a Markdown summary.
-- **A `bench` CI job** on a GitHub-hosted runner, run when the grid or the bench changes. Once
+- **A `bench` CI job** on the CI runner, run when the grid or the bench changes. Once
   the budgets are calibrated it fails on a missed budget; it always uploads the report.
 
 The automatic run covers what a headless browser measures reliably: script and rendering time
@@ -54,9 +54,7 @@ baseline stays manual, on the same bench app, with the #258 protocol.
 - **Bench app:** the Angular application `wj-grid-bench`. It is never deployed.
 - **Driver:** the Node script `scripts/bench-grid.mjs`. It serves `dist/wj-grid-bench/browser`,
   drives the bench app and builds nothing.
-- **CI runner:** the machine a CI job runs on. The `runner` job of `ci.yml` picks one for most
-  jobs: the self-hosted `podman` machines when one is online and the `RUNNERS_TOKEN` secret is
-  set, `ubuntu-latest` otherwise.
+- **CI runner:** the machine a CI job runs on: the self-hosted `podman` runner.
 - **Bench run:** one call of the driver.
 - **Group:** one page load, one data set, and the measurements taken on it (D4). The driver opens
   a fresh page for each group.
@@ -333,12 +331,13 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   available, the Node version, the commit and the CI runner name. When the CPU model is not in
   `calibration.cpuModels` and that list is not empty, the driver prints a warning (a
   `::warning::` annotation in CI): the budgets were calibrated on other hardware.
-- **D8. The CI job is separate, gated by a filter, and on a pinned GitHub-hosted image.** A
-  `bench` job in `.github/workflows/ci.yml`, after `changes`, with `runs-on: ubuntu-24.04`, not
-  the runner the `runner` job picks. The self-hosted machines run other jobs of the same workflow
-  (`ng test`, builds, Sonar) next to the bench, which would be noise, and their hardware is not
-  the one the budgets are calibrated on. A GitHub-hosted machine is one job per fresh VM of a
-  fixed class; the pinned image keeps an `ubuntu-latest` move from changing the numbers. A new
+- **D8. The CI job is separate, gated by a filter, and on the self-hosted runner.** A `bench` job
+  in `.github/workflows/ci.yml`, after `changes`, with `runs-on: [self-hosted, podman]`. Until
+  #655 it ran on a pinned GitHub-hosted image, one fresh VM per job; every CI job now runs
+  on the local runner, which takes one job at a time, so no job of the workflow runs next to the
+  bench. Other work on that PC is still noise. The budgets were calibrated on GitHub-hosted CPUs:
+  until they are calibrated again on the local runner the driver prints its warning on every run,
+  and a faster PC makes the gate looser than D6 intends. A new
   filter output `grid` is true when one of these changes: `client/projects/wj-grid/**`,
   `client/projects/wj-grid-bench/**`, `client/scripts/bench-grid.mjs`, `client/package.json`,
   `client/package-lock.json`, `client/angular.json`, `client/tsconfig.json`,
@@ -348,7 +347,7 @@ baseline stays manual, on the same bench app, with the #258 protocol.
 
   **One required check.** A job skipped by its `if` counts as passed for a required check, but a
   job that never ran because a job it needs failed is skipped too. PR 2 therefore adds a `ci-ok`
-  job that needs `runner`, `changes`, `frontend`, `backend` and `bench`, runs `if: always()`, and
+  job that needs `changes`, `frontend`, `backend` and `bench`, runs `if: always()`, and
   fails when any of them failed or was cancelled, or when `changes` did not succeed. After PR 2
   the maintainer makes `ci-ok` the only required check of `develop` and `master`. The workflow's
   concurrency group becomes
@@ -656,7 +655,7 @@ and two new jobs:
 bench:
   needs: changes
   if: needs.changes.outputs.grid == 'true'
-  runs-on: ubuntu-24.04
+  runs-on: [self-hosted, podman]
   timeout-minutes: 20
   defaults:
     run:
@@ -685,9 +684,9 @@ bench:
         path: client/bench-results/
 
 ci-ok:
-  needs: [runner, changes, frontend, backend, bench]
+  needs: [changes, frontend, backend, bench]
   if: always()
-  runs-on: ubuntu-latest
+  runs-on: [self-hosted, podman]
   steps:
     - name: Fail if a needed job failed or was cancelled
       if: >-
@@ -705,7 +704,7 @@ which fails the job from PR 2 on: a broken bench is a broken build.
 **Calibration workflow** (`.github/workflows/grid-bench-calibrate.yml`): `workflow_dispatch`
 only, `permissions: contents: read`, one job with
 `strategy: { fail-fast: false, matrix: { job: [1, 2, 3, 4, 5, 6, 7, 8] } }`,
-`runs-on: ubuntu-24.04`, `timeout-minutes: 30`, the steps of `bench` with
+`runs-on: [self-hosted, podman]`, `timeout-minutes: 30`, the steps of `bench` with
 `npm run bench:grid -- --report-only`, uploading `wj-grid-bench-calibration-${{ matrix.job }}`.
 GitHub dispatches a workflow from the default branch, `develop`, or from the branch picked in the
 UI.
@@ -763,7 +762,7 @@ them.
 | :--------------------------------------------------- | :--------- | :--------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
 | CI runner noise makes the job flaky                  | Medium     | false failures               | Medians of 5, `gc()` before each sample, one retry in a fresh page (D5), budgets over the worst of 16 runs (D6)        |
 | GitHub moves the image to other hardware             | Low        | budgets suddenly loose/tight | Pinned image (D8); the report records CPU and vCPUs, and an unseen CPU model warns (D7); recalibrate                   |
-| GitHub-hosted minutes on a private repository        | Medium     | cost                         | The job runs only when the grid changes (D8), about 10 minutes; calibration is dispatched by hand                      |
+| The bench holds the one local runner                 | Medium     | longer queue                 | The job runs only when the grid changes (D8), about 3 minutes; calibration is dispatched by hand                       |
 | LoAF API or the `TaskDuration` metric changes        | Low        | no scroll numbers            | LoAF stable in Chromium since 123, unsupported is exit 2 (§ 3); Chromium is pinned by the lock file                    |
 | Loose budgets miss regressions                       | Medium     | slow drift merged            | `warn` above 85 %; a budget over its bar is flagged and fixed (PR 4); the manual protocol still runs on scroll changes |
 | A grid PR waits longer for checks                    | Medium     | slower merges                | A separate job on its own VM, in parallel with `frontend`                                                              |
