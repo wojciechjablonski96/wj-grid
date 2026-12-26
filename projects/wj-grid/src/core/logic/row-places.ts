@@ -17,6 +17,8 @@ export interface RowsToPlace {
 export interface RowPlaces {
   readonly places: readonly RowPlace[];
   readonly start: number;
+  /** Where the moved rows are on the page, top to bottom. */
+  readonly movedRows: readonly number[];
 }
 
 /**
@@ -34,20 +36,21 @@ export function rowPlaces({ keys, moved, held }: RowsToPlace): RowPlaces | null 
   const upwards = staying.slice(0, start).map((key) => placeAt(key, 'before'));
   const own = start === 0 ? placeAt(staying[0], 'before') : placeAt(staying[start - 1], 'after');
   const downwards = staying.slice(start).map((key) => placeAt(key, 'after'));
-  return { places: [...upwards, own, ...downwards], start };
+  const movedRows = keys.flatMap((key, row) => (moved.has(key) ? [row] : []));
+  return { places: [...upwards, own, ...downwards], start, movedRows };
 }
 
 /**
  * The index of the place on the upper or the lower side of a displayed row; a moved row gives the
- * place of the gap it is in.
+ * place of the gap it is in. A drag asks at each row it passes, so it does not walk the rows.
  */
 export function placeBeside(
-  { keys, moved }: RowsToPlace,
+  { movedRows }: Pick<RowPlaces, 'movedRows'>,
   row: number,
   half: 'upper' | 'lower',
 ): number {
-  const above = keys.slice(0, row).filter((key) => !moved.has(key)).length;
-  const isPast = half === 'lower' && !moved.has(keys[row]);
+  const above = row - movedRows.filter((moved) => moved < row).length;
+  const isPast = half === 'lower' && !movedRows.includes(row);
   return isPast ? above + 1 : above;
 }
 

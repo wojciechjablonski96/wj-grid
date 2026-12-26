@@ -13,6 +13,15 @@
     user-select: none;
   }
 
+  :host(.wj-grid-moving-row) {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  :host(.wj-grid-moving-row) .row-handle {
+    cursor: grabbing;
+  }
+
   // The handle is at the end of a card, the checkbox at its start.
   .card.movable {
     padding-inline-end: 3rem;
@@ -31,6 +40,9 @@
     background: none;
     color: tokens.$menu-glyph-color;
     cursor: grab;
+
+    // A finger on it drags; beside it, it scrolls.
+    touch-action: none;
 
     @include a11y.forced-colors {
       color: CanvasText;
@@ -52,6 +64,7 @@
 
   .row-handle[aria-disabled='true'] {
     cursor: default;
+    touch-action: auto;
   }
 
   .row-handle[aria-disabled='true']::before {

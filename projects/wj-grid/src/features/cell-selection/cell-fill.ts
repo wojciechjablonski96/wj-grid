@@ -98,7 +98,7 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
     const source = this.port.selection.source();
     if (source && this.isMainPress(event)) {
       this.from = { source, page: this.port.selection.page() };
-      this.watch(event, { row: source.lastRow, column: source.lastColumn });
+      this.watchFrom(event, { row: source.lastRow, column: source.lastColumn });
     }
   }
 
@@ -124,7 +124,7 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
     return true;
   }
 
-  protected begin(): CellPlace {
+  protected beginAt(): CellPlace {
     const { source } = this.from!;
     return { row: source.lastRow, column: source.lastColumn };
   }

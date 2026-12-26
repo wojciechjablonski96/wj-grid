@@ -29,7 +29,7 @@ export class RangeDrag extends CellDrag<RangeDragPort> {
     const place = this.port.selection.placeOfCell(cell);
     if (place) {
       this.pressed = { place, page: this.port.selection.page() };
-      this.watch(event, place);
+      this.watchFrom(event, place);
     }
   }
 
@@ -44,7 +44,7 @@ export class RangeDrag extends CellDrag<RangeDragPort> {
     return pressed !== null && !isSamePlace(this.endAt(cell, pressed.place), pressed.place);
   }
 
-  protected begin(): CellPlace {
+  protected beginAt(): CellPlace {
     this.anchor = this.port.selection.anchorFor(this.pressed!.place);
     return this.anchor;
   }

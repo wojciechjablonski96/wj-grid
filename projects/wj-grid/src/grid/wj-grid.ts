@@ -81,6 +81,7 @@ import type { WjGridState } from '../core/model/wj-grid-state';
 import { CardText } from '../features/cards/card-text';
 import { WjGridCard } from '../features/cards/wj-grid-card';
 import { RowDetailCell } from '../features/row-detail/row-detail-cell';
+import { RowDrag } from '../features/row-moving/row-drag';
 import { RowMoving } from '../features/row-moving/row-moving';
 import { RowDetailToggle } from '../features/row-detail/row-detail-toggle';
 import { WjGridRowDetail } from '../features/row-detail/wj-grid-row-detail';
@@ -266,6 +267,7 @@ let nextGridId = 0;
     '[attr.data-wj-grid-no-stop]': "canHaveTabStop() ? null : ''",
     '[class.wj-grid-dragging]': 'columnModel.draft()?.inMode === false',
     '[class.wj-grid-moving-column]': 'drag.columnDrag() !== null',
+    '[class.wj-grid-moving-row]': 'rowDrag.isActive()',
     '[class.wj-grid-marking]': 'rangeDrag.isActive() || fill.isActive()',
     // A finger was the last pointer on the grid: the menu glyph and items take 48 px targets, and
     // handles take no presses.
@@ -1501,7 +1503,6 @@ export class WjGrid<T = unknown> implements OnInit {
     offsetOf: (index) => this.rowLayout.offsetOf(index),
     extentOf: (index) => this.rowLayout.extentOf(index),
     cellAt: (row, column) => this.cellAt(row, column),
-    ownCell: (target) => this.ownCell(target),
     emit: (move) => this.rowsMove.emit(move),
   });
   protected readonly isControlColumn = isControlColumn;
@@ -1728,24 +1729,36 @@ export class WjGrid<T = unknown> implements OnInit {
         : this.dataScroll.top() / this.rootFontSize() + this.stuckGroups.height(),
     ),
   });
+  private readonly pointerCells = new PointerCells<T>({
+    ...this.dom,
+    rootFontSize: this.rootFontSize,
+    counts: this.rowModel.counts,
+    columnModel: this.columnModel,
+    topBlockHeight: computed(() => this.view.topBlockHeight() + this.stuckGroups.height()),
+    bottomBlockHeight: this.view.bottomBlockHeight,
+    dataTop: () => this.dataTop(),
+    rowAt: (top) => this.rowLayout.indexAt(top),
+    offsetOf: (row) => this.rowLayout.offsetOf(row),
+  });
   /** What the drags over cells share. */
   private readonly cellDragPort: CellDragPort = {
     host: this.host,
-    cells: new PointerCells<T>({
-      ...this.dom,
-      rootFontSize: this.rootFontSize,
-      counts: this.rowModel.counts,
-      columnModel: this.columnModel,
-      topBlockHeight: computed(() => this.view.topBlockHeight() + this.stuckGroups.height()),
-      bottomBlockHeight: this.view.bottomBlockHeight,
-      dataTop: () => this.dataTop(),
-      rowAt: (top) => this.rowLayout.indexAt(top),
-    }),
+    cells: this.pointerCells,
     gestures: this.gestures,
     gate: this.gate,
     cellTooltip: this.cellTooltip,
   };
   protected readonly rangeDrag = new RangeDrag({ ...this.cellDragPort, selection: this.marking });
+  protected readonly rowDrag = new RowDrag({
+    ...this.cellDragPort,
+    gestures: {
+      busy: computed(() => this.gestures.busy() && !this.rowMoving.isActive()),
+    },
+    rows: this.pointerCells,
+    moving: this.rowMoving,
+    keyAt: (row) => this.rowModel.keys()[row],
+    heightOf: (row) => this.rowLayout.heightOf(row),
+  });
   /** Repeats values over the rows below (#276). */
   protected readonly fill = new CellFill<T>({
     ...this.cellDragPort,
@@ -1926,7 +1939,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly menuPress = new MenuPress({
     ...this.dom,
     openMenu: (cell, point) => {
-      for (const drag of [this.drag, this.rangeDrag, this.fill]) {
+      for (const drag of [this.drag, this.rowDrag, this.rangeDrag, this.fill]) {
         drag.giveUpPress();
       }
       const isFree = !this.gestures.busy();
@@ -2013,7 +2026,7 @@ export class WjGrid<T = unknown> implements OnInit {
     dataScroll: this.dataScroll,
     bodyHeight: () => this.view.bodyInView(),
     growWithRows: this.growWithRows,
-    isDragging: () => this.rangeDrag.isActive() || this.fill.isActive(),
+    isDragging: () => this.rowDrag.isActive() || this.rangeDrag.isActive() || this.fill.isActive(),
   });
   /** Keeps the user's place when the table turns into cards or back (#328, D12). */
   private readonly layoutSwitch = new LayoutSwitch({
@@ -2054,6 +2067,7 @@ export class WjGrid<T = unknown> implements OnInit {
       this.drag,
       this.moving,
       this.rowMoving,
+      this.rowDrag,
       this.rangeDrag,
       this.fill,
     ]);
@@ -2076,6 +2090,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
     // On destroy: nothing is left running or pending.
     this.destroyRef.onDestroy(() => {
+      this.rowDrag.destroy();
       this.rangeDrag.destroy();
       this.fill.destroy();
       this.menuPress.destroy();
@@ -2687,6 +2702,7 @@ export class WjGrid<T = unknown> implements OnInit {
     if (pressStarted) {
       return;
     }
+    this.rowDrag.onPointerDown(event, cell);
     const owner = this.gestures.current();
     if (!owner) {
       if (isOnFillHandle(event.target, this.host)) {

@@ -1,5 +1,6 @@
 import type { PointerCellsPort } from '../../core/contracts/pointer-cells-port';
 import type { PointerCellCommands } from '../../core/contracts/range-drag-port';
+import type { PointedRow, PointerRowCommands } from '../../core/contracts/row-drag-port';
 import type { CellPlace } from '../../core/logic/cell-range';
 import { clamp } from '../../core/logic/clamp';
 import { edgeScrollStep } from '../../core/logic/column-order';
@@ -16,13 +17,18 @@ interface ScrollingBox {
 }
 
 /**
- * The data cell nearest a pointer, and the scroll at the edges (#276, D4). Cells are found from the
+ * The data cell or row nearest a pointer, and the scroll at the edges (#276, D4). Cells are found from the
  * row offsets and the column widths: just after a scroll the DOM still has the old ones.
  */
-export class PointerCells<T> implements PointerCellCommands {
+export class PointerCells<T> implements PointerCellCommands, PointerRowCommands {
   constructor(private readonly port: PointerCellsPort<T>) {}
 
   nearest(x: number, y: number, anchor: CellPlace): CellPlace | null {
+    const pointed = this.nearestRow(y);
+    return pointed && { row: pointed.row, column: this.columnAt(x, anchor.column) };
+  }
+
+  nearestRow(y: number): PointedRow | null {
     const dataTop = this.port.dataTop();
     if (dataTop === null) {
       return null;
@@ -30,18 +36,24 @@ export class PointerCells<T> implements PointerCellCommands {
     const box = this.scrollingBox();
     const top = (clamp(y, box.top, box.bottom - 1) - dataTop) / this.port.rootFontSize();
     const row = clamp(this.port.rowAt(Math.max(0, top)), 0, this.port.counts().data - 1);
-    return { row, column: this.columnAt(x, anchor.column) };
+    return { row, offset: top - this.port.offsetOf(row) };
+  }
+
+  scrollAtTopOrBottom(y: number, elapsedMs: number): void {
+    const { top, bottom } = this.scrollingBox();
+    const zone = SCROLL_ZONE * this.port.rootFontSize();
+    const down = edgeScrollStep(y, top, bottom, zone, elapsedMs);
+    if (down !== 0) {
+      this.port.host.scrollTop += down;
+    }
   }
 
   scrollAtEdge(x: number, y: number, anchor: CellPlace, elapsedMs: number): void {
     const { host } = this.port;
     const box = this.scrollingBox();
     const zone = SCROLL_ZONE * this.port.rootFontSize();
-    const down = edgeScrollStep(y, box.top, box.bottom, zone, elapsedMs);
     const across = edgeScrollStep(x, box.left, box.right, zone, elapsedMs);
-    if (down !== 0) {
-      host.scrollTop += down;
-    }
+    this.scrollAtTopOrBottom(y, elapsedMs);
     if (across !== 0 && this.sideOf(anchor.column) !== this.sideTowards(across)) {
       host.scrollLeft += across;
     }

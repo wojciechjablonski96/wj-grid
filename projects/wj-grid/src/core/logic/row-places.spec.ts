@@ -39,9 +39,9 @@ describe('rowPlaces (#289, D5)', () => {
 
 describe('placeBeside (#289, D6)', () => {
   it('is before or after a row that stays, and the gap of one that moves', () => {
-    const rows = toPlace('abcd', 'b');
-    expect([0, 1, 2, 3].map((row) => placeBeside(rows, row, 'upper'))).toEqual([0, 1, 1, 2]);
-    expect([0, 1, 2, 3].map((row) => placeBeside(rows, row, 'lower'))).toEqual([1, 1, 2, 3]);
+    const places = rowPlaces(toPlace('abcd', 'b'))!;
+    expect([0, 1, 2, 3].map((row) => placeBeside(places, row, 'upper'))).toEqual([0, 1, 1, 2]);
+    expect([0, 1, 2, 3].map((row) => placeBeside(places, row, 'lower'))).toEqual([1, 1, 2, 3]);
   });
 });
 

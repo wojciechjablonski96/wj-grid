@@ -17,8 +17,8 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
   - `clear()`: ends the range, for a cell that is edited (#279).
   - `dropStale()`: run by an effect of the grid when `isStale()`.
   - `CellRangeCommands`: `preview`, `commit` and `restore`, for a drag.
-- `CellDrag` (`cell-drag.ts`): what the two drags share: the press followed on the document, the
-  threshold, the capture, the frame loop. A `GestureOwner`.
+- `CellDrag` (`cell-drag.ts`): what the two drags share: the mouse alone, and the cell under it. The press,
+  the threshold, the capture and the frame loop are in `core/services/pointer-drag.ts`, which rows use too (#289).
 - `RangeDrag` (`range-drag.ts`): marks cells. A press becomes a drag only in another cell.
 - `CellFill` (`cell-fill.ts`): the fill handle and Ctrl+D, asked by `KeyRouter` before `CellSelection`.
   `hasHandle` and `targetEdges` are what a cell shows; `emit` of its port tells the app.

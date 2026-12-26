@@ -16,4 +16,6 @@ export interface PointerCellsPort<T> {
   dataTop(): number | null;
   /** The data row at a height in rem below that start. */
   rowAt(top: number): number;
+  /** Where a data row starts, in rem below the first one. */
+  offsetOf(row: number): number;
 }

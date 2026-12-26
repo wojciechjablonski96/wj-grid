@@ -3,6 +3,7 @@ import type { CellMenuCommands, CellMenuSubject } from '../../core/contracts/cel
 import { GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
+import type { RowMoveCommands } from '../../core/contracts/row-drag-port';
 import type { RowMovingPort } from '../../core/contracts/row-moving-port';
 import type { CellPlace } from '../../core/logic/cell-range';
 import { clamp } from '../../core/logic/clamp';
@@ -36,14 +37,20 @@ interface AskedMove {
 }
 
 /**
- * Moving rows with keys, or by two taps (#289, D3 to D7): what moves and where to, the places and
- * the move mode. It changes no row: it asks the app.
+ * Moving rows (#289, D3 to D8): what moves and where to, the places, and the move mode, for keys
+ * and two taps; `RowDrag` moves them with the pointer. It changes no row: it asks the app.
  */
-export class RowMoving<T> extends GestureOwnerBase implements KeyHandler, CellMenuCommands {
+export class RowMoving<T>
+  extends GestureOwnerBase
+  implements KeyHandler, CellMenuCommands, RowMoveCommands
+{
   /** Whether rows can move now. */
   readonly isOn = computed(() => this.port.isOffered() && !this.port.isOrdered());
 
   private readonly move = signal<RowMove | null>(null);
+
+  /** A drag holds the rows, and is the gesture that runs: not the move mode. */
+  private readonly isDragged = signal(false);
 
   /** The place chosen; `null` for where the held row is. Apart, so a step keeps the list of places. */
   private readonly place = signal<RowPlace | null>(null);
@@ -93,7 +100,7 @@ export class RowMoving<T> extends GestureOwnerBase implements KeyHandler, CellMe
   }
 
   isActive(): boolean {
-    return this.move() !== null;
+    return this.isHeld() && !this.isDragged();
   }
 
   columnId(): string | null {
@@ -194,9 +201,13 @@ export class RowMoving<T> extends GestureOwnerBase implements KeyHandler, CellMe
   /** Something else takes over: also when it asks to commit, as nothing is shown moved (D6). */
   end(): void {
     if (this.isActive()) {
-      this.port.announcer.cancel();
-      this.move.set(null);
+      this.drop();
     }
+  }
+
+  drop(): void {
+    this.port.announcer.cancel();
+    this.move.set(null);
   }
 
   /** Ends a move whose rows went, or that a sort came over. */
@@ -247,6 +258,39 @@ export class RowMoving<T> extends GestureOwnerBase implements KeyHandler, CellMe
     }
   }
 
+  canDrag(index: number): boolean {
+    const row = this.port.rowAt(index);
+    const canMove = row !== null && this.canMove(row) && this.isOn();
+    return canMove && this.staysAny(index);
+  }
+
+  takeUp(index: number): void {
+    const row = this.port.rowAt(index);
+    if (row !== null) {
+      this.isDragged.set(true);
+      this.hold(index, this.moveOf(index, row));
+    }
+  }
+
+  isHeld(): boolean {
+    return this.move() !== null;
+  }
+
+  placeOnSide(row: number, side: 'upper' | 'lower'): void {
+    const options = this.options();
+    if (options) {
+      this.place.set(options.places[placeBeside(options, row, side)]);
+    }
+  }
+
+  letGo(how: 'commit' | 'cancel'): void {
+    if (how === 'commit') {
+      this.commit();
+    } else {
+      this.cancel();
+    }
+  }
+
   /** Starts move mode with the row at a place of the page. */
   private start(index: number): void {
     const row = this.port.rowAt(index);
@@ -262,14 +306,31 @@ export class RowMoving<T> extends GestureOwnerBase implements KeyHandler, CellMe
       return;
     }
     this.port.cellTooltip.hideTooltip();
-    this.takeFocus(index);
-    this.move.set(move);
-    this.place.set(null);
+    this.isDragged.set(false);
+    this.hold(index, move);
     this.choice.set({});
     this.port.announcer.announceLater(() => {
       const [position, total] = this.position();
       return this.port.intl.texts().rowMoveStarted(move.name, position, total);
     });
+  }
+
+  /** Whether a row stays when the one at `index` moves: without the list of places. */
+  private staysAny(index: number): boolean {
+    const keys = this.port.keys();
+    if (!this.port.isSelected(keys[index])) {
+      return keys.length > 1;
+    }
+    return keys.some((key, other) => {
+      const row = this.port.isSelected(key) ? this.port.rowAt(other) : null;
+      return row === null || !this.canMove(row);
+    });
+  }
+
+  private hold(index: number, move: RowMove): void {
+    this.takeFocus(index);
+    this.move.set(move);
+    this.place.set(null);
   }
 
   /** The row of the handle, with the selected ones when it is one of them (D3). */
@@ -361,27 +422,24 @@ export class RowMoving<T> extends GestureOwnerBase implements KeyHandler, CellMe
 
   /** The place about a page away. */
   private pageAway(direction: 1 | -1): number {
-    const { rows, places } = this.options()!;
+    const options = this.options()!;
     const index = this.index();
     const counts = this.port.counts();
-    const anchor = this.port.keys().indexOf(places[index].anchorKey);
+    const anchor = this.port.keys().indexOf(options.places[index].anchorKey);
     const first = rowOf('data', 0, counts);
     const row = clamp(this.port.pageTarget(first + anchor, direction) - first, 0, counts.data - 1);
-    const away = placeBeside(rows, row, direction === 1 ? 'lower' : 'upper');
+    const away = placeBeside(options, row, direction === 1 ? 'lower' : 'upper');
     // Never less than a step: a row may be taller than the view.
     return direction === 1 ? Math.max(away, index + 1) : Math.min(away, index - 1);
   }
 
   /** Takes the place on the side of a row that a point of the viewport is on. */
   private placeAt(row: number, y: number, cell: HTMLElement): void {
-    const { rows } = this.options() ?? {};
     const box = (cell.closest('[role=row]') ?? cell).getBoundingClientRect();
-    if (rows) {
-      this.goTo(placeBeside(rows, row, y < box.top + box.height / 2 ? 'upper' : 'lower'));
-    }
+    this.placeOnSide(row, y < box.top + box.height / 2 ? 'upper' : 'lower');
   }
 
-  /** Ends the mode, and asks the app for the move unless the rows are there already. */
+  /** Ends the move, and asks the app for the move unless the rows are there already. */
   private commit(): void {
     const move = this.move();
     const options = this.options();
@@ -467,7 +525,7 @@ export class RowMoving<T> extends GestureOwnerBase implements KeyHandler, CellMe
   }
 
   /** The place on the page of the row a cell is in; `null` for the header and pinned rows. */
-  private dataRowOf(cell: HTMLElement): number | null {
+  dataRowOf(cell: HTMLElement): number | null {
     const place = placeOf(Number(cell.dataset['row']), this.port.counts());
     return place.section === 'data' ? place.index : null;
   }

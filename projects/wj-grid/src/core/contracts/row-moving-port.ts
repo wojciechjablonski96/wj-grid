@@ -45,7 +45,6 @@ export interface RowMovingPort<T> {
   offsetOf(index: number): number;
   extentOf(index: number): number;
   cellAt(row: number, column: number): HTMLElement | null;
-  ownCell(target: EventTarget | null): HTMLElement | null;
   /** Tells the app. */
   emit(move: WjGridRowsMove<T>): void;
 }

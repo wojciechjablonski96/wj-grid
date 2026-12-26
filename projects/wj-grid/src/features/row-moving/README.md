@@ -3,14 +3,16 @@
 ## Overview
 
 Rows the user moves (#289, design in `docs/designs/wj-grid-289-row-dragging.md`): `RowMoving` holds what moves and
-where it would go, and runs the move mode, for keys and for two taps. The places are listed in
+where it would go, and runs the move mode, for keys and for two taps; `RowDrag` drags rows by their handle with any
+pointer, and tells `RowMoving` the place. The places are listed in
 `core/logic/row-places.ts`.
 
 ## Interface
 
 - Reads `RowMovingPort`: the rows of the page, the selection, the active cell, where rows are and the texts.
 - Implements `KeyHandler`: Enter on a handle, and every key in move mode. Implements `CellMenuCommands`: "Move row".
-- Is a gesture of the grid while it moves rows (`GestureOwner`).
+- Is a gesture of the grid in move mode (`GestureOwner`); during a drag `RowDrag` is.
+- `canDrag`, `takeUp`, `isHeld`, `placeOnSide`, `letGo`: what `RowDrag` calls (`RowMoveCommands`).
 - `onMouseDown`, `onClick`: the handle of a row. `onModeClick`: any click in move mode.
 - `canMove`, `isOn`, `isMoving`, `line`: what the template draws.
 - `noteRows()`: after the rows changed; `forgetAsked()`: at the next key or press; `dropStale()`: in an effect.
@@ -29,5 +31,5 @@ where it would go, and runs the move mode, for keys and for two taps. The places
 
 ## Verification
 
-- `../../grid/row-moving.spec.ts`, `../../core/logic/row-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`
+- `../../grid/row-moving.spec.ts`, `../../grid/row-dragging.spec.ts`, `../../core/logic/row-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/row-moving.spec.ts'`

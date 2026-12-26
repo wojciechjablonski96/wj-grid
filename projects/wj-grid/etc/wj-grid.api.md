@@ -195,6 +195,8 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rowClass: InputSignal<((row: T, index: number) => WjGridClass) | undefined>;
   protected readonly rowDetails: RowDetails<T>;
   protected readonly rowDetailToggle: RowDetailToggle<T>;
+  // (undocumented)
+  protected readonly rowDrag: RowDrag;
   readonly rowEditEnd: OutputEmitterRef<WjGridRowEditEnd<T>>;
   readonly rowEditing: InputSignalWithTransform<boolean, unknown>;
   readonly rowFilter: InputSignal<((row: T) => boolean) | undefined>;

@@ -396,6 +396,7 @@ move(move: WjGridRowsMove<Task>) {
 
 - A column with `rowHandle` has a handle in each row that may move; in cards the handle is at the end of the card. The menu of a cell (`cellMenu`) has "Move row" too, and so has that of a handle or a card.
 - Enter on the cell of the handle or a click on the handle starts the move; on a card, a click on it, or the menu (Shift+F10). The arrows, Page Up, Page Down, Home and End choose the place, Enter confirms and Escape gives up. A click on a row confirms too: on its upper half the rows go before it, on the lower one after it.
+- The handle drags the row too, with the mouse, a pen or a finger; near the top or the bottom the grid scrolls. Escape gives up. With `growWithRows` the page does not scroll by itself during a drag: use the keys or two taps to go further.
 - When the row is selected, the selected rows of the page that may move go with it, and end up together.
 - `rowsMove` names the row they go next to (`anchor`) and the `side` of it, not an index: that is right with a filter or pages too, and it is what to send to a server. An app that refuses a move does nothing.
 - It needs `rowId`. Rows do not move while a sort is in effect or they are in groups (the handles are dimmed and say why), nor with `parentId`. Pinned and full-width rows have no handle.
