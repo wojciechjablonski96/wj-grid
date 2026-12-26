@@ -7,10 +7,11 @@ import type { GridAnnouncer } from '../services/grid-announcer';
 import type { FocusCommands } from './focus-commands';
 import type { GestureCommands } from './gesture-commands';
 import type { MovableRowsPort } from './movable-rows-port';
+import type { MovableTreePort } from './movable-tree-port';
 import type { TooltipCommands } from './tooltip-commands';
 
 /** What `RowMoving` reads of the grid and calls on other owners (ADR-0007, #289). */
-export interface RowMovingPort<T> extends MovableRowsPort<T> {
+export interface RowMovingPort<T> extends MovableRowsPort<T>, MovableTreePort<T> {
   readonly host: HTMLElement;
   readonly intl: Pick<WjGridIntl, 'texts'>;
   readonly announcer: Pick<GridAnnouncer, 'announce' | 'announceLater' | 'cancel'>;

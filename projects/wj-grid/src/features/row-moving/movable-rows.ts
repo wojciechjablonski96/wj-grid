@@ -2,27 +2,21 @@ import { computed } from '@angular/core';
 import type { MovableRowsPort } from '../../core/contracts/movable-rows-port';
 import { GroupEntry } from '../../core/logic/group-moves';
 import { GroupRow, type DataItem, isAppRow } from '../../core/logic/group-rows';
-import type { PlaceRow, RowPlace, RowsToPlace } from '../../core/logic/row-places';
-import type { WjGridCellChange } from '../../core/model/wj-grid-cells-change';
-
-/** What moves: the key of the row whose handle started it, and those of all of them. */
-export interface HeldRows {
-  readonly held: unknown;
-  readonly moved: ReadonlySet<unknown>;
-}
-
-/** Where rows are in a group, from 1. */
-export interface GroupPosition {
-  readonly position: number;
-  readonly total: number;
-  readonly label: string;
-}
+import {
+  type PlaceRow,
+  type RowPlace,
+  type RowPlaces,
+  areBeside,
+  rowPlaces,
+} from '../../core/logic/row-places';
+import type { WjGridRowsMove } from '../../core/model/wj-grid-rows-move';
+import { type HeldRows, type MoveScope, type PositionWithin, rowsWith } from './move-scope';
 
 /**
  * The rows of a page as a move sees them (#289, D3 and D9): those of closed groups with them, and the
  * groups they may go to. Read while rows move, or are about to.
  */
-export class MovableRows<T> {
+export class MovableRows<T> implements MoveScope<T> {
   /** The app's rows of the page and those of its closed groups, by key, as displayed. */
   readonly byKey = computed<ReadonlyMap<unknown, T>>(
     () =>
@@ -40,29 +34,31 @@ export class MovableRows<T> {
 
   constructor(private readonly port: MovableRowsPort<T>) {}
 
-  /** The rows with some keys, as displayed. */
-  withKeys(keys: ReadonlySet<unknown>): readonly T[] {
-    return [...this.byKey()].filter(([key]) => keys.has(key)).map(([, row]) => row);
+  movedOf(keys: readonly unknown[]): ReadonlySet<unknown> {
+    return new Set(keys);
   }
 
-  toPlace({ held, moved }: HeldRows): RowsToPlace {
+  whichGo(moved: ReadonlySet<unknown>): (key: unknown) => boolean {
+    return (key) => moved.has(key);
+  }
+
+  placesFor({ held, moved }: HeldRows): RowPlaces | null {
     const entry = this.entryOf(moved);
-    return {
+    return rowPlaces({
       rows: this.displayed(),
       held,
       moved,
       anchorIn: (group) => this.anchorIn(group as GroupRow<T>, moved, entry),
-    };
+    });
   }
 
-  /** The values the moved rows need to go next to a row. */
-  changesTo(anchor: T, moved: ReadonlySet<unknown>): readonly WjGridCellChange<T>[] {
-    return this.entryOf(moved).changesTo(anchor);
+  requestFor(place: RowPlace, moved: ReadonlySet<unknown>): Omit<WjGridRowsMove<T>, 'rows'> {
+    const anchor = this.byKey().get(place.anchorKey) as T;
+    return { anchor, side: place.side, changes: this.entryOf(moved).changesTo(anchor) };
   }
 
-  /** Where a place is in its group; `null` without groups. */
-  positionIn(place: RowPlace, { held, moved }: HeldRows): GroupPosition | null {
-    const group = place.group as GroupRow<T> | null;
+  positionOf(place: RowPlace, { held, moved }: HeldRows): PositionWithin | null {
+    const group = place.into as GroupRow<T> | null;
     if (group === null) {
       return null;
     }
@@ -76,9 +72,19 @@ export class MovableRows<T> {
     };
   }
 
+  /** The app may have moved the rows and not written the values that put them in the group. */
+  areAt(place: RowPlace, moved: ReadonlySet<unknown>): boolean {
+    const { groupOfRow } = this.port.groups;
+    const group = groupOfRow(place.anchorKey);
+    const areInGroup = [...moved].every((key) => groupOfRow(key) === group);
+    return areInGroup && areBeside([...this.byKey().keys()], place, moved);
+  }
+
   private entryOf(moved: ReadonlySet<unknown>): GroupEntry<T> {
-    return new GroupEntry(this.withKeys(moved), this.port.groups.columns(), (row, columnId) =>
-      this.port.mayWrite(row, columnId),
+    return new GroupEntry(
+      rowsWith(this.byKey(), moved),
+      this.port.groups.columns(),
+      (row, columnId) => this.port.mayWrite(row, columnId),
     );
   }
 

@@ -1,4 +1,4 @@
-import { type PlaceRow, type RowPlace, type RowsToPlace, isAtHome, rowPlaces } from './row-places';
+import { type PlaceRow, type RowPlace, type RowsToPlace, rowPlaces } from './row-places';
 
 /* Where the rows of a page can go (#289, D5 and D9). */
 
@@ -133,9 +133,8 @@ describe('rowPlaces in groups (#289, D9)', () => {
   });
 });
 
-describe('isAtHome (#289, D1)', () => {
-  const isHome = (input: RowsToPlace, index: number): boolean =>
-    isAtHome(input, rowPlaces(input)!, index);
+describe('the home of the moved rows (#289, D1)', () => {
+  const isHome = (input: RowsToPlace, index: number): boolean => rowPlaces(input)?.home === index;
 
   it('is the place of rows that are together', () => {
     expect(isHome(flat('abcd', 'bc'), 1)).toBe(true);

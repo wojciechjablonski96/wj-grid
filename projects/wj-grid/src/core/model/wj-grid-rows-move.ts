@@ -8,6 +8,11 @@ export interface WjGridRowsMove<T> {
   readonly anchor: T | null;
   /** On which side of the anchor. */
   readonly side: 'before' | 'after';
+  /**
+   * In a tree, the row they go under, `null` at the top: what your `parentId` has to give for each of
+   * `rows`. Not there without `parentId`. What is under the rows goes with them, and is not in `rows`.
+   */
+  readonly parent?: T | null;
   /** The values that put the rows in another group; empty for a move within one. */
   readonly changes: readonly WjGridCellChange<T>[];
 }

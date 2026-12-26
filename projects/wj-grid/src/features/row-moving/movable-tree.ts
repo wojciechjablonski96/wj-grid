@@ -1,0 +1,119 @@
+import { computed } from '@angular/core';
+import type { MovableTreePort } from '../../core/contracts/movable-tree-port';
+import { type RowPlace, type RowPlaces, areBeside } from '../../core/logic/row-places';
+import type { TreeRow } from '../../core/logic/row-tree';
+import { type TreePageRow, treePlaces } from '../../core/logic/tree-places';
+import type { WjGridRowsMove } from '../../core/model/wj-grid-rows-move';
+import type { HeldRows, MoveScope, PositionWithin } from './move-scope';
+
+/** The rows of a page of a tree as a move sees them (#289, D10): they go with all under them. */
+export class MovableTree<T> implements MoveScope<T> {
+  readonly byKey = computed<ReadonlyMap<unknown, T>>(
+    () =>
+      new Map(
+        this.page()
+          .flatMap(({ node }) => [node, ...this.hiddenUnder(node)])
+          .map(({ key, row }) => [key, row]),
+      ),
+  );
+
+  private readonly page = computed<readonly TreePageRow<T>[]>(() => {
+    const before = this.port.rowsBefore();
+    return this.port.keys().map((_, index) => this.port.tree.shownAt(before + index)!);
+  });
+
+  constructor(private readonly port: MovableTreePort<T>) {}
+
+  movedOf(keys: readonly unknown[]): ReadonlySet<unknown> {
+    const goes = this.whichGo(new Set(keys));
+    return new Set(keys.filter((key) => !goes(this.port.tree.nodeWith(key)?.parent?.key ?? null)));
+  }
+
+  /** Each row is looked at once, however deep it is. */
+  whichGo(moved: ReadonlySet<unknown>): (key: unknown) => boolean {
+    const known = new Map<unknown, boolean>();
+    return (key) => {
+      const passed: unknown[] = [];
+      let node = this.port.tree.nodeWith(key);
+      while (node !== null && !moved.has(node.key) && !known.has(node.key)) {
+        passed.push(node.key);
+        node = node.parent;
+      }
+      const goes = node !== null && (known.get(node.key) ?? true);
+      passed.forEach((one) => known.set(one, goes));
+      return goes;
+    };
+  }
+
+  placesFor({ held, moved }: HeldRows): RowPlaces | null {
+    const { tree } = this.port;
+    let node = tree.nodeWith(held);
+    while (node !== null && !moved.has(node.key)) {
+      node = node.parent;
+    }
+    const isOnPage = node !== null && this.page().some((row) => row.node === node);
+    if (node === null || !isOnPage) {
+      return null;
+    }
+    return treePlaces({
+      rows: this.page(),
+      moved,
+      held: node,
+      siblings: tree.siblingsUnder(node.parent),
+      next: this.nextAfterPage(moved),
+    });
+  }
+
+  requestFor(place: RowPlace): Omit<WjGridRowsMove<T>, 'rows'> {
+    const anchor = this.port.tree.nodeWith(place.anchorKey)?.row ?? null;
+    return { anchor, side: place.side, changes: [], parent: this.parentOf(place)?.row ?? null };
+  }
+
+  positionOf(place: RowPlace, { held, moved }: HeldRows): PositionWithin {
+    const { tree } = this.port;
+    const parent = this.parentOf(place);
+    const keys = tree.siblingsUnder(parent).map(({ key }) => key);
+    const staying = keys.filter((key) => !moved.has(key));
+    const next = keys.indexOf(place.anchorKey ?? held) + (place.side === 'after' ? 1 : 0);
+    const before = keys.slice(0, next).filter((key) => !moved.has(key)).length;
+    return {
+      position: (place.kind === 'inside' ? staying.length : before) + 1,
+      total: parent !== null && tree.isToLoad(parent) ? null : staying.length + 1,
+      label: parent && this.port.nameOf(parent.row),
+    };
+  }
+
+  areAt(place: RowPlace, moved: ReadonlySet<unknown>): boolean {
+    const { tree } = this.port;
+    const into = this.parentOf(place);
+    const parent = into && tree.nodeWith(into.key);
+    if (into !== null && parent === null) {
+      return false;
+    }
+    const keys = tree.siblingsUnder(parent).map(({ key }) => key);
+    // Inside, the row they go after may be one that a filter hides.
+    return place.kind === 'inside'
+      ? [...moved].every((key) => keys.includes(key))
+      : areBeside(keys, place, moved);
+  }
+
+  private parentOf(place: RowPlace): TreeRow<T> | null {
+    return place.into as TreeRow<T> | null;
+  }
+
+  private hiddenUnder(node: TreeRow<T>): readonly TreeRow<T>[] {
+    const { tree } = this.port;
+    return node.children.length > 0 && !tree.isOpen(node.key) ? tree.allUnder(node) : [];
+  }
+
+  /** The first row after the page that stays; `null` when there is none. */
+  private nextAfterPage(moved: ReadonlySet<unknown>): TreePageRow<T> | null {
+    const goes = this.whichGo(moved);
+    let index = this.port.rowsBefore() + this.page().length;
+    let next = this.port.tree.shownAt(index);
+    while (next !== null && goes(next.node.key)) {
+      next = this.port.tree.shownAt(++index);
+    }
+    return next;
+  }
+}

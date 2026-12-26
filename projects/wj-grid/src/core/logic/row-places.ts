@@ -7,8 +7,10 @@ export interface RowPlace {
   /** The row they go next to; `null` for where the held row is, in a group that keeps no other. */
   readonly anchorKey: unknown;
   readonly side: 'before' | 'after';
-  /** The group they go to; `null` without groups. */
-  readonly group: unknown;
+  /** The group they go to, or the row of a tree they go under; `null` at the top, or without any. */
+  readonly into: unknown;
+  /** How deep they go in a tree, from 1; 0 without one. */
+  readonly level: number;
 }
 
 /** A displayed row of the page. */
@@ -40,6 +42,18 @@ export interface RowPlaces {
   /** For each displayed row the place on its upper side, and on its lower one; -1 without any. */
   readonly upper: readonly number[];
   readonly lower: readonly number[];
+  /** The place inside it; -1, or nothing, without any. */
+  readonly inside: readonly number[];
+  /** The place where the moved rows are together already; -1 when they are not. */
+  readonly home: number;
+}
+
+/** A point on a displayed row. */
+export interface PointOnRow {
+  /** How far below its top, as a part of its height; more than 1 on its open detail. */
+  readonly part: number;
+  /** How deep in a tree the rows are held, where several levels share a line; `null` for its side. */
+  readonly level: number | null;
 }
 
 /**
@@ -59,23 +73,65 @@ export function rowPlaces(input: RowsToPlace): RowPlaces | null {
   while (at < rows.length) {
     at = rows[at].kind === 'row' ? list.addRows(at) : list.addGroupRow(at);
   }
-  return list.places.length === 1 && list.places[0].anchorKey === null ? null : list;
+  list.findHome();
+  return list.places.length === 1 && list.home === 0 ? null : list;
 }
 
-/** Whether the moved rows are together already, with the place at `index` where they are. */
-export function isAtHome(
-  { rows, moved }: Pick<RowsToPlace, 'rows' | 'moved'>,
-  { places, upper }: RowPlaces,
-  index: number,
-): boolean {
-  if (places[index].anchorKey === null) {
-    return true;
+/** The place at a point of a displayed row; -1 without any. */
+export function placeBeside(options: RowPlaces, row: number, { part, level }: PointOnRow): number {
+  const { places, upper, lower } = options;
+  const inside = options.inside[row] ?? -1;
+  const edge = inside < 0 ? 0.5 : 0.25;
+  if (inside >= 0 && part >= edge && part < 1 - edge) {
+    return inside;
   }
-  const first = rows.findIndex(({ key }) => moved.has(key));
-  const together = rows.slice(first, first + moved.size);
-  // Fewer when some are in a closed group: those are not there yet.
-  const isTogether = together.length === moved.size && together.every(({ key }) => moved.has(key));
-  return isTogether && upper[first] === index;
+  const near = part < edge ? upper[row] : lower[row];
+  const hasLevels = near >= 0 && places[near].level > 0;
+  if (!hasLevels || level === null) {
+    return near;
+  }
+  const innermost = innermostOf(places, near);
+  // From its own place a row also goes under the one above.
+  const isOwnGap = upper[row] === lower[row] && places[innermost - 1]?.kind === 'inside';
+  return outwards(places, isOwnGap ? innermost - 1 : innermost, level);
+}
+
+/** Of the places of a tree on one line, the innermost: those after a row are listed from it. */
+function innermostOf(places: readonly RowPlace[], from: number): number {
+  let at = from;
+  while (places[at - 1]?.kind === 'after') {
+    at--;
+  }
+  return at;
+}
+
+/**
+ * Of the places in the gap under a row of a tree, that at a level, or the nearest; `from` is the
+ * innermost. The outermost may be the place before the next row.
+ */
+export function outwards(places: readonly RowPlace[], from: number, level: number): number {
+  let at = from;
+  while (places[at].level > Math.max(level, 1) && isInGapOf(places[at + 1], places[at])) {
+    at++;
+  }
+  return at;
+}
+
+function isInGapOf(next: RowPlace | undefined, place: RowPlace): boolean {
+  const isUnderSame = next?.kind === 'after' && next.key === place.key;
+  return isUnderSame || (next?.kind === 'before' && place.kind !== 'before');
+}
+
+/** Whether rows are next to the anchor of a place, on its side, among the `keys` in display order. */
+export function areBeside(
+  keys: readonly unknown[],
+  { anchorKey, side }: RowPlace,
+  moved: ReadonlySet<unknown>,
+): boolean {
+  const anchor = keys.indexOf(anchorKey);
+  const first = side === 'after' ? anchor + 1 : anchor - moved.size;
+  const beside = first < 0 ? [] : keys.slice(first, first + moved.size);
+  return anchor >= 0 && beside.length === moved.size && beside.every((key) => moved.has(key));
 }
 
 /** The places as they are found, from the first row to the last. */
@@ -83,7 +139,9 @@ class PlaceList implements RowPlaces {
   readonly places: RowPlace[] = [];
   readonly upper: number[] = [];
   readonly lower: number[] = [];
+  readonly inside: readonly number[] = [];
   start = -1;
+  home = -1;
 
   /** The rows of the open groups that no place was found in yet, the outermost first. */
   private openGroups: number[] = [];
@@ -122,7 +180,7 @@ class PlaceList implements RowPlaces {
     const anchorKey = this.input.anchorIn(group);
     if (anchorKey !== null) {
       const index = this.places.length;
-      this.places.push({ kind: 'inside', key, anchorKey, side: 'after', group });
+      this.places.push({ kind: 'inside', key, anchorKey, side: 'after', into: group, level: 0 });
       this.point(at, index, index);
       this.pointOpenGroups(index);
     }
@@ -159,7 +217,7 @@ class PlaceList implements RowPlaces {
       const isAfter = gap > 0 && (isDownwards || gap === staying.length);
       const side = isAfter ? 'after' : 'before';
       const key = isAfter ? staying[gap - 1] : staying[gap];
-      this.places.push({ kind: side, key, anchorKey: key, side, group });
+      this.places.push({ kind: side, key, anchorKey: key, side, into: group, level: 0 });
     }
     if (isHeldHere) {
       this.start = base + above.length;
@@ -181,12 +239,30 @@ class PlaceList implements RowPlaces {
       home = this.places.length;
       this.start = home;
       const { group } = rows[from];
-      this.places.push({ kind: 'before', key: held, anchorKey: null, side: 'before', group });
+      this.places.push({
+        kind: 'before',
+        key: held,
+        anchorKey: null,
+        side: 'before',
+        into: group,
+        level: 0,
+      });
       this.pointOpenGroups(home);
     }
     for (let at = from; at < to; at++) {
       this.point(at, home, home);
     }
+  }
+
+  /** Where the held row is, unless the moved ones are apart: then going there brings them together. */
+  findHome(): void {
+    const { rows, moved } = this.input;
+    const first = rows.findIndex(({ key }) => moved.has(key));
+    const together = rows.slice(first, first + moved.size);
+    // Fewer when some are in a closed group: those are not there yet.
+    const isTogether =
+      together.length === moved.size && together.every(({ key }) => moved.has(key));
+    this.home = isTogether || this.places[this.start].anchorKey === null ? this.start : -1;
   }
 
   /** The rows of the groups above give the first place in them. */

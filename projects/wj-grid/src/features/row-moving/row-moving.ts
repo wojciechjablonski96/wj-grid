@@ -1,19 +1,24 @@
-import { computed, signal } from '@angular/core';
+import { type Signal, computed, signal } from '@angular/core';
 import type { CellMenuCommands, CellMenuSubject } from '../../core/contracts/cell-menu-commands';
 import { GestureOwnerBase } from '../../core/contracts/gesture-owner';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
-import type { RowMoveCommands } from '../../core/contracts/row-drag-port';
+import type { PointerOnRow, RowMoveCommands } from '../../core/contracts/row-drag-port';
 import type { RowMovingPort } from '../../core/contracts/row-moving-port';
 import type { CellPlace } from '../../core/logic/cell-range';
 import { clamp } from '../../core/logic/clamp';
 import { isInWidget, isOnRowHandle } from '../../core/logic/grid-widgets';
 import { hasAnyModifier } from '../../core/logic/key-modifiers';
-import { type RowPlace, type RowPlaces, isAtHome, rowPlaces } from '../../core/logic/row-places';
+import { type RowPlace, type RowPlaces, placeBeside } from '../../core/logic/row-places';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
-import { type HeldRows, MovableRows } from './movable-rows';
+import { MovableRows } from './movable-rows';
+import { MovableTree } from './movable-tree';
+import { type HeldRows, type MoveScope, rowsWith } from './move-scope';
 
 const MOVE_ROW = 'move-row';
+
+/** How far to the side a drag goes to another level of a tree, in rem. */
+const LEVEL_STEP = 1.5;
 
 /** What moves, and where it would go. */
 interface RowMove extends HeldRows {
@@ -25,6 +30,8 @@ interface RowMove extends HeldRows {
 interface RowLine {
   readonly top: number;
   readonly height: number | null;
+  /** How deep it starts in a tree; 0 without one. */
+  readonly level: number;
 }
 
 /** A move the app was asked for, until its rows show it. */
@@ -58,7 +65,13 @@ export class RowMoving<T>
   /** The places of the move, for the rows there are now; `null` without any. */
   private readonly options = computed<RowPlaces | null>(() => {
     const move = this.move();
-    return move && rowPlaces(this.rows.toPlace(move));
+    return move && this.rows().placesFor(move);
+  });
+
+  /** Tells whether a row goes along; `null` without a move. */
+  private readonly goes = computed(() => {
+    const move = this.move();
+    return move && this.rows().whichGo(move.moved);
   });
 
   /** The index of the place among them; -1 without one. */
@@ -87,11 +100,13 @@ export class RowMoving<T>
   /** The last click placed rows. */
   private isPlacedByClick = false;
 
-  private readonly rows: MovableRows<T>;
+  private readonly rows: Signal<MoveScope<T>>;
 
   constructor(private readonly port: RowMovingPort<T>) {
     super();
-    this.rows = new MovableRows(port);
+    const rows = new MovableRows(port);
+    const tree = new MovableTree(port);
+    this.rows = computed(() => (port.tree.isOn() ? tree : rows));
   }
 
   isActive(): boolean {
@@ -113,9 +128,9 @@ export class RowMoving<T>
     return isAllowed && this.port.isOffered() && !this.port.isFullWidth(row);
   }
 
-  /** Whether a row is one of those that move. */
+  /** Whether a row is one of those that move, or under one. */
   isMoving(key: unknown): boolean {
-    return this.move()?.moved.has(key) ?? false;
+    return this.goes()?.(key) ?? false;
   }
 
   /** In move mode every key; else Enter on the cell of a handle. */
@@ -243,7 +258,7 @@ export class RowMoving<T>
   /** The rows changed: when they show the move that was asked, says so and shows the row. */
   noteRows(): void {
     const { asked } = this;
-    if (asked === null || !this.isShown(asked)) {
+    if (asked === null || !this.rows().areAt(asked.place, asked.move.moved)) {
       return;
     }
     this.asked = null;
@@ -263,7 +278,7 @@ export class RowMoving<T>
     const row = this.port.rowAt(index);
     const move = row === null ? null : this.moveOf(index, row);
     // Without a place to go to, as when no group takes it, the row stays down.
-    if (move && rowPlaces(this.rows.toPlace(move)) !== null) {
+    if (move && this.rows().placesFor(move) !== null) {
       this.isDragged.set(true);
       this.hold(index, move);
     }
@@ -274,10 +289,11 @@ export class RowMoving<T>
   }
 
   /** On a row without a place of its own, such as one of a group they may not go to, back home. */
-  placeOnSide(row: number, side: 'upper' | 'lower'): void {
+  placeOn({ row, part, aside }: PointerOnRow): void {
     const options = this.options();
     if (options) {
-      this.place.set(options.places[options[side][row]] ?? null);
+      const level = options.places[options.start].level + Math.round(aside / LEVEL_STEP);
+      this.place.set(options.places[placeBeside(options, row, { part, level })] ?? null);
     }
   }
 
@@ -300,7 +316,7 @@ export class RowMoving<T>
       return;
     }
     const move = this.moveOf(index, row);
-    if (rowPlaces(this.rows.toPlace(move)) === null) {
+    if (this.rows().placesFor(move) === null) {
       this.port.announcer.announce(this.port.intl.texts().rowMoveCancelled(move.name));
       return;
     }
@@ -319,7 +335,9 @@ export class RowMoving<T>
     if (!this.port.isSelected(held)) {
       return this.port.keys().length > 1;
     }
-    return [...this.rows.byKey()].some(([key, row]) => !this.goesAlong(key, row));
+    const rows = this.rows();
+    const goes = rows.whichGo(new Set(this.selectedKeys()));
+    return [...rows.byKey().keys()].some((key) => !goes(key));
   }
 
   private hold(index: number, move: RowMove): void {
@@ -332,15 +350,17 @@ export class RowMoving<T>
   private moveOf(index: number, row: T): RowMove {
     const held = this.port.keys()[index];
     const others = this.port.isSelected(held) ? this.selectedKeys() : [];
-    const moved = new Set([held, ...others]);
+    const moved = this.rows().movedOf([...new Set([held, ...others])]);
+    // In a tree the one row may be another, that of the handle being under it.
+    const [only = row] = rowsWith(this.rows().byKey(), moved);
     const name =
-      moved.size === 1 ? this.port.nameOf(row) : this.port.intl.texts().rowsToMove(moved.size);
+      moved.size === 1 ? this.port.nameOf(only) : this.port.intl.texts().rowsToMove(moved.size);
     return { held, moved, name };
   }
 
-  /** The selected rows of the page that may move, those of closed groups with them. */
+  /** The selected rows of the page that may move, those that closed ones hide with them. */
   private selectedKeys(): readonly unknown[] {
-    return [...this.rows.byKey()]
+    return [...this.rows().byKey()]
       .filter(([key, row]) => this.goesAlong(key, row))
       .map(([key]) => key);
   }
@@ -368,7 +388,7 @@ export class RowMoving<T>
   private activate(key: unknown, reveal: 'nearest' | null): void {
     const index = this.port.keys().indexOf(key);
     if (index < 0) {
-      // In a closed group now: its row has the focus.
+      // In a closed group or row now, which has the focus.
       return;
     }
     const row = rowOf('data', index, this.port.counts());
@@ -439,8 +459,12 @@ export class RowMoving<T>
 
   /** Takes the place on the side of a row that a point of the viewport is on. */
   private placeAt(row: number, y: number, cell: HTMLElement): void {
+    const options = this.options();
     const box = (cell.closest('[role=row]') ?? cell).getBoundingClientRect();
-    this.placeOnSide(row, y < box.top + box.height / 2 ? 'upper' : 'lower');
+    if (options) {
+      const point = { part: (y - box.top) / box.height, level: null };
+      this.place.set(options.places[placeBeside(options, row, point)] ?? null);
+    }
   }
 
   /** Ends the move, and asks the app for the move unless the rows are there already. */
@@ -450,19 +474,17 @@ export class RowMoving<T>
     if (!move || !place) {
       return;
     }
-    const anchor = this.rows.byKey().get(place.anchorKey) ?? null;
-    const changes = anchor === null ? null : this.rows.changesTo(anchor, move.moved);
-    const isHome = isAtHome(this.rows.toPlace(move), this.options()!, this.index());
+    const isHome = this.options()!.home === this.index();
     this.move.set(null);
     this.activate(move.held, null);
-    if (isHome || changes === null) {
+    if (isHome) {
       this.port.announcer.announce(this.port.intl.texts().rowMoveCancelled(move.name));
       return;
     }
     this.port.announcer.cancel();
     this.asked = { move, place };
-    const rows = this.rows.withKeys(move.moved);
-    this.port.emit({ rows, anchor, side: place.side, changes });
+    const rows = rowsWith(this.rows().byKey(), move.moved);
+    this.port.emit({ rows, ...this.rows().requestFor(place, move.moved) });
   }
 
   private cancel(): void {
@@ -475,36 +497,19 @@ export class RowMoving<T>
 
   /** Whether rows are all on the page, and may move. */
   private canAllMove(moved: ReadonlySet<unknown>): boolean {
-    const rows = this.rows.withKeys(moved);
+    const rows = rowsWith(this.rows().byKey(), moved);
     return rows.length === moved.size && rows.every((row) => this.canMove(row));
   }
 
-  private lineAt({ kind, key }: RowPlace): RowLine {
+  private lineAt({ kind, key, level }: RowPlace): RowLine {
     const row = this.port.keys().indexOf(key);
     const start = this.port.offsetOf(row);
     const extent = this.port.extentOf(row);
     return {
       top: kind === 'after' ? start + extent : start,
       height: kind === 'inside' ? extent : null,
+      level: kind === 'inside' ? 0 : level,
     };
-  }
-
-  /** Whether the moved rows are next to their anchor, on its side, also in a closed group. */
-  private isShown({ move, place }: AskedMove): boolean {
-    const keys = [...this.rows.byKey().keys()];
-    const anchor = keys.indexOf(place.anchorKey);
-    const size = move.moved.size;
-    const first = place.side === 'after' ? anchor + 1 : anchor - size;
-    const beside = first < 0 ? [] : keys.slice(first, first + size);
-    const isBeside = beside.length === size && beside.every((key) => move.moved.has(key));
-    return anchor >= 0 && isBeside && this.areInGroupOf(place.anchorKey, beside);
-  }
-
-  /** The app may have moved the rows and not written the values that put them in the group. */
-  private areInGroupOf(anchorKey: unknown, keys: readonly unknown[]): boolean {
-    const { groupOfRow } = this.port.groups;
-    const group = groupOfRow(anchorKey);
-    return keys.every((key) => groupOfRow(key) === group);
   }
 
   /** The place chosen, or where the held row is. */
@@ -513,15 +518,15 @@ export class RowMoving<T>
   }
 
   /**
-   * The position the rows would have, from 1, how many there are, and the group: on all pages, or in
-   * the group.
+   * The position the rows would have, from 1, how many there are, and the group or the row: on all pages, or in
+   * the group, or under the row.
    */
   private position(): readonly [number, number | null, string | null] {
     const move = this.move();
     const place = this.chosen();
-    const inGroup = move && place && this.rows.positionIn(place, move);
-    if (inGroup) {
-      return [inGroup.position, inGroup.total, inGroup.label];
+    const within = move && place && this.rows().positionOf(place, move);
+    if (within) {
+      return [within.position, within.total, within.label];
     }
     const total = this.port.rowTotal();
     const position = this.port.rowsBefore() + this.index() + 1;
@@ -549,6 +554,8 @@ export class RowMoving<T>
 
 /** Where a place is now; where the held row is, when it is gone or not chosen yet. */
 function indexOfPlace({ places, start }: RowPlaces, place: RowPlace | null): number {
-  const index = places.findIndex(({ kind, key }) => kind === place?.kind && key === place?.key);
+  const index = places.findIndex(
+    ({ kind, key, level }) => kind === place?.kind && key === place.key && level === place.level,
+  );
   return place === null || index < 0 ? start : index;
 }

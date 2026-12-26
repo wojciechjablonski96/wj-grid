@@ -114,4 +114,23 @@
       background: none;
     }
   }
+
+  // In a tree it starts where the labels of its level do.
+  .row-line.in-tree {
+    --wj-grid-line-inset-internal: min(
+      var(--wj-grid-row-depth-internal) * #{tokens.$row-group-indent},
+      var(--wj-grid-label-width-internal) / 2
+    );
+
+    inset-inline-start: calc(
+      var(--wj-grid-line-start-internal) + var(--wj-grid-line-inset-internal)
+    );
+  }
+
+  // As far in as the card of its level.
+  .row-line.in-tree.in-cards {
+    --wj-grid-line-inset-internal: calc(
+      min(var(--wj-grid-row-depth-internal), 3) * min(#{tokens.$row-group-indent}, 6%)
+    );
+  }
 }

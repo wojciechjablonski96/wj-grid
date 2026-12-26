@@ -1,3 +1,4 @@
+import type { Signal } from '@angular/core';
 import type { GestureCommands } from './gesture-commands';
 import type { PointerDragPort } from './pointer-drag-port';
 
@@ -17,6 +18,16 @@ export interface PointerRowCommands {
   scrollAtTopOrBottom(y: number, elapsedMs: number): void;
 }
 
+/** Where a drag is, for the place it means. */
+export interface PointerOnRow {
+  /** The place of the row on the page. */
+  readonly row: number;
+  /** How far below its top, as a part of its height; more than 1 on its open detail. */
+  readonly part: number;
+  /** How far from where it was pressed, in rem, towards the end of the line: a level in a tree. */
+  readonly aside: number;
+}
+
 /** What `RowDrag` calls to move rows: `RowMoving`, which alone tells the app (#289, D8). */
 export interface RowMoveCommands {
   /** The place on the page of the row a cell is in; `null` for the header and pinned rows. */
@@ -27,7 +38,7 @@ export interface RowMoveCommands {
   takeUp(row: number): void;
   /** Whether rows are still held: they end when one goes, or a sort comes. */
   isHeld(): boolean;
-  placeOnSide(row: number, side: 'upper' | 'lower'): void;
+  placeOn(point: PointerOnRow): void;
   /** Moves the rows to the place, or gives up. */
   letGo(how: 'commit' | 'cancel'): void;
   /** Gives up without a word. */
@@ -40,6 +51,8 @@ export interface RowDragPort extends PointerDragPort {
   readonly gestures: Pick<GestureCommands, 'busy'>;
   readonly rows: PointerRowCommands;
   readonly moving: RowMoveCommands;
+  isRtl(): boolean;
+  readonly rootFontSize: Signal<number>;
   keyAt(row: number): unknown;
   /** The height of a row without its open detail, in rem. */
   heightOf(row: number): number;

@@ -702,8 +702,8 @@ export class WjGrid<T = unknown> implements OnInit {
    * The rows the user may move (#289): `true`, or those the function says. The grid moves none: it
    * emits `rowsMove`, and the app writes `rows`. Give it a column of handles (`rowHandle`), or
    * `cellMenu`, whose menu has "Move row". It needs `rowId`. Rows do not move while a sort is in
-   * effect, nor in a tree, nor pinned or full-width ones. In groups they go to another one when
-   * they may have its value.
+   * effect, nor pinned or full-width ones. In groups they go to another one when they may have its
+   * value; in a tree with all that is under them, also under another row.
    */
   readonly moveRows = input<
     boolean | ((row: T) => boolean),
@@ -841,7 +841,12 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** Whether rows have handles (#289): from the inputs alone, as the columns depend on it. */
   protected readonly offersMoving = computed(
-    () => this.moveRows() !== false && this.rowId() !== undefined && this.parentId() === undefined,
+    () => this.moveRows() !== false && this.rowId() !== undefined && !this.isRemoteTree(),
+  );
+
+  /** The rows of a server are in no tree, even with `parentId` (#286): a move would lose it. */
+  private readonly isRemoteTree = computed(
+    () => this.parentId() !== undefined && this.remotePort() !== null,
   );
 
   /** The columns as every part of the grid reads them (#275, D6); the warnings read the input. */
@@ -1421,6 +1426,8 @@ export class WjGrid<T = unknown> implements OnInit {
       ? this.columnModel.contentWidthRem()
       : (this.columnModel.solvedWidths()[this.labelColumn()] ?? 0),
   );
+  /** Where that column starts now, in rem from the start of the row; 0 in cards. */
+  protected readonly labelStart = computed(() => this.startOfLabel());
   /** Rows in groups (#285). */
   protected readonly rowGrouping = new RowGrouping<T>(
     { groupBy: this.groupBy, openRowGroups: this.openRowGroups },
@@ -1493,6 +1500,7 @@ export class WjGrid<T = unknown> implements OnInit {
       groupOfRow: (key) => this.rowModel.rowGroups.groupOfRow(key),
       labelOf: (group) => this.rowModel.rowGroups.labelOf(group),
     },
+    tree: this.rowModel.treeRows,
     rowKey: (row) => this.rowKey(row),
     mayWrite: (row, columnId) => this.mayWrite(row, columnId),
     handleColumn: computed(() =>
@@ -1766,6 +1774,8 @@ export class WjGrid<T = unknown> implements OnInit {
     moving: this.rowMoving,
     keyAt: (row) => this.rowModel.keys()[row],
     heightOf: (row) => this.rowLayout.heightOf(row),
+    isRtl: () => this.isRtl(),
+    rootFontSize: this.rootFontSize,
   });
   /** Repeats values over the rows below (#276). */
   protected readonly fill = new CellFill<T>({
@@ -2604,6 +2614,18 @@ export class WjGrid<T = unknown> implements OnInit {
       line.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
       this.host.scrollLeft = scrollLeft;
     }
+  }
+
+  private startOfLabel(): number {
+    const label = this.columnModel.resolved()[this.labelColumn()];
+    if (this.layout() === 'cards' || !label) {
+      return 0;
+    }
+    const widths = this.columnModel.solvedWidths().slice(0, this.labelColumn());
+    const start = widths.reduce((sum, width) => sum + width, 0);
+    const isStuck = this.columnModel.pinLayout().side.get(label.id) === 'start';
+    // A pinned one stays in view while the rows, and the line with them, scroll.
+    return isStuck ? start + Math.abs(this.scrollLeft()) / this.rootFontSize() : start;
   }
 
   /** The rows on all pages; `null` when a server does not say how many there are. */

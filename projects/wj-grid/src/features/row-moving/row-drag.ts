@@ -2,13 +2,22 @@ import type { PointedRow, RowDragPort } from '../../core/contracts/row-drag-port
 import { isOnRowHandle } from '../../core/logic/grid-widgets';
 import { PointerDrag } from '../../core/services/pointer-drag';
 
+/** The row the pointer is on, and how far to the side it is from the press, in rem. */
+interface DraggedTo extends PointedRow {
+  readonly aside: number;
+}
+
 /** Dragging rows by their handle, with any pointer (#289, D8). `RowMoving` holds what moves. */
-export class RowDrag extends PointerDrag<PointedRow, RowDragPort> {
+export class RowDrag extends PointerDrag<DraggedTo, RowDragPort> {
   /** Rows are not moved by accident. */
   protected readonly outcomeWhenLost = 'cancel';
 
   /** The pressed row, by its key too: rows may come above it before the drag starts. */
-  private pressed: { readonly row: number; readonly key: unknown } | null = null;
+  private pressed: {
+    readonly row: number;
+    readonly key: unknown;
+    readonly x: number;
+  } | null = null;
 
   /** A press that may become a drag. */
   onPointerDown(event: PointerEvent, cell: HTMLElement | null): void {
@@ -19,7 +28,7 @@ export class RowDrag extends PointerDrag<PointedRow, RowDragPort> {
     const isPress = cell !== null && isOnRowHandle(event.target) && this.isMainPress(event);
     const row = isPress ? this.port.moving.dataRowOf(cell) : null;
     if (row !== null && this.port.moving.canDrag(row)) {
-      this.pressed = { row, key: this.port.keyAt(row) };
+      this.pressed = { row, key: this.port.keyAt(row), x: event.clientX };
       this.watch(event);
     }
   }
@@ -41,8 +50,10 @@ export class RowDrag extends PointerDrag<PointedRow, RowDragPort> {
           port.moving.canDrag(pressed.row);
   }
 
-  protected targetAt(_x: number, y: number): PointedRow | null {
-    return this.port.rows.nearestRow(y);
+  protected targetAt(x: number, y: number): DraggedTo | null {
+    const pointed = this.port.rows.nearestRow(y);
+    const right = (x - this.pressed!.x) / this.port.rootFontSize();
+    return pointed && { ...pointed, aside: this.port.isRtl() ? -right : right };
   }
 
   protected scrollAt(_x: number, y: number, elapsedMs: number): void {
@@ -58,9 +69,8 @@ export class RowDrag extends PointerDrag<PointedRow, RowDragPort> {
   }
 
   /** The open detail of a row counts as after it. */
-  protected follow({ row, offset }: PointedRow): void {
-    const isUpper = offset < this.port.heightOf(row) / 2;
-    this.port.moving.placeOnSide(row, isUpper ? 'upper' : 'lower');
+  protected follow({ row, offset, aside }: DraggedTo): void {
+    this.port.moving.placeOn({ row, part: offset / this.port.heightOf(row), aside });
   }
 
   protected finish(how: 'commit' | 'cancel'): void {

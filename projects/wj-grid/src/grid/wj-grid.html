@@ -876,6 +876,10 @@
             [style.--wj-grid-row-cover-internal.rem]="
               stuckGroups.coverOf(rowModel.rowGroups.columns().length)
             "
+            [class.in-tree]="line.level > 0"
+            [class.in-cards]="layout() === 'cards'"
+            [style.--wj-grid-row-depth-internal]="line.level - 1"
+            [style.--wj-grid-line-start-internal.rem]="labelStart()"
             [style.height.rem]="line.height"
             [style.top.rem]="line.top"
           ></div>

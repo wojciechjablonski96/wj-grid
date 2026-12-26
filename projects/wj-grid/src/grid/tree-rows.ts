@@ -11,6 +11,7 @@ import {
   shownTree,
   treeLinks,
 } from '../core/logic/row-tree';
+import type { TreePageRow } from '../core/logic/tree-places';
 import { countsUnder, withDescendants } from '../core/logic/tree-selection';
 
 /** What {@link TreeRows} reads. */
@@ -102,6 +103,27 @@ export class TreeRows<T> {
   /** The rows directly under a row that the filters leave. */
   childrenOf(node: TreeRow<T>): readonly TreeRow<T>[] {
     return this.keptOf(node.children);
+  }
+
+  /** The rows under one, or those at the top, that the filters leave. */
+  siblingsUnder(parent: TreeRow<T> | null): readonly TreeRow<T>[] {
+    return parent === null ? this.keptOf(this.tree().roots) : this.childrenOf(parent);
+  }
+
+  /** All the rows under one that the filters leave, whether open or not, as displayed. */
+  allUnder(node: TreeRow<T>): readonly TreeRow<T>[] {
+    const all = shownTree(
+      this.childrenOf(node),
+      (under) => this.childrenOf(under),
+      () => true,
+    );
+    return all.nodes;
+  }
+
+  /** A shown row, by its place on all pages; `null` after the last. */
+  shownAt(index: number): TreePageRow<T> | null {
+    const { nodes, places } = this.shown();
+    return index < nodes.length ? { node: nodes[index], level: places[index].level } : null;
   }
 
   isOpen(key: unknown): boolean {

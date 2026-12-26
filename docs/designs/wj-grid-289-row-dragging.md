@@ -121,9 +121,9 @@ onMove(move: WjGridRowsMove<Task>): void {
 ### Trees (PR 4)
 
 - **D10.** Rows move with all that is under them; a selected row under another selected one goes along with it. `parent` is the row they go under. Places, as if the moved rows were not there: before each row; inside each row that shows none under it; after the last row at each level that ends there, from the innermost to the top.
-  - With the pointer, the middle half of a row that shows none under it is "inside", and the quarters are before and after. Where several places share a line, the distance from the start edge picks the level. The lower half of an open parent is the place before its first row.
-  - A page that cuts the rows of a parent ends with the places after its last shown row, at its level and at each level that ends there.
-  - Inside a closed row with others, or one that loads them (#286), the rows go last: the anchor is the last one known, or `null`. Said: "Position 2 of 5 in {parent}".
+  - With the pointer, the middle half of a row that shows none under it is "inside", and the quarters are before and after. Where several places share a line, how far to the side the pointer went from the press picks the level: each 1.5 rem towards the end of the line is one more than that of the held row. The distance from the start edge would not do: the handle is there, so a drag straight down would always go to the top. This holds on both sides of the line. From its own place a row also goes under the one above, one level in. A click takes the side it is on, and under a row the innermost level. The lower half of an open parent is the place before its first row.
+  - A page that cuts the rows of a parent ends with the places after its last shown row, at its level and at each level that ends there, and with that beside the row after the page. When its last shown row is an open parent whose rows are on the next page, the place under it is before the first of those. When no place of the page is where the held row is, as its parent is on the page before, that is a place too, and going there moves nothing.
+  - Inside a closed row with others, or one that loads them (#286), the rows go last: the anchor is the last one known, or `null`. Said: "Position 2 of 5 in {parent}", without the total under a row that has more to load.
 
 ### Two grids (PR 5)
 
@@ -156,7 +156,7 @@ onMove(move: WjGridRowsMove<Task>): void {
 1. **PR 1:** D1 to D7, for rows without groups or parents: the handle, the list of places, move mode, the menu, cards; demo of tasks in an order. The roadmap says that a handle is the one place where a finger drags.
 2. **PR 2:** D8: the drag.
 3. **PR 3:** D9; until it, moving is off while the rows are in groups.
-4. **PR 4:** D10; until it, moving is off with `parentId`.
+4. **PR 4:** D10.
 5. **PR 5:** D11 and D12; demo of two lists. Closes the issue.
 
 Each with README, TSDoc and API report. Specs, test first, with real keys and pointers: every key of the table at both ends; one row, and several on both sides of the place; hidden rows between; the last row of a page; all rows selected; a held Enter; a sort that comes during the mode; a place and a moved row that go; rows of different heights, and one with an open detail; the handle as first column in a tree, in groups and with details; the menu on a handle without `cellMenu`, and on a card; focus after a click that placed, after the app writes at once, late and never; the lost capture of a finger; `wjGridMoveRows` alone. Later: a group whose column is not editable, not valid, or coarser than its value; every place of a tree with three levels, by keys and by pointer; an empty and a sorted grid that get rows; a grid that goes away during a drag, on either side. By hand: 360, 840 and 1280 px, dark, forced colours, 200 % font size.

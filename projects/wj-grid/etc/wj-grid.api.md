@@ -137,6 +137,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected isRtl(): boolean;
   protected itemKey(item: DataItem<T>): unknown;
   protected readonly labelColumn: Signal<number>;
+  protected readonly labelStart: Signal<number>;
   protected readonly labelWidth: Signal<number>;
   readonly layout: Signal<WjGridLayout>;
   readonly lazyChildren: InputSignal<WjGridLazyChildren<T> | undefined>;
@@ -1176,6 +1177,7 @@ export type WjGridRowSelection = 'single' | 'multiple';
 export interface WjGridRowsMove<T> {
   readonly anchor: T | null;
   readonly changes: readonly WjGridCellChange<T>[];
+  readonly parent?: T | null;
   readonly rows: readonly T[];
   readonly side: 'before' | 'after';
 }

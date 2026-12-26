@@ -5,17 +5,19 @@
 Rows the user moves (#289, design in `docs/designs/wj-grid-289-row-dragging.md`): `RowMoving` holds what moves and
 where it would go, and runs the move mode, for keys and for two taps; `RowDrag` drags rows by their handle with any
 pointer, and tells `RowMoving` the place. The places are listed in
-`core/logic/row-places.ts`.
+`core/logic/row-places.ts`, and those of a tree in `core/logic/tree-places.ts`.
 
 ## Interface
 
 - Reads `RowMovingPort`: the rows of the page, the selection, the active cell, where rows are and the texts.
 - Implements `KeyHandler`: Enter on a handle, and every key in move mode. Implements `CellMenuCommands`: "Move row".
 - Is a gesture of the grid in move mode (`GestureOwner`); during a drag `RowDrag` is.
-- `canDrag`, `takeUp`, `isHeld`, `placeOnSide`, `letGo`: what `RowDrag` calls (`RowMoveCommands`).
+- `canDrag`, `takeUp`, `isHeld`, `placeOn`, `letGo`: what `RowDrag` calls (`RowMoveCommands`).
 - `onMouseDown`, `onClick`: the handle of a row. `onModeClick`: any click in move mode.
 - `MovableRows` (`movable-rows.ts`): the rows of the page as a move sees them, those of closed groups with them, and
   the groups they may go to with the values that takes (`core/logic/group-moves.ts`).
+- `MovableTree` (`movable-tree.ts`): the same for a tree, where rows go with all that is under them. Both are a
+  `MoveScope` (`move-scope.ts`), the only thing `RowMoving` knows of groups and trees.
 - `canMove`, `isOn`, `isMoving`, `line`: what the template draws.
 - `noteRows()`: after the rows changed; `forgetAsked()`: at the next key or press; `dropStale()`: in an effect.
 
@@ -35,5 +37,6 @@ pointer, and tells `RowMoving` the place. The places are listed in
 ## Verification
 
 - `../../grid/row-moving.spec.ts`, `../../grid/row-dragging.spec.ts`, `../../grid/row-group-moves.spec.ts`,
-  `../../core/logic/row-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`
+  `../../grid/row-tree-moves.spec.ts`,
+  `../../core/logic/row-places.spec.ts`, `../../core/logic/tree-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`
 - Run (from `client/`): `ng test wj-grid --include='**/row-moving.spec.ts'`
