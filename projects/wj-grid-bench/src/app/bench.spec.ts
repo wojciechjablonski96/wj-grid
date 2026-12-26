@@ -90,7 +90,7 @@ describe('Bench', () => {
       '100 columns',
       'Phone width',
     ]);
-    expect(page.querySelectorAll('button').length).toBe(12);
+    expect(page.querySelectorAll('button').length).toBe(13);
     expect(page.querySelector('wj-grid')).not.toBeNull();
   });
 
@@ -147,6 +147,12 @@ describe('Bench', () => {
     expect(page.querySelector('[data-wj-grid-detail-toggle]')).toBeNull();
   });
 
+  it('measures repeated values and leaves the columns without', async () => {
+    const result = await measure('Measure repeated values', 'runs');
+    expect(result).toMatch(/^Scrolling repeated values: dropped frames .* · [1-9]\d* hidden$/);
+    expect(page.querySelector('.run-value')).toBeNull();
+  });
+
   it('measures dragging the first column', async () => {
     expect(await measure('Measure dragging', 'drag')).toMatch(/^Dragging a column: dropped/);
   });
@@ -196,7 +202,12 @@ describe('Bench', () => {
     const disabled = Array.from(page.querySelectorAll('button'))
       .filter((candidate) => candidate.disabled)
       .map((candidate) => candidate.textContent?.trim());
-    expect(disabled).toEqual(['Measure dragging', 'Measure column geometry', 'Measure sideways']);
+    expect(disabled).toEqual([
+      'Measure repeated values',
+      'Measure dragging',
+      'Measure column geometry',
+      'Measure sideways',
+    ]);
   });
 
   it('measures switching the layout, then shows the one it found', async () => {

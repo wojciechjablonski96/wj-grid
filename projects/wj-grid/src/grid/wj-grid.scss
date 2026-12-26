@@ -40,6 +40,9 @@
   .row {
     --wj-grid-row-tint-internal: transparent;
 
+    // The same without the stripe, for the cells of a run (#288).
+    --wj-grid-row-run-tint-internal: var(--wj-grid-row-tint-internal);
+
     display: flex;
     box-sizing: border-box;
     height: tokens.$row-height;
@@ -86,6 +89,7 @@
   // keeps the weight of `.sizer > .row:hover`, which comes after and wins.
   .sizer.striped > :where(.odd) {
     --wj-grid-row-tint-internal: #{tokens.$row-stripe-background};
+    --wj-grid-row-run-tint-internal: transparent;
 
     background: var(--wj-grid-row-tint-internal);
   }
@@ -97,6 +101,7 @@
   .pinned-row:hover,
   .pinned-row:has(> .cell:focus-visible) {
     --wj-grid-row-tint-internal: #{tokens.$row-hover-background};
+    --wj-grid-row-run-tint-internal: var(--wj-grid-row-tint-internal);
 
     background: var(--wj-grid-row-tint-internal);
   }

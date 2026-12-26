@@ -57,6 +57,7 @@ type Measurement =
   | 'groups'
   | 'tree'
   | 'details'
+  | 'runs'
   | 'drag'
   | 'columns'
   | 'alignment'
@@ -120,6 +121,7 @@ export class Bench {
     { id: 'groups', label: 'Measure groups' },
     { id: 'tree', label: 'Measure a tree' },
     { id: 'details', label: 'Measure row details' },
+    { id: 'runs', label: 'Measure repeated values', tableOnly: true },
     { id: 'drag', label: 'Measure dragging', tableOnly: true },
     { id: 'columns', label: 'Measure move and hide' },
     { id: 'alignment', label: 'Measure column geometry', tableOnly: true },
@@ -178,6 +180,7 @@ export class Bench {
     groups: () => this.measureGroups(),
     tree: () => this.measureTree(),
     details: () => this.measureDetails(),
+    runs: () => this.measureRuns(),
     drag: () => this.measureDrag(),
     columns: () => this.measureColumns(),
     alignment: () => this.measureAlignment(),
@@ -469,6 +472,26 @@ export class Bench {
       `Tree to next frame (median of 5): open one ${one} ms · open ${parents} rows ${all} ms · ` +
       `select ${selected} rows from the first ${select} ms · next word of the quick filter ${filter} ms`
     );
+  }
+
+  /**
+   * Scrolling with values shown once for the rows that repeat them, in two columns (#288): each row
+   * scrolled may move the row that shows them.
+   */
+  private async measureRuns(): Promise<string> {
+    const data = await this.showData();
+    this.columns.set(
+      data.columns.map((column, index) =>
+        index < 2 ? { ...column, spanRows: (row: MeasureRow) => row.id % 4 !== 0 } : column,
+      ),
+    );
+    await this.rendered();
+    const grid = this.gridElement();
+    grid.scrollTop = 0;
+    const stats = this.measure.frameStats(await this.measure.scrollFrames(grid));
+    const hidden = grid.querySelectorAll('.repeated').length;
+    this.columns.set(data.columns);
+    return `Scrolling repeated values: ${frameText(stats)} · ${hidden} hidden`;
   }
 
   /**

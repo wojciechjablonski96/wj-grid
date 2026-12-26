@@ -5,6 +5,7 @@
 @layer wj-grid {
   .sizer .row.row[aria-selected='true'] {
     --wj-grid-row-tint-internal: #{tokens.$row-selected-background};
+    --wj-grid-row-run-tint-internal: var(--wj-grid-row-tint-internal);
 
     background: var(--wj-grid-row-tint-internal);
   }

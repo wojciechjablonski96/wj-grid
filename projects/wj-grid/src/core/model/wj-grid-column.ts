@@ -243,6 +243,17 @@ export interface WjGridColumn<T> {
    * announces it, for which it needs `rowId`. A card template of yours calls it itself.
    */
   readonly cellError?: (row: T) => string | null;
+  /**
+   * Shows a value once for the rows below that repeat it, as one cell over them (#288). `true` joins
+   * a row to the one above when their `valueKey` is the same, blanks never; a function decides
+   * itself, for a run that must end with that of another column. It is only how the cells look: each
+   * row keeps its own, for the keyboard, screen readers, copying and editing, and the one with the
+   * focus shows its value. Sort by the column to bring the rows together. Not in cards, nor in the
+   * first column of a grid with groups, a tree or details. Asked for each drawn cell, so keep it
+   * quick. A colour that `rowClass` gives a row does not show in these cells: give it with
+   * `cellClass`. Off by default.
+   */
+  readonly spanRows?: boolean | ((row: T, above: T) => boolean);
   /** Announces this column's cell as the row's header. Off by default. */
   readonly rowHeader?: boolean;
   /**

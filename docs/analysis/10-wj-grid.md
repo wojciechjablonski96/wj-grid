@@ -239,7 +239,7 @@ Everything about the shape of the columns.
   partial state when only some are selected), and "select all" honours the active filter; both
   behaviours are inputs with these defaults.
 - Row details (#287, design in `docs/designs/wj-grid-287-row-details.md`): a row opens into any template, a nested grid too.
-- Row and column spanning; full-width rows.
+- Row and column spanning; full-width rows (#288, design in `docs/designs/wj-grid-288-spanning.md`).
 - Row dragging and reordering, with keyboard alternative; drag between two grids.
 
 ### Phase 9: output and tools

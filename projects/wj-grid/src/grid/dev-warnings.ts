@@ -114,6 +114,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfBadFilters(inputs, warnOnce);
   warnOfUselessFilterRow(inputs, warnOnce);
   warnOfUselessSelector(inputs, warnOnce);
+  warnOfSpanningSelector(inputs, warnOnce);
   warnOfTwoMeaningsOfClick(inputs, warnOnce);
   warnOfEditingWithoutRowId(inputs, warnOnce);
   warnOfFlashWithoutRowId(inputs, warnOnce);
@@ -282,6 +283,19 @@ function warnOfUselessSelector<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
         'rowSelector',
         `wj-grid: column "${selector.id}" has "rowSelector" but the grid has no "rowSelection"; ` +
           'the column is not shown.',
+      );
+    }
+  });
+}
+
+/** The cells of the selector hold a checkbox each (#288, D12). */
+function warnOfSpanningSelector<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    const selector = inputs.columns().find((column) => column.rowSelector && column.spanRows);
+    if (selector) {
+      warnOnce(
+        'spanRows',
+        `wj-grid: column "${selector.id}" has "rowSelector": "spanRows" is ignored.`,
       );
     }
   });

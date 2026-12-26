@@ -198,6 +198,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly rowsAboveBody: Signal<number>;
   readonly rowSelection: InputSignal<WjGridRowSelection | undefined>;
   readonly rowsOpen: InputSignalWithTransform<boolean, unknown>;
+  protected runOf(column: WjGridResolvedColumn<T>, logicalRow: number): RunCell | null;
   readonly selectAllRows: InputSignal<WjGridSelectAllRows>;
   readonly selectedKeys: ModelSignal<readonly unknown[]>;
   protected readonly selection: RowSelection;
@@ -678,6 +679,7 @@ export interface WjGridColumn<T> {
   readonly rowSelector?: boolean;
   readonly showWhen?: WjGridShowWhen;
   readonly sortable?: boolean;
+  readonly spanRows?: boolean | ((row: T, above: T) => boolean);
   readonly type?: WjGridColumnType;
   readonly validate?: (value: unknown, row: T) => string | null;
   readonly value?: (row: T) => unknown;

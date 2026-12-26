@@ -38,11 +38,12 @@ import {
   cellFocusAt,
   rowOfFocus,
 } from '../core/logic/grid-navigation';
-import { dataIndexOf, lastRow, placeOf } from '../core/logic/row-sections';
+import { dataIndexOf, lastRow, placeOf, rowOf } from '../core/logic/row-sections';
 import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { hasCtrlMetaOrAlt } from '../core/logic/key-modifiers';
 import { usableWidth } from '../core/logic/resize-width';
 import { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import { type RunCell, RowRuns } from './row-runs';
 import type { WjGridLayout } from '../core/model/wj-grid-card';
 import { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
 import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
@@ -237,6 +238,7 @@ let nextGridId = 0;
     './wj-grid-row-groups.scss',
     './wj-grid-tree.scss',
     './wj-grid-row-detail.scss',
+    './wj-grid-row-runs.scss',
     './wj-grid-cell-range.scss',
     './wj-grid-cell-error.scss',
     './wj-grid-cell-changed.scss',
@@ -1592,6 +1594,17 @@ export class WjGrid<T = unknown> implements OnInit {
     indexAt: (top) => this.rowLayout.indexAt(top),
     scrollTo: (top) => this.dataScroll.moveTo(top * this.rootFontSize()),
   });
+  /** Values shown once for the rows that repeat them (#288). */
+  private readonly rowRuns = new RowRuns<T>({
+    items: this.rowModel.items,
+    details: this.rowDetails,
+    rows: this.rowLayout,
+    viewTop: computed(() =>
+      this.growWithRows()
+        ? null
+        : this.dataScroll.top() / this.rootFontSize() + this.stuckGroups.height(),
+    ),
+  });
   /** What the drags over cells share. */
   private readonly cellDragPort: CellDragPort = {
     host: this.host,
@@ -2408,6 +2421,11 @@ export class WjGrid<T = unknown> implements OnInit {
   protected isDetailEntered(row: number): boolean {
     const active = this.focus.active();
     return active?.kind === 'detail' && active.row === row && active.mode === 'interaction';
+  }
+
+  /** How a data cell that shares its value with the rows beside it is drawn (#288). */
+  protected runOf(column: WjGridResolvedColumn<T>, logicalRow: number): RunCell | null {
+    return this.rowRuns.cellAt(column, logicalRow - rowOf('data', 0, this.rowModel.counts()));
   }
 
   /** 0 for the active detail, -1 for the others (#287). */

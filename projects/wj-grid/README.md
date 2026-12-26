@@ -335,6 +335,21 @@ Put a template in the grid, and each row has a button that shows it under the ro
   </ng-template>
   ```
 
+### A value once for several rows
+
+`spanRows` on a column shows a value once for the rows below that repeat it:
+
+```ts
+{ id: 'unit', header: 'Unit', field: 'unit', spanRows: true },
+{ id: 'role', header: 'Role', field: 'role', spanRows: (row, above) => row.role === above.role && row.unit === above.unit },
+```
+
+- `true` joins the rows with the same `valueKey`, blanks never. With a function you decide, for example to end a role with its unit.
+- It is only how the cells look: each row keeps its own, for the keyboard, screen readers, copying and editing. The cell with the focus shows its value, and a run that began above the view shows it in the first row in view.
+- Only rows next to each other are joined, so sort by the column. A group row, an open detail and the end of a page end a run.
+- The cells of a run have the background of the grid, without stripes nor a colour given with `rowClass`: colour them with `cellClass`.
+- It does nothing in cards, nor in the first column of a grid with groups, a tree or details. Use it for values to read: a button in a hidden value is not seen.
+
 ### Marking cells
 
 With `cellSelection` the user marks a rectangle of cells: Shift with the arrow, Home, End and Page keys, a

@@ -14,6 +14,21 @@
   [style.min-width.rem]="layout() === 'cards' ? null : columnModel.tableMinWidth()"
   [style.--wj-grid-pin-start-internal.rem]="stuckSides().start"
 >
+  <!-- What a cell says, where something is around it. -->
+  <ng-template #value let-row let-column="column">
+    @if (column.cell) {
+      <ng-container
+        [ngTemplateOutlet]="column.cell"
+        [ngTemplateOutletContext]="{
+          $implicit: column.value(row),
+          row: row,
+          column: column.source,
+        }"
+      />
+    } @else {
+      {{ column.text(row) }}
+    }
+  </ng-template>
   <!-- The cells of one body row, shared by the sections (#270, § 5). -->
   <ng-template #cells let-row let-logicalRow="logicalRow" let-section="section">
     @for (item of columnWindow.columns(); track item.key) {
@@ -25,6 +40,7 @@
         @let node = isLabel ? treeNodeOf(row) : null;
         @let opensDetail = isLabel && rowDetails.isOn();
         @let labelId = node || opensDetail ? `${gridId}-tree-${logicalRow}` : null;
+        @let run = section === 'data' && !isLabel ? runOf(column, logicalRow) : null;
         <div
           class="cell"
           data-wj-grid-cell
@@ -38,6 +54,8 @@
           [class]="classOfCell(column, row)"
           [class.wrap]="column.source.wrap"
           [class.invalid]="problem"
+          [class.in-run]="run"
+          [class.run-goes-on]="run?.goesOn"
           [class.error-at-start]="column.align === 'end' && !labelId"
           [attr.aria-invalid]="problem ? 'true' : null"
           [attr.data-wj-grid-problem]="problem ?? (node && treeToggle.failureOf(node))"
@@ -76,22 +94,15 @@
               <ng-container *ngTemplateOutlet="detailButton; context: { $implicit: row }" />
             }
             <span [attr.id]="labelId">
-              @if (column.cell) {
-                <ng-container
-                  [ngTemplateOutlet]="column.cell"
-                  [ngTemplateOutletContext]="{
-                    $implicit: column.value(row),
-                    row: row,
-                    column: column.source,
-                  }"
-                />
-              } @else {
-                {{ column.text(row) }}
-              }
+              <ng-container *ngTemplateOutlet="value; context: { $implicit: row, column }" />
               <ng-container *ngTemplateOutlet="noMatch; context: { $implicit: row }" />
               @if (node && treeToggle.loadNote(node); as note) {
                 <span class="visually-hidden">, {{ note }}</span>
               }
+            </span>
+          } @else if (column.source.spanRows) {
+            <span class="run-value" [class.repeated]="run?.isRepeated">
+              <ng-container *ngTemplateOutlet="value; context: { $implicit: row, column }" />
             </span>
           } @else if (column.cell) {
             <ng-container
