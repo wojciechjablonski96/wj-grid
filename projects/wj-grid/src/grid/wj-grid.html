@@ -796,6 +796,9 @@
       <div
         class="sizer"
         role="rowgroup"
+        [class.variable-rows]="rowLayout.mode() !== 'fixed'"
+        [class.content-rows]="rowLayout.mode() === 'content'"
+        [class.striped]="striped()"
         [style.height.rem]="bodyHeight()"
         [style.padding-top.rem]="bodyPadding()"
       >
@@ -861,6 +864,7 @@
                 [wjMeasuredRowKey]="itemKey(entry.row)"
               >
                 <div
+                  #detailCell="wjRowDetailCell"
                   class="detail-cell"
                   role="gridcell"
                   aria-colindex="1"
@@ -871,11 +875,13 @@
                   [style.--wj-grid-detail-width-internal.rem]="detailWidth()"
                   [tabindex]="tabIndexOfDetail(entry.logicalRow)"
                   [wjRowDetailCell]="detailId"
+                  [isEntered]="isDetailEntered(entry.logicalRow)"
                 >
                   <div class="detail-content" [id]="detailId">
                     <ng-container
                       [ngTemplateOutlet]="detail.template"
                       [ngTemplateOutletContext]="{ $implicit: entry.row }"
+                      [ngTemplateOutletInjector]="detailCell.injector"
                     />
                   </div>
                 </div>

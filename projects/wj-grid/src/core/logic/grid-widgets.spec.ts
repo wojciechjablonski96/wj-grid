@@ -26,7 +26,7 @@ describe('grid widgets', () => {
       </div>`);
     const cell = root.querySelector<HTMLElement>('[data-wj-grid-cell]')!;
 
-    parkWidgets(root);
+    parkWidgets(root, root);
     expect(tabIndexes(root, '#a, #b')).toEqual(['-1', '-1']);
     expect(root.querySelector('#c')?.hasAttribute('tabindex')).toBe(false);
 
@@ -42,7 +42,7 @@ describe('grid widgets', () => {
       <button id="outside">Outside</button>
       <div data-wj-grid-cell tabindex="0"><button>In</button></div>`);
 
-    parkWidgets(root);
+    parkWidgets(root, root);
 
     expect(tabIndexes(root, '[data-wj-grid-cell]')).toEqual(['0']);
     expect(root.querySelector('#outside')?.hasAttribute('tabindex')).toBe(false);
@@ -52,7 +52,7 @@ describe('grid widgets', () => {
     root = render(`<div data-wj-grid-cell><button tabindex="4">A</button></div>`);
     const button = root.querySelector('button')!;
 
-    parkWidgets(button);
+    parkWidgets(button, document.body);
 
     expect(tabIndexes(root, 'button')).toEqual(['-1']);
     expect(widgetsOf(root.querySelector<HTMLElement>('[data-wj-grid-cell]')!)).toEqual([button]);
@@ -62,7 +62,7 @@ describe('grid widgets', () => {
     root = render(`<div data-wj-grid-cell tabindex="0"><button>A</button></div>`);
     const cell = root.querySelector<HTMLElement>('[data-wj-grid-cell]')!;
 
-    parkWidgets(cell);
+    parkWidgets(cell, document.body);
 
     expect(cell.getAttribute('tabindex')).toBe('0');
     expect(cell.hasAttribute('data-wj-grid-tabindex')).toBe(false);
@@ -73,8 +73,8 @@ describe('grid widgets', () => {
     root = render(`<div data-wj-grid-cell><button tabindex="4">A</button></div>`);
     const button = root.querySelector('button')!;
 
-    parkWidgets(button);
-    parkWidgets(button);
+    parkWidgets(button, document.body);
+    parkWidgets(button, document.body);
 
     expect(button.getAttribute('data-wj-grid-tabindex')).toBe('4');
   });
@@ -82,10 +82,10 @@ describe('grid widgets', () => {
   it('does not park an already parked widget again, so its original tabindex is kept', () => {
     root = render(`<div data-wj-grid-cell><button tabindex="3">A</button></div>`);
     const cell = root.querySelector<HTMLElement>('[data-wj-grid-cell]')!;
-    parkWidgets(root);
+    parkWidgets(root, root);
     unparkWidgets(cell);
 
-    parkWidgets(root);
+    parkWidgets(root, root);
 
     expect(tabIndexes(root, 'button')).toEqual(['3']);
   });
@@ -100,7 +100,7 @@ describe('grid widgets', () => {
         <input id="field" />
       </div>`);
     const cell = root.querySelector<HTMLElement>('[data-wj-grid-cell]')!;
-    parkWidgets(root);
+    parkWidgets(root, root);
 
     expect(widgetsOf(cell).map((widget) => widget.id)).toEqual(['ok', 'field']);
   });

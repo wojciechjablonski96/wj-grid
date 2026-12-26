@@ -44,6 +44,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly bottomBlockHeight: Signal<number>;
   protected readonly bottomRowsPx: WritableSignal<number>;
   protected readonly bottomUnstuck: Signal<boolean>;
+  // (undocumented)
+  protected readonly canHaveTabStop: Signal<boolean>;
   readonly cardBelow: InputSignal<number | undefined>;
   protected readonly cardSources: Signal<WjGridColumn<T>[]>;
   protected readonly cardTemplate: Signal<WjGridCard<T> | undefined>;
@@ -118,6 +120,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly headers: Signal<Map<string, HeaderView>>;
   readonly initialState: InputSignal<WjGridState | undefined>;
   protected isContextRow(item: DataItem<T>): boolean;
+  protected isDetailEntered(row: number): boolean;
   // (undocumented)
   protected isFooter(item: GroupItem<T>): item is GroupFooter<T>;
   protected isRowSelected(item: DataItem<T>): boolean | null;

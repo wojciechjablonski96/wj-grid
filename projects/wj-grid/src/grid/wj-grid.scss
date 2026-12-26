@@ -68,20 +68,23 @@
     top: 0;
   }
 
+  // What depends on a state of the grid is said by children, here and below, not descendants: the
+  // detail of a row may hold a grid in another state (#287, D8).
+
   // Rows of given heights follow one another, so none ever covers another; the active row out of
   // view stays at its offset, outside the flow (#268, D5).
-  :host(.variable-rows) .sizer > .row:not(.detached) {
+  .variable-rows > .row:not(.detached) {
     position: relative;
   }
 
   // Rows sized by their content take its height, at least their minimum (#268, D6).
-  :host(.content-rows) .sizer > .row {
+  .content-rows > .row {
     height: auto;
   }
 
   // Only data rows are striped, even with an app's `odd` class on a pinned row (#270). `:where`
-  // keeps the weight of `.sizer .row:hover`, which comes after and wins.
-  :host(.striped) .sizer > :where(.odd) {
+  // keeps the weight of `.sizer > .row:hover`, which comes after and wins.
+  .sizer.striped > :where(.odd) {
     --wj-grid-row-tint-internal: #{tokens.$row-stripe-background};
 
     background: var(--wj-grid-row-tint-internal);
@@ -89,8 +92,8 @@
 
   // The row of the focused cell is tinted like a hovered one: the eye finds the row, the ring
   // the cell. Pinned rows too.
-  .sizer .row:hover,
-  .sizer .row:has(> .cell:focus-visible),
+  .sizer > .row:hover,
+  .sizer > .row:has(> .cell:focus-visible),
   .pinned-row:hover,
   .pinned-row:has(> .cell:focus-visible) {
     --wj-grid-row-tint-internal: #{tokens.$row-hover-background};
@@ -120,7 +123,7 @@
 
   // In rows of given heights each cell's text sits on its first line, level across the row; a
   // row of the density's height looks as a fixed one (#268, D4).
-  :host(.variable-rows) .sizer .cell,
+  .variable-rows > .row > .cell,
   .pinned-row .cell {
     padding-block: calc((#{tokens.$row-height} - 0.0625rem - #{tokens.$line-height}) / 2);
     line-height: tokens.$line-height;
@@ -149,7 +152,7 @@
   // In a row sized by its content only wrapped cells set its height: a cell without `wrap` counts
   // as one line, so a taller template does not move rows as it is windowed in and out. It still
   // stretches to the row (#267, D8).
-  :host(.content-rows) .sizer .cell:not(.wrap) {
+  .content-rows > .row > .cell:not(.wrap) {
     contain: size;
     contain-intrinsic-block-size: tokens.$line-height;
   }
@@ -225,8 +228,8 @@
     height: auto;
   }
 
-  :host(.grow-with-rows) .stuck-top,
-  :host(.grow-with-rows) .pinned-rows.bottom {
+  :host(.grow-with-rows) > .table > .stuck-top,
+  :host(.grow-with-rows) > .table > .pinned-rows.bottom {
     position: relative;
   }
 

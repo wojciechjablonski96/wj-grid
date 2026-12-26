@@ -53,7 +53,8 @@ import { isSameRange } from '../core/logic/cell-range';
 import type { WjGridCellRange } from '../core/model/wj-grid-cell-range';
 import { CellSelection } from '../features/cell-selection/cell-selection';
 import type { CellDragPort } from '../core/contracts/range-drag-port';
-import { isOnFillHandle } from '../core/logic/grid-widgets';
+import { FOCUS_CELLS, isDetail, isOnFillHandle } from '../core/logic/grid-widgets';
+import { ENCLOSING_DETAIL, type EnclosingDetail } from '../core/contracts/enclosing-detail';
 import type { WjGridCellsChange } from '../core/model/wj-grid-cells-change';
 import { CellCommands } from '../features/cell-selection/cell-commands';
 import { CellClipboard } from '../features/cell-selection/cell-clipboard';
@@ -251,6 +252,7 @@ let nextGridId = 0;
     // without tabbable content); focus on it is forwarded to the active cell.
     tabindex: '-1',
     '[class.striped]': 'striped()',
+    '[attr.data-wj-grid-no-stop]': "canHaveTabStop() ? null : ''",
     '[class.wj-grid-dragging]': 'columnModel.draft()?.inMode === false',
     '[class.wj-grid-moving-column]': 'drag.columnDrag() !== null',
     '[class.wj-grid-marking]': 'rangeDrag.isActive() || fill.isActive()',
@@ -1001,9 +1003,21 @@ export class WjGrid<T = unknown> implements OnInit {
    * Whether a cell of the grid can be reached with Tab: not while the app's rows load or failed.
    * With rows of a server the headers can, as another sort or filter is a way out (#283, D5).
    */
-  protected readonly hasTabStop = computed(() => {
+  protected readonly hasTabStop = computed(() => this.canHaveTabStop() && this.isInTabOrder());
+
+  protected readonly canHaveTabStop = computed(() => {
     const isWithoutRows = this.state() === 'loading' || this.state() === 'error';
     return !isWithoutRows || (this.remotePort() !== null && !this.loading() && !this.error());
+  });
+
+  /** The detail of another grid's row around this one, if there is any (#287, D8). */
+  private readonly enclosingDetail = inject(ENCLOSING_DETAIL, { optional: true });
+  /** Whether the grid is a control of that detail itself; `null` until the first render tells. */
+  private readonly isControlOfDetail = signal<boolean | null>(null);
+  /** In a detail the grid has a Tab stop while the user is in it, as the other controls. */
+  private readonly isInTabOrder = computed(() => {
+    const detail = this.enclosingDetail;
+    return detail === null || this.isControlOfDetail() === false || this.isEnteredWith(detail);
   });
 
   /** What the body shows: the rows, or the slot of the state that replaces them. */
@@ -1905,6 +1919,7 @@ export class WjGrid<T = unknown> implements OnInit {
       }
       this.focus.observeWidgets();
     });
+    afterRenderEffect(() => this.lookAround());
 
     // On destroy: nothing is left running or pending.
     this.destroyRef.onDestroy(() => {
@@ -2374,6 +2389,27 @@ export class WjGrid<T = unknown> implements OnInit {
     return active.kind === 'cell' && active.row === row && isActiveColumn ? 0 : -1;
   }
 
+  /** Tells whether the detail that may be around the grid holds it directly, or in another cell. */
+  private lookAround(): void {
+    const detail = this.enclosingDetail;
+    // Again each time the user goes in: a component of the app may put the grid there later.
+    detail?.isEntered();
+    if (detail !== null && this.host.parentElement !== null) {
+      const around = this.host.parentElement.closest(FOCUS_CELLS);
+      this.isControlOfDetail.set(around === detail.cell);
+    }
+  }
+
+  private isEnteredWith(detail: EnclosingDetail): boolean {
+    return this.isControlOfDetail() === true && detail.isEntered();
+  }
+
+  /** Whether the user went into the detail of a row, and has not left it (#287, D8). */
+  protected isDetailEntered(row: number): boolean {
+    const active = this.focus.active();
+    return active?.kind === 'detail' && active.row === row && active.mode === 'interaction';
+  }
+
   /** 0 for the active detail, -1 for the others (#287). */
   protected tabIndexOfDetail(row: number): number {
     const active = this.focus.active();
@@ -2566,17 +2602,19 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   /**
-   * The cell, group cell, filter cell or detail of this grid that contains `target`, ignoring those
-   * of a nested grid. Only focus, keys and the tooltip read filter cells (#273, D14) and details.
+   * The cell, group cell, filter cell or detail of this grid that contains `target`. A target in a
+   * nested grid is in the detail around that grid (#287, D8), else in none: a grid in a cell keeps its keys. Only focus, keys and the tooltip read filter cells (#273, D14) and details.
    */
   private ownFocusTarget(target: EventTarget | null): HTMLElement | null {
     if (!(target instanceof Element)) {
       return null;
     }
-    const cell = target.closest<HTMLElement>(
-      '[data-wj-grid-cell], [data-wj-grid-group], [data-wj-grid-filter], [data-wj-grid-detail]',
-    );
-    return cell && cell.closest('wj-grid') === this.host ? cell : null;
+    const nearest = target.closest<HTMLElement>(FOCUS_CELLS);
+    let cell = nearest;
+    while (cell && cell.closest('wj-grid') !== this.host) {
+      cell = cell.closest('wj-grid')?.parentElement?.closest<HTMLElement>(FOCUS_CELLS) ?? null;
+    }
+    return cell && (cell === nearest || isDetail(cell)) ? cell : null;
   }
 
   /** The fragment of `groupId` that spans `originColumnId`, in the current header plan (D9). */

@@ -38,6 +38,7 @@ import {
   recoverGroupFocus,
 } from '../../core/logic/group-navigation';
 import {
+  isDetail,
   isOnSelector,
   markWidgets,
   parkWidgets,
@@ -288,14 +289,14 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
    */
   observeWidgets(): void {
     const host = this.port.host;
-    parkWidgets(host);
+    parkWidgets(host, host);
     const widgets = new MutationObserver((records) => {
       for (const record of records) {
         record.addedNodes.forEach((node) => {
           if (node instanceof Element && this.isInEnteredDetail(node)) {
-            markWidgets(node);
+            markWidgets(node, host);
           } else if (node instanceof Element) {
-            parkWidgets(node);
+            parkWidgets(node, host);
           }
         });
       }
@@ -517,8 +518,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (!this.current() || !cell) {
       return;
     }
-    if (isOnSelector(event.target)) {
-      // A screen reader may focus the checkbox: the keys work from its cell (#275, D6).
+    if (isOnSelector(event.target) && !isDetail(cell)) {
+      // A screen reader may focus the checkbox: the keys work from its cell (#275, D6). One of a
+      // grid in a detail is for that grid.
       cell.focus({ preventScroll: true });
       return;
     }
@@ -690,7 +692,14 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     }
   }
 
-  private restoreFocus(target: HTMLElement): void {
+  /** The render is over: what is still lost is this grid's to find. */
+  private restoreAfterRender(target: HTMLElement): void {
+    if (this.hasFocus && this.openCell === target && target.isConnected) {
+      this.restoreFocus(target, true);
+    }
+  }
+
+  private restoreFocus(target: HTMLElement, isRenderOver = false): void {
     const doc = this.port.host.ownerDocument;
     const current = doc.activeElement;
     const lost = current === null || current === doc.body;
@@ -705,9 +714,17 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     // A template re-created under the focus.
     const shouldFocusTarget =
       lost || (this.port.ownFocusTarget(current) !== null && !target.contains(current));
+    // What was only moved with its row gets the focus back below, at once. What is gone may be of
+    // a grid in the detail, which finds its focus itself, later in this render (#287, D8).
+    const isGone = lost && last !== null && !last.isConnected;
+    const isInDetail = this.openCell === target && isDetail(target);
+    const isLeftToInnerGrid =
+      isGone && isInDetail && !isRenderOver && target.querySelector('wj-grid') !== null;
     // Focus went elsewhere on the page.
     const hasFocusLeftTarget = !target.contains(current);
-    if (shouldRefocusLastWidget) {
+    if (isLeftToInnerGrid) {
+      queueMicrotask(() => this.restoreAfterRender(target));
+    } else if (shouldRefocusLastWidget) {
       last.focus({ preventScroll: true });
     } else if (shouldFocusTarget) {
       // Back to the cell, in navigation mode.
@@ -804,11 +821,6 @@ function recoverDetail(
     return next && { ...next, mode: 'navigation' };
   }
   return next === master ? active : { ...detailUnder(next), mode: active.mode };
-}
-
-/** A detail carries `data-wj-grid-detail` and no `data-wj-grid-cell` (#287). */
-function isDetail(element: HTMLElement): boolean {
-  return element.dataset['wjGridDetail'] !== undefined;
 }
 
 function positionOf(cell: HTMLElement): GridPosition {

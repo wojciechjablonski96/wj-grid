@@ -321,7 +321,19 @@ Put a template in the grid, and each row has a button that shows it under the ro
 - It may hold anything, a form too, as tall as it likes. It is made again when its row comes back from another page or from far out of view, so keep what the user types in your own code.
 - The first column that is not the checkboxes has the button. Enter on its cells opens and closes; F2, typing or a double click edits. In cards the button is at the start of the card.
 - Down goes from a row to what is under it, and on to the next row. Enter or F2 goes to its first control, Tab through them, and Escape back. Selecting, marking, copying, sorting and pages pass it by.
-- A grid inside it is not supported yet.
+- It may hold another grid, with rows, keys and details of its own: Enter goes into it, to the cell the user was on, and Escape ends what
+  is open in it, then leaves it.
+
+  ```html
+  <ng-template [wjGridRowDetail]="orders()" let-order>
+    <wj-grid
+      [ariaLabel]="'Lines of ' + order.name"
+      [rows]="order.lines"
+      [columns]="lineColumns"
+      [growWithRows]="true"
+    />
+  </ng-template>
+  ```
 
 ### Marking cells
 

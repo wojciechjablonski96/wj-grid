@@ -19,7 +19,13 @@ cell of an open detail. Which rows are open, and how many above a row, is in `..
 - The focus on a detail is of the kind `'detail'` (`../../core/logic/detail-navigation.ts`), which
   features that act on cells pass on. What needs the row of the focus reads `rowOfFocus`.
 
+- A grid in a detail is one of its controls. `RowDetailCell` provides `ENCLOSING_DETAIL`
+  (`../../core/contracts/enclosing-detail.ts`) to the template: the grid in it has a Tab stop only
+  while the detail is entered, and the outer grid parks neither its cells nor what is in them (D8).
+
 ## Tests
+
+- `../../grid/row-detail-nested.spec.ts`: a grid in a detail, and one in that.
 
 - `../../grid/row-detail.spec.ts`, on a real grid, `../../grid/row-details.spec.ts`,
   `../../core/logic/detail-navigation.spec.ts`, and the details in `../../grid/row-layout.spec.ts`.

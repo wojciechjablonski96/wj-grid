@@ -35,13 +35,13 @@
   // In a host too short for the pinned blocks and one data row, the bottom rows follow the data
   // (D11), as in a grid that grows with its rows: the data rows keep a base row in view. They pass
   // under the top block as the data rows do, not over it (§ 5).
-  :host(.bottom-unstuck) .pinned-rows.bottom {
+  :host(.bottom-unstuck) > .table > .pinned-rows.bottom {
     position: relative;
     z-index: auto;
   }
 
   // A top block that leaves less than one row scrolls away with the data (#605).
-  :host(.top-unstuck) .stuck-top {
+  :host(.top-unstuck) > .table > .stuck-top {
     position: relative;
   }
 
