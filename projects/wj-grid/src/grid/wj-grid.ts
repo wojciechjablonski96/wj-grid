@@ -61,7 +61,7 @@ import { CellFill } from '../features/cell-selection/cell-fill';
 import { PointerCells } from '../features/cell-selection/pointer-cells';
 import { RangeDrag } from '../features/cell-selection/range-drag';
 import { withSelectorColumns } from '../core/logic/selector-column';
-import type { WjGridRowSelection } from '../core/model/wj-grid-row-selection';
+import type { WjGridRowSelection, WjGridSelectAllRows } from '../core/model/wj-grid-row-selection';
 import { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import { CardText } from '../features/cards/card-text';
@@ -95,7 +95,8 @@ import type { PinnedRowEntry } from './pinned-row-entry';
 import { RowGrouping } from '../features/row-grouping/row-grouping';
 import { WjGridRowGroupLabel } from '../features/row-grouping/wj-grid-row-group-label';
 import type { WjGridRowGroupLabelContext } from '../core/model/wj-grid-row-group-label-context';
-import { type DataItem, type GroupRow, isAppRow } from '../core/logic/group-rows';
+import { GroupFooter } from '../core/logic/group-footer';
+import { type DataItem, type GroupItem, type GroupRow, isAppRow } from '../core/logic/group-rows';
 import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
 import { KeyRouter } from './key-router';
@@ -525,6 +526,12 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rowGroupsOpen = input(true, { transform: booleanAttribute });
 
   /**
+   * Whether an open group has a row with its totals under its rows; the group row then shows them
+   * only while the group is closed. Without a column with an `aggregate` there is none.
+   */
+  readonly rowGroupFooters = input(false, { transform: booleanAttribute });
+
+  /**
    * Whether a group row has a checkbox that selects its rows, with `rowSelection="multiple"`.
    * `selectedKeys` never holds a group, only the keys of its rows.
    */
@@ -534,7 +541,7 @@ export class WjGrid<T = unknown> implements OnInit {
    * What the header's checkbox, Ctrl+A and `selectAll()` take: the rows that pass the filters, or
    * with `'all'` every row, those the filters hide too. With `remote` it is always the first.
    */
-  readonly selectAllRows = input<'filtered' | 'all'>('filtered');
+  readonly selectAllRows = input<WjGridSelectAllRows>('filtered');
 
   /**
    * Widths set by resizing, in rem, by column id; two-way (`[(widths)]`). An entry overrides the
@@ -838,6 +845,7 @@ export class WjGrid<T = unknown> implements OnInit {
       groupBy: this.groupBy,
       openRowGroups: this.openRowGroups,
       rowGroupsOpen: this.rowGroupsOpen,
+      rowGroupFooters: this.rowGroupFooters,
       sortableIds: this.columnModel.sortableIds,
       intl: this.intl,
       range: this.pager.range,
@@ -1162,6 +1170,7 @@ export class WjGrid<T = unknown> implements OnInit {
       return all === null ? this.rowModel.viewKeys() : [...all];
     }),
     selectsGroups: this.rowGroupSelection,
+    isFooter: (key) => this.rowModel.rowGroups.isFooter(key),
     groupOf: (key) => {
       const group = this.rowModel.rowGroups.groupWith(key);
       return (
@@ -2013,8 +2022,13 @@ export class WjGrid<T = unknown> implements OnInit {
     return isAppRow(item) ? this.rowKey(item) : item.key;
   }
 
-  protected groupOf(item: DataItem<T>): GroupRow<T> | null {
+  /** The group a displayed row was added for; `null` for a row of the app. */
+  protected groupItemOf(item: DataItem<T>): GroupItem<T> | null {
     return isAppRow(item) ? null : item;
+  }
+
+  protected isFooter(item: GroupItem<T>): item is GroupFooter<T> {
+    return item instanceof GroupFooter;
   }
 
   /** `aria-selected` of a data row: of a group row when all its rows are selected. */
@@ -2022,21 +2036,30 @@ export class WjGrid<T = unknown> implements OnInit {
     if (isAppRow(item)) {
       return this.selection.isSelected(this.rowKey(item));
     }
-    const part = this.selection.groupPart(item.key);
+    const part = this.isFooter(item) ? null : this.selection.groupPart(item.key);
     return part === null ? null : part === 'all';
   }
 
-  /** What a cell of a group row says: the label and the total of its column, or only that. */
-  private groupText(group: GroupRow<T>, column: WjGridResolvedColumn<T>): string {
-    const total = this.rowModel.rowGroups.totalText(group, column);
+  /** What a cell of a group row or footer says: the label and the total of its column, or only that. */
+  private groupText(item: GroupItem<T>, column: WjGridResolvedColumn<T>): string {
+    const total = this.rowModel.rowGroups.shownTotal(item, column);
     const isLabel = this.columnModel.resolved()[this.labelColumn()] === column;
-    return isLabel ? [this.groupLabel(group), total].filter(Boolean).join(' ') : total;
+    return isLabel ? [this.itemLabel(item), total].filter(Boolean).join(' ') : total;
   }
 
   /** "Ward 3 (12)". */
   protected groupLabel(group: GroupRow<T>): string {
     const value = this.rowModel.rowGroups.labelOf(group);
     return this.texts().rowGroupLabel(value, group.rows.length);
+  }
+
+  /** "Total of Ward 3". */
+  protected footerLabel({ group }: GroupFooter<T>): string {
+    return this.texts().rowGroupFooter(this.rowModel.rowGroups.labelOf(group));
+  }
+
+  private itemLabel(item: GroupItem<T>): string {
+    return this.isFooter(item) ? this.footerLabel(item) : this.groupLabel(item);
   }
 
   protected groupLabelContext(group: GroupRow<T>): WjGridRowGroupLabelContext<T> {
@@ -2049,13 +2072,13 @@ export class WjGrid<T = unknown> implements OnInit {
     };
   }
 
-  /** The totals on the card of a group (#285, D5). */
-  protected groupFacts(group: GroupRow<T>): readonly { header: string; text: string }[] {
+  /** The totals on the card of a group or of its footer (#285, D5, D6). */
+  protected groupFacts(item: GroupItem<T>): readonly { header: string; text: string }[] {
     return this.columnModel
       .cardColumns()
       .map((column) => ({
         header: column.header,
-        text: this.rowModel.rowGroups.totalText(group, column),
+        text: this.rowModel.rowGroups.shownTotal(item, column),
       }))
       .filter(({ text }) => text !== '');
   }

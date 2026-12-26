@@ -61,6 +61,13 @@
 
   // ----- Cards -----
 
+  // Under the label of its group, as the cards of the rows start at the edge.
+  .card.footer-card {
+    --wj-grid-row-inset-internal: calc(
+      (var(--wj-grid-row-depth-internal) - 1) * #{tokens.$row-group-indent}
+    );
+  }
+
   .card.row-group-card {
     padding-inline-start: calc(#{tokens.$cell-padding} + var(--wj-grid-row-inset-internal));
   }

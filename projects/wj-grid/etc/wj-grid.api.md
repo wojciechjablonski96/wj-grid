@@ -94,17 +94,17 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly flashChanges: InputSignalWithTransform<boolean, unknown>;
   // (undocumented)
   protected readonly focus: GridFocus<T>;
+  protected footerLabel(input: GroupFooter<T>): string;
   protected readonly gridId: string;
   readonly groupBy: ModelSignal<readonly string[]>;
-  protected groupFacts(group: GroupRow<T>): readonly {
+  protected groupFacts(item: GroupItem<T>): readonly {
     header: string;
     text: string;
   }[];
+  protected groupItemOf(item: DataItem<T>): GroupItem<T> | null;
   protected groupLabel(group: GroupRow<T>): string;
   // (undocumented)
   protected groupLabelContext(group: GroupRow<T>): WjGridRowGroupLabelContext<T>;
-  // (undocumented)
-  protected groupOf(item: DataItem<T>): GroupRow<T> | null;
   protected readonly groupRows: Signal<GroupRowCell[][]>;
   readonly growWithRows: InputSignalWithTransform<boolean, unknown>;
   protected readonly hasTabStop: Signal<boolean>;
@@ -113,6 +113,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly headerRowCount: Signal<number>;
   protected readonly headers: Signal<Map<string, HeaderView>>;
   readonly initialState: InputSignal<WjGridState | undefined>;
+  // (undocumented)
+  protected isFooter(item: GroupItem<T>): item is GroupFooter<T>;
   protected isRowSelected(item: DataItem<T>): boolean | null;
   // (undocumented)
   protected isRtl(): boolean;
@@ -165,6 +167,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rowEditEnd: OutputEmitterRef<WjGridRowEditEnd<T>>;
   readonly rowEditing: InputSignalWithTransform<boolean, unknown>;
   readonly rowFilter: InputSignal<((row: T) => boolean) | undefined>;
+  readonly rowGroupFooters: InputSignalWithTransform<boolean, unknown>;
   protected readonly rowGrouping: RowGrouping<T>;
   protected readonly rowGroupLabelTemplate: Signal<WjGridRowGroupLabel<T> | undefined>;
   readonly rowGroupSelection: InputSignalWithTransform<boolean, unknown>;
@@ -179,7 +182,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
   protected readonly rowsAboveBody: Signal<number>;
   readonly rowSelection: InputSignal<WjGridRowSelection | undefined>;
-  readonly selectAllRows: InputSignal<'all' | 'filtered'>;
+  readonly selectAllRows: InputSignal<WjGridSelectAllRows>;
   readonly selectedKeys: ModelSignal<readonly unknown[]>;
   protected readonly selection: RowSelection;
   readonly selectOnClick: InputSignalWithTransform<boolean, unknown>;
@@ -368,6 +371,11 @@ export class WjGrid<T = unknown> implements OnInit {
       };
       rowGroupsOpen: {
         alias: 'rowGroupsOpen';
+        required: false;
+        isSignal: true;
+      };
+      rowGroupFooters: {
+        alias: 'rowGroupFooters';
         required: false;
         isSignal: true;
       };
@@ -1000,6 +1008,9 @@ export interface WjGridRowsRequest<P = undefined> {
 }
 
 // @public
+export type WjGridSelectAllRows = 'filtered' | 'all';
+
+// @public
 export type WjGridShowWhen = 'open' | 'closed' | 'always';
 
 // @public
@@ -1265,6 +1276,7 @@ export interface WjGridTexts {
   readonly retry: string;
   readonly rowGroupBlank: string;
   readonly rowGroupClosed: (value: string) => string;
+  readonly rowGroupFooter: (value: string) => string;
   readonly rowGroupLabel: (value: string, count: number) => string;
   readonly rowGroupOpened: (value: string, count: number) => string;
   readonly rowsFailed: string;

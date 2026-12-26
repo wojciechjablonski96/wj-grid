@@ -178,6 +178,9 @@ export class RowSelection implements KeyHandler {
       return;
     }
     const key = this.port.keys()[index];
+    if (this.port.isFooter(key)) {
+      return;
+    }
     const group = this.port.groupOf(key);
     if (group) {
       this.pickGroup(key, group);
@@ -200,6 +203,9 @@ export class RowSelection implements KeyHandler {
 
   private selectOnly(index: number): void {
     const key = this.port.keys()[index];
+    if (this.port.isFooter(key)) {
+      return;
+    }
     const group = this.port.groupOf(key);
     if (!group) {
       this.write([key]);
@@ -266,6 +272,9 @@ export class RowSelection implements KeyHandler {
    * shown too, so a range never shrinks as it grows (#285, D10).
    */
   private keysIn(key: unknown): readonly unknown[] {
+    if (this.port.isFooter(key)) {
+      return [];
+    }
     const group = this.port.groupOf(key);
     if (!group) {
       return [key];

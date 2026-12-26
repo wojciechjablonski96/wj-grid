@@ -1,3 +1,4 @@
+import { GroupFooter } from './group-footer';
 import { type SortSpec, sortRows } from './sort-rows';
 
 /** What tells a group from the others: one object for each path, so it never equals a `rowId`. */
@@ -37,12 +38,15 @@ export class GroupRow<T> {
   }
 }
 
-/** A row as displayed: one of the app, or a group. */
-export type DataItem<T> = T | GroupRow<T>;
+/** A row the grid adds for a group. */
+export type GroupItem<T> = GroupRow<T> | GroupFooter<T>;
+
+/** A row as displayed: one of the app, or one of a group. */
+export type DataItem<T> = T | GroupItem<T>;
 
 /** Whether a displayed row is one of the app. */
 export function isAppRow<T>(item: DataItem<T>): item is T {
-  return !(item instanceof GroupRow);
+  return !(item instanceof GroupRow || item instanceof GroupFooter);
 }
 
 /** The app's rows among the displayed ones: those of closed groups are not there. */
@@ -94,10 +98,11 @@ function groupsIn<T>(
   return sortRows(groups, level.order);
 }
 
-/** The rows shown: each group, and what is in it when it is open. */
+/** The rows shown: each group, and when it is open what is in it, then its footer if it has one. */
 export function shownItems<T>(
   groups: readonly GroupRow<T>[],
   isOpen: (group: GroupRow<T>) => boolean,
+  footerOf: (group: GroupRow<T>) => GroupFooter<T> | null = () => null,
 ): readonly DataItem<T>[] {
   const items: DataItem<T>[] = [];
   const add = (group: GroupRow<T>): void => {
@@ -110,6 +115,10 @@ export function shownItems<T>(
     } else {
       // No spread: a group may have more rows than a call takes arguments.
       group.rows.forEach((row) => items.push(row));
+    }
+    const footer = footerOf(group);
+    if (footer) {
+      items.push(footer);
     }
   };
   groups.forEach(add);

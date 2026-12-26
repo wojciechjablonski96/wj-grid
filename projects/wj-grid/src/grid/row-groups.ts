@@ -2,8 +2,10 @@ import { type Signal, computed } from '@angular/core';
 import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
 import { type Total, totalOf } from '../core/logic/aggregates';
 import { isBlank, isOrderedNumber } from '../core/logic/blank';
+import { GroupFooter } from '../core/logic/group-footer';
 import {
   type DataItem,
+  type GroupItem,
   type GroupKey,
   type GroupLevel,
   GroupRow,
@@ -25,6 +27,7 @@ export interface RowGroupsInputs<T> {
   readonly groupBy: Signal<readonly string[]>;
   readonly openRowGroups: Signal<Readonly<Record<string, boolean>>>;
   readonly rowGroupsOpen: Signal<boolean>;
+  readonly rowGroupFooters: Signal<boolean>;
   readonly sortKeys: Signal<readonly WjGridSortKey[]>;
   readonly textOrder: Signal<TextOrder>;
   readonly intl: WjGridIntl;
@@ -74,10 +77,31 @@ export class RowGroups<T> {
       : groupRows(this.inputs.viewRows(), levels, (path) => this.keyFor(path));
   });
 
+  /** The footer of each group; none when no column has a total to show in it (D6). */
+  private readonly footers = computed(() => {
+    const footers = new Map<GroupRow<T>, GroupFooter<T>>();
+    const hasTotals = this.inputs.columns().some(({ aggregate }) => aggregate !== undefined);
+    if (this.inputs.rowGroupFooters() && hasTotals) {
+      // No path of a group ends like this: they are JSON.
+      this.eachGroup((group) =>
+        footers.set(group, new GroupFooter(this.keyFor(`${group.key.path}/footer`), group)),
+      );
+    }
+    return footers;
+  });
+
+  private readonly footerKeys = computed(
+    () => new Set<unknown>([...this.footers().values()].map(({ key }) => key)),
+  );
+
   /** The rows shown, on every page: without groups the very list of the app's rows. */
   readonly items = computed<readonly DataItem<T>[]>(() =>
     this.isGrouped()
-      ? shownItems(this.groups(), (group) => this.isOpen(group))
+      ? shownItems(
+          this.groups(),
+          (group) => this.isOpen(group),
+          (group) => this.footers().get(group) ?? null,
+        )
       : this.inputs.viewRows(),
   );
 
@@ -94,9 +118,10 @@ export class RowGroups<T> {
     return groups;
   });
 
-  /** The innermost group of each row by its key: long to make, so read only when a row is gone. */
+  /** The innermost group of each row and footer by its key: long to make, so read only when a row is gone. */
   private readonly groupsByRow = computed(() => {
     const groups = new Map<unknown, GroupRow<T>>();
+    this.footers().forEach(({ key, group }) => groups.set(key, group));
     this.eachGroup((group) => {
       if (group.groups.length === 0) {
         group.rows.forEach((row) => groups.set(this.inputs.rowKey(row), group));
@@ -146,6 +171,11 @@ export class RowGroups<T> {
     return this.groupsByKey().get(key) ?? null;
   }
 
+  /** Whether a key is that of a footer. */
+  isFooter(key: unknown): boolean {
+    return this.footerKeys().has(key);
+  }
+
   /** Where the row at `index` of {@link items} is among the groups; `null` without groups. */
   placeAt(index: number): RowPlace | null {
     if (!this.isGrouped() || index >= this.items().length) {
@@ -154,11 +184,21 @@ export class RowGroups<T> {
     const item = this.items()[index];
     if (item instanceof GroupRow) {
       const siblings = item.parent?.groups ?? this.groups();
-      return { level: item.level, position: siblings.indexOf(item) + 1, count: siblings.length };
+      const count = item.parent ? this.countIn(item.parent) : siblings.length;
+      return { level: item.level, position: siblings.indexOf(item) + 1, count };
+    }
+    if (item instanceof GroupFooter) {
+      const count = this.countIn(item.group);
+      return { level: item.group.level + 1, position: count, count };
     }
     const groupPlace = this.lastGroupPlaces()[index];
     const group = this.items()[groupPlace] as GroupRow<T>;
-    return { level: group.level + 1, position: index - groupPlace, count: group.rows.length };
+    return { level: group.level + 1, position: index - groupPlace, count: this.countIn(group) };
+  }
+
+  /** The rows or groups directly in a group, its footer with them. */
+  private countIn(group: GroupRow<T>): number {
+    return (group.groups.length || group.rows.length) + (this.footers().has(group) ? 1 : 0);
   }
 
   eachGroup(visit: (group: GroupRow<T>) => void, groups = this.groups()): void {
@@ -187,6 +227,14 @@ export class RowGroups<T> {
     }
     // A format may leave a value without text.
     return column.text(group.rows[0]) || group.valueKey;
+  }
+
+  /** The total a row of a group shows: with footers, a group row has them only while closed (D6). */
+  shownTotal(item: GroupItem<T>, column: WjGridResolvedColumn<T>): string {
+    if (item instanceof GroupFooter) {
+      return this.totalText(item.group, column);
+    }
+    return this.footers().has(item) && this.isOpen(item) ? '' : this.totalText(item, column);
   }
 
   /** The text of a column's total in a group; `''` without one. */

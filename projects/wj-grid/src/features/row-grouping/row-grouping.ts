@@ -2,7 +2,8 @@ import type { WritableSignal } from '@angular/core';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import type { RowGroupingPort } from '../../core/contracts/row-grouping-port';
-import { GroupRow } from '../../core/logic/group-rows';
+import { GroupFooter } from '../../core/logic/group-footer';
+import { type GroupItem, GroupRow, isAppRow } from '../../core/logic/group-rows';
 import { isInWidget } from '../../core/logic/grid-widgets';
 import { hasAnyModifier } from '../../core/logic/key-modifiers';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
@@ -31,12 +32,31 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
 
   // ----- Opening and closing -----
 
-  /** On a group row: Enter toggles it; Left and Right too, on its label (D7). */
+  /**
+   * On a group row: Enter toggles it; Left and Right too, on its label (D7). From the label of its
+   * footer Left goes to the group row.
+   */
   onKey(event: KeyboardEvent): KeyOutcome {
-    const group = this.activeGroup();
-    if (group === null || hasAnyModifier(event)) {
+    const item = this.activeItem();
+    if (item === null || hasAnyModifier(event)) {
       return 'pass';
     }
+    if (item instanceof GroupFooter) {
+      return this.onFooterKey(event, item);
+    }
+    return this.onGroupKey(event, item);
+  }
+
+  private onFooterKey(event: KeyboardEvent, { group }: GroupFooter<T>): KeyOutcome {
+    if (!this.isOnLabel() || this.directionOf(event) !== 'out') {
+      return 'pass';
+    }
+    event.preventDefault();
+    this.goTo(group);
+    return 'stop';
+  }
+
+  private onGroupKey(event: KeyboardEvent, group: GroupRow<T>): KeyOutcome {
     if (event.key === 'Enter') {
       event.preventDefault();
       if (!event.repeat) {
@@ -108,14 +128,18 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
     if (group.parent === null) {
       return false;
     }
-    // On another page there is nowhere to go.
-    const index = this.port.keys().indexOf(group.parent.key);
+    this.goTo(group.parent);
+    return true;
+  }
+
+  /** Focuses a group row; on another page there is nowhere to go. */
+  private goTo(group: GroupRow<T>): void {
+    const index = this.port.keys().indexOf(group.key);
     const active = this.port.focus.active();
     if (index >= 0 && active?.kind === 'cell') {
       const row = rowOf('data', index, this.port.counts());
       this.port.focus.activate({ row, column: active.column }, { reveal: 'nearest', moved: true });
     }
-    return true;
   }
 
   private directionOf(event: KeyboardEvent): 'in' | 'out' | null {
@@ -132,11 +156,14 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
     return this.port.layout() === 'cards' || isLabelColumn;
   }
 
-  private activeGroup(): GroupRow<T> | null {
+  /** The active row, when the grid added it for a group. */
+  private activeItem(): GroupItem<T> | null {
     const active = this.port.focus.active();
-    return active?.kind === 'cell' && active.place.section === 'data'
-      ? this.groupAt(active.place.index)
-      : null;
+    if (active?.kind !== 'cell' || active.place.section !== 'data') {
+      return null;
+    }
+    const item = this.port.items()[active.place.index];
+    return item === undefined || isAppRow(item) ? null : item;
   }
 
   private groupAt(index: number): GroupRow<T> | null {

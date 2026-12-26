@@ -54,6 +54,7 @@ function setUp(
       groupBy: signal([]),
       openRowGroups: signal({}),
       rowGroupsOpen: signal(true),
+      rowGroupFooters: signal(false),
       sortableIds,
       intl: TestBed.inject(WjGridIntl),
       range,

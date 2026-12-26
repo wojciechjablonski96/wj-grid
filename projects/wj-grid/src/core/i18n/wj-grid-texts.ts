@@ -258,6 +258,8 @@ export interface WjGridTexts {
   readonly rowGroupLabel: (value: string, count: number) => string;
   /** Announced after the user opened a group of rows. */
   readonly rowGroupOpened: (value: string, count: number) => string;
+  /** The label of the row with the totals of a group, under its rows. */
+  readonly rowGroupFooter: (value: string) => string;
   /** Announced after the user closed a group of rows. */
   readonly rowGroupClosed: (value: string) => string;
   /** The name of the checkbox of a group row. */

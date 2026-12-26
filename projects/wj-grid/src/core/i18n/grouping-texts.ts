@@ -17,6 +17,7 @@ type GroupingTexts = Pick<
   | 'menuStopGrouping'
   | 'rowGroupBlank'
   | 'rowGroupLabel'
+  | 'rowGroupFooter'
   | 'rowGroupOpened'
   | 'rowGroupClosed'
   | 'selectRowGroup'
@@ -31,6 +32,7 @@ export const EN_GROUPING_TEXTS: GroupingTexts = {
   menuStopGrouping: 'Stop grouping',
   rowGroupBlank: 'Blank',
   rowGroupLabel: (value, count) => `${value} (${EN_NUMBER.format(count)})`,
+  rowGroupFooter: (value) => `Total of ${value}`,
   rowGroupOpened: (value, count) =>
     `${value} open, ${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'row' : 'rows'}`,
   rowGroupClosed: (value) => `${value} closed`,
@@ -46,6 +48,7 @@ export const IT_GROUPING_TEXTS: GroupingTexts = {
   menuStopGrouping: 'Non raggruppare più',
   rowGroupBlank: 'Senza valore',
   rowGroupLabel: (value, count) => `${value} (${IT_NUMBER.format(count)})`,
+  rowGroupFooter: (value) => `Totale di ${value}`,
   rowGroupOpened: (value, count) =>
     `${value}: gruppo aperto, ${IT_NUMBER.format(count)} ${IT_PLURAL.select(count) === 'one' ? 'riga' : 'righe'}`,
   rowGroupClosed: (value) => `${value}: gruppo chiuso`,

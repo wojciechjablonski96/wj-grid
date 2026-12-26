@@ -1,4 +1,11 @@
-import { type GroupKey, type GroupLevel, GroupRow, groupRows, shownItems } from './group-rows';
+import {
+  type GroupKey,
+  type GroupLevel,
+  GroupRow,
+  groupRows,
+  isAppRow,
+  shownItems,
+} from './group-rows';
 import type { SortSpec } from './sort-rows';
 
 interface Shift {
@@ -51,7 +58,7 @@ const shown = (
   groups: readonly GroupRow<Shift>[],
   isOpen: (group: GroupRow<Shift>) => boolean = () => true,
 ): readonly (string | number)[] =>
-  shownItems(groups, isOpen).map((item) => (item instanceof GroupRow ? item.key.path : item.id));
+  shownItems(groups, isOpen).map((item) => (isAppRow(item) ? item.id : item.key.path));
 
 describe('groupRows', () => {
   const ROWS = [

@@ -1,5 +1,5 @@
 import type { Signal } from '@angular/core';
-import type { DataItem, GroupRow } from '../logic/group-rows';
+import type { DataItem, GroupItem } from '../logic/group-rows';
 import type { WjGridIntl } from '../i18n/wj-grid-intl';
 import type { CellPlace, CellRect } from '../logic/cell-range';
 import type { WjGridResolvedColumn } from '../logic/resolve-column';
@@ -27,8 +27,8 @@ export interface CellClipboardPort<T> {
   /** The rows of the page, in display order. */
   readonly items: Signal<readonly DataItem<T>[]>;
   readonly keys: Signal<readonly unknown[]>;
-  /** What a cell of a group row shows (#285). */
-  groupText(group: GroupRow<T>, column: WjGridResolvedColumn<T>): string;
+  /** What a cell of a group row or footer shows (#285). */
+  groupText(item: GroupItem<T>, column: WjGridResolvedColumn<T>): string;
   /** Cells can be marked: `cellSelection` is on, in a table. */
   readonly isOn: Signal<boolean>;
   /** The grid went away, maybe while the browser asked the user. */

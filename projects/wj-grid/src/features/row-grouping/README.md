@@ -22,6 +22,7 @@ closes groups and changes what the rows are grouped by. The groups themselves ar
 
 - A key or a click on a label writes `openRowGroups` once, and says what it did.
 - A user who groups goes to the first page; one who opens a group stays on the page.
+- The footer of a group (`GroupFooter`) opens and closes nothing: Left on its label goes to the group.
 - Left and Right do what they do in other cells when there is nothing to open, close or go up to.
 - Entries of `groupBy` without effect are kept.
 

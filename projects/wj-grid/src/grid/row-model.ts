@@ -2,7 +2,7 @@ import { Signal, computed, isSignal, linkedSignal } from '@angular/core';
 import { domIdPart } from '../core/logic/dom-id';
 import { type DistinctValue, distinctValues } from '../core/logic/distinct-values';
 import { type RowTest, effectiveFilter, filterRows, filterTest } from '../core/logic/filter-rows';
-import { type DataItem, GroupRow } from '../core/logic/group-rows';
+import { type DataItem, isAppRow } from '../core/logic/group-rows';
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
@@ -122,6 +122,7 @@ export interface RowModelInputs<T> {
   readonly groupBy: Signal<readonly string[]>;
   readonly openRowGroups: Signal<Readonly<Record<string, boolean>>>;
   readonly rowGroupsOpen: Signal<boolean>;
+  readonly rowGroupFooters: Signal<boolean>;
   readonly sortableIds: Signal<ReadonlySet<string>>;
   readonly intl: WjGridIntl;
   /** The bound pager's range of the view rows, `null` without one (#269). */
@@ -320,7 +321,7 @@ export class RowModel<T> {
 
   /** The key of each displayed row, in displayed order. */
   readonly keys = computed(() =>
-    this.items().map((item) => (item instanceof GroupRow ? item.key : this.inputs.rowKey(item))),
+    this.items().map((item) => (isAppRow(item) ? this.inputs.rowKey(item) : item.key)),
   );
 
   /** The keys of the view rows, on every page, for the selection (#275); read only on demand. */
@@ -352,7 +353,7 @@ export class RowModel<T> {
   /** The app's row at an index of the data rows; `null` for a group row, or for none. */
   rowAt(index: number): T | null {
     const item = this.items()[index];
-    return item === undefined || item instanceof GroupRow ? null : item;
+    return item === undefined || !isAppRow(item) ? null : item;
   }
 
   /** Where a data row is among the groups; `null` while the rows are not grouped (#285, D9). */

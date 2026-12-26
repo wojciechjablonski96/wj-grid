@@ -66,6 +66,7 @@ const SHIFTS: readonly Shift[] = [
       [rows]="rows()"
       [rowId]="rowId"
       [rowGroupsOpen]="isOpen()"
+      [rowGroupFooters]="footers()"
       [rowGroupSelection]="groupSelection()"
       [selectAllRows]="selectAllRows()"
       [rowSelection]="mode()"
@@ -100,6 +101,7 @@ const SHIFTS: readonly Shift[] = [
 })
 class GroupingHost {
   readonly hasSelector = signal(false);
+  readonly hasTotals = signal(true);
   readonly columns = computed<readonly WjGridColumn<Shift>[]>(() => [
     ...(this.hasSelector() ? [{ id: 'pick', header: '', rowSelector: true, width: 3 }] : []),
     { id: 'name', header: 'Name', field: 'name', editable: true, sortable: true },
@@ -110,7 +112,7 @@ class GroupingHost {
       header: 'Hours',
       field: 'hours',
       type: 'number',
-      aggregate: 'sum',
+      aggregate: this.hasTotals() ? 'sum' : undefined,
       sortable: true,
       editable: true,
     },
@@ -120,6 +122,7 @@ class GroupingHost {
   readonly groupBy = signal<readonly string[]>(['ward']);
   readonly open = signal<Readonly<Record<string, boolean>>>({});
   readonly isOpen = signal(true);
+  readonly footers = signal(false);
   readonly groupSelection = signal(true);
   readonly selectAllRows = signal<'filtered' | 'all'>('filtered');
   readonly mode = signal<'single' | 'multiple' | undefined>(undefined);
@@ -188,6 +191,10 @@ async function goTo(index: number, column = 0): Promise<void> {
   await settle();
 }
 
+/** Its level, its place in its group and how many are there. */
+const place = (index: number): (string | null)[] =>
+  ['aria-level', 'aria-posinset', 'aria-setsize'].map((name) => rowOf(index).getAttribute(name));
+
 const label = (index: number): HTMLElement =>
   rowOf(index).querySelector<HTMLElement>('[data-wj-grid-row-group-label]')!;
 
@@ -233,10 +240,6 @@ describe('rows in groups (#285)', () => {
     await setUp((h) => h.groupBy.set(['ward', 'role']));
     const table = gridElement().querySelector('[role=treegrid]')!;
     expect(table.getAttribute('aria-rowcount')).toBe('15');
-    const place = (index: number): (string | null)[] =>
-      ['aria-level', 'aria-posinset', 'aria-setsize'].map((name) =>
-        rowOf(index).getAttribute(name),
-      );
     // A > Doctor > N3; A > Nurse > N2, N5
     expect(firstCells().slice(0, 6)).toEqual([
       'A (3)',
@@ -733,5 +736,153 @@ describe('what the app hears (#285)', () => {
     host.api.openAllRowGroups();
     await settle();
     expect(host.states).toEqual([]);
+  });
+});
+
+describe('footers of groups (#285, D6)', () => {
+  const setUpFooters = (more: (h: GroupingHost) => void = () => undefined): Promise<void> =>
+    setUp((h) => {
+      h.footers.set(true);
+      more(h);
+    });
+
+  it('come after the rows of an open group, which leaves the totals to them', async () => {
+    await setUpFooters((h) => h.open.set({ [B]: false }));
+    expect(firstCells()).toEqual([
+      'A (3)',
+      'N2',
+      'N3',
+      'N5',
+      'Total of A',
+      'B (2)',
+      'Blank (1)',
+      'N4',
+      'Total of Blank',
+    ]);
+    expect(cell(2, 3).textContent!.trim()).toBe('');
+    expect(cell(6, 3).textContent!.trim()).toBe('26');
+    expect(cell(7, 3).textContent!.trim()).toBe('18');
+  });
+
+  it('come after the groups in a group, and count among them', async () => {
+    await setUpFooters((h) => h.groupBy.set(['ward', 'role']));
+    const texts = firstCells();
+    expect(texts.slice(6, 9)).toEqual(['N5', 'Total of Nurse', 'Total of A']);
+    expect(place(1)).toEqual(['2', '1', '3']);
+    expect(place(6)).toEqual(['3', '2', '3']);
+    expect(place(7)).toEqual(['3', '3', '3']);
+    expect(place(8)).toEqual(['2', '3', '3']);
+    expect(rowOf(7).querySelector('[aria-expanded]')).toBeNull();
+  });
+
+  it('are not there when no column has a total', async () => {
+    await setUpFooters((h) => h.hasTotals.set(false));
+    expect(firstCells()).toHaveLength(9);
+  });
+
+  it('go to their group with Left on the label, and do not close it with Enter', async () => {
+    await setUpFooters();
+    await goTo(4);
+    await press('{Enter}');
+    expect(host.open()).toEqual({});
+    await press('{ArrowRight}');
+    expect(active()).toBe(cell(6, 1));
+    await press('{ArrowLeft}{ArrowLeft}');
+    expect(active()).toBe(cell(2, 0));
+  });
+
+  it('give the focus to their group when it closes', async () => {
+    await setUpFooters();
+    await goTo(4);
+    host.open.set({ [A]: false });
+    await settle();
+    expect(active()).toBe(cell(2, 0));
+  });
+
+  it('select nothing, alone or in a range', async () => {
+    await setUpFooters((h) => {
+      h.mode.set('multiple');
+      h.hasSelector.set(true);
+      h.selectOnClick.set(true);
+    });
+    expect(rowOf(4).querySelector('input')).toBeNull();
+    expect(rowOf(4).hasAttribute('aria-selected')).toBe(false);
+    await goTo(3, 1);
+    await press(' ');
+    await userEvent.click(cell(6, 2));
+    await press(' ');
+    expect(host.selected()).toEqual([5]);
+    await goTo(3, 1);
+    await press('{Shift>}{ArrowDown}{ArrowDown}{ArrowDown}{/Shift}');
+    expect(host.selected()).toEqual([5, 1]);
+  });
+
+  it('are copied as they show, and left alone by Delete and an edit', async () => {
+    await setUpFooters((h) => h.marks.set(true));
+    await goTo(4);
+    await press('{Shift>}{ArrowRight}{ArrowRight}{ArrowRight}{/Shift}');
+    const clipboardData = new DataTransfer();
+    active().dispatchEvent(
+      new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData }),
+    );
+    expect(clipboardData.getData('text/plain')).toBe('Total of A\t\t\t26');
+    await press('{Delete}');
+    await goTo(4, 2);
+    await press('x{F2}');
+    expect(host.changes).toEqual([]);
+    expect(gridElement().querySelector('.editing')).toBeNull();
+  });
+
+  it('leave a closed group in an open one its totals', async () => {
+    await setUpFooters((h) => {
+      h.groupBy.set(['ward', 'role']);
+      h.open.set({ '[["ward","A"],["role","Nurse"]]': false });
+    });
+    expect(firstCells().slice(3, 6)).toEqual(['Total of Doctor', 'Nurse (2)', 'Total of A']);
+    expect(cell(2, 3).textContent!.trim()).toBe('');
+    expect(cell(6, 3).textContent!.trim()).toBe('14');
+  });
+
+  it('count in the pages, and keep their place on them', async () => {
+    await setUpFooters((h) => {
+      h.pageSize.set(4);
+      h.pageIndex.set(1);
+    });
+    expect(firstCells()).toEqual(['Total of A', 'B (2)', 'N1', 'N6']);
+    expect(place(0)).toEqual(['2', '4', '4']);
+    await goTo(0);
+    await press('{ArrowLeft}');
+    expect(active()).toBe(cell(2, 0));
+  });
+
+  it('keep the focus when their group moves or its total changes', async () => {
+    await setUpFooters();
+    await goTo(4);
+    host.sort.set([{ columnId: 'ward', direction: 'desc' }]);
+    await settle();
+    expect(active().textContent!.trim()).toBe('Total of A');
+    host.rows.update((rows) => rows.map((row) => (row.id === 2 ? { ...row, hours: 9 } : row)));
+    await settle();
+    expect(active().textContent!.trim()).toBe('Total of A');
+  });
+
+  it('leave the focus at its index when they are switched off', async () => {
+    await setUpFooters();
+    await goTo(4);
+    host.footers.set(false);
+    await settle();
+    expect(active()).toBe(cell(6, 0));
+    expect(active().textContent).toContain('B (2)');
+  });
+
+  it('are cards with the totals', async () => {
+    await setUpFooters((h) => {
+      h.cards.set(true);
+      h.rows.set(SHIFTS.slice(0, 2));
+    });
+    const [group, , footer] = rowElements();
+    expect(group.querySelector('dl')).toBeNull();
+    expect(footer.textContent!.replace(/\s+/g, ' ').trim()).toBe('Total of A Hours6');
+    expect(footer.querySelector('[aria-expanded]')).toBeNull();
   });
 });

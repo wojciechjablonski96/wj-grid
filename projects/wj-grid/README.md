@@ -234,13 +234,16 @@ Columns that are `groupable` can group the rows; those with an `aggregate` show 
 - `aggregate` is `sum`, `count`, `min`, `max`, `average` or your function of the values that are not blank and of the rows. Only rows that pass the
   filters count. `min` and `max` show with the column's `format`; the text of the others comes from `aggregateFormat`.
 - Groups are in the order of the sort when it is by their column or by a total, else in that of their column; blanks come last.
+- `rowGroupFooters` adds a row with the totals under the rows of each open group; the group row then has them only while closed. No column with an `aggregate`, shown or not, no such rows.
 - Enter opens or closes a group, Left and Right too on its label, and a click on the label.
 - With `rowSelection="multiple"` a group has a checkbox for its rows, unless `rowGroupSelection` is `false`; `selectedKeys` has the keys of rows only.
   `selectAllRows="all"` makes Ctrl+A and the header's checkbox take every row, also those the filters hide.
 - `cell`, `cellClass` and `rowClass` never get a group. Your own label:
 
   ```html
-  <ng-template [wjGridRowGroupLabel]="shifts()" let-value let-rows="rows">{{ value }}, {{ rows.length }} shifts</ng-template>
+  <ng-template [wjGridRowGroupLabel]="shifts()" let-value let-rows="rows"
+    >{{ value }}, {{ rows.length }} shifts</ng-template
+  >
   ```
 
 - Pages count the rows shown, those of groups included.

@@ -406,6 +406,8 @@ describe('`cellError` (#280, D3 to D8)', () => {
   it('leaves the tooltip that the pointer reads on another cell', async () => {
     await setUp((h) => h.answers.set({ 1: 'Holiday' }));
     await on(2, HOURS);
+    // From outside: over a cell where the last test left the mouse, nothing would be told.
+    await userEvent.hover(document.getElementById('outside')!);
     await userEvent.hover(cell(3, HOURS));
     // It shows after half a second, and later on a busy machine.
     await vi.waitFor(() => expect(tooltip()).toBe('Holiday'), { timeout: 5000 });
