@@ -1,5 +1,6 @@
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})/;
-const ISO_DAY_LENGTH = 10;
+/** The length of a day written as `yyyy-mm-dd`. */
+export const ISO_DAY_LENGTH = 10;
 
 /**
  * A `Date`, a timestamp or an ISO string as a valid date, else `undefined`; a date-only string

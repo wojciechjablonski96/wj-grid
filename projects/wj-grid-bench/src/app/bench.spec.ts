@@ -83,13 +83,11 @@ describe('Bench', () => {
 
   it('shows the toolbar and the grid on the generated data', () => {
     expect(page.querySelector('h1')?.textContent).toContain('Performance: 20 rows × 30 columns');
-    expect(Array.from(page.querySelectorAll('option'), (o) => o.textContent?.trim())).toEqual([
-      'Fixed widths',
-      'Flexible widths',
-      'Wrapped text',
-      '100 columns',
-      'Phone width',
-    ]);
+    expect(
+      Array.from(page.querySelectorAll('select:not(.row-count) option'), (o) =>
+        o.textContent?.trim(),
+      ),
+    ).toEqual(['Fixed widths', 'Flexible widths', 'Wrapped text', '100 columns', 'Phone width']);
     expect(page.querySelectorAll('button').length).toBe(13);
     expect(page.querySelector('wj-grid')).not.toBeNull();
   });
@@ -100,6 +98,15 @@ describe('Bench', () => {
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     expect(page.querySelector('h1')?.textContent).toContain('20 rows × 100 columns');
+  });
+
+  it('changes the number of rows from the select', async () => {
+    const select = page.querySelector<HTMLSelectElement>('.row-count')!;
+    expect(Array.from(select.options, (option) => option.value)).toEqual(['20', '100000']);
+    select.value = '100000';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(page.querySelector('h1')?.textContent).toContain('100,000 rows × 30 columns');
   });
 
   it('measures the first frame and scrolling, from an empty grid each time', async () => {

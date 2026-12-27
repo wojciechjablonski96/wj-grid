@@ -19,7 +19,12 @@ function resolve(
   return resolveColumn<Person>({ id: 'c', header: 'C', ...column }, locale, texts);
 }
 
+/** Its `format` is a getter, which the types do not say. */
+const DATES = Intl.DateTimeFormat.prototype as unknown as { readonly format: unknown };
+
 describe('resolveColumn', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('reads the value from a field, or from value(row) which wins', () => {
     expect(resolve({ field: 'name' }).value(row)).toBe('Ada');
     expect(resolve({ field: 'name', value: (person) => person.age }).value(row)).toBe(1234.5);
@@ -56,6 +61,38 @@ describe('resolveColumn', () => {
     expect(column.text({ ...row, born: new Date(2026, 0, 31) })).toBe('Jan 31, 2026');
     expect(column.text({ ...row, born: new Date(2026, 0, 31).getTime() })).toBe('Jan 31, 2026');
     expect(column.text({ ...row, born: 'soon' })).toBe('soon');
+  });
+
+  it('writes a day once, however many rows share it, and a moment each time (#294)', () => {
+    const format = vi.spyOn(DATES, 'format', 'get');
+    const column = resolve({ field: 'born', type: 'date' });
+    const textTwice = (born: unknown): string[] =>
+      [1, 2].map(() => column.text({ ...row, born: born as string }));
+    expect(textTwice('2026-01-31')).toEqual(['Jan 31, 2026', 'Jan 31, 2026']);
+    expect(format).toHaveBeenCalledTimes(1);
+    const moment = new Date(2026, 0, 31, 8).getTime();
+    expect(textTwice(moment)).toEqual(['Jan 31, 2026', 'Jan 31, 2026']);
+    expect(format).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows ten characters that are no day as they are, each time', () => {
+    const column = resolve({ field: 'born', type: 'date' });
+    for (const born of ['2026-02-31', '2026-02-31', 'next month']) {
+      expect(column.text({ ...row, born })).toBe(born);
+    }
+  });
+
+  it('has the right text for more days than it remembers', () => {
+    const column = resolve({ field: 'born', type: 'date' });
+    const days = Array.from({ length: 10_050 }, (_, day) =>
+      new Date(Date.UTC(1990, 0, 1 + day)).toISOString().slice(0, 10),
+    );
+    days.forEach((born) => column.text({ ...row, born }));
+    const format = vi.spyOn(DATES, 'format', 'get');
+    expect(column.text({ ...row, born: days[0] })).toBe('Jan 1, 1990');
+    expect(format).not.toHaveBeenCalled();
+    expect(column.text({ ...row, born: '2017-07-07' })).toBe('Jul 7, 2017');
+    expect(format).toHaveBeenCalledTimes(1);
   });
 
   it('shows booleans with the words of the texts, and nothing for null', () => {

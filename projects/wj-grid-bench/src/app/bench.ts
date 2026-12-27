@@ -96,7 +96,6 @@ function frameText(stats: FrameStats): string {
 export class Bench {
   private readonly measure = inject(GridMeasure);
   private readonly injector = inject(Injector);
-  private readonly rowCount = inject(BENCH_ROW_COUNT);
   private readonly grid = viewChild.required('grid', { read: ElementRef });
   private readonly dataSets = new Map<MeasureSizing, DataSet>();
   protected api!: WjGridApi<MeasureRow>;
@@ -129,10 +128,13 @@ export class Bench {
     { id: 'switch', label: 'Measure switching layout' },
   ];
 
+  /** The size of CI, and twice as many, that of #294. */
+  protected readonly rowCounts: readonly number[] = [inject(BENCH_ROW_COUNT), 100_000];
+  protected readonly rowCount = signal(this.rowCounts[0]);
   protected readonly sizing = signal<MeasureSizing>('fixed');
   protected readonly title = computed(
     () =>
-      `Performance: ${this.rowCount.toLocaleString('en')} rows × ` +
+      `Performance: ${this.rowCount().toLocaleString('en')} rows × ` +
       `${COLUMN_COUNTS[this.sizing()] ?? 30} columns`,
   );
   /** One top and one bottom pinned row (#270); off, the run is the gate's. */
@@ -219,6 +221,12 @@ export class Bench {
     this.phone.set(sizing === 'phone');
   }
 
+  /** Drops the data sets of the other size; the rows shown stay until the next measurement. */
+  protected changeRowCount(event: Event): void {
+    this.rowCount.set(Number((event.target as HTMLSelectElement).value));
+    this.dataSets.clear();
+  }
+
   protected changePinned(event: Event): void {
     this.pinned.set((event.target as HTMLInputElement).checked);
   }
@@ -255,7 +263,7 @@ export class Bench {
     const sizing = this.sizing();
     let data = this.dataSets.get(sizing);
     if (!data) {
-      const generated = this.measure.generate(this.rowCount, COLUMN_COUNTS[sizing] ?? 30, sizing);
+      const generated = this.measure.generate(this.rowCount(), COLUMN_COUNTS[sizing] ?? 30, sizing);
       data = { columns: generated.columns, rows: shuffle(generated.rows, SHUFFLE_SEED) };
       this.dataSets.set(sizing, data);
     }
@@ -280,10 +288,10 @@ export class Bench {
   }
 
   /** Each run: `reset`, a render, then the time from `change` to the settled end point. */
-  private async medianTime(change: () => void, reset: () => void): Promise<string> {
+  private async medianTime(change: () => void, reset: () => unknown): Promise<string> {
     const times: number[] = [];
     for (let run = 0; run < MEDIAN_RUNS; run++) {
-      reset();
+      await reset();
       await this.rendered();
       times.push(await this.measure.timeToRender(change, this.injector));
     }
@@ -379,7 +387,7 @@ export class Bench {
     const sorted = await this.filterTime('c0');
     this.sort.set([]);
     const values = await this.valueListTime('c0');
-    const quick = await this.quickFilterTime(data.columns);
+    const quick = await this.quickFilterTime();
     const selection = await this.selectionTime();
     const range = await this.rangeTime();
     this.columns.set(data.columns);
@@ -522,18 +530,13 @@ export class Bench {
 
   /**
    * The quick filter over every column (#274): the first word reads the texts of all the rows, so
-   * each run starts from new columns; the next words only search them. Targets for 100,000 rows of
+   * each run starts from texts not read yet; the next words only search them. Targets for 100,000 rows of
    * 8 columns: 1 s and 200 ms (docs/designs/wj-grid-274-quick-filter.md).
    */
-  private async quickFilterTime(
-    columns: readonly WjGridColumn<MeasureRow>[],
-  ): Promise<{ first: string; next: string }> {
+  private async quickFilterTime(): Promise<{ first: string; next: string }> {
     const first = await this.medianTime(
       () => this.quickFilter.set('1'),
-      () => {
-        this.quickFilter.set('');
-        this.columns.set(columns.map((column) => ({ ...column })));
-      },
+      () => this.forgetSearchedTexts(),
     );
     this.quickFilter.set('1');
     let run = 0;
@@ -543,6 +546,19 @@ export class Bench {
     );
     this.quickFilter.set('');
     return { first, next };
+  }
+
+  /**
+   * The grid keeps the texts it searched, and does not convert again those that are the same
+   * (#282): only without rows does it let go of them, while a word is on (#294).
+   */
+  private async forgetSearchedTexts(): Promise<void> {
+    const rows = this.rows();
+    this.quickFilter.set('1');
+    this.rows.set([]);
+    await this.rendered();
+    this.quickFilter.set('');
+    this.rows.set(rows);
   }
 
   private pressOnFirstRow(key: string): void {

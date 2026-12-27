@@ -47,7 +47,8 @@ From `client/`:
     frames in which the band between the stuck columns showed no cell, and the cells rendered;
   - **Measure switching layout**: time from a switch to cards, and back, to the settled render,
     halfway down the rows, median of 5. Pick "Phone width" for the driver's data set.
-- `BENCH_ROW_COUNT`: the rows of every data set, 50,000; specs provide fewer.
+- `BENCH_ROW_COUNT`: the rows of every data set, 50,000; specs provide fewer. "Rows" on the page
+  changes them to 100,000, the size of #294.
 - `window.wjGridBench` (`BenchApi` in `src/app/bench-api.ts`, implemented by
   `BenchWindowApi`): what the driver calls, one call at a time: `load`, `firstPaint`, `sort`,
   `switchLayout`, `prepareScroll`, `scroll`. `sampleSwitch` (`src/app/switch-sample.ts`) is the

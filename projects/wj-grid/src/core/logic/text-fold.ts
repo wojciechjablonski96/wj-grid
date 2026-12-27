@@ -1,6 +1,10 @@
 /** Marks, characters with no shape (a soft hyphen) and the Arabic stroke that widens a word. */
 const IGNORABLE = /[\p{M}\p{Default_Ignorable_Code_Point}\u0640]/u;
 const MARKS = /\p{M}/gu;
+const ASCII = Array.from({ length: 128 }, (_, code) => String.fromCharCode(code));
+const NOT_ASCII = /[^\0-\x7f]/;
+const NOT_ASCII_RUNS = /[^\0-\x7f]+/g;
+const ASCII_CAPITALS = /[A-Z]+/g;
 const LATIN = /\p{Script=Latin}/u;
 const LATIN_LETTERS = [...'abcdefghijklmnopqrstuvwxyz'];
 
@@ -26,13 +30,31 @@ export function textFold(locale: string): (text: string) => string {
     }
     return result;
   };
-  return (text) => {
+  const foldEach = (text: string): string => {
     let result = '';
-    for (const character of text.normalize('NFC')) {
+    for (const character of text) {
       result += foldOnce(character);
     }
     return result;
   };
+  const isAsciiOnlyLowered = ASCII.every((letter) => foldOnce(letter) === letter.toLowerCase());
+  return isAsciiOnlyLowered
+    ? (text) => foldMostlyAscii(text, foldEach)
+    : (text) => foldEach(text.normalize('NFC'));
+}
+
+/**
+ * Lowers the ASCII of a text at once, many times faster than one character at a time, and folds
+ * only the rest (#294). Not for a locale with its own rule for an ASCII letter, as Turkish for "I".
+ */
+function foldMostlyAscii(text: string, foldEach: (text: string) => string): string {
+  if (!NOT_ASCII.test(text)) {
+    return text.toLowerCase();
+  }
+  return text
+    .normalize('NFC')
+    .replace(NOT_ASCII_RUNS, foldEach)
+    .replace(ASCII_CAPITALS, (capitals) => capitals.toLowerCase());
 }
 
 function foldCharacter(character: string, locale: string, isSame: IsSame): string {

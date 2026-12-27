@@ -12,6 +12,14 @@
       </select>
     </label>
     <label>
+      Rows
+      <select class="row-count" [disabled]="measuring()" (change)="changeRowCount($event)">
+        @for (count of rowCounts; track count) {
+          <option [value]="count" [selected]="count === rowCount()">{{ count }}</option>
+        }
+      </select>
+    </label>
+    <label>
       <input type="checkbox" [checked]="pinned()" (change)="changePinned($event)" />
       With pinned rows
     </label>

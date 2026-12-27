@@ -1,6 +1,6 @@
 import { TemplateRef } from '@angular/core';
 
-import { toDate } from './to-date';
+import { ISO_DAY_LENGTH, toDate } from './to-date';
 import { WjGridAlign, WjGridCellContext, WjGridColumn } from '../model/wj-grid-column';
 import { WjGridTexts } from '../i18n/wj-grid-texts';
 
@@ -101,10 +101,11 @@ function defaultFormat(
     }
     case 'date': {
       const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
-      return (value) => {
+      const dayText = (value: unknown): string => {
         const date = toDate(value);
         return date ? dates.format(date) : plain(value);
       };
+      return rememberDays(dayText);
     }
     case 'boolean':
       return (value) => {
@@ -116,6 +117,31 @@ function defaultFormat(
     default:
       return plain;
   }
+}
+
+/** The days a column remembers: more than 27 years of them. */
+const MOST_DAYS = 10_000;
+
+/**
+ * Remembers the text of the values as long as a day, `yyyy-mm-dd`: rows share their days, and to
+ * write one costs far more than to find it again (#294).
+ */
+function rememberDays(textOf: (value: unknown) => string): (value: unknown) => string {
+  const days = new Map<string, string>();
+  return (value) => {
+    if (typeof value !== 'string' || value.length !== ISO_DAY_LENGTH) {
+      return textOf(value);
+    }
+    const known = days.get(value);
+    if (known !== undefined) {
+      return known;
+    }
+    const text = textOf(value);
+    if (days.size < MOST_DAYS) {
+      days.set(value, text);
+    }
+    return text;
+  };
 }
 
 function plain(value: unknown): string {
