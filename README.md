@@ -45,6 +45,12 @@ Every push to `main` and every pull request runs [`ci.yml`](.github/workflows/ci
 self-hosted runners labelled `podman`; with none online the jobs wait. SonarQube (project `wj-grid`)
 runs when the secrets `SONAR_TOKEN` and `SONAR_HOST_URL` are set.
 
+## Releases
+
+release-please keeps a release pull request open; merging it makes the GitHub release and publishes
+the package on npm. Every push to `main` also moves the `beta` pre-release. How it works, and what
+to set up once on npm: [`docs/releasing.md`](docs/releasing.md).
+
 ## History
 
 The grid was developed in the private monorepo `wojciechjablonski96/rota` until 2026-12-27. Its

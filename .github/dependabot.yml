@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
     groups:
       # Angular packages only work in lockstep; one PR per release instead of a dozen.
       angular:
@@ -16,7 +19,12 @@ updates:
     directory: /projects/wj-grid-docs
     schedule:
       interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    commit-message:
+      prefix: ci
