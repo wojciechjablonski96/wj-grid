@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 
 import { domIdPart } from '../../core/logic/dom-id';
-import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
+import { isComposingKey, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { type Box, placeMenu } from '../../core/logic/placement';
 import { focusedFrom, isFrom, listenToScrolls } from '../../core/logic/shadow-root';
 import { wrapIndex } from '../../core/logic/wrap-index';
@@ -202,7 +202,7 @@ export class WjGridMenu {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (isCtrlOrMeta(event) || event.isComposing) {
+    if (isCtrlOrMeta(event) || isComposingKey(event)) {
       return;
     }
     if (event.key === 'Escape' || (event.altKey && event.key === 'ArrowUp')) {
