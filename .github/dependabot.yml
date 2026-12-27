@@ -11,6 +11,11 @@ updates:
           - '@angular/*'
           - '@angular-devkit/*'
           - 'angular-eslint'
+      # Each asks for the very same version of vitest.
+      vitest:
+        patterns:
+          - 'vitest'
+          - '@vitest/*'
   # The documentation, a package of its own (#297).
   - package-ecosystem: npm
     directory: /projects/wj-grid-docs
