@@ -4,6 +4,7 @@ import type { WjGridEditorContext, WjGridOption } from '../model/wj-grid-editor'
 import { isEditableAt, isSameValue } from './cell-fill';
 import { numberParser } from './parse-text';
 import type { WjGridResolvedColumn } from './resolve-column';
+import { toDate } from './to-date';
 
 /** The built-in controls. */
 export type FieldKind = 'text' | 'large-text' | 'number' | 'date' | 'boolean' | 'options';
@@ -163,10 +164,16 @@ function plainNumber(value: number, locale: string): string {
   }).format(value);
 }
 
-/** The day here, as a date field has it; `''` for no date. */
+/** The first day a date field can show: it has no year 0. */
+const FIRST_SHOWN_DAY = '0001-01-01';
+
+/**
+ * The day here, as a date field has it; `''` for no date. A day that does not exist is none: the
+ * field would show it as empty, which is not what it started with, and so would write that (#742).
+ */
 function isoDay(value: unknown): string {
   if (typeof value === 'string' && ISO_DAY.test(value)) {
-    return value;
+    return value >= FIRST_SHOWN_DAY && toDate(value) ? value : '';
   }
   const date = value instanceof Date ? value : null;
   if (date === null || Number.isNaN(date.getTime())) {

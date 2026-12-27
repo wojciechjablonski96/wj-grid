@@ -27,7 +27,7 @@ interface Shift {
   readonly id: number;
   readonly name: string;
   readonly hours: number | null;
-  readonly day: Date | null;
+  readonly day: Date | string | null;
   readonly night: boolean | null;
   readonly role: string;
   readonly notes: string;
@@ -570,6 +570,22 @@ describe('editing a cell (#279): the other controls', () => {
     await pick('2026-12-24');
     await press('{Enter}');
     expect(values()).toEqual([new Date(2026, 11, 24, 8, 30)]);
+  });
+
+  it('a day that does not exist stays until another is given (#742)', async () => {
+    await setUp((h) => {
+      h.rows.update((rows) => rows.map((row) => ({ ...row, day: '2026-02-31' })));
+    });
+    await on(2, DAY);
+    await press('{Enter}');
+    expect(field()!.value).toBe('');
+    await press('{Enter}');
+    expect(host.events).toEqual([]);
+
+    await press('{Enter}');
+    await pick('2026-02-28');
+    await press('{Enter}');
+    expect(values()).toEqual(['2026-02-28']);
   });
 
   it('half a date in an empty cell cannot be read', async () => {
