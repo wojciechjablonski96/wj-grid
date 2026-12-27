@@ -553,4 +553,69 @@ describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
     expect(remote.status()).toBe('ready');
     expect(port.hasMore()).toBe(false);
   });
+
+  it('past a page read again that has nothing new, as rows came in on the server', async () => {
+    await showTwoPages(6);
+    remote.update((rows) => rows.slice(1));
+    port.show(upTo(2));
+    // The server has N b | c d | e f by now.
+    await calls[2].answer({ rows: ['c', 'd'], total: 6 });
+    await calls[3].answer({ rows: ['e', 'f'], total: 6 });
+    expect(remote.rows()).toEqual(['b', 'c', 'd', 'e', 'f']);
+    expect(port.hasMore()).toBe(false);
+  });
+
+  it('past the rows it added, also when others came in on the server before', async () => {
+    port.show(LIST);
+    await calls[0].answer({ rows: ['a', 'b'] });
+    port.show(upTo(1));
+    await calls[1].answer({ rows: ['b', 'c'] });
+    remote.update((rows) => ['x', 'y', ...rows]);
+    port.show(upTo(2));
+    // The server has x y | N a | b c | d e.
+    await calls[2].answer({ rows: ['b', 'c'] });
+    await calls[3].answer({ rows: ['d', 'e'] });
+    expect(remote.rows()).toEqual(['x', 'y', 'a', 'b', 'c', 'd', 'e']);
+  });
+
+  it('and reloads all the rows it shows', async () => {
+    port.show(LIST);
+    await calls[0].answer({ rows: ['a', 'b'] });
+    remote.update((rows) => ['x', 'y', ...rows]);
+    port.show(upTo(1));
+    await calls[1].answer({ rows: ['a', 'b'] });
+    await calls[2].answer({ rows: ['c', 'd'] });
+    remote.reload();
+    await calls[3].answer({ rows: ['x', 'y'] });
+    await calls[4].answer({ rows: ['a', 'b'] });
+    await calls[5].answer({ rows: ['c', 'd'] });
+    expect(remote.rows()).toEqual(['x', 'y', 'a', 'b', 'c', 'd']);
+    expect(calls).toHaveLength(6);
+  });
+});
+
+describe('wjGridRemoteRows: a list of rows without keys', () => {
+  it('reads no page again after an update, as its rows would come twice (#739)', async () => {
+    interface Row {
+      readonly name: string;
+    }
+    const asked: number[] = [];
+    injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    const rowsOf = injector.runInContext(() =>
+      wjGridRemoteRows<Row>({
+        load: ({ page }) => {
+          asked.push(page);
+          return Promise.resolve({ rows: [{ name: `${page}a` }, { name: `${page}b` }] });
+        },
+      }),
+    );
+    const rowsPort = remotePortOf(rowsOf)!;
+    rowsPort.connect((row) => row);
+    rowsPort.show(upTo(1));
+    await vi.waitFor(() => expect(rowsOf.status()).toBe('ready'));
+    rowsOf.update(([first, ...others]) => [{ ...first }, ...others]);
+    rowsPort.show(upTo(2));
+    await vi.waitFor(() => expect(rowsOf.status()).toBe('ready'));
+    expect(asked).toEqual([0, 1, 2]);
+  });
 });

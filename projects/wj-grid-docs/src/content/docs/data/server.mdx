@@ -32,7 +32,7 @@ readonly shifts = wjGridRemoteRows({
 
 - Call it where you can `inject`, such as in a field of a component. One serves one grid.
 - `load` returns a `Promise` or an `Observable`, whose first value counts.
-- Give the grid `[rowId]`.
+- Give the grid `[rowId]`: it tells which rows of an answer are there already.
 
 ## What the server is asked
 
@@ -65,7 +65,7 @@ The rows shown stay, and a line moves under the header. If a reload or the next 
 
 The last ten pages are kept until one of the two, so going back to them is at once.
 
-When rows come or go on the server, the pages of a list shift. A row that comes twice is left out. One may be missed until `reload()`, unless you add or remove the same rows with `update()`: the list then goes on from the right page. Call `reload()` after a save that moves a row in the order of the server.
+When rows come or go on the server, the pages of a list shift. A row that comes twice is left out. One may be missed until `reload()`, unless you add or remove the same rows with `update()` once they are saved: the list then goes on from the right page. Call `reload()` after a save that moves a row in the order of the server.
 
 ## Limits
 

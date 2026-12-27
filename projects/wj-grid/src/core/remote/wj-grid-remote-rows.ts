@@ -55,6 +55,14 @@ const DEFAULT_PAGE_SIZE = 50;
 interface ListPart<T> {
   readonly rows: readonly T[];
   readonly nextPage: number;
+  /** How many rows to read at least: a reload gives back those shown. */
+  readonly minRows: number;
+}
+
+/** A page of a list, as the server sent it. */
+interface SentPage<T> {
+  readonly page: number;
+  readonly rows: readonly T[];
 }
 
 /** An answer of `load`, with the total only when it is one. */
@@ -84,6 +92,8 @@ class RemoteStore<T, P> implements RemotePort {
   private listPages = 0;
   /** How many of the server's first rows the list shown has for sure: the next page starts there. */
   private rowsRead = 0;
+  /** The last page of the list that the server sent, while its rows are where they were. */
+  private lastSent: SentPage<T> | null = null;
   /** A reload was asked for and is not there yet: the rows shown are old. */
   private isReloadDue = false;
   /** Asks again what was asked last: a view, or a reload of it. */
@@ -172,8 +182,11 @@ class RemoteStore<T, P> implements RemotePort {
     const before = untracked(this.rows);
     const rows = change(before);
     if (rows !== before) {
-      // The rows after a removed one move up on the server, some to a page read already (#739).
-      this.forgetRead(this.withoutThoseIn(rows, before).length);
+      this.lastSent = null;
+      if (this.hasKeys(before)) {
+        // The rows after a removed one move up on the server, some to a page read already (#739).
+        this.forgetRead(this.withoutThoseIn(rows, before).length);
+      }
       this.rows.set(rows);
       this.count.update((count) => withRowsAdded(count, rows.length - before.length));
     }
@@ -221,12 +234,24 @@ class RemoteStore<T, P> implements RemotePort {
     this.status.set('loading');
     this.failure.set(undefined);
     if (view.isList) {
-      const nextPage = Math.floor(this.rowsRead / view.size);
-      const shown = { rows: untracked(this.rows), nextPage };
-      this.askList(view, isNextPage ? shown : { rows: [], nextPage: 0 });
+      this.askList(view, isNextPage ? this.shownPart(view) : this.emptyPart(view, isReload));
     } else {
       this.request(view, view.page, (page) => this.onPage(view, page));
     }
+  }
+
+  /** The list shown, which goes on. */
+  private shownPart(view: RemoteView): ListPart<T> {
+    const nextPage = Math.floor(this.rowsRead / view.size);
+    return { rows: untracked(this.rows), nextPage, minRows: 0 };
+  }
+
+  /** A list from the start. */
+  private emptyPart(view: RemoteView, isReload: boolean): ListPart<T> {
+    this.lastSent = null;
+    const isShorter = view.page + 1 < this.listPages;
+    const isSameList = isReload && !isShorter && this.isShown(view);
+    return { rows: [], nextPage: 0, minRows: isSameList ? untracked(this.rows).length : 0 };
   }
 
   private request(view: RemoteView, page: number, next: (page: KnownPage<T>) => void): void {
@@ -265,13 +290,14 @@ class RemoteStore<T, P> implements RemotePort {
       const pages = part.nextPage + 1;
       const rowsRead = pages * view.size;
       const added = this.withoutThoseIn(part.rows, rows);
-      const list: ListPart<T> = { rows: [...part.rows, ...added], nextPage: pages };
-      const hasNothingNew = added.length === 0;
-      // The server may send the same page for ever. One with rows that `update()` added is not that.
-      const isRepeated = hasNothingNew && rowsRead > part.rows.length;
+      const list: ListPart<T> = { ...part, rows: [...part.rows, ...added], nextPage: pages };
+      const sent = { page: part.nextPage, rows };
+      const isRepeated = this.isLastSentAgain(sent);
+      this.lastSent = sent;
       const isLast = rows.length < view.size || isRepeated || rowsRead >= (total ?? Infinity);
+      const isShort = pages <= view.page || list.rows.length < part.minRows;
       this.count.set({ view, total });
-      if (!isLast && (hasNothingNew || pages <= view.page)) {
+      if (!isLast && (added.length === 0 || isShort)) {
         this.askList(view, list);
         return;
       }
@@ -280,6 +306,17 @@ class RemoteStore<T, P> implements RemotePort {
       this.hasMore.set(!isLast);
       this.place(view, list.rows);
     });
+  }
+
+  /** Whether a page has the rows of the one before: the server may send the same for ever. */
+  private isLastSentAgain({ page, rows }: SentPage<T>): boolean {
+    const last = this.lastSent;
+    return last !== null && last.page !== page && !this.withoutThoseIn(last.rows, rows).length;
+  }
+
+  /** Whether rows have keys. Without `rowId` a row is its own, and new when it is read again. */
+  private hasKeys(rows: readonly T[]): boolean {
+    return rows.every((row) => typeof row !== 'object' || this.rowKey(row) !== row);
   }
 
   /** Pages by number shift when a row comes in on the server: some rows come twice. */

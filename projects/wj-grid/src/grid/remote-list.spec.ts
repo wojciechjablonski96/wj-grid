@@ -370,6 +370,46 @@ describe('a remote list, with a paginator in load-more mode', () => {
     expect(paginator().textContent).toContain('20 of 20 rows shown');
   });
 
+  it('reaches the last row after an update removed one (#739)', async () => {
+    const total = 2 * SIZE + 1;
+    const all = people(total);
+    await setUp((h) => h.paged.set(true));
+    host.calls[0].resolve({ rows: all.slice(0, SIZE), total });
+    await settle();
+    await more();
+    host.calls[1].resolve({ rows: all.slice(SIZE, 2 * SIZE), total });
+    await settle();
+    host.remote.update((rows) => rows.slice(1));
+    await settle();
+    expect(paginator().textContent).toContain('39 of 40 rows shown');
+    await more();
+    host.calls[2].resolve({ rows: all.slice(SIZE + 1), total: total - 1 });
+    await settle();
+    expect(pages()).toEqual([0, 1, 1]);
+    expect(host.remote.rows()).toEqual(all.slice(1));
+    expect(paginator().textContent).toContain('40 of 40 rows shown');
+  });
+
+  it('goes on after an update removed most rows (#739)', async () => {
+    await setUpAnswered((h) => h.paged.set(true));
+    await more();
+    await answer();
+    host.remote.update((rows) => rows.slice(35));
+    await settle();
+    expect(paginator().textContent).toContain('5 of 15 rows shown');
+    await more();
+    host.calls[2].resolve({ rows: people(TOTAL).slice(35), total: 15 });
+    await settle();
+    expect(host.remote.rows()).toHaveLength(15);
+  });
+
+  it('counts the rows an update added (#739)', async () => {
+    await setUpAnswered((h) => h.paged.set(true));
+    host.remote.update((rows) => [{ ...rows[0], id: 1000 }, ...rows]);
+    await settle();
+    expect(paginator().textContent).toContain('21 of 51 rows shown');
+  });
+
   it('goes back to the first page when the user sorts', async () => {
     await setUpAnswered((h) => h.paged.set(true));
     await more();
