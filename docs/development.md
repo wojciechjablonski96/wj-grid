@@ -41,7 +41,61 @@ npm ci --prefix projects/wj-grid-docs      # once: only for the documentation
 
 `build:docs` and `bench:grid` run `build:reference`, `build:examples` and `build:bench`; each also runs by itself.
 
+`npm test` keeps watching the files; `npm test -- --watch=false` runs once, as CI does.
+
 `npm ci` also installs a pre-commit hook that checks the staged files and never rewrites them.
+
+## The code in ten minutes
+
+Angular 22 (signals, no zone in the library), TypeScript 6, Vitest in a real Chromium, ng-packagr for the
+package, Astro with Starlight for the site.
+
+The library has three layers, and lint checks who imports whom: `core/` (types, pure functions, contracts)
+knows nothing of the others; each folder of `features/` is one interaction and imports only from `core/`;
+`grid/` builds everything and connects it.
+
+What happens when something changes:
+
+1. **The app gives rows and columns.** `ColumnModel` says which columns show, in which order and how wide.
+   `RowModel` sorts, filters, searches, groups and cuts the rows, one `computed` per step.
+2. **`GridView`** joins them with the scroll position into the rows and cells to render, and `wj-grid.html`
+   renders them. Rows out of view are not in the DOM.
+3. **The user presses a key.** The host listener gives it to `KeyRouter`, which asks one handler after another.
+   The first that knows the key acts: `GridSorting` writes the `sort` model, and step 1 runs again.
+4. **The app hears of it** through the model (`sortChange`) and `stateChange`. Cells and rows are different: the
+   grid emits what the user asked for (`cellsChange`, `rowsMove`) and the app changes its own rows.
+
+To read it, in this order: `features/sorting/`, a small feature with all the usual parts (port, keys, menu items,
+specs); `core/contracts/sorting-port.ts`, what it may touch; the construction block of `grid/wj-grid.ts`, where it
+is built; then the [README of the source](../projects/wj-grid/src/README.md), for the rules between the parts.
+
+## Where to look
+
+In `projects/wj-grid/src/`, unless the path says otherwise.
+
+| To change                        | Look at                                                                          |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| What a key does                  | "Keyboard contract" and "How to add a key" in the README of the source           |
+| An input, a model or an output   | `grid/wj-grid.ts`, then `npm run api:grid`                                       |
+| A type the app uses              | `core/model/`, exported from `public-api.ts`                                     |
+| A text or an announcement        | `core/i18n/`, in both languages                                                  |
+| A colour or a size               | `core/styles/_tokens.scss`, `theme/material.scss`, `start/theme.mdx` of the site |
+| Which rows show, and their order | `grid/row-model.ts`, and the pure functions of `core/logic/`                     |
+| Which columns show, their width  | `grid/column-model.ts`, `core/logic/`                                            |
+| A guide or a live example        | The READMEs of `projects/wj-grid-docs` and `projects/wj-grid-examples`           |
+| Why something is the way it is   | [`designs/README.md`](designs/README.md), by feature                             |
+
+## Specs
+
+- A class or a function has its spec beside it. What the user sees and does is in `grid/*.spec.ts`: these render
+  a grid and read it by roles, names and focus, with the helpers of `grid/testing/`.
+- One file runs in a few seconds:
+
+  ```bash
+  npx ng test wj-grid --watch=false --include='**/grid-sorting.spec.ts'
+  ```
+
+- The rules for writing them are in [`CODING_STANDARDS.md`](../projects/wj-grid/CODING_STANDARDS.md#specs).
 
 ## CI
 
