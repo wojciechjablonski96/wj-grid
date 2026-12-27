@@ -1166,6 +1166,12 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.growWithRows() && isMeasured ? null : this.rowLayout.total();
   });
 
+  /** Every view row's key, so a key repeated on two pages is reported in dev mode (#269, D3). */
+  private readonly everyPageKeys = computed(() => ({
+    ...this.rowModel.sectionKeys(),
+    data: this.rowModel.viewKeys(),
+  }));
+
   /** How far the stuck columns reach from each side, in rem; cards have no columns. */
   protected readonly stuckSides = computed<{ start: number | null; end: number | null }>(() =>
     this.layout() === 'cards' ? { start: null, end: null } : this.columnModel.pinLayout(),
@@ -2403,16 +2409,13 @@ export class WjGrid<T = unknown> implements OnInit {
         ariaLabel: this.ariaLabel,
         ariaLabelledby: this.ariaLabelledby,
         initialState: this.initialState,
-        // Every view row's key, so a key repeated on two pages is reported (#269, D3).
-        sectionKeys: computed(() => ({
-          ...this.rowModel.sectionKeys(),
-          data: this.rowModel.viewKeys(),
-        })),
+        sectionKeys: this.everyPageKeys,
         items: this.rowModel.items,
         rowMinHeight: this.rowMinHeight,
         baseRowHeight: this.baseRowHeight,
         cardBelow: this.cardBelow,
         growWithRows: this.growWithRows,
+        rowsHeight: computed(() => this.rowLayout.total() * this.rootFontSize()),
         resolved: this.columnModel.resolved,
         alwaysShown: this.columnModel.alwaysShown,
         hasRowId: computed(() => this.rowId() !== undefined),
