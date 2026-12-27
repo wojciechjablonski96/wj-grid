@@ -23,11 +23,11 @@ tooltip popover and its timers.
 
 ## Invariants
 
-- A tooltip shows for text that is truncated (`isTruncated`), or for a header or group header
-  with a description.
+- A tooltip shows for text that is truncated (`isTruncated`), for a header with a `shortHeader` (#296),
+  or for a header or group header with a description.
 - A header's tooltip text comes from the model (`headerText`), never from the DOM: the
-  description, the full header when it is cut off, or both on two lines, header first. A data
-  cell's comes from its text.
+  description, the full header when it is cut off or stands behind a `shortHeader`, or both on two
+  lines, header first. A data cell's comes from its text.
 - On a cell of the filter row only while its value cannot be read, with the message (#273, D13).
 - On a data cell with an error (#280), from its `data-wj-grid-problem`, also with a template; under the text when that is
   cut off. Never on a cell that is edited.

@@ -95,18 +95,21 @@ export async function elapse(ms?: number): Promise<void> {
 
 // Reading
 
-/** The column headers' texts, in visual order. */
-export function headers(): string[] {
-  return Array.from(grid().querySelectorAll('[role=columnheader]'), (header) =>
-    header.textContent!.trim(),
-  );
+/** The name of a header, also where it shows a short text (#296). */
+function headerName(header: HTMLElement): string {
+  return (header.querySelector('.visually-hidden') ?? header).textContent!.trim();
 }
 
-/** The column header whose text is `name`. */
+/** The column headers' names, in visual order. */
+export function headers(): string[] {
+  return Array.from(grid().querySelectorAll<HTMLElement>('[role=columnheader]'), headerName);
+}
+
+/** The column header called `name`. */
 export function headerCell(name: string): HTMLElement {
   return found(
     Array.from(grid().querySelectorAll<HTMLElement>('[role=columnheader]')).find(
-      (header) => header.textContent!.trim() === name,
+      (header) => headerName(header) === name,
     ),
     `header "${name}"`,
   );

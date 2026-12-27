@@ -93,7 +93,7 @@ export interface WjGridCellContext<T> {
  *   safe: keys that depend on a column's data or `type` (`field`, `value`, `format`, `compare`,
  *   `valueKey`, `filterValues`, `aggregate`, `aggregateFormat`, `align`, `width`,
  *   `rowHeader`, `spanRows`, `spanColumns`, `hideBelow`, `visible`, `pinned`, `columnGroup`, `showWhen`,
- *   `headerDescription`, `wrap`). A grid-wide `sortable: true`
+ *   `shortHeader`, `headerDescription`, `wrap`). A grid-wide `sortable: true`
  *   also reaches columns with no `field` or `value`: turn it off there. `hideable` has no effect on the always-shown
  *   column.
  * - "Type" means `WjGridColumnType` only. Column definitions stored as JSON name their presets;
@@ -108,6 +108,15 @@ export interface WjGridColumn<T> {
   /** The header text, already translated by the app. */
   readonly header: string;
   /**
+   * What the header shows in place of `header`, already translated, where the column is too narrow
+   * for it: "T" for "Tuesday", or `''` for nothing over a column of buttons. `header` stays the
+   * name of the column for screen readers, in the menus, the column chooser, the messages and
+   * what is copied or exported, and the header's tooltip shows it. Let it begin as `header` does,
+   * so who speaks to the computer can say what they see. Not for a `rowSelector` or
+   * `rowHandle` column, whose header is never drawn.
+   */
+  readonly shortHeader?: string;
+  /**
    * Classes for the header cell, for colour, background, font and borders. They must not
    * change height, padding, position or `overflow` (a pinned header is sticky and opaque), and
    * must not reuse the grid's own class names: `cell`, `group-cell`, `header`, `stuck`,
@@ -117,8 +126,8 @@ export interface WjGridColumn<T> {
   readonly headerCellClass?: WjGridClass;
   /**
    * What the header means, already translated: shown in the grid's tooltip when the pointer
-   * rests on the header or it takes focus, under the full header text when that is cut off, and
-   * read by screen readers as the header's description. Touch has no hover, so it adds to the
+   * rests on the header or it takes focus, under the full header text when that is cut off or
+   * shortened (`shortHeader`), and read by screen readers as the header's description. Touch has no hover, so it adds to the
    * header and never replaces it. `''` means none; a description equal to `header` is ignored,
    * with a warning in development.
    */

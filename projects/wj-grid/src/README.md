@@ -90,7 +90,7 @@ What `public-api.ts` exports:
   field optional (`sort`, `filters`, `quickFilter`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`).
 - `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
   (`core/model/wj-grid-column.ts`):
-  the column definition (`id`, `header`, `field` / `value`, `type`, `format`, `cell`, `align`,
+  the column definition (`id`, `header`, `shortHeader` (#296), `field` / `value`, `type`, `format`, `cell`, `align`,
   `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowSelector` (#275), `editable` (#276), `parse` (#277), `editor` (#279), `validate` and `cellError` (#280), `rowHeader`, `hideBelow`,
   `visible`, `hideable`, `sortable`, `compare`, `filterable`, `quickFilter`, `valueKey`, `columnGroup`, `showWhen`, `headerCellClass`,
   `headerDescription`).

@@ -733,7 +733,15 @@
                   </span>
                 }
               } @else if (!column.source.rowHandle) {
-                <span class="header-text">{{ column.header }}</span>
+                @if (column.source.shortHeader === undefined) {
+                  <span class="header-text">{{ column.header }}</span>
+                } @else {
+                  <!-- Shown only: the column keeps its name (#296, D1). -->
+                  <span class="visually-hidden">{{ column.header }}</span>
+                  <span class="header-text" aria-hidden="true">{{
+                    column.source.shortHeader
+                  }}</span>
+                }
               }
               @if (column.source.sortable) {
                 <!-- The arrow and the key's position are drawn by CSS: no text, nothing read. -->

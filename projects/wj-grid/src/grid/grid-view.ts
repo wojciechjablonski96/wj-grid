@@ -1,3 +1,4 @@
+import { isControlColumn } from '../core/logic/control-columns';
 import { Signal, TemplateRef, computed } from '@angular/core';
 import type { DataItem } from '../core/logic/group-rows';
 import type { MenuFragment } from '../core/contracts/menu-contributor';
@@ -328,6 +329,11 @@ function joinOrNull(parts: readonly (string | null)[]): string | null {
   return present.length > 0 ? present.join(' ') : null;
 }
 
+/** The header is drawn, with a short text in place of its own. */
+function isShortened<T>(column: WjGridColumn<T>): boolean {
+  return column.shortHeader !== undefined && !isControlColumn(column);
+}
+
 /**
  * What the template renders besides the models (ADR-0007): the rows in the DOM, what each header
  * binds, and the header row's height. Built last, as it reads the header menu.
@@ -566,6 +572,7 @@ export class GridView<T> implements ViewMetrics {
           header: column.header,
           description: descriptionOf(column.source),
           filter: this.filterTextOf(column.id),
+          isShortened: isShortened(column.source),
         }
       : null;
   }

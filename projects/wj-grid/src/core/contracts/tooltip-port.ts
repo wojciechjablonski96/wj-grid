@@ -11,6 +11,8 @@ export interface TooltipText {
   readonly description: string | null;
   /** The column's filter in words, when it has one (#273, D4). */
   readonly filter?: string | null;
+  /** The header shows a short text in place of its own (#296, D1). */
+  readonly isShortened?: boolean;
 }
 
 /** What `CellTooltip` reads of the grid (ADR-0007). */

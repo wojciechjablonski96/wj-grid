@@ -20,12 +20,17 @@ function headerTruncated(cell: HTMLElement): boolean {
 }
 
 /**
- * What a header's tooltip shows (D6), one line each: the full header when it is cut off or has
+ * What a header's tooltip shows (D6), one line each: the full header when it cannot be read or has
  * nothing else to say, its description, its filter (#273). Plain text, never HTML.
  */
-function headerLines(text: TooltipText, truncated: boolean): readonly string[] {
+function headerLines(text: TooltipText, isWhole: boolean): readonly string[] {
   const about = [text.description, text.filter].filter((line) => !!line) as string[];
-  return truncated || about.length === 0 ? [text.header, ...about] : about;
+  return isWhole && about.length > 0 ? about : [text.header, ...about];
+}
+
+/** The full header text can be read in its cell. */
+function isHeaderWhole(cell: HTMLElement, text: TooltipText | null): boolean {
+  return !text?.isShortened && !headerTruncated(cell);
 }
 
 function linesIn(lines: readonly string[], document: Document): Node[] {
@@ -130,8 +135,8 @@ export class CellTooltip<T> implements TooltipCommands {
   }
 
   /**
-   * A text cell (no template), a header or a group header of this grid whose text is cut off, or
-   * a header or group header with a description (#451, D5) or a filter (#273); else null. Never a card: its text
+   * A text cell (no template), a header or a group header of this grid whose text is cut off or
+   * shortened (#296), or a header or group header with a description (#451, D5) or a filter (#273); else null. Never a card: its text
    * wraps, or its template takes care of what it cuts (#328, D11); nor a detail (#287) or a full-width row (#288). A filter cell only while its
    * value cannot be read.
    */
@@ -146,7 +151,7 @@ export class CellTooltip<T> implements TooltipCommands {
     }
     if (isHeader(cell)) {
       const text = this.port.headerText(cell);
-      return text?.description || text?.filter || headerTruncated(cell) ? cell : null;
+      return text?.description || text?.filter || !isHeaderWhole(cell, text) ? cell : null;
     }
     if (cell.classList.contains('editing')) {
       // The line under the field says it (#280, D4).
@@ -178,7 +183,7 @@ export class CellTooltip<T> implements TooltipCommands {
     }
     const tip = this.port.tooltip().nativeElement;
     const text = isHeader(cell) ? this.port.headerText(cell) : null;
-    const lines = text ? headerLines(text, headerTruncated(cell)) : this.cellLines(cell);
+    const lines = text ? headerLines(text, isHeaderWhole(cell, text)) : this.cellLines(cell);
     tip.replaceChildren(...linesIn(lines, tip.ownerDocument));
     if (!tip.matches(':popover-open')) {
       tip.showPopover();

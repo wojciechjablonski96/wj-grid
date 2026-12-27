@@ -144,6 +144,25 @@ class TableScene extends Scene {
   template: `
     <wj-grid
       ariaLabel="People"
+      style="width: 40rem; height: 32rem"
+      [columns]="columns"
+      [rowId]="rowId"
+      [rows]="rows"
+    />
+  `,
+})
+class ShortHeadersScene extends Scene {
+  override readonly columns = COLUMNS.map((column) => ({
+    ...column,
+    shortHeader: column.id === 'city' ? '' : column.header.slice(0, 2),
+  }));
+}
+
+@Component({
+  imports: [WjGrid],
+  template: `
+    <wj-grid
+      ariaLabel="People"
       moveRows
       rowGroupFooters
       rowSelection="multiple"
@@ -374,6 +393,11 @@ const PARTS: readonly Part[] = [
     name: 'rows in groups',
     scene: GroupsScene,
     shows: ['.row-group .select input', '.row-group [role=rowheader]:not([aria-expanded])'],
+  },
+  {
+    name: 'short headers',
+    scene: ShortHeadersScene,
+    shows: ['[role=columnheader] > .visually-hidden'],
   },
   { name: 'a detail', scene: DetailScene, shows: ['[data-wj-grid-detail]'] },
   {

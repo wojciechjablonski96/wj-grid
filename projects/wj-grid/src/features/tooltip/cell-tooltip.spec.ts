@@ -238,6 +238,15 @@ describe('CellTooltip', () => {
       expect(t.tip.querySelector('b')).toBeNull();
     });
 
+    it('shows the header, then the description, where a short text stands for it (#296)', () => {
+      t.describe({ header: 'Tuesday', description: 'Market day', isShortened: true });
+
+      expect(t.tooltip.tooltipTarget(t.header)).toBe(t.header);
+      t.tooltip.showTooltip(t.header, 'focus');
+
+      expect(lines()).toEqual(['Tuesday', 'Market day']);
+    });
+
     it('is still one popover, closed by Escape and held back by an open menu', () => {
       t.describe({ header: 'Q1', description: 'January to March' });
       t.openMenu();

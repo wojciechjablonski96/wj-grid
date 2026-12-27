@@ -726,6 +726,7 @@ export interface WjGridColumn<T> {
   readonly rowHandle?: boolean;
   readonly rowHeader?: boolean;
   readonly rowSelector?: boolean;
+  readonly shortHeader?: string;
   readonly showWhen?: WjGridShowWhen;
   readonly sortable?: boolean;
   readonly spanColumns?: (row: T) => readonly string[];

@@ -660,6 +660,7 @@ describe('GridView header class and description (#451)', () => {
       header: 'Age',
       description: null,
       filter: null,
+      isShortened: false,
     });
     cell.dataset['row'] = '3';
     expect(view.tooltipTextOf(cell)).toBeNull();
