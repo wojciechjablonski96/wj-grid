@@ -297,7 +297,7 @@ export class RowMoving<T>
 
   takeUp(index: number): void {
     // The drag takes the place of move mode, also when this row stays down.
-    this.drop();
+    this.end();
     const row = this.port.rowAt(index);
     const move = row === null ? null : this.moveOf(index, row);
     // Without a place to go to, as when no group takes it, the row stays down.
