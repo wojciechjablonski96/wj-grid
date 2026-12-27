@@ -578,6 +578,24 @@ describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
     expect(remote.rows()).toEqual(['x', 'y', 'a', 'b', 'c', 'd', 'e']);
   });
 
+  it('but not for ever when the server starts again after its last page', async () => {
+    const sent = [
+      ['a', 'b'],
+      ['c', 'd'],
+    ];
+    port.show(LIST);
+    await calls[0].answer({ rows: sent[0] });
+    port.show(upTo(1));
+    await calls[1].answer({ rows: sent[1] });
+    port.show(upTo(2));
+    for (let next = 2; next < 10 && calls.length > next; next++) {
+      await calls[next].answer({ rows: sent[next % 2] });
+    }
+    expect(pages()).toEqual([0, 1, 2, 3, 4]);
+    expect(remote.status()).toBe('ready');
+    expect(port.hasMore()).toBe(false);
+  });
+
   it('and reloads all the rows it shows', async () => {
     port.show(LIST);
     await calls[0].answer({ rows: ['a', 'b'] });
@@ -595,6 +613,31 @@ describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
 });
 
 describe('wjGridRemoteRows: a list of rows without keys', () => {
+  it('goes on from the right page when only a new row has none (#739)', async () => {
+    interface Row {
+      readonly id?: string;
+    }
+    const asked: number[] = [];
+    injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    const rowsOf = injector.runInContext(() =>
+      wjGridRemoteRows<Row>({
+        pageSize: 2,
+        load: ({ page }) => {
+          asked.push(page);
+          return Promise.resolve({ rows: [{ id: `${page}a` }, { id: `${page}b` }] });
+        },
+      }),
+    );
+    const rowsPort = remotePortOf(rowsOf)!;
+    rowsPort.connect((row) => (row as Row).id ?? row);
+    rowsPort.show(LIST);
+    await vi.waitFor(() => expect(rowsOf.status()).toBe('ready'));
+    rowsOf.update((rows) => [...rows, {}]);
+    rowsOf.update((rows) => rows.slice(1));
+    rowsPort.show(upTo(1));
+    expect(asked).toEqual([0, 0]);
+  });
+
   it('reads no page again after an update, as its rows would come twice (#739)', async () => {
     interface Row {
       readonly name: string;

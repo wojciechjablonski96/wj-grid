@@ -403,6 +403,24 @@ describe('a remote list, with a paginator in load-more mode', () => {
     expect(host.remote.rows()).toHaveLength(15);
   });
 
+  it('goes on past the total when an update added rows that the server has not (#739)', async () => {
+    await setUpAnswered((h) => h.paged.set(true));
+    host.remote.update((rows) => [
+      ...people(25).map((row) => ({ ...row, id: row.id + 1000 })),
+      ...rows,
+    ]);
+    await settle();
+    await more();
+    await answer();
+    // 40 rows of the 50 on the server, and 25 more.
+    await answer();
+    expect(paginator().textContent).toContain('65 of 66 rows shown');
+    await more();
+    await answer();
+    expect(host.remote.rows()).toHaveLength(75);
+    expect(paginator().textContent).toContain('75 of 75 rows shown');
+  });
+
   it('counts the rows an update added (#739)', async () => {
     await setUpAnswered((h) => h.paged.set(true));
     host.remote.update((rows) => [{ ...rows[0], id: 1000 }, ...rows]);
