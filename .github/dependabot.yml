@@ -16,6 +16,10 @@ updates:
         patterns:
           - 'vitest'
           - '@vitest/*'
+    ignore:
+      # Angular says which TypeScript it supports: raised by hand, together with Angular.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
   # The documentation, a package of its own (#297).
   - package-ecosystem: npm
     directory: /projects/wj-grid-docs
