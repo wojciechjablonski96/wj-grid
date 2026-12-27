@@ -164,19 +164,14 @@ function plainNumber(value: number, locale: string): string {
   }).format(value);
 }
 
-/** The first day a date field can show: it has no year 0. */
-const FIRST_SHOWN_DAY = '0001-01-01';
-
 /**
- * The day here, as a date field has it; `''` for no date. A day that does not exist is none: the
- * field would show it as empty, which is not what it started with, and so would write that (#742).
+ * The day here, as a date field has it; `''` for no date. So is a day that does not exist or is
+ * before the year 1: the field shows it as empty, and would write that untouched (#742).
  */
 function isoDay(value: unknown): string {
-  if (typeof value === 'string' && ISO_DAY.test(value)) {
-    return value >= FIRST_SHOWN_DAY && toDate(value) ? value : '';
-  }
-  const date = value instanceof Date ? value : null;
-  if (date === null || Number.isNaN(date.getTime())) {
+  const isDay = value instanceof Date || (typeof value === 'string' && ISO_DAY.test(value));
+  const date = isDay ? toDate(value) : undefined;
+  if (!date || date.getFullYear() < 1) {
     return '';
   }
   const pad = (part: number, length: number): string => String(part).padStart(length, '0');
