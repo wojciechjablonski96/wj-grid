@@ -101,7 +101,7 @@ In `projects/wj-grid/src/`, unless the path says otherwise.
 
 Every push to `main` and every pull request runs [`ci.yml`](../.github/workflows/ci.yml) on
 self-hosted runners labelled `podman`; with none online the jobs wait. SonarQube (project `wj-grid`)
-runs when the secrets `SONAR_TOKEN` and `SONAR_HOST_URL` are set; Dependabot pull requests do not get
+runs when the secrets `SONAR_TOKEN` and `SONAR_HOST_URL` are set, and a red quality gate fails `build`; Dependabot pull requests do not get
 them, so it does not run there. [`grid-bench-calibrate.yml`](../.github/workflows/grid-bench-calibrate.yml),
 started by hand, measures the budgets of the benchmark again.
 
