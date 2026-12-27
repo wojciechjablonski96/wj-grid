@@ -214,4 +214,4 @@ by the half clicked.
 
 **One job per method** (`src/features/focus/grid-focus.ts`, `sync`): one method that closed a
 stale open cell, restored focus and revealed the target became three steps the caller lists in
-order: `closeStaleOpenCell`, `restoreFocus`, `revealTarget`.
+order: `closeStaleOpenCell`, `restoreFocus`, `revealCell`.

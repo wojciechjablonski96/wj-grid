@@ -30,7 +30,7 @@ its `ColumnChooserPort` (`../../core/contracts/column-chooser-port.ts`).
 'collapsed' | null`), `position` (1-based), `count`,
   `up`, `down` (`ChooserStep`: `possible`, and `keptIn`, the header of the kept group that
   stops the move, or null), `pinned` (`'left' | 'right' |
-null`, the physical side of a pinned column).
+null`, the physical side of a pinned column), `filter` (its filter in words, or null).
 - `ChooserDirection` (`../../core/column-list/chooser-item.ts`): `'up' | 'down'`.
 - `ChooserAnnouncement` (`wj-grid-column-chooser.ts`): `{ text, seq }` for the chooser's own live
   region; a new `seq` reads the same text again.

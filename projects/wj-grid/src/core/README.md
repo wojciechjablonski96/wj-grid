@@ -9,15 +9,14 @@ here knows about a feature or about `WjGrid`.
 ## Interface
 
 - `model/`: the public types (`WjGridColumn`, `WjGridColumnGroup`, `WjGridApi`, `WjGridSortKey`,
-  `WjGridPaginatorMode`, and `WjGridLayout` and `WjGridCardContext`, #328)
-  the filters (`wj-grid-filter.ts`, #272) and the sort helpers.
+  the filters…), one file for each subject, and the sort helpers.
 - `i18n/`: `WjGridIntl` and the text sets.
 - `logic/`: pure functions (order, column widths, pin layout, the header plan of column groups
   and the keys on a group cell, resize maths, navigation, sorting, filtering, visible range,
   dates, placement, `clamp`, `wrapIndex`, widget parking), the key-modifier predicates every
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
   share (`mode-keys.ts`) and `capturePointer`.
-- `services/`: `GridAnnouncer`, `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
+- `services/`: `GridAnnouncer`, the grids that exchange rows (`row-exchanges.ts`, #289), `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
   from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort`, `StatusPort` and `PanelPort`, so the public paginator,
   sort control, search, status bar and side panel find a grid from a template reference without a public method on `WjGrid` and
   without keeping a destroyed grid alive.
@@ -30,10 +29,12 @@ here knows about a feature or about `WjGrid`.
 - `remote/`: `wjGridRemoteRows` (`wj-grid-remote-rows.ts`, #283): the rows of a server, the request under way
   (`load-once.ts`) and the pages kept (`kept-pages.ts`). The grid reaches its `RemotePort` through
   `services/remote-ports.ts`, as the paginator reaches the grid's.
+- `draft/`: `wjGridDraft` (#281): changes of cells not saved yet, for the app. The grid does not use it.
 - `styles/`: `_direction.scss` (the order and the side of a text the grid did not write, #293),
   `_tokens.scss` (every `--wj-grid-*` property with its fallback), `_a11y.scss`
   (forced colours, visually hidden), used by the grid, the header menu and the column chooser, and
-  `_select.scss`, the native `select` of the paginator and of the sort control.
+  `_select.scss`, the native `select` of the paginator and of the sort control, and
+  `_dialog.scss`, what the dialogs share.
 - `contracts/`: interface types; `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`
   (`gesture-owner.ts`), `KeyHandler` and `KeyOutcome` (`key-handler.ts`), `MenuContributor` and
   `MenuItem` (`menu-contributor.ts`), `MenuStatus` (`menu-status.ts`), `PagerPort` and
@@ -43,7 +44,8 @@ here knows about a feature or about `WjGrid`.
   `GestureCommands`, `ViewMetrics`); and one port per feature (`*-port.ts`), which lists only
   what that feature reads and calls.
 
-What each file exports is listed in [src](../README.md).
+[src](../README.md) names the main files of `logic/` and `contracts/`; the others say what they are for
+in their TSDoc.
 
 ## Invariants
 

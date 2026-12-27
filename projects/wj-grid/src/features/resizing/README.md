@@ -40,9 +40,10 @@ resize mode with no idle moment between them, which only one owner can do.
 - Built with `ResizingPort<T>` (`../../core/contracts/resizing-port.ts`); each part takes it too:
   - the host, the injector, the texts, the announcer, the declared columns and the root font
     size;
-  - the column reads (`resolved`, `widths`, `draft`, `headerOf`, `resizedWidth`) and commands
+  - the column reads (`resolved`, `widths`, `draft`, `headerPlan`, `resizedWidth`,
+    `solvedWidths`) and commands
     (`resizeMany`, `resetWidth`, `resetWidths`, `resetAllWidths`, `setDraft`, `clearDraft`);
-  - `busy` and `endGesture`, and the click gate's `clear`;
+  - `busy` and `endGesture`, and the click gate's `clear` and `swallowNext`;
   - the tooltip commands and the focus commands (`active`, `activate`, `activateGroup`,
     `holds`);
   - `MenuStatus.close`, which is late-bound to the header menu;
@@ -59,7 +60,7 @@ resize mode with no idle moment between them, which only one owner can do.
   window keeps rendered so a fit measures their cells (#267, D4).
 - Commands: `enterResizeMode`, `confirmResize`, `fit`, `resetWidth`, `reset`, `resetAllWidths`,
   `finishResize`.
-- Implements `MenuContributor`, second in menu order: Resize, Fit to content, Reset width,
+- Implements `MenuContributor`, fourth in menu order: Resize, Fit to content, Reset width,
   Reset all widths.
 
 ## Invariants
@@ -121,4 +122,4 @@ resize mode with no idle moment between them, which only one owner can do.
     tooltip" (the order of the click hand-off);
   - "a double-click after a click then a drag does not fit" (the dragged flags).
 - Run: `ng test wj-grid --include='**/features/resizing/**/*.spec.ts'`
-- By hand, on the demo grid: a screen reader pass of resize mode.
+- By hand, on the live examples: a screen reader pass of resize mode.

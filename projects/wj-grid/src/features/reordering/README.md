@@ -20,20 +20,19 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
 - `MoveMode`:
   - built with `MoveModePort<T>` (`../../core/contracts/move-mode-port.ts`): the texts, the
     announcer, `reorderColumns`, the column reads and the commands `move`, `previewMove` and
-    `clearPreview`, `hideTooltip`, `activate`, `ownCell` and `isRtl`;
+    `clearPreview`, `hideTooltip`, `activate`, `ownCell`, `headerCellOf` and `isRtl`;
   - a `GestureOwner`: `moveMode`, `onKey`, `end`, `onFocusLeft` (confirms) and
     `onPointerDownElsewhere`;
-  - `enterMoveMode`, `onMoveClick`, `confirmMove`, and `placeOf`, the place of a column as it is
-    announced;
+  - `enterMoveMode`, `onMoveClick`, `confirmMove`;
   - `unitText`, what is announced of a unit: a column by its position, a group by the span
     of its shown columns;
-  - a `MenuContributor`, fourth in menu order: Move column, then Move group; a grouped
+  - a `MenuContributor`, sixth in menu order: Move column, then Move group; a grouped
     column gets a menu with `reorderColumns` even with nothing else in it.
 - `ColumnDrag`:
   - built with `ColumnDragPort<T>` (`../../core/contracts/column-drag-port.ts`): the host, the
-    texts, the announcer, `reorderColumns`, the root font size, the scroll position, the
-    viewport height, the column reads and `move`, `busy`, the gate's `swallowNext`,
-    `hideTooltip`, `moving.placeOf`, `headerCellOf` and `isRtl`;
+    texts, the announcer, `reorderColumns`, the root font size, the scroll position,
+    the column reads and `move`, `busy`, the gate's `swallowNext`,
+    `hideTooltip`, `moving.unitText`, `headerCellOf` and `isRtl`;
   - a `GestureOwner`: `movePress`, `onKey`, `end`, `onHostResize` (cancels a drag) and
     `suppressesTooltip`;
   - `startColumnPress`, called by the host's `pointerdown`;
@@ -77,4 +76,4 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
 - The DOM specs `../../grid/wj-grid-moving.spec.ts` and `../../grid/wj-grid-dragging.spec.ts`
 - `../../core/logic/column-order.spec.ts` and `../../core/logic/column-moves.spec.ts`
 - Run: `ng test wj-grid --include='**/features/reordering/**/*.spec.ts'`
-- By hand, on the demo grid: a screen reader pass of move mode.
+- By hand, on the live examples: a screen reader pass of move mode.
