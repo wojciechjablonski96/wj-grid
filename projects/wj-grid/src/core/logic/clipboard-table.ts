@@ -3,6 +3,12 @@ import { FORMULA_SIGN } from './formula-sign';
 /** Rows of cells, as text. */
 export type TextTable = readonly (readonly string[])[];
 
+/** A cell for the HTML: what it shows, and what is behind it. */
+export interface HtmlCell {
+  readonly text: string;
+  readonly kind: 'text' | 'number' | 'other';
+}
+
 const NEEDS_QUOTES = /(?:^")|[\t\r\n]/;
 const LINE_BREAK = /\r\n|\r|\n/g;
 const ESCAPES: Readonly<Record<string, string>> = {
@@ -11,8 +17,10 @@ const ESCAPES: Readonly<Record<string, string>> = {
   '>': '&gt;',
   '"': '&quot;',
 };
-/** A number with a sign, as any language writes it, also with a currency or a percent sign. */
+/** A number with a sign, also with a currency or a percent sign. */
 const SIGNED_NUMBER = /^[+-][\d\s.,'’%\p{Sc}]+$/u;
+/** What a formula needs to do more than sums: a function, another sheet or another program. */
+const FORMULA_PARTS = /[=@(|![]/;
 /** Tells Excel that a cell is text: "007" keeps its zeros, "1-2" is no date, "=1+1" no formula. */
 const TEXT_CELL = `<td style="mso-number-format:'\\@'">`;
 
@@ -27,13 +35,12 @@ export function writeText(table: TextTable): string {
   return isLastRowEmpty ? `${text}\r\n` : text;
 }
 
-/** The table as HTML; `isText` says which columns hold text. A text that a
- * spreadsheet would run as a formula is marked as text in any column. */
-export function writeHtml(table: TextTable, isText: readonly boolean[]): string {
+/** The table as HTML. What a spreadsheet would run as a formula is marked as text, of any kind. */
+export function writeHtml(table: readonly (readonly HtmlCell[])[]): string {
   const rows = table.map((cells) => {
-    const drawn = cells.map((cell, column) => {
-      const isPlainText = isText[column] || isFormula(cell);
-      return `${isPlainText ? TEXT_CELL : '<td>'}${escaped(cell)}</td>`;
+    const drawn = cells.map((cell) => {
+      const isPlainText = cell.kind === 'text' || isFormula(cell);
+      return `${isPlainText ? TEXT_CELL : '<td>'}${escaped(cell.text)}</td>`;
     });
     return `<tr>${drawn.join('')}</tr>`;
   });
@@ -96,9 +103,15 @@ function quoted(cell: string): string {
   return NEEDS_QUOTES.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
 }
 
-/** Whether a spreadsheet could run the text: the rule of the CSV export (#290, D7). */
-function isFormula(cell: string): boolean {
-  return FORMULA_SIGN.test(cell) && !SIGNED_NUMBER.test(cell);
+/**
+ * Whether a spreadsheet could run the text, by the signs of the CSV export (#290, D7). A number
+ * keeps its sign however its format writes it: "-5,00 kr." or "-1.2E3".
+ */
+function isFormula({ text, kind }: HtmlCell): boolean {
+  if (!FORMULA_SIGN.test(text)) {
+    return false;
+  }
+  return kind === 'number' ? FORMULA_PARTS.test(text) : !SIGNED_NUMBER.test(text);
 }
 
 function escaped(cell: string): string {

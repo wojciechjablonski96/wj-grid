@@ -57,7 +57,7 @@ cell gets which value and tells the app, which writes them, as with fill.
   - `text/plain`: tabs between cells and `\r\n` between rows, none at the end, unless the last row is one empty text, which
     gets one, or it would be lost (D6). A text with a tab, a line break, or a quote at its start is put in quotes, its quotes
     doubled, as spreadsheets do.
-  - `text/html`: a bare `<table>`, escaped, with `white-space:pre-wrap` to keep spaces in a row. Cells of columns of type `text`, or without `type`, and any text a spreadsheet could run (the signs of [the export](wj-grid-290-export.md), D7; a number with a sign stays a number, #719), carry `mso-number-format:'\@'`, which tells Excel
+  - `text/html`: a bare `<table>`, escaped, with `white-space:pre-wrap` to keep spaces in a row. Cells of columns of type `text`, or without `type`, and any text a spreadsheet could run (the signs of [the export](wj-grid-290-export.md), D7; a number with a sign stays a number, whatever its format adds, unless it holds a function or a reference to another sheet or program, #719), carry `mso-number-format:'\@'`, which tells Excel
     they are text: "007" keeps its zeros, "1-2" is no date and "=1+1" no formula. A line break is
     `<br style="mso-data-placement:same-cell">`, or Excel would start a new row.
   - The grid announces "3 rows, 2 columns copied", with singulars, or "Cell copied".
