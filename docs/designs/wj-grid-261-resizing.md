@@ -8,13 +8,13 @@
   `ResizeMode` (`resizeMode`) and `ResizeWidths` (`autoSize` and `measureText` are
   `fitWidth` and `measureFit`).
 - **Date:** 2026-11-13
-- **Issue:** [#261](https://github.com/wojciechjablonski96/rota/issues/261)
+- **Issue:** [#261](https://github.com/wojciechjablonski96/wj-grid/issues/261)
 
 ---
 
 ## Overview
 
-`wj-grid` (`client/projects/wj-grid`, roadmap in
+`wj-grid` (`projects/wj-grid`, roadmap in
 [`docs/analysis/10-wj-grid.md`](../analysis/10-wj-grid.md)) is a virtual, keyboard-navigable
 WAI-ARIA grid. Phase 1 is complete (#255–#259) and phase 2 has started with sorting (#260). This
 design covers issue #261: resizing a column with a mouse, a pen, a finger and the keyboard, with
@@ -106,7 +106,7 @@ tap in the header row places the edge. `--wj-grid-resize-handle-touch-width` is 
 
 ### In the code
 
-Line references are relative to `client/projects/wj-grid/src/`.
+Line references are relative to `projects/wj-grid/src/`.
 
 1.  **Widths are configuration only.** `resolveColumn` (`resolve-column.ts:41-48`) turns `width`
     into `flex: 0 0 <width>rem` and otherwise into `flex: <n> 1 0` with a 5 rem default minimum.
@@ -194,7 +194,7 @@ Line references are relative to `client/projects/wj-grid/src/`.
 ## Decisions
 
 Taken by the author during the brainstorm and the review of
-[#261](https://github.com/wojciechjablonski96/rota/issues/261).
+[#261](https://github.com/wojciechjablonski96/wj-grid/issues/261).
 
 | #   | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -310,7 +310,7 @@ chooses Resize, then taps in the header row where the edge goes; a drag on any h
 
 ## Technical Plan (Architecture)
 
-Line references are relative to `client/projects/wj-grid/src/`. Code detail lives in the
+Line references are relative to `projects/wj-grid/src/`. Code detail lives in the
 Detailed Implementation Plan; this section states behaviour.
 
 ### Data flow
@@ -655,7 +655,7 @@ on this page (Verification Plan).
   fit command, D11); a "Resizing (taken, #261)" decision with D10; the #265 constraint and the
   extraction gate; one header key map; one sentence that each feature keeps its own model and
   `WjGridState` composes them.
-- `client/projects/wj-grid/README.md`: a "Resizing" section and the edits listed in step 13 of
+- `projects/wj-grid/README.md`: a "Resizing" section and the edits listed in step 13 of
   the implementation plan.
 
 ## Alternatives Considered
@@ -848,8 +848,8 @@ the #265 menu).
 Paths are relative to the repository root. The branch `261-column-resizing` exists, from
 `develop`; PR 2 and PR 3 branch from `develop` after the previous PR merges and open towards
 `develop`. Commits start with `#261`. Specs name the Goal, CUJ, decision (Dn) or WCAG criterion
-they cover. The angular-developer skill (`client/.claude/skills/angular-developer/`) and the
-client-conventions skill (`client/.claude/skills/client-conventions/`) apply to every file under
+they cover. The angular-developer skill (`.claude/skills/angular-developer/`) and the
+client-conventions skill (`.claude/skills/client-conventions/`) apply to every file under
 `client/`.
 
 ### PR 1 phases
@@ -884,12 +884,12 @@ Each phase is one commit and passes the first two Verification Plan rows (format
   composes them.
 - This design, in the same commit.
 
-#### 2. `client/projects/wj-grid/src/wj-grid-column.ts` (Modify)
+#### 2. `projects/wj-grid/src/wj-grid-column.ts` (Modify)
 
 - `resizable?: boolean` with the TSDoc of § 1, without the fit clause; PR 2 step 5 adds it.
 - TSDoc of `width`, `minWidth` and `maxWidth` as in § 1 (D4).
 
-#### 3. `client/projects/wj-grid/src/resolve-column.ts` (Modify) and `resolve-column.spec.ts` (Modify)
+#### 3. `projects/wj-grid/src/resolve-column.ts` (Modify) and `resolve-column.spec.ts` (Modify)
 
 - Export `MAX_RESIZE_WIDTH = 100`.
 - `WjGridResolvedColumn<T>` gains `bounds: { min: number; max: number }`:
@@ -901,7 +901,7 @@ Each phase is one commit and passes the first two Verification Plan rows (format
   `maxWidth < minWidth` raises the maximum; a `minWidth` of 5.01 rounds up to 5.0625. Existing
   specs are unchanged.
 
-#### 4. `client/projects/wj-grid/src/column-resize.ts` (Create) and `column-resize.spec.ts` (Create)
+#### 4. `projects/wj-grid/src/column-resize.ts` (Create) and `column-resize.spec.ts` (Create)
 
 - Export `clamp` from `grid-navigation.ts:150` and reuse it.
 - `roundNearest(rem)` and `roundUp(rem)` to 1/16 rem.
@@ -920,7 +920,7 @@ Each phase is one commit and passes the first two Verification Plan rows (format
   non-arrow keys ignored; `pointerWidth` in LTR and RTL, including a negative distance clamped
   to the minimum; rounding at a 16 px and a 20 px root.
 
-#### 5. `client/projects/wj-grid/src/wj-grid-texts.ts` (Modify) and `wj-grid-intl.spec.ts` (Modify)
+#### 5. `projects/wj-grid/src/wj-grid-texts.ts` (Modify) and `wj-grid-intl.spec.ts` (Modify)
 
 - The eight PR 1 keys of § 6 (all but `widthFitted`) in `WjGridTexts`, `WJ_GRID_EN` and
   `WJ_GRID_IT`, with TSDoc. The share texts format with `new Intl.NumberFormat('en' | 'it', {
@@ -929,7 +929,7 @@ style: 'percent' })`, one formatter per set.
   `Intl.NumberFormat('it', { style: 'percent' }).format(0.31)`; the same in English. The
   existing completeness spec covers the new keys.
 
-#### 6. `client/projects/wj-grid/src/wj-grid.ts` (Modify)
+#### 6. `projects/wj-grid/src/wj-grid.ts` (Modify)
 
 1.  The `widths` model with the TSDoc of § 1. Inside `warnInDevMode` (`wj-grid.ts:965`), add an
     `effect()` on `widths()` and `resolved()` that warns once per problem, deduplicated by a
@@ -991,7 +991,7 @@ style: 'percent' })`, one formatter per set.
     `wj-grid.ts:46` (`ROW_HEIGHT`), `56-59` (`HEADER_MIN_HEIGHT`), `296` (`anySortable`), `302`
     (`announcement`), `354` (`headerHeight`) and `643` (`describedBy`).
 
-#### 7. `client/projects/wj-grid/src/wj-grid.html` (Modify)
+#### 7. `projects/wj-grid/src/wj-grid.html` (Modify)
 
 - Header cells (lines 28-30) and body cells (lines 73-75) bind `layout().get(column.id)` for
   `flex`, `min-width` and `max-width`.
@@ -1005,7 +1005,7 @@ style: 'percent' })`, one formatter per set.
 - Update the comments at `wj-grid.html:112` (the hidden descriptions serve resizable headers
   too) and `120` (the live region serves sorting and resizing).
 
-#### 8. `client/projects/wj-grid/src/wj-grid.scss` (Modify)
+#### 8. `projects/wj-grid/src/wj-grid.scss` (Modify)
 
 - `.header .cell.resizable`: `position: relative` and `padding-inline-end:
 max(var(--wj-grid-cell-padding, 0.75rem), var(--wj-grid-resize-handle-width, 0.5rem))`.
@@ -1020,7 +1020,7 @@ max(var(--wj-grid-cell-padding, 0.75rem), var(--wj-grid-resize-handle-width, 0.5
 - The two colour tokens and the handle width token with defaults; rules for
   `forced-colors: active` next to the existing one (`wj-grid.scss:186`).
 
-#### 9. `client/projects/wj-grid/src/wj-grid-resizing.spec.ts` (Create)
+#### 9. `projects/wj-grid/src/wj-grid-resizing.spec.ts` (Create)
 
 In Chromium, with real layout. Specs read the DOM.
 
@@ -1070,7 +1070,7 @@ pointerId: 1, clientX }`; `pointermove` and `pointerup` are dispatched on the ha
 - `tableMinWidth` follows resized widths; a 360 px grid with restored wide widths scrolls
   sideways (CUJ 8, D14).
 
-#### 10. `client/projects/wj-grid/src/wj-grid-sorting.spec.ts` (Modify)
+#### 10. `projects/wj-grid/src/wj-grid-sorting.spec.ts` (Modify)
 
 - Switch the synthetic no-sort spec (`wj-grid-sorting.spec.ts:251-259`) to the real
   `.resize-handle`: inside that spec only, `host.columns.update(cs => cs.map(c => c.id ===
@@ -1078,17 +1078,17 @@ pointerId: 1, clientX }`; `pointermove` and `pointerup` are dispatched on the ha
   signal stays unchanged, so the 40 px header expectation (line 309) still holds. No other
   change: the specs read the live region from the DOM.
 
-#### 11. `client/projects/wj-grid/theme/material.scss` (Modify)
+#### 11. `projects/wj-grid/theme/material.scss` (Modify)
 
 - Map the two colour tokens: handle colour to the outline variant, active colour to primary.
   The theme sets no width token.
 
-#### 12. `client/projects/wj-grid/src/public-api.ts` (Check, no change)
+#### 12. `projects/wj-grid/src/public-api.ts` (Check, no change)
 
 - `widths` is a plain `Record<string, number>` and `resizable` lives on the exported
   `WjGridColumn`; nothing new to export.
 
-#### 13. `client/projects/wj-grid/README.md` (Modify)
+#### 13. `projects/wj-grid/README.md` (Modify)
 
 - A "Resizing" section: `resizable`, `widths` (shape, clamping, the 100 rem ceiling, kept
   entries, narrow grids), drag, the two clicks, keys (Cmd+Enter on macOS), reset all by the
@@ -1123,18 +1123,18 @@ pointerId: 1, clientX }`; `pointermove` and `pointerup` are dispatched on the ha
 Branch from `develop` after PR 1. Same phase rule: each commit passes the first two Verification
 Plan rows.
 
-#### 1. `client/projects/wj-grid/src/column-resize.ts` (Modify) and `column-resize.spec.ts` (Modify)
+#### 1. `projects/wj-grid/src/column-resize.ts` (Modify) and `column-resize.spec.ts` (Modify)
 
 `measureFit(header, cells, rootPx)` of § 5, returning rem rounded up, unclamped;
 `applyResizeKey` returns `fit` for End. Specs in Chromium on real elements: text wider and
 narrower than the cell, a header with and without a sort indicator, a truncated header, padding
 included, an empty cell list.
 
-#### 2. `client/projects/wj-grid/src/wj-grid-texts.ts` (Modify) and `wj-grid-intl.spec.ts` (Modify)
+#### 2. `projects/wj-grid/src/wj-grid-texts.ts` (Modify) and `wj-grid-intl.spec.ts` (Modify)
 
 `widthFitted`; "End fits" in `resizeStarted`.
 
-#### 3. `client/projects/wj-grid/src/wj-grid.ts` (Modify) and `wj-grid.html` (Modify)
+#### 3. `projects/wj-grid/src/wj-grid.ts` (Modify) and `wj-grid.html` (Modify)
 
 - End performs the fit on the draft, announces `widthFitted` and keeps the edge in view as in
   § 4.4.
@@ -1142,13 +1142,13 @@ included, an empty cell list.
   and announces only `widthFitted`. It is ignored when either of the last two presses reached
   Dragging, read from the two per-press flags of § 4.1 (added here if PR 1 did not keep them).
 
-#### 4. `client/projects/wj-grid/src/wj-grid-resizing.spec.ts` (Modify)
+#### 4. `projects/wj-grid/src/wj-grid-resizing.spec.ts` (Modify)
 
 CUJ 3 (narrows and widens), CUJ 5 (Escape after End restores), a truncated header ends
 untruncated after fit, a `dblclick` after a drag does not fit, a double-click announces only
 `widthFitted`.
 
-#### 5. `client/projects/wj-grid/README.md` (Modify) and `wj-grid-column.ts` (Modify)
+#### 5. `projects/wj-grid/README.md` (Modify) and `wj-grid-column.ts` (Modify)
 
 README: fit and its limits. The `resizable` TSDoc gains the fit clause.
 
@@ -1156,28 +1156,28 @@ README: fit and its limits. The `resizable` TSDoc gains the fit clause.
 
 Branch from `develop` after PR 2. Shipped, then removed by [#265](./wj-grid-265-header-menu.md) (D6).
 
-#### 1. `client/projects/wj-grid/src/wj-grid.ts` (Modify)
+#### 1. `projects/wj-grid/src/wj-grid.ts` (Modify)
 
 The host `onPointerDown` sets or removes `wj-grid-touch` by `pointerType`;
 `onHandlePointerDown` lets a finger drag only from the focused header's handle.
 
-#### 2. `client/projects/wj-grid/src/wj-grid.scss` (Modify)
+#### 2. `projects/wj-grid/src/wj-grid.scss` (Modify)
 
 The touch width token, used as `var(--wj-grid-resize-handle-touch-width, 3rem)`;
 `:host(.wj-grid-touch) .header .cell:focus > .resize-handle` gets the touch width and
 `touch-action: none`. `:focus`, not `:focus-visible`: a tap usually does not match
 `:focus-visible` (`wj-grid.scss:144`).
 
-#### 3. `client/projects/wj-grid/theme/material.scss` (Check, no change)
+#### 3. `projects/wj-grid/theme/material.scss` (Check, no change)
 
 No width token.
 
-#### 4. `client/projects/wj-grid/src/wj-grid-resizing.spec.ts` (Modify)
+#### 4. `projects/wj-grid/src/wj-grid-resizing.spec.ts` (Modify)
 
 A `touch` press widens the focused header's handle to 48 px; a `mouse` press removes it; a
 finger drag on another header's narrow handle does not resize (CUJ 7).
 
-#### 5. `client/projects/wj-grid/README.md` (Modify)
+#### 5. `projects/wj-grid/README.md` (Modify)
 
 Touch resizing, the touch token, and the first-drag gap of § 7.
 

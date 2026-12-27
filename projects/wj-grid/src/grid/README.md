@@ -104,4 +104,4 @@ Behaviour that must not move:
 
 ## Verification
 
-- Run (from `client/`): `ng test wj-grid --include='**/grid/**/*.spec.ts'`
+- Run: `ng test wj-grid --include='**/grid/**/*.spec.ts'`

@@ -119,4 +119,4 @@ null`, the physical side of a pinned column).
 
 ## Verification
 
-- Run (from `client/`): `ng test wj-grid`
+- Run: `ng test wj-grid`

@@ -61,4 +61,4 @@ What each file exports is listed in [src](../README.md).
 
 ## Verification
 
-- Run (from `client/`): `ng lint wj-grid`, `ng test wj-grid --include='**/core/**/*.spec.ts'`
+- Run: `ng lint wj-grid`, `ng test wj-grid --include='**/core/**/*.spec.ts'`

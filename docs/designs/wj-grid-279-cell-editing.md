@@ -3,11 +3,11 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm), 2 rounds
 - **Date:** 2026-12-24
-- **Issue:** [#279](https://github.com/wojciechjablonski96/rota/issues/279)
+- **Issue:** [#279](https://github.com/wojciechjablonski96/wj-grid/issues/279)
 - **Builds on:** [#258 keyboard](./wj-grid-258-aria-keyboard-texts.md) (interaction mode),
   [#276 cell selection](./wj-grid-276-cell-selection.md) (`editable`, `cellsChange`), [#277 clipboard](./wj-grid-277-clipboard.md) (`parse`)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

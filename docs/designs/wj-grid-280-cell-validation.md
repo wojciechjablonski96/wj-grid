@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm), 2 rounds
 - **Date:** 2026-12-24
-- **Issue:** [#280](https://github.com/wojciechjablonski96/rota/issues/280)
+- **Issue:** [#280](https://github.com/wojciechjablonski96/wj-grid/issues/280)
 - **Builds on:** [#279 cell editing](./wj-grid-279-cell-editing.md) (D5, D6, D9), [#276](./wj-grid-276-cell-selection.md) (`cellsChange`), [#277 clipboard](./wj-grid-277-clipboard.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

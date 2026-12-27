@@ -7,13 +7,13 @@
   `runMenuItem`; `MenuState` is `HeaderMenuState`, `syncFocus` is `GridFocus.sync`,
   `column-resize.ts` is `column-resizing.ts` ([design 445](./wj-grid-445-split-column-resizing.md)).
 - **Date:** 2026-11-13
-- **Issue:** [#265](https://github.com/wojciechjablonski96/rota/issues/265)
+- **Issue:** [#265](https://github.com/wojciechjablonski96/wj-grid/issues/265)
 
 ---
 
 ## Overview
 
-`wj-grid` (`client/projects/wj-grid`, roadmap in
+`wj-grid` (`projects/wj-grid`, roadmap in
 [`docs/analysis/10-wj-grid.md`](../analysis/10-wj-grid.md)) is a virtual, keyboard-navigable
 WAI-ARIA grid. Phase 2 has delivered sorting (#260) and resizing (#261). Both designs left gaps
 that only a header menu can close, and the roadmap does not let phase 2 end or the package be
@@ -101,7 +101,7 @@ One design, two PRs, in this order:
 
 ### In the code
 
-Line references are relative to `client/projects/wj-grid/src/` at `a96a09a`.
+Line references are relative to `projects/wj-grid/src/` at `a96a09a`.
 
 1.  **The sort is a cycle, not a command.** `applySortAction` (`wj-grid-sort.ts:42`) takes only
     "plain" or "additive". Plain reverses a sorted column; additive appends, then reverses, then
@@ -251,7 +251,7 @@ Each journey names the PR that delivers it.
 
 ## Technical Plan
 
-Line references are relative to `client/projects/wj-grid/src/` at `a96a09a`.
+Line references are relative to `projects/wj-grid/src/` at `a96a09a`.
 
 ### 1. Components and data flow
 
@@ -626,20 +626,20 @@ Order of work: texts → item builder → menu component → grid wiring and CSS
 break) → grid specs → docs. Each step compiles and keeps the specs green.
 
 1. **Texts** (D3, § 10).
-   - `client/projects/wj-grid/src/wj-grid-texts.ts`: add `menuLabel`, `menuHint`, `menuResize`,
+   - `projects/wj-grid/src/wj-grid-texts.ts`: add `menuLabel`, `menuHint`, `menuResize`,
      `menuFit`, `menuResetWidth`, `menuResetAllWidths`, `widthsReset` to `WjGridTexts`, with
      TSDoc, and their values to `WJ_GRID_EN` and `WJ_GRID_IT`.
-   - `client/projects/wj-grid/src/wj-grid-intl.spec.ts`: the existing "every set has every key"
+   - `projects/wj-grid/src/wj-grid-intl.spec.ts`: the existing "every set has every key"
      check covers the new keys; add one case that `menuLabel` puts the header in the text.
 2. **Item builder** (§ 2, D7).
-   - New `client/projects/wj-grid/src/header-menu/menu-item.ts`: `MenuItem`, `MenuState`,
+   - New `projects/wj-grid/src/header-menu/menu-item.ts`: `MenuItem`, `MenuState`,
      `menuItems`, width group only.
-   - New `client/projects/wj-grid/src/header-menu/menu-item.spec.ts`: the § 2 width rows: left
+   - New `projects/wj-grid/src/header-menu/menu-item.spec.ts`: the § 2 width rows: left
      out on a column that does not resize; Fit never disabled; Reset width disabled without an
      entry; Reset all disabled when no declared resizable column has one; empty list for a column
      with neither flag.
 3. **Menu component** (D2, D8, D10, § 1, § 4, § 9).
-   - New `client/projects/wj-grid/src/header-menu/wj-grid-header-menu.ts`, `.html`, `.scss`,
+   - New `projects/wj-grid/src/header-menu/wj-grid-header-menu.ts`, `.html`, `.scss`,
      `.spec.ts`; selector `wj-grid-header-menu`, standalone, `OnPush`, not exported. After first
      render it calls `showPopover()`, places itself with `placeMenu(header box, menu size,
 viewport, 4, rtl)` (next to `placeTooltip` in `grid-tooltip.ts`; it returns the top, the
@@ -656,24 +656,24 @@ viewport, 4, rtl)` (next to `placeTooltip` in `grid-tooltip.ts`; it returns the 
      focus out of the menu (§ 1 rule 2); roles, `aria-checked`, `aria-disabled`, every
      `tabindex` is `-1`; focus kept by id when items change.
 4. **Grid wiring and CSS** (D1, D4, D6, D9, D11, D12, D15, § 3, § 5, § 6, § 8).
-   - `client/projects/wj-grid/src/wj-grid.ts`: `menuColumn` signal and the items `computed`
+   - `projects/wj-grid/src/wj-grid.ts`: `menuColumn` signal and the items `computed`
      over `resolved()`, `columns()`, `widths()` and `intl.texts()`; `hasMenu(column)` (PR 1:
      `resizable`); `openMenu`, `closeMenu(policy)`, the three opener keys, the `contextmenu`
      dedup, the scroll and resize listeners while open, the closing `effect`;
      `enterResizeMode` closes the menu; `showTooltip` returns while open; `fitColumn`,
      `resetAllWidths`, `runMenuCommand`; `describedBy` appends the menu hint. Remove the
      `canDrag` touch check (`wj-grid.ts:905-907`). Update the `WjGrid` TSDoc resize sentence.
-   - `client/projects/wj-grid/src/wj-grid.html`: `has-menu`, `aria-haspopup`,
+   - `projects/wj-grid/src/wj-grid.html`: `has-menu`, `aria-haspopup`,
      `aria-keyshortcuts` on headers with a menu; `span.menu-glyph` before `span.resize-handle`;
      the hints container (`wj-grid.html:124`) also renders when any column has a menu, with the
      `${gridId}-menu-hint` span; the `@for` that renders `wj-grid-header-menu` after the tooltip,
      outside `.table`.
-   - `client/projects/wj-grid/src/wj-grid.scss`: § 8; remove `wj-grid.scss:171-174`.
-   - `client/projects/wj-grid/theme/material.scss`: map the four `--wj-grid-menu-*` properties to
+   - `projects/wj-grid/src/wj-grid.scss`: § 8; remove `wj-grid.scss:171-174`.
+   - `projects/wj-grid/theme/material.scss`: map the four `--wj-grid-menu-*` properties to
      `--mat-sys-surface-container`, `--mat-sys-on-surface`, `--mat-sys-secondary-container` and
      `--mat-sys-on-surface-variant`.
    - Specs that break in this step, updated here:
-     - `client/projects/wj-grid/src/wj-grid-resizing.spec.ts:394-401` ("a touch press on a handle
+     - `projects/wj-grid/src/wj-grid-resizing.spec.ts:394-401` ("a touch press on a handle
        enters resize mode"): becomes "a touch press on a handle does nothing; the glyph opens the
        menu".
      - `wj-grid-resizing.spec.ts:417` onward ("CUJ 7: a finger drags the focused header"):
@@ -681,7 +681,7 @@ viewport, 4, rtl)` (next to `placeTooltip` in `grid-tooltip.ts`; it returns the 
        edge); the finger-drag cases are deleted.
      - `wj-grid-resizing.spec.ts:907-908` ("describes a header by both hints"): the resizable
        headers also carry the menu hint.
-5. **Grid specs.** New `client/projects/wj-grid/src/wj-grid-menu.spec.ts`, one `describe` per
+5. **Grid specs.** New `projects/wj-grid/src/wj-grid-menu.spec.ts`, one `describe` per
    CUJ 1–5 plus:
    - openers: the three keys, repeats ignored, not in resize mode, not on a column with no
      items, glyph click toggles, no sort from the glyph, opens while loading and after an error;
@@ -700,8 +700,8 @@ viewport, 4, rtl)` (next to `placeTooltip` in `grid-tooltip.ts`; it returns the 
 6. **Demo.** No change: `client/projects/rota/src/app/dev/patterns/patterns.ts` already has
    columns that sort, resize, do both and do neither.
 7. **Docs** (§ 13, PR 1 rows).
-   - `client/projects/wj-grid/src/wj-grid-column.ts`: `resizable` TSDoc.
-   - `client/projects/wj-grid/README.md`: a "Header menu" section after "Resizing"; the keyboard
+   - `projects/wj-grid/src/wj-grid-column.ts`: `resizable` TSDoc.
+   - `projects/wj-grid/README.md`: a "Header menu" section after "Resizing"; the keyboard
      table gets the opener keys and the menu keys; Resizing loses the touch drag and the
      "cannot reset" sentence; the Theming table gets the four menu properties and loses
      `--wj-grid-resize-handle-touch-width`.
@@ -710,45 +710,45 @@ viewport, 4, rtl)` (next to `placeTooltip` in `grid-tooltip.ts`; it returns the 
 
 ### PR 2: sort items
 
-1. `client/projects/wj-grid/src/wj-grid-sort.ts`: `applySortCommand(sort, columnId, command,
+1. `projects/wj-grid/src/wj-grid-sort.ts`: `applySortCommand(sort, columnId, command,
 isSortable)` and its `WjGridSortCommand` type (not in `public-api.ts`).
-   `client/projects/wj-grid/src/wj-grid-sort.spec.ts`: every cell of the § 6 table; entries of
+   `projects/wj-grid/src/wj-grid-sort.spec.ts`: every cell of the § 6 table; entries of
    unknown and non-sortable columns kept in place; the input array is not changed.
-2. `client/projects/wj-grid/src/wj-grid-texts.ts`: `menuSortAscending`, `menuSortDescending`,
+2. `projects/wj-grid/src/wj-grid-texts.ts`: `menuSortAscending`, `menuSortDescending`,
    `menuAddToSort`, `menuRemoveFromSort` in the type and both sets.
-3. `client/projects/wj-grid/src/header-menu/menu-item.ts` and its spec: the sort group and its
+3. `projects/wj-grid/src/header-menu/menu-item.ts` and its spec: the sort group and its
    § 2 rows; `MenuState` gains the column's effective key and whether any effective key exists.
-4. `client/projects/wj-grid/src/header-menu/wj-grid-header-menu.*`: the radio items and the
+4. `projects/wj-grid/src/header-menu/wj-grid-header-menu.*`: the radio items and the
    caption input (D14, § 9).
-5. `client/projects/wj-grid/src/wj-grid.ts`: `hasMenu` becomes `sortable || resizable`; extract
+5. `projects/wj-grid/src/wj-grid.ts`: `hasMenu` becomes `sortable || resizable`; extract
    `announceSort()` from `sortFromHeader`; the caption from `sortKeys`; `runMenuCommand` handles
    the sort ids; the items `computed` reads `sortState()`.
 6. Specs that break in this step, updated here:
-   `client/projects/wj-grid/src/wj-grid-sorting.spec.ts:197-200`: sortable headers also carry the
+   `projects/wj-grid/src/wj-grid-sorting.spec.ts:197-200`: sortable headers also carry the
    menu hint.
-7. `client/projects/wj-grid/src/wj-grid-menu.spec.ts`: CUJ 6 and 7; a checked radio item changes
+7. `projects/wj-grid/src/wj-grid-menu.spec.ts`: CUJ 6 and 7; a checked radio item changes
    nothing; the announcement equals a header click's; the caption names a key on a column hidden
    by `hideBelow`; items and caption update in place when the app writes `sort` while the menu is
    open.
 8. Docs (§ 13, PR 2 rows): `docs/designs/wj-grid-260-sorting.md`,
    `docs/designs/wj-grid-259-phone-layout.md`, `WjGrid` TSDoc, `wj-grid-column.ts` `sortable`
-   TSDoc, `client/projects/wj-grid/README.md` Sorting section, `docs/analysis/10-wj-grid.md:238`.
+   TSDoc, `projects/wj-grid/README.md` Sorting section, `docs/analysis/10-wj-grid.md:238`.
 
 ### Target files
 
 | File                                                                                           | PR   | New or changed    |
 | ---------------------------------------------------------------------------------------------- | ---- | ----------------- |
-| `client/projects/wj-grid/src/header-menu/menu-item.ts`, `.spec.ts`                             | 1, 2 | new               |
-| `client/projects/wj-grid/src/header-menu/wj-grid-header-menu.ts`, `.html`, `.scss`, `.spec.ts` | 1, 2 | new               |
-| `client/projects/wj-grid/src/wj-grid-menu.spec.ts`                                             | 1, 2 | new               |
-| `client/projects/wj-grid/src/wj-grid.ts`, `.html`, `.scss`                                     | 1, 2 | changed           |
-| `client/projects/wj-grid/src/wj-grid-texts.ts`                                                 | 1, 2 | changed           |
-| `client/projects/wj-grid/src/wj-grid-sort.ts`, `wj-grid-sort.spec.ts`                          | 2    | changed           |
-| `client/projects/wj-grid/src/wj-grid-column.ts`                                                | 1, 2 | changed (TSDoc)   |
-| `client/projects/wj-grid/src/wj-grid-intl.spec.ts`, `wj-grid-resizing.spec.ts`                 | 1    | changed           |
-| `client/projects/wj-grid/src/wj-grid-sorting.spec.ts`                                          | 2    | changed           |
-| `client/projects/wj-grid/theme/material.scss`                                                  | 1    | changed           |
-| `client/projects/wj-grid/README.md`                                                            | 1, 2 | changed           |
+| `projects/wj-grid/src/header-menu/menu-item.ts`, `.spec.ts`                             | 1, 2 | new               |
+| `projects/wj-grid/src/header-menu/wj-grid-header-menu.ts`, `.html`, `.scss`, `.spec.ts` | 1, 2 | new               |
+| `projects/wj-grid/src/wj-grid-menu.spec.ts`                                             | 1, 2 | new               |
+| `projects/wj-grid/src/wj-grid.ts`, `.html`, `.scss`                                     | 1, 2 | changed           |
+| `projects/wj-grid/src/wj-grid-texts.ts`                                                 | 1, 2 | changed           |
+| `projects/wj-grid/src/wj-grid-sort.ts`, `wj-grid-sort.spec.ts`                          | 2    | changed           |
+| `projects/wj-grid/src/wj-grid-column.ts`                                                | 1, 2 | changed (TSDoc)   |
+| `projects/wj-grid/src/wj-grid-intl.spec.ts`, `wj-grid-resizing.spec.ts`                 | 1    | changed           |
+| `projects/wj-grid/src/wj-grid-sorting.spec.ts`                                          | 2    | changed           |
+| `projects/wj-grid/theme/material.scss`                                                  | 1    | changed           |
+| `projects/wj-grid/README.md`                                                            | 1, 2 | changed           |
 | `docs/designs/wj-grid-265-header-menu.md`                                                      | 1    | new (this design) |
 | `docs/designs/wj-grid-258-aria-keyboard-texts.md`, `wj-grid-261-resizing.md`                   | 1    | changed           |
 | `docs/designs/wj-grid-259-phone-layout.md`, `wj-grid-260-sorting.md`                           | 2    | changed           |

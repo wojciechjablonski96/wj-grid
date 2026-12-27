@@ -3,7 +3,7 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Accepted
 - **Date:** 2026-12-19
-- **Issue:** [#328](https://github.com/wojciechjablonski96/rota/issues/328)
+- **Issue:** [#328](https://github.com/wojciechjablonski96/wj-grid/issues/328)
 - **Builds on:** [#258 ARIA, keyboard and texts](./wj-grid-258-aria-keyboard-texts.md),
   [#259 phone layout](./wj-grid-259-phone-layout.md) (its Alternative E became this issue),
   [#262 column reorder and chooser](./wj-grid-262-column-reorder.md),
@@ -20,9 +20,9 @@
   [#402 internal architecture](./wj-grid-402-internal-architecture.md),
   [#449 group header menu](./wj-grid-449-group-header-menu.md)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
-  [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
-Code paths below are relative to `client/projects/wj-grid/src`.
+Code paths below are relative to `projects/wj-grid/src`.
 
 ---
 
@@ -143,7 +143,7 @@ The issue lists more points to settle:
   (D15).
 
 The first consumer is the members list:
-[#295](https://github.com/wojciechjablonski96/rota/issues/295) adopts the grid there, in place
+[#295](https://github.com/wojciechjablonski96/wj-grid/issues/295) adopts the grid there, in place
 of a `mat-table`, with `growWithRows` (the roadmap's layout for small data sets, #268). At
 360 px it must show each member's name, role, unit and status with the row's actions, and must
 not scroll sideways. So both paths ship together and get the same guarantees: a grid that
@@ -749,7 +749,7 @@ Rossi, role nurse, unit B, active, row 1 of 42" (the exact words depend on the r
 moves to the next card. Enter moves focus to the card's actions button, Escape goes back to
 the card, and Tab leaves the grid.
 
-### CUJ 3: Sort without a header (app side in [#295](https://github.com/wojciechjablonski96/rota/issues/295))
+### CUJ 3: Sort without a header (app side in [#295](https://github.com/wojciechjablonski96/wj-grid/issues/295))
 
 On the phone, the app shows a "Sort by" select above the grid while `layout()` is `'cards'`.
 The user chooses "Unit", which writes `sort`. The cards change order; the select reads its new
@@ -849,7 +849,7 @@ The grid element's table-only bindings change in card layout:
 
 - The default card is an `<ng-template #defaultCard>` in `wj-grid.html` (D5). Its styles and
   `.card`'s go in a new `wj-grid-cards.scss`, as `wj-grid-groups.scss` holds the groups',
-  so `wj-grid.scss` stays under the component style budget (`client/angular.json`: a warning
+  so `wj-grid.scss` stays under the component style budget (`angular.json`: a warning
   at 4 kB, an error at 8 kB).
 - `.card` takes the full content width of its row. Its padding and gap use the density tokens, a 1 px
   border separates cards as it separates rows, and the gridcell keeps today's focus ring. No
@@ -918,7 +918,7 @@ In card layout only; table layout keeps today's rules:
 | Header menu (#265, #449) | Not shown; an open one closes on a switch (D12) |
 | Resizing (#261), pinning columns (#263) | No header; models kept; gestures cancelled on a switch |
 | Column groups (#264) | Not drawn; collapsed groups still hide their columns from the cards; group focus converts (D8) |
-| State ([#266](https://github.com/wojciechjablonski96/rota/issues/266)) | `getState` and `setState` unchanged; the layout is not state, it follows the width |
+| State ([#266](https://github.com/wojciechjablonski96/wj-grid/issues/266)) | `getState` and `setState` unchanged; the layout is not state, it follows the width |
 | Column windowing (#267) | Not evaluated (D14) |
 | Row height (#268) | Always content mode, `rowBase`, the per-epoch estimate (D6); with `growWithRows`, the switch corrects the page scroll once (D12) |
 | Pagination (#269) | Unchanged; the paginator stays below the grid |

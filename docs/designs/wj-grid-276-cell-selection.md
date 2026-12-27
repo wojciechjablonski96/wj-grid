@@ -3,14 +3,14 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm)
 - **Date:** 2026-12-24
-- **Issue:** [#276](https://github.com/wojciechjablonski96/rota/issues/276)
+- **Issue:** [#276](https://github.com/wojciechjablonski96/wj-grid/issues/276)
 - **Builds on:** [#258 keyboard](./wj-grid-258-aria-keyboard-texts.md),
   [#262 column drag](./wj-grid-262-column-reorder.md) (gestures, edge scroll),
   [#270 pinned rows](./wj-grid-270-pinned-rows.md), [#275 row selection](./wj-grid-275-row-selection.md)
-- **Followed by:** [#277](https://github.com/wojciechjablonski96/rota/issues/277) (clipboard),
-  [#278](https://github.com/wojciechjablonski96/rota/issues/278) (context menu), phase 6 (editing)
+- **Followed by:** [#277](https://github.com/wojciechjablonski96/wj-grid/issues/277) (clipboard),
+  [#278](https://github.com/wojciechjablonski96/wj-grid/issues/278) (context menu), phase 6 (editing)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

@@ -84,4 +84,4 @@ through `GridFiltering`.
 - `filter-text.spec.ts`, `filter-draft.spec.ts`, `value-draft.spec.ts`, and on a real grid
   `../../grid/filter-interface.spec.ts` and `../../grid/filter-row.spec.ts`; `simple-filter.spec.ts`;
   `../../grid/quick-filter.spec.ts`.
-- Run (from `client/`): `ng test wj-grid --include='**/filter*.spec.ts'`
+- Run: `ng test wj-grid --include='**/filter*.spec.ts'`

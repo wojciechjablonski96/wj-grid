@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm), 2 rounds
 - **Date:** 2026-12-24
-- **Issue:** [#282](https://github.com/wojciechjablonski96/rota/issues/282)
+- **Issue:** [#282](https://github.com/wojciechjablonski96/wj-grid/issues/282)
 - **Builds on:** [#258 focus](./wj-grid-258-aria-keyboard-texts.md), [#260 sorting](./wj-grid-260-sorting.md), [#268 row heights](./wj-grid-268-row-height.md), [#276 marked cells](./wj-grid-276-cell-selection.md), [#281 undo and drafts](./wj-grid-281-row-batch-undo.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 
@@ -32,7 +32,7 @@ Today focus and the selected rows already follow their keys. Three things do not
 ## Non-Goals
 
 - `add`, `update` and `remove` on `WjGridApi`: the rows would live in two places, and the first `rows` the app sets would undo them.
-- Reading rows from a server ([#283](https://github.com/wojciechjablonski96/rota/issues/283)); showing that a value changed ([#284](https://github.com/wojciechjablonski96/rota/issues/284)).
+- Reading rows from a server ([#283](https://github.com/wojciechjablonski96/wj-grid/issues/283)); showing that a value changed ([#284](https://github.com/wojciechjablonski96/wj-grid/issues/284)).
 - Animating rows that move.
 
 ## Decisions

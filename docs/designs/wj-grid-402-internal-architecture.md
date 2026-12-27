@@ -3,11 +3,11 @@
 *   **Author:** Wojciech Jablonski
 *   **Status:** Accepted
 *   **Date:** 2026-11-24
-*   **Issue:** [#402](https://github.com/wojciechjablonski96/rota/issues/402); stages 0–10 are
+*   **Issue:** [#402](https://github.com/wojciechjablonski96/wj-grid/issues/402); stages 0–10 are
     #403–#413, in order.
 *   **Review:** decisions D-1…D-13 of the review of 2026-11-24 are applied, and the
     implementation-readiness findings were resolved on 2026-11-25 (the
-    [consolidated review report](https://github.com/wojciechjablonski96/rota/issues/402#issuecomment-7156771905)
+    [consolidated review report](https://github.com/wojciechjablonski96/wj-grid/issues/402#issuecomment-7156771905)
     is attached to the issue).
 *   **Later changes:** [design 430](./wj-grid-430-readable-code.md) renamed several helpers;
     [design 445](./wj-grid-445-split-column-resizing.md) split `ColumnResizing` into a facade over `HandleDrag`, `ResizeMode` and
@@ -17,7 +17,7 @@
 
 ## Overview
 
-`@wojciechjablonski/grid` (`client/projects/wj-grid`) is the Angular data grid developed inside
+`@wojciechjablonski/grid` (`projects/wj-grid`) is the Angular data grid developed inside
 the Rota monorepo. It is planned as a public MIT package
 ([ADR-0007](../analysis/adr/0007-wj-ui-library.md), roadmap in
 [`docs/analysis/10-wj-grid.md`](../analysis/10-wj-grid.md)). It is at version 0.0.1 and has
@@ -82,7 +82,7 @@ parts are not written down or checked anywhere.
     component, its coordination and its DOM specs), plus `public-api.ts` at the root. Files in
     `core/` may not import from `features/` or `grid/`. Files in a feature folder may not import
     from another feature folder or from `grid/`. ESLint `no-restricted-imports` in
-    `client/projects/wj-grid/eslint.config.js` checks both rules; at the end it runs at `error`
+    `projects/wj-grid/eslint.config.js` checks both rules; at the end it runs at `error`
     with zero violations.
 2.  **A smaller component.** `grid/wj-grid.ts` has at most 800 lines (`wc -l`). Keyboard
     routing, focus management, the column/row/sort model, the view derivations and the
@@ -1035,12 +1035,12 @@ roadmap feature work runs on the grid in parallel.
 
 Three path bases are used:
 
-*   `core/…`, `features/…` and `grid/…` are under `client/projects/wj-grid/src/`;
-*   `src/…`, `etc/…` and `api-extractor.json` are under `client/projects/wj-grid/`;
+*   `core/…`, `features/…` and `grid/…` are under `projects/wj-grid/src/`;
+*   `src/…`, `etc/…` and `api-extractor.json` are under `projects/wj-grid/`;
 *   paths starting with `client/` or `docs/` are from the repository root.
 
 `ng` and `npm` commands run from `client/`; `git` and `grep` commands run from
-`client/projects/wj-grid/`, as each command states.
+`projects/wj-grid/`, as each command states.
 
 **The demo grid** is the `/dev/patterns` page of Rota (`client/projects/rota/src/app/dev/patterns/`).
 It has a 50 000-row set (`patterns.ts`) and `GridMeasure` (`grid-measure.ts`), whose
@@ -1095,7 +1095,7 @@ Line references are to `develop` at commit `6a30724`; later stages locate code b
 
 | File | Stage | Content |
 | :--- | :--- | :--- |
-| `client/projects/wj-grid/api-extractor.json`, `etc/wj-grid.api.md` | 0 | API Extractor config on `client/dist/wj-grid/types/wojciechjablonski-grid.d.ts` (the `typings` field of the built package), and the committed report baseline. |
+| `projects/wj-grid/api-extractor.json`, `etc/wj-grid.api.md` | 0 | API Extractor config on `client/dist/wj-grid/types/wojciechjablonski-grid.d.ts` (the `typings` field of the built package), and the committed report baseline. |
 | `core/logic/clamp.ts` | 1 | `clamp`, out of `grid-navigation.ts`. |
 | `core/README.md`, `features/README.md`, `grid/README.md` | 1 | What each layer may import, with the lint rule quoted. Expanded in stage 10. |
 | `core/logic/can-hide.ts`, `can-hide.spec.ts` | 2 | `canHide(column, alwaysShown): boolean`, out of `HeaderMenuState`. |
@@ -1182,10 +1182,10 @@ interim carry `TODO(stage 9)`. The context members change as follows (names from
 
 *   Write the keyboard contract table into `src/README.md`: each level of today's `onKeydown`,
     with its guard, its effect, and whether it prevents the default.
-*   Add API Extractor: the `@microsoft/api-extractor` dev dependency in `client/package.json`,
-    `client/projects/wj-grid/api-extractor.json`, the npm script `api:grid`
+*   Add API Extractor: the `@microsoft/api-extractor` dev dependency in `package.json`,
+    `projects/wj-grid/api-extractor.json`, the npm script `api:grid`
     (`ng build wj-grid && api-extractor run --local -c projects/wj-grid/api-extractor.json`) and
-    the committed baseline `client/projects/wj-grid/etc/wj-grid.api.md`. `api-extractor.json`
+    the committed baseline `projects/wj-grid/etc/wj-grid.api.md`. `api-extractor.json`
     sets:
     *   `mainEntryPointFilePath: "<projectFolder>/../../dist/wj-grid/types/wojciechjablonski-grid.d.ts"`;
     *   `compiler.overrideTsconfig` with `files` set to that `.d.ts` only, and no `paths`
@@ -1201,7 +1201,7 @@ interim carry `TODO(stage 9)`. The context members change as follows (names from
         comments are JSDoc, not TSDoc).
 
     Stage 0 also confirms that API Extractor runs cleanly on this TypeScript version
-    (`client/package.json`: `~6.0.2`; confirmed with API Extractor 7.60.1, which bundles 6.0.3). If it cannot, record that in the issue and fall back to
+    (`package.json`: `~6.0.2`; confirmed with API Extractor 7.60.1, which bundles 6.0.3). If it cannot, record that in the issue and fall back to
     diffing the built `.d.ts` file.
 *   Record the baseline in the issue: line counts and coverage.
 
@@ -1580,7 +1580,7 @@ squashed, so the `git mv` commit reaches `develop`.
 **Every stage**, before the PR:
 
 *   `(client/)` `ng test wj-grid`, `ng lint wj-grid` and `npm run build:grid` pass.
-*   **Frozen DOM specs.** From stage 1 on, `(client/projects/wj-grid/)`
+*   **Frozen DOM specs.** From stage 1 on, `(projects/wj-grid/)`
     `git diff -M --name-status develop -- src/` lists
     each of the 11 DOM specs as `R` (renamed) or unchanged. `git diff -M -U0 develop -- src/`,
     read for those 11 files, shows only `import` lines (stage 10: also `describe(`/`it(`
@@ -1608,7 +1608,7 @@ squashed, so the `git mv` commit reaches `develop`.
 | 9 | `ng lint wj-grid`; `late-bound.spec.ts`; `ng test wj-grid`; `wc -l src/grid/wj-grid.ts` | rule at `error` with no violations; `ng test wj-grid` passes, and adding a `WritableSignal` member to one port makes it fail with a type error (output shown in the PR, change not committed); at most 800 |
 | 10 | the stage 10 reference grep below | no output |
 
-Stage 10 reference grep, run from `client/projects/wj-grid/`:
+Stage 10 reference grep, run from `projects/wj-grid/`:
 
 ```sh
 grep -rnEI --include='*.ts' --include='*.html' --include='*.md' \

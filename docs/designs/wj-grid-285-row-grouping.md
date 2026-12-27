@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm), 2 rounds
 - **Date:** 2026-12-25
-- **Issue:** [#285](https://github.com/wojciechjablonski96/rota/issues/285)
+- **Issue:** [#285](https://github.com/wojciechjablonski96/wj-grid/issues/285)
 - **Builds on:** [#258 focus](./wj-grid-258-aria-keyboard-texts.md), [#266 state](./wj-grid-266-grid-state.md), [#269 pages](./wj-grid-269-pagination.md), [#270 pinned rows](./wj-grid-270-pinned-rows.md), [#272 values of a column](./wj-grid-272-column-filters.md), [#275 row selection](./wj-grid-275-row-selection.md), [#276 marked cells](./wj-grid-276-cell-selection.md), [#328 cards](./wj-grid-328-card-layout.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 
@@ -31,8 +31,8 @@ The user groups rows by one or more columns: each value gets a row of its own, a
 
 ## Non-Goals
 
-- Groups made by a server (with `remote`), children loaded when a group opens: with tree data, [#286](https://github.com/wojciechjablonski96/rota/issues/286).
-- Dragging a header to a bar to group by it, dragging rows between groups ([#289](https://github.com/wojciechjablonski96/rota/issues/289)); pivot tables, out of the roadmap.
+- Groups made by a server (with `remote`), children loaded when a group opens: with tree data, [#286](https://github.com/wojciechjablonski96/wj-grid/issues/286).
+- Dragging a header to a bar to group by it, dragging rows between groups ([#289](https://github.com/wojciechjablonski96/wj-grid/issues/289)); pivot tables, out of the roadmap.
 - A total of the whole grid: the app has it, and pinned rows (#270) show it.
 
 ## Decisions

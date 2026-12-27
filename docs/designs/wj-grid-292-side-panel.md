@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm, one pass; changes applied)
 - **Date:** 2026-12-26
-- **Issue:** [#292](https://github.com/wojciechjablonski96/rota/issues/292)
+- **Issue:** [#292](https://github.com/wojciechjablonski96/wj-grid/issues/292)
 - **Builds on:** [#262 column chooser](./wj-grid-262-column-reorder.md), [#269 pages](./wj-grid-269-pagination.md), [#273 filters](./wj-grid-273-filter-interface.md), [#275 selected rows](./wj-grid-275-row-selection.md), [#276 marked cells](./wj-grid-276-cell-selection.md), [#606 sort control](./wj-grid-606-sort-control.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

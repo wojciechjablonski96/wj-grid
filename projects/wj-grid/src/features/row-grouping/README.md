@@ -36,4 +36,4 @@ closes groups and changes what the rows are grouped by. The groups themselves ar
 
 - `../../grid/row-grouping.spec.ts`, `../../grid/stuck-groups.spec.ts`, `../../grid/row-groups.spec.ts` and
   `../../core/logic/group-rows.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/row-group*.spec.ts'`
+- Run: `ng test wj-grid --include='**/row-group*.spec.ts'`

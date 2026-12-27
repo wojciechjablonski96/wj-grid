@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  # A push to main gets a group of its own, so its benchmark is measured to the end; a new push to
+  # a pull request still cancels the request's older run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+# Every job runs on the self-hosted runners labelled podman. With none online the jobs wait in the
+# queue: nothing runs on GitHub-hosted ones.
+jobs:
+  changes:
+    runs-on: [self-hosted, podman]
+    outputs:
+      grid: ${{ steps.filter.outputs.grid }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            # A lock-file bump runs the benchmark on purpose: a new Angular or Chromium can
+            # change the numbers.
+            grid:
+              - 'projects/wj-grid/**'
+              - 'projects/wj-grid-bench/**'
+              - 'scripts/bench-grid.mjs'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'angular.json'
+              - 'tsconfig.json'
+              - '.github/workflows/ci.yml'
+
+  build:
+    runs-on: [self-hosted, podman]
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history: Sonar needs blame to tell new code from old
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            projects/wj-grid-docs/package-lock.json
+      # The specs run in Chromium through Playwright; the browser version follows the lock file.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-
+      - run: npm ci
+      # --with-deps installs Chromium's system libraries (apt): the runner is root. It still checks
+      # them when the cache hits.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test -- --watch=false --coverage --coverage-reporters=lcov
+      - run: npm run test:scripts
+      - run: npm run build:grid
+      - run: npm run build:bench
+      - run: npm ci --prefix projects/wj-grid-docs
+      - run: npm run build:docs
+      # Secrets are not passed to pull requests from forks: skip the analysis there.
+      - if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+
+  # The performance benchmark (docs/designs/wj-grid-271-performance-benchmark.md). A separate job,
+  # so its failure has a name of its own in the checks of a pull request.
+  bench:
+    needs: changes
+    if: needs.changes.outputs.grid == 'true'
+    runs-on: [self-hosted, podman]
+    timeout-minutes: 20
+    env:
+      GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run bench:grid
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: wj-grid-bench
+          path: bench-results/
+
+  # The one check to require on main. A job skipped by its `if` passes a required check, but so does
+  # one skipped because a job it needs failed: this job turns those into a failure.
+  ci-ok:
+    needs: [changes, build, bench]
+    if: always()
+    runs-on: [self-hosted, podman]
+    steps:
+      - name: Fail if a needed job failed or was cancelled
+        if: >-
+          contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') ||
+          needs.changes.result != 'success'
+        run: exit 1

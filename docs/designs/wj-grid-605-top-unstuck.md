@@ -3,11 +3,11 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm, three rounds)
 - **Date:** 2026-12-23
-- **Issue:** [#605](https://github.com/wojciechjablonski96/rota/issues/605)
+- **Issue:** [#605](https://github.com/wojciechjablonski96/wj-grid/issues/605)
 - **Builds on:** [#270 pinned rows](./wj-grid-270-pinned-rows.md) (D11, `bottomUnstuck`),
   [#328 card layout](./wj-grid-328-card-layout.md) (D6, D12)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

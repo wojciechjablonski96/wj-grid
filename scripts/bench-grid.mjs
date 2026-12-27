@@ -356,7 +356,7 @@ async function measureAll(context, url, budgets, report) {
  * Null in a worktree, a packed ref or anywhere else this simple reading does not cover.
  */
 async function gitCommit() {
-  const git = fileURLToPath(new URL('../../.git/', import.meta.url));
+  const git = fileURLToPath(new URL('../.git/', import.meta.url));
   try {
     const head = (await readFile(join(git, 'HEAD'), 'utf8')).trim();
     const ref = /^ref: (.+)$/.exec(head)?.[1];

@@ -3,13 +3,13 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm)
 - **Date:** 2026-12-24
-- **Issue:** [#274](https://github.com/wojciechjablonski96/rota/issues/274)
+- **Issue:** [#274](https://github.com/wojciechjablonski96/wj-grid/issues/274)
 - **Builds on:** [#272 column filters](./wj-grid-272-column-filters.md) (blank, folded texts, the view
   rows), [#273 filter interface](./wj-grid-273-filter-interface.md) (D13: when a field applies),
   [#606 sort control](./wj-grid-606-sort-control.md) (a sibling bound with `for`),
   [#266 grid state](./wj-grid-266-grid-state.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

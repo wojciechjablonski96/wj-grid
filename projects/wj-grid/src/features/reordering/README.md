@@ -76,5 +76,5 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
 - `move-menu-items.spec.ts`
 - The DOM specs `../../grid/wj-grid-moving.spec.ts` and `../../grid/wj-grid-dragging.spec.ts`
 - `../../core/logic/column-order.spec.ts` and `../../core/logic/column-moves.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/features/reordering/**/*.spec.ts'`
+- Run: `ng test wj-grid --include='**/features/reordering/**/*.spec.ts'`
 - By hand, on the demo grid: a screen reader pass of move mode.

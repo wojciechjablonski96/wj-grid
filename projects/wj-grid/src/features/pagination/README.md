@@ -54,4 +54,4 @@ the range of either mode, the next batch and the page after a size change.
 
 - `pager-math.spec.ts`, `wj-grid-paginator.spec.ts`
 - The DOM spec `../../grid/pagination.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/pagination/**/*.spec.ts'`
+- Run: `ng test wj-grid --include='**/pagination/**/*.spec.ts'`

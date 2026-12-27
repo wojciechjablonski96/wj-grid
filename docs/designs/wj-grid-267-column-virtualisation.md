@@ -3,7 +3,7 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Accepted
 - **Date:** 2026-12-07
-- **Issue:** [#267](https://github.com/wojciechjablonski96/rota/issues/267)
+- **Issue:** [#267](https://github.com/wojciechjablonski96/wj-grid/issues/267)
 - **Builds on:** [#258 ARIA, keyboard and texts](./wj-grid-258-aria-keyboard-texts.md),
   [#259 phone layout](./wj-grid-259-phone-layout.md), [#261 resizing](./wj-grid-261-resizing.md),
   [#262 moving](./wj-grid-262-column-reorder.md), [#263 pinning](./wj-grid-263-column-pinning.md),
@@ -16,7 +16,7 @@
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
   (layering of `core`, `features` and `grid`)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
-  [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
 
@@ -619,7 +619,7 @@ Detailed Implementation Plan, PR 2.
 
 ## Detailed Implementation Plan
 
-Paths are relative to `client/projects/wj-grid/src/` unless they start with `client/`. Each
+Paths are relative to `projects/wj-grid/src/` unless they start with `client/`. Each
 path is marked **(new)** or **(change)**.
 
 ### PR 1: pure logic
@@ -724,7 +724,7 @@ path is marked **(new)** or **(change)**.
   kept columns
   and why.
 - (change) `grid/README.md` and the API report
-  (`client/projects/wj-grid/etc/wj-grid.api.md`), if the public TSDoc changes them.
+  (`projects/wj-grid/etc/wj-grid.api.md`), if the public TSDoc changes them.
 - Specs (Verification Plan), performance table against PR 2, quality-bar checklist and the D8
   behaviour change in the PR description.
 

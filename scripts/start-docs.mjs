@@ -4,15 +4,15 @@ import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const client = fileURLToPath(new URL('..', import.meta.url));
-const site = join(client, 'projects', 'wj-grid-docs');
+const workspace = fileURLToPath(new URL('..', import.meta.url));
+const site = join(workspace, 'projects', 'wj-grid-docs');
 
 /** Runs a script of Node itself, with no shell in between, so that `kill` ends it. */
 const start = (cwd, ...args) => spawn(process.execPath, args, { cwd, stdio: 'inherit' });
 
 const running = [
   start(
-    client,
+    workspace,
     'node_modules/@angular/cli/bin/ng.js',
     ...['build', 'wj-grid-examples', '--configuration', 'development', '--watch'],
   ),

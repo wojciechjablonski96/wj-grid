@@ -3,15 +3,15 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm)
 - **Date:** 2026-12-23
-- **Issue:** [#272](https://github.com/wojciechjablonski96/rota/issues/272)
+- **Issue:** [#272](https://github.com/wojciechjablonski96/wj-grid/issues/272)
 - **Builds on:** [#260 sorting](./wj-grid-260-sorting.md),
   [#266 grid state](./wj-grid-266-grid-state.md),
   [#269 pagination](./wj-grid-269-pagination.md) (the view rows)
-- **Followed by:** [#273](https://github.com/wojciechjablonski96/rota/issues/273) (what the user
-  sees and presses), [#274](https://github.com/wojciechjablonski96/rota/issues/274) (quick and
+- **Followed by:** [#273](https://github.com/wojciechjablonski96/wj-grid/issues/273) (what the user
+  sees and presses), [#274](https://github.com/wojciechjablonski96/wj-grid/issues/274) (quick and
   external filter)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 
@@ -214,7 +214,7 @@ One PR: apart, the rules would leave public column members that do nothing.
 | `core/i18n/wj-grid-texts.ts` | `noMatchingRows`, English and Italian |
 | `public-api.ts`, `etc/wj-grid.api.md`, the READMEs, `docs/analysis/10-wj-grid.md` | the public side; D9; how matching uses the collator (D5) |
 | `client/projects/rota/src/app/dev/patterns` | a grid with app controls bound to `filters`; #273 replaces them |
-| `client/projects/wj-grid-bench` | "Measure filtering", by hand: a probe in the CI script would change the set of measurements #271 is calibrating |
+| `projects/wj-grid-bench` | "Measure filtering", by hand: a probe in the CI script would change the set of measurements #271 is calibrating |
 
 Specs, test first: each operator on each type, with blanks; a fitting and an unfitting condition;
 "and" and "or"; the folding table (it, de, sv, en, pl, tr, es, ar, el; composed and decomposed); days across a clock

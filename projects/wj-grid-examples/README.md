@@ -4,7 +4,7 @@
 
 The live examples of the documentation of `wj-grid` (#297): a small Angular app that shows one
 example at a time, for a page of the site to frame. Design:
-[`docs/designs/wj-grid-297-documentation-site.md`](../../../docs/designs/wj-grid-297-documentation-site.md).
+[`docs/designs/wj-grid-297-documentation-site.md`](../../docs/designs/wj-grid-297-documentation-site.md).
 
 ## Interface
 
@@ -23,7 +23,7 @@ example at a time, for a page of the site to frame. Design:
 
 ## Verification
 
-Run from `client/`:
+Run:
 
 - `npx ng serve wj-grid-examples`, then `http://localhost:4200/#/sort`
 - `npx ng test wj-grid-examples --watch=false`, and `npm run test:scripts` for names and lengths

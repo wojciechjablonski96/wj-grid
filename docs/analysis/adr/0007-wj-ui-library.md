@@ -5,6 +5,10 @@ Date: 2026-11-05
 Amended: 2026-11-07 (#251): the data grid is its own open-source package, not part of `@wj/ui`.
 Amended: 2026-11-10 (#299): alternatives considered for the grid (TanStack Table, AG Grid, CDK table).
 Amended: 2026-11-10 (#258): the grid is laid out with flex rows, not CSS Grid; what the spike proved about focus.
+Amended: 2026-12-27 (#298): the grid is extracted into this repository, with its history and issues.
+
+This is a copy of the decision as taken in Rota, where `@wj/ui` and ADR-0005 are: here it holds for
+`wj-grid` only, and paths under `client/` are Rota's.
 
 ## Context
 
@@ -26,7 +30,7 @@ neither: it is our own code, on the same foundations.
   with a keyboard alternative). `wj-calendar` lives in a secondary entry point
   (`@wj/ui/calendar`) once it exists; `wj-grid` is a package of its own, open source and
   published as `@wojciechjablonski/grid` (see the roadmap), developed in its own project
-  `client/projects/wj-grid`.
+  `projects/wj-grid`.
 - `wj-grid` is laid out with flex rows and ARIA roles and has a virtual scroller of its own, not
   the CDK table; it is meant to be published as open source, which the roadmap treats as a
   requirement (standalone, small public surface, few dependencies).

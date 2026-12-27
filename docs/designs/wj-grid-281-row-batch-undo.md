@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm), 2 rounds
 - **Date:** 2026-12-24
-- **Issue:** [#281](https://github.com/wojciechjablonski96/rota/issues/281)
+- **Issue:** [#281](https://github.com/wojciechjablonski96/wj-grid/issues/281)
 - **Builds on:** [#276](./wj-grid-276-cell-selection.md) (`cellsChange`), [#279 cell editing](./wj-grid-279-cell-editing.md), [#280 validation](./wj-grid-280-cell-validation.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

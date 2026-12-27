@@ -24,7 +24,7 @@ any import that breaks this:
 One folder adds a rule inside its own layer: the parts of `features/resizing/` import down only
 (`HandleDrag` and `ResizeMode` import `ResizeWidths`; none imports the facade `ColumnResizing`
 or another part), through `resizingPart(...)` in the same ESLint file
-([design 445](../../../../docs/designs/wj-grid-445-split-column-resizing.md)).
+([design 445](../../../docs/designs/wj-grid-445-split-column-resizing.md)).
 
 The other coding rules, and the size and complexity limits lint checks, are in
 [CODING_STANDARDS.md](../CODING_STANDARDS.md).
@@ -706,12 +706,10 @@ handle the keys inside their own popovers. The specs marked
 - **Late-bound point**: a dependency on something built after its reader. The reader holds a
   `LateBound` holder, or an adapter that reads it on each call, and the constructor binds it once.
   Reading it before `bind` throws in dev mode.
-- **The demo grid**: the grid on Rota's dev patterns page
-  (`client/projects/rota/src/app/dev/patterns/`, `/dev/patterns` in dev mode), in Rota's theme
-  and languages, with a set of 50,000 rows. The live examples of the documentation
-  (`client/projects/wj-grid-examples/`) show every other part: check by hand there too.
-- **The bench app**: `client/projects/wj-grid-bench/` (#271), one grid on 50,000 generated rows,
-  production-built; `npm run bench:grid:serve` from `client/`. Its README lists what it measures.
+- **The live examples**: the small apps of the documentation (`projects/wj-grid-examples/`), one
+  feature each: `npm run start:docs`. Check by hand there.
+- **The bench app**: `projects/wj-grid-bench/` (#271), one grid on 50,000 generated rows,
+  production-built; `npm run bench:grid:serve`. Its README lists what it measures.
 - **Large-row scroll check**: in the bench app, "Measure" scrolls for 4 s
   (`GridMeasure.scrollFrames`) and counts the frames above 1.5 × the median as dropped. Compare three runs
   before and three after a change to `RowModel`, `GridView` or the template, in the same browser
@@ -746,13 +744,13 @@ handle the keys inside their own popovers. The specs marked
 
 ## System Verification
 
-- Run (from `client/`): `ng test wj-grid`, `ng lint wj-grid`, `npm run build:grid`, and
+- Run: `ng test wj-grid`, `ng lint wj-grid`, `npm run build:grid`, and
   `npm run api:grid`, whose report (`etc/wj-grid.api.md`) must not change unless the API does.
-- Then Rota's `npm run lint` and `npm test`: the app compiles against the grid through the path
-  alias.
+- Then `npm run lint` and `npm test`: the examples and the bench compile against the grid through
+  the path alias.
 - The DOM specs in `grid/` read the grid only as a user and assistive technology do (roles,
   names, the live region, focus). The specs marked "characterization" pin the exact
   `preventDefault()` of each key.
-- By hand, on the demo grid: a keyboard-only pass (Tab in and out, Enter or F2 into a cell,
+- By hand, on the live examples: a keyboard-only pass (Tab in and out, Enter or F2 into a cell,
   Escape out, the menu and the chooser giving focus back), a screen reader pass of move mode and
   resize mode; in the bench app, the large-row scroll check after a change to rendering.

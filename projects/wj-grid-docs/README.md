@@ -5,14 +5,14 @@
 The documentation of `wj-grid` (#297): Markdown pages made into a static site by
 [Starlight](https://starlight.astro.build), with the live examples of
 [`wj-grid-examples`](../wj-grid-examples/README.md). Design:
-[`docs/designs/wj-grid-297-documentation-site.md`](../../../docs/designs/wj-grid-297-documentation-site.md).
+[`docs/designs/wj-grid-297-documentation-site.md`](../../docs/designs/wj-grid-297-documentation-site.md).
 It is not online: that comes with the open-source release (#298).
 
-A package of its own, with its own lock file: neither Rota nor the grid installs it.
+A package of its own, with its own lock file: the workspace does not install it.
 
 ## Running
 
-Astro needs **Node 22.23.4 or later**. From `client/`, once: `npm ci --prefix projects/wj-grid-docs`.
+Astro needs **Node 22.23.4 or later**. Once: `npm ci --prefix projects/wj-grid-docs`.
 The reference reads the built grid: run `npm run build:grid` first, and again when its comments change.
 
 - `npm run start:docs`: the site on `http://localhost:4321`, made again on every change of a page or

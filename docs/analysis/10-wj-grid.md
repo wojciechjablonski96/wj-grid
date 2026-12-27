@@ -3,8 +3,9 @@
 Status: draft
 
 Scope, principles and phases of `wj-grid`, a data grid published as its own npm package
-(`@wojciechjablonski/grid`, see "Open source") and developed in this monorepo until it is
-extracted (ADR-0007). Rota's tables and the projects to come consume it; it is written entirely
+(`@wojciechjablonski/grid`, see "Open source"). It was developed in the monorepo of Rota, a
+shift-planning app, until it was extracted into this repository on 2026-12-27 (#298, ADR-0007).
+Rota's tables and the projects to come consume it; it is written entirely
 in this repository, with no third-party grid code or dependency.
 
 ## Goal
@@ -56,7 +57,7 @@ conventions.
 ## Quality bars (every phase)
 
 - Specs for the logic and for keyboard behaviour; an example in the documentation (#297,
-  `client/projects/wj-grid-examples`), which takes the place of the demonstrations on `/dev/patterns`.
+  `projects/wj-grid-examples`), which takes the place of the demonstrations on `/dev/patterns`.
 - Checked at 360, 840 and 1280 px, keyboard only, screen reader, light and dark (and forced colors), 200 % font size, English and Italian (language switched at
   runtime, no clipped or untranslated text).
 - Performance measured with a generated 50 000-row, 30-column data set: smooth scroll (share of
@@ -386,17 +387,16 @@ Everything about the shape of the columns.
 - **XLSX export (taken, #290).** A minimal writer of our own, apart from the grid, so only an app
   that imports it has it. The grid gives its view as plain data (`getTable`); the writers know only that.
 - **Remote contract.** The shape of the request (page, sort, filters, groups) is designed with the
-  backend's pagination conventions (`05-api.md`) in phase 7.
+  backend's pagination conventions (`05-api.md` in Rota) in phase 7.
 
 ## Open source
 
 The grid is meant to be published and maintained as an open-source project, so it is built as if
 it were already outside this repository.
 
-- **Standalone from day one.** No import from `projects/rota`; the demonstration and the specs
-  need nothing of the app. Extraction into its own repository, with its history, happens when
-  phase 2 is done and the API of phases 1 and 2 has been used in Rota; until then it stays in the
-  monorepo (ADR-0007).
+- **Standalone from day one.** No import from an app that uses it; the demonstration and the specs
+  need nothing of one. It was extracted from Rota's monorepo with its history, after its API had
+  been used in Rota (ADR-0007).
 - **Small public surface.** One entry point, everything else internal; every exported symbol is
   intentional and documented. Versioned with semver and a changelog from the first release; a
   `0.x` line while the phases are open, `1.0` after phase 8.
@@ -414,7 +414,7 @@ it were already outside this repository.
   nicer; renaming after publication breaks consumers). The `wj-` selector prefix is also used by
   another library (`wj-elements`): to keep in mind if both are ever used in one app. No file may
   contain code or text from another grid.
-- **Package.** The grid is a project of its own in the workspace (`client/projects/wj-grid`,
+- **Package.** The grid is a project of its own in the workspace (`projects/wj-grid`,
   built with ng-packagr), separate from `@wj/ui`, so it has its own releases, issues and extraction.
 - **Project hygiene.** README with a five-minute start, API documentation generated from TSDoc, a
   demonstration site, `CONTRIBUTING`, code of conduct, issue and PR templates, a security contact,
@@ -426,5 +426,5 @@ it were already outside this repository.
 
 ## Related
 
-- ADR-0007 (the library), ADR-0005 (no calendar library; the roster stays in the app).
-- `08-ux.md`: design system and accessibility rules the grid follows.
+- ADR-0007 (the library), ADR-0005 in Rota (no calendar library; the roster stays in the app).
+- `08-ux.md` in Rota: design system and accessibility rules the grid follows.

@@ -10,7 +10,7 @@
 
 ## Overview
 
-`wj-grid` (`client/projects/wj-grid`, `docs/analysis/10-wj-grid.md`) is a virtual, keyboard
+`wj-grid` (`projects/wj-grid`, `docs/analysis/10-wj-grid.md`) is a virtual, keyboard
 navigable WAI-ARIA grid. Phase 1 is complete (#255–#259). This design covers issue #260, the
 first issue of phase 2: sorting by one or more columns, by keyboard and pointer, with the sort
 shown in the header and conveyed to screen readers.
@@ -401,7 +401,7 @@ direction keys are lowercase fragments.
   to take" gets "Sorting (taken, #260)": D1–D8 in one paragraph, the text-versus-value rule,
   empty last, `aria-sort` on the primary key only, rejected alternatives in one line each; the
   phase 7 bullet notes that server-side sorting (`external` mode, key limit) is designed there.
-- `client/projects/wj-grid/README.md`: a "Sorting" section (keys, pointer, the model, the known
+- `projects/wj-grid/README.md`: a "Sorting" section (keys, pointer, the model, the known
   gaps), the new texts in the key table, the new tokens in the token table.
 
 ## Alternatives Considered
@@ -490,34 +490,34 @@ cover.
 
 *   The edits of § 9.
 
-#### 2. `client/projects/wj-grid/src/to-date.ts` (Create), `resolve-column.ts` (Modify)
+#### 2. `projects/wj-grid/src/to-date.ts` (Create), `resolve-column.ts` (Modify)
 
 *   Move `toDate` and `DATE_ONLY`; `resolve-column.ts` imports them. Existing specs unchanged.
 
-#### 3. `client/projects/wj-grid/src/wj-grid-sort.ts` (Create) and `wj-grid-sort.spec.ts`
+#### 3. `projects/wj-grid/src/wj-grid-sort.ts` (Create) and `wj-grid-sort.spec.ts`
 
 *   Types; `applySortAction(sort, columnId, additive, isEffective)`, pure, implementing the state
     table with ineffective keys moved to the end; `effectiveKeys(sort, sortable)`.
 *   Specs: every cell of the state table (Goal 1), ineffective and duplicate keys (D3), removing
     the last key.
 
-#### 4. `client/projects/wj-grid/src/wj-grid-column.ts` (Modify)
+#### 4. `projects/wj-grid/src/wj-grid-column.ts` (Modify)
 
 *   `sortable`, `compare` with TSDoc.
 
-#### 5. `client/projects/wj-grid/src/sort-rows.ts` (Create) and `sort-rows.spec.ts`
+#### 5. `projects/wj-grid/src/sort-rows.ts` (Create) and `sort-rows.spec.ts`
 
 *   Comparers per type, emptiness per type, `sortRows`.
 *   Specs (Goal 2, CUJ 5): collator order and ties, numbers with `bigint`, dates, booleans, empty
     last in both directions per type, stability by input index, custom `compare` receives
     values and never empty ones, multi-key.
 
-#### 6. `client/projects/wj-grid/src/wj-grid-texts.ts` (Modify)
+#### 6. `projects/wj-grid/src/wj-grid-texts.ts` (Modify)
 
 *   The six keys of § 5 in both sets, with TSDoc; `wj-grid-intl.spec.ts` covers the Italian
     `sortedBy`.
 
-#### 7. `client/projects/wj-grid/src/wj-grid.ts`, `wj-grid.html`, `wj-grid.scss` (Modify)
+#### 7. `projects/wj-grid/src/wj-grid.ts`, `wj-grid.html`, `wj-grid.scss` (Modify)
 
 1.  `source`, `sortColumns`, `effectiveKeys`, `compareText`, `items`; `sort` model.
 2.  `headerHeight` and its three uses; the header row binding.
@@ -526,7 +526,7 @@ cover.
 4.  Key and pointer handling (§ 4); `announce()` and the region; `.visually-hidden`.
 5.  Tokens, hover, forced colors; TSDoc of the class and of `rowClass`.
 
-#### 8. `client/projects/wj-grid/src/wj-grid-sorting.spec.ts` (Create)
+#### 8. `projects/wj-grid/src/wj-grid-sorting.spec.ts` (Create)
 
 *   CUJ 1–4 in Chromium; `aria-sort` on the primary only; descriptions; announcement text and
     none on a programmatic sort; repeat toggling; header height (comfortable 49 px, spacious
@@ -536,7 +536,7 @@ cover.
     call the comparer; an equal `sort` keeps `items`' identity; a locale switch re-sorts text
     columns; the header tooltip shows the header text without the digit.
 
-#### 9. `client/projects/wj-grid/theme/material.scss`, `public-api.ts`, `README.md` (Modify)
+#### 9. `projects/wj-grid/theme/material.scss`, `public-api.ts`, `README.md` (Modify)
 
 *   Tokens; exports `WjGridSortKey`, `WjGridSortDirection`; README § 9.
 

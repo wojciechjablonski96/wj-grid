@@ -2,8 +2,8 @@
 
 ## Overview
 
-Designs: [`wj-grid-445-split-column-resizing.md`](../../../../../../docs/designs/wj-grid-445-split-column-resizing.md),
-[`wj-grid-448-column-group-resizing.md`](../../../../../../docs/designs/wj-grid-448-column-group-resizing.md).
+Designs: [`wj-grid-445-split-column-resizing.md`](../../../../../docs/designs/wj-grid-445-split-column-resizing.md),
+[`wj-grid-448-column-group-resizing.md`](../../../../../docs/designs/wj-grid-448-column-group-resizing.md).
 
 Columns are resized in four ways: dragging a header edge, double-clicking it to fit, keyboard
 resize mode (Ctrl+Enter or Cmd+Enter), and the width items of the header menu. A group cell that
@@ -120,5 +120,5 @@ resize mode with no idle moment between them, which only one owner can do.
   - "a click on the handle of a truncated header enters resize mode without opening the
     tooltip" (the order of the click hand-off);
   - "a double-click after a click then a drag does not fit" (the dragged flags).
-- Run (from `client/`): `ng test wj-grid --include='**/features/resizing/**/*.spec.ts'`
+- Run: `ng test wj-grid --include='**/features/resizing/**/*.spec.ts'`
 - By hand, on the demo grid: a screen reader pass of resize mode.

@@ -40,4 +40,4 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
 ## Verification
 
 - `../../core/logic/cell-editor.spec.ts` and the DOM spec `../../grid/cell-editing.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/cell-edit*.spec.ts'`
+- Run: `ng test wj-grid --include='**/cell-edit*.spec.ts'`

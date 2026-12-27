@@ -3,16 +3,16 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Accepted
 - **Date:** 2026-12-09
-- **Issue:** [#269](https://github.com/wojciechjablonski96/rota/issues/269)
+- **Issue:** [#269](https://github.com/wojciechjablonski96/wj-grid/issues/269)
 - **Builds on:** [#258 ARIA, keyboard and texts](./wj-grid-258-aria-keyboard-texts.md),
   [#260 sorting](./wj-grid-260-sorting.md), [#266 grid state](./wj-grid-266-grid-state.md),
   [#268 row height](./wj-grid-268-row-height.md), [#270 pinned rows](./wj-grid-270-pinned-rows.md)
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
   (layering of `core`, `features` and `grid`)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
-  [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
-Paths in code font are relative to `client/projects/wj-grid/src/` unless they start with
+Paths in code font are relative to `projects/wj-grid/src/` unless they start with
 `client/` or `docs/`.
 
 ---
@@ -189,7 +189,7 @@ PagerPort>` the grid fills in its constructor and the paginator reads. A `WeakMa
   fallbacks, so it matches the grid with no theme. Since it is not inside the grid, variables an
   app sets on its own `wj-grid` element do not reach it: the README asks apps to set them on a
   common ancestor or on `wj-grid-paginator` too. PR 1 adds `wj-grid-paginator` to the selector of
-  `client/projects/wj-grid/theme/material.scss`.
+  `projects/wj-grid/theme/material.scss`.
 
 ## Critical User Journeys (CUJs)
 
@@ -390,7 +390,7 @@ mode the paginator announces `rowsShown` after each press. The new keys are requ
 ### 6. Public API (PR 1 and PR 2)
 
 `public-api.ts` exports `WjGridPaginator` and the type `WjGridPaginatorMode`;
-`client/projects/wj-grid/etc/wj-grid.api.md` is regenerated. TSDoc on the class gives the binding
+`projects/wj-grid/etc/wj-grid.api.md` is regenerated. TSDoc on the class gives the binding
 example of the Overview and says that a user sort shows the first page; the `pageIndex` TSDoc
 says it is the requested page, shown clamped, and its `load-more` meaning.
 
@@ -467,7 +467,7 @@ This document, reviewed with egm.
   on `viewRows`), `grid/ports.spec.ts`, `core/contracts/sorting-port.ts` (TSDoc).
 - Create `features/pagination/` with `pager-math.ts`, the component in `pages` mode, its README.
 - Modify `core/i18n/wj-grid-texts.ts` (PR 1 keys in `WJ_GRID_EN` and `WJ_GRID_IT`),
-  `client/projects/wj-grid/theme/material.scss` (selector).
+  `projects/wj-grid/theme/material.scss` (selector).
 - Modify `public-api.ts`, `etc/wj-grid.api.md`, the READMEs (library, `src/`, `core/`, `grid/`,
   `features/`), the demo files of § 7. The benchmark gate runs unchanged.
 

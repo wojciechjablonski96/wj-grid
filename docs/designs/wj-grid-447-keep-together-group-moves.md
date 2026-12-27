@@ -3,21 +3,21 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Implemented
 - **Date:** 2026-12-02
-- **Issue:** [#447](https://github.com/wojciechjablonski96/rota/issues/447); related
-  [#449](https://github.com/wojciechjablonski96/rota/issues/449) (group header menu),
-  [#450](https://github.com/wojciechjablonski96/rota/issues/450) (groups in the column chooser)
+- **Issue:** [#447](https://github.com/wojciechjablonski96/wj-grid/issues/447); related
+  [#449](https://github.com/wojciechjablonski96/wj-grid/issues/449) (group header menu),
+  [#450](https://github.com/wojciechjablonski96/wj-grid/issues/450) (groups in the column chooser)
 - **Builds on:** [#264 column groups](./wj-grid-264-column-groups.md)
 - **Related designs:** [#262 column order and visibility](./wj-grid-262-column-reorder.md),
   [#263 pinning](./wj-grid-263-column-pinning.md),
   [#265 header menu](./wj-grid-265-header-menu.md)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md) (the library
-  rules wj-grid follows), [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  rules wj-grid follows), [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
 
 ## Overview
 
-`wj-grid` (`client/projects/wj-grid`, roadmap in
+`wj-grid` (`projects/wj-grid`, roadmap in
 [`docs/analysis/10-wj-grid.md`](../analysis/10-wj-grid.md)) shipped column groups in #264. A
 group is data attached to columns, not a container: `order` holds leaf column ids only, and at
 each render the grid draws one group header cell (a *fragment*) for each run of adjacent shown
@@ -42,7 +42,7 @@ This design adds two things:
 
 The behaviour follows AG Grid (`marryChildren` and group-header drags), which is used as a
 reference for behaviour only. No code, text or option names come from another grid. Keys follow
-wj-grid's own contract ([`src/README.md`](../../client/projects/wj-grid/src/README.md)), not AG
+wj-grid's own contract ([`src/README.md`](../../projects/wj-grid/src/README.md)), not AG
 Grid's.
 
 The design rests on two rules, each with a single implementation:
@@ -264,7 +264,7 @@ Phone returns next to Email, at the end: the run Email forms is kept and Phone j
 
 ## Technical Plan
 
-All paths below are under `client/projects/wj-grid/src`.
+All paths below are under `projects/wj-grid/src`.
 
 ### 1. Data flow
 
@@ -574,7 +574,7 @@ Non-Goal "A header menu on group cells" (#449).
 
 ## Detailed Implementation Plan
 
-Paths are relative to `client/projects/wj-grid/src` unless they start with `client/` or `docs/`.
+Paths are relative to `projects/wj-grid/src` unless they start with `client/` or `docs/`.
 PR 0 starts after #264's last PR is on `develop`. Each PR is a branch off the latest `develop`
 (`447-column-arrangement`, `447-arranged-order`, `447-group-moves`), with commits starting
 `#447`, and passes `npm run lint`, `npm test`, the library build and the Sonar quality gate
@@ -643,7 +643,7 @@ before merge. Test names cite this design's decisions (`D4`) and the decisions t
 | `grid/wj-grid-groups.spec.ts` | Drag a group cell before another group; hidden members are carried (CUJ 4); a press on the toggle never drags and a drag never toggles; a group moves only inside its nearest kept ancestor (CUJ 5); a plain group split by the user moves only the dragged fragment. Specs asserting #264 D10, D11 or § 10 rewritten and named "amended by #447". | Goal 4. |
 | `grid/wj-grid-moving.spec.ts` | "Move group" from the menu; arrows, Home, End, Enter, Escape, Tab and clicks on a group unit; a click on a group cell confirms; a click on a header of the unit confirms without moving; RTL; the announcements; collapsing the group so the origin column is hidden ends the mode silently, collapsing it so another member is hidden does not. | Goal 4, Goal 5, D8, D10. |
 | `grid/wj-grid-menu.spec.ts` | A grouped column that is neither sortable, resizable nor hideable has a menu with `reorderColumns` and none without. | D7. |
-| `client/projects/wj-grid/etc/wj-grid.api.md` | Regenerated (`keepTogether`, new `WjGridTexts` keys). | The public API report. |
+| `projects/wj-grid/etc/wj-grid.api.md` | Regenerated (`keepTogether`, new `WjGridTexts` keys). | The public API report. |
 | `src/README.md` | Column groups section: `keepTogether` and the arranged order; key contract: "Move group"; the invariants at lines 366–371 get "Amended by #447" notes per § 10. | The README is the library's user guide. |
 | `features/reordering/README.md` | Group units, the menu items, the drag from a group cell. | Feature README. |
 | `docs/designs/wj-grid-262-column-reorder.md` | "Amended by #447" notes on D1, D8, D9, D10 and D15, per § 10. | The amended design says where its rules changed. |

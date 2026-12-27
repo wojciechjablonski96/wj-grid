@@ -144,4 +144,4 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 
 ## Verification
 
-- Run (from `client/`): `ng test wj-grid`
+- Run: `ng test wj-grid`

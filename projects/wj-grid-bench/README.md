@@ -5,11 +5,11 @@
 The performance benchmark of the data grid (#271): a small Angular app, built in production
 mode, that shows one `<wj-grid>` on 50,000 generated rows below a toolbar of measurements. It
 replaces the measure section that lived on `/dev/patterns` until #271. Design:
-[`docs/designs/wj-grid-271-performance-benchmark.md`](../../../docs/designs/wj-grid-271-performance-benchmark.md).
+[`docs/designs/wj-grid-271-performance-benchmark.md`](../../docs/designs/wj-grid-271-performance-benchmark.md).
 
 ## Running
 
-From `client/`:
+From the root:
 
 - `npm run bench:grid`: builds the app in production mode, runs every measurement in headless
   Chromium (`scripts/bench-grid.mjs`), prints a table against the bars and budgets of
@@ -77,9 +77,9 @@ From `client/`:
 ## Protocol
 
 The manual protocol (window, runs, what to record) and its pass rule are in the #258
-requirement: [`docs/designs/wj-grid-258-aria-keyboard-texts.md`](../../../docs/designs/wj-grid-258-aria-keyboard-texts.md),
+requirement: [`docs/designs/wj-grid-258-aria-keyboard-texts.md`](../../docs/designs/wj-grid-258-aria-keyboard-texts.md),
 Non-Functional Requirements, Performance.
 
 ## Verification
 
-- Run (from `client/`): `ng test wj-grid-bench`, `ng lint wj-grid-bench`, `npm run build:bench`.
+- Run: `ng test wj-grid-bench`, `ng lint wj-grid-bench`, `npm run build:bench`.

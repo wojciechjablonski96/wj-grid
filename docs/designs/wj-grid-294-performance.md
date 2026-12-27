@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed
 - **Date:** 2026-12-26
-- **Issue:** [#294](https://github.com/wojciechjablonski96/rota/issues/294)
+- **Issue:** [#294](https://github.com/wojciechjablonski96/wj-grid/issues/294)
 - **Builds on:** the benchmark (#271), the quick filter (#274), the folded texts (#272), the formats of columns (#258)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

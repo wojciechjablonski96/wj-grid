@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm, two passes)
 - **Date:** 2026-12-26
-- **Issue:** [#291](https://github.com/wojciechjablonski96/rota/issues/291)
+- **Issue:** [#291](https://github.com/wojciechjablonski96/wj-grid/issues/291)
 - **Builds on:** [#290 export](./wj-grid-290-export.md), whose table (`getTable()`, `WjGridTable`) this prints
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

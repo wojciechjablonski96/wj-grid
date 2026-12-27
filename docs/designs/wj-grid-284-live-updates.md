@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm), 2 rounds
 - **Date:** 2026-12-24
-- **Issue:** [#284](https://github.com/wojciechjablonski96/rota/issues/284)
+- **Issue:** [#284](https://github.com/wojciechjablonski96/wj-grid/issues/284)
 - **Builds on:** [#276 marked cells](./wj-grid-276-cell-selection.md), [#281 undo and drafts](./wj-grid-281-row-batch-undo.md), [#282 row changes](./wj-grid-282-row-changes.md), [#283 rows of a server](./wj-grid-283-remote-rows.md), [#328 cards](./wj-grid-328-card-layout.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

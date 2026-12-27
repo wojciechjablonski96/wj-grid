@@ -38,4 +38,4 @@ and, when it has one, its Angular component.
 
 ## Verification
 
-- Run (from `client/`): `ng lint wj-grid`, `ng test wj-grid --include='**/features/**/*.spec.ts'`
+- Run: `ng lint wj-grid`, `ng test wj-grid --include='**/features/**/*.spec.ts'`

@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm, two passes)
 - **Date:** 2026-12-25
-- **Issue:** [#287](https://github.com/wojciechjablonski96/rota/issues/287)
+- **Issue:** [#287](https://github.com/wojciechjablonski96/wj-grid/issues/287)
 - **Builds on:** [#258 focus](./wj-grid-258-aria-keyboard-texts.md), [#268 row heights](./wj-grid-268-row-height.md), [#273 filter row](./wj-grid-273-filter-interface.md), [#276 marked cells](./wj-grid-276-cell-selection.md), [#282 row changes](./wj-grid-282-row-changes.md), [#285 groups](./wj-grid-285-row-grouping.md), [#286 trees](./wj-grid-286-tree-data.md), [#328 cards](./wj-grid-328-card-layout.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

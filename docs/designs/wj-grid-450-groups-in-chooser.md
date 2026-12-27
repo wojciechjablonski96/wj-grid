@@ -3,8 +3,8 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Accepted
 - **Date:** 2026-12-03
-- **Issue:** [#450](https://github.com/wojciechjablonski96/rota/issues/450); split from
-  [#264](https://github.com/wojciechjablonski96/rota/issues/264)
+- **Issue:** [#450](https://github.com/wojciechjablonski96/wj-grid/issues/450); split from
+  [#264](https://github.com/wojciechjablonski96/wj-grid/issues/264)
 - **Builds on:** [#262 column chooser and reorder](./wj-grid-262-column-reorder.md),
   [#264 column groups](./wj-grid-264-column-groups.md),
   [#447 kept groups and group moves](./wj-grid-447-keep-together-group-moves.md),
@@ -12,7 +12,7 @@
 - **Related designs:** [#263 pinning](./wj-grid-263-column-pinning.md),
   [#402 internal architecture](./wj-grid-402-internal-architecture.md)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
-  [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
 

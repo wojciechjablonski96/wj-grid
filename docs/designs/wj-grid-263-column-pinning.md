@@ -5,13 +5,13 @@
 - **Later changes:** the pin items are `features/pinning/pin-menu-items.ts` and `MenuState` is
   `HeaderMenuState` ([design 402](./wj-grid-402-internal-architecture.md)).
 - **Date:** 2026-11-20
-- **Issue:** [#263](https://github.com/wojciechjablonski96/rota/issues/263)
+- **Issue:** [#263](https://github.com/wojciechjablonski96/wj-grid/issues/263)
 
 ---
 
 ## Overview
 
-`wj-grid` (`client/projects/wj-grid`, roadmap in
+`wj-grid` (`projects/wj-grid`, roadmap in
 [`docs/analysis/10-wj-grid.md`](../analysis/10-wj-grid.md)) is a virtual, keyboard-navigable
 WAI-ARIA grid. Phase 2 has delivered sorting (#260), resizing (#261), the header menu (#265) and
 column order, visibility and the column chooser (#262). On a wide table the person using the grid
@@ -225,7 +225,7 @@ Detailed Implementation Plan.
 | Types          | `WjGridPin = 'start' \| 'end' \| 'none'`, exported from `public-api.ts`.                                                                                                         |
 | `WjGridTexts`  | The keys of § 10, required.                                                                                                                                                      |
 | Styles         | `--wj-grid-pinned-border-color` (default: the header border colour). The Material theme maps it to `--mat-sys-outline-variant`. Backgrounds reuse the existing tokens.          |
-| README         | `client/projects/wj-grid/src/README.md`: the new option, model and input; the invariant "pinning never writes `order`, moves never write `pinning`"; the pause rule.              |
+| README         | `projects/wj-grid/src/README.md`: the new option, model and input; the invariant "pinning never writes `order`, moves never write `pinning`"; the pause rule.              |
 
 ### 3. `column-pinning.ts`
 
@@ -349,8 +349,8 @@ New required keys, in English and Italian:
 
 - `docs/analysis/10-wj-grid.md`: the phase 2 bullet "Pinning left and right" becomes a line that
   links this design and states the delivered scope (PR 1).
-- `client/projects/wj-grid/src/README.md`: public surface and invariants (PR 1, PR 2).
-- `client/projects/wj-grid/src/header-menu/README.md` and `column-chooser/README.md`: the pin
+- `projects/wj-grid/src/README.md`: public surface and invariants (PR 1, PR 2).
+- `projects/wj-grid/src/header-menu/README.md` and `column-chooser/README.md`: the pin
   group and the pinned text (PR 2).
 
 ### 12. Performance

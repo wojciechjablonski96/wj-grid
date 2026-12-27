@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm, two passes)
 - **Date:** 2026-12-26
-- **Issue:** [#290](https://github.com/wojciechjablonski96/rota/issues/290)
+- **Issue:** [#290](https://github.com/wojciechjablonski96/wj-grid/issues/290)
 - **Builds on:** [#269 pages](./wj-grid-269-pagination.md), [#270 pinned rows](./wj-grid-270-pinned-rows.md), [#275 selected rows](./wj-grid-275-row-selection.md), [#277 copy and paste](./wj-grid-277-clipboard.md), [#283 rows from a server](./wj-grid-283-remote-rows.md), [#285 groups](./wj-grid-285-row-grouping.md), [#286 trees](./wj-grid-286-tree-data.md), [#288 spans](./wj-grid-288-spanning.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

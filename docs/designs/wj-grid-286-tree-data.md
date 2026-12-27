@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm, two passes)
 - **Date:** 2026-12-25
-- **Issue:** [#286](https://github.com/wojciechjablonski96/rota/issues/286)
+- **Issue:** [#286](https://github.com/wojciechjablonski96/wj-grid/issues/286)
 - **Builds on:** [#258 focus](./wj-grid-258-aria-keyboard-texts.md), [#269 pages](./wj-grid-269-pagination.md), [#272 filters](./wj-grid-272-column-filters.md), [#275 row selection](./wj-grid-275-row-selection.md), [#282 row changes](./wj-grid-282-row-changes.md), [#285 groups](./wj-grid-285-row-grouping.md), [#328 cards](./wj-grid-328-card-layout.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 
@@ -36,7 +36,7 @@ A grid is a tree when `parentId` is set. Unlike a group of #285, a parent is a r
 ## Non-Goals
 
 - Totals of the children on their parent: a parent has values of its own. The app computes them, or groups by a column (#285).
-- Moving rows to another parent: [#289](https://github.com/wojciechjablonski96/rota/issues/289).
+- Moving rows to another parent: [#289](https://github.com/wojciechjablonski96/wj-grid/issues/289).
 - Parents that stay in view while their children scroll, as group rows do: later, if asked.
 - A tree paged or filtered by a server. `remote` loads one flat list; `lazyChildren` (D6) is for trees. Filters see only the children that are loaded.
 

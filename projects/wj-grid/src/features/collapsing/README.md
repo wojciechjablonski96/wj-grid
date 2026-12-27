@@ -43,4 +43,4 @@ state: `ColumnModel.setGroupOpen` is the only writer of the `openColumnGroups` m
 - `group-collapsing.spec.ts`
 - `../../core/logic/shown-columns.spec.ts` and `../../core/logic/column-groups.spec.ts`
 - The DOM spec `../../grid/wj-grid-groups.spec.ts` (CUJ 5 and 6)
-- Run (from `client/`): `ng test wj-grid --include='**/features/collapsing/**/*.spec.ts'`
+- Run: `ng test wj-grid --include='**/features/collapsing/**/*.spec.ts'`

@@ -29,4 +29,4 @@ from a server. Design: `docs/designs/wj-grid-280-cell-validation.md`.
 ## Verification
 
 - `../../core/logic/cell-validation.spec.ts` and the DOM spec `../../grid/cell-errors.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/cell-errors.spec.ts'`
+- Run: `ng test wj-grid --include='**/cell-errors.spec.ts'`

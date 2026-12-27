@@ -3,7 +3,7 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed
 - **Date:** 2026-12-26
-- **Issue:** [#295](https://github.com/wojciechjablonski96/rota/issues/295)
+- **Issue:** [#295](https://github.com/wojciechjablonski96/wj-grid/issues/295)
 - **Builds on:** rows of a server (#283), pagination (#269), card layout (#328), the sort control (#606), the theme (#257), the texts (#258)
 
 Code paths are relative to `client/projects/rota/src/app`.

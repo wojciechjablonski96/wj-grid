@@ -60,4 +60,4 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
 ## Verification
 
 - `../../core/logic/{cell-range,cell-fill,cell-paste,clipboard-table,parse-text}.spec.ts` and the DOM specs `../../grid/{cell-selection,cell-fill,cell-clipboard}.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/cell-*.spec.ts'`
+- Run: `ng test wj-grid --include='**/cell-*.spec.ts'`

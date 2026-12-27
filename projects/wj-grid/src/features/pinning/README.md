@@ -41,4 +41,4 @@ the pin layout (`../../core/logic/pin-layout.ts`). This feature owns no state.
 
 - `column-pinning.spec.ts`, `pin-menu-items.spec.ts`
 - The DOM specs `../../grid/wj-grid-pinning.spec.ts` and `../../grid/wj-grid-group-menu.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/features/pinning/**/*.spec.ts'`
+- Run: `ng test wj-grid --include='**/features/pinning/**/*.spec.ts'`

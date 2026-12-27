@@ -1,0 +1,176 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "packageManager": "npm",
+    "schematicCollections": ["angular-eslint"],
+    "analytics": false
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "wj-grid": {
+      "projectType": "library",
+      "root": "projects/wj-grid",
+      "sourceRoot": "projects/wj-grid/src",
+      "prefix": "wj",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:ng-packagr",
+          "configurations": {
+            "production": {
+              "tsConfig": "projects/wj-grid/tsconfig.lib.prod.json"
+            },
+            "development": {
+              "tsConfig": "projects/wj-grid/tsconfig.lib.json"
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/wj-grid/tsconfig.spec.json",
+            "browsers": ["ChromiumHeadless"]
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["projects/wj-grid/**/*.ts", "projects/wj-grid/**/*.html"],
+            "eslintConfig": "projects/wj-grid/eslint.config.js"
+          }
+        }
+      }
+    },
+    "wj-grid-bench": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "projects/wj-grid-bench",
+      "sourceRoot": "projects/wj-grid-bench/src",
+      "prefix": "bench",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/wj-grid-bench/src/main.ts",
+            "index": "projects/wj-grid-bench/src/index.html",
+            "outputPath": "dist/wj-grid-bench",
+            "tsConfig": "projects/wj-grid-bench/tsconfig.app.json",
+            "inlineStyleLanguage": "scss",
+            "styles": [
+              "@fontsource/roboto/latin-400.css",
+              "@fontsource/roboto/latin-500.css",
+              "projects/wj-grid-bench/src/styles.scss"
+            ],
+            "loader": {
+              ".svg": "text"
+            }
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "wj-grid-bench:build:production"
+            },
+            "development": {
+              "buildTarget": "wj-grid-bench:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/wj-grid-bench/tsconfig.spec.json",
+            "browsers": ["ChromiumHeadless"]
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/wj-grid-bench/**/*.ts",
+              "projects/wj-grid-bench/**/*.html"
+            ],
+            "eslintConfig": "projects/wj-grid-bench/eslint.config.js"
+          }
+        }
+      }
+    },
+    "wj-grid-examples": {
+      "projectType": "application",
+      "schematics": {},
+      "root": "projects/wj-grid-examples",
+      "sourceRoot": "projects/wj-grid-examples/src",
+      "prefix": "example",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "projects/wj-grid-examples/src/main.ts",
+            "index": "projects/wj-grid-examples/src/index.html",
+            "outputPath": {
+              "base": "projects/wj-grid-docs/public/examples",
+              "browser": ""
+            },
+            "tsConfig": "projects/wj-grid-examples/tsconfig.app.json",
+            "inlineStyleLanguage": "scss",
+            "styles": ["projects/wj-grid-examples/src/styles.scss"]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "wj-grid-examples:build:production"
+            },
+            "development": {
+              "buildTarget": "wj-grid-examples:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/wj-grid-examples/tsconfig.spec.json",
+            "browsers": ["ChromiumHeadless"]
+          }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "projects/wj-grid-examples/**/*.ts",
+              "projects/wj-grid-examples/**/*.html"
+            ],
+            "eslintConfig": "projects/wj-grid-examples/eslint.config.js"
+          }
+        }
+      }
+    }
+  }
+}

@@ -3,7 +3,7 @@
 ## Overview
 
 The card layout's part of the public API (#328,
-[design](../../../../../../docs/designs/wj-grid-328-card-layout.md)): `WjGridCard`
+[design](../../../../../docs/designs/wj-grid-328-card-layout.md)): `WjGridCard`
 (`wj-grid-card.ts`), the directive that marks the template of one card, and `CardText`
 (`card-text.ts`), the internal pipe that makes the `text` function of its context.
 
@@ -30,4 +30,4 @@ The card layout's part of the public API (#328,
 
 - `wj-grid-card.spec.ts`, `card-text.spec.ts`
 - The DOM specs `../../grid/wj-grid-cards*.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/features/cards/**/*.spec.ts'`
+- Run: `ng test wj-grid --include='**/features/cards/**/*.spec.ts'`

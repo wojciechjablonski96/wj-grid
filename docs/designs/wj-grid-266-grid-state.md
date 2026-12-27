@@ -3,7 +3,7 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Accepted
 - **Date:** 2026-12-03
-- **Issue:** [#266](https://github.com/wojciechjablonski96/rota/issues/266)
+- **Issue:** [#266](https://github.com/wojciechjablonski96/wj-grid/issues/266)
 - **Builds on:** [#260 sorting](./wj-grid-260-sorting.md),
   [#261 resizing](./wj-grid-261-resizing.md),
   [#262 column reorder](./wj-grid-262-column-reorder.md),
@@ -11,7 +11,7 @@
   [#264 column groups](./wj-grid-264-column-groups.md)
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
-  [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
 

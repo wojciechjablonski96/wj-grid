@@ -3,14 +3,14 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed
 - **Date:** 2026-12-26
-- **Issue:** [#293](https://github.com/wojciechjablonski96/rota/issues/293)
+- **Issue:** [#293](https://github.com/wojciechjablonski96/wj-grid/issues/293)
 - **Builds on:** every feature of `docs/analysis/10-wj-grid.md` up to phase 9
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 
-The grid was built with a keyboard, a role and a name for each part. This issue checks the whole, fixes what the check finds, and keeps the check in CI. Listening to it with a screen reader is put off, in [#638](https://github.com/wojciechjablonski96/rota/issues/638).
+The grid was built with a keyboard, a role and a name for each part. This issue checks the whole, fixes what the check finds, and keeps the check in CI. Listening to it with a screen reader is put off, in [#638](https://github.com/wojciechjablonski96/wj-grid/issues/638).
 
 ## What the first check found
 

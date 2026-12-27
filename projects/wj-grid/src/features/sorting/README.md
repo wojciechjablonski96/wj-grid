@@ -57,4 +57,4 @@ with `gridPortsOf`, from the grid its `for` input names, as the paginator does.
 - `grid-sorting.spec.ts`, `sort-menu-items.spec.ts`
 - `../../core/model/wj-grid-sort.spec.ts` and `../../core/logic/sort-rows.spec.ts`
 - The DOM specs `../../grid/wj-grid-sorting.spec.ts` and `../../grid/sort-control.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/features/sorting/**/*.spec.ts'`
+- Run: `ng test wj-grid --include='**/features/sorting/**/*.spec.ts'`

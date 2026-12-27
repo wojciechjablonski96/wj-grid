@@ -3,15 +3,15 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Accepted
 - **Date:** 2026-12-03
-- **Issue:** [#448](https://github.com/wojciechjablonski96/rota/issues/448); related
-  [#449](https://github.com/wojciechjablonski96/rota/issues/449) (group header menu)
+- **Issue:** [#448](https://github.com/wojciechjablonski96/wj-grid/issues/448); related
+  [#449](https://github.com/wojciechjablonski96/wj-grid/issues/449) (group header menu)
 - **Builds on:** [#264 column groups](./wj-grid-264-column-groups.md),
   [#261 resizing](./wj-grid-261-resizing.md),
   [#445 split column resizing](./wj-grid-445-split-column-resizing.md)
 - **Related designs:** [#447 kept groups and group moves](./wj-grid-447-keep-together-group-moves.md),
   [#263 pinning](./wj-grid-263-column-pinning.md)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
-  [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
 
@@ -39,7 +39,7 @@ The behaviour follows AG Grid's group header resize, which is used as a referenc
 only: proportional sharing, columns that are not resizable left alone, no handle on a group
 without a resizable column, and a double-click on the edge that fits the group's columns. No
 code, text or option names come from another grid. Keys follow wj-grid's own contract
-([`src/README.md`](../../client/projects/wj-grid/src/README.md)).
+([`src/README.md`](../../projects/wj-grid/src/README.md)).
 
 ### Delivery
 

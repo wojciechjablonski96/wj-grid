@@ -1,19 +1,19 @@
 # wj-grid: split ColumnResizing into HandleDrag, ResizeMode, ResizeWidths and a facade
 
 *   **Author:** Wojciech Jablonski
-*   **Status:** Implemented ([PR #446](https://github.com/wojciechjablonski96/rota/pull/446))
+*   **Status:** Implemented ([PR #446](https://github.com/wojciechjablonski96/wj-grid/issues/446))
 *   **Date:** 2026-11-29
-*   **Issue:** [#445](https://github.com/wojciechjablonski96/rota/issues/445)
+*   **Issue:** [#445](https://github.com/wojciechjablonski96/wj-grid/issues/445)
 *   **Related:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md) (the wj-ui and wj-grid
-    libraries), [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md),
-    [`column-resizing.ts`](../../client/projects/wj-grid/src/features/resizing/column-resizing.ts),
-    [folder README](../../client/projects/wj-grid/src/features/resizing/README.md)
+    libraries), [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md),
+    [`column-resizing.ts`](../../projects/wj-grid/src/features/resizing/column-resizing.ts),
+    [folder README](../../projects/wj-grid/src/features/resizing/README.md)
 
 --------------------------------------------------------------------------------
 
 ## Overview
 
-`ColumnResizing` (`client/projects/wj-grid/src/features/resizing/column-resizing.ts`, 681 lines)
+`ColumnResizing` (`projects/wj-grid/src/features/resizing/column-resizing.ts`, 681 lines)
 resizes grid columns in four ways: dragging a header edge, double-clicking it to fit, keyboard
 resize mode (Ctrl+Enter or Cmd+Enter) and the width items of the header menu. This change splits
 the class so that the pointer press and keyboard resize mode each live in their own file with
@@ -27,7 +27,7 @@ ends up under 400 lines is a result, not the goal.
 
 ## Background
 
-The terms below are used throughout. All paths are relative to `client/projects/wj-grid/src/`.
+The terms below are used throughout. All paths are relative to `projects/wj-grid/src/`.
 
 *   **Gesture owners.** A gesture is anything that holds the grid until it ends: a resize press,
     resize mode, a column drag, move mode. Each feature that runs one implements `GestureOwner`
@@ -481,7 +481,7 @@ the design review:
 
 ## Detailed Implementation Plan
 
-All paths are relative to `client/projects/wj-grid/`. One issue, branch
+All paths are relative to `projects/wj-grid/`. One issue, branch
 `445-wj-grid-split-column-resizing` off the latest `develop` (the integration branch; `master`
 is the release branch), one PR to `develop`. Two commits: the characterization tests first (green
 on today's code), then the split with its doc and lint changes.

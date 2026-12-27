@@ -1,0 +1,62 @@
+# See https://docs.github.com/get-started/getting-started-with-git/ignoring-files for more about ignoring files.
+
+# Compiled output
+/dist
+/tmp
+/out-tsc
+/bazel-out
+
+# Node
+/node_modules
+npm-debug.log
+yarn-error.log
+
+# IDEs and editors
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace 
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+.history/*
+
+# Miscellaneous
+/.angular/cache
+.sass-cache/
+/connect.lock
+/coverage
+/bench-results
+/libpeerconnection.log
+testem.log
+/typings
+__screenshots__/
+.vitest-attachments/
+
+# System files
+.DS_Store
+Thumbs.db
+/.scannerwork
+
+# Failure screenshots and attachments of the browser-mode specs (wj-grid)
+__screenshots__/
+.vitest-attachments/
+/.vitest/
+
+# API Extractor working copy (npm run api:grid without --local)
+/projects/wj-grid/temp/
+
+# The documentation of wj-grid: a package of its own, and the examples built into it.
+/projects/wj-grid-docs/node_modules
+/projects/wj-grid-docs/dist
+/projects/wj-grid-docs/.astro
+/projects/wj-grid-docs/public/examples
+/projects/wj-grid-docs/src/content/docs/reference

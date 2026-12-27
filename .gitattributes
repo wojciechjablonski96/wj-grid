@@ -1,0 +1,23 @@
+# Every text file is LF, in the repository and in every working tree, whatever the OS or the
+# developer's core.autocrlf: eol=lf overrides it on checkout and normalizes on commit.
+* text=auto eol=lf
+
+# Windows scripts need CRLF to run under cmd.exe.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binaries: never converted, never diffed as text.
+*.jar binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary

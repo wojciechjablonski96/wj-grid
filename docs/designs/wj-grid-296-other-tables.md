@@ -3,7 +3,7 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed
 - **Date:** 2026-12-26
-- **Issue:** [#296](https://github.com/wojciechjablonski96/rota/issues/296)
+- **Issue:** [#296](https://github.com/wojciechjablonski96/wj-grid/issues/296)
 - **Builds on:** the members list (#295) and its `GridLanguage`, the theme (#257), the focus model (#258), pinned rows (#270), wrapped rows (#328)
 
 Code paths are relative to `client/projects/rota/src/app`, unless they start with `wj-grid`.

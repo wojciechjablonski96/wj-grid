@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm), 2 rounds
 - **Date:** 2026-12-24
-- **Issue:** [#283](https://github.com/wojciechjablonski96/rota/issues/283)
+- **Issue:** [#283](https://github.com/wojciechjablonski96/wj-grid/issues/283)
 - **Builds on:** [#260 sorting](./wj-grid-260-sorting.md), [#269 pagination](./wj-grid-269-pagination.md), [#272 filters](./wj-grid-272-column-filters.md), [#273 filter interface](./wj-grid-273-filter-interface.md), [#281 drafts](./wj-grid-281-row-batch-undo.md), [#282 row changes](./wj-grid-282-row-changes.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 
@@ -43,7 +43,7 @@ Two words are used with one meaning. The **question** is the sort, the filters, 
 
 - Rows that are not loaded yet inside the list, as grey lines the user can jump to. See Alternatives.
 - Acting on rows that are not loaded ("select all 40 000"): the page of the app offers that, with its own words.
-- Writing to the server, live updates ([#284](https://github.com/wojciechjablonski96/rota/issues/284)), groups made by a server (#285).
+- Writing to the server, live updates ([#284](https://github.com/wojciechjablonski96/wj-grid/issues/284)), groups made by a server (#285).
 
 ## Decisions
 

@@ -47,4 +47,4 @@ pointer, and tells `RowMoving` the place. The places are listed in
 - `../../grid/row-moving.spec.ts`, `../../grid/row-dragging.spec.ts`, `../../grid/row-group-moves.spec.ts`,
   `../../grid/row-tree-moves.spec.ts`, `../../grid/row-exchange.spec.ts`,
   `../../core/logic/row-places.spec.ts`, `../../core/logic/tree-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/row-moving.spec.ts'`
+- Run: `ng test wj-grid --include='**/row-moving.spec.ts'`

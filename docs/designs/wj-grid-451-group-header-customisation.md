@@ -3,15 +3,15 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Accepted
 - **Date:** 2026-12-03
-- **Issue:** [#451](https://github.com/wojciechjablonski96/rota/issues/451); wrapping header
-  text moves to [#268](https://github.com/wojciechjablonski96/rota/issues/268)
+- **Issue:** [#451](https://github.com/wojciechjablonski96/wj-grid/issues/451); wrapping header
+  text moves to [#268](https://github.com/wojciechjablonski96/wj-grid/issues/268)
 - **Builds on:** [#264 column groups](./wj-grid-264-column-groups.md),
   [#449 header menu on column groups](./wj-grid-449-group-header-menu.md)
 - **Related designs:** [#258 ARIA, keyboard and texts](./wj-grid-258-aria-keyboard-texts.md),
   [#307 column presets](./wj-grid-307-column-presets.md),
   [#402 internal architecture](./wj-grid-402-internal-architecture.md)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
-  [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
 

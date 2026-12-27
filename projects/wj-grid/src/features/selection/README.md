@@ -44,4 +44,4 @@ wants it, by click. For a user action it is the only writer of the `selectedKeys
 
 - `../../core/logic/row-selection.spec.ts`, `../../core/logic/tree-selection.spec.ts` and the DOM specs
   `../../grid/row-selection.spec.ts` and `../../grid/tree-selection.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/row-selection.spec.ts'`
+- Run: `ng test wj-grid --include='**/row-selection.spec.ts'`

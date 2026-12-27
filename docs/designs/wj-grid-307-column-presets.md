@@ -8,8 +8,8 @@
 
 ## Overview
 
-Issue [#307](https://github.com/wojciechjablonski96/rota/issues/307) asks the grid package
-(`@wojciechjablonski/grid`, in `client/projects/wj-grid`) for grid-wide column defaults and
+Issue [#307](https://github.com/wojciechjablonski96/wj-grid/issues/307) asks the grid package
+(`@wojciechjablonski/grid`, in `projects/wj-grid`) for grid-wide column defaults and
 named, reusable column types. This design resolves #307 **without adding any API to the grid**.
 A `WjGridColumn<T>` is plain data, so an app reuses settings by spreading a shared partial column
 (a _column preset_) into each column, and applies grid-wide defaults by mapping its typed column
@@ -28,10 +28,10 @@ types (`'money'`), with the precedence column > its types > grid defaults > buil
 its `type`.
 
 Both features are public API in a package that will be extracted as open source
-([#298](https://github.com/wojciechjablonski96/rota/issues/298)). Once extracted, removing or
+([#298](https://github.com/wojciechjablonski96/wj-grid/issues/298)). Once extracted, removing or
 reshaping them is a breaking change. No Rota screen uses the grid yet: adoption is Phase 10
-([#295](https://github.com/wojciechjablonski96/rota/issues/295),
-[#296](https://github.com/wojciechjablonski96/rota/issues/296)), so there is no real case that
+([#295](https://github.com/wojciechjablonski96/wj-grid/issues/295),
+[#296](https://github.com/wojciechjablonski96/wj-grid/issues/296)), so there is no real case that
 needs more than a plain object spread. Rota's columns are written in TypeScript, not loaded as
 JSON, and a `WjGridColumn<T>` holds functions and templates (`value`, `format`, `cell`,
 `compare`), so it cannot be pure JSON in any case. Adding the API later is non-breaking only if
@@ -193,7 +193,7 @@ otherwise.
 
 ### The proof
 
-`client/projects/wj-grid/src/column-presets.spec.ts` holds the recipe as the TSDoc shows it, with
+`projects/wj-grid/src/column-presets.spec.ts` holds the recipe as the TSDoc shows it, with
 the same names. `ng test wj-grid` builds specs with the Angular compiler and fails on a type
 error, so its compile cases are real checks. The cases:
 
@@ -233,7 +233,7 @@ harness), so its behaviour must not change. That is checked by hand (Verificatio
 - `docs/analysis/10-wj-grid.md`: a new entry under "Decisions to take", "Column defaults and
   types (taken, #307: no API)". The Phase 2 line for #307 points to it, and four roadmap bullets
   get a "revisit #307" note (Detailed Implementation Plan, item 6).
-- `client/projects/wj-grid/src/README.md` (the EGM contract README of `src`: its interface,
+- `projects/wj-grid/src/README.md` (the EGM contract README of `src`: its interface,
   invariants and side effects): one invariant on the effective column, and one line that column
   presets are an app pattern documented on `WjGridColumn`, not package API.
 
@@ -294,7 +294,7 @@ harness), so its behaviour must not change. That is checked by hand (Verificatio
 
 - **Pros:** room for longer examples than a TSDoc block.
 - **Cons:** `src/README.md` is the internal EGM contract and consumers do not read it. The
-  package README (`client/projects/wj-grid/README.md`) is both the EGM contract and the npm page,
+  package README (`projects/wj-grid/README.md`) is both the EGM contract and the npm page,
   so a recipe there mixes two roles. A separate consumer README is a second document to keep in
   sync before the package is extracted.
 - **Decision:** rejected. The recipe goes in the TSDoc of `WjGridColumn`, which consumers see in
@@ -365,20 +365,20 @@ instead of repeating them.
   the API review of Phase 10 if adoption shows the typed `map` is awkward.
 - **App-wide defaults through DI:** when defaults must change app-wide at runtime.
 - **Named-preset registry (separate key, never `type`):** when filters
-  ([#272](https://github.com/wojciechjablonski96/rota/issues/272)) or editors
-  ([#279](https://github.com/wojciechjablonski96/rota/issues/279)) need the grid to find a filter
+  ([#272](https://github.com/wojciechjablonski96/wj-grid/issues/272)) or editors
+  ([#279](https://github.com/wojciechjablonski96/wj-grid/issues/279)) need the grid to find a filter
   or editor by name, when `WjGridState`
-  ([#266](https://github.com/wojciechjablonski96/rota/issues/266)) must store a preset by name,
+  ([#266](https://github.com/wojciechjablonski96/wj-grid/issues/266)) must store a preset by name,
   or on an outside request after #298.
 - **Exported `ColumnPreset` alias:** if the TSDoc recipe is copied wrong in practice.
 
 ## Additional Resources
 
-- [#307](https://github.com/wojciechjablonski96/rota/issues/307): the issue this design resolves.
+- [#307](https://github.com/wojciechjablonski96/wj-grid/issues/307): the issue this design resolves.
 - [`docs/analysis/10-wj-grid.md`](../analysis/10-wj-grid.md): roadmap and grid decisions.
 - [ADR-0007](../analysis/adr/0007-wj-ui-library.md): the generic UI library and the grid package.
-- [`wj-grid-column.ts`](../../client/projects/wj-grid/src/core/model/wj-grid-column.ts) and
-  [`resolve-column.ts`](../../client/projects/wj-grid/src/core/logic/resolve-column.ts): the column type
+- [`wj-grid-column.ts`](../../projects/wj-grid/src/core/model/wj-grid-column.ts) and
+  [`resolve-column.ts`](../../projects/wj-grid/src/core/logic/resolve-column.ts): the column type
   and its built-in defaults.
 - Related designs: [`wj-grid-259-phone-layout.md`](wj-grid-259-phone-layout.md) (`hideBelow`),
   [`wj-grid-262-column-reorder.md`](wj-grid-262-column-reorder.md) (`hideable`, always-shown
@@ -389,12 +389,12 @@ instead of repeating them.
 ## Detailed Implementation Plan
 
 Before any change under `client/`, load the `angular-developer` and `client-conventions` skills
-(`client/.claude/skills/`). Steps run in the order of the target files below; each ends with the
+(`.claude/skills/`). Steps run in the order of the target files below; each ends with the
 checkpoint given.
 
 ### Target Files to Create/Modify
 
-#### 1. `client/projects/wj-grid/src/core/model/wj-grid-column.ts` (Modify)
+#### 1. `projects/wj-grid/src/core/model/wj-grid-column.ts` (Modify)
 
 - **Type / Scope**: TypeScript module, public type of the package (TSDoc only).
 - **Proposed Changes**: Append a "Reusing column settings" part to the TSDoc of
@@ -474,7 +474,7 @@ identity with the declared column is not guaranteed. */`. No link to `/dev/patte
 
 - **Checkpoint**: `cd client && npx ng build wj-grid`.
 
-#### 2. `client/projects/wj-grid/src/column-presets.spec.ts` (Create)
+#### 2. `projects/wj-grid/src/column-presets.spec.ts` (Create)
 
 - **Type / Scope**: Vitest spec, built by `ng test wj-grid` (type-checked by the Angular
   compiler), next to `resolve-column.spec.ts`.
@@ -606,7 +606,7 @@ identity with the declared column is not guaranteed. */`. No link to `/dev/patte
 
 - **Checkpoint**: `cd client && npx ng test wj-grid --watch=false`.
 
-#### 3. `client/projects/wj-grid/src/wj-grid.ts` (Modify)
+#### 3. `projects/wj-grid/src/wj-grid.ts` (Modify)
 
 - **Type / Scope**: The grid component (TSDoc only).
 - **Proposed Changes**: The TSDoc of the `cellClass` input (L302-303) becomes: "CSS classes for
@@ -632,7 +632,7 @@ derived list: undefined resets each copy's own hideBelow (fine under the client'
   - No change to the template, styles or i18n files.
 - **Checkpoint**: `cd client && npx ng build rota`.
 
-#### 5. `client/projects/wj-grid/src/README.md` (Modify)
+#### 5. `projects/wj-grid/src/README.md` (Modify)
 
 - **Type / Scope**: EGM contract README of `src`.
 - **Proposed Changes**: Under Invariants, after the always-shown column invariant:

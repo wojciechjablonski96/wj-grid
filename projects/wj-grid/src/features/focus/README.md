@@ -80,5 +80,5 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
 
 - `grid-focus.spec.ts`
 - The DOM specs `../../grid/wj-grid-focus.spec.ts`, `../../grid/wj-grid-cards-focus.spec.ts` and `../../grid/wj-grid-hide.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/features/focus/**/*.spec.ts'`
+- Run: `ng test wj-grid --include='**/features/focus/**/*.spec.ts'`
 - By hand, on the demo grid: a keyboard-only pass.

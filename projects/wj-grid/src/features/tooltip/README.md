@@ -55,4 +55,4 @@ tooltip popover and its timers.
 
 - `cell-tooltip.spec.ts`
 - The "truncated text" block of `../../grid/wj-grid-focus.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/features/tooltip/**/*.spec.ts'`
+- Run: `ng test wj-grid --include='**/features/tooltip/**/*.spec.ts'`

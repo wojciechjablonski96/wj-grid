@@ -12,13 +12,13 @@
   a legal placement; D10, a grouped column has a menu when the grid has `reorderColumns`; D15,
   a group unit's gesture ends when its origin column stops being shown.
 - **Date:** 2026-11-14
-- **Issue:** [#262](https://github.com/wojciechjablonski96/rota/issues/262)
+- **Issue:** [#262](https://github.com/wojciechjablonski96/wj-grid/issues/262)
 
 ---
 
 ## Overview
 
-`wj-grid` (`client/projects/wj-grid`, roadmap in
+`wj-grid` (`projects/wj-grid`, roadmap in
 [`docs/analysis/10-wj-grid.md`](../analysis/10-wj-grid.md)) is a virtual, keyboard-navigable
 WAI-ARIA grid. Phase 2 has delivered sorting (#260), resizing (#261) and the header menu (#265).
 Today the columns are shown in the order the app declares them, and a column is hidden only
@@ -119,7 +119,7 @@ One design, four PRs, in this order. Each PR leaves the grid usable and document
 
 ### In the code
 
-Line references in this document are relative to `client/projects/wj-grid/src/` at `bb907ca`,
+Line references in this document are relative to `projects/wj-grid/src/` at `bb907ca`,
 unless a path says otherwise.
 
 1.  **The display order is the declared order.** `shownColumns` (`wj-grid.ts:313-317`) filters
@@ -676,14 +676,14 @@ always-shown column says "first declared column".
 ## Detailed Implementation Plan
 
 Paths are relative to the repository root; `src/` below means
-`client/projects/wj-grid/src/`. Branch `262-column-reorder-visibility` off the latest `develop`
+`projects/wj-grid/src/`. Branch `262-column-reorder-visibility` off the latest `develop`
 for PR 1; each later PR gets `262-<slug>` off `develop` after the previous one is merged
 (`262-column-chooser`, `262-move-mode`, `262-column-drag`). Commit messages start with `#262`
 and cite the D, CUJ and Goal numbers; spec names cite them too, as in #260, #261 and #265.
 
 Text keys arrive with the PR that first uses them (§ 10), so no PR ships an unused required
 key. Client work follows the `angular-developer` skill and
-[`client/.claude/skills/client-conventions/`](../../client/.claude/skills/client-conventions/).
+[`.claude/skills/client-conventions/`](../../.claude/skills/client-conventions/).
 
 ### PR 1: models, visibility, column order
 
@@ -741,7 +741,7 @@ docs. No UI changes; an app drives both models from outside.
 5.  **Public surface.** `src/public-api.ts` needs no change in PR 1 (the new options travel with
     `WjGridColumn` and `WjGrid`).
 6.  **Docs.**
-    - `client/projects/wj-grid/README.md`: new section "Hiding and moving columns" after
+    - `projects/wj-grid/README.md`: new section "Hiding and moving columns" after
       "Header menu" (`README.md:178`): the two models, `visible`, `hideable`, `reorderColumns`,
       the merge rule, the always-shown column, and that the UI arrives in later versions; "Size
       and narrow screens" (`:219`) says `hideBelow` wins over `visibility`.
@@ -840,7 +840,7 @@ null, position, count }[]`), `moves` (boolean), `canReset` (boolean), `announcem
       - `openMenu` (`:999`) also refuses while `chooserOpen()` is set.
     - `src/wj-grid.html`: `@if (chooserOpen())` renders `wj-grid-column-chooser` after the menu,
       outside `.table`; the `@if` around `${gridId}-menu-hint` (`:137`) uses `anyMenu()`.
-    - `client/projects/wj-grid/theme/material.scss`: no new property (the chooser reuses the
+    - `projects/wj-grid/theme/material.scss`: no new property (the chooser reuses the
       menu's).
 5.  **API** (D11, § 2).
     - New `src/wj-grid-api.ts`: `export interface WjGridApi<T> { openColumnChooser(): void; }`
@@ -866,7 +866,7 @@ null, position, count }[]`), `moves` (boolean), `canReset` (boolean), `announcem
       height assertions still hold; add one case for a hide-only grid's taller row.
     - `src/header-menu/wj-grid-header-menu.spec.ts`: one case for three groups with separators.
 7.  **Docs.**
-    - `client/projects/wj-grid/README.md`: "Hiding and moving columns" gets the chooser, Hide
+    - `projects/wj-grid/README.md`: "Hiding and moving columns" gets the chooser, Hide
       column, Columns… and which columns have a menu (D10), and a new "API" section on
       `apiReady` and `WjGridApi`; "Header menu" (`:178`) lists the column group.
     - `docs/designs/wj-grid-265-header-menu.md:173, 333` and D7, `docs/analysis/10-wj-grid.md:19-22`:
@@ -959,7 +959,7 @@ effective`.
     - `docs/analysis/10-wj-grid.md:258-270`: header keys table gains Move column via the menu
       and the move-mode keys.
     - `docs/designs/wj-grid-261-resizing.md:178`: the gesture state now covers move and drag.
-    - `client/projects/wj-grid/README.md`: "Accessibility and keyboard" (`:32`) gets the
+    - `projects/wj-grid/README.md`: "Accessibility and keyboard" (`:32`) gets the
       move-mode keys; "Hiding and moving columns" gets Move column and tap to place.
 8.  **Demo.** On the "Data grid" sample: `reorderColumns`.
 
@@ -1008,7 +1008,7 @@ effective`.
     the target; no drag from the glyph or another no-sort part; no drag for `pointerType`
     `touch` or `pen`; no drag without `reorderColumns`; no drag in resize or move mode; no
     tooltip while dragging; RTL; `wj-grid-resizing.spec.ts` still passes.
-5.  **Docs.** `client/projects/wj-grid/README.md`: drag with a mouse, Escape cancels, touch and
+5.  **Docs.** `projects/wj-grid/README.md`: drag with a mouse, Escape cancels, touch and
     pen use move mode and the chooser; `docs/analysis/10-wj-grid.md` Phase 2 entry marks the
     drag done.
 

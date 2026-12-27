@@ -12,7 +12,7 @@
 
 ## Overview
 
-`wj-grid` is the data grid of this monorepo (`client/projects/wj-grid`), to be published as
+`wj-grid` is the data grid of this monorepo (`projects/wj-grid`), to be published as
 `@wojciechjablonski/grid` (ADR-0007, `docs/analysis/10-wj-grid.md`). Phases #255–#257 gave it
 columns, virtual rows, states and theme tokens. Today it is a read-only `role="table"`: a
 keyboard user can tab past it but cannot move inside it. Its few words are in English only, and
@@ -772,7 +772,7 @@ The documentation lands as the first commit of b′, so the later PRs implement 
 
 *   **Performance.**
     *   **Data set:** 50 000 rows × 30 columns, from the harness (item 29).
-    *   **Environment:** the bench app (`client/projects/wj-grid-bench`, #271), production-built
+    *   **Environment:** the bench app (`projects/wj-grid-bench`, #271), production-built
         and served by `npm run bench:grid:serve`. Until #271 PR 1 the harness ran on
         `/dev/patterns` under `ng serve` (a development build, which overstates costs); baseline
         and result always run on the same build, machine and display, so the comparison holds.
@@ -861,7 +861,7 @@ it.
     *   Add a dated amendment line.
 *   **Why**: the ADR makes claims the code contradicts.
 
-#### 3. `client/projects/wj-grid/src/wj-grid-intl.ts` (Create)
+#### 3. `projects/wj-grid/src/wj-grid-intl.ts` (Create)
 
 *   **Type / Scope**: TypeScript, public API.
 *   **Proposed Changes**:
@@ -886,7 +886,7 @@ it.
             `Intl.PluralRules(locale)` and falling back to `other`.
 *   **Why**: the single source of the grid's words and locale (Technical Plan § 1).
 
-#### 4. `client/projects/wj-grid/src/wj-grid-texts.ts` (Create)
+#### 4. `projects/wj-grid/src/wj-grid-texts.ts` (Create)
 
 *   **Type / Scope**: TypeScript constants, public API.
 *   **Proposed Changes**:
@@ -907,7 +907,7 @@ it.
 *   **Why**: the built-in English set, and the Italian set that shows the boolean words and the
     locale come from `WjGridIntl`.
 
-#### 5. `client/projects/wj-grid/src/wj-grid-intl.spec.ts` (Create)
+#### 5. `projects/wj-grid/src/wj-grid-intl.spec.ts` (Create)
 
 *   **Type / Scope**: unit test.
 *   **Proposed Changes**:
@@ -918,7 +918,7 @@ it.
     *   Every set has the same keys, and none is empty. The check loops over `WJ_GRID_EN` keys
         against each exported set, covering extra keys and empty strings that types miss.
 
-#### 6. `client/projects/wj-grid/src/resolve-column.ts` (Modify)
+#### 6. `projects/wj-grid/src/resolve-column.ts` (Modify)
 
 *   **Type / Scope**: TypeScript.
 *   **Proposed Changes**:
@@ -928,7 +928,7 @@ it.
     *   The comment waiting for #258 is removed.
 *   **Why**: boolean words and locale come from `WjGridIntl`.
 
-#### 7. `client/projects/wj-grid/src/resolve-column.spec.ts` (Modify)
+#### 7. `projects/wj-grid/src/resolve-column.spec.ts` (Modify)
 
 *   **Type / Scope**: unit test.
 *   **Proposed Changes**: pass a locale and texts. The existing locale cases for dates and
@@ -937,7 +937,7 @@ it.
     *   boolean `true` and `false` with EN and IT texts;
     *   `null` stays empty.
 
-#### 8. `client/projects/wj-grid/src/wj-grid.ts` (Modify)
+#### 8. `projects/wj-grid/src/wj-grid.ts` (Modify)
 
 *   **Type / Scope**: Angular component.
 *   **Proposed Changes**:
@@ -945,19 +945,19 @@ it.
     *   `resolved` reads `intl.locale()` and `intl.texts()`.
 *   **Why**: a language switch rebuilds the formatters of open grids.
 
-#### 9. `client/projects/wj-grid/src/wj-grid.spec.ts` (Modify)
+#### 9. `projects/wj-grid/src/wj-grid.spec.ts` (Modify)
 
 *   **Type / Scope**: component test.
 *   **Proposed Changes**: new spec, "switches texts and locale at runtime (CUJ 6)". It renders a
     boolean and a date column, calls `intl.use(WJ_GRID_IT)`, runs change detection, and expects
     `Sì` and the Italian date in the same rendered cells.
 
-#### 10. `client/projects/wj-grid/src/public-api.ts` (Modify)
+#### 10. `projects/wj-grid/src/public-api.ts` (Modify)
 
 *   **Proposed Changes**: export `WjGridIntl`, `WJ_GRID_EN` and `WJ_GRID_IT`. Export the types
     `WjGridTexts` and `WjGridTextSet`.
 
-#### 11. `client/projects/wj-grid/README.md` (Modify)
+#### 11. `projects/wj-grid/README.md` (Modify)
 
 *   **Proposed Changes**: a new "Texts and locale" section covering:
     *   the default behaviour;
@@ -1019,7 +1019,7 @@ it.
 4.  Measure on commit 3 by the pass rule (Non-Functional Requirements). On a miss, a fourth
     commit applies the fallback in Open Questions, and the measurement is repeated.
 
-#### 15. `client/package.json` and `client/package-lock.json` (Modify) — first commit
+#### 15. `package.json` and `package-lock.json` (Modify) — first commit
 
 *   **Type / Scope**: build configuration.
 *   **Proposed Changes**: devDependencies `@vitest/browser-playwright` `^4.1.12` and
@@ -1028,7 +1028,7 @@ it.
     file already resolves, because `@vitest/browser-playwright` must match it.
 *   **Why**: browser mode for the `wj-grid` specs.
 
-#### 16. `client/angular.json` (Modify) — first commit
+#### 16. `angular.json` (Modify) — first commit
 
 *   **Proposed Changes**: `projects.wj-grid.architect.test.options.browsers: ["ChromiumHeadless"]`.
     Only the `wj-grid` target changes; `rota` and `wj-ui` stay on jsdom.
@@ -1047,7 +1047,7 @@ it.
         Chromium's system libraries are not preinstalled in `gh-runner` today; the first run
         installs them.
     *   Cache `~/.cache/ms-playwright` with `actions/cache@v6` (the version `ci.yml` already
-        uses), key `${{ runner.os }}-playwright-${{ hashFiles('client/package-lock.json') }}`.
+        uses), key `${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}`.
     *   The first commit checks that `--coverage` still produces `lcov` for `wj-grid` in browser
         mode. If it does not, the coverage configuration is fixed before any other change.
 *   **Why**: CI must have the browser, and the Sonar gate (item 17b) reads the coverage
@@ -1070,7 +1070,7 @@ it.
 *   Also `client/.gitignore`: the failure screenshots (`__screenshots__/`) and attachments
     (`.vitest-attachments/`) that browser mode writes next to the specs.
 
-#### 18. `client/projects/wj-grid/src/grid-navigation.ts` (Create)
+#### 18. `projects/wj-grid/src/grid-navigation.ts` (Create)
 
 *   **Type / Scope**: pure TypeScript, internal (not exported).
 *   **Proposed Changes**:
@@ -1119,7 +1119,7 @@ it.
 *   **Why**: the keyboard model works on all rows, not only the rendered ones, and is testable
     without the DOM (see the rejected Alternative E).
 
-#### 19. `client/projects/wj-grid/src/grid-navigation.spec.ts` (Create)
+#### 19. `projects/wj-grid/src/grid-navigation.spec.ts` (Create)
 
 *   **Type / Scope**: unit test.
 *   **Proposed Changes**: a table of key cases covering:
@@ -1143,17 +1143,17 @@ it.
 
     `pageRows` at a normal and a 200 % font size (row px doubled).
 
-#### 20. `client/projects/wj-grid/src/wj-grid-column.ts` (Modify)
+#### 20. `projects/wj-grid/src/wj-grid-column.ts` (Modify)
 
 *   **Proposed Changes**: a new optional field `rowHeader?: boolean`, with TSDoc: "Announces
     this column's cell as the row's header. Off by default."
 
-#### 21. `client/projects/wj-grid/src/resolve-column.ts` (Modify)
+#### 21. `projects/wj-grid/src/resolve-column.ts` (Modify)
 
 *   **Proposed Changes**: `WjGridResolvedColumn` gets `rowHeader: boolean`, defaulting to
     `false`.
 
-#### 22. `client/projects/wj-grid/src/wj-grid.ts` (Modify)
+#### 22. `projects/wj-grid/src/wj-grid.ts` (Modify)
 
 *   **Type / Scope**: Angular component.
 *   **Proposed Changes**:
@@ -1249,7 +1249,7 @@ it.
         `active()` is `null` (no columns).
 *   **Why**: Technical Plan § 2.
 
-#### 23. `client/projects/wj-grid/src/wj-grid.html` (Modify)
+#### 23. `projects/wj-grid/src/wj-grid.html` (Modify)
 
 *   **Proposed Changes**:
     *   `.table` gets:
@@ -1268,7 +1268,7 @@ it.
         `[style.transform]="'translateY(' + entry.offset + 'rem)'"`.
     *   The error slot drops `role="alert"`.
 
-#### 24. `client/projects/wj-grid/src/wj-grid.scss` (Modify)
+#### 24. `projects/wj-grid/src/wj-grid.scss` (Modify)
 
 *   **Proposed Changes**:
     *   Delete `.window`.
@@ -1282,11 +1282,11 @@ it.
     *   In forced colors, the focus ring uses `Highlight`.
 *   **Why**: per-row positioning, header clearance, visible focus.
 
-#### 25. `client/projects/wj-grid/theme/material.scss` (Modify)
+#### 25. `projects/wj-grid/theme/material.scss` (Modify)
 
 *   **Proposed Changes**: `--wj-grid-focus-ring-color: var(--mat-sys-primary)`.
 
-#### 26a. `client/projects/wj-grid/src/wj-grid.spec.ts` and `tsconfig.spec.json` (Modify) — first commit
+#### 26a. `projects/wj-grid/src/wj-grid.spec.ts` and `tsconfig.spec.json` (Modify) — first commit
 
 *   **Type / Scope**: component test, moved to Chromium; still asserts the current `.window`
     code.
@@ -1304,7 +1304,7 @@ it.
 *   **Why**: commit 1 switches the specs to Chromium (item 16); they must pass there before any
     grid change, so the baseline of commit 2 runs on green code.
 
-#### 26. `client/projects/wj-grid/src/wj-grid.spec.ts` (Modify)
+#### 26. `projects/wj-grid/src/wj-grid.spec.ts` (Modify)
 
 *   **Type / Scope**: component test in Chromium.
 *   **Proposed Changes**:
@@ -1331,7 +1331,7 @@ it.
         *   ArrowLeft typed into an input in a template cell is not prevented and does not
             move the active cell.
 
-#### 27. `client/projects/wj-grid/src/wj-grid-focus.spec.ts` (Create)
+#### 27. `projects/wj-grid/src/wj-grid-focus.spec.ts` (Create)
 
 *   **Type / Scope**: component test in a real browser (layout, scroll, focus). The host gives the
     grid a fixed height.
@@ -1372,7 +1372,7 @@ it.
     *   **360 px (WCAG 2.4.11):** with the host 22.5rem wide and 30 columns, End brings the last
         column fully into view, and Home brings the first back.
 
-#### 28. `client/projects/wj-grid/README.md` (Modify)
+#### 28. `projects/wj-grid/README.md` (Modify)
 
 *   **Proposed Changes**:
     *   A "Keyboard" section with the key table, the reserved keys, and a note that widgets in
@@ -1437,7 +1437,7 @@ it.
 
 ### PR a2 — interactive cells (`258-grid-cell-widgets`, "Part of #258")
 
-#### 32. `client/projects/wj-grid/src/grid-widgets.ts` (Create)
+#### 32. `projects/wj-grid/src/grid-widgets.ts` (Create)
 
 *   **Type / Scope**: DOM helpers, internal.
 *   **Proposed Changes**:
@@ -1456,7 +1456,7 @@ it.
     ```
 *   **Why**: one Tab stop in navigation mode (Technical Plan § 3).
 
-#### 33. `client/projects/wj-grid/src/grid-widgets.spec.ts` (Create)
+#### 33. `projects/wj-grid/src/grid-widgets.spec.ts` (Create)
 
 *   **Proposed Changes**:
     *   Park, then unpark, restores the exact original `tabindex` (ignoring the
@@ -1466,7 +1466,7 @@ it.
     *   Already-marked elements are not re-parked.
     *   Disabled and hidden elements are skipped by `widgetsOf`.
 
-#### 34. `client/projects/wj-grid/src/wj-grid.ts` (Modify)
+#### 34. `projects/wj-grid/src/wj-grid.ts` (Modify)
 
 *   **Proposed Changes**:
     *   After the first render, `parkWidgets(host)` once, then a `MutationObserver` on the host
@@ -1513,7 +1513,7 @@ it.
         *   Escape to leave;
         *   `preventDefault()` to keep a key.
 
-#### 35. `client/projects/wj-grid/src/wj-grid-focus.spec.ts` (Modify)
+#### 35. `projects/wj-grid/src/wj-grid-focus.spec.ts` (Modify)
 
 *   **Proposed Changes**:
     *   **CUJ 4:**
@@ -1532,7 +1532,7 @@ it.
     *   **Data replacement:** with focus inside the template, replacing the rows refocuses the
         cell in navigation mode.
 
-#### 36. `client/projects/wj-grid/README.md` (Modify)
+#### 36. `projects/wj-grid/README.md` (Modify)
 
 *   **Proposed Changes**: an "Interactive cells" section covering the keys, the
     `preventDefault()` rule and the WCAG 2.1.2 note.
@@ -1550,7 +1550,7 @@ it.
 
 ### PR c — truncated-text tooltips (`258-grid-tooltips`, "Closes #258")
 
-#### 38. `client/projects/wj-grid/src/grid-tooltip.ts` (Create)
+#### 38. `projects/wj-grid/src/grid-tooltip.ts` (Create)
 
 *   **Type / Scope**: pure helpers, internal.
 *   **Proposed Changes**:
@@ -1561,7 +1561,7 @@ it.
         // would overflow the bottom and there is room above; clamped inside the viewport sideways
     ```
 
-#### 39. `client/projects/wj-grid/src/grid-tooltip.spec.ts` (Create)
+#### 39. `projects/wj-grid/src/grid-tooltip.spec.ts` (Create)
 
 *   **Proposed Changes**: `placeTooltip` cases:
     *   room below;
@@ -1569,7 +1569,7 @@ it.
     *   overflow at the right edge → clamped;
     *   a narrow viewport (360 px).
 
-#### 40. `client/projects/wj-grid/src/wj-grid.ts` (Modify)
+#### 40. `projects/wj-grid/src/wj-grid.ts` (Modify)
 
 *   **Proposed Changes**:
     *   `tooltip = viewChild.required<ElementRef<HTMLElement>>('tooltip')`.
@@ -1604,12 +1604,12 @@ it.
     *   **Pointer on the tooltip** (`pointerover` on the tooltip) cancels the hide timer.
     *   Timers are cleared on destroy.
 
-#### 41. `client/projects/wj-grid/src/wj-grid.html` (Modify)
+#### 41. `projects/wj-grid/src/wj-grid.html` (Modify)
 
 *   **Proposed Changes**: after `.live`, add
     `<div #tooltip class="tooltip" popover="manual" aria-hidden="true"></div>`.
 
-#### 42. `client/projects/wj-grid/src/wj-grid.scss` (Modify)
+#### 42. `projects/wj-grid/src/wj-grid.scss` (Modify)
 
 *   **Proposed Changes**:
     *   `.tooltip`:
@@ -1622,13 +1622,13 @@ it.
         *   a `border: 1px solid` in forced colors (`CanvasText`).
     *   No animation: the tooltip appears and disappears at once.
 
-#### 43. `client/projects/wj-grid/theme/material.scss` (Modify)
+#### 43. `projects/wj-grid/theme/material.scss` (Modify)
 
 *   **Proposed Changes**:
     *   `--wj-grid-tooltip-background: var(--mat-sys-inverse-surface)`
     *   `--wj-grid-tooltip-color: var(--mat-sys-inverse-on-surface)`
 
-#### 44. `client/projects/wj-grid/src/wj-grid-focus.spec.ts` (Modify)
+#### 44. `projects/wj-grid/src/wj-grid-focus.spec.ts` (Modify)
 
 *   **Proposed Changes**:
     *   **CUJ 5:**
@@ -1647,7 +1647,7 @@ it.
     *   **Escape with focus outside:** focus a button outside the grid, hover a truncated cell
         and wait 600 ms. Escape closes the tooltip.
 
-#### 45. `client/projects/wj-grid/README.md` (Modify)
+#### 45. `projects/wj-grid/README.md` (Modify)
 
 *   **Proposed Changes**:
     *   A "Truncated text" section: what shows, when, and why template cells are excluded.

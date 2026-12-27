@@ -28,4 +28,4 @@ Undo and redo of what the user changed in cells (#281). Design: `docs/designs/wj
 ## Verification
 
 - `../../core/logic/undo-steps.spec.ts` and the DOM spec `../../grid/undo-redo.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/undo-redo.spec.ts'`
+- Run: `ng test wj-grid --include='**/undo-redo.spec.ts'`

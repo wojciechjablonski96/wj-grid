@@ -3,10 +3,10 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm, two passes)
 - **Date:** 2026-12-25
-- **Issue:** [#289](https://github.com/wojciechjablonski96/rota/issues/289)
+- **Issue:** [#289](https://github.com/wojciechjablonski96/wj-grid/issues/289)
 - **Builds on:** [#262 moving columns](./wj-grid-262-column-reorder.md), [#268 row heights](./wj-grid-268-row-height.md), [#275 selected rows](./wj-grid-275-row-selection.md), [#276 drags over cells](./wj-grid-276-cell-selection.md), [#278 cell menu](./wj-grid-278-context-menu.md), [#282 rows that change](./wj-grid-282-row-changes.md), [#285 groups](./wj-grid-285-row-grouping.md), [#286 trees](./wj-grid-286-tree-data.md), [#328 cards](./wj-grid-328-card-layout.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

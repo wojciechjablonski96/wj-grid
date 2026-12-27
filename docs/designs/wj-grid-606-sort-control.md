@@ -3,12 +3,12 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm)
 - **Date:** 2026-12-23
-- **Issue:** [#606](https://github.com/wojciechjablonski96/rota/issues/606)
+- **Issue:** [#606](https://github.com/wojciechjablonski96/wj-grid/issues/606)
 - **Builds on:** [#328 card layout](./wj-grid-328-card-layout.md) (D7),
   [#269 pagination](./wj-grid-269-pagination.md) (a sibling bound with `for`),
   [#260 sorting](./wj-grid-260-sorting.md)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

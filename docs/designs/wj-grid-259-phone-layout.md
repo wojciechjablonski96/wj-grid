@@ -9,7 +9,7 @@
 
 ## Overview
 
-`wj-grid` (`client/projects/wj-grid`, `docs/analysis/10-wj-grid.md`) is a virtual, keyboard
+`wj-grid` (`projects/wj-grid`, `docs/analysis/10-wj-grid.md`) is a virtual, keyboard
 navigable WAI-ARIA grid. Phase 1 is done except for one item: the phone layout. At 360 px the
 grid today keeps every column at its minimum width and scrolls sideways, so a reader sees two or
 three columns of a row at a time and loses the row as soon as they scroll.
@@ -236,7 +236,7 @@ ResizeObserver(host, header) → hostWidth (px, host entry), measure() → rootF
     hiding in the model, not CSS; `contain: inline-size`; the row-header column never hides;
     density stays the app's choice in phase 1 (touch reading of the 48 px principle); cards
     split into #328. One line per rejected alternative (A–E).
-- `client/projects/wj-grid/README.md`: `hideBelow`, `contain: inline-size` and the width
+- `projects/wj-grid/README.md`: `hideBelow`, `contain: inline-size` and the width
   requirement, `data-col` indexing shown columns, density advice for touch.
 - TSDoc on `density` (`wj-grid.ts:109`): the touch advice.
 
@@ -321,11 +321,11 @@ criterion name it.
 
 *   All the edits of § 6.
 
-#### 2. `client/projects/wj-grid/src/wj-grid-column.ts` (Modify)
+#### 2. `projects/wj-grid/src/wj-grid-column.ts` (Modify)
 
 *   `hideBelow?: number` with TSDoc (§ 2).
 
-#### 3. `client/projects/wj-grid/src/wj-grid.ts` (Modify)
+#### 3. `projects/wj-grid/src/wj-grid.ts` (Modify)
 
 1.  `hostWidth` signal, written by the resize observer from the host's `borderBoxSize`;
     `widthRem` computed (`Infinity` while `hostWidth` is 0).
@@ -333,7 +333,7 @@ criterion name it.
 3.  Dev-mode warning in `warnInDevMode()`: `hideBelow` set on the always-shown column.
 4.  TSDoc of `WjGrid` (width from the parent) and of `density` (touch advice).
 
-#### 4. `client/projects/wj-grid/src/wj-grid.scss` (Modify)
+#### 4. `projects/wj-grid/src/wj-grid.scss` (Modify)
 
 *   `contain: inline-size` on `:host`, with a comment pointing to § 1.
 
@@ -363,7 +363,7 @@ criterion name it.
 
 *   `patterns.gridWidth`: "Grid width (rem)" / "Larghezza della griglia (rem)".
 
-#### 8. `client/projects/wj-grid/README.md` (Modify)
+#### 8. `projects/wj-grid/README.md` (Modify)
 
 *   § 6 items.
 

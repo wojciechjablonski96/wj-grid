@@ -3,12 +3,12 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Accepted
 - **Date:** 2026-12-19
-- **Issue:** [#271](https://github.com/wojciechjablonski96/rota/issues/271)
+- **Issue:** [#271](https://github.com/wojciechjablonski96/wj-grid/issues/271)
 - **Builds on:** [#258 ARIA, keyboard and texts](./wj-grid-258-aria-keyboard-texts.md) (the
   measurement harness and the manual protocol), [#260 sorting](./wj-grid-260-sorting.md)
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
-  [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 Paths in code font are relative to `client/` unless they start with `client/`, `docs/` or
 `.github/`. "§ n" is section n of the Technical Plan; "D n" is decision n.
@@ -341,9 +341,9 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   bench. Other work on that PC is still noise. The budgets were calibrated on GitHub-hosted CPUs:
   until they are calibrated again on the local runner the driver prints its warning on every run,
   and a faster PC makes the gate looser than D6 intends. A new
-  filter output `grid` is true when one of these changes: `client/projects/wj-grid/**`,
-  `client/projects/wj-grid-bench/**`, `client/scripts/bench-grid.mjs`, `client/package.json`,
-  `client/package-lock.json`, `client/angular.json`, `client/tsconfig.json`,
+  filter output `grid` is true when one of these changes: `projects/wj-grid/**`,
+  `projects/wj-grid-bench/**`, `scripts/bench-grid.mjs`, `package.json`,
+  `package-lock.json`, `angular.json`, `tsconfig.json`,
   `.github/workflows/ci.yml`. A lock-file bump runs the bench on purpose: a new Angular or
   Chromium can change the numbers. The job is separate from `frontend` so a slow or failed bench
   does not hold lint, specs and Sonar, and so its failure is named "bench" in the PR checks.
@@ -358,7 +358,7 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   `cancel-in-progress: true` kept: a new push to a PR still cancels the PR's older run, while
   each push to `develop` has a group of its own and is measured to the end.
 
-  A change only to Markdown under `client/projects/wj-grid/` also runs the bench. That is
+  A change only to Markdown under `projects/wj-grid/` also runs the bench. That is
   accepted: such changes are rare, and a narrower filter is one more rule to keep right.
 
 - **D9. Everything in the measure section moves to the bench app.** The section of
@@ -647,13 +647,13 @@ In `ci.yml`, `changes` gains the output `grid: ${{ steps.filter.outputs.grid }}`
 
 ```yaml
 grid:
-  - 'client/projects/wj-grid/**'
-  - 'client/projects/wj-grid-bench/**'
-  - 'client/scripts/bench-grid.mjs'
-  - 'client/package.json'
-  - 'client/package-lock.json'
-  - 'client/angular.json'
-  - 'client/tsconfig.json'
+  - 'projects/wj-grid/**'
+  - 'projects/wj-grid-bench/**'
+  - 'scripts/bench-grid.mjs'
+  - 'package.json'
+  - 'package-lock.json'
+  - 'angular.json'
+  - 'tsconfig.json'
   - '.github/workflows/ci.yml'
 ```
 
@@ -676,11 +676,11 @@ bench:
       with:
         node-version: '24'
         cache: npm
-        cache-dependency-path: client/package-lock.json
+        cache-dependency-path: package-lock.json
     - uses: actions/cache@v6
       with:
         path: ~/.cache/ms-playwright
-        key: ${{ runner.os }}-playwright-${{ hashFiles('client/package-lock.json') }}
+        key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
         restore-keys: ${{ runner.os }}-playwright-
     - run: npm ci
     - run: npx playwright install --with-deps chromium

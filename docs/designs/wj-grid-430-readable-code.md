@@ -4,14 +4,14 @@
 *   **Status:** Implemented (later split of `ColumnResizing`:
     [design 445](./wj-grid-445-split-column-resizing.md))
 *   **Date:** 2026-11-28
-*   **Issue:** [#430](https://github.com/wojciechjablonski96/rota/issues/430)
+*   **Issue:** [#430](https://github.com/wojciechjablonski96/wj-grid/issues/430)
 *   **Baseline:** commit `44e6d28` (branch `413-wj-grid-docs`); every line number below refers to it.
 
 --------------------------------------------------------------------------------
 
 ## Overview
 
-`wj-grid` (`client/projects/wj-grid`, published as `@wojciechjablonski/grid`) is the Angular data
+`wj-grid` (`projects/wj-grid`, published as `@wojciechjablonski/grid`) is the Angular data
 grid library of Rota. Issues #402 to #413 reorganised its internals into layers (`core`,
 `features`, `grid`) that talk through ports: small interfaces that each owner of state hands to
 the code that needs it ([ADR-0007](../analysis/adr/0007-wj-ui-library.md)). `wj-ui`
@@ -52,7 +52,7 @@ request towards `develop`, with no change in behaviour and no change to the publ
 
 ### Paths and commands
 
-Paths are relative to `client/projects/wj-grid/` unless they start with `client/` or `docs/`.
+Paths are relative to `projects/wj-grid/` unless they start with `client/` or `docs/`.
 Commands run from `client/`. `ng lint wj-grid` lints the library with its own
 `eslint.config.js`; `npm run lint` runs `ng lint` for every project plus Stylelint, and is what
 CI runs.
@@ -246,9 +246,9 @@ issue #430. It is closed: no other function is rewritten. "Cog." is cognitive co
                                                  pull request review
 ```
 
-The rules live only in `eslint.config.js` of the library. The root `client/eslint.config.js` is
+The rules live only in `eslint.config.js` of the library. The root `eslint.config.js` is
 shared with the Rota app and `wj-ui`, so it is not touched. The guide adds to the client
-conventions (`client/.claude/skills/client-conventions/`), which link to it.
+conventions (`.claude/skills/client-conventions/`), which link to it.
 
 ### New shared code in `src/core/logic`
 
@@ -536,7 +536,7 @@ set of files below is closed: a file not listed is not changed.
 *   `README.md`: link `CODING_STANDARDS.md` from its verification part.
 *   `src/README.md`: next to the sentence on `no-restricted-imports` (line 14), one sentence that
     links the guide.
-*   `client/.claude/skills/client-conventions/SKILL.md`: one line in "Enforcement" that links the
+*   `.claude/skills/client-conventions/SKILL.md`: one line in "Enforcement" that links the
     guide for `wj-grid`.
 
 #### Commit 2: core
@@ -661,14 +661,14 @@ set of files below is closed: a file not listed is not changed.
 
 #### Commit 5: rules, examples and docs
 
-*   `client/package.json`, `client/package-lock.json`: add `eslint-plugin-sonarjs` at exactly
+*   `package.json`, `package-lock.json`: add `eslint-plugin-sonarjs` at exactly
     `4.2.3` to `devDependencies`.
 *   `eslint.config.js`: one new block for `**/src/**/*.ts` that ignores `**/*.spec.ts` and
     `**/src/grid/testing/**`, registers the plugin and sets, all at `error`:
     `sonarjs/cognitive-complexity: 15`, `max-depth: 3`, `max-params: 7`,
     `max-lines-per-function: { max: 200, skipBlankLines: true, skipComments: true }`. Plus
     `linterOptions: { reportUnusedDisableDirectives: 'error' }` for all grid files. The root
-    `client/eslint.config.js` is not touched.
+    `eslint.config.js` is not touched.
 *   `src/core/model/wj-grid-api.ts:14`: the existing `eslint-disable-next-line
     @typescript-eslint/no-unused-vars` gets the reason from line 13 after `--`, and line 13 is
     removed.
@@ -717,7 +717,7 @@ The code took these names and shapes; the behaviour is the one planned.
 
 ### Verification Plan
 
-Run from `client/`:
+Run:
 
 1.  Before the first commit: record the size of `dist/wojciechjablonski/grid/fesm2022/*.mjs`
     after `npm run build:grid`, and the time of `ng lint wj-grid`.

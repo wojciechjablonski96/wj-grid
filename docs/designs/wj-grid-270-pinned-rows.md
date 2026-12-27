@@ -3,7 +3,7 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Accepted
 - **Date:** 2026-12-08
-- **Issue:** [#270](https://github.com/wojciechjablonski96/rota/issues/270)
+- **Issue:** [#270](https://github.com/wojciechjablonski96/wj-grid/issues/270)
 - **Builds on:** [#258 ARIA, keyboard and texts](./wj-grid-258-aria-keyboard-texts.md),
   [#263 pinning](./wj-grid-263-column-pinning.md),
   [#264 column groups](./wj-grid-264-column-groups.md),
@@ -12,9 +12,9 @@
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
   (layering of `core`, `features` and `grid`)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
-  [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
-Paths in code font are relative to `client/projects/wj-grid/src/` unless they start with
+Paths in code font are relative to `projects/wj-grid/src/` unless they start with
 `client/` or `docs/`.
 
 ---
@@ -123,7 +123,7 @@ code, text or option names come from another grid.
   `columnWindow.columns()`: cells and gap items (#267). **Kept columns** are the columns it
   renders even out of view, such as the active cell's (#267, D4).
 - **Internal classes** (all in `grid/` or `features/focus/`; the library's
-  [glossary](../../client/projects/wj-grid/src/README.md#glossary) has the rest): **`RowModel`**
+  [glossary](../../projects/wj-grid/src/README.md#glossary) has the rest): **`RowModel`**
   holds the data rows and their keys; **`RowLayout`** their heights and offsets;
   **`GridView`** the derived view state (rendered rows, heights, page targets);
   **`GridFocus`** the active cell, DOM focus and the reveal. **`shownHeight`**
@@ -855,7 +855,7 @@ the focus port before those writes.
   draw pinned rows.
 - The tokens `--wj-grid-pinned-row-background` and `--wj-grid-pinned-row-border-color`, with
   their comments in `core/styles/_tokens.scss`.
-- `client/projects/wj-grid/etc/wj-grid.api.md` regenerated.
+- `projects/wj-grid/etc/wj-grid.api.md` regenerated.
 
 The library adds no text, shown or announced; the demo's texts are in § 10.
 

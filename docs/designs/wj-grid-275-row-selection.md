@@ -3,15 +3,15 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm)
 - **Date:** 2026-12-24
-- **Issue:** [#275](https://github.com/wojciechjablonski96/rota/issues/275)
+- **Issue:** [#275](https://github.com/wojciechjablonski96/wj-grid/issues/275)
 - **Builds on:** [#258 keyboard](./wj-grid-258-aria-keyboard-texts.md),
   [#269 pagination](./wj-grid-269-pagination.md) (keys, D8),
   [#270 pinned rows](./wj-grid-270-pinned-rows.md), [#272 column filters](./wj-grid-272-column-filters.md)
   (the view rows), [#328 card layout](./wj-grid-328-card-layout.md)
-- **Followed by:** [#276](https://github.com/wojciechjablonski96/rota/issues/276) (cells and ranges),
-  [#277](https://github.com/wojciechjablonski96/rota/issues/277) (clipboard)
+- **Followed by:** [#276](https://github.com/wojciechjablonski96/wj-grid/issues/276) (cells and ranges),
+  [#277](https://github.com/wojciechjablonski96/wj-grid/issues/277) (clipboard)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

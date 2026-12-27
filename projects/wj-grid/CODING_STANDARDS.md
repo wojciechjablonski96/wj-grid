@@ -2,7 +2,7 @@
 
 These rules apply to the code of this library (`src/`): the measured rules and the
 [Specs](#specs) section cover the specs and `src/grid/testing/` too. They add to the client
-conventions (`client/.claude/skills/client-conventions/SKILL.md`) and the
+conventions (`.claude/skills/client-conventions/SKILL.md`) and the
 [Angular style guide](https://angular.dev/style-guide); they do not repeat them. Design and
 reasons: `docs/designs/wj-grid-430-readable-code.md` (#430).
 
@@ -112,7 +112,7 @@ The template binds values; the class computes them (#437). Set in `eslint.config
 
 ## Styles
 
-Set in `client/stylelint.config.js`, checked by `npm run lint`:
+Set in `stylelint.config.js`, checked by `npm run lint`:
 
 - Each `--wj-grid-*` property is read once, in `src/core/styles/_tokens.scss`, with its fallback;
   the styles use the Sass variables (`tokens.$header-background`), never `var(--wj-grid-…)`.

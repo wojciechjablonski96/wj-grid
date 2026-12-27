@@ -33,4 +33,4 @@ tree itself is made in `core/logic/row-tree.ts` and held by `grid/tree-rows.ts`.
 ## Verification
 
 - `../../grid/tree-rows.spec.ts`, `../../grid/tree-loads.spec.ts`, `../../core/logic/row-tree.spec.ts`
-- Run (from `client/`): `ng test wj-grid --include='**/*tree*.spec.ts'`
+- Run: `ng test wj-grid --include='**/*tree*.spec.ts'`

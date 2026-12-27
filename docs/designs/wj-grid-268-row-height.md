@@ -3,7 +3,7 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Accepted
 - **Date:** 2026-12-04
-- **Issue:** [#268](https://github.com/wojciechjablonski96/rota/issues/268)
+- **Issue:** [#268](https://github.com/wojciechjablonski96/wj-grid/issues/268)
 - **Builds on:** [#258 ARIA, keyboard and texts](./wj-grid-258-aria-keyboard-texts.md),
   [#259 phone layout](./wj-grid-259-phone-layout.md),
   [#261 resizing](./wj-grid-261-resizing.md),
@@ -13,7 +13,7 @@
   here)
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
 - **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
-  [`CODING_STANDARDS.md`](../../client/projects/wj-grid/CODING_STANDARDS.md)
+  [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
 

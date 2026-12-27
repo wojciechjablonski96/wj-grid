@@ -3,12 +3,12 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed (egm)
 - **Date:** 2026-12-23
-- **Issue:** [#273](https://github.com/wojciechjablonski96/rota/issues/273)
+- **Issue:** [#273](https://github.com/wojciechjablonski96/wj-grid/issues/273)
 - **Builds on:** [#272 column filters](./wj-grid-272-column-filters.md) (the `filters` model),
   [#265 header menu](./wj-grid-265-header-menu.md),
   [#262 column chooser](./wj-grid-262-column-reorder.md) (a modal dialog over the grid)
 
-Code paths are relative to `client/projects/wj-grid/src`.
+Code paths are relative to `projects/wj-grid/src`.
 
 ## Overview
 

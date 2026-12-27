@@ -76,7 +76,7 @@ export class People {
 - The public API is exactly what `src/public-api.ts` exports; internal files can change in any
   release.
 - Peers are `@angular/core` and `@angular/common` only; the one dependency is `tslib`.
-- The grid never imports from the Rota app.
+- The grid imports nothing from the apps beside it, nor from an app that uses it.
 - Every user-facing string comes from `WjGridIntl` texts (`WJ_GRID_EN`, `WJ_GRID_IT` or the
   consumer's overrides).
 - Every shipped style sits in the `wj-grid` cascade layer and reads `--wj-grid-*` properties.
@@ -92,7 +92,7 @@ export class People {
 
 - `grid/accessibility.spec.ts` checks the main parts of the grid with axe-core against WCAG 2.2 A and AA, left to right in light and right to left in dark (#293). A new part of the grid gets a scene there. It is not a test with a screen reader: those are in #638.
 
-From `client/`:
+From the root:
 
 - `ng test wj-grid`
 - `ng lint wj-grid`
@@ -100,19 +100,19 @@ From `client/`:
 
 Coding rules, measured and not: [CODING_STANDARDS.md].
 
-[`docs/analysis/10-wj-grid.md`]: https://github.com/wojciechjablonski96/rota/blob/develop/docs/analysis/10-wj-grid.md
-[introduction]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid-docs/src/content/docs/start/introduction.md
-[first grid]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid-docs/src/content/docs/start/first-grid.mdx
-[`wj-grid-docs/src/content/docs/columns/`]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid-docs/src/content/docs/columns/define.mdx
-[`rows/`]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid-docs/src/content/docs/rows/sort.mdx
-[`cells/`]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid-docs/src/content/docs/cells/template.mdx
-[`editing/`]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid-docs/src/content/docs/editing/edit.mdx
-[`data/`]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid-docs/src/content/docs/data/states.mdx
-[`beside/`]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid-docs/src/content/docs/beside/sort-control.mdx
-[`out/`]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid-docs/src/content/docs/out/files.mdx
-[`accessibility/`]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid-docs/src/content/docs/accessibility/keyboard.mdx
-[src]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid/src/README.md
-[core]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid/src/core/README.md
-[features]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid/src/features/README.md
-[grid]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid/src/grid/README.md
-[CODING_STANDARDS.md]: https://github.com/wojciechjablonski96/rota/blob/develop/client/projects/wj-grid/CODING_STANDARDS.md
+[`docs/analysis/10-wj-grid.md`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/docs/analysis/10-wj-grid.md
+[introduction]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/start/introduction.md
+[first grid]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/start/first-grid.mdx
+[`wj-grid-docs/src/content/docs/columns/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/columns/define.mdx
+[`rows/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/rows/sort.mdx
+[`cells/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/cells/template.mdx
+[`editing/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/editing/edit.mdx
+[`data/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/data/states.mdx
+[`beside/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/beside/sort-control.mdx
+[`out/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/out/files.mdx
+[`accessibility/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/accessibility/keyboard.mdx
+[src]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/README.md
+[core]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/core/README.md
+[features]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/features/README.md
+[grid]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/grid/README.md
+[CODING_STANDARDS.md]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/CODING_STANDARDS.md

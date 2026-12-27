@@ -3,8 +3,8 @@
 - **Author:** Wojciech Jablonski
 - **Status:** Reviewed
 - **Date:** 2026-12-26
-- **Issue:** [#297](https://github.com/wojciechjablonski96/rota/issues/297)
-- **Builds on:** the API report (`client/projects/wj-grid/etc/wj-grid.api.md`), the demos on `/dev/patterns`, the Material 3 theme (#257)
+- **Issue:** [#297](https://github.com/wojciechjablonski96/wj-grid/issues/297)
+- **Builds on:** the API report (`projects/wj-grid/etc/wj-grid.api.md`), the demos on `/dev/patterns`, the Material 3 theme (#257)
 
 Paths are relative to `client/`, unless they start with `docs/` or `.github/`. The site is `projects/wj-grid-docs/`, the examples are `projects/wj-grid-examples/`.
 
