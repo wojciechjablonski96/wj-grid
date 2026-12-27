@@ -1,3 +1,5 @@
+import { FORMULA_SIGN } from './formula-sign';
+
 /** Rows of cells, as text. */
 export type TextTable = readonly (readonly string[])[];
 
@@ -9,6 +11,8 @@ const ESCAPES: Readonly<Record<string, string>> = {
   '>': '&gt;',
   '"': '&quot;',
 };
+/** A number with a sign, as any language writes it, also with a currency or a percent sign. */
+const SIGNED_NUMBER = /^[+-][\d\s.,'’%\p{Sc}]+$/u;
 /** Tells Excel that a cell is text: "007" keeps its zeros, "1-2" is no date, "=1+1" no formula. */
 const TEXT_CELL = `<td style="mso-number-format:'\\@'">`;
 
@@ -28,7 +32,7 @@ export function writeText(table: TextTable): string {
 export function writeHtml(table: TextTable, isText: readonly boolean[]): string {
   const rows = table.map((cells) => {
     const drawn = cells.map((cell, column) => {
-      const isPlainText = isText[column] || cell.startsWith('=');
+      const isPlainText = isText[column] || isFormula(cell);
       return `${isPlainText ? TEXT_CELL : '<td>'}${escaped(cell)}</td>`;
     });
     return `<tr>${drawn.join('')}</tr>`;
@@ -90,6 +94,11 @@ function quotedCellAt(text: string, start: number): ReadCell | null {
 
 function quoted(cell: string): string {
   return NEEDS_QUOTES.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
+}
+
+/** Whether a spreadsheet could run the text: the rule of the CSV export (#290, D7). */
+function isFormula(cell: string): boolean {
+  return FORMULA_SIGN.test(cell) && !SIGNED_NUMBER.test(cell);
 }
 
 function escaped(cell: string): string {

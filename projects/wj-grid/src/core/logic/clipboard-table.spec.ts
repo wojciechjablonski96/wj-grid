@@ -70,9 +70,19 @@ describe('writeHtml (#277, D3)', () => {
     );
   });
 
-  it('marks a formula as text in any column', () => {
-    expect(writeHtml([['=1+1', '-1']], [false, false])).toContain(
-      `<td style="mso-number-format:'\\@'">=1+1</td><td>-1</td>`,
-    );
-  });
+  it.each(['=1+1', '@SUM(1)', '+1+1', '-1+1', '-A1', ' =1', '\uFF1D1+1', '-cmd|x'])(
+    'marks a formula as text in any column: %j (#719)',
+    (text) => {
+      expect(writeHtml([[text]], [false])).toContain(
+        `<td style="mso-number-format:'\\@'">${text}</td>`,
+      );
+    },
+  );
+
+  it.each(['-1', '+1', '-1.234,50', '-1\u00A0234,5', "-1'234.50", '-5%', '-€5.00', '-5,00\u00A0€'])(
+    'leaves a number with a sign a number: %j (#719)',
+    (text) => {
+      expect(writeHtml([[text]], [false])).toContain(`<td>${text}</td>`);
+    },
+  );
 });
