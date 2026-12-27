@@ -14,6 +14,9 @@ $background: var(--wj-grid-background, light-dark(#fff, #1b1b1f));
 $font: var(--wj-grid-font, inherit);
 $scrollbar-color: var(--wj-grid-scrollbar-color, auto);
 $border-color: var(--wj-grid-border-color, light-dark(#c7c6d0, #46464f));
+
+// The edge of a field, the only thing that shows an empty one: darker than a line (WCAG 1.4.11).
+$field-border-color: var(--wj-grid-field-border-color, light-dark(#77767f, #918f9a));
 $focus-ring-color: var(--wj-grid-focus-ring-color, currentcolor);
 $cell-padding: var(--wj-grid-cell-padding, 0.75rem);
 
