@@ -142,6 +142,27 @@ describe('sanitizeState (#266, D6)', () => {
       });
     });
 
+    it('keeps only the parts a condition has (#720)', () => {
+      const filters = {
+        a: {
+          conditions: [
+            { operator: 'blank', value: 'x', other: [1] },
+            { operator: 'equals', value: 1, to: 2, other: 'x' },
+            { operator: 'between', value: 1, to: 2, other: 'x' },
+          ],
+        },
+      };
+      expect(filtersOf(filters)).toEqual({
+        a: {
+          conditions: [
+            { operator: 'blank' },
+            { operator: 'equals', value: 1 },
+            { operator: 'between', value: 1, to: 2 },
+          ],
+        },
+      });
+    });
+
     it('drops an entry with nothing right in it, or with both kinds of filter', () => {
       const blank = { operator: 'blank' };
       expect(

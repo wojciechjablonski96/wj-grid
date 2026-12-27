@@ -4,6 +4,7 @@ import type { GestureCommands } from '../core/contracts/gesture-commands';
 import { anchorOf } from '../core/logic/row-anchor';
 import { type RowOffsets, rowAt } from '../core/logic/row-offsets';
 import { type RowCounts, rowOf } from '../core/logic/row-sections';
+import { focusedFrom } from '../core/logic/shadow-root';
 import type { WjGridLayout } from '../core/model/wj-grid-card';
 import type { DataScroll } from './data-scroll';
 import type { RowLayout } from './row-layout';
@@ -165,7 +166,7 @@ export class LayoutSwitch {
    */
   private staysAtStart(index: number): boolean {
     const { host, growWithRows } = this.inputs;
-    const focused = host.ownerDocument.activeElement;
+    const focused = focusedFrom(host);
     const holdsFocus = ['.sizer', '.stuck-top > .header-rows'].some((part) =>
       this.child(part)?.contains(focused),
     );
@@ -267,7 +268,7 @@ export class LayoutSwitch {
    */
   private revealFocusSideways(): void {
     const cell = this.tabStop();
-    if (cell !== null && cell.contains(cell.ownerDocument.activeElement)) {
+    if (cell !== null && cell.contains(focusedFrom(cell))) {
       cell.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     }
   }

@@ -30,6 +30,12 @@ const ROW_MIN_HEIGHT_SCAN = 1000;
  */
 export const GROW_WITH_ROWS_LIMIT = 1000;
 
+/**
+ * The tallest element, in px, that every browser lays out (#714): the limit of Firefox, which
+ * ignores a taller height. Chrome and Safari stop at about 33.5 million.
+ */
+export const MAX_ROWS_HEIGHT = 17_895_697;
+
 /** The inputs and computeds the dev-mode checks read. */
 export interface DevWarningInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
@@ -61,6 +67,8 @@ export interface DevWarningInputs<T> {
   readonly cardBelow: Signal<number | undefined>;
   /** The `growWithRows` input (#268, D9). */
   readonly growWithRows: Signal<boolean>;
+  /** The height of all the rows, in px (#714). */
+  readonly rowsHeight: Signal<number>;
   /** `ColumnModel.resolved`. */
   readonly resolved: Signal<readonly WjGridResolvedColumn<T>[]>;
   /** `ColumnModel.alwaysShown`. */
@@ -95,8 +103,8 @@ export interface DevWarningInputs<T> {
  * cannot draw, a `showWhen` it ignores, a kept group the declared columns split, a header
  * description that repeats the header, a group label that holds a focusable element, a changed
  * `initialState`, a `rowMinHeight` value replaced by the base height, a grid that grows with
- * more rows than it draws quickly, a `cardBelow` it cannot use, a filter it cannot apply, no
- * accessible name.
+ * more rows than it draws quickly, rows higher in all than a browser can lay out, a `cardBelow`
+ * it cannot use, a filter it cannot apply, no accessible name.
  * Each problem once. Call it in an injection context (the component's constructor).
  */
 export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
@@ -120,6 +128,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfChangedInitialState(inputs, warnOnce);
   warnOfReplacedRowHeights(inputs, warnOnce);
   warnOfManyGrownRows(inputs, warnOnce);
+  warnOfRowsOutOfReach(inputs, warnOnce);
   warnOfBadCardBelow(inputs, warnOnce);
   warnOfBadFilters(inputs, warnOnce);
   warnOfUselessFilterRow(inputs, warnOnce);
@@ -816,6 +825,19 @@ function warnOfManyGrownRows<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce)
         'grow-with-rows',
         `wj-grid: growWithRows draws all ${count} rows; above ${GROW_WITH_ROWS_LIMIT} the ` +
           'first paint slows down, so give the grid a height and let it scroll instead.',
+      );
+    }
+  });
+}
+
+/** Rows past the tallest element of a browser: nobody can scroll to them (#714). */
+function warnOfRowsOutOfReach<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  afterRenderEffect(() => {
+    if (inputs.rowsHeight() > MAX_ROWS_HEIGHT) {
+      warnOnce(
+        'rows-height',
+        `wj-grid: the ${inputs.items().length} rows are higher in all than a browser can lay ` +
+          'out, so the last ones cannot be reached; show them in pages.',
       );
     }
   });

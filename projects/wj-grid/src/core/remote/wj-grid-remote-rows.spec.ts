@@ -95,6 +95,17 @@ describe('wjGridRemoteRows', () => {
     },
   );
 
+  it('fails when it cannot take an answer in, as with a `rowId` that throws', async () => {
+    const failure = new Error('no id');
+    port.connect(() => {
+      throw failure;
+    });
+    port.show({ ...VIEW, isList: true });
+    await calls[0].answer({ rows: ['a', 'b'] });
+    expect(remote.status()).toBe('error');
+    expect(remote.failure()).toBe(failure);
+  });
+
   it('keeps the rows until another view is answered, and drops what comes late', async () => {
     port.show(VIEW);
     await calls[0].answer({ rows: ['a'], total: 5 });

@@ -42,9 +42,8 @@ export class People {
 
 - Start: [introduction] and [first grid], in five minutes. The site made of these guides is not
   online yet.
-- Inputs: `columns` and `rows` (required), `columnGroups`, `rowId`, `density`, `striped`, `loading`,
-  `error`, `reorderColumns`, `pinColumns`, `rowClass`, `cellClass`, `rowMinHeight`, `cardBelow`,
-  `ariaLabel`, `ariaLabelledby`.
+- Inputs, models and outputs: `columns` and `rows` are required; the rest is off by default. All of them, with
+  every other export, are in [`etc/wj-grid.api.md`].
 - Columns: how to define, size, pin, move, group and choose them is in the guides,
   [`wj-grid-docs/src/content/docs/columns/`].
 - Rows: how to sort, filter, search, select, group, pin and move them, trees, details, heights and
@@ -83,10 +82,9 @@ export class People {
 
 ## Global Side Effects
 
-- None at import time. A rendered `WjGrid` writes only its own `sort`, `widths`, `order`,
-  `visibility` and `pinning` models, its DOM and live region (a `WjGridPaginator` writes its own
-  `pageIndex` and `pageSize`), and its own popovers and dialog (see
-  [src]).
+- None at import time. A rendered `WjGrid` writes only its own models, its DOM and live region (a
+  `WjGridPaginator` writes its own `pageIndex` and `pageSize`), its own popovers and dialogs, and the
+  clipboard when the user copies (see [src]). It never changes the rows: it asks the app to.
 
 ## System Verification
 
@@ -101,6 +99,7 @@ From the root:
 Coding rules, measured and not: [CODING_STANDARDS.md].
 
 [`docs/analysis/10-wj-grid.md`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/docs/analysis/10-wj-grid.md
+[`etc/wj-grid.api.md`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/etc/wj-grid.api.md
 [introduction]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/start/introduction.md
 [first grid]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/start/first-grid.mdx
 [`wj-grid-docs/src/content/docs/columns/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/columns/define.mdx

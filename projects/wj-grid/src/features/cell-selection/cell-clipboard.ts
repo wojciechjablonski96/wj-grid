@@ -9,6 +9,7 @@ import { isPaste } from '../../core/logic/key-modifiers';
 import { type DataItem, isAppRow } from '../../core/logic/group-rows';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { isSameText } from '../../core/logic/parse-text';
+import { focusedFrom } from '../../core/logic/shadow-root';
 
 /** What a copy puts on the clipboard, and what the grid remembers of it. */
 interface Copy extends CopiedCells {
@@ -214,7 +215,7 @@ export class CellClipboard<T> implements KeyHandler {
   /** The marked cells, when the event is meant for them; `null` leaves it to others. */
   private cellsFor(event: ClipboardEvent): CellRect | null {
     const cell = this.port.focus.focusTarget();
-    const isFocused = cell !== null && cell === cell.ownerDocument.activeElement;
+    const isFocused = cell !== null && cell === focusedFrom(cell);
     return isFocused && !event.defaultPrevented && !this.port.gestures.busy()
       ? this.port.selection.source()
       : null;

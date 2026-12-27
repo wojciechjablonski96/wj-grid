@@ -489,7 +489,8 @@ are, in place.
   mode and `2rem` otherwise; text wraps (200 % font at 360 px). Colours come from
   `--wj-grid-menu-background`, `--wj-grid-menu-color` and `--wj-grid-menu-focus-background`, with
   `light-dark()` defaults like the tooltip's (for example
-  `light-dark(#fff, #2b2b2b)`). Everything stays in `@layer wj-grid`.
+  `light-dark(#fff, #2b2b2b)`). The focused item also has a line inside it, in the colour of the
+  focus ring, else the menu's text: its background alone is under 3:1 (#722). Everything stays in `@layer wj-grid`.
 - **Minimum width.** At the default 5 rem a menu column keeps 0.75 rem of start padding,
   1.25 rem of sort indicator and 2 rem of end padding, so its text gets 1 rem and truncates with
   a tooltip. An app can raise `minWidth`.

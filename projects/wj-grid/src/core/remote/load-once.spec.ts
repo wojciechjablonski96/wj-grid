@@ -71,6 +71,28 @@ describe('loadOnce', () => {
     expect(handler.error).toHaveBeenLastCalledWith(new Error('at once'));
   });
 
+  it('hands on what the handler of an answer throws, and leaves the answer', async () => {
+    const failure = new Error('cannot take it');
+    const failing = {
+      ...handler,
+      next: (): void => {
+        throw failure;
+      },
+    };
+    loadOnce(() => Promise.resolve('a'), failing);
+    await Promise.resolve();
+    expect(handler.error).toHaveBeenCalledExactlyOnceWith(failure);
+    const answer: WjGridSubscribable<string> = {
+      subscribe: (observer) => {
+        observer.next('a');
+        return { unsubscribe };
+      },
+    };
+    loadOnce(() => answer, failing);
+    expect(handler.error).toHaveBeenCalledTimes(2);
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
   it('hands on nothing once given up, and says so to the call', async () => {
     let signal: AbortSignal | undefined;
     const giveUp = loadOnce((abortSignal) => {

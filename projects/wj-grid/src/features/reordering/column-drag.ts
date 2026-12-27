@@ -305,10 +305,18 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     return press;
   }
 
-  /** Writes the order with the unit moved to `target`, once, and announces its place. */
+  /**
+   * Writes the order with the unit moved to `target`, once, and announces its place. Nothing moves
+   * when the app took the column at `target` away during the drag.
+   */
   private dropUnit(press: { unit: MoveUnit; columnId: string }, target: MoveTarget): void {
-    this.port.columnModel.move([...this.port.columnModel.orderWith(press.unit, target)]);
-    this.port.announcer.announce(this.port.moving.unitText('moved', press.unit));
+    const { columnModel, announcer, moving } = this.port;
+    if (!columnModel.resolved().some(({ id }) => id === target.anchorId)) {
+      announcer.announce(moving.unitText('cancelled', press.unit));
+      return;
+    }
+    columnModel.move([...columnModel.orderWith(press.unit, target)]);
+    announcer.announce(moving.unitText('moved', press.unit));
   }
 
   /**

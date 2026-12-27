@@ -141,6 +141,7 @@ import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
 import { CellErrors } from '../features/validation/cell-errors';
 import { errorOf } from '../core/logic/cell-validation';
+import { focusedFrom } from '../core/logic/shadow-root';
 import { WjGridCellMessage } from '../features/editing/wj-grid-cell-message';
 import { CellEditing } from '../features/editing/cell-editing';
 import { WjGridCellEditor } from '../features/editing/wj-grid-cell-editor';
@@ -1164,6 +1165,12 @@ export class WjGrid<T = unknown> implements OnInit {
     const isMeasured = this.rowLayout.mode() === 'content' || this.rowLayout.hasDetails();
     return this.growWithRows() && isMeasured ? null : this.rowLayout.total();
   });
+
+  /** Every view row's key, so a key repeated on two pages is reported in dev mode (#269, D3). */
+  private readonly everyPageKeys = computed(() => ({
+    ...this.rowModel.sectionKeys(),
+    data: this.rowModel.viewKeys(),
+  }));
 
   /** How far the stuck columns reach from each side, in rem; cards have no columns. */
   protected readonly stuckSides = computed<{ start: number | null; end: number | null }>(() =>
@@ -2402,16 +2409,13 @@ export class WjGrid<T = unknown> implements OnInit {
         ariaLabel: this.ariaLabel,
         ariaLabelledby: this.ariaLabelledby,
         initialState: this.initialState,
-        // Every view row's key, so a key repeated on two pages is reported (#269, D3).
-        sectionKeys: computed(() => ({
-          ...this.rowModel.sectionKeys(),
-          data: this.rowModel.viewKeys(),
-        })),
+        sectionKeys: this.everyPageKeys,
         items: this.rowModel.items,
         rowMinHeight: this.rowMinHeight,
         baseRowHeight: this.baseRowHeight,
         cardBelow: this.cardBelow,
         growWithRows: this.growWithRows,
+        rowsHeight: computed(() => this.rowLayout.total() * this.rootFontSize()),
         resolved: this.columnModel.resolved,
         alwaysShown: this.columnModel.alwaysShown,
         hasRowId: computed(() => this.rowId() !== undefined),
@@ -2435,7 +2439,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** What has focus now: where it goes back when a dialog the app opened closes. */
   private focusedElement(): HTMLElement | null {
-    const element = this.host.ownerDocument.activeElement;
+    const element = focusedFrom(this.host);
     return element instanceof HTMLElement ? element : null;
   }
 
@@ -2786,7 +2790,7 @@ export class WjGrid<T = unknown> implements OnInit {
     afterNextRender(
       () => {
         const cell = this.dom.filterCellOf(columnId);
-        if (cell?.contains(this.host.ownerDocument.activeElement)) {
+        if (cell?.contains(focusedFrom(this.host))) {
           this.cellTooltip.showTooltip(cell, 'focus');
         }
       },

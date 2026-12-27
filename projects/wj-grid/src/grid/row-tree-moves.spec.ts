@@ -355,6 +355,17 @@ describe('moveRows in a tree (#289, D10): the pointer', () => {
     expect(host.moves).toEqual(['c before a1 in a', 'c after undefined in b1']);
   });
 
+  it('moves nothing when the row has no place, and another is in move mode', async () => {
+    await setUp((h) => {
+      h.rows.set(units('a a1 a2 a3'));
+      h.open.set({ a: true });
+    });
+    await hold('a1');
+    await drag('a', 'a3', 0.9);
+    await release();
+    expect(host.moves).toEqual([]);
+  });
+
   it('takes the level by how far it goes to the side', async () => {
     await setUp((h) => h.rows.set(units('a a1 a2 b')));
     await drag('a1', 'a2', 0.9);

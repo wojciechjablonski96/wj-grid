@@ -1,4 +1,5 @@
 import { Injector, WritableSignal, afterNextRender, computed } from '@angular/core';
+import { focusedFrom } from '../core/logic/shadow-root';
 
 /** What {@link DataScroll} reads and calls. Positions are in px. */
 export interface DataScrollInputs {
@@ -111,7 +112,7 @@ export class DataScroll {
   /** The element with DOM focus in a part of this grid's table. */
   private focusedIn(selector: string): Element | null {
     const { host } = this.inputs;
-    const focused = host.ownerDocument.activeElement;
+    const focused = focusedFrom(host);
     const part = host.querySelector(`:scope > .table > ${selector}`);
     return part?.contains(focused) ? focused : null;
   }

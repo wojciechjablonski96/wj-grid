@@ -16,10 +16,14 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
   - the running gesture and whether the tooltip is suppressed;
   - the tooltip commands it shows and hides;
   - `filterRow`, whether the filter row is drawn (#273);
-  - the DOM accessors (`cellAt`, `filterCellOf`, `stateCell`, `ownCell`, `activeAt`, `isRtl`);
+  - the DOM accessors (`cellAt`, `spanAt`, `groupCellAt`, `filterCellOf`, `stateCell`,
+    `ownFocusTarget`, `activeAt`, `isRtl`);
+  - the open details (`openDetails`, `hasOpenDetail`, `detailCellAt`, `scrollDetail`, #287), and
+    `staysOpen`;
   - `pageTarget`, which is late-bound to `GridView`.
 - Implements `FocusCommands` (`../../core/contracts/focus-commands.ts`): `active` (read only),
-  `activate(position, options)`, `activateFilter(columnId, options)`, `reclaim`, `holds`,
+  `activate(position, options)`, `activateGroup(groupId, originColumnId, options)`,
+  `activateFilter(columnId, options)`, `openCellAt`, `closeCell`, `reclaim`, `holds`,
   `focusTarget` (the element DOM focus belongs on).
 - Implements `KeyHandler`. Its `onKey` is the last navigation handler: Enter or F2 opens a cell
   with widgets (until the render that brings a newly active column in, the key does nothing,
@@ -39,6 +43,8 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
 
 ## Invariants
 
+- The open detail of a row is a place of its own (`DetailFocus`, #287): `activateDetail(master, options)`
+  makes it active, and the keys reach it below its row.
 - One cell is tabbable, the active one, and only `GridFocus` writes it. After rows or columns
   change, `recoverFocus` finds it again: the row by its key, the column by its id.
 - A cell of the filter row is a `FilterFocus`, by its column (#273, D14): it has no logical row, and
@@ -81,4 +87,4 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
 - `grid-focus.spec.ts`
 - The DOM specs `../../grid/wj-grid-focus.spec.ts`, `../../grid/wj-grid-cards-focus.spec.ts` and `../../grid/wj-grid-hide.spec.ts`
 - Run: `ng test wj-grid --include='**/features/focus/**/*.spec.ts'`
-- By hand, on the demo grid: a keyboard-only pass.
+- By hand, on the live examples: a keyboard-only pass.
