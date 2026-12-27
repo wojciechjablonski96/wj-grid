@@ -229,6 +229,9 @@ describe('Bench', () => {
   });
 });
 
+/** Read before any spy. */
+const original = GridMeasure.prototype.timeToRender;
+
 describe('Bench window API (#271)', () => {
   beforeEach(setUp);
 
@@ -250,6 +253,7 @@ describe('Bench window API (#271)', () => {
     await expect(api().prepareScroll()).rejects.toThrow('no data loaded');
     await expect(api().scroll('block', 1)).rejects.toThrow('no data loaded');
     await expect(api().switchLayout('cards')).rejects.toThrow('no data loaded');
+    await expect(api().quickFilter('alpha')).rejects.toThrow('no data loaded');
   });
 
   it('runs one call at a time', async () => {
@@ -280,6 +284,44 @@ describe('Bench window API (#271)', () => {
     expect(await api().sort({ columnId: 'c0', direction: 'asc' }, true)).toBeGreaterThanOrEqual(0);
     await fixture.whenStable();
     expect(gridElement().textContent).not.toContain('Élan');
+  });
+
+  /** The texts of 200 rows are folded with one call each. */
+  it('folds every text in the timed part of a first word, each time', async () => {
+    await api().load(200, 8, 'fixed');
+    const lowered = vi.spyOn(String.prototype, 'toLowerCase');
+    const timed = vi.spyOn(GridMeasure.prototype, 'timeToRender');
+    const foldsBefore: number[] = [];
+    timed.mockImplementation(function (this: GridMeasure, ...args) {
+      foldsBefore.push(lowered.mock.calls.length);
+      return original.apply(this, args);
+    });
+    try {
+      for (let sample = 0; sample < 2; sample++) {
+        lowered.mockClear();
+        foldsBefore.length = 0;
+        await api().quickFilter('alpha');
+        // The last two: the timed write, then the one that takes the word away.
+        const [start, end] = foldsBefore.slice(-2);
+        expect(end - start).toBeGreaterThanOrEqual(200);
+      }
+    } finally {
+      timed.mockRestore();
+      lowered.mockRestore();
+    }
+  });
+
+  it.each(['a', 'zebra'])('refuses the word "%s", which leaves out none or all', async (word) => {
+    await api().load(200, 8, 'fixed');
+    await expect(api().quickFilter(word)).rejects.toThrow('wjGridBench: no work measured');
+  });
+
+  it('leaves the rows unsorted and unfiltered for the next measurement', async () => {
+    await api().load(200, 8, 'fixed');
+    const before = rows().map((row) => row.textContent);
+    await api().sort({ columnId: 'c0', direction: 'desc' });
+    await api().quickFilter('alpha');
+    expect(rows().map((row) => row.textContent)).toEqual(before);
   });
 
   it('scrolls only right after a prepare, from the start', async () => {

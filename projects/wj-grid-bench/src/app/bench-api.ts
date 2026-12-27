@@ -16,6 +16,11 @@ export interface BenchApi {
   /** One switch sample (#328), halfway down the rows: ms from the write to the settled end point. */
   switchLayout(to: WjGridLayout): Promise<number>;
   /**
+   * One sample of the first word of a quick filter (#294): ms from the write to the settled end
+   * point, with none of the texts read before. The word has to leave rows out.
+   */
+  quickFilter(word: string): Promise<number>;
+  /**
    * The untimed start of a scroll sample (D4): reset, settle, `gc()`, one rAF and message. Cards
    * lose their measured heights, so the scroll measures them again (#328).
    */

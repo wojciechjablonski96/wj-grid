@@ -73,6 +73,34 @@
     "switch.toTable": {
       "bar": 200,
       "budget": 60
+    },
+    "wide.firstPaint": {
+      "bar": 200,
+      "budget": null
+    },
+    "wide.sort.text.asc": {
+      "bar": 300,
+      "budget": null
+    },
+    "wide.block.taskPerStep": {
+      "bar": 8,
+      "budget": null
+    },
+    "wide.block.longestFrame": {
+      "bar": 150,
+      "budget": null
+    },
+    "wide.inline.taskPerStep": {
+      "bar": 8,
+      "budget": null
+    },
+    "wide.inline.longestFrame": {
+      "bar": 150,
+      "budget": null
+    },
+    "wide.quickFilter.first": {
+      "bar": 1500,
+      "budget": null
     }
   }
 }

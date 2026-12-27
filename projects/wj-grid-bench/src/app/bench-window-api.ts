@@ -2,6 +2,7 @@ import { Injector, WritableSignal } from '@angular/core';
 import { WjGridColumn, WjGridLayout, WjGridSortKey } from '@wojciechjablonski/grid';
 
 import type { BenchApi, ScrollCost } from './bench-api';
+import { SearchTarget, forgetSearchedTexts } from './forget-searched-texts';
 import { GridMeasure, MeasureRow, MeasureSizing, afterPaint, collectGarbage } from './grid-measure';
 import { SHUFFLE_SEED, shuffle } from './shuffle';
 import { SwitchTarget, sampleSwitch } from './switch-sample';
@@ -10,9 +11,8 @@ import { SwitchTarget, sampleSwitch } from './switch-sample';
 const DATA_ROW = '.sizer > [role=row]';
 
 /** What the window API drives on the bench page: its grid inputs and the grid element. */
-export interface BenchTarget extends SwitchTarget {
+export interface BenchTarget extends SwitchTarget, SearchTarget {
   readonly columns: WritableSignal<readonly WjGridColumn<MeasureRow>[]>;
-  readonly rows: WritableSignal<readonly MeasureRow[]>;
   readonly sort: WritableSignal<readonly WjGridSortKey[]>;
   readonly order: WritableSignal<readonly string[]>;
   readonly visibility: WritableSignal<Readonly<Record<string, boolean>>>;
@@ -42,6 +42,11 @@ function firstRowText(grid: HTMLElement): string {
     undefined,
   );
   return first?.textContent ?? '';
+}
+
+/** The rows `grid` has in all, shown or not, its header included. */
+function rowCount(grid: HTMLElement): number {
+  return Number(grid.querySelector('[aria-rowcount]')?.getAttribute('aria-rowcount'));
 }
 
 /**
@@ -75,6 +80,7 @@ export class BenchWindowApi implements BenchApi {
         target.columns.set(data.columns);
         target.rows.set(data.rows);
         target.sort.set([]);
+        target.quickFilter.set('');
         target.order.set([]);
         target.visibility.set({});
         target.pinned.set(false);
@@ -113,9 +119,11 @@ export class BenchWindowApi implements BenchApi {
         }
         return time;
       } finally {
-        if (accented) {
-          await this.settle(() => this.target.columns.set(columns));
-        }
+        // The next measurement of the page starts unsorted, as it does alone in a page (#294).
+        await this.settle(() => {
+          this.target.sort.set([]);
+          this.target.columns.set(columns);
+        });
       }
     });
   }
@@ -124,6 +132,24 @@ export class BenchWindowApi implements BenchApi {
     return this.call({ data: true }, () =>
       sampleSwitch(this.target, to, this.measure, this.injector),
     );
+  }
+
+  quickFilter(word: string): Promise<number> {
+    return this.call({ data: true }, async () => {
+      await forgetSearchedTexts(this.target, word, () => this.settle(() => undefined));
+      const grid = this.target.grid();
+      const all = rowCount(grid);
+      try {
+        const time = await this.sample(() => this.target.quickFilter.set(word));
+        const leavesSomeRowsOut = rowCount(grid) < all && this.measure.dataCellCount(grid) > 0;
+        if (!leavesSomeRowsOut) {
+          throw new Error('wjGridBench: no work measured');
+        }
+        return time;
+      } finally {
+        await this.settle(() => this.target.quickFilter.set(''));
+      }
+    });
   }
 
   prepareScroll(): Promise<void> {

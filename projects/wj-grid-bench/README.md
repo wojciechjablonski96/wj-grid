@@ -51,8 +51,10 @@ From `client/`:
   changes them to 100,000, the size of #294.
 - `window.wjGridBench` (`BenchApi` in `src/app/bench-api.ts`, implemented by
   `BenchWindowApi`): what the driver calls, one call at a time: `load`, `firstPaint`, `sort`,
-  `switchLayout`, `prepareScroll`, `scroll`. `sampleSwitch` (`src/app/switch-sample.ts`) is the
-  switch sample both it and the page take.
+  `switchLayout`, `quickFilter`, `prepareScroll`, `scroll`. `sampleSwitch`
+  (`src/app/switch-sample.ts`) is the switch sample both it and the page take;
+  `forgetSearchedTexts` (`src/app/forget-searched-texts.ts`) is what both do before the first word
+  of a quick filter, or the grid would reuse the texts it folded for the last one (#294).
 - `budgets.json`: the bar and the budget of each measurement the driver checks; a `null` budget
   reports without gating. A value over its budget fails the `bench` job; how they are calibrated, and
   when again, is D6 of `docs/designs/wj-grid-271-performance-benchmark.md`.

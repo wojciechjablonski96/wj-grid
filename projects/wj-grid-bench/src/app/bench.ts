@@ -22,6 +22,7 @@ import {
 } from '@wojciechjablonski/grid';
 
 import { BenchWindowApi } from './bench-window-api';
+import { forgetSearchedTexts } from './forget-searched-texts';
 import { FrameStats, GridMeasure, MeasureRow, MeasureSizing } from './grid-measure';
 import { SHUFFLE_SEED, shuffle } from './shuffle';
 import { sampleSwitch } from './switch-sample';
@@ -201,6 +202,7 @@ export class Bench {
         columns: this.columns,
         rows: this.rows,
         sort: this.sort,
+        quickFilter: this.quickFilter,
         order: this.order,
         visibility: this.visibility,
         pinned: this.pinned,
@@ -536,7 +538,10 @@ export class Bench {
   private async quickFilterTime(): Promise<{ first: string; next: string }> {
     const first = await this.medianTime(
       () => this.quickFilter.set('1'),
-      () => this.forgetSearchedTexts(),
+      () =>
+        forgetSearchedTexts({ rows: this.rows, quickFilter: this.quickFilter }, '1', () =>
+          this.rendered(),
+        ),
     );
     this.quickFilter.set('1');
     let run = 0;
@@ -546,19 +551,6 @@ export class Bench {
     );
     this.quickFilter.set('');
     return { first, next };
-  }
-
-  /**
-   * The grid keeps the texts it searched, and does not convert again those that are the same
-   * (#282): only without rows does it let go of them, while a word is on (#294).
-   */
-  private async forgetSearchedTexts(): Promise<void> {
-    const rows = this.rows();
-    this.quickFilter.set('1');
-    this.rows.set([]);
-    await this.rendered();
-    this.quickFilter.set('');
-    this.rows.set(rows);
   }
 
   private pressOnFirstRow(key: string): void {

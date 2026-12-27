@@ -28,6 +28,8 @@ const MIME_TYPES = {
 };
 
 const ROWS = 50_000;
+/** The rows of the `wide` group, with 100 columns (#294). */
+const WIDE_ROWS = 100_000;
 const SAMPLES = 5;
 const SCROLL_STEPS = 240;
 /** The share of the budget above which a passing value warns (D6). */
@@ -114,7 +116,8 @@ function sortProbe(key, columnId, direction, accented = false) {
 
 /**
  * One scroll sample along `axis` gives both its task time per step and its longest frame (D4).
- * The keys start with `prefix`: `scroll` for a table, `cards` for cards (#328).
+ * The keys start with `prefix`: `scroll` for a table, `cards` for cards (#328), `wide` for 100,000
+ * rows and 100 columns (#294).
  */
 function scrollProbe(axis, prefix = 'scroll') {
   const taskKey = `${prefix}.${axis}.taskPerStep`;
@@ -156,6 +159,17 @@ const GROUPS = [
     probes: [
       timedProbe('switch.toCards', 'switchLayout', ['cards']),
       timedProbe('switch.toTable', 'switchLayout', ['table']),
+    ],
+  },
+  {
+    load: [WIDE_ROWS, 100, 'wide'],
+    probes: [
+      timedProbe('wide.firstPaint', 'firstPaint'),
+      sortProbe('wide.sort.text.asc', 'c0', 'asc'),
+      scrollProbe('block', 'wide'),
+      scrollProbe('inline', 'wide'),
+      // Last: the texts it reads stay in memory.
+      timedProbe('wide.quickFilter.first', 'quickFilter', ['alpha']),
     ],
   },
 ];

@@ -73,6 +73,7 @@ Not measured: exports, repeated values, cards at this size, and filters on a dat
 
   - `BenchApi.quickFilter(text)` gives the time of a first word. It empties what the grid keeps, as the page does, collects garbage, then writes the word and waits for the settled render. It rejects when the row count did not fall. The word is `alpha`, which a part of the rows have. `load` empties the quick filter.
   - The budgets start as `null` and are set by D6 of #271, from two runs on different days. Only the new keys get one; the others stay. The new CPU models join the list, and the note of `calibration` says which keys the date is for. A budget over its bar is handled as #271 says.
+  - The runners of CI are slower than the developer's PC: about twice for a sort. So the first word may be over its bar there, and its budget too. That is reported, and does not change the goal, which is for the machine of #268.
   - Changed rows stay out of CI at this size: their bar is for 50,000 rows, where CI checks them.
 - **D4. The page offers both sizes:** a "Rows" select with `BENCH_ROW_COUNT` and 100,000. Changing it drops the data sets made for the other size.
 
@@ -98,7 +99,7 @@ Measured on the same machine, first word of the quick filter, median of 5:
 | D1 gains nothing for timestamps and `Date`s, and less for days that repeat little (birth dates) | D2 helps every column; the goal is for the bench data |
 | D2 gains little for texts mostly in another alphabet | they fold as fast as before; Hebrew was checked |
 | D2 folds a text differently than before | a spec compares a text with its characters folded one by one; 200,000 texts in 16 locales gave the same results |
-| The bench job in CI takes longer | about 2 more minutes, up to twice that with retries (estimate); the job may take 20 |
+| The bench job in CI takes longer | the whole run, build included, takes 1 minute on the developer's PC; the job may take 20 |
 
 ## Checks
 
