@@ -1,0 +1,33 @@
+---
+title: Choose columns
+description: Let people hide the columns they do not need.
+---
+
+import Example from '../../../components/Example.astro';
+
+People do not all need the same columns. Let them hide some, and start with the less used ones hidden.
+
+<Example name="choose-columns" title="People, with columns to choose" height={27} />
+
+## Turn it on
+
+- `hideable: true` on each column that may go. The menu of its header gets Hide column and Columns…, which opens the list of them all.
+- `visible: false` on a `hideable` column that starts hidden.
+- Bind `[(visibility)]` to save the choice. It holds only what people changed.
+
+The list has a button that puts back the columns as you wrote them: which are shown, their order, their sides and their groups. With `reorderColumns` it moves columns too.
+
+## A button of your own
+
+The menus of the headers are easy to miss, and a grid that shows cards has none. Open the list from a button: `(apiReady)` gives you the [API of the grid](/reference/types/wjgridapi/), and `openColumnChooser()` does it.
+
+## Limits
+
+- The column that names the row, or else the first one, is always there.
+- A column hidden by `hideBelow` stays hidden on a narrow grid, whatever people chose. Only cards show it.
+
+## Reference
+
+- [`hideable`](/reference/types/wjgridcolumn/#hideable) and [`visible`](/reference/types/wjgridcolumn/#visible) of a column
+- [`visibility`](/reference/components/wjgrid/#visibility) of the grid
+- [`openColumnChooser()`](/reference/types/wjgridapi/#opencolumnchooser) of its API

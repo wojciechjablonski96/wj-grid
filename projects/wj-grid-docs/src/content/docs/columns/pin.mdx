@@ -1,0 +1,30 @@
+---
+title: Pin columns
+description: Keep a column in view while the rest scrolls sideways.
+---
+
+import Example from '../../../components/Example.astro';
+
+A pinned column stays at its side while the others scroll under it. Pin the name of the row, so people know whose cells they read.
+
+<Example name="pin-columns" title="Hours of the week, with the name pinned" height={19.5} />
+
+## Turn it on
+
+- `pinned: 'start'` or `pinned: 'end'` on a column pins it from the beginning. It goes to that end of the grid, wherever it is in your array.
+- `pinColumns` on the grid lets people pin: the menus of the headers get Pin left, Pin right and Unpin.
+- Bind `[(pinning)]` to save what they choose. A column that you pin and they unpin has `'none'` there.
+
+`pinColumns` alone gives no menu to the header of a column. The column needs something else that does, such as `sortable`, as above, `filterable`, `resizable` or `hideable`. The header of a [group](/columns/group/) has a menu anyway, and pins all its columns.
+
+Sides are `start` and `end`, not left and right: in a language that reads from right to left the start is on the right.
+
+## Limits
+
+- While it is pinned a column has a fixed width: the one people gave it, or its `width`, or its `minWidth`, or 5 rem.
+- Pinned columns that would take more than half of the grid stop sticking until it is wider, the end side first. Nothing is written to `pinning`.
+
+## Reference
+
+- [`pinned`](/reference/types/wjgridcolumn/#pinned) of a column
+- [`pinColumns`](/reference/components/wjgrid/#pincolumns) and [`pinning`](/reference/components/wjgrid/#pinning) of the grid

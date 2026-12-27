@@ -1,0 +1,56 @@
+---
+title: Column widths
+description: Give columns a width, and let people change it.
+---
+
+import Example from '../../../components/Example.astro';
+
+Columns share the width of the grid. Each can have limits, a width of its own, or a handle for people to resize it.
+
+<Example name="column-sizes" title="People, with columns to resize" height={26} />
+
+## Widths you give
+
+All widths are in rem, so they follow the size of the text.
+
+| Option | What it does | Without it |
+| :-- | :-- | :-- |
+| `flex` | the share of the free space the column takes | 1 |
+| `minWidth` | the narrowest it gets | 5 |
+| `maxWidth` | the widest it gets | no limit |
+| `width` | a fixed width, in place of the three above | |
+
+When the columns do not fit at their narrowest, the grid scrolls sideways.
+
+## Widths people give
+
+- `resizable: true` puts a handle at the end of the header, and adds to its menu Resize, Fit to content, Reset width and Reset all widths.
+- Bind `[(widths)]` to save the widths, or to put them back, as the button above does. The grid writes it once, when a resize is over.
+
+People cannot go below `minWidth`, nor beyond `maxWidth`. Without them the limits are 5 rem, or `width` when it is less, and 100 rem.
+
+## Mouse and touch
+
+Drag the handle, or press it and then press in the row of headers, where the edge should go. A double click fits the column to its content: the header and the rows that are drawn, not those further down. On a touch screen choose Resize in the menu of the header, then press where the edge should go in the same way.
+
+## Keyboard
+
+Ctrl+Enter on a header, or Cmd+Enter on a Mac, starts to resize. Then:
+
+| Key | What it does |
+| :-- | :-- |
+| Left, Right | half a rem at a time; with Shift, 4 rem |
+| Home | the narrowest |
+| End | fits the content |
+| Delete | back to the width you gave |
+| Enter, Tab | keeps the width |
+| Escape | leaves it as it was |
+
+## Limits
+
+When people have resized every column and together they are narrower than the grid, the space left stays empty at the end.
+
+## Reference
+
+- [`flex`](/reference/types/wjgridcolumn/#flex), [`width`](/reference/types/wjgridcolumn/#width), [`minWidth`](/reference/types/wjgridcolumn/#minwidth), [`maxWidth`](/reference/types/wjgridcolumn/#maxwidth) and [`resizable`](/reference/types/wjgridcolumn/#resizable) of a column
+- [`widths`](/reference/components/wjgrid/#widths) of the grid

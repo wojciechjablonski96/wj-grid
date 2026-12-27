@@ -1,0 +1,11 @@
+<p><button type="button" (click)="resetOrder()">Back to the first order</button></p>
+
+<wj-grid
+  reorderColumns
+  growWithRows
+  ariaLabel="People"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(order)]="order"
+/>

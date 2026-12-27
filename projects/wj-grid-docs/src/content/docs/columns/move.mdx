@@ -1,0 +1,43 @@
+---
+title: Move columns
+description: Let people put the columns in their own order.
+---
+
+import Example from '../../../components/Example.astro';
+
+With `reorderColumns` people put the columns in the order they like.
+
+<Example name="move-columns" title="People, with columns to move" height={26} />
+
+## Turn it on
+
+- `reorderColumns` on the grid.
+- Bind `[(order)]` to save the order, or to put it back, as the button above does. It holds the ids of the columns, and `[]` is the order you wrote. The grid writes it once for each move.
+
+A column that you add later goes next to the one before it in your array, even with a saved order.
+
+By touch and from the keyboard people move a column from the menu of its header. A header has one when its column is `sortable`, as above, `filterable`, `resizable` or `hideable`, or is in a group. The column that names the row always has one here, and Columns… in it lists all the columns, with buttons to move each.
+
+## Mouse and touch
+
+Drag a header with the mouse. On a touch screen use Move column in the menu of the header, then press the header where the column should go. A press elsewhere leaves it where it is.
+
+## Keyboard
+
+Open the menu of the header with Alt+Down and choose Move column. Then:
+
+| Key | What it does |
+| :-- | :-- |
+| Left, Right | one place at a time |
+| Home, End | the first place, the last |
+| Enter, Tab | leaves the column there |
+| Escape | puts it back |
+
+## Limits
+
+- A pinned column moves only among those of its side, and the others only among themselves.
+- No column goes into, or out of, a [group that is kept together](/columns/group/#moved-and-pinned-columns).
+
+## Reference
+
+- [`reorderColumns`](/reference/components/wjgrid/#reordercolumns) and [`order`](/reference/components/wjgrid/#order) of the grid

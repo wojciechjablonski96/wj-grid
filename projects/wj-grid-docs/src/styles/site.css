@@ -17,3 +17,8 @@
     padding-block: 2.5rem 1rem;
   }
 }
+
+/* The name of a file stays on one line: the row of tabs scrolls. */
+[role='tab'] {
+  white-space: nowrap;
+}

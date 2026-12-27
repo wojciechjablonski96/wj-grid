@@ -20,6 +20,17 @@ export default defineConfig({
           label: 'Start',
           items: ['start/introduction', 'start/first-grid', 'start/theme', 'start/language'],
         },
+        {
+          label: 'Columns',
+          items: [
+            'columns/define',
+            'columns/size',
+            'columns/pin',
+            'columns/move',
+            'columns/group',
+            'columns/choose',
+          ],
+        },
         { label: 'Rows', items: ['rows/sort', 'rows/filter'] },
         {
           label: 'Reference',

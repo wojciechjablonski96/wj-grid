@@ -47,13 +47,8 @@ export class People {
   returns rem to let some rows be taller (a value below the density's height, or not a finite
   number, keeps the density's height). Taller rows put their text on the first line. Keep the
   function's identity stable: a new function asks every row again.
-- Column groups: declare `columnGroups` as a flat list (`{ id, header, parent? }`) and set
-  `columnGroup` on each column to its innermost group. The grid draws one header row per level
-  above the column headers; a group split by a move or a pin side shows its label over each
-  part. Group headers are reached with Up from a column header.
-- Collapsible groups: set `showWhen: 'open'` or `'closed'` on columns of a group. The group
-  then has a toggle and `aria-expanded`, starts closed, and opens with Enter on its header or a
-  click on the toggle. It must show a column in both states, or it does not collapse.
+- Columns: how to define, size, pin, move, group and choose them is in the guides,
+  [`wj-grid-docs/src/content/docs/columns/`](../wj-grid-docs/src/content/docs/columns/define.mdx).
 - Two-way models, which the grid writes once per finished user action: `sort`, `widths`,
   `order`, `visibility`, `pinning`, `openColumnGroups`, `filters`, `groupBy`, `openRowGroups`. Bind them to keep the state, for example in storage.
 - Output: `apiReady` gives a `WjGridApi`.

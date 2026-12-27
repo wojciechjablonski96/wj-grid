@@ -1,0 +1,11 @@
+<p><button type="button" (click)="gridApi()?.openColumnChooser()">Columns…</button></p>
+
+<wj-grid
+  growWithRows
+  ariaLabel="People"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(visibility)]="visibility"
+  (apiReady)="gridApi.set($event)"
+/>

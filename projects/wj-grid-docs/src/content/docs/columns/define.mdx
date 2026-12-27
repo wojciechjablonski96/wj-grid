@@ -1,0 +1,53 @@
+---
+title: Define columns
+description: Say what each column shows, and how.
+---
+
+import Example from '../../../components/Example.astro';
+
+A column is a plain object. Its `id` and `header` are always there; the rest says which value it shows and how.
+
+<Example name="columns" title="People, with columns of every type" height={25} />
+
+## The value and its text
+
+- `field` names a property of the row. `value` is a function of the row, for what is no property.
+- `type` is `text`, `number`, `date` or `boolean`. It chooses how values are written, compared and filtered. Numbers go to the end of the cell, the others to the start; `align` says otherwise.
+- `format` writes the text of a value. Sorting still uses the value, but in a `text` column it uses the text.
+- `cell` is a template, for more than text.
+
+A date is a `Date`, a number of milliseconds, or an ISO text such as `2026-12-26`.
+
+## The column that names the row
+
+Set `rowHeader: true` on one column, such as a name. Its cells are then the headings of their rows, and the column cannot be hidden. Without it the first column of your array is the one that cannot be hidden.
+
+## Less on a narrow grid
+
+`hideBelow: 30` takes the column away while the grid is narrower than 30 rem. It is the width of the grid that counts, not that of the window, so the same rule works on a phone and in a side pane. Do it to what people can do without, or find elsewhere. A grid that shows cards has the column still.
+
+## Say more about a header
+
+`headerDescription` shows in a tooltip on the header, and is its description for screen readers. A touch screen has no tooltip: do not put there what people need.
+
+`shortHeader` is written in place of `header`, for a narrow column: "T" for "Tuesday". The menus, the list of columns and screen readers keep `header`, and the tooltip shows it.
+
+## Settings used again
+
+There are no defaults for all columns. Keep what they share in an object and spread it, with `satisfies` to have it checked:
+
+```ts
+const MONEY = {
+  type: 'number',
+  format: (value) => (typeof value === 'number' ? value.toFixed(2) : ''),
+} satisfies Partial<WjGridColumn<Order>>;
+
+const columns: readonly WjGridColumn<Order>[] = [
+  { ...MONEY, id: 'total', header: 'Total', field: 'total' },
+  { ...MONEY, id: 'tax', header: 'Tax', field: 'tax' },
+];
+```
+
+Keep the array in a constant or in a `computed()`. An array made again on each change detection makes the grid work out every column again.
+
+All the options are in the reference of [`WjGridColumn`](/reference/types/wjgridcolumn/).

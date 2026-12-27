@@ -1,0 +1,10 @@
+<p><button type="button" (click)="resetWidths()">Reset the widths</button></p>
+
+<wj-grid
+  growWithRows
+  ariaLabel="People"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(widths)]="widths"
+/>

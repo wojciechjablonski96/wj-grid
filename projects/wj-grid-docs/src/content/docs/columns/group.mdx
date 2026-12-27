@@ -1,0 +1,40 @@
+---
+title: Column groups
+description: Put a header over several columns, and let people close it.
+---
+
+import Example from '../../../components/Example.astro';
+
+A group is a header over the columns that belong together. When a group is long, people can close it and keep only what sums it up.
+
+<Example name="column-groups" title="Hours of the week, in a group that closes" height={23} />
+
+## Turn it on
+
+- `[columnGroups]` on the grid: a flat list of `{ id, header }`. For a group in a group, name the outer one in `parent`.
+- `columnGroup` on each column: the id of its innermost group.
+
+## A group that closes
+
+Say with `showWhen` when a column of the group shows: `'open'`, `'closed'` or `'always'`, which is what it does without it. The header of the group then has a button.
+
+- A group starts closed; `initiallyOpen: true` opens it.
+- Some column has to show in both states. A group that would vanish has no button, and shows all its columns.
+- `showWhen` looks only at the innermost group of the column.
+- Bind `[(openColumnGroups)]` to save which are open.
+
+## Moved and pinned columns
+
+A column that is moved away, or pinned to a side, keeps its group, which is then drawn over each part.
+
+With `keepTogether: true` no move puts another column in the group or takes one out. People still move its columns within it, and the whole group. Pinning can still split it.
+
+## Keyboard
+
+Up, from the header of a column, goes to the header of its group. Enter there opens and closes it.
+
+## Reference
+
+- [`WjGridColumnGroup`](/reference/types/wjgridcolumngroup/)
+- [`columnGroup`](/reference/types/wjgridcolumn/#columngroup) and [`showWhen`](/reference/types/wjgridcolumn/#showwhen) of a column
+- [`columnGroups`](/reference/components/wjgrid/#columngroups) and [`openColumnGroups`](/reference/components/wjgrid/#opencolumngroups) of the grid
