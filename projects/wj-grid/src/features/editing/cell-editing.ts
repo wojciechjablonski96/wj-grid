@@ -13,6 +13,7 @@ import {
 import { isEditableAt, isSameValue } from '../../core/logic/cell-fill';
 import { cellName, errorOf, refusalOf } from '../../core/logic/cell-validation';
 import { type CellPlace, edgesAt, isSamePlace } from '../../core/logic/cell-range';
+import { findFocused } from '../../core/logic/focus-target';
 import { firstEditorControl, isInWidget, widgetsOf } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
@@ -241,12 +242,13 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   onFocusOut(event: FocusEvent): void {
     const edited = this.edited();
     const field = event.target as Element;
-    if (edited === null || event.relatedTarget === this.port.host) {
+    const next = event.relatedTarget;
+    if (edited === null || next === this.port.host) {
       return;
     }
     // Decided after the render, which may have moved the row and focused the field again.
     queueMicrotask(() => {
-      const focused = field.ownerDocument.activeElement;
+      const focused = findFocused(field.ownerDocument, next);
       const cell = this.port.ownFocusTarget(focused);
       const isInCell = cell !== null && this.isCellOf(edited, cell);
       if (this.edited() !== edited || isInCell || !field.isConnected) {

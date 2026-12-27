@@ -2,6 +2,7 @@ import { DestroyRef, Signal, linkedSignal } from '@angular/core';
 import type { ActivateOptions, FocusCommands, Reveal } from '../../core/contracts/focus-commands';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { HeaderPlan } from '../../core/logic/column-groups';
+import { findFocused } from '../../core/logic/focus-target';
 import {
   ActiveCell,
   CellFocus,
@@ -646,11 +647,12 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
 
   onFocusOut(event: FocusEvent): void {
     const target = event.target as Element;
+    const next = event.relatedTarget;
     this.port.cellTooltip.hideIfOpen();
     // Decided after the render: a re-sort that moved the focused element has been refocused by
     // sync() by then, and a removed element is recovered by it.
     queueMicrotask(() => {
-      const current = this.port.host.ownerDocument.activeElement;
+      const current = findFocused(this.port.host.ownerDocument, next);
       // Resize mode keeps the width shown, move mode the order shown.
       this.port.gestures.current()?.onFocusLeft(current, target.isConnected);
       this.onFocusLeft(current, target.isConnected);

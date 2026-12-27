@@ -60,6 +60,8 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
 - The focus-out work runs in a microtask, after `afterRenderEffect` has run `sync`. In that
   microtask the running gesture gets `onFocusLeft` first, then `GridFocus` closes the open cell
   and clears "holds focus". A removed element changes neither: `sync` recovers it.
+  After a real press the browser runs it with the focus still on the body: then what counts is
+  where the focus goes (`relatedTarget`), or a press in move mode would end the mode (#649).
 - `sync` never takes focus back from outside the grid. It gives focus back only when the grid
   held it and a re-render took it away.
 - In navigation mode the widgets in cells are parked out of the Tab order
