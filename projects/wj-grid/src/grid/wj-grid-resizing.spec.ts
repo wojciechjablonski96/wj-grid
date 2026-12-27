@@ -320,6 +320,85 @@ describe('WjGrid resizing: drag the handle', () => {
   }
 });
 
+describe('WjGrid resizing: a column pinned to the end', () => {
+  /** The middle of a handle, in the window. */
+  function handleAt(name: string): number {
+    const { left, right } = handle(name).getBoundingClientRect();
+    return (left + right) / 2;
+  }
+
+  /** Drags the handle by `by` px and expects it under the pointer, with the outer edge in place. */
+  async function expectFollows(name: string, by: number): Promise<void> {
+    const cell = headerCell(name);
+    const outer = (): number =>
+      cell.getBoundingClientRect()[host.dir() === 'rtl' ? 'left' : 'right'];
+    const [x, edge] = [handleAt(name), outer()];
+    pointer(handle(name), 'pointerdown', x);
+    pointer(handle(name), 'pointermove', x + by);
+    await nextFrame();
+    await settle();
+    expect(Math.abs(handleAt(name) - (x + by))).toBeLessThan(6);
+    expect(Math.abs(outer() - edge)).toBeLessThan(1);
+    pointer(handle(name), 'pointerup', x + by);
+    await settle();
+  }
+
+  /** The columns with City, or City and Age, pinned to the end. */
+  function pinned(...ids: string[]): (h: ResizeHost) => void {
+    return (h) =>
+      ids.forEach((id) => withColumn(h, id, { pinned: 'end', width: 8, hideBelow: undefined }));
+  }
+
+  it('its handle follows the pointer, in a grid that scrolls sideways', async () => {
+    await setUp((h) => {
+      pinned('city')(h);
+      ['name', 'joined'].forEach((id) => withColumn(h, id, { width: 30 }));
+    });
+    const before = widthOf('City');
+    await expectFollows('City', -48);
+    expect(Math.abs(widthOf('City') - before - 48)).toBeLessThan(6);
+  });
+
+  it('its handle follows the pointer, with a flexible column before it', async () => {
+    await setUp(pinned('age', 'city'));
+    await expectFollows('Age', -48);
+    await expectFollows('City', 32);
+  });
+
+  it('it stays at the end of a grid its columns do not fill', async () => {
+    await setUp((h) => {
+      pinned('city')(h);
+      withColumn(h, 'joined', { width: 10 });
+    });
+    const inner = grid.getBoundingClientRect().left + grid.clientLeft + grid.clientWidth;
+    expect(Math.abs(headerCell('City').getBoundingClientRect().right - inner)).toBeLessThan(1);
+    const cell = bodyCell(3).getBoundingClientRect();
+    expect(Math.abs(cell.right - inner)).toBeLessThan(1);
+    await expectFollows('City', -48);
+  });
+
+  it('mirrors from right to left', async () => {
+    await setUp((h) => {
+      h.dir.set('rtl');
+      pinned('city')(h);
+    });
+    await expectFollows('City', 48);
+  });
+
+  it('a click places the inner edge', async () => {
+    await setUp(pinned('city'));
+    await clickHandle('City');
+    const { right, top } = headerCell('City').getBoundingClientRect();
+    const target = headerCell('Joined');
+    const init = { bubbles: true, isPrimary: true, clientX: right - 12 * 16, clientY: top + 4 };
+    target.dispatchEvent(new PointerEvent('pointerdown', { ...init, cancelable: true }));
+    target.dispatchEvent(new PointerEvent('pointerup', init));
+    target.dispatchEvent(new MouseEvent('click', { ...init, detail: 1 }));
+    await settle();
+    expect(host.widths()).toEqual({ city: 12 });
+  });
+});
+
 describe('WjGrid resizing: click the handle, then place the edge', () => {
   it('a click on the handle focuses the header and enters resize mode', async () => {
     await setUp();

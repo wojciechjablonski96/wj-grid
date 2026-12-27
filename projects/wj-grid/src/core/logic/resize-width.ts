@@ -23,18 +23,18 @@ export function clampWidth(rem: number, bounds: WjGridBounds): number {
 }
 
 /**
- * The width that puts a column's trailing edge under the pointer: the signed distance
- * from the cell's leading edge (`left` in LTR, `right` in RTL), in rem, rounded and clamped, so a
- * pointer before the leading edge gives the minimum.
+ * The width that puts the edge a column is resized by under the pointer: the signed distance from
+ * its other edge (`right` when the column grows to the left), in rem, rounded and clamped, so a
+ * pointer past that other edge gives the minimum.
  */
 export function pointerWidth(
   pointerX: number,
   cellRect: { left: number; right: number },
-  rtl: boolean,
+  growsLeft: boolean,
   rootPx: number,
   bounds: WjGridBounds,
 ): number {
-  const distance = rtl ? cellRect.right - pointerX : pointerX - cellRect.left;
+  const distance = growsLeft ? cellRect.right - pointerX : pointerX - cellRect.left;
   return clampWidth(distance / rootPx, bounds);
 }
 

@@ -34,6 +34,19 @@
     }
   }
 
+  // A column stuck to the end is resized by its inner edge: the outer one stays where it is (#718).
+  .header .cell.resizable[data-pin='end'] {
+    padding-inline-start: max(#{tokens.$cell-padding}, #{tokens.$resize-handle-width});
+  }
+
+  .cell[data-pin='end'] > .resize-handle {
+    inset-inline: 0 auto;
+
+    &::after {
+      inset-inline: 0 auto;
+    }
+  }
+
   .resize-handle:hover,
   .cell.resizing .resize-handle {
     color: tokens.$resize-handle-active-color;

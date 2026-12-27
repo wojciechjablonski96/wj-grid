@@ -92,7 +92,8 @@ resize mode with no idle moment between them, which only one owner can do.
 - The parts import down only: `HandleDrag` and `ResizeMode` import `ResizeWidths`, none imports
   `ColumnResizing` or another part (`no-restricted-imports` in `../../../eslint.config.js`).
 - No resize starts while another gesture runs (`busy`).
-- A drag measures from the cell's leading edge at the press, not from where it is now: that edge
+- A drag measures from the cell's edge that stays, as it was at the press: the leading one, or the
+  trailing one of a column stuck to the end, whose handle is on its inner edge (#718). That edge
   moves too with flexible columns before it, or in a grid scrolled to its end (#544). A press given up with Escape swallows the click that follows.
 - A resize changes one target; a group target changes only the resizable shown children of its
   fragment.

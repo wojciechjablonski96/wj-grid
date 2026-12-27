@@ -354,6 +354,9 @@
   }
 
   .cell.pin-edge[data-pin='end'] {
+    // The side is at the end of a grid its columns do not fill too, so its inner edge is the one a
+    // resize moves (#718).
+    margin-inline-start: auto;
     border-inline-start: 1px solid tokens.$pinned-border-color;
   }
 

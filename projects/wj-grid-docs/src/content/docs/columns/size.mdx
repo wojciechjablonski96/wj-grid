@@ -24,7 +24,7 @@ When the columns do not fit at their narrowest, the grid scrolls sideways.
 
 ## Widths people give
 
-- `resizable: true` puts a handle at the end of the header, and adds to its menu Resize, Fit to content, Reset width and Reset all widths.
+- `resizable: true` puts a handle at the end of the header, or at its start when the column is [pinned](/columns/pin/) to the end, and adds to its menu Resize, Fit to content, Reset width and Reset all widths.
 - Bind `[(widths)]` to save the widths, or to put them back, as the button above does. The grid writes it once, when a resize is over.
 
 People cannot go below `minWidth`, nor beyond `maxWidth`. Without them the limits are 5 rem, or `width` when it is less, and 100 rem.
@@ -48,7 +48,7 @@ Ctrl+Enter on a header, or Cmd+Enter on a Mac, starts to resize. Then:
 
 ## Limits
 
-When people have resized every column and together they are narrower than the grid, the space left stays empty at the end.
+When people have resized every column and together they are narrower than the grid, the space left stays empty at the end, or before the columns pinned to the end.
 
 ## Reference
 

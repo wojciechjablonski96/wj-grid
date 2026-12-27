@@ -176,7 +176,7 @@ export class HandleDrag<T> {
   }
 
   /**
-   * The children's widths for the pointer at `clientX`, from the cell's leading edge at the press.
+   * The children's widths for the pointer at `clientX`, from the cell's other edge at the press.
    * That edge moves during the drag when flexible columns come before it or the grid is scrolled
    * to its end: measured from where it is now, a move would count more than once (#544).
    */
