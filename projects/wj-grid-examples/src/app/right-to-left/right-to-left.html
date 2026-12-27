@@ -1,0 +1,9 @@
+<p>
+  <button type="button" (click)="turn()">
+    {{ direction() === 'rtl' ? 'Left to right' : 'Right to left' }}
+  </button>
+</p>
+
+<div [dir]="direction()">
+  <wj-grid growWithRows ariaLabel="Shifts" [columns]="columns" [rows]="shifts" [rowId]="shiftId" />
+</div>

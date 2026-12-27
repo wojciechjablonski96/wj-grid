@@ -1,0 +1,94 @@
+---
+title: Keyboard
+description: Every key of the grid, by what you are doing.
+---
+
+import Example from '../../../components/Example.astro';
+
+The grid works without a mouse. It takes one stop of the Tab key, however many cells it has. Inside it, the arrows move.
+
+<Example name="overview" title="A grid with a menu on its headers, groups and selection" height={28} />
+
+On a Mac, Cmd works where Ctrl is written here.
+
+## Move
+
+| Key | What it does |
+| :-- | :-- |
+| Tab, Shift+Tab | go into the grid, and out of it |
+| Arrows | one cell at a time, headers and filter row included |
+| Home, End | the first and the last cell of the row |
+| Ctrl+Home, Ctrl+End | the first and the last cell of the grid |
+| Page Up, Page Down | by the rows in view |
+
+[Cards](/rows/cards/) have one cell each: Up, Down and the Page keys go from card to card.
+
+## On a header
+
+| Key | What it does |
+| :-- | :-- |
+| Enter | sorts, on a `sortable` column; with Shift, adds the column to the sort. On a group of columns that closes, opens or closes it |
+| Alt+Down, Shift+F10 or the menu key | opens the menu |
+| Ctrl+Enter | starts to change the width, on a `resizable` column |
+| Space, on a column of checkboxes | selects every row that passes the filters, or none, with `rowSelection="multiple"` |
+
+[Width](/columns/size/#keyboard) and [place](/columns/move/#keyboard) have their own keys while you change them. Enter keeps the change and Escape gives it up.
+
+In the [filter row](/rows/filter/), Enter or F2 goes into a filter, Tab goes round the filters of all columns, and Escape comes back.
+
+## On a cell
+
+| Key | What it does | When |
+| :-- | :-- | :-- |
+| Enter, F2 | go into the cell, to its links and buttons; Tab goes round them, Escape comes back | the cell has some, and cannot be edited |
+| Enter, F2 or typing | edit the cell; if it has links or buttons, Enter goes to them | [it can be edited](/editing/edit/) |
+| Delete, Backspace | empty the cells | `cellSelection`, on cells that can be edited and emptied |
+| Ctrl+Z | take back a change | [`undo`](/editing/undo/) |
+| Ctrl+Y, Ctrl+Shift+Z | do it again | [`undo`](/editing/undo/) |
+| Shift+F10 or the menu key | open the menu of the cell | [`cellMenu`](/cells/menu/) |
+| Space | select the row | [`rowSelection`](/rows/select/) |
+| Shift+Space | select the rows up to this one | `rowSelection="multiple"` |
+| Shift with Up and Down | select the rows on the way | `rowSelection="multiple"` |
+| Shift with the keys that move | mark cells | [`cellSelection`](/cells/select/) |
+| Escape | mark none | `cellSelection` |
+| Escape, on a changed row | give up its changes | [`rowEditEnd`](/editing/save/) |
+| Ctrl+A | select every row that passes the filters; again, none | `rowSelection="multiple"` |
+| Ctrl+A | mark every cell of the page | `cellSelection`, without the line above |
+| Ctrl+C, Ctrl+V | copy and paste | [`cellSelection`](/cells/copy/) |
+| Ctrl+D | repeat the first marked row in those below | `cellSelection`, on cells that can be edited |
+
+With both `rowSelection` and `cellSelection`, Shift with Up and Down marks cells. On the checkboxes the keys are those of the rows.
+
+## While you edit
+
+| Key | What it does |
+| :-- | :-- |
+| Enter | keeps the value; in a text of several lines it is Ctrl+Enter |
+| Tab, Shift+Tab | keep it, and edit the next cell or the one before |
+| Escape | gives up |
+
+## While you move a row
+
+Enter on the cell of the [handle](/rows/move/#keyboard) starts.
+
+| Key | What it does |
+| :-- | :-- |
+| Up, Down | one place at a time |
+| Page Up, Page Down, Home, End | further |
+| Enter | leaves the row there |
+| Escape | gives up |
+
+## On a row that opens
+
+| Key | What it does |
+| :-- | :-- |
+| Enter | opens and closes a [group](/rows/group/#keyboard), a row of a [tree](/rows/tree/#keyboard) or [what is under a row](/rows/details/#keyboard) |
+| Right, Left | open and close a group or a row of a tree; on a closed one, Left goes to the one around it. [Right to left](/accessibility/right-to-left/), the two change places |
+
+In a tree and with details, this is in the column with the buttons. There F2 edits the cell.
+
+## In your own cells
+
+While the focus is inside a cell, every key but Tab, Escape and F2 belongs to what you put there. In what is [under a row](/rows/details/), only Escape is the grid's. The Tab key does not stop at your links and buttons until people go into their cell.
+
+The grid leaves alone a key that your code has already taken with `preventDefault()`.

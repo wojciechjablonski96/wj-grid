@@ -9,6 +9,10 @@ export const routes: Routes = [
   },
   { path: 'theme', loadComponent: () => import('./theme/theme').then((m) => m.Theme) },
   { path: 'language', loadComponent: () => import('./language/language').then((m) => m.Language) },
+  {
+    path: 'right-to-left',
+    loadComponent: () => import('./right-to-left/right-to-left').then((m) => m.RightToLeft),
+  },
   { path: 'columns', loadComponent: () => import('./columns/columns').then((m) => m.Columns) },
   {
     path: 'column-sizes',

@@ -1,0 +1,38 @@
+---
+title: Right to left
+description: A grid for Arabic, Hebrew and other languages written from right to left.
+---
+
+import Example from '../../../components/Example.astro';
+
+In a page written from right to left the first column is on the right, and Left goes to the next one.
+
+<Example name="right-to-left" title="Shifts with names in Hebrew, Arabic and Latin letters" height={22} />
+
+## Turn it on
+
+Set `dir` on the page, or on any element around the grid:
+
+```html
+<html lang="he" dir="rtl"></html>
+```
+
+The grid follows it, also when it changes. The CSS property `direction` alone is not enough.
+
+## The order inside a value
+
+Each value reads as it was written, whatever the page. Its first letter decides, in Hebrew, Arabic, Latin or any other script. "14:00 – 22:00" and "-5" have none, so they read from left to right. The column keeps its side.
+
+To decide yourself, start what `format` returns with U+200F for right to left, or with U+200E for left to right.
+
+What your own templates show keeps the order of the page. Put `dir="auto"` where a name can be in either script.
+
+## Limits
+
+- In a sentence of the grid, such as "Sort by Name", a name in the other script takes the order of the sentence.
+- `align` is a rule of the grid's cascade layer. A `text-align` of your own on a cell wins over it: `left` and `right` do not turn with the page, and `start` and `end` follow each value.
+- The grid speaks English and Italian. The words for your language are [yours to write](/start/language/).
+
+## Reference
+
+[`format`](/reference/types/wjgridcolumn/#format), [`align`](/reference/types/wjgridcolumn/#align)

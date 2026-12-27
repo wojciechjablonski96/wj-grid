@@ -20,6 +20,6 @@ description: What wj-grid does, what it needs, and what has been checked.
 
 - With the keyboard, in light and dark, at 200 % text and from 360 px wide, in Chromium.
 - With axe, for the rules of WCAG 2.2 A and AA that a program can check.
-- Not yet: Safari, Firefox, a real phone, and a pass with screen readers.
+- Not yet: Safari, Firefox, a real phone, and a pass with screen readers. [What is checked](/accessibility/checks/) says more.
 
 The version is 0.0.1, so the API can still change.

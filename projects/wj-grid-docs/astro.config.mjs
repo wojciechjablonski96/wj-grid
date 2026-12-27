@@ -90,6 +90,10 @@ export default defineConfig({
         },
         { label: 'Out of the grid', items: ['out/files', 'out/print', 'out/state'] },
         {
+          label: 'Accessibility',
+          items: ['accessibility/keyboard', 'accessibility/right-to-left', 'accessibility/checks'],
+        },
+        {
           label: 'Reference',
           items: [
             reference('Components and directives', 'components'),

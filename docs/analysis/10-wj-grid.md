@@ -263,8 +263,8 @@ Everything about the shape of the columns.
   (#296, done: the weekly coverage and the week by shifts; the roster stays in the app,
   ADR-0007); the app picks the package's text set and locale from the user's language, and loads
   the Material 3 theme file (light and dark follow the app).
-- Documentation and a complete demonstration; API review before extracting the library into its own
-  repository. The API review revisits #307 (`columnDefaults`).
+- Documentation with live examples (#297, built and not online until #298); API review before
+  extracting the library into its own repository. The API review revisits #307 (`columnDefaults`).
 
 ## Decisions to take
 
