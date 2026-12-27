@@ -295,6 +295,9 @@ All in `@layer wj-grid`, with `--wj-grid-*` tokens only:
   stays at `z-index: 2`.
 - The edge line is a `border-inline-end` (start group) or `border-inline-start` (end group) of
   1 px, inside the pinned width (`box-sizing: border-box`).
+- The end side is at the end of the grid also when the columns do not fill it: the space left is
+  before it (`margin-inline-start: auto` on its first column, #718). So its outer edge never
+  moves, and its columns are resized by their inner edge, where their handle is.
 - Forced colours: the stuck cells get `Canvas`, the edge line `CanvasText`; the hover outline
   of rows is unchanged.
 - The focus ring is drawn inside the cell (`outline-offset: -0.125rem`), so it is not clipped by

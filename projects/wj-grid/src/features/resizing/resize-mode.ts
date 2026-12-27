@@ -101,7 +101,10 @@ export class ResizeMode<T> {
       original: mode.original,
       draft: subjectWidth(mode, draft.widths),
     };
-    const result = applyResizeKey(state, event, { rtl: this.port.isRtl(), bounds: mode.bounds });
+    const result = applyResizeKey(state, event, {
+      growsLeft: this.widths.growsLeft(mode),
+      bounds: mode.bounds,
+    });
     if (result.preventDefault) {
       event.preventDefault();
     }
@@ -140,8 +143,8 @@ export class ResizeMode<T> {
   }
 
   /**
-   * A primary press on a header cell, leaf or group, in resize mode: the draft puts the trailing
-   * edge of what is resized under the pointer. Returns whether it did.
+   * A primary press on a header cell, leaf or group, in resize mode: the draft puts the edge
+   * that moves under the pointer. Returns whether it did.
    */
   placeEdge(event: PointerEvent): boolean {
     const mode = this.mode();

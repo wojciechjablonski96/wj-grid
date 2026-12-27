@@ -447,6 +447,13 @@ describe('where a drag goes (#276, D4)', () => {
     await moveTo(middle(cell(3, 1)));
     await release();
     expect(lastRange()).toBe('1 | name age');
+    // The space before them belongs to the last column that scrolls: one cell is no range.
+    mouseDown(cell(3, 0));
+    await moveTo(middle(cell(3, 1)));
+    const { left, top } = cell(3, 1).getBoundingClientRect();
+    await moveTo({ clientX: left - 20, clientY: top + 8 });
+    await release();
+    expect(lastRange()).toBeNull();
   });
 
   it('keeps the focus ring clear of the line around the range', async () => {
