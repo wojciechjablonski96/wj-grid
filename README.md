@@ -3,8 +3,8 @@
 <img src="assets/banner.svg" alt="wj-grid: a data grid for Angular. Angular signals, keyboard first, 100,000 rows." width="100%">
 
 [![CI](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml)
-[![Quality gate](https://sonarqube.wojciechjablonski.com/api/project_badges/measure?project=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a&metric=alert_status&token=sqb_45da25f5dd6ba6e544aea5d734f561366a29b8d8)](https://sonarqube.wojciechjablonski.com/dashboard?id=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a)
-[![Coverage](https://sonarqube.wojciechjablonski.com/api/project_badges/measure?project=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a&metric=coverage&token=sqb_45da25f5dd6ba6e544aea5d734f561366a29b8d8)](https://sonarqube.wojciechjablonski.com/dashboard?id=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a)
+[![Quality gate](https://sonarqube.wojciechjablonski.com/api/project_badges/measure?project=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a&metric=alert_status&token=sqb_8f6235d36ae7b0250378b92a43184f228991975c)](https://sonarqube.wojciechjablonski.com/summary/new_code?id=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a)
+[![Coverage](https://sonarqube.wojciechjablonski.com/api/project_badges/measure?project=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a&metric=coverage&token=sqb_8f6235d36ae7b0250378b92a43184f228991975c)](https://sonarqube.wojciechjablonski.com/summary/new_code?id=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a)
 
 ![Angular 22.2 or later](https://img.shields.io/badge/Angular-%E2%89%A5%2022.2-0F0F11?logo=angular&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
