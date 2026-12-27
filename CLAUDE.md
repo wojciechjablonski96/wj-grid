@@ -9,7 +9,8 @@ site, live examples and benchmark. Setup and commands: `docs/development.md`.
   before changing the library. Most directories have a `README.md` with their interface and
   invariants: read it first, and update it in the same change.
 - Roadmap and open decisions: `docs/analysis/10-wj-grid.md`. One design per issue:
-  `docs/designs/wj-grid-<issue>-<slug>.md`, with decisions cited as `(#283, D2)`.
+  `docs/designs/wj-grid-<issue>-<slug>.md`, with decisions cited as `(#283, D2)`;
+  `docs/designs/README.md` says which design amends which, and what the old names are now.
 - Angular and file conventions: `.claude/skills/angular-developer` and
   `.claude/skills/client-conventions`.
 
@@ -25,7 +26,7 @@ site, live examples and benchmark. Setup and commands: `docs/development.md`.
 
 - One GitHub issue per branch: `<issue-number>-<short-slug>` off `main`, and a PR towards `main`.
 - Commit messages start with the issue number: `#289 rows are moved by drag`.
-- Merging needs `ci-ok` green, and SonarQube once it is set up.
+- Merging needs `ci-ok` and SonarQube green (it does not run on Dependabot pull requests).
 - Before committing: `npm run lint`, `npm run format:check`, `npm test`.
 
 ## Plugins

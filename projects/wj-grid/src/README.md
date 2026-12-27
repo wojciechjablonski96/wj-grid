@@ -4,9 +4,8 @@
 
 The source of `@wojciechjablonski/grid`. `WjGrid` (`grid/wj-grid.ts`) is the only component
 consumers use: an OnPush, signal-based, virtualized WAI-ARIA data grid. It builds its owners in
-dependency order and hands each feature class (tooltip, focus, sorting, group collapsing,
-resizing, move mode, mouse drag, pinning, header menu, column chooser) its own port, a narrow interface in `core/contracts/`;
-each feature owns one interaction. Pure helpers hold the logic that can be tested without a DOM
+dependency order and hands each feature class its own port, a narrow interface in `core/contracts/`;
+each feature owns one interaction and has a folder in `features/`. Pure helpers hold the logic that can be tested without a DOM
 (order, resize keys, navigation, sorting, virtual range, placement). `public-api.ts` is the package
 entry point; everything it does not export is internal.
 
@@ -31,7 +30,8 @@ The other coding rules, and the size and complexity limits lint checks, are in
 
 ## Subdirectories & System Boundaries
 
-- [core](./core/README.md): `model/`, `i18n/`, `logic/`, `services/`, `styles/`, `contracts/`.
+- [core](./core/README.md): `model/`, `i18n/`, `logic/`, `services/`, `styles/`, `contracts/`, and
+  what more than one part or the app alone uses: `column-list/`, `draft/`, `export/`, `remote/`.
 - [features](./features/README.md):
   - [focus](./features/focus/README.md): the active cell and DOM focus;
   - [tooltip](./features/tooltip/README.md): the truncated-text popover;
@@ -40,13 +40,23 @@ The other coding rules, and the size and complexity limits lint checks, are in
   - [resizing](./features/resizing/README.md): handle drag, fit, resize mode, width resets;
   - [reordering](./features/reordering/README.md): move mode and mouse drag;
   - [pinning](./features/pinning/README.md): the pin items of the header menu;
-  - [menu](./features/menu/README.md): the menu state and its popover;
+  - [menu](./features/menu/README.md): the menus of headers and of cells, and their popover;
   - [filtering](./features/filtering/README.md): the filter items of the menu, the filter dialog,
-    the filter row and the filters in words (#273).
+    the filter row, the filters in words (#273) and the search (#274);
   - [cell-selection](./features/cell-selection/README.md): the cells the user marks (#276);
+  - [editing](./features/editing/README.md): one cell in a control (#279), and rows edited one by one (#281);
+  - [validation](./features/validation/README.md): the errors the app tells (#280);
+  - [history](./features/history/README.md): undo and redo (#281);
   - [selection](./features/selection/README.md): the rows the user selects (#275);
+  - [row-grouping](./features/row-grouping/README.md): rows in groups (#285);
+  - [tree](./features/tree/README.md): rows that open to the rows under them (#286);
+  - [row-detail](./features/row-detail/README.md): what the app shows under a row (#287);
+  - [full-width-row](./features/full-width-row/README.md): rows that are one cell (#288);
+  - [row-moving](./features/row-moving/README.md): rows the user moves, within a grid and to another (#289);
   - [column-chooser](./features/column-chooser/README.md): Hide column, Columns… and the
     chooser dialog;
+  - [pagination](./features/pagination/README.md), [side-panel](./features/side-panel/README.md) and
+    [status-bar](./features/status-bar/README.md): components the app places next to the grid;
   - [cards](./features/cards/README.md): the template of the card layout (#328).
 - [grid](./grid/README.md): `WjGrid`, `ColumnModel`, `RowModel`, `RowLayout`, `GridView`,
   `LayoutSwitch`, `KeyRouter`, `GestureList`, `ClickGate`, `LateBound`, and the DOM specs with
@@ -56,80 +66,36 @@ The other coding rules, and the size and complexity limits lint checks, are in
 
 ### Public API
 
-What `public-api.ts` exports:
+`etc/wj-grid.api.md` lists every export with its members and types. It is generated
+(`npm run api:grid`) and committed, so a change of the API shows in its diff. What each member does
+is in its TSDoc, which the reference of the documentation is built from. They are not listed again
+here. What is exported, by area:
 
-- `WjGrid<T>` (`grid/wj-grid.ts`): selector `wj-grid`.
-  - Inputs: `columns` and `rows` (required; `rows` is an array or a `Signal`), `columnGroups`
-    (`WjGridColumnGroup[]`, default `[]`), `rowId`, `density`
-    (`WjGridDensity`, default `'comfortable'`), `pinnedTopRows` and `pinnedBottomRows` (arrays
-    or `Signal`s, default `[]`, #270), `striped`, `loading`, `error`, `reorderColumns`,
-    `pinColumns`, `filterRow` (off by default, #273), `rowSelection` (`WjGridRowSelection`) and
-    `selectOnClick` (#275),
-    `rowFilter` (the app's own filter, #274), `cardBelow` (rem, #328), `rowClass` and `cellClass` (`WjGridClass`), `ariaLabel`, `ariaLabelledby`,
-    `initialState` (`WjGridState`, read once before the first render, #266).
-  - Models: `sort` (`WjGridSortKey[]`, default `[]`), `filters` (`WjGridFilters`, by column id,
-    `{}`, #272), `quickFilter` (text, `''`, #274), `selectedKeys` (row keys, `[]`, #275, not in the state), `widths` (rem by column id, `{}`), `order`
-    (column ids, `[]`), `visibility` (by column id, `{}`), `pinning` (`WjGridPin` by column id,
-    `{}`, read only with `pinColumns`).
-  - Outputs: `apiReady` (`WjGridApi<T>`), `stateChange` (`WjGridState`, once per user action
-    that changed a model; never for `initialState`, `setState` or bindings).
-  - Signals, read only: `layout` (`WjGridLayout`): a table, or cards below `cardBelow` (#328);
-    `filteredRowCount`: the rows that pass every filter (#274).
-  - Content template: `WjGridCard`, one card.
-  - Content slots (`ng-content`, by attribute): `[wjGridError]`, `[wjGridLoading]`,
-    `[wjGridEmpty]`: `error` shows the first even with rows; without rows, `loading` shows the
-    second, else the third.
-- `WjGridCard<T>` (`features/cards/wj-grid-card.ts`, #328): directive `ng-template[wjGridCard]`;
-  its context is `WjGridCardContext<T>` and the layouts are `WjGridLayout`
-  (`core/model/wj-grid-card.ts`).
-- `WjGridDensity` (`grid/wj-grid.ts`): the `density` values. `WjGridClass`
-  (`core/model/wj-grid-class.ts`): the `rowClass` / `cellClass` return type and `headerCellClass`.
-- `WjGridApi<T>` (`core/model/wj-grid-api.ts`): `openColumnChooser()`, `openColumnFilter(columnId)`, `selectAll()` (#275), `undo()`, `redo()`, `canUndo`, `canRedo`, `clearHistory()` (#281), `getState()`,
-  `setState(state)` (#266).
-- `WjGridState` (`core/model/wj-grid-state.ts`): the eight models as one plain object, each
-  field optional (`sort`, `filters`, `quickFilter`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`).
-- `WjGridColumn<T>`, `WjGridColumnType`, `WjGridAlign`, `WjGridPin`, `WjGridCellContext`
-  (`core/model/wj-grid-column.ts`):
-  the column definition (`id`, `header`, `shortHeader` (#296), `field` / `value`, `type`, `format`, `cell`, `align`,
-  `width` / `flex` / `minWidth` / `maxWidth`, `resizable`, `pinned`, `rowSelector` (#275), `editable` (#276), `parse` (#277), `editor` (#279), `validate` and `cellError` (#280), `rowHeader`, `hideBelow`,
-  `visible`, `hideable`, `sortable`, `compare`, `filterable`, `quickFilter`, `valueKey`, `columnGroup`, `showWhen`, `headerCellClass`,
-  `headerDescription`).
-- `WjGridColumnGroup` (`core/model/wj-grid-column-group.ts`): a column group (`id`, `header`,
-  `headerCellClass?`, `headerDescription?`, `label?`, `parent?`, `initiallyOpen?`,
-  `keepTogether?`); a column joins its innermost group through `columnGroup` (#264). A kept
-  group (`keepTogether`, #447) stays in one run when columns move.
-- `WjGridColumnGroupLabelContext` (`core/model/wj-grid-column-group-label-context.ts`): what a
-  group's `label` template receives (`$implicit` header, `group`, `open`, #451).
+| Area                 | Exports                                                                                                                                                                 | Files                                                       |
+| :------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
+| The grid             | `WjGrid`, `WjGridApi`, `WjGridState`, `WjGridDensity`, `WjGridClass`                                                                                                    | `grid/wj-grid.ts`, `core/model/`                            |
+| Templates            | `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow`, `WjGridRowGroupLabel` and their contexts                                                                         | their folders in `features/`                                |
+| Next to the grid     | `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                                                       | their folders in `features/`                                |
+| Columns              | `WjGridColumn`, `WjGridColumnGroup` and what their members take                                                                                                         | `core/model/wj-grid-column*.ts`                             |
+| Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column                                                                                                            | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`           |
+| Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridOption`, `WjGridRowEditEnd`                                                                              | `core/model/`                                               |
+| Rows                 | `WjGridRowSelection`, `WjGridSelectAllRows`, `WjGridTreeSelection`, `WjGridAggregate`, `WjGridLazyChildren`, `WjGridRowsMove`, `WjGridRowExchange`, `WjGridRowsReceive` | `core/model/`                                               |
+| Menus                | `WjGridCellMenu`, `WjGridHeaderMenu`, `WjGridMenuItem`                                                                                                                  | `core/model/wj-grid-menu.ts`                                |
+| Texts                | `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTexts`, `WjGridTextSet`                                                                                                | `core/i18n/`                                                |
+| Out of the grid      | `WjGridTable`, `wjGridCsv`, `wjGridXlsx`, `wjGridPrint`, `wjGridDownload`                                                                                               | `core/model/wj-grid-table.ts`, `core/export/`               |
+| Functions of the app | `wjGridRemoteRows` (rows of a server), `wjGridDraft` (changes not saved yet), `withRowChanges`, `wjGridMoveRows` (the new array)                                        | `core/remote/`, `core/draft/`, `core/logic/`, `core/model/` |
+
+What the types do not say:
+
+- `stateChange` is emitted once per user action that changed a model of `WjGridState`; never for
+  `initialState`, `setState` or bindings (#266). `initialState` is read once, before the first render.
+- Not in `WjGridState`: `selectedKeys`, `openRows` and `openRowDetails`, which are about rows.
+- The content slots (`ng-content`, by attribute) are `[wjGridError]`, `[wjGridLoading]` and
+  `[wjGridEmpty]`: `error` shows the first even with rows; without rows, `loading` shows the second,
+  else the third.
+- A component next to the grid takes it in `for`, a template reference to a `wj-grid`.
 - Column presets (spread, grid-wide `map`) are an app pattern documented in the TSDoc of
   `WjGridColumn`, not package API.
-- `WjGridIntl` (`core/i18n/wj-grid-intl.ts`): root service with computed `texts` and `locale`, and
-  `use(set, overrides?)`.
-- `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTextSet`, `WjGridTexts`, `WjGridSortedKey`
-  (`core/i18n/wj-grid-texts.ts`).
-- `WjGridSortKey`, `WjGridSortDirection` (`core/model/wj-grid-sort.ts`).
-- `WjGridFilters`, `WjGridColumnFilter`, `WjGridConditionFilter`, `WjGridValueFilter`,
-  `WjGridFilterCondition`, `WjGridTextOperator`, `WjGridOrderOperator`
-  (`core/model/wj-grid-filter.ts`, #272).
-- `WjGridPaginator` (`features/pagination/wj-grid-paginator.ts`, #269): selector
-  `wj-grid-paginator`, a sibling of the grid. Inputs `for` (required, a template reference to a
-  `wj-grid`), `mode`, `pageSizeOptions`; models `pageIndex`, `pageSize`. See
-  [pagination](./features/pagination/README.md).
-- `WjGridSortControl` (`features/sorting/wj-grid-sort-control.ts`, #606): selector
-  `wj-grid-sort-control`, a sibling of the grid that sorts its cards. Input `for` (required, a
-  template reference to a `wj-grid`). Interface and invariants in
-  [sorting](./features/sorting/README.md).
-- `WjGridSidePanel` (`features/side-panel/wj-grid-side-panel.ts`, #292): selector `wj-grid-side-panel`, a
-  sibling of the grid. Inputs `for` (required) and `label`. See
-  [side-panel](./features/side-panel/README.md).
-- `WjGridStatusBar` (`features/status-bar/wj-grid-status-bar.ts`, #292): selector `wj-grid-status-bar`, a
-  sibling of the grid. Inputs `for` (required) and `label`. See
-  [status-bar](./features/status-bar/README.md).
-- `WjGridCellRange<T>` (`core/model/wj-grid-cell-range.ts`, #276): `{ rows, columnIds }`, what `cellRangeChange`
-  emits.
-- `WjGridCellsChange<T>`, `WjGridCellChange<T>` (`core/model/wj-grid-cells-change.ts`, #276): what `cellsChange`
-  asks the app to write.
-- `WjGridRowSelection` (`core/model/wj-grid-row-selection.ts`, #275): `'single' | 'multiple'`.
-- `WjGridPaginatorMode` (`core/model/wj-grid-paginator-mode.ts`): `'pages' | 'load-more'`.
 
 ### Internal classes and helpers
 
@@ -144,12 +110,12 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   resize mode, width resets; a `GestureOwner`. It delegates the press to `HandleDrag` (with `Press`,
   `features/resizing/press.ts`), resize mode to `ResizeMode` and the width math to `ResizeWidths`.
 - `MoveMode` (`features/reordering/move-mode.ts`): keyboard and click move mode of a column or a
-  group (#447); `placeOf`, `unitText`, `confirmMove`; a `GestureOwner`.
+  group (#447); `unitText`, `confirmMove`; a `GestureOwner`.
 - `ColumnDrag` (`features/reordering/column-drag.ts`): mouse drag of a header or a group cell
   (#447), inside its pin side;
   `columnDrag` and `dropLine` signals; a `GestureOwner`. Its press is `ColumnPress`
   (`features/reordering/column-press.ts`).
-- `GestureList` (`grid/gestures.ts`): the three gesture owners; `register`, `current`, `busy`,
+- `GestureList` (`grid/gestures.ts`): the gesture owners; `register`, `current`, `busy`,
   `tooltipSuppressed`, `endGesture`. `ClickGate` (`grid/click-gate.ts`): `press`,
   `swallowNext`, `clear`, `consume`.
 - `KeyRouter` (`grid/key-router.ts`): `route`, the keyboard contract below.
@@ -198,6 +164,13 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   user action; `isSelected`, `onKey`, `notePress`, `onMouseDown`, `onClick`.
 - `QuickFiltering` (`features/filtering/quick-filtering.ts`, #274): the only writer of `quickFilter`
   for a user action, from `WjGridQuickFilter`, the public search field next to the grid.
+- `RowGrouping` (`features/row-grouping/`, #285): the only writer of `groupBy` and `openRowGroups` for a
+  user action: Enter and the arrows on a group row, its click, and items of the header menu.
+- `TreeToggle` (`features/tree/`, #286): the only writer of `openRows`. `ChildLoads` loads the rows under
+  a row the user opens, and is the only writer of what came of each load.
+- `RowDetailToggle` (`features/row-detail/`, #287): the only writer of `openRowDetails`.
+- `RowMoving`, `RowDrag`, `RowExchange` (`features/row-moving/`, #289): move mode for rows, the drag of a
+  handle, and rows given to another grid. They write no model: they ask the app.
 - `GridSorting` (`features/sorting/grid-sorting.ts`): the only writer of `sort`;
   `sortFromHeader`, `sortFromMenu`, `sortSentence`, `onKey` (Enter on a sortable header), and the
   sort items of the header menu.
@@ -206,8 +179,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `GridView` (`grid/grid-view.ts`): what the template renders besides the models (`rendered`,
   `headers`, `anyMenu`, `headerHeight`, `bodyPadding`) and `pageTarget`, the `ViewMetrics` of
   `GridFocus`.
-- `LateBound` (`grid/late-bound.ts`): a holder bound once in the constructor, for the two values
-  built after their readers (`MenuStatus`, `ViewMetrics`); reading it before `bind` throws in dev
+- `LateBound` (`grid/late-bound.ts`): a holder bound once in the constructor, for the three values
+  built after their readers (`MenuStatus`, `ViewMetrics`, `HeaderTexts`); reading it before `bind` throws in dev
   mode.
 - `warnInDevMode` (`grid/dev-warnings.ts`): the dev-mode warnings about corrected inputs.
 - `GridAnnouncer` (`core/services/grid-announcer.ts`): `announcement`, `announce`, `announceLater`,
@@ -306,11 +279,20 @@ their port, or change it by calling one of the owner's commands. No port holds a
 | State                                                                                    | Owner                | Written through                                                                                     |
 | :--------------------------------------------------------------------------------------- | :------------------- | :-------------------------------------------------------------------------------------------------- |
 | `order`, `visibility`, `pinning`, `widths` models; the width draft; the move preview     | `ColumnModel`        | `move`, `setVisible`, `pin`, `resize`, `resetWidth`, `resetAllWidths`, `resetColumns`, the drafts   |
+| `openColumnGroups` model                                                                 | `ColumnModel`        | `setGroupOpen`, from `GroupCollapsing`                                                              |
 | `sort` model                                                                             | `GridSorting`        | `sortFromHeader`, `sortFromMenu`, the sort menu items                                               |
 | `filters` model                                                                          | `GridFiltering`      | `applyFilter`, `clearAll`, from the filter menu items and dialog                                    |
 | `selectedKeys` model                                                                     | `RowSelection`       | `onKey`, `onClick`                                                                                  |
 | `quickFilter` model                                                                      | `QuickFiltering`     | `apply`, from `wj-grid-quick-filter`                                                                |
-| all eight models, only to restore a state; the pending `stateChange`                     | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit                |
+| `groupBy`, `openRowGroups` models                                                        | `RowGrouping`        | its keys, its click and its menu items                                                              |
+| `openRows` model                                                                         | `TreeToggle`         | its keys, its button and the API of the grid                                                        |
+| the loads of the rows under a row                                                        | `ChildLoads`         | `follow`, `stop`                                                                                    |
+| `openRowDetails` model                                                                   | `RowDetailToggle`    | its key and its button                                                                              |
+| the marked range                                                                         | `CellSelection`      | its keys and presses; `RangeDrag` through `CellRangeCommands`                                       |
+| the edited cell                                                                          | `CellEditing`        | its keys and clicks; `dropStale`                                                                    |
+| the steps of undo and redo                                                               | `CellHistory`        | the changes of cells the grid asks for; `undo`, `redo`, `clearHistory`                              |
+| row move mode, and where the rows would land                                             | `RowMoving`          | its handlers; `RowDrag` while the pointer drags                                                     |
+| the ten models of `WjGridState`, only to restore a state; the pending `stateChange`      | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit                |
 | the rows as shown, their keys, the sort state                                            | `RowModel`           | nothing: all `computed`, from `rows`, `sort`, `filters`, `quickFilter` and `rowFilter`              |
 | the offset and height of each row, the rendered range, the measured heights              | `RowLayout`          | `measured`; the rest `computed`, from the rows, `rowMinHeight`, `wrap`, the density and the scroll  |
 | the row observer, the scroll position pending after a measure                            | `RowMeasure`         | `register`, `unregister`, its observer callback                                                     |
@@ -320,7 +302,9 @@ their port, or change it by calling one of the owner's commands. No port holds a
 | resize press (`HandleDrag`), resize mode (`ResizeMode`), both behind `ColumnResizing`    | `ColumnResizing`     | its handlers                                                                                        |
 | move mode                                                                                | `MoveMode`           | its handlers                                                                                        |
 | column press, column drag, drop line                                                     | `ColumnDrag`         | its handlers                                                                                        |
-| the open menu (`menuTarget`)                                                             | `HeaderMenuState`    | `openMenu`, `closeMenu` (`MenuStatus.close` for the others)                                         |
+| the open header menu (`menuTarget`)                                                      | `HeaderMenuState`    | `openMenu`, `closeMenu` (`MenuStatus.close` for the others)                                         |
+| the open menu of a cell                                                                  | `CellMenuState`      | `openAt`, `closeMenu`, its key                                                                      |
+| the filter dialog                                                                        | `FilterDialogState`  | its handlers                                                                                        |
 | the chooser dialog and its list                                                          | `ColumnChooserState` | `openChooser`, its handlers                                                                         |
 | the tooltip                                                                              | `CellTooltip`        | `showTooltip`, `hideTooltip`, `hideIfOpen`                                                          |
 | the live region text                                                                     | `GridAnnouncer`      | `announce`, `announceLater`, `cancel`                                                               |
@@ -335,27 +319,28 @@ every field it reads, and each owner is built after everything its port names:
 1. Inputs, models and outputs; the host measures (`hostWidth`, `scrollTop`, `viewportHeight`,
    `rootFontSize`); `state`.
 2. `ColumnModel`, then `RowModel`, then `RowLayout`.
-3. `GridAnnouncer`, `ClickGate`, an empty `GestureList`, the two `LateBound` holders
-   (`MenuStatus`, `ViewMetrics`), the `dom` accessors and the `menuClose` adapter.
-4. `CellTooltip`, `GridFocus`, `GridSorting`, `GridFiltering`, `FilterDialogState`, `ColumnResizing`, `MoveMode`, `ColumnDrag`,
-   `ColumnPinning`, `ColumnChooserState`.
-5. `HeaderMenuState`, with its contributors in menu order: `GridSorting`, `GridFiltering`, `ColumnResizing`,
-   `ColumnPinning`, `MoveMode`, `ColumnChooserState`, `AppHeaderItems`.
+3. `GridAnnouncer`, `ClickGate`, an empty `GestureList`, the three `LateBound` holders
+   (`MenuStatus`, `ViewMetrics`, `HeaderTexts`), the `dom` accessors and the `menuClose` adapter.
+4. The features, from `CellTooltip` and `GridFocus` to `ColumnChooserState`.
+5. `HeaderMenuState`, with its contributors in menu order: `GridSorting`, `GridFiltering`,
+   `RowGrouping`, `ColumnResizing`, `ColumnPinning`, `MoveMode`, `ColumnChooserState`, `AppHeaderItems`.
 6. `GridView`, the drags and `CellClipboard`, then `CellCommands`, `CellMenuState`, `menus` (both menus as one `MenuStatus`)
    and `MenuPress`, then `KeyRouter`, then `RowMeasure`, whose effects (one starts and stops the row
    observer, one observes the rows again in a new epoch) are registered before the constructor's,
    then `LayoutSwitch`.
-7. The constructor binds the late-bound points (`menuStatus.bind(menus)`,
-   `viewMetrics.bind(view)`) and registers the gesture owners (`ColumnResizing`, `ColumnDrag`,
-   `MoveMode`). It then registers, in this order:
+7. The constructor registers the ports of the components next to the grid (`registerGridPorts`),
+   binds the late-bound points (`menuStatus.bind(menus)`, `viewMetrics.bind(view)`,
+   `headerTexts.bind(view)`) and registers the gesture owners (`ColumnResizing`, `ColumnDrag`,
+   `MoveMode`, `RowMoving`, `RowDrag`, `RangeDrag`, `CellFill`). It then registers, in this order among the others:
    - `afterNextRender`: `apiReady`, the first measure, the `ResizeObserver`, the widget observer;
    - the destroy hook: it hides the tooltip, cancels announcements and ends any gesture;
    - the column-removed effect, then the menu-close effect, then the layout-switch effect;
    - the `afterRenderEffect` that runs `GridFocus.sync`;
    - the dev-mode warnings.
 
-Three dependencies point forward, to something built later: the tooltip, resizing and chooser
-read `MenuStatus` (the header menu), `GridFocus` reads `pageTarget` (the view), and every class
+Four dependencies point forward, to something built later: the tooltip, resizing and chooser
+read `MenuStatus` (the header menu), `GridFocus` reads `pageTarget` (the view), the texts of
+the headers come from the view too, and every class
 that ends a gesture calls `GestureList`, whose owners are registered last. These are the
 late-bound points (see the glossary).
 
@@ -442,6 +427,12 @@ The grid is in one mode at a time. What a key does in each mode:
   - with `rowSelection` (#275), on a data row: Space selects it or unselects it, Shift+Space a range,
     Shift+Up and Shift+Down move the active cell and the range with it; Ctrl+A (Cmd+A), on any
     cell, selects every view row, as Space on the header of a `rowSelector` column does;
+  - on a data cell of a table: Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z (Cmd) undo and redo with `undo`, and
+    Delete or Backspace empties the marked cells that are `editable` (#281);
+  - Enter on a cell of a group row (#285), or on the cell with the button of a tree row (#286) or of a
+    detail (#287), opens or closes it; on the label of a group or tree row the arrow towards the end
+    opens it or goes in, the one towards the start closes it or goes up;
+  - Enter on a cell with a row handle enters row move mode (#289);
   - Space and Shift+arrows are else reserved and do nothing;
   - Tab leaves the grid, and Alt+key is left to the content.
   - The filter row (#273) is between the header and the rows for the arrows; Home and End go to its
@@ -459,6 +450,8 @@ The grid is in one mode at a time. What a key does in each mode:
   - Enter or Tab confirm, Escape cancels.
 - **Move mode**: arrows step one shown column, Home and End go to the edge of the pin side,
   Enter or Tab confirm, Escape cancels.
+- **Row move mode** (#289): Up and Down step one place, Page Up and Page Down a page, Home and End
+  go to the first and last place, Enter places the rows, Escape gives up, and so does Tab.
 - **On a group cell** (#264): Up goes to the parent group, Down to the child group over the
   origin column or to its leaf header, Left and Right to the previous or next group cell of the
   row, Home and End to the row's first and last; Up on a leaf header goes to its innermost
@@ -475,9 +468,9 @@ The grid is in one mode at a time. What a key does in each mode:
 `WjGrid.onKeydown` (host `keydown`) hands each key to `KeyRouter.route` (`grid/key-router.ts`),
 which takes it in the levels below, top to bottom; the first level that applies ends it. The
 guards, the widget target and the order are the router's; each row below is the `onKey` of the
-handler named in brackets: a running gesture (`gestures.current()`) and interaction mode take
-every key, then `HeaderMenuState`, `CellMenuState`, `CellEditing`, `ColumnResizing`, `GridSorting` and `GridFocus` are asked
-in turn until one returns `'stop'`. The router never calls `preventDefault()`. Before it, out of band: `CellTooltip`'s capture listener on the
+handler named in brackets: a running gesture (`gestures.current()`), an edited cell and interaction
+mode take every key, then the handlers of the list in `KeyRouter`'s constructor are asked in turn, from
+`HeaderMenuState` to `GridFocus`, until one returns `'stop'`. The rows below are in that order. The router never calls `preventDefault()`. Before it, out of band: `CellTooltip`'s capture listener on the
 document takes Escape while a tooltip is open, and `WjGridMenu` and `WjGridColumnChooser`
 handle the keys inside their own popovers. The specs marked
 "characterization" pin each row's `preventDefault()`.
@@ -491,21 +484,27 @@ handle the keys inside their own popovers. The specs marked
 | drag over cells (`RangeDrag`)                                       | the mouse marks cells (#276)                                                                                            | Escape goes back to the range before the drag. Every other key waits                                                                                                                                                                                          | every key                                                                                           |
 | resize mode (`ResizeMode`)                                          | `ResizeMode.isOn()`                                                                                                     | `ResizeMode.onKey`, through `applyResizeKey`: arrows step, Home goes to the minimum, End fits, Delete or Backspace reset, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys, Shift+F10 and modified arrows do nothing. Exclusive, whatever the key | as `applyResizeKey` says: every key but Tab, Alt+Enter and the keys it passes on (letters, for one) |
 | move mode (`MoveMode`)                                              | `MoveMode.moveMode`                                                                                                     | `onMoveKey`, through `applyMoveKey`: arrows step, Home/End go to the pin side's edge, Enter confirms, Escape cancels, Tab confirms; `IGNORED` keys (Space among them), Shift+F10 and modified keys do nothing. Exclusive, whatever the key                    | as `applyMoveKey` says: every key but Tab, Alt+Enter and the keys it passes on                      |
+| row move mode (`RowMoving`)                                         | the user moves rows by keys or by two taps (#289)                                                                       | Up, Down, Page Up, Page Down, Home and End choose the place, Enter places the rows, Escape gives up. Every other key waits                                                                                                                                    | every key but Tab and those with Ctrl, Cmd or Alt                                                   |
+| drag of rows (`RowDrag`)                                            | the pointer drags rows by their handle (#289)                                                                           | Escape gives up. Every other key waits                                                                                                                                                                                                                        | every key                                                                                           |
 | edited cell (`CellEditing.onFieldKey`)                              | a cell is edited (#279)                                                                                                 | Enter keeps the value (Ctrl/Cmd+Enter in a large text), Tab keeps it and goes on, Escape gives up; every other key is the control's                                                                                                                           |
 | interaction mode (`GridFocus.onInteractionKey`)                     | the active cell is open                                                                                                 | from the open cell only (a key from another cell is ignored): Tab and Shift+Tab cycle the cell's widgets, wrapping (in the filter row, those of all its columns); Escape or F2 close the cell and focus it. Every other key is the content's                  | Tab when the cell has widgets, Escape, F2                                                           |
 | widget target                                                       | navigation mode, the target is inside the cell, not the cell                                                            | none: the key stays with the widget                                                                                                                                                                                                                           | no                                                                                                  |
 | menu key (`HeaderMenuState`)                                        | a header or group cell with a menu, and Alt+ArrowDown, Shift+F10 or ContextMenu                                         | opens the header menu (not on a repeat)                                                                                                                                                                                                                       | yes                                                                                                 |
 | Shift+F10, ContextMenu (`CellMenuState`)                            | a data cell of a table with `cellMenu`, and items for it                                                                | opens the menu of the cell (not on a repeat)                                                                                                                                                                                                                  | yes                                                                                                 |
+| Enter (`RowMoving`)                                                 | the cell of a row handle, no modifier                                                                                   | enters row move mode (#289; not on a repeat)                                                                                                                                                                                                                  | yes                                                                                                 |
+| Enter, Left, Right (`TreeToggle`)                                   | the label cell of a tree row, or its card, no modifier                                                                  | Enter opens or closes the row; the arrows open it or go in, close it or go up; passed on when there is nothing to do (#286)                                                                                                                                   | yes                                                                                                 |
+| Enter (`RowDetailToggle`)                                           | the label cell or the card of a row with a detail, no modifier                                                          | opens or closes the detail (#287; not on a repeat)                                                                                                                                                                                                            | yes                                                                                                 |
 | Enter, F2, a character (`CellEditing`)                              | a data cell of a table that can be edited (#279); Enter only without widgets                                            | opens its control; a character is written in it by the browser; a held Enter or F2 does nothing                                                                                                                                                               |
 | Ctrl/Cmd+Enter (`ResizeMode.onShortcut`)                            | a resizable header, or a group cell spanning a resizable column, no Alt or Shift, not a repeat                          | enters resize mode, announced at once                                                                                                                                                                                                                         | yes                                                                                                 |
+| Enter, Left, Right (`RowGrouping`)                                  | a group row or its footer, no modifier; Left and Right on the label only                                                | Enter opens or closes the group (not on a repeat); the arrows open it or go in, close it or go up (#285)                                                                                                                                                      | yes                                                                                                 |
 | Enter (`GroupCollapsing`)                                           | a collapsible group cell, no Shift, Ctrl, Cmd or Alt                                                                    | opens or closes the group, keeps focus on it, announces (not on a repeat)                                                                                                                                                                                     | yes                                                                                                 |
 | Enter (`GridSorting`)                                               | a sortable header, no Ctrl, Cmd or Alt                                                                                  | sorts from the active cell (Shift adds a key; not on a repeat)                                                                                                                                                                                                | yes                                                                                                 |
-| Escape (`RowEditing`)                                               | the active row has changes, with `rowEditing`; no range                                                                 | gives them up: `rowEditEnd` with `isKept: false` (#281)                                                                                                                                                                                                       | yes                                                                                                 |
 | Ctrl/Cmd+Z, Y, Shift+Z (`CellHistory`)                              | the `undo` input, in a table, no Alt                                                                                    | asks the app for the values before, or after, the last change (#281; a held key goes on)                                                                                                                                                                      | yes                                                                                                 |
-| Delete, Backspace (`CellClear`)                                     | an editable column that can be emptied among the marked cells, no modifier                                              | asks the app to empty them (#281; not on a repeat)                                                                                                                                                                                                            | yes                                                                                                 |
 | Ctrl/Cmd+D (`CellFill`)                                             | a range of more than one row with an editable column, no Shift or Alt                                                   | asks the app to repeat its first row (#276; not on a repeat)                                                                                                                                                                                                  | yes                                                                                                 |
+| Delete, Backspace (`CellClear`)                                     | an editable column that can be emptied among the marked cells, no modifier                                              | asks the app to empty them (#281; not on a repeat)                                                                                                                                                                                                            | yes                                                                                                 |
 | Ctrl/Cmd+V, repeated (`CellClipboard`)                              | `cellSelection` is set, in a table                                                                                      | nothing, and the browser pastes no more (#277)                                                                                                                                                                                                                | yes                                                                                                 |
 | Shift with the keys that move, Ctrl/Cmd+A, Escape (`CellSelection`) | `cellSelection` is set, in a table, no Alt                                                                              | marks cells (#276): at the edge nothing happens; Escape only with a range; on a column of checkboxes, and Ctrl+A with `rowSelection="multiple"`, passed on to `RowSelection`                                                                                  | yes                                                                                                 |
+| Escape (`RowEditing`)                                               | the active row has changes, with `rowEditing`; no range                                                                 | gives them up: `rowEditEnd` with `isKept: false` (#281)                                                                                                                                                                                                       | yes                                                                                                 |
 | Space, Shift+Up/Down, Ctrl/Cmd+A (`RowSelection`)                   | `rowSelection` is set; but for Ctrl+A, a data row is active                                                             | selects (#275; Space and Ctrl+A not on a repeat); at the edge of the page Shift+arrow does nothing                                                                                                                                                            | yes                                                                                                 |
 | Enter or F2 (`GridFocus`)                                           | no modifier                                                                                                             | opens the active cell (from `active`, which may be ahead of DOM focus) and focuses its first widget; a cell without widgets ignores the key                                                                                                                   | only when the cell has widgets                                                                      |
 | `nextCell` returns `null`                                           | a key `nextCell` does not take (Tab, letters, Alt+key)                                                                  | none                                                                                                                                                                                                                                                          | no                                                                                                  |
@@ -529,9 +528,8 @@ handle the keys inside their own popovers. The specs marked
   `pinning`. Reset columns clears `pinning` with `order` and `visibility`. With `pinColumns`, the
   header menu's Pin left, Pin right and Unpin write `pinning` once per choice; a pin that would
   pause its side is disabled.
-- One gesture at a time: each owner (`ColumnResizing`, `ColumnDrag`, `MoveMode`) keeps its own
-  mode, and none starts while `GestureList.busy()`, so resize press, resize mode, move mode and
-  move press never overlap (dev mode warns if two are active); a pointer drag starts only past
+- One gesture at a time: each owner registered in `GestureList` keeps its own mode, and none starts
+  while `GestureList.busy()`, so they never overlap (dev mode warns if two are active); a pointer drag starts only past
   `DRAG_THRESHOLD` (4 px).
 - Single Tab stop: one cell is tabbable (`GridFocus.active`, recovered after row or column
   changes by `recoverFocus`; only `GridFocus` writes it); widgets inside cells are parked out of the Tab order by
@@ -662,8 +660,9 @@ handle the keys inside their own popovers. The specs marked
   on the document follows the cell when any box around the grid scrolls (#268).
 - `measureFit`, `isTruncated` and the feature classes read layout (`getBoundingClientRect`,
   `scrollWidth`, `clientWidth`, `getComputedStyle`, `Range`).
-- Writes to the `sort`, `widths`, `order`, `visibility` and `pinning` models reach the consumer
-  through two-way binding.
+- Writes to the models reach the consumer through two-way binding.
+- With `cellSelection`, `CellClipboard` listens to `copy` and `paste`, and writes the marked cells in
+  the clipboard. The dialogs of the filters and of the column chooser open in the top layer.
 
 ## Glossary
 
@@ -698,10 +697,10 @@ handle the keys inside their own popovers. The specs marked
   stays where it is (`recoverFocus`). It is a plain field, read inside the `active` linked signal.
 - **`RESERVED`**: what `nextCell` returns for a key the grid keeps without moving (Space,
   Shift+arrows). The grid prevents the key's default and nothing moves.
-- **Gesture**: a resize press, resize mode, move mode or a column press. At most one runs at a
-  time (`GestureList.current()`).
+- **Gesture**: a resize press, resize mode, move mode, a column press, row move mode, a drag of
+  rows, a drag over cells or a fill. At most one runs at a time (`GestureList.current()`).
 - **Exclusive level**: a level of `KeyRouter` that takes every key, whatever its handler returns.
-  There are two: the running gesture and interaction mode. They come before the navigation
+  There are three: the running gesture, the edited cell and interaction mode. They come before the navigation
   handlers.
 - **Late-bound point**: a dependency on something built after its reader. The reader holds a
   `LateBound` holder, or an adapter that reads it on each call, and the constructor binds it once.
@@ -722,7 +721,7 @@ handle the keys inside their own popovers. The specs marked
      Return `'stop'` when it acts and `'pass'` otherwise, and call `preventDefault()` only where
      it acts. The router never prevents a default.
   2. For a key in navigation mode the order of `KeyRouter`'s handlers decides who sees it first:
-     header menu, resizing, sorting, focus. A new handler is a `KeyHandler` added to that list.
+     see the list in its constructor. A new handler is a `KeyHandler` added to that list.
   3. Add a row to the keyboard contract above, and a spec on the handler. When the key changes
      focus or announces something, add a DOM spec in `grid/`.
 - **A gesture**:

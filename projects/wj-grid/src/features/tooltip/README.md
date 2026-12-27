@@ -17,7 +17,8 @@ tooltip popover and its timers.
   - `isRtl` and `ownFocusTarget`;
   - `headerText`, late-bound to `GridView.tooltipTextOf`: a header's text and description.
 - Implements `TooltipCommands` (`../../core/contracts/tooltip-commands.ts`): `tooltipTarget`,
-  `showTooltip(cell, source)` (`TooltipSource`: `focus` or `pointer`), `hideTooltip`, `hideIfOpen`.
+  `showTooltip(cell, source)` (`TooltipSource`: `focus` or `pointer`), `isOpenElsewhere(cell)`,
+  `hideTooltip`, `hideIfOpen`.
 - `hideOf(cell)`: closes the tooltip of that cell only, for a filter cell whose value was corrected.
 - `onPointerOver`, `onPointerOut` and `onScroll` are called from the host listeners.
 
