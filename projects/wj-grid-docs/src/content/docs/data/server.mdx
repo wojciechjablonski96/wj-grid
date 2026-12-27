@@ -65,7 +65,7 @@ The rows shown stay, and a line moves under the header. If a reload or the next 
 
 The last ten pages are kept until one of the two, so going back to them is at once.
 
-When rows come or go on the server, the pages of a list shift. A row that comes twice is left out. One may be missed until `reload()`, so prefer `update()` after a save.
+When rows come or go on the server, the pages of a list shift. A row that comes twice is left out. One may be missed until `reload()`, unless you add or remove the same rows with `update()`: the list then goes on from the right page. Call `reload()` after a save that moves a row in the order of the server.
 
 ## Limits
 

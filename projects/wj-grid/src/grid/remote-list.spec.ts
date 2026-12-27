@@ -147,6 +147,51 @@ describe('a remote list, without a paginator', () => {
     expect(findCell(TOTAL + 1, 0)?.textContent?.trim()).toBe('P49');
   });
 
+  for (const isTotalKnown of [true, false]) {
+    describe(`shows every row after an update, total ${isTotalKnown ? '' : 'not '}known (#739)`, () => {
+      const all = people(TOTAL + SIZE);
+
+      /** Changes the rows of the server and of the list alike, then scrolls to the last one. */
+      async function readAllAfter(change: (rows: readonly Person[]) => readonly Person[]) {
+        let server: readonly Person[] = all;
+        const answerAll = async (): Promise<void> => {
+          // Also those that come while it answers.
+          for (const { request, resolve } of host.calls) {
+            const start = request.page * request.size;
+            const rows = server.slice(start, start + request.size);
+            resolve({ rows, total: isTotalKnown ? server.length : undefined });
+            await settle();
+            await scrollToEnd();
+          }
+        };
+        await setUp();
+        host.calls[0].resolve({
+          rows: all.slice(0, SIZE),
+          total: isTotalKnown ? all.length : null,
+        });
+        await settle();
+        server = change(server);
+        host.remote.update(change);
+        await settle();
+        await scrollToEnd();
+        host.calls.shift();
+        await answerAll();
+        const ids = (rows: readonly Person[]) => rows.map(({ id }) => id).sort((a, b) => a - b);
+        expect(ids(host.remote.rows())).toEqual(ids(server));
+      }
+
+      it('that adds a page of rows at the start', async () => {
+        const added = people(SIZE).map((row) => ({ ...row, id: row.id + 1000 }));
+        await readAllAfter((rows) => [...added, ...rows]);
+      });
+
+      it('that removes one row', () => readAllAfter((rows) => rows.filter(({ id }) => id !== 3)));
+
+      it('that removes the rows loaded', () =>
+        readAllAfter((rows) => rows.filter(({ id }) => id >= SIZE)));
+    });
+  }
+
   it('asks on until a tall grid is full', async () => {
     await setUp();
     gridElement().style.height = '60rem';

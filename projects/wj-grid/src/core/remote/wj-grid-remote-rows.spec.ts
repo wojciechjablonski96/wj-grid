@@ -15,6 +15,9 @@ const VIEW: RemoteView = {
   isList: false,
 };
 
+const LIST: RemoteView = { ...VIEW, isList: true };
+const upTo = (page: number): RemoteView => ({ ...LIST, page });
+
 /** One call of `load`, which the test answers when it likes. */
 interface Call {
   readonly request: WjGridRowsRequest<unknown>;
@@ -309,9 +312,6 @@ describe('wjGridRemoteRows: changes, params and grids', () => {
 });
 
 describe('wjGridRemoteRows: a list', () => {
-  const LIST: RemoteView = { ...VIEW, isList: true };
-  const upTo = (page: number): RemoteView => ({ ...LIST, page });
-
   beforeEach(() => port.connect(String));
 
   async function showFirstPage(): Promise<void> {
@@ -447,5 +447,110 @@ describe('wjGridRemoteRows: a list', () => {
     remotePortOf(remote)!.show(upTo(1));
     injector.destroy();
     expect(abortSignals.map(({ aborted }) => aborted)).toEqual([false, true]);
+  });
+});
+
+describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
+  beforeEach(() => port.connect(String));
+
+  const pages = (): number[] => calls.map(({ request }) => request.page);
+
+  async function showTwoPages(total?: number): Promise<void> {
+    port.show(LIST);
+    await calls[0].answer({ rows: ['a', 'b'], total });
+    port.show(upTo(1));
+    await calls[1].answer({ rows: ['c', 'd'], total });
+  }
+
+  it('past the pages with the rows it added', async () => {
+    port.show(LIST);
+    await calls[0].answer({ rows: ['a', 'b'] });
+    remote.update((rows) => ['x', 'y', ...rows]);
+    port.show(upTo(1));
+    await calls[1].answer({ rows: ['a', 'b'] });
+    expect(remote.status()).toBe('loading');
+    await calls[2].answer({ rows: ['c', 'd'] });
+    expect(pages()).toEqual([0, 1, 2]);
+    expect(remote.rows()).toEqual(['x', 'y', 'a', 'b', 'c', 'd']);
+    // Two pages for the grid, three on the server: the next one is still asked for.
+    port.show(upTo(2));
+    expect(pages()).toEqual([0, 1, 2, 3]);
+  });
+
+  it('from the page where the rows moved to when it removed one', async () => {
+    await showTwoPages(6);
+    remote.update((rows) => rows.slice(1));
+    port.show(upTo(2));
+    await calls[2].answer({ rows: ['d', 'e'], total: 5 });
+    await calls[3].answer({ rows: ['f'], total: 5 });
+    expect(pages()).toEqual([0, 1, 1, 2]);
+    expect(remote.rows()).toEqual(['b', 'c', 'd', 'e', 'f']);
+    expect(port.hasMore()).toBe(false);
+  });
+
+  it('from the start when it removed them all, without a total', async () => {
+    port.show(LIST);
+    await calls[0].answer({ rows: ['a', 'b'] });
+    remote.update(() => []);
+    port.show(upTo(1));
+    await calls[1].answer({ rows: ['c', 'd'] });
+    await calls[2].answer({ rows: ['e'] });
+    expect(pages()).toEqual([0, 0, 1]);
+    expect(remote.rows()).toEqual(['c', 'd', 'e']);
+  });
+
+  it('counts the rows it removed, also when it added as many', async () => {
+    await showTwoPages();
+    remote.update((rows) => [...rows.slice(1), 'z']);
+    port.show(upTo(2));
+    expect(calls[2].request.page).toBe(1);
+  });
+
+  it('asks no page again when it only replaced or added rows', async () => {
+    await showTwoPages();
+    remote.update((rows) => [...rows, 'z']);
+    remote.update((rows) => [...rows]);
+    port.show(upTo(2));
+    expect(calls[2].request.page).toBe(2);
+  });
+
+  it('from the same page after a failure', async () => {
+    await showTwoPages();
+    remote.update((rows) => rows.slice(1));
+    port.show(upTo(2));
+    await calls[2].answer({ rows: ['d', 'e'] });
+    await calls[3].fail('offline');
+    expect(remote.rows()).toEqual(['b', 'c', 'd']);
+    remote.retry();
+    expect(calls[4].request.page).toBe(1);
+  });
+
+  it('from the rows left when the list is made shorter', async () => {
+    await showTwoPages();
+    port.show(LIST);
+    remote.update((rows) => rows.slice(1));
+    port.show(upTo(1));
+    expect(calls[2].request.page).toBe(0);
+  });
+
+  it('from the start when a shorter list has only rows it added', async () => {
+    await showTwoPages();
+    remote.update((rows) => ['x', 'y', ...rows]);
+    port.show(LIST);
+    expect(remote.rows()).toEqual(['x', 'y']);
+    port.show(upTo(1));
+    expect(calls[2].request.page).toBe(0);
+  });
+
+  it('but not for ever when the server sends the same page', async () => {
+    port.show(LIST);
+    await calls[0].answer({ rows: ['a', 'b'] });
+    remote.update((rows) => ['x', 'y', ...rows]);
+    port.show(upTo(1));
+    await calls[1].answer({ rows: ['a', 'b'] });
+    await calls[2].answer({ rows: ['a', 'b'] });
+    expect(calls).toHaveLength(3);
+    expect(remote.status()).toBe('ready');
+    expect(port.hasMore()).toBe(false);
   });
 });
