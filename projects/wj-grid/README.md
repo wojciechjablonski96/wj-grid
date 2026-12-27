@@ -815,6 +815,8 @@ The CSS property `direction` alone is not enough.
 
 ## System Verification
 
+- `grid/accessibility.spec.ts` checks the main parts of the grid with axe-core against WCAG 2.2 A and AA, left to right in light and right to left in dark (#293). A new part of the grid gets a scene there. It is not a test with a screen reader: those are in #638.
+
 From `client/`:
 
 - `ng test wj-grid`

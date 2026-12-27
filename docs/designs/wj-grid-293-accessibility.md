@@ -68,10 +68,10 @@ On `/dev/patterns`, 20 grids in 13 demos, with axe-core 4 in Chromium at 1280 px
   7. the header menu
   8. the column chooser
   9. the filter dialog, by value and by condition
-  10. the siblings: paginator, status bar, side panel, sort control, quick filter
+  10. the siblings: paginator, status bar, side panel, quick filter; the sort control beside cards, as it shows only there
   11. empty, loading and failed
 
-  No violation is accepted. What axe could not decide (`incomplete`) is accepted by rule, from a list with reasons, and the spec checks that `color-contrast` and `target-size` ran. Contrast is that of the grid's own colours, light and dark; an app's theme is looked at by hand.
+  Two looks for each, left to right in light and right to left in dark. What axe reports or leaves open is accepted only by rule and element, with a reason in the spec: the name of a detail's cell (D3), the menu that its arrow keys scroll, the text under an editor, the layered background of a pinned cell, and the checkbox of a card, whose target is the box around it. An exception that nothing needs any more fails the spec. Each scene names the elements that prove it is there. The spec checks that `color-contrast` ran in every scene, and `target-size` in those with rows. The colours are the grid's own; an app's theme is looked at by hand.
 - **D5. Right to left on the demo page.** A switch on `/dev/patterns` sets `dir` on the demos' wrapper, not on the document, so nothing is left behind.
 
 ## Alternatives
