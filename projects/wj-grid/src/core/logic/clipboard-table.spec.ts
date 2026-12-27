@@ -1,4 +1,4 @@
-import { readTable, writeHtml, writeText } from './clipboard-table';
+import { type HtmlCell, readTable, writeHtml, writeText } from './clipboard-table';
 
 describe('writeText (#277, D3)', () => {
   it('puts tabs between cells and line breaks between rows, none at the end', () => {
@@ -63,16 +63,46 @@ describe('readTable (#277, D6)', () => {
 });
 
 describe('writeHtml (#277, D3)', () => {
+  const html = (...cells: HtmlCell[]): string => writeHtml([cells]);
+
   it('escapes the texts, keeps line breaks and marks the columns of text', () => {
-    expect(writeHtml([['<b>&"', 'a\r\nb']], [false, true])).toBe(
+    expect(html({ text: '<b>&"', kind: 'other' }, { text: 'a\r\nb', kind: 'text' })).toBe(
       '<table style="white-space:pre-wrap"><tbody><tr><td>&lt;b&gt;&amp;&quot;</td>' +
         `<td style="mso-number-format:'\\@'">a<br style="mso-data-placement:same-cell">b</td></tr></tbody></table>`,
     );
   });
 
-  it('marks a formula as text in any column', () => {
-    expect(writeHtml([['=1+1', '-1']], [false, false])).toContain(
-      `<td style="mso-number-format:'\\@'">=1+1</td><td>-1</td>`,
-    );
+  it.each(['=1+1', '@SUM(1)', '+1+1', '-1+1', '-A1', ' =1', '\uFF1D1+1', '-cmd|x'])(
+    'marks a formula as text in any column: %j (#719)',
+    (text) => {
+      expect(html({ text, kind: 'other' })).toContain(
+        `<td style="mso-number-format:'\\@'">${text}</td>`,
+      );
+    },
+  );
+
+  it.each(['-1', '+1', '-1.234,50', '-1\u00A0234,5', "-1'234.50", '-5%', '-€5.00', '-5,00\u00A0€'])(
+    'leaves a number with a sign a number: %j (#719)',
+    (text) => {
+      expect(html({ text, kind: 'other' })).toContain(`<td>${text}</td>`);
+    },
+  );
+
+  it.each([
+    '\u200E-12.5',
+    '\u061C-\u0661\u0662\u066B\u0665',
+    '-1.234,50\u00A0kr.',
+    '-CHF\u00A01,234.50',
+    '-1,234.5 km/h',
+    '-1.235E-3',
+  ])('leaves a number a number in any language and format: %j (#719)', (text) => {
+    expect(html({ text, kind: 'number' })).toContain(`<td>${text}</td>`);
   });
+
+  it.each(['=A1', '@SUM', '-5 +HYPERLINK("x")', "-5 +cmd|'/c calc'!A0"])(
+    'marks a formula in the format of a number as text: %j (#719)',
+    (text) => {
+      expect(html({ text, kind: 'number' })).toContain('mso-number-format');
+    },
+  );
 });
