@@ -71,9 +71,11 @@ conventions.
 - A phase delivered in several PRs runs in each PR the bars that PR can affect; the closing PR
   carries the full checklist.
 - Public API documented in the code (TSDoc) and in the demonstration; breaking changes are allowed
-  until the library leaves the monorepo, but each is listed in the PR.
+  until the first release on npm, but each is listed in the PR.
 
 ## Phases
+
+Phases 1 to 9 are done; what is left of phase 10 is in #298 and #638.
 
 Each phase is one GitHub issue and one PR (or a few, when large). Order matters: later phases rely
 on the model of the earlier ones.
@@ -134,7 +136,7 @@ Everything about the shape of the columns.
   handle and resize mode share the width among the fragment's resizable columns; done. Header
   menu on groups (#449, design in `docs/designs/wj-grid-449-group-header-menu.md`): width items
   on the fragment, pin and Move group on the whole group, Columns…; done. Phase 2 follow-ups,
-  also needed before the package is extracted: groups in the chooser (#450, design in
+  also needed before the package was extracted: groups in the chooser (#450, design in
   `docs/designs/wj-grid-450-groups-in-chooser.md`): group rows with a tri-state box, Hide group,
   and Move up and Move down on group rows; done. Header customisation (#451, design in
   `docs/designs/wj-grid-451-group-header-customisation.md`): a header class and a description
@@ -144,12 +146,12 @@ Everything about the shape of the columns.
   ContextMenu. PR 1 offers Resize, Fit to content, Reset width and Reset all widths, closing the
   gap of #261 (WCAG 2.5.8, reset with a pointer, fit and resize on touch); PR 2 adds Sort
   ascending, Sort descending, Add to sort and Remove from sort, under a caption with the whole
-  sort, closing the gaps of #260 (multi-sort on touch, a primary key on a hidden column). Phase 2 is not done, and the package is not extracted, before #265 lands.
+  sort, closing the gaps of #260 (multi-sort on touch, a primary key on a hidden column). Done.
 - Column defaults and reusable column settings (#307): resolved without new API (column
   presets); see Decisions to take.
 - `WjGridState` save and restore for columns (#266, design in
   `docs/designs/wj-grid-266-grid-state.md`): `initialState`, `stateChange`, `getState` and
-  `setState` over the six models; done. Revisit #307 (registry, `columnDefaults`) if the
+  `setState` over the models a view is made of, ten today; done. Revisit #307 (registry, `columnDefaults`) if the
   state must store a preset by name or reset a column to its defaults.
 
 ### Phase 3: scale
@@ -162,14 +164,17 @@ Everything about the shape of the columns.
 - Auto-height layout: the grid grows with its rows, with no inner scroll and no virtualisation,
   for short tables inside a page (opt-in `growWithRows`, the layout for small data sets such as
   Rota's members list; #268); done, with a dev warning above 1000 rows.
-- Pagination (client side) as a separate component bound to the grid, plus "load more".
+- Pagination (client side) as a separate component bound to the grid, plus "load more" (#269, design in
+  `docs/designs/wj-grid-269-pagination.md`); done.
 - Pinned rows at the top and the bottom, for totals and targets, drawn with the grid's columns
   and reachable with the keyboard (#270, design in `docs/designs/wj-grid-270-pinned-rows.md`);
   done.
 - Card layout per row on narrow widths (#328, design in
   `docs/designs/wj-grid-328-card-layout.md`), from an app template or a default card; split
   from #259. A separate component, bound to the grid as the paginator is, sorts the cards (#606,
-  design in `docs/designs/wj-grid-606-sort-control.md`).
+  design in `docs/designs/wj-grid-606-sort-control.md`). Done.
+- A top block taller than the grid stops sticking (#605, design in
+  `docs/designs/wj-grid-605-top-unstuck.md`); done.
 - Benchmarks against the quality bar in CI, and fixes (#271, design in
   `docs/designs/wj-grid-271-performance-benchmark.md`).
 
@@ -195,6 +200,8 @@ Everything about the shape of the columns.
 
 ### Phase 5: selection and clipboard
 
+Done.
+
 - Row selection: single, multiple, checkbox column, shift/ctrl ranges, select all (filtered)
   (#275, `docs/designs/wj-grid-275-row-selection.md`).
 - Cell and range selection with the keyboard and the pointer (#276,
@@ -206,6 +213,8 @@ Everything about the shape of the columns.
   `docs/designs/wj-grid-278-context-menu.md`).
 
 ### Phase 6: editing
+
+Done.
 
 - Inline cell editing: start on Enter, F2, typing or double click; stop on Enter, Tab, Escape (#279, design in
   `docs/designs/wj-grid-279-cell-editing.md`).
@@ -220,6 +229,8 @@ Everything about the shape of the columns.
 
 ### Phase 7: data sources
 
+Done.
+
 - Row data as array or signal (in memory); rows added, updated and removed by a new array with few
   differences, which is cheap and keeps scroll, focus and selection (#282, design in
   `docs/designs/wj-grid-282-row-changes.md`).
@@ -232,6 +243,8 @@ Everything about the shape of the columns.
   flash in the cell or card, on request; no fade with reduced motion; nothing is announced.
 
 ### Phase 8: row structures
+
+Done.
 
 - Row grouping (#285, design in `docs/designs/wj-grid-285-row-grouping.md`) by one or more columns, with expand/collapse, group rows, and aggregation
   (sum, count, min, max, average, custom) shown on group and footer rows; group rows that stick
@@ -246,6 +259,8 @@ Everything about the shape of the columns.
 
 ### Phase 9: output and tools
 
+Done.
+
 - Export of the current view (filtered, sorted, grouped) to CSV and XLSX (#290, design in
   `docs/designs/wj-grid-290-export.md`), written by the package without a dependency.
 - Print through the browser (#291, design in `docs/designs/wj-grid-291-print.md`): every open row, no
@@ -258,19 +273,20 @@ Everything about the shape of the columns.
 
 ### Phase 10: hardening and adoption
 
-- Accessibility checks and right-to-left layout (#293); tests with screen readers, put off (#638).
-- Performance pass on 100 000 rows and 100 columns.
+- Accessibility checks and right-to-left layout (#293, done; design in
+  `docs/designs/wj-grid-293-accessibility.md`); tests with screen readers, put off (#638).
+- Performance pass on 100 000 rows and 100 columns (#294, done; design in
+  `docs/designs/wj-grid-294-performance.md`).
 - Adoption in Rota: the members list first (#295, done), then the hand-written tables
   (#296, done: the weekly coverage and the week by shifts; the roster stays in the app,
   ADR-0007); the app picks the package's text set and locale from the user's language, and loads
   the Material 3 theme file (light and dark follow the app).
 - Documentation with live examples (#297, built and not online until #298); API review before
-  extracting the library into its own repository. The API review revisits #307 (`columnDefaults`).
+  the first release on npm (#298). The API review revisits #307 (`columnDefaults`).
 
 ## Decisions to take
 
-- **Base: own layout.** Taken: a flex layout with ARIA roles (`role="table"`, `row`, `cell` until
-  the keyboard model of #258 brings `grid`/`gridcell`, see "Focus model"; cells are laid out per row, with the column sizes from the model) and a
+- **Base: own layout.** Taken: a flex layout with ARIA roles (`grid`, `row`, `gridcell`, see "Focus model"; cells are laid out per row, with the column sizes from the model) and a
   virtual scroller of our own (rows, then columns, positioned with `transform`), not the CDK table
   or `cdk-virtual-scroll`: they do not allow variable row heights, column virtualisation, spanning,
   pinned rows or a grid focus model. Canvas rendering is excluded (accessibility, templates,
@@ -386,8 +402,8 @@ Everything about the shape of the columns.
   to come later in source order, and every new rule must remember it).
 - **XLSX export (taken, #290).** A minimal writer of our own, apart from the grid, so only an app
   that imports it has it. The grid gives its view as plain data (`getTable`); the writers know only that.
-- **Remote contract.** The shape of the request (page, sort, filters, groups) is designed with the
-  backend's pagination conventions (`05-api.md` in Rota) in phase 7.
+- **Remote contract (taken, #283).** The shape of the request and of the answer is in
+  `docs/designs/wj-grid-283-remote-rows.md`.
 
 ## Open source
 
@@ -416,13 +432,13 @@ it were already outside this repository.
   contain code or text from another grid.
 - **Package.** The grid is a project of its own in the workspace (`projects/wj-grid`,
   built with ng-packagr), separate from `@wj/ui`, so it has its own releases, issues and extraction.
-- **Project hygiene.** README with a five-minute start, API documentation generated from TSDoc, a
+- **Project hygiene** (what is missing is in #298). README with a five-minute start, API documentation generated from TSDoc, a
   demonstration site, `CONTRIBUTING`, code of conduct, issue and PR templates, a security contact,
   CI on every PR (lint, specs, accessibility checks, bundle size; the benchmark on PRs that change
   the grid) and a supported
   Angular version policy (current and previous major).
 - **Maintenance.** Each phase ends with a stable API; deprecations last one minor release before
-  removal. Rota consumes the published package after extraction, like any other project.
+  removal. Rota uses the built package, like any other project.
 
 ## Related
 

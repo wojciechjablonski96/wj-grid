@@ -126,8 +126,9 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
 
   /**
    * A declared column, hidden or not, has a menu when a contributor offers it items:
-   * it sorts, resizes or can be hidden, or it is the always-shown column and the chooser is
-   * available. Pin and Move items alone never make a menu.
+   * it sorts, filters, groups rows, resizes or can be hidden, it is in a column group and columns
+   * can be moved (#447, D7), or it is the always-shown column and the chooser is available. Pin
+   * items and Move column alone never make a menu.
    */
   hasMenu(column: WjGridColumn<T>): boolean {
     return this.contributors.some((contributor) => contributor.offersItems(column));
