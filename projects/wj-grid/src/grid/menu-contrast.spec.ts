@@ -33,6 +33,8 @@ describe('WjGrid, the focused menu item (#722)', () => {
     useGrid(fixture);
     await settle();
     gridElement().querySelector<HTMLElement>('[role=columnheader]')!.focus();
+    // Keys without Alt first: after a mouse, Alt+ArrowDown alone does not turn `:focus-visible` on.
+    await press('{ArrowRight}{ArrowLeft}');
     await press('{Alt>}{ArrowDown}{/Alt}');
 
     const items = active().closest('[role=menu]')!.querySelectorAll('.item');
