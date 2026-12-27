@@ -75,22 +75,25 @@ describe('wjGridRemoteRows', () => {
   it('takes `total: null` as a total that is not known', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     port.show(VIEW);
-    await calls[0].answer({ rows: ['a', 'b'], total: null as unknown as number });
+    await calls[0].answer({ rows: ['a', 'b'], total: null });
     expect(remote.total()).toBeUndefined();
     expect(warn).not.toHaveBeenCalled();
     port.show({ ...VIEW, isList: true });
-    await calls[1].answer({ rows: ['a', 'b'], total: null as unknown as number });
+    await calls[1].answer({ rows: ['a', 'b'], total: null });
     expect(remote.total()).toBeUndefined();
     expect(port.hasMore()).toBe(true);
   });
 
-  it.each(['5', NaN, -1])('warns of the total %j, and takes it as not known', async (total) => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    port.show(VIEW);
-    await calls[0].answer({ rows: ['a', 'b'], total: total as number });
-    expect(remote.total()).toBeUndefined();
-    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('`total`'));
-  });
+  it.each(['5', NaN, -1, 1.5, Infinity])(
+    'warns of the total %j, and takes it as not known',
+    async (total) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      port.show(VIEW);
+      await calls[0].answer({ rows: ['a', 'b'], total: total as number });
+      expect(remote.total()).toBeUndefined();
+      expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('`total`'));
+    },
+  );
 
   it('keeps the rows until another view is answered, and drops what comes late', async () => {
     port.show(VIEW);

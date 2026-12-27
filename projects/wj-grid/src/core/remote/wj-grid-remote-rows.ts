@@ -4,7 +4,6 @@ import type {
   WjGridRemoteOptions,
   WjGridRemoteRows,
   WjGridRemoteStatus,
-  WjGridRowsPage,
 } from '../model/wj-grid-remote';
 import { isPlainObject } from '../logic/plain-object';
 import { isSameData } from '../logic/same-data';
@@ -56,6 +55,12 @@ const DEFAULT_PAGE_SIZE = 50;
 interface ListPart<T> {
   readonly rows: readonly T[];
   readonly nextPage: number;
+}
+
+/** An answer of `load`, with the total only when it is one. */
+interface KnownPage<T> {
+  readonly rows: readonly T[];
+  readonly total: number | undefined;
 }
 
 /** The rows, the request under way and the pages kept; for the grid, a {@link RemotePort}. */
@@ -210,7 +215,7 @@ class RemoteStore<T, P> implements RemotePort {
     }
   }
 
-  private request(view: RemoteView, page: number, next: (page: WjGridRowsPage<T>) => void): void {
+  private request(view: RemoteView, page: number, next: (page: KnownPage<T>) => void): void {
     const { size, sort, filters, quickFilter } = view;
     const params = view.params as P;
     const request = { page, size, sort, filters, quickFilter, params };
@@ -230,7 +235,7 @@ class RemoteStore<T, P> implements RemotePort {
     }
   }
 
-  private onPage(view: RemoteView, { rows, total }: WjGridRowsPage<T>): void {
+  private onPage(view: RemoteView, { rows, total }: KnownPage<T>): void {
     this.count.set({ view, total });
     if (rows.length === 0 && isPastTheEnd(view, total)) {
       // The grid sees the new total and asks for the last page.
@@ -304,7 +309,7 @@ function isRowsPage(page: unknown): boolean {
 
 /** The total of an answer when it is one; many servers say `null` for "not known". */
 function knownTotal(total: unknown): number | undefined {
-  if (typeof total === 'number' && total >= 0) {
+  if (typeof total === 'number' && Number.isInteger(total) && total >= 0) {
     return total;
   }
   if (isDevMode() && total !== undefined && total !== null) {
