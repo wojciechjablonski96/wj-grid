@@ -378,6 +378,17 @@ describe('editing a cell (#279): ending', () => {
     expect(host.events).toEqual([]);
   });
 
+  it.each(['Process', 'Dead', 'a'])(
+    'the key %s of an input method starts to write',
+    async (key) => {
+      await setUp();
+      await on(2, NAME);
+      keydown({ key, keyCode: 229 });
+      expect(field()).not.toBeNull();
+      expect(active()).toBe(field());
+    },
+  );
+
   it('a typed text that is deleted again clears the cell', async () => {
     await setUp();
     await on(2, HOURS);
