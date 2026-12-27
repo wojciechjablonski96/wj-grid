@@ -92,4 +92,4 @@ Material, and a declarative, signal-based API with serialisable state.
 - Lint, Stylelint and the pre-commit hook cover `projects/wj-ui` and `projects/wj-grid` like
   `projects/rota`.
 - A public API to keep stable and test on its own: each component has its own specs and a
-  demonstration on `/dev/patterns`.
+  demonstration on `/dev/patterns`, or for the grid an example in its documentation (#297).

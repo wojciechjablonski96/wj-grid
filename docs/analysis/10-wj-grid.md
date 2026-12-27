@@ -55,7 +55,8 @@ conventions.
 
 ## Quality bars (every phase)
 
-- Specs for the logic and for keyboard behaviour; a demonstration on `/dev/patterns`.
+- Specs for the logic and for keyboard behaviour; an example in the documentation (#297,
+  `client/projects/wj-grid-examples`), which takes the place of the demonstrations on `/dev/patterns`.
 - Checked at 360, 840 and 1280 px, keyboard only, screen reader, light and dark (and forced colors), 200 % font size, English and Italian (language switched at
   runtime, no clipped or untranslated text).
 - Performance measured with a generated 50 000-row, 30-column data set: smooth scroll (share of

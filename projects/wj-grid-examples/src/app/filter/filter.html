@@ -1,0 +1,17 @@
+<p>
+  <button type="button" (click)="showEveryone()">Show everyone</button>
+  <span role="status">{{ grid.filteredRowCount() }} of {{ people.length }} people</span>
+</p>
+
+<wj-grid
+  #grid
+  filterRow
+  growWithRows
+  ariaLabel="People"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(filters)]="filters"
+>
+  <p wjGridEmpty>Nobody passes these filters.</p>
+</wj-grid>
