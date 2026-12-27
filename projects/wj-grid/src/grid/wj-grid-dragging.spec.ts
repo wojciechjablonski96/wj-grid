@@ -437,6 +437,18 @@ describe('WjGrid mouse drag: cancelling', () => {
     expect(announcement()).toBe('');
   });
 
+  it('a drop next to a column that was removed meanwhile is a cancel', async () => {
+    await setUp();
+    const x = quarter('City', 'right');
+    const cell = await grab('Name', x);
+    host.columns.update((columns) => columns.filter(({ id }) => id !== 'city'));
+    await settle();
+    expect(dragging()).toBe(true);
+    await release(cell, x);
+    expect(host.writes).toEqual([]);
+    expect(announcement()).toBe(T.moveCancelled('Name', 1, 3));
+  });
+
   it('a removed column ends the drag without a word', async () => {
     await setUp();
     await grab('Name', quarter('City', 'right'));
