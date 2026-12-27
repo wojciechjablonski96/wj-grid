@@ -259,9 +259,9 @@ Everything about the shape of the columns.
 - Accessibility checks and right-to-left layout (#293); tests with screen readers, put off (#638).
 - Performance pass on 100 000 rows and 100 columns.
 - Adoption in Rota: the members list first (#295, done), then the hand-written tables
-  (shift types, shifts, the roster stays in the app, ADR-0007); the app picks the package's text
-  set and locale from the user's language, and loads the Material 3 theme file (light and dark
-  follow the app).
+  (#296, done: the weekly coverage and the week by shifts; the roster stays in the app,
+  ADR-0007); the app picks the package's text set and locale from the user's language, and loads
+  the Material 3 theme file (light and dark follow the app).
 - Documentation and a complete demonstration; API review before extracting the library into its own
   repository. The API review revisits #307 (`columnDefaults`).
 
