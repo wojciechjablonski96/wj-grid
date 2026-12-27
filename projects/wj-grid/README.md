@@ -774,6 +774,18 @@ page, is narrower than that:
   them with VoiceOver on iOS or TalkBack on Android **has not been tested on real devices**. If a
   screen needs to be sure, draw every card of a page: `growWithRows` with a `wj-grid-paginator`.
 
+### Right to left
+
+The grid follows the `dir` attribute of the page or of an element around it, also when it changes.
+The CSS property `direction` alone is not enough.
+
+- Each value reads as it was written: its first Hebrew, Arabic or Latin letter decides the order,
+  and "14:00 – 22:00" or "-5", with no letter, read left to right. The column keeps its side.
+- To decide the order yourself, start what `format` returns with U+200F (right to left) or U+200E.
+- What your own templates show keeps the order of the page: put `dir="auto"` where you need it.
+- `align` is a rule of the grid's cascade layer, so a `text-align` of your own on a cell wins over it.
+- In a sentence of the grid, a name in the other script takes the order of the sentence.
+
 ## Subdirectories & System Boundaries
 
 - [src](./src/README.md): the architecture (owners, ports, event flows, keyboard map,

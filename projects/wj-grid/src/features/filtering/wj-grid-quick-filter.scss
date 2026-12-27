@@ -1,3 +1,4 @@
+@use '../../core/styles/direction';
 @use '../../core/styles/a11y';
 @use '../../core/styles/select';
 @use '../../core/styles/tokens';
@@ -30,6 +31,7 @@
 
   .field {
     @include select.control;
+    @include direction.field;
 
     box-sizing: border-box;
     flex: 1 1 10rem;

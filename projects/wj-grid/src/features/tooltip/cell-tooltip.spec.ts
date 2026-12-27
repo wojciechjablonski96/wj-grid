@@ -215,7 +215,7 @@ describe('CellTooltip', () => {
       t.tooltip.showTooltip(t.tooltip.tooltipTarget(t.header)!, 'focus');
 
       expect(t.tip.textContent).toBe('Quarter one');
-      expect(lines()).toEqual([]);
+      expect(lines()).toEqual(['Quarter one']);
     });
 
     it('shows the description on a header that fits', () => {

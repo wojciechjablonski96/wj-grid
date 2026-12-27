@@ -1,3 +1,4 @@
+@use '../../core/styles/direction';
 @use '../../core/styles/a11y';
 @use '../../core/styles/select';
 @use '../../core/styles/tokens';
@@ -5,6 +6,7 @@
 @layer wj-grid {
   .control {
     @include select.control;
+    @include direction.field;
 
     box-sizing: border-box;
     inline-size: 100%;

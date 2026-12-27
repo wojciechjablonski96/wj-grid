@@ -57,7 +57,7 @@ export function measureFit(
 ): number {
   let width = headerWidth(header);
   for (const cell of cells) {
-    width = Math.max(width, oneLineWidth(cell) + inlinePadding(getComputedStyle(cell)));
+    width = Math.max(width, cellWidth(cell) + inlinePadding(getComputedStyle(cell)));
   }
   return roundUp(width / rootPx);
 }
@@ -78,6 +78,21 @@ function headerWidth(header: HTMLElement): number {
   );
   const gaps = (Number.parseFloat(style.columnGap) || 0) * Math.max(parts.length - 1, 0);
   return content + gaps + inlinePadding(style);
+}
+
+/**
+ * The width of a body cell's content. A label beside a button is cut by its own box (#293), which
+ * takes all its room while it is measured: a cut text may lie under the button.
+ */
+function cellWidth(cell: HTMLElement): number {
+  const label = cell.querySelector<HTMLElement>('.value-text');
+  if (!label) {
+    return oneLineWidth(cell);
+  }
+  label.style.maxInlineSize = 'none';
+  const width = oneLineWidth(cell);
+  label.style.maxInlineSize = '';
+  return width;
 }
 
 /**

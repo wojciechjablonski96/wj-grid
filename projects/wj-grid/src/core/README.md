@@ -30,7 +30,8 @@ here knows about a feature or about `WjGrid`.
 - `remote/`: `wjGridRemoteRows` (`wj-grid-remote-rows.ts`, #283): the rows of a server, the request under way
   (`load-once.ts`) and the pages kept (`kept-pages.ts`). The grid reaches its `RemotePort` through
   `services/remote-ports.ts`, as the paginator reaches the grid's.
-- `styles/`: `_tokens.scss` (every `--wj-grid-*` property with its fallback), `_a11y.scss`
+- `styles/`: `_direction.scss` (the order and the side of a text the grid did not write, #293),
+  `_tokens.scss` (every `--wj-grid-*` property with its fallback), `_a11y.scss`
   (forced colours, visually hidden), used by the grid, the header menu and the column chooser, and
   `_select.scss`, the native `select` of the paginator and of the sort control.
 - `contracts/`: interface types; `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`

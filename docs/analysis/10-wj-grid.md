@@ -256,7 +256,7 @@ Everything about the shape of the columns.
 
 ### Phase 10: hardening and adoption
 
-- Accessibility audit with a screen reader on each major OS; right-to-left layout.
+- Accessibility checks and right-to-left layout (#293); tests with screen readers, put off (#638).
 - Performance pass on 100 000 rows and 100 columns.
 - Adoption in Rota: the members list first (`mat-table` today), then the hand-written tables
   (shift types, shifts, the roster stays in the app, ADR-0007); the app picks the package's text

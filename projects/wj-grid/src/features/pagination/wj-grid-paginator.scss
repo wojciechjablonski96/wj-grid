@@ -100,6 +100,11 @@
     fill: none;
     stroke: currentcolor;
     stroke-width: 2;
+
+    // The buttons swap sides there, and their arrows turn with them.
+    &:dir(rtl) {
+      scale: -1 1;
+    }
   }
 
   // A finger needs 48 px of target (WCAG 2.5.5); the grid's touch class does not reach a sibling.

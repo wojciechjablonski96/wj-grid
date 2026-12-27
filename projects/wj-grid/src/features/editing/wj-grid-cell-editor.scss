@@ -1,3 +1,4 @@
+@use '../../core/styles/direction';
 @use '../../core/styles/a11y';
 @use '../../core/styles/tokens';
 
@@ -27,6 +28,11 @@
     background: transparent;
     font: inherit;
     text-align: inherit;
+
+    // A date field orders its own parts.
+    &:not([type='date']) {
+      @include direction.own-order;
+    }
 
     // The line around the cell shows the focus.
     outline: none;
@@ -71,8 +77,9 @@
     outline-offset: -2px;
 
     .control {
+      @include direction.at-start;
+
       resize: none;
-      text-align: start;
     }
   }
 }

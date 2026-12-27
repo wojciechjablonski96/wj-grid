@@ -1,0 +1,31 @@
+// The order of a text the grid did not write (#293, D1): its first strong character decides it, and
+// a text without one, as "14:00 – 22:00" or "-5", reads left to right. For the smallest element that
+// holds one value, as it is not inherited.
+@mixin own-order {
+  unicode-bidi: plaintext;
+}
+
+// With `own-order`, `start` and `end` follow each text: these keep the sides of the page (D1b).
+@mixin at-start {
+  text-align: left;
+
+  &:dir(rtl) {
+    text-align: right;
+  }
+}
+
+@mixin at-end {
+  text-align: right;
+
+  &:dir(rtl) {
+    text-align: left;
+  }
+}
+
+// A field for a text or a number, not a button that looks like one. A date field orders its own parts, and a select its options.
+@mixin field {
+  &[type]:not([type='date'], [type='button']) {
+    @include own-order;
+    @include at-start;
+  }
+}

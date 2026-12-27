@@ -29,13 +29,11 @@ function headerLines(text: TooltipText, truncated: boolean): readonly string[] {
 }
 
 function linesIn(lines: readonly string[], document: Document): Node[] {
-  if (lines.length === 1) {
-    return [document.createTextNode(lines[0])];
-  }
   return lines.map((line) => {
     // A block by itself: the styles of the grid do not reach an element made here.
     const block = document.createElement('div');
     block.className = 'tooltip-line';
+    block.dir = 'auto';
     block.textContent = line;
     return block;
   });
@@ -162,7 +160,9 @@ export class CellTooltip<T> implements TooltipCommands {
     const column = this.port.columnModel.resolved()[Number(cell.dataset['col'])];
     // A group row shows text of its own in a column with a template (#285).
     const isText = !column?.cell || cell.dataset['wjGridRowGroup'] !== undefined;
-    return isText && isTruncated(cell);
+    // A label beside a button is cut by its own box (#293).
+    const label = cell.querySelector<HTMLElement>('.value-text');
+    return isText && (isTruncated(cell) || (label !== null && isTruncated(label)));
   }
 
   showTooltip(cell: HTMLElement, source: TooltipSource): void {

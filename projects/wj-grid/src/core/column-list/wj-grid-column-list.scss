@@ -1,3 +1,4 @@
+@use '../styles/direction';
 @use '../styles/dialog';
 @use '../styles/tokens';
 
@@ -33,6 +34,11 @@
     &.deep {
       padding-inline-start: 0;
     }
+  }
+
+  .header {
+    @include direction.own-order;
+    @include direction.at-start;
   }
 
   .group-header {

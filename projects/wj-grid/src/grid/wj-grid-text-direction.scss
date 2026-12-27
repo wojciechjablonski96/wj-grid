@@ -1,0 +1,54 @@
+@use '../core/styles/direction';
+
+// Texts read as they were written, in a page of either direction (#293, D1 and D1b).
+@layer wj-grid {
+  .cell[data-align='start'] {
+    text-align: start;
+  }
+
+  .cell[data-align='center'] {
+    text-align: center;
+  }
+
+  .cell[data-align='end'] {
+    text-align: end;
+  }
+
+  .cell.plain-text,
+  .value-text,
+  .header-text:not([inert]),
+  .row-group-total,
+  .card-fact > dt {
+    @include direction.own-order;
+  }
+
+  // A label on one line is cut at its own end, not at that of the page: it is the box that cuts.
+  .row > .cell:not(.wrap) .value-text {
+    display: inline-block;
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: top;
+  }
+
+  // Beside the plus or minus.
+  .group-name {
+    margin-inline-start: 0.25em;
+  }
+
+  .row > .cell:not(.wrap) .group-name {
+    max-inline-size: calc(100% - 1.25rem - 0.25em);
+  }
+
+  // An editor takes the side of its cell, also over a template of the app.
+  .cell:is(.plain-text, .editing)[data-align='start'],
+  .header-text:not([inert]),
+  .card-fact > dt,
+  .tooltip {
+    @include direction.at-start;
+  }
+
+  .cell:is(.plain-text, .editing)[data-align='end'] {
+    @include direction.at-end;
+  }
+}

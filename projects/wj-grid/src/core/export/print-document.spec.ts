@@ -174,7 +174,21 @@ describe('the printed document (#291)', () => {
     const paper = filled(tableOf(rows, { columns }));
     const numbers = [...paper.querySelectorAll('.number')].map(({ textContent }) => textContent);
     expect(numbers).toEqual(['Hours', '1', '1 234,5 h']);
-    expect(styleOf(paper.querySelector('td.number')!).textAlign).toBe('end');
+    expect(styleOf(paper.querySelector('td.number')!).textAlign).toBe('right');
+  });
+
+  it('keeps the sides and the order of its texts in both directions', () => {
+    const rows = [rowOf([{ text: 'Ada' }, { text: '-5', value: -5 }])];
+    for (const isRtl of [false, true]) {
+      const paper = filled(tableOf(rows, { isRtl }), { title: 'Shifts' });
+      const [start, end] = isRtl ? ['right', 'left'] : ['left', 'right'];
+      const sides = ['h1', 'td:not(.number)', 'td.number'].map((selector) => {
+        const style = styleOf(paper.querySelector(selector)!);
+        expect(style.unicodeBidi).toBe('plaintext');
+        return style.textAlign;
+      });
+      expect(sides).toEqual([start, start, end]);
+    }
   });
 
   it('looks for numbers in the rows of data alone', () => {

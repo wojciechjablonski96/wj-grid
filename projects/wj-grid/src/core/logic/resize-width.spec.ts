@@ -151,6 +151,26 @@ describe('measureFit', () => {
     expect(cell.style.whiteSpace).toBe('normal');
   });
 
+  it('counts the button beside a label cut by its own box, in either script (#293)', () => {
+    for (const direction of ['ltr', 'rtl']) {
+      const cell = bodyCell('', 100);
+      cell.dir = direction;
+      const button = document.createElement('span');
+      button.textContent = '+';
+      button.style.cssText = 'display: inline-block; inline-size: 20px';
+      const label = document.createElement('span');
+      label.className = 'value-text';
+      label.textContent = LONG;
+      label.style.cssText =
+        'display: inline-block; max-inline-size: 50px; overflow: hidden; unicode-bidi: plaintext';
+      cell.append(button, label);
+
+      const fit = measureFit(headerCell('', 100, false), [cell], 16);
+      expect(Math.abs(fit - rem(textWidth(LONG) + 20 + 24))).toBeLessThan(0.1);
+      expect(label.style.maxInlineSize).toBe('');
+    }
+  });
+
   it('takes the widest cell', () => {
     const header = headerCell('', 100, false);
     const cells = [bodyCell(SHORT, 100), bodyCell(LONG, 100), bodyCell('', 100)];

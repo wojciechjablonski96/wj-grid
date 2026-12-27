@@ -132,6 +132,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected isFooter(item: GroupItem<T>): item is GroupFooter<T>;
   // (undocumented)
   protected isFullWidthItem(item: DataItem<T>): boolean;
+  protected isPlainText(input: WjGridResolvedColumn<T>): boolean;
   protected isRowSelected(item: DataItem<T>): boolean | null;
   // (undocumented)
   protected isRtl(): boolean;

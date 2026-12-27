@@ -19,10 +19,13 @@ const LOOK = `
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   th, td {
-    padding: 2pt ${CELL_SPACE}pt; border: 0.5pt solid #999; text-align: start; vertical-align: top;
+    padding: 2pt ${CELL_SPACE}pt; border: 0.5pt solid #999; vertical-align: top;
     font-weight: normal; overflow-wrap: anywhere; white-space: pre-line;
   }
-  .number { text-align: end; font-variant-numeric: tabular-nums; }
+  h1, th, td { unicode-bidi: plaintext; text-align: left; }
+  :is(h1, th, td):dir(rtl) { text-align: right; }
+  :is(th, td).number { text-align: right; font-variant-numeric: tabular-nums; }
+  :is(th, td).number:dir(rtl) { text-align: left; }
   td.number { white-space: pre; overflow-wrap: normal; }
   thead th, .summary > * { font-weight: bold; }
   .holds-next { break-after: avoid; }

@@ -1,3 +1,4 @@
+@use '../../core/styles/direction';
 @use '../../core/styles/a11y';
 @use '../../core/styles/dialog';
 @use '../../core/styles/tokens';
@@ -70,6 +71,11 @@
   .header,
   .words {
     display: block;
+  }
+
+  .header {
+    @include direction.own-order;
+    @include direction.at-start;
   }
 
   .words {

@@ -263,6 +263,7 @@ let nextGridId = 0;
     './wj-grid-groups.scss',
     './wj-grid-pinned-rows.scss',
     './wj-grid-cards.scss',
+    './wj-grid-text-direction.scss',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -1592,6 +1593,11 @@ export class WjGrid<T = unknown> implements OnInit {
     emit: (move) => this.rowsMove.emit(move),
   });
   protected readonly isControlColumn = isControlColumn;
+
+  /** Its cells hold one text the grid writes, and no element of the app or of a run (#293, D1). */
+  protected isPlainText({ cell, source }: WjGridResolvedColumn<T>): boolean {
+    return !cell && !source.spanRows && !isControlColumn(source);
+  }
   /** Rows of a tree that come when the user opens the one above (#286, D6). */
   private readonly childLoads = new ChildLoads<T>(this.rowModel.treeRows.loads, {
     intl: this.intl,

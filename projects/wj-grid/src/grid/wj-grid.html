@@ -26,7 +26,7 @@
         }"
       />
     } @else {
-      {{ column.text(row) }}
+      <span class="value-text">{{ column.text(row) }}</span>
     }
   </ng-template>
   <!-- The cells of one body row, shared by the sections (#270, § 5). -->
@@ -80,7 +80,8 @@
           [style.flex]="layout.flex"
           [style.min-width.rem]="layout.minWidth"
           [style.max-width.rem]="layout.maxWidth"
-          [style.text-align]="labelId ? 'start' : column.align"
+          [class.plain-text]="!labelId && isPlainText(column)"
+          [attr.data-align]="labelId ? 'start' : column.align"
           [class.stuck]="layout.pin !== null"
           [class.pin-edge]="layout.pinEdge"
           [attr.data-pin]="layout.pin"
@@ -218,7 +219,8 @@
           [style.flex]="layout.flex"
           [style.min-width.rem]="layout.minWidth"
           [style.max-width.rem]="layout.maxWidth"
-          [style.text-align]="isLabel ? 'start' : column.align"
+          [class.plain-text]="!isLabel"
+          [attr.data-align]="isLabel ? 'start' : column.align"
           [style.inset-inline-start.rem]="layout.insetStart"
           [style.inset-inline-end.rem]="layout.insetEnd"
         >
@@ -272,7 +274,9 @@
         [ngTemplateOutletContext]="groupLabelContext(group)"
       />
     } @else {
-      {{ groupLabel(group) }}
+      <!-- The space keeps it apart from the total after it. -->
+      <span class="value-text group-name">{{ groupLabel(group) }}</span
+      >&ngsp;
     }
   </ng-template>
   <!-- What selects the rows of a group (#285, D10). -->
@@ -323,7 +327,9 @@
           @for (fact of facts; track $index) {
             <div class="card-fact">
               <dt>{{ fact.header }}</dt>
-              <dd>{{ fact.text }}</dd>
+              <dd>
+                <span class="value-text">{{ fact.text }}</span>
+              </dd>
             </div>
           }
         </dl>
@@ -413,7 +419,8 @@
           [style.flex]="layout.flex"
           [style.min-width.rem]="layout.minWidth"
           [style.max-width.rem]="layout.maxWidth"
-          [style.text-align]="isLabel ? 'start' : column.align"
+          [class.plain-text]="!isLabel"
+          [attr.data-align]="isLabel ? 'start' : column.align"
           [style.inset-inline-start.rem]="layout.insetStart"
           [style.inset-inline-end.rem]="layout.insetEnd"
         >
@@ -533,14 +540,17 @@
         }"
       />
     } @else {
-      {{ column.text(row) }}
+      <!-- The spaces keep the names and the values of a card apart when it is read as one text. -->
+      &ngsp;<span class="value-text">{{ column.text(row) }}</span
+      >&ngsp;
     }
     @if (cellChanged()?.(row, column.id)) {
       <span class="card-changed">{{ texts().cellChanged }}</span>
     }
     @if (errorOf(column, row); as problem) {
       <span class="card-error"
-        ><span class="cell-error" aria-hidden="true"></span>{{ problem }}</span
+        ><span class="cell-error" aria-hidden="true"></span
+        ><span class="value-text">{{ problem }}</span></span
       >
     }
   </ng-template>

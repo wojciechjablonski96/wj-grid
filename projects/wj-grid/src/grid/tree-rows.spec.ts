@@ -406,7 +406,7 @@ describe('a tree with filters (#286, D3)', () => {
     await setUp((h) => h.open.set({}));
     host.quick.set('ward 1');
     await settle();
-    expect(outline()).toEqual(['1 Hospital , not a match', '2 Surgery , not a match', '3 Ward 1']);
+    expect(outline()).toEqual(['1 Hospital, not a match', '2 Surgery, not a match', '3 Ward 1']);
     expect(bodyRows().map((row) => row.classList.contains('context'))).toEqual([true, true, false]);
     expect(host.open()).toEqual({});
   });
@@ -426,9 +426,9 @@ describe('a tree with filters (#286, D3)', () => {
     await settle();
     await userEvent.click(toggleIn(1)!);
     expect(outline()).toEqual([
-      '1 Hospital , not a match',
-      '2 Surgery , not a match',
-      '1 Clinic , not a match',
+      '1 Hospital, not a match',
+      '2 Surgery, not a match',
+      '1 Clinic, not a match',
       '2 Ward 3',
     ]);
     expect(host.open()).toEqual({ 1: true });
@@ -446,11 +446,11 @@ describe('a tree with filters (#286, D3)', () => {
   it('opens nothing for the filter of the app', async () => {
     const least = signal(8);
     await setUp((h) => h.rowFilter.set((row) => row.beds >= least()));
-    expect(outline()).toEqual(['1 Hospital , not a match', '2 Surgery']);
+    expect(outline()).toEqual(['1 Hospital, not a match', '2 Surgery']);
     expect(labelOf(1).getAttribute('aria-expanded')).toBe('false');
     least.set(25);
     await settle();
-    expect(outline()).toEqual(['1 Hospital , not a match', '2 Surgery , not a match']);
+    expect(outline()).toEqual(['1 Hospital, not a match', '2 Surgery, not a match']);
   });
 
   it('selects no row that does not match', async () => {

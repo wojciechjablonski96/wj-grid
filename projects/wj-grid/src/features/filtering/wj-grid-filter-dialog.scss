@@ -1,3 +1,4 @@
+@use '../../core/styles/direction';
 @use '../../core/styles/dialog';
 @use '../../core/styles/select';
 @use '../../core/styles/tokens';
@@ -80,6 +81,7 @@
 
   .control {
     @include select.control;
+    @include direction.field;
 
     box-sizing: border-box;
     min-inline-size: 0;
