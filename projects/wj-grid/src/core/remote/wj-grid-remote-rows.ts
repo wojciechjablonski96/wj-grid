@@ -1,4 +1,4 @@
-import { DestroyRef, computed, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, computed, inject, isDevMode, signal, untracked } from '@angular/core';
 import type { RemoteCount, RemotePort, RemoteView } from '../contracts/remote-port';
 import type {
   WjGridRemoteOptions,
@@ -219,7 +219,7 @@ class RemoteStore<T, P> implements RemotePort {
       loadOnce((abortSignal) => this.options.load(request, abortSignal), {
         next: (answer) =>
           isRowsPage(answer)
-            ? next(answer)
+            ? next({ rows: answer.rows, total: knownTotal(answer.total) })
             : this.onFailure(view, new TypeError('`load` did not answer with `rows`')),
         error: (failure) => this.onFailure(view, failure),
       }),
@@ -300,6 +300,17 @@ function shownAs(view: RemoteView): RemoteView {
 /** Whether the app's `load` answered as its type says. */
 function isRowsPage(page: unknown): boolean {
   return isPlainObject(page) && Array.isArray(page['rows']);
+}
+
+/** The total of an answer when it is one; many servers say `null` for "not known". */
+function knownTotal(total: unknown): number | undefined {
+  if (typeof total === 'number' && total >= 0) {
+    return total;
+  }
+  if (isDevMode() && total !== undefined && total !== null) {
+    console.warn(`wj-grid: \`load\` answered with the \`total\` "${total}", not a count; ignored.`);
+  }
+  return undefined;
 }
 
 function withRowsAdded(count: RemoteCount | null, added: number): RemoteCount | null {
