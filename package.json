@@ -38,7 +38,7 @@
     "@angular/cli": "^22.2.7",
     "@angular/compiler-cli": "^22.2.6",
     "@eslint/js": "^10.0.1",
-    "@microsoft/api-extractor": "7.60.1",
+    "@microsoft/api-extractor": "7.61.2",
     "@vitest/browser-playwright": "^5.1.1",
     "@vitest/coverage-v8": "^5.1.1",
     "angular-eslint": "22.7.0",
