@@ -81,6 +81,7 @@ export interface WjGridRemoteRows<T> {
   /**
    * Changes the rows shown without asking the server, for what the app knows, as after a save:
    * `shifts.update((rows) => withRowChanges(rows, { rowId, put: [saved] }))`.
+   * A list may read a page again: a row taken out before the server deleted it can come back.
    */
   update(change: (rows: readonly T[]) => readonly T[]): void;
 }

@@ -35,9 +35,12 @@ export interface PagerPort {
   /** The number of view rows, before the range applies. */
   readonly rowCount: Signal<number>;
   /**
-   * How many rows are here while a server has not sent all that was asked for, else `null` (#283).
+   * How many rows of a server's list are here, which the pages asked for do not tell (#283, #739);
+   * `null` when the rows are not such a list.
    */
-  readonly partlyShown: Signal<number | null>;
+  readonly listedRows: Signal<number | null>;
+  /** Whether a server has yet to send what was asked for, or failed to (#283). */
+  readonly isUnanswered: Signal<boolean>;
   /** Asks a server again for what failed; nothing while it is under way (#283). */
   askAgain(): void;
   /** The grid's texts and locale, so the pager speaks the grid's language. */

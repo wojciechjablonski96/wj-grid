@@ -975,7 +975,8 @@ export class WjGrid<T = unknown> implements OnInit {
     announcer: this.announcer,
     gridElementId: this.gridId,
     isRemote: () => this.remotePort() !== null,
-    partlyShown: () => this.remoteLink.partlyShown(),
+    listedRows: () => this.remoteLink.listedRows(),
+    isUnanswered: () => this.remoteLink.isUnanswered(),
     askAgain: () => this.remotePort()?.retry(),
     whenAnswered: (act) => this.remoteLink.whenAnswered(act),
   });
