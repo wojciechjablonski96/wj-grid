@@ -6,6 +6,7 @@ import type { WjGridColumnType } from '../model/wj-grid-column';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
 import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
 import { EN_SELECTION_TEXTS, IT_SELECTION_TEXTS } from './selection-texts';
+import { EN_STATUS_TEXTS, IT_STATUS_TEXTS } from './status-texts';
 
 /** One key of the sort as the announcement names it. */
 export interface WjGridSortedKey {
@@ -429,6 +430,15 @@ export interface WjGridTexts {
   readonly rowsSelected: (count: number, hidden: number) => string;
   /** Announced after the user marks cells (#276): the size of the range. */
   readonly cellsSelected: (rows: number, columns: number) => string;
+  /** The name of the status bar (#292). */
+  readonly statusBar: string;
+  /** In the status bar, how many marked cells are not blank; the numbers come formatted. */
+  readonly statusCount: (count: string) => string;
+  /** The sum of the marked numbers; announced too, after the size of the range. */
+  readonly statusSum: (sum: string) => string;
+  readonly statusAverage: (average: string) => string;
+  readonly statusMin: (min: string) => string;
+  readonly statusMax: (max: string) => string;
   /** Announced when Escape ends the range. */
   readonly cellsCleared: string;
   /**
@@ -598,7 +608,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     moreRowsFailed: 'More rows could not be loaded',
     rowsLoaded: (count, total) =>
       total === null
-        ? `${EN_NUMBER.format(count)} rows loaded`
+        ? `${EN_NUMBER.format(count)} ${count === 1 ? 'row' : 'rows'} loaded`
         : `${EN_NUMBER.format(count)} of ${EN_NUMBER.format(total)} rows loaded`,
     sortAscending: 'ascending',
     sortDescending: 'descending',
@@ -707,6 +717,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     ...EN_MOVING_TEXTS,
     ...EN_FILTER_TEXTS,
     ...EN_SELECTION_TEXTS,
+    ...EN_STATUS_TEXTS,
     pagination: 'Pagination',
     rowsPerPage: 'Rows per page',
     pageRange: enPageRange,
@@ -736,7 +747,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     moreRowsFailed: 'Impossibile caricare altre righe',
     rowsLoaded: (count, total) =>
       total === null
-        ? `${IT_NUMBER.format(count)} righe caricate`
+        ? `${IT_NUMBER.format(count)} ${count === 1 ? 'riga caricata' : 'righe caricate'}`
         : `${IT_NUMBER.format(count)} righe caricate su ${IT_NUMBER.format(total)}`,
     sortAscending: 'crescente',
     sortDescending: 'decrescente',
@@ -849,6 +860,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     ...IT_MOVING_TEXTS,
     ...IT_FILTER_TEXTS,
     ...IT_SELECTION_TEXTS,
+    ...IT_STATUS_TEXTS,
     pagination: 'Paginazione',
     rowsPerPage: 'Righe per pagina',
     pageRange: itPageRange,

@@ -106,6 +106,7 @@ import type { WjGridRemoteRows } from '../core/model/wj-grid-remote';
 import { WjGridLoadStrip } from '../features/pagination/wj-grid-load-strip';
 import { RowSelection } from '../features/selection/row-selection';
 import { GridSortControl } from './grid-sort-control';
+import { GridStatus } from './grid-status';
 import { BlockHeight } from './block-height';
 import { MeasuredRow } from './measured-row';
 import { RowDetails } from './row-details';
@@ -1424,6 +1425,18 @@ export class WjGrid<T = unknown> implements OnInit {
     rowsWithCells: (items) => this.fullWidthRows.rowsWithCells(items),
     keys: this.rowModel.keys,
     pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
+    rangeNote: () => this.status.sumText(),
+  });
+  /** What `wj-grid-status-bar` shows (#292). */
+  private readonly status: GridStatus<T> = new GridStatus<T>({
+    intl: this.intl,
+    rowModel: this.rowModel,
+    isKnown: computed(() => this.state() === 'rows' || this.state() === 'empty'),
+    isCountUnknown: this.remoteLink.isCountUnknown,
+    selectedRows: this.selection.status,
+    markedRange: this.marking.range,
+    resolved: this.columnModel.resolved,
+    coveredIn: (row) => this.columnSpans.coveredIn(row),
   });
   protected readonly filterDialog = new FilterDialogState<T>({
     ...this.dom,
@@ -2131,6 +2144,7 @@ export class WjGrid<T = unknown> implements OnInit {
       pager: this.pager,
       sort: this.sortControl,
       quickFilter: this.quickFiltering,
+      status: this.status,
     });
     // Bindings: the ports that read state built after them.
     this.menuStatus.bind(this.menus);

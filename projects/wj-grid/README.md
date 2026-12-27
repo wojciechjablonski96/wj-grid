@@ -4,7 +4,7 @@
 
 The Angular data grid `@wojciechjablonski/grid` (`0.x`); roadmap in
 [`docs/analysis/10-wj-grid.md`](../../../docs/analysis/10-wj-grid.md). Source in `src/`, entry
-point `src/public-api.ts` (`WjGrid`, `WjGridCard`, `WjGridPaginator`, `WjGridSortControl`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` and the public
+point `src/public-api.ts` (`WjGrid`, `WjGridCard`, `WjGridPaginator`, `WjGridSortControl`, `WjGridStatusBar`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` and the public
 types). ng-packagr builds it into `dist/wj-grid` (`ng-package.json`); `theme/material.scss` ships
 alongside as a stylesheet.
 
@@ -512,6 +512,22 @@ drag of the mouse, Shift+click, or Ctrl+A for the page. Escape ends it. `cellRan
   fewer decimals than the grid gives back rounded numbers: neither can be told from what the user meant.
 
 - The look: `--wj-grid-cell-range-background`, and `--wj-grid-cell-range-border-color` for the line around it.
+
+### A status bar
+
+Place `wj-grid-status-bar` next to the grid and name the grid in `for`:
+
+```html
+<wj-grid #grid cellSelection [rows]="weeks()" [columns]="columns" />
+<wj-grid-status-bar [for]="grid" />
+```
+
+- It says how many rows there are and how many a filter leaves, how many are selected with those the filters hide, and
+  of two or more marked cells how many are not blank, with the sum, average, least and greatest of the numbers.
+- Numbers of every marked column are added up together, without the column's `format`. Dates and texts only count.
+- The rows of a server are as many as it says; until it does, those that came.
+- A screen reader hears the sum from the grid, after the size of the range; the bar is not read out by itself.
+- `label` names the bar, for a page with two grids.
 
 ### Editing cells
 

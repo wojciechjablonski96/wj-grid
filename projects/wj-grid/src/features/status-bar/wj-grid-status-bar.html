@@ -1,0 +1,13 @@
+@if (port(); as port) {
+  <div class="status" role="group" [attr.aria-label]="label() ?? texts()?.statusBar">
+    @if (port.rows(); as rows) {
+      <span>{{ rows }}</span>
+    }
+    @if (port.selectedRows(); as selected) {
+      <span>{{ selected }}</span>
+    }
+    @for (total of totals(); track $index) {
+      <span>{{ total }}</span>
+    }
+  </div>
+}

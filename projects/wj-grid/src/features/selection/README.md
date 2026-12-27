@@ -29,7 +29,7 @@ wants it, by click. For a user action it is the only writer of the `selectedKeys
   it starts: it never shrinks as it grows.
 - Shift+arrow goes on with a range only from the row where that range ended.
 - `notePress` reads the active row at `pointerdown`: the browser moves focus before the click.
-- `viewKeys` and `allKeys` are read only by a select all, the checkbox of the header, an announcement and, for `allKeys`, the
+- `viewKeys` and `allKeys` are read only by a select all, the checkbox of the header, an announcement, `status` (for a status bar, #292, while a key is selected) and, for `allKeys`, the
   selected row in `single` mode: a grid that is only shown computes neither.
 
 - A checkbox (`data-wj-grid-select`) only shows the model. The template cancels its click, so the browser

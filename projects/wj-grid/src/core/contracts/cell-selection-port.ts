@@ -32,6 +32,8 @@ export interface CellSelectionPort<T> {
   /** The columns the cell at a place stands for; `row` is the logical row (#288). */
   spanAt(row: number, column: number): ColumnSpan;
   isRtl(): boolean;
+  /** What to say after the size of the range, `null` for nothing (#292). */
+  rangeNote(): string | null;
   /** The logical row a Page key goes to from `row`. */
   pageTarget(row: number, direction: 1 | -1): number;
 }

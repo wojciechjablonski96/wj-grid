@@ -104,6 +104,13 @@ export class RemoteLink {
     return this.isList() && !!port?.hasMore() && port.count()?.total === undefined;
   });
 
+  /** The server did not say how many rows there are, and a list did not end (#292). */
+  readonly isCountUnknown = computed(() => {
+    const port = this.inputs.port();
+    const isWithoutTotal = port !== null && port.count()?.total === undefined;
+    return isWithoutTotal && (port.hasMore() || !this.isList());
+  });
+
   /** How many rows a list has while more were asked for; else `null`. */
   readonly partlyShown = computed(() => {
     const { port, pager, rowModel } = this.inputs;

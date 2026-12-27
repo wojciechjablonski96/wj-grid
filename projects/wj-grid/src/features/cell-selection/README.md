@@ -48,7 +48,8 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
 
 ## Side Effects
 
-- Moves the active cell, and focus with it; announces the size of the range after a pause.
+- Moves the active cell, and focus with it; announces the size of the range after a pause, with
+  the port's `rangeNote` (the sum, next to a status bar, #292).
 - Cancels the `mousedown` of a Shift+press and of a secondary press in the range; a drag drops the
   marked text, captures the pointer on the host, scrolls the grid and swallows its click.
 - Cancels a `copy` or `paste` it takes and announces it. The values of the last copy are kept, for an exact

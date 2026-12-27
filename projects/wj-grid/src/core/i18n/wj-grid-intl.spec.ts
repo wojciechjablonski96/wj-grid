@@ -155,4 +155,10 @@ describe('text sets', () => {
       `Nome adattata, ${share('it')} della larghezza della griglia`,
     );
   });
+
+  it('counts one loaded row in the singular', () => {
+    expect(WJ_GRID_EN.texts.rowsLoaded(1, null)).toBe('1 row loaded');
+    expect(WJ_GRID_IT.texts.rowsLoaded(1, null)).toBe('1 riga caricata');
+    expect(WJ_GRID_IT.texts.rowsLoaded(2, null)).toBe('2 righe caricate');
+  });
 });

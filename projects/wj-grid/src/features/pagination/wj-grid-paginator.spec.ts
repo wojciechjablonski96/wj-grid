@@ -71,7 +71,12 @@ let host: PaginatorHost;
 let port: PortStub;
 
 function registerPager(grid: object, pager: PagerPort): void {
-  registerGridPorts(grid, { pager, sort: {} as never, quickFilter: {} as never });
+  registerGridPorts(grid, {
+    pager,
+    sort: {} as never,
+    quickFilter: {} as never,
+    status: {} as never,
+  });
 }
 
 async function setUp(rowCount: number, configure: (h: PaginatorHost) => void = () => undefined) {

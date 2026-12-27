@@ -26,6 +26,12 @@ interface RangeContext {
   readonly shown: readonly unknown[];
 }
 
+interface SelectedCount {
+  readonly count: number;
+  /** Those that do not pass the filters. */
+  readonly hidden: number;
+}
+
 /**
  * Row selection (#275): Space, Shift+arrows, Ctrl+A, and clicks when the app wants them. For a
  * user action it is the only writer of the `selectedKeys` model.
@@ -44,6 +50,16 @@ export class RowSelection implements KeyHandler {
   readonly allRows = computed<SelectedPart | null>(() => {
     const keys = this.port.selectableKeys();
     return keys.length === 0 || !this.port.hasRows() ? null : partOf(keys, this.selected());
+  });
+
+  /** What the grid says of the rows selected, to show too (#292); `null` for none. */
+  readonly status = computed<string | null>(() => {
+    // The rows are gone through only while some are selected.
+    if (this.port.mode() === undefined || this.selectedKeys().length === 0) {
+      return null;
+    }
+    const shown = this.shownCount();
+    return shown.count === 0 ? null : this.sentenceOf(shown);
   });
 
   /** How many rows under each row of a tree are selected (#286, D9), by its key. */
@@ -344,11 +360,11 @@ export class RowSelection implements KeyHandler {
       return;
     }
     this.selectedKeys.set(keys);
-    this.port.announcer.announceLater(() => this.sentence());
+    this.port.announcer.announceLater(() => this.sentenceOf(this.shownCount()));
   }
 
   /** How many rows are selected, and how many of them the filters hide (D8). */
-  private sentence(): string {
+  private shownCount(): SelectedCount {
     const selected = this.keysOfRows([...this.selected()]);
     const isKnown = this.port.allKeys() !== null;
     const view = new Set(this.port.viewKeys());
@@ -356,7 +372,11 @@ export class RowSelection implements KeyHandler {
     const hidden = isKnown
       ? selected.filter((key) => !view.has(key) && !this.port.selectsNothing(key))
       : [];
-    return this.port.intl.texts().rowsSelected(selected.length, hidden.length);
+    return { count: selected.length, hidden: hidden.length };
+  }
+
+  private sentenceOf({ count, hidden }: SelectedCount): string {
+    return this.port.intl.texts().rowsSelected(count, hidden);
   }
 
   /** The keys that have a row, as far as is known. */

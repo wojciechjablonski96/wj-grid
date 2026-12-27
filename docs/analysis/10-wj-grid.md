@@ -248,7 +248,8 @@ Everything about the shape of the columns.
   `docs/designs/wj-grid-290-export.md`), written by the package without a dependency.
 - Print through the browser (#291, design in `docs/designs/wj-grid-291-print.md`): every open row, no
   virtualisation, as a plain table in a document apart.
-- Side panel for columns and filters (it may reuse the column chooser dialog of #262); status bar with row counts, selection and aggregates.
+- Side panel for columns and filters, and status bar with row counts, selection and aggregates (#292, design in
+  `docs/designs/wj-grid-292-side-panel.md`): two components an app places next to the grid.
 - Out of scope: pivot, charts and sparklines, formulas and calculated columns, cell notes,
   editable headers, PDF export and AI features. The grid shows and edits data; it is not a
   spreadsheet or a reporting tool.

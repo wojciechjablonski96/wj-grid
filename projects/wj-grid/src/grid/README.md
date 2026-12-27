@@ -16,7 +16,8 @@ move preview, built and forwarded by `ColumnModel`), `RowModel` (`row-model.ts`:
 shown, cut to a bound paginator's range, and the sort state), `GridPager` (`grid-pager.ts`: the
 `PagerPort` the grid registers, one bound paginator at a time, #269), `GridSortControl`
 (`grid-sort-control.ts`: the `SortControlPort` the grid registers, covered by
-`sort-control.spec.ts`, #606), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
+`sort-control.spec.ts`, #606), `GridStatus` (`grid-status.ts`: the `StatusPort` the grid registers,
+covered by `status-bar.spec.ts`, #292), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
 `MeasuredRow` directive in `measured-row.ts`, #268) and `DataScroll` (`data-scroll.ts`: the scroll

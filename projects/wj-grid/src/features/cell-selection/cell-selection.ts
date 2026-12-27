@@ -395,9 +395,13 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
   /** The size of the range; `''`, which is not read, when it is gone. */
   private sentence(): string {
     const range = this.range();
-    return range === null
-      ? ''
-      : this.port.intl.texts().cellsSelected(range.rows.length, range.columnIds.length);
+    if (range === null) {
+      return '';
+    }
+    const { rows, columnIds } = range;
+    const size = this.port.intl.texts().cellsSelected(rows.length, columnIds.length);
+    const note = this.port.rangeNote();
+    return note === null ? size : `${size}. ${note}`;
   }
 
   /** The active cell by its own column, when it can be in a range (#288, D7). */

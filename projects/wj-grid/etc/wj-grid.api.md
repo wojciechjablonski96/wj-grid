@@ -1325,6 +1325,42 @@ export interface WjGridState {
 }
 
 // @public
+export class WjGridStatusBar {
+  constructor();
+  readonly for: InputSignal<object>;
+  readonly label: InputSignal<string | undefined>;
+  protected readonly port: Signal<StatusPort | undefined>;
+  // (undocumented)
+  protected readonly texts: Signal<WjGridTexts | undefined>;
+  protected readonly totals: Signal<readonly string[]>;
+  // (undocumented)
+  static ɵcmp: i0.ɵɵComponentDeclaration<
+    WjGridStatusBar,
+    'wj-grid-status-bar',
+    never,
+    {
+      for: {
+        alias: 'for';
+        required: true;
+        isSignal: true;
+      };
+      label: {
+        alias: 'label';
+        required: false;
+        isSignal: true;
+      };
+    },
+    {},
+    never,
+    never,
+    true,
+    never
+  >;
+  // (undocumented)
+  static ɵfac: i0.ɵɵFactoryDeclaration<WjGridStatusBar, never>;
+}
+
+// @public
 export interface WjGridSubscribable<V> {
   // (undocumented)
   subscribe(observer: {
@@ -1604,6 +1640,15 @@ export interface WjGridTexts {
   readonly sortHint: string;
   readonly sortKey: (position: number, direction: string) => string;
   readonly sortOption: (header: string, direction: string) => string;
+  // (undocumented)
+  readonly statusAverage: (average: string) => string;
+  readonly statusBar: string;
+  readonly statusCount: (count: string) => string;
+  // (undocumented)
+  readonly statusMax: (max: string) => string;
+  // (undocumented)
+  readonly statusMin: (min: string) => string;
+  readonly statusSum: (sum: string) => string;
   readonly widthCancelled: (header: string, share: number) => string;
   readonly widthFitted: (header: string, share: number) => string;
   readonly widthMaximum: (header: string) => string;

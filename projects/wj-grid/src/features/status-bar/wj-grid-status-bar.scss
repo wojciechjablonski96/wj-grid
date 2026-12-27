@@ -1,0 +1,20 @@
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  :host {
+    display: block;
+    color: tokens.$color;
+    font: tokens.$font;
+  }
+
+  // As high as a line of text also while it is empty, so the grid above keeps its height.
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    box-sizing: content-box;
+    min-block-size: 1lh;
+    padding: 0.25rem 0.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -118,6 +118,9 @@ What `public-api.ts` exports:
   `wj-grid-sort-control`, a sibling of the grid that sorts its cards. Input `for` (required, a
   template reference to a `wj-grid`). Interface and invariants in
   [sorting](./features/sorting/README.md).
+- `WjGridStatusBar` (`features/status-bar/wj-grid-status-bar.ts`, #292): selector `wj-grid-status-bar`, a
+  sibling of the grid. Inputs `for` (required) and `label`. See
+  [status-bar](./features/status-bar/README.md).
 - `WjGridCellRange<T>` (`core/model/wj-grid-cell-range.ts`, #276): `{ rows, columnIds }`, what `cellRangeChange`
   emits.
 - `WjGridCellsChange<T>`, `WjGridCellChange<T>` (`core/model/wj-grid-cells-change.ts`, #276): what `cellsChange`
@@ -160,6 +163,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `GridSortControl` (`grid/grid-sort-control.ts`, #606): the grid's `SortControlPort`, for
   `wj-grid-sort-control`: whether it shows, the columns it offers, and the calls to `GridSorting`
   and `GridFocus`.
+- `GridStatus` (`grid/grid-status.ts`, #292): the grid's `StatusPort`, for `wj-grid-status-bar`: the rows in words,
+  the marked cells to add up, and the sum the grid says with their number.
 - `GridPager` (`grid/grid-pager.ts`, #269): the grid's `PagerPort`, registered under the grid
   component; `range`, `bind`, `viewChanged` (after a user sort: page 0, D5), `showStart`, `announce`.
 - `RowLayout` (`grid/row-layout.ts`, #268): where each row sits (`mode`, `offsetOf`,
@@ -278,6 +283,7 @@ FilterFocus`),
   `applySortChoice`, `applySortCommand`, `WjGridSortCommand`.
 - `core/logic/clamp.ts`: `clamp`.
 - `core/contracts/sort-control-port.ts`: `SortControlPort`, `SortControlColumn`.
+- `core/contracts/status-port.ts`: `StatusPort`, `MarkedCells`. `core/logic/marked-totals.ts`: `markedTotals` (#292).
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
   `core/services/grid-ports.ts`: `registerGridPorts`, `gridPortsOf`.
   `features/pagination/pager-math.ts`: the page arithmetic of the paginator.

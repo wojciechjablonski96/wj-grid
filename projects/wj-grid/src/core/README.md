@@ -17,9 +17,9 @@ here knows about a feature or about `WjGrid`.
   dates, placement, `clamp`, `wrapIndex`, widget parking), the key-modifier predicates every
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
   share (`mode-keys.ts`) and `capturePointer`.
-- `services/`: `GridAnnouncer`, `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606): a `WeakMap`
-  from a `WjGrid` instance to its `PagerPort` and `SortControlPort`, so the public paginator and
-  sort control find a grid from a template reference without a public method on `WjGrid` and
+- `services/`: `GridAnnouncer`, `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
+  from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort` and `StatusPort`, so the public paginator,
+  sort control, search and status bar find a grid from a template reference without a public method on `WjGrid` and
   without keeping a destroyed grid alive.
 - `export/`: what writes a `WjGridTable` as a file (#290) or prints it (#291: `wjGridPrint` in `print.ts`, with the
   document in `print-document.ts`). `outline.ts` tells which rows are in closed ones. The files: `wjGridCsv` (`csv.ts`), `wjGridXlsx`

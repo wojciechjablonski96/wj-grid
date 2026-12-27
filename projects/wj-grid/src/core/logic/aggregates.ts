@@ -42,7 +42,7 @@ export function totalOf<T>(column: AggregatedColumn<T>, rows: readonly T[]): Tot
 }
 
 /** Big integers stay exact unless a plain number is among them. */
-function sumOf(numbers: readonly (number | bigint)[]): number | bigint {
+export function sumOf(numbers: readonly (number | bigint)[]): number | bigint {
   return numbers.every((value) => typeof value === 'bigint')
     ? numbers.reduce((sum, value) => sum + value, 0n)
     : numbers.reduce<number>((sum, value) => sum + Number(value), 0);
