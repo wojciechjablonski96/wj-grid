@@ -1036,6 +1036,15 @@ export type WjGridPaginatorMode = 'pages' | 'load-more';
 export type WjGridPin = 'start' | 'end' | 'none';
 
 // @public
+export function wjGridPrint(table: WjGridTable, options?: WjGridPrintOptions): Promise<void>;
+
+// @public
+export interface WjGridPrintOptions {
+  readonly isLandscape?: boolean;
+  readonly title?: string;
+}
+
+// @public
 export class WjGridQuickFilter {
   constructor();
   // (undocumented)

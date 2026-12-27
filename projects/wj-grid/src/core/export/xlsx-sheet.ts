@@ -1,5 +1,6 @@
 import { dayOf } from '../logic/value-key';
-import type { WjGridTable, WjGridTableCell, WjGridTableRow } from '../model/wj-grid-table';
+import type { WjGridTable, WjGridTableCell } from '../model/wj-grid-table';
+import { isSummary, Outline, type OutlinePlace } from './outline';
 import { usableValue } from './usable-value';
 import { cellText } from './xlsx-text';
 
@@ -47,7 +48,8 @@ export function* sheetTexts(table: WjGridTable, namespace: string): Iterable<str
       cellXml(`${names[column]}1`, { text: header }, 'bold'),
     ),
   );
-  const outline = new Outline();
+  // Deeper rows are on the last level too: nothing there could open them.
+  const outline = new Outline(MAX_LEVEL);
   let text = '';
   for (const [index, row] of table.rows.entries()) {
     const line = index + 2;
@@ -55,7 +57,7 @@ export function* sheetTexts(table: WjGridTable, namespace: string): Iterable<str
     const cells = names.map((name, column) =>
       cellXml(`${name}${line}`, row.cells[column] ?? NO_CELL, style),
     );
-    text += rowXml(line, outline.attributesOf(row), cells);
+    text += rowXml(line, outlineXml(outline.placeOf(row)), cells);
     if (text.length > LONG_TEXT) {
       yield text;
       text = '';
@@ -65,34 +67,12 @@ export function* sheetTexts(table: WjGridTable, namespace: string): Iterable<str
   yield '</sheetData></worksheet>';
 }
 
-function isSummary({ kind }: WjGridTableRow): boolean {
-  return kind === 'group' || kind === 'footer' || kind === 'pinned';
-}
-
-/** Which rows are in others, and hidden as one around them is closed. */
-class Outline {
-  /** The level of the outermost closed row around the next ones. */
-  private closed = Infinity;
-
-  attributesOf(row: WjGridTableRow): string {
-    const { isOpen } = row;
-    // The totals of a closed group are in its footer alone: it is beside the group, not in it.
-    const level = row.kind === 'footer' ? row.level - 1 : row.level;
-    if (level <= this.closed) {
-      this.closed = Infinity;
-    }
-    const isHidden = this.closed !== Infinity;
-    // Deeper rows are on the last level too: nothing there could open them.
-    const isClosed = !isOpen && level < MAX_LEVEL;
-    if (isClosed && !isHidden) {
-      this.closed = level;
-    }
-    return [
-      level > 0 ? ` outlineLevel="${levelInSheet(level)}"` : '',
-      isHidden ? ' hidden="1"' : '',
-      isClosed ? ' collapsed="1"' : '',
-    ].join('');
-  }
+function outlineXml({ level, isHidden, isClosed }: OutlinePlace): string {
+  return [
+    level > 0 ? ` outlineLevel="${levelInSheet(level)}"` : '',
+    isHidden ? ' hidden="1"' : '',
+    isClosed ? ' collapsed="1"' : '',
+  ].join('');
 }
 
 function levelInSheet(level: number): number {

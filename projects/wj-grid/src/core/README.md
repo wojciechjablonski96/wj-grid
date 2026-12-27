@@ -21,7 +21,8 @@ here knows about a feature or about `WjGrid`.
   from a `WjGrid` instance to its `PagerPort` and `SortControlPort`, so the public paginator and
   sort control find a grid from a template reference without a public method on `WjGrid` and
   without keeping a destroyed grid alive.
-- `export/`: what writes a `WjGridTable` as a file (#290): `wjGridCsv` (`csv.ts`), `wjGridXlsx`
+- `export/`: what writes a `WjGridTable` as a file (#290) or prints it (#291: `wjGridPrint` in `print.ts`, with the
+  document in `print-document.ts`). `outline.ts` tells which rows are in closed ones. The files: `wjGridCsv` (`csv.ts`), `wjGridXlsx`
   (`xlsx.ts`, with the sheet in `xlsx-sheet.ts` and the package in `zip.ts`) and `wjGridDownload` (`download.ts`). They know nothing of the grid, which imports none of them: an app that does not use them
   does not have them.
 - `remote/`: `wjGridRemoteRows` (`wj-grid-remote-rows.ts`, #283): the rows of a server, the request under way
@@ -52,7 +53,8 @@ What each file exports is listed in [src](../README.md).
 
 - None at import time. `GridAnnouncer` writes the grid's live region. `placement.ts` and
   `grid-widgets.ts` read and write the DOM elements they are given; `capture-pointer.ts`
-  captures a pointer on the element given. Everything else is pure.
+  captures a pointer on the element given. `wjGridDownload` clicks a link, and `wjGridPrint` adds an
+  `iframe` to the page for as long as it prints. Everything else is pure.
 
 ## Verification
 

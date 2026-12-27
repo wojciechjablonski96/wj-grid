@@ -246,7 +246,8 @@ Everything about the shape of the columns.
 
 - Export of the current view (filtered, sorted, grouped) to CSV and XLSX (#290, design in
   `docs/designs/wj-grid-290-export.md`), written by the package without a dependency.
-- Print layout (all rows, no virtualisation) through the browser.
+- Print through the browser (#291, design in `docs/designs/wj-grid-291-print.md`): every open row, no
+  virtualisation, as a plain table in a document apart.
 - Side panel for columns and filters (it may reuse the column chooser dialog of #262); status bar with row counts, selection and aggregates.
 - Out of scope: pivot, charts and sparklines, formulas and calculated columns, cell notes,
   editable headers, PDF export and AI features. The grid shows and edits data; it is not a

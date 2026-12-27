@@ -456,6 +456,22 @@ async save(): Promise<void> {
 - What a `cell` template draws is not in the file: give the column a `format`.
 - With tens of thousands of rows it takes a moment, in which the page does nothing: show a sign first, and start in the next task (`setTimeout`).
 
+### Printing
+
+The browser's own print (Ctrl+P) has only the rows in view. `wjGridPrint` prints the table of `getTable()`, on as many sheets as it needs, with the headers on each and without your app around it. In the dialog the user can also save it as a PDF:
+
+```ts
+async print(): Promise<void> {
+  await wjGridPrint(this.gridApi.getTable(), { title: 'Visits of March' });
+}
+```
+
+- **Rows in closed groups, and those under closed rows of a tree, are left out,** unlike in the files, as paper cannot open them; the totals stay. To print them all, open them in the table: `{ ...table, rows: table.rows.map((row) => ({ ...row, isOpen: true })) }`.
+- With many columns the text gets narrow: name those to print, `getTable({ columns: [...] })`, or ask for landscape with `isLandscape: true`. Some browsers then do not let the user change it.
+- The promise resolves when the browser is done with the document, whether the user printed or not. It is rejected where the browser cannot print it: offer a file instead.
+- For thousands of rows prefer a file: the preview takes long, and few people read so many sheets.
+- Tried in Chromium only. Safari, Firefox and phones are still to be tried.
+
 ### Marking cells
 
 With `cellSelection` the user marks a rectangle of cells: Shift with the arrow, Home, End and Page keys, a
