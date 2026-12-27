@@ -1,0 +1,79 @@
+---
+title: Group rows
+description: Put rows with the same value together, with a total for each group.
+---
+
+import Example from '../../../components/Example.astro';
+
+Rows with the same value go under one row, which opens, closes and shows totals.
+
+<Example name="group-rows" title="People by role, with the sum of their hours" height={32} />
+
+## Turn it on
+
+- `groupable: true` on each column that rows can be grouped by.
+- Bind `[(groupBy)]`: the ids of the columns, the outermost first. People change it from the menu of the header, and in cards from Group by in [`wj-grid-sort-control`](/reference/components/wjgridsortcontrol/).
+- `aggregate` on each column that has a total.
+
+Bind `[(openRowGroups)]` to save which groups are open. It holds what people changed; the others are as `rowGroupsOpen` says, open unless you say `false`. `openAllRowGroups()` and `closeAllRowGroups()` do it for all.
+
+A column of objects needs a `valueKey`, or its groups go by their text.
+
+## Totals
+
+`aggregate` is `'sum'`, `'count'`, `'min'`, `'max'`, `'average'`, or a function of yours. Blank values do not count, nor do rows that the filters leave out.
+
+`min` and `max` are written with the `format` of the column. `aggregateFormat` writes the text of any total.
+
+`rowGroupFooters` puts the totals in a row under those of each open group. The row of the group then shows them only while it is closed. Without a column with an `aggregate` there is no such row.
+
+## Order
+
+Groups follow the sort when it is by their column or by a column with a total. Else they go by their own value. Blank ones come last.
+
+## Your own label
+
+With `WjGridRowGroupLabel` in the `imports` of your component:
+
+```html
+<ng-template [wjGridRowGroupLabel]="people" let-value let-rows="rows">
+  {{ value }}, {{ rows.length }} people
+</ng-template>
+```
+
+`cell`, `cellClass` and `rowClass` are for rows only: they never get a group.
+
+## Select whole groups
+
+With `rowSelection="multiple"` each group has a checkbox for its rows, unless `rowGroupSelection` is `false`. `selectedKeys` holds the ids of rows only.
+
+`selectAllRows="all"` makes Ctrl+A and the checkbox of the header take the rows hidden by filters too.
+
+## Keyboard
+
+| Key, on a group | What it does |
+| :-- | :-- |
+| Enter | opens it or closes it |
+| Right, on its label | opens it |
+| Left, on its label | closes it, or goes to the group around it |
+
+A click on the label opens and closes too.
+
+While the rows of an open group scroll in a grid with a height of its own, its own row stays under the header, up to three levels. A click there goes to the row itself.
+
+## Limits
+
+- Pages count the rows shown, those of groups too.
+- Grouping does nothing with the [rows of a server](/reference/functions/wjgridremoterows/), as the grid has only some of them.
+- While rows are in groups the grid has `role="treegrid"`: a test that looks for `role="grid"` does not find it.
+
+## Colours
+
+`--wj-grid-row-group-background`, `--wj-grid-row-group-font-weight` and `--wj-grid-row-group-indent`.
+
+## Reference
+
+- [`groupBy`](/reference/components/wjgrid/#groupby), [`openRowGroups`](/reference/components/wjgrid/#openrowgroups), [`rowGroupsOpen`](/reference/components/wjgrid/#rowgroupsopen), [`rowGroupFooters`](/reference/components/wjgrid/#rowgroupfooters) and [`rowGroupSelection`](/reference/components/wjgrid/#rowgroupselection) of the grid
+- [`groupable`](/reference/types/wjgridcolumn/#groupable), [`aggregate`](/reference/types/wjgridcolumn/#aggregate) and [`aggregateFormat`](/reference/types/wjgridcolumn/#aggregateformat) of a column
+- [`WjGridRowGroupLabel`](/reference/components/wjgridrowgrouplabel/)
+- [`openAllRowGroups()`](/reference/types/wjgridapi/#openallrowgroups) and [`closeAllRowGroups()`](/reference/types/wjgridapi/#closeallrowgroups) of the API

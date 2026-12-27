@@ -1,0 +1,9 @@
+<wj-grid
+  moveRows
+  growWithRows
+  ariaLabel="Tasks, in the order to do them"
+  [columns]="columns"
+  [rows]="tasks()"
+  [rowId]="taskId"
+  (rowsMove)="onRowsMove($event)"
+/>

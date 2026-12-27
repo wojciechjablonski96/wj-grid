@@ -31,7 +31,24 @@ export default defineConfig({
             'columns/choose',
           ],
         },
-        { label: 'Rows', items: ['rows/sort', 'rows/filter'] },
+        {
+          label: 'Rows',
+          items: [
+            'rows/sort',
+            'rows/filter',
+            'rows/search',
+            'rows/select',
+            'rows/group',
+            'rows/tree',
+            'rows/details',
+            'rows/full-width',
+            'rows/pin',
+            'rows/move',
+            'rows/exchange',
+            'rows/height',
+            'rows/cards',
+          ],
+        },
         {
           label: 'Reference',
           items: [

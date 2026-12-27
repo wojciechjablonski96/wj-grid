@@ -1,0 +1,20 @@
+<div class="bar">
+  <wj-grid-quick-filter [for]="grid" />
+  <label>
+    <input #box type="checkbox" (change)="onlyFullTime.set(box.checked)" />
+    Only full time
+  </label>
+  <span role="status">{{ grid.filteredRowCount() }} of {{ people.length }} people</span>
+</div>
+
+<wj-grid
+  #grid
+  growWithRows
+  ariaLabel="People"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [rowFilter]="isWanted"
+>
+  <p wjGridEmpty>Nobody found.</p>
+</wj-grid>

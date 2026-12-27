@@ -1,0 +1,51 @@
+---
+title: Select rows
+description: Let people pick rows, one or many, to do something with them.
+---
+
+import Example from '../../../components/Example.astro';
+
+People pick the rows, and a button of yours does something with them.
+
+<Example name="select-rows" title="People, with checkboxes to select them" height={26} />
+
+## Turn it on
+
+- `rowSelection="multiple"` on the grid, or `"single"` for one row at a time.
+- `[rowId]`: a function that gives the id of a row. Without it the selection is lost when you load the rows again.
+- Bind `[(selectedKeys)]` to read the selection or to change it. It holds the ids, in the order they were selected.
+- For checkboxes, add a column with `rowSelector: true`, and `pinned: 'start'` when the grid scrolls sideways. The one in its header selects every row that passes the filters.
+
+A click on a row selects it only with `selectOnClick`: then it selects that row alone, Ctrl with a click adds one, and Shift with a click takes all those between. Links, buttons and fields in the cells still work.
+
+## Rows people do not see
+
+A selected row stays selected when a filter hides it, and the id of a row that is gone stays too. Say how many are selected before you delete or change them, and write `selectedKeys` afterwards.
+
+## Keyboard
+
+| Key | What it does |
+| :-- | :-- |
+| Space | selects the row, or takes it out |
+| Shift+Space | selects from the last row picked to this one |
+| Shift+Up, Shift+Down | makes the selection longer or shorter |
+| Ctrl+A, on a Mac Cmd+A | selects every row that passes the filters, on every page; again, none |
+
+With `rowSelection="single"` only Space works.
+
+## Limits
+
+- The selection is not in the state that `getState()` gives: save it yourself.
+- Pinned rows cannot be selected.
+- `selectOnClick` does nothing with `cellSelection`, where a click marks a cell.
+- Cards have a checkbox each, but no header: call `selectAll()` from a button of your own.
+
+## Colours
+
+`--wj-grid-row-selected-background`, and `--wj-grid-row-selected-marker-color` for the bar at the start of the row, which says it without colour.
+
+## Reference
+
+- [`rowSelection`](/reference/components/wjgrid/#rowselection), [`selectedKeys`](/reference/components/wjgrid/#selectedkeys), [`selectOnClick`](/reference/components/wjgrid/#selectonclick) and [`selectAllRows`](/reference/components/wjgrid/#selectallrows) of the grid
+- [`rowSelector`](/reference/types/wjgridcolumn/#rowselector) of a column
+- [`selectAll()`](/reference/types/wjgridapi/#selectall) of the API

@@ -9,6 +9,9 @@ export interface Person {
   readonly hours: number;
 }
 
+/** The hours of a week from which somebody works full time. */
+export const FULL_TIME_HOURS = 36;
+
 export const PEOPLE: readonly Person[] = [
   { id: 1, name: 'Amara Osei', role: 'Lead', hired: '2017-03-06', hours: 38 },
   { id: 2, name: 'Bruno Keller', role: 'Operator', hired: '2021-09-13', hours: 40 },

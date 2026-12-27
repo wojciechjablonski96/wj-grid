@@ -1,0 +1,37 @@
+---
+title: A row that is one cell
+description: Put a notice between the rows, as wide as the grid.
+---
+
+import Example from '../../../components/Example.astro';
+
+A row that is no record, such as a notice between the others, can be one cell as wide as the grid.
+
+<Example name="full-width-row" title="Tasks, with a notice between them" height={20} />
+
+## Turn it on
+
+- `fullWidthRow`: a function that says which rows are one cell.
+- `WjGridFullWidthRow` in the `imports` of your component, next to `WjGrid`.
+- An `<ng-template [wjGridFullWidthRow]="rows" let-row>` in the grid: what they show.
+
+## Where it stays
+
+It is a row as the others: sorted, filtered, grouped, paged and counted with them. Without a value in the sorted column it goes last, and a filter may hide it. To keep it in its place, give it the values that put it there, or do not make those columns sortable.
+
+It is as high as the others: one line, whose end is cut with dots. It gets more with `rowMinHeight`, or in a grid where a column wraps.
+
+## Keyboard
+
+Up and Down go through it in the same column. Enter goes into its controls.
+
+## Limits
+
+- It cannot be selected, edited, filled or copied. It has no detail and no menu.
+- In cards it is a card.
+- It does nothing for pinned rows, nor in a tree.
+
+## Reference
+
+- [`WjGridFullWidthRow`](/reference/components/wjgridfullwidthrow/)
+- [`fullWidthRow`](/reference/components/wjgrid/#fullwidthrow) of the grid

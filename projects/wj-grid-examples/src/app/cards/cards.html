@@ -1,0 +1,23 @@
+<p>
+  <button type="button" (click)="toggleWidth()">
+    {{ isNarrow() ? 'As wide as it can be' : 'As wide as a phone' }}
+  </button>
+</p>
+
+<div [class.narrow]="isNarrow()">
+  <wj-grid-sort-control [for]="grid" />
+  <wj-grid
+    #grid
+    ariaLabel="People"
+    [cardBelow]="30"
+    [columns]="columns"
+    [rows]="people"
+    [rowId]="personId"
+  >
+    <ng-template let-person let-text="text" [wjGridCard]="people">
+      <strong>{{ person.name }}</strong>
+      <div>{{ person.role }}, {{ person.hours }} hours</div>
+      <div>Since {{ text(hired) }}</div>
+    </ng-template>
+  </wj-grid>
+</div>

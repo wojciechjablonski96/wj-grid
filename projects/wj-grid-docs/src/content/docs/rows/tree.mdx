@@ -1,0 +1,71 @@
+---
+title: Rows in a tree
+description: Show rows under other rows, as units under a department.
+---
+
+import Example from '../../../components/Example.astro';
+
+When each row can be under another one, people open and close them level by level.
+
+<Example name="tree-rows" title="Units under other units" height={20} />
+
+## Turn it on
+
+- `[rowId]` and `[parentId]`: functions that give the id of a row and that of its parent, `null` at the top.
+- `rows` stays a flat list, in any order. A row whose parent is not there is at the top.
+- Bind `[(openRows)]` to save which rows are open, by id. The others are as `rowsOpen` says, closed unless you say so. `openAllRows()` and `closeAllRows()` do it for all.
+
+## Sort and filter
+
+Rows are sorted among those with the same parent.
+
+A row that passes a filter shows with those above it, open. Those that do not pass themselves are dimmed: they are not selected, filled, pasted on or emptied, but people can still edit them. What people close meanwhile is forgotten with the filter. A `rowFilter` of yours does the same, but opens none.
+
+## Select
+
+With `rowSelection="multiple"`, selecting a row selects those under it too, shown or not, but not those a filter leaves out. Taking one out takes out the rows above it. Selecting all the rows under one does not select it.
+
+`treeSelection="self"` selects each row alone. A row added later is not selected with its parent.
+
+## Load rows when they are asked for
+
+`lazyChildren` calls you when people open a row, and you add what is under it to your own rows:
+
+```ts
+protected readonly lazy: WjGridLazyChildren<Unit> = {
+  toLoad: (unit) => unit.hasMore,
+  load: async (unit, abortSignal) => {
+    const children = await this.api.childrenOf(unit.id, abortSignal);
+    this.units.update((units) =>
+      withRowChanges(units, { rowId: this.unitId, put: children }).map((other) =>
+        other.id === unit.id ? { ...other, hasMore: false } : other,
+      ),
+    );
+  },
+};
+```
+
+Such a row is closed until people open it: your code never starts a load. When it fails the row closes, the grid says so, and the error goes to the `ErrorHandler` of Angular. Opening it asks again. Rows that come under a selected one are selected too, unless `treeSelection` is `"self"`.
+
+## Keyboard
+
+| Key, in the column with the buttons | What it does |
+| :-- | :-- |
+| Enter | opens the row or closes it |
+| Right | opens it |
+| Left | closes it, or goes to its parent |
+| F2, typing or a double click | edits the cell |
+
+The buttons are in the first column that is neither the checkboxes nor the handles. In cards the button is at the start of the card, and the keys work on the card.
+
+## Limits
+
+- Open rows are not in the state that `getState()` gives: save them with your data.
+- Pages count the rows shown.
+- `groupBy` does nothing in a tree. `parentId` does nothing without `rowId`, nor with the rows of a server.
+
+## Reference
+
+- [`parentId`](/reference/components/wjgrid/#parentid), [`openRows`](/reference/components/wjgrid/#openrows), [`rowsOpen`](/reference/components/wjgrid/#rowsopen), [`treeSelection`](/reference/components/wjgrid/#treeselection) and [`lazyChildren`](/reference/components/wjgrid/#lazychildren) of the grid
+- [`WjGridLazyChildren`](/reference/types/wjgridlazychildren/)
+- [`openAllRows()`](/reference/types/wjgridapi/#openallrows) and [`closeAllRows()`](/reference/types/wjgridapi/#closeallrows) of the API

@@ -1,0 +1,12 @@
+<wj-grid
+  growWithRows
+  ariaLabel="Tasks"
+  [columns]="columns"
+  [rows]="rows"
+  [rowId]="taskId"
+  [fullWidthRow]="isNotice"
+>
+  <ng-template let-row [wjGridFullWidthRow]="rows">
+    <strong>{{ row.title }}</strong>
+  </ng-template>
+</wj-grid>

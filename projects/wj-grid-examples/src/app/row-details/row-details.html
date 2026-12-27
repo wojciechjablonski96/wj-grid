@@ -1,0 +1,13 @@
+<wj-grid
+  growWithRows
+  ariaLabel="Tasks"
+  [columns]="columns"
+  [rows]="tasks"
+  [rowId]="taskId"
+  [hasRowDetail]="hasNote"
+  [(openRowDetails)]="open"
+>
+  <ng-template let-task [wjGridRowDetail]="tasks">
+    <p>{{ task.note }}</p>
+  </ng-template>
+</wj-grid>

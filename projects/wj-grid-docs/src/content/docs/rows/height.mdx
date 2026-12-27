@@ -1,0 +1,33 @@
+---
+title: Row height
+description: Choose how high rows are, and let long text wrap.
+---
+
+import Example from '../../../components/Example.astro';
+
+Rows have the height of the density you choose. Some, or all, can be higher.
+
+<Example name="row-height" title="Tasks, with notes on several lines" height={28} />
+
+## All rows
+
+`density` is `'compact'`, `'comfortable'` or `'spacious'`. Without it rows are comfortable. On a touch screen prefer `spacious`: a finger needs the room.
+
+## As high as the text
+
+`wrap: true` on a column lets its text go on more lines, and each row is as high as it needs. Only the columns that wrap count: the others stay on one line. Set `[rowId]`, so a row keeps its measured height when the rows change.
+
+Wrap few columns. Each is drawn in every row, even while it is out of view.
+
+## As high as you say
+
+`rowMinHeight` is a function of the row that gives rem. A height below that of the density, or that is no finite number, has no effect. Higher rows have their text on the first line. Keep the same function: a new one asks every row again.
+
+## As high as its rows
+
+`growWithRows` makes the grid as high as all its rows, and the page scrolls in place of the grid. Every row is drawn, so it is for short lists. Without it, give the grid a height, or put it in a box that has one.
+
+## Reference
+
+- [`density`](/reference/components/wjgrid/#density), [`rowMinHeight`](/reference/components/wjgrid/#rowminheight) and [`growWithRows`](/reference/components/wjgrid/#growwithrows) of the grid
+- [`wrap`](/reference/types/wjgridcolumn/#wrap) of a column

@@ -1,0 +1,38 @@
+---
+title: Search
+description: Find rows by a word in any column, or by a rule of your own.
+---
+
+import Example from '../../../components/Example.astro';
+
+One field finds rows by the words of all their columns. A rule of your own can leave out rows on top of it.
+
+<Example name="search" title="People, with a search field" height={30} />
+
+## A search field
+
+Put `wj-grid-quick-filter` next to the grid and bind it with `[for]`. Its text is the `quickFilter` of the grid, which you can bind too, to save it or to use a field of your own.
+
+A row is found when each word is in the text of some column, whatever the case and the accents: "keller operator" finds Bruno Keller.
+
+- It searches the text that `format` gives. Give a `format` to a column of objects, and a `value` to a column that shows several fields.
+- `quickFilter: false` on a column leaves it out.
+- A column that people hid is not searched. One hidden by `hideBelow` is, so a phone finds the same rows.
+
+## A rule of your own
+
+`rowFilter` is a function that says whether a row stays. It runs again when a signal it reads changes. The user's filters and the search still apply on top.
+
+The grid does not announce what your rule does. The line next to the box does it, with `role="status"` and `filteredRowCount()`.
+
+With a field of your own in place of `wj-grid-quick-filter`, going back to the first page and saying how many rows are left are yours too.
+
+## Two grids on a page
+
+Give each search field its `label`, so people can tell which grid it searches.
+
+## Reference
+
+- [`WjGridQuickFilter`](/reference/components/wjgridquickfilter/)
+- [`quickFilter`](/reference/components/wjgrid/#quickfilter) and [`rowFilter`](/reference/components/wjgrid/#rowfilter) of the grid
+- [`quickFilter`](/reference/types/wjgridcolumn/#quickfilter) of a column

@@ -7,6 +7,10 @@ import { routes } from './routes';
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+/** The cell of a detail has the name of its row, and its text is another: a decision of #293 (D3). */
+const isDetailCell = (rule: string, html: string): boolean =>
+  rule === 'label-content-name-mismatch' && html.includes('data-wj-grid-detail');
+
 /* What every example of the documentation has to do (#297, D7). */
 describe('Examples', () => {
   let logged: ReturnType<typeof vi.spyOn>;
@@ -32,6 +36,7 @@ describe('Examples', () => {
     await harness.fixture.whenStable();
 
     const { violations } = await axe.run(harness.routeNativeElement!, { runOnly: WCAG });
-    expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
+    const found = violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => [id, html]));
+    expect(found.filter(([id, html]) => !isDetailCell(id, html))).toEqual([]);
   });
 });

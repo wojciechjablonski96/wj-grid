@@ -1,0 +1,66 @@
+---
+title: Move rows
+description: Let people put the rows in an order of their own.
+---
+
+import Example from '../../../components/Example.astro';
+
+People put the rows in order: by a handle, by touch or from the keyboard.
+
+<Example name="move-rows" title="Tasks, to put in order" height={19} />
+
+## Turn it on
+
+- `moveRows` on the grid: for every row, or a function that says which.
+- `[rowId]`, which it needs.
+- A column with `rowHandle: true`, for the handles. Or [`cellMenu`](/reference/components/wjgrid/#cellmenu), whose menu has Move row on every cell.
+- `(rowsMove)`: the grid moves nothing itself. `wjGridMoveRows` gives your rows in their new order.
+
+The event does not name an index but the row they go next to (`anchor`) and on which `side`. That is right with filters and pages too, and it is what to send to a server. To refuse a move, do nothing.
+
+## Mouse and touch
+
+Drag the handle, with the mouse, a pen or a finger. Or press it, then press the row to go next to: its upper half is before it, its lower half after it.
+
+When the row is selected, the selected rows of the page go with it.
+
+## Keyboard
+
+Enter on the cell of the handle starts, or Move row in its menu, which Shift+F10 opens. Then:
+
+| Key | What it does |
+| :-- | :-- |
+| Up, Down | one place at a time |
+| Page Up, Page Down, Home, End | further |
+| Enter | leaves it there |
+| Escape | gives up |
+
+In cards the handle is at the end of the card. There the menu of the card starts the move.
+
+## Rows in groups
+
+Rows move within their group and to another one. `changes` then has the values that put them there, one for each row and column that differs. Call `wjGridMoveRows` first, as it knows the rows by identity, then write them.
+
+A group takes only rows that may have its value: its column needs `editable`, and `validate` must accept the value. A closed group takes them as its last ones.
+
+A group that says less than its values takes none, such as the day of a date with a time, or the `valueKey` of a plain value: the row would get an hour that nobody chose.
+
+## Rows in a tree
+
+A row moves with all that is under it: before another one, after it or inside it. `parent` is the row they go under, `null` at the top. Call `wjGridMoveRows`, then give that parent to each of `rows`. What is under a row that moves is not in `rows`: its parent stays the same.
+
+A drag to the side picks the level. The middle of a row that shows none under it is inside it. Inside a closed row they go last; inside one whose rows did not load yet, `anchor` is `null`.
+
+## Limits
+
+- Rows do not move while a sort is on: the handles are dimmed, and say why.
+- With `growWithRows` the page does not scroll during a drag. To go further use the keys, or two presses.
+- Pinned rows and rows that are one cell have no handle.
+- With `remote` and `parentId` together, rows do not move.
+
+## Reference
+
+- [`moveRows`](/reference/components/wjgrid/#moverows) and [`rowsMove`](/reference/components/wjgrid/#rowsmove) of the grid
+- [`rowHandle`](/reference/types/wjgridcolumn/#rowhandle) of a column
+- [`wjGridMoveRows`](/reference/functions/wjgridmoverows/)
+- [`WjGridRowsMove`](/reference/types/wjgridrowsmove/)

@@ -23,21 +23,39 @@ A column that is `filterable` has a filter in the menu of its header: one or two
 | `number`, `date` | `equals`, `notEquals`, `lessThan`, `atMost`, `greaterThan`, `atLeast`, `between` |
 | all | `blank`, `notBlank` |
 
-A day is written `YYYY-MM-DD`. A row shows when it passes the filters of every column. Within a column all the conditions have to match, unless its filter has `join: 'or'`.
+`text` columns compare the text shown, whatever the case and the accents, by the rules of the language of the grid. `number` and `date` columns compare the value. A day is written `YYYY-MM-DD`. A row shows when it passes the filters of every column. Within a column all the conditions have to match, unless its filter has `join: 'or'`. A condition with nothing to compare with yet has no effect.
 
-To choose from a list of values, write them in place of conditions. `null` stands for a blank one:
+To choose from a list of values, write them in place of conditions, as text: the value itself, or the day of a date. `null` stands for a blank one:
 
 ```ts
 filters.set({ role: { values: ['Lead', null] } });
 ```
 
+The list has the values of all the rows, also those that other filters hide. A saved value that no row has any more stays in it.
+
+In a `boolean` column write `'true'` and `'false'`. A column of objects needs a `valueKey`, so that two rows with the same one count as one value, and a saved filter does not depend on the language.
+
+## Pages
+
+A paginator counts the rows that pass. A filter that people set goes back to the first page; one that your code sets stays on the page shown.
+
 ## Say what happened
 
 The grid announces a filter that the user sets, not one that your code sets. The line next to the button does it, with `role="status"` and `filteredRowCount()`.
 
-When no row is left the grid shows what you mark with `wjGridEmpty`.
+A filtered column has a funnel in its header. In the filter row a filter that is more than a word shows as a button, which opens the dialog.
+
+When no row is left the grid shows what you mark with `wjGridEmpty`, as it does without data. Read `filters` there to say which of the two it is.
 
 ## Limits
 
 - Pinned rows are not filtered.
+- In the filter row a date needs a column of about 9 rem.
 - On a phone, a grid that shows cards has neither header menus nor a filter row. Open the filter of a column from a button of your own, with `openColumnFilter()` of the API of the grid.
+
+## Reference
+
+- [`filters`](/reference/components/wjgrid/#filters) and [`filterRow`](/reference/components/wjgrid/#filterrow) of the grid
+- [`filterable`](/reference/types/wjgridcolumn/#filterable) and [`valueKey`](/reference/types/wjgridcolumn/#valuekey) of a column
+- [`WjGridColumnFilter`](/reference/types/wjgridcolumnfilter/)
+- [`openColumnFilter()`](/reference/types/wjgridapi/#opencolumnfilter) of the API

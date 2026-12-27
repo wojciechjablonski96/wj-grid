@@ -1,0 +1,23 @@
+<fieldset>
+  <legend>Density</legend>
+  @for (option of densities; track option) {
+    <label>
+      <input
+        type="radio"
+        name="density"
+        [checked]="option === density()"
+        (change)="density.set(option)"
+      />
+      {{ option }}
+    </label>
+  }
+</fieldset>
+
+<wj-grid
+  growWithRows
+  ariaLabel="Tasks"
+  [columns]="columns"
+  [rows]="tasks"
+  [rowId]="taskId"
+  [density]="density()"
+/>

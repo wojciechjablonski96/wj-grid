@@ -1,0 +1,57 @@
+---
+title: Cards on a phone
+description: Show each row as a card where the grid is narrow.
+---
+
+import Example from '../../../components/Example.astro';
+
+A table with many columns does not fit a phone. Below a width that you choose, each row becomes a card.
+
+<Example name="cards" title="People, as cards while the grid is narrow" height={29} />
+
+## Turn it on
+
+- `[cardBelow]`: the width of the grid, in rem, under which it shows cards. It is that of the grid, not of the page, so it works in a side pane too.
+- `WjGridSortControl`, and `WjGridCard` for a card of your own, in the `imports` of your component.
+- `wj-grid-sort-control` above the grid, with `[for]`. Cards have no header to sort by, nor to group by. It shows only with cards.
+
+Without a template a card has the name of the row as its title, then the other columns as names and values, with the `cell` template of each if it has one.
+
+## Your own card
+
+Put an `<ng-template [wjGridCard]="people" let-person>` in the grid. The rows are there only for the type of `person`, so a wrong name is an error of the build; with a plain `wjGridCard` it is `any`. The template also gets:
+
+| Name | What it is |
+| :-- | :-- |
+| `text` | a function: the value of a column, written as in the table |
+| `columns` | the columns that a card shows, in order |
+| `section` | `'top'`, `'data'` or `'bottom'`, for pinned rows |
+
+## What a card shows
+
+A card shows the columns that `hideBelow` hides, but not those that people hid. `rowClass` applies to cards, `cellClass` does not. A card is as high as its content, and at least 3 rem, the height of the density or its `rowMinHeight`, whichever is more.
+
+## Controls of your own
+
+`layout()` of the grid is `'cards'` or `'table'`. Show by it the buttons that a header would have. Put them above the grid, not beside it: what takes width from the grid when it shows would make the two layouts alternate.
+
+## Keyboard
+
+| Key | What it does |
+| :-- | :-- |
+| Up, Down, Page Up, Page Down | goes from card to card |
+| Ctrl+Home, Ctrl+End | the first card, the last |
+| Enter or F2 | goes to the buttons and fields of the card |
+| Escape | comes back |
+
+## Limits
+
+- Turning the phone can change the layout. Row and focus stay, but the controls of a card are made again: save what a field holds on its `input` event.
+- Only the cards near the view are in the page. How the screen readers of phones go past them has not been tested on real devices. To have them all, use `growWithRows` with a [paginator](/reference/components/wjgridpaginator/).
+
+## Reference
+
+- [`cardBelow`](/reference/components/wjgrid/#cardbelow) of the grid
+- [`WjGridCard`](/reference/components/wjgridcard/)
+- [`WjGridCardContext`](/reference/types/wjgridcardcontext/)
+- [`WjGridSortControl`](/reference/components/wjgridsortcontrol/)

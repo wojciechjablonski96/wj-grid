@@ -1,0 +1,28 @@
+---
+title: Pin rows
+description: Keep a row of totals in view while the others scroll.
+---
+
+import Example from '../../../components/Example.astro';
+
+A pinned row stays in view at the top or at the bottom while the others scroll: a total, a target.
+
+<Example name="pinned-rows" title="People, with their total hours at the bottom" height={19} />
+
+## Turn it on
+
+- `[pinnedBottomRows]` or `[pinnedTopRows]`: rows of the same type as the others, in the order you give.
+- Give the grid a height, or let its box do it. Only a grid that scrolls by itself has something to pin.
+
+The grid does not work out the totals: you do, from the rows you want in them. For totals that follow the filters, or one for each group, see [Group rows](/rows/group/).
+
+## Limits
+
+- Pinned rows are not sorted, filtered or selected.
+- They show only while the grid has other rows.
+- Keep them few: they take their room from the others. On a grid too low for them they scroll with the rest.
+- A `cell` template draws them too. Check the row, when a total should have no buttons.
+
+## Reference
+
+- [`pinnedTopRows`](/reference/components/wjgrid/#pinnedtoprows) and [`pinnedBottomRows`](/reference/components/wjgrid/#pinnedbottomrows) of the grid

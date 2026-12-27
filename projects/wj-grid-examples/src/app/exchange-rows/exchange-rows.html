@@ -1,0 +1,25 @@
+<section>
+  <h2 id="today">Today</h2>
+  <wj-grid
+    growWithRows
+    ariaLabelledby="today"
+    [columns]="columns"
+    [rows]="today()"
+    [rowId]="taskId"
+    [rowExchange]="{ group: 'tasks', id: 'today', label: 'Today' }"
+    (rowsReceive)="receive($event)"
+  />
+</section>
+
+<section>
+  <h2 id="later">Later</h2>
+  <wj-grid
+    growWithRows
+    ariaLabelledby="later"
+    [columns]="columns"
+    [rows]="later()"
+    [rowId]="taskId"
+    [rowExchange]="{ group: 'tasks', id: 'later', label: 'Later' }"
+    (rowsReceive)="receive($event)"
+  />
+</section>

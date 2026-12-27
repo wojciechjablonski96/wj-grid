@@ -32,4 +32,42 @@ export const routes: Routes = [
   },
   { path: 'sort', loadComponent: () => import('./sort/sort').then((m) => m.Sort) },
   { path: 'filter', loadComponent: () => import('./filter/filter').then((m) => m.Filter) },
+  { path: 'search', loadComponent: () => import('./search/search').then((m) => m.Search) },
+  {
+    path: 'select-rows',
+    loadComponent: () => import('./select-rows/select-rows').then((m) => m.SelectRows),
+  },
+  {
+    path: 'group-rows',
+    loadComponent: () => import('./group-rows/group-rows').then((m) => m.GroupRows),
+  },
+  {
+    path: 'tree-rows',
+    loadComponent: () => import('./tree-rows/tree-rows').then((m) => m.TreeRows),
+  },
+  {
+    path: 'row-details',
+    loadComponent: () => import('./row-details/row-details').then((m) => m.RowDetails),
+  },
+  {
+    path: 'full-width-row',
+    loadComponent: () => import('./full-width-row/full-width-row').then((m) => m.FullWidthRow),
+  },
+  {
+    path: 'pinned-rows',
+    loadComponent: () => import('./pinned-rows/pinned-rows').then((m) => m.PinnedRows),
+  },
+  {
+    path: 'move-rows',
+    loadComponent: () => import('./move-rows/move-rows').then((m) => m.MoveRows),
+  },
+  {
+    path: 'exchange-rows',
+    loadComponent: () => import('./exchange-rows/exchange-rows').then((m) => m.ExchangeRows),
+  },
+  {
+    path: 'row-height',
+    loadComponent: () => import('./row-height/row-height').then((m) => m.RowHeight),
+  },
+  { path: 'cards', loadComponent: () => import('./cards/cards').then((m) => m.Cards) },
 ];

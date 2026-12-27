@@ -1,0 +1,58 @@
+---
+title: More under a row
+description: Open a row to show what does not fit in its cells.
+---
+
+import Example from '../../../components/Example.astro';
+
+A button in the row shows more under it: a note, a form, even another grid.
+
+<Example name="row-details" title="Tasks, with a note under each" height={24} />
+
+## Turn it on
+
+- `WjGridRowDetail` in the `imports` of your component, next to `WjGrid`.
+- An `<ng-template [wjGridRowDetail]="tasks" let-task>` in the grid. The rows are there only for the type of `task`, so a wrong name is an error of the build.
+- `[rowId]`, which it needs.
+- `hasRowDetail` says which rows have something to show. Without it, all.
+- Bind `[(openRowDetails)]` to save which are open, by id. For one at a time, listen to `(openRowDetailsChange)` and keep only the one that was opened last.
+
+The template can be as tall as it likes. It is made again when its row comes back from another page or from far out of view: keep in your own code what people type in it.
+
+## A grid in it
+
+```html
+<ng-template [wjGridRowDetail]="orders()" let-order>
+  <wj-grid
+    growWithRows
+    [ariaLabel]="'Lines of ' + order.name"
+    [rows]="order.lines"
+    [columns]="lineColumns"
+  />
+</ng-template>
+```
+
+It has rows, keys and details of its own. Enter goes into it, to the cell people were on. Escape ends what is open in it, then leaves it.
+
+## Keyboard
+
+| Key | What it does |
+| :-- | :-- |
+| Enter, in the column with the buttons | opens and closes |
+| F2, typing or a double click, in the same column | edits the cell |
+| Down | goes from the row to what is under it, then to the next row |
+| Enter or F2, on what is under it | goes to its first control; Tab goes through them |
+| Escape | comes back |
+
+The buttons are in the first column that is neither the checkboxes nor the handles. In cards the button is at the start of the card.
+
+## Limits
+
+- Selecting, copying, sorting and pages pass it by.
+- It does nothing in a tree.
+- What is open is not in the state that `getState()` gives.
+
+## Reference
+
+- [`WjGridRowDetail`](/reference/components/wjgridrowdetail/)
+- [`openRowDetails`](/reference/components/wjgrid/#openrowdetails) and [`hasRowDetail`](/reference/components/wjgrid/#hasrowdetail) of the grid

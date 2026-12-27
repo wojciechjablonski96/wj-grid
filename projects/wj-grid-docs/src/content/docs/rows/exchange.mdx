@@ -1,0 +1,44 @@
+---
+title: Rows between grids
+description: Let people move rows from one grid to another.
+---
+
+import Example from '../../../components/Example.astro';
+
+Two grids can give rows to each other: today and later, free and taken.
+
+<Example name="exchange-rows" title="Tasks of today and tasks for later" height={26} />
+
+## Turn it on
+
+- `rowExchange` on each grid: the same `group`, an `id` of its own, and a `label` that names it to people.
+- A column with `rowHandle: true`, and `[rowId]`.
+- `(rowsReceive)` on the grid that gets the rows. `from` is the `id` of the other one.
+
+Write both lists in the same handler, so that a row is never in two of them or in none.
+
+## How people do it
+
+Drag a row by its handle, or choose "Move to …" in its menu: Shift+F10 on the cell of the handle, a right click, or a finger held there. Without `moveRows`, Enter or a press on the handle opens that menu too. Rows let go outside the grids stay where they are.
+
+## With an order, or without
+
+Without `moveRows` rows only go to the other grid. With it they also move in their own, see [Move rows](/rows/move/). A function there says which rows may go.
+
+A sort does not stop rows from going to another grid. A grid that is empty, sorted or a tree takes them as a whole, and `anchor` is `null`. So does any grid with "Move to …".
+
+## Trees and groups
+
+- From a tree, a row goes with all that is under it, which is in `rows` too, also what `moveRows` does not let move by itself. Between two trees, write `parent` only for the rows whose own parent is not in `rows`.
+- When rows are dropped in a group, `changes` has the values that put them there. Write them after `wjGridMoveRows`. With "Move to …" it is empty, as nobody chose a group.
+
+## Limits
+
+The rows of the grids of a group have the same type.
+
+## Reference
+
+- [`rowExchange`](/reference/components/wjgrid/#rowexchange) and [`rowsReceive`](/reference/components/wjgrid/#rowsreceive) of the grid
+- [`WjGridRowExchange`](/reference/types/wjgridrowexchange/)
+- [`WjGridRowsReceive`](/reference/types/wjgridrowsreceive/)
+- [`wjGridMoveRows`](/reference/functions/wjgridmoverows/)

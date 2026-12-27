@@ -1,10 +1,7 @@
 import { Component } from '@angular/core';
 import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
 
-import { PEOPLE, Person } from '../data/people';
-
-/** The hours of a week from which somebody works full time. */
-const FULL_TIME_HOURS = 36;
+import { FULL_TIME_HOURS, PEOPLE, Person } from '../data/people';
 
 @Component({
   selector: 'example-columns',
