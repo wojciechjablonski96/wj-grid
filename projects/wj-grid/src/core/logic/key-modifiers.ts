@@ -53,6 +53,20 @@ export function isPaste(event: ModifierFlags & PressedKey): boolean {
     : event.shiftKey && !event.altKey && event.key === 'Insert';
 }
 
+/** What tells whether a key belongs to a composition. */
+export interface ComposingKey {
+  readonly isComposing: boolean;
+  readonly keyCode: number;
+}
+
+/**
+ * Whether a key belongs to the text being composed (IME). Safari sends the Enter that ends a
+ * composition after it, with `isComposing` false: only the code 229 still tells (WebKit bug 165004).
+ */
+export function isComposingKey({ isComposing, keyCode }: ComposingKey): boolean {
+  return isComposing || keyCode === 229;
+}
+
 /** Whether the key is F10 with Shift held, whatever the other modifiers. */
 export function isShiftF10(event: ModifierFlags & { readonly key: string }): boolean {
   return event.key === 'F10' && event.shiftKey;

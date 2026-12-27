@@ -14,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { QuickFilterPort } from '../../core/contracts/quick-filter-port';
+import { isComposingKey } from '../../core/logic/key-modifiers';
 import { gridPortsOf } from '../../core/services/grid-ports';
 
 /** From the last change of the field to the search, as in the filter row (#273, D13). */
@@ -90,7 +91,7 @@ export class WjGridQuickFilter {
 
   /** Enter applies at once, and is never the app's form's; while composing it is the keyboard's. */
   protected onEnter(event: Event): void {
-    if ((event as KeyboardEvent).isComposing) {
+    if (isComposingKey(event as KeyboardEvent)) {
       return;
     }
     event.preventDefault();

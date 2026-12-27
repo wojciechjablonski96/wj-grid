@@ -391,6 +391,10 @@ describe('editing a cell (#279): ending', () => {
     await press('{F2}');
     keydown({ key: 'Enter', isComposing: true });
     keydown({ key: 'Escape', isComposing: true });
+    // Safari: the Enter that ends a composition comes after it.
+    keydown({ key: 'Enter', keyCode: 229 });
+    keydown({ key: 'Escape', keyCode: 229 });
+    await settle();
     expect(field()).not.toBeNull();
   });
 
