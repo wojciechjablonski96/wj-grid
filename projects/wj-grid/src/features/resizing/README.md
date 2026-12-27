@@ -71,7 +71,7 @@ resize mode with no idle moment between them, which only one owner can do.
 - During a press, Escape releases it. After a drag, Escape also restores the width and
   announces the cancel. Every other key waits.
 - Resize mode goes through `applyResizeKey` (`../../core/logic/resize-width.ts`):
-  - arrows step 0.5 rem, or 4 rem with Shift;
+  - arrows move the edge 0.5 rem, or 4 rem with Shift: the inner one of a column stuck to the end;
   - Home goes to the minimum and End fits;
   - Delete or Backspace reset;
   - Enter and Tab confirm, Escape cancels;

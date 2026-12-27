@@ -121,10 +121,14 @@ export class ResizeWidths<T> {
       return null;
     }
     const { left, right } = cell.getBoundingClientRect();
-    // A column stuck to the end keeps its outer edge: the inner one moves (#718).
+    return { left, right, growsLeft: this.growsLeft(subject) };
+  }
+
+  /** Whether the left edge moves: a column stuck to the end keeps its outer edge (#718). */
+  growsLeft(subject: ResizeSubject): boolean {
     const sticksToEnd =
       this.port.columnModel.pinLayout().side.get(subject.children[0].id) === 'end';
-    return { left, right, growsLeft: this.port.isRtl() !== sticksToEnd };
+    return this.port.isRtl() !== sticksToEnd;
   }
 
   /** The width from the cell's edge that stays, as given, to `clientX`. */

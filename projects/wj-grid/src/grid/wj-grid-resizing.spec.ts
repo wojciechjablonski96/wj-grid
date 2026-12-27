@@ -385,6 +385,17 @@ describe('WjGrid resizing: a column pinned to the end', () => {
     await expectFollows('City', 48);
   });
 
+  it('an arrow moves the inner edge its way', async () => {
+    await setUp(pinned('city'));
+    await clickHandle('City');
+    const before = headerCell('City').getBoundingClientRect();
+    await press('{ArrowLeft}');
+    await settle();
+    const after = headerCell('City').getBoundingClientRect();
+    expect(after.left).toBeLessThan(before.left);
+    expect(Math.abs(after.right - before.right)).toBeLessThan(1);
+  });
+
   it('a click places the inner edge', async () => {
     await setUp(pinned('city'));
     await clickHandle('City');
