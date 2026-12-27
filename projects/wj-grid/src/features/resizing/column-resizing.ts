@@ -7,6 +7,7 @@ import type {
   MenuItem,
 } from '../../core/contracts/menu-contributor';
 import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import { focusedFrom } from '../../core/logic/shadow-root';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
 import { HandleDrag } from './handle-drag';
@@ -331,7 +332,7 @@ export class ColumnResizing<T> extends GestureOwnerBase implements MenuContribut
     // The tooltip was held back during the gesture: offer it again on the focused header.
     afterNextRender(
       () => {
-        const focused = this.port.host.ownerDocument.activeElement;
+        const focused = focusedFrom(this.port.host);
         const cell = this.port.focus.holds() ? this.port.ownCell(focused) : null;
         const target = cell === focused ? this.port.cellTooltip.tooltipTarget(cell) : null;
         if (target && !this.port.columnModel.draft()) {

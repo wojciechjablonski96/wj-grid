@@ -141,6 +141,7 @@ import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
 import { CellErrors } from '../features/validation/cell-errors';
 import { errorOf } from '../core/logic/cell-validation';
+import { focusedFrom } from '../core/logic/shadow-root';
 import { WjGridCellMessage } from '../features/editing/wj-grid-cell-message';
 import { CellEditing } from '../features/editing/cell-editing';
 import { WjGridCellEditor } from '../features/editing/wj-grid-cell-editor';
@@ -2435,7 +2436,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** What has focus now: where it goes back when a dialog the app opened closes. */
   private focusedElement(): HTMLElement | null {
-    const element = this.host.ownerDocument.activeElement;
+    const element = focusedFrom(this.host);
     return element instanceof HTMLElement ? element : null;
   }
 
@@ -2786,7 +2787,7 @@ export class WjGrid<T = unknown> implements OnInit {
     afterNextRender(
       () => {
         const cell = this.dom.filterCellOf(columnId);
-        if (cell?.contains(this.host.ownerDocument.activeElement)) {
+        if (cell?.contains(focusedFrom(this.host))) {
           this.cellTooltip.showTooltip(cell, 'focus');
         }
       },

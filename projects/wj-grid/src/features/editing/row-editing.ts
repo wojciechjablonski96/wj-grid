@@ -3,6 +3,7 @@ import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { RowEditingPort } from '../../core/contracts/row-editing-port';
 import { rowOfFocus } from '../../core/logic/grid-navigation';
 import { hasAnyModifier } from '../../core/logic/key-modifiers';
+import { focusedFrom } from '../../core/logic/shadow-root';
 import type { WjGridCellChange } from '../../core/model/wj-grid-cells-change';
 
 /**
@@ -112,7 +113,7 @@ export class RowEditing<T> implements KeyHandler {
   /** Focus is outside the grid, its menus and dialogs, and the panel of the app's control. */
   private isAway(): boolean {
     const { host, focus } = this.port;
-    const focused = host.ownerDocument.activeElement;
+    const focused = focusedFrom(host);
     // An element that a render removed left focus to the page; the grid takes it back.
     const isLost = (focused === null || focused === host.ownerDocument.body) && focus.holds();
     return !host.contains(focused) && !isLost && !this.port.staysOpen();

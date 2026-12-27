@@ -10,6 +10,7 @@ import { fragmentKeyOf } from '../../core/logic/group-navigation';
 import { HeaderTarget, identityOf, sameTarget } from '../../core/logic/header-target';
 import type { Box } from '../../core/logic/placement';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import { focusedFrom } from '../../core/logic/shadow-root';
 import type { WjGridColumn } from '../../core/model/wj-grid-column';
 import { isMenuKey } from './menu-key';
 import { menuFragmentOf } from './menu-fragment';
@@ -225,7 +226,7 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
 
   private menuHoldsFocus(): boolean {
     const menu = this.port.menuElement()?.nativeElement as HTMLElement | undefined;
-    return menu?.contains(this.port.host.ownerDocument.activeElement) ?? false;
+    return menu?.contains(focusedFrom(menu)) ?? false;
   }
 
   private focusCellOf(target: HeaderTarget): void {
