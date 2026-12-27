@@ -27,3 +27,13 @@ site, live examples and benchmark. Setup and commands: `README.md`.
 - Commit messages start with the issue number: `#289 rows are moved by drag`.
 - Merging needs `ci-ok` green, and SonarQube once it is set up.
 - Before committing: `npm run lint`, `npm run format:check`, `npm test`.
+
+## Plugins
+
+`.claude/settings.json` enables two plugins for the project. This file and the project's skills win
+wherever they differ (commit messages, file names).
+
+- `ecc`, the workflow. Bugs: `/ecc:orch-fix-defect`; new features: `/ecc:orch-add-feature`; changes:
+  `/ecc:orch-change-feature`. Reviews of code: `ecc:typescript-reviewer`. Do not run the ECC
+  installer here: it copies what the plugin already gives.
+- `egm`, the review of documents: `egm:egm-synthesizer` on every design before its PR is merged.
