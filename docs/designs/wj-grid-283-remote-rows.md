@@ -51,7 +51,7 @@ Two words are used with one meaning. The **question** is the sort, the filters, 
   - `load(request, abortSignal)` returns a `Promise`, or an object with `subscribe` such as an `Observable`: the package needs no RxJS. The first value counts; giving up unsubscribes, and aborts the signal. It runs untracked. What it throws is a failure too.
   - `WjGridRowsRequest` is `{ page, size, sort, filters, quickFilter, params }`: `page` from 0, as `Page` in `05-api.md`; `sort` has the keys that take effect; `filters` has those that take effect, by column id, as typed, not folded; `quickFilter` is trimmed.
   - `params` is what else the server is asked: the function is tracked, and its value is compared by value.
-  - The answer is `{ rows, total? }`. A paginator needs `total`; without it the grid warns in dev mode and counts the rows it knows.
+  - The answer is `{ rows, total? }`; `total: null` is as leaving it out (#715). A paginator needs `total`; without it the grid warns in dev mode and counts the rows it knows.
   - It has the signals `rows`, `total` (`undefined` when not known; the latest answer's), `status` (`'loading' | 'ready' | 'error'`), `failure` (what `load` threw), and the methods `retry()`, `reload()` and `update(change)`.
 - **D2. The input `remote`.** With it, `RowModel` neither sorts, filters nor cuts `rows`: the server did. The headers show the sort and the filters as ever. `rowFilter` does nothing, with a dev warning, as a function cannot be sent.
   - The grid writes the view to the remote from an `afterRenderEffect`, so a paginator is bound by then, and compared by value. Changes in one step make one request.

@@ -72,6 +72,29 @@ describe('wjGridRemoteRows', () => {
     expect(calls).toHaveLength(1);
   });
 
+  it('takes `total: null` as a total that is not known', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    port.show(VIEW);
+    await calls[0].answer({ rows: ['a', 'b'], total: null });
+    expect(remote.total()).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+    port.show({ ...VIEW, isList: true });
+    await calls[1].answer({ rows: ['a', 'b'], total: null });
+    expect(remote.total()).toBeUndefined();
+    expect(port.hasMore()).toBe(true);
+  });
+
+  it.each(['5', NaN, -1, 1.5, Infinity])(
+    'warns of the total %j, and takes it as not known',
+    async (total) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      port.show(VIEW);
+      await calls[0].answer({ rows: ['a', 'b'], total: total as number });
+      expect(remote.total()).toBeUndefined();
+      expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('`total`'));
+    },
+  );
+
   it('fails when it cannot take an answer in, as with a `rowId` that throws', async () => {
     const failure = new Error('no id');
     port.connect(() => {
