@@ -50,9 +50,9 @@ Three hand-written `<table>`s are left in the pages of Rota. Each solves by itse
   | `monday` … `sunday`, `holiday` | the day, with its letter as `shortHeader` | the number, centred | `minWidth: 1.75` |
   | `change` | `coverage.change`, `shortHeader: ''` | the edit button, only with `canChange`; `pinned: 'end'` | `width: 3.25` |
 
-  - The sum of the narrowest widths is 20.5 rem, what the page at 360 px leaves. `--wj-grid-cell-padding` is `0.125rem`, so the button keeps its 48 px.
+  - The sum of the narrowest widths is 20.5 rem, what the page at 360 px leaves. `--wj-grid-cell-padding` is `0.125rem`, so the circle of the button is whole, and all but one of the 48 px to press.
   - From 840 to 1199 px the list is 16 to 19 rem wide, and the days scroll sideways, as today. The code and the button now stay in view.
-  - `density="spacious"`, for the height of the button; `growWithRows`; `rowId` is the id of the type, so the focus stays on the button after a save and after Undo.
+  - `density="spacious"`, for the height of the button; `growWithRows`; `rowId` is the id of the type, so the row, and the focus on its button, outlive a save.
 - **D4. The week by shifts.** It leaves `unit-schedule`, with almost 600 lines of template, for `schedules/week-grid/`, `WeekGrid` (`app-week-grid`).
   - Inputs: `days` (ISO dates), `rows` (`{ type: ShiftType; byDate: ReadonlyMap<string, readonly ShiftView[]> }[]`, one `computed` of the page), `today`, `label`.
   - Columns: the shift type (code, name and start, `rowHeader`, `width: 7.5`), then one per day, `minWidth: 5`. All `wrap`, as a cell that does not counts as one line. `rowId` is the id of the type.
@@ -84,7 +84,7 @@ The tables become one Tab stop each. The arrows move between cells, and Enter go
 ## Checks
 
 - Specs of the grid: the name and the text of a short header, an empty one, its tooltip, axe.
-- Specs of the pages: the numbers of each type and the names of the headings; the button for who may change, its dialog, Undo and the focus after them; one row on the shift type's page, without a button in it for an archived type; the week with its people, their tasks, the user marked, two shifts of a type on a day, an empty day, a shift short of people, today marked; the link of a day; the week not made below 840 px.
+- Specs of the pages: the numbers of each type and the names of the headings; the button for who may change, its dialog and Undo; one row on the shift type's page, without a button in it for an archived type; the week with its people, their tasks, the user marked, two shifts of a type on a day, an empty day, a shift short of people, today marked; the link of a day; the week not made below 840 px.
 - In a browser: 360, 600, 840 and 1280 px, light and dark, 200 % font size, only the keyboard, long Italian names, axe.
 
 ## Implementation Plan
