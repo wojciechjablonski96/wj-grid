@@ -118,6 +118,9 @@ What `public-api.ts` exports:
   `wj-grid-sort-control`, a sibling of the grid that sorts its cards. Input `for` (required, a
   template reference to a `wj-grid`). Interface and invariants in
   [sorting](./features/sorting/README.md).
+- `WjGridSidePanel` (`features/side-panel/wj-grid-side-panel.ts`, #292): selector `wj-grid-side-panel`, a
+  sibling of the grid. Inputs `for` (required) and `label`. See
+  [side-panel](./features/side-panel/README.md).
 - `WjGridStatusBar` (`features/status-bar/wj-grid-status-bar.ts`, #292): selector `wj-grid-status-bar`, a
   sibling of the grid. Inputs `for` (required) and `label`. See
   [status-bar](./features/status-bar/README.md).
@@ -163,6 +166,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `GridSortControl` (`grid/grid-sort-control.ts`, #606): the grid's `SortControlPort`, for
   `wj-grid-sort-control`: whether it shows, the columns it offers, and the calls to `GridSorting`
   and `GridFocus`.
+- `GridPanel` (`grid/grid-panel.ts`, #292): the grid's `PanelPort`, for `wj-grid-side-panel`: its columns and filters, and
+  the calls to `ColumnChooserState`, `GridFiltering` and `FilterDialogState`.
 - `GridStatus` (`grid/grid-status.ts`, #292): the grid's `StatusPort`, for `wj-grid-status-bar`: the rows in words,
   the marked cells to add up, and the sum the grid says with their number.
 - `GridPager` (`grid/grid-pager.ts`, #269): the grid's `PagerPort`, registered under the grid
@@ -283,6 +288,8 @@ FilterFocus`),
   `applySortChoice`, `applySortCommand`, `WjGridSortCommand`.
 - `core/logic/clamp.ts`: `clamp`.
 - `core/contracts/sort-control-port.ts`: `SortControlPort`, `SortControlColumn`.
+- `core/contracts/panel-port.ts`: `PanelPort`, `PanelColumns`, `PanelFilter`. `core/column-list/`: `WjGridColumnList`,
+  `ChooserItem` and its parts (#292).
 - `core/contracts/status-port.ts`: `StatusPort`, `MarkedCells`. `core/logic/marked-totals.ts`: `markedTotals` (#292).
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
   `core/services/grid-ports.ts`: `registerGridPorts`, `gridPortsOf`.

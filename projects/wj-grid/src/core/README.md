@@ -18,9 +18,11 @@ here knows about a feature or about `WjGrid`.
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
   share (`mode-keys.ts`) and `capturePointer`.
 - `services/`: `GridAnnouncer`, `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
-  from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort` and `StatusPort`, so the public paginator,
-  sort control, search and status bar find a grid from a template reference without a public method on `WjGrid` and
+  from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort`, `StatusPort` and `PanelPort`, so the public paginator,
+  sort control, search, status bar and side panel find a grid from a template reference without a public method on `WjGrid` and
   without keeping a destroyed grid alive.
+- `column-list/`: `WjGridColumnList`, the list of every declared column with its boxes and moves, which the column chooser and
+  the side panel draw (#292), and what it lists (`chooser-item.ts`).
 - `export/`: what writes a `WjGridTable` as a file (#290) or prints it (#291: `wjGridPrint` in `print.ts`, with the
   document in `print-document.ts`). `outline.ts` tells which rows are in closed ones. The files: `wjGridCsv` (`csv.ts`), `wjGridXlsx`
   (`xlsx.ts`, with the sheet in `xlsx-sheet.ts` and the package in `zip.ts`) and `wjGridDownload` (`download.ts`). They know nothing of the grid, which imports none of them: an app that does not use them

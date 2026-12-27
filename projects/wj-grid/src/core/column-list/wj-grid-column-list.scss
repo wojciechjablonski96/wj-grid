@@ -1,0 +1,126 @@
+@use '../styles/dialog';
+@use '../styles/tokens';
+
+@mixin touch {
+  .label,
+  .move {
+    min-block-size: 3rem;
+  }
+
+  .move {
+    min-inline-size: 3rem;
+  }
+}
+
+@layer wj-grid {
+  :host {
+    display: block;
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // A group's run, under its group row (#450, D3): 1rem per level, no more past the second level,
+  // so the names keep their room at 360 px with 200 % text. Logical padding, so RTL indents from
+  // the right.
+  .nested {
+    padding-block: 0;
+    padding-inline: 1rem 0;
+
+    &.deep {
+      padding-inline-start: 0;
+    }
+  }
+
+  .group-header {
+    font-weight: 500;
+  }
+
+  // The buttons sit at the end of the label's line and the reason on the next line, under the
+  // name; at large text sizes the buttons wrap under the label. Only the order on screen changes:
+  // the reason is not focusable, so the tab order stays label, buttons.
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .label {
+    display: flex;
+    flex: 1 1 8rem;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.5rem;
+    cursor: pointer;
+
+    &:has([aria-disabled='true']) {
+      cursor: default;
+    }
+  }
+
+  .box {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    accent-color: tokens.$accent-color;
+
+    &[aria-disabled='true'] {
+      opacity: tokens.$disabled-opacity;
+    }
+  }
+
+  // Under the name: past the checkbox (1.125rem) and the label's gap (0.5rem).
+  .reason {
+    box-sizing: border-box;
+    flex: 1 0 100%;
+    order: 1;
+    margin-block-start: -0.5rem;
+    padding-inline-start: 1.625rem;
+    font-size: 0.875em;
+    opacity: 0.8;
+  }
+
+  .moves {
+    display: flex;
+    margin-inline-start: auto;
+  }
+
+  .move {
+    @include dialog.button;
+    @include dialog.round;
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5). The class is on the grid, which the side panel is
+  // not in.
+  :host-context(.wj-grid-touch) {
+    @include touch;
+  }
+
+  @media (pointer: coarse) {
+    @include touch;
+  }
+
+  // A chevron drawn with borders, so forced colours keep it.
+  .arrow {
+    display: inline-block;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-top: 2px solid currentcolor;
+    border-left: 2px solid currentcolor;
+
+    &.up {
+      rotate: 45deg;
+      translate: 0 0.125rem;
+    }
+
+    &.down {
+      rotate: 225deg;
+      translate: 0 -0.125rem;
+    }
+  }
+}

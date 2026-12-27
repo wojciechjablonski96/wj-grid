@@ -1253,6 +1253,59 @@ export type WjGridSelectAllRows = 'filtered' | 'all';
 export type WjGridShowWhen = 'open' | 'closed' | 'always';
 
 // @public
+export class WjGridSidePanel {
+  constructor();
+  protected readonly announcement: WritableSignal<string>;
+  // (undocumented)
+  protected readonly columns: Signal<PanelColumns | null>;
+  // (undocumented)
+  protected readonly filters: Signal<readonly PanelFilter[]>;
+  protected focusPressed(event: Event): void;
+  readonly for: InputSignal<object>;
+  // (undocumented)
+  protected readonly id: string;
+  // (undocumented)
+  protected readonly isEmpty: Signal<boolean>;
+  // (undocumented)
+  protected readonly isFiltered: Signal<boolean>;
+  readonly label: InputSignal<string | undefined>;
+  // (undocumented)
+  protected openFilter(columnId: string, event: Event): void;
+  // (undocumented)
+  protected removeAllFilters(): void;
+  protected removeFilter(columnId: string): void;
+  // (undocumented)
+  protected resetColumns(columns: PanelColumns): void;
+  // (undocumented)
+  protected readonly texts: Signal<WjGridTexts | undefined>;
+  // (undocumented)
+  static ɵcmp: i0.ɵɵComponentDeclaration<
+    WjGridSidePanel,
+    'wj-grid-side-panel',
+    never,
+    {
+      for: {
+        alias: 'for';
+        required: true;
+        isSignal: true;
+      };
+      label: {
+        alias: 'label';
+        required: false;
+        isSignal: true;
+      };
+    },
+    {},
+    never,
+    never,
+    true,
+    never
+  >;
+  // (undocumented)
+  static ɵfac: i0.ɵɵFactoryDeclaration<WjGridSidePanel, never>;
+}
+
+// @public
 export class WjGridSortControl {
   constructor();
   // (undocumented)
@@ -1580,6 +1633,9 @@ export interface WjGridTexts {
   readonly pageRange: (first: number, last: number, total: number) => string;
   readonly pageRangeSpoken: (first: number, last: number, total: number) => string;
   readonly pagination: string;
+  readonly panelFilters: string;
+  readonly panelNoFilter: string;
+  readonly panelRemoveFilter: (header: string) => string;
   // (undocumented)
   readonly pasteCells: string;
   readonly pinNoSpace: string;
@@ -1633,6 +1689,7 @@ export interface WjGridTexts {
   readonly selectRow: (name: string) => string;
   readonly selectRowGroup: (value: string) => string;
   readonly showMore: (count: number) => string;
+  readonly sidePanel: string;
   readonly sortAscending: string;
   readonly sortBy: string;
   readonly sortDescending: string;

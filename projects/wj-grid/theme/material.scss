@@ -4,11 +4,13 @@
 // Another look is the same list with other values.
 // In the grid's cascade layer, like its component styles: an app value set outside a layer wins.
 @layer wj-grid {
-  // The paginator (#269) and the sort control (#606) are siblings of the grid, so they need the
-  // tokens too.
+  // The components an app places next to the grid are its siblings, so they need the tokens too.
   wj-grid,
   wj-grid-paginator,
-  wj-grid-sort-control {
+  wj-grid-quick-filter,
+  wj-grid-side-panel,
+  wj-grid-sort-control,
+  wj-grid-status-bar {
     --wj-grid-color: var(--mat-sys-on-surface);
     --wj-grid-background: var(--mat-sys-surface);
     --wj-grid-header-background: var(--mat-sys-surface-container);

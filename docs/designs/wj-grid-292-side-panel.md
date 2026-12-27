@@ -81,26 +81,22 @@ interface StatusPort {
 ```ts
 interface PanelPort {
   readonly intl: Pick<WjGridIntl, 'texts'>;
-  readonly hasColumns: Signal<boolean>;
-  readonly chooser: Pick<ColumnChooserState<unknown>,
-    'chooserItems' | 'chooserCanReset' | 'onChooserToggle' | 'onChooserGroupToggle' |
-    'onChooserMove' | 'onChooserGroupMove' | 'onChooserReset'>; // as an interface in core/contracts
-  readonly canMove: Signal<boolean>;
+  readonly columns: Signal<PanelColumns | null>;      // D9: what the chooser lists, and its actions
   readonly filters: Signal<readonly { id: string; header: string; words: string | null }[]>;
   openFilter(columnId: string, from: HTMLElement): void;
   removeFilter(columnId: string): void;
   removeAllFilters(): void;
-  speakIn(panel: PanelVoice): () => void; // D11
+  speakThrough(voice: AnnouncerVoice): () => void;    // D11
 }
 ```
 
 - **D8. Two parts,** each a `role="group"` named by its title, a heading of level 2: "Columns" where `columnModel.chooserAvailable()`, "Filters" where a column is `filterable`. Not a `section`: two grids would give four landmarks. Without either the panel draws nothing. Each action first does what opening the chooser does: it ends a gesture, closes the menu and hides the tooltip.
-- **D9. Columns** is the list of the chooser. It moves out of the dialog into `wj-grid-column-list` (internal), which both draw, with the rows, the moves and the focus after a move, looked for in its own element. "Reset columns" stays outside: beside "Done" in the dialog, under the list in the panel. The types move to `chooser-item.ts`, and the dialog's file exports them again, so its specs stay as they are. Whoever draws the list decides what scrolls, and gives its `idPrefix`: the dialog the grid's, the panel one of its own, as both may be on the page. Targets are 48 px with `@media (pointer: coarse)` too, as a class on the grid does not reach a sibling. `ColumnChooserState` stays the only writer.
+- **D9. Columns** is the list of the chooser. It moves out of the dialog into `wj-grid-column-list` (internal, in `core/column-list/`, as a feature does not import another), which both draw, with the rows, the moves and the focus after a move, looked for in its own element. "Reset columns" stays outside: beside "Done" in the dialog, under the list in the panel. The types move to `chooser-item.ts`, and the dialog's file exports them again, so its specs stay as they are. Whoever draws the list decides what scrolls, and gives its `idPrefix`: the dialog the grid's, the panel one of its own, as both may be on the page. Targets are 48 px with `@media (pointer: coarse)` too, as a class on the grid does not reach a sibling. `ColumnChooserState` stays the only writer.
 - **D10. Filters** lists the `filterable` columns in the order of the list above, hidden ones too. Each is a button (`aria-haspopup="dialog"`) with the header and, under it, the filter in words or "No filter"; it opens the dialog of #273, and focus comes back to it. A filtered column has a second button, "Remove the filter of …", after which focus is on the first one. "Clear all filters", as in the menu, is under the list while a filter takes effect; after it focus is on the first filter button.
 
-  The dialog is drawn inside the grid, so the grid must be drawn: beside the panel or behind a drawer, never `display: none`. On a grid that is not, the port opens nothing and warns in development.
-- **D11. What is said,** once for each change. The panel may be in a modal drawer, where the grid's live region is silent. So `GridAnnouncer` writes in the live region of the panel while focus is in it, and in the grid's otherwise. `ColumnChooserState` says a change through the announcer when its dialog is closed, and as today when it is open.
-- **D12. Look.** One column that fills the width it is given (`min-inline-size: min(16rem, 100%)`), and scrolls inside itself when the app gives it a height. Its tokens are those of the chooser. The README says to place it after the grid: it has up to three Tab stops for each column.
+  The dialog is drawn inside the grid, so the grid must be drawn: beside the panel or behind a drawer, neither `display: none` nor `visibility: hidden`. On a grid that is not, the port opens nothing and warns in development.
+- **D11. What is said,** once for each change. The panel may be in a modal drawer, where the grid's live region is silent. So `GridAnnouncer` writes in the live region of the panel while focus is in it, and in the grid's otherwise. `ColumnChooserState` says a change through the announcer when its dialog is closed, 300 ms later, and as today when it is open.
+- **D12. Look.** One column that fills the width it is given (`min-inline-size: min(16rem, 100%)`), and scrolls inside itself when the app gives it a height. Its tokens are those of the chooser. The README says to place it after the grid: it has up to five Tab stops for each column.
 
 ### Texts
 

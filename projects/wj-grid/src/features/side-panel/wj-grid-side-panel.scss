@@ -1,0 +1,124 @@
+@use '../../core/styles/a11y';
+@use '../../core/styles/dialog';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  // It scrolls inside itself when the app gives it a height.
+  :host {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    min-inline-size: min(16rem, 100%);
+    overflow: auto;
+    color: tokens.$menu-color;
+    background: tokens.$menu-background;
+    font: tokens.$font;
+
+    @include a11y.forced-colors {
+      color: CanvasText;
+      background: Canvas;
+    }
+  }
+
+  // Nothing to list, or no grid: no frame either.
+  :host(:empty) {
+    display: none;
+  }
+
+  .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0.5rem;
+  }
+
+  .title {
+    margin: 0;
+    padding: 0.5rem;
+    font-size: 1.125em;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .action {
+    @include dialog.button;
+    @include dialog.action;
+  }
+
+  .filters {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .filter {
+    display: flex;
+    align-items: center;
+  }
+
+  .open {
+    @include dialog.button;
+
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.5rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  .header,
+  .words {
+    display: block;
+  }
+
+  .words {
+    font-size: 0.875em;
+    opacity: 0.8;
+  }
+
+  .remove {
+    @include dialog.button;
+    @include dialog.round;
+
+    flex: none;
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5).
+  @media (pointer: coarse) {
+    .action,
+    .open,
+    .remove {
+      min-block-size: 3rem;
+    }
+
+    .remove {
+      min-inline-size: 3rem;
+    }
+  }
+
+  // Two bars drawn with borders, so forced colours keep them.
+  .cross {
+    position: relative;
+    inline-size: 1rem;
+    block-size: 1rem;
+
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline: 0;
+      border-block-start: 0.125rem solid;
+      transform: rotate(45deg);
+    }
+
+    &::after {
+      transform: rotate(-45deg);
+    }
+  }
+
+  .live {
+    @include a11y.visually-hidden;
+  }
+}

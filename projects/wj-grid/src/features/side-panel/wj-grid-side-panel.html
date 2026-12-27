@@ -1,0 +1,66 @@
+@if (texts(); as texts) {
+  @if (!isEmpty()) {
+    <div class="panel" role="group" [attr.aria-label]="label() ?? texts.sidePanel">
+      @if (columns(); as columns) {
+        <div role="group" [attr.aria-labelledby]="`${id}-columns`">
+          <h2 class="title" [id]="`${id}-columns`">{{ texts.chooserTitle }}</h2>
+          <wj-grid-column-list
+            [items]="columns.items()"
+            [moves]="columns.canMove()"
+            [texts]="texts"
+            [idPrefix]="id"
+            (toggleColumn)="columns.toggleColumn($event)"
+            (toggleGroup)="columns.toggleGroup($event)"
+            (moveColumn)="columns.moveColumn($event)"
+            (moveGroup)="columns.moveGroup($event)"
+          />
+          <button
+            type="button"
+            class="action"
+            [attr.aria-disabled]="columns.canReset() ? null : 'true'"
+            (click)="resetColumns(columns)"
+          >
+            {{ texts.chooserReset }}
+          </button>
+        </div>
+      }
+      @if (filters().length > 0) {
+        <div role="group" [attr.aria-labelledby]="`${id}-filters`">
+          <h2 class="title" [id]="`${id}-filters`">{{ texts.panelFilters }}</h2>
+          <ul class="filters">
+            @for (filter of filters(); track filter.id) {
+              <li class="filter">
+                <button
+                  type="button"
+                  class="open"
+                  aria-haspopup="dialog"
+                  [attr.data-filter]="filter.id"
+                  (click)="openFilter(filter.id, $event)"
+                >
+                  <span class="header">{{ filter.header }}</span
+                  >&ngsp;<span class="words">{{ filter.words ?? texts.panelNoFilter }}</span>
+                </button>
+                @if (filter.words !== null) {
+                  <button
+                    type="button"
+                    class="remove"
+                    [attr.aria-label]="texts.panelRemoveFilter(filter.header)"
+                    (click)="removeFilter(filter.id)"
+                  >
+                    <span class="cross" aria-hidden="true"></span>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+          @if (isFiltered()) {
+            <button type="button" class="action" (click)="removeAllFilters()">
+              {{ texts.menuClearFilters }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    <div class="live" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
+  }
+}

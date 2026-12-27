@@ -1,3 +1,4 @@
+import type { PanelPort } from '../contracts/panel-port';
 import type { PagerPort } from '../contracts/pager-port';
 import type { QuickFilterPort } from '../contracts/quick-filter-port';
 import type { SortControlPort } from '../contracts/sort-control-port';
@@ -13,6 +14,8 @@ export interface GridPorts {
   readonly quickFilter: QuickFilterPort;
   /** For `wj-grid-status-bar` (#292). */
   readonly status: StatusPort;
+  /** For `wj-grid-side-panel` (#292). */
+  readonly panel: PanelPort;
 }
 
 /**

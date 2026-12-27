@@ -1,3 +1,4 @@
+import { EN_COMPANION_TEXTS, IT_COMPANION_TEXTS } from './companion-texts';
 import { EN_GROUPING_TEXTS, IT_GROUPING_TEXTS } from './grouping-texts';
 import { EN_DETAIL_TEXTS, IT_DETAIL_TEXTS } from './detail-texts';
 import { EN_MOVING_TEXTS, IT_MOVING_TEXTS } from './moving-texts';
@@ -6,7 +7,6 @@ import type { WjGridColumnType } from '../model/wj-grid-column';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
 import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
 import { EN_SELECTION_TEXTS, IT_SELECTION_TEXTS } from './selection-texts';
-import { EN_STATUS_TEXTS, IT_STATUS_TEXTS } from './status-texts';
 
 /** One key of the sort as the announcement names it. */
 export interface WjGridSortedKey {
@@ -439,6 +439,14 @@ export interface WjGridTexts {
   readonly statusAverage: (average: string) => string;
   readonly statusMin: (min: string) => string;
   readonly statusMax: (max: string) => string;
+  /** The name of the side panel (#292); its list of columns has the title of the chooser. */
+  readonly sidePanel: string;
+  /** In the side panel, the title of the filters. */
+  readonly panelFilters: string;
+  /** Under a column without a filter. */
+  readonly panelNoFilter: string;
+  /** The button next to a filtered column. */
+  readonly panelRemoveFilter: (header: string) => string;
   /** Announced when Escape ends the range. */
   readonly cellsCleared: string;
   /**
@@ -717,7 +725,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     ...EN_MOVING_TEXTS,
     ...EN_FILTER_TEXTS,
     ...EN_SELECTION_TEXTS,
-    ...EN_STATUS_TEXTS,
+    ...EN_COMPANION_TEXTS,
     pagination: 'Pagination',
     rowsPerPage: 'Rows per page',
     pageRange: enPageRange,
@@ -860,7 +868,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     ...IT_MOVING_TEXTS,
     ...IT_FILTER_TEXTS,
     ...IT_SELECTION_TEXTS,
-    ...IT_STATUS_TEXTS,
+    ...IT_COMPANION_TEXTS,
     pagination: 'Paginazione',
     rowsPerPage: 'Righe per pagina',
     pageRange: itPageRange,

@@ -105,6 +105,7 @@ import { remotePortOf } from '../core/services/remote-ports';
 import type { WjGridRemoteRows } from '../core/model/wj-grid-remote';
 import { WjGridLoadStrip } from '../features/pagination/wj-grid-load-strip';
 import { RowSelection } from '../features/selection/row-selection';
+import { GridPanel } from './grid-panel';
 import { GridSortControl } from './grid-sort-control';
 import { GridStatus } from './grid-status';
 import { BlockHeight } from './block-height';
@@ -1698,11 +1699,27 @@ export class WjGrid<T = unknown> implements OnInit {
     columns: this.gridColumns,
     layout: this.layout,
     columnModel: this.columnModel,
+    canMove: this.reorderColumns,
     filterWords: this.filtering.words,
     gestures: this.gestures,
     cellTooltip: this.cellTooltip,
     focus: this.focus,
     menuStatus: this.menuClose,
+  });
+  /** What `wj-grid-side-panel` shows and writes (#292). */
+  private readonly panel = new GridPanel<T>({
+    ...this.dom,
+    intl: this.intl,
+    announcer: this.announcer,
+    columnModel: this.columnModel,
+    reorderColumns: this.reorderColumns,
+    chooser: this.chooser,
+    filtering: this.filtering,
+    filterDialog: this.filterDialog,
+    gestures: this.gestures,
+    menuStatus: this.menuClose,
+    cellTooltip: this.cellTooltip,
+    isDestroyed: () => this.destroyed,
   });
   private readonly isDialogOpen = computed(
     () => this.chooser.chooserOpen() !== null || this.filterDialog.subject() !== null,
@@ -2145,6 +2162,7 @@ export class WjGrid<T = unknown> implements OnInit {
       sort: this.sortControl,
       quickFilter: this.quickFiltering,
       status: this.status,
+      panel: this.panel,
     });
     // Bindings: the ports that read state built after them.
     this.menuStatus.bind(this.menus);

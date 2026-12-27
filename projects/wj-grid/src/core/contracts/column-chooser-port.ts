@@ -40,6 +40,8 @@ export interface ColumnChooserPort<T> {
       ColumnCommands,
       'move' | 'setVisible' | 'setVisibleMany' | 'setGroupOpen' | 'resetColumns'
     >;
+  /** The user moves columns (`reorderColumns`); else no row can. */
+  readonly canMove: Signal<boolean>;
   /** The filters that take effect in words, by column id (#273). */
   readonly filterWords: Signal<ReadonlyMap<string, string>>;
   readonly gestures: Pick<GestureCommands, 'endGesture'>;

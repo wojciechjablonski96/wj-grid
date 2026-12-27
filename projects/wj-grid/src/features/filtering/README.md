@@ -69,6 +69,9 @@ of one column, by condition or by value, the filter row, and the filters in word
 - A text the browser cannot read ("4e") stays in its field, which the draft never
   writes over; Apply reads the fields again, as a half-typed date sends no event.
 
+The side panel (#292, `../../grid/grid-panel.ts`) opens the dialog with the element it was pressed on, and removes filters
+through `GridFiltering`.
+
 ## Side Effects
 
 - Each write calls the port's `written` (`stateChange`, and the first page of a bound paginator) and

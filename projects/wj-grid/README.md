@@ -4,7 +4,7 @@
 
 The Angular data grid `@wojciechjablonski/grid` (`0.x`); roadmap in
 [`docs/analysis/10-wj-grid.md`](../../../docs/analysis/10-wj-grid.md). Source in `src/`, entry
-point `src/public-api.ts` (`WjGrid`, `WjGridCard`, `WjGridPaginator`, `WjGridSortControl`, `WjGridStatusBar`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` and the public
+point `src/public-api.ts` (`WjGrid`, `WjGridCard`, `WjGridPaginator`, `WjGridSortControl`, `WjGridStatusBar`, `WjGridSidePanel`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT` and the public
 types). ng-packagr builds it into `dist/wj-grid` (`ng-package.json`); `theme/material.scss` ships
 alongside as a stylesheet.
 
@@ -528,6 +528,24 @@ Place `wj-grid-status-bar` next to the grid and name the grid in `for`:
 - The rows of a server are as many as it says; until it does, those that came.
 - A screen reader hears the sum from the grid, after the size of the range; the bar is not read out by itself.
 - `label` names the bar, for a page with two grids.
+
+### A side panel
+
+Place `wj-grid-side-panel` next to the grid, and its columns and filters are always in view:
+
+```html
+<wj-grid #grid reorderColumns [rows]="members()" [columns]="columns" [(filters)]="filters" />
+<wj-grid-side-panel [for]="grid" />
+```
+
+- "Columns" is the list of the column chooser: there when a column is `hideable` or the grid has `reorderColumns`.
+- "Filters" has the `filterable` columns, hidden ones too, each with its filter in words. A click opens the filter dialog.
+  The search and a `rowFilter` of yours are not in it, and "Clear all filters" leaves them.
+- It fills the width you give it, and scrolls when you give it a height. The grid does not open or close it: show it in your
+  layout or in your drawer.
+- Put it after the grid in the page: it has up to five Tab stops for each column.
+- Keep the grid shown while the panel is, neither `display: none` nor `visibility: hidden`: the filter dialog is in the grid.
+- `label` names the panel, for a page with two grids.
 
 ### Editing cells
 

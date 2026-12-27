@@ -6,7 +6,8 @@ The grid's internal column chooser: a modal `<dialog>` that lists every declared
 show/hide checkbox, under a row for each run of a column group (#450), and, with `reorderColumns`, Move up and Move down buttons, plus Reset columns
 and Done. The component only reports what the user asked for; `ColumnChooserState` owns every
 write to the grid's `order` and `visibility` models, every announcement and every focus return.
-Nothing here is exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
+The list itself is `WjGridColumnList` (`../../core/column-list/`), which the side panel draws too (#292): it has the rows, the
+moves and the focus after a move. Nothing here is exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 its `ColumnChooserPort` (`../../core/contracts/column-chooser-port.ts`).
 
 ## Interface
@@ -19,18 +20,18 @@ its `ColumnChooserPort` (`../../core/contracts/column-chooser-port.ts`).
   - Outputs: `toggleColumn` (`{ id, visible }`), `toggleGroup` (`{ groupId, visible }`),
     `moveColumn` (`{ id, direction }`), `moveGroup` (`{ groupId, originId, direction }`),
     `resetColumns`, `closed` (on Escape or Done).
-- `ChooserItem` (`wj-grid-column-chooser.ts`): `{ kind: 'column', row }` or
+- `ChooserItem` (`../../core/column-list/chooser-item.ts`): `{ kind: 'column', row }` or
   `{ kind: 'group', row, children }`, a group row over its run's items.
 - `ChooserGroupRow` (same file): `key` (`<groupId>:<originId>`), `groupId`, `originId` (the run's
   first column), `header`, `depth` (0 outermost), `state` (`'checked' | 'unchecked' | 'mixed'`),
   `canToggle`, `up`, `down` (`ChooserStep`, as for a column row).
-- `ChooserRow` (`wj-grid-column-chooser.ts`): one declared column: `id`, `header`, `checked`,
+- `ChooserRow` (`../../core/column-list/chooser-item.ts`): one declared column: `id`, `header`, `checked`,
   `boxAction` (`'toggle' | 'reveal' | 'none'`), `reason` (`'cannot-hide' | 'space' |
 'collapsed' | null`), `position` (1-based), `count`,
   `up`, `down` (`ChooserStep`: `possible`, and `keptIn`, the header of the kept group that
   stops the move, or null), `pinned` (`'left' | 'right' |
 null`, the physical side of a pinned column).
-- `ChooserDirection` (`wj-grid-column-chooser.ts`): `'up' | 'down'`.
+- `ChooserDirection` (`../../core/column-list/chooser-item.ts`): `'up' | 'down'`.
 - `ChooserAnnouncement` (`wj-grid-column-chooser.ts`): `{ text, seq }` for the chooser's own live
   region; a new `seq` reads the same text again.
 - `ColumnChooserState<T>` (`column-chooser-state.ts`): controller built with a `ColumnChooserPort<T>`.
@@ -68,6 +69,8 @@ null`, the physical side of a pinned column).
 - A row with a `reason`, `pinned` or `filter` (its filter in words, #273) shows them under the
   name, in that order, joined by a
   hidden `·`, and its checkbox is described by them.
+- `chooserRows` does not follow the width: only which columns `hideBelow` hides, compared by value. Without `canMove` no row works
+  out its moves. The side panel keeps both alive (#292).
 - `chooserCanReset` is true only when `order` is non-empty or `visibility` or `pinning` has a key.
 - `setVisible` writes nothing for an unknown column, a column `canHide` refuses, or a value equal
   to the effective visibility.
@@ -110,6 +113,7 @@ null`, the physical side of a pinned column).
   the grid's announcer (#450, D7).
 - `hideFromMenu` moves the active cell to the header now at the column's place (else the previous
   one) and announces `columnHidden` through the grid's announcer.
+- Closed, `ColumnChooserState` says what the side panel changes through the grid's announcer (#292).
 - The chooser announces `columnShown`/`columnHidden`, `groupShown`/`groupHidden`,
   `chooserShownOpening`/`chooserShownClosing`, `chooserPosition` and `columnsReset`.
 

@@ -47,27 +47,44 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   /** The chooser's last announcement: it has its own live region, as the modal makes ours inert. */
   readonly chooserAnnouncement = signal<ChooserAnnouncement | null>(null);
 
+  /** Every declared column, in the order of the list: grouped by pin side. */
+  readonly listedColumns = computed<readonly WjGridColumn<T>[]>(() => {
+    const byId = new Map(this.port.columns().map((column) => [column.id, column]));
+    const { effectiveIds, chosenSides } = this.port.columnModel;
+    return pinSideOrder(effectiveIds(), chosenSides()).flatMap((id) => byId.get(id) ?? []);
+  });
+
+  /** Those `hideBelow` hides now; the same set while the width changes nothing. */
+  private readonly hiddenForSpace = computed<ReadonlySet<string>>(
+    () => {
+      const isTable = this.port.layout() === 'table';
+      const width = this.port.columnModel.widthRem();
+      const keep = this.port.columnModel.alwaysShown();
+      const hidden = this.port
+        .columns()
+        .filter(({ id, hideBelow }) => isTable && id !== keep && width < (hideBelow ?? 0));
+      return new Set(hidden.map(({ id }) => id));
+    },
+    { equal: (a, b) => a.size === b.size && [...a].every((id) => b.has(id)) },
+  );
+
   /**
    * Every declared column, in display order, as the chooser lists it: grouped by pin side,
    * each row saying whether it can move up and down (D11).
    */
   readonly chooserRows = computed<ChooserRow[]>(() => {
-    const byId = new Map(this.port.columns().map((column) => [column.id, column]));
-    const width = this.port.columnModel.widthRem();
     const keep = this.port.columnModel.alwaysShown();
     const visibility = this.port.columnModel.visibility();
     const collapse = this.port.columnModel.collapsibleGroups();
     const sides = this.port.columnModel.chosenSides();
-    const declared = pinSideOrder(this.port.columnModel.effectiveIds(), sides).flatMap(
-      (id) => byId.get(id) ?? [],
-    );
+    const declared = this.listedColumns();
     const rtl = this.port.isRtl();
     const filterWords = this.port.filterWords();
-    const isTable = this.port.layout() === 'table';
+    const hiddenForSpace = this.hiddenForSpace();
     return declared.map((column, index) => {
       const hideable = canHide(column, keep);
       const side = sides.get(column.id);
-      const space = isTable && column.id !== keep && width < (column.hideBelow ?? 0);
+      const space = hiddenForSpace.has(column.id);
       const collapsed = column.id !== keep && isCollapsedAway(column, collapse);
       // A column its group's state hides reads unchecked; its box shows it (#450, D5).
       const reveal = collapsed && !space;
@@ -323,7 +340,15 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     );
   }
 
+  /**
+   * In the dialog's own region while it is open. From the side panel (#292) by the grid, a moment
+   * later: a press gives the panel the focus after this.
+   */
   private chooserSay(text: string): void {
+    if (this.chooserOpen() === null) {
+      this.port.announcer.announceLater(() => text);
+      return;
+    }
     this.chooserAnnouncement.set({ text, seq: this.chooserSeq++ });
   }
 
@@ -444,6 +469,9 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
 
   /** Whether the unit can move one place in `direction`, and the kept group that stops it. */
   private stepOf(unit: MoveUnit, direction: ChooserDirection): ChooserStep {
+    if (!this.port.canMove()) {
+      return { possible: false, keptIn: null };
+    }
     const model = this.port.columnModel;
     if (stepFrom(model.legalPlacements(unit, 'declared'), direction)) {
       return { possible: true, keptIn: null };
