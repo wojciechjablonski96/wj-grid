@@ -1,0 +1,33 @@
+---
+title: Sort
+description: Let people sort the rows by one column or several.
+---
+
+import Example from '../../../components/Example.astro';
+
+A column that is `sortable` sorts the rows when its header is pressed.
+
+<Example name="sort" title="People sorted by role, then by the day they were hired" height={25} />
+
+## Turn it on
+
+- `sortable: true` on each column that may sort.
+- Bind `[(sort)]` to start with a sort, to save it, or to change it from your code. The first key counts most.
+
+## How values are compared
+
+- `text` columns compare the text shown, by the rules of the language of the grid. Case and accents do not count, and `Room 10` comes after `Room 9`.
+- `number` and `date` columns compare the value.
+- Give a column a `compare` when its order is another, such as the days of the week.
+
+Your array stays as it is: the grid sorts what it shows.
+
+## Keyboard
+
+| Key, on a header | What it does |
+| :-- | :-- |
+| Enter | sorts by this column; again, the other way |
+| Shift+Enter | adds this column to the sort; again, the other way; again, takes it out |
+| Alt+Down | opens the menu, which can sort too |
+
+With a mouse, a click and Shift with a click do the same as Enter and Shift+Enter.

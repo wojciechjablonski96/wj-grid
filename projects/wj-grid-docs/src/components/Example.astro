@@ -1,0 +1,104 @@
+---
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+
+interface Props {
+  /** The folder of the example in `wj-grid-examples`, which is also its route. */
+  name: string;
+  /** Says what the example shows; names its frame. */
+  title: string;
+  /** In rem: room for the whole example, so the page does not move when it loads. */
+  height?: number;
+}
+
+const { name, title, height = 27 } = Astro.props;
+
+const sources = import.meta.glob<string>(
+  [
+    '../../../wj-grid-examples/src/app/*/*.{ts,html,scss}',
+    '!../../../wj-grid-examples/src/app/*/*.spec.ts',
+  ],
+  { query: '?raw', import: 'default', eager: true },
+);
+
+/** The order of the tabs: the class, its template, its styles. */
+const LANGUAGES = ['ts', 'html', 'scss'];
+
+/** The files of the example, without the data that it imports. */
+const files = Object.entries(sources)
+  .map(([path, code]) => {
+    const [folder, file] = path.split('/').slice(-2);
+    return { folder, file, language: file.split('.').pop()!, code: code.trimEnd() };
+  })
+  .filter(({ folder }) => folder === name);
+
+if (files.length === 0) {
+  throw new Error(`No example is called "${name}"`);
+}
+
+const imported = Object.entries(sources)
+  .map(([path, code]) => ({ file: path.split('/').slice(-2).join('/'), code: code.trimEnd() }))
+  .filter(({ file }) =>
+    files.some(({ code }) => code.includes(`from '../${file.replace(/\.ts$/, '')}'`)),
+  )
+  .map((source) => ({ ...source, language: 'ts' }));
+
+const shown = [...files.toSorted(
+    (a, b) => LANGUAGES.indexOf(a.language) - LANGUAGES.indexOf(b.language),
+  ), ...imported];
+// Named, so that the server of Astro finds it too: it does not look for the index of a folder.
+const address = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/examples/index.html#/${name}`;
+---
+
+<Tabs>
+  <TabItem label="Example">
+    <iframe
+      class="example"
+      src={address}
+      title={title}
+      loading="lazy"
+      style={{ height: `${height}rem` }}></iframe>
+    <p class="alone"><a href={address} target="_blank">Open the example in a new tab</a></p>
+  </TabItem>
+  {
+    shown.map(({ file, language, code }) => (
+      <TabItem label={file}>
+        <Code code={code} lang={language} />
+      </TabItem>
+    ))
+  }
+</Tabs>
+
+<style>
+  .example {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+  }
+
+  .alone {
+    margin-top: 0.5rem;
+    font-size: var(--sl-text-sm);
+  }
+</style>
+
+<script>
+  /** Gives the examples the theme of the page: when they load, and when the reader changes it. */
+  const root = document.documentElement;
+  const frames = document.querySelectorAll<HTMLIFrameElement>('iframe.example');
+
+  function paint(frame: HTMLIFrameElement): void {
+    const example = frame.contentDocument?.documentElement;
+    if (example && root.dataset.theme) {
+      example.dataset.theme = root.dataset.theme;
+    }
+  }
+
+  for (const frame of frames) {
+    paint(frame);
+    frame.addEventListener('load', () => paint(frame));
+  }
+  new MutationObserver(() => frames.forEach(paint)).observe(root, {
+    attributeFilter: ['data-theme'],
+  });
+</script>

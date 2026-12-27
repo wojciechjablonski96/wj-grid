@@ -1,0 +1,43 @@
+---
+title: Filter
+description: Let people find rows by the values of the columns.
+---
+
+import Example from '../../../components/Example.astro';
+
+A column that is `filterable` has a filter in the menu of its header: one or two conditions, or a list of its values to choose from.
+
+<Example name="filter" title="People who work 36 hours a week or more" height={28} />
+
+## Turn it on
+
+- `filterable: true` on each column that may filter.
+- `filterRow` adds a field under each of those headers. It filters while people type.
+- Bind `[(filters)]` to start with some filters, to save them, or to clear them, as the button above does.
+
+## Conditions
+
+| Type of column | Conditions |
+| :-- | :-- |
+| `text` | `contains`, `notContains`, `startsWith`, `endsWith`, `equals`, `notEquals` |
+| `number`, `date` | `equals`, `notEquals`, `lessThan`, `atMost`, `greaterThan`, `atLeast`, `between` |
+| all | `blank`, `notBlank` |
+
+A day is written `YYYY-MM-DD`. A row shows when it passes the filters of every column. Within a column all the conditions have to match, unless its filter has `join: 'or'`.
+
+To choose from a list of values, write them in place of conditions. `null` stands for a blank one:
+
+```ts
+filters.set({ role: { values: ['Lead', null] } });
+```
+
+## Say what happened
+
+The grid announces a filter that the user sets, not one that your code sets. The line next to the button does it, with `role="status"` and `filteredRowCount()`.
+
+When no row is left the grid shows what you mark with `wjGridEmpty`.
+
+## Limits
+
+- Pinned rows are not filtered.
+- On a phone, a grid that shows cards has neither header menus nor a filter row. Open the filter of a column from a button of your own, with `openColumnFilter()` of the API of the grid.

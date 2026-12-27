@@ -1,0 +1,25 @@
+---
+title: What it is
+description: What wj-grid does, what it needs, and what has been checked.
+---
+
+`wj-grid` is a table for Angular applications with many rows or many things to do on them: sort, filter, group, select, edit, export. It is one component, `<wj-grid>`, and a few that go next to it, such as a paginator.
+
+## What it needs
+
+- Angular 22, from version 22.2. It uses signals and works without zone.js.
+- `@angular/core` and `@angular/common`. Its only other dependency is `tslib`, which Angular applications have already.
+
+## How it is made
+
+- **You keep the data.** Rows are plain objects in an array or a signal. The grid never changes them: an edit, a move or a new sort reaches you as an event or in a two-way binding.
+- **You say what is on.** A column sorts when it is `sortable` and filters when it is `filterable`. What you do not ask for is not there.
+- **You keep the state.** Sort, filters, widths, order and selection are bindings, so you can save them and give them back.
+
+## What has been checked
+
+- With the keyboard, in light and dark, at 200 % text and from 360 px wide, in Chromium.
+- With axe, for the rules of WCAG 2.2 A and AA that a program can check.
+- Not yet: Safari, Firefox, a real phone, and a pass with screen readers.
+
+The version is 0.0.1, so the API can still change.

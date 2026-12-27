@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { exampleNames } from './check-docs.mjs';
 
 const APP = new URL('../projects/wj-grid-examples/src/app/', import.meta.url);
 /** The longest an example may be, all its files but the spec (#297, D2). */
 const MOST_LINES = 80;
 
-/** The folders with a component of the same name; `data` has none. */
-const examples = readdirSync(APP, { withFileTypes: true })
-  .filter(
-    (entry) => entry.isDirectory() && existsSync(new URL(`${entry.name}/${entry.name}.ts`, APP)),
-  )
-  .map((entry) => entry.name);
+const examples = exampleNames(fileURLToPath(APP));
 
 test('every example has a route with the name of its folder', () => {
   const routes = readFileSync(new URL('routes.ts', APP), 'utf8');

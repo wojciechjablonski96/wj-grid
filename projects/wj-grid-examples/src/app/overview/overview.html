@@ -1,0 +1,13 @@
+<wj-grid
+  growWithRows
+  pinColumns
+  reorderColumns
+  ariaLabel="People by role"
+  rowSelection="multiple"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(groupBy)]="groupBy"
+  [(selectedKeys)]="selected"
+/>
+<p role="status">Selected: {{ selected().length }}</p>

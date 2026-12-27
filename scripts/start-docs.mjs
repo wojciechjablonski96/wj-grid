@@ -1,0 +1,28 @@
+// Serves the documentation of wj-grid while it is written: the examples are built again on every
+// change, into the folder that the server of the site shows, so both are on one origin (#297, D7).
+import { spawn } from 'node:child_process';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const client = fileURLToPath(new URL('..', import.meta.url));
+const site = join(client, 'projects', 'wj-grid-docs');
+
+/** Runs a script of Node itself, with no shell in between, so that `kill` ends it. */
+const start = (cwd, ...args) => spawn(process.execPath, args, { cwd, stdio: 'inherit' });
+
+const running = [
+  start(
+    client,
+    'node_modules/@angular/cli/bin/ng.js',
+    ...['build', 'wj-grid-examples', '--configuration', 'development', '--watch'],
+  ),
+  start(site, '--env-file=astro.env', 'node_modules/astro/bin/astro.mjs', 'dev'),
+];
+
+for (const child of running) {
+  // One without the other is no use: when either ends, both do.
+  child.on('exit', (code) => {
+    running.forEach((other) => other.kill());
+    process.exitCode ||= code ?? 1;
+  });
+}

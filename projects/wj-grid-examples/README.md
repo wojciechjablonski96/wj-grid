@@ -8,7 +8,7 @@ example at a time, for a page of the site to frame. Design:
 
 ## Interface
 
-- One route per example, after the `#`: `#/first-grid`, `#/sort`, `#/filter`.
+- One route per example, after the `#`: `#/first-grid`, `#/sort`… (`src/app/routes.ts`).
 - `data-theme` (`light`, `dark`) on the document chooses the colours; without it they follow the
   system.
 

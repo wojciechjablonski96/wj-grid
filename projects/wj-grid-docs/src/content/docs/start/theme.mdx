@@ -1,0 +1,42 @@
+---
+title: Theme
+description: Change the colours, the spacing and the density of a grid.
+---
+
+import Example from '../../../components/Example.astro';
+
+The look of the grid is a list of custom properties, all starting with `--wj-grid-`. Set those you want to change on `wj-grid`, or on anything around it.
+
+<Example name="theme" title="A compact grid with green headers and stripes" height={20} />
+
+## Light and dark
+
+The grid follows `color-scheme`. Set it on the page and the grid changes with it:
+
+```css
+:root {
+  color-scheme: light dark;
+}
+```
+
+In your own values use `light-dark()`, as in the example, or the custom properties of your theme.
+
+## Material 3
+
+An application that uses Angular Material has its colours in `--mat-sys-` properties. One file maps them to the grid. Load it once, in the global styles:
+
+```scss
+@use '@wojciechjablonski/grid/theme/material';
+```
+
+That file sets the properties on `wj-grid` itself. To change one of them, set it on `wj-grid` too: a value set around the grid no longer reaches it.
+
+## Density
+
+`density` is `compact`, `comfortable` (the default) or `spacious`. It sets the height of the rows. A header with a menu keeps the height its button needs.
+
+`striped` colours every other row.
+
+## Your styles win
+
+The styles of the grid are in a cascade layer called `wj-grid`. Whatever you write outside a layer wins over them, without `!important`.

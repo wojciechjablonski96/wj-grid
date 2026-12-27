@@ -1,0 +1,19 @@
+/* The accent of the site. Starlight derives links, buttons and the current page from it. */
+:root {
+  --sl-color-accent-low: #17233d;
+  --sl-color-accent: #3f6fd1;
+  --sl-color-accent-high: #bdd0f7;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d9e4fb;
+  --sl-color-accent: #2b5bb5;
+  --sl-color-accent-high: #17346b;
+}
+
+/* The example of the first page starts within the first screen. */
+@media (min-width: 50rem) {
+  .hero {
+    padding-block: 2.5rem 1rem;
+  }
+}

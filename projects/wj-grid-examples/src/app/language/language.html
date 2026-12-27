@@ -1,0 +1,16 @@
+<p>
+  @if (language() === 'en') {
+    <button type="button" lang="it" (click)="speak('it')">In italiano</button>
+  } @else {
+    <button type="button" lang="en" (click)="speak('en')">In English</button>
+  }
+</p>
+
+<wj-grid
+  growWithRows
+  [ariaLabel]="language() === 'it' ? 'Persone' : 'People'"
+  [attr.lang]="language()"
+  [columns]="columns()"
+  [rows]="people"
+  [rowId]="personId"
+/>

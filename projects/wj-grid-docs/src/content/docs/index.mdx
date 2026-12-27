@@ -1,0 +1,37 @@
+---
+title: wj-grid
+description: An accessible data grid for Angular, with virtual scrolling, themes and translations.
+template: splash
+hero:
+  tagline: A data grid for Angular that works from the keyboard, on small screens and with 100,000 rows.
+  actions:
+    - text: Make a first grid
+      link: /start/first-grid/
+      icon: right-arrow
+    - text: What it is
+      link: /start/introduction/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+import Example from '../../components/Example.astro';
+
+Sort by a header, open its menu, close a group, select a few people. All of it works from the keyboard too.
+
+<Example name="overview" title="People in groups by role, with their hours" height={34} />
+
+<CardGrid>
+  <Card title="For the keyboard first" icon="seti:config">
+    One Tab stop, arrows between cells, a menu on each header. axe checks the parts of the grid
+    against WCAG 2.2 AA in every build.
+  </Card>
+  <Card title="Only Angular" icon="puzzle">
+    Signals, no zone.js, no other library to add.
+  </Card>
+  <Card title="Your colours" icon="sun">
+    Custom properties for the colours, light and dark, and a file for Material 3.
+  </Card>
+  <Card title="Your language" icon="translate">
+    English and Italian are in it, right to left works, and any text can be replaced.
+  </Card>
+</CardGrid>

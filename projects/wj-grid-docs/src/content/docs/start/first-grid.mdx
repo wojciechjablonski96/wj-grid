@@ -1,0 +1,62 @@
+---
+title: A first grid
+description: Install wj-grid and show your own rows.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Example from '../../../components/Example.astro';
+
+<Steps>
+
+1. **Install the package.** It is not on npm yet. In the `client` folder of its repository, build it and make a file of it:
+
+   ```sh
+   npm ci
+   npm run build:grid
+   npm pack ./dist/wj-grid
+   ```
+
+   Then, in your application, install that file:
+
+   ```sh
+   npm install ../path/to/wojciechjablonski-grid-0.0.1.tgz
+   ```
+
+2. **Describe the columns.** Each has an `id`, a `header` and the `field` of the row it shows. `type` chooses how a value is written and compared.
+
+3. **Give the grid the columns and the rows.** Add `rowId`, so a row keeps its focus and its selection when you load the rows again.
+
+</Steps>
+
+This is all of it:
+
+<Example name="first-grid" title="Eight people in four columns" height={25} />
+
+## The size of your application
+
+The grid adds 120 to 140 kB, compressed, to what a browser downloads. In a new application, `ng build` then warns that the first load is over its budget of 500 kB, which counts the code before compression. Load the page with the grid by a [lazy route](https://angular.dev/guide/routing/loading-strategies), and the first load stays as it was.
+
+## Options that matter
+
+- `ariaLabel` names the grid. Use `ariaLabelledby` when a heading on the page already does.
+- `rowHeader` on a column makes its cells the headings of their rows, for screen readers.
+- `growWithRows` makes the grid as tall as its rows. Leave it out for a long list, and give the grid a height instead: it then draws only the rows in view.
+
+  ```css
+  wj-grid {
+    height: 30rem;
+  }
+  ```
+
+- `minWidth` and `width` are in `rem`, so columns follow the size of the text.
+
+## Keyboard
+
+| Key | What it does |
+| :-- | :-- |
+| Tab | goes into the grid, and out of it |
+| Arrows | move between cells |
+| Home, End | the first and the last cell of the row |
+| Ctrl+Home, Ctrl+End | the first and the last cell of the grid |
+| Page Up, Page Down | move by the rows in view |
+| Enter, F2 | go into a cell with a link or a button; Escape goes back |

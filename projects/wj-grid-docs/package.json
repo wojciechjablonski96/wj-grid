@@ -1,0 +1,15 @@
+{
+  "name": "wj-grid-docs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "build": "node --env-file=astro.env node_modules/astro/bin/astro.mjs build"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.4",
+    "astro": "7.5.3"
+  }
+}

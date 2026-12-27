@@ -1,0 +1,24 @@
+---
+title: Language
+description: Change the words of the grid, and how it writes numbers and dates.
+---
+
+import Example from '../../../components/Example.astro';
+
+The grid has its own words: menus, filters, what it says to screen readers. English and Italian come with it. `WjGridIntl` changes them for every grid, also while they are on the page.
+
+<Example name="language" title="A grid that changes between English and Italian" height={28} />
+
+A text set brings its language, and the grid writes and sorts by it: dates, numbers, letters with accents. The headers are yours to translate, and so are your own cells.
+
+## Change a few texts
+
+The second argument replaces some of the texts of a set:
+
+```ts
+inject(WjGridIntl).use(WJ_GRID_EN, { sortAscending: 'A to Z' });
+```
+
+## Another language
+
+Write a `WjGridTextSet`: a `locale`, such as `'fr'`, and every text of `WjGridTexts`. TypeScript tells you which are missing, also when a new version adds some.
