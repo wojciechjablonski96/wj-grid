@@ -32,6 +32,11 @@ describe('searchedColumns (#274, D3)', () => {
     expect(idsOf(columns, { hidden: false })).toEqual(['a', 'narrow', 'closed']);
   });
 
+  it('hides a column whose id is a name every object has (#721)', () => {
+    const columns = [column('a'), column('constructor', { hideable: true, visible: false })];
+    expect(idsOf(columns)).toEqual(['a']);
+  });
+
   it('reads `visible` and `visibility` of a hideable column only, never of the always-shown one', () => {
     const columns = [
       column('a', { hideable: true, visible: false }),

@@ -1,4 +1,5 @@
 import { WjGridColumn } from '../model/wj-grid-column';
+import { ownValue } from './own-value';
 
 /**
  * Why a declared column is not shown: the grid is too narrow for it, the user hid it, or its
@@ -63,7 +64,10 @@ function isHiddenByUser<T>(
   column: WjGridColumn<T>,
   visibility: Readonly<Record<string, boolean>>,
 ): boolean {
-  return column.hideable === true && (visibility[column.id] ?? column.visible ?? true) === false;
+  return (
+    column.hideable === true &&
+    (ownValue(visibility, column.id) ?? column.visible ?? true) === false
+  );
 }
 
 /**

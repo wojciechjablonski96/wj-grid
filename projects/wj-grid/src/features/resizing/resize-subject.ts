@@ -1,3 +1,4 @@
+import { ownValue } from '../../core/logic/own-value';
 import type { SharedChild } from '../../core/logic/group-widths';
 import type { WjGridBounds, WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import type { HeaderTarget } from '../../core/logic/header-target';
@@ -50,7 +51,7 @@ export function subjectWidth(
   widths: Readonly<Record<string, number>>,
 ): number {
   return subject.children.reduce(
-    (total, child) => total + (widths[child.id] ?? child.width),
+    (total, child) => total + (ownValue(widths, child.id) ?? child.width),
     subject.fixed,
   );
 }
