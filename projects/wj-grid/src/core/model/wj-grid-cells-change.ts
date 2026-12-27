@@ -2,6 +2,7 @@
 export interface WjGridCellChange<T> {
   /** The app's row object, as it is now. */
   readonly row: T;
+  /** The id of the column the cell is in. */
   readonly columnId: string;
   /** The value, as the column's `field` or `value` gives it for a row. */
   readonly value: unknown;

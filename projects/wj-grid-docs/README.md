@@ -13,10 +13,11 @@ A package of its own, with its own lock file: neither Rota nor the grid installs
 ## Running
 
 Astro needs **Node 22.23.4 or later**. From `client/`, once: `npm ci --prefix projects/wj-grid-docs`.
+The reference reads the built grid: run `npm run build:grid` first, and again when its comments change.
 
 - `npm run start:docs`: the site on `http://localhost:4321`, made again on every change of a page or
   an example. The search works only in the built site.
-- `npm run build:docs`: the examples, the site in `dist/`, and a check of its links
+- `npm run build:docs`: the reference, the examples, the site in `dist/`, and a check of its links
   (`scripts/check-docs.mjs`).
 
 ## Writing a page
@@ -27,6 +28,14 @@ Astro needs **Node 22.23.4 or later**. From `client/`, once: `npm ci --prefix pr
 3. `<Example name="sort" title="…" height={25} />` shows an example and its files. `name` is its
    folder; `title` names the frame for screen readers; `height` is in rem, enough for all of it.
 4. Say only what the code does and what was checked.
+
+## The reference
+
+`npm run build:reference` writes one page per export of the grid into `src/content/docs/reference/`,
+which git ignores. API Extractor reads the types and comments of `dist/wj-grid`
+(`projects/wj-grid/api-model.json`), and `scripts/api-model.mjs` the default values from the source.
+It fails when an export or a member has no comment, or a `{@link}` leads to nothing. A number of an
+issue or decision in brackets, such as `(#283, D2)`, is left out of the page.
 
 ## Invariants
 

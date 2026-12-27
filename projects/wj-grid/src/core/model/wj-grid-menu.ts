@@ -16,7 +16,9 @@ export interface WjGridMenuItem {
 
 /** The cell a menu is opened on. */
 export interface WjGridCellMenuContext<T> {
+  /** The app's row object. */
   readonly row: T;
+  /** The id of the column the cell is in. */
   readonly columnId: string;
   /** The marked cells (`cellSelection`), when the menu is opened on one of them. */
   readonly range: WjGridCellRange<T> | null;

@@ -15,6 +15,7 @@ export class WjGridRowGroupLabel<T> {
     alias: 'wjGridRowGroupLabel',
   });
 
+  /** The template, for the grid. */
   readonly template = inject<TemplateRef<WjGridRowGroupLabelContext<T>>>(TemplateRef);
 
   /** Types the template's variables for the compiler; it checks nothing at run time. */

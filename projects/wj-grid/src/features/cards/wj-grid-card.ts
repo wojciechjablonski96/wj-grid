@@ -13,6 +13,7 @@ export class WjGridCard<T> {
   /** The rows given to the grid, for the type of the template's row; never read. */
   readonly rows = input<readonly T[] | Signal<readonly T[]> | ''>('', { alias: 'wjGridCard' });
 
+  /** The template, for the grid. */
   readonly template = inject<TemplateRef<WjGridCardContext<T>>>(TemplateRef);
 
   /** Types the template's variables for the compiler; it checks nothing at run time. */

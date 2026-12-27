@@ -90,6 +90,7 @@ export interface WjGridTexts {
   readonly editCell: string;
   /** What a cell that is edited cannot take; shown under the field and announced. */
   readonly notANumber: string;
+  /** The same, in a `date` column. */
   readonly notADate: string;
   /** The column's `parse` could not read it. */
   readonly notReadable: string;
@@ -97,12 +98,15 @@ export interface WjGridTexts {
   readonly cellNotChanged: (reason: string | null) => string;
   /** A cell the user changed has an error (#280); `cell` is its column and row. */
   readonly cellNotValid: (cell: string, message: string) => string;
+  /** The same for several cells at once: how many have an error. */
   readonly cellsNotValid: (count: number) => string;
   /** An editing ended, and the cell does not show its value yet. */
   readonly cellChanged: string;
   /** Items of that menu, on the marked cells. */
   readonly copyCells: string;
+  /** The item that pastes from the first marked cell. */
   readonly pasteCells: string;
+  /** The item that copies the first marked row to those under it. */
   readonly fillDown: string;
   /** Marks from the cell that was active up to the one the menu is on. */
   readonly markUpToHere: string;
@@ -409,7 +413,9 @@ export interface WjGridTexts {
   readonly filterAnyValue: string;
   /** The label of the choice between `filterJoinAll` and `filterJoinAny`. */
   readonly filterJoin: string;
+  /** A row must pass every condition. */
   readonly filterJoinAll: string;
+  /** A row must pass at least one condition. */
   readonly filterJoinAny: string;
   /** The dialog's button that adds a condition. */
   readonly filterAddCondition: string;
@@ -436,8 +442,11 @@ export interface WjGridTexts {
   readonly statusCount: (count: string) => string;
   /** The sum of the marked numbers; announced too, after the size of the range. */
   readonly statusSum: (sum: string) => string;
+  /** The average of the marked numbers. */
   readonly statusAverage: (average: string) => string;
+  /** The smallest of the marked numbers. */
   readonly statusMin: (min: string) => string;
+  /** The largest of the marked numbers. */
   readonly statusMax: (max: string) => string;
   /** The name of the side panel (#292); its list of columns has the title of the chooser. */
   readonly sidePanel: string;
@@ -503,6 +512,7 @@ export interface WjGridTexts {
 export interface WjGridTextSet {
   /** A BCP 47 tag for `Intl`, e.g. `'it'`. */
   readonly locale: string;
+  /** The words, in that language. */
   readonly texts: WjGridTexts;
 }
 

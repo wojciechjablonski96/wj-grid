@@ -20,18 +20,25 @@ export interface WjGridTableOptions<T> {
 export interface WjGridTable {
   /** The locale of the grid, for how a file writes numbers. */
   readonly locale: string;
+  /** Whether the grid reads from right to left. */
   readonly isRtl: boolean;
+  /** The columns, in the order of the table. */
   readonly columns: readonly WjGridTableColumn[];
+  /** The rows, from top to bottom. */
   readonly rows: readonly WjGridTableRow[];
 }
 
+/** A column of a {@link WjGridTable}. */
 export interface WjGridTableColumn {
+  /** The id of the column in the grid. */
   readonly id: string;
+  /** The text of its header. */
   readonly header: string;
   /** In rem. */
   readonly width: number;
 }
 
+/** A row of a {@link WjGridTable}. */
 export interface WjGridTableRow {
   /**
    * `row`: a row of the app. `context`: one of a tree that is shown only for those under it.
@@ -46,6 +53,7 @@ export interface WjGridTableRow {
   readonly cells: readonly WjGridTableCell[];
 }
 
+/** A cell of a {@link WjGridTableRow}. */
 export interface WjGridTableCell {
   /** As the grid shows it, without a `cell` template. */
   readonly text: string;

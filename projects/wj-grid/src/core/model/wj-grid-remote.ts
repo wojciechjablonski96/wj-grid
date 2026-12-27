@@ -20,6 +20,7 @@ export interface WjGridRowsRequest<P = undefined> {
 
 /** What `load` answers. */
 export interface WjGridRowsPage<T> {
+  /** The rows of the page that was asked for, in order. */
   readonly rows: readonly T[];
   /**
    * The rows of all the pages, with the filters. A paginator needs it. Without it a list ends with
@@ -31,6 +32,7 @@ export interface WjGridRowsPage<T> {
 /** Something to subscribe to, such as an RxJS `Observable`; its first value counts, and
  * an end without one is a failure. */
 export interface WjGridSubscribable<V> {
+  /** Starts it; the grid unsubscribes when it no longer needs the answer. */
   subscribe(observer: {
     next: (value: V) => void;
     error: (failure: unknown) => void;
@@ -68,6 +70,7 @@ export interface WjGridRemoteRows<T> {
   readonly rows: Signal<readonly T[]>;
   /** The rows of all the pages, as the last answer said; `undefined` when it did not. */
   readonly total: Signal<number | undefined>;
+  /** Whether rows are being read, are there, or could not be read. */
   readonly status: Signal<WjGridRemoteStatus>;
   /** What `load` failed with, while `status` is `'error'`. */
   readonly failure: Signal<unknown>;

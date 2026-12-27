@@ -226,7 +226,7 @@ let nextGridId = 0;
  * place a `wj-grid-sort-control`, or a control of your own shown while `layout()` is `'cards'`.
  *
  * `rowClass` and `cellClass` add classes you style from global styles; striping and hover
- * use component styles of low weight, so a class selector there wins (docs/analysis/10-wj-grid.md).
+ * use component styles of low weight, so a class selector there wins.
  */
 @Component({
   selector: 'wj-grid',

@@ -12,7 +12,9 @@ export interface WjGridOption {
 export interface WjGridEditorContext<T> {
   /** The value of the cell when the editing started. */
   readonly $implicit: unknown;
+  /** The app's row object. */
   readonly row: T;
+  /** The id of the column the cell is in. */
   readonly columnId: string;
   /** The accessible name for the control: the header, and the text that names the row. */
   readonly label: string;

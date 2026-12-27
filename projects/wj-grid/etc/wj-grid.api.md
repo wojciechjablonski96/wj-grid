@@ -618,7 +618,6 @@ export interface WjGridApi<T> {
 export class WjGridCard<T> {
   static ngTemplateContextGuard<T>(_: WjGridCard<T>, ctx: unknown): ctx is WjGridCardContext<T>;
   readonly rows: InputSignal<'' | readonly T[] | Signal<readonly T[]>>;
-  // (undocumented)
   readonly template: TemplateRef<WjGridCardContext<T>>;
   // (undocumented)
   static ɵdir: i0.ɵɵDirectiveDeclaration<
@@ -653,7 +652,6 @@ export interface WjGridCardContext<T> {
 
 // @public
 export interface WjGridCellChange<T> {
-  // (undocumented)
   readonly columnId: string;
   readonly previous: unknown;
   readonly row: T;
@@ -672,10 +670,8 @@ export type WjGridCellMenu<T> = (context: WjGridCellMenuContext<T>) => readonly 
 
 // @public
 export interface WjGridCellMenuContext<T> {
-  // (undocumented)
   readonly columnId: string;
   readonly range: WjGridCellRange<T> | null;
-  // (undocumented)
   readonly row: T;
 }
 
@@ -769,7 +765,6 @@ export type WjGridColumnType = 'text' | 'number' | 'date' | 'boolean';
 export interface WjGridConditionFilter {
   readonly conditions: readonly WjGridFilterCondition[];
   readonly join?: 'and' | 'or';
-  // (undocumented)
   readonly values?: never;
 }
 
@@ -829,13 +824,11 @@ export interface WjGridEditorContext<T> {
   readonly $implicit: unknown;
   readonly cancel: () => void;
   readonly change: (value: unknown) => void;
-  // (undocumented)
   readonly columnId: string;
   readonly commit: () => void;
   readonly error: Signal<string | null>;
   readonly errorId: string;
   readonly label: string;
-  // (undocumented)
   readonly row: T;
 }
 
@@ -877,7 +870,6 @@ export class WjGridFullWidthRow<T> {
     ctx: unknown,
   ): ctx is WjGridFullWidthRowContext<T>;
   readonly rows: InputSignal<'' | readonly T[] | Signal<readonly T[]>>;
-  // (undocumented)
   readonly template: TemplateRef<WjGridFullWidthRowContext<T>>;
   // (undocumented)
   static ɵdir: i0.ɵɵDirectiveDeclaration<
@@ -1103,7 +1095,6 @@ export interface WjGridRemoteRows<T> {
   reload(): void;
   retry(): void;
   readonly rows: Signal<readonly T[]>;
-  // (undocumented)
   readonly status: Signal<WjGridRemoteStatus>;
   readonly total: Signal<number | undefined>;
   update(change: (rows: readonly T[]) => readonly T[]): void;
@@ -1132,7 +1123,6 @@ export class WjGridRowDetail<T> {
     ctx: unknown,
   ): ctx is WjGridRowDetailContext<T>;
   readonly rows: InputSignal<'' | readonly T[] | Signal<readonly T[]>>;
-  // (undocumented)
   readonly template: TemplateRef<WjGridRowDetailContext<T>>;
   // (undocumented)
   static ɵdir: i0.ɵɵDirectiveDeclaration<
@@ -1181,7 +1171,6 @@ export class WjGridRowGroupLabel<T> {
     ctx: unknown,
   ): ctx is WjGridRowGroupLabelContext<T>;
   readonly rows: InputSignal<'' | readonly T[] | Signal<readonly T[]>>;
-  // (undocumented)
   readonly template: TemplateRef<WjGridRowGroupLabelContext<T>>;
   // (undocumented)
   static ɵdir: i0.ɵɵDirectiveDeclaration<
@@ -1228,7 +1217,6 @@ export interface WjGridRowsMove<T> {
 
 // @public
 export interface WjGridRowsPage<T> {
-  // (undocumented)
   readonly rows: readonly T[];
   readonly total?: number;
 }
@@ -1359,9 +1347,7 @@ export interface WjGridSortedKey {
 
 // @public
 export interface WjGridSortKey {
-  // (undocumented)
   readonly columnId: string;
-  // (undocumented)
   readonly direction: WjGridSortDirection;
 }
 
@@ -1417,7 +1403,6 @@ export class WjGridStatusBar {
 
 // @public
 export interface WjGridSubscribable<V> {
-  // (undocumented)
   subscribe(observer: {
     next: (value: V) => void;
     error: (failure: unknown) => void;
@@ -1429,26 +1414,21 @@ export interface WjGridSubscribable<V> {
 
 // @public
 export interface WjGridTable {
-  // (undocumented)
   readonly columns: readonly WjGridTableColumn[];
-  // (undocumented)
   readonly isRtl: boolean;
   readonly locale: string;
-  // (undocumented)
   readonly rows: readonly WjGridTableRow[];
 }
 
-// @public (undocumented)
+// @public
 export interface WjGridTableCell {
   readonly text: string;
   readonly value?: number | bigint | Date;
 }
 
-// @public (undocumented)
+// @public
 export interface WjGridTableColumn {
-  // (undocumented)
   readonly header: string;
-  // (undocumented)
   readonly id: string;
   readonly width: number;
 }
@@ -1459,7 +1439,7 @@ export interface WjGridTableOptions<T> {
   readonly rows?: 'selected' | readonly T[];
 }
 
-// @public (undocumented)
+// @public
 export interface WjGridTableRow {
   readonly cells: readonly WjGridTableCell[];
   readonly isOpen: boolean;
@@ -1482,7 +1462,6 @@ export interface WjGridTexts {
   readonly cellsCopied: (rows: number, columns: number) => string;
   readonly cellsEmptied: (emptied: number, refused: number) => string;
   readonly cellsFilled: (filled: number, refused: number) => string;
-  // (undocumented)
   readonly cellsNotValid: (count: number) => string;
   readonly cellsPasted: (pasted: number, refused: number) => string;
   readonly cellsRedone: (redone: number, left: number) => string;
@@ -1512,7 +1491,6 @@ export interface WjGridTexts {
   readonly columnWidth: (header: string, share: number) => string;
   readonly copyCells: string;
   readonly editCell: string;
-  // (undocumented)
   readonly fillDown: string;
   readonly filterAddCondition: string;
   readonly filterAll: string;
@@ -1535,9 +1513,7 @@ export interface WjGridTexts {
   readonly filterFrom: string;
   readonly filterInvalid: string;
   readonly filterJoin: string;
-  // (undocumented)
   readonly filterJoinAll: string;
-  // (undocumented)
   readonly filterJoinAny: string;
   readonly filterJoined: (conditions: readonly string[], join: 'and' | 'or') => string;
   readonly filterKind: string;
@@ -1622,7 +1598,6 @@ export interface WjGridTexts {
   readonly no: string;
   readonly noMatchingRows: string;
   readonly noRows: string;
-  // (undocumented)
   readonly notADate: string;
   readonly notANumber: string;
   readonly notCopied: string;
@@ -1638,7 +1613,6 @@ export interface WjGridTexts {
   readonly panelFilters: string;
   readonly panelNoFilter: string;
   readonly panelRemoveFilter: (header: string) => string;
-  // (undocumented)
   readonly pasteCells: string;
   readonly pinNoSpace: string;
   readonly pinPaused: string;
@@ -1699,13 +1673,10 @@ export interface WjGridTexts {
   readonly sortHint: string;
   readonly sortKey: (position: number, direction: string) => string;
   readonly sortOption: (header: string, direction: string) => string;
-  // (undocumented)
   readonly statusAverage: (average: string) => string;
   readonly statusBar: string;
   readonly statusCount: (count: string) => string;
-  // (undocumented)
   readonly statusMax: (max: string) => string;
-  // (undocumented)
   readonly statusMin: (min: string) => string;
   readonly statusSum: (sum: string) => string;
   readonly widthCancelled: (header: string, share: number) => string;
@@ -1721,7 +1692,6 @@ export interface WjGridTexts {
 // @public
 export interface WjGridTextSet {
   readonly locale: string;
-  // (undocumented)
   readonly texts: WjGridTexts;
 }
 
@@ -1730,7 +1700,6 @@ export type WjGridTreeSelection = 'descendants' | 'self';
 
 // @public
 export interface WjGridValueFilter {
-  // (undocumented)
   readonly conditions?: never;
   readonly values: readonly (string | null)[];
 }

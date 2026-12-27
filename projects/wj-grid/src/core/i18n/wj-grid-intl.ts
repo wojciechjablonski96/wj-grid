@@ -6,7 +6,8 @@ import { WJ_GRID_EN, WjGridTextSet, WjGridTexts } from './wj-grid-texts';
  * The words and the locale of every grid in the app. Both are signals: a change re-renders open
  * grids, with no reload.
  *
- * Until {@link use} is called the grid speaks English and formats with the app's `LOCALE_ID`.
+ * Until {@link WjGridIntl.use} is called the grid speaks English and formats with the app's
+ * `LOCALE_ID`.
  *
  * - Switch language at runtime: `inject(WjGridIntl).use(WJ_GRID_IT)`, for example from an
  *   `effect` on the app's active language.

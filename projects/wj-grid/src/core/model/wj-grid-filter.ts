@@ -30,6 +30,7 @@ export interface WjGridConditionFilter {
   readonly conditions: readonly WjGridFilterCondition[];
   /** How the conditions combine. Defaults to `'and'`. */
   readonly join?: 'and' | 'or';
+  /** Not here: a filter has conditions or values, never both. */
   readonly values?: never;
 }
 
@@ -40,6 +41,7 @@ export interface WjGridValueFilter {
    * matches no row.
    */
   readonly values: readonly (string | null)[];
+  /** Not here: a filter has conditions or values, never both. */
   readonly conditions?: never;
 }
 

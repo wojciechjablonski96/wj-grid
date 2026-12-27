@@ -1,6 +1,13 @@
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 
+/** The generated pages of one kind of export (`scripts/api-pages.mjs`). */
+const reference = (label, folder) => ({
+  label,
+  collapsed: true,
+  items: [{ autogenerate: { directory: `reference/${folder}` } }],
+});
+
 export default defineConfig({
   integrations: [
     starlight({
@@ -14,6 +21,16 @@ export default defineConfig({
           items: ['start/introduction', 'start/first-grid', 'start/theme', 'start/language'],
         },
         { label: 'Rows', items: ['rows/sort', 'rows/filter'] },
+        {
+          label: 'Reference',
+          items: [
+            reference('Components and directives', 'components'),
+            reference('Services', 'services'),
+            reference('Functions', 'functions'),
+            reference('Constants', 'constants'),
+            reference('Types', 'types'),
+          ],
+        },
       ],
     }),
   ],
