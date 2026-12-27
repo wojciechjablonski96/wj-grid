@@ -1,0 +1,20 @@
+<p>
+  <button type="button" [attr.aria-disabled]="!api()?.canUndo()" (click)="api()?.undo()">
+    Undo
+  </button>
+  <button type="button" [attr.aria-disabled]="!api()?.canRedo()" (click)="api()?.redo()">
+    Redo
+  </button>
+</p>
+
+<wj-grid
+  cellSelection
+  growWithRows
+  undo
+  ariaLabel="Hours of a week"
+  [columns]="columns"
+  [rows]="weeks()"
+  [rowId]="weekId"
+  (apiReady)="api.set($event)"
+  (cellsChange)="write($event)"
+/>

@@ -1,0 +1,9 @@
+<wj-grid
+  cellSelection
+  growWithRows
+  ariaLabel="Hours of a week"
+  [columns]="columns"
+  [rows]="weeks()"
+  [rowId]="weekId"
+  (cellsChange)="write($event)"
+/>

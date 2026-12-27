@@ -1,0 +1,10 @@
+.role {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid light-dark(#74777f, #8e9099);
+  border-radius: 1rem;
+
+  &.lead {
+    color: light-dark(#fff, #0a305f);
+    background: light-dark(#3b5ba9, #a9c0f5);
+  }
+}

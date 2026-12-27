@@ -1,0 +1,9 @@
+// The grid draws the cells: with `ViewEncapsulation.None` these styles reach them.
+.lead {
+  font-weight: 600;
+}
+
+.part-time {
+  color: light-dark(#6b3a00, #ffdcbe);
+  background: light-dark(#ffdcbe, #5c3200);
+}

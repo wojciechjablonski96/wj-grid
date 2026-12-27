@@ -1,0 +1,10 @@
+<wj-grid
+  growWithRows
+  ariaLabel="People"
+  [columns]="columns"
+  [rows]="people()"
+  [rowId]="personId"
+  [cellMenu]="cellMenu"
+  [headerMenu]="headerMenu"
+/>
+<p role="status">Done: {{ done() }}</p>

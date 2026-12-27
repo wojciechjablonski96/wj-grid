@@ -1,0 +1,33 @@
+---
+title: A value once
+description: Show a value once for the rows that repeat it.
+---
+
+import Example from '../../../components/Example.astro';
+
+Rows next to each other often repeat a value. Show it once, as one cell over them.
+
+<Example name="span-rows" title="Shifts, with each unit once" height={22} />
+
+## Turn it on
+
+- `spanRows: true` on the column joins the rows that have the same value. Empty ones are never joined.
+- A function decides itself, from a row and the one above. In the example a role ends with its unit.
+- Sort by the column: only rows next to each other are joined.
+
+## What stays the same
+
+It is only how the cells look. Each row still has its own cell for the keyboard, for screen readers, for copying and for editing. The cell with the focus shows its value.
+
+While the rows scroll, the value moves to the first row in view.
+
+## Limits
+
+- A group row, an open detail and the end of a page end the cell.
+- These cells have the background of the grid, without stripes nor the colour of `rowClass`. Colour them with `cellClass`.
+- It is for values to read: a button in a cell that shows no value is not seen.
+- It does nothing in cards and pinned rows, nor in the first column of a grid with groups, a tree or details.
+
+## Reference
+
+- [`spanRows`](/reference/types/wjgridcolumn/#spanrows) and [`valueKey`](/reference/types/wjgridcolumn/#valuekey) of a column

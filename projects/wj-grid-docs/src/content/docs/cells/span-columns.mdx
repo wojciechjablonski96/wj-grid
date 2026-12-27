@@ -1,0 +1,31 @@
+---
+title: Over several columns
+description: One cell over several columns, such as a leave over its days.
+---
+
+import Example from '../../../components/Example.astro';
+
+One cell covers the columns after it: a leave over its days, or "Total" over the names.
+
+<Example name="span-columns" title="A week, with leaves over several days" height={18} />
+
+## Turn it on
+
+`spanColumns` on the column gives, for a row, the ids of the columns that its cell covers. An empty list covers none.
+
+It covers those that follow it without a gap. When people move, hide or pin one of them apart, that column shows its own cell again.
+
+## Keyboard
+
+Up and Down keep the column across a wide cell. Left and Right go on from its sides.
+
+## Limits
+
+- A covered cell is not shown, copied nor changed. Sorting, filters and totals still use its value, so give the row the values you mean.
+- The function is asked often: keep it quick.
+- It works in pinned rows. It does nothing in cards, nor in the first column of a grid with groups, a tree or details, but for pinned rows.
+
+## Reference
+
+- [`spanColumns`](/reference/types/wjgridcolumn/#spancolumns) of a column
+- [A row that is one cell](/rows/full-width/), for a notice between the rows

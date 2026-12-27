@@ -1,0 +1,52 @@
+---
+title: Edit cells
+description: Let people change the values in the grid.
+---
+
+import Example from '../../../components/Example.astro';
+
+People change a value where they read it.
+
+<Example name="edit-cells" title="People, to edit" height={26} />
+
+## Turn it on
+
+- `editable` on the column: `true`, or a function that says for which rows.
+- `[rowId]`.
+- `(cellsChange)`: the grid changes no row itself. It gives the `row`, the `columnId` and the new `value`, and you write them. `previous` is the value it had, for a server that wants to know. The `withValues` of the example does it for any column whose `id` is the name of a field.
+
+## The field
+
+The `type` of the column chooses it: a text, a number as the language of the grid writes it, a date, or a checkbox. `editor` asks for another one:
+
+- `{ options: [{ value, label }] }` for a list.
+- `'large-text'` for several lines.
+- A [template](/editing/editor/) for a control of your own.
+
+People edit the value, not the text that `format` gives. With `parse` they edit the text they see, and `parse` reads it: `undefined` says that it cannot be read, and the field stays open. A date still has its own field, and `parse` gets `YYYY-MM-DD` from it. A checkbox does not use `parse`.
+
+## Keyboard
+
+| Key | What it does |
+| :-- | :-- |
+| Enter, F2 or a double click | opens the field |
+| a letter or a digit | opens a text or number field with it |
+| Enter | keeps the value |
+| Ctrl+Enter | keeps a text of several lines, where Enter is a new line |
+| Tab, Shift+Tab | keeps it and goes on |
+| Escape | gives up |
+
+In a cell with buttons, Enter goes to them and F2 edits. On a row that opens and closes, Enter does that in its first column: use F2 there too.
+
+## Limits
+
+- Without `parse` a cell whose value the field cannot hold is not edited: an object, a word in a column of numbers, several lines without `'large-text'`.
+- An empty date gets a text, `YYYY-MM-DD`. Use `parse` when your rows have a `Date`.
+- Cards and pinned rows are not edited.
+- With an input method that writes its first letter in another place, press F2 first.
+
+## Reference
+
+- [`editable`](/reference/types/wjgridcolumn/#editable), [`editor`](/reference/types/wjgridcolumn/#editor) and [`parse`](/reference/types/wjgridcolumn/#parse) of a column
+- [`cellsChange`](/reference/components/wjgrid/#cellschange) of the grid
+- [`WjGridEditor`](/reference/types/wjgrideditor/)

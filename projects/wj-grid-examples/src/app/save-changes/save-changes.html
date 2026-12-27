@@ -1,0 +1,15 @@
+<p>
+  <button type="button" (click)="save()">Save</button>
+  <button type="button" (click)="draft.discard()">Discard</button>
+  <span role="status">Not saved: {{ draft.count() }}</span>
+</p>
+
+<wj-grid
+  growWithRows
+  ariaLabel="Hours of a week"
+  [cellChanged]="draft.isChanged"
+  [columns]="columns"
+  [rows]="draft.rows()"
+  [rowId]="weekId"
+  (cellsChange)="draft.write($event)"
+/>

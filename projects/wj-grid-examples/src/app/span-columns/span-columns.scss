@@ -1,0 +1,4 @@
+// The grid draws the cells: with `ViewEncapsulation.None` these styles reach them.
+.leave {
+  background: light-dark(#d9e2ff, #2a4678);
+}

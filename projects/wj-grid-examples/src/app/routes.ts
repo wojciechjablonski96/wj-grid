@@ -70,4 +70,57 @@ export const routes: Routes = [
     loadComponent: () => import('./row-height/row-height').then((m) => m.RowHeight),
   },
   { path: 'cards', loadComponent: () => import('./cards/cards').then((m) => m.Cards) },
+  {
+    path: 'cell-templates',
+    loadComponent: () => import('./cell-templates/cell-templates').then((m) => m.CellTemplates),
+  },
+  {
+    path: 'wrap-text',
+    loadComponent: () => import('./wrap-text/wrap-text').then((m) => m.WrapText),
+  },
+  {
+    path: 'span-rows',
+    loadComponent: () => import('./span-rows/span-rows').then((m) => m.SpanRows),
+  },
+  {
+    path: 'span-columns',
+    loadComponent: () => import('./span-columns/span-columns').then((m) => m.SpanColumns),
+  },
+  {
+    path: 'select-cells',
+    loadComponent: () => import('./select-cells/select-cells').then((m) => m.SelectCells),
+  },
+  {
+    path: 'copy-cells',
+    loadComponent: () => import('./copy-cells/copy-cells').then((m) => m.CopyCells),
+  },
+  {
+    path: 'cell-colors',
+    loadComponent: () => import('./cell-colors/cell-colors').then((m) => m.CellColors),
+  },
+  {
+    path: 'cell-menu',
+    loadComponent: () => import('./cell-menu/cell-menu').then((m) => m.CellMenu),
+  },
+  { path: 'tooltips', loadComponent: () => import('./tooltips/tooltips').then((m) => m.Tooltips) },
+  {
+    path: 'edit-cells',
+    loadComponent: () => import('./edit-cells/edit-cells').then((m) => m.EditCells),
+  },
+  {
+    path: 'cell-editor',
+    loadComponent: () => import('./cell-editor/cell-editor').then((m) => m.CellEditor),
+  },
+  {
+    path: 'check-cells',
+    loadComponent: () => import('./check-cells/check-cells').then((m) => m.CheckCells),
+  },
+  {
+    path: 'undo-changes',
+    loadComponent: () => import('./undo-changes/undo-changes').then((m) => m.UndoChanges),
+  },
+  {
+    path: 'save-changes',
+    loadComponent: () => import('./save-changes/save-changes').then((m) => m.SaveChanges),
+  },
 ];

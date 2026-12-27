@@ -1,0 +1,62 @@
+---
+title: Copy, paste and fill
+description: Take cells to a spreadsheet and back, and repeat values down.
+---
+
+import Example from '../../../components/Example.astro';
+
+People take cells to a spreadsheet and back, and repeat a value over the rows below.
+
+<Example name="copy-cells" title="Hours, to copy, paste and fill" height={21} />
+
+## Turn it on
+
+- [`cellSelection`](/cells/select/) on the grid. Copying needs no more; without it none of the keys below work.
+- `[rowId]`, or the marked cells are lost when you write new values.
+- `editable` on a column, for pasting and filling: `true`, or a function that says for which rows.
+- `(cellsChange)`: the grid changes no row itself. It says which `row`, `columnId` and `value`, and you write them. `previous` is the value the cell had.
+
+One action is one event, with all its `changes`. `source` says what it was: `'paste'`, `'fill'`, `'clear'`, and so on.
+
+## Keyboard and mouse
+
+| Key | What it does |
+| :-- | :-- |
+| Ctrl+C | copies the marked cells, or the one with the focus |
+| Ctrl+V | pastes on the cells that can be changed |
+| Ctrl+D | repeats the first marked row over the others |
+| Delete, Backspace | empties the cells that can be changed |
+
+On a Mac it is Cmd in place of Ctrl. With the mouse, drag the handle in the corner of the marked cells down.
+
+One cell pasted on many fills them all.
+
+## What is copied
+
+The text people see, which `format` gives, also as a table for spreadsheets. Cells pasted in the column they came from keep their exact value.
+
+## What a pasted text becomes
+
+- A text is taken as it is, where the cell has a text or nothing.
+- A number, in a column of `type: 'number'`, is read as the language of the grid writes it.
+- A boolean is read by its words: yes, no, `true`, `false`.
+- A date, and any column with `format`, needs `parse`: a function that gives the value for a text, or `undefined` when it cannot be read.
+
+```ts
+{ id: 'day', header: 'Day', field: 'day', type: 'date', editable: true, parse: (text) => readDay(text) }
+```
+
+## What an empty cell becomes
+
+An empty text for a text, `null` for a number or a date, and what `parse('')` gives with `parse`. A checkbox and a list of options need `parse` for it. To allow no empty cell, refuse it with [`validate`](/editing/check/).
+
+## Limits
+
+- "1,234" from a spreadsheet in another language may mean another number. One that shows fewer decimals than it has gives rounded numbers. The grid cannot tell.
+- A copied text that starts with `=` is a formula for a program that takes only plain text.
+
+## Reference
+
+- [`cellsChange`](/reference/components/wjgrid/#cellschange) of the grid
+- [`editable`](/reference/types/wjgridcolumn/#editable) and [`parse`](/reference/types/wjgridcolumn/#parse) of a column
+- [`WjGridCellsChange`](/reference/types/wjgridcellschange/)

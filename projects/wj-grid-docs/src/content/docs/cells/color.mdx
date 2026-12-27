@@ -1,0 +1,36 @@
+---
+title: Colour cells and rows
+description: Give cells and rows classes of your own.
+---
+
+import Example from '../../../components/Example.astro';
+
+Give a row or a cell a class, by its values, and a colour in your styles.
+
+<Example name="cell-colors" title="People, with leads and part-time hours marked" height={26} />
+
+## Turn it on
+
+- `[rowClass]`: a function that gets the row and its place, and gives a class, several, or `null`.
+- `[cellClass]`: the same for a cell, from its value, its row and its column.
+- The cells are drawn by the grid, so the styles of your component do not reach them. Put the classes in your global styles, or give the component `ViewEncapsulation.None`, as the example does.
+
+Do not say something by colour alone: not everybody sees it. In the example the number is there to read.
+
+## Limits
+
+- Set colours, fonts and borders. Heights, paddings and positions belong to the grid.
+- Both functions are asked for each row or cell that is drawn: keep them quick.
+- A header has `headerCellClass` on its column.
+
+## Marks the grid has
+
+- An error: [`cellError`](/editing/check/).
+- A change that is not saved: [`cellChanged`](/editing/save/).
+- A value that has just changed: [`flashChanges`](/reference/components/wjgrid/#flashchanges).
+
+## Reference
+
+- [`rowClass`](/reference/components/wjgrid/#rowclass) and [`cellClass`](/reference/components/wjgrid/#cellclass) of the grid
+- [`headerCellClass`](/reference/types/wjgridcolumn/#headercellclass) of a column
+- [`WjGridClass`](/reference/types/wjgridclass/)

@@ -1,0 +1,15 @@
+<ng-template #role let-value>
+  <span class="role" [class.lead]="value === 'Lead'">{{ value }}</span>
+</ng-template>
+<ng-template #actions let-person="row">
+  <button
+    type="button"
+    [attr.aria-label]="`Greet ${person.name}`"
+    (click)="greeted.set(person.name)"
+  >
+    Greet
+  </button>
+</ng-template>
+
+<wj-grid growWithRows ariaLabel="People" [columns]="columns()" [rows]="people" [rowId]="personId" />
+<p role="status">Greeted: {{ greeted() }}</p>

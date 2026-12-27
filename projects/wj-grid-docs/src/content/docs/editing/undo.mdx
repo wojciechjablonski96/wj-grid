@@ -1,0 +1,47 @@
+---
+title: Undo
+description: Let people take back what they changed.
+---
+
+import Example from '../../../components/Example.astro';
+
+Ctrl+Z takes back the last change made in the cells, whatever it was.
+
+<Example name="undo-changes" title="Hours, with buttons to undo and redo" height={23} />
+
+## Turn it on
+
+- `undo` on the grid, and `[rowId]`.
+- `(cellsChange)` needs nothing more: the grid asks for the old values with it, with `source: 'undo'` or `'redo'`, and your server hears of them too.
+- For buttons, `(apiReady)` gives the API with `undo()`, `redo()`, `canUndo` and `canRedo`.
+
+A button that becomes `disabled` when it is pressed loses the focus. Use `aria-disabled`, as the example does.
+
+## Keyboard
+
+| Key | What it does |
+| :-- | :-- |
+| Ctrl+Z | takes back the last change |
+| Ctrl+Y or Ctrl+Shift+Z | does it again |
+
+On a Mac it is Cmd in place of Ctrl.
+
+## When to forget
+
+Call `clearHistory()`:
+
+- when you refuse a change, which undo would else ask for;
+- when you save, if what is saved must stay;
+- when you show other rows.
+
+## Limits
+
+- The last 100 changes are kept.
+- A cell that has another value since then, or that can no longer be changed, stays as it is.
+- Cards do not have the keys: use buttons there.
+- It is about values in cells. Moving rows, sorting and filters are not taken back.
+
+## Reference
+
+- [`undo`](/reference/components/wjgrid/#undo) and [`apiReady`](/reference/components/wjgrid/#apiready) of the grid
+- [`undo()`](/reference/types/wjgridapi/#undo), [`redo()`](/reference/types/wjgridapi/#redo) and [`clearHistory()`](/reference/types/wjgridapi/#clearhistory) of the API

@@ -1,0 +1,65 @@
+---
+title: Save changes
+description: Save the changes together, or each row when people leave it.
+---
+
+import Example from '../../../components/Example.astro';
+
+Keep the changes until people save them, or save each row as they leave it.
+
+<Example name="save-changes" title="Hours, with changes to save or discard" height={23} />
+
+## Save together
+
+`wjGridDraft` holds the changes beside your rows:
+
+- `draft.rows()` for the grid: your rows, with the changes in.
+- `draft.write($event)` in `(cellsChange)`.
+- `[cellChanged]="draft.isChanged"` marks the cells that are not saved.
+- `draft.changes()` is what to send, `draft.count()` how many there are.
+- `draft.discard()` forgets them, all or those of one row.
+
+Once your own rows have the new values, the changes are gone by themselves: saving needs no other call.
+
+Where the `id` of a column is not the name of a field, give `read` and `write` to `wjGridDraft`.
+
+## When to discard after saving
+
+Write your rows, then call `draft.discard(id)` for the row:
+
+- when the server keeps another value than you sent;
+- when a value is an object or a list, which comes back as a new one;
+- when nothing on the page reads the draft at that time.
+
+## Save row by row
+
+With `rowEditing` the grid says when people are done with a row they changed: when they go to another row, or leave the grid.
+
+```html
+<wj-grid rowEditing [rows]="draft.rows()" (rowEditEnd)="onRowEnd($event)" … />
+```
+
+```ts
+protected onRowEnd({ row, isKept }: WjGridRowEditEnd<Week>): void {
+  if (isKept) {
+    this.saveWeek(row);
+  } else {
+    this.draft.discard(row.id);
+  }
+}
+```
+
+Escape on the row gives its changes up: `isKept` is then `false`. `rowEditing` needs `[rowId]`.
+
+## Limits
+
+- The changes of a row that is no longer in your rows, as on another page of a server, are kept until it is back. `draft.asideCount()` counts them: save or ask before you change page.
+
+## Colours
+
+`--wj-grid-cell-changed-color`, for the mark at the corner of the cell. A card says it with a word.
+
+## Reference
+
+- [`wjGridDraft`](/reference/functions/wjgriddraft/) and [`WjGridDraft`](/reference/types/wjgriddraft/)
+- [`cellChanged`](/reference/components/wjgrid/#cellchanged), [`rowEditing`](/reference/components/wjgrid/#rowediting) and [`rowEditEnd`](/reference/components/wjgrid/#roweditend) of the grid

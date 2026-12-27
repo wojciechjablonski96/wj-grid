@@ -1,0 +1,41 @@
+---
+title: Check values
+description: Refuse a value, or mark a cell that has something wrong.
+---
+
+import Example from '../../../components/Example.astro';
+
+Refuse a value before it gets into the cell, or let it in and say what is wrong.
+
+<Example name="check-cells" title="People, with hours that are checked" height={26} />
+
+Try 60 in a cell: it is refused. Try 20 for an operator: it is kept, with a mark.
+
+## Turn it on
+
+Two functions of the column, both with your own words, or `null` when all is well:
+
+- `validate` refuses a new value. The field stays open with the message, and a fill or a paste leaves that cell out.
+- `cellError` marks a cell as it is, whoever wrote the value. The cell has an icon, and a tooltip with the message.
+
+Give the grid `[rowId]` too. Without it an error that comes later is not announced.
+
+## Which one
+
+- A rule about one value, which you can answer at once: `validate`.
+- A rule about two columns, such as a start before an end: `cellError`, as a paste may change both.
+- A check on a server: `cellError`. Write the value, forget the old answer for that cell, ask the server, and put the answer in a signal that `cellError` reads. The grid announces it when it comes.
+
+## Limits
+
+- `validate` is asked only about new values, not about those your rows already have.
+- `cellError` is asked for each cell that is drawn: keep it quick.
+- The default card shows the message as a text. In a card template of yours, call the function yourself.
+
+## Colours
+
+`--wj-grid-cell-error-color`.
+
+## Reference
+
+- [`validate`](/reference/types/wjgridcolumn/#validate) and [`cellError`](/reference/types/wjgridcolumn/#cellerror) of a column

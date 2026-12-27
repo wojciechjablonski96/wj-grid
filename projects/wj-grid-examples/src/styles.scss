@@ -20,3 +20,14 @@ body {
     0.875rem/1.25rem system-ui,
     sans-serif;
 }
+
+// The buttons over or under a grid.
+p:has(> button) {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+button[aria-disabled='true'] {
+  opacity: 0.5;
+}

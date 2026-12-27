@@ -1,0 +1,50 @@
+---
+title: Mark cells
+description: Let people mark a rectangle of cells, as in a spreadsheet.
+---
+
+import Example from '../../../components/Example.astro';
+
+People mark cells as in a spreadsheet, and you do something with them: a sum, a copy, a change.
+
+<Example name="select-cells" title="Hours, to mark and add up" height={23} />
+
+## Turn it on
+
+- `cellSelection` on the grid.
+- `[rowId]`: without it the marked cells are lost when you load the rows again.
+- `(cellRangeChange)` says which cells are marked: `rows`, your row objects, and `columnIds`. It is `null` when none are, or just one: a single cell is only the one with the focus.
+
+The event comes once at the end of a drag, and again when one of the rows is a new object.
+
+## Mouse and touch
+
+Drag over the cells, or click one and Shift+click another. A finger scrolls instead: with [`cellMenu`](/cells/menu/), tap the first cell, hold the last one and choose Select up to here.
+
+## Keyboard
+
+| Key | What it does |
+| :-- | :-- |
+| Shift with an arrow, Home, End, Page Up or Page Down | marks up to there |
+| Ctrl+A, on a Mac Cmd+A | marks the whole page |
+| Escape | marks none |
+
+An arrow without Shift moves on, and nothing is marked any more.
+
+## With rows to select
+
+`rowSelection` works beside it. Space still selects the row, and on the checkboxes the keys are those of the rows. With `rowSelection="multiple"` Ctrl+A selects the rows, and marks no cells. `selectOnClick` does nothing then.
+
+## Limits
+
+- Cards and pinned rows have no cells to mark.
+- The marks end when a row between their corners comes, goes or moves, and when the columns change.
+
+## Colours
+
+`--wj-grid-cell-range-background`, and `--wj-grid-cell-range-border-color` for the line around them.
+
+## Reference
+
+- [`cellSelection`](/reference/components/wjgrid/#cellselection) and [`cellRangeChange`](/reference/components/wjgrid/#cellrangechange) of the grid
+- [`WjGridCellRange`](/reference/types/wjgridcellrange/)

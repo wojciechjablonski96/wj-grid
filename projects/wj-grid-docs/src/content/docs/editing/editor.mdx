@@ -1,0 +1,45 @@
+---
+title: An editor of your own
+description: Edit a cell with a control of your own.
+---
+
+import Example from '../../../components/Example.astro';
+
+A slider, a colour, somebody from a long list: put your own control in the cell.
+
+<Example name="cell-editor" title="People, with a slider for their hours" height={26} />
+
+## Turn it on
+
+- An `<ng-template>` with your control, read with `viewChild`.
+- `editor` on the column, with that template, and `editable`.
+
+The template gets:
+
+| Name | What it is |
+| :-- | :-- |
+| `$implicit` | the value when the editing started |
+| `row`, `columnId` | the cell |
+| `label` | the name for your control, for `aria-label` |
+| `change(value)` | says the value to keep |
+| `commit()`, `cancel()` | end the editing, as Enter and Escape do |
+| `error()`, `errorId` | what is wrong with the value, and the id of the line that says it |
+
+`(cellsChange)` comes when the editing ends, with the last value you gave to `change`.
+
+## Keyboard
+
+Enter, Tab and Escape work as in the other cells. If your control needs one of them, call `preventDefault()` on its `keydown`.
+
+## A panel out of the grid
+
+The editor stays open while the focus is in a panel that your control draws in another place of the page. What you give to `change` then is sent at once.
+
+## When the value is refused
+
+With [`validate`](/editing/check/) the editor stays open, and the grid draws the message under the cell. Bind `error()` to `aria-invalid` and `errorId` to `aria-describedby`.
+
+## Reference
+
+- [`editor`](/reference/types/wjgridcolumn/#editor) of a column
+- [`WjGridEditorContext`](/reference/types/wjgrideditorcontext/)

@@ -1,0 +1,27 @@
+---
+title: Long texts
+description: Let a text take the lines it needs.
+---
+
+import Example from '../../../components/Example.astro';
+
+A long text ends with an ellipsis. With `wrap` it takes the lines it needs, and the row grows with it.
+
+<Example name="wrap-text" title="Tasks, with notes on several lines" height={26} />
+
+## Turn it on
+
+- `wrap: true` on the column.
+- `[rowId]`, so a row keeps its height when you load the rows again.
+
+Every row is then as high as its content, and at least as high as the [density or `rowMinHeight`](/rows/height/) says. Only the columns that wrap count for the height: in the others a cell counts as one line.
+
+## Limits
+
+- A column that wraps is drawn in every row, also when it is out of view at the side. With many of them and many columns, a wide grid has more to draw.
+- Cards wrap their texts anyway.
+
+## Reference
+
+- [`wrap`](/reference/types/wjgridcolumn/#wrap) of a column
+- [`rowMinHeight`](/reference/components/wjgrid/#rowminheight) of the grid

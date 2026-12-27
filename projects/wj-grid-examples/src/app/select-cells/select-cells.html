@@ -1,0 +1,10 @@
+<wj-grid
+  cellSelection
+  growWithRows
+  ariaLabel="Hours of a week"
+  [columns]="columns"
+  [rows]="weeks"
+  [rowId]="weekId"
+  (cellRangeChange)="range.set($event)"
+/>
+<p role="status">Hours in the marked cells: {{ hours() }}</p>

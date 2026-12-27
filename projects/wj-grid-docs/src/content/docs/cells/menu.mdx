@@ -1,0 +1,41 @@
+---
+title: Menus
+description: Add commands to a cell and to a header.
+---
+
+import Example from '../../../components/Example.astro';
+
+A right click on a cell opens a menu with your commands. A header has a menu too, and you can add to it.
+
+<Example name="cell-menu" title="People, with a menu on each cell" height={29} />
+
+## Turn it on
+
+- `[cellMenu]`: a function that gets the `row`, the `columnId` and the marked cells (`range`), and gives the items. It is asked when the menu opens.
+- `[headerMenu]`: a function that gets the `columnId` and gives more items for its header. It is asked for every header that is drawn: keep it quick.
+
+An item has a `label`, which is unique in its menu, and `run`. When `run` is called the menu is closed and the focus is back on the cell, so a dialog that you open gives it back there. An item can also be `disabled`, have a `hint` that says why, and start a new part of the menu with `startsGroup`.
+
+## Items of the grid
+
+The grid adds its own: Edit on a cell that people can change, Move row with [`moveRows`](/rows/move/), and with [`cellSelection`](/cells/select/) Copy, Paste, Fill down and Select up to here. With `[cellMenu]="true"`, without a function, the menu has only these.
+
+Copy and Paste of the menu need HTTPS, and the browser may ask. It may also change what is copied, so "007" can become 7 in a spreadsheet: Ctrl+C is exact.
+
+## How it opens
+
+| On a cell | On a header |
+| :-- | :-- |
+| right click, or a finger held there | the same, or a click on its button |
+| Shift+F10 or the menu key | the same, or Alt+Down |
+
+## Limits
+
+- Nobody sees that a cell has a menu. Say so, and offer what matters in another place too.
+- On a link, a button or marked text the menu of the browser opens. So it does where there are no items.
+- Cards have no such menu, but for Move row: put buttons in their [template](/rows/cards/).
+
+## Reference
+
+- [`cellMenu`](/reference/components/wjgrid/#cellmenu) and [`headerMenu`](/reference/components/wjgrid/#headermenu) of the grid
+- [`WjGridMenuItem`](/reference/types/wjgridmenuitem/) and [`WjGridCellMenuContext`](/reference/types/wjgridcellmenucontext/)

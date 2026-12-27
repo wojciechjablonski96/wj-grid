@@ -50,6 +50,30 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Cells',
+          items: [
+            'cells/template',
+            'cells/wrap',
+            'cells/span-rows',
+            'cells/span-columns',
+            'cells/select',
+            'cells/copy',
+            'cells/color',
+            'cells/menu',
+            'cells/tooltip',
+          ],
+        },
+        {
+          label: 'Editing',
+          items: [
+            'editing/edit',
+            'editing/editor',
+            'editing/check',
+            'editing/undo',
+            'editing/save',
+          ],
+        },
+        {
           label: 'Reference',
           items: [
             reference('Components and directives', 'components'),

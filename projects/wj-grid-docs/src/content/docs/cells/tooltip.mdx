@@ -1,0 +1,34 @@
+---
+title: Tooltips
+description: What people read when a text does not fit, or a header needs a word more.
+---
+
+import Example from '../../../components/Example.astro';
+
+A text that does not fit shows whole in a tooltip. A header can have a word more to say.
+
+<Example name="tooltips" title="Tasks, with texts that are cut and a header explained" height={18} />
+
+A cell needs nothing for it: when its text is cut, the tooltip shows it all.
+
+## Headers
+
+- `headerDescription` says what the column means. Screen readers read it as the description of the header.
+- `shortHeader` is what a narrow column shows in place of `header`. The tooltip, the menus and the files keep the whole one. Let it begin as `header` does, as "Min" for "Minutes".
+
+## How it opens
+
+With the mouse at rest on the cell for half a second, or as soon as the cell has the focus. Escape closes it.
+
+A finger cannot rest on a cell. On touch a tap gives the cell the focus, which opens it.
+
+## Limits
+
+- A cell with a template has no tooltip for its text: show the whole text, or give the template a way to do it.
+- Cards have none, as their texts wrap.
+- A cell with an [error](/editing/check/) says it in its tooltip.
+
+## Reference
+
+- [`headerDescription`](/reference/types/wjgridcolumn/#headerdescription) and [`shortHeader`](/reference/types/wjgridcolumn/#shortheader) of a column
+- [Long texts](/cells/wrap/), to show them whole in the cell
