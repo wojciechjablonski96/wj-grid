@@ -21,8 +21,8 @@ here knows about a feature or about `WjGrid`.
   from a `WjGrid` instance to its `PagerPort` and `SortControlPort`, so the public paginator and
   sort control find a grid from a template reference without a public method on `WjGrid` and
   without keeping a destroyed grid alive.
-- `export/`: what writes a `WjGridTable` as a file (#290): `wjGridCsv` (`csv.ts`) and `wjGridDownload`
-  (`download.ts`). They know nothing of the grid, which imports none of them: an app that does not use them
+- `export/`: what writes a `WjGridTable` as a file (#290): `wjGridCsv` (`csv.ts`), `wjGridXlsx`
+  (`xlsx.ts`, with the sheet in `xlsx-sheet.ts` and the package in `zip.ts`) and `wjGridDownload` (`download.ts`). They know nothing of the grid, which imports none of them: an app that does not use them
   does not have them.
 - `remote/`: `wjGridRemoteRows` (`wj-grid-remote-rows.ts`, #283): the rows of a server, the request under way
   (`load-once.ts`) and the pages kept (`kept-pages.ts`). The grid reaches its `RemotePort` through

@@ -1622,5 +1622,13 @@ export interface WjGridValueFilter {
   readonly values: readonly (string | null)[];
 }
 
+// @public
+export function wjGridXlsx(table: WjGridTable, options?: WjGridXlsxOptions): Promise<Blob>;
+
+// @public
+export interface WjGridXlsxOptions {
+  readonly sheetName?: string;
+}
+
 // (No @packageDocumentation comment for this package)
 ```

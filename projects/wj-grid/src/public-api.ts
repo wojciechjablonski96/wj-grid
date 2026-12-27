@@ -54,6 +54,7 @@ export type {
   WjGridTableRow,
 } from './core/model/wj-grid-table';
 export { wjGridCsv, type WjGridCsvOptions } from './core/export/csv';
+export { wjGridXlsx, type WjGridXlsxOptions } from './core/export/xlsx';
 export { wjGridDownload } from './core/export/download';
 export { wjGridDraft } from './core/draft/wj-grid-draft';
 export type { WjGridDraft, WjGridDraftOptions } from './core/draft/wj-grid-draft';

@@ -437,19 +437,22 @@ receive(move: WjGridRowsReceive<Task>) {
 
 ### Saving what is shown as a file
 
-`getTable()` of the grid's API gives what the grid shows as plain data, and `wjGridCsv` writes it as a file for a spreadsheet:
+`getTable()` of the grid's API gives what the grid shows as plain data, and `wjGridXlsx` writes it as an Excel file:
 
 ```ts
-save(): void {
-  wjGridDownload(wjGridCsv(this.gridApi.getTable()), 'visits.csv');
+async save(): Promise<void> {
+  wjGridDownload(await wjGridXlsx(this.gridApi.getTable(), { sheetName: 'Visits' }), 'visits.xlsx');
 }
 ```
 
+`wjGridCsv(table)` writes a CSV instead, for other programs. For a person prefer the Excel file: its numbers, days and texts mean the same in every country.
+
 - The table has the rows that pass the filters, on every page and in closed groups too, in the order of the sort, and the columns the user did not hide. `getTable({ rows: 'selected' })` gives the selected ones, `columns: ['name', 'day']` the columns you name.
 - **Rows of a server** are only those loaded. Ask your server for all of them, and give them: `getTable({ rows: all })`.
+- The Excel file has every row of the table: groups and rows of a tree open and close as in the grid, down to seven levels, and totals are in bold. No text runs as a formula. Whole numbers of 16 digits or more, and days before March 1900, are written as text, as Excel would change them. A table with more lines or columns than a sheet can have is refused with a `RangeError`.
 - The CSV has a line for each row, without groups, totals and pinned rows. The table has them, by `kind`: change the table before you write it. Numbers and days are written as such, with the decimal sign and the separator a spreadsheet in the grid's locale expects.
 - A `number` column gives its number also when it has a `format`. If the number means something else to the reader, as minutes shown as "1:30", take `value` away from those cells.
-- A text that a spreadsheet would run as a formula gets an apostrophe, as others may have typed it. A negative number does not, nor a phone number of only digits and spaces.
+- In a CSV, a text that a spreadsheet would run as a formula gets an apostrophe, as others may have typed it. A negative number does not, nor a phone number of only digits and spaces.
 - What a `cell` template draws is not in the file: give the column a `format`.
 - With tens of thousands of rows it takes a moment, in which the page does nothing: show a sign first, and start in the next task (`setTimeout`).
 

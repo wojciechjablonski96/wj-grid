@@ -98,9 +98,9 @@ protected async export(): Promise<void> {
 
 ### XLSX (PR 2)
 
-- **D8. `wjGridXlsx(table, options?): Promise<Blob>`**, a writer of our own: six XML parts in a ZIP. The browser compresses (`CompressionStream('deflate-raw')`; without it the promise is rejected), so what is left is the headers of the ZIP and a CRC-32. The sheet is written in blocks of rows, as one string could pass the longest a browser has. `sheetName`, the only option, is `Sheet1` without a name; characters Excel refuses become `_`, an apostrophe at either end too, and it is cut at 31 first.
+- **D8. `wjGridXlsx(table, options?): Promise<Blob>`**, a writer of our own: six XML parts in a ZIP. The browser compresses (`CompressionStream('deflate-raw')`; without it the promise is rejected), so what is left is the headers of the ZIP and a CRC-32. The sheet is written about a million characters at a time, as one string could pass the longest a browser has. `sheetName`, the only option, is `Sheet1` without a name; characters Excel refuses become `_`, an apostrophe at either end too, and it is cut at 31 first.
 - **D9. Cells:** a `value` that is a number is a number; an integer whose absolute value is 1e15 or more, or such a `bigint`, is its digits as text, as Excel would round it. A date is the serial of its local day, with format 14: the reader's Excel writes it its way. Days before 1 March 1900, which Excel miscounts, and after 9999 are `2026-12-26` as text. All else is `inlineStr` text with its spaces kept, never a formula, so D7 is not needed.
-- **D10. The sheet** has every kind of row: a bold header that stays in view, the widths of the table (a character is 0.5 rem, 255 at most, never less than the longest number), groups, footers and pinned rows in bold, right to left with `isRtl`. Rows in groups or under others have an outline with the summary above (`summaryBelow="0"`), closed where the grid's are. Excel has seven levels, and deeper rows stay on the seventh, open.
+- **D10. The sheet** has every kind of row: a bold header that stays in view, the widths of the table (a character is 0.5 rem, 255 at most, never less than the longest number), groups, footers and pinned rows in bold, right to left with `isRtl`. Rows in groups or under others have an outline with the summary above (`summaryBelow="0"`), closed where the grid's are. A footer is on the level of its group, not of the rows: it alone has the totals, and shows also when the group is closed. Excel has seven levels, and deeper rows stay on the seventh, open.
 - **D11. Limits.** Over 1 048 576 lines, 16 384 columns or 4 GiB the promise is rejected with a `RangeError`: a file with rows missing would be worse than none. A text is cut at 32 767 characters. Characters XML cannot hold are dropped, and a text such as `_x0041_` is escaped, or Excel would read it as "A".
 
 ### Saving, and owners
@@ -125,7 +125,7 @@ protected async export(): Promise<void> {
 
 | Risk | Mitigation |
 | :--- | :--- |
-| A program other than Excel refuses the XLSX | specs read the parts back as XML and the ZIP with another tool; a person opens it in Excel, LibreOffice, Numbers and Google Sheets before release |
+| A program other than Excel refuses the XLSX | specs read the parts back as XML and the ZIP with a reader of their own, its checksums against those of the browser; read back in LibreOffice by hand in PR 2; a person opens it in Excel, LibreOffice, Numbers and Google Sheets before release |
 | A CSV opens in a spreadsheet of another locale: one column, or numbers as text | the user imports it and picks the separator; the README recommends XLSX, which has no such problem. There a line that starts with a negative number can run on into the text after it, which D7 cannot see |
 | The page stops while a large table is written | measured in the PRs; the README shows how to draw a sign of it first |
 | The apostrophe of D7 shows in the cell, also in Excel | only before signs that could start a formula, so also in a list as "Bring:", "- gloves"; XLSX has none |
