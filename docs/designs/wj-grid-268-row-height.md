@@ -234,6 +234,10 @@ reference for behaviour only. No code, text or option names come from another gr
   index and value, from a scan of at most the first 1 000 rows, run when the rows or the
   function change.
 - `growWithRows` with more rows than its threshold (D9): one warning with the count.
+- Rows higher in all than 17,895,697 px (#714): one warning with the count. It is the tallest
+  element of Firefox; Chrome and Safari stop at about 33.5 million. The rows past it cannot be
+  reached. The scroll position is not scaled to go further: pages, or rows of a server in pages,
+  cover such data.
 
 ## Critical User Journeys (CUJs)
 
