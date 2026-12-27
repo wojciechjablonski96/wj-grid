@@ -9,8 +9,9 @@ export interface AnswerHandler<V> {
 }
 
 /**
- * Calls `load` and hands on its first answer or failure, once. Returns the call that gives it up:
- * the signal is aborted, and nothing is handed on any more.
+ * Calls `load` and hands on its first answer or failure, once; an answer that `next` cannot take in
+ * is a failure too. Returns the call that gives it up: the signal is aborted, and nothing is handed
+ * on any more.
  */
 export function loadOnce<V>(
   load: (abortSignal: AbortSignal) => PromiseLike<V> | WjGridSubscribable<V>,
@@ -26,7 +27,14 @@ export function loadOnce<V>(
       unsubscribe();
     }
   };
-  const next = (value: V): void => settle(() => handler.next(value));
+  const next = (value: V): void =>
+    settle(() => {
+      try {
+        handler.next(value);
+      } catch (failure) {
+        handler.error(failure);
+      }
+    });
   const error = (failure: unknown): void => settle(() => handler.error(failure));
   const complete = (): void =>
     handler.end
