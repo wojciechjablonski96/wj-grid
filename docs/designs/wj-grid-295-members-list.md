@@ -45,9 +45,9 @@ The members list (UC-015) is a `mat-table` from 1200 px and a `mat-nav-list` bel
 
     | Id | What | Width |
     | :-- | :-- | :-- |
-    | `name` | avatar and linked name, `rowHeader` | `flex: 2`, `minWidth: 12` |
-    | `units` | home unit, `wrap` | `minWidth: 7` |
-    | `contract` | contract in a few words, `wrap` | `minWidth: 7`, `hideBelow: 38` |
+    | `name` | avatar and linked name, `rowHeader`, `wrap` | `flex: 1.5`, `minWidth: 12` |
+    | `units` | home unit, under "Unit", as a heading of three words broke in the middle of them; `wrap` | `minWidth: 7.5` |
+    | `contract` | contract in a few words, `wrap` | `minWidth: 9`, `hideBelow: 38` |
     | `status` | in the app, invite code not used, or removed, `wrap` | `minWidth: 7` |
 
     Today the status goes first when the table narrows. Now it is the contract: the lists of today show that an invite code was not used, and a tablet must not lose it.
@@ -67,7 +67,7 @@ The members list (UC-015) is a `mat-table` from 1200 px and a `mat-nav-list` bel
 - **D4. The name opens the member.** The name cell and the card have the link, stretched over the row or the card with `::after`, as today. The grid's rows are positioned and its cells are not, so it needs nothing from the grid.
   - The open member's row is marked by the same link: `ariaCurrentWhenActive="page"`, and a `::before` (`inset: 0`, `z-index: -1`) paints it.
   - Keyboard: the grid is one Tab stop. The arrows move, Enter on the name goes to the link, and Enter again opens the member. In a table, Enter on the other cells does nothing.
-- **D5. The states are the grid's.** `wjGridLoading` holds the skeleton and `wjGridEmpty` the empty state, which depends on the search and the role. `wjGridError` holds a plain text: `app-error-state` has a "Try again" of its own, and the grid draws one. A next page that fails keeps the rows; the grid's words say so below them, in place of those of the API's error.
+- **D5. The states are the grid's.** `wjGridLoading` holds the skeleton and `wjGridEmpty` the empty state, which depends on the search last answered and on the role. `wjGridError` holds a plain text: `app-error-state` has a "Try again" of its own, and the grid draws one. A next page that fails keeps the rows; the grid's words say so below them, in place of those of the API's error.
   - The grid announces sorts, more rows and failures, but not that the app asked for something else. So the page says how many people were found, with `LiveAnnouncer`, when the answer to another text, unit or status is there (WCAG 4.1.3).
 - **D6. The grid's language.** `shared/grid/grid-language.ts` has `GridLanguage`, a root service whose effect calls `WjGridIntl.use` with the text set of `activeLanguage()` (`core/i18n`), which changes once the words of the app are loaded. A page with a grid injects it. `/dev/patterns` uses it too, in place of its own effect.
   - The issue names a Transloco adapter that fills `WjGridIntl` from Rota's catalogue. #258 decided against it: the Italian words would exist twice. The issue's line gives way to that decision.
