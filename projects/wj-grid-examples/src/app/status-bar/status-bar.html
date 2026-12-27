@@ -1,0 +1,12 @@
+<wj-grid
+  #grid
+  cellSelection
+  growWithRows
+  ariaLabel="Hours of a week"
+  rowSelection="multiple"
+  [columns]="columns"
+  [rows]="weeks"
+  [rowId]="weekId"
+  [(selectedKeys)]="selected"
+/>
+<wj-grid-status-bar [for]="grid" />

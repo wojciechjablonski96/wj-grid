@@ -1,0 +1,82 @@
+---
+title: Rows of a server
+description: Let your server sort, filter and page the rows.
+---
+
+import Example from '../../../components/Example.astro';
+
+When there are too many rows to send to the page, the grid asks your server for those it shows.
+
+<Example name="server-rows" title="Orders, read a page at a time" height={35} />
+
+The server here is made up, and takes a moment to answer. Try "Server down" and "Read again".
+
+## Turn it on
+
+Say how to read one page with `wjGridRemoteRows`:
+
+```ts
+readonly shifts = wjGridRemoteRows({
+  params: () => ({ unitId: this.unitId() }),
+  load: ({ page, size, sort: [key], quickFilter, params }) =>
+    this.api
+      .shifts({ ...params, page, size, q: quickFilter, sort: key?.columnId, direction: key?.direction })
+      .pipe(map(({ content, totalElements }) => ({ rows: content, total: totalElements }))),
+});
+```
+
+```html
+<wj-grid #grid [rows]="shifts.rows" [remote]="shifts" [columns]="columns" [rowId]="rowId" />
+<wj-grid-paginator [for]="grid" />
+```
+
+- Call it where you can `inject`, such as in a field of a component. One serves one grid.
+- `load` returns a `Promise` or an `Observable`, whose first value counts.
+- Give the grid `[rowId]`.
+
+## What the server is asked
+
+| Name | What it is |
+| :-- | :-- |
+| `page`, `size` | the page, from 0, and how many rows it has |
+| `sort` | the columns to sort by, the first one first; when empty, your own order |
+| `filters` | the filters that are on, by column, as people typed them |
+| `quickFilter` | the text of the search |
+| `params` | what you add |
+
+- When a signal that `params` reads makes it another value, the first page shows. Signals read in `load` are not followed.
+- `maxSortKeys: 1` is for a server that sorts by one column: people cannot add a second one.
+- The second argument of `load` is an `AbortSignal`. It is aborted when the answer is no longer needed; an `Observable` is unsubscribed.
+
+## Pages, or one list
+
+- With a [paginator](/data/pages/) the answer needs the `total`. Its `load-more` mode adds a page at each press.
+- Without one the rows are one list. The next `pageSize` rows, 50 by default, come as people near its end, which is a page that is not full or the `total`. Give the grid a height.
+- With `growWithRows` use a paginator. Every row is drawn there, so the end is always near.
+
+## While it waits, and when it fails
+
+The rows shown stay, and a line moves under the header. If a reload or the next rows fail, the rows stay too, and a line below them says so, with a "Try again" button. If there are no rows to show, `wjGridError` shows, with the same button. `status`, `failure` and `retry()` are there for your own page.
+
+## After a save
+
+- `update((rows) => withRowChanges(rows, …))` changes the rows shown without asking the server.
+- `reload()` asks for them again.
+
+The last ten pages are kept until one of the two, so going back to them is at once.
+
+When rows come or go on the server, the pages of a list shift. A row that comes twice is left out. One may be missed until `reload()`, so prefer `update()` after a save.
+
+## Limits
+
+- The grid does not know all the values of a column, so its filter offers conditions only. Give the values with `filterValues`; a `boolean` column needs none.
+- `rowFilter` does nothing.
+- Ctrl+A and the checkbox in the header select the rows of the page. `selectedKeys` may hold keys of other pages.
+- Undo works on the rows of the page. Call `clearHistory()` when the page changes if you would rather not have it.
+- A [file](/out/files/) and a [print](/out/print/) have only the rows that came, unless you give them all.
+
+## Reference
+
+- [`wjGridRemoteRows`](/reference/functions/wjgridremoterows/), its [options](/reference/types/wjgridremoteoptions/) and [what it gives](/reference/types/wjgridremoterows/)
+- [`WjGridRowsRequest`](/reference/types/wjgridrowsrequest/) and [`WjGridRowsPage`](/reference/types/wjgridrowspage/)
+- [`filterValues`](/reference/types/wjgridcolumn/#filtervalues) of a column

@@ -1,0 +1,15 @@
+<p>
+  <button type="button" (click)="api()?.closeAllRowGroups()">Close all</button>
+  <button type="button" (click)="api()?.openAllRowGroups()">Open all</button>
+  <button type="button" (click)="api()?.openColumnFilter('hours')">Filter by hours…</button>
+</p>
+
+<wj-grid
+  growWithRows
+  ariaLabel="People by role"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(groupBy)]="groupBy"
+  (apiReady)="api.set($event)"
+/>

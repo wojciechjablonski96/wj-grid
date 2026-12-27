@@ -1,0 +1,9 @@
+<wj-grid
+  #grid
+  growWithRows
+  ariaLabel="Orders"
+  [columns]="columns"
+  [rows]="orders"
+  [rowId]="orderId"
+/>
+<wj-grid-paginator [for]="grid" [(pageIndex)]="page" [(pageSize)]="pageSize" />

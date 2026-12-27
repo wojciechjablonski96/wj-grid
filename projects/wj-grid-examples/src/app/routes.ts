@@ -123,4 +123,46 @@ export const routes: Routes = [
     path: 'save-changes',
     loadComponent: () => import('./save-changes/save-changes').then((m) => m.SaveChanges),
   },
+  {
+    path: 'grid-states',
+    loadComponent: () => import('./grid-states/grid-states').then((m) => m.GridStates),
+  },
+  { path: 'pages', loadComponent: () => import('./pages/pages').then((m) => m.Pages) },
+  {
+    path: 'live-rows',
+    loadComponent: () => import('./live-rows/live-rows').then((m) => m.LiveRows),
+  },
+  {
+    path: 'server-rows',
+    loadComponent: () => import('./server-rows/server-rows').then((m) => m.ServerRows),
+  },
+  {
+    path: 'many-rows',
+    loadComponent: () => import('./many-rows/many-rows').then((m) => m.ManyRows),
+  },
+  { path: 'grid-api', loadComponent: () => import('./grid-api/grid-api').then((m) => m.GridApi) },
+  {
+    path: 'sort-control',
+    loadComponent: () => import('./sort-control/sort-control').then((m) => m.SortControl),
+  },
+  {
+    path: 'status-bar',
+    loadComponent: () => import('./status-bar/status-bar').then((m) => m.StatusBar),
+  },
+  {
+    path: 'side-panel',
+    loadComponent: () => import('./side-panel/side-panel').then((m) => m.SidePanel),
+  },
+  {
+    path: 'export-files',
+    loadComponent: () => import('./export-files/export-files').then((m) => m.ExportFiles),
+  },
+  {
+    path: 'print-rows',
+    loadComponent: () => import('./print-rows/print-rows').then((m) => m.PrintRows),
+  },
+  {
+    path: 'keep-state',
+    loadComponent: () => import('./keep-state/keep-state').then((m) => m.KeepState),
+  },
 ];

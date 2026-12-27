@@ -1,0 +1,28 @@
+<div class="bar">
+  <wj-grid-quick-filter [for]="grid" />
+  <label>
+    <input #list type="checkbox" (change)="isList.set(list.checked)" />
+    One list
+  </label>
+  <label>
+    <input #down type="checkbox" (change)="server.isDown = down.checked" />
+    Server down
+  </label>
+  <button type="button" (click)="orders.reload()">Read again</button>
+</div>
+
+<wj-grid
+  #grid
+  ariaLabel="Orders"
+  [columns]="columns"
+  [remote]="orders"
+  [rows]="orders.rows"
+  [rowId]="orderId"
+>
+  <p wjGridLoading>Reading the orders…</p>
+  <p wjGridEmpty>No order found.</p>
+  <p wjGridError>The orders did not come.</p>
+</wj-grid>
+@if (!isList()) {
+  <wj-grid-paginator [for]="grid" />
+}

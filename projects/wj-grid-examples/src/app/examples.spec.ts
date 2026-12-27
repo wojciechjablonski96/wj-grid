@@ -22,20 +22,25 @@ describe('Examples', () => {
 
   afterEach(() => logged.mockRestore());
 
-  it.each(routes.map(({ path }) => path!))('%s shows rows, without an error', async (path) => {
+  /** Opens an example and waits for its rows, which a server may take a moment to give. */
+  async function open(path: string): Promise<HTMLElement> {
     const harness = await RouterTestingHarness.create(`/${path}`);
     await harness.fixture.whenStable();
-
     const example = harness.routeNativeElement!;
-    expect(example.querySelectorAll('[role=gridcell]').length).toBeGreaterThan(0);
+    await vi.waitFor(
+      () => expect(example.querySelectorAll('[role=gridcell]').length).toBeGreaterThan(0),
+      { timeout: 3000 },
+    );
+    return example;
+  }
+
+  it.each(routes.map(({ path }) => path!))('%s shows rows, without an error', async (path) => {
+    await open(path);
     expect(logged).not.toHaveBeenCalled();
   });
 
   it.each(routes.map(({ path }) => path!))('%s keeps the rules of WCAG', async (path) => {
-    const harness = await RouterTestingHarness.create(`/${path}`);
-    await harness.fixture.whenStable();
-
-    const { violations } = await axe.run(harness.routeNativeElement!, { runOnly: WCAG });
+    const { violations } = await axe.run(await open(path), { runOnly: WCAG });
     const found = violations.flatMap(({ id, nodes }) => nodes.map(({ html }) => [id, html]));
     expect(found.filter(([id, html]) => !isDetailCell(id, html))).toEqual([]);
   });

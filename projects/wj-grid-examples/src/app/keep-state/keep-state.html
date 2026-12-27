@@ -1,0 +1,16 @@
+<p>
+  <button type="button" (click)="forget()">As it was at first</button>
+</p>
+
+<wj-grid
+  growWithRows
+  pinColumns
+  reorderColumns
+  ariaLabel="People"
+  [columns]="columns"
+  [initialState]="saved"
+  [rows]="people"
+  [rowId]="personId"
+  (apiReady)="api.set($event)"
+  (stateChange)="save($event)"
+/>

@@ -1,0 +1,14 @@
+<p>
+  <button type="button" (click)="print()">Print…</button>
+  <span role="status">{{ failure() }}</span>
+</p>
+
+<wj-grid
+  growWithRows
+  ariaLabel="People by role"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(groupBy)]="groupBy"
+  (apiReady)="api.set($event)"
+/>

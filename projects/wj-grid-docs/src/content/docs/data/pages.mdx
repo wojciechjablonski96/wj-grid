@@ -1,0 +1,41 @@
+---
+title: Pages
+description: Show the rows a page at a time, or add more at the press of a button.
+---
+
+import Example from '../../../components/Example.astro';
+
+A paginator next to the grid cuts its rows into pages.
+
+<Example name="pages" title="312 orders, ten on a page" height={39} />
+
+## Turn it on
+
+- `WjGridPaginator` in the `imports` of your component.
+- `wj-grid-paginator` next to the grid, with `[for]`.
+- `growWithRows` on the grid, if it should be as high as the page has rows. Otherwise the grid has the height you give it and scrolls.
+
+You give the grid all the rows. When a server gives one page at a time, see [rows of a server](/data/server/): the paginator is the same.
+
+## Options
+
+- `[(pageIndex)]` is the page, from 0, and `[(pageSize)]` how many rows it has, 25 by default.
+- `[pageSizeOptions]` are the sizes people choose from: 10, 25, 50 and 100. With one size there is no choice to show.
+- `mode="load-more"` has one button, which adds the next rows below those shown.
+
+## Which page shows
+
+- The grid sorts and filters all the rows, then cuts the page.
+- When people sort, filter or search, the first page shows. In `load-more` mode as many rows as before stay in view. Only [rows of a server](/data/server/) start again.
+- A sort that you write keeps the page. When you change the rows for a new search of yours, set `pageIndex` to 0.
+- When rows go and the page is no longer there, the last one shows.
+
+## Limits
+
+- One paginator for each grid. A second one does nothing.
+- With many rows you need no pages: [the grid draws only the rows in view](/data/many/).
+
+## Reference
+
+- [`WjGridPaginator`](/reference/components/wjgridpaginator/)
+- [`growWithRows`](/reference/components/wjgrid/#growwithrows) of the grid

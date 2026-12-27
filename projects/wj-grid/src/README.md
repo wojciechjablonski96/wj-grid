@@ -706,9 +706,10 @@ handle the keys inside their own popovers. The specs marked
 - **Late-bound point**: a dependency on something built after its reader. The reader holds a
   `LateBound` holder, or an adapter that reads it on each call, and the constructor binds it once.
   Reading it before `bind` throws in dev mode.
-- **The demo grid**: the grid samples on Rota's dev patterns page
-  (`client/projects/rota/src/app/dev/patterns/`, `/dev/patterns` in dev mode). It is the page
-  for manual checks: keyboard-only passes, screen reader passes, the 50,000-row set.
+- **The demo grid**: the grid on Rota's dev patterns page
+  (`client/projects/rota/src/app/dev/patterns/`, `/dev/patterns` in dev mode), in Rota's theme
+  and languages, with a set of 50,000 rows. The live examples of the documentation
+  (`client/projects/wj-grid-examples/`) show every other part: check by hand there too.
 - **The bench app**: `client/projects/wj-grid-bench/` (#271), one grid on 50,000 generated rows,
   production-built; `npm run bench:grid:serve` from `client/`. Its README lists what it measures.
 - **Large-row scroll check**: in the bench app, "Measure" scrolls for 4 s

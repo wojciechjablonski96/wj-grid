@@ -1,0 +1,45 @@
+import { WjGridRowsRequest } from '@wojciechjablonski/grid';
+
+import { OrderServer } from './order-server';
+
+describe('OrderServer', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const request = (changes: Partial<WjGridRowsRequest>): WjGridRowsRequest => ({
+    page: 0,
+    size: 10,
+    sort: [],
+    filters: {},
+    quickFilter: '',
+    params: undefined,
+    ...changes,
+  });
+
+  it('gives one page of the orders found, sorted', async () => {
+    const answer = new OrderServer().read(
+      request({
+        sort: [{ columnId: 'items', direction: 'desc' }],
+        filters: { city: { values: ['Lyon'] } },
+        quickFilter: 'ELM',
+      }),
+      new AbortController().signal,
+    );
+    vi.runAllTimers();
+    const { rows, total } = await answer;
+
+    expect(rows).toHaveLength(10);
+    expect(total).toBeGreaterThan(10);
+    expect(rows.every(({ city }) => city === 'Lyon')).toBe(true);
+    expect(rows.every(({ customer }) => customer.startsWith('Elm'))).toBe(true);
+    const items = rows.map((order) => order.items);
+    expect(items).toEqual([...items].sort((one, other) => other - one));
+  });
+
+  it('does no more work for an answer nobody waits for', () => {
+    const question = new AbortController();
+    void new OrderServer().read(request({}), question.signal);
+    question.abort();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});

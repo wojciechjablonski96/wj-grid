@@ -1,0 +1,34 @@
+---
+title: Sort control
+description: Sort and group while the grid shows cards.
+---
+
+import Example from '../../../components/Example.astro';
+
+[Cards](/rows/cards/) have no headers to press. This control sorts and groups them.
+
+<Example name="sort-control" title="People as cards, with a sort control" height={34} />
+
+## Turn it on
+
+- `WjGridSortControl` in the `imports` of your component.
+- `wj-grid-sort-control` above the grid, with `[for]`.
+
+It shows only while the grid draws cards. In a table the headers do the same, so there is nothing to hide yourself.
+
+## What it offers
+
+- "Sort by" has both directions of each `sortable` column that a card shows, and "Not sorted".
+- "Group by" shows when there are `groupable` columns.
+
+It writes the `sort` and the `groupBy` of the grid, as the headers do. The order stays when a phone is turned and the cards become a table.
+
+## Limits
+
+It sorts by one column and groups by one. A sort by several, which you write or people make in the table, is shown in words and kept until they choose here.
+
+## Reference
+
+- [`WjGridSortControl`](/reference/components/wjgridsortcontrol/)
+- [`cardBelow`](/reference/components/wjgrid/#cardbelow) of the grid
+- [`sortable`](/reference/types/wjgridcolumn/#sortable) and [`groupable`](/reference/types/wjgridcolumn/#groupable) of a column

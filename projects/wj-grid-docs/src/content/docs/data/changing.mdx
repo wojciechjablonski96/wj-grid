@@ -1,0 +1,66 @@
+---
+title: Rows that change
+description: Add, change and remove rows while people read them.
+---
+
+import Example from '../../../components/Example.astro';
+
+Rows may come, change and go while the grid is open. People keep their place, and see what changed.
+
+<Example name="live-rows" title="Orders, one new each second" height={25.5} />
+
+Press Start, then scroll down: the rows you read stay where they are.
+
+## Turn it on
+
+- `[rowId]` on the grid, a key for each row.
+- Your rows in a signal. Give the grid a new array when some change; a row changed in place is not seen.
+- `flashChanges` on the grid, to tint the values that change.
+
+## Make the new array
+
+`withRowChanges` does it from what your server tells you:
+
+```ts
+this.shifts.update((rows) =>
+  withRowChanges(rows, { rowId: (shift) => shift.id, put: [changed, added], remove: [7] }),
+);
+```
+
+- `put` writes rows over those with their key, and adds the others.
+- `at` says where they are added: at the `'end'`, at the `'start'` or at an index.
+- `remove` has the keys of the rows that go.
+
+The other rows stay the same objects, so only those that changed are sorted again. With every row a new object, all of them are.
+
+## What stays in place
+
+- The focus, the selected rows and the marked cells stay on their rows.
+- What is in view does not move when rows come or go above it. A grid at its start stays there, so a row added at the top is seen.
+- With `growWithRows` the page scrolls, not the grid, and what is in view may move. It may also while people drag over cells.
+
+A row that goes keeps its key in `selectedKeys`. Take it out where you delete the row.
+
+## The tint
+
+The cell gets a tint that fades within a second. In a card the value does, or the whole card if the card is yours.
+
+- What people change themselves is not tinted. Nor are rows that come or move, a sort, a filter or another page.
+- With a `cell` template the grid compares the text and the value of the column. If the value is a new object each time, give the column a `valueKey`. It does not see what the cell reads elsewhere, as in `cellClass`.
+- When the same rows show another week, put the week in `rowId`, that of pinned rows too. Otherwise every value is tinted. With [rows of a server](/data/server/) the grid knows by itself.
+- With reduced motion the tint goes without fading. With forced colours it is a dotted line. A cell is tinted at most twice a second.
+
+## Limits
+
+- Changes are not announced: a stream of them would cover all the rest. Announce those that matter to your users yourself.
+- What moves by itself for more than five seconds needs a way to stop it, as the button here.
+
+## Colours
+
+`--wj-grid-cell-flash-background`. Keep it pale, so the text stays easy to read, and do not style `::before` of the cells.
+
+## Reference
+
+- [`withRowChanges`](/reference/functions/withrowchanges/) and [`WjGridRowChanges`](/reference/types/wjgridrowchanges/)
+- [`flashChanges`](/reference/components/wjgrid/#flashchanges) and [`rowId`](/reference/components/wjgrid/#rowid) of the grid
+- [`valueKey`](/reference/types/wjgridcolumn/#valuekey) of a column

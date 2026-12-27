@@ -1,0 +1,34 @@
+---
+title: Many rows
+description: Show a hundred thousand rows without waiting.
+---
+
+import Example from '../../../components/Example.astro';
+
+The grid draws only the rows and columns in view, so it scrolls as well with a hundred thousand rows as with a hundred.
+
+<Example name="many-rows" title="100,000 orders" height={31} />
+
+## Turn it on
+
+There is nothing to turn on. Give the grid a height, in its style or from the layout around it, and it draws what fits.
+
+With `growWithRows` the grid is as high as all its rows, and draws every one. Use it for short tables, or with a [paginator](/data/pages/).
+
+## Keep it quick
+
+- **Keep the row objects.** When some rows change, give a new array with the same objects for the others, as `withRowChanges` does. Only the new ones are then sorted and searched again.
+- **Keep the columns.** Make the array of columns once, in a field or a `computed`, not in a function that the template calls.
+- **Keep functions short.** `value` and `format` can run for every row when people sort, filter or search. `cellClass` and templates run only for the cells that are drawn.
+- **Prefer `field` and `type`** to a `value` of your own, and `format` to a `cell` template that shows only a text.
+
+## Limits
+
+- The find of the browser (Ctrl+F) sees only the rows in view. Give people a [search field](/rows/search/). The print of the browser has only those too: see [print](/out/print/).
+- The first word of a search reads every cell of every row. With very many rows and columns it takes a moment; the next letters do not. `quickFilter: false` leaves a column out.
+- The rows are all in the memory of the page. When they are too many to send, use [rows of a server](/data/server/).
+
+## Reference
+
+- [`growWithRows`](/reference/components/wjgrid/#growwithrows) of the grid
+- [`withRowChanges`](/reference/functions/withrowchanges/)

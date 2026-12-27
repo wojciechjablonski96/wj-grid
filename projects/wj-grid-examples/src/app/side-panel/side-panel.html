@@ -1,0 +1,10 @@
+<wj-grid
+  #grid
+  reorderColumns
+  ariaLabel="People"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(filters)]="filters"
+/>
+<wj-grid-side-panel [for]="grid" />

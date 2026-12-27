@@ -1,0 +1,53 @@
+---
+title: Call the grid
+description: Open, close, select or undo from your own buttons.
+---
+
+import Example from '../../../components/Example.astro';
+
+Most of what you change in the grid you change with its inputs. For the rest it gives you an object with functions to call.
+
+<Example name="grid-api" title="People by role, with buttons outside the grid" height={36.5} />
+
+## Turn it on
+
+`(apiReady)` gives the `WjGridApi` once, after the grid is first drawn. Rows that load later may not be there yet. Keep it in a signal, `null` until then:
+
+```ts
+protected readonly api = signal<WjGridApi<Person> | null>(null);
+```
+
+```html
+<button type="button" (click)="api()?.closeAllRowGroups()">Close all</button>
+<wj-grid [columns]="columns" [rows]="people" (apiReady)="api.set($event)" />
+```
+
+## What it does
+
+| Function | What it does |
+| :-- | :-- |
+| `openAllRowGroups`, `closeAllRowGroups` | open and close the [groups](/rows/group/) |
+| `openAllRows`, `closeAllRows` | open and close the rows of a [tree](/rows/tree/) |
+| `openColumnChooser` | opens the [list of columns](/columns/choose/) |
+| `openColumnFilter` | opens the [filter](/rows/filter/) of a column |
+| `selectAll` | [selects](/rows/select/) every row that passes the filters, with `rowSelection="multiple"`; with `selectAllRows="all"`, the others too |
+| `undo`, `redo`, `canUndo`, `canRedo`, `clearHistory` | [undo](/editing/undo/) what people edited |
+| `getState`, `setState` | [keep the state](/out/state/) |
+| `getTable` | what the grid shows as data, for a [file](/out/files/) or a [print](/out/print/) |
+
+## Models or functions
+
+What has a model needs no function. Bind it, and write your signal:
+
+`sort`, `filters`, `quickFilter`, `groupBy`, `openRowGroups`, `openRows`, `openRowDetails`, `selectedKeys`, `order`, `visibility`, `widths`, `pinning`, `openColumnGroups`.
+
+The grid writes each of them once people have finished, not at each step of a drag.
+
+## Limits
+
+After the grid is gone from the page its functions do nothing.
+
+## Reference
+
+- [`WjGridApi`](/reference/types/wjgridapi/)
+- [`apiReady`](/reference/components/wjgrid/#apiready) of the grid

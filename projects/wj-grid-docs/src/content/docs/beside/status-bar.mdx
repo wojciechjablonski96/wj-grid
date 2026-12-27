@@ -1,0 +1,37 @@
+---
+title: Status bar
+description: Count the rows, and add up the marked cells.
+---
+
+import Example from '../../../components/Example.astro';
+
+A line under the grid says how many rows there are, how many are selected, and the sum of the marked cells.
+
+<Example name="status-bar" title="Hours of a week, with a status bar" height={23} />
+
+Drag over some hours, or press Shift and the arrow keys.
+
+## Turn it on
+
+- `WjGridStatusBar` in the `imports` of your component.
+- `wj-grid-status-bar` next to the grid, with `[for]`.
+- `cellSelection` on the grid, for the sums. See [Mark cells](/cells/select/).
+
+## What it says
+
+- How many rows there are, and how many a filter leaves.
+- How many are selected, with those that a filter hides.
+- Of two or more marked cells: how many are not blank, and the sum, average, least and greatest of the numbers.
+
+Numbers of all the marked columns are added up together, without the `format` of their column. Dates and texts only count.
+
+## Limits
+
+- It is not read out by itself. A screen reader is given the sum by the grid, after the size of the range.
+- [Rows of a server](/data/server/) are as many as the `total` it gives; without one, those that came.
+- On a page with two grids give each bar its `label`.
+
+## Reference
+
+- [`WjGridStatusBar`](/reference/components/wjgridstatusbar/)
+- [`cellSelection`](/reference/components/wjgrid/#cellselection) of the grid

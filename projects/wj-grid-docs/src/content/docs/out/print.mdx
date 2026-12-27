@@ -1,0 +1,48 @@
+---
+title: Print
+description: Put all the rows on paper, or in a PDF.
+---
+
+import Example from '../../../components/Example.astro';
+
+The print of the browser (Ctrl+P) has only the rows in view. This one has them all, on as many sheets as they need.
+
+<Example name="print-rows" title="People by role, to print" height={36.5} />
+
+## Turn it on
+
+Give `wjGridPrint` the table of `getTable()`:
+
+```ts
+await wjGridPrint(this.api()!.getTable(), { title: 'People by role' });
+```
+
+It opens the print dialog of the browser, where people can also save a PDF. The headers are on each sheet, and the app around the grid is on none.
+
+## Options
+
+- `title` is written above the table.
+- `isLandscape` asks for the sheet on its side. Some browsers then do not let people change it.
+
+With many columns the text gets narrow. Name those to print: `getTable({ columns: ['name', 'day'] })`.
+
+## Closed groups
+
+Rows in closed groups, and those under closed rows of a tree, are left out, as paper cannot open them. Their totals stay. To print them all, open them in the table:
+
+```ts
+const table = this.api()!.getTable();
+const rows = table.rows.map((row) => ({ ...row, isOpen: true }));
+await wjGridPrint({ ...table, rows });
+```
+
+## Limits
+
+- The promise resolves when the browser is done, whether people printed or not. It is rejected where the browser cannot print it: say so, and offer a [file](/out/files/).
+- For thousands of rows prefer a file. The preview takes long, and few people read so many sheets.
+- It has been tried in Chromium only, not in Safari, in Firefox or on phones.
+
+## Reference
+
+- [`wjGridPrint`](/reference/functions/wjgridprint/) and its [options](/reference/types/wjgridprintoptions/)
+- [`getTable`](/reference/types/wjgridapi/#gettable)

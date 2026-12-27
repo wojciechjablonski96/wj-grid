@@ -1,0 +1,15 @@
+<p>
+  <button type="button" (click)="saveExcel()">Save for Excel</button>
+  <button type="button" (click)="saveCsv()">Save as CSV</button>
+  <span role="status">{{ failure() }}</span>
+</p>
+
+<wj-grid
+  growWithRows
+  ariaLabel="People by role"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(groupBy)]="groupBy"
+  (apiReady)="api.set($event)"
+/>

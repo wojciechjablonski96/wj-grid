@@ -1,0 +1,30 @@
+<fieldset>
+  <legend>Show</legend>
+  @for (option of states; track option) {
+    <label>
+      <input
+        type="radio"
+        name="state"
+        [checked]="option === state()"
+        (change)="state.set(option)"
+      />
+      {{ option }}
+    </label>
+  }
+</fieldset>
+
+<wj-grid
+  ariaLabel="People"
+  [columns]="columns"
+  [error]="state() === 'Error'"
+  [loading]="state() === 'Loading'"
+  [rows]="people()"
+  [rowId]="personId"
+>
+  <p wjGridLoading>Reading the people…</p>
+  <p wjGridEmpty>Nobody works here yet.</p>
+  <p wjGridError>
+    The people did not come.
+    <button type="button" (click)="state.set('Rows')">Try again</button>
+  </p>
+</wj-grid>

@@ -1,0 +1,40 @@
+---
+title: Side panel
+description: Keep columns and filters in view, next to the grid.
+---
+
+import Example from '../../../components/Example.astro';
+
+A panel lists the columns and the filters, for a page where people change them often.
+
+<Example name="side-panel" title="People, with a side panel" height={38.5} />
+
+## Turn it on
+
+- `WjGridSidePanel` in the `imports` of your component.
+- `wj-grid-side-panel` after the grid, with `[for]`.
+- What it has to show: columns that are `hideable` or `filterable`, or `reorderColumns` on the grid.
+
+## What it has
+
+- **Columns** shows, hides and moves them. It is the list of the [column chooser](/columns/choose/).
+- **Filters** has the `filterable` columns, hidden ones too, each with its filter in words. A press opens the filter dialog.
+
+The search and a `rowFilter` of yours are not in it, and "Clear all filters" leaves them on.
+
+## Place it
+
+It fills the width you give it, and scrolls when you give it a height. The grid does not open or close it: put it in your layout, or in a drawer of yours.
+
+Put it after the grid in the page, also when it is drawn before it. It has up to five Tab stops for each column, which people would pass to get to the grid.
+
+## Limits
+
+- Keep the grid shown while the panel is, with neither `display: none` nor `visibility: hidden`. The filter dialog is in the grid.
+- On a page with two grids give each panel its `label`.
+
+## Reference
+
+- [`WjGridSidePanel`](/reference/components/wjgridsidepanel/)
+- [`reorderColumns`](/reference/components/wjgrid/#reordercolumns) of the grid
+- [`hideable`](/reference/types/wjgridcolumn/#hideable) and [`filterable`](/reference/types/wjgridcolumn/#filterable) of a column

@@ -1,0 +1,49 @@
+---
+title: Keep the state
+description: Show the grid again as people left it.
+---
+
+import Example from '../../../components/Example.astro';
+
+People sort, move and size the columns. Save what they did, and they find it the next time.
+
+<Example name="keep-state" title="People, as you left them" height={30} />
+
+Sort or move a column, then load this page again.
+
+## Turn it on
+
+- `(stateChange)` gives the whole state after each thing people do. Save it.
+- `[initialState]` takes what you saved. It is read once, when the grid is first drawn.
+
+The state is plain data, so `JSON.stringify` is enough. Keep it where you like: in the browser, as here, or on your server, to have it on every device.
+
+## What is in it
+
+`sort`, `filters`, `quickFilter`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`, `groupBy` and `openRowGroups`. All are optional: leave out what you do not want to keep.
+
+The selection, open rows of a tree and open details are not in it. Bind their models if you want to keep them.
+
+## Later on
+
+- `setState(state)` of the [API](/data/api/) shows another state, such as a view that people saved with a name. What the state leaves out is emptied: `setState({ sort })` also takes away filters, groups and widths. `setState({})` empties all, also a sort or groups that your app set at the start.
+- `getState()` gives the one of now.
+- Neither `[initialState]` nor `setState` makes `(stateChange)` run.
+
+## When your columns change
+
+A saved state may be older than your app. The grid leaves out what it cannot read, and what is about a column that is no longer there has no effect. A new column shows after the one it follows in `columns`.
+
+When a new version of your app gives an `id` another meaning, save under another name.
+
+## Limits
+
+- `[initialState]` wins over a model that you bind. Use one or the other for each thing.
+- When the state comes from a server, draw the grid once it has come.
+- Filters and the search may have names of people in them. Think of who else uses that browser.
+
+## Reference
+
+- [`WjGridState`](/reference/types/wjgridstate/)
+- [`initialState`](/reference/components/wjgrid/#initialstate) and [`stateChange`](/reference/components/wjgrid/#statechange) of the grid
+- [`getState`](/reference/types/wjgridapi/#getstate) and [`setState`](/reference/types/wjgridapi/#setstate)

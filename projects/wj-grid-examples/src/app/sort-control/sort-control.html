@@ -1,0 +1,11 @@
+<wj-grid-sort-control [for]="grid" />
+<!-- Cards at any width, so that you see the control here. Use a width such as 40. -->
+<wj-grid
+  #grid
+  ariaLabel="People"
+  [cardBelow]="200"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(sort)]="sort"
+/>

@@ -1,0 +1,36 @@
+---
+title: Loading, empty, failed
+description: Say what is going on while the grid has no rows to show.
+---
+
+import Example from '../../../components/Example.astro';
+
+While there are no rows the grid shows an element of yours, one for each reason.
+
+<Example name="grid-states" title="People, with a choice of what the grid shows" height={30} />
+
+## Turn it on
+
+Put the elements inside `wj-grid`, each with its attribute:
+
+| Attribute | When it shows |
+| :-- | :-- |
+| `wjGridLoading` | `[loading]` is true and there are no rows yet |
+| `wjGridEmpty` | there are no rows, or a filter leaves none |
+| `wjGridError` | `[error]` is true, in place of the rows |
+
+The grid has no text of its own for them: without your element the place stays blank.
+
+## While rows are read again
+
+With rows in the grid, `loading` changes nothing: people go on reading the old ones until the new ones come.
+
+## Limits
+
+- The three elements are made with the grid, shown or not. Do not start work in them.
+- What they say is announced when it shows. Keep it to a sentence, with a button if there is something to do.
+- With [rows of a server](/data/server/) the grid knows by itself when it waits and when it failed. Keep the three elements, and leave `loading` and `error` out.
+
+## Reference
+
+- [`loading`](/reference/components/wjgrid/#loading) and [`error`](/reference/components/wjgrid/#error) of the grid

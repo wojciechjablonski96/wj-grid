@@ -74,6 +74,22 @@ export default defineConfig({
           ],
         },
         {
+          label: 'Data',
+          items: [
+            'data/states',
+            'data/pages',
+            'data/changing',
+            'data/server',
+            'data/many',
+            'data/api',
+          ],
+        },
+        {
+          label: 'Beside the grid',
+          items: ['beside/sort-control', 'beside/status-bar', 'beside/side-panel'],
+        },
+        { label: 'Out of the grid', items: ['out/files', 'out/print', 'out/state'] },
+        {
           label: 'Reference',
           items: [
             reference('Components and directives', 'components'),
