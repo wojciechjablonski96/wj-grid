@@ -46,6 +46,15 @@ export type { WjGridCellRange } from './core/model/wj-grid-cell-range';
 export type { WjGridCellChange, WjGridCellsChange } from './core/model/wj-grid-cells-change';
 export { type WjGridRowsMove, wjGridMoveRows } from './core/model/wj-grid-rows-move';
 export type { WjGridRowExchange, WjGridRowsReceive } from './core/model/wj-grid-row-exchange';
+export type {
+  WjGridTable,
+  WjGridTableCell,
+  WjGridTableColumn,
+  WjGridTableOptions,
+  WjGridTableRow,
+} from './core/model/wj-grid-table';
+export { wjGridCsv, type WjGridCsvOptions } from './core/export/csv';
+export { wjGridDownload } from './core/export/download';
 export { wjGridDraft } from './core/draft/wj-grid-draft';
 export type { WjGridDraft, WjGridDraftOptions } from './core/draft/wj-grid-draft';
 export { wjGridRemoteRows } from './core/remote/wj-grid-remote-rows';

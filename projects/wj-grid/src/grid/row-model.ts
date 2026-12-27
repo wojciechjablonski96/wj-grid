@@ -305,6 +305,12 @@ export class RowModel<T> {
     return total ?? this.viewRows().length;
   });
 
+  /** Whether a server has rows that are not here (#290). */
+  hasMoreRows(): boolean {
+    const remote = this.inputs.remote();
+    return remote !== null && (remote.hasMore() || this.rowCount() > this.source().length);
+  }
+
   /** The number of rows given, before the filters; a server says only what is left (#283). */
   readonly totalCount = computed(() =>
     this.inputs.remote() === null ? this.source().length : this.rowCount(),

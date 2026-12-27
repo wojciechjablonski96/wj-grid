@@ -98,6 +98,7 @@ import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
 import { GridState } from './grid-state';
 import { RowModel } from './row-model';
+import { ViewTable } from './view-table';
 import { GridPager } from './grid-pager';
 import { RemoteLink } from './remote-link';
 import { remotePortOf } from '../core/services/remote-ports';
@@ -1184,6 +1185,19 @@ export class WjGrid<T = unknown> implements OnInit {
 
   // ----- Plain fields: not signals, as they never change or nothing renders from them -----
 
+  /** The view as data, for `getTable` (#290). */
+  private readonly viewTable = new ViewTable<T>({
+    intl: this.intl,
+    columnModel: this.columnModel,
+    rowModel: this.rowModel,
+    hasMoreRows: () => this.rowModel.hasMoreRows(),
+    hasLabels: computed(() => this.labelColumn() >= 0),
+    hasCells: (row) => this.fullWidthRows.hasCells(row),
+    rowKey: (row) => this.rowKey(row),
+    isSelected: (key) => this.selection.isSelected(key) === true,
+    labelOf: (item) => this.itemLabel(item),
+    isRtl: () => this.isRtl(),
+  });
   /** What `apiReady` emits; calls after destroy do nothing. */
   private readonly api: WjGridApi<T> = {
     openColumnChooser: () => {
@@ -1227,6 +1241,10 @@ export class WjGrid<T = unknown> implements OnInit {
         this.gridState.restore(state);
       }
     },
+    getTable: (options = {}) =>
+      this.destroyed
+        ? { locale: this.intl.locale(), isRtl: false, columns: [], rows: [] }
+        : this.viewTable.read(options),
   };
 
   private destroyed = false;

@@ -602,6 +602,7 @@ export interface WjGridApi<T> {
   closeAllRowGroups(): void;
   closeAllRows(): void;
   getState(): WjGridState;
+  getTable(options?: WjGridTableOptions<T>): WjGridTable;
   openAllRowGroups(): void;
   openAllRows(): void;
   openColumnChooser(): void;
@@ -771,7 +772,18 @@ export interface WjGridConditionFilter {
 }
 
 // @public
+export function wjGridCsv(table: WjGridTable, options?: WjGridCsvOptions): Blob;
+
+// @public
+export interface WjGridCsvOptions {
+  readonly separator?: string;
+}
+
+// @public
 export type WjGridDensity = 'compact' | 'comfortable' | 'spacious';
+
+// @public
+export function wjGridDownload(file: Blob, name: string): void;
 
 // @public
 export interface WjGridDraft<T> {
@@ -1313,6 +1325,46 @@ export interface WjGridSubscribable<V> {
   }): {
     unsubscribe(): void;
   };
+}
+
+// @public
+export interface WjGridTable {
+  // (undocumented)
+  readonly columns: readonly WjGridTableColumn[];
+  // (undocumented)
+  readonly isRtl: boolean;
+  readonly locale: string;
+  // (undocumented)
+  readonly rows: readonly WjGridTableRow[];
+}
+
+// @public (undocumented)
+export interface WjGridTableCell {
+  readonly text: string;
+  readonly value?: number | bigint | Date;
+}
+
+// @public (undocumented)
+export interface WjGridTableColumn {
+  // (undocumented)
+  readonly header: string;
+  // (undocumented)
+  readonly id: string;
+  readonly width: number;
+}
+
+// @public
+export interface WjGridTableOptions<T> {
+  readonly columns?: readonly string[];
+  readonly rows?: 'selected' | readonly T[];
+}
+
+// @public (undocumented)
+export interface WjGridTableRow {
+  readonly cells: readonly WjGridTableCell[];
+  readonly isOpen: boolean;
+  readonly kind: 'row' | 'context' | 'group' | 'footer' | 'pinned';
+  readonly level: number;
 }
 
 // @public

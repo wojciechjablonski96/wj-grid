@@ -1,5 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { WjGridState } from './wj-grid-state';
+import type { WjGridTable, WjGridTableOptions } from './wj-grid-table';
 
 /**
  * Commands an app can send to a grid. The grid
@@ -10,10 +11,9 @@ import type { WjGridState } from './wj-grid-state';
  * <button type="button" (click)="gridApi?.openColumnChooser()">Columns</button>
  * ```
  *
- * `T` is the row type, as on the grid; later phases add members that use it. Calls after the
+ * `T` is the row type, as on the grid. Calls after the
  * grid is destroyed do nothing.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- T is unused until a later phase adds a member that takes rows; it keeps the type stable.
 export interface WjGridApi<T> {
   /**
    * Opens the column chooser, as the Columns… menu item does. It ends a resize in progress and
@@ -84,4 +84,12 @@ export interface WjGridApi<T> {
    * restored.
    */
   setState(state: WjGridState): void;
+
+  /**
+   * What the grid shows, as plain data to write a file from (#290): the rows that pass the filters,
+   * on every page and in closed groups too, in the order of the sort, with groups, totals and pinned
+   * rows. `wjGridCsv` writes it. It is made at each call, which takes a while with many rows. Rows of a server are only
+   * those loaded: ask it for all of them, and give them in `rows`. Empty once the grid is destroyed.
+   */
+  getTable(options?: WjGridTableOptions<T>): WjGridTable;
 }

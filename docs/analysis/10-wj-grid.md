@@ -244,8 +244,8 @@ Everything about the shape of the columns.
 
 ### Phase 9: output and tools
 
-- Export of the current view (filtered, sorted, grouped) to CSV; XLSX only if it can be done
-  without a dependency, otherwise left to the app.
+- Export of the current view (filtered, sorted, grouped) to CSV and XLSX (#290, design in
+  `docs/designs/wj-grid-290-export.md`), written by the package without a dependency.
 - Print layout (all rows, no virtualisation) through the browser.
 - Side panel for columns and filters (it may reuse the column chooser dialog of #262); status bar with row counts, selection and aggregates.
 - Out of scope: pivot, charts and sparklines, formulas and calculated columns, cell notes,
@@ -380,7 +380,8 @@ Everything about the shape of the columns.
   Angular's emulated encapsulation scopes the selectors inside `@layer` as everywhere else.
   Rejected: `:where()` on every selector (zero specificity, but an app's selector still needs
   to come later in source order, and every new rule must remember it).
-- **XLSX export.** Needs a spreadsheet writer; decided in phase 9 (own minimal writer or app side).
+- **XLSX export (taken, #290).** A minimal writer of our own, apart from the grid, so only an app
+  that imports it has it. The grid gives its view as plain data (`getTable`); the writers know only that.
 - **Remote contract.** The shape of the request (page, sort, filters, groups) is designed with the
   backend's pagination conventions (`05-api.md`) in phase 7.
 

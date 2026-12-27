@@ -13,11 +13,13 @@ import {
   shownItems,
 } from '../core/logic/group-rows';
 import { type WjGridResolvedColumn, resolveColumn } from '../core/logic/resolve-column';
+import { tableCell } from '../core/logic/table-cell';
 import type { TreePlace } from '../core/logic/row-tree';
 import { type SortColumn, type SortSpec, sortColumn } from '../core/logic/sort-rows';
 import type { TextOrder } from '../core/logic/text-order';
 import { valueKeyOf } from '../core/logic/value-key';
-import type { WjGridColumn } from '../core/model/wj-grid-column';
+import type { WjGridColumn, WjGridColumnType } from '../core/model/wj-grid-column';
+import type { WjGridTableCell } from '../core/model/wj-grid-table';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
 
 /** What {@link RowGroups} reads. */
@@ -47,6 +49,19 @@ export class RowGroups<T> {
     return new Map(
       columns().map((column) => [column.id, resolveColumn(column, intl.locale(), intl.texts())]),
     );
+  });
+
+  /** How a column of each type without `format` writes a value; one formatter for all the groups. */
+  private readonly defaultTexts = computed(() => {
+    const { locale, texts } = this.inputs.intl;
+    const textOf = (type: WjGridColumnType) =>
+      resolveColumn<T>({ id: '', header: '', type }, locale(), texts()).textOf;
+    return {
+      text: textOf('text'),
+      number: textOf('number'),
+      date: textOf('date'),
+      boolean: textOf('boolean'),
+    };
   });
 
   /** The columns that take effect, the outermost first. */
@@ -97,6 +112,17 @@ export class RowGroups<T> {
         )
       : this.inputs.viewRows(),
   );
+
+  /** Every row, on every page, as if each group were open (#290). */
+  allItems(): readonly DataItem<T>[] {
+    return this.isGrouped()
+      ? shownItems(
+          this.groups(),
+          () => true,
+          (group) => this.footers().get(group) ?? null,
+        )
+      : this.inputs.viewRows();
+  }
 
   /** For each row shown, the place of the last group row up to it. */
   private readonly lastGroupPlaces = computed(() => {
@@ -219,9 +245,7 @@ export class RowGroups<T> {
     }
     if (column.source.type === 'date') {
       // The group is of a day: a format with the time would say that of one row.
-      const day = { id: column.id, header: column.header, type: 'date' as const };
-      const { locale } = this.inputs.intl;
-      return resolveColumn(day, locale(), texts).textOf(column.value(group.rows[0]), group.rows[0]);
+      return this.defaultTexts().date(column.value(group.rows[0]), group.rows[0]);
     }
     // A format may leave a value without text.
     return column.text(group.rows[0]) || group.valueKey;
@@ -233,6 +257,26 @@ export class RowGroups<T> {
       return this.totalText(item.group, column);
     }
     return this.footers().has(item) && this.isOpen(item) ? '' : this.totalText(item, column);
+  }
+
+  /**
+   * The total for a file, with what is behind the text (#290, D4, D5): only on the footer when there
+   * is one, as a file has it for a closed group too.
+   */
+  totalCell(item: GroupItem<T>, column: WjGridResolvedColumn<T>): WjGridTableCell {
+    const { aggregate, aggregateFormat, type } = column.source;
+    if (aggregate === undefined || this.footers().has(item as GroupRow<T>)) {
+      return { text: '' };
+    }
+    const group = item instanceof GroupFooter ? item.group : item;
+    const text = this.totalText(group, column);
+    if (aggregateFormat && type !== 'number') {
+      return { text };
+    }
+    const { value, row } = this.totalOf(group, column);
+    const isOfColumn = row !== undefined || typeof aggregate === 'function';
+    const isFormatted = row !== undefined && column.source.format !== undefined;
+    return tableCell(text, { value, type: isOfColumn ? type : 'number', isFormatted });
   }
 
   /** The text of a column's total in a group; `''` without one. */
@@ -253,13 +297,8 @@ export class RowGroups<T> {
     }
     // Of no row, so not a value of the column: its default text, never its `format`.
     const isOfColumn = total.row !== undefined || typeof aggregate === 'function';
-    const { locale, texts } = this.inputs.intl;
-    const plain = {
-      id: column.id,
-      header: column.header,
-      type: isOfColumn ? type : ('number' as const),
-    };
-    return resolveColumn(plain, locale(), texts()).textOf(total.value, group.rows[0]);
+    const textOf = this.defaultTexts()[isOfColumn ? (type ?? 'text') : 'number'];
+    return textOf(total.value, group.rows[0]);
   }
 
   private totalOf(group: GroupRow<T>, column: WjGridResolvedColumn<T>): Total<T> {
