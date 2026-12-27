@@ -8,6 +8,7 @@ import { type CellPlace, edgesAt, rectBetween } from '../../core/logic/cell-rang
 import { isFullWidthRow } from '../../core/logic/grid-widgets';
 import { type Box, boxInside } from '../../core/logic/placement';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
+import { focusedFrom } from '../../core/logic/shadow-root';
 import type { WjGridMenuItem } from '../../core/model/wj-grid-menu';
 import { appMenuItems } from './app-menu-items';
 import { isContextMenuKey } from './menu-key';
@@ -144,7 +145,7 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
   /** Closes the menu and, when focus is in it, gives focus back to the active cell. */
   closeMenu(): void {
     const menu = this.port.menuElement()?.nativeElement as HTMLElement | undefined;
-    if (this.isOpen() && menu?.contains(menu.ownerDocument.activeElement)) {
+    if (this.isOpen() && menu?.contains(focusedFrom(menu))) {
       const cell = this.port.focus.focusTarget();
       if (cell) {
         cell.focus({ preventScroll: true });

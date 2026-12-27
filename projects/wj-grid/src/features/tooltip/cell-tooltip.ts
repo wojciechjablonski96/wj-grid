@@ -1,5 +1,6 @@
 import type { TooltipCommands, TooltipSource } from '../../core/contracts/tooltip-commands';
 import { isTruncated, placeTooltip } from '../../core/logic/placement';
+import { listenToScrolls } from '../../core/logic/shadow-root';
 import type { TooltipPort, TooltipText } from '../../core/contracts/tooltip-port';
 
 /** How long the pointer rests on a truncated cell before its tooltip shows, in ms. */
@@ -70,6 +71,9 @@ export class CellTooltip<T> implements TooltipCommands {
       this.hideTooltip();
     }
   };
+
+  /** Hears the scrolls while a tooltip is shown. */
+  private scrolls = new AbortController();
 
   /**
    * A box around the grid scrolled, the page included (#268, D9): the tooltip follows its cell
@@ -193,8 +197,10 @@ export class CellTooltip<T> implements TooltipCommands {
     this.positionTooltip();
     const doc = this.port.host.ownerDocument;
     doc.addEventListener('keydown', this.onTooltipEscape, true);
-    // Scroll does not bubble: only the capture phase sees every scrolling box.
-    doc.addEventListener('scroll', this.onOuterScroll, { capture: true, passive: true });
+    // Again for another cell while one is shown.
+    this.scrolls.abort();
+    this.scrolls = new AbortController();
+    listenToScrolls(this.port.host, this.onOuterScroll, this.scrolls.signal);
   }
 
   /** What a data or filter cell says: its text when it is cut off, then what is wrong with it. */
@@ -218,7 +224,7 @@ export class CellTooltip<T> implements TooltipCommands {
     this.tooltipCell = null;
     const doc = this.port.host.ownerDocument;
     doc.removeEventListener('keydown', this.onTooltipEscape, true);
-    doc.removeEventListener('scroll', this.onOuterScroll, true);
+    this.scrolls.abort();
     const tip = this.port.tooltip().nativeElement;
     if (tip.matches(':popover-open')) {
       tip.hidePopover();

@@ -16,6 +16,7 @@ import {
 import { domIdPart } from '../../core/logic/dom-id';
 import { isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { type Box, placeMenu } from '../../core/logic/placement';
+import { focusedFrom, isFrom, listenToScrolls } from '../../core/logic/shadow-root';
 import { wrapIndex } from '../../core/logic/wrap-index';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
 
@@ -118,14 +119,15 @@ export class WjGridMenu {
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root');
 
   constructor() {
-    const doc = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.ownerDocument;
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const doc = host.ownerDocument;
+    const listeners = new AbortController();
     const view = doc.defaultView;
     // A press anywhere else closes the menu and goes on; a press on the glyph that opened it is
     // the glyph's own (it toggles).
     const onPress = (event: Event): void => {
-      const target = event.target as Node;
       const glyph = this.anchor()()?.toggle;
-      if (!this.root().nativeElement.contains(target) && !glyph?.contains(target)) {
+      if (!isFrom(event, this.root().nativeElement) && !isFrom(event, glyph)) {
         this.closed.emit('outside');
       }
     };
@@ -161,17 +163,13 @@ export class WjGridMenu {
       });
     });
     afterNextRender(() => {
-      doc.addEventListener('pointerdown', onPress, true);
-      doc.addEventListener('scroll', onScroll, true);
-      view?.addEventListener('resize', onResize);
-      view?.visualViewport?.addEventListener('resize', onResize);
+      const { signal } = listeners;
+      doc.addEventListener('pointerdown', onPress, { capture: true, signal });
+      listenToScrolls(host, onScroll, signal);
+      view?.addEventListener('resize', onResize, { signal });
+      view?.visualViewport?.addEventListener('resize', onResize, { signal });
     });
-    inject(DestroyRef).onDestroy(() => {
-      doc.removeEventListener('pointerdown', onPress, true);
-      doc.removeEventListener('scroll', onScroll, true);
-      view?.removeEventListener('resize', onResize);
-      view?.visualViewport?.removeEventListener('resize', onResize);
-    });
+    inject(DestroyRef).onDestroy(() => listeners.abort());
   }
 
   /**
@@ -265,7 +263,7 @@ export class WjGridMenu {
   /** The pointer moving over an item focuses it, as the arrows would. */
   protected onPointerMove(event: PointerEvent): void {
     const item = (event.target as Element).closest<HTMLElement>('.item');
-    if (item && item !== item.ownerDocument.activeElement) {
+    if (item && item !== focusedFrom(item)) {
       item.focus({ preventScroll: true });
     }
   }

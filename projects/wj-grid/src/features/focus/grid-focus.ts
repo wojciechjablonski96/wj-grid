@@ -51,6 +51,7 @@ import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic
 import { lastRow } from '../../core/logic/row-sections';
 import type { WjGridLayout } from '../../core/model/wj-grid-card';
 import { isInSpan, nextCellOver } from '../../core/logic/column-spans';
+import { focusedFrom } from '../../core/logic/shadow-root';
 import { wrapIndex } from '../../core/logic/wrap-index';
 
 /**
@@ -624,7 +625,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   /** What the focused cell says changed; a tooltip the pointer reads elsewhere stays. */
   refreshTooltip(): void {
     const cell = this.focusTarget();
-    const hasFocus = cell !== null && cell === cell.ownerDocument.activeElement;
+    const hasFocus = cell !== null && cell === focusedFrom(cell);
     if (hasFocus && !this.port.cellTooltip.isOpenElsewhere(cell)) {
       this.updateTooltip(cell);
     }
@@ -652,7 +653,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     // Decided after the render: a re-sort that moved the focused element has been refocused by
     // sync() by then, and a removed element is recovered by it.
     queueMicrotask(() => {
-      const current = findFocused(this.port.host.ownerDocument, next);
+      const current = findFocused(this.port.host, next);
       // Resize mode keeps the width shown, move mode the order shown.
       this.port.gestures.current()?.onFocusLeft(current, target.isConnected);
       this.onFocusLeft(current, target.isConnected);
@@ -732,9 +733,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   }
 
   private restoreFocus(target: HTMLElement, isRenderOver = false): void {
-    const doc = this.port.host.ownerDocument;
-    const current = doc.activeElement;
-    const lost = current === null || current === doc.body;
+    const { host } = this.port;
+    const current = focusedFrom(host);
+    const lost = current === null || current === host.ownerDocument.body;
     const last = this.lastFocused;
     // A re-sort moved the row with focus inside a widget.
     const shouldRefocusLastWidget =
