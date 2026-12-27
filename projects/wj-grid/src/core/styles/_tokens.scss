@@ -101,6 +101,9 @@ $menu-color: var(--wj-grid-menu-color, light-dark(#1b1b1f, #e4e1e6));
 $menu-background: var(--wj-grid-menu-background, light-dark(#f0f0f5, #2a2a2f));
 $menu-focus-background: var(--wj-grid-menu-focus-background, light-dark(#dcdcea, #46464f));
 
+// The line around the focused item: not the current colour, which is pale on a disabled one (#722).
+$menu-focus-ring-color: var(--wj-grid-focus-ring-color, #{$menu-color});
+
 // Two soft shadows, a near one and a far one: the menu floats a little, the dialog more.
 $menu-shadow: var(
   --wj-grid-menu-shadow,

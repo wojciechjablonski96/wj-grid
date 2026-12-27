@@ -55,13 +55,24 @@
       }
     }
 
+    // The background alone is too close to that of the menu (WCAG 1.4.11). Inside: the menu clips.
+    &:focus-visible {
+      outline: 0.125rem solid tokens.$menu-focus-ring-color;
+      outline-offset: -0.125rem;
+
+      @include a11y.forced-colors {
+        outline-color: Highlight;
+      }
+    }
+
     &[aria-disabled='true'] {
       cursor: default;
-      opacity: tokens.$disabled-opacity;
+
+      // Its text and not its opacity, which would make the line of the focus pale too.
+      color: color-mix(in srgb, currentcolor calc(tokens.$disabled-opacity * 100%), transparent);
 
       @include a11y.forced-colors {
         color: GrayText;
-        opacity: 1;
       }
     }
 
