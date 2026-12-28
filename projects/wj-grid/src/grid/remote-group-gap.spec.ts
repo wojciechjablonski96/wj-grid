@@ -55,6 +55,19 @@ describe('the gap row: what it shows', () => {
     expect(shownRows().at(-2)).toBe('2024');
   });
 
+  it.each([
+    ['a table', 0],
+    ['cards', 5000],
+  ])('is indented under the label of its group in %s', async (_, cardBelow) => {
+    await showItaly((h) => h.cardBelow.set(cardBelow));
+    const paddingOf = (cell: HTMLElement) => parseFloat(getComputedStyle(cell).paddingInlineStart);
+    const gap = paddingOf(cellSaying(T.showMore(10)));
+    const row = paddingOf(rowSaying('2008').querySelector<HTMLElement>('[data-wj-grid-cell]')!);
+    // Cards of rows start at the edge, and so does what is in an outermost group.
+    expect(gap).toBe(row);
+    expect(gap > 20).toBe(cardBelow === 0);
+  });
+
   it('does not say how many when nobody knows', async () => {
     const { host } = await askGroups((h) => {
       growing(h);
