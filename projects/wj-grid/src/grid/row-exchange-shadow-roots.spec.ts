@@ -1,8 +1,13 @@
-import { Component, ViewEncapsulation, input, signal } from '@angular/core';
+import { Component, type Type, ViewEncapsulation, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGrid, type WjGridColumn, type WjGridRowsReceive } from '@wojciechjablonski/grid';
+import {
+  WjGrid,
+  type WjGridColumn,
+  WjGridRowDetail,
+  type WjGridRowsReceive,
+} from '@wojciechjablonski/grid';
 import { settle, useGrid } from './testing/grid-dom';
-import { mouseDown, moveTo, release } from './testing/mouse';
+import { middle, mouseDown, moveTo, release } from './testing/mouse';
 
 /* Rows dragged between grids that are in different shadow roots (#751). */
 
@@ -77,6 +82,29 @@ class NestedJobs {
 })
 class PageHost {}
 
+/** A grid of the group in the detail of a row of another one. */
+@Component({
+  imports: [WjGrid, WjGridRowDetail, ShadowJobs],
+  template: `
+    <wj-grid
+      ariaLabel="outer"
+      data-name="outer"
+      style="width: 30rem; height: 24rem"
+      [columns]="columns"
+      [openRowDetails]="{ a: true }"
+      [rowExchange]="{ group: 'jobs', id: 'outer', label: 'outer' }"
+      [rowId]="rowId"
+      [rows]="rows"
+      (rowsReceive)="onReceive($event)"
+    >
+      <ng-template [wjGridRowDetail]="rows"><wj-test-shadow-jobs id="inner" /></ng-template>
+    </wj-grid>
+  `,
+})
+class OuterHost extends Jobs {
+  override readonly id = input('outer');
+}
+
 /** Every grid of the page by its name, inside open shadow roots too. */
 function gridsIn(root: ParentNode): Map<string, HTMLElement> {
   const grids = new Map<string, HTMLElement>();
@@ -91,9 +119,9 @@ function gridsIn(root: ParentNode): Map<string, HTMLElement> {
   return grids;
 }
 
-async function setUp(): Promise<HTMLElement> {
+async function setUp(host: Type<unknown> = PageHost): Promise<HTMLElement> {
   taken.set([]);
-  const fixture = TestBed.createComponent(PageHost);
+  const fixture = TestBed.createComponent(host);
   useGrid(fixture);
   await settle();
   return fixture.nativeElement as HTMLElement;
@@ -101,8 +129,7 @@ async function setUp(): Promise<HTMLElement> {
 
 async function drag(from: HTMLElement, to: HTMLElement): Promise<void> {
   mouseDown(from.querySelector<HTMLElement>('.sizer [data-wj-grid-row-handle]')!);
-  const box = to.getBoundingClientRect();
-  await moveTo({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 });
+  await moveTo(middle(to));
   await release();
 }
 
@@ -131,6 +158,29 @@ describe('rowExchange: grids in shadow roots (#751)', () => {
     box.remove();
   });
 
+  describe('a grid in the detail of a row of another', () => {
+    it('takes a row of the outer one', async () => {
+      const grids = gridsIn(await setUp(OuterHost));
+      await drag(grids.get('outer')!, grids.get('inner')!);
+      expect(taken()).toEqual(['inner: a from outer']);
+    });
+
+    it('gives a row to the outer one', async () => {
+      const grids = gridsIn(await setUp(OuterHost));
+      const outerHandles = grids
+        .get('outer')!
+        .querySelectorAll<HTMLElement>('.sizer [data-wj-grid-row-handle]');
+      await drag(grids.get('inner')!, outerHandles[1]);
+      expect(taken()).toEqual(['outer: a from inner']);
+    });
+
+    it('gives nothing to the outer one while the pointer is over itself', async () => {
+      const grids = gridsIn(await setUp(OuterHost));
+      await drag(grids.get('inner')!, grids.get('inner')!);
+      expect(taken()).toEqual([]);
+    });
+  });
+
   it('gives nothing to a grid in a shadow root that something covers', async () => {
     const page = await setUp();
     const grids = gridsIn(page);
@@ -138,8 +188,7 @@ describe('rowExchange: grids in shadow roots (#751)', () => {
     cover.style.cssText = 'position: fixed; inset: 0; z-index: 9999';
     mouseDown(grids.get('plain')!.querySelector<HTMLElement>('.sizer [data-wj-grid-row-handle]')!);
     page.append(cover);
-    const box = grids.get('shadow')!.getBoundingClientRect();
-    await moveTo({ clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 });
+    await moveTo(middle(grids.get('shadow')!));
     await release();
     expect(taken()).toEqual([]);
   });
