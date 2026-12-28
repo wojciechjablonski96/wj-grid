@@ -1,4 +1,4 @@
-import type { WjGridColumnType } from '../../core/model/wj-grid-column';
+import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import type { WjGridColumnFilter, WjGridFilterOperator } from '../../core/model/wj-grid-filter';
 import { type DraftOperand, type DraftReading, draftOf, emptyRow, readDraft } from './filter-draft';
 

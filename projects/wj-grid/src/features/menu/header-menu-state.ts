@@ -9,9 +9,9 @@ import type {
 import { fragmentKeyOf } from '../../core/logic/group-navigation';
 import { HeaderTarget, identityOf, sameTarget } from '../../core/logic/header-target';
 import type { Box } from '../../core/logic/placement';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { focusedFrom } from '../../core/logic/shadow-root';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import { isMenuKey } from './menu-key';
 import { menuFragmentOf } from './menu-fragment';
 import type { MenuAnchor, MenuChoice, MenuCloseReason } from './wj-grid-menu';

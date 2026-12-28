@@ -1,8 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, contentChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { WjGridCardContext } from '../../core/model/wj-grid-card';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridCardContext } from '../../core/angular/wj-grid-card';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import { WjGridCard } from './wj-grid-card';
 
 interface Person {

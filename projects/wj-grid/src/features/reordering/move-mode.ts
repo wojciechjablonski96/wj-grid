@@ -6,8 +6,8 @@ import type {
   MenuFragment,
   MenuItem,
 } from '../../core/contracts/menu-contributor';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { MoveUnit, nearestPlacement, originOf } from '../../core/logic/column-moves';
 import {
   HeaderBounds,

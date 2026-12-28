@@ -1,4 +1,4 @@
-import { computed, signal } from '@angular/core';
+import { type TemplateRef, computed, signal } from '@angular/core';
 import type { CellEditingPort } from '../../core/contracts/cell-editing-port';
 import type { CellMenuCommands, CellMenuSubject } from '../../core/contracts/cell-menu-commands';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
@@ -16,16 +16,19 @@ import { type CellPlace, edgesAt, isSamePlace } from '../../core/logic/cell-rang
 import { findFocused } from '../../core/logic/focus-target';
 import { firstEditorControl, isInWidget, widgetsOf } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
 import { focusedFrom } from '../../core/logic/shadow-root';
-import type { WjGridEditorContext } from '../../core/model/wj-grid-editor';
+import type { WjGridEditorContext } from '../../core/angular/wj-grid-editor';
+
+/** What edits a cell: a field of the grid, or the template of the column. */
+type ColumnEditor<T> = CellEditor<TemplateRef<WjGridEditorContext<T>>>;
 
 /** The cell that is edited; what it has stays as it was at the start. */
 export interface EditedCell<T> {
   readonly rowKey: unknown;
   readonly columnId: string;
-  readonly editor: CellEditor<T>;
+  readonly editor: ColumnEditor<T>;
   /** The accessible name of the control. */
   readonly label: string;
   /** The text the cell shows, for a value that is not among its options. */
@@ -371,7 +374,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     return null;
   }
 
-  private outcome(editor: CellEditor<T>, column: WjGridResolvedColumn<T>, row: T): Outcome {
+  private outcome(editor: ColumnEditor<T>, column: WjGridResolvedColumn<T>, row: T): Outcome {
     if (!this.hasUnsent(editor)) {
       return 'same';
     }
@@ -389,7 +392,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   }
 
   /** A field that is as it started is not read, whatever the cell has by now (D6). */
-  private hasUnsent(editor: CellEditor<T>): boolean {
+  private hasUnsent(editor: ColumnEditor<T>): boolean {
     if (editor.kind === 'template') {
       return this.draft !== null;
     }
@@ -410,7 +413,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     return isShown ? '' : this.port.intl.texts().cellChanged;
   }
 
-  private whyUnread({ kind }: CellEditor<T>, column: WjGridResolvedColumn<T>): string {
+  private whyUnread({ kind }: ColumnEditor<T>, column: WjGridResolvedColumn<T>): string {
     const texts = this.port.intl.texts();
     if (kind === 'date') {
       return texts.notADate;

@@ -3,8 +3,8 @@ import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { SortingPort } from '../../core/contracts/sorting-port';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import { hasCtrlMetaOrAlt } from '../../core/logic/key-modifiers';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import {
   WjGridSortCommand,
   WjGridSortKey,

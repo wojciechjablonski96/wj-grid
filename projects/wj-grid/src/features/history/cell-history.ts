@@ -8,7 +8,7 @@ import {
   isCtrlOrMeta,
   isLetterKey,
 } from '../../core/logic/key-modifiers';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { rowOf } from '../../core/logic/row-sections';
 import {
   NO_STEPS,

@@ -1,4 +1,4 @@
-import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { clampWidth, measureFit, pointerWidth } from '../../core/logic/resize-width';
 import { clamp } from '../../core/logic/clamp';
 import { distributeWidth, groupBounds } from '../../core/logic/group-widths';

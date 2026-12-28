@@ -18,10 +18,11 @@ import type { MoveUnit, Placement } from '../../core/logic/column-moves';
 import type { MoveTarget } from '../../core/logic/column-order';
 import { ownValue } from '../../core/logic/own-value';
 import { pinSideOrder } from '../../core/logic/pin-layout';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
-import { type ReturnTo, returnFocus } from '../../core/logic/return-focus';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
+import { type ReturnTo, returnFocus } from '../../core/services/return-focus';
 import { isCollapsedAway } from '../../core/logic/shown-columns';
-import type { WjGridColumn, WjGridPin } from '../../core/model/wj-grid-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
+import type { WjGridPin } from '../../core/model/wj-grid-column-base';
 import type { ColumnChooserPort } from '../../core/contracts/column-chooser-port';
 import { ColumnItemId, columnMenuItems, groupColumnMenuItems } from './column-menu-items';
 

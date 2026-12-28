@@ -1,6 +1,6 @@
 import type { MenuItem } from '../../core/contracts/menu-contributor';
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 
 /** The ids of the filter items. */
 export type FilterItemId = 'filter-open' | 'filter-remove' | 'filter-clear';

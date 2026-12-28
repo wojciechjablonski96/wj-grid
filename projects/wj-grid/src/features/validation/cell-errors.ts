@@ -2,7 +2,7 @@ import { computed, signal } from '@angular/core';
 import type { CellErrorsPort } from '../../core/contracts/cell-errors-port';
 import { isSameValue } from '../../core/logic/cell-fill';
 import { cellName, errorOf } from '../../core/logic/cell-validation';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import type { WjGridCellChange } from '../../core/model/wj-grid-cells-change';
 
 /** How long errors that come one after the other are gathered before they are said, in ms. */

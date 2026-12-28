@@ -1,7 +1,7 @@
 import { computed, signal, untracked } from '@angular/core';
 import { NO_HEADER_PLAN } from '../../core/logic/column-groups';
 import { type CellFocus, cardFocusAt, cellFocusAt } from '../../core/logic/grid-navigation';
-import type { WjGridLayout } from '../../core/model/wj-grid-card';
+import type { WjGridLayout } from '../../core/model/wj-grid-layout';
 import { GridFocus } from './grid-focus';
 
 /** The grid context, named through the constructor: a feature spec does not import grid/. */

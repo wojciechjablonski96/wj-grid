@@ -1,6 +1,6 @@
 import type { MenuFragment } from '../../core/contracts/menu-contributor';
 import type { GroupCell, HeaderPlan } from '../../core/logic/column-groups';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 
 /** A group cell's fragment, as the menu contributors read it (#449, § 2). */
 export function menuFragment<T>(

@@ -3,9 +3,9 @@ import type {
   MenuFragment,
   MenuItem,
 } from '../../core/contracts/menu-contributor';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { PinSide, wouldPause } from '../../core/logic/pin-layout';
-import type { WjGridPin } from '../../core/model/wj-grid-column';
+import type { WjGridPin } from '../../core/model/wj-grid-column-base';
 import type { PinningPort } from '../../core/contracts/pinning-port';
 import { PinItemId, PinMenuState, pinMenuItems } from './pin-menu-items';
 

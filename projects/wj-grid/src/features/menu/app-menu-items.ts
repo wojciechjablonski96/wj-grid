@@ -1,7 +1,7 @@
 import type { Signal } from '@angular/core';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { WjGridHeaderMenu, WjGridMenuItem } from '../../core/model/wj-grid-menu';
 
 /** The app's items as the menu draws them; the label is the id. */

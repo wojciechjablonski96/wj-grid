@@ -8,9 +8,9 @@ import { type GroupItem, GroupRow, isAppRow } from '../../core/logic/group-rows'
 import { arrowDirection } from '../../core/logic/arrow-direction';
 import { isInWidget } from '../../core/logic/grid-widgets';
 import { hasAnyModifier } from '../../core/logic/key-modifiers';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import { type GroupItemId, groupMenuItems } from './group-menu-items';
 
 /** The part of a group row a click opens and closes it on. */

@@ -1,5 +1,5 @@
 import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import { groupWidthMenuItems, widthMenuItems } from './width-menu-items';
 
 /* The width items of a header's menu. */

@@ -1,5 +1,5 @@
 import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { WjGridSortDirection } from '../../core/model/wj-grid-sort';
 import { sortMenuItems } from './sort-menu-items';
 

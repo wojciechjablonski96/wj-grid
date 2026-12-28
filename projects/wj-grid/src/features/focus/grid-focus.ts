@@ -49,7 +49,7 @@ import {
 import type { FocusPort } from '../../core/contracts/focus-port';
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { lastRow } from '../../core/logic/row-sections';
-import type { WjGridLayout } from '../../core/model/wj-grid-card';
+import type { WjGridLayout } from '../../core/model/wj-grid-layout';
 import { isInSpan, nextCellOver } from '../../core/logic/column-spans';
 import { focusedFrom } from '../../core/logic/shadow-root';
 import { wrapIndex } from '../../core/logic/wrap-index';

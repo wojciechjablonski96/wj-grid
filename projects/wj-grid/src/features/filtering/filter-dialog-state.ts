@@ -1,8 +1,8 @@
 import { computed, isDevMode, signal } from '@angular/core';
 import type { FilterDialogPort, FilterValuesFrom } from '../../core/contracts/filtering-port';
 import type { DistinctValue } from '../../core/logic/distinct-values';
-import { type ReturnTo, returnFocus } from '../../core/logic/return-focus';
-import type { WjGridColumnType } from '../../core/model/wj-grid-column';
+import { type ReturnTo, returnFocus } from '../../core/services/return-focus';
+import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import type { WjGridColumnFilter } from '../../core/model/wj-grid-filter';
 
 /** What the filter dialog is about, as it was when it opened (#273, D6). */

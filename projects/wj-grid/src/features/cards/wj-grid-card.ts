@@ -1,5 +1,5 @@
 import { Directive, Signal, TemplateRef, inject, input } from '@angular/core';
-import type { WjGridCardContext } from '../../core/model/wj-grid-card';
+import type { WjGridCardContext } from '../../core/angular/wj-grid-card';
 
 /**
  * Marks the template that draws one card, declared inside `<wj-grid>` (#328, D4):
