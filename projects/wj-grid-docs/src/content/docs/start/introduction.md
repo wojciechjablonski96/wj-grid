@@ -22,4 +22,4 @@ description: What wj-grid does, what it needs, and what has been checked.
 - With axe, for the rules of WCAG 2.2 A and AA that a program can check.
 - Not yet: Safari, Firefox, a real phone, and a pass with screen readers. [What is checked](/accessibility/checks/) says more.
 
-The version is 0.0.1, so the API can still change.
+The version is still `0.x`, so the API can change. [What is stable](/start/stability/) says how.

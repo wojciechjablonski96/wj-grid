@@ -25,7 +25,7 @@ It works from the keyboard, on small screens and with 100,000 rows.
 </picture>
 
 > [!NOTE]
-> `wj-grid` is at `0.x`: its API can still change. See [Status](#status).
+> `wj-grid` is at `0.x`: its API can still change. See [What is stable](projects/wj-grid-docs/src/content/docs/start/stability.md) and [Status](#status).
 
 ## Why wj-grid
 

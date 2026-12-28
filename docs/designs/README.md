@@ -4,7 +4,7 @@ One design per issue: what was decided before the code, and why. A design is not
 one changes it. This page says where its code is, which decisions were amended, and what the names it
 uses are called now. Checked against the code on 2026-12-27.
 
-All the designs but #788 are implemented, whatever the status in the file says: "Reviewed" and "Accepted" are
+All the designs are implemented, whatever the status in the file says: "Reviewed" and "Accepted" are
 those of the day it was merged. How the code is today is in the
 [README of the source](../../projects/wj-grid/src/README.md) and in that of each folder.
 
@@ -66,7 +66,7 @@ Paths are in `projects/wj-grid/src/` unless they start with `projects/`.
 | [#451](wj-grid-451-group-header-customisation.md) header customisation for columns and column groups                     | `core/model/`, `grid/`                                                 | D3: `selector` (#275) and `handle` (#289) are reserved names too                                                                    |
 | [#605](wj-grid-605-top-unstuck.md) a top block taller than the grid stops sticking                                       | `grid/data-scroll.ts`                                                  |                                                                                                                                     |
 | [#606](wj-grid-606-sort-control.md) a ready-made sort control for the card layout                                        | `features/sorting/`, `grid/grid-sort-control.ts`                       | D7: more ports: quick filter, status bar, side panel                                                                                |
-| [#788](wj-grid-788-public-api-review.md) review of the public API before 1.0                                             | `src/public-api.ts`, `tsconfig.lib.json`                               | not implemented yet                                                                                                                 |
+| [#788](wj-grid-788-public-api-review.md) review of the public API before 1.0                                             | `src/public-api.ts`, `tsconfig.lib.json`                               |                                                                                                                                     |
 
 ## Old names
 

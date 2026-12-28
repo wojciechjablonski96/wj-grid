@@ -41,6 +41,16 @@ That file sets the properties on `wj-grid` itself, and on the components beside 
 
 The styles of the grid are in a cascade layer called `wj-grid`. Whatever you write outside a layer wins over them, without `!important`.
 
+## Class names
+
+The classes you give with [`rowClass`, `cellClass`](/cells/color/) and `headerCellClass` go on elements that have classes of the grid too. Do not use these names for yours:
+
+- On rows: `row`, `odd`, `row-group`, `pinned-row`, `context`, `moving`, `detached`.
+- On cells: `cell`, `stuck`, `pin-edge`, `handle`, `selector`, `plain-text`, `wrap`, `invalid`, `error-at-start`, `in-run`, `run-goes-on`, `in-group`, `in-tree`, `editing`.
+- On headers: `cell`, `group-cell`, `header`, `stuck`, `pin-edge`, `moving`, `resizable`, `resizing`, `has-menu`, `sortable`, `handle`, `selector`.
+
+A class that a later version adds there begins with `wj-grid-`. Do not style the grid by its own class names: [they can change](/start/stability/).
+
 ## All the properties
 
 ### The grid

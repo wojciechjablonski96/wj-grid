@@ -76,6 +76,10 @@ A `protected` member of an exported class is for the template of the grid: its c
 `@internal`, which leaves it out of the published types (#788, D2). `npm run test:scripts` fails on
 one without it, and `npm run api:check` on a public member with a type that is not exported.
 
+A new class on a cell, a row or a header of the grid begins with `wj-grid-`: `cellClass`, `rowClass`
+and `headerCellClass` put the classes of the app on the same elements (#788, D7). What an app can
+rely on, and how a name goes away, is on the page `start/stability` of the documentation.
+
 ## Domain conditions
 
 A compound condition that has a meaning in the grid's domain gets a name: a `const` just above
