@@ -45,9 +45,10 @@ export class RemoteReader<T, P> {
   }
 
   private readRows({ view, group, page, size }: BlockRequest, handler: BlockHandler<T>) {
-    const { sort, filters, quickFilter } = view;
+    const { sort, filters, combinedFilter, quickFilter } = view;
     const params = view.params as P;
-    const request = { pageIndex: page, pageSize: size, sort, filters, quickFilter, params, group };
+    const question = { sort, filters, combinedFilter, quickFilter, params };
+    const request = { pageIndex: page, pageSize: size, ...question, group };
     return loadOnce((abortSignal) => this.options.load(request, abortSignal), {
       next: (answer) => {
         if (!hasList(answer, 'rows')) {
@@ -61,13 +62,13 @@ export class RemoteReader<T, P> {
   }
 
   private readGroups({ view, group, page, size }: BlockRequest, handler: BlockHandler<T>) {
-    const { filters, quickFilter, aggregates } = view;
+    const { filters, combinedFilter, quickFilter, aggregates } = view;
     const params = view.params as P;
     const columnId = view.groupBy[group.length];
     const sort = view.sort.filter(
       (key) => key.columnId === columnId || Object.hasOwn(aggregates, key.columnId),
     );
-    const question = { sort, filters, quickFilter, params };
+    const question = { sort, filters, combinedFilter, quickFilter, params };
     const request = { pageIndex: page, pageSize: size, ...question, group, columnId, aggregates };
     return loadOnce((abortSignal) => this.options.loadGroups!(request, abortSignal), {
       next: (answer) => {

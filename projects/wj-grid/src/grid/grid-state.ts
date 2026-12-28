@@ -1,5 +1,6 @@
 import { WritableSignal, isDevMode } from '@angular/core';
 import { sanitizeState } from '../core/logic/grid-state';
+import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import type { ColumnModels } from './column-model';
 
@@ -7,6 +8,7 @@ import type { ColumnModels } from './column-model';
 export interface StateModels extends Omit<ColumnModels, 'written'> {
   readonly sort: WritableSignal<NonNullable<WjGridState['sort']>>;
   readonly filters: WritableSignal<NonNullable<WjGridState['filters']>>;
+  readonly combinedFilter: WritableSignal<WjGridCombinedFilter | null>;
   readonly quickFilter: WritableSignal<string>;
   readonly groupBy: WritableSignal<NonNullable<WjGridState['groupBy']>>;
   readonly openRowGroups: WritableSignal<NonNullable<WjGridState['openRowGroups']>>;
@@ -17,6 +19,7 @@ type Field = keyof StateModels;
 const FIELDS: readonly Field[] = [
   'sort',
   'filters',
+  'combinedFilter',
   'quickFilter',
   'widths',
   'order',
@@ -46,6 +49,7 @@ export class GridState {
     return {
       sort: this.models.sort(),
       filters: this.models.filters(),
+      combinedFilter: this.models.combinedFilter() ?? null,
       quickFilter: textOf(this.models.quickFilter()),
       widths: this.models.widths(),
       order: this.models.order(),
@@ -123,6 +127,9 @@ export class GridState {
 function emptyOf(field: Field): unknown {
   if (field === 'quickFilter') {
     return '';
+  }
+  if (field === 'combinedFilter') {
+    return null;
   }
   const isList = field === 'sort' || field === 'order' || field === 'groupBy';
   return isList ? [] : {};

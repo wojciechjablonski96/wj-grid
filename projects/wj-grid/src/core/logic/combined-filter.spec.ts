@@ -238,14 +238,14 @@ function passes(row: Row, item: WjGridCombinedFilterItem): boolean {
       : item.items.some((each) => passes(row, each));
   }
   const value = row[item.columnId as keyof Row] as string | number | null;
-  if (item.values) {
+  if ('values' in item) {
     return item.values.some((key) => key === value);
   }
   switch (item.operator) {
     case 'blank':
       return value === null;
     case 'greaterThan':
-      return value !== null && value > item.value;
+      return value !== null && Number(value) > Number(item.value);
     default:
       return value === (item as { value: unknown }).value;
   }

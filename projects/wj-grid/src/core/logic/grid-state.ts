@@ -3,7 +3,7 @@ import type { WjGridFilters } from '../model/wj-grid-filter';
 import type { WjGridSortKey } from '../model/wj-grid-sort';
 import type { WjGridState } from '../model/wj-grid-state';
 import { isPlainObject } from './plain-object';
-import { sanitizeFilters } from './sanitize-filters';
+import { sanitizeCombinedFilter, sanitizeFilters } from './sanitize-filters';
 
 /** A state with what had the right shape, and the paths of what was dropped. */
 export interface SanitizedState {
@@ -37,6 +37,11 @@ export function sanitizeState(value: unknown): SanitizedState {
   };
   keep('sort', (raw, path) => sortKeys(raw, path, dropped));
   keep('filters', (raw, path) => filtersOf(raw, path, dropped));
+  // `null` is a right value here: no filter (#787, D11).
+  const combinedFilter = sanitizeCombinedFilter(value['combinedFilter'], undefined, dropped);
+  if (combinedFilter !== null || value['combinedFilter'] === null) {
+    state['combinedFilter'] = combinedFilter;
+  }
   keep('quickFilter', (raw) => (typeof raw === 'string' ? raw : null));
   keep('order', (raw, path) => uniqueStrings(raw, path, dropped));
   keep('widths', (raw, path) => recordOf(raw, path, dropped, isWidth));

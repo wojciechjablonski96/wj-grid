@@ -44,6 +44,7 @@ function inputsWith(
     columns: signal([NAME]),
     columnGroups: signal([]),
     filters: signal({}),
+    combinedFilter: signal(null),
     showFilterRow: signal(false),
     rowSelection: signal(undefined),
     selectOnClick: signal(false),

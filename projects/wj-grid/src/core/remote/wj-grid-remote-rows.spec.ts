@@ -11,6 +11,7 @@ const VIEW: RemoteView = {
   size: 2,
   sort: [],
   filters: {},
+  combinedFilter: null,
   quickFilter: '',
   params: undefined,
   groupBy: [],
@@ -76,12 +77,13 @@ describe('wjGridRemoteRows', () => {
 
   it('asks for the view, and has its rows and total once answered', async () => {
     port.show(VIEW);
-    const { page, size, sort, filters, quickFilter, params } = VIEW;
+    const { page, size, sort, filters, combinedFilter, quickFilter, params } = VIEW;
     expect(calls[0].request).toEqual({
       pageIndex: page,
       pageSize: size,
       sort,
       filters,
+      combinedFilter,
       quickFilter,
       params,
       group: [],

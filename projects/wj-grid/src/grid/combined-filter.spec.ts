@@ -167,8 +167,9 @@ describe('WjGrid: a filter across columns', () => {
       h.groupBy.set(['half']);
       h.combinedFilter.set(YOUNG_OR_18);
     });
-    expect(names()).toEqual(['Low (3)', 'P0', 'P1', 'P2', 'High (1)', 'P18']);
-    const total = gridElement().querySelector('.sizer > [role=row] [role=gridcell]:nth-child(2)');
+    expect(names()).toEqual(['High (1)', 'P18', 'Low (3)', 'P0', 'P1', 'P2']);
+    const low = [...gridElement().querySelectorAll('.sizer > [role=row]')][2];
+    const total = low.querySelector('[role=gridcell]:nth-child(2)');
     expect(total?.textContent?.trim()).toBe('3');
   });
 

@@ -33,6 +33,7 @@ export interface RemoteLinkInputs<T> {
     RowModel<T>,
     | 'sortKeys'
     | 'effectiveFilters'
+    | 'effectiveCombinedFilter'
     | 'quickText'
     | 'quickWords'
     | 'counts'
@@ -170,6 +171,7 @@ export class RemoteLink<T> {
       return {
         sort: rowModel.sortKeys(),
         filters: Object.fromEntries(rowModel.effectiveFilters()),
+        combinedFilter: rowModel.effectiveCombinedFilter(),
         quickFilter: hasWords ? rowModel.quickText().trim() : '',
         params: port()?.params(),
         groupBy: rowModel.rowGroups.columns().map(({ id }) => id),

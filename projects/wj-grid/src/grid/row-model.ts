@@ -1,14 +1,20 @@
 import { Signal, computed, linkedSignal } from '@angular/core';
 import { domIdPart } from '../core/logic/dom-id';
 import { type DistinctValue, distinctValues } from '../core/logic/distinct-values';
-import { type RowTest, effectiveFilter, filterRows, filterTest } from '../core/logic/filter-rows';
+import {
+  type FilterColumn,
+  effectiveFilter,
+  filterRows,
+  filterTest,
+} from '../core/logic/filter-rows';
+import { combinedTest, effectiveCombinedFilter } from '../core/logic/combined-filter';
 import { type DataItem, isAppRow } from '../core/logic/group-rows';
 import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
 import { isSameData } from '../core/logic/same-data';
-import { sanitizeFilters } from '../core/logic/sanitize-filters';
+import { sanitizeCombinedFilter, sanitizeFilters } from '../core/logic/sanitize-filters';
 import { type OrderedRows, orderAfter } from '../core/logic/sort-changes';
 import { type KeyedRows, SortColumn, keyedRows, sortColumn } from '../core/logic/sort-rows';
 import { textFold } from '../core/logic/text-fold';
@@ -19,6 +25,7 @@ import { WjGridSortKey, effectiveKeys, limitSortKeys } from '../core/model/wj-gr
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
 import type { WjGridColumn } from '../core/angular/wj-grid-column';
+import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter';
 import type { WjGridColumnFilter, WjGridFilters } from '../core/model/wj-grid-filter';
 import type { FilterValuesFrom } from '../core/contracts/filtering-port';
 import type { RowRange } from '../core/contracts/pager-port';
@@ -97,6 +104,8 @@ export interface RowModelInputs<T> {
   readonly rowKey: (row: T) => unknown;
   readonly sort: Signal<readonly WjGridSortKey[]>;
   readonly filters: Signal<WjGridFilters>;
+  /** The `combinedFilter` model (#787). */
+  readonly combinedFilter: Signal<WjGridCombinedFilter | null>;
   /** The `quickFilter` model, and the columns it searches (#274). */
   readonly quickFilter: Signal<string>;
   readonly searchedColumns: Signal<readonly WjGridColumn<T>[]>;
@@ -212,20 +221,38 @@ export class RowModel<T> {
   /** The filters that take effect, by column id, for the filter interface (#273). */
   readonly effectiveFilters = computed(() => new Map(this.columnFilters()));
 
-  /** The test of each filter that takes effect. */
-  private readonly filterTests = computed(() => {
-    const filters = this.columnFilters();
-    if (filters.length === 0) {
-      return [];
-    }
-    const columns = new Map(this.inputs.columns().map((column) => [column.id, column]));
-    return filters.map(([id, filter]) => this.testOf(columns.get(id)!, filter));
+  /** What takes effect of the filter across columns, by value (#787, D5). */
+  readonly effectiveCombinedFilter = computed(
+    () => {
+      // The app may bind what it read from storage: a filter of the wrong shape would throw.
+      const wellFormed = sanitizeCombinedFilter(this.inputs.combinedFilter());
+      return effectiveCombinedFilter(wellFormed, this.inputs.columns(), this.textFold());
+    },
+    { equal: isSameData },
+  );
+
+  private readonly columnsById = computed(
+    () => new Map(this.inputs.columns().map((column) => [column.id, column])),
+  );
+
+  /** The test of each column filter that takes effect. */
+  private readonly filterTests = computed(() =>
+    this.columnFilters().map(([id, filter]) => filterTest(filter, this.filterColumn(id))),
+  );
+
+  /** The test of the filter across columns, when it takes effect. */
+  private readonly combinedTests = computed(() => {
+    const filter = this.effectiveCombinedFilter();
+    return filter ? [combinedTest(filter, (id) => this.filterColumn(id))] : [];
   });
 
-  /** The rows that pass the app's filter, then those of the columns: all but the quick filter. */
+  /**
+   * The rows that pass the app's filter, then those of the columns, then the one across columns:
+   * all but the quick filter.
+   */
   private readonly filteredRows = computed(() => {
     const rowFilter = this.inputs.rowFilter();
-    const tests = this.filterTests();
+    const tests = [...this.filterTests(), ...this.combinedTests()];
     return filterRows(
       this.sortedRows(),
       rowFilter ? [(row: T) => rowFilter(row), ...tests] : tests,
@@ -273,7 +300,7 @@ export class RowModel<T> {
   /** Whether there are rows but the filters leave none. */
   readonly areAllFilteredOut = computed(() => {
     // A server does not say what there would be without the filters.
-    const isFiltered = this.columnFilters().length > 0 || this.quickWords().length > 0;
+    const isFiltered = this.userFilters() !== null;
     const hasRows = this.inputs.remote() === null ? this.source().length > 0 : isFiltered;
     return hasRows && this.isEmpty();
   });
@@ -345,8 +372,10 @@ export class RowModel<T> {
   /** The filters of the user that take effect; `null` without any. */
   private readonly userFilters = computed(() => {
     const filters = this.columnFilters();
+    const combined = this.effectiveCombinedFilter();
     const words = this.quickWords();
-    return filters.length > 0 || words.length > 0 ? { filters, words } : null;
+    const isFiltered = filters.length > 0 || combined !== null || words.length > 0;
+    return isFiltered ? { filters, combined, words } : null;
   });
 
   /**
@@ -526,10 +555,12 @@ export class RowModel<T> {
     return distinctValues(this.source(), valueKeyOf(column, value, text), text, order);
   }
 
-  private testOf(column: WjGridColumn<T>, filter: WjGridColumnFilter): RowTest<T> {
+  /** A column as the filters read it; only for the id of one there is. */
+  private filterColumn(columnId: string): FilterColumn<T> {
     const { intl } = this.inputs;
+    const column = this.columnsById().get(columnId)!;
     const { value, text } = resolveColumn(column, intl.locale(), intl.texts());
-    return filterTest(filter, { column, value, text, fold: this.textFold() });
+    return { column, value, text, fold: this.textFold() };
   }
 
   private entriesOf(section: RowSection, items: readonly T[]): PinnedRowEntry<T>[] {
