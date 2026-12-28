@@ -71,7 +71,7 @@ conventions.
 - A phase delivered in several PRs runs in each PR the bars that PR can affect; the closing PR
   carries the full checklist.
 - Public API documented in the code (TSDoc) and in the demonstration; breaking changes are allowed
-  until the first release on npm, but each is listed in the PR.
+  in a minor version until 1.0, and the changelog says what to write instead (#788, D8).
 
 ## Phases
 
@@ -281,8 +281,9 @@ Done.
   (#296, done: the weekly coverage and the week by shifts; the roster stays in the app,
   ADR-0007); the app picks the package's text set and locale from the user's language, and loads
   the Material 3 theme file (light and dark follow the app).
-- Documentation with live examples (#297, built and not online until #298); API review before
-  the first release on npm (#298). The API review revisits #307 (`columnDefaults`).
+- Documentation with live examples (#297, built and not online until #790); API review before
+  1.0 (#788, design in `docs/designs/wj-grid-788-public-api-review.md`): it changes some names in
+  `0.1.0` and adds no `columnDefaults` (#307).
 
 ## Decisions to take
 
@@ -415,7 +416,7 @@ it were already outside this repository.
   been used in Rota (ADR-0007).
 - **Small public surface.** One entry point, everything else internal; every exported symbol is
   intentional and documented. Versioned with semver and a changelog from the first release; a
-  `0.x` line while the phases are open, `1.0` after phase 8.
+  `0.x` line until 1.0 (#791).
 - **Few dependencies.** Peer dependencies are Angular only (see "Material or not"); no runtime
   dependency, so it can be audited and has a small bundle (a budget per feature, measured in CI).
 - **Licence: MIT**, copyright of the author, separate from the licence of Rota. A permissive
@@ -437,8 +438,7 @@ it were already outside this repository.
   CI on every PR (lint, specs, accessibility checks, bundle size; the benchmark on PRs that change
   the grid) and a supported
   Angular version policy (current and previous major).
-- **Maintenance.** Each phase ends with a stable API; deprecations last one minor release before
-  removal. Rota uses the built package, like any other project.
+- **Maintenance.** From 1.0 a deprecated name works until the next major version (#788, D8). Rota uses the built package, like any other project.
 
 ## Related
 
