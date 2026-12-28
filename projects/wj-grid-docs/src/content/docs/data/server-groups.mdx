@@ -1,0 +1,108 @@
+---
+title: Groups of a server
+description: Let your server put the rows in groups, with their totals.
+---
+
+import Example from '../../../components/Example.astro';
+
+The grid shows the groups first, and asks for the rows of those that people open.
+
+<Example name="server-groups" title="Orders by city and status, grouped by the server" height={35} />
+
+The server here is made up, and takes a moment to answer. Try "Server down", then open a group.
+
+## Turn it on
+
+Next to `load`, which reads [rows](/data/server/), say how to read one page of groups with `loadGroups`:
+
+```ts
+readonly orders = wjGridRemoteRows({
+  load: ({ group, pageIndex, pageSize, sort }) =>
+    this.api.orders({ within: group, page: pageIndex, size: pageSize, sort }),
+  loadGroups: ({ group, columnId, aggregates, pageIndex, pageSize, sort }) =>
+    this.api.orderGroups({
+      within: group,
+      by: columnId,
+      totals: aggregates,
+      page: pageIndex,
+      size: pageSize,
+      sort,
+    }),
+});
+```
+
+```html
+<wj-grid
+  [rows]="orders.rows"
+  [remote]="orders"
+  [columns]="columns"
+  [rowId]="rowId"
+  [rowGroupsOpenByDefault]="false"
+  [(groupBy)]="groupBy"
+/>
+```
+
+- `groupable`, `aggregate`, `groupBy` and `openRowGroups` are as for [rows in the page](/rows/group/).
+- `group` says which group to look in: its column and its key, after those of the groups around it. It is empty for the outermost groups, and in `load` when the rows are not grouped.
+- `load` always gets `group`. If you send the whole request to a server that refuses names it does not know, leave it out until you group.
+- Without `loadGroups` people cannot group these rows.
+
+## What to answer
+
+`loadGroups` answers with `groups`. Each has:
+
+| Name | What it is |
+| :-- | :-- |
+| `key` | the value its rows share; `null` for blank |
+| `count` | how many rows it has with the filters, those of inner groups too |
+| `totals` | the totals by column, as named in `aggregates` |
+| `label` | what people read; without it the grid makes a text from `key` |
+
+- `total` is the number of groups on all the pages. A paginator needs it.
+- `rowCount` is the number of rows in all of them. The grid reads it for the outermost groups only.
+- When `sort` is empty, order the groups by their value, with the blank one last.
+- For an `aggregate` that is a function, `aggregates` says `'custom'`. The grid does not call it: work the total out on the server.
+- `aggregateFormat` writes the totals. `format` is not used, as a total has no row.
+
+## Keys
+
+The key of a group is the one its rows have in the grid:
+
+| Column | Key |
+| :-- | :-- |
+| with a `valueKey` | what `valueKey` gives |
+| `text` | the text |
+| `number` | the number as text, such as `1.5` |
+| `date` | the day where the reader is, as `YYYY-MM-DD` |
+| `boolean` | `true` or `false`, as text |
+
+When a row comes with another value than that of its group, such as a day in another time zone, it stays where the server put it. The console says so while you develop.
+
+## When rows are asked for
+
+- Opening a group asks for its first rows at once: as many as the `pageSize` of `wjGridRemoteRows`. The next come as people near the end of what is there, or press "Show more".
+- Groups that are open from the start, or whose rows are old, are read one at a time, and only those near the view. Closing one gives up what it asked for, and keeps what came.
+- A group that fails says so, with "Try again". The others stay as they are.
+- In a grid as tall as its rows, all of them are in view. Set `[rowGroupsOpenByDefault]="false"` there, or the first rows of every group are read at once.
+
+## Pages
+
+A [paginator](/data/pages/) counts the outermost groups, not the rows. An open group is on its page in full.
+
+## After a save
+
+- `update()` moves a changed row to its group and corrects the counts. When that group is not there, such as one of another page, a changed row stays where it was and an added one is not shown, until `reload()`.
+- The totals and the order of the groups stay as the server gave them until `reload()`, as the grid has only some of the rows.
+- `reload()` reads the groups again. The rows of a group stay until people look at it, and are then read again.
+
+## Limits
+
+- The checkbox of a group selects its rows only when all of them came. Until then it can only unselect. `selectedKeys` holds the ids of rows only.
+- Ctrl+A and the checkbox in the header take the rows that came.
+- A closed group is moved by drag only when all its rows came.
+- A [file](/out/files/) and a [print](/out/print/) have the groups and the rows that came, unless you give them all.
+
+## Reference
+
+- [`loadGroups`](/reference/types/wjgridremoteoptions/#loadgroups) and the other options
+- [`WjGridGroupsRequest`](/reference/types/wjgridgroupsrequest/), [`WjGridGroupStep`](/reference/types/wjgridgroupstep/), [`WjGridGroupsPage`](/reference/types/wjgridgroupspage/) and [`WjGridServerGroup`](/reference/types/wjgridservergroup/)

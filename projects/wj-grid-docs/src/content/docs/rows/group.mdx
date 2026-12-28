@@ -64,7 +64,7 @@ While the rows of an open group scroll in a grid with a height of its own, its o
 ## Limits
 
 - Pages count the rows shown, those of groups too.
-- Grouping does nothing with the [rows of a server](/reference/functions/wjgridremoterows/), as the grid has only some of them.
+- With the [rows of a server](/data/server/) the grid has only some of them, so [the server makes the groups](/data/server-groups/). Without `loadGroups`, grouping does nothing.
 - While rows are in groups the grid has `role="treegrid"`: a test that looks for `role="grid"` does not find it.
 
 ## Colours
