@@ -1,4 +1,6 @@
 @use 'a11y';
+@use 'direction';
+@use 'select';
 @use 'tokens';
 
 // The frame of a modal dialog in the top layer: the column chooser and the filter dialog. It
@@ -54,6 +56,28 @@
   padding: 1rem 1.5rem 1.5rem;
   border-top: 1px solid currentcolor;
   border-top-color: color-mix(in srgb, currentcolor 20%, transparent);
+}
+
+// A field or a list.
+@mixin control {
+  @include select.control;
+  @include direction.field;
+
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+
+  // Not by colour alone: the border is thicker, and a message says why.
+  &[aria-invalid='true'] {
+    border-width: 2px;
+    border-color: currentcolor;
+  }
+}
+
+// The message of what stops Apply.
+@mixin problem {
+  font-size: 0.875em;
+  font-weight: 500;
 }
 
 // Borderless buttons with a tint of their own colour on hover and focus. The transparent border

@@ -12,21 +12,19 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 import type { DistinctValue } from '../../core/logic/distinct-values';
-import type { WjGridColumnFilter, WjGridFilterOperator } from '../../core/model/wj-grid-filter';
+import type { WjGridColumnFilter } from '../../core/model/wj-grid-filter';
+import { conditionNames } from './condition-names';
 import {
   type ConditionDraft,
-  type DraftEnd,
-  type DraftOperand,
   type DraftProblem,
   type FilterDraft,
   draftOf,
   emptyRow,
-  endsOf,
   isSameDraft,
-  operatorsOf,
   readDraft,
 } from './filter-draft';
 import { keyFormat } from './filter-text';
@@ -39,6 +37,7 @@ import {
   valueFilterOf,
   withNewKeys,
 } from './value-draft';
+import { WjGridConditionFields } from './wj-grid-condition-fields';
 import { WjGridFilterValues } from './wj-grid-filter-values';
 
 /** What the dialog edits: conditions, or a set of values; a filter is one or the other. */
@@ -58,8 +57,6 @@ function kindOf({ filter, type, valuesFrom }: FilterSubject): FilterKind {
 /** The conditions a user can write; an app may have set more, all shown (#273, D8). */
 const MOST_CONDITIONS = 2;
 
-const INPUT_TYPES = { text: 'text', number: 'number', date: 'date', boolean: 'text' } as const;
-
 /**
  * The filter of one column: a modal dialog with its conditions, or the values to choose
  * from (#273, D6 to D11). The grid renders
@@ -70,7 +67,7 @@ const INPUT_TYPES = { text: 'text', number: 'number', date: 'date', boolean: 'te
   selector: 'wj-grid-filter-dialog',
   templateUrl: './wj-grid-filter-dialog.html',
   styleUrl: './wj-grid-filter-dialog.scss',
-  imports: [WjGridFilterValues],
+  imports: [WjGridConditionFields, WjGridFilterValues],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WjGridFilterDialog {
@@ -90,6 +87,7 @@ export class WjGridFilterDialog {
   readonly closed = output<void>();
 
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly conditionFields = viewChildren(WjGridConditionFields);
   private readonly injector = inject(Injector);
 
   private readonly initial = computed(() => draftOf(this.subject().filter, this.subject().type));
@@ -97,8 +95,12 @@ export class WjGridFilterDialog {
   /** The field that stopped the last Apply, until a field changes. */
   protected readonly problem = signal<DraftProblem | null>(null);
 
-  protected readonly operators = computed(() => operatorsOf(this.subject().type));
-  protected readonly inputType = computed(() => INPUT_TYPES[this.subject().type]);
+  /** The names of the controls of each row, by its place. */
+  protected readonly names = computed(() =>
+    this.draft().rows.map((_, index) =>
+      conditionNames((control) => this.texts().filterField(index + 1, control)),
+    ),
+  );
   protected readonly canAdd = computed(
     () => this.subject().type !== 'boolean' && this.draft().rows.length < MOST_CONDITIONS,
   );
@@ -140,8 +142,6 @@ export class WjGridFilterDialog {
   protected readonly kindName = computed(() => `${this.idPrefix()}-filter-kind`);
   protected readonly problemId = computed(() => `${this.idPrefix()}-filter-problem`);
 
-  protected readonly endsOf = endsOf;
-
   constructor() {
     afterNextRender(() => {
       this.dialog().nativeElement.showModal();
@@ -173,41 +173,9 @@ export class WjGridFilterDialog {
     this.checked.set(checked);
   }
 
-  protected operatorLabel(operator: WjGridFilterOperator | ''): string {
-    const texts = this.texts();
-    return operator === ''
-      ? texts.filterAnyValue
-      : texts.filterOperator(operator, this.subject().type);
-  }
-
-  /** The visible label of a field of a range; a single field needs none next to its operator. */
-  protected rangeLabel(row: ConditionDraft, end: DraftEnd): string | null {
-    if (row.operator !== 'between') {
-      return null;
-    }
-    return end === 'value' ? this.texts().filterFrom : this.texts().filterTo;
-  }
-
-  protected fieldName(row: ConditionDraft, index: number, end: DraftEnd): string {
-    const single = row.operator === 'between' ? 'from' : 'value';
-    return this.texts().filterField(index + 1, end === 'to' ? 'to' : single);
-  }
-
-  protected isProblem(row: ConditionDraft, end: DraftEnd): boolean {
-    const problem = this.problem();
-    return problem?.key === row.key && problem.end === end;
-  }
-
-  protected setOperator(row: ConditionDraft, operator: string): void {
-    this.changeRow(row, { operator: operator as ConditionDraft['operator'] });
-  }
-
-  protected setOperand(row: ConditionDraft, end: DraftEnd, field: HTMLInputElement): void {
+  protected changeRow(changed: ConditionDraft): void {
     this.problem.set(null);
-    // A half-typed number reads as empty: the draft keeps the last text that could be read.
-    if (!field.validity.badInput) {
-      this.changeRow(row, { [end]: { text: field.value, isBad: false } });
-    }
+    this.replaceRows([changed]);
   }
 
   protected setJoin(join: string): void {
@@ -286,29 +254,16 @@ export class WjGridFilterDialog {
     this.close();
   }
 
-  /** Reads the fields as they are: a half-typed date sends no `input` event. */
   private readFields(): void {
-    const dialog = this.dialog().nativeElement;
-    const read = (row: ConditionDraft, end: DraftEnd): DraftOperand => {
-      const selector = `[data-row="${row.key}"] [data-end=${end}]`;
-      const field = dialog.querySelector<HTMLInputElement>(selector);
-      if (!field) {
-        return row[end];
-      }
-      const isBad = field.validity.badInput;
-      return { text: isBad ? row[end].text : field.value, isBad };
-    };
-    this.draft.update((draft) => ({
-      ...draft,
-      rows: draft.rows.map((row) => ({ ...row, value: read(row, 'value'), to: read(row, 'to') })),
-    }));
+    this.replaceRows(this.conditionFields().map((fields) => fields.read()));
   }
 
-  private changeRow(changed: ConditionDraft, change: Partial<ConditionDraft>): void {
-    this.problem.set(null);
+  /** Puts each row in the place of the one with its key; the others stay. */
+  private replaceRows(rows: readonly ConditionDraft[]): void {
+    const byKey = new Map(rows.map((row) => [row.key, row]));
     this.draft.update((draft) => ({
       ...draft,
-      rows: draft.rows.map((row) => (row.key === changed.key ? { ...row, ...change } : row)),
+      rows: draft.rows.map((row) => byKey.get(row.key) ?? row),
     }));
   }
 
