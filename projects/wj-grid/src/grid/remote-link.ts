@@ -181,6 +181,16 @@ export class RemoteLink {
     }
   }
 
+  /** The same, and never when another source came meanwhile: `act` is about the rows of this one. */
+  whenSourceAnswers(act: () => void): void {
+    const port = untracked(this.inputs.port);
+    this.whenAnswered(() => {
+      if (port === this.inputs.port()) {
+        act();
+      }
+    });
+  }
+
   /** Asks again after a failure. The button goes, so focus moves to the grid first. */
   retry(): void {
     const { focus, port } = this.inputs;
@@ -193,7 +203,7 @@ export class RemoteLink {
   /** Registers the effects; called once, in the constructor of the grid. */
   start(): void {
     this.connect();
-    this.showFirstPageOfNewParams();
+    this.showFirstPageAgain();
     this.addRowsNearEnd();
     this.showStartOfNewView();
     // After the render: a paginator is bound by then, and the changes of one step are together.
@@ -228,17 +238,26 @@ export class RemoteLink {
     });
   }
 
-  /** The first value is no change: a page that was saved is shown. */
-  private showFirstPageOfNewParams(): void {
+  /**
+   * With other params the bound pager goes back to its first page, and in a list also with another
+   * source, or none, which would be asked for every page of the old one (#776). The first value is
+   * no change: a page that was saved is shown.
+   */
+  private showFirstPageAgain(): void {
     let last: { port: RemotePort | null; params: unknown } | null = null;
     effect(() => {
       const port = this.inputs.port();
       const params = port?.params();
-      const isChange = last !== null && last.port === port && last.params !== params;
+      const isOtherSource = !!last?.port && last.port !== port;
+      const hasOtherParams = last?.port === port && last.params !== params;
       last = { port, params };
-      if (isChange) {
-        untracked(() => this.inputs.pager.showFirst());
-      }
+      untracked(() => {
+        const { pager } = this.inputs;
+        const isOtherList = isOtherSource && !!pager.requested()?.isList;
+        if (hasOtherParams || isOtherList) {
+          pager.showFirst();
+        }
+      });
     });
   }
 
@@ -262,7 +281,7 @@ export class RemoteLink {
     }
     if (this.isAtLastRows()) {
       const question = this.question();
-      this.held.set(() => {
+      this.whenSourceAnswers(() => {
         if (question === this.question()) {
           this.inputs.announcer.announce(this.rowsLoadedText());
         }

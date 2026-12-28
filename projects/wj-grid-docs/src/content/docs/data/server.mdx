@@ -51,6 +51,7 @@ readonly shifts = wjGridRemoteRows({
 ## Pages, or one list
 
 - With a [paginator](/data/pages/) the answer needs the `total`; `null` stands for one that is not known. Its `load-more` mode adds a page at each press.
+- When you bind another source to `[remote]`, a list starts again from its first page. With the pages of a paginator the page stays: set `pageIndex` yourself if you want the first one.
 - Without one the rows are one list. The next `pageSize` rows, 50 by default, come as people near its end, which is a page that is not full or the `total`. Give the grid a height.
 - With `growWithRows` use a paginator. Every row is drawn there, so the end is always near.
 

@@ -978,7 +978,7 @@ export class WjGrid<T = unknown> implements OnInit {
     listedRows: () => this.remoteLink.listedRows(),
     isUnanswered: () => this.remoteLink.isUnanswered(),
     askAgain: () => this.remotePort()?.retry(),
-    whenAnswered: (act) => this.remoteLink.whenAnswered(act),
+    whenAnswered: (act) => this.remoteLink.whenSourceAnswers(act),
   });
 
   /** The rows as shown: sorted, keyed and cut to a paginator's range. Reads `sort`, never writes it. */
