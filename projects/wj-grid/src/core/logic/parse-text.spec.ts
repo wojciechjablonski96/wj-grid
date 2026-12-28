@@ -1,5 +1,8 @@
+import { TemplateRef } from '@angular/core';
+
 import { WJ_GRID_EN, WJ_GRID_IT } from '../i18n/wj-grid-texts';
 import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridEditorContext } from '../model/wj-grid-editor';
 import { textReader } from './parse-text';
 import { resolveColumn } from './resolve-column';
 
@@ -152,6 +155,13 @@ describe('textReader of a column with options (#779)', () => {
 
     expect(parser({ type: 'number', editor: { options: [none] } })('')).toBeNull();
     expect(parser({ editor: { options: [{ value: '', label: 'None' }] } })('')).toBe('');
+  });
+
+  it('takes any text where the editor is not a list', () => {
+    const template: TemplateRef<WjGridEditorContext<Row>> = Object.create(TemplateRef.prototype);
+
+    expect(parser({ editor: 'large-text' })('abc')).toBe('abc');
+    expect(parser({ editor: template })('abc')).toBe('abc');
   });
 
   it('leaves it to `parse` when the column has it', () => {

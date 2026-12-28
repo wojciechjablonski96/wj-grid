@@ -40,7 +40,7 @@ The text people see, which `format` gives, also as a table for spreadsheets. Cel
 - A text is taken as it is, where the cell has a text or nothing.
 - A number, in a column of `type: 'number'`, is read as the language of the grid writes it.
 - A boolean is read by its words: yes, no, `true`, `false`.
-- In a column with a list of [options](/editing/edit/) only the value of one of them is taken.
+- In a column with a list of [options](/editing/edit/), and without `parse`, only the value of one of them is taken.
 - A date, and any column with `format`, needs `parse`: a function that gives the value for a text, or `undefined` when it cannot be read.
 
 ```ts
@@ -49,7 +49,18 @@ The text people see, which `format` gives, also as a table for spreadsheets. Cel
 
 ## What an empty cell becomes
 
-An empty text for a text, `null` for a number or a date, and what `parse('')` gives with `parse`. Without `parse`, Delete leaves a checkbox and a list of options as they are; an empty text pasted on a checkbox gives `null`, and on a list it is refused, unless one of the options has that value. To allow no empty cell, refuse it with [`validate`](/editing/check/).
+With `parse`, what `parse('')` gives. Without it:
+
+| Column | Delete | An empty text pasted |
+| :-- | :-- | :-- |
+| text | an empty text | an empty text |
+| number | `null` | `null` |
+| date | `null` | stays as it is |
+| checkbox | stays as it is | `null` |
+| list of options | stays as it is | as for its `type`, if an option has that value |
+| editor of your own | stays as it is | as for its `type` |
+
+A column with `format` takes no pasted text without `parse`, an empty one included. To allow no empty cell, refuse it with [`validate`](/editing/check/).
 
 ## Limits
 
