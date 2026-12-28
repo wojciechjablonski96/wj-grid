@@ -19,6 +19,11 @@ updates:
         patterns:
           - 'vitest'
           - '@vitest/*'
+      # The configuration asks for one major version of stylelint.
+      stylelint:
+        patterns:
+          - 'stylelint'
+          - 'stylelint-*'
     ignore:
       # Angular says which TypeScript it supports: raised by hand, together with Angular.
       - dependency-name: 'typescript'
