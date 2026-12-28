@@ -55,6 +55,16 @@ describe('the gap row: what it shows', () => {
     expect(shownRows().at(-2)).toBe('2024');
   });
 
+  it('gives its place to the rows, and the group stays where it is', async () => {
+    const { host } = await showGroups();
+    const label = rowSaying('France').querySelector('[data-wj-grid-row-group-label]')!;
+    await userEvent.click(label);
+    await settle();
+    await host.waiting()[0].answer();
+    expect(shownRows()).toContain('1000');
+    expect(document.querySelector('wj-grid')!.scrollTop).toBe(0);
+  });
+
   it.each([
     ['a table', 0],
     ['cards', 5000],

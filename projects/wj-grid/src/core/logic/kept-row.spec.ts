@@ -1,3 +1,4 @@
+import { GroupRow } from './group-rows';
 import { KeyedItems, keptRow } from './kept-row';
 
 interface Row {
@@ -51,6 +52,19 @@ describe('keptRow', () => {
       before: 1,
       now: 4,
     });
+  });
+
+  it('is the first row of all when it is still the first', () => {
+    const next = keyed([rows[0], { id: 9 }, ...rows.slice(1)]);
+    expect(keptRow(keyed(rows), next, { first: 0, end: 4 })).toEqual({ before: 0, now: 0 });
+  });
+
+  it('is a group row, which is another object when its rows come', () => {
+    const group = { path: 'one' };
+    const open = (): GroupRow<Row> => new GroupRow(group, 'country', 'one', null, []);
+    const old = { items: [rows[0], open(), rows[4]], keys: [1, group, 5] };
+    const next = { items: [rows[0], open(), rows[1], rows[4]], keys: [1, group, 2, 5] };
+    expect(keptRow(old, next, { first: 1, end: 3 })).toEqual({ before: 1, now: 1 });
   });
 
   it('is none when no row in view is left', () => {

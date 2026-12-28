@@ -281,12 +281,21 @@ describe('remote row groups: undo', () => {
   });
 });
 
+/** The table, and whether the console said that rows are missing. */
+function readTable({ api }: GroupServerHost) {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  warn.mockClear();
+  const { rows } = api.getTable();
+  const isPartial = warn.mock.calls.some(([text]) => String(text).includes('getTable()'));
+  warn.mockRestore();
+  return { rows, isPartial };
+}
+
 describe('remote row groups: getTable()', () => {
   it('has the loaded rows in their groups, with the numbers of the server', async () => {
     const { host } = await showOrders();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await close(host);
-    const { rows } = host.api.getTable();
+    const { rows, isPartial } = readTable(host);
     const groups = rows.filter(({ kind }) => kind === 'group');
     expect(groups.map(({ cells }) => cells.map(({ text }) => text).join(' '))).toEqual([
       expect.stringMatching(/France.*45/),
@@ -294,8 +303,7 @@ describe('remote row groups: getTable()', () => {
       expect.stringMatching(/Spain.*3/),
     ]);
     expect(rows).toHaveLength(3 + 10 + 3);
-    expect(warn).toHaveBeenCalledOnce();
-    warn.mockRestore();
+    expect(isPartial).toBe(true);
   });
 
   it('has pinned rows also when no row of a group is loaded', async () => {
@@ -305,10 +313,9 @@ describe('remote row groups: getTable()', () => {
 
   it('is not said to be partial when every group is all here', async () => {
     const { host } = await showOrders((h) => h.server.set(orders('Spain', 3, 3000)));
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    expect(host.api.getTable().rows).toHaveLength(1 + 3);
-    expect(warn).not.toHaveBeenCalled();
-    warn.mockRestore();
+    const { rows, isPartial } = readTable(host);
+    expect(rows).toHaveLength(1 + 3);
+    expect(isPartial).toBe(false);
   });
 
   it('is said to be partial while a group has old rows', async () => {
@@ -317,7 +324,7 @@ describe('remote row groups: getTable()', () => {
     host.remote.reload();
     await settle();
     await serve(host);
-    expectPartial(host);
+    expect(readTable(host).isPartial).toBe(true);
   });
 
   it('is said to be partial when a server only says that there are more groups', async () => {
@@ -328,13 +335,6 @@ describe('remote row groups: getTable()', () => {
       h.areOpen.set(true);
     });
     await serve(host);
-    expectPartial(host);
+    expect(readTable(host).isPartial).toBe(true);
   });
-
-  function expectPartial(host: GroupServerHost): void {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    host.api.getTable();
-    expect(warn).toHaveBeenCalledOnce();
-    warn.mockRestore();
-  }
 });
