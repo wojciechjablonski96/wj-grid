@@ -56,7 +56,7 @@ lock file.
 npm ci && npm run build:grid
 npm login
 npm publish ./dist/wj-grid
-npx npm@latest trust github @wojciechjablonski/grid --repo wojciechjablonski96/wj-grid --file ci.yml --allow-publish
+npx npm@latest trust github @wojciechjablonski/grid-angular --repo wojciechjablonski96/wj-grid --file ci.yml --allow-publish
 gh release create v0.0.1 --target "$(git rev-parse HEAD)" --title v0.0.1 --notes "First version on npm."
 ```
 
@@ -68,6 +68,17 @@ package's settings on npmjs.com, ask for two-factor authentication and disallow 
 
 - `publish` must run on a GitHub-hosted runner: npm does not accept self-hosted ones.
 - Renaming the repository or `ci.yml` breaks the trust: add it again.
+
+### The name of the package
+
+Up to `0.1.0` the package was `@wojciechjablonski/grid`. Since #804 it has the name of its framework, so
+that the versions for React and Vue can stand beside it (#796, D6). For npm it is a new package: all the
+commands above but the last are run again for it, from `main`. The old package stays, with a message
+that gives the new name, and its name is not used again:
+
+```bash
+npm deprecate @wojciechjablonski/grid "Renamed: install @wojciechjablonski/grid-angular"
+```
 
 ## When something goes wrong
 

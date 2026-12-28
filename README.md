@@ -2,7 +2,7 @@
 
 <img src="assets/banner.svg" alt="wj-grid: a data grid for Angular. Angular signals, keyboard first, 100,000 rows." width="100%">
 
-[![npm](https://img.shields.io/npm/v/%40wojciechjablonski%2Fgrid?logo=npm)](https://www.npmjs.com/package/@wojciechjablonski/grid)
+[![npm](https://img.shields.io/npm/v/%40wojciechjablonski%2Fgrid-angular?logo=npm)](https://www.npmjs.com/package/@wojciechjablonski/grid-angular)
 [![CI](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml)
 [![Quality gate](https://sonarqube.wojciechjablonski.com/api/project_badges/measure?project=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a&metric=alert_status&token=sqb_8f6235d36ae7b0250378b92a43184f228991975c)](https://sonarqube.wojciechjablonski.com/summary/new_code?id=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a)
 [![Coverage](https://sonarqube.wojciechjablonski.com/api/project_badges/measure?project=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a&metric=coverage&token=sqb_8f6235d36ae7b0250378b92a43184f228991975c)](https://sonarqube.wojciechjablonski.com/summary/new_code?id=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a)
@@ -90,18 +90,18 @@ It works from the keyboard, on small screens and with 100,000 rows.
 
 ## Quick start
 
-Install [the package](https://www.npmjs.com/package/@wojciechjablonski/grid) in your application
+Install [the package](https://www.npmjs.com/package/@wojciechjablonski/grid-angular) in your application
 (Angular 22.2 or later):
 
 ```sh
-npm install @wojciechjablonski/grid
+npm install @wojciechjablonski/grid-angular
 ```
 
 Then describe the columns and give the grid your rows:
 
 ```ts
 import { Component, signal } from '@angular/core';
-import { WjGrid, type WjGridColumn, type WjGridSortKey } from '@wojciechjablonski/grid';
+import { WjGrid, type WjGridColumn, type WjGridSortKey } from '@wojciechjablonski/grid-angular';
 
 interface Person {
   id: number;

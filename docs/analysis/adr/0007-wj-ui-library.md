@@ -29,7 +29,7 @@ neither: it is our own code, on the same foundations.
   [10-wj-grid.md](../10-wj-grid.md)) and `wj-calendar` (month, week, day, agenda; drag and drop
   with a keyboard alternative). `wj-calendar` lives in a secondary entry point
   (`@wj/ui/calendar`) once it exists; `wj-grid` is a package of its own, open source and
-  published as `@wojciechjablonski/grid` (see the roadmap), developed in its own project
+  published as `@wojciechjablonski/grid-angular` (see the roadmap), developed in its own project
   `projects/wj-grid`.
 - `wj-grid` is laid out with flex rows and ARIA roles and has a virtual scroller of its own, not
   the CDK table; it is meant to be published as open source, which the roadmap treats as a

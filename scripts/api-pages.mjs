@@ -99,7 +99,7 @@ function usageOf({ name, group, selector, signature }) {
   const keyword = group === 'types' ? 'import type' : 'import';
   return [
     selector ? `Selector: \`${selector}\`` : `\`\`\`ts\n${signature}\n\`\`\``,
-    `\`\`\`ts\n${keyword} { ${name} } from '@wojciechjablonski/grid';\n\`\`\``,
+    `\`\`\`ts\n${keyword} { ${name} } from '@wojciechjablonski/grid-angular';\n\`\`\``,
   ];
 }
 
