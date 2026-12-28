@@ -1,4 +1,4 @@
-import { signal, untracked } from '@angular/core';
+import { isDevMode, signal, untracked } from '@angular/core';
 import type { PendingContent, RemoteOwner, RemoteView } from '../contracts/remote-port';
 import {
   type GroupContent,
@@ -41,6 +41,7 @@ export class GroupContents<T> {
   private readonly contents = new Map<string, Content<T>>();
   private readonly requests = new Map<string, ContentRequest>();
   private places = this.noPlaces();
+  private hasWarned = false;
 
   constructor(
     private readonly reader: Pick<RemoteReader<T, unknown>, 'read'>,
@@ -171,19 +172,45 @@ export class GroupContents<T> {
   ): void {
     this.requests.delete(path);
     this.setPending(path, null);
-    if (this.isInnermost(path)) {
-      this.takeAway(added as readonly T[], path);
-      this.places.addRows(path, added as readonly T[]);
+    const isInnermost = this.isInnermost(path);
+    const entries = isInnermost ? this.withoutThoseAtHome(added as readonly T[], path) : added;
+    if (isInnermost) {
+      this.takeAway(entries as readonly T[], path);
+      this.places.addRows(path, entries as readonly T[]);
       if (total !== undefined) {
         this.places.counts.set(path, total);
       }
     } else {
-      this.places.addGroups(added as readonly SentGroup[]);
+      this.places.addGroups(entries as readonly SentGroup[]);
     }
-    content.entries = [...content.entries, ...added];
+    content.entries = [...content.entries, ...entries];
     content.total = total;
     this.publish();
     this.owner().contentRead(path);
+  }
+
+  /**
+   * The rows that came for a group, without those that another has and that belong there by their
+   * values: a server that ignores `group` would send them to and fro for ever.
+   */
+  private withoutThoseAtHome(rows: readonly T[], path: string): readonly T[] {
+    const own = rows.filter((row) => {
+      const holder = this.places.groupOf(row);
+      return holder === undefined || holder === path || holder !== this.pathOf(row);
+    });
+    if (own.length < rows.length) {
+      this.warnOfOtherRows();
+    }
+    return own;
+  }
+
+  private warnOfOtherRows(): void {
+    if (isDevMode() && !this.hasWarned) {
+      this.hasWarned = true;
+      console.warn(
+        'wj-grid: `load` answered with rows of another group: it must read only those of `group`.',
+      );
+    }
   }
 
   /** Takes rows that came for a group out of the others: the latest answer is right. */
@@ -293,8 +320,13 @@ export class GroupContents<T> {
   private noPlaces(): RowPlaces<T> {
     return new RowPlaces<T>({
       rowKey: (row) => this.owner().rowKey(row),
-      pathOf: (row) => this.owner().pathOf(row, this.view?.groupBy ?? []),
+      pathOf: (row) => this.pathOf(row),
     });
+  }
+
+  /** The path of the innermost group that the values of a row give. */
+  private pathOf(row: T): string {
+    return this.owner().pathOf(row, this.view?.groupBy ?? []);
   }
 }
 

@@ -267,6 +267,26 @@ describe('GroupContents: changes', () => {
     expect(idsOf(setup)).toEqual([2, 5, 6, 1]);
   });
 
+  it('leaves a row where its values say when a server sends it for another group', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const setup = setUp();
+    const { contents, calls } = setup;
+    showCountries(setup);
+    const first = [order(1, 'Italy'), order(2, 'Italy')];
+    contents.ask(countryPath('Italy'));
+    answer(calls[0], first);
+    contents.ask(countryPath('France'));
+    answer(calls[1], first);
+    contents.ask(countryPath('France'));
+    answer(calls[2], first);
+    expect(contents.sent()!.places.get(1)?.group).toBe(countryPath('Italy'));
+    expect(idsOf(setup)).toEqual([1, 2]);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+    contents.ask(countryPath('France'));
+    expect(calls).toHaveLength(3);
+  });
+
   it('drops the content with the groups, and what is under way', () => {
     const setup = showLoaded();
     setup.contents.ask(countryPath('France'));

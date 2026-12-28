@@ -56,8 +56,10 @@ export class GroupRow<T> implements GroupFacts {
      * those that are loaded, maybe none.
      */
     readonly rows: readonly T[],
-    facts: GroupFacts = { count: rows.length, label: null, totals: null, isComplete: true },
+    /** What a server says of it; else it follows from the rows. */
+    sent?: GroupFacts,
   ) {
+    const facts = sent ?? factsOf(rows);
     this.count = facts.count;
     this.label = facts.label;
     this.totals = facts.totals;
@@ -68,6 +70,11 @@ export class GroupRow<T> implements GroupFacts {
   get level(): number {
     return this.parent === null ? 1 : this.parent.level + 1;
   }
+}
+
+/** Of a group whose rows are all here. */
+function factsOf(rows: readonly unknown[]): GroupFacts {
+  return { count: rows.length, label: null, totals: null, isComplete: true };
 }
 
 /** A row the grid adds for a group. */

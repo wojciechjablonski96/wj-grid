@@ -231,4 +231,17 @@ describe('the gap row: marked cells', () => {
     expect(host.range?.rows.map(({ id }) => id)).toEqual([2009]);
     expect(rowSaying(T.showMore(10)).querySelector('[data-wj-grid-range]')).toBeNull();
   });
+
+  it('is copied as an empty line, so that the rows after it keep their places', async () => {
+    await showItaly((h) => h.hasCellSelection.set(true));
+    rowSaying('2009').querySelector<HTMLElement>('[data-col="0"]')!.focus();
+    await settle();
+    await press('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+    const clipboardData = new DataTransfer();
+    active().dispatchEvent(
+      new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData }),
+    );
+    const lines = clipboardData.getData('text/plain').split('\r\n');
+    expect(lines).toEqual(['2009', '', 'Spain (3)']);
+  });
 });
