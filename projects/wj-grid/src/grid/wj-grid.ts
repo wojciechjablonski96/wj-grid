@@ -480,9 +480,9 @@ export class WjGrid<T = unknown> implements OnInit {
    * the table: a function that returns your items for it, or `true` for the grid's own only:
    * Edit on a cell the user can change, Move row with `moveRows`, "Move to {label}" with
    * `rowExchange`, and with `cellSelection` Copy, Paste, Fill down and Select up to here. `false`,
-   * the default, leaves the browser's menu, which also stays on links and other widgets of a cell,
-   * and where there are no items. Cards have no such menu, but for moving rows: put buttons in their
-   * template.
+   * the default, leaves the browser's menu, but on the handle that moves a row; the browser's also
+   * stays on links and other widgets of a cell, and where there are no items. Cards have no such
+   * menu, but for moving rows: put buttons in their template.
    *
    * ```ts
    * readonly cellMenu: WjGridCellMenu<Shift> = ({ row }) => [

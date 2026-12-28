@@ -40,7 +40,7 @@ readonly groups = computed(() => [{ id: 'week', header: 'Hours', label: this.hou
 ```
 
 - Show the `header` first, as text. The template also gets the `group`, and `open`: whether it is open, or `null` when it does not close.
-- Keep it on one line: what does not fit is cut off.
+- Keep it short: a long one wraps, and the header row grows.
 - Put no button or link in it: nothing in it takes the focus. Commands go in the [menu](/cells/menu/) of a column.
 - Screen readers, the menus and the list of the columns say only the `header`. What the template adds must be somewhere else too, as in a column, or in `headerDescription`.
 
