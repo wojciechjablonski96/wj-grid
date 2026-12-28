@@ -100,10 +100,17 @@ In `projects/wj-grid/src/`, unless the path says otherwise.
 ## CI
 
 Every push to `main` and every pull request runs [`ci.yml`](../.github/workflows/ci.yml) on
-self-hosted runners labelled `podman`; with none online the jobs wait. SonarQube (project `wj-grid`)
+self-hosted runners labelled `podman`; with none online the jobs wait. Only `publish` runs on a
+GitHub-hosted one. SonarQube (project `wj-grid`)
 runs when the secrets `SONAR_TOKEN` and `SONAR_HOST_URL` are set, and a red quality gate fails `build`; Dependabot pull requests do not get
 them, so it does not run there. [`grid-bench-calibrate.yml`](../.github/workflows/grid-bench-calibrate.yml),
 started by hand, measures the budgets of the benchmark again.
+
+## Releases
+
+release-please keeps a release pull request open; merging it makes the GitHub release and publishes
+the package on npm. Every push to `main` also moves the `beta` pre-release. How it works, and what
+to set up once on npm: [`releasing.md`](releasing.md).
 
 ## History
 

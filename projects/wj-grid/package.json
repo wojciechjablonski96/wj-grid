@@ -9,6 +9,9 @@
     "url": "git+https://github.com/wojciechjablonski96/wj-grid.git",
     "directory": "projects/wj-grid"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "angular",
     "data-grid",

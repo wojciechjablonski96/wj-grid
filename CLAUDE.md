@@ -25,8 +25,13 @@ site, live examples and benchmark. Setup and commands: `docs/development.md`.
 
 ## Workflow
 
-- One GitHub issue per branch: `<issue-number>-<short-slug>` off `main`, and a PR towards `main`.
-- Commit messages start with the issue number: `#289 rows are moved by drag`.
+- One GitHub issue per branch: `<issue-number>-<short-slug>` off `main`, and a PR towards `main`
+  with `Closes #<issue>` in its text.
+- Commits and PR titles are Conventional Commits: `feat: rows are moved by drag`. PRs are
+  squash-merged, and the title becomes the entry of the changelog: `fix`, `feat`, `feat!` for a
+  breaking change, `docs`, `test`, `ci`, `chore`, `refactor`, `perf`.
+- release-please writes the version and `projects/wj-grid/CHANGELOG.md`: never edit them by hand.
+  Merging its release PR publishes on npm, for good: only when the user asks (`docs/releasing.md`).
 - Merging needs `ci-ok` and SonarQube green (it does not run on Dependabot pull requests).
 - One spec file: `npx ng test wj-grid --watch=false --include='**/grid-sorting.spec.ts'`.
 - Before committing: `npm run lint`, `npm run format:check`, `npm test -- --watch=false`.

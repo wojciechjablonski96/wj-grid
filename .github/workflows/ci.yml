@@ -16,8 +16,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
-# Every job runs on the self-hosted runners labelled podman. With none online the jobs wait in the
-# queue: nothing runs on GitHub-hosted ones.
+# The jobs run on the self-hosted runners labelled podman; with none online they wait in the queue.
+# Only `publish` runs on a GitHub-hosted one, because npm's trusted publishing asks for it.
 jobs:
   changes:
     runs-on: [self-hosted, podman]
@@ -121,3 +121,116 @@ jobs:
           contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') ||
           needs.changes.result != 'success'
         run: exit 1
+
+  # release-please keeps a release PR open (version bump + CHANGELOG.md) from the conventional
+  # commits on main that touch projects/wj-grid. Merging it tags the version and creates the GitHub
+  # release; this job then builds the package from the tag and attaches it.
+  # `!cancelled()` because a skipped `bench` would otherwise skip every job after ci-ok.
+  release:
+    needs: ci-ok
+    if: >-
+      !cancelled() && needs.ci-ok.result == 'success' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, podman]
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency: release
+    outputs:
+      created: ${{ steps.release.outputs['projects/wj-grid--release_created'] }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.release.outputs['projects/wj-grid--tag_name'] }}
+      - if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Build the package from the release tag
+        if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
+        run: npm ci && npm run build:grid && npm pack ./dist/wj-grid
+      # Not in the image of the self-hosted runner, which is root.
+      - name: Install the GitHub CLI
+        if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends gh
+      - name: Attach the package to the release
+        if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs['projects/wj-grid--tag_name'] }}
+        run: gh release upload "$TAG" wojciechjablonski-grid-*.tgz --clobber
+      - if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: wojciechjablonski-grid-*.tgz
+          if-no-files-found: error
+
+  # Publishes on npm the very file attached to the release. npm trusts this workflow
+  # (docs/releasing.md), so there is no token. The job installs and builds nothing: no other code
+  # runs where the id-token can be asked for.
+  publish:
+    needs: release
+    if: ${{ !cancelled() && needs.release.result == 'success' && needs.release.outputs.created == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24' # its npm is above 11.5.1, the first with trusted publishing
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+      - run: npm publish ./wojciechjablonski-grid-*.tgz
+
+  # The beta channel: every push to main is built as <next patch>-beta.<run number> and put in the
+  # "beta" pre-release, whose tag is moved to that commit. It never goes to npm, where a version
+  # stays for good.
+  beta:
+    needs: ci-ok
+    if: >-
+      !cancelled() && needs.ci-ok.result == 'success' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, podman]
+    permissions:
+      contents: write
+    concurrency: beta
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Set the beta version
+        id: version
+        working-directory: projects/wj-grid
+        run: |
+          next=$(npm version patch --no-git-tag-version)
+          beta="${next#v}-beta.$GITHUB_RUN_NUMBER"
+          npm version "$beta" --no-git-tag-version
+          echo "beta=$beta" >> "$GITHUB_OUTPUT"
+      - run: npm run build:grid && npm pack ./dist/wj-grid
+      - name: Install the GitHub CLI
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends gh
+      # Made again each time: the file name holds the version, so an upload would add to the old ones.
+      - name: Move the beta pre-release to this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.version.outputs.beta }}
+        run: |
+          if gh release view beta > /dev/null 2>&1; then gh release delete beta --yes; fi
+          git push --force origin "HEAD:refs/tags/beta"
+          gh release create beta wojciechjablonski-grid-*.tgz --prerelease --latest=false --verify-tag \
+            --title "Beta $VERSION" \
+            --notes "Built from $GITHUB_SHA: what is on main, before the next release. It may have bugs."
