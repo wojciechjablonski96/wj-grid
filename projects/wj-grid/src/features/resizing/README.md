@@ -20,13 +20,14 @@ among the fragment's resizable columns. Every resize works on a `ResizeSubject`
 - `HandleDrag` (`handle-drag.ts`) is the pointer press on a handle (`Press`, `press.ts`): its
   listeners, its animation frame, Escape during the press, and the two flags that tell whether
   the last two presses dragged. It reaches `ColumnResizing` through `DragCallbacks`, since its
-  work starts in pointer listeners, and clears its own press on every path.
+  work starts in pointer listeners, and clears its own press on every path. `UserScroll`
+  (`user-scroll.ts`) tells it how far the user scrolled the grid meanwhile.
 - `ResizeMode` (`resize-mode.ts`) is keyboard resize mode, the Ctrl+Enter that enters it
   included: the key switch, steps, the fit draft, cancel, confirm and placing the edge. It returns
   a `ModeOutcome` (none, finish, commit, reset) that `ColumnResizing` carries out.
 - `ResizeWidths` (`resize-widths.ts`) holds the width operations all three use, with no state:
-  `columnOf`, `currentWidth`, `fitWidth`, `groupSubject`, `currentSubject`, `cellOf`, `edgesOf`, `widthAt`,
-  `draftWidths`, `fitWidths`, `share` and `say`.
+  `columnOf`, `currentWidth`, `fitWidth`, `groupSubject`, `currentSubject`, `cellOf`, `edgesOf`,
+  `isStuck`, `widthAt`, `draftWidths`, `fitWidths`, `share` and `say`.
 
 `ColumnModel` owns the width draft shown during a gesture and the `widths` model.
 `widthMenuItems` (`width-menu-items.ts`) builds the width items.
@@ -96,7 +97,11 @@ resize mode with no idle moment between them, which only one owner can do.
 - No resize starts while another gesture runs (`busy`).
 - A drag measures from the cell's edge that stays, as it was at the press: the leading one, or the
   trailing one of a column stuck to the end, whose handle is on its inner edge (#718). That edge
-  moves too with flexible columns before it, or in a grid scrolled to its end (#544). A press given up with Escape swallows the click that follows.
+  moves too with flexible columns before it, or in a grid scrolled to its end (#544).
+- A scroll of the user during the drag is added to the pointer's place, so the edge stays under it
+  (#740). `UserScroll` leaves out the scroll the browser moves when the content gets narrower, and
+  is read before each draft. A stuck column does not scroll.
+- A press given up with Escape swallows the click that follows.
 - A resize changes one target; a group target changes only the resizable shown children of its
   fragment.
 - Every draft of a group resize is computed from the widths when the resize began.
@@ -109,15 +114,15 @@ resize mode with no idle moment between them, which only one owner can do.
 ## Side Effects
 
 - Pointer capture (`capturePointer`, `../../core/logic/capture-pointer.ts`), listeners on the
-  document from the press to its end (`followPointer`, same file) and `requestAnimationFrame`
-  during a drag.
+  document from the press to its end (`followPointer`, same file), a `scroll` listener on the grid
+  for as long, and `requestAnimationFrame` during a drag.
 - Reads layout to fit (`measureFit`) and to place the edge.
 - Writes `widths` through `ColumnModel`. Announces through `GridAnnouncer`. Closes the header
   menu when Resize runs from it.
 
 ## Verification
 
-- `width-menu-items.spec.ts`
+- `width-menu-items.spec.ts`, `user-scroll.spec.ts`
 - The DOM specs `../../grid/wj-grid-resizing.spec.ts`, `../../grid/wj-grid-group-resizing.spec.ts`
   and `../../grid/wj-grid-menu.spec.ts`. In
   the describe block "hand-offs between press and mode", two tests pin the hand-offs:

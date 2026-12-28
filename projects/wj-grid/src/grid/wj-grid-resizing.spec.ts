@@ -4,6 +4,7 @@ import { WJ_GRID_EN, WjGrid, WjGridColumn, WjGridSortKey } from '@wojciechjablon
 import { userEvent } from 'vitest/browser';
 import {
   nextFrame,
+  frames,
   settle,
   headerCell,
   announcement,
@@ -267,6 +268,72 @@ describe('WjGrid resizing: drag the handle', () => {
 
     expect(widths).toEqual([15, 15.5, 15, 16].map((rem) => rem * 16));
     pointer(target, 'pointercancel', from);
+    await settle();
+  });
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    describe(`the grid scrolls sideways during the drag, ${dir} (#740)`, () => {
+      /** Towards the end of the row, in the window and as `scrollLeft` counts it. */
+      const forward = dir === 'rtl' ? -1 : 1;
+
+      async function scrollBy(px: number): Promise<void> {
+        grid.scrollLeft += px * forward;
+        await frames(3);
+      }
+
+      it('keeps the edge under the pointer', async () => {
+        await setUp((h) => {
+          h.dir.set(dir);
+          h.widths.set({ name: 10, city: 80 });
+        });
+        const x = at('Name', 14);
+        const target = await startDrag('Name', x);
+
+        await scrollBy(100);
+        expect(Math.round(widthOf('Name'))).toBe(14 * 16 + 100);
+        expect(await widthsAlong(target, 'Name', [x + forward])).toEqual([14 * 16 + 101]);
+        await scrollBy(-40);
+        expect(Math.round(widthOf('Name'))).toBe(14 * 16 + 61);
+
+        pointer(target, 'pointerup', x);
+        await settle();
+        expect(host.widths()).toMatchObject({ name: 14 + 60 / 16 });
+      });
+
+      it('counts only the scroll of the user in a grid scrolled to its end', async () => {
+        await setUp((h) => {
+          h.dir.set(dir);
+          h.columns.update(([name, age]) => [{ ...name, width: 60 }, age]);
+          h.widths.set({ age: 20 });
+        });
+        await scrollBy(grid.scrollWidth);
+        const from = at('Age', 0);
+        const x = (rem: number): number => from + rem * 16 * forward;
+        const target = await startDrag('Age', x(15));
+
+        expect(await widthsAlong(target, 'Age', [x(12)])).toEqual([12 * 16]);
+        await scrollBy(-32);
+        expect(await widthsAlong(target, 'Age', [x(12), x(13)])).toEqual([10 * 16, 11 * 16]);
+
+        pointer(target, 'pointercancel', from);
+        await settle();
+      });
+    });
+  }
+
+  it('a pinned column keeps its width when the grid scrolls during the drag (#740)', async () => {
+    await setUp((h) => {
+      h.columns.update(([name, ...others]) => [{ ...name, pinned: 'start' }, ...others]);
+      h.widths.set({ name: 10, city: 80 });
+    });
+    const x = at('Name', 14);
+    const target = await startDrag('Name', x);
+
+    grid.scrollLeft = 100;
+    await frames(3);
+
+    expect(await widthsAlong(target, 'Name', [x + 1])).toEqual([14 * 16 + 1]);
+    pointer(target, 'pointercancel', x);
     await settle();
   });
 
