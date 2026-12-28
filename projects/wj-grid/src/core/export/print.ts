@@ -6,7 +6,7 @@ export interface WjGridPrintOptions {
   /** Above the table on the first sheet, and the title of the document. */
   readonly title?: string;
   /**
-   * Asks for landscape. Some browsers then do not let the user change it, others ignore it.
+   * Whether to ask for landscape. Some browsers then do not let the user change it, others ignore it.
    */
   readonly landscape?: boolean;
 }

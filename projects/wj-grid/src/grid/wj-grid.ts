@@ -446,7 +446,7 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rowFilter = input<(row: T) => boolean>();
 
   /**
-   * Shows a row under the header with a field for each `filterable` column: a text it contains, a
+   * Whether a row under the header has a field for each `filterable` column: a text it contains, a
    * number or a day it is, or a boolean. It filters while the user types; the header menu's dialog
    * has the other filters. Not in cards. Off by default.
    */
