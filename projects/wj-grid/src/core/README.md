@@ -31,7 +31,9 @@ here knows about a feature or about `WjGrid`.
   does not have them.
 - `remote/`: `wjGridRemoteRows` (`wj-grid-remote-rows.ts`, #283): the rows of a server, the request under way
   (`load-once.ts`), the pages kept (`kept-pages.ts`) and a list that grows by blocks
-  (`loaded-list.ts`: what is next, what came already, the end). The grid reaches its `RemotePort`
+  (`loaded-list.ts`: what is next, what came already, the end). Rows that the server groups (#785):
+  what it is asked for and what is taken of its answers (`remote-reader.ts`), the content of each
+  group (`group-contents.ts`) and which row is in which group (`row-places.ts`). The grid reaches its `RemotePort`
   through `services/remote-ports.ts`, as the paginator reaches the grid's.
 - `draft/`: `wjGridDraft` (#281): changes of cells not saved yet, for the app. The grid does not use it.
 - `styles/`: `_direction.scss` (the order and the side of a text the grid did not write, #293),

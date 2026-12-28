@@ -27,6 +27,7 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
 - `CellClipboard` (`cell-clipboard.ts`): takes the browser's `copy` and `paste` when the focus is on a data cell and no
   gesture runs. `listen()` starts it on the document, `cellSelection` on; it returns what stops it.
   `copy()` and `paste()` do the same from the grid's menu, through `navigator.clipboard`.
+  The row for the rest of a group (#785) is copied as an empty line: a paste over the same rows still meets each of them.
 - `CellCommands` (`cell-commands.ts`): the grid's own items in the menu of a cell (#278), a `CellMenuCommands`.
 - `PointerCells` (`pointer-cells.ts`): the data cell nearest a point, and the scroll at the edges.
 

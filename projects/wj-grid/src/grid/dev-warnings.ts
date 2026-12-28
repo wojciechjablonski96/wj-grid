@@ -167,7 +167,7 @@ const REMOTE_PROBLEMS = {
   shared: 'the "remote" of this grid serves another grid; make one with wjGridRemoteRows for each.',
   rowFilter:
     '"rowFilter" does nothing with "remote", as a server cannot run it; send it as params.',
-  groupBy: '"groupBy" does nothing with "remote", as the grid has only some of the rows.',
+  groupBy: '"groupBy" with "remote" needs "loadGroups", as the grid has only some of the rows.',
   parentId: '"parentId" does nothing with "remote", as the grid has only some of the rows.',
   growWithRows:
     'with "remote" and "growWithRows" the grid shows the first rows only; add a wj-grid-paginator.',

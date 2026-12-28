@@ -1,6 +1,7 @@
 import { isDevMode } from '@angular/core';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import { isControlColumn } from '../core/logic/control-columns';
+import { GroupEnd } from '../core/logic/group-end';
 import { GroupFooter } from '../core/logic/group-footer';
 import { type DataItem, isAppRow } from '../core/logic/group-rows';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
@@ -22,7 +23,7 @@ export interface ViewTableInputs<T> extends TableCellsInputs<T> {
     ColumnModel<T>,
     'allResolved' | 'cardColumns' | 'chosenSides' | 'pinnedWidth'
   >;
-  readonly rowModel: Pick<RowModel<T>, 'itemsOf' | 'rowGroups' | 'treeRows' | 'viewRows'>;
+  readonly rowModel: Pick<RowModel<T>, 'itemsOf' | 'rowGroups' | 'treeRows'>;
   /** A server has rows that are not here. */
   readonly hasMoreRows: () => boolean;
   /** Not a row that is one cell (#288). */
@@ -79,7 +80,7 @@ export class ViewTable<T> {
   private shownColumns(): readonly WjGridResolvedColumn<T>[] {
     const shown = this.inputs.columnModel.cardColumns();
     const ids = new Set(shown.map(({ id }) => id));
-    const grouped = this.inputs.rowModel.rowGroups.columns().filter(({ id }) => !ids.has(id));
+    const grouped = this.inputs.rowModel.rowGroups.shownColumns().filter(({ id }) => !ids.has(id));
     return [...grouped, ...shown].filter(hasData);
   }
 
@@ -119,9 +120,6 @@ export class ViewTable<T> {
   private view(cells: TableCells<T>): readonly WjGridTableRow[] {
     const { rowModel } = this.inputs;
     const rows = rowModel.treeRows.isOn() ? this.treeRows(cells) : this.groupedRows(cells);
-    if (rowModel.viewRows().length === 0) {
-      return rows;
-    }
     const pinned = (section: 'top' | 'bottom'): readonly WjGridTableRow[] =>
       rowModel
         .itemsOf(section)
@@ -141,6 +139,9 @@ export class ViewTable<T> {
       if (item instanceof GroupFooter) {
         const place = { kind: 'footer', level: item.group.level, isOpen: true } as const;
         return [{ ...place, cells: cells.ofGroup(item) }];
+      }
+      if (item instanceof GroupEnd) {
+        return [];
       }
       level = item.level;
       const place = { kind: 'group', level: level - 1, isOpen: rowGroups.isOpen(item) } as const;

@@ -1,0 +1,27 @@
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  // At the start of what is in view, also when the columns are scrolled sideways.
+  :host {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    position: sticky;
+    inset-inline-start: 0;
+    color: tokens.$state-color;
+    white-space: nowrap;
+  }
+
+  // The cell is what is pressed, so this has the height of the text, in any density: an outline
+  // takes no room.
+  .button {
+    padding: 0 0.75rem;
+    outline: 1px solid tokens.$border-color;
+    outline-offset: -1px;
+    border-radius: 1.25rem;
+  }
+
+  :host-context([data-wj-grid-cell]:hover) .button {
+    background: color-mix(in srgb, currentcolor 10%, transparent);
+  }
+}

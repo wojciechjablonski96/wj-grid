@@ -101,6 +101,7 @@ import { GridState } from './grid-state';
 import { RowModel } from './row-model';
 import { ViewTable } from './view-table';
 import { GridPager } from './grid-pager';
+import { GroupQueue } from './group-queue';
 import { RemoteLink } from './remote-link';
 import { remotePortOf } from '../core/services/remote-ports';
 import type { WjGridRemoteRows } from '../core/angular/wj-grid-remote-rows';
@@ -122,7 +123,9 @@ import { RowAnchoring } from './row-anchoring';
 import { GridFocus } from '../features/focus/grid-focus';
 import { CellFlash, type FlashRow } from './cell-flash';
 import type { PinnedRowEntry } from './pinned-row-entry';
+import { GroupLoads } from '../features/row-grouping/group-loads';
 import { RowGrouping } from '../features/row-grouping/row-grouping';
+import { WjGridGroupGap } from '../features/row-grouping/wj-grid-group-gap';
 import { StuckGroups } from '../features/row-grouping/stuck-groups';
 import { ChildLoads } from '../features/tree/child-loads';
 import { TreeToggle } from '../features/tree/tree-toggle';
@@ -130,7 +133,8 @@ import type { TreeRow } from '../core/logic/row-tree';
 import { WjGridRowGroupLabel } from '../features/row-grouping/wj-grid-row-group-label';
 import type { WjGridRowGroupLabelContext } from '../core/model/wj-grid-row-group-label-context';
 import { GroupFooter } from '../core/logic/group-footer';
-import { type DataItem, type GroupItem, type GroupRow, isAppRow } from '../core/logic/group-rows';
+import { GroupGap } from '../core/logic/group-gap';
+import { type DataItem, type GroupItem, GroupRow, isAppRow } from '../core/logic/group-rows';
 import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
 import { KeyRouter } from './key-router';
@@ -243,6 +247,7 @@ let nextGridId = 0;
     WjGridFilterDialog,
     WjGridCellEditor,
     WjGridCellMessage,
+    WjGridGroupGap,
     WjGridLoadStrip,
     WjGridMenu,
   ],
@@ -1366,6 +1371,13 @@ export class WjGrid<T = unknown> implements OnInit {
     pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
     inStuckRow: (row) => this.viewMetrics.get().inStuckRow(row),
   });
+  /** Asks a server for the groups in view (#785). */
+  private readonly groupQueue: GroupQueue<T> = new GroupQueue<T>({
+    port: computed(() => this.remoteLink.connected()),
+    rowGroups: this.rowModel.rowGroups,
+    isInReach: (index) => this.isInReach(index),
+    isAsTallAsRows: () => this.growWithRows() || this.isAsTallAsRows(),
+  });
   /** Less than one height of the grid is left below what is in view (#283, D6). */
   private readonly isNearEnd = computed(() => {
     const height = this.viewportRem();
@@ -1375,7 +1387,7 @@ export class WjGrid<T = unknown> implements OnInit {
   });
   private isLastInputKey = false;
   /** Asks a server for the rows the grid shows (#283). @internal */
-  protected readonly remoteLink: RemoteLink = new RemoteLink({
+  protected readonly remoteLink: RemoteLink<T> = new RemoteLink<T>({
     remote: this.remote,
     port: this.remotePort,
     pager: this.pager,
@@ -1383,7 +1395,19 @@ export class WjGrid<T = unknown> implements OnInit {
     groupBy: this.groupBy,
     parentId: this.parentId,
     rowFilter: this.rowFilter,
-    rowKey: (row) => this.rowKey(row as T),
+    isReadingGroup: this.groupQueue.isBusy,
+    owner: {
+      rowKey: (row) => this.rowKey(row as T),
+      pathOf: (row, columnIds) => this.rowModel.rowGroups.server.pathOf(row as T, columnIds),
+      contentRead: (path) => {
+        this.groupQueue.resume();
+        this.groupLoads.onRead(path);
+      },
+      contentFailed: (path, reason) => {
+        this.groupQueue.pause();
+        this.groupLoads.onFailed(path, reason);
+      },
+    },
     growWithRows: this.growWithRows,
     isNearEnd: this.isNearEnd,
     isLastInputKey: () => this.isLastInputKey,
@@ -1459,7 +1483,7 @@ export class WjGrid<T = unknown> implements OnInit {
     selectsNothing: (key) => {
       const { rowGroups, treeRows } = this.rowModel;
       return (
-        rowGroups.isFooter(key) ||
+        rowGroups.isEnd(key) ||
         rowGroups.groupWith(key) !== null ||
         treeRows.isContext(key) ||
         this.fullWidthRows.hasKey(key)
@@ -1545,6 +1569,17 @@ export class WjGrid<T = unknown> implements OnInit {
   );
   /** Where that column starts now, in rem from the start of the row; 0 in cards. @internal */
   protected readonly labelStart = computed(() => this.startOfLabel());
+  /** The content of the groups that the user opens, from a server (#785). @internal */
+  protected readonly groupLoads = new GroupLoads<T>({
+    intl: this.intl,
+    announcer: this.announcer,
+    errorHandler: inject(ErrorHandler),
+    remote: this.remoteLink.connected,
+    groups: this.rowModel.rowGroups.server,
+    groupAt: (path) => this.rowModel.rowGroups.groupAt(path),
+    isShownOpen: (group) => this.rowModel.rowGroups.isShownOpen(group),
+    afterRender: (run) => afterNextRender(run, { injector: this.injector }),
+  });
   /** Rows in groups (#285). @internal */
   protected readonly rowGrouping = new RowGrouping<T>(
     { groupBy: this.groupBy, openRowGroups: this.openRowGroups },
@@ -1555,6 +1590,7 @@ export class WjGrid<T = unknown> implements OnInit {
       gestures: this.gestures,
       layout: this.layout,
       groups: this.rowModel.rowGroups,
+      loads: this.groupLoads,
       labelColumn: this.labelColumn,
       counts: this.rowModel.counts,
       items: this.rowModel.items,
@@ -1603,10 +1639,10 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly movableRows = {
     items: this.rowModel.items,
     groups: {
-      columns: this.rowModel.rowGroups.columns,
+      columns: this.rowModel.rowGroups.shownColumns,
       isOpen: (group: GroupRow<T>) => this.rowModel.rowGroups.isOpen(group),
       groupOfRow: (key: unknown) => this.rowModel.rowGroups.groupOfRow(key),
-      labelOf: (group: GroupRow<T>) => this.rowModel.rowGroups.labelOf(group),
+      labelOf: (group: GroupRow<T>) => this.rowModel.rowGroups.texts.labelOf(group),
     },
     rowKey: (row: T) => this.rowKey(row),
     mayWrite: (row: T, columnId: string) => this.mayWrite(row, columnId),
@@ -2340,9 +2376,7 @@ export class WjGrid<T = unknown> implements OnInit {
     effect(() => this.cellErrors.check());
     this.destroyRef.onDestroy(() => this.cellErrors.stop());
 
-    // Loads follow the rows of the app: what comes, and what goes (#286, D6).
-    effect(() => this.childLoads.follow());
-    this.destroyRef.onDestroy(() => this.childLoads.stop());
+    this.followLoads();
 
     // Editing ends when its row or its column is gone (#279).
     effect(() => {
@@ -2414,7 +2448,7 @@ export class WjGrid<T = unknown> implements OnInit {
           rowModel.effectiveFilters(),
           rowModel.quickWords(),
           this.rowFilter(),
-          rowModel.rowGroups.columns(),
+          rowModel.rowGroups.shownColumns(),
           this.pager.range()?.start,
           // Rows of a server are of another view only when its answer is there.
           this.remotePort()?.answered(),
@@ -2433,6 +2467,8 @@ export class WjGrid<T = unknown> implements OnInit {
     });
 
     // Rows of a server: asked for after the render, when a paginator is bound.
+    // First what is missing among the rows, then more of them.
+    this.groupQueue.start();
     this.remoteLink.start();
 
     // Focus follows the active cell after each render that changes the DOM under it.
@@ -2518,6 +2554,14 @@ export class WjGrid<T = unknown> implements OnInit {
     }
   }
 
+  /** Loads follow the rows of the app and the groups: what comes, and what goes (#286, D6; #785). */
+  private followLoads(): void {
+    effect(() => this.childLoads.follow());
+    this.destroyRef.onDestroy(() => this.childLoads.stop());
+    effect(() => this.groupLoads.follow());
+    this.destroyRef.onDestroy(() => this.groupLoads.stop());
+  }
+
   /** Inputs are set, nothing is rendered yet: the saved state is shown on the first render. */
   ngOnInit(): void {
     this.hasInputs.set(true);
@@ -2543,6 +2587,16 @@ export class WjGrid<T = unknown> implements OnInit {
     const isFilled = (table?.offsetHeight ?? 0) + 1 >= clientHeight;
     const windowHeight = ownerDocument.defaultView?.innerHeight ?? Infinity;
     return isFilled && scrollHeight <= clientHeight && clientHeight > windowHeight;
+  }
+
+  /** Whether a data row is in view, or less than one height of the grid below (#785, D4). */
+  private isInReach(index: number): boolean {
+    const height = this.viewportRem();
+    const top = this.dataScroll.top() / this.rootFontSize();
+    const start = this.rowLayout.offsetOf(index);
+    const isNear = start < top + 2 * height && start + this.rowLayout.heightOf(index) > top;
+    // A hidden grid has no height, and nothing in view.
+    return height > 0 && (this.growWithRows() || isNear);
   }
 
   /** @internal */
@@ -2667,14 +2721,25 @@ export class WjGrid<T = unknown> implements OnInit {
     return isAppRow(item) ? this.rowKey(item) : item.key;
   }
 
-  /** The group a displayed row was added for; `null` for a row of the app. @internal */
-  protected groupItemOf(item: DataItem<T>): GroupItem<T> | null {
-    return isAppRow(item) ? null : item;
+  /** A displayed row with the cells of a group; `null` for any other. @internal */
+  protected groupItemOf(item: DataItem<T>): GroupRow<T> | GroupFooter<T> | null {
+    return item instanceof GroupRow || item instanceof GroupFooter ? item : null;
   }
 
   /** @internal */
   protected isFullWidthItem(item: DataItem<T>): boolean {
-    return isAppRow(item) && this.fullWidthRows.isFullWidth(item);
+    return item instanceof GroupGap || (isAppRow(item) && this.fullWidthRows.isFullWidth(item));
+  }
+
+  /** The row for what is not loaded of a group (#785). @internal */
+  protected gapOf(item: DataItem<T>): GroupGap<T> | null {
+    return item instanceof GroupGap ? item : null;
+  }
+
+  /** What is in the one cell of that row. */
+  private gapText({ group }: GroupGap<T>): string {
+    const { text, button } = this.groupLoads.faceOf(group);
+    return [text, button].filter(Boolean).join(' ');
   }
 
   /** @internal */
@@ -2688,7 +2753,7 @@ export class WjGrid<T = unknown> implements OnInit {
       const isPickable = !this.fullWidthRows.isFullWidth(item);
       return isPickable ? this.selection.isSelected(this.rowKey(item)) : null;
     }
-    const part = this.isFooter(item) ? null : this.selection.groupPart(item.key);
+    const part = item instanceof GroupRow ? this.selection.groupPart(item.key) : null;
     return part === null ? null : part === 'all';
   }
 
@@ -2701,26 +2766,29 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** "Ward 3 (12)". @internal */
   protected groupLabel(group: GroupRow<T>): string {
-    const value = this.rowModel.rowGroups.labelOf(group);
-    return this.texts().rowGroupLabel(value, group.rows.length);
+    const value = this.rowModel.rowGroups.texts.labelOf(group);
+    return this.texts().rowGroupLabel(value, group.count);
   }
 
   /** "Total of Ward 3". @internal */
-  protected footerLabel({ group }: GroupFooter<T>): string {
-    return this.texts().rowGroupFooter(this.rowModel.rowGroups.labelOf(group));
+  protected footerLabel({ group }: Pick<GroupFooter<T>, 'group'>): string {
+    return this.texts().rowGroupFooter(this.rowModel.rowGroups.texts.labelOf(group));
   }
 
   private itemLabel(item: GroupItem<T>): string {
-    return this.isFooter(item) ? this.footerLabel(item) : this.groupLabel(item);
+    if (item instanceof GroupGap) {
+      return this.gapText(item);
+    }
+    return item instanceof GroupRow ? this.groupLabel(item) : this.footerLabel(item);
   }
 
   /** @internal */
   protected groupLabelContext(group: GroupRow<T>): WjGridRowGroupLabelContext<T> {
     return {
-      $implicit: this.rowModel.rowGroups.labelOf(group),
+      $implicit: this.rowModel.rowGroups.texts.labelOf(group),
       text: this.groupLabel(group),
       columnId: group.columnId,
-      count: group.rows.length,
+      count: group.count,
       rows: group.rows,
     };
   }
@@ -2839,7 +2907,7 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The rows on all pages; `null` when a server does not say how many there are. */
   private knownRowCount(): number | null {
     const remote = this.remotePort();
-    return remote === null ? this.rowModel.rowCount() : (remote.count()?.total ?? null);
+    return remote === null ? this.rowModel.rowCount() : (remote.count()?.rowCount ?? null);
   }
 
   /** Tells whether the detail that may be around the grid holds it directly, or in another cell. */
@@ -3139,8 +3207,8 @@ export class WjGrid<T = unknown> implements OnInit {
 
   private isFullWidthAt(logicalRow: number): boolean {
     const place = placeOf(logicalRow, this.rowModel.counts());
-    const row = place.section === 'data' ? this.rowModel.rowAt(place.index) : null;
-    return row !== null && this.fullWidthRows.isFullWidth(row);
+    const item = place.section === 'data' ? this.rowModel.items()[place.index] : undefined;
+    return item !== undefined && this.isFullWidthItem(item);
   }
 
   /** The row at an index, when it has cells to read and write. */

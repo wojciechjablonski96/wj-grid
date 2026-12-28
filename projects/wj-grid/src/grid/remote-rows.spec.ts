@@ -208,6 +208,7 @@ describe('remote rows: what is asked', () => {
       filters: {},
       quickFilter: '',
       params: { unit: 1 },
+      group: [],
     });
     expect(isBusy()).toBe(true);
     lastCall().resolve({ rows: people(3).reverse(), total: 3 });
@@ -628,6 +629,16 @@ describe('remote rows: dev warnings', () => {
     await setUp(configure);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining(words));
     expect(host.calls).toHaveLength(1);
+  });
+
+  it('shows the rows as a flat list when the server does not group them (#785)', async () => {
+    await setUp((h) => h.groupBy.set(['name']));
+    expect(lastCall().request).toMatchObject({ group: [] });
+    lastCall().resolve({ rows: people(3), total: 3 });
+    await settle();
+    expect(gridElement().getAttribute('role')).not.toBe('treegrid');
+    expect(gridElement().querySelectorAll('[data-wj-grid-row-group]')).toHaveLength(0);
+    expect(gridElement().querySelectorAll('.sizer > [role=row]')).toHaveLength(3);
   });
 
   it('names an answer without a total', async () => {

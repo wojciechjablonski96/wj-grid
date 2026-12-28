@@ -38,9 +38,10 @@ function setUp(
     intl,
     rowKey: (row) => row.id,
     canGroup,
+    remote: signal(null),
   });
   const total = (group: GroupRow<Shift>, id: string): string =>
-    groups.totalText(
+    groups.texts.totalText(
       group,
       resolveColumn(
         columns.find((column) => column.id === id)!,
@@ -48,7 +49,7 @@ function setUp(
         intl.texts(),
       ),
     );
-  const labels = (): string[] => groups.groups().map((group) => groups.labelOf(group));
+  const labels = (): string[] => groups.groups().map((group) => groups.texts.labelOf(group));
   return { groups, viewRows, canGroup, openRowGroups, total, labels };
 }
 

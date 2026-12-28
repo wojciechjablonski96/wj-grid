@@ -1,6 +1,6 @@
 import { EnvironmentInjector, createEnvironmentInjector, effect, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { RemotePort, RemoteView } from '../contracts/remote-port';
+import type { RemoteOwner, RemotePort, RemoteView } from '../contracts/remote-port';
 import type { WjGridRemoteRows } from '../angular/wj-grid-remote-rows';
 import type { WjGridRowsPage, WjGridRowsRequest } from '../model/wj-grid-remote';
 import { remotePortOf } from '../services/remote-ports';
@@ -13,7 +13,17 @@ const VIEW: RemoteView = {
   filters: {},
   quickFilter: '',
   params: undefined,
+  groupBy: [],
+  aggregates: {},
   isList: false,
+};
+
+/** A grid whose rows are their own keys. */
+const OWNER: RemoteOwner = {
+  rowKey: String,
+  pathOf: () => '[]',
+  contentRead: () => undefined,
+  contentFailed: () => undefined,
 };
 
 const LIST: RemoteView = { ...VIEW, isList: true };
@@ -74,6 +84,7 @@ describe('wjGridRemoteRows', () => {
       filters,
       quickFilter,
       params,
+      group: [],
     });
     await calls[0].answer({ rows: ['a', 'b'], total: 5 });
     expect(remote.rows()).toEqual(['a', 'b']);
@@ -108,9 +119,10 @@ describe('wjGridRemoteRows', () => {
 
   it('fails when it cannot take an answer in, as with a `rowId` that throws', async () => {
     const failure = new Error('no id');
-    port.connect(() => {
+    const rowKey = (): never => {
       throw failure;
-    });
+    };
+    port.connect({ ...OWNER, rowKey });
     port.show({ ...VIEW, isList: true });
     await calls[0].answer({ rows: ['a', 'b'] });
     expect(remote.status()).toBe('error');
@@ -303,22 +315,22 @@ describe('wjGridRemoteRows: changes, params and grids', () => {
   });
 
   it('serves one grid, and asks again for the next one', async () => {
-    const disconnect = port.connect(String)!;
-    expect(port.connect(String)).toBeNull();
+    const disconnect = port.connect(OWNER)!;
+    expect(port.connect(OWNER)).toBeNull();
     port.show(VIEW);
     disconnect();
     expect(calls[0].abortSignal.aborted).toBe(true);
-    expect(port.connect(String)).not.toBeNull();
+    expect(port.connect(OWNER)).not.toBeNull();
     port.show(VIEW);
     expect(calls).toHaveLength(2);
   });
 
   it('keeps no page for the next grid', async () => {
-    const disconnect = port.connect(String)!;
+    const disconnect = port.connect(OWNER)!;
     port.show(VIEW);
     await calls[0].answer({ rows: ['a'], total: 5 });
     disconnect();
-    port.connect(String);
+    port.connect(OWNER);
     port.show(VIEW);
     expect(calls).toHaveLength(2);
   });
@@ -335,7 +347,7 @@ describe('wjGridRemoteRows: changes, params and grids', () => {
 });
 
 describe('wjGridRemoteRows: a list', () => {
-  beforeEach(() => port.connect(String));
+  beforeEach(() => port.connect(OWNER));
 
   async function showFirstPage(): Promise<void> {
     port.show(LIST);
@@ -474,7 +486,7 @@ describe('wjGridRemoteRows: a list', () => {
 });
 
 describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
-  beforeEach(() => port.connect(String));
+  beforeEach(() => port.connect(OWNER));
 
   const pages = (): number[] => calls.map(({ request }) => request.pageIndex);
 
@@ -652,7 +664,7 @@ describe('wjGridRemoteRows: a list of rows without keys', () => {
       }),
     );
     const rowsPort = remotePortOf(rowsOf)!;
-    rowsPort.connect((row) => (row as Row).id ?? row);
+    rowsPort.connect({ ...OWNER, rowKey: (row) => (row as Row).id ?? row });
     rowsPort.show(LIST);
     await vi.waitFor(() => expect(rowsOf.status()).toBe('ready'));
     rowsOf.update((rows) => [...rows, {}]);
@@ -676,7 +688,7 @@ describe('wjGridRemoteRows: a list of rows without keys', () => {
       }),
     );
     const rowsPort = remotePortOf(rowsOf)!;
-    rowsPort.connect((row) => row);
+    rowsPort.connect({ ...OWNER, rowKey: (row) => row });
     rowsPort.show(upTo(1));
     await vi.waitFor(() => expect(rowsOf.status()).toBe('ready'));
     rowsOf.update(([first, ...others]) => [{ ...first }, ...others]);

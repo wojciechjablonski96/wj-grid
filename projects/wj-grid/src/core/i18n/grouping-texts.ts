@@ -21,6 +21,10 @@ type GroupingTexts = Pick<
   | 'rowGroupOpened'
   | 'rowGroupClosed'
   | 'selectRowGroup'
+  | 'showMoreOfGroup'
+  | 'moreGroupsLoading'
+  | 'moreGroupsFailed'
+  | 'groupsLoaded'
 >;
 
 export const EN_GROUPING_TEXTS: GroupingTexts = {
@@ -37,6 +41,13 @@ export const EN_GROUPING_TEXTS: GroupingTexts = {
     `${value} open, ${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'row' : 'rows'}`,
   rowGroupClosed: (value) => `${value} closed`,
   selectRowGroup: (value) => `Select the rows of ${value}`,
+  showMoreOfGroup: 'Show more',
+  moreGroupsLoading: 'Loading more groups',
+  moreGroupsFailed: 'More groups could not be loaded',
+  groupsLoaded: (count, total) =>
+    total === null
+      ? `${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'group' : 'groups'} loaded`
+      : `${EN_NUMBER.format(count)} of ${EN_NUMBER.format(total)} groups loaded`,
 };
 
 export const IT_GROUPING_TEXTS: GroupingTexts = {
@@ -53,4 +64,11 @@ export const IT_GROUPING_TEXTS: GroupingTexts = {
     `${value}: gruppo aperto, ${IT_NUMBER.format(count)} ${IT_PLURAL.select(count) === 'one' ? 'riga' : 'righe'}`,
   rowGroupClosed: (value) => `${value}: gruppo chiuso`,
   selectRowGroup: (value) => `Seleziona le righe di ${value}`,
+  showMoreOfGroup: 'Mostra altro',
+  moreGroupsLoading: 'Caricamento di altri gruppi',
+  moreGroupsFailed: 'Impossibile caricare altri gruppi',
+  groupsLoaded: (count, total) =>
+    total === null
+      ? `${IT_NUMBER.format(count)} ${IT_PLURAL.select(count) === 'one' ? 'gruppo caricato' : 'gruppi caricati'}`
+      : `${IT_NUMBER.format(count)} gruppi caricati su ${IT_NUMBER.format(total)}`,
 };

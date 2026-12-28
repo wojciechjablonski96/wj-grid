@@ -7,9 +7,10 @@
 /** Where a row is among those with the same parent, from 1, and how deep that is. */
 export interface TreePlace {
   readonly level: number;
-  readonly position: number;
-  /** How many there are with the same parent. */
-  readonly count: number;
+  /** `null` for the last one of a number that is not known. */
+  readonly position: number | null;
+  /** How many there are with the same parent; `null` when a server did not say (#785, D11). */
+  readonly count: number | null;
 }
 
 /** A row with those directly under it. */

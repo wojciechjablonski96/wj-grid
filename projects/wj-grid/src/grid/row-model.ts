@@ -1,4 +1,4 @@
-import { Signal, computed, isSignal, linkedSignal } from '@angular/core';
+import { Signal, computed, linkedSignal } from '@angular/core';
 import { domIdPart } from '../core/logic/dom-id';
 import { type DistinctValue, distinctValues } from '../core/logic/distinct-values';
 import { type RowTest, effectiveFilter, filterRows, filterTest } from '../core/logic/filter-rows';
@@ -24,6 +24,7 @@ import type { FilterValuesFrom } from '../core/contracts/filtering-port';
 import type { RowRange } from '../core/contracts/pager-port';
 import type { RemotePort } from '../core/contracts/remote-port';
 import type { TreePlace } from '../core/logic/row-tree';
+import { givenValues, unwrap } from './given-values';
 import { RowGroups } from './row-groups';
 import { TreeRows } from './tree-rows';
 import type { PinnedRowEntry } from './pinned-row-entry';
@@ -46,11 +47,6 @@ function sortColumnsOf<T>(
     }
   }
   return sortColumns;
-}
-
-/** A list input, or a signal of one, as the list. */
-function unwrap<T>(input: readonly T[] | Signal<readonly T[]>): readonly T[] {
-  return isSignal(input) ? input() : input;
 }
 
 /** Whether two counts are equal number by number. */
@@ -85,20 +81,6 @@ function effectiveFilters<T>(
 /** Whether two lists of words are equal word by word. */
 function sameWords(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((word, index) => word === b[index]);
-}
-
-/** The values a column says it has; those of a `boolean` one are known. */
-function givenValues<T>(column: WjGridColumn<T>, texts: WjGridTexts): readonly DistinctValue[] {
-  if (column.filterValues) {
-    const values = unwrap(column.filterValues);
-    return values.map(({ key, label }) => ({ key, text: label, count: null }));
-  }
-  const yesNoBlank: readonly DistinctValue[] = [
-    { key: 'true', text: texts.yes, count: null },
-    { key: 'false', text: texts.no, count: null },
-    { key: null, text: '', count: null },
-  ];
-  return column.type === 'boolean' ? yesNoBlank : [];
 }
 
 /** Folds a text for searching. */
@@ -139,7 +121,7 @@ export interface RowModelInputs<T> {
   /** The server that sorts, filters and pages the rows; `null` when the grid does (#283). */
   readonly remote: Signal<Pick<
     RemotePort,
-    'answered' | 'count' | 'hasMore' | 'maxSortKeys'
+    'answered' | 'canGroup' | 'count' | 'groups' | 'hasMore' | 'maxSortKeys'
   > | null>;
 }
 
@@ -293,25 +275,42 @@ export class RowModel<T> {
     // A server does not say what there would be without the filters.
     const isFiltered = this.columnFilters().length > 0 || this.quickWords().length > 0;
     const hasRows = this.inputs.remote() === null ? this.source().length > 0 : isFiltered;
-    return hasRows && this.viewRows().length === 0;
+    return hasRows && this.isEmpty();
   });
+
+  /** Whether there is nothing to show; groups of a server may be there without a row (#785). */
+  private readonly isEmpty = computed(() =>
+    this.hasServerGroups() ? this.rowGroups.groups().length === 0 : this.viewRows().length === 0,
+  );
+
+  /** Whether the rows shown are in the groups of a server (#785). */
+  readonly hasServerGroups = computed(() => this.rowGroups.server.sent() !== null);
 
   /** The number of view rows, before the range applies (#269); what a server says it is (#283). */
   readonly rowCount = computed(() => {
+    const loaded = this.viewRows().length;
+    return this.hasServerGroups()
+      ? (this.inputs.remote()?.count()?.rowCount ?? loaded)
+      : this.countOf(loaded);
+  });
+
+  /** How many rows, or outermost groups, there are when so many of them are loaded. */
+  private countOf(loaded: number): number {
     const remote = this.inputs.remote();
     // A list that ended has what it has: rows that came twice were left out of it.
     const hasAll = !!remote?.answered()?.isList && !remote.hasMore();
     const total = hasAll ? undefined : remote?.count()?.total;
-    const shown = this.viewRows().length;
     // The app may have added rows that the total is without, and the list still goes on (#739).
     const goesOn = !!remote?.answered()?.isList && remote.hasMore();
-    return goesOn && total !== undefined ? Math.max(total, shown + 1) : (total ?? shown);
-  });
+    return goesOn && total !== undefined ? Math.max(total, loaded + 1) : (total ?? loaded);
+  }
 
   /** Whether a server has rows that are not here (#290). */
   hasMoreRows(): boolean {
     const remote = this.inputs.remote();
-    return remote !== null && (remote.hasMore() || this.rowCount() > this.source().length);
+    const hasMore = (): boolean =>
+      this.rowGroups.isPartial() || this.rowCount() > this.source().length;
+    return remote !== null && (remote.hasMore() || hasMore());
   }
 
   /** The number of rows given, before the filters; a server says only what is left (#283). */
@@ -319,8 +318,10 @@ export class RowModel<T> {
     this.inputs.remote() === null ? this.source().length : this.rowCount(),
   );
 
-  /** Not with the rows of a server (#285, D13), nor in a tree (#286, D4). */
-  readonly canGroup = computed(() => this.inputs.remote() === null && !this.treeRows.isOn());
+  /** Not with a server that does not group (#785, D1), nor in a tree (#286, D4). */
+  readonly canGroup = computed(
+    () => (this.inputs.remote()?.canGroup ?? true) && !this.treeRows.isOn(),
+  );
 
   /** The rows in groups (#285). */
   readonly rowGroups: RowGroups<T>;
@@ -343,10 +344,16 @@ export class RowModel<T> {
     return filters.length > 0 || words.length > 0 ? { filters, words } : null;
   });
 
-  /** The number of rows shown on all the pages: groups count, what is in closed ones or under closed rows does not. */
-  readonly shownCount = computed(() =>
-    this.hasLevels() ? this.levels().items().length : this.rowCount(),
-  );
+  /**
+   * The number of rows shown on all the pages: groups count, what is in closed ones or under closed
+   * rows does not. The pages of a server are of its outermost groups, whatever is open (#785).
+   */
+  readonly shownCount = computed(() => {
+    if (this.hasServerGroups()) {
+      return this.countOf(this.rowGroups.groups().length);
+    }
+    return this.hasLevels() ? this.levels().items().length : this.rowCount();
+  });
 
   /**
    * The rows in displayed order, group rows among them (#285): the pager's range of what is shown,
@@ -354,9 +361,14 @@ export class RowModel<T> {
    */
   readonly items = computed<readonly DataItem<T>[]>(() => {
     const rows = this.levels().items();
-    const range = this.inputs.remote() === null ? this.inputs.range() : null;
+    const range = this.range();
     return range ? rows.slice(range.start, range.end) : rows;
   });
+
+  /** What the pager cuts out of the rows; the page of a server comes cut. */
+  private range(): RowRange | null {
+    return this.inputs.remote() === null ? this.inputs.range() : null;
+  }
 
   /** The key of each displayed row, in displayed order. */
   readonly keys = computed(() =>
@@ -364,7 +376,13 @@ export class RowModel<T> {
   );
 
   /** The keys of the view rows, on every page, for the selection (#275); read only on demand. */
-  readonly viewKeys = computed(() => this.viewRows().map((row) => this.inputs.rowKey(row)));
+  readonly viewKeys = computed(() => {
+    // A row that is in no group of the server is not shown.
+    const rows = this.hasServerGroups()
+      ? this.rowGroups.groups().flatMap((group) => group.rows)
+      : this.viewRows();
+    return rows.map((row) => this.inputs.rowKey(row));
+  });
 
   /**
    * The keys of every row, whatever the filters (#275); read only on demand. `null` with a server,
@@ -397,7 +415,7 @@ export class RowModel<T> {
 
   /** Where a data row is among those with it in a group or under a row; `null` without levels. */
   placeInLevel(index: number): TreePlace | null {
-    return this.levels().placeAt((this.inputs.range()?.start ?? 0) + index);
+    return this.levels().placeAt((this.range()?.start ?? 0) + index);
   }
 
   /** The rows of a section, group rows among the data rows. */

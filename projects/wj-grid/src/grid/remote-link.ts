@@ -8,7 +8,12 @@ import {
   untracked,
 } from '@angular/core';
 import type { FocusCommands } from '../core/contracts/focus-commands';
-import type { RemoteFailure, RemotePort, RemoteView } from '../core/contracts/remote-port';
+import type {
+  RemoteFailure,
+  RemoteOwner,
+  RemotePort,
+  RemoteView,
+} from '../core/contracts/remote-port';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
 import { type ActiveCell, rowOfFocus } from '../core/logic/grid-navigation';
 import { rowOf } from '../core/logic/row-sections';
@@ -19,16 +24,26 @@ import type { GridPager } from './grid-pager';
 import type { RowModel } from './row-model';
 
 /** What {@link RemoteLink} reads and calls. */
-export interface RemoteLinkInputs {
+export interface RemoteLinkInputs<T> {
   /** The `remote` input, and its port: `null` without one. */
   readonly remote: Signal<object | undefined>;
   readonly port: Signal<RemotePort | null>;
   readonly pager: Pick<GridPager, 'requested' | 'showFirst'>;
   readonly rowModel: Pick<
-    RowModel<unknown>,
-    'sortKeys' | 'effectiveFilters' | 'quickText' | 'quickWords' | 'counts' | 'rowCount'
+    RowModel<T>,
+    | 'sortKeys'
+    | 'effectiveFilters'
+    | 'quickText'
+    | 'quickWords'
+    | 'counts'
+    | 'shownCount'
+    | 'rowGroups'
+    | 'hasServerGroups'
   >;
-  readonly rowKey: (row: unknown) => unknown;
+  /** What the port asks of the grid, and tells it. */
+  readonly owner: RemoteOwner;
+  /** The content of a group is on its way because it is in view: more groups wait for it (#785). */
+  readonly isReadingGroup: Signal<boolean>;
   /** Whether the user last pressed a key in the grid, not a pointer. */
   readonly isLastInputKey: () => boolean;
   /** Scrolls to the first data row, and reads the scroll position again. */
@@ -38,7 +53,7 @@ export interface RemoteLinkInputs {
   readonly growWithRows: Signal<boolean>;
   /** Less than one height of the grid is left below what is in view. */
   readonly isNearEnd: Signal<boolean>;
-  /** The `groupBy` model, which would need every row (#285). */
+  /** The `groupBy` model, which needs every row (#285), or a server that groups (#785). */
   readonly groupBy: Signal<readonly string[]>;
   /** The `parentId` input, which would need every row too (#286). */
   readonly parentId: Signal<unknown>;
@@ -57,7 +72,7 @@ export interface RemoteLinkInputs {
  * Between the grid and the server its rows come from (#283): asks for the view the grid shows,
  * and does what waits for the answer. Without a `remote` it does nothing.
  */
-export class RemoteLink {
+export class RemoteLink<T> {
   /** An answer is on its way that will take the place of the rows. */
   readonly isWaiting = computed(() => this.isLoading() && !this.inputs.port()?.isAdding());
 
@@ -86,35 +101,54 @@ export class RemoteLink {
   readonly stripText = computed(() => {
     const texts = this.inputs.texts();
     if (this.isAddingRows()) {
-      return texts.moreRowsLoading;
+      return this.inputs.rowModel.hasServerGroups()
+        ? texts.moreGroupsLoading
+        : texts.moreRowsLoading;
     }
     return this.failure() === 'view' ? null : this.failureText();
   });
 
-  /** How many rows of a list are on the server only, as far as is known. */
+  /**
+   * How many rows of a list are on the server only, as far as is known; none with groups, whose
+   * rows are counted by {@link isOpenEnded}.
+   */
   readonly rowsNotHere = computed(() => {
     const { port, rowModel } = this.inputs;
-    const total = port()?.count()?.total ?? 0;
-    return port()?.hasMore() && this.isList() ? Math.max(total - rowModel.counts().data, 0) : 0;
+    if (rowModel.hasServerGroups() || !port()?.hasMore() || !this.isList()) {
+      return 0;
+    }
+    return Math.max((port()?.count()?.total ?? 0) - rowModel.counts().data, 0);
   });
 
-  /** A list goes on, and nobody knows how far. */
+  /** More rows are to come below or among those shown, and nobody knows how many. */
   readonly isOpenEnded = computed(() => {
-    const port = this.inputs.port();
-    return this.isList() && !!port?.hasMore() && port.count()?.total === undefined;
+    const { port, rowModel } = this.inputs;
+    const goesOn = this.isList() && !!port()?.hasMore();
+    // How many rows the groups that come will show is not known, whatever their number (#785, D11).
+    return rowModel.hasServerGroups()
+      ? goesOn || rowModel.rowGroups.gaps().length > 0
+      : goesOn && port()?.count()?.total === undefined;
   });
 
   /** The server did not say how many rows there are, and a list did not end (#292). */
   readonly isCountUnknown = computed(() => {
-    const port = this.inputs.port();
-    const isWithoutTotal = port !== null && port.count()?.total === undefined;
-    return isWithoutTotal && (port.hasMore() || !this.isList());
+    const { port: remote, rowModel } = this.inputs;
+    const port = remote();
+    const isWithoutCount = port !== null && port.count()?.rowCount === undefined;
+    const canBeOther = !!port?.hasMore() || !this.isList() || rowModel.hasServerGroups();
+    return isWithoutCount && canBeOther;
   });
 
-  /** How many rows a list with a paginator has; else `null`. */
+  /** How many rows, or outermost groups, a list with a paginator has; else `null`. */
   readonly listedRows = computed(() => {
-    const { port, pager, rowModel } = this.inputs;
-    return port() !== null && pager.requested()?.isList ? rowModel.counts().data : null;
+    const { port, pager } = this.inputs;
+    return port() !== null && pager.requested()?.isList ? this.loaded() : null;
+  });
+
+  /** How many of what the pages are made of are here: the outermost groups, or the rows. */
+  private readonly loaded = computed(() => {
+    const { rowModel } = this.inputs;
+    return rowModel.hasServerGroups() ? rowModel.rowGroups.groups().length : rowModel.counts().data;
   });
 
   /** What was asked for is not there: it is on its way, or it failed. */
@@ -138,6 +172,8 @@ export class RemoteLink {
         filters: Object.fromEntries(rowModel.effectiveFilters()),
         quickFilter: hasWords ? rowModel.quickText().trim() : '',
         params: port()?.params(),
+        groupBy: rowModel.rowGroups.columns().map(({ id }) => id),
+        aggregates: rowModel.rowGroups.aggregates(),
       };
     },
     { equal: isSameData },
@@ -162,7 +198,7 @@ export class RemoteLink {
   });
 
   /** The port that serves this grid. */
-  private readonly connected = signal<RemotePort | null>(null);
+  readonly connected = signal<RemotePort | null>(null);
   /** What waits for the answer. */
   private readonly held = signal<(() => void) | null>(null);
   /** The column whose header has focus since the user tried again: it goes to the rows. */
@@ -170,7 +206,7 @@ export class RemoteLink {
   private saidFailure: RemoteFailure | null = null;
   private readonly warned = new Set<RemoteProblem>();
 
-  constructor(private readonly inputs: RemoteLinkInputs) {}
+  constructor(private readonly inputs: RemoteLinkInputs<T>) {}
 
   /** Runs `act` once the rows of the view are there; never when they fail or another act comes. */
   whenAnswered(act: () => void): void {
@@ -223,7 +259,7 @@ export class RemoteLink {
   private connect(): void {
     effect((onCleanup) => {
       const port = this.inputs.port();
-      const disconnect = untracked(() => port?.connect(this.inputs.rowKey)) ?? null;
+      const disconnect = untracked(() => port?.connect(this.inputs.owner)) ?? null;
       if (disconnect) {
         this.connected.set(port);
         onCleanup(disconnect);
@@ -264,10 +300,11 @@ export class RemoteLink {
   /** Without a paginator the next rows come as the user nears the end; checked after each answer. */
   private addRowsNearEnd(): void {
     afterRenderEffect(() => {
-      const { pager, isNearEnd, growWithRows } = this.inputs;
+      const { pager, isNearEnd, growWithRows, isReadingGroup } = this.inputs;
       const port = this.connected();
       const isFree = port?.status() === 'ready' && port.hasMore() && this.isList();
-      if (isFree && pager.requested() === null && isNearEnd() && !growWithRows()) {
+      const isWanted = isNearEnd() && !growWithRows() && !isReadingGroup();
+      if (isFree && pager.requested() === null && isWanted) {
         untracked(() => this.addRows());
       }
     });
@@ -290,22 +327,27 @@ export class RemoteLink {
     this.listPage.update((page) => page + 1);
   }
 
-  /** The keyboard is on the last rows, so who uses it hears of more; a scroll says nothing. */
+  /** The keyboard is on the last rows or groups, so who uses it hears of more; a scroll says nothing. */
   private isAtLastRows(): boolean {
     const { focus, rowModel, port } = this.inputs;
     const place = rowOfFocus(focus.active())?.place;
-    const lastRows = rowModel.counts().data - (port()?.pageSize ?? 0);
+    if (place?.section !== 'data') {
+      return false;
+    }
+    const lastRows = this.loaded() - (port()?.pageSize ?? 0);
+    const index = rowModel.hasServerGroups()
+      ? rowModel.rowGroups.outermostIndexAt(place.index)
+      : place.index;
     // After a click the user scrolls, whatever cell has the focus.
     const isByKeyboard = focus.holds() && this.inputs.isLastInputKey();
-    return isByKeyboard && place?.section === 'data' && place.index >= lastRows;
+    return isByKeyboard && index >= lastRows;
   }
 
   private rowsLoadedText(): string {
     const { texts, rowModel, port } = this.inputs;
-    return texts().rowsLoaded(
-      rowModel.counts().data,
-      port()?.count()?.total === undefined ? null : rowModel.rowCount(),
-    );
+    const { rowsLoaded, groupsLoaded } = texts();
+    const total = port()?.count()?.total === undefined ? null : rowModel.shownCount();
+    return (rowModel.hasServerGroups() ? groupsLoaded : rowsLoaded)(this.loaded(), total);
   }
 
   private failureText(): string | null {
@@ -314,7 +356,10 @@ export class RemoteLink {
     if (failure === null) {
       return null;
     }
-    return failure === 'more' ? texts.moreRowsFailed : texts.rowsFailed;
+    if (failure !== 'more') {
+      return texts.rowsFailed;
+    }
+    return this.inputs.rowModel.hasServerGroups() ? texts.moreGroupsFailed : texts.moreRowsFailed;
   }
 
   private showStartOfNewView(): void {
@@ -383,7 +428,7 @@ export class RemoteLink {
       if (this.inputs.rowFilter()) {
         this.warnOnce('rowFilter');
       }
-      if (this.inputs.groupBy().length > 0) {
+      if (this.inputs.groupBy().length > 0 && !port.canGroup) {
         this.warnOnce('groupBy');
       }
       if (this.inputs.parentId()) {

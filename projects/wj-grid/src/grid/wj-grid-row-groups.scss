@@ -105,14 +105,25 @@
     scroll-margin-top: var(--wj-grid-row-cover-internal);
   }
 
-  // ----- Cards -----
+  // The row for what is not loaded of a group (#785, D5) starts where the rows of the group do.
+  .full-width-cell.group-gap,
+  .card.group-gap {
+    padding-inline-start: calc(#{tokens.$cell-padding} + var(--wj-grid-row-inset-internal));
+  }
 
-  // Under the label of its group, as the cards of the rows start at the edge.
+  // In cards those start at the edge, so it is under the label of the group, as the footer is.
+  .card.group-gap,
   .card.footer-card {
     --wj-grid-row-inset-internal: calc(
       (var(--wj-grid-row-depth-internal) - 1) * #{tokens.$row-group-indent}
     );
   }
+
+  .group-gap.pressable {
+    cursor: pointer;
+  }
+
+  // ----- Cards -----
 
   .card.row-group-card {
     padding-inline-start: calc(#{tokens.$cell-padding} + var(--wj-grid-row-inset-internal));

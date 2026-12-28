@@ -9,7 +9,7 @@ import type { RowModel } from './row-model';
 /** What {@link GridStatus} reads of the grid. */
 export interface GridStatusInputs<T> {
   readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
-  readonly rowModel: Pick<RowModel<T>, 'rowCount' | 'totalCount' | 'counts'>;
+  readonly rowModel: Pick<RowModel<T>, 'rowCount' | 'totalCount' | 'viewRows'>;
   /** Whether the number of rows is known: not on the first load, nor after a failure. */
   readonly isKnown: Signal<boolean>;
   /** A server did not say how many rows there are (#283). */
@@ -61,7 +61,7 @@ export class GridStatus<T> implements StatusPort {
     const { rowModel, isCountUnknown } = this.inputs;
     const texts = this.intl.texts();
     return isCountUnknown()
-      ? texts.rowsLoaded(rowModel.counts().data, null)
+      ? texts.rowsLoaded(rowModel.viewRows().length, null)
       : texts.filteredRows(rowModel.rowCount(), rowModel.totalCount());
   }
 
