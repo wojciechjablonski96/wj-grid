@@ -29,6 +29,6 @@ export interface ColumnPress {
   placements: readonly Placement[];
   /** Whether the column's pin side is stuck when the drag starts. */
   stuck: boolean;
-  /** Removes the gesture's listeners from the header. */
+  /** Removes the gesture's listeners. */
   readonly detach: () => void;
 }
