@@ -140,9 +140,10 @@ export class CellTooltip<T> implements TooltipCommands {
 
   /**
    * A text cell (no template), a header or a group header of this grid whose text is cut off or
-   * shortened (#296), or a header or group header with a description (#451, D5) or a filter (#273); else null. Never a card, but
-   * that of a group that cannot be selected (#785, D9): its text wraps, or its template takes care of what it cuts (#328, D11);
-   * nor a detail (#287) or a full-width row (#288). A filter cell only while its value cannot be read.
+   * shortened (#296), or a header or group header with a description (#451, D5) or a filter (#273);
+   * else null. Never a card, but that of a group that cannot be selected (#785, D9): its text wraps,
+   * or its template takes care of what it cuts (#328, D11); nor a detail (#287) or a full-width row
+   * (#288). A filter cell only while its value cannot be read.
    */
   tooltipTarget(target: EventTarget | null): HTMLElement | null {
     const cell = this.port.ownFocusTarget(target);

@@ -289,13 +289,9 @@ export class RowGroups<T> {
     return last;
   }
 
-  /** Whether a server has rows of some group, open or closed, that are not here. */
+  /** Whether a server has rows of some group, open or closed, that are not here or are old. */
   isPartial(): boolean {
-    return this.groups().some((group) => this.lacksRows(group));
-  }
-
-  private lacksRows(group: GroupRow<T>): boolean {
-    return this.server.gapOf(group) !== null || group.groups.some((inner) => this.lacksRows(inner));
+    return this.groups().some((group) => !group.isComplete);
   }
 
   /** Which outermost group the row at `index` of {@link items} is of, or in; -1 without groups. */

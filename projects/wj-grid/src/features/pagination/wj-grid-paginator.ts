@@ -61,8 +61,8 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
    */
   readonly pageIndex = model(0);
   /**
-   * Rows per page, or per batch in `loadMore` mode; outermost groups when a server groups the rows. A value that is not a whole number of at
-   * least 1 counts as 25.
+   * Rows per page, or per batch in `loadMore` mode; outermost groups when a server groups the rows.
+   * A value that is not a whole number of at least 1 counts as 25.
    */
   readonly pageSize = model(DEFAULT_PAGE_SIZE);
   /** The sizes the page size `select` offers in `pages` mode; it shows with two or more. */
@@ -81,7 +81,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   protected readonly gridElementId = computed(() => this.port()?.gridElementId ?? null);
 
   private readonly rowCount = computed(() => this.port()?.rowCount() ?? 0);
-  /** What it says about its pages, which are of groups when a server groups the rows (#785). @internal */
+  /** The texts about its pages, of groups when a server groups the rows (#785). @internal */
   protected readonly pageTexts = computed(() => {
     const texts = this.texts();
     return this.port()?.hasGroupPages()

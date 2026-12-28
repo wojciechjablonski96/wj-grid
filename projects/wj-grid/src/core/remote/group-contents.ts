@@ -67,6 +67,7 @@ export class GroupContents<T> {
   /** The pages that are not shown are kept no more, nor is what is in their groups. */
   forgetElsewhere(): void {
     this.groups.forgetElsewhere();
+    this.forgetGone();
   }
 
   /** Asks for the next block of a group, unless it is under way or there is none. */

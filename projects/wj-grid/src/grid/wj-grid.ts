@@ -2590,7 +2590,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return isFilled && scrollHeight <= clientHeight && clientHeight > windowHeight;
   }
 
-  /** Whether one of these data rows is in view, or less than one height of the grid below (#785, D4). */
+  /** Whether one of these data rows is in view, or less than one height below it (#785, D4). */
   private isInReach(first: number, last: number): boolean {
     const height = this.viewportRem();
     const top = this.dataScroll.top() / this.rootFontSize();

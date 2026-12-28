@@ -158,6 +158,16 @@ describe('remote row groups: selection', () => {
     expect(host.selectedKeys()).toContain(3000);
   });
 
+  it('says why a range that ends on such a group takes nothing', async () => {
+    fakeDelays();
+    const { host } = await showOrders();
+    await focusOn('France');
+    await press('{Shift>} {/Shift}');
+    await elapse();
+    expect(host.selectedKeys()).toEqual([]);
+    expect(announcement()).toContain(T.rowGroupNotLoaded);
+  });
+
   it('takes the loaded rows with Ctrl+A, open or closed, and says how many', async () => {
     fakeDelays();
     const { host } = await showOrders();
@@ -300,4 +310,31 @@ describe('remote row groups: getTable()', () => {
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
+
+  it('is said to be partial while a group has old rows', async () => {
+    const { host } = await showOrders((h) => h.server.set(orders('Spain', 3, 3000)));
+    await close(host);
+    host.remote.reload();
+    await settle();
+    await serve(host);
+    expectPartial(host);
+  });
+
+  it('is said to be partial when a server only says that there are more groups', async () => {
+    const { host } = await showGroups((h) => {
+      h.server.set([...orders('France', 1, 1), ...orders('Italy', 1, 2), ...orders('Spain', 1, 3)]);
+      h.hasRowCount.set(false);
+      h.paginator.set('pages');
+      h.areOpen.set(true);
+    });
+    await serve(host);
+    expectPartial(host);
+  });
+
+  function expectPartial(host: GroupServerHost): void {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    host.api.getTable();
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  }
 });

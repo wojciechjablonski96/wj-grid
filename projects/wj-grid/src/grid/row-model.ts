@@ -309,8 +309,13 @@ export class RowModel<T> {
   hasMoreRows(): boolean {
     const remote = this.inputs.remote();
     const hasMore = (): boolean =>
-      this.rowGroups.isPartial() || this.rowCount() > this.source().length;
+      this.rowGroups.isPartial() || this.hasMoreGroups() || this.rowCount() > this.source().length;
     return remote !== null && (remote.hasMore() || hasMore());
+  }
+
+  /** Whether other pages have groups: a server may not say how many rows are in them. */
+  private hasMoreGroups(): boolean {
+    return this.hasServerGroups() && this.shownCount() > this.rowGroups.groups().length;
   }
 
   /** The number of rows given, before the filters; a server says only what is left (#283). */

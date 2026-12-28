@@ -257,13 +257,17 @@ export class RowSelection implements KeyHandler {
     if (group.isComplete) {
       this.write(keys);
     } else if (this.groupPart(key) === 'none') {
-      this.port.announcer.announceLater(() => this.port.intl.texts().rowGroupNotLoaded);
+      this.sayNotLoaded();
       return;
     } else {
       const unselected = new Set(group.keys());
       this.write(this.selectedKeys().filter((other) => !unselected.has(other)));
     }
     this.startAtGroup(key, group);
+  }
+
+  private sayNotLoaded(): void {
+    this.port.announcer.announceLater(() => this.port.intl.texts().rowGroupNotLoaded);
   }
 
   /** The selection with all of `keys`, or without any when it has them all. */
@@ -325,18 +329,23 @@ export class RowSelection implements KeyHandler {
     const target = shown[to];
     const range = rangeBetween(shown, start.anchor, target);
     const isWhole = (key: unknown): boolean => start.isPicked === true && key === start.anchor;
-    this.write(
-      withRange(
-        start.base,
-        range.flatMap((key) => this.keysIn(key, isWhole(key))),
-      ),
+    const keys = withRange(
+      start.base,
+      range.flatMap((key) => this.keysIn(key, isWhole(key))),
     );
+    const group = this.port.groupOf(target);
+    const isLeftOut = group !== null && !group.isOpen && !group.isComplete;
+    if (isLeftOut && areSameKeys(keys, this.selectedKeys())) {
+      this.sayNotLoaded();
+    }
+    this.write(keys);
     this.keepStart({ ...start, target });
   }
 
   /**
-   * What a row shown adds to a range: a closed group its rows, when all are here; an open one only itself, if it is a
-   * row, as the others are shown too, so a range never shrinks as it grows (#285, D10).
+   * What a row shown adds to a range: a closed group its rows, when all are here; an open one only
+   * itself, if it is a row, as the others are shown too, so a range never shrinks as it grows
+   * (#285, D10).
    */
   private keysIn(key: unknown, isWhole: boolean): readonly unknown[] {
     const group = this.port.groupOf(key);

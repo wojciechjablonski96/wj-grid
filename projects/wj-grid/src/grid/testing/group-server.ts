@@ -115,6 +115,8 @@ export class GroupServerHost {
   private readonly unanswered = new Set<GroupCall>();
   /** Whether the answers say how many there are. */
   readonly hasTotals = signal(true);
+  /** Whether it says how many rows all the groups have. */
+  readonly hasRowCount = signal(true);
 
   readonly columns = signal<readonly WjGridColumn<Order>[]>([
     { id: 'id', header: 'Order', field: 'id', sortable: true },
@@ -219,7 +221,8 @@ export class GroupServerHost {
       const count = rows.filter((row) => keyOf(row) === key).length;
       return { key, count, totals: { amount: count } };
     });
-    const totals = { total: groups.length, rowCount: rows.length };
+    const rowCount = this.hasRowCount() ? rows.length : undefined;
+    const totals = { total: groups.length, rowCount };
     return { groups: pageOf(groups, request), ...(this.hasTotals() ? totals : {}) };
   }
 

@@ -417,4 +417,14 @@ describe('GroupContents: pages of groups', () => {
     setup.contents.show(viewBy('country'), contentOf([france]));
     expect(idsOf(setup)).toEqual([]);
   });
+
+  it('gives up what is asked for the other pages when they are forgotten', () => {
+    const setup = showFrance();
+    setup.contents.ask(france.path);
+    setup.contents.show(viewBy('country'), contentOf([italy], [france]));
+    setup.contents.ask(france.path);
+    const isUnderWay = setup.contents.pending().size > 0;
+    setup.contents.forgetElsewhere();
+    expect([isUnderWay, setup.contents.pending().size]).toEqual([true, 0]);
+  });
 });

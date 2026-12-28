@@ -201,6 +201,36 @@ describe('remote row groups: pages', () => {
     expect(askedSince(host, from).filter((call) => call.startsWith('rows'))).toEqual([]);
   });
 
+  it('reads what is open again when the page changes while a reload is under way', async () => {
+    const { host } = await showGroups(paged);
+    await pressButton(T.nextPage);
+    await serve(host);
+    await toggle('Spain');
+    await serve(host);
+    await pressButton(T.previousPage);
+    host.server.set([...without('Spain'), ...orders('Spain', 4, 4000)]);
+    host.remote.reload();
+    await settle();
+    await pressButton(T.nextPage);
+    await serve(host);
+    expect(shownRows().slice(-4)).toEqual(['4000', '4001', '4002', '4003']);
+  });
+
+  it('reads what is open again when the page changes after a reload that failed', async () => {
+    const { host } = await showGroups(paged);
+    await toggle('France');
+    await serve(host);
+    host.server.set([...orders('France', 5, 5000), ...without('France')]);
+    host.remote.reload();
+    await settle();
+    await host.waiting()[0].fail();
+    await pressButton(T.nextPage);
+    await serve(host);
+    await pressButton(T.previousPage);
+    await serve(host);
+    expect(shownRows().slice(1, 6)).toEqual(['5000', '5001', '5002', '5003', '5004']);
+  });
+
   it('shows more groups with the button, then says that all are there', async () => {
     const { host } = await showGroups((h) => {
       growing(h);

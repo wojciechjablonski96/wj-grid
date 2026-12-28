@@ -100,7 +100,7 @@ class RemoteStore<T, P> implements RemotePort {
   private readonly list = new LoadedList<RemoteEntry<T>>((entry) =>
     entry instanceof SentGroup ? entry.path : this.owner.rowKey(entry),
   );
-  /** A reload was asked for and is not there yet: the rows shown are old. */
+  /** A reload was asked for and nothing came since: what is shown, or kept in groups, is old. */
   private isReloadDue = false;
   /** Asks again what was asked last: a view, or a reload of it. */
   private askAgain: () => void = () => undefined;
@@ -278,7 +278,8 @@ class RemoteStore<T, P> implements RemotePort {
       this.contents.giveUpAll();
     }
     this.askAgain = () => this.askFor(view, isReload);
-    this.isReloadDue = isReload;
+    // Another page asked for meanwhile does not make what is in the groups newer.
+    this.isReloadDue ||= isReload;
     const isNextPage = view.isList && !isReload && this.isShown(view);
     this.isAdding.set(isNextPage);
     this.status.set('loading');
