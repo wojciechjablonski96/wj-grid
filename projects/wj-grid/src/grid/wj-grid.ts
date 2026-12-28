@@ -742,14 +742,17 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * CSS classes for a row, from the row and its index in the displayed order. A pinned row gets
-   * its index in its own section.
+   * its index in its own section. They must not reuse the names the grid gives its rows: `row`,
+   * `odd`, `row-group`, `pinned-row`, `context`, `moving`, `detached`.
    */
   readonly rowClass = input<(row: T, index: number) => WjGridClass>();
 
   /**
    * CSS classes for a cell, from its value, its row and its column; pinned rows' cells too.
    * `WjGridCellContext.column` and the `cellClass` column argument are the effective column;
-   * identity with the declared column is not guaranteed.
+   * identity with the declared column is not guaranteed. The classes must not reuse the names the
+   * grid gives its cells: `cell`, `stuck`, `pin-edge`, `handle`, `selector`, `plain-text`, `wrap`,
+   * `invalid`, `error-at-start`, `in-run`, `run-goes-on`, `in-group`, `in-tree`, `editing`.
    */
   readonly cellClass = input<(value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass>();
 

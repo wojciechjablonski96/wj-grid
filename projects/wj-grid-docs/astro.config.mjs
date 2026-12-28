@@ -18,7 +18,13 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Start',
-          items: ['start/introduction', 'start/first-grid', 'start/theme', 'start/language'],
+          items: [
+            'start/introduction',
+            'start/first-grid',
+            'start/theme',
+            'start/language',
+            'start/stability',
+          ],
         },
         {
           label: 'Columns',

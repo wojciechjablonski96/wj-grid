@@ -64,11 +64,26 @@ export class People {
   The sort control, the status bar and the side panel are in [`beside/`]; Excel, CSV, print and the
   saved state are in [`out/`].
 - Texts: English by default. `inject(WjGridIntl).use(WJ_GRID_IT)` switches them at runtime, and
-  `use({ ...WJ_GRID_EN, ...overrides })` replaces some of them. A text set written in full needs
-  every text of `WjGridTexts`, so also those a new version adds, such as `sortBy` and `sortOption`.
+  `use(WJ_GRID_EN, overrides)` replaces some of them. A text set written in full needs every text
+  of `WjGridTexts`, so also those a new version adds; one that begins with `...WJ_GRID_EN.texts`
+  has them in English.
 - Accessibility: every key, right to left, and what is checked are in [`accessibility/`].
 - Theme: set the `--wj-grid-*` properties, or import `theme/material.scss` in an app that uses
   Material 3.
+
+## What is stable
+
+While the version is `0.x`, a minor version may break; the changelog and [What is stable] say what
+to write instead. From `1.0.0`:
+
+- **You can rely on** the exports, selectors, inputs, outputs and slots, their defaults, the names of
+  the `--wj-grid-*` properties, the keys of `WjGridTexts`, and the keyboard. To style states: the
+  classes `top-unstuck` and `bottom-unstuck` on the grid, and `aria-sort`, `aria-expanded` and
+  `data-pin` on headers.
+- **You cannot rely on** the other class names and the elements in the grid, `-internal` properties,
+  the exact colours and sizes, the words of the texts, or on extending the classes.
+- **A saved state** is read by every later version of the same major version, and by the next one.
+- **A deprecated name** works until the next major version.
 
 ## Subdirectories & System Boundaries
 
@@ -111,6 +126,7 @@ Coding rules, measured and not: [CODING_STANDARDS.md].
 [`docs/analysis/10-wj-grid.md`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/docs/analysis/10-wj-grid.md
 [`etc/wj-grid.api.md`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/etc/wj-grid.api.md
 [introduction]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/start/introduction.md
+[What is stable]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/start/stability.md
 [first grid]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/start/first-grid.mdx
 [`wj-grid-docs/src/content/docs/columns/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/columns/define.mdx
 [`rows/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/rows/sort.mdx

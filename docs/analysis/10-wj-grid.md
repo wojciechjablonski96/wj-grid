@@ -282,7 +282,7 @@ Done.
   ADR-0007); the app picks the package's text set and locale from the user's language, and loads
   the Material 3 theme file (light and dark follow the app).
 - Documentation with live examples (#297, built and not online until #790); API review before
-  1.0 (#788, design in `docs/designs/wj-grid-788-public-api-review.md`): it changes some names in
+  1.0 (#788, done; design in `docs/designs/wj-grid-788-public-api-review.md`): it changes some names in
   `0.1.0` and adds no `columnDefaults` (#307).
 
 ## Decisions to take

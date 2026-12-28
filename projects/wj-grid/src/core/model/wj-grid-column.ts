@@ -120,8 +120,9 @@ export interface WjGridColumn<T> {
    * Classes for the header cell, for colour, background, font and borders. They must not
    * change height, padding, position or `overflow` (a pinned header is sticky and opaque), and
    * must not reuse the grid's own class names: `cell`, `group-cell`, `header`, `stuck`,
-   * `pin-edge`, `moving`, `resizable`, `resizing`, `has-menu`, `sortable`. A state is styled from
-   * the attributes the cell already has (`aria-sort`, `aria-expanded`, `data-pin`).
+   * `pin-edge`, `moving`, `resizable`, `resizing`, `has-menu`, `sortable`, `handle`, `selector`.
+   * A state is styled from the attributes the cell already has (`aria-sort`, `aria-expanded`,
+   * `data-pin`).
    */
   readonly headerCellClass?: WjGridClass;
   /**
