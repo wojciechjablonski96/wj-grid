@@ -7,6 +7,7 @@ import { isSameData } from '../logic/same-data';
 import { registerRemotePort } from '../services/remote-ports';
 import { KeptPages, isSameView } from './kept-pages';
 import { loadOnce } from './load-once';
+import { type ListPart, LoadedList } from './loaded-list';
 
 /**
  * Rows that a server sorts, filters and pages (#283). You say how to read one page; the grid asks
@@ -49,22 +50,6 @@ export function wjGridRemoteRows<T, P = undefined>(
 
 const DEFAULT_PAGE_SIZE = 50;
 
-/** The rows of a list so far, and the page that comes next. */
-interface ListPart<T> {
-  readonly rows: readonly T[];
-  readonly nextPage: number;
-  /** How many rows to read at least: a reload gives back those shown. */
-  readonly minRows: number;
-  /** How many rows the last pages sent that are all in the list already. */
-  readonly rowsAgain: number;
-}
-
-/** A page of a list, as the server sent it. */
-interface SentPage<T> {
-  readonly page: number;
-  readonly rows: readonly T[];
-}
-
 /** An answer of `load`, with the total only when it is one. */
 interface KnownPage<T> {
   readonly rows: readonly T[];
@@ -90,12 +75,8 @@ class RemoteStore<T, P> implements RemotePort {
 
   private readonly kept = new KeptPages<T>();
   private asked: RemoteView | null = null;
-  /** How many pages the grid has of the list shown. */
-  private listPages = 0;
-  /** How many of the server's first rows the list shown has for sure: the next page starts there. */
-  private rowsRead = 0;
-  /** The last page of the list that the server sent, while its rows are where they were. */
-  private lastSent: SentPage<T> | null = null;
+  private rowKey: (row: T) => unknown = (row) => row;
+  private readonly list = new LoadedList<T>((row) => this.rowKey(row));
   /** A reload was asked for and is not there yet: the rows shown are old. */
   private isReloadDue = false;
   /** Asks again what was asked last: a view, or a reload of it. */
@@ -103,7 +84,6 @@ class RemoteStore<T, P> implements RemotePort {
   /** Gives up the last request; nothing to do once it is answered. */
   private giveUp: () => void = () => undefined;
   private lastRequest = 0;
-  private rowKey: (row: T) => unknown = (row) => row;
   private isConnected = false;
   private isDestroyed = false;
 
@@ -184,18 +164,10 @@ class RemoteStore<T, P> implements RemotePort {
     const before = untracked(this.rows);
     const rows = change(before);
     if (rows !== before) {
-      this.lastSent = null;
-      // The rows after a removed one move up on the server, some to a page read already (#739).
-      const removed = this.withoutThoseIn(rows, before);
-      this.forgetRead(removed.filter((row) => this.hasKey(row)).length);
+      this.list.change(before, rows);
       this.rows.set(rows);
       this.count.update((count) => withRowsAdded(count, rows.length - before.length));
     }
-  }
-
-  /** Counts rows that left the list out of those read. */
-  private forgetRead(count: number): void {
-    this.rowsRead = Math.max(this.rowsRead - count, 0);
   }
 
   /** Adds the pages that are missing up to the one asked for, or takes away those after it. */
@@ -205,20 +177,15 @@ class RemoteStore<T, P> implements RemotePort {
       return;
     }
     const pages = view.page + 1;
-    const isThere = this.isShown(view) && (pages <= this.listPages || !untracked(this.hasMore));
+    const isThere = this.isShown(view) && (pages <= this.list.pages || !untracked(this.hasMore));
     if (!isThere) {
       this.ask(view);
       return;
     }
     this.giveUp();
-    if (pages < this.listPages) {
-      this.listPages = pages;
+    if (pages < this.list.pages) {
       this.hasMore.set(true);
-      const before = untracked(this.rows);
-      const rows = before.slice(0, pages * view.size);
-      this.forgetRead(before.length - rows.length);
-      this.rowsRead = Math.min(this.rowsRead, rows.length);
-      this.rows.set(rows);
+      this.rows.set(this.list.shorten(untracked(this.rows), view.size, pages));
     }
     this.place(view, untracked(this.rows));
   }
@@ -243,17 +210,15 @@ class RemoteStore<T, P> implements RemotePort {
 
   /** The list shown, which goes on. */
   private shownPart(view: RemoteView): ListPart<T> {
-    const nextPage = Math.floor(this.rowsRead / view.size);
-    return { rows: untracked(this.rows), nextPage, minRows: 0, rowsAgain: 0 };
+    return this.list.goOn(untracked(this.rows), view.size, view.page + 1);
   }
 
   /** A list from the start. */
   private emptyPart(view: RemoteView, isReload: boolean): ListPart<T> {
-    this.lastSent = null;
-    const isShorter = view.page + 1 < this.listPages;
-    const isSameList = isReload && !isShorter && this.isShown(view);
+    const pages = view.page + 1;
+    const isSameList = isReload && pages >= this.list.pages && this.isShown(view);
     const minRows = isSameList ? untracked(this.rows).length : 0;
-    return { rows: [], nextPage: 0, minRows, rowsAgain: 0 };
+    return this.list.startAgain(view.size, pages, minRows);
   }
 
   private request(view: RemoteView, page: number, next: (page: KnownPage<T>) => void): void {
@@ -289,48 +254,15 @@ class RemoteStore<T, P> implements RemotePort {
   /** Reads the pages after `part` one by one, and shows them when all are there. */
   private askList(view: RemoteView, part: ListPart<T>): void {
     this.request(view, part.nextPage, ({ rows, total }) => {
-      const pages = part.nextPage + 1;
-      const rowsRead = pages * view.size;
-      const added = this.withoutThoseIn(part.rows, rows);
-      const list: ListPart<T> = {
-        ...part,
-        rows: [...part.rows, ...added],
-        nextPage: pages,
-        rowsAgain: added.length === 0 ? part.rowsAgain + rows.length : 0,
-      };
-      const sent = { page: part.nextPage, rows };
-      // More rows again than the list has: the server started over.
-      const isRepeated = this.isLastSentAgain(sent) || list.rowsAgain > list.rows.length;
-      this.lastSent = sent;
-      const isLast = rows.length < view.size || isRepeated || rowsRead >= (total ?? Infinity);
-      const isShort = pages <= view.page || list.rows.length < part.minRows;
+      const step = this.list.add(part, { entries: rows, total });
       this.count.set({ view, total });
-      if (!isLast && (added.length === 0 || isShort)) {
-        this.askList(view, list);
+      if (!step.isComplete) {
+        this.askList(view, step.part);
         return;
       }
-      this.listPages = Math.min(pages, view.page + 1);
-      this.rowsRead = rowsRead;
-      this.hasMore.set(!isLast);
-      this.place(view, list.rows);
+      this.hasMore.set(!step.hasEnded);
+      this.place(view, step.part.entries);
     });
-  }
-
-  /** Whether a page has the rows of the one before: the server may send the same for ever. */
-  private isLastSentAgain({ page, rows }: SentPage<T>): boolean {
-    const last = this.lastSent;
-    return last !== null && last.page !== page && !this.withoutThoseIn(last.rows, rows).length;
-  }
-
-  /** Whether a row has a key. Without an id a row is its own, and new when it is read again. */
-  private hasKey(row: T): boolean {
-    return typeof row !== 'object' || this.rowKey(row) !== row;
-  }
-
-  /** Pages by number shift when a row comes in on the server: some rows come twice. */
-  private withoutThoseIn(before: readonly T[], rows: readonly T[]): readonly T[] {
-    const keys = new Set(before.map((row) => this.rowKey(row)));
-    return rows.filter((row) => !keys.has(this.rowKey(row)));
   }
 
   private place(view: RemoteView, rows: readonly T[]): void {
