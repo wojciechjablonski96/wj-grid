@@ -23,6 +23,27 @@ Say with `showWhen` when a column of the group shows: `'open'`, `'closed'` or `'
 - `showWhen` looks only at the innermost group of the column.
 - Bind `[(openColumnGroups)]` to save which are open.
 
+## A label of your own
+
+The header of a group shows its text. With `label` it shows a template, as for the total in the example above:
+
+```html
+<ng-template #hours let-header>
+  {{ header }} <span class="total">{{ total }}</span>
+</ng-template>
+```
+
+```ts
+private readonly hours = viewChild.required<TemplateRef<WjGridColumnGroupLabelContext>>('hours');
+
+readonly groups = computed(() => [{ id: 'week', header: 'Hours', label: this.hours() }]);
+```
+
+- Show the `header` first, as text. The template also gets the `group`, and `open`: whether it is open, or `null` when it does not close.
+- Keep it on one line: what does not fit is cut off.
+- Put no button or link in it: nothing in it takes the focus. Commands go in the [menu](/cells/menu/) of a column.
+- Screen readers, the menus and the list of the columns say only the `header`. What the template adds must be somewhere else too, as in a column, or in `headerDescription`.
+
 ## Moved and pinned columns
 
 A column that is moved away, or pinned to a side, keeps its group, which is then drawn over each part.
@@ -35,6 +56,6 @@ Up, from the header of a column, goes to the header of its group. Enter there op
 
 ## Reference
 
-- [`WjGridColumnGroup`](/reference/types/wjgridcolumngroup/)
+- [`WjGridColumnGroup`](/reference/types/wjgridcolumngroup/) and [`WjGridColumnGroupLabelContext`](/reference/types/wjgridcolumngrouplabelcontext/)
 - [`columnGroup`](/reference/types/wjgridcolumn/#columngroup) and [`showWhen`](/reference/types/wjgridcolumn/#showwhen) of a column
 - [`columnGroups`](/reference/components/wjgrid/#columngroups) and [`openColumnGroups`](/reference/components/wjgrid/#opencolumngroups) of the grid

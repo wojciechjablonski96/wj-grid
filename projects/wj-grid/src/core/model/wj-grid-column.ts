@@ -221,9 +221,10 @@ export interface WjGridColumn<T> {
   readonly rowHandle?: boolean;
   /**
    * The user may change the cells of this column, or those the function says. The grid changes no
-   * row: it emits `cellsChange`, and the app writes. Today a user changes cells by filling them
-   * and by pasting (see `parse`), in a grid with `cellSelection`. Give the grid `rowId`: with new row objects and no
-   * `rowId` the marked cells are lost after each change. Needs `field` or `value`. With a mouse
+   * row: it emits `cellsChange`, and the app writes. The user edits a cell in place
+   * (see `editor`); in a grid with `cellSelection` they also paste (see `parse`), fill and empty the
+   * marked cells. Give the grid `rowId`: with new row objects and no `rowId` the marked cells are
+   * lost after each change. Needs `field` or `value`. With a mouse
    * the bottom end corner of the marked cells holds the fill handle, 1.5 rem wide: keep widgets of a
    * `cell` template away from there. Off by default.
    */

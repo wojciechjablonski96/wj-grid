@@ -1,7 +1,11 @@
+<ng-template #hours let-header>
+  {{ header }} <span class="total">{{ total }}</span>
+</ng-template>
+
 <wj-grid
   growWithRows
   ariaLabel="Hours of the week"
-  [columnGroups]="groups"
+  [columnGroups]="groups()"
   [columns]="columns"
   [rows]="weeks"
   [rowId]="weekId"

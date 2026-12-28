@@ -33,7 +33,7 @@ import {
  * Pages the rows of a `wj-grid` (#269). A sibling of the grid, bound with a template reference:
  *
  * ```html
- * <wj-grid #grid [rows]="members()" [columns]="columns" rowId="id" growWithRows />
+ * <wj-grid #grid [rows]="members()" [columns]="columns" [rowId]="idOf" growWithRows />
  * <wj-grid-paginator [for]="grid" [(pageIndex)]="page" [(pageSize)]="size" />
  * ```
  *

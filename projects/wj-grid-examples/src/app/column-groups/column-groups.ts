@@ -1,5 +1,10 @@
-import { Component } from '@angular/core';
-import { WjGrid, WjGridColumn, WjGridColumnGroup } from '@wojciechjablonski/grid';
+import { Component, computed, TemplateRef, viewChild } from '@angular/core';
+import {
+  WjGrid,
+  WjGridColumn,
+  WjGridColumnGroup,
+  WjGridColumnGroupLabelContext,
+} from '@wojciechjablonski/grid';
 
 import { hoursOf, Week, WEEKS } from '../data/weeks';
 
@@ -16,13 +21,24 @@ const DAY = { ...HOURS, showWhen: 'open' } satisfies Partial<WjGridColumn<Week>>
   selector: 'example-column-groups',
   imports: [WjGrid],
   templateUrl: './column-groups.html',
+  styleUrl: './column-groups.scss',
 })
 export class ColumnGroups {
   protected readonly weeks = WEEKS;
-  protected readonly groups: readonly WjGridColumnGroup[] = [
+  protected readonly total = WEEKS.reduce((sum, week) => sum + hoursOf(week), 0);
+
+  private readonly hours = viewChild.required<TemplateRef<WjGridColumnGroupLabelContext>>('hours');
+
+  protected readonly groups = computed<readonly WjGridColumnGroup[]>(() => [
     { id: 'person', header: 'Person' },
-    { id: 'week', header: 'Hours', initiallyOpen: true },
-  ];
+    {
+      id: 'week',
+      header: 'Hours',
+      headerDescription: `${this.total} hours in all`,
+      label: this.hours(),
+      initiallyOpen: true,
+    },
+  ]);
   protected readonly columns: readonly WjGridColumn<Week>[] = [
     {
       id: 'name',

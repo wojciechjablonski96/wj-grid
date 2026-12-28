@@ -477,10 +477,12 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * The menu a right click, a finger held, Shift+F10 or the ContextMenu key opens on a data cell of
-   * the table: a function that returns your items for it, or `true` for the grid's own only. With
-   * `cellSelection` these are Copy, Paste, Fill down and Select up to here. `false`, the default,
-   * leaves the browser's menu, which also stays on links and other widgets of a cell, and where
-   * there are no items. Cards have no such menu: put buttons in their template.
+   * the table: a function that returns your items for it, or `true` for the grid's own only:
+   * Edit on a cell the user can change, Move row with `moveRows`, "Move to {label}" with
+   * `rowExchange`, and with `cellSelection` Copy, Paste, Fill down and Select up to here. `false`,
+   * the default, leaves the browser's menu, which also stays on links and other widgets of a cell,
+   * and where there are no items. Cards have no such menu, but for moving rows: put buttons in their
+   * template.
    *
    * ```ts
    * readonly cellMenu: WjGridCellMenu<Shift> = ({ row }) => [
@@ -841,7 +843,7 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The height of a row of the density, in rem; the header row's too, at least (#268). */
   protected readonly baseRowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
-  /** The eight models as one state (#266): read, restored, and `stateChange` after user writes. */
+  /** The ten models as one state (#266): read, restored, and `stateChange` after user writes. */
   private readonly gridState = new GridState(
     {
       sort: this.sort,
@@ -1076,8 +1078,6 @@ export class WjGrid<T = unknown> implements OnInit {
     const target = this.columnModel.draft()?.target;
     return target?.kind === 'column' ? target.columnId : null;
   });
-
-  /** A menu target's identity: the open menu is placed again when it changes. */
 
   /** The key of the group fragment being resized, for its outline; else null (#448). */
   protected readonly resizingGroup = computed(() => {
