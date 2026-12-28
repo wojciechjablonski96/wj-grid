@@ -8,7 +8,7 @@ import {
   WjGridPaginator,
   type WjGridSortKey,
   wjGridChangeRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { cell, gridElement, keydown, settle, useGrid } from './testing/grid-dom';
 import { middle, mouseDown, moveTo, release } from './testing/mouse';
 

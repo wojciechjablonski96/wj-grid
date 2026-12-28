@@ -6,7 +6,7 @@ import {
   type WjGridCellContext,
   type WjGridColumn,
   WjGridRowGroupLabel,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   cell,

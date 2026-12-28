@@ -10,7 +10,7 @@ import {
   WjGridPaginator,
   WjGridPin,
   WjGridSortKey,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { gridElement, nextFrame, settle, useGrid } from './grid-dom';
 
 /*

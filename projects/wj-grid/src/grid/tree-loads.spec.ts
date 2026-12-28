@@ -6,7 +6,7 @@ import {
   type WjGridColumn,
   type WjGridLazyChildren,
   type WjGridTreeSelection,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   findCell,

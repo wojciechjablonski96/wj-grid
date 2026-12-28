@@ -5,7 +5,7 @@ import {
   type WjGridApi,
   type WjGridColumn,
   type WjGridState,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { gridElement, headerCell, headers, settle, useGrid } from './testing/grid-dom';
 
 /*

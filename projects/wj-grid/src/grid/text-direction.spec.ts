@@ -6,7 +6,7 @@ import {
   type WjGridColumn,
   WjGridPaginator,
   WjGridSidePanel,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { cell, gridElement, press, settle, useGrid } from './testing/grid-dom';
 
 /* The order and the side of texts in both directions of the page (#293, D1 and D1b). */

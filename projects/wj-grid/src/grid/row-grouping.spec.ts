@@ -12,7 +12,7 @@ import {
   type WjGridSortKey,
   type WjGridState,
   WjGridSortControl,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   announcement,

@@ -5,7 +5,7 @@ import {
   type WjGridCellContext,
   type WjGridColumn,
   WjGridRowDetail,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { active, gridElement, press, settle, useGrid } from './testing/grid-dom';
 import { type Person, people } from './testing/people';
 

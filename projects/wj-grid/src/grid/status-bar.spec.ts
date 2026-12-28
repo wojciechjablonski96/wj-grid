@@ -10,7 +10,7 @@ import {
   type WjGridRowsPage,
   WjGridStatusBar,
   wjGridRemoteRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   announcement,
   cell,

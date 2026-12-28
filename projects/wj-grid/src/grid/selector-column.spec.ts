@@ -7,7 +7,7 @@ import {
   WjGridCard,
   type WjGridColumn,
   type WjGridRowSelection,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   announcement,

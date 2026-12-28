@@ -9,7 +9,7 @@ import {
   WjGridSortControl,
   WjGridSortKey,
   WjGridState,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 import { active, announcement, headerCell, useGrid } from './testing/grid-dom';
 import { measured } from './testing/cards-host';
