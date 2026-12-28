@@ -51,6 +51,17 @@ describe('keptRow', () => {
     });
   });
 
+  it('is not a row changed and sorted elsewhere together with the next one', () => {
+    const next = keyed([rows[0], rows[3], rows[4], { id: 2 }, { id: 3 }]);
+    expect(keptRow(keyed(rows), next, { first: 1, end: 5 })).toEqual({ before: 3, now: 1 });
+  });
+
+  it('is the same object, not the first row with its id', () => {
+    const twice = [...rows, ...rows.map((row) => ({ ...row }))];
+    const next = keyed([...twice, { id: 6 }]);
+    expect(keptRow(keyed(twice), next, { first: 6, end: 9 })).toEqual({ before: 6, now: 6 });
+  });
+
   it('is the only row in view, by key', () => {
     expect(keptRow(keyed(rows), copies(1, 3, 4, 5, 2), { first: 1, end: 2 })).toEqual({
       before: 1,
@@ -77,6 +88,17 @@ describe('keptRow', () => {
     expect(keptRow(old, next, { first: 1, end: 4 })).toEqual({ before: 1, now: 1 });
   });
 
+  it('is that row also when the group row is still followed by the same one', () => {
+    const [two, three] = [{ path: 'two' }, { path: 'three' }];
+    const headers = [header(two), header(three)];
+    const old = { items: [...copies(1, 2, 3).items, ...headers], keys: [1, 2, 3, two, three] };
+    const next = {
+      items: [...copies(1, 2, 3, 9).items, header(two), header(three)],
+      keys: [1, 2, 3, 9, two, three],
+    };
+    expect(keptRow(old, next, { first: 1, end: 5 })).toEqual({ before: 1, now: 1 });
+  });
+
   it('is a group row that opens before one that is open', () => {
     const [one, two] = [{ path: 'one' }, { path: 'two' }];
     const second = header(two);
@@ -86,6 +108,13 @@ describe('keptRow', () => {
       keys: [one, 1, two, 4, 5],
     };
     expect(keptRow(old, next, { first: 0, end: 4 })).toEqual({ before: 0, now: 0 });
+  });
+
+  it('is no group row that went elsewhere with rows that were changed', () => {
+    const [one, two] = [{ path: 'one' }, { path: 'two' }];
+    const old = { items: [header(one), rows[0], header(two), rows[1]], keys: [one, 1, two, 2] };
+    const next = { items: [header(two), rows[1], header(one), { id: 1 }], keys: [two, 2, one, 1] };
+    expect(keptRow(old, next, { first: 0, end: 4 })).toEqual({ before: 2, now: 0 });
   });
 
   it('is no group row that went elsewhere', () => {
