@@ -1,7 +1,7 @@
 import { TemplateRef } from '@angular/core';
 
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
-import type { WjGridOption } from '../model/wj-grid-editor';
+import type { WjGridEditorOption } from '../model/wj-grid-editor';
 import { isSameValue } from './cell-fill';
 import type { WjGridResolvedColumn } from './resolve-column';
 
@@ -37,7 +37,7 @@ export function textReader<T>(
 }
 
 /** The value when an option has it: a paste writes only what the list lets the user choose (#779). */
-function optionValue(options: readonly WjGridOption[], value: unknown): unknown {
+function optionValue(options: readonly WjGridEditorOption[], value: unknown): unknown {
   return options.some((option) => isSameValue(option.value, value)) ? value : undefined;
 }
 

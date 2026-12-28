@@ -30,7 +30,7 @@ export interface WjGridDraft<T> {
   readonly count: Signal<number>;
   /** How many changes belong to rows that are not in the app's rows now. */
   readonly asideCount: Signal<number>;
-  /** Whether a cell differs, for the grid's `cellChanged`. */
+  /** Whether a cell differs, for the grid's `isCellChanged`. */
   readonly isChanged: (row: T, columnId: string) => boolean;
   /** Forgets the changes, of one row or of all. */
   discard(rowKey?: string | number): void;
@@ -56,7 +56,7 @@ type DraftValues = ReadonlyMap<RowKey, RowValues>;
  * readonly draft = wjGridDraft({ rows: this.weeks, rowId: (week) => week.id });
  * ```
  * ```html
- * <wj-grid [rows]="draft.rows()" [cellChanged]="draft.isChanged" (cellsChange)="draft.write($event)" … />
+ * <wj-grid [rows]="draft.rows()" [isCellChanged]="draft.isChanged" (cellsChange)="draft.write($event)" … />
  * ```
  *
  * Once the app's rows have a value, its change is forgotten, so saving needs no call. Call

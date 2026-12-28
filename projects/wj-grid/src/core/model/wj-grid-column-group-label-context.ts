@@ -10,5 +10,5 @@ export interface WjGridColumnGroupLabelContext {
   /** The declared group. */
   readonly group: WjGridColumnGroup;
   /** Whether the group is open; null when collapse does not apply to it. */
-  readonly open: boolean | null;
+  readonly isOpen: boolean | null;
 }

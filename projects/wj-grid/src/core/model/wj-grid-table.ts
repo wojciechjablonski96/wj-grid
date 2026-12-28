@@ -4,7 +4,7 @@ export interface WjGridTableOptions<T> {
    * The ids of the columns, in the order of the table, hidden ones too. By default those the user
    * did not hide, in the order of the screen, without those that have nothing to write.
    */
-  readonly columns?: readonly string[];
+  readonly columnIds?: readonly string[];
   /**
    * `'selected'`: the selected rows that pass the filters. A list: these rows, as they are, such as
    * all those of a server. Both come without groups, totals or pinned rows.

@@ -40,7 +40,7 @@ import type { WjGridColumnGroupLabelContext } from './wj-grid-column-group-label
  *
  * @example A group label with a count badge: the template shows the header text, then the badge.
  * ```html
- * <ng-template #alerts let-header let-open="open">
+ * <ng-template #alerts let-header let-open="isOpen">
  *   {{ header }} <span class="badge">{{ count() }}</span>
  * </ng-template>
  * ```
@@ -91,7 +91,7 @@ export interface WjGridColumnGroup {
    * a column whose `showWhen` is `'open'` or `'closed'`. The grid's `openColumnGroups` wins over
    * it, by group id, so a renamed id loses the state the app saved. Default `false`: closed.
    */
-  readonly initiallyOpen?: boolean;
+  readonly openByDefault?: boolean;
   /**
    * Whether the group's columns stay together when columns move (#447): no move puts another
    * column between them or takes one of them out, and the user moves the whole group from its

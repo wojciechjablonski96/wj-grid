@@ -18,7 +18,8 @@ import { loadOnce } from './load-once';
  * ```ts
  * readonly shifts = wjGridRemoteRows({
  *   params: () => ({ unitId: this.unitId() }),
- *   load: ({ page, size, sort, params }) => this.api.shifts({ ...params, page, size, sort }),
+ *   load: ({ pageIndex, pageSize, sort, params }) =>
+ *     this.api.shifts({ ...params, page: pageIndex, size: pageSize, sort }),
  * });
  * ```
  * ```html
@@ -40,7 +41,7 @@ export function wjGridRemoteRows<T, P = undefined>(
     rows: store.rows.asReadonly(),
     total: store.total,
     status: store.status.asReadonly(),
-    failure: store.failure,
+    error: store.error,
     retry: () => store.retry(),
     reload: () => store.reload(),
     update: (change) => store.update(change),
@@ -82,7 +83,7 @@ class RemoteStore<T, P> implements RemotePort {
   readonly status = signal<WjGridRemoteStatus>('loading');
   readonly failed = signal<RemoteFailure | null>(null);
   /** Never equal: an effect of the app hears of the same reason twice. */
-  readonly failure = computed(() => this.failed()?.reason, { equal: () => false });
+  readonly error = computed(() => this.failed()?.reason, { equal: () => false });
   readonly answered = signal<RemoteView | null>(null);
   readonly isAdding = signal(false);
   readonly hasMore = signal(false);
@@ -261,7 +262,7 @@ class RemoteStore<T, P> implements RemotePort {
   private request(view: RemoteView, page: number, next: (page: KnownPage<T>) => void): void {
     const { size, sort, filters, quickFilter } = view;
     const params = view.params as P;
-    const request = { page, size, sort, filters, quickFilter, params };
+    const request = { pageIndex: page, pageSize: size, sort, filters, quickFilter, params };
     const id = ++this.lastRequest;
     const giveUp = untracked(() =>
       loadOnce((abortSignal) => this.options.load(request, abortSignal), {

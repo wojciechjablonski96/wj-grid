@@ -21,7 +21,7 @@ $focus-ring-color: var(--wj-grid-focus-ring-color, currentcolor);
 $cell-padding: var(--wj-grid-cell-padding, 0.75rem);
 
 // Set by the grid itself, on the table and on the header row, from the density and the header's.
-$row-height: var(--wj-grid-row-height);
+$row-height: var(--wj-grid-row-height-internal);
 
 // The line height of the cells of rows of given heights, which align to their first line (#268).
 $line-height: var(--wj-grid-line-height, 1.25rem);

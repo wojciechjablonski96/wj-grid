@@ -163,6 +163,6 @@ export function isInWidget(target: Element, cell: HTMLElement): boolean {
 }
 
 /** The cell of a full-width row carries `data-wj-grid-cell`, but no `data-col` (#288). */
-export function isFullWidthRow(cell: HTMLElement): boolean {
+export function isInFullWidthRow(cell: HTMLElement): boolean {
   return cell.dataset['wjGridFullRow'] !== undefined;
 }

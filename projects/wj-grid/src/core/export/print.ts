@@ -8,7 +8,7 @@ export interface WjGridPrintOptions {
   /**
    * Asks for landscape. Some browsers then do not let the user change it, others ignore it.
    */
-  readonly isLandscape?: boolean;
+  readonly landscape?: boolean;
 }
 
 /** A frame that may not print says nothing: how long to wait for the browser to begin, in ms. */

@@ -43,11 +43,11 @@ function clearCell<T>(
   }
   const kind = typedKindOf(source);
   // Texts of several lines are emptied too, whatever the control.
-  const holds = kind === 'text' ? 'large-text' : kind;
+  const holds = kind === 'text' ? 'largeText' : kind;
   if (!source.parse && holds !== null && !isCarriedBy(holds, previous)) {
     return 'kept';
   }
-  const value = source.parse ? source.parse('', row) : holds === 'large-text' ? '' : null;
+  const value = source.parse ? source.parse('', row) : holds === 'largeText' ? '' : null;
   if (isSameValue(value, previous)) {
     return 'kept';
   }
