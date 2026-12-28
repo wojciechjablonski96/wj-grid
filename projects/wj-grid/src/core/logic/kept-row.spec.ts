@@ -110,6 +110,13 @@ describe('keptRow', () => {
     expect(keptRow(old, next, { first: 0, end: 4 })).toEqual({ before: 0, now: 0 });
   });
 
+  it('is no group row that went elsewhere with rows that were changed', () => {
+    const [one, two] = [{ path: 'one' }, { path: 'two' }];
+    const old = { items: [header(one), rows[0], header(two), rows[1]], keys: [one, 1, two, 2] };
+    const next = { items: [header(two), rows[1], header(one), { id: 1 }], keys: [two, 2, one, 1] };
+    expect(keptRow(old, next, { first: 0, end: 4 })).toEqual({ before: 2, now: 0 });
+  });
+
   it('is no group row that went elsewhere', () => {
     const groups = ['one', 'two', 'three'].map((path) => ({ path }));
     const [one, two, three] = groups;
