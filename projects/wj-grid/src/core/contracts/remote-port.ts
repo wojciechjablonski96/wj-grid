@@ -1,6 +1,7 @@
 import type { Signal } from '@angular/core';
 import type { SentGroups } from '../logic/place-in-groups';
 import type { WjGridAggregateName } from '../model/wj-grid-aggregate';
+import type { WjGridCombinedFilter } from '../model/wj-grid-combined-filter';
 import type { WjGridFilters } from '../model/wj-grid-filter';
 import type { WjGridRemoteStatus } from '../model/wj-grid-remote';
 import type { WjGridSortKey } from '../model/wj-grid-sort';
@@ -10,6 +11,7 @@ import type { PageRequest } from './pager-port';
 export interface RemoteView extends PageRequest {
   readonly sort: readonly WjGridSortKey[];
   readonly filters: WjGridFilters;
+  readonly combinedFilter: WjGridCombinedFilter | null;
   readonly quickFilter: string;
   readonly params: unknown;
   /** The columns that group the rows, the outermost first (#785, D7). */

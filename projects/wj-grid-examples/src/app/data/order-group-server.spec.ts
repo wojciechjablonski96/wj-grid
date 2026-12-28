@@ -14,6 +14,7 @@ describe('OrderGroupServer', () => {
     pageSize: 10,
     sort: [],
     filters: {},
+    combinedFilter: null,
     quickFilter: '',
     params: undefined,
     ...changes,

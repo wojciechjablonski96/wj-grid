@@ -39,7 +39,7 @@ protected readonly api = signal<WjGridApi<Person> | null>(null);
 
 What has a model needs no function. Bind it, and write your signal:
 
-`sort`, `filters`, `quickFilter`, `groupBy`, `openRowGroups`, `openRows`, `openRowDetails`, `selectedKeys`, `order`, `visibility`, `widths`, `pinning`, `openColumnGroups`.
+`sort`, `filters`, `combinedFilter`, `quickFilter`, `groupBy`, `openRowGroups`, `openRows`, `openRowDetails`, `selectedKeys`, `order`, `visibility`, `widths`, `pinning`, `openColumnGroups`.
 
 The grid writes each of them once people have finished, not at each step of a drag.
 

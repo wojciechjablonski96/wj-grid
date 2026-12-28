@@ -5,14 +5,20 @@ import { Signal, afterNextRender, afterRenderEffect, effect, isDevMode } from '@
 import { PlannedGroup, chainOf } from '../core/logic/column-groups';
 import { MoveGroups, isArranged } from '../core/logic/column-moves';
 import { duplicateIds } from '../core/logic/column-order';
+import { MAX_COMBINED_LEVELS, combinedConditions } from '../core/logic/combined-filter';
 import { conditionFit } from '../core/logic/filter-rows';
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { repeatsHeader } from '../core/logic/header-description';
+import { isPlainObject } from '../core/logic/plain-object';
 import { usableWidth } from '../core/logic/resize-width';
-import { sanitizeFilters } from '../core/logic/sanitize-filters';
+import { sanitizeCombinedFilter, sanitizeFilters } from '../core/logic/sanitize-filters';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import type { WjGridColumn } from '../core/angular/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
+import type {
+  WjGridCombinedCondition,
+  WjGridCombinedFilter,
+} from '../core/model/wj-grid-combined-filter';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridRowExchange } from '../core/model/wj-grid-row-exchange';
 import type { ExchangeGrid } from '../core/services/row-exchanges';
@@ -47,6 +53,8 @@ export interface DevWarningInputs<T> {
   readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
   /** The `filters` model (#272). */
   readonly filters: Signal<WjGridFilters>;
+  /** The `combinedFilter` model (#787). */
+  readonly combinedFilter: Signal<WjGridCombinedFilter | null>;
   /** The `showFilterRow` input (#273). */
   readonly showFilterRow: Signal<boolean>;
   readonly order: Signal<readonly string[]>;
@@ -131,6 +139,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfRowsOutOfReach(inputs, warnOnce);
   warnOfBadCardBelow(inputs, warnOnce);
   warnOfBadFilters(inputs, warnOnce);
+  warnOfBadCombinedFilter(inputs, warnOnce);
   warnOfUselessFilterRow(inputs, warnOnce);
   warnOfUselessSelector(inputs, warnOnce);
   warnOfSpanningSelector(inputs, warnOnce);
@@ -277,6 +286,15 @@ function warnOfBadCardBelow<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce):
 function warnOfBadFilters<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   effect(() => {
     for (const problem of filterProblems(inputs.columns(), sanitizeFilters(inputs.filters()))) {
+      warnOnce(problem.key, problem.message);
+    }
+  });
+}
+
+/** What the grid ignores for good of the filter across columns (#787, D4). */
+function warnOfBadCombinedFilter<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+  effect(() => {
+    for (const problem of combinedProblems(inputs.columns(), inputs.combinedFilter())) {
       warnOnce(problem.key, problem.message);
     }
   });
@@ -481,6 +499,62 @@ export function filterProblems<T>(
           message: `wj-grid: the "${operator}" condition on the ${type} column "${column.id}" does not fit it; it is ignored.`,
         }));
     });
+}
+
+/**
+ * Each condition across columns that is not for its column, and groups too deep to be read. A
+ * column that is not there is no mistake: a saved view may be older than the columns.
+ */
+export function combinedProblems<T>(
+  columns: readonly WjGridColumn<T>[],
+  bound: WjGridCombinedFilter | null,
+): readonly Warning[] {
+  const filter = sanitizeCombinedFilter(bound);
+  const problems = (filter ? combinedConditions(filter) : []).map((condition) => {
+    const column = columns.find(({ id }) => id === condition.columnId);
+    return column ? combinedConditionProblem(column, condition) : null;
+  });
+  if (isTooDeep(bound)) {
+    problems.push({
+      key: 'combined-depth',
+      message:
+        `wj-grid: combinedFilter has a group below ${MAX_COMBINED_LEVELS} levels of groups; ` +
+        'it is left out.',
+    });
+  }
+  return problems.filter((problem) => problem !== null);
+}
+
+function combinedConditionProblem<T>(
+  { id, filterable, type = 'text' }: WjGridColumn<T>,
+  condition: WjGridCombinedCondition,
+): Warning | null {
+  if (!filterable) {
+    return {
+      key: `combined:${id}`,
+      message:
+        `wj-grid: combinedFilter has a condition on the column "${id}", which is not filterable; ` +
+        'it is ignored.',
+    };
+  }
+  if ('values' in condition || conditionFit(condition, type, (text) => text) !== 'wrong') {
+    return null;
+  }
+  const { operator } = condition;
+  return {
+    key: `combined:${id}:${operator}`,
+    message:
+      `wj-grid: the "${operator}" condition of combinedFilter does not fit the ${type} column ` +
+      `"${id}"; it is ignored.`,
+  };
+}
+
+/** Whether a group is below the last level; it stops there, whatever the depth. */
+function isTooDeep(item: unknown, level = 1): boolean {
+  if (!isPlainObject(item) || !Array.isArray(item['items'])) {
+    return false;
+  }
+  return level > MAX_COMBINED_LEVELS || item['items'].some((each) => isTooDeep(each, level + 1));
 }
 
 function warnOfRepeatedOrder<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {

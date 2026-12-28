@@ -1,4 +1,5 @@
 import type { WjGridAggregateName } from './wj-grid-aggregate';
+import type { WjGridCombinedFilter } from './wj-grid-combined-filter';
 import type { WjGridFilters } from './wj-grid-filter';
 import type { WjGridSortKey } from './wj-grid-sort';
 
@@ -20,6 +21,13 @@ export interface WjGridRowsRequest<P = undefined> {
   readonly sort: readonly WjGridSortKey[];
   /** The filters that take effect, by column id, as the user typed them. */
   readonly filters: WjGridFilters;
+  /**
+   * What takes effect of the filter across columns, `null` for none: the rows must pass it too,
+   * besides `filters` (#787). A request can hold anything, whatever the grid sends: before making
+   * a query of it, check the columns, the operators, the type and number of the values, the depth
+   * of the groups and the number of conditions.
+   */
+  readonly combinedFilter: WjGridCombinedFilter | null;
   /** The text of the quick filter, without spaces around it; `''` for none. */
   readonly quickFilter: string;
   /** What `params` returned. */
@@ -56,6 +64,8 @@ export interface WjGridGroupsRequest<P = undefined> {
   readonly sort: readonly WjGridSortKey[];
   /** The filters that take effect, by column id, as the user typed them. */
   readonly filters: WjGridFilters;
+  /** What takes effect of the filter across columns, as in {@link WjGridRowsRequest}. */
+  readonly combinedFilter: WjGridCombinedFilter | null;
   /** The text of the quick filter, without spaces around it; `''` for none. */
   readonly quickFilter: string;
   /** What `params` returned. */

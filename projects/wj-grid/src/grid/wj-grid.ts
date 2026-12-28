@@ -51,6 +51,7 @@ import type { WjGridLayout } from '../core/model/wj-grid-layout';
 import { WjGridColumn } from '../core/angular/wj-grid-column';
 import { WjGridPin } from '../core/model/wj-grid-column-base';
 import { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
+import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/angular/wj-grid-intl';
@@ -433,6 +434,18 @@ export class WjGrid<T = unknown> implements OnInit {
    * @example `{ name: { conditions: [{ operator: 'contains', value: 'ann' }] } }`
    */
   readonly filters = model<WjGridFilters>({});
+
+  /**
+   * A filter across columns: conditions joined by "and" or "or", in groups; two-way
+   * (`[(combinedFilter)]`), `null` for none. A row is shown when it passes this filter and those of
+   * the columns. A condition on a column that is not in `columns` or not `filterable`, that is not
+   * finished, or that does not fit the column's type is kept and has no effect. The header does
+   * not show this filter: give the user a way to see and remove it. A write by the app is not
+   * announced and stays on the page shown.
+   *
+   * @example `{ join: 'or', items: [{ columnId: 'age', operator: 'greaterThan', value: 60 }] }`
+   */
+  readonly combinedFilter = model<WjGridCombinedFilter | null>(null);
 
   /**
    * The quick filter; two-way (`[(quickFilter)]`). A row shows when each of its words is in the
@@ -867,6 +880,7 @@ export class WjGrid<T = unknown> implements OnInit {
     {
       sort: this.sort,
       filters: this.filters,
+      combinedFilter: this.combinedFilter,
       quickFilter: this.quickFilter,
       widths: this.widths,
       order: this.order,
@@ -1026,6 +1040,7 @@ export class WjGrid<T = unknown> implements OnInit {
       rowKey: (row) => this.rowKey(row),
       sort: this.sort,
       filters: this.filters,
+      combinedFilter: this.combinedFilter,
       quickFilter: this.quickFilter,
       searchedColumns: this.columnModel.searched,
       rowFilter: this.rowFilter,
@@ -2447,6 +2462,7 @@ export class WjGrid<T = unknown> implements OnInit {
         view: [
           rowModel.sortKeys(),
           rowModel.effectiveFilters(),
+          rowModel.effectiveCombinedFilter(),
           rowModel.quickWords(),
           this.rowFilter(),
           rowModel.rowGroups.shownColumns(),
@@ -2515,6 +2531,7 @@ export class WjGrid<T = unknown> implements OnInit {
       warnInDevMode({
         showFilterRow: this.showFilterRow,
         filters: this.filters,
+        combinedFilter: this.combinedFilter,
         columns: this.columns,
         flashChanges: this.flashChanges,
         parentId: this.parentId,

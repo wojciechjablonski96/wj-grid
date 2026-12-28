@@ -7,6 +7,7 @@ import {
   type WjGridCellContext,
   type WjGridCellsChange,
   type WjGridColumn,
+  type WjGridCombinedFilter,
   type WjGridFilters,
   WjGridPaginator,
 } from '@wojciechjablonski/grid-angular';
@@ -69,6 +70,7 @@ const UNITS: readonly Unit[] = [
       [rows]="rows()"
       [style.height.rem]="30"
       [style.width.rem]="40"
+      [(combinedFilter)]="combinedFilter"
       [(filters)]="filters"
       [(openRows)]="open"
       [(quickFilter)]="quick"
@@ -94,6 +96,7 @@ class TreeHost {
   readonly open = signal<Readonly<Record<string, boolean>>>({ 1: true });
   readonly rowsOpenByDefault = signal(false);
   readonly filters = signal<WjGridFilters>({});
+  readonly combinedFilter = signal<WjGridCombinedFilter | null>(null);
   readonly quick = signal('');
   readonly rowFilter = signal<((row: Unit) => boolean) | undefined>(undefined);
   readonly selects = signal(false);
@@ -441,6 +444,26 @@ describe('a tree with filters (#286, D3)', () => {
     host.quick.set('');
     await settle();
     expect(outline()).toEqual(['1 Hospital', '2 Surgery', '2 Medicine', '1 Clinic']);
+  });
+
+  it('opens to what a filter across columns leaves, and forgets what was closed', async () => {
+    const withBeds = (value: number): WjGridCombinedFilter => ({
+      join: 'and',
+      items: [{ columnId: 'beds', operator: 'equals', value }],
+    });
+    await setUp((h) => {
+      h.open.set({});
+      h.combinedFilter.set(withBeds(7));
+    });
+    expect(outline()).toEqual(['1 Clinic, not a match', '2 Ward 3']);
+    await userEvent.click(toggleIn(0)!);
+    expect(outline()).toEqual(['1 Clinic, not a match']);
+    host.combinedFilter.set(withBeds(2));
+    await settle();
+    host.combinedFilter.set(withBeds(7));
+    await settle();
+    expect(outline()).toHaveLength(2);
+    expect(host.open()).toEqual({});
   });
 
   it('opens nothing for the filter of the app', async () => {

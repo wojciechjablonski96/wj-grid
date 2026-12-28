@@ -6,7 +6,7 @@ The top layer of `@wojciechjablonski/grid-angular` (ADR-0007): the `WjGrid` comp
 `.html`, `.scss`), which builds every owner in dependency order and hands each feature its
 port, `GridView` (`grid-view.ts`: what the template renders, and `pageTarget`), `LateBound`
 (`late-bound.ts`: the holders of `MenuStatus`, `ViewMetrics` and `HeaderTexts`, built after their readers),
-`GridState` (`grid-state.ts`: the ten models as one `WjGridState`, restored and emitted, #266),
+`GridState` (`grid-state.ts`: the eleven models as one `WjGridState`, restored and emitted, #266),
 `ClickGate`
 (`click-gate.ts`: whether the click that ends a press may sort), `GestureList` (`gestures.ts`:
 which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where a key goes),

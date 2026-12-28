@@ -46,6 +46,11 @@ export type {
   WjGridTextOperator,
   WjGridValueFilter,
 } from './core/model/wj-grid-filter';
+export type {
+  WjGridCombinedCondition,
+  WjGridCombinedFilter,
+  WjGridCombinedFilterItem,
+} from './core/model/wj-grid-combined-filter';
 export type { WjGridCellRange } from './core/model/wj-grid-cell-range';
 export type { WjGridCellChange, WjGridCellsChange } from './core/model/wj-grid-cells-change';
 export { type WjGridRowsMove, wjGridMoveRows } from './core/model/wj-grid-rows-move';

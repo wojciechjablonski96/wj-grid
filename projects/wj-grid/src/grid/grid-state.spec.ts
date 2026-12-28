@@ -8,6 +8,7 @@ function models(): StateModels {
   return {
     sort: signal([]),
     filters: signal({}),
+    combinedFilter: signal(null),
     quickFilter: signal(''),
     widths: signal({}),
     order: signal([]),
@@ -43,6 +44,7 @@ describe('GridState', () => {
     expect(state.read()).toEqual({
       sort: [],
       filters: {},
+      combinedFilter: null,
       quickFilter: '',
       widths: { a: 100 },
       order: [],
@@ -72,6 +74,29 @@ describe('GridState', () => {
     state.restore({ quickFilter: 12 });
     expect(m.quickFilter()).toBe('');
     expect(String(warn.mock.calls[0][0])).toContain('quickFilter');
+    warn.mockRestore();
+  });
+
+  it('restores the combined filter, and removes it when the state has none (#787, D11)', () => {
+    const combinedFilter = { join: 'or' as const, items: [] };
+    state.restore({ combinedFilter });
+    expect(m.combinedFilter()).toEqual(combinedFilter);
+    state.restore({});
+    expect(m.combinedFilter()).toBeNull();
+    state.restore({ combinedFilter });
+    state.restore({ combinedFilter: null });
+    expect(m.combinedFilter()).toBeNull();
+  });
+
+  it('an initial state keeps a bound combined filter unless it has one (#787, D11)', () => {
+    const bound = { join: 'or' as const, items: [] };
+    m.combinedFilter.set(bound);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    state.restoreInitial({ combinedFilter: 'x' });
+    expect(m.combinedFilter()).toBe(bound);
+    state.restoreInitial({ combinedFilter: null });
+    expect(m.combinedFilter()).toBeNull();
+    expect(String(warn.mock.calls.at(-1)?.[0])).toContain('replaced the bound combinedFilter');
     warn.mockRestore();
   });
 

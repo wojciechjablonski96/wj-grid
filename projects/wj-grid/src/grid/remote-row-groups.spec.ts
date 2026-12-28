@@ -49,6 +49,7 @@ describe('remote row groups: what is asked', () => {
       pageSize: BLOCK,
       sort: [],
       filters: {},
+      combinedFilter: null,
       quickFilter: '',
       params: undefined,
       group: [],

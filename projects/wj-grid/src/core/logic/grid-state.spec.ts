@@ -90,6 +90,26 @@ describe('sanitizeState (#266, D6)', () => {
     expect(dropped).toEqual(['groupBy.1', 'groupBy.2', 'openRowGroups.y']);
   });
 
+  it('keeps a combined filter, and "none" as a value (#787, D11)', () => {
+    const combinedFilter = { join: 'or', items: [{ columnId: 'name', operator: 'blank' }] };
+    expect(sanitizeState({ combinedFilter })).toEqual({ state: { combinedFilter }, dropped: [] });
+    expect(sanitizeState({ combinedFilter: null })).toEqual({
+      state: { combinedFilter: null },
+      dropped: [],
+    });
+  });
+
+  it('drops a combined filter that is no group, and a wrong part of one (#787, D11)', () => {
+    expect(sanitizeState({ combinedFilter: [] })).toEqual({
+      state: {},
+      dropped: ['combinedFilter'],
+    });
+    expect(sanitizeState({ combinedFilter: { join: 'and', items: ['x'] } })).toEqual({
+      state: { combinedFilter: { join: 'and', items: [] } },
+      dropped: ['combinedFilter.items[0]'],
+    });
+  });
+
   it('ignores members it does not know', () => {
     expect(sanitizeState({ grouping: [], version: 2 })).toEqual({ state: {}, dropped: [] });
   });

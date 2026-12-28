@@ -4,6 +4,8 @@ import {
   WJ_GRID_EN,
   WjGrid,
   WjGridColumn,
+  WjGridCombinedCondition,
+  WjGridCombinedFilter,
   WjGridFilterValue,
   WjGridFilters,
   WjGridPaginator,
@@ -67,6 +69,7 @@ interface Call {
       [rowId]="rowId"
       [rows]="remote.rows"
       [rowSelection]="rowSelection()"
+      [(combinedFilter)]="combinedFilter"
       [(filters)]="filters"
       [(selectedKeys)]="selectedKeys"
       [(sort)]="sort"
@@ -126,6 +129,7 @@ class RemoteHost {
   readonly pageIndex = signal(0);
   readonly pageSize = signal(SIZE);
   readonly sort = signal<readonly WjGridSortKey[]>([]);
+  readonly combinedFilter = signal<WjGridCombinedFilter | null>(null);
   readonly filters = signal<WjGridFilters>({});
 }
 
@@ -206,6 +210,7 @@ describe('remote rows: what is asked', () => {
       pageSize: SIZE,
       sort: [],
       filters: {},
+      combinedFilter: null,
       quickFilter: '',
       params: { unit: 1 },
       group: [],
@@ -255,6 +260,33 @@ describe('remote rows: what is asked', () => {
     await answer();
     expect(firstRow()).toBe('P0');
     expect(headerCell('Age').getAttribute('aria-sort')).toBe('descending');
+  });
+
+  it('asks for what takes effect of a filter across columns, and keeps the page', async () => {
+    const named: WjGridCombinedCondition = { columnId: 'name', operator: 'contains', value: 'P' };
+    const inCity: WjGridCombinedCondition = { columnId: 'city', values: ['C1', 'C2'] };
+    const unfinished: WjGridCombinedCondition = { ...named, value: '' };
+    await setUpAnswered((h) => h.pageIndex.set(2));
+    host.combinedFilter.set({ join: 'or', items: [named, inCity, unfinished] });
+    await settle();
+    expect(host.calls).toHaveLength(2);
+    const { combinedFilter, filters, pageIndex } = lastCall().request;
+    expect(combinedFilter).toEqual({ join: 'or', items: [named, inCity] });
+    expect({ filters, pageIndex }).toEqual({ filters: {}, pageIndex: 2 });
+    await answer();
+    // The rows are those of the server: the grid does not filter them again.
+    expect(firstRow()).toBe('P40');
+    host.combinedFilter.set({ join: 'or', items: [named, unfinished, inCity] });
+    await settle();
+    expect(host.calls).toHaveLength(2);
+  });
+
+  it('gives up what is on its way when a filter across columns comes', async () => {
+    await setUp();
+    host.combinedFilter.set({ join: 'and', items: [{ columnId: 'name', values: ['P1'] }] });
+    await settle();
+    expect(host.calls[0].abortSignal.aborted).toBe(true);
+    expect(host.calls).toHaveLength(2);
   });
 
   it('asks once for the first page when params change', async () => {

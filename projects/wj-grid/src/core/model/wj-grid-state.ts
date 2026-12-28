@@ -1,4 +1,5 @@
 import type { WjGridPin } from './wj-grid-column-base';
+import type { WjGridCombinedFilter } from './wj-grid-combined-filter';
 import type { WjGridFilters } from './wj-grid-filter';
 import type { WjGridSortKey } from './wj-grid-sort';
 
@@ -34,6 +35,11 @@ export interface WjGridState {
   readonly sort?: readonly WjGridSortKey[];
   /** The grid's `filters`. */
   readonly filters?: WjGridFilters;
+  /**
+   * The grid's `combinedFilter`; `null` is none. Restore it only where the user can see and remove
+   * it: a page that has no control for it shows fewer rows and does not say why.
+   */
+  readonly combinedFilter?: WjGridCombinedFilter | null;
   /** The grid's `quickFilter`, as typed. */
   readonly quickFilter?: string;
   /** The grid's `widths`, in rem. */

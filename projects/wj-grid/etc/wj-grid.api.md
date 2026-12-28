@@ -36,6 +36,7 @@ export class WjGrid<T = unknown> implements OnInit {
     readonly cellSelection: InputSignalWithTransform<boolean, unknown>;
     readonly columnGroups: InputSignal<readonly WjGridColumnGroup[]>;
     readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
+    readonly combinedFilter: ModelSignal<WjGridCombinedFilter | null>;
     readonly density: InputSignal<WjGridDensity>;
     readonly error: InputSignalWithTransform<boolean, unknown>;
     readonly filteredRowCount: Signal<number>;
@@ -171,6 +172,11 @@ export class WjGrid<T = unknown> implements OnInit {
         };
         "filters": {
             "alias": "filters";
+            "required": false;
+            "isSignal": true;
+        };
+        "combinedFilter": {
+            "alias": "combinedFilter";
             "required": false;
             "isSignal": true;
         };
@@ -382,6 +388,7 @@ export class WjGrid<T = unknown> implements OnInit {
     }, {
         "sort": "sortChange";
         "filters": "filtersChange";
+        "combinedFilter": "combinedFilterChange";
         "quickFilter": "quickFilterChange";
         "selectedKeys": "selectedKeysChange";
         "cellRangeChange": "cellRangeChange";
@@ -585,6 +592,20 @@ export interface WjGridColumnGroupLabelContext {
 export type WjGridColumnType = 'text' | 'number' | 'date' | 'boolean';
 
 // @public
+export type WjGridCombinedCondition = {
+    readonly columnId: string;
+} & (WjGridFilterCondition | WjGridValueFilter);
+
+// @public
+export interface WjGridCombinedFilter {
+    readonly items: readonly WjGridCombinedFilterItem[];
+    readonly join: 'and' | 'or';
+}
+
+// @public
+export type WjGridCombinedFilterItem = WjGridCombinedFilter | WjGridCombinedCondition;
+
+// @public
 export interface WjGridConditionFilter {
     readonly conditions: readonly WjGridFilterCondition[];
     readonly join?: 'and' | 'or';
@@ -717,6 +738,7 @@ export interface WjGridGroupsPage {
 export interface WjGridGroupsRequest<P = undefined> {
     readonly aggregates: Readonly<Record<string, WjGridAggregateName | 'custom'>>;
     readonly columnId: string;
+    readonly combinedFilter: WjGridCombinedFilter | null;
     readonly filters: WjGridFilters;
     readonly group: readonly WjGridGroupStep[];
     readonly pageIndex: number;
@@ -969,6 +991,7 @@ export interface WjGridRowsReceive<T> extends WjGridRowsMove<T> {
 
 // @public
 export interface WjGridRowsRequest<P = undefined> {
+    readonly combinedFilter: WjGridCombinedFilter | null;
     readonly filters: WjGridFilters;
     readonly group: readonly WjGridGroupStep[];
     readonly pageIndex: number;
@@ -1047,6 +1070,7 @@ export interface WjGridSortKey {
 
 // @public
 export interface WjGridState {
+    readonly combinedFilter?: WjGridCombinedFilter | null;
     readonly filters?: WjGridFilters;
     readonly groupBy?: readonly string[];
     readonly openColumnGroups?: Readonly<Record<string, boolean>>;

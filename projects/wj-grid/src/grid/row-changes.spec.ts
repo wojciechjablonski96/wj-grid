@@ -4,6 +4,7 @@ import {
   WjGrid,
   type WjGridCellRange,
   type WjGridColumn,
+  type WjGridCombinedFilter,
   type WjGridFilters,
   WjGridPaginator,
   type WjGridSortKey,
@@ -53,6 +54,7 @@ const HOURS: WjGridColumn<Shift> = {
       [cardBelow]="cards() ? 60 : undefined"
       [cellSelection]="true"
       [columns]="columns()"
+      [combinedFilter]="combinedFilter()"
       [filters]="filters()"
       [growWithRows]="grow()"
       [pinnedTopRows]="totals()"
@@ -78,6 +80,7 @@ class ShiftsHost {
   readonly pageIndex = signal(1);
 
   readonly totals = signal<readonly Shift[]>([]);
+  readonly combinedFilter = signal<WjGridCombinedFilter | null>(null);
   readonly filters = signal<WjGridFilters>({});
   readonly sort = signal<readonly WjGridSortKey[]>([]);
   readonly rows = signal<readonly Shift[]>(Array.from({ length: 200 }, (_, id) => shift(id)));
@@ -218,6 +221,15 @@ describe('rows that change around the ones in view (#282, D4)', () => {
     expect(gridHost().scrollTop).toBe(1500);
     host.filters.set({ hours: { conditions: [{ operator: 'equals', value: 0 }] } });
     await change({ remove: [1000] });
+    expect(gridHost().scrollTop).toBe(1500);
+  });
+
+  it('do not hold the view when a filter across columns comes with the new rows', async () => {
+    await setUp();
+    await scrollTo(1500);
+    const noHours = { columnId: 'hours', operator: 'atLeast', value: 0 } as const;
+    host.combinedFilter.set({ join: 'and', items: [noHours] });
+    await change({ put: added(3), at: 0 });
     expect(gridHost().scrollTop).toBe(1500);
   });
 
