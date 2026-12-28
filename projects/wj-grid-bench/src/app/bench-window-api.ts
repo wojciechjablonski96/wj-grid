@@ -1,5 +1,5 @@
 import { Injector, WritableSignal } from '@angular/core';
-import { WjGridColumn, WjGridLayout, WjGridSortKey } from '@wojciechjablonski/grid';
+import { WjGridColumn, WjGridLayout, WjGridSortKey } from '@wojciechjablonski/grid-angular';
 
 import type { BenchApi, ScrollCost } from './bench-api';
 import { SearchTarget, forgetSearchedTexts } from './forget-searched-texts';

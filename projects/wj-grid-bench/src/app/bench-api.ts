@@ -1,4 +1,4 @@
-import type { WjGridLayout, WjGridSortKey } from '@wojciechjablonski/grid';
+import type { WjGridLayout, WjGridSortKey } from '@wojciechjablonski/grid-angular';
 
 import type { MeasureSizing } from './grid-measure';
 

@@ -1,5 +1,5 @@
 import { Injectable, Injector, afterEveryRender, afterNextRender } from '@angular/core';
-import { WjGridColumn, WjGridColumnType } from '@wojciechjablonski/grid';
+import { WjGridColumn, WjGridColumnType } from '@wojciechjablonski/grid-angular';
 
 import type { ScrollCost } from './bench-api';
 

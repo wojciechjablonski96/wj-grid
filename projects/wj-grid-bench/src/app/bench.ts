@@ -19,7 +19,7 @@ import {
   WjGridSortKey,
   WjGridRowDetail,
   wjGridChangeRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 
 import { BenchWindowApi } from './bench-window-api';
 import { forgetSearchedTexts } from './forget-searched-texts';
