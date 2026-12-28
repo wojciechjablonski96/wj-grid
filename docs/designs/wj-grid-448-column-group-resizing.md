@@ -35,8 +35,8 @@ Columns that are not resizable keep their width. The result is written to `width
 the resize ends, as one entry per changed column. `widths` stays a map of column ids to widths:
 nothing about groups is saved.
 
-The behaviour follows AG Grid's group header resize, which is used as a reference for behaviour
-only: proportional sharing, columns that are not resizable left alone, no handle on a group
+The behaviour follows the group header resize of existing data grids, used as a reference for
+behaviour only: proportional sharing, columns that are not resizable left alone, no handle on a group
 without a resizable column, and a double-click on the edge that fits the group's columns. No
 code, text or option names come from another grid. Keys follow wj-grid's own contract
 ([`src/README.md`](../../projects/wj-grid/src/README.md)).
@@ -339,7 +339,7 @@ Cancel, finish and the dragged flags are unchanged.
   the key table. The two resizes differ only in what they read and write, which `ResizeWidths`
   can answer per target.
 - **Share equally** instead of in proportion. Rejected by author: it changes the ratios the user
-  chose, and AG Grid shares in proportion.
+  chose.
 - **Share from the previous frame.** Rejected by author: rounding and bounds make the ratios
   drift during a long drag, and stepping right then left does not give the widths back.
 - **Give all of the change to the last child.** Rejected by author: it is the Shift-drag variant

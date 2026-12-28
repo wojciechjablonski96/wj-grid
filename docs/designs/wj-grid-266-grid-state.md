@@ -35,8 +35,8 @@ This design adds:
 The per-feature models do not change: an app may keep binding them, and `WjGridState` is a
 second way in, built on them.
 
-The behaviour follows AG Grid's grid state (an initial state read once, a get and a set call, an
-event after changes), used as a reference for behaviour only. No code, text or option names come
+The behaviour follows the saved state of existing data grids (an initial state read once, a get and
+a set call, an event after changes), used as a reference for behaviour only. No code, text or option names come
 from another grid.
 
 ### Delivery

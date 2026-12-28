@@ -35,9 +35,9 @@ header spans the columns that belong to it, for example "Contact" over Phone and
 "Shift" over Start, End and Break. A group can be collapsible: closing it hides some of its
 columns and can show others in their place, such as a summary column.
 
-The behaviour follows AG Grid, which is used as a reference for behaviour only. No code, text or
+The behaviour follows existing data grids, used as a reference for behaviour only. No code, text or
 option names come from another grid. Keyboard and ARIA extend wj-grid's own contract
-(`projects/wj-grid/src/README.md`), not AG Grid's keys.
+(`projects/wj-grid/src/README.md`), not the keys of another grid.
 
 The design rests on one idea: **a group is data attached to columns, not a container of
 columns.** `order`, `visibility`, `pinning` and `widths` keep holding leaf column ids only, as
@@ -67,7 +67,7 @@ after PR 2.
 | PR 1  | Static groups: the public types and input, development warnings, the header plan, group rows and spacers, the sticky label, the group focus variant (D2) and its keys, ARIA, test helpers for groups, the demo on `/dev/patterns`, the screen-reader check (D8), TSDoc, README invariants, the roadmap edit. |
 | PR 2  | Collapsible groups: the open-state model, the show condition per column, Enter and click to toggle, `aria-expanded`, announcements in English and Italian, the collapse rules (D5), the "collapsed" reason in the chooser. |
 
-The rest of the AG Grid-like behaviour is split into follow-up issues, each designed on top of
+The rest of the behaviour is split into follow-up issues, each designed on top of
 this one: groups that stay together and group moves (#447), group resizing (#448), a header
 menu on groups (#449), groups in the column chooser (#450) and group header customisation
 (#451).
@@ -178,7 +178,7 @@ menu on groups (#449), groups in the column chooser (#450) and group header cust
    all of its columns.
 7. A grid without groups reads (ARIA) and behaves as today, and lines up within 1 px of today's
    layout where its flexible columns share one `flex` and one cell padding. Elsewhere the widths
-   follow the `flex` ratios exactly, as in AG Grid, where the browser added each cell's padding
+   follow the `flex` ratios exactly, where the browser added each cell's padding
    to its share (§ 4). Its inline `flex` values change from `n 1 0` to fixed rem widths (D1);
    this is listed in the README.
 8. Quality bars of the roadmap: 360, 840 and 1280 px; keyboard only; NVDA, JAWS and VoiceOver;
@@ -428,7 +428,7 @@ and every column edge is within 1/64 rem of the exact one. A fixed, stuck, resiz
 width is kept as it is.
 
 **Exact ratios.** The basis of a flexible column is 0, not its padding: the shares follow the
-`flex` values alone, as in AG Grid. The browser's flex (`n 1 0` with `box-sizing: border-box`)
+`flex` values alone. The browser's flex (`n 1 0` with `box-sizing: border-box`)
 gave each cell its inline padding plus a share of what was left, so columns with different
 `flex` values or paddings (a resizable column's handle adds 2 rem of inline-end padding) were a
 few pixels off their ratio. At 1280 px, `flex` 1 and 2 gave 249 and 494 px; the solver gives 248
@@ -646,7 +646,7 @@ there. The manual pass with each screen reader is still to be done by a person.
 
 ### Public API: nested `children` inside `columns`
 
-The shape AG Grid uses: a group is an entry of `columns` with its own `children`.
+A shape known from other grids: a group is an entry of `columns` with its own `children`.
 
 - Rejected by author: it changes the type of `columns`, which every consumer already writes. It
   breaks the preset recipe in the `WjGridColumn` TSDoc (`columns.map(...)` over a flat list), and

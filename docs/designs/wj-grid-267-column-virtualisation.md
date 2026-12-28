@@ -43,8 +43,8 @@ It adds:
 - **`ColumnWindow`**, the internal owner of what a data row renders: the column counterpart of
   `RowLayout`.
 
-The behaviour follows the column virtualisation of AG Grid, used as a reference for behaviour
-only. No code, text or option names come from another grid.
+The behaviour follows the column virtualisation of existing data grids, used as a reference for
+behaviour only. No code, text or option names come from another grid.
 
 ### Delivery
 

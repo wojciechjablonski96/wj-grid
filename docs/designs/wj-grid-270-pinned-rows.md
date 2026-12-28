@@ -41,8 +41,8 @@ column's `format` or cell template, which can recognise the app's own totals obj
 (row grouping and aggregation) will reuse the bottom section for footer rows it computes
 itself.
 
-The behaviour follows the pinned rows of AG Grid, used as a reference for behaviour only. No
-code, text or option names come from another grid.
+The behaviour follows the pinned rows of existing data grids, used as a reference for behaviour
+only. No code, text or option names come from another grid.
 
 ### Delivery
 
