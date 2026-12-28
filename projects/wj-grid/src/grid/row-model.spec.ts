@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { WJ_GRID_EN } from '../core/i18n/wj-grid-texts';
 import { WjGridIntl } from '../core/angular/wj-grid-intl';
 import type { WjGridColumn } from '../core/angular/wj-grid-column';
+import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { RowRange } from '../core/contracts/pager-port';
@@ -33,6 +34,7 @@ function setUp(
   const searchedColumns = signal(columns);
   const rowFilter = signal<((row: Row) => boolean) | undefined>(undefined);
   const filters = signal<WjGridFilters>({});
+  const combinedFilter = signal<WjGridCombinedFilter | null>(null);
   const rowsInput = signal<readonly Row[] | Signal<readonly Row[]>>(rows);
   const sort = signal<readonly WjGridSortKey[]>([]);
   const sortableIds = signal<ReadonlySet<string>>(new Set(['name', 'age']));
@@ -47,6 +49,7 @@ function setUp(
       rowKey: (row) => row.id,
       sort,
       filters,
+      combinedFilter,
       quickFilter,
       searchedColumns,
       rowFilter,
@@ -66,7 +69,7 @@ function setUp(
     },
     'grid-1',
   );
-  const search = { quickFilter, searchedColumns, rowFilter, filters };
+  const search = { quickFilter, searchedColumns, rowFilter, filters, combinedFilter };
   return { model, rowsInput, sort, sortableIds, top, bottom, range, ...search };
 }
 
@@ -151,6 +154,25 @@ describe('RowModel: quick filter and row filter (#274)', () => {
     quickFilter.set('ann');
     expect(model.keys()).toEqual([2]);
     expect(keep).toHaveBeenCalledTimes(ROWS.length);
+  });
+
+  it('runs a filter across columns after those of the columns, and not again for a word', () => {
+    const read = vi.fn((row: Row) => row.age);
+    const columns = COLUMNS.map((column) => ({ ...column, filterable: true }));
+    const { model, filters, combinedFilter, quickFilter } = setUp(ROWS, [
+      ...columns,
+      { id: 'read', header: 'Read', value: read, type: 'number', filterable: true },
+    ]);
+    filters.set({ age: { conditions: [{ operator: 'greaterThan', value: 20 }] } });
+    const over20 = model.keys().length;
+    combinedFilter.set({ join: 'and', items: [{ columnId: 'read', operator: 'notBlank' }] });
+    expect(model.keys()).toHaveLength(over20);
+    expect(read).toHaveBeenCalledTimes(over20);
+    const effective = model.effectiveCombinedFilter();
+    quickFilter.set('zzz');
+    expect(model.areAllFilteredOut()).toBe(true);
+    combinedFilter.set({ join: 'or', items: [{ columnId: 'read', operator: 'notBlank' }] });
+    expect(model.effectiveCombinedFilter()).toBe(effective);
   });
 });
 
