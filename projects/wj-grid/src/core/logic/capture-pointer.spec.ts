@@ -1,4 +1,4 @@
-import { capturePointer } from './capture-pointer';
+import { capturePointer, followPointer } from './capture-pointer';
 
 describe('capturePointer', () => {
   it('captures the pointer on the element', () => {
@@ -17,5 +17,50 @@ describe('capturePointer', () => {
     });
 
     expect(() => capturePointer(element, 7)).not.toThrow();
+  });
+});
+
+describe('followPointer (#750)', () => {
+  let element: HTMLElement;
+  let heard: string[];
+  let stop: () => void;
+
+  beforeEach(() => {
+    element = document.createElement('div');
+    document.body.append(element);
+    heard = [];
+    stop = followPointer(element, {
+      onMove: () => heard.push('move'),
+      onUp: () => heard.push('up'),
+      onCancel: () => heard.push('cancel'),
+    });
+  });
+
+  afterEach(() => {
+    stop();
+    element.remove();
+  });
+
+  function send(target: Element, ...types: string[]): void {
+    types.forEach((type) => target.dispatchEvent(new PointerEvent(type, { bubbles: true })));
+  }
+
+  it('hears the pointer wherever it is, also when the app stops its events', () => {
+    element.addEventListener('pointermove', (event) => event.stopPropagation());
+    send(element, 'pointermove', 'pointercancel', 'lostpointercapture');
+    send(document.body, 'pointermove', 'pointerup');
+    expect(heard).toEqual(['move', 'cancel', 'cancel', 'move', 'up']);
+  });
+
+  it('cancels at the next event once the element is gone', () => {
+    element.remove();
+    send(document.body, 'pointermove', 'pointerup');
+    expect(heard).toEqual(['cancel', 'cancel']);
+  });
+
+  it('hears nothing once stopped', () => {
+    stop();
+    send(element, 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture');
+    expect(heard).toEqual([]);
   });
 });

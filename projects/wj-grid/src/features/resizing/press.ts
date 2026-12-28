@@ -17,6 +17,6 @@ export interface Press {
   frame: number;
   lastX: number;
   dragging: boolean;
-  /** Removes the gesture's listeners from the handle. */
+  /** Removes the gesture's listeners. */
   readonly detach: () => void;
 }

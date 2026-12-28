@@ -3,7 +3,7 @@ import { DRAG_THRESHOLD, GestureOwnerBase } from '../../core/contracts/gesture-o
 import type { KeyOutcome } from '../../core/contracts/key-handler';
 import { MoveUnit, nearestPlacement, originOf } from '../../core/logic/column-moves';
 import { HeaderBounds, MoveTarget, edgeScrollStep } from '../../core/logic/column-order';
-import { capturePointer, releasePointer } from '../../core/logic/capture-pointer';
+import { capturePointer, followPointer, releasePointer } from '../../core/logic/capture-pointer';
 import { clamp } from '../../core/logic/clamp';
 import { pinSideOf } from '../../core/logic/pin-layout';
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
@@ -139,7 +139,11 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       bounds: [],
       placements: [],
       stuck: false,
-      detach: this.listenToPointer(cell),
+      detach: followPointer(cell, {
+        onMove: (moved) => this.onColumnMove(moved),
+        onUp: (released) => this.onColumnUp(released),
+        onCancel: (lost) => this.onColumnCancel(lost),
+      }),
     });
     return true;
   }
@@ -179,23 +183,6 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       (cell.dataset['row'] === '0' || cell.dataset['wjGridGroup'] !== undefined) &&
       !(event.target as Element).closest('[data-wj-grid-no-sort], .resize-handle')
     );
-  }
-
-  /** Follows the pointer on the header; returns what removes the listeners. */
-  private listenToPointer(cell: HTMLElement): () => void {
-    const move = (event: PointerEvent): void => this.onColumnMove(event);
-    const up = (event: PointerEvent): void => this.onColumnUp(event);
-    const cancel = (event: PointerEvent): void => this.onColumnCancel(event);
-    cell.addEventListener('pointermove', move);
-    cell.addEventListener('pointerup', up);
-    cell.addEventListener('pointercancel', cancel);
-    cell.addEventListener('lostpointercapture', cancel);
-    return () => {
-      cell.removeEventListener('pointermove', move);
-      cell.removeEventListener('pointerup', up);
-      cell.removeEventListener('pointercancel', cancel);
-      cell.removeEventListener('lostpointercapture', cancel);
-    };
   }
 
   /** Past the threshold on x the press drags: one frame loop scrolls and places the line. */
@@ -264,7 +251,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     }
   }
 
-  /** A gesture taken away (pointercancel, lost capture): a drag ends without a write. */
+  /** The pointer or the header was taken away: a drag ends without a write. */
   private onColumnCancel(event: PointerEvent): void {
     const press = this.movePress;
     if (press?.pointerId !== event.pointerId) {
@@ -277,10 +264,10 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     }
   }
 
-  /** Ends a drag without a write and says the column stays where it is. */
+  /** Ends a drag without a write and says the column stays where it is, if it is still there. */
   cancelColumnDrag(): void {
     const press = this.endColumnPress();
-    if (press) {
+    if (press?.header.isConnected) {
       this.port.announcer.announce(this.port.moving.unitText('cancelled', press.unit));
     }
   }

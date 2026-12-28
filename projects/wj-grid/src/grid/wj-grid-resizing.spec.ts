@@ -285,6 +285,24 @@ describe('WjGrid resizing: drag the handle', () => {
     expect(host.widths()).toEqual({ name: 12.5 });
   });
 
+  it('drops the drag when its handle goes, and the keyboard works again (#750)', async () => {
+    await setUp();
+    await focusHeader(0);
+    await startDrag('Name', at('Name', 14));
+
+    withColumn(host, 'name', { resizable: false });
+    await settle();
+    expect(handle('Name')).toBeNull();
+    pointer(document.body, 'pointerup', at('Name', 14));
+    await settle();
+
+    expect(grid.classList).not.toContain('wj-grid-dragging');
+    expect(widthOf('Name')).toBe(160);
+    expect(host.widthsChange).not.toHaveBeenCalled();
+    await press('{ArrowRight}');
+    expect(document.activeElement).toBe(headerCell('Age'));
+  });
+
   it('does not drag below 4 px of movement', async () => {
     await setUp();
     const target = handle('Name');

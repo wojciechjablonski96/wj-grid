@@ -306,6 +306,42 @@ describe('WjGrid mouse drag: kept groups (#447)', () => {
     expect(announcement()).toBe(T.groupMoved('Contact', 2, 3, 4));
   });
 
+  function ungroup(): Promise<void> {
+    host.columns.update((columns) =>
+      columns.map((column) => ({ ...column, columnGroup: undefined })),
+    );
+    host.columnGroups.set([]);
+    return settle();
+  }
+
+  it('a group cell that goes ends its drag, without a word (#750)', async () => {
+    await setUpContact();
+    await grabGroup('Contact', quarter('City', 'right'));
+    expect(dragging()).toBe(true);
+
+    await ungroup();
+    pointer(document.body, 'pointerup', quarter('City', 'right'));
+    await settle();
+
+    expect(dragging()).toBe(false);
+    expect(host.writes).toEqual([]);
+    expect(announcement()).toBe('');
+  });
+
+  it('a group cell that goes ends its press, and the keyboard works again (#750)', async () => {
+    await setUpContact();
+    const header = headerCell('Name');
+    header.focus();
+    pointer(groupCell('Contact'), 'pointerdown', middle('Age'));
+
+    await ungroup();
+    pointer(document.body, 'pointerup', middle('Age'));
+    await settle();
+    await userEvent.keyboard('{ArrowRight}');
+
+    expect(document.activeElement).toBe(headerCell('Age'));
+  });
+
   it('carries the hidden members of a collapsed group (CUJ 4)', async () => {
     await setUp((h) => {
       keepContact(h);

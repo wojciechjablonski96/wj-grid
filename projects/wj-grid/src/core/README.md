@@ -15,7 +15,7 @@ here knows about a feature or about `WjGrid`.
   and the keys on a group cell, resize maths, navigation, sorting, filtering, visible range,
   dates, placement, `clamp`, `wrapIndex`, widget parking), the key-modifier predicates every
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
-  share (`mode-keys.ts`) and `capturePointer`.
+  share (`mode-keys.ts`) and `capturePointer` with `followPointer`.
 - `services/`: `GridAnnouncer`, the grids that exchange rows (`row-exchanges.ts`, #289), `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
   from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort`, `StatusPort` and `PanelPort`, so the public paginator,
   sort control, search, status bar and side panel find a grid from a template reference without a public method on `WjGrid` and
@@ -58,7 +58,7 @@ in their TSDoc.
 
 - None at import time. `GridAnnouncer` writes the grid's live region. `placement.ts` and
   `grid-widgets.ts` read and write the DOM elements they are given; `capture-pointer.ts`
-  captures a pointer on the element given. `wjGridDownload` clicks a link, and `wjGridPrint` adds an
+  captures a pointer on the element given, and listens on the document while a press is followed. `wjGridDownload` clicks a link, and `wjGridPrint` adds an
   `iframe` to the page for as long as it prints. Everything else is pure.
 
 ## Verification

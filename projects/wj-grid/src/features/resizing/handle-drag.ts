@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { DRAG_THRESHOLD } from '../../core/contracts/gesture-owner';
 import type { KeyOutcome } from '../../core/contracts/key-handler';
-import { capturePointer, releasePointer } from '../../core/logic/capture-pointer';
+import { capturePointer, followPointer, releasePointer } from '../../core/logic/capture-pointer';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
 import type { Press } from './press';
 import type { ResizeSubject } from './resize-subject';
@@ -76,7 +76,11 @@ export class HandleDrag<T> {
       frame: 0,
       lastX: event.clientX,
       dragging: false,
-      detach: this.listenToPointer(handle),
+      detach: followPointer(handle, {
+        onMove: (moved) => this.onMove(moved),
+        onUp: (released) => this.onUp(released),
+        onCancel: (lost) => this.onCancel(lost),
+      }),
     });
   }
 
@@ -117,23 +121,6 @@ export class HandleDrag<T> {
       this.port.intl.texts().widthCancelled(header, this.widths.share(original)),
     );
     this.callbacks.finish();
-  }
-
-  /** Follows the pointer on the handle; returns what removes the listeners. */
-  private listenToPointer(handle: HTMLElement): () => void {
-    const move = (event: PointerEvent): void => this.onMove(event);
-    const up = (event: PointerEvent): void => this.onUp(event);
-    const cancel = (event: PointerEvent): void => this.onCancel(event);
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', up);
-    handle.addEventListener('pointercancel', cancel);
-    handle.addEventListener('lostpointercapture', cancel);
-    return () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', up);
-      handle.removeEventListener('pointercancel', cancel);
-      handle.removeEventListener('lostpointercapture', cancel);
-    };
   }
 
   private onMove(event: PointerEvent): void {
@@ -190,7 +177,7 @@ export class HandleDrag<T> {
     this.port.columnModel.setDraft({ target: subject.target, widths, inMode: false });
   }
 
-  /** A gesture taken away (pointercancel, lost capture): a drag ends without a write. */
+  /** The pointer or the handle was taken away: a drag ends without a write. */
   private onCancel(event: PointerEvent): void {
     const press = this.press();
     if (press?.pointerId !== event.pointerId) {

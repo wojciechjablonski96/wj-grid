@@ -238,7 +238,8 @@ Internal pure helpers:
 - `core/logic/key-modifiers.ts`: `isCtrlOrMeta`, `hasCtrlMetaOrAlt`, `hasAnyModifier`,
   `isShiftF10`; type `ModifierFlags` (CODING_STANDARDS.md, Key modifiers).
 - `core/logic/wrap-index.ts`: `wrapIndex`. `core/logic/capture-pointer.ts`: `capturePointer`
-  (`setPointerCapture` that ignores a pointer already gone).
+  (`setPointerCapture` that ignores a pointer already gone), `followPointer` (its events until the
+  press ends, also when the pressed element goes).
 - `core/contracts/gesture-owner.ts`: `GestureOwner`, `GestureOwnerBase`, `DRAG_THRESHOLD`.
 - `core/contracts/key-handler.ts`: `KeyHandler`, `KeyOutcome`.
 - `core/logic/grid-navigation.ts`: `nextCell`, `recoverFocus`, `cellFocusAt`, `cardFocusAt`,

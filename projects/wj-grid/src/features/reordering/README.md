@@ -60,6 +60,7 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
   on a collapse toggle never drags. A group move ends silently when its origin column hides.
 - During a press Escape ends the press, or cancels its drag with an announcement. Either way the
   click that follows does not sort. A host resize also cancels a drag.
+- A header or a group cell that goes ends its press or its drag, without a word (#750).
 - A drag of a stuck column never scrolls the grid. A drag of a scrolling column scrolls from the
   inner edges of the stuck areas, and its drop line stays out of them.
 - No move starts while another gesture runs.
