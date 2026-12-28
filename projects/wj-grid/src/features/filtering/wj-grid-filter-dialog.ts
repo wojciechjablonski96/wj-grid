@@ -257,7 +257,8 @@ export class WjGridFilterDialog {
       this.close();
       return;
     }
-    if (this.checked().size === 0) {
+    // Only what is listed counts: a checked value may be gone from what the app gives.
+    if (!this.choices().some(({ key }) => this.checked().has(key))) {
       this.needsValue.set(true);
       // A search that finds nothing leaves only its own field.
       this.afterRender(() => this.focusFirst('[aria-invalid=true]', '.panel input'));
