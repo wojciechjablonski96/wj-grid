@@ -73,7 +73,7 @@ export class Pager {
         };
     }, {
         "pageIndex": "pageIndexChange";
-        "left": "left";
+        "left": "pager-left";
     }, never, never, true, never>;
 }`;
 

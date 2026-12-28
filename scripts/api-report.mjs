@@ -13,7 +13,7 @@ const NAME =
 /** A class of the report, with its name. */
 const CLASS = /^export (?:abstract )?class (\w+)[^]*?^}/gm;
 /** An input or an output that Angular's part of a class names, by its property. */
-const BINDING = /^\s+"(\w+)": (?:\{|"\w+";)/gm;
+const BINDING = /^\s+"(\w+)": (?:\{|"[^"]+";)/gm;
 
 /** What Angular writes in every class: `ɵcmp`, `ɵfac`. */
 const isOfAngular = (name) => name.startsWith('ɵ');
