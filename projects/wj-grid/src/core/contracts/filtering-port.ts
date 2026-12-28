@@ -22,6 +22,8 @@ export interface FilteringPort<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   /** The filters that take effect, by column id, hidden columns included. */
   readonly effectiveFilters: Signal<ReadonlyMap<string, WjGridColumnFilter>>;
+  /** Whether the filter across columns takes effect, which is not a filter of a column (#787). */
+  isCombinedFiltered(): boolean;
   /** The number of rows that pass the filters. */
   readonly rowCount: Signal<number>;
   /** The number of rows without the filters. */

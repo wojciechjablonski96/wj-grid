@@ -1,9 +1,6 @@
 import { type Signal, computed, isDevMode } from '@angular/core';
 import type { ColumnReads } from '../core/contracts/column-commands';
-import type { GestureCommands } from '../core/contracts/gesture-commands';
-import type { MenuStatus } from '../core/contracts/menu-status';
 import type { PanelColumns, PanelFilter, PanelPort } from '../core/contracts/panel-port';
-import type { TooltipCommands } from '../core/contracts/tooltip-commands';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import type { AnnouncerVoice, GridAnnouncer } from '../core/services/grid-announcer';
 import type { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
@@ -20,10 +17,8 @@ export interface GridPanelInputs<T> {
   readonly chooser: ColumnChooserState<T>;
   readonly filtering: Pick<GridFiltering<T>, 'words' | 'applyFilter' | 'clearAll'>;
   readonly filterDialog: Pick<FilterDialogState<T>, 'openFor'>;
-  readonly gestures: Pick<GestureCommands, 'endGesture'>;
-  readonly menuStatus: Pick<MenuStatus, 'close'>;
-  readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
-  isDestroyed(): boolean;
+  /** Runs an action from outside the grid (`outsideAction`). */
+  act(run: () => void): void;
 }
 
 /**
@@ -54,16 +49,16 @@ export class GridPanel<T> implements PanelPort {
       items: chooser.chooserItems,
       canMove: inputs.reorderColumns,
       canReset: chooser.chooserCanReset,
-      toggleColumn: (change) => this.act(() => chooser.onChooserToggle(change)),
-      toggleGroup: (change) => this.act(() => chooser.onChooserGroupToggle(change)),
-      moveColumn: (move) => this.act(() => chooser.onChooserMove(move)),
-      moveGroup: (move) => this.act(() => chooser.onChooserGroupMove(move)),
-      reset: () => this.act(() => chooser.onChooserReset()),
+      toggleColumn: (change) => this.inputs.act(() => chooser.onChooserToggle(change)),
+      toggleGroup: (change) => this.inputs.act(() => chooser.onChooserGroupToggle(change)),
+      moveColumn: (move) => this.inputs.act(() => chooser.onChooserMove(move)),
+      moveGroup: (move) => this.inputs.act(() => chooser.onChooserGroupMove(move)),
+      reset: () => this.inputs.act(() => chooser.onChooserReset()),
     };
   }
 
   openFilter(columnId: string, from: HTMLElement): void {
-    this.act(() => {
+    this.inputs.act(() => {
       if (this.isDrawn()) {
         this.inputs.filterDialog.openFor(columnId, { element: from });
       } else if (isDevMode()) {
@@ -73,26 +68,15 @@ export class GridPanel<T> implements PanelPort {
   }
 
   removeFilter(columnId: string): void {
-    this.act(() => this.inputs.filtering.applyFilter(columnId, null));
+    this.inputs.act(() => this.inputs.filtering.applyFilter(columnId, null));
   }
 
   removeAllFilters(): void {
-    this.act(() => this.inputs.filtering.clearAll());
+    this.inputs.act(() => this.inputs.filtering.clearAll());
   }
 
   speakThrough(voice: AnnouncerVoice): () => void {
     return this.inputs.announcer.speakThrough(voice);
-  }
-
-  /** As when the chooser opens: a gesture is kept as it is, the menu and the tooltip close (D8). */
-  private act(run: () => void): void {
-    if (this.inputs.isDestroyed()) {
-      return;
-    }
-    this.inputs.gestures.endGesture('commit');
-    this.inputs.menuStatus.close();
-    this.inputs.cellTooltip.hideTooltip();
-    run();
   }
 
   /** The dialog is in the grid: when that is hidden it would block the page, unseen. */
