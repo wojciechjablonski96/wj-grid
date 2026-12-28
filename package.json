@@ -11,6 +11,7 @@
     "bench:grid": "npm run build:bench && node scripts/bench-grid.mjs",
     "bench:grid:serve": "npm run build:bench && node scripts/bench-grid.mjs --serve",
     "api:grid": "ng build wj-grid && api-extractor run --local -c projects/wj-grid/api-extractor.json",
+    "api:check": "api-extractor run -c projects/wj-grid/api-extractor.json",
     "test": "ng test",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
     "lint": "ng lint && stylelint \"projects/**/*.scss\"",

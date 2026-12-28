@@ -13,6 +13,8 @@ import { extname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
+import { budgetMistakes } from './bench-budgets.mjs';
+
 const ROOT = fileURLToPath(new URL('../dist/wj-grid-bench/browser/', import.meta.url));
 const BUDGETS = fileURLToPath(new URL('../projects/wj-grid-bench/budgets.json', import.meta.url));
 const RESULTS = fileURLToPath(new URL('../bench-results/', import.meta.url));
@@ -290,16 +292,12 @@ function verdictOf(value, budget) {
   return value > WARN_SHARE * budget ? 'warn' : 'pass';
 }
 
-/** Reads budgets.json: a measurement missing from it, or one D4 does not name, is a run error. */
+/** Reads budgets.json: a mistake in it is a run error, so that no measurement passes unchecked. */
 async function readBudgets() {
   const budgets = JSON.parse(await readFile(BUDGETS, 'utf8'));
-  const named = Object.keys(budgets.measurements ?? {});
-  const missing = MEASUREMENT_KEYS.filter((key) => !named.includes(key));
-  const unknown = named.filter((key) => !MEASUREMENT_KEYS.includes(key));
-  if (missing.length > 0 || unknown.length > 0) {
-    throw new RunError(
-      `budgets.json does not match the measurements: missing [${missing}], unknown [${unknown}]`,
-    );
+  const mistakes = budgetMistakes(budgets, MEASUREMENT_KEYS);
+  if (mistakes.length > 0) {
+    throw new RunError(`budgets.json is wrong: ${mistakes.join('; ')}`);
   }
   return budgets;
 }

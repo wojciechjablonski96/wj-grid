@@ -35,6 +35,7 @@ npm ci --prefix projects/wj-grid-docs      # once: only for the documentation
 | `npm run format`       | Formats with Prettier; `format:check` only checks                                               |
 | `npm run build:grid`   | Builds the library into `dist/wj-grid`                                                          |
 | `npm run api:grid`     | Builds the library and updates its public API report                                            |
+| `npm run api:check`    | Fails when the report is not up to date, as CI does; needs `build:grid` first                   |
 | `npm run start:docs`   | Serves the documentation while it is written                                                    |
 | `npm run build:docs`   | Builds the reference, the examples and the site, and checks its links; needs `build:grid` first |
 | `npm run bench:grid`   | Builds and runs the benchmark; `bench:grid:serve` serves it, to look at it by hand              |
@@ -103,9 +104,10 @@ Every push to `main` and every pull request runs [`ci.yml`](../.github/workflows
 GitHub-hosted runners. Never add a self-hosted one: a pull request from a fork would run its code on
 that machine. SonarQube (project `wj-grid`) runs when the secrets `SONAR_TOKEN` and `SONAR_HOST_URL`
 are set, and a red quality gate fails `build`. Dependabot pull requests and those from forks do not
-get them, so it does not run there. A ruleset protects `main`: only pull requests, squash-merged, with
+get them, so it does not run there. A change of the public API without its report fails `build` too. A ruleset protects `main`: only pull requests, squash-merged, with
 a green `ci-ok`. [`grid-bench-calibrate.yml`](../.github/workflows/grid-bench-calibrate.yml),
-started by hand, measures the budgets of the benchmark again.
+started by hand, measures the budgets of the benchmark again. An action is pinned to a commit, with
+its version beside it: a tag can be moved to other code. Dependabot updates both.
 
 ## Releases
 
