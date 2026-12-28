@@ -10,7 +10,7 @@ import {
   WjGridPaginator,
   type WjGridSortKey,
   type WjGridState,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   cell,

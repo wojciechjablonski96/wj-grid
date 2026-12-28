@@ -2,7 +2,7 @@
 
 ## Overview
 
-The top layer of `@wojciechjablonski/grid` (ADR-0007): the `WjGrid` component (`wj-grid.ts`,
+The top layer of `@wojciechjablonski/grid-angular` (ADR-0007): the `WjGrid` component (`wj-grid.ts`,
 `.html`, `.scss`), which builds every owner in dependency order and hands each feature its
 port, `GridView` (`grid-view.ts`: what the template renders, and `pageTarget`), `LateBound`
 (`late-bound.ts`: the holders of `MenuStatus`, `ViewMetrics` and `HeaderTexts`, built after their readers),
@@ -48,7 +48,7 @@ spec-only).
 
 - A file here may import from `core/` and from `features/`; the layer import rule has no block
   for `grid/`.
-- The DOM specs import the grid only through `@wojciechjablonski/grid`, so moving a file never
+- The DOM specs import the grid only through `@wojciechjablonski/grid-angular`, so moving a file never
   changes them.
 - `testing/` is excluded from the library build (`tsconfig.lib.json`).
 - No port holds a `WritableSignal`, at any depth: `ports.spec.ts` checks each of them at

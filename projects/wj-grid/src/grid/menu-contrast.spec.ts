@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGrid, type WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, type WjGridColumn } from '@wojciechjablonski/grid-angular';
 import { contrast } from './testing/contrast';
 import { active, gridElement, press, settle, useGrid } from './testing/grid-dom';
 import { type Person, people } from './testing/people';

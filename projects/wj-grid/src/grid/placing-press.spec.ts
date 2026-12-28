@@ -7,7 +7,7 @@ import {
   type WjGridEditorContext,
   wjGridMoveRows,
   type WjGridRowsMove,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 
 import { cell, item, press, settle, useGrid } from './testing/grid-dom';

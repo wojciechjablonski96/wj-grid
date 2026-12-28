@@ -8,7 +8,7 @@ import {
   type WjGridSortKey,
   wjGridChangeRows,
   wjGridRemoteRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { cell, gridElement, nextFrame, press, settle, useGrid } from './testing/grid-dom';
 import { mouseDown, release } from './testing/mouse';
 

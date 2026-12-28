@@ -12,7 +12,7 @@ import {
   WjGridSidePanel,
   WjGridSortControl,
   WjGridStatusBar,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 import axe, { type AxeResults, type NodeResult } from 'axe-core';
 import { gridElement, press, settle, useGrid } from './testing/grid-dom';

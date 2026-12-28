@@ -9,7 +9,7 @@ import {
   WjGridFullWidthRow,
   WjGridRowDetail,
   type WjGridRowSelection,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   cell,

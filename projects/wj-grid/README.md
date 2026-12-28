@@ -2,7 +2,7 @@
 
 ## System Overview
 
-The Angular data grid `@wojciechjablonski/grid` (`0.x`); roadmap in [`docs/analysis/10-wj-grid.md`].
+The Angular data grid `@wojciechjablonski/grid-angular` (`0.x`); roadmap in [`docs/analysis/10-wj-grid.md`].
 Source in `src/`, entry point `src/public-api.ts`, which exports:
 
 - the grid, `WjGrid`, and its templates: `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow` and
@@ -20,7 +20,7 @@ ng-packagr builds it into `dist/wj-grid` (`ng-package.json`);
 ## Usage
 
 ```ts
-import { WjGrid, type WjGridColumn, type WjGridSortKey } from '@wojciechjablonski/grid';
+import { WjGrid, type WjGridColumn, type WjGridSortKey } from '@wojciechjablonski/grid-angular';
 
 @Component({
   imports: [WjGrid],

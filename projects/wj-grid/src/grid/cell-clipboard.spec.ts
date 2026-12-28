@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { WjGrid, type WjGridCellsChange, type WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, type WjGridCellsChange, type WjGridColumn } from '@wojciechjablonski/grid-angular';
 import {
   active,
   announcement,

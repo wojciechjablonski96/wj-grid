@@ -9,7 +9,7 @@ import {
   type WjGridFilters,
   WjGridPaginator,
   type WjGridSortKey,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   announcement,

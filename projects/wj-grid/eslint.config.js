@@ -5,7 +5,7 @@ const rootConfig = require('../../eslint.config.js');
 
 /** Nothing below `grid/` may import the package through its own alias. */
 const PACKAGE_ALIAS = {
-  name: '@wojciechjablonski/grid',
+  name: '@wojciechjablonski/grid-angular',
   message: 'Import the file itself with a relative path; the alias is for consumers.',
 };
 

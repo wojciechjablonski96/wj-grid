@@ -1,6 +1,10 @@
 import { Component, signal, type TemplateRef, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGrid, type WjGridColumn, type WjGridEditorContext } from '@wojciechjablonski/grid';
+import {
+  WjGrid,
+  type WjGridColumn,
+  type WjGridEditorContext,
+} from '@wojciechjablonski/grid-angular';
 import { cell, press, scrollInline, settle, useGrid } from './testing/grid-dom';
 import { mouseDown, release } from './testing/mouse';
 import { type Person, people } from './testing/people';
