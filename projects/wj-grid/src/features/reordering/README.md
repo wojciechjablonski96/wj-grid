@@ -67,8 +67,9 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
 
 ## Side Effects
 
-- Pointer capture (`capturePointer`, `../../core/logic/capture-pointer.ts`), `requestAnimationFrame` and `host.scrollLeft` during a drag, for the frames
-  and the edge scroll.
+- Pointer capture (`capturePointer`, `../../core/logic/capture-pointer.ts`) and, from the press to
+  its end, listeners on the document (`followPointer`, same file). `requestAnimationFrame` and
+  `host.scrollLeft` during a drag, for the frames and the edge scroll.
 - Writes `order` through `ColumnModel`. Announces through `GridAnnouncer`.
 
 ## Verification

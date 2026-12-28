@@ -20,6 +20,7 @@ import {
   elapse,
   useGrid,
 } from './testing/grid-dom';
+import { watchPointerFollowers } from './testing/document-listeners';
 
 /*
  * Column resizing in a real browser: the pointer drag,
@@ -1254,12 +1255,14 @@ describe('WjGrid resizing, characterization', () => {
 
     it('during a press that has not dragged: no error, no focus moved', async () => {
       await setUp();
+      const stoppedFollowing = watchPointerFollowers();
       outside.focus();
-      const { target, x } = pressHandle('Name');
+      const { x } = pressHandle('Name');
 
       fixture.destroy();
-      pointer(target, 'pointermove', x + 40);
-      pointer(target, 'pointerup', x + 40);
+      expect(stoppedFollowing()).toBe(true);
+      pointer(document.body, 'pointermove', x + 40);
+      pointer(document.body, 'pointerup', x + 40);
       await nextFrame();
       await nextFrame();
 
@@ -1269,12 +1272,14 @@ describe('WjGrid resizing, characterization', () => {
 
     it('during a drag: no error, no focus moved', async () => {
       await setUp();
+      const stoppedFollowing = watchPointerFollowers();
       outside.focus();
-      const target = await startDrag('Name', at('Name', 14));
+      await startDrag('Name', at('Name', 14));
 
       fixture.destroy();
-      pointer(target, 'pointermove', at('Name', 16));
-      pointer(target, 'pointerup', at('Name', 16));
+      expect(stoppedFollowing()).toBe(true);
+      pointer(document.body, 'pointermove', at('Name', 16));
+      pointer(document.body, 'pointerup', at('Name', 16));
       await nextFrame();
       await nextFrame();
 

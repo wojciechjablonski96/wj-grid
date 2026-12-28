@@ -71,6 +71,7 @@ resize mode with no idle moment between them, which only one owner can do.
   original (`commit`), never during a drag.
 - During a press, Escape releases it. After a drag, Escape also restores the width and
   announces the cancel. Every other key waits.
+- A handle that goes during its press or drag ends it, with nothing written (#750).
 - Resize mode goes through `applyResizeKey` (`../../core/logic/resize-width.ts`):
   - arrows move the edge 0.5 rem, or 4 rem with Shift: the inner one of a column stuck to the end;
   - Home goes to the minimum and End fits;
@@ -107,8 +108,9 @@ resize mode with no idle moment between them, which only one owner can do.
 
 ## Side Effects
 
-- Pointer capture (`capturePointer`, `../../core/logic/capture-pointer.ts`) and
-  `requestAnimationFrame` during a drag.
+- Pointer capture (`capturePointer`, `../../core/logic/capture-pointer.ts`), listeners on the
+  document from the press to its end (`followPointer`, same file) and `requestAnimationFrame`
+  during a drag.
 - Reads layout to fit (`measureFit`) and to place the edge.
 - Writes `widths` through `ColumnModel`. Announces through `GridAnnouncer`. Closes the header
   menu when Resize runs from it.

@@ -23,6 +23,7 @@ import {
   inResizeMode,
   useGrid,
 } from './testing/grid-dom';
+import { watchPointerFollowers } from './testing/document-listeners';
 import { Person, people } from './testing/people';
 
 /*
@@ -306,20 +307,33 @@ describe('WjGrid mouse drag: kept groups (#447)', () => {
     expect(announcement()).toBe(T.groupMoved('Contact', 2, 3, 4));
   });
 
-  function ungroup(): Promise<void> {
+  /** Takes the group Contact away, and leaves any other. */
+  function ungroupContact(): Promise<void> {
     host.columns.update((columns) =>
-      columns.map((column) => ({ ...column, columnGroup: undefined })),
+      columns.map((column) =>
+        column.columnGroup === 'contact' ? { ...column, columnGroup: undefined } : column,
+      ),
     );
-    host.columnGroups.set([]);
+    host.columnGroups.update((groups) => groups.filter(({ id }) => id !== 'contact'));
     return settle();
   }
 
-  it('a group cell that goes ends its drag, without a word (#750)', async () => {
-    await setUpContact();
+  it.each([
+    ['the only group', false],
+    ['one of two, so the header keeps its height', true],
+  ])('a group cell that goes ends its drag, without a word: %s (#750)', async (_, second) => {
+    await setUp((h) => {
+      keepContact(h);
+      if (second) {
+        h.columns.update(([name, ...others]) => [{ ...name, columnGroup: 'person' }, ...others]);
+        h.columnGroups.update((groups) => [...groups, { id: 'person', header: 'Person' }]);
+      }
+    });
+    await frames(3);
     await grabGroup('Contact', quarter('City', 'right'));
     expect(dragging()).toBe(true);
 
-    await ungroup();
+    await ungroupContact();
     pointer(document.body, 'pointerup', quarter('City', 'right'));
     await settle();
 
@@ -334,12 +348,32 @@ describe('WjGrid mouse drag: kept groups (#447)', () => {
     header.focus();
     pointer(groupCell('Contact'), 'pointerdown', middle('Age'));
 
-    await ungroup();
+    await ungroupContact();
     pointer(document.body, 'pointerup', middle('Age'));
     await settle();
     await userEvent.keyboard('{ArrowRight}');
 
     expect(document.activeElement).toBe(headerCell('Age'));
+  });
+
+  it.each([
+    ['press', false],
+    ['drag', true],
+  ])('a destroyed grid follows the pointer of its %s no more (#750)', async (_, dragged) => {
+    await setUpContact();
+    const stoppedFollowing = watchPointerFollowers();
+    const x = middle('Name');
+    pointer(headerCell('Name'), 'pointerdown', x);
+    if (dragged) {
+      pointer(headerCell('Name'), 'pointermove', x + 20);
+      await settle();
+    }
+    expect(dragging()).toBe(dragged);
+
+    fixture.destroy();
+
+    expect(stoppedFollowing()).toBe(true);
+    expect(host.writes).toEqual([]);
   });
 
   it('carries the hidden members of a collapsed group (CUJ 4)', async () => {
