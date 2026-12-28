@@ -1,0 +1,46 @@
+@use '../../core/styles/dialog';
+
+@layer wj-grid {
+  :host {
+    display: contents;
+  }
+
+  // Wider than the others: a condition has its column too, and groups are set in.
+  .dialog {
+    @include dialog.frame(48rem);
+  }
+
+  .title {
+    @include dialog.title;
+
+    overflow-wrap: anywhere;
+  }
+
+  // All of it scrolls, the title and the buttons too: with large text on a phone they would leave
+  // no room for the fields.
+  .form {
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  .body {
+    padding: 0.25rem 1.5rem 1rem;
+
+    @media (width < 40em) {
+      padding-inline: 1rem;
+    }
+  }
+
+  .actions {
+    @include dialog.actions;
+  }
+
+  .action {
+    @include dialog.button;
+    @include dialog.action;
+
+    @media (pointer: coarse) {
+      min-block-size: 3rem;
+    }
+  }
+}

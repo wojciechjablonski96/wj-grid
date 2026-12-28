@@ -3,11 +3,11 @@
 @use 'select';
 @use 'tokens';
 
-// The frame of a modal dialog in the top layer: the column chooser and the filter dialog. It
+// The frame of a modal dialog in the top layer: the column chooser and the filter dialogs. It
 // appears and disappears at once, with no animation.
-@mixin frame {
+@mixin frame($inline-size: 30rem) {
   box-sizing: border-box;
-  inline-size: min(30rem, 100% - 2rem);
+  inline-size: min($inline-size, 100% - 2rem);
   max-block-size: 80dvh;
   padding: 0;
   border: 0;

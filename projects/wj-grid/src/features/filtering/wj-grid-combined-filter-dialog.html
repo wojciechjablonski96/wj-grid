@@ -1,0 +1,24 @@
+<dialog
+  #dialog
+  class="dialog"
+  tabindex="-1"
+  [attr.aria-labelledby]="`${idPrefix()}-title`"
+  (close)="closed.emit()"
+  (keydown)="onKeydown($event)"
+>
+  <form class="form" novalidate (submit)="onSubmit($event)">
+    <h2 class="title" [id]="`${idPrefix()}-title`">{{ texts().combinedFilterTitle }}</h2>
+    <wj-grid-combined-group
+      class="body"
+      position=""
+      [editor]="editor()"
+      [group]="editor().draft()"
+      [level]="1"
+      [idPrefix]="idPrefix()"
+    />
+    <div class="actions">
+      <button type="button" class="action" (click)="close()">{{ texts().filterCancel }}</button>
+      <button type="submit" class="action">{{ texts().filterApply }}</button>
+    </div>
+  </form>
+</dialog>

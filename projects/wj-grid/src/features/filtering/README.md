@@ -3,7 +3,8 @@
 ## Overview
 
 Filtering by the user (#273): the filter items of the header menu, the dialog that edits the filter
-of one column, by condition or by value, the filter row, and the filters in words. The rules that decide which rows pass are pure and live in
+of one column, by condition or by value, the filter row, the filters in words, and the control of the
+filter across columns (#787, `docs/designs/wj-grid-787-filter-across-columns.md`). The rules that decide which rows pass are pure and live in
 `../../core/logic/filter-rows.ts` (#272); `RowModel` applies them. Design:
 `docs/designs/wj-grid-273-filter-interface.md`.
 
@@ -24,6 +25,10 @@ of one column, by condition or by value, the filter row, and the filters in word
   - `close()`, for a column that went.
 - `filterText` (`filter-text.ts`), `draftOf`, `readDraft`, `isSameDraft`, `operatorsOf`, `endsOf`,
   `emptyRow` (`filter-draft.ts`): pure.
+- `WjGridConditionFields` (`wj-grid-condition-fields.ts`), selector `wj-grid-condition-fields`: the
+  operator and the values of one condition, drawn by both dialogs. Inputs `row`, `type`, `texts`,
+  `names` (`condition-names.ts`: what each control is called), `problem`, `problemId`; output
+  `changed`, the whole row; `read()`, the row with what the fields hold now.
 - `WjGridFilterValues` (`wj-grid-filter-values.ts`), selector `wj-grid-filter-values`, drawn by the
   dialog: the search, Select all, Only these and a checkbox per value. Inputs `choices`, `fold`,
   `texts`, `locale`, `problemId`; model `checked`, the keys. What it lists and what it means as a filter is
@@ -41,6 +46,21 @@ of one column, by condition or by value, the filter row, and the filters in word
   control.
 - `WjGridQuickFilter` (`wj-grid-quick-filter.ts`), selector `wj-grid-quick-filter`, public: a sibling of
   the grid. Inputs `for` (the grid, required) and `label`.
+
+The filter across columns (#787):
+
+- `CombinedFiltering` (`combined-filtering.ts`), built with the `combinedFilter` model and a
+  `CombinedFilteringPort`: the `CombinedFilterPort` the grid registers for the control, with
+  `apply(filter | null)`.
+- `WjGridCombinedFilterBar` (`wj-grid-combined-filter-bar.ts`), selector `wj-grid-combined-filter`,
+  public: a sibling of the grid. Inputs `for` (the grid, required) and `label`. The filter in words,
+  how many conditions have no effect, the button that opens the dialog and the one that removes.
+- `WjGridCombinedFilterDialog` (`wj-grid-combined-filter-dialog.ts`), drawn by the bar while open:
+  inputs `port` and `idPrefix`, outputs `applied` and `closed`. It draws the outermost
+  `WjGridCombinedGroup` (`wj-grid-combined-group.ts`), which draws the groups in it.
+- `CombinedEditor` (`combined-editor.ts`): the state that the dialog and its groups share, and what
+  the user does to it. `combined-draft.ts`: that state as plain data, its changes and its reading as a
+  filter; `combinedFilterText`, `combinedConditionText` (`combined-filter-text.ts`): pure.
 
 ## Invariants
 
@@ -67,6 +87,13 @@ of one column, by condition or by value, the filter row, and the filters in word
 - `QuickFiltering` is the only writer of `quickFilter` after a user action. Each write emits
   `stateChange`; only one that changes the words goes to the first page and is announced.
 - One dialog of the grid is open at a time.
+- `CombinedFiltering` is the only writer of `combinedFilter` after a user action. A write goes to the
+  first page and is announced only when what takes effect changes.
+- The dialog across columns reads the filter and the columns when it opens, and keeps them. It writes
+  on Apply only, and nothing when nothing changed; what its controls cannot show stays as it is, in words.
+- It closes without writing when the bar turns to another grid. Whatever way it closes, focus goes to
+  the bar's button; in it, focus never lands on a button that removes.
+- Every control in it has a name of its own, with the place of its condition: "Condition 2.1, column".
 - A half-typed value goes back to the last one that could be read when the kind changes.
 - A text the browser cannot read ("4e") stays in its field, which the draft never
   writes over; Apply reads the fields again, as a half-typed date sends no event.
@@ -86,4 +113,6 @@ through `GridFiltering`.
 - `filter-text.spec.ts`, `filter-draft.spec.ts`, `value-draft.spec.ts`, and on a real grid
   `../../grid/filter-interface.spec.ts` and `../../grid/filter-row.spec.ts`; `simple-filter.spec.ts`;
   `../../grid/quick-filter.spec.ts`.
-- Run: `ng test wj-grid --include='**/filter*.spec.ts'`
+- The filter across columns: `combined-draft.spec.ts`, `combined-filter-text.spec.ts`,
+  `combined-filtering.spec.ts` and, on a real grid, `../../grid/combined-filter-bar.spec.ts`.
+- Run: `ng test wj-grid --include='**/filter*.spec.ts' --include='**/combined-*.spec.ts'`

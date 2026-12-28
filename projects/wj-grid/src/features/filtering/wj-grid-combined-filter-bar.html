@@ -1,0 +1,38 @@
+@if (port(); as port) {
+  @let texts = port.intl.texts();
+  @if (isDrawn()) {
+    <div class="bar" role="group" [attr.aria-label]="label() ?? texts.combinedFilterTitle">
+      <button
+        #opener
+        type="button"
+        class="action"
+        aria-haspopup="dialog"
+        [attr.aria-describedby]="descriptionIds()"
+        (click)="isOpen.set(true)"
+      >
+        {{ texts.combinedFilterTitle }}
+      </button>
+      @if (words() !== null) {
+        <span class="words" [id]="wordsId">{{ words() }}</span>
+      }
+      @if (withoutEffect() > 0) {
+        <span class="without-effect" [id]="withoutEffectId">{{
+          texts.combinedFilterWithoutEffect(withoutEffect())
+        }}</span>
+      }
+      @if (hasCondition()) {
+        <button type="button" class="action" (click)="remove(port)">
+          {{ texts.combinedFilterRemove }}
+        </button>
+      }
+    </div>
+  }
+  @if (isOpen()) {
+    <wj-grid-combined-filter-dialog
+      [port]="port"
+      [idPrefix]="idPrefix"
+      (applied)="port.apply($event)"
+      (closed)="isOpen.set(false)"
+    />
+  }
+}

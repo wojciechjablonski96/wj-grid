@@ -2,6 +2,7 @@ export { WjGrid } from './grid/wj-grid';
 export type { WjGridLazyChildren } from './core/model/wj-grid-lazy-children';
 export type { WjGridApi } from './core/angular/wj-grid-api';
 export { WjGridPaginator } from './features/pagination/wj-grid-paginator';
+export { WjGridCombinedFilterBar } from './features/filtering/wj-grid-combined-filter-bar';
 export { WjGridQuickFilter } from './features/filtering/wj-grid-quick-filter';
 export { WjGridSidePanel } from './features/side-panel/wj-grid-side-panel';
 export { WjGridStatusBar } from './features/status-bar/wj-grid-status-bar';

@@ -1,0 +1,138 @@
+<fieldset
+  class="group"
+  [class.nested]="position() !== ''"
+  [attr.aria-labelledby]="position() === '' ? `${idPrefix()}-title` : null"
+>
+  @if (position() !== '') {
+    <legend class="legend">{{ texts().combinedFilterGroupName(position()) }}</legend>
+  }
+  @if (items().length > 1) {
+    <label class="join">
+      <span>{{ texts().filterJoin }}</span>
+      <select
+        #join
+        class="control"
+        [attr.aria-label]="position() === '' ? null : texts().combinedFilterGroupJoin(position())"
+        (change)="editor().setJoin(group().key, join.value)"
+      >
+        <option value="and" [selected]="group().join === 'and'">{{ texts().filterJoinAll }}</option>
+        <option value="or" [selected]="group().join === 'or'">{{ texts().filterJoinAny }}</option>
+      </select>
+    </label>
+  }
+  @for (view of items(); track view.item.key) {
+    @let item = view.item;
+    <div class="item" [attr.data-item]="item.key">
+      @switch (item.kind) {
+        @case ('group') {
+          <wj-grid-combined-group
+            class="content"
+            [editor]="editor()"
+            [group]="item"
+            [position]="view.position"
+            [level]="level() + 1"
+            [idPrefix]="idPrefix()"
+          />
+        }
+        @case ('kept') {
+          <!-- Takes focus from the code only: nothing in it can be changed. -->
+          <span class="content" tabindex="-1">
+            {{ conditionText(item) }}
+            @if (view.hasNoEffect) {
+              <span class="no-effect">{{ texts().combinedFilterNoEffect }}</span>
+            }
+          </span>
+        }
+        @case ('condition') {
+          @let noEffectId = `${idPrefix()}-no-effect-${item.key}`;
+          <div class="content fields">
+            <select
+              #column
+              class="control"
+              [attr.aria-label]="texts().combinedFilterField(view.position, 'column')"
+              [attr.aria-describedby]="view.hasNoEffect ? noEffectId : null"
+              (change)="editor().chooseColumn(item.key, column.value)"
+            >
+              <option value="" [selected]="item.columnId === ''">
+                {{ texts().combinedFilterNoColumn }}
+              </option>
+              @for (choice of editor().choices; track choice.id) {
+                <option [value]="choice.id" [selected]="choice.id === item.columnId">
+                  {{ choice.header }}
+                </option>
+              }
+            </select>
+            @if (item.type === 'boolean') {
+              <select
+                #value
+                class="control"
+                [attr.aria-label]="view.names.value"
+                (change)="editor().setChoice(item.key, value.value)"
+              >
+                @for (choice of booleanChoices; track choice) {
+                  <option [value]="choice" [selected]="choice === item.choice">
+                    {{ choiceLabel(choice) }}
+                  </option>
+                }
+              </select>
+            }
+            @if (item.row; as row) {
+              <!-- Made anew for another type: the browser keeps the text of a field that stays. -->
+              @for (type of [item.type]; track type) {
+                @if (type) {
+                  <wj-grid-condition-fields
+                    [row]="row"
+                    [type]="type"
+                    [texts]="texts()"
+                    [names]="view.names"
+                    [problem]="problemOf(item.key)"
+                    [problemId]="`${idPrefix()}-problem`"
+                    (changed)="editor().setRow($event)"
+                  />
+                }
+              }
+            }
+            @if (view.hasNoEffect) {
+              <span class="no-effect" [id]="noEffectId">{{ texts().combinedFilterNoEffect }}</span>
+            }
+          </div>
+        }
+      }
+      @if (item.kind === 'group') {
+        <button type="button" class="action remove" (click)="editor().remove(item.key)">
+          {{ texts().combinedFilterRemoveGroup(view.position) }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="action remove"
+          [attr.aria-label]="texts().combinedFilterRemoveItem(view.position)"
+          (click)="editor().remove(item.key)"
+        >
+          {{ texts().combinedFilterRemove }}
+        </button>
+      }
+    </div>
+  }
+  <div class="add">
+    <button
+      type="button"
+      class="action"
+      [attr.data-add]="group().key"
+      [attr.aria-label]="addName('condition')"
+      (click)="editor().addCondition(group().key)"
+    >
+      {{ texts().filterAddCondition }}
+    </button>
+    @if (canAddGroup()) {
+      <button
+        type="button"
+        class="action"
+        [attr.aria-label]="addName('group')"
+        (click)="editor().addGroup(group().key)"
+      >
+        {{ texts().combinedFilterAddGroup }}
+      </button>
+    }
+  </div>
+</fieldset>

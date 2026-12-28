@@ -603,6 +603,28 @@ export interface WjGridCombinedFilter {
 }
 
 // @public
+export class WjGridCombinedFilterBar {
+    constructor();
+    readonly for: InputSignal<object>;
+    readonly label: InputSignal<string | undefined>;
+    // (undocumented)
+    static ɵcmp: i0.ɵɵComponentDeclaration<WjGridCombinedFilterBar, "wj-grid-combined-filter", never, {
+        "for": {
+            "alias": "for";
+            "required": true;
+            "isSignal": true;
+        };
+        "label": {
+            "alias": "label";
+            "required": false;
+            "isSignal": true;
+        };
+    }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<WjGridCombinedFilterBar, never>;
+}
+
+// @public
 export type WjGridCombinedFilterItem = WjGridCombinedFilter | WjGridCombinedCondition;
 
 // @public
@@ -1184,6 +1206,7 @@ export interface WjGridTexts {
     readonly chooserShownClosing: (column: string, group: string) => string;
     readonly chooserShownOpening: (column: string, group: string) => string;
     readonly chooserTitle: string;
+    readonly columnFiltersRemoved: string;
     readonly columnHidden: (header: string) => string;
     readonly columnMoved: (header: string, position: number, count: number) => string;
     readonly columnPinnedLeft: (header: string) => string;
@@ -1193,6 +1216,21 @@ export interface WjGridTexts {
     readonly columnsReset: string;
     readonly columnUnpinned: (header: string) => string;
     readonly columnWidth: (header: string, share: number) => string;
+    readonly combinedFilterAddGroup: string;
+    readonly combinedFilterAddTo: (kind: 'condition' | 'group', position: string) => string;
+    readonly combinedFilterField: (position: string, field: 'column' | 'operator' | 'value' | 'from' | 'to') => string;
+    readonly combinedFilterGroup: (parts: readonly string[], join: 'and' | 'or') => string;
+    readonly combinedFilterGroupJoin: (position: string) => string;
+    readonly combinedFilterGroupName: (position: string) => string;
+    readonly combinedFilterNoColumn: string;
+    readonly combinedFilterNoEffect: string;
+    readonly combinedFilterRemove: string;
+    readonly combinedFilterRemoved: string;
+    readonly combinedFilterRemoveGroup: (position: string) => string;
+    readonly combinedFilterRemoveItem: (position: string) => string;
+    readonly combinedFilterSet: string;
+    readonly combinedFilterTitle: string;
+    readonly combinedFilterWithoutEffect: (count: number) => string;
     readonly copyCells: string;
     readonly editCell: string;
     readonly fillDown: string;

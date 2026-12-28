@@ -1,0 +1,99 @@
+@use '../../core/styles/dialog';
+
+@layer wj-grid {
+  :host {
+    display: block;
+    min-inline-size: 0;
+  }
+
+  // By itself a fieldset does not get narrower than its content.
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  // Set in from the group around it by a line.
+  .nested {
+    padding-inline-start: 0.75rem;
+    border-inline-start: 2px solid color-mix(in srgb, currentcolor 40%, transparent);
+
+    @media (width < 40em) {
+      padding-inline-start: 0.25rem;
+    }
+  }
+
+  .legend {
+    padding: 0;
+    font-weight: 500;
+  }
+
+  .join {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .control {
+    @include dialog.control;
+  }
+
+  .item {
+    display: flex;
+    align-items: start;
+    gap: 0.5rem;
+
+    // The button that removes goes below, so depth takes no width from the fields.
+    @media (width < 40em) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
+  .content {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: 0.5rem;
+
+    > .control {
+      flex: 1 1 9rem;
+    }
+  }
+
+  .no-effect {
+    font-size: 0.875em;
+    font-weight: 500;
+  }
+
+  .add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .action {
+    @include dialog.button;
+    @include dialog.action;
+
+    @media (pointer: coarse) {
+      min-block-size: 3rem;
+    }
+  }
+
+  .remove {
+    flex: none;
+    align-self: start;
+  }
+}
