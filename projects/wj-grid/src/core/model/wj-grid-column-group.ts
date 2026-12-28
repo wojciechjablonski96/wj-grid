@@ -74,9 +74,10 @@ export interface WjGridColumnGroup {
   /**
    * A template for the group's header text, for a badge or an icon next to it (#451). It must
    * show `header` as text, first (WCAG 2.5.3, Label in Name). A long one wraps, and the header row
-   * grows with it. It is shown only: screen readers read `header`, nothing in it takes focus, and a press on it is a press on the group cell (sort,
-   * drag, menu and resize keep working). A focusable element in it gets a warning in development.
-   * The chooser and the menus show `header`, never the template.
+   * grows with it. It is shown only: screen readers read `header`, nothing in it takes focus, and
+   * a press on it is a press on the group cell (sort, drag, menu and resize keep working). A
+   * focusable element in it gets a warning in development. The chooser and the menus show
+   * `header`, never the template.
    */
   readonly label?: TemplateRef<WjGridColumnGroupLabelContext>;
   /**
