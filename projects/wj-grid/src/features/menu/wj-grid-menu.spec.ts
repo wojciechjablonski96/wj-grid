@@ -453,4 +453,43 @@ describe('WjGridMenu', () => {
     expect(focused()).toBe('Reset all');
     expect(document.activeElement!.getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('focuses its first enabled item when the one with the focus goes (#746)', async () => {
+    await setUp();
+    await userEvent.keyboard('{End}');
+
+    host.items.set(ITEMS.slice(0, 3).map((item, i) => ({ ...item, disabled: i === 0 })));
+    await settle();
+
+    expect(focused()).toBe('Fit');
+  });
+  it('scrolls to the item that gets the focus of one that goes (#746)', async () => {
+    const many = Array.from({ length: 60 }, (_, i): MenuItem => ({
+      id: `item-${i}`,
+      label: `Item ${i}`,
+      kind: 'command',
+      group: 'app',
+    }));
+    await setUp();
+    host.items.set(many);
+    await settle();
+    await userEvent.keyboard('{End}');
+    expect(menu().scrollTop).toBeGreaterThan(0);
+
+    host.items.set(many.slice(0, -1));
+    await settle();
+
+    expect(focused()).toBe('Item 0');
+    expect(menu().scrollTop).toBeLessThan(items()[0].offsetHeight);
+  });
+  it('leaves the focus that the application moved elsewhere (#746)', async () => {
+    await setUp();
+    const outside = document.querySelector<HTMLElement>('.outside')!;
+    outside.focus();
+
+    host.items.set(ITEMS.slice(1));
+    await settle();
+
+    expect(document.activeElement).toBe(outside);
+  });
 });
