@@ -69,16 +69,7 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
   readonly type?: WjGridColumnType;
   /** The cell's text; replaces the default format of `type`. */
   readonly format?: (value: unknown, row: T) => string;
-  /**
-   * A template for the cell's content, for anything richer than text. Widgets in it (buttons,
-   * links, inputs) stay out of the Tab order, so the grid remains one Tab stop: Enter or F2 on
-   * the cell moves focus to its first widget, Tab and Shift+Tab cycle through its widgets, and
-   * Escape (or F2 again) returns to the cell. A click on a widget enters the cell too. A key the
-   * content handles itself is kept by calling `preventDefault()` on its `keydown`. In rows
-   * sized by their content, a cell taller than one line sets its row's height only with `wrap`.
-   * It also draws the pinned rows (`pinnedTopRows`, `pinnedBottomRows`): check the row when they
-   * need other content, such as no actions on a totals row.
-   */
+  /** A template for the cell's content, for anything richer than text. */
   readonly cell?: CellTemplate;
   /** Alignment of header and cells; numbers default to `end`, the rest to `start`. */
   readonly align?: WjGridAlign;
@@ -158,13 +149,7 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
    * `cell` template away from there. Off by default.
    */
   readonly editable?: boolean | ((row: T) => boolean);
-  /**
-   * How the user edits a cell of an `editable` column: `'largeText'` for several lines, `options` for
-   * a list, a template for a control of your own. Without it `type` says: a field for a text, a
-   * number or a date, a checkbox for a boolean. Without `parse` a text field needs a text or nothing
-   * in the cell, a number field a number, a date field a `Date` or `YYYY-MM-DD`: other cells have no
-   * editor, and an empty date gets `YYYY-MM-DD`.
-   */
+  /** How the user edits a cell of an `editable` column. Without it `type` says. */
   readonly editor?: WjGridEditorBase<EditorTemplate>;
   /**
    * The value for a text the user typed or pasted in a cell of `row`; `undefined` when it cannot be read, and

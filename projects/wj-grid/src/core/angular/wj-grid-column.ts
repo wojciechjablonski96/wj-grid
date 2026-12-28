@@ -86,9 +86,24 @@ export interface WjGridColumn<T> extends WjGridColumnBase<
   TemplateRef<WjGridCellContext<T>>,
   TemplateRef<WjGridEditorContext<T>>
 > {
-  /** {@inheritDoc WjGridColumnBase.cell} */
+  /**
+   * A template for the cell's content, for anything richer than text. Widgets in it (buttons,
+   * links, inputs) stay out of the Tab order, so the grid remains one Tab stop: Enter or F2 on
+   * the cell moves focus to its first widget, Tab and Shift+Tab cycle through its widgets, and
+   * Escape (or F2 again) returns to the cell. A click on a widget enters the cell too. A key the
+   * content handles itself is kept by calling `preventDefault()` on its `keydown`. In rows
+   * sized by their content, a cell taller than one line sets its row's height only with `wrap`.
+   * It also draws the pinned rows (`pinnedTopRows`, `pinnedBottomRows`): check the row when they
+   * need other content, such as no actions on a totals row.
+   */
   readonly cell?: TemplateRef<WjGridCellContext<T>>;
-  /** {@inheritDoc WjGridColumnBase.editor} */
+  /**
+   * How the user edits a cell of an `editable` column: `'largeText'` for several lines, `options` for
+   * a list, a template for a control of your own. Without it `type` says: a field for a text, a
+   * number or a date, a checkbox for a boolean. Without `parse` a text field needs a text or nothing
+   * in the cell, a number field a number, a date field a `Date` or `YYYY-MM-DD`: other cells have no
+   * editor, and an empty date gets `YYYY-MM-DD`.
+   */
   readonly editor?: WjGridEditor<T>;
   /**
    * The values the user can choose in the filter, when the grid reads its rows from a server

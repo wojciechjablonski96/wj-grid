@@ -114,10 +114,18 @@ module.exports = defineConfig([
               message: 'core/{logic,model,export,i18n} hold what does not depend on Angular.',
             },
             {
-              regex: '^\.\./(?!(logic|model|export|i18n)/)',
+              regex: '^\\.\\./(?!(logic|model|export|i18n)/)',
               message: 'core/{logic,model,export,i18n} import only from each other.',
             },
           ],
+        },
+      ],
+      // The rule above does not see an import in the middle of a file.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'TSImportType, ImportExpression',
+          message: 'core/{logic,model,export,i18n} import at the top of the file.',
         },
       ],
     },
