@@ -73,12 +73,19 @@
     @include a11y.forced-colors {
       color: HighlightText;
       background: Highlight;
+
+      // Else the browser paints Canvas behind the text, which is as light as it.
+      forced-color-adjust: none;
     }
   }
 
   &:focus-visible {
     outline: 0.125rem solid tokens.$focus-ring-color;
     outline-offset: 0.0625rem;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
   }
 
   &[aria-disabled='true'] {
@@ -87,6 +94,8 @@
 
     @include a11y.forced-colors {
       color: GrayText;
+      background: Canvas;
+      forced-color-adjust: auto;
       opacity: 1;
     }
   }
