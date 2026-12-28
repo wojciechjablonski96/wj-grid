@@ -4,7 +4,7 @@ import type { GestureCommands } from '../core/contracts/gesture-commands';
 import type { MenuStatus } from '../core/contracts/menu-status';
 import type { PanelColumns, PanelFilter, PanelPort } from '../core/contracts/panel-port';
 import type { TooltipCommands } from '../core/contracts/tooltip-commands';
-import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import type { AnnouncerVoice, GridAnnouncer } from '../core/services/grid-announcer';
 import type { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
 import type { FilterDialogState } from '../features/filtering/filter-dialog-state';

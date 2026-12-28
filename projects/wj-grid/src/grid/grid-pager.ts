@@ -1,6 +1,6 @@
 import { Signal, computed, signal, untracked } from '@angular/core';
 import type { BoundPager, PageRequest, PagerPort, RowRange } from '../core/contracts/pager-port';
-import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import type { GridAnnouncer } from '../core/services/grid-announcer';
 import { warnOfSecondPager } from './dev-warnings';
 

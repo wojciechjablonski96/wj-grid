@@ -3,7 +3,7 @@ import { BodyColumn, bodyColumns, sameBodyColumns } from '../core/logic/body-col
 import { columnRange } from '../core/logic/column-range';
 import { type ActiveCell, rowOfFocus } from '../core/logic/grid-navigation';
 import type { PinLayout } from '../core/logic/pin-layout';
-import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import type { VisibleRange } from '../core/logic/visible-range';
 
 /**

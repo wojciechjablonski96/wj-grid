@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
-import type { WjGridPin } from '../core/model/wj-grid-column';
-import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import type { WjGridPin } from '../core/model/wj-grid-column-base';
+import type { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 import { ColumnArrangement } from './column-arrangement';
 
 interface Declared {

@@ -2,7 +2,7 @@ import type { Signal } from '@angular/core';
 import { spansIn } from '../core/logic/column-spans';
 import { isControlColumn } from '../core/logic/control-columns';
 import type { GroupItem } from '../core/logic/group-rows';
-import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import { tableCell } from '../core/logic/table-cell';
 import type { WjGridTableCell } from '../core/model/wj-grid-table';
 import type { ColumnModel } from './column-model';

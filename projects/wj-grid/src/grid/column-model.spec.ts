@@ -1,8 +1,9 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGridIntl } from '../core/i18n/wj-grid-intl';
-import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
-import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import { WjGridIntl } from '../core/angular/wj-grid-intl';
+import type { WjGridColumn } from '../core/angular/wj-grid-column';
+import type { WjGridPin } from '../core/model/wj-grid-column-base';
+import type { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 import { columnDraft } from '../core/logic/width-draft';
 import { ColumnModel } from './column-model';
 

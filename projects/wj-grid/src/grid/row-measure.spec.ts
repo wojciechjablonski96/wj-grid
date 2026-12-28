@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import type { WjGridLayout } from '../core/model/wj-grid-card';
+import type { WjGridLayout } from '../core/model/wj-grid-layout';
 import { RowLayout } from './row-layout';
 import { RowMeasure } from './row-measure';
 

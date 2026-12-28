@@ -1,4 +1,4 @@
-import type { WjGridLayout } from '../core/model/wj-grid-card';
+import type { WjGridLayout } from '../core/model/wj-grid-layout';
 import { type RowsInView, keptRow } from '../core/logic/kept-row';
 import { type RowOffsets, rowAt } from '../core/logic/row-offsets';
 import type { DataScroll } from './data-scroll';

@@ -43,16 +43,17 @@ import { dataIndexOf, lastRow, placeOf, rowOf } from '../core/logic/row-sections
 import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { hasCtrlMetaOrAlt } from '../core/logic/key-modifiers';
 import { usableWidth } from '../core/logic/resize-width';
-import { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import { type RunCell, RowRuns } from './row-runs';
 import { type ColumnSpan, isInSpan, spanOver } from '../core/logic/column-spans';
 import { ColumnSpans } from './column-spans';
-import type { WjGridLayout } from '../core/model/wj-grid-card';
-import { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
-import { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import type { WjGridLayout } from '../core/model/wj-grid-layout';
+import { WjGridColumn } from '../core/angular/wj-grid-column';
+import { WjGridPin } from '../core/model/wj-grid-column-base';
+import { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridClass } from '../core/model/wj-grid-class';
-import { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import { WjGridIntl } from '../core/angular/wj-grid-intl';
 import { isSameRange } from '../core/logic/cell-range';
 import type { WjGridCellRange } from '../core/model/wj-grid-cell-range';
 import { CellSelection } from '../features/cell-selection/cell-selection';
@@ -92,7 +93,7 @@ import { WjGridFullWidthRow } from '../features/full-width-row/wj-grid-full-widt
 import { FullWidthRows } from './full-width-rows';
 import { WjGridMenu } from '../features/menu/wj-grid-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
-import { WjGridApi } from '../core/model/wj-grid-api';
+import { WjGridApi } from '../core/angular/wj-grid-api';
 import { type BodyState, GridView } from './grid-view';
 import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
@@ -102,7 +103,7 @@ import { ViewTable } from './view-table';
 import { GridPager } from './grid-pager';
 import { RemoteLink } from './remote-link';
 import { remotePortOf } from '../core/services/remote-ports';
-import type { WjGridRemoteRows } from '../core/model/wj-grid-remote';
+import type { WjGridRemoteRows } from '../core/angular/wj-grid-remote-rows';
 import { WjGridLoadStrip } from '../features/pagination/wj-grid-load-strip';
 import { RowSelection } from '../features/selection/row-selection';
 import { GridPanel } from './grid-panel';
@@ -892,7 +893,7 @@ export class WjGrid<T = unknown> implements OnInit {
   );
 
   /** The columns as every part of the grid reads them (#275, D6); the warnings read the input. */
-  private readonly gridColumns = computed(() =>
+  private readonly gridColumns = computed<readonly WjGridColumn<T>[]>(() =>
     withControlColumns(this.columns(), {
       canSelect: this.rowSelection() !== undefined,
       canMove: this.offersMoving(),

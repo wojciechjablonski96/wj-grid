@@ -1,8 +1,8 @@
 import { Signal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WJ_GRID_EN } from '../core/i18n/wj-grid-texts';
-import { WjGridIntl } from '../core/i18n/wj-grid-intl';
-import type { WjGridColumn } from '../core/model/wj-grid-column';
+import { WjGridIntl } from '../core/angular/wj-grid-intl';
+import type { WjGridColumn } from '../core/angular/wj-grid-column';
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { RowRange } from '../core/contracts/pager-port';

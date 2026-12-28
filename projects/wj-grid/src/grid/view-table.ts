@@ -1,9 +1,9 @@
 import { isDevMode } from '@angular/core';
-import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import { isControlColumn } from '../core/logic/control-columns';
 import { GroupFooter } from '../core/logic/group-footer';
 import { type DataItem, isAppRow } from '../core/logic/group-rows';
-import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import type { TreeRow } from '../core/logic/row-tree';
 import type {
   WjGridTable,

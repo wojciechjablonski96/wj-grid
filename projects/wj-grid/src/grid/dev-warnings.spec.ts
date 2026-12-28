@@ -3,9 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { WJ_GRID_EN } from '../core/i18n/wj-grid-texts';
 import type { RowKeys } from '../core/logic/grid-navigation';
 import { resolveColumn } from '../core/logic/resolve-column';
-import type { WjGridColumn } from '../core/model/wj-grid-column';
+import type { WjGridColumn } from '../core/angular/wj-grid-column';
 import type { MockInstance } from 'vitest';
-import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import type { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 import {
   DevWarningInputs,
   GROW_WITH_ROWS_LIMIT,

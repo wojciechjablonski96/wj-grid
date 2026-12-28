@@ -11,7 +11,7 @@ import {
 } from '../core/logic/column-spans';
 import { type DataItem, isAppRow } from '../core/logic/group-rows';
 import { type PinLayout, fragmentPin } from '../core/logic/pin-layout';
-import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import { type RowCounts, type RowSection, placeOf } from '../core/logic/row-sections';
 import type { ColumnLayout } from './column-layout';
 

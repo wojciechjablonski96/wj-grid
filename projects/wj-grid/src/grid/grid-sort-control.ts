@@ -1,7 +1,7 @@
 import { Signal, computed } from '@angular/core';
 import type { SortControlColumn, SortControlPort } from '../core/contracts/sort-control-port';
-import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
-import type { WjGridLayout } from '../core/model/wj-grid-card';
+import type { WjGridIntl } from '../core/angular/wj-grid-intl';
+import type { WjGridLayout } from '../core/model/wj-grid-layout';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { GridFocus } from '../features/focus/grid-focus';
 import type { RowGrouping } from '../features/row-grouping/row-grouping';

@@ -37,14 +37,12 @@ import {
   sameStates,
   shownColumns,
 } from '../core/logic/shown-columns';
-import {
-  DEFAULT_MIN_WIDTH,
-  WjGridResolvedColumn,
-  resolveColumn,
-} from '../core/logic/resolve-column';
-import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
-import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
-import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import { DEFAULT_MIN_WIDTH, resolveColumn } from '../core/logic/resolve-column';
+import { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
+import type { WjGridIntl } from '../core/angular/wj-grid-intl';
+import type { WjGridColumn } from '../core/angular/wj-grid-column';
+import type { WjGridPin } from '../core/model/wj-grid-column-base';
+import type { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 import { ColumnArrangement } from './column-arrangement';
 import { ColumnLayout, ColumnSize, sameLayout } from './column-layout';
 

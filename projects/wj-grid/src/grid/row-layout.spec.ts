@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import type { WjGridLayout } from '../core/model/wj-grid-card';
+import type { WjGridLayout } from '../core/model/wj-grid-layout';
 import { RowLayout, RowMinHeight } from './row-layout';
 
 interface Row {
