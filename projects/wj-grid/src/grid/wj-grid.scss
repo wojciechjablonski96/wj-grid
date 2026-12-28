@@ -137,6 +137,9 @@
   // The control of an edited cell lies over its content (#279); a stuck cell is positioned already.
   .cell.editing:not(.stuck) {
     position: relative;
+
+    // The control is above the content, and with it below the pinned cells.
+    isolation: isolate;
   }
 
   .own-editor {
