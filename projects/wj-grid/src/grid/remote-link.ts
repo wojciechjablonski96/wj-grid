@@ -126,7 +126,7 @@ export class RemoteLink<T> {
     const goesOn = this.isList() && !!port()?.hasMore();
     // How many rows the groups that come will show is not known, whatever their number (#785, D11).
     return rowModel.hasServerGroups()
-      ? goesOn || rowModel.rowGroups.gaps().length > 0
+      ? goesOn || rowModel.rowGroups.hasGap()
       : goesOn && port()?.count()?.total === undefined;
   });
 

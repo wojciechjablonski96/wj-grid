@@ -29,10 +29,10 @@ export class GroupLoads<T> {
 
   constructor(private readonly port: GroupLoadsPort<T>) {}
 
-  /** The user opened a group: its first rows are asked for at once. */
+  /** The user opened a group: its first rows are asked for at once, those that are old again. */
   open(group: GroupRow<T>): void {
     const isFailed = this.port.remote()?.pending().get(group.key.path) === 'failed';
-    if (isFailed || !this.port.groups.hasContent(group)) {
+    if (isFailed || !this.port.groups.isRead(group)) {
       this.ask(group, false);
     }
   }

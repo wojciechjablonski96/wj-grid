@@ -100,7 +100,7 @@ class RemoteStore<T, P> implements RemotePort {
   private readonly list = new LoadedList<RemoteEntry<T>>((entry) =>
     entry instanceof SentGroup ? entry.path : this.owner.rowKey(entry),
   );
-  /** A reload was asked for and is not there yet: the rows shown are old. */
+  /** A reload was asked for and nothing came since: what is shown, or kept in groups, is old. */
   private isReloadDue = false;
   /** Asks again what was asked last: a view, or a reload of it. */
   private askAgain: () => void = () => undefined;
@@ -175,6 +175,7 @@ class RemoteStore<T, P> implements RemotePort {
   update(change: (rows: readonly T[]) => readonly T[]): void {
     // Also when the row that changed is not shown: another page may have it.
     this.kept.clear();
+    this.contents.forgetElsewhere();
     if (untracked(this.answered) !== null) {
       this.changeRows(change);
     }
@@ -216,9 +217,7 @@ class RemoteStore<T, P> implements RemotePort {
   private changeRows(change: (rows: readonly T[]) => readonly T[]): void {
     const before = untracked(this.rows);
     if (untracked(this.groups) !== null) {
-      this.contents.change(change);
-      const added = untracked(this.rows).length - before.length;
-      this.count.update((count) => count && { ...count, rowCount: plus(count.rowCount, added) });
+      this.changeGroups(this.contents.change(change), before.length);
       return;
     }
     const rows = change(before);
@@ -228,6 +227,26 @@ class RemoteStore<T, P> implements RemotePort {
       const added = rows.length - before.length;
       this.count.update((count) => count && withRowsAdded(count, added));
     }
+  }
+
+  /** The app changed the rows in the groups, and only the groups `left` have some. */
+  private changeGroups(left: readonly SentGroup[] | null, rowsBefore: number): void {
+    if (left === null) {
+      return;
+    }
+    const groups = untracked(this.entries);
+    this.list.change(groups, left);
+    this.entries.set(left);
+    const addedGroups = left.length - groups.length;
+    const addedRows = untracked(this.rows).length - rowsBefore;
+    this.count.update(
+      (count) =>
+        count && {
+          ...count,
+          total: plus(count.total, addedGroups),
+          rowCount: plus(count.rowCount, addedRows),
+        },
+    );
   }
 
   /** Adds the pages that are missing up to the one asked for, or takes away those after it. */
@@ -259,7 +278,8 @@ class RemoteStore<T, P> implements RemotePort {
       this.contents.giveUpAll();
     }
     this.askAgain = () => this.askFor(view, isReload);
-    this.isReloadDue = isReload;
+    // Another page asked for meanwhile does not make what is in the groups newer.
+    this.isReloadDue ||= isReload;
     const isNextPage = view.isList && !isReload && this.isShown(view);
     this.isAdding.set(isNextPage);
     this.status.set('loading');
@@ -337,14 +357,21 @@ class RemoteStore<T, P> implements RemotePort {
       this.contents.clear();
       return;
     }
-    const isNew = this.isReloadDue || !isSameQuestion(untracked(this.answered), view);
-    const outermost = {
+    const shown = {
       groups: entries.filter((entry) => entry instanceof SentGroup),
       blocks: view.isList ? this.list.pages : 1,
       total: untracked(this.count)?.total,
       hasEnded: !(view.isList && untracked(this.hasMore)),
     };
-    this.contents.show(view, outermost, isNew);
+    const kept = this.kept.all().filter((entry) => entry instanceof SentGroup);
+    const outermost = { shown, kept };
+    if (!isSameQuestion(untracked(this.answered), view)) {
+      this.contents.start(view, outermost);
+    } else if (this.isReloadDue) {
+      this.contents.startAgain(view, outermost);
+    } else {
+      this.contents.show(view, outermost);
+    }
   }
 
   private onFailure(view: RemoteView, failure: unknown): void {

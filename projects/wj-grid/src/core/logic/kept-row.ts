@@ -1,3 +1,5 @@
+import { GroupRow } from './group-rows';
+
 /** Rows as a render draws them, with their keys. */
 export interface KeyedItems {
   readonly items: readonly unknown[];
@@ -17,37 +19,39 @@ export interface RowsInView {
 }
 
 /**
- * The row that stays where the user sees it when the app changes its rows (#282, D4), of the rows
- * in view. A row that was sorted elsewhere would take the view along, so the first choice is a row
- * that is the same object and next to a row it was next to; then any that is the same object. When
- * each is another object, the first that the same row still follows, by key, or the only row in
- * view. `null` when there is none.
+ * The row that stays where the user sees it when the app changes its rows (#282, D4): the first in
+ * view that is next to a row it was next to. A row that was sorted elsewhere would take the view
+ * along, so one that is another object now must still be followed by the same row. A group row is
+ * made again when its rows change, and counts as the same: a group that opens stays where it is
+ * when its rows come (#785, D4). When there is none, it is the first that is the same object, or
+ * the only row in view. `null` when that is gone too.
  */
 export function keptRow(old: KeyedItems, next: KeyedItems, inView: RowsInView): KeptRow | null {
-  const same = keptRows(old.items, next.items, inView);
-  const inPlace = same.find((row) => follows(old, next, row) || isFollowed(old, next, row));
-  if (inPlace ?? same[0]) {
-    return inPlace ?? same[0];
-  }
-  const byKey = keptRows(old.keys, next.keys, inView);
-  const isOnlyRow = inView.end - inView.first === 1;
-  return byKey.find((row) => isOnlyRow || isFollowed(old, next, row)) ?? null;
+  const rows = rowsStillThere(old, next, inView);
+  const inPlace = rows.find((row) => isInPlace(old, next, row));
+  const sameObject = rows.find(({ before, now }) => old.items[before] === next.items[now]);
+  const onlyRow = inView.end - inView.first === 1 ? rows[0] : null;
+  return inPlace ?? sameObject ?? onlyRow ?? null;
 }
 
-/** The rows in view that are still there, by object or by key. */
-function keptRows(
-  old: readonly unknown[],
-  next: readonly unknown[],
-  { first, end }: RowsInView,
-): KeptRow[] {
-  return old
+/** The rows in view that are there before and after, by key. */
+function rowsStillThere(old: KeyedItems, next: KeyedItems, { first, end }: RowsInView): KeptRow[] {
+  return old.keys
     .slice(first, end)
-    .map((row, index) => ({ before: first + index, now: next.indexOf(row) }))
+    .map((key, index) => ({ before: first + index, now: next.keys.indexOf(key) }))
     .filter(({ now }) => now >= 0);
 }
 
+function isInPlace(old: KeyedItems, next: KeyedItems, row: KeptRow): boolean {
+  const item = next.items[row.now];
+  const isSame = item === old.items[row.before] || item instanceof GroupRow;
+  return isFollowed(old, next, row) || (isSame && follows(old, next, row));
+}
+
+/** Whether the same row is before it, or it is the first one still. */
 function follows(old: KeyedItems, next: KeyedItems, { before, now }: KeptRow): boolean {
-  return before > 0 && now > 0 && old.keys[before - 1] === next.keys[now - 1];
+  const isFirst = before === 0 && now === 0;
+  return isFirst || (before > 0 && now > 0 && old.keys[before - 1] === next.keys[now - 1]);
 }
 
 function isFollowed(old: KeyedItems, next: KeyedItems, { before, now }: KeptRow): boolean {

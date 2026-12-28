@@ -34,6 +34,8 @@ pointer, and tells `RowMoving` the place. The places are listed in
 - Rows are given once some of them are gone from the app's `rows`, not from the page: a filter gives none away.
 - A grid that goes away ends what is dragged from it or over it.
 - It changes no row: it emits `rowsMove`, once for a move, and never for a place where the rows are already.
+- Selected rows of a closed group that a server has more of (#785) stay when others move. A place in a group is said among
+  its loaded rows, of all that it has.
 - The anchor of a place is always a row of the group it is in, so `changes` are the anchor's values.
 - A place is a row and a side, not an index, so it holds when the rows change.
 - "Moved" is said, and the row shown, only once the app's rows show the move, and not after the user went on.

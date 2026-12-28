@@ -209,6 +209,9 @@
           [attr.aria-selected]="marking.isSelected(logicalRow, slot.position)"
           [attr.data-wj-grid-range]="marking.edges(logicalRow, slot.position)"
           [attr.data-wj-grid-fill-target]="fill.targetEdges(logicalRow, slot.position)"
+          [attr.data-wj-grid-problem]="
+            column.source.rowSelector ? groupSelectorProblem(item) : null
+          "
           [tabindex]="tabIndexOf(logicalRow, slot.position)"
           [class.handle]="column.source.rowHandle"
           [class.selector]="column.source.rowSelector"
@@ -287,6 +290,7 @@
           tabindex="-1"
           [checked]="part === 'all'"
           [indeterminate]="part === 'some'"
+          [attr.aria-disabled]="groupSelectorProblem(group) === null ? null : 'true'"
           [attr.aria-label]="texts().selectRowGroup(rowModel.rowGroups.texts.labelOf(group))"
           (click)="$event.preventDefault()"
         />
@@ -306,6 +310,9 @@
       data-col="0"
       [attr.data-row]="logicalRow"
       [attr.aria-expanded]="isFooter(item) ? null : rowModel.rowGroups.isOpen(item)"
+      [attr.data-wj-grid-problem]="
+        columnModel.cardsHaveSelector() ? groupSelectorProblem(item) : null
+      "
       [tabindex]="tabIndexOf(logicalRow, 0)"
       [class.selectable]="columnModel.cardsHaveSelector()"
       [class.footer-card]="footer !== null"

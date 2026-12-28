@@ -27,6 +27,13 @@ import type { WjGridSortKey } from '../core/model/wj-grid-sort';
 import { GroupTexts } from './group-texts';
 import { ServerGroups } from './server-groups';
 
+/** An open group to read from a server, and where it is among the items shown. */
+export interface GroupToRead<T> {
+  readonly group: GroupRow<T>;
+  readonly first: number;
+  readonly last: number;
+}
+
 /** What {@link RowGroups} reads. */
 export interface RowGroupsInputs<T> {
   /** The rows that pass the filters, in the order of the sort. */
@@ -256,18 +263,35 @@ export class RowGroups<T> {
     return this.isGrouped() ? (this.groupsByRow().get(key) ?? null) : null;
   }
 
-  /** The rows for what is not loaded that are shown, with their place among {@link items}. */
-  readonly gaps = computed(() =>
-    this.items().flatMap((item, index) => (item instanceof GroupGap ? [{ gap: item, index }] : [])),
+  /** Whether a row for what is not loaded is shown. */
+  readonly hasGap = computed(() => this.items().some((item) => item instanceof GroupGap));
+
+  /** The open groups that a server has more of, or has newer, the topmost first (#785, D4). */
+  readonly toRead = computed<readonly GroupToRead<T>[]>(() =>
+    this.items().flatMap((item, index) => {
+      if (item instanceof GroupRow && this.isOpen(item) && this.server.isOld(item)) {
+        return [{ group: item, first: index + 1, last: this.lastIndexIn(item, index) }];
+      }
+      const isRest = item instanceof GroupGap && !this.server.isOld(item.group);
+      return isRest ? [{ group: item.group, first: index, last: index }] : [];
+    }),
   );
 
-  /** Whether a server has rows of some group, open or closed, that are not here. */
-  isPartial(): boolean {
-    return this.groups().some((group) => this.lacksRows(group));
+  /** Where the last row shown of a group is, whose own row is at `index`. */
+  private lastIndexIn(group: GroupRow<T>, index: number): number {
+    const items = this.items();
+    let last = index;
+    let next = items[last + 1];
+    while (next !== undefined && !(next instanceof GroupRow && next.level <= group.level)) {
+      last++;
+      next = items[last + 1];
+    }
+    return last;
   }
 
-  private lacksRows(group: GroupRow<T>): boolean {
-    return this.server.gapOf(group) !== null || group.groups.some((inner) => this.lacksRows(inner));
+  /** Whether a server has rows of some group, open or closed, that are not here or are old. */
+  isPartial(): boolean {
+    return this.groups().some((group) => !group.isComplete);
   }
 
   /** Which outermost group the row at `index` of {@link items} is of, or in; -1 without groups. */

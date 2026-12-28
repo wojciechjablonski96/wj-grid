@@ -27,6 +27,8 @@ export interface GroupContent {
   readonly total: number | undefined;
   /** Whether everything was read. */
   readonly hasEnded: boolean;
+  /** Whether it is from before a reload; the counts are newer (#785, D8). */
+  readonly isOld: boolean;
 }
 
 /** Where the grid has a loaded row, as paths of innermost groups. */
@@ -93,7 +95,8 @@ export function placeInGroups<T>(
     const own = isInnermost
       ? (rowsByGroup.get(group.path) ?? [])
       : inner.flatMap((one) => one.rows);
-    const hasEnded = content?.hasEnded ?? false;
+    const isOld = (content?.isOld ?? false) || inner.some((one) => one.isOld);
+    const hasEnded = !isOld && (content?.hasEnded ?? false);
     if (hasEnded && own.length === 0 && inner.length === 0) {
       return null;
     }
@@ -102,7 +105,8 @@ export function placeInGroups<T>(
       group,
       inner,
       rows: own,
-      count: isInnermost && hasEnded ? own.length : Math.max(known, own.length),
+      count: countOf(known, own.length, { isOld, isAll: isInnermost && hasEnded }),
+      isOld,
       isComplete: hasEnded && inner.every((one) => one.isComplete),
     };
   };
@@ -110,6 +114,18 @@ export function placeInGroups<T>(
     groups.map(gather).filter((one) => one !== null);
   const groups = gatherAll(sent.outermost.groups).map((one) => toGroupRow(one, null, reads.keyFor));
   return { groups, strays, differing };
+}
+
+/** How many rows a group has: what the server says of it, unless the rows here know better. */
+function countOf(
+  known: number,
+  loaded: number,
+  { isOld, isAll }: { readonly isOld: boolean; readonly isAll: boolean },
+): number {
+  if (isOld) {
+    return known;
+  }
+  return isAll ? loaded : Math.max(known, loaded);
 }
 
 /** The paths of a group and of those around it, the outermost first. */
@@ -129,6 +145,8 @@ interface GatheredGroup<T> {
   readonly inner: readonly GatheredGroup<T>[];
   readonly rows: readonly T[];
   readonly count: number;
+  /** Whether something in it is from before a reload. */
+  readonly isOld: boolean;
   readonly isComplete: boolean;
 }
 

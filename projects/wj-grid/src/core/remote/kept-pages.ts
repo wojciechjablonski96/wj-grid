@@ -41,6 +41,11 @@ export class KeptPages<T> {
     }
   }
 
+  /** What the pages have, all of them. */
+  all(): readonly T[] {
+    return [...this.pages.values()].flat();
+  }
+
   clear(): void {
     this.pages.clear();
   }

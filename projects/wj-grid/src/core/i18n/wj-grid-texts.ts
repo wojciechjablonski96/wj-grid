@@ -280,6 +280,11 @@ export interface WjGridTexts {
   readonly rowGroupClosed: (value: string) => string;
   /** The name of the checkbox of a group row. */
   readonly selectRowGroup: (value: string) => string;
+  /**
+   * Why a group cannot be selected: the tooltip of its checkbox, announced when it is pressed. A
+   * server has rows of it that are not here (#785).
+   */
+  readonly rowGroupNotLoaded: string;
   /** The name of the button that opens a row of a tree (#286); `name` may be empty. */
   readonly rowTreeOpen: (name: string) => string;
   /** The name of the button that closes it. */
@@ -514,6 +519,14 @@ export interface WjGridTexts {
   readonly allRowsShown: string;
   /** The `loadMore` status, also announced after each press: "50 of 312 rows shown". */
   readonly rowsShown: (shown: number, total: number) => string;
+  /** Instead of `rowsPerPage` when a server groups the rows: its pages are of groups (#785). */
+  readonly groupsPerPage: string;
+  /** Instead of `pageRangeSpoken`, for pages of groups: "Groups 26 to 50 of 312". */
+  readonly groupPageRangeSpoken: (first: number, last: number, total: number) => string;
+  /** Instead of `allRowsShown`, for pages of groups. */
+  readonly allGroupsShown: string;
+  /** Instead of `rowsShown`, for pages of groups: "50 of 312 groups shown". */
+  readonly groupsShown: (shown: number, total: number) => string;
 }
 
 /** A complete set of texts, with the locale that formats dates and numbers alongside them. */

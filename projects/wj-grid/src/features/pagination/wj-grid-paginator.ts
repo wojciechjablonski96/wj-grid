@@ -61,8 +61,8 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
    */
   readonly pageIndex = model(0);
   /**
-   * Rows per page, or per batch in `loadMore` mode; a value that is not a whole number of at
-   * least 1 counts as 25.
+   * Rows per page, or per batch in `loadMore` mode; outermost groups when a server groups the rows.
+   * A value that is not a whole number of at least 1 counts as 25.
    */
   readonly pageSize = model(DEFAULT_PAGE_SIZE);
   /** The sizes the page size `select` offers in `pages` mode; it shows with two or more. */
@@ -81,6 +81,23 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   protected readonly gridElementId = computed(() => this.port()?.gridElementId ?? null);
 
   private readonly rowCount = computed(() => this.port()?.rowCount() ?? 0);
+  /** The texts about its pages, of groups when a server groups the rows (#785). @internal */
+  protected readonly pageTexts = computed(() => {
+    const texts = this.texts();
+    return this.port()?.hasGroupPages()
+      ? {
+          perPage: texts.groupsPerPage,
+          rangeSpoken: texts.groupPageRangeSpoken,
+          allShown: texts.allGroupsShown,
+          shown: texts.groupsShown,
+        }
+      : {
+          perPage: texts.rowsPerPage,
+          rangeSpoken: texts.pageRangeSpoken,
+          allShown: texts.allRowsShown,
+          shown: texts.rowsShown,
+        };
+  });
   private readonly size = computed(() => effectivePageSize(this.pageSize()));
   private readonly lastIndex = computed(() => pageCount(this.rowCount(), this.size()) - 1);
   private readonly shownIndex = computed(() =>
@@ -120,7 +137,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   );
   /** "50 of 312 rows shown", in `loadMore` mode. @internal */
   protected readonly shownText = computed(() =>
-    this.texts().rowsShown(this.shownEnd(), this.rowCount()),
+    this.pageTexts().shown(this.shownEnd(), this.rowCount()),
   );
 
   private readonly boundPager: BoundPager = {
@@ -224,7 +241,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
     if (!port) return;
     this.pageIndex.set(index);
     port.showStart();
-    port.announce(() => this.texts().pageRangeSpoken(...this.rangeNumbers()));
+    port.announce(() => this.pageTexts().rangeSpoken(...this.rangeNumbers()));
   }
 
   /** The range, 1-based, and the row count: `[0, 0, 0]` with no rows. */

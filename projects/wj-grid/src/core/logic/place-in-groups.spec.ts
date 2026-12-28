@@ -36,6 +36,7 @@ const content = (part: Partial<GroupContent> = {}): GroupContent => ({
   blocks: 1,
   total: undefined,
   hasEnded: false,
+  isOld: false,
   ...part,
 });
 

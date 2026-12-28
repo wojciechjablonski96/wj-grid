@@ -11,6 +11,8 @@ export interface GridPagerInputs {
   readonly growWithRows: Signal<boolean>;
   /** `RowModel.rowCount`; a function, as the row model is built after the pager. */
   readonly rowCount: () => number;
+  /** See `PagerPort` (#785). */
+  readonly hasGroupPages: () => boolean;
   readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
   readonly announcer: Pick<GridAnnouncer, 'announce'>;
   /** The id of the element with `role="grid"`. */
@@ -48,6 +50,7 @@ export class GridPager implements PagerPort {
   readonly listedRows = computed(() => this.inputs.listedRows());
   readonly isUnanswered = computed(() => this.inputs.isUnanswered());
   readonly rowCount = computed(() => this.inputs.rowCount());
+  readonly hasGroupPages = computed(() => this.inputs.hasGroupPages());
   readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
   readonly gridElementId: string;
 

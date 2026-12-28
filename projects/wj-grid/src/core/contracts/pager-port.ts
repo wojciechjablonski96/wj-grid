@@ -34,6 +34,8 @@ export interface BoundPager {
 export interface PagerPort {
   /** The number of view rows, before the range applies. */
   readonly rowCount: Signal<number>;
+  /** Whether the pages, and `rowCount`, are of the outermost groups of a server (#785, D6). */
+  readonly hasGroupPages: Signal<boolean>;
   /**
    * How many rows of a server's list are here, which the pages asked for do not tell (#283, #739);
    * `null` when the rows are not such a list.

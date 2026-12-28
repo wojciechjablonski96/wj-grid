@@ -12,6 +12,8 @@ export interface SelectableGroup {
   readonly isOpen: boolean;
   /** A row of the app in a tree (#286, D9), which is among what it selects if it passes too. */
   readonly isInTree: boolean;
+  /** Whether all its rows are here; a server has the others (#785, D9). */
+  readonly isComplete: boolean;
 }
 
 /** The rows at any depth under those of a tree that pass the filters (#286, D9). */

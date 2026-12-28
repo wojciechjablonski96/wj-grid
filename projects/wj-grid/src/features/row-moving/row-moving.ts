@@ -497,7 +497,7 @@ export class RowMoving<T>
       return this.port.keys().length > 1;
     }
     const rows = this.rows();
-    const goes = rows.whichGo(new Set(this.selectedKeys()));
+    const goes = rows.whichGo(rows.movedOf(this.selectedKeys()));
     return [...rows.byKey().keys()].some((key) => !goes(key));
   }
 

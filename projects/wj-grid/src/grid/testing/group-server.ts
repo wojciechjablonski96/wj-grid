@@ -4,15 +4,20 @@ import {
   WjGrid,
   WjGridApi,
   WjGridCellRange,
+  WjGridCellsChange,
   WjGridColumn,
   WjGridFilters,
   WjGridGroupsPage,
   WjGridGroupsRequest,
+  WjGridPaginator,
+  WjGridPaginatorMode,
   WjGridRowSelection,
+  WjGridRowsMove,
   WjGridRowsPage,
   WjGridRowsRequest,
   WjGridSortKey,
   WjGridStatusBar,
+  wjGridMoveRows,
   wjGridRemoteRows,
 } from '@wojciechjablonski/grid-angular';
 import { gridElement, settle, useGrid } from './grid-dom';
@@ -61,7 +66,7 @@ export interface GroupCall {
 }
 
 @Component({
-  imports: [WjGrid, WjGridStatusBar],
+  imports: [WjGrid, WjGridPaginator, WjGridStatusBar],
   // eslint-disable-next-line @angular-eslint/component-max-inline-declarations -- a test host, as in the specs
   template: `
     <wj-grid
@@ -71,11 +76,15 @@ export interface GroupCall {
       [columns]="columns()"
       [growWithRows]="growWithRows()"
       [cardBelow]="cardBelow()"
+      [moveRows]="movesRows()"
+      [pinnedTopRows]="pinnedRows()"
+      [undo]="hasUndo()"
       [remote]="remote"
       [rowGroupFooters]="hasFooters()"
       [rowGroupsOpenByDefault]="areOpen()"
       [rowId]="rowId"
       [rowSelection]="rowSelection()"
+      [selectOnClick]="selectsOnClick()"
       [rows]="remote.rows"
       [style.height]="height()"
       [(filters)]="filters"
@@ -85,7 +94,18 @@ export interface GroupCall {
       [(sort)]="sort"
       (apiReady)="api = $event"
       (cellRangeChange)="range = $event"
+      (cellsChange)="onChange($event)"
+      (rowsMove)="onMove($event)"
     />
+    @if (paginator(); as mode) {
+      <wj-grid-paginator
+        [for]="grid"
+        [mode]="mode"
+        [pageSizeOptions]="[2, 10]"
+        [(pageIndex)]="pageIndex"
+        [(pageSize)]="pageSize"
+      />
+    }
     <wj-grid-status-bar [for]="grid" />
   `,
 })
@@ -95,6 +115,8 @@ export class GroupServerHost {
   private readonly unanswered = new Set<GroupCall>();
   /** Whether the answers say how many there are. */
   readonly hasTotals = signal(true);
+  /** Whether it says how many rows all the groups have. */
+  readonly hasRowCount = signal(true);
 
   readonly columns = signal<readonly WjGridColumn<Order>[]>([
     { id: 'id', header: 'Order', field: 'id', sortable: true },
@@ -113,9 +135,16 @@ export class GroupServerHost {
   readonly growWithRows = signal(false);
   readonly hasCellSelection = signal(false);
   readonly rowSelection = signal<WjGridRowSelection | undefined>(undefined);
+  readonly selectsOnClick = signal(false);
   readonly selectedKeys = signal<readonly unknown[]>([]);
   readonly cardBelow = signal(0);
   readonly hasFooters = signal(false);
+  readonly movesRows = signal(false);
+  readonly hasUndo = signal(false);
+  readonly pinnedRows = signal<readonly Order[]>([]);
+  readonly paginator = signal<WjGridPaginatorMode | null>(null);
+  readonly pageIndex = signal(0);
+  readonly pageSize = signal(2);
   readonly areOpen = signal(false);
   readonly groupBy = signal<readonly string[]>(['country']);
   readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
@@ -132,6 +161,18 @@ export class GroupServerHost {
     loadGroups: (request, abortSignal) =>
       this.called('groups', request, abortSignal, () => this.groupsFor(request)),
   });
+
+  /** Where the user moved rows, whose new values the grid writes in the rows that are here. */
+  readonly moves: string[] = [];
+
+  onMove(move: WjGridRowsMove<Order>): void {
+    this.moves.push([...move.rows.map(({ id }) => id), move.side, move.anchor?.id].join(' '));
+    this.remote.update((rows) => withChanges(wjGridMoveRows(rows, move), move.changes));
+  }
+
+  onChange({ changes }: WjGridCellsChange<Order>): void {
+    this.remote.update((rows) => withChanges(rows, changes));
+  }
 
   /** The calls that wait for their answer and were not given up. */
   waiting(): readonly GroupCall[] {
@@ -180,7 +221,8 @@ export class GroupServerHost {
       const count = rows.filter((row) => keyOf(row) === key).length;
       return { key, count, totals: { amount: count } };
     });
-    const totals = { total: groups.length, rowCount: rows.length };
+    const rowCount = this.hasRowCount() ? rows.length : undefined;
+    const totals = { total: groups.length, rowCount };
     return { groups: pageOf(groups, request), ...(this.hasTotals() ? totals : {}) };
   }
 
@@ -189,6 +231,18 @@ export class GroupServerHost {
       group.every(({ columnId, key }) => row[columnId as 'country' | 'status'] === key),
     );
   }
+}
+
+/** The rows with the values that the user gave them. */
+function withChanges(
+  rows: readonly Order[],
+  changes: WjGridCellsChange<Order>['changes'],
+): readonly Order[] {
+  return rows.map((row) =>
+    changes
+      .filter((change) => change.row === row)
+      .reduce((next, { columnId, value }) => ({ ...next, [columnId]: value }), row),
+  );
 }
 
 function pageOf<E>(

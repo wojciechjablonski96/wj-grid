@@ -1132,6 +1132,7 @@ export type WjGridTextOperator = 'contains' | 'notContains' | 'startsWith' | 'en
 
 // @public
 export interface WjGridTexts {
+    readonly allGroupsShown: string;
     readonly allRowsShown: string;
     readonly cellChanged: string;
     readonly cellMenuLabel: string;
@@ -1219,11 +1220,14 @@ export interface WjGridTexts {
     readonly groupMoveCancelled: (group: string, span: number, position: number, count: number) => string;
     readonly groupMoved: (group: string, span: number, position: number, count: number) => string;
     readonly groupMoveStarted: (group: string, span: number, position: number, count: number) => string;
+    readonly groupPageRangeSpoken: (first: number, last: number, total: number) => string;
     readonly groupPinnedLeft: (header: string) => string;
     readonly groupPinnedRight: (header: string) => string;
     readonly groupPosition: (group: string, span: number, position: number, count: number) => string;
     readonly groupShown: (header: string) => string;
     readonly groupsLoaded: (count: number, total: number | null) => string;
+    readonly groupsPerPage: string;
+    readonly groupsShown: (shown: number, total: number) => string;
     readonly groupUnpinned: (header: string) => string;
     readonly keptInGroup: (group: string) => string;
     readonly lastPage: string;
@@ -1297,6 +1301,7 @@ export interface WjGridTexts {
     readonly rowGroupClosed: (value: string) => string;
     readonly rowGroupFooter: (value: string) => string;
     readonly rowGroupLabel: (value: string, count: number) => string;
+    readonly rowGroupNotLoaded: string;
     readonly rowGroupOpened: (value: string, count: number) => string;
     readonly rowHandle: (name: string) => string;
     readonly rowMoveCancelled: (name: string) => string;

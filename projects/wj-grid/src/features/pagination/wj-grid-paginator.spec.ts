@@ -18,6 +18,7 @@ const T = WJ_GRID_EN.texts;
 /** A grid's port with a writable row count, recording what the paginator calls. */
 class PortStub implements PagerPort {
   readonly rowCount = signal(0);
+  readonly hasGroupPages = signal(false);
   readonly listedRows = signal<number | null>(null);
   readonly isUnanswered = signal(false);
   readonly askAgain = vi.fn();

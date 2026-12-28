@@ -43,6 +43,22 @@ export class RowPlaces<T> {
     }
   }
 
+  /** Rows of a group are not here any more; those that another group has by now stay. */
+  removeRows(group: string, rows: readonly T[]): void {
+    for (const row of rows) {
+      if (this.groupOf(row) === group) {
+        this.places.delete(this.reads.rowKey(row));
+      }
+    }
+  }
+
+  removeGroups(isGone: (path: string) => boolean): void {
+    for (const path of [...this.groups.keys()].filter(isGone)) {
+      this.groups.delete(path);
+      this.counts.delete(path);
+    }
+  }
+
   /** The app changed the loaded rows. */
   change(before: readonly T[], after: readonly T[]): void {
     const changes = new Map<string, number>();
