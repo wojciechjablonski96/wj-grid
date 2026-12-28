@@ -13,7 +13,7 @@ When each row can be under another one, people open and close them level by leve
 
 - `[rowId]` and `[parentId]`: functions that give the id of a row and that of its parent, `null` at the top.
 - `rows` stays a flat list, in any order. A row whose parent is not there is at the top.
-- Bind `[(openRows)]` to save which rows are open, by id. The others are as `rowsOpen` says, closed unless you say so. `openAllRows()` and `closeAllRows()` do it for all.
+- Bind `[(openRows)]` to save which rows are open, by id. The others are as `rowsOpenByDefault` says, closed unless you say so. `openAllRows()` and `closeAllRows()` do it for all.
 
 ## Sort and filter
 
@@ -33,11 +33,11 @@ With `rowSelection="multiple"`, selecting a row selects those under it too, show
 
 ```ts
 protected readonly lazy: WjGridLazyChildren<Unit> = {
-  toLoad: (unit) => unit.hasMore,
+  hasMore: (unit) => unit.hasMore,
   load: async (unit, abortSignal) => {
     const children = await this.api.childrenOf(unit.id, abortSignal);
     this.units.update((units) =>
-      withRowChanges(units, { rowId: this.unitId, put: children }).map((other) =>
+      wjGridChangeRows(units, { rowId: this.unitId, put: children }).map((other) =>
         other.id === unit.id ? { ...other, hasMore: false } : other,
       ),
     );
@@ -66,6 +66,6 @@ The buttons are in the first column that is neither the checkboxes nor the handl
 
 ## Reference
 
-- [`parentId`](/reference/components/wjgrid/#parentid), [`openRows`](/reference/components/wjgrid/#openrows), [`rowsOpen`](/reference/components/wjgrid/#rowsopen), [`treeSelection`](/reference/components/wjgrid/#treeselection) and [`lazyChildren`](/reference/components/wjgrid/#lazychildren) of the grid
+- [`parentId`](/reference/components/wjgrid/#parentid), [`openRows`](/reference/components/wjgrid/#openrows), [`rowsOpenByDefault`](/reference/components/wjgrid/#rowsopenbydefault), [`treeSelection`](/reference/components/wjgrid/#treeselection) and [`lazyChildren`](/reference/components/wjgrid/#lazychildren) of the grid
 - [`WjGridLazyChildren`](/reference/types/wjgridlazychildren/)
 - [`openAllRows()`](/reference/types/wjgridapi/#openallrows) and [`closeAllRows()`](/reference/types/wjgridapi/#closeallrows) of the API

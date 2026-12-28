@@ -29,7 +29,7 @@ export interface RowGroupsInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   readonly groupBy: Signal<readonly string[]>;
   readonly openRowGroups: Signal<Readonly<Record<string, boolean>>>;
-  readonly rowGroupsOpen: Signal<boolean>;
+  readonly rowGroupsOpenByDefault: Signal<boolean>;
   readonly rowGroupFooters: Signal<boolean>;
   readonly sortKeys: Signal<readonly WjGridSortKey[]>;
   readonly textOrder: Signal<TextOrder>;
@@ -163,7 +163,7 @@ export class RowGroups<T> {
   isOpen(group: GroupRow<T>): boolean {
     const { path } = group.key;
     const open = this.inputs.openRowGroups();
-    return Object.hasOwn(open, path) ? open[path] : this.inputs.rowGroupsOpen();
+    return Object.hasOwn(open, path) ? open[path] : this.inputs.rowGroupsOpenByDefault();
   }
 
   /**

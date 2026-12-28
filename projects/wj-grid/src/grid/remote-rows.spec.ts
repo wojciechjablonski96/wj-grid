@@ -59,7 +59,7 @@ interface Call {
       style="height: 20rem"
       [cardBelow]="cardBelow()"
       [columns]="columns()"
-      [filterRow]="filterRow()"
+      [showFilterRow]="showFilterRow()"
       [initialState]="initialState"
       [remote]="remote"
       [groupBy]="groupBy()"
@@ -120,7 +120,7 @@ class RemoteHost {
   readonly rowSelection = signal<WjGridRowSelection | undefined>(undefined);
   readonly selectedKeys = signal<readonly unknown[]>([]);
   readonly cardBelow = signal<number | undefined>(undefined);
-  readonly filterRow = signal(false);
+  readonly showFilterRow = signal(false);
   readonly paged = signal(true);
   readonly hasSecond = signal(false);
   readonly pageIndex = signal(0);
@@ -147,8 +147,8 @@ function lastCall(): Call {
 /** Answers the last call with its page of people. */
 async function answer(total = TOTAL): Promise<void> {
   const { request, resolve } = lastCall();
-  const start = request.page * request.size;
-  resolve({ rows: people(total).slice(start, start + request.size), total });
+  const start = request.pageIndex * request.pageSize;
+  resolve({ rows: people(total).slice(start, start + request.pageSize), total });
   await settle();
 }
 
@@ -202,8 +202,8 @@ describe('remote rows: what is asked', () => {
     await setUp();
     expect(host.calls).toHaveLength(1);
     expect(lastCall().request).toEqual({
-      page: 0,
-      size: SIZE,
+      pageIndex: 0,
+      pageSize: SIZE,
       sort: [],
       filters: {},
       quickFilter: '',
@@ -224,7 +224,7 @@ describe('remote rows: what is asked', () => {
     RemoteHost.state = { version: 1, sort, filters } as WjGridState;
     await setUp((h) => h.pageIndex.set(3));
     expect(host.calls).toHaveLength(1);
-    expect(lastCall().request).toMatchObject({ page: 3, sort, filters });
+    expect(lastCall().request).toMatchObject({ pageIndex: 3, sort, filters });
     await answer();
     expect(firstRow()).toBe('P60');
     expect(host.calls).toHaveLength(1);
@@ -234,20 +234,23 @@ describe('remote rows: what is asked', () => {
     await setUpAnswered();
     expect(fixture.nativeElement.textContent).toContain('1–20 of 100');
     await clickNext();
-    expect(lastCall().request.page).toBe(1);
+    expect(lastCall().request.pageIndex).toBe(1);
     await answer();
     expect(firstRow()).toBe('P20');
     host.pageSize.set(50);
     await settle();
-    expect(lastCall().request).toMatchObject({ page: 1, size: 50 });
+    expect(lastCall().request).toMatchObject({ pageIndex: 1, pageSize: 50 });
   });
 
   it('asks once for the first page when the user sorts, and does not sort by itself', async () => {
     await setUpAnswered((h) => h.pageIndex.set(2));
     await focusHeader(1);
     await press('{Enter}{Enter}');
-    const { sort, page } = lastCall().request;
-    expect({ sort, page }).toEqual({ sort: [{ columnId: 'age', direction: 'desc' }], page: 0 });
+    const { sort, pageIndex } = lastCall().request;
+    expect({ sort, pageIndex }).toEqual({
+      sort: [{ columnId: 'age', direction: 'desc' }],
+      pageIndex: 0,
+    });
     await answer();
     expect(firstRow()).toBe('P0');
     expect(headerCell('Age').getAttribute('aria-sort')).toBe('descending');
@@ -258,7 +261,7 @@ describe('remote rows: what is asked', () => {
     host.unit.set(2);
     await settle();
     expect(host.calls).toHaveLength(2);
-    expect(lastCall().request).toMatchObject({ page: 0, params: { unit: 2 } });
+    expect(lastCall().request).toMatchObject({ pageIndex: 0, params: { unit: 2 } });
     expect(host.pageIndex()).toBe(0);
   });
 
@@ -268,7 +271,7 @@ describe('remote rows: what is asked', () => {
     host.filters.set({ name: { conditions: [{ operator: 'contains', value: 'p' }] } });
     host.pageIndex.set(4);
     await settle();
-    expect(lastCall().request.page).toBe(4);
+    expect(lastCall().request.pageIndex).toBe(4);
     await answer();
     expect(host.calls).toHaveLength(2);
     expect(firstRow()).toBe('P80');
@@ -277,7 +280,7 @@ describe('remote rows: what is asked', () => {
   it('asks for the last page when the one asked for is after it', async () => {
     await setUp((h) => h.pageIndex.set(9));
     await answer(30);
-    expect(host.calls.map(({ request }) => request.page)).toEqual([9, 1]);
+    expect(host.calls.map(({ request }) => request.pageIndex)).toEqual([9, 1]);
     await answer(30);
     expect(firstRow()).toBe('P20');
   });
@@ -344,7 +347,7 @@ describe('remote rows: when it fails', () => {
 
     await userEvent.click(retryButton()!);
     await settle();
-    expect(lastCall().request.page).toBe(1);
+    expect(lastCall().request.pageIndex).toBe(1);
     expect(retryButton()).toBeNull();
     expect(active()).toBe(headerCell('Name'));
     await answer();
@@ -461,7 +464,7 @@ describe('remote rows: after a change', () => {
     await answer(21);
     host.remote.update(() => []);
     await settle();
-    expect(lastCall().request.page).toBe(0);
+    expect(lastCall().request.pageIndex).toBe(0);
     await answer(20);
     expect(firstRow()).toBe('P0');
   });

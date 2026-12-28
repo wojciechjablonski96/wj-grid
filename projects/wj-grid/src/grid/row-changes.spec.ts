@@ -7,7 +7,7 @@ import {
   type WjGridFilters,
   WjGridPaginator,
   type WjGridSortKey,
-  withRowChanges,
+  wjGridChangeRows,
 } from '@wojciechjablonski/grid';
 import { cell, gridElement, keydown, settle, useGrid } from './testing/grid-dom';
 import { middle, mouseDown, moveTo, release } from './testing/mouse';
@@ -105,7 +105,7 @@ async function change(changes: {
   remove?: number[];
   at?: 'start' | 'end' | number;
 }): Promise<void> {
-  host.rows.update((rows) => withRowChanges(rows, { rowId: host.rowId, ...changes }));
+  host.rows.update((rows) => wjGridChangeRows(rows, { rowId: host.rowId, ...changes }));
   await settle();
 }
 

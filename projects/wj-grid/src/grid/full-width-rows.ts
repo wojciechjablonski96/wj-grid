@@ -3,8 +3,8 @@ import { type DataItem, isAppRow } from '../core/logic/group-rows';
 
 /** What {@link FullWidthRows} reads. */
 export interface FullWidthRowsInputs<T> {
-  /** The `fullWidthRow` input. */
-  readonly fullWidthRow: Signal<((row: T) => boolean) | undefined>;
+  /** The `isFullWidthRow` input. */
+  readonly isFullWidthRow: Signal<((row: T) => boolean) | undefined>;
   /** The app gives a `wjGridFullWidthRow` template. */
   readonly hasTemplate: Signal<boolean>;
   readonly isTree: Signal<boolean>;
@@ -22,7 +22,7 @@ const NO_KEYS: ReadonlySet<unknown> = new Set();
 export class FullWidthRows<T> {
   /** Why the input does nothing, for the dev warning; `null` when it works or is not used. */
   readonly problem = computed<'template' | 'tree' | null>(() => {
-    if (!this.inputs.fullWidthRow()) {
+    if (!this.inputs.isFullWidthRow()) {
       return null;
     }
     if (!this.inputs.hasTemplate()) {
@@ -32,7 +32,7 @@ export class FullWidthRows<T> {
   });
 
   private readonly test = computed(() =>
-    this.problem() === null ? this.inputs.fullWidthRow() : undefined,
+    this.problem() === null ? this.inputs.isFullWidthRow() : undefined,
   );
 
   /** The keys of those rows, on every page; read only on demand. */

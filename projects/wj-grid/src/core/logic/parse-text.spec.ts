@@ -160,7 +160,7 @@ describe('textReader of a column with options (#779)', () => {
   it('takes any text where the editor is not a list', () => {
     const template: TemplateRef<WjGridEditorContext<Row>> = Object.create(TemplateRef.prototype);
 
-    expect(parser({ editor: 'large-text' })('abc')).toBe('abc');
+    expect(parser({ editor: 'largeText' })('abc')).toBe('abc');
     expect(parser({ editor: template })('abc')).toBe('abc');
   });
 

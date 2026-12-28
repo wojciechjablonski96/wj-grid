@@ -20,7 +20,7 @@ import { type Person, people } from './testing/people';
       #grid
       ariaLabel="People"
       style="height: 20rem; width: 40rem"
-      filterRow
+      showFilterRow
       [columns]="columns"
       [rows]="rows"
     />

@@ -230,7 +230,7 @@ export interface WjGridColumn<T> {
    */
   readonly editable?: boolean | ((row: T) => boolean);
   /**
-   * How the user edits a cell of an `editable` column: `'large-text'` for several lines, `options` for
+   * How the user edits a cell of an `editable` column: `'largeText'` for several lines, `options` for
    * a list, a template for a control of your own. Without it `type` says: a field for a text, a
    * number or a date, a checkbox for a boolean. Without `parse` a text field needs a text or nothing
    * in the cell, a number field a number, a date field a `Date` or `YYYY-MM-DD`: other cells have no

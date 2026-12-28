@@ -18,7 +18,7 @@ import {
   WjGridFilters,
   WjGridSortKey,
   WjGridRowDetail,
-  withRowChanges,
+  wjGridChangeRows,
 } from '@wojciechjablonski/grid';
 
 import { BenchWindowApi } from './bench-window-api';
@@ -359,7 +359,7 @@ export class Bench {
       .slice(0, CHANGED_ROWS)
       .map((row, index) => ({ ...row, cells: rows[rows.length - 1 - index].cells }));
     const changeSome = (): void =>
-      this.rows.update((now) => withRowChanges(now, { rowId: this.rowId, put }));
+      this.rows.update((now) => wjGridChangeRows(now, { rowId: this.rowId, put }));
     const changeAll = (): void => this.rows.set(rows.map((row) => ({ ...row })));
     const timeFor = (columnId: string, change: () => void): Promise<string> => {
       this.sort.set([{ columnId, direction: 'asc' }]);

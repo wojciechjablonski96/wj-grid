@@ -378,12 +378,12 @@ describe('WjGrid: density', () => {
     await fixture.whenStable();
     const table = fixture.nativeElement.querySelector('[role=grid]') as HTMLElement;
 
-    expect(table.style.getPropertyValue('--wj-grid-row-height')).toBe('2rem');
+    expect(table.style.getPropertyValue('--wj-grid-row-height-internal')).toBe('2rem');
 
     fixture.componentInstance.density.set('spacious');
     await fixture.whenStable();
 
-    expect(table.style.getPropertyValue('--wj-grid-row-height')).toBe('3.5rem');
+    expect(table.style.getPropertyValue('--wj-grid-row-height-internal')).toBe('3.5rem');
   });
 });
 

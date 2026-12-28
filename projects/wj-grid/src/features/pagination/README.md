@@ -6,7 +6,7 @@
 of the grid, bound with `[for]="grid"`, and owns `pageIndex` and `pageSize`. The grid cuts its
 sorted rows to the range the paginator gives, so sorting and the row keys still see every row.
 Two modes: `pages` shows one page at a time with first, previous, next, last and a page size
-`select`; `load-more` shows the first `pageIndex + 1` batches of `pageSize` rows and one button
+`select`; `loadMore` shows the first `pageIndex + 1` batches of `pageSize` rows and one button
 that adds the next batch. `pager-math.ts` holds the pure arithmetic: page count, the clamped page,
 the range of either mode, the next batch and the page after a size change.
 
@@ -22,7 +22,7 @@ the range of either mode, the next batch and the page after a size change.
   returns the function that unbinds, or `null` when another paginator is already bound.
 - Reads `rowCount` from the port, and calls `showStart` and `announce` after each user action. With rows of a
   server both wait for the answer, so `announce` takes a function. In a list of a server `listedRows` counts the
-  rows here, as `update()` adds and removes some (#739). While `isUnanswered`, the button of `load-more` calls
+  rows here, as `update()` adds and removes some (#739). While `isUnanswered`, the button of `loadMore` calls
   `askAgain`, so that it does not skip a page after a failure.
 - `WjGridLoadStrip` (`wj-grid-load-strip.ts`), which the grid draws below the rows: that a server's next rows are on
   their way, or why they did not come and "Try again" (#283). Not public.
@@ -32,7 +32,7 @@ the range of either mode, the next batch and the page after a size change.
 - One paginator per grid: a second one is refused with a dev warning and does nothing.
 - The shown page is `pageIndex` clamped to the last page (D5); `pageIndex` keeps the requested
   value until the next user action.
-- In `pages` mode a user sort (header click, keys, menu) sets `pageIndex` to 0; in `load-more`
+- In `pages` mode a user sort (header click, keys, menu) sets `pageIndex` to 0; in `loadMore`
   mode it writes nothing, as the range starts at row 0. A sort, a `setState` or a row
   change written by the app keeps it. The app resets `pageIndex` itself when its own row changes
   call for it.
@@ -47,7 +47,7 @@ the range of either mode, the next batch and the page after a size change.
 
 - Writes only `pageIndex` and `pageSize`. In `pages` mode asks the grid to show the first row of
   the page (`showStart`: scrolls a scrolling grid to the top) and announces the new range in the
-  grid's live region; in `load-more` mode nothing scrolls and it announces the rows shown.
+  grid's live region; in `loadMore` mode nothing scrolls and it announces the rows shown.
 - Styles sit in `@layer wj-grid` and read the grid's theme variables (D12): set them on a common
   ancestor of the grid and the paginator.
 

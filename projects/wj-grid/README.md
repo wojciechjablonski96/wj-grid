@@ -10,7 +10,7 @@ Source in `src/`, entry point `src/public-api.ts`, which exports:
 - the components beside it: `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSortControl`,
   `WjGridStatusBar` and `WjGridSidePanel`;
 - the texts: `WjGridIntl`, `WJ_GRID_EN` and `WJ_GRID_IT`;
-- functions for the app: `wjGridRemoteRows`, `wjGridDraft`, `withRowChanges`, `wjGridMoveRows`,
+- functions for the app: `wjGridRemoteRows`, `wjGridDraft`, `wjGridChangeRows`, `wjGridMoveRows`,
   `wjGridCsv`, `wjGridXlsx`, `wjGridPrint` and `wjGridDownload`;
 - the public types.
 
@@ -52,7 +52,7 @@ export class People {
 - Start: [introduction] and [first grid], in five minutes. The site made of these guides is not
   online yet.
 - Inputs, models and outputs: `columns` and `rows` are required; the features are off
-  by default. In a grid that groups its rows, groups start open (`rowGroupsOpen`) and, with
+  by default. In a grid that groups its rows, groups start open (`rowGroupsOpenByDefault`) and, with
   `rowSelection="multiple"`, have a checkbox (`rowGroupSelection`). All of them, with every other export, are in [`etc/wj-grid.api.md`].
 - Columns: how to define, size, pin, move, group and choose them is in the guides,
   [`wj-grid-docs/src/content/docs/columns/`].

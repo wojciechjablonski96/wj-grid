@@ -607,7 +607,7 @@ describe('WjGrid group moves (#447)', () => {
 @Component({
   imports: [WjGrid],
   template: `
-    <ng-template #badge let-header let-open="open">
+    <ng-template #badge let-header let-open="isOpen">
       {{ header }} <b class="badge" [attr.data-open]="open">3</b>
     </ng-template>
     <ng-template #withButton let-header>

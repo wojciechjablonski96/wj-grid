@@ -15,7 +15,7 @@ Keep the changes until people save them, or save each row as they leave it.
 
 - `draft.rows()` for the grid: your rows, with the changes in.
 - `draft.write($event)` in `(cellsChange)`.
-- `[cellChanged]="draft.isChanged"` marks the cells that are not saved.
+- `[isCellChanged]="draft.isChanged"` marks the cells that are not saved.
 - `draft.changes()` is what to send, `draft.count()` how many there are.
 - `draft.discard()` forgets them, all or those of one row.
 
@@ -62,4 +62,4 @@ Escape on the row gives its changes up: `isKept` is then `false`. `rowEditing` n
 ## Reference
 
 - [`wjGridDraft`](/reference/functions/wjgriddraft/) and [`WjGridDraft`](/reference/types/wjgriddraft/)
-- [`cellChanged`](/reference/components/wjgrid/#cellchanged), [`rowEditing`](/reference/components/wjgrid/#rowediting) and [`rowEditEnd`](/reference/components/wjgrid/#roweditend) of the grid
+- [`isCellChanged`](/reference/components/wjgrid/#iscellchanged), [`rowEditing`](/reference/components/wjgrid/#rowediting) and [`rowEditEnd`](/reference/components/wjgrid/#roweditend) of the grid

@@ -124,14 +124,14 @@ export interface RowModelInputs<T> {
   /** The groups of the rows, and those the user opened or closed (#285). */
   readonly groupBy: Signal<readonly string[]>;
   readonly openRowGroups: Signal<Readonly<Record<string, boolean>>>;
-  readonly rowGroupsOpen: Signal<boolean>;
+  readonly rowGroupsOpenByDefault: Signal<boolean>;
   readonly rowGroupFooters: Signal<boolean>;
   /** The parent of each row, and the rows the user opened or closed (#286). */
   readonly parentId: Signal<((row: T) => string | number | null | undefined) | undefined>;
   /** The rows of a tree that load those under them (#286, D6). */
   readonly lazyChildren: Signal<WjGridLazyChildren<T> | undefined>;
   readonly openRows: Signal<Readonly<Record<string, boolean>>>;
-  readonly rowsOpen: Signal<boolean>;
+  readonly rowsOpenByDefault: Signal<boolean>;
   readonly sortableIds: Signal<ReadonlySet<string>>;
   readonly intl: WjGridIntl;
   /** The bound pager's range of the view rows, `null` without one (#269). */

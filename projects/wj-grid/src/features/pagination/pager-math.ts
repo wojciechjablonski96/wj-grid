@@ -33,7 +33,7 @@ export function shownPageIndex(requested: number, count: number): number {
 
 /**
  * The rows shown, cut at the row count: page `index` of `size` rows,
- * `[index × size, (index + 1) × size)`, or in `load-more` mode its first `index + 1` batches,
+ * `[index × size, (index + 1) × size)`, or in `loadMore` mode its first `index + 1` batches,
  * `[0, (index + 1) × size)`.
  */
 export function pageRange(
@@ -46,7 +46,7 @@ export function pageRange(
   return mode === 'pages' ? { start: Math.min(index * size, rowCount), end } : { start: 0, end };
 }
 
-/** The rows the next batch adds in `load-more` mode: `min(size, rowCount − end)`. */
+/** The rows the next batch adds in `loadMore` mode: `min(size, rowCount − end)`. */
 export function nextBatch(end: number, size: number, rowCount: number): number {
   return Math.min(size, rowCount - end);
 }

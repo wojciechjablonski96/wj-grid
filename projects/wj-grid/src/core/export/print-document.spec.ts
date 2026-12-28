@@ -237,6 +237,6 @@ describe('the printed document (#291)', () => {
     const rules = (paper: Document): string =>
       [...paper.adoptedStyleSheets[0].cssRules].map(({ cssText }) => cssText).join();
     expect(rules(filled(tableOf([])))).not.toContain('@page');
-    expect(rules(filled(tableOf([]), { isLandscape: true }))).toContain('size: landscape');
+    expect(rules(filled(tableOf([]), { landscape: true }))).toContain('size: landscape');
   });
 });

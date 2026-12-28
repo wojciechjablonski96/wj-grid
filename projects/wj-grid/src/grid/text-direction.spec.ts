@@ -36,11 +36,11 @@ const SHIFTS: readonly Shift[] = [
         ariaLabel="Shifts"
         growWithRows
         [cardBelow]="cards() ? 100 : undefined"
-        [cellChanged]="changed"
+        [isCellChanged]="changed"
         [columns]="columns()"
         [groupBy]="groupBy()"
         [parentId]="isTree() ? noParent : undefined"
-        [rowGroupsOpen]="true"
+        [rowGroupsOpenByDefault]="true"
         [rowId]="rowId"
         [rows]="rows()"
         [style.width.rem]="40"

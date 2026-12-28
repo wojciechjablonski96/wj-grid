@@ -59,7 +59,7 @@ export function fillPrintDocument(
 function styleSheetOf(
   target: Document,
   { columns }: WjGridTable,
-  { isLandscape }: WjGridPrintOptions,
+  { landscape }: WjGridPrintOptions,
 ): CSSStyleSheet {
   const whole = columns.reduce((sum, { width }) => sum + width, 0);
   const widths = columns.map(
@@ -69,7 +69,7 @@ function styleSheetOf(
     const space = CELL_SPACE + (index + 1) * LEVEL_SPACE;
     return `.level-${index + 1} > :first-child { padding-inline-start: ${space}pt; }`;
   });
-  const page = isLandscape ? '@page { size: landscape; }' : '';
+  const page = landscape ? '@page { size: landscape; }' : '';
   // One made by another window is refused.
   const sheet = new target.defaultView!.CSSStyleSheet();
   sheet.replaceSync([LOOK, page, ...widths, ...indents].join('\n'));

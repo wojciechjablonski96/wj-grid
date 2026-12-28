@@ -44,7 +44,7 @@ function inputsWith(
     columns: signal([NAME]),
     columnGroups: signal([]),
     filters: signal({}),
-    filterRow: signal(false),
+    showFilterRow: signal(false),
     rowSelection: signal(undefined),
     selectOnClick: signal(false),
     cellSelection: signal(false),
@@ -121,14 +121,14 @@ describe('warnInDevMode widths (ADR-0007)', () => {
   });
 });
 
-describe('warnInDevMode filterRow (#273, D12)', () => {
+describe('warnInDevMode showFilterRow (#273, D12)', () => {
   it('warns of a filter row while no column is filterable', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const inputs = { ...inputsWith(signal({})), filterRow: signal(true) };
+    const inputs = { ...inputsWith(signal({})), showFilterRow: signal(true) };
     TestBed.runInInjectionContext(() => warnInDevMode(inputs));
     TestBed.tick();
     expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
-      'wj-grid: "filterRow" is on but no column is filterable; no row is shown.',
+      'wj-grid: "showFilterRow" is on but no column is filterable; no row is shown.',
     ]);
 
     warn.mockClear();

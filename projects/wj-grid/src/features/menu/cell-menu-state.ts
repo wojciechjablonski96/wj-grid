@@ -5,7 +5,7 @@ import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
 import type { MenuStatus } from '../../core/contracts/menu-status';
 import { type CellPlace, edgesAt, rectBetween } from '../../core/logic/cell-range';
-import { isFullWidthRow } from '../../core/logic/grid-widgets';
+import { isInFullWidthRow } from '../../core/logic/grid-widgets';
 import { type Box, boxInside } from '../../core/logic/placement';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
 import { focusedFrom } from '../../core/logic/shadow-root';
@@ -176,7 +176,7 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
 
   private placeOfCell(cell: HTMLElement): CellPlace | null {
     const isCell = cell.dataset['wjGridCell'] !== undefined;
-    if (!isCell || isFullWidthRow(cell)) {
+    if (!isCell || isInFullWidthRow(cell)) {
       return null;
     }
     const place = placeOf(Number(cell.dataset['row']), this.port.counts());

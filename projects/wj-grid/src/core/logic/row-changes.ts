@@ -1,4 +1,4 @@
-/** The changes {@link withRowChanges} makes. */
+/** The changes {@link wjGridChangeRows} makes. */
 export interface WjGridRowChanges<T> {
   /** The key of a row, as the grid's `rowId`. */
   readonly rowId: (row: T) => string | number;
@@ -18,7 +18,10 @@ export interface WjGridRowChanges<T> {
  * The other rows stay the same objects, so the grid keeps what the user sees and sorts only what
  * changed. Returns `rows` itself when nothing changes.
  */
-export function withRowChanges<T>(rows: readonly T[], changes: WjGridRowChanges<T>): readonly T[] {
+export function wjGridChangeRows<T>(
+  rows: readonly T[],
+  changes: WjGridRowChanges<T>,
+): readonly T[] {
   const { rowId } = changes;
   const removed = new Set(changes.remove);
   const toAdd = new Map((changes.put ?? []).map((row) => [rowId(row), row]));

@@ -113,7 +113,7 @@ abstract class Scene {
       ariaLabel="People"
       moveRows
       cellSelection
-      filterRow
+      showFilterRow
       pinColumns
       reorderColumns
       rowSelection="multiple"
@@ -169,7 +169,7 @@ class ShortHeadersScene extends Scene {
       style="width: 40rem; height: 32rem"
       [columns]="columns"
       [groupBy]="['city']"
-      [rowGroupsOpen]="true"
+      [rowGroupsOpenByDefault]="true"
       [rowId]="rowId"
       [rows]="rows"
     />
@@ -214,7 +214,7 @@ class DetailScene extends Scene {}
 class TreeScene extends Scene {
   readonly parentOf = (row: Person): number | null => (row.id === 3 ? 2 : null);
   readonly lazy: WjGridLazyChildren<Person> = {
-    toLoad: (row) => row.id === 1,
+    hasMore: (row) => row.id === 1,
     load: () => Promise.reject(new Error('No answer')),
   };
 }
@@ -228,7 +228,7 @@ class TreeScene extends Scene {
       rowSelection="multiple"
       style="width: 20rem; height: 32rem"
       [cardBelow]="60"
-      [cellChanged]="isChanged"
+      [isCellChanged]="isChanged"
       [columns]="columns"
       [rowId]="rowId"
       [rows]="rows"

@@ -17,11 +17,11 @@ export class OrderServer {
   isDown = false;
 
   read(
-    { page, size, sort, filters, quickFilter }: WjGridRowsRequest,
+    { pageIndex, pageSize, sort, filters, quickFilter }: WjGridRowsRequest,
     abortSignal: AbortSignal,
   ): Promise<WjGridRowsPage<Order>> {
     const found = sorted(this.find(quickFilter, filters['city']), sort[0]);
-    const rows = found.slice(page * size, (page + 1) * size);
+    const rows = found.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         if (this.isDown) {

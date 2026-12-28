@@ -65,7 +65,7 @@ const UNITS: readonly Unit[] = [
       [rowFilter]="rowFilter()"
       [rowId]="rowId"
       [rowSelection]="selects() ? 'multiple' : undefined"
-      [rowsOpen]="rowsOpen()"
+      [rowsOpenByDefault]="rowsOpenByDefault()"
       [rows]="rows()"
       [style.height.rem]="30"
       [style.width.rem]="40"
@@ -92,7 +92,7 @@ class TreeHost {
   readonly rowId = (row: Unit): number => row.id;
   readonly parentOf = (row: Unit): number | null | undefined => row.parentId;
   readonly open = signal<Readonly<Record<string, boolean>>>({ 1: true });
-  readonly rowsOpen = signal(false);
+  readonly rowsOpenByDefault = signal(false);
   readonly filters = signal<WjGridFilters>({});
   readonly quick = signal('');
   readonly rowFilter = signal<((row: Unit) => boolean) | undefined>(undefined);
@@ -205,7 +205,7 @@ describe('rows in a tree (#286)', () => {
   });
 
   it('sorts the rows of each parent by themselves', async () => {
-    await setUp((h) => h.rowsOpen.set(true));
+    await setUp((h) => h.rowsOpenByDefault.set(true));
     await userEvent.click(cell(1, 1));
     expect(outline()).toEqual([
       '1 Clinic',
@@ -289,7 +289,7 @@ describe('rows in a tree (#286)', () => {
   });
 
   it('takes the focus to the row that closed over it', async () => {
-    await setUp((h) => h.rowsOpen.set(true));
+    await setUp((h) => h.rowsOpenByDefault.set(true));
     await goTo(2, 1);
     expect(active().closest('.row')!.textContent).toContain('Ward 2');
     host.open.set({ 1: false });
@@ -321,7 +321,7 @@ describe('rows in a tree (#286)', () => {
   });
 
   it('follows the app when it adds, moves and removes rows', async () => {
-    await setUp((h) => h.rowsOpen.set(true));
+    await setUp((h) => h.rowsOpenByDefault.set(true));
     host.rows.update((rows) =>
       rows
         .map((row) => (row.id === 2 ? { ...row, parentId: 6 } : row))
@@ -380,7 +380,7 @@ describe('the label cell of a tree (#286, D5)', () => {
   it('keeps the button of a deep row in its cell', async () => {
     const chain = Array.from({ length: 30 }, (_, id) => unit(id, `Unit ${id}`, id - 1, id));
     await setUp((h) => {
-      h.rowsOpen.set(true);
+      h.rowsOpenByDefault.set(true);
       h.rows.set(chain);
     });
     gridElement().scrollTop = 10_000;
@@ -532,7 +532,7 @@ describe('a tree of cards (#286, D5)', () => {
     const chain = Array.from({ length: 6 }, (_, id) => unit(id, `Unit ${id}`, id - 1, id));
     await setUp((h) => {
       h.cards.set(true);
-      h.rowsOpen.set(true);
+      h.rowsOpenByDefault.set(true);
       h.rows.set(chain);
     });
     const lefts = bodyRows().map(

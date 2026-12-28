@@ -49,7 +49,7 @@ export class ViewTable<T> {
   constructor(private readonly inputs: ViewTableInputs<T>) {}
 
   read(options: WjGridTableOptions<T>): WjGridTable {
-    const columns = options.columns ? this.columnsWith(options.columns) : this.shownColumns();
+    const columns = options.columnIds ? this.columnsWith(options.columnIds) : this.shownColumns();
     const { columnModel, intl, isRtl } = this.inputs;
     return {
       locale: intl.locale(),

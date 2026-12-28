@@ -33,7 +33,7 @@ const shifts = (units: readonly string[] = UNITS): readonly Shift[] =>
       [columns]="columns()"
       [groupBy]="groupBy()"
       [growWithRows]="grow()"
-      [rowGroupsOpen]="true"
+      [rowGroupsOpenByDefault]="true"
       [pinnedTopRows]="pinnedRows()"
       [rowId]="rowId"
       [rows]="rows()"

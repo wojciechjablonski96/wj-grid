@@ -57,7 +57,7 @@ const COLUMNS: readonly WjGridColumn<Visit>[] = [
         [cardBelow]="cardBelow()"
         [columnGroups]="columnGroups()"
         [columns]="columns()"
-        [fullWidthRow]="fullWidthRow()"
+        [isFullWidthRow]="isFullWidthRow()"
         [groupBy]="groupBy()"
         [openRowGroups]="openRowGroups()"
         [openRows]="openRows()"
@@ -89,7 +89,7 @@ class VisitsHost {
   readonly cardBelow = signal<number | undefined>(undefined);
   readonly columnGroups = signal<readonly WjGridColumnGroup[]>([]);
   readonly columns = signal(COLUMNS);
-  readonly fullWidthRow = signal<((row: Visit) => boolean) | undefined>(undefined);
+  readonly isFullWidthRow = signal<((row: Visit) => boolean) | undefined>(undefined);
   readonly groupBy = signal<readonly string[]>([]);
   readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
   readonly openRows = signal<Readonly<Record<string, boolean>>>({});
@@ -199,7 +199,7 @@ describe('getTable: columns (#290, D2)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     await setUp((h) => h.visibility.set({ ward: false }));
     warn.mockClear();
-    expect(ids({ columns: ['ward', 'none', 'name'] })).toEqual(['ward', 'name']);
+    expect(ids({ columnIds: ['ward', 'none', 'name'] })).toEqual(['ward', 'name']);
     expect(warn.mock.calls.flat().join()).toContain('no column with data "none"');
   });
 });
@@ -324,14 +324,14 @@ describe('getTable: rows (#290, D3, D4)', () => {
 
   it('keeps the pinned rows when every other row is one cell', async () => {
     await setUp((h) => {
-      h.fullWidthRow.set(() => true);
+      h.isFullWidthRow.set(() => true);
       h.pinned.set([visit('sum', null, 9)]);
     });
     expect(lines()).toEqual(['pinned: sum||9']);
   });
 
   it('leaves out a row that is one cell', async () => {
-    await setUp((h) => h.fullWidthRow.set((row) => row.id === 'a'));
+    await setUp((h) => h.isFullWidthRow.set((row) => row.id === 'a'));
     expect(lines()[0]).toBe('b|B|2');
   });
 

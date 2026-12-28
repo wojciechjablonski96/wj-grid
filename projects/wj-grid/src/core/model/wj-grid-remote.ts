@@ -5,9 +5,9 @@ import type { WjGridSortKey } from './wj-grid-sort';
 /** What `load` is asked for: one page of rows, in an order, with filters (#283). */
 export interface WjGridRowsRequest<P = undefined> {
   /** The page, from 0. */
-  readonly page: number;
+  readonly pageIndex: number;
   /** The rows of a page. */
-  readonly size: number;
+  readonly pageSize: number;
   /** The keys that take effect, primary first; empty for the server's own order. */
   readonly sort: readonly WjGridSortKey[];
   /** The filters that take effect, by column id, as the user typed them. */
@@ -73,14 +73,14 @@ export interface WjGridRemoteRows<T> {
   /** Whether rows are being read, are there, or could not be read. */
   readonly status: Signal<WjGridRemoteStatus>;
   /** What `load` failed with, while `status` is `'error'`. */
-  readonly failure: Signal<unknown>;
+  readonly error: Signal<unknown>;
   /** After a failure, asks the same again. */
   retry(): void;
   /** Asks again for what is shown; the rows stay until the answer. */
   reload(): void;
   /**
    * Changes the rows shown without asking the server, for what the app knows, as after a save:
-   * `shifts.update((rows) => withRowChanges(rows, { rowId, put: [saved] }))`.
+   * `shifts.update((rows) => wjGridChangeRows(rows, { rowId, put: [saved] }))`.
    * A list may read a page again: a row taken out before the server deleted it can come back.
    */
   update(change: (rows: readonly T[]) => readonly T[]): void;

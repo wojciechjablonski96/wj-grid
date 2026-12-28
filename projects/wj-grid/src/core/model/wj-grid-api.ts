@@ -41,7 +41,7 @@ export interface WjGridApi<T> {
 
   /**
    * Opens every group of rows there is, those in other groups too (#285). A group that comes later
-   * is as `rowGroupsOpen` says.
+   * is as `rowGroupsOpenByDefault` says.
    */
   openAllRowGroups(): void;
   /** Closes every group of rows there is; see `openAllRowGroups()`. */

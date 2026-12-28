@@ -1,13 +1,13 @@
 import { TemplateRef } from '@angular/core';
 import type { WjGridColumn } from '../model/wj-grid-column';
-import type { WjGridEditorContext, WjGridOption } from '../model/wj-grid-editor';
+import type { WjGridEditorContext, WjGridEditorOption } from '../model/wj-grid-editor';
 import { isEditableAt, isSameValue } from './cell-fill';
 import { numberParser } from './parse-text';
 import type { WjGridResolvedColumn } from './resolve-column';
 import { toDate } from './to-date';
 
 /** The built-in controls. */
-export type FieldKind = 'text' | 'large-text' | 'number' | 'date' | 'boolean' | 'options';
+export type FieldKind = 'text' | 'largeText' | 'number' | 'date' | 'boolean' | 'options';
 
 /** A built-in control and what it does with the value of one cell, as text (#279, D3). */
 export interface FieldEditor {
@@ -15,7 +15,7 @@ export interface FieldEditor {
   /** What the control starts with: a text, `YYYY-MM-DD`, `true`, `false` or `''`, the index of an option. */
   readonly start: string;
   /** The choices of `options`. */
-  readonly options: readonly WjGridOption[];
+  readonly options: readonly WjGridEditorOption[];
   /** The value for what the control has; `undefined` when it cannot be read. */
   read(text: string): unknown;
 }
@@ -44,7 +44,7 @@ export function canEdit<T>(column: WjGridResolvedColumn<T>, row: T): boolean {
     return isCarriedBy(kind, column.value(row));
   }
   // The field starts with the text the cell shows, and one line would drop its breaks.
-  return kind === 'date' || kind === 'large-text' || !LINE_BREAK.test(column.text(row));
+  return kind === 'date' || kind === 'largeText' || !LINE_BREAK.test(column.text(row));
 }
 
 /** What edits the cell of `row`; `null` when it cannot be edited. */
@@ -92,7 +92,7 @@ export function isCarriedBy(kind: TypedKind, value: unknown): boolean {
   switch (kind) {
     case 'text':
       return typeof value === 'string' && !LINE_BREAK.test(value);
-    case 'large-text':
+    case 'largeText':
       return typeof value === 'string';
     case 'number':
       return typeof value === 'number';
@@ -105,7 +105,7 @@ export function isCarriedBy(kind: TypedKind, value: unknown): boolean {
 
 /** Whether typing starts the editor with what is typed. */
 export function takesTyping(kind: CellEditor<unknown>['kind']): boolean {
-  return kind === 'text' || kind === 'number' || kind === 'large-text';
+  return kind === 'text' || kind === 'number' || kind === 'largeText';
 }
 
 /** As a text area has them: `\n` only. */
@@ -117,7 +117,7 @@ function withPlainBreaks(text: string): string {
 function startOf(kind: TypedKind, value: unknown, locale: string): string {
   switch (kind) {
     case 'text':
-    case 'large-text':
+    case 'largeText':
       return typeof value === 'string' ? withPlainBreaks(value) : '';
     case 'number':
       return typeof value === 'number' && !Number.isNaN(value) ? plainNumber(value, locale) : '';
@@ -137,7 +137,7 @@ function ownText(
   const start = startOf(kind, value, locale);
   switch (kind) {
     case 'text':
-    case 'large-text':
+    case 'largeText':
       return { start, read: (text) => text };
     case 'number':
       return { start, read: numberParser(locale) };
@@ -191,7 +191,7 @@ function onDay(time: Date, day: string): Date | null {
 }
 
 /** `-1` is a value that no option has. */
-function optionsEditor(options: readonly WjGridOption[], value: unknown): FieldEditor {
+function optionsEditor(options: readonly WjGridEditorOption[], value: unknown): FieldEditor {
   const start = options.findIndex((option) => isSameValue(option.value, value));
   return {
     kind: 'options',

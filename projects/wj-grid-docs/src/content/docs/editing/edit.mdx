@@ -20,7 +20,7 @@ People change a value where they read it.
 The `type` of the column chooses it: a text, a number as the language of the grid writes it, a date, or a checkbox. `editor` asks for another one:
 
 - `{ options: [{ value, label }] }` for a list.
-- `'large-text'` for several lines.
+- `'largeText'` for several lines.
 - A [template](/editing/editor/) for a control of your own.
 
 People edit the value, not the text that `format` gives. With `parse` they edit the text they see, and `parse` reads it: `undefined` says that it cannot be read, and the field stays open. A date still has its own field, and `parse` gets `YYYY-MM-DD` from it. A checkbox does not use `parse`.
@@ -40,7 +40,7 @@ In a cell with buttons, Enter goes to them and F2 edits. On a row that opens and
 
 ## Limits
 
-- Without `parse` a cell whose value the field cannot hold is not edited: an object, a word in a column of numbers, several lines without `'large-text'`.
+- Without `parse` a cell whose value the field cannot hold is not edited: an object, a word in a column of numbers, several lines without `'largeText'`.
 - An empty date gets a text, `YYYY-MM-DD`. Use `parse` when your rows have a `Date`.
 - Cards and pinned rows are not edited.
 - With an input method that writes its first letter in another place, press F2 first.

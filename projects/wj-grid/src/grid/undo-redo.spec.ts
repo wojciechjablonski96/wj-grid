@@ -39,7 +39,7 @@ const NOTE = 2;
     <wj-grid
       ariaLabel="Shifts"
       [cellSelection]="marks()"
-      [filterRow]="hasFilters()"
+      [showFilterRow]="hasFilters()"
       [filters]="filters()"
       [pinnedBottomRows]="pinned()"
       [undo]="isOn()"

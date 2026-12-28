@@ -52,11 +52,11 @@ const [FIRST, ABOVE, NOTICE, BELOW, LAST] = [2, 3, 4, 5, 6];
       [cellMenu]="true"
       [cellSelection]="marks()"
       [columns]="columns()"
-      [fullWidthRow]="isNotice()"
+      [isFullWidthRow]="isNotice()"
       [groupBy]="groupBy()"
       [parentId]="parentId()"
       [pinnedTopRows]="top()"
-      [rowGroupsOpen]="groupsOpen()"
+      [rowGroupsOpenByDefault]="groupsOpen()"
       [rowId]="rowId"
       [rowMinHeight]="minHeight()"
       [rowSelection]="selection()"
@@ -178,7 +178,7 @@ async function paste(text: string): Promise<void> {
   await settle();
 }
 
-describe('fullWidthRow: what is drawn (#288, D9, D10)', () => {
+describe('isFullWidthRow: what is drawn (#288, D9, D10)', () => {
   it('draws the template in one cell over all columns', async () => {
     await setUp();
     expect(notices()).toHaveLength(1);
@@ -285,7 +285,7 @@ describe('fullWidthRow: what is drawn (#288, D9, D10)', () => {
   });
 
   it.each([
-    ['without a template', '"fullWidthRow" needs', (h: NoticeHost) => h.hasTemplate.set(false)],
+    ['without a template', '"isFullWidthRow" needs', (h: NoticeHost) => h.hasTemplate.set(false)],
     ['with parentId', 'nothing with "parentId"', (h: NoticeHost) => h.parentId.set(() => null)],
   ])('does nothing %s, with a warning', async (_, message, configure) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -297,7 +297,7 @@ describe('fullWidthRow: what is drawn (#288, D9, D10)', () => {
   });
 });
 
-describe('fullWidthRow: the focus (#288, D10)', () => {
+describe('isFullWidthRow: the focus (#288, D10)', () => {
   it('is gone through in the same column', async () => {
     await setUp();
     await onNotice(HOURS);
@@ -344,7 +344,7 @@ describe('fullWidthRow: the focus (#288, D10)', () => {
   });
 });
 
-describe('fullWidthRow: marked cells (#288, D10)', () => {
+describe('isFullWidthRow: marked cells (#288, D10)', () => {
   it('lets a range end on it and go on', async () => {
     await setUp();
     await focusOn(ABOVE, WARD);
@@ -472,7 +472,7 @@ describe('fullWidthRow: marked cells (#288, D10)', () => {
   });
 });
 
-describe('fullWidthRow: selected rows (#288, D9)', () => {
+describe('isFullWidthRow: selected rows (#288, D9)', () => {
   const rowsMode = (h: NoticeHost): void => {
     h.marks.set(false);
     h.selection.set('multiple');

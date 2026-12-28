@@ -12,7 +12,7 @@ A column that is `filterable` has a filter in the menu of its header: one or two
 ## Turn it on
 
 - `filterable: true` on each column that may filter.
-- `filterRow` adds a field under each of those headers. It filters while people type.
+- `showFilterRow` adds a field under each of those headers. It filters while people type.
 - Bind `[(filters)]` to start with some filters, to save them, or to clear them, as the button above does.
 
 ## Conditions
@@ -55,7 +55,7 @@ When no row is left the grid shows what you mark with `wjGridEmpty`, as it does 
 
 ## Reference
 
-- [`filters`](/reference/components/wjgrid/#filters) and [`filterRow`](/reference/components/wjgrid/#filterrow) of the grid
+- [`filters`](/reference/components/wjgrid/#filters) and [`showFilterRow`](/reference/components/wjgrid/#showfilterrow) of the grid
 - [`filterable`](/reference/types/wjgridcolumn/#filterable) and [`valueKey`](/reference/types/wjgridcolumn/#valuekey) of a column
 - [`WjGridColumnFilter`](/reference/types/wjgridcolumnfilter/)
 - [`openColumnFilter()`](/reference/types/wjgridapi/#opencolumnfilter) of the API

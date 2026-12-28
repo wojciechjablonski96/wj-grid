@@ -39,7 +39,7 @@ import {
  *
  * The grid cuts its sorted rows to the page, so sorting sorts every row. A user sort (a header
  * click, its keys or its menu) shows the first page; a sort the app writes keeps the page. In
- * `load-more` mode the grid shows the first rows and one button adds the next batch; a sort keeps
+ * `loadMore` mode the grid shows the first rows and one button adds the next batch; a sort keeps
  * the rows shown. One paginator per grid: a second one is refused with a dev warning and does
  * nothing.
  */
@@ -55,13 +55,13 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   /** How the rows are paged. */
   readonly mode = input<WjGridPaginatorMode>('pages');
   /**
-   * The requested page, 0-based; in `load-more` mode, the batches shown minus one. The grid shows
+   * The requested page, 0-based; in `loadMore` mode, the batches shown minus one. The grid shows
    * it clamped to the last page, so after the rows shrink the value is kept until the next user
    * action and the page comes back with the rows.
    */
   readonly pageIndex = model(0);
   /**
-   * Rows per page, or per batch in `load-more` mode; a value that is not a whole number of at
+   * Rows per page, or per batch in `loadMore` mode; a value that is not a whole number of at
    * least 1 counts as 25.
    */
   readonly pageSize = model(DEFAULT_PAGE_SIZE);
@@ -109,16 +109,16 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   protected readonly rangeText = computed(() => this.texts().pageRange(...this.rangeNumbers()));
 
   /**
-   * How many rows are shown in `load-more` mode. A server may still owe the last ones (#283), and
+   * How many rows are shown in `loadMore` mode. A server may still owe the last ones (#283), and
    * the app adds and removes some by itself (#739).
    */
   private readonly shownEnd = computed(() => this.port()?.listedRows() ?? this.range().end);
 
-  /** The rows the `load-more` button adds; 0 when every row is shown. @internal */
+  /** The rows the `loadMore` button adds; 0 when every row is shown. @internal */
   protected readonly nextBatchCount = computed(() =>
     nextBatch(this.shownEnd(), this.size(), this.rowCount()),
   );
-  /** "50 of 312 rows shown", in `load-more` mode. @internal */
+  /** "50 of 312 rows shown", in `loadMore` mode. @internal */
   protected readonly shownText = computed(() =>
     this.texts().rowsShown(this.shownEnd(), this.rowCount()),
   );
@@ -128,7 +128,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
     requested: computed(() => ({
       page: requestedPage(this.pageIndex()),
       size: this.size(),
-      isList: this.mode() === 'load-more',
+      isList: this.mode() === 'loadMore',
     })),
     viewChangedByUser: () => {
       if (this.mode() === 'pages') this.pageIndex.set(0);
@@ -172,7 +172,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   }
 
   /**
-   * Shows the next batch in `load-more` mode and announces the rows shown. Nothing scrolls: the
+   * Shows the next batch in `loadMore` mode and announces the rows shown. Nothing scrolls: the
    * new rows appear below the ones read (D9); focus stays on the button (D10).
    *
    * @internal

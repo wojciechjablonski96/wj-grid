@@ -59,7 +59,14 @@ Never a block or file-wide disable. A disable that no longer excuses anything fa
 
 ## Names
 
-- Booleans read as a question: `is…`, `has…`, `can…`, `should…`.
+- Inside the library a boolean reads as a question: `is…`, `has…`, `can…`, `should…`. In the public
+  API (#788, D4):
+  - what the app sets has no `is`: `sortable`, `disabled`, `landscape`. This holds also when it takes
+    `true` or a function, as `editable` does;
+  - what the grid tells reads as a question: `isOpen`, `isRtl`, `canUndo`;
+  - what is only a function that answers yes or no reads as a question: `hasRowDetail`,
+    `isCellChanged`. `rowFilter` has the usual word for such a function.
+- A value made of two words is in camel case: `'notEquals'`, `'loadMore'`.
 - Full words, no abbreviations a reader has to decode (`column`, not `col`, in new code).
 - A boolean on the public API has JsDoc starting with "Whether…".
 

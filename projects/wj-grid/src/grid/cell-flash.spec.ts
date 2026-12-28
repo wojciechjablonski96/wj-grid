@@ -6,7 +6,7 @@ import {
   type WjGridCellsChange,
   type WjGridColumn,
   type WjGridSortKey,
-  withRowChanges,
+  wjGridChangeRows,
   wjGridRemoteRows,
 } from '@wojciechjablonski/grid';
 import { cell, gridElement, nextFrame, press, settle, useGrid } from './testing/grid-dom';
@@ -81,7 +81,7 @@ class FlashHost {
   ]);
 
   put(...put: readonly Visit[]): void {
-    this.rows.update((rows) => withRowChanges(rows, { rowId: ({ id }) => id, put }));
+    this.rows.update((rows) => wjGridChangeRows(rows, { rowId: ({ id }) => id, put }));
   }
 
   onChange(change: WjGridCellsChange<Visit>): void {

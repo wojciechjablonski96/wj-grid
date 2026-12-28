@@ -122,7 +122,7 @@ class EditingHost {
               ],
             },
       },
-      { id: 'notes', header: 'Notes', field: 'notes', editable: true, editor: 'large-text' },
+      { id: 'notes', header: 'Notes', field: 'notes', editable: true, editor: 'largeText' },
       { id: 'code', header: 'Code', field: 'code' },
       {
         id: 'actions',

@@ -156,7 +156,7 @@ export interface WjGridTexts {
   /** The menu item that starts move mode on the column's group (#447). */
   readonly menuMoveGroup: (group: string) => string;
   /**
-   * Announced when move mode starts on a group, with the place of its shown columns: `span`
+   * Announced when move mode starts on a group of columns, with the place of those shown: `span`
    * columns from `position`, of `count` shown (#447).
    */
   readonly groupMoveStarted: (
@@ -165,11 +165,11 @@ export interface WjGridTexts {
     position: number,
     count: number,
   ) => string;
-  /** Announced after each step of a group in move mode, and again at a limit (#447). */
+  /** Announced after each step of a group of columns in move mode, and again at a limit (#447). */
   readonly groupPosition: (group: string, span: number, position: number, count: number) => string;
-  /** Announced when move mode ends with the group at a new place (#447). */
+  /** Announced when move mode ends with the group of columns at a new place (#447). */
   readonly groupMoved: (group: string, span: number, position: number, count: number) => string;
-  /** Announced when move mode on a group is cancelled (#447). */
+  /** Announced when move mode on a group of columns is cancelled (#447). */
   readonly groupMoveCancelled: (
     group: string,
     span: number,
@@ -198,19 +198,19 @@ export interface WjGridTexts {
   readonly columnPinnedRight: (header: string) => string;
   /** Announced after the user unpinned a column. */
   readonly columnUnpinned: (header: string) => string;
-  /** Announced after the user pinned a group to the left edge (#449). */
+  /** Announced after the user pinned a group of columns to the left edge (#449). */
   readonly groupPinnedLeft: (header: string) => string;
-  /** Announced after the user pinned a group to the right edge (#449). */
+  /** Announced after the user pinned a group of columns to the right edge (#449). */
   readonly groupPinnedRight: (header: string) => string;
-  /** Announced after the user unpinned a group (#449). */
+  /** Announced after the user unpinned a group of columns (#449). */
   readonly groupUnpinned: (header: string) => string;
   /** Announced after the user hid a column. */
   readonly columnHidden: (header: string) => string;
   /** Announced after the user showed a column in the column chooser. */
   readonly columnShown: (header: string) => string;
-  /** Announced after the user hid a group's columns (#450). */
+  /** Announced after the user hid the columns of a group (#450). */
   readonly groupHidden: (header: string) => string;
-  /** Announced after the user showed a group's columns in the column chooser (#450). */
+  /** Announced after the user showed the columns of a group in the column chooser (#450). */
   readonly groupShown: (header: string) => string;
   /** Announced after the chooser showed a column by opening its group (#450, D5). */
   readonly chooserShownOpening: (column: string, group: string) => string;
@@ -218,9 +218,9 @@ export interface WjGridTexts {
   readonly chooserShownClosing: (column: string, group: string) => string;
   /** Announced after Reset columns in the column chooser. */
   readonly columnsReset: string;
-  /** Announced after the user opened a group: its header and how many of its columns show. */
+  /** Announced after the user opened a group of columns: its header, how many of them show. */
   readonly groupExpanded: (header: string, shownCount: number) => string;
-  /** Announced after the user closed a group: its header and how many of its columns show. */
+  /** Announced after the user closed a group of columns: its header, how many of them show. */
   readonly groupCollapsed: (header: string, shownCount: number) => string;
   /** The title of the column chooser. */
   readonly chooserTitle: string;
@@ -266,7 +266,7 @@ export interface WjGridTexts {
   readonly rowGroupLabel: (value: string, count: number) => string;
   /** Announced after the user opened a group of rows. */
   readonly rowGroupOpened: (value: string, count: number) => string;
-  /** The label of the row with the totals of a group, under its rows. */
+  /** The label of the row with the totals of a group of rows, under them. */
   readonly rowGroupFooter: (value: string) => string;
   /** Announced after the user closed a group of rows. */
   readonly rowGroupClosed: (value: string) => string;
@@ -500,11 +500,11 @@ export interface WjGridTexts {
   readonly nextPage: string;
   /** The paginator's button to the last page. */
   readonly lastPage: string;
-  /** The `load-more` button, with the rows it adds: "Show 25 more", "Show 1 more" (PR 2). */
+  /** The `loadMore` button, with the rows it adds: "Show 25 more", "Show 1 more" (PR 2). */
   readonly showMore: (count: number) => string;
-  /** The `load-more` button once every row is shown, `aria-disabled`. */
+  /** The `loadMore` button once every row is shown, `aria-disabled`. */
   readonly allRowsShown: string;
-  /** The `load-more` status, also announced after each press: "50 of 312 rows shown". */
+  /** The `loadMore` status, also announced after each press: "50 of 312 rows shown". */
   readonly rowsShown: (shown: number, total: number) => string;
 }
 
@@ -559,7 +559,7 @@ function itPageRangeSpoken(first: number, last: number, total: number): string {
     : `Righe da ${IT_NUMBER.format(first)} a ${IT_NUMBER.format(last)} ${of}`;
 }
 
-/** "Show 25 more", "Show 1 more": the `load-more` button (#269). */
+/** "Show 25 more", "Show 1 more": the `loadMore` button (#269). */
 function enShowMore(count: number): string {
   return `Show ${EN_NUMBER.format(count)} more`;
 }

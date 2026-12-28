@@ -26,7 +26,7 @@ export interface TreeRowsInputs<T> {
   /** `undefined` without a `rowId` too, which it needs. */
   readonly parentId: Signal<((row: T) => string | number | null | undefined) | undefined>;
   readonly openRows: Signal<Readonly<Record<string, boolean>>>;
-  readonly rowsOpen: Signal<boolean>;
+  readonly rowsOpenByDefault: Signal<boolean>;
   /** The filters of the user, by value; `null` without any. The app's `rowFilter` is not one. */
   readonly userFilters: Signal<unknown>;
   readonly lazyChildren: Signal<WjGridLazyChildren<T> | undefined>;
@@ -135,7 +135,7 @@ export class TreeRows<T> {
     }
     const id = String(key);
     const open = this.inputs.openRows();
-    return !isUnread && (Object.hasOwn(open, id) ? open[id] : this.inputs.rowsOpen());
+    return !isUnread && (Object.hasOwn(open, id) ? open[id] : this.inputs.rowsOpenByDefault());
   }
 
   loadOf(node: TreeRow<T>): LoadPhase | null {
@@ -171,7 +171,7 @@ export class TreeRows<T> {
   }
 
   private saysToLoad({ row }: TreeRow<T>): boolean {
-    return this.inputs.lazyChildren()?.toLoad(row) === true;
+    return this.inputs.lazyChildren()?.hasMore(row) === true;
   }
 
   /** Whether a row is there only for those under it: the filters leave it out (D3). */

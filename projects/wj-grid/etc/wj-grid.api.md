@@ -17,9 +17,6 @@ import { SimpleChanges } from '@angular/core';
 import { TemplateRef } from '@angular/core';
 
 // @public
-export function withRowChanges<T>(rows: readonly T[], changes: WjGridRowChanges<T>): readonly T[];
-
-// @public
 export const WJ_GRID_EN: WjGridTextSet;
 
 // @public
@@ -32,7 +29,6 @@ export class WjGrid<T = unknown> implements OnInit {
     readonly ariaLabel: InputSignal<string | undefined>;
     readonly ariaLabelledby: InputSignal<string | undefined>;
     readonly cardBelow: InputSignal<number | undefined>;
-    readonly cellChanged: InputSignal<((row: T, columnId: string) => boolean) | undefined>;
     readonly cellClass: InputSignal<((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined>;
     readonly cellMenu: InputSignal<boolean | WjGridCellMenu<T>>;
     readonly cellRangeChange: OutputEmitterRef<WjGridCellRange<T> | null>;
@@ -43,15 +39,15 @@ export class WjGrid<T = unknown> implements OnInit {
     readonly density: InputSignal<WjGridDensity>;
     readonly error: InputSignalWithTransform<boolean, unknown>;
     readonly filteredRowCount: Signal<number>;
-    readonly filterRow: InputSignalWithTransform<boolean, unknown>;
     readonly filters: ModelSignal<Readonly<Record<string, WjGridColumnFilter>>>;
     readonly flashChanges: InputSignalWithTransform<boolean, unknown>;
-    readonly fullWidthRow: InputSignal<((row: T) => boolean) | undefined>;
     readonly groupBy: ModelSignal<readonly string[]>;
     readonly growWithRows: InputSignalWithTransform<boolean, unknown>;
     readonly hasRowDetail: InputSignal<((row: T) => boolean) | undefined>;
     readonly headerMenu: InputSignal<WjGridHeaderMenu | undefined>;
     readonly initialState: InputSignal<WjGridState | undefined>;
+    readonly isCellChanged: InputSignal<((row: T, columnId: string) => boolean) | undefined>;
+    readonly isFullWidthRow: InputSignal<((row: T) => boolean) | undefined>;
     readonly layout: Signal<WjGridLayout>;
     readonly lazyChildren: InputSignal<WjGridLazyChildren<T> | undefined>;
     readonly loading: InputSignalWithTransform<boolean, unknown>;
@@ -77,17 +73,18 @@ export class WjGrid<T = unknown> implements OnInit {
     readonly rowFilter: InputSignal<((row: T) => boolean) | undefined>;
     readonly rowGroupFooters: InputSignalWithTransform<boolean, unknown>;
     readonly rowGroupSelection: InputSignalWithTransform<boolean, unknown>;
-    readonly rowGroupsOpen: InputSignalWithTransform<boolean, unknown>;
+    readonly rowGroupsOpenByDefault: InputSignalWithTransform<boolean, unknown>;
     readonly rowId: InputSignal<((row: T) => string | number) | undefined>;
     readonly rowMinHeight: InputSignal<((row: T) => number) | undefined>;
     readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
     readonly rowSelection: InputSignal<WjGridRowSelection | undefined>;
     readonly rowsMove: OutputEmitterRef<WjGridRowsMove<T>>;
-    readonly rowsOpen: InputSignalWithTransform<boolean, unknown>;
+    readonly rowsOpenByDefault: InputSignalWithTransform<boolean, unknown>;
     readonly rowsReceive: OutputEmitterRef<WjGridRowsReceive<T>>;
     readonly selectAllRows: InputSignal<WjGridSelectAllRows>;
     readonly selectedKeys: ModelSignal<readonly unknown[]>;
     readonly selectOnClick: InputSignalWithTransform<boolean, unknown>;
+    readonly showFilterRow: InputSignalWithTransform<boolean, unknown>;
     readonly sort: ModelSignal<readonly WjGridSortKey[]>;
     readonly stateChange: OutputEmitterRef<WjGridState>;
     readonly striped: InputSignalWithTransform<boolean, unknown>;
@@ -187,8 +184,8 @@ export class WjGrid<T = unknown> implements OnInit {
             "required": false;
             "isSignal": true;
         };
-        "filterRow": {
-            "alias": "filterRow";
+        "showFilterRow": {
+            "alias": "showFilterRow";
             "required": false;
             "isSignal": true;
         };
@@ -232,8 +229,8 @@ export class WjGrid<T = unknown> implements OnInit {
             "required": false;
             "isSignal": true;
         };
-        "cellChanged": {
-            "alias": "cellChanged";
+        "isCellChanged": {
+            "alias": "isCellChanged";
             "required": false;
             "isSignal": true;
         };
@@ -252,8 +249,8 @@ export class WjGrid<T = unknown> implements OnInit {
             "required": false;
             "isSignal": true;
         };
-        "rowGroupsOpen": {
-            "alias": "rowGroupsOpen";
+        "rowGroupsOpenByDefault": {
+            "alias": "rowGroupsOpenByDefault";
             "required": false;
             "isSignal": true;
         };
@@ -282,8 +279,8 @@ export class WjGrid<T = unknown> implements OnInit {
             "required": false;
             "isSignal": true;
         };
-        "rowsOpen": {
-            "alias": "rowsOpen";
+        "rowsOpenByDefault": {
+            "alias": "rowsOpenByDefault";
             "required": false;
             "isSignal": true;
         };
@@ -297,8 +294,8 @@ export class WjGrid<T = unknown> implements OnInit {
             "required": false;
             "isSignal": true;
         };
-        "fullWidthRow": {
-            "alias": "fullWidthRow";
+        "isFullWidthRow": {
+            "alias": "isFullWidthRow";
             "required": false;
             "isSignal": true;
         };
@@ -496,7 +493,10 @@ export interface WjGridCellsChange<T> {
 }
 
 // @public
-export type WjGridClass = string | string[] | null | undefined;
+export function wjGridChangeRows<T>(rows: readonly T[], changes: WjGridRowChanges<T>): readonly T[];
+
+// @public
+export type WjGridClass = string | readonly string[] | null | undefined;
 
 // @public
 export interface WjGridColumn<T> {
@@ -553,9 +553,9 @@ export interface WjGridColumnGroup {
     readonly headerCellClass?: WjGridClass;
     readonly headerDescription?: string;
     readonly id: string;
-    readonly initiallyOpen?: boolean;
     readonly keepTogether?: boolean;
     readonly label?: TemplateRef<WjGridColumnGroupLabelContext>;
+    readonly openByDefault?: boolean;
     readonly parent?: string;
 }
 
@@ -563,7 +563,7 @@ export interface WjGridColumnGroup {
 export interface WjGridColumnGroupLabelContext {
     readonly $implicit: string;
     readonly group: WjGridColumnGroup;
-    readonly open: boolean | null;
+    readonly isOpen: boolean | null;
 }
 
 // @public
@@ -617,8 +617,8 @@ export type WjGridDraftOptions<T> = {
 });
 
 // @public
-export type WjGridEditor<T> = 'large-text' | {
-    readonly options: readonly WjGridOption[];
+export type WjGridEditor<T> = 'largeText' | {
+    readonly options: readonly WjGridEditorOption[];
 } | TemplateRef<WjGridEditorContext<T>>;
 
 // @public
@@ -632,6 +632,12 @@ export interface WjGridEditorContext<T> {
     readonly errorId: string;
     readonly label: string;
     readonly row: T;
+}
+
+// @public
+export interface WjGridEditorOption {
+    readonly label: string;
+    readonly value: unknown;
 }
 
 // @public
@@ -701,8 +707,8 @@ export type WjGridLayout = 'table' | 'cards';
 
 // @public
 export interface WjGridLazyChildren<T> {
+    readonly hasMore: (row: T) => boolean;
     readonly load: (row: T, abortSignal: AbortSignal) => PromiseLike<unknown> | WjGridSubscribable<unknown>;
-    readonly toLoad: (row: T) => boolean;
 }
 
 // @public
@@ -716,12 +722,6 @@ export interface WjGridMenuItem {
 
 // @public
 export function wjGridMoveRows<T>(rows: readonly T[], move: WjGridRowsMove<T> | WjGridRowsReceive<T>): readonly T[];
-
-// @public
-export interface WjGridOption {
-    readonly label: string;
-    readonly value: unknown;
-}
 
 // @public
 export type WjGridOrderOperator = 'equals' | 'notEquals' | 'lessThan' | 'atMost' | 'greaterThan' | 'atLeast';
@@ -771,7 +771,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
 }
 
 // @public
-export type WjGridPaginatorMode = 'pages' | 'load-more';
+export type WjGridPaginatorMode = 'pages' | 'loadMore';
 
 // @public
 export type WjGridPin = 'start' | 'end' | 'none';
@@ -781,7 +781,7 @@ export function wjGridPrint(table: WjGridTable, options?: WjGridPrintOptions): P
 
 // @public
 export interface WjGridPrintOptions {
-    readonly isLandscape?: boolean;
+    readonly landscape?: boolean;
     readonly title?: string;
 }
 
@@ -817,7 +817,7 @@ export interface WjGridRemoteOptions<T, P = undefined> {
 
 // @public
 export interface WjGridRemoteRows<T> {
-    readonly failure: Signal<unknown>;
+    readonly error: Signal<unknown>;
     reload(): void;
     retry(): void;
     readonly rows: Signal<readonly T[]>;
@@ -925,10 +925,10 @@ export interface WjGridRowsReceive<T> extends WjGridRowsMove<T> {
 // @public
 export interface WjGridRowsRequest<P = undefined> {
     readonly filters: WjGridFilters;
-    readonly page: number;
+    readonly pageIndex: number;
+    readonly pageSize: number;
     readonly params: P;
     readonly quickFilter: string;
-    readonly size: number;
     readonly sort: readonly WjGridSortKey[];
 }
 
@@ -1061,7 +1061,7 @@ export interface WjGridTableColumn {
 
 // @public
 export interface WjGridTableOptions<T> {
-    readonly columns?: readonly string[];
+    readonly columnIds?: readonly string[];
     readonly rows?: 'selected' | readonly T[];
 }
 

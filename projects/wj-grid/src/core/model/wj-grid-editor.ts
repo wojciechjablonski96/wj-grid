@@ -1,7 +1,7 @@
 import type { Signal, TemplateRef } from '@angular/core';
 
 /** One choice of a cell edited from a list. */
-export interface WjGridOption {
+export interface WjGridEditorOption {
   /** The value the cell gets. */
   readonly value: unknown;
   /** Already translated. */
@@ -38,6 +38,6 @@ export interface WjGridEditorContext<T> {
  * one of some options, or a control of the app.
  */
 export type WjGridEditor<T> =
-  | 'large-text'
-  | { readonly options: readonly WjGridOption[] }
+  | 'largeText'
+  | { readonly options: readonly WjGridEditorOption[] }
   | TemplateRef<WjGridEditorContext<T>>;

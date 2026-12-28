@@ -109,7 +109,7 @@ function select(): HTMLSelectElement | null {
   return element().querySelector('select');
 }
 
-/** The `load-more` button, the only button of that mode. */
+/** The `loadMore` button, the only button of that mode. */
 function moreButton(): HTMLButtonElement {
   return element().querySelector<HTMLButtonElement>('button.more')!;
 }
@@ -308,10 +308,10 @@ describe('WjGridPaginator (#269)', () => {
   });
 });
 
-describe('WjGridPaginator (#269), load-more mode', () => {
+describe('WjGridPaginator (#269), loadMore mode', () => {
   function loadMore(rowCount: number, configure: (h: PaginatorHost) => void = () => undefined) {
     return setUp(rowCount, (h) => {
-      h.mode.set('load-more');
+      h.mode.set('loadMore');
       configure(h);
     });
   }

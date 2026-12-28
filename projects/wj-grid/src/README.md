@@ -78,12 +78,12 @@ here. What is exported, by area:
 | Next to the grid     | `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                                                       | their folders in `features/`                                |
 | Columns              | `WjGridColumn`, `WjGridColumnGroup` and what their members take                                                                                                         | `core/model/wj-grid-column*.ts`                             |
 | Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column                                                                                                            | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`           |
-| Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridOption`, `WjGridRowEditEnd`                                                                              | `core/model/`                                               |
+| Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorOption`, `WjGridRowEditEnd`                                                                        | `core/model/`                                               |
 | Rows                 | `WjGridRowSelection`, `WjGridSelectAllRows`, `WjGridTreeSelection`, `WjGridAggregate`, `WjGridLazyChildren`, `WjGridRowsMove`, `WjGridRowExchange`, `WjGridRowsReceive` | `core/model/`                                               |
 | Menus                | `WjGridCellMenu`, `WjGridHeaderMenu`, `WjGridMenuItem`                                                                                                                  | `core/model/wj-grid-menu.ts`                                |
 | Texts                | `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTexts`, `WjGridTextSet`                                                                                                | `core/i18n/`                                                |
 | Out of the grid      | `WjGridTable`, `wjGridCsv`, `wjGridXlsx`, `wjGridPrint`, `wjGridDownload`                                                                                               | `core/model/wj-grid-table.ts`, `core/export/`               |
-| Functions of the app | `wjGridRemoteRows` (rows of a server), `wjGridDraft` (changes not saved yet), `withRowChanges`, `wjGridMoveRows` (the new array)                                        | `core/remote/`, `core/draft/`, `core/logic/`, `core/model/` |
+| Functions of the app | `wjGridRemoteRows` (rows of a server), `wjGridDraft` (changes not saved yet), `wjGridChangeRows`, `wjGridMoveRows` (the new array)                                      | `core/remote/`, `core/draft/`, `core/logic/`, `core/model/` |
 
 What the types do not say:
 
@@ -142,7 +142,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   `heightOf`, `indexAt`, `minHeightOf`, `total`), the rendered `range`, where a Page key lands
   (`pageTarget`), and the measured heights of rows sized by their content (`measured`).
 - `RowAnchoring` (`grid/row-anchoring.ts`, #282): keeps the rows in view in place when the app changes its rows, through `DataScroll.moveTo`.
-  `withRowChanges` (`core/logic/row-changes.ts`): makes the new array, for the app; the grid does not use it.
+  `wjGridChangeRows` (`core/logic/row-changes.ts`): makes the new array, for the app; the grid does not use it.
 - `RowMeasure` (`grid/row-measure.ts`, #268): the one `ResizeObserver` of rows sized by their
   content, while that mode lasts; it gives `RowLayout` their heights and keeps the anchor row in
   place (`core/logic/row-anchor.ts`). The `MeasuredRow` directive (`grid/measured-row.ts`)

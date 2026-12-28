@@ -17,7 +17,7 @@ describe('cellEditor (#279, D3)', () => {
   it.each<[string, Partial<WjGridColumn<Row>>, unknown, string, string, unknown]>([
     ['a text', {}, 'a', 'a', 'b', 'b'],
     ['no text', {}, null, '', 'b', 'b'],
-    ['a large text', { editor: 'large-text' }, 'a\r\nb', 'a\nb', 'c\nd', 'c\nd'],
+    ['a large text', { editor: 'largeText' }, 'a\r\nb', 'a\nb', 'c\nd', 'c\nd'],
     ['a number', { type: 'number' }, 1234.1234, '1234.1234', '1,000.5', 1000.5],
     ['a number shown shorter', { type: 'number', format: () => '1 h' }, 1.25, '1.25', '2', 2],
     ['no number', { type: 'number' }, 5, '5', '', null],
@@ -58,7 +58,7 @@ describe('cellEditor (#279, D3)', () => {
   );
 
   it('starts with the line breaks a text area has, with `parse` too', () => {
-    const field = editor({ editor: 'large-text', parse: (text) => text }, 'a\r\nb')!;
+    const field = editor({ editor: 'largeText', parse: (text) => text }, 'a\r\nb')!;
     expect(field.start).toBe('a\nb');
     expect(field.read('')).toBe('');
   });

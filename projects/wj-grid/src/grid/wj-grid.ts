@@ -333,7 +333,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * The rows: an array, or a signal of one. When some change, give a new array where the others are
-   * the same objects (`withRowChanges`): what the user sees and marks stays, and only those are
+   * the same objects (`wjGridChangeRows`): what the user sees and marks stays, and only those are
    * sorted again (#282).
    */
   readonly rows = input.required<readonly T[] | Signal<readonly T[]>>();
@@ -446,11 +446,11 @@ export class WjGrid<T = unknown> implements OnInit {
   readonly rowFilter = input<(row: T) => boolean>();
 
   /**
-   * Shows a row under the header with a field for each `filterable` column: a text it contains, a
+   * Whether a row under the header has a field for each `filterable` column: a text it contains, a
    * number or a day it is, or a boolean. It filters while the user types; the header menu's dialog
    * has the other filters. Not in cards. Off by default.
    */
-  readonly filterRow = input(false, { transform: booleanAttribute });
+  readonly showFilterRow = input(false, { transform: booleanAttribute });
 
   /**
    * Lets the user select rows: one, or any number. Space selects the row of the active cell,
@@ -547,7 +547,7 @@ export class WjGrid<T = unknown> implements OnInit {
    * Whether a cell has a change that is not saved yet, as `isChanged` of a `wjGridDraft` tells: it
    * gets a mark at its corner, and a card the word. Asked for each drawn cell, so keep it quick.
    */
-  readonly cellChanged = input<(row: T, columnId: string) => boolean>();
+  readonly isCellChanged = input<(row: T, columnId: string) => boolean>();
 
   /**
    * Shows which values change under the user's eyes: such a cell gets a tint that fades within a
@@ -566,12 +566,12 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * The groups of rows the user opened (`true`) or closed, by their path of values; two-way. The
-   * others are as `rowGroupsOpen` says.
+   * others are as `rowGroupsOpenByDefault` says.
    */
   readonly openRowGroups = model<Readonly<Record<string, boolean>>>({});
 
   /** Whether groups of rows are open until the user closes them. */
-  readonly rowGroupsOpen = input(true, { transform: booleanAttribute });
+  readonly rowGroupsOpenByDefault = input(true, { transform: booleanAttribute });
 
   /**
    * Whether an open group has a row with its totals under its rows; the group row then shows them
@@ -600,16 +600,16 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * The rows of a tree the user opened (`true`) or closed, by `rowId`; two-way. The others are as
-   * `rowsOpen` says. Not in `getState()`, as it is about the data: save it with them.
+   * `rowsOpenByDefault` says. Not in `getState()`, as it is about the data: save it with them.
    */
   readonly openRows = model<Readonly<Record<string, boolean>>>({});
 
   /** Whether the rows of a tree are open until the user closes them. */
-  readonly rowsOpen = input(false, { transform: booleanAttribute });
+  readonly rowsOpenByDefault = input(false, { transform: booleanAttribute });
 
   /**
    * The rows of a tree that load those under them, into the app's `rows`, when the user opens them;
-   * never from `openRows`, `rowsOpen` or the API (#286). Until then such a row shows closed.
+   * never from `openRows`, `rowsOpenByDefault` or the API (#286). Until then such a row shows closed.
    */
   readonly lazyChildren = input<WjGridLazyChildren<T>>();
 
@@ -629,7 +629,7 @@ export class WjGrid<T = unknown> implements OnInit {
    * filled or copied, and has no detail. A key of such a row in `selectedKeys` stays there. It does nothing with `parentId`, nor for pinned rows. Asked
    * often, so keep it quick; it may read signals.
    */
-  readonly fullWidthRow = input<(row: T) => boolean>();
+  readonly isFullWidthRow = input<(row: T) => boolean>();
 
   /** Which rows have a detail (#287); every row without it. */
   readonly hasRowDetail = input<(row: T) => boolean>();
@@ -684,7 +684,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * The user's open and closed groups, by group id; two-way (`[(openColumnGroups)]`). `{}` means
-   * each group's declared `initiallyOpen`. Read only for a group the user can open and close: one
+   * each group's declared `openByDefault`. Read only for a group the user can open and close: one
    * with a column whose `showWhen` is not `'always'`, and whose either state keeps a column of it
    * shown. The grid writes it once per toggle, never on load; Reset columns clears it. Entries of
    * unknown groups are kept and have no effect.
@@ -1022,12 +1022,12 @@ export class WjGrid<T = unknown> implements OnInit {
       columns: this.gridColumns,
       groupBy: this.groupBy,
       openRowGroups: this.openRowGroups,
-      rowGroupsOpen: this.rowGroupsOpen,
+      rowGroupsOpenByDefault: this.rowGroupsOpenByDefault,
       rowGroupFooters: this.rowGroupFooters,
       parentId: computed(() => (this.rowId() ? this.parentId() : undefined)),
       lazyChildren: this.lazyChildren,
       openRows: this.openRows,
-      rowsOpen: this.rowsOpen,
+      rowsOpenByDefault: this.rowsOpenByDefault,
       sortableIds: this.columnModel.sortableIds,
       intl: this.intl,
       range: this.pager.range,
@@ -1038,7 +1038,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** The rows that are one cell as wide as the grid (#288). @internal */
   protected readonly fullWidthRows = new FullWidthRows<T>({
-    fullWidthRow: this.fullWidthRow,
+    isFullWidthRow: this.isFullWidthRow,
     hasTemplate: computed(() => this.fullWidthTemplate() !== undefined),
     isTree: this.rowModel.treeRows.isOn,
     source: this.rowModel.source,
@@ -1110,9 +1110,9 @@ export class WjGrid<T = unknown> implements OnInit {
   });
 
   /** The filter row is drawn: in a table with a shown column that filters (#273, D12). @internal */
-  protected readonly showsFilterRow = computed(
+  protected readonly hasFilterRow = computed(
     () =>
-      this.filterRow() &&
+      this.showFilterRow() &&
       this.layout() === 'table' &&
       this.columnModel.resolved().some((column) => column.source.filterable),
   );
@@ -1348,7 +1348,7 @@ export class WjGrid<T = unknown> implements OnInit {
     state: this.state,
     layout: this.layout,
     homeColumn: this.homeColumn,
-    filterRow: this.showsFilterRow,
+    filterRow: this.hasFilterRow,
     rowKeys: this.rowModel.sectionKeys,
     openDetails: this.rowDetails.openKeys,
     hasOpenDetail: (row) => {
@@ -1869,7 +1869,7 @@ export class WjGrid<T = unknown> implements OnInit {
   /** @internal */
   protected readonly spanOver = spanOver;
   private readonly view = new GridView<T>({
-    filterRow: this.showsFilterRow,
+    filterRow: this.hasFilterRow,
     columns: this.gridColumns,
     groups: computed(() => new Map(this.columnGroups().map((group) => [group.id, group]))),
     resolved: this.columnModel.resolved,
@@ -2472,7 +2472,7 @@ export class WjGrid<T = unknown> implements OnInit {
     // Dev warnings: inputs a developer should fix.
     if (isDevMode()) {
       warnInDevMode({
-        filterRow: this.filterRow,
+        showFilterRow: this.showFilterRow,
         filters: this.filters,
         columns: this.columns,
         flashChanges: this.flashChanges,

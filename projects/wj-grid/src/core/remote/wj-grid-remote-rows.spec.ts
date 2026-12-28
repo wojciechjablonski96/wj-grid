@@ -66,7 +66,14 @@ describe('wjGridRemoteRows', () => {
   it('asks for the view, and has its rows and total once answered', async () => {
     port.show(VIEW);
     const { page, size, sort, filters, quickFilter, params } = VIEW;
-    expect(calls[0].request).toEqual({ page, size, sort, filters, quickFilter, params });
+    expect(calls[0].request).toEqual({
+      pageIndex: page,
+      pageSize: size,
+      sort,
+      filters,
+      quickFilter,
+      params,
+    });
     await calls[0].answer({ rows: ['a', 'b'], total: 5 });
     expect(remote.rows()).toEqual(['a', 'b']);
     expect(remote.total()).toBe(5);
@@ -106,7 +113,7 @@ describe('wjGridRemoteRows', () => {
     port.show({ ...VIEW, isList: true });
     await calls[0].answer({ rows: ['a', 'b'] });
     expect(remote.status()).toBe('error');
-    expect(remote.failure()).toBe(failure);
+    expect(remote.error()).toBe(failure);
   });
 
   it('keeps the rows until another view is answered, and drops what comes late', async () => {
@@ -158,7 +165,7 @@ describe('wjGridRemoteRows', () => {
     port.show({ ...VIEW, page: 1 });
     await calls[1].fail('offline');
     expect(remote.status()).toBe('error');
-    expect(remote.failure()).toBe('offline');
+    expect(remote.error()).toBe('offline');
     expect(remote.rows()).toEqual([]);
     expect(remote.total()).toBe(5);
     port.show({ ...VIEW, page: 1 });
@@ -166,9 +173,9 @@ describe('wjGridRemoteRows', () => {
 
     remote.retry();
     expect(remote.status()).toBe('loading');
-    expect(calls[2].request.page).toBe(1);
+    expect(calls[2].request.pageIndex).toBe(1);
     await calls[2].answer({ rows: ['c'], total: 5 });
-    expect(remote.failure()).toBeUndefined();
+    expect(remote.error()).toBeUndefined();
     remote.retry();
     expect(calls).toHaveLength(3);
   });
@@ -176,7 +183,7 @@ describe('wjGridRemoteRows', () => {
   it('tells an effect of a failure for the same reason as the one before (#749)', async () => {
     port.show(VIEW);
     await calls[0].fail('offline');
-    const read = vi.fn(() => remote.failure());
+    const read = vi.fn(() => remote.error());
     TestBed.runInInjectionContext(() => effect(read));
     TestBed.tick();
     expect(read).toHaveBeenCalledTimes(1);
@@ -235,7 +242,7 @@ describe('wjGridRemoteRows: changes, params and grids', () => {
     port.show({ ...VIEW, page: 1 });
     remote.update((rows) => rows.slice(1));
     expect(calls[1].abortSignal.aborted).toBe(true);
-    expect(calls[2].request.page).toBe(1);
+    expect(calls[2].request.pageIndex).toBe(1);
   });
 
   it('reads the page again when a change leaves it empty and there are other rows', async () => {
@@ -280,7 +287,7 @@ describe('wjGridRemoteRows: changes, params and grids', () => {
     port.show(VIEW);
     await calls[0].answer(undefined as unknown as WjGridRowsPage<string>);
     expect(remote.status()).toBe('error');
-    expect(remote.failure()).toBeInstanceOf(TypeError);
+    expect(remote.error()).toBeInstanceOf(TypeError);
   });
 
   it('gives its params as the same object until they are other data', () => {
@@ -340,7 +347,7 @@ describe('wjGridRemoteRows: a list', () => {
     expect(port.hasMore()).toBe(true);
     port.show(upTo(1));
     expect(port.isAdding()).toBe(true);
-    expect(calls[1].request.page).toBe(1);
+    expect(calls[1].request.pageIndex).toBe(1);
     await calls[1].answer({ rows: ['c', 'd'], total: 5 });
     expect(remote.rows()).toEqual(['a', 'b', 'c', 'd']);
     port.show(upTo(2));
@@ -378,7 +385,7 @@ describe('wjGridRemoteRows: a list', () => {
     expect(port.isAdding()).toBe(true);
     expect(remote.rows()).toEqual(['a', 'b']);
     remote.retry();
-    expect(calls[2].request.page).toBe(1);
+    expect(calls[2].request.pageIndex).toBe(1);
     await calls[2].answer({ rows: ['c', 'd'], total: 5 });
     expect(remote.rows()).toHaveLength(4);
   });
@@ -391,7 +398,7 @@ describe('wjGridRemoteRows: a list', () => {
     expect(port.isAdding()).toBe(false);
     await calls[2].answer({ rows: ['A', 'B'], total: 5 });
     expect(remote.rows()).toEqual(['a', 'b', 'c', 'd']);
-    expect(calls[3].request.page).toBe(1);
+    expect(calls[3].request.pageIndex).toBe(1);
     await calls[3].answer({ rows: ['C', 'D'], total: 5 });
     expect(remote.rows()).toEqual(['A', 'B', 'C', 'D']);
   });
@@ -400,7 +407,7 @@ describe('wjGridRemoteRows: a list', () => {
     await showFirstPage();
     remote.reload();
     remote.update((rows) => rows.slice(1));
-    expect(calls[2].request.page).toBe(0);
+    expect(calls[2].request.pageIndex).toBe(0);
     await calls[2].answer({ rows: ['b', 'c'], total: 4 });
     expect(remote.rows()).toEqual(['b', 'c']);
   });
@@ -409,7 +416,7 @@ describe('wjGridRemoteRows: a list', () => {
     await showFirstPage();
     remote.reload();
     port.show(upTo(1));
-    expect(calls[2].request.page).toBe(0);
+    expect(calls[2].request.pageIndex).toBe(0);
     await calls[2].fail('offline');
     remote.retry();
     await calls[3].answer({ rows: ['A', 'B'], total: 5 });
@@ -446,7 +453,7 @@ describe('wjGridRemoteRows: a list', () => {
     injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
     remote = injector.runInContext(() =>
       wjGridRemoteRows<string>({
-        load: ({ page }, abortSignal) => {
+        load: ({ pageIndex: page }, abortSignal) => {
           abortSignals.push(abortSignal);
           return {
             subscribe: (observer) => {
@@ -468,7 +475,7 @@ describe('wjGridRemoteRows: a list', () => {
 describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
   beforeEach(() => port.connect(String));
 
-  const pages = (): number[] => calls.map(({ request }) => request.page);
+  const pages = (): number[] => calls.map(({ request }) => request.pageIndex);
 
   async function showTwoPages(total?: number): Promise<void> {
     port.show(LIST);
@@ -518,7 +525,7 @@ describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
     await showTwoPages();
     remote.update((rows) => [...rows.slice(1), 'z']);
     port.show(upTo(2));
-    expect(calls[2].request.page).toBe(1);
+    expect(calls[2].request.pageIndex).toBe(1);
   });
 
   it('asks no page again when it only replaced or added rows', async () => {
@@ -526,7 +533,7 @@ describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
     remote.update((rows) => [...rows, 'z']);
     remote.update((rows) => [...rows]);
     port.show(upTo(2));
-    expect(calls[2].request.page).toBe(2);
+    expect(calls[2].request.pageIndex).toBe(2);
   });
 
   it('from the same page after a failure', async () => {
@@ -537,7 +544,7 @@ describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
     await calls[3].fail('offline');
     expect(remote.rows()).toEqual(['b', 'c', 'd']);
     remote.retry();
-    expect(calls[4].request.page).toBe(1);
+    expect(calls[4].request.pageIndex).toBe(1);
   });
 
   it('from the rows left when the list is made shorter', async () => {
@@ -545,7 +552,7 @@ describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
     port.show(LIST);
     remote.update((rows) => rows.slice(1));
     port.show(upTo(1));
-    expect(calls[2].request.page).toBe(0);
+    expect(calls[2].request.pageIndex).toBe(0);
   });
 
   it('from the start when a shorter list has only rows it added', async () => {
@@ -554,7 +561,7 @@ describe('wjGridRemoteRows: a list goes on after an update (#739)', () => {
     port.show(LIST);
     expect(remote.rows()).toEqual(['x', 'y']);
     port.show(upTo(1));
-    expect(calls[2].request.page).toBe(0);
+    expect(calls[2].request.pageIndex).toBe(0);
   });
 
   it('but not for ever when the server sends the same page', async () => {
@@ -637,7 +644,7 @@ describe('wjGridRemoteRows: a list of rows without keys', () => {
     const rowsOf = injector.runInContext(() =>
       wjGridRemoteRows<Row>({
         pageSize: 2,
-        load: ({ page }) => {
+        load: ({ pageIndex: page }) => {
           asked.push(page);
           return Promise.resolve({ rows: [{ id: `${page}a` }, { id: `${page}b` }] });
         },
@@ -661,7 +668,7 @@ describe('wjGridRemoteRows: a list of rows without keys', () => {
     injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
     const rowsOf = injector.runInContext(() =>
       wjGridRemoteRows<Row>({
-        load: ({ page }) => {
+        load: ({ pageIndex: page }) => {
           asked.push(page);
           return Promise.resolve({ rows: [{ name: `${page}a` }, { name: `${page}b` }] });
         },

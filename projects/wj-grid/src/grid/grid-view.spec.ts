@@ -601,7 +601,12 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
 describe('GridView header class and description (#451)', () => {
   const DESCRIBED: WjGridColumn<number>[] = [
     { id: 'name', header: 'Name', sortable: true, headerDescription: 'Full name' },
-    { id: 'age', header: 'Age', headerCellClass: ['num', 'key'], headerDescription: 'Age' },
+    {
+      id: 'age',
+      header: 'Age',
+      headerCellClass: ['num', 'key'] as const,
+      headerDescription: 'Age',
+    },
     { id: 'note', header: 'Note', headerDescription: '' },
   ];
 

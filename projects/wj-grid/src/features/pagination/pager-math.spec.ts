@@ -39,9 +39,9 @@ describe('pager math (#269)', () => {
     expect(pageRange('pages', 0, 25, 0)).toEqual({ start: 0, end: 0 });
   });
 
-  it('shows the first batches from row 0 in load-more mode', () => {
-    expect(pageRange('load-more', 1, 25, 30)).toEqual({ start: 0, end: 30 });
-    expect(pageRange('load-more', 1, 25, 312)).toEqual({ start: 0, end: 50 });
+  it('shows the first batches from row 0 in loadMore mode', () => {
+    expect(pageRange('loadMore', 1, 25, 30)).toEqual({ start: 0, end: 30 });
+    expect(pageRange('loadMore', 1, 25, 312)).toEqual({ start: 0, end: 50 });
   });
 
   it('counts the next batch, cut at the row count', () => {
