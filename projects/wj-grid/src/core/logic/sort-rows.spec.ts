@@ -1,6 +1,6 @@
 import { SortSpec, sortColumn, sortRows } from './sort-rows';
 import { textOrder } from './text-order';
-import { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { WjGridSortDirection } from '../model/wj-grid-sort';
 
 /* Comparers, empty values and stability. */
@@ -12,12 +12,12 @@ interface Row {
 }
 
 function spec(
-  column: Partial<WjGridColumn<Row>>,
+  column: Partial<WjGridColumnBase<Row>>,
   direction: WjGridSortDirection = 'asc',
   field: 'v' | 'w' = 'v',
   locale = 'en',
 ): SortSpec<Row> {
-  const full: WjGridColumn<Row> = { id: field, header: field, ...column };
+  const full: WjGridColumnBase<Row> = { id: field, header: field, ...column };
   const value = (row: Row): unknown => row[field];
   const text = (row: Row): string =>
     full.format ? full.format(value(row), row) : String(value(row) ?? '');
@@ -75,7 +75,7 @@ describe('sortRows', () => {
   });
 
   describe('empty values come last in both directions', () => {
-    const cases: [string, Partial<WjGridColumn<Row>>, unknown[], unknown[]][] = [
+    const cases: [string, Partial<WjGridColumnBase<Row>>, unknown[], unknown[]][] = [
       ['text', {}, ['b', null, 'a', '', undefined], ['a', 'b']],
       ['number', { type: 'number' }, [2, 'x', Number.NaN, null, 1], [1, 2]],
       [

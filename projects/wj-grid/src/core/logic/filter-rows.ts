@@ -1,4 +1,5 @@
-import type { WjGridColumn, WjGridColumnType } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
+import type { WjGridColumnType } from '../model/wj-grid-column-base';
 import type {
   WjGridColumnFilter,
   WjGridConditionFilter,
@@ -13,7 +14,7 @@ export type RowTest<T> = (row: T) => boolean;
 
 /** A column as the filters read it. */
 export interface FilterColumn<T> {
-  readonly column: WjGridColumn<T>;
+  readonly column: WjGridColumnBase<T>;
   value(row: T): unknown;
   text(row: T): string;
   /** `textFold` of the grid's language. */

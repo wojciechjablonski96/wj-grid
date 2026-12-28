@@ -1,17 +1,17 @@
-import type { WjGridColumn } from '../model/wj-grid-column';
-import type { WjGridResolvedColumn } from './resolve-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
+import type { ResolvedColumn } from './resolve-column';
 import { joinsRows, viewStartAt } from './row-runs';
 
 interface Row {
   readonly value: unknown;
 }
 
-function joins(source: Partial<WjGridColumn<Row>>, row: unknown, above: unknown): boolean {
+function joins(source: Partial<WjGridColumnBase<Row>>, row: unknown, above: unknown): boolean {
   const column = {
     source: { id: 'value', header: 'Value', ...source },
     value: (one: Row) => one.value,
     text: (one: Row) => String(one.value),
-  } as unknown as WjGridResolvedColumn<Row>;
+  } as unknown as ResolvedColumn<Row>;
   return joinsRows(column, { value: row }, { value: above });
 }
 

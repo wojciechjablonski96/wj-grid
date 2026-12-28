@@ -8,7 +8,7 @@ import {
   nextCell,
 } from './grid-navigation';
 import type { PinSide } from './pin-layout';
-import type { WjGridResolvedColumn } from './resolve-column';
+import type { ResolvedColumn } from './resolve-column';
 
 /** The columns one cell of a row stands for, by place; its own is the first (#288, D4). */
 export interface ColumnSpan {
@@ -30,7 +30,7 @@ export interface SpanLimits {
 /** The cells of `row` that cover others, from the start on. A covered cell covers nothing. */
 export function spansIn<T>(
   row: T,
-  columns: readonly WjGridResolvedColumn<T>[],
+  columns: readonly ResolvedColumn<T>[],
   limits: SpanLimits,
 ): readonly ColumnSpan[] {
   const spans: ColumnSpan[] = [];
@@ -48,7 +48,7 @@ export function spansIn<T>(
 function lastCovered<T>(
   row: T,
   first: number,
-  columns: readonly WjGridResolvedColumn<T>[],
+  columns: readonly ResolvedColumn<T>[],
   { sideOf }: SpanLimits,
 ): number {
   const named = columns[first].source.spanColumns?.(row) ?? [];

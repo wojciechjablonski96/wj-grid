@@ -4,7 +4,7 @@
  * by a row number; the leaf header row stays logical row 0.
  */
 
-import type { WjGridLayout } from '../model/wj-grid-card';
+import type { WjGridLayout } from '../model/wj-grid-layout';
 import type { GroupCell, GroupRowItem, HeaderPlan } from './column-groups';
 import {
   ActiveCell,

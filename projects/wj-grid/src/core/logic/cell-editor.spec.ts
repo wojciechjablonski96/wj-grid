@@ -1,4 +1,4 @@
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
 import { type FieldEditor, cellEditor } from './cell-editor';
 import { resolveColumn } from './resolve-column';
@@ -7,14 +7,18 @@ interface Row {
   readonly x: unknown;
 }
 
-function editor(column: Partial<WjGridColumn<Row>>, x: unknown, locale = 'en'): FieldEditor | null {
+function editor(
+  column: Partial<WjGridColumnBase<Row>>,
+  x: unknown,
+  locale = 'en',
+): FieldEditor | null {
   const declared = { id: 'x', header: 'X', field: 'x' as const, editable: true, ...column };
   const resolved = resolveColumn<Row>(declared, locale, WJ_GRID_EN.texts);
   return cellEditor(resolved, { x }, locale) as FieldEditor | null;
 }
 
 describe('cellEditor (#279, D3)', () => {
-  it.each<[string, Partial<WjGridColumn<Row>>, unknown, string, string, unknown]>([
+  it.each<[string, Partial<WjGridColumnBase<Row>>, unknown, string, string, unknown]>([
     ['a text', {}, 'a', 'a', 'b', 'b'],
     ['no text', {}, null, '', 'b', 'b'],
     ['a large text', { editor: 'largeText' }, 'a\r\nb', 'a\nb', 'c\nd', 'c\nd'],
@@ -63,6 +67,16 @@ describe('cellEditor (#279, D3)', () => {
     expect(field.read('')).toBe('');
   });
 
+  it.each([
+    ['an object', { createEmbeddedView: () => null }],
+    ['a function', () => null],
+  ])('gives the control of the app, as %s', (_, template) => {
+    const column = { id: 'x', header: 'X', field: 'x', editable: true, editor: template } as const;
+    const resolved = resolveColumn<Row>(column, 'en', WJ_GRID_EN.texts);
+
+    expect(cellEditor(resolved, { x: 1 }, 'en')).toEqual({ kind: 'template', template });
+  });
+
   it('finds the option of the value', () => {
     const options = [
       { value: null, label: 'None' },
@@ -85,7 +99,7 @@ describe('cellEditor (#279, D3)', () => {
     );
   });
 
-  it.each<[string, Partial<WjGridColumn<Row>>, unknown]>([
+  it.each<[string, Partial<WjGridColumnBase<Row>>, unknown]>([
     ['cells that are not editable', { editable: false }, 'a'],
     ['a number in a column without type', {}, 5],
     ['an object', {}, {}],

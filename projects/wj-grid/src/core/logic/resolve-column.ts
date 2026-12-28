@@ -1,7 +1,5 @@
-import { TemplateRef } from '@angular/core';
-
 import { ISO_DAY_LENGTH, toDate } from './to-date';
-import { WjGridAlign, WjGridCellContext, WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridAlign, WjGridColumnBase } from '../model/wj-grid-column-base';
 import { WjGridTexts } from '../i18n/wj-grid-texts';
 
 export const DEFAULT_MIN_WIDTH = 5;
@@ -14,8 +12,11 @@ export interface WjGridBounds {
   readonly max: number;
 }
 
-/** A column with its defaults applied and its formatter built once, ready for rendering. */
-export interface WjGridResolvedColumn<T> {
+/**
+ * A column with its defaults applied and its formatter built once, ready for rendering. `Column` is
+ * the column of the framework, which says what its templates are (#797).
+ */
+export interface ResolvedColumn<T, Column extends WjGridColumnBase<T> = WjGridColumnBase<T>> {
   readonly id: string;
   readonly header: string;
   readonly align: WjGridAlign;
@@ -30,22 +31,25 @@ export interface WjGridResolvedColumn<T> {
   readonly maxWidth: number | null;
   /** The bounds of a resize, whether or not the column is resizable. */
   readonly bounds: WjGridBounds;
-  readonly cell: TemplateRef<WjGridCellContext<T>> | undefined;
+  readonly cell: Column['cell'];
   /** The column's cells are `rowheader`s instead of `gridcell`s. */
   readonly rowHeader: boolean;
-  readonly source: WjGridColumn<T>;
+  readonly source: Column;
   value(row: T): unknown;
   text(row: T): string;
   /** The text the row would have with this value. */
   textOf(value: unknown, row: T): string;
 }
 
-/** Applies the defaults of a column; `locale` and `texts` give its default format. */
-export function resolveColumn<T>(
-  column: WjGridColumn<T>,
+/**
+ * Applies the defaults of a column; `locale` and `texts` give its default format. The parameter has
+ * both types so that TypeScript finds `T` too, which it does not look for in a constraint.
+ */
+export function resolveColumn<T, Column extends WjGridColumnBase<T> = WjGridColumnBase<T>>(
+  column: Column & WjGridColumnBase<T>,
   locale: string,
   texts: WjGridTexts,
-): WjGridResolvedColumn<T> {
+): ResolvedColumn<T, Column> {
   const type = column.type ?? 'text';
   const value = (row: T): unknown => {
     if (column.value) {
@@ -77,7 +81,7 @@ export function resolveColumn<T>(
 }
 
 /** The bounds of a resize: `min` rounded up and `max` down to 1/16 rem, `max` at least `min`. */
-function resizeBounds<T>(column: WjGridColumn<T>): WjGridBounds {
+function resizeBounds<T>(column: WjGridColumnBase<T>): WjGridBounds {
   const min =
     Math.ceil(
       (column.minWidth ?? Math.min(DEFAULT_MIN_WIDTH, column.width ?? DEFAULT_MIN_WIDTH)) * 16,

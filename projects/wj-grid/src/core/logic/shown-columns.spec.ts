@@ -1,4 +1,4 @@
-import { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import {
   HiddenReason,
   collapseStates,
@@ -9,7 +9,10 @@ import {
   shownColumns,
 } from './shown-columns';
 
-const column = (id: string, extra: Partial<WjGridColumn<unknown>> = {}): WjGridColumn<unknown> => ({
+const column = (
+  id: string,
+  extra: Partial<WjGridColumnBase<unknown>> = {},
+): WjGridColumnBase<unknown> => ({
   id,
   header: id,
   ...extra,
@@ -17,7 +20,7 @@ const column = (id: string, extra: Partial<WjGridColumn<unknown>> = {}): WjGridC
 
 describe('searchedColumns (#274, D3)', () => {
   const idsOf = (
-    columns: readonly WjGridColumn<unknown>[],
+    columns: readonly WjGridColumnBase<unknown>[],
     visibility: Readonly<Record<string, boolean>> = {},
   ): string[] => searchedColumns(columns, columns[0].id, visibility).map(({ id }) => id);
 
@@ -117,7 +120,8 @@ describe('sameReasons', () => {
 
 describe('shownColumns', () => {
   const columns = [column('a'), column('b'), column('c')];
-  const ids = (shown: readonly WjGridColumn<unknown>[]): string[] => shown.map((each) => each.id);
+  const ids = (shown: readonly WjGridColumnBase<unknown>[]): string[] =>
+    shown.map((each) => each.id);
 
   it('follows the order given', () => {
     expect(ids(shownColumns(columns, ['c', 'a', 'b'], new Map()))).toEqual(['c', 'a', 'b']);

@@ -3,7 +3,7 @@
  * group chains and their pin sides.
  */
 
-import type { WjGridPin } from '../model/wj-grid-column';
+import type { WjGridPin } from '../model/wj-grid-column-base';
 
 /** A column of the chooser's list, or a run of a group's adjacent columns. */
 export type ChooserNode =

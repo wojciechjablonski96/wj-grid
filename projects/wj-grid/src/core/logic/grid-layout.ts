@@ -1,4 +1,4 @@
-import type { WjGridLayout } from '../model/wj-grid-card';
+import type { WjGridLayout } from '../model/wj-grid-layout';
 
 /**
  * The layout of a grid `widthRem` wide (#328, D2): cards below `cardBelowRem`, else a table. No

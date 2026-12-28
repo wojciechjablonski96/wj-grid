@@ -1,6 +1,5 @@
-import type { TemplateRef } from '@angular/core';
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
-import type { WjGridCellContext, WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { changedColumns } from './changed-cells';
 import { resolveColumn } from './resolve-column';
 
@@ -13,18 +12,19 @@ interface Shift {
 const nine = new Date(2026, 0, 5, 9);
 const ten = new Date(2026, 0, 5, 10);
 const SHIFT: Shift = { name: 'Ada', start: nine, tags: ['a'] };
-const cell = {} as TemplateRef<WjGridCellContext<Shift>>;
+/** The logic asks only whether there is a template. */
+const cell = {};
 
-function changed(now: Shift, ...columns: WjGridColumn<Shift>[]): readonly string[] {
+function changed(now: Shift, ...columns: WjGridColumnBase<Shift>[]): readonly string[] {
   const resolved = columns.map((column) => resolveColumn(column, 'en', WJ_GRID_EN.texts));
   return changedColumns(resolved, SHIFT, now).map(({ id }) => id);
 }
 
 describe('changedColumns', () => {
-  const name: WjGridColumn<Shift> = { id: 'name', header: 'Name', field: 'name' };
+  const name: WjGridColumnBase<Shift> = { id: 'name', header: 'Name', field: 'name' };
 
   it('finds the columns whose text differs', () => {
-    const initial: WjGridColumn<Shift> = {
+    const initial: WjGridColumnBase<Shift> = {
       ...name,
       id: 'initial',
       format: (value) => String(value).charAt(0),
@@ -38,7 +38,7 @@ describe('changedColumns', () => {
   });
 
   it('compares the value too when a template draws it', () => {
-    const start: WjGridColumn<Shift> = {
+    const start: WjGridColumnBase<Shift> = {
       id: 'start',
       header: 'Start',
       field: 'start',
@@ -51,7 +51,7 @@ describe('changedColumns', () => {
   });
 
   it('compares objects by the key of the column, else as other ones', () => {
-    const tags: WjGridColumn<Shift> = { id: 'tags', header: 'Tags', field: 'tags', cell };
+    const tags: WjGridColumnBase<Shift> = { id: 'tags', header: 'Tags', field: 'tags', cell };
     const copy = { ...SHIFT, tags: ['a'] };
     expect(changed(copy, tags)).toEqual(['tags']);
     const valueKey = (value: unknown): string => (value as string[]).join();
@@ -60,7 +60,7 @@ describe('changedColumns', () => {
   });
 
   it('leaves out the column of checkboxes', () => {
-    const selector: WjGridColumn<Shift> = { ...name, rowSelector: true };
+    const selector: WjGridColumnBase<Shift> = { ...name, rowSelector: true };
     expect(changed({ ...SHIFT, name: 'Alan' }, selector)).toEqual([]);
   });
 });

@@ -15,7 +15,7 @@ import {
   nextGroupCell,
   recoverGroupFocus,
 } from './group-navigation';
-import type { WjGridPin } from '../model/wj-grid-column';
+import type { WjGridPin } from '../model/wj-grid-column-base';
 
 /** "People" holds "Contact"; "Shift" is a second top group. */
 const GROUPS = new Map<string, PlannedGroup>([

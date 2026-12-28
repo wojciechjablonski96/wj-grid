@@ -1,4 +1,4 @@
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 
 /** The width of a column of checkboxes or handles, in rem: a target of 48 px. */
 const CONTROL_WIDTH = 3;
@@ -9,8 +9,24 @@ export interface RowControls {
   readonly canMove: boolean;
 }
 
+/** What a column of controls keeps of its options: they mean the same for every row and framework. */
+type ControlColumn = Pick<
+  WjGridColumnBase<never>,
+  | 'id'
+  | 'header'
+  | 'rowSelector'
+  | 'rowHandle'
+  | 'width'
+  | 'pinned'
+  | 'hideable'
+  | 'visible'
+  | 'hideBelow'
+  | 'columnGroup'
+  | 'showWhen'
+>;
+
 /** Whether a column has a control for each row, and no data. */
-export function isControlColumn<T>(column: WjGridColumn<T>): boolean {
+export function isControlColumn<T>(column: WjGridColumnBase<T>): boolean {
   return column.rowSelector === true || column.rowHandle === true;
 }
 
@@ -20,10 +36,10 @@ export function isControlColumn<T>(column: WjGridColumn<T>): boolean {
  * `resizable`) does not reach it; it is left out while rows cannot be selected, or moved. The same
  * list when there is none.
  */
-export function withControlColumns<T>(
-  columns: readonly WjGridColumn<T>[],
+export function withControlColumns<Column extends WjGridColumnBase<never>>(
+  columns: readonly Column[],
   controls: RowControls,
-): readonly WjGridColumn<T>[] {
+): readonly (Column | ControlColumn)[] {
   if (!columns.some(isControlColumn)) {
     return columns;
   }
@@ -33,11 +49,11 @@ export function withControlColumns<T>(
 }
 
 /** A column with both is one of checkboxes. */
-function isUseful<T>(column: WjGridColumn<T>, { canSelect, canMove }: RowControls): boolean {
+function isUseful<T>(column: WjGridColumnBase<T>, { canSelect, canMove }: RowControls): boolean {
   return column.rowSelector ? canSelect : canMove;
 }
 
-function controlColumn<T>(column: WjGridColumn<T>): WjGridColumn<T> {
+function controlColumn(column: ControlColumn): ControlColumn {
   const { id, header, pinned, hideable, visible, hideBelow, columnGroup, showWhen } = column;
   return {
     id,

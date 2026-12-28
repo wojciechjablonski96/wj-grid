@@ -1,4 +1,4 @@
-import type { WjGridResolvedColumn } from './resolve-column';
+import type { ResolvedColumn } from './resolve-column';
 
 /** How one column takes part in sharing the grid's width, in rem. */
 export interface ColumnSizing {
@@ -12,10 +12,7 @@ export interface ColumnSizing {
 }
 
 /** What {@link sizingOf} reads of a resolved column. */
-export type SizedColumn = Pick<
-  WjGridResolvedColumn<unknown>,
-  'grow' | 'basis' | 'minWidth' | 'maxWidth'
->;
+export type SizedColumn = Pick<ResolvedColumn<unknown>, 'grow' | 'basis' | 'minWidth' | 'maxWidth'>;
 
 /**
  * How `column` takes part in sharing: its own sizing, or fixed at `fixedWidth` when it is

@@ -1,6 +1,7 @@
 import { isBlank, isOrderedNumber } from './blank';
 import { toDate } from './to-date';
-import { WjGridColumn, WjGridColumnType } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
+import { WjGridColumnType } from '../model/wj-grid-column-base';
 import { WjGridSortDirection } from '../model/wj-grid-sort';
 import { TextKey, TextOrder } from './text-order';
 
@@ -53,7 +54,7 @@ function compareOrdered(a: unknown, b: unknown): number {
  * `compare` receives the values and never an empty one.
  */
 export function sortColumn<T>(
-  column: WjGridColumn<T>,
+  column: WjGridColumnBase<T>,
   value: (row: T) => unknown,
   text: (row: T) => string,
   textOrder: TextOrder,
@@ -76,7 +77,7 @@ export function sortColumn<T>(
 
 /** A column with its own `compare`: the value, empty when blank. */
 function customKeyOf<T>(
-  compare: NonNullable<WjGridColumn<T>['compare']>,
+  compare: NonNullable<WjGridColumnBase<T>['compare']>,
   value: (row: T) => unknown,
 ): SortColumn<T> {
   return {

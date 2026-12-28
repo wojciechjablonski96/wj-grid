@@ -1,6 +1,6 @@
 import { isControlColumn } from './control-columns';
 import { isSameValue } from './cell-fill';
-import type { WjGridResolvedColumn } from './resolve-column';
+import type { ResolvedColumn } from './resolve-column';
 
 /** A value of a cell, and the row it is, or would be, in. */
 export interface CellValue<T> {
@@ -10,10 +10,10 @@ export interface CellValue<T> {
 
 /** The columns whose cell shows something else for `now` than for `before` (#284, D2). */
 export function changedColumns<T>(
-  columns: readonly WjGridResolvedColumn<T>[],
+  columns: readonly ResolvedColumn<T>[],
   before: T,
   now: T,
-): readonly WjGridResolvedColumn<T>[] {
+): readonly ResolvedColumn<T>[] {
   if (before === now) {
     return [];
   }
@@ -29,11 +29,7 @@ export function changedColumns<T>(
 }
 
 /** Whether a cell looks the same with both values. */
-export function looksSame<T>(
-  column: WjGridResolvedColumn<T>,
-  a: CellValue<T>,
-  b: CellValue<T>,
-): boolean {
+export function looksSame<T>(column: ResolvedColumn<T>, a: CellValue<T>, b: CellValue<T>): boolean {
   const isSameText = column.textOf(a.value, a.row) === column.textOf(b.value, b.row);
   // A template may show more than the text, so its value counts too.
   return (
@@ -42,6 +38,6 @@ export function looksSame<T>(
   );
 }
 
-function comparable<T>({ source }: WjGridResolvedColumn<T>, { value, row }: CellValue<T>): unknown {
+function comparable<T>({ source }: ResolvedColumn<T>, { value, row }: CellValue<T>): unknown {
   return source.valueKey ? source.valueKey(value, row) : value;
 }

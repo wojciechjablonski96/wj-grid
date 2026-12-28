@@ -1,4 +1,4 @@
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
 import { cellName, errorOf, refusalOf } from './cell-validation';
 import { resolveColumn } from './resolve-column';
@@ -8,7 +8,7 @@ interface Row {
   readonly hours: number;
 }
 
-const resolve = (column: Partial<WjGridColumn<Row>>) =>
+const resolve = (column: Partial<WjGridColumnBase<Row>>) =>
   resolveColumn<Row>(
     { id: 'hours', header: 'Hours', field: 'hours', ...column },
     'en',

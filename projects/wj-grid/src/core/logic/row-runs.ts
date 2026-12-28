@@ -1,4 +1,4 @@
-import type { WjGridResolvedColumn } from './resolve-column';
+import type { ResolvedColumn } from './resolve-column';
 import { valueKeyOf } from './value-key';
 
 /** The rows a run that began above the view shows its value in (#288, D2), by index. */
@@ -10,7 +10,7 @@ export interface ViewStart {
 }
 
 /** Whether the cell of `row` shows the same as the one above it, by the column's `spanRows` (D1). */
-export function joinsRows<T>(column: WjGridResolvedColumn<T>, row: T, above: T): boolean {
+export function joinsRows<T>(column: ResolvedColumn<T>, row: T, above: T): boolean {
   const { spanRows } = column.source;
   if (typeof spanRows === 'function') {
     return spanRows(row, above);

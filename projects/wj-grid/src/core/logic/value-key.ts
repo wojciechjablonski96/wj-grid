@@ -1,4 +1,4 @@
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { isBlank } from './blank';
 import { toDate } from './to-date';
 
@@ -8,7 +8,7 @@ import { toDate } from './to-date';
  * a date, else a plain value as a string. Only an object without a `valueKey` gives its text.
  */
 export function valueKeyOf<T>(
-  column: WjGridColumn<T>,
+  column: WjGridColumnBase<T>,
   value: (row: T) => unknown,
   text: (row: T) => string,
 ): (row: T) => string | null {

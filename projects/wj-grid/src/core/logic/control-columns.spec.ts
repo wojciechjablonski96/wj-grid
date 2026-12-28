@@ -1,11 +1,11 @@
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { isControlColumn, withControlColumns } from './control-columns';
 
 interface Row {
   readonly name: string;
 }
 
-const NAME: WjGridColumn<Row> = { id: 'name', header: 'Name', field: 'name' };
+const NAME: WjGridColumnBase<Row> = { id: 'name', header: 'Name', field: 'name' };
 
 describe('withControlColumns (#275, D6; #289, D4)', () => {
   it('gives back the same list without a selector column', () => {
@@ -14,7 +14,7 @@ describe('withControlColumns (#275, D6; #289, D4)', () => {
   });
 
   it('keeps of a selector column only what it may have, 3 rem wide', () => {
-    const pick: WjGridColumn<Row> = {
+    const pick: WjGridColumnBase<Row> = {
       id: 'pick',
       header: 'Select',
       rowSelector: true,
@@ -44,7 +44,7 @@ describe('withControlColumns (#275, D6; #289, D4)', () => {
   });
 
   it('does the same for a column of handles, by whether rows can move', () => {
-    const handle: WjGridColumn<Row> = {
+    const handle: WjGridColumnBase<Row> = {
       id: 'handle',
       header: 'Move',
       rowHandle: true,

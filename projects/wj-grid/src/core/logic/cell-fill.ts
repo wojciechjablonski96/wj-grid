@@ -1,16 +1,16 @@
 import type { WjGridCellChange } from '../model/wj-grid-cells-change';
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { refusalOf } from './cell-validation';
-import type { WjGridResolvedColumn } from './resolve-column';
+import type { ResolvedColumn } from './resolve-column';
 
 /** Whether some cell of the column may be changed; a function is asked only per row. */
-export function mayBeEditable<T>(column: WjGridColumn<T>): boolean {
+export function mayBeEditable<T>(column: WjGridColumnBase<T>): boolean {
   const hasValue = column.field !== undefined || column.value !== undefined;
   return hasValue && column.editable !== undefined && column.editable !== false;
 }
 
 /** Whether the user may change the cell of `row` (#276, D8). */
-export function isEditableAt<T>(column: WjGridColumn<T>, row: T): boolean {
+export function isEditableAt<T>(column: WjGridColumnBase<T>, row: T): boolean {
   if (!mayBeEditable(column)) {
     return false;
   }
@@ -40,7 +40,7 @@ const NO_LIMITS: FillLimits<unknown> = { mayRead: () => true, mayWrite: () => tr
 export function fillChanges<T>(
   sources: readonly T[],
   targets: readonly T[],
-  columns: readonly WjGridResolvedColumn<T>[],
+  columns: readonly ResolvedColumn<T>[],
   limits: FillLimits<T> = NO_LIMITS,
 ): FillResult<T> {
   const cells = targets.flatMap((row, index) => {

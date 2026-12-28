@@ -3,7 +3,7 @@
  * each group row, computed over the shown columns, never read from the DOM.
  */
 
-import type { WjGridPin } from '../model/wj-grid-column';
+import type { WjGridPin } from '../model/wj-grid-column-base';
 
 /** A shown column as the header plan needs it: its innermost group and its chosen side. */
 export interface PlannedColumn {

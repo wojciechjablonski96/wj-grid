@@ -1,7 +1,7 @@
-import { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { canHide } from './can-hide';
 
-const column = (id: string, hideable?: boolean): WjGridColumn<unknown> => ({
+const column = (id: string, hideable?: boolean): WjGridColumnBase<unknown> => ({
   id,
   header: id,
   hideable,

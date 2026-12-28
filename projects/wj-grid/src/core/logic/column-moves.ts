@@ -3,7 +3,7 @@
  * and the legal places a unit can go. Pure functions over column ids, shared by every move path.
  */
 
-import type { WjGridPin } from '../model/wj-grid-column';
+import type { WjGridPin } from '../model/wj-grid-column-base';
 import type { HeaderBounds, MoveDirection, MoveTarget } from './column-order';
 
 /** What a move carries: one column, or the fragment of a group over its origin column. */

@@ -7,7 +7,7 @@ import {
   headerPlan,
   sameHeaderPlan,
 } from './column-groups';
-import type { WjGridPin } from '../model/wj-grid-column';
+import type { WjGridPin } from '../model/wj-grid-column-base';
 
 /** The groups of the CUJs: "Contact" and "Shift", both at the top. */
 const GROUPS = new Map<string, PlannedGroup>([

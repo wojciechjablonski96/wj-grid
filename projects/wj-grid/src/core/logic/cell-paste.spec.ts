@@ -1,5 +1,5 @@
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { type CopiedCells, pasteBlock } from './cell-paste';
 import type { CellRect } from './cell-range';
 import { resolveColumn } from './resolve-column';
@@ -10,7 +10,7 @@ interface Row {
   readonly b: string;
 }
 
-const COLUMNS: readonly WjGridColumn<Row>[] = [
+const COLUMNS: readonly WjGridColumnBase<Row>[] = [
   { id: 'a', header: 'A', field: 'a', type: 'number', editable: true },
   { id: 'pick', header: 'Pick', rowSelector: true },
   { id: 'b', header: 'B', field: 'b', editable: (row) => row.id !== 2 },
