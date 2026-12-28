@@ -10,25 +10,33 @@ const COMMENT = /^\s*\/\//;
 const NAME =
   /^\s*(?:(?:export|declare|abstract|static|readonly|class|interface|type|const|function|enum|get|set) )*([\wɵ]+|"[^"]+")/;
 
-/** A class of the report, with its name. */
-const CLASS = /^export (?:abstract )?class (\w+)[^]*?^}/gm;
+/** Where a class of the report starts, with its name. */
+const CLASS = /^export (?:abstract )?class (\w+)/m;
 /** An input or an output that Angular's part of a class names, by its property. */
-const BINDING = /^\s+"(\w+)": (?:\{|"[^"]+";)/gm;
+const BINDING = /^ +"(\w+)": (?:\{|"[^"]+";)/gm;
 
 /** What Angular writes in every class: `ɵcmp`, `ɵfac`. */
 const isOfAngular = (name) => name.startsWith('ɵ');
+
+/** The classes of a report: the name and the text of each. An entry ends with a `}` in column 0. */
+function classesOf(report) {
+  return report.split('\n}').flatMap((entry) => {
+    const start = CLASS.exec(entry);
+    return start ? [{ name: start[1], text: entry.slice(start.index) }] : [];
+  });
+}
 
 /**
  * The inputs and outputs that are `@internal` by mistake. Angular still binds them, but no longer
  * checks their types in the templates of an app, and says nothing.
  */
 function hiddenBindings(report) {
-  return [...report.matchAll(CLASS)].flatMap(([text, className]) =>
+  return classesOf(report).flatMap(({ name, text }) =>
     [...text.matchAll(BINDING)]
       .map(([, property]) => property)
       .filter((property) => property !== 'alias')
-      .filter((property) => !new RegExp(`^\\s+(?:readonly )?${property}: `, 'm').test(text))
-      .map((property) => `${className}.${property} is for templates, but not in the types`),
+      .filter((property) => !new RegExp(`^ +(?:readonly )?${property}: `, 'm').test(text))
+      .map((property) => `${name}.${property} is for templates, but not in the types`),
   );
 }
 
