@@ -523,6 +523,45 @@ describe('remote rows: sort, filters and selection', () => {
     expect(lastCall().request.filters).toEqual({ city: { values: ['mi'] } });
   });
 
+  it('keeps a value unchecked when the values go and come back (#747)', async () => {
+    const cities = [
+      { key: 'rm', label: 'Rome' },
+      { key: 'mi', label: 'Milan' },
+    ];
+    await setUpAnswered((h) => h.cities.set(cities));
+    const dialog = await openFilter('City');
+    await userEvent.click(dialog.querySelectorAll('.radio')[1]);
+    const boxes = () => [...dialog.querySelectorAll<HTMLInputElement>('.choices .box')];
+    await userEvent.click(boxes()[0]);
+
+    host.cities.set([]);
+    await settle();
+    expect(boxes()).toHaveLength(0);
+    host.cities.set([...cities, { key: 'to', label: 'Turin' }]);
+    await settle();
+    expect(boxes().map((box) => box.checked)).toEqual([false, true, true]);
+  });
+
+  it('applies no set when the only checked values are gone (#747)', async () => {
+    await setUpAnswered((h) =>
+      h.cities.set([
+        { key: 'rm', label: 'Rome' },
+        { key: 'mi', label: 'Milan' },
+      ]),
+    );
+    const dialog = await openFilter('City');
+    await userEvent.click(dialog.querySelectorAll('.radio')[1]);
+    await userEvent.click(dialog.querySelector('.choices .box')!);
+    host.cities.set([{ key: 'rm', label: 'Rome' }]);
+    await settle();
+    await userEvent.click(dialog.querySelector('[type=submit]')!);
+    await settle();
+
+    expect(gridElement().querySelector('dialog')).toBe(dialog);
+    expect(dialog.querySelector('[aria-invalid=true]')).not.toBeNull();
+    expect(lastCall().request.filters).toEqual({});
+  });
+
   it('offers no values of a column whose values it does not know', async () => {
     await setUpAnswered();
     const dialog = await openFilter('Name');
