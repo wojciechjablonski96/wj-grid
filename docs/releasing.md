@@ -53,7 +53,7 @@ The trust expires if no version is published through it within two days: do this
 pull request is ready to be merged. If it has expired, remove it and add it again. Then, in the
 package's settings on npmjs.com, ask for two-factor authentication and disallow tokens.
 
-- `publish` runs on a GitHub-hosted runner: npm does not accept self-hosted ones.
+- `publish` must run on a GitHub-hosted runner: npm does not accept self-hosted ones.
 - While this repository is private npm makes no provenance statement, and the links to it from the
   page on npm lead nowhere for others.
 - Renaming the repository or `ci.yml` breaks the trust: add it again.

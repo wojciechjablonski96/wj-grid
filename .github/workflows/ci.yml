@@ -16,11 +16,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
-# The jobs run on the self-hosted runners labelled podman; with none online they wait in the queue.
-# Only `publish` runs on a GitHub-hosted one, because npm's trusted publishing asks for it.
+# Every job runs on a GitHub-hosted runner, never on a self-hosted one: a pull request from a fork
+# would run its code on that machine (#700).
 jobs:
   changes:
-    runs-on: [self-hosted, podman]
+    runs-on: ubuntu-latest
     outputs:
       grid: ${{ steps.filter.outputs.grid }}
     steps:
@@ -42,7 +42,7 @@ jobs:
               - '.github/workflows/ci.yml'
 
   build:
-    runs-on: [self-hosted, podman]
+    runs-on: ubuntu-latest
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
@@ -64,8 +64,8 @@ jobs:
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
           restore-keys: ${{ runner.os }}-playwright-
       - run: npm ci
-      # --with-deps installs Chromium's system libraries (apt): the runner is root. It still checks
-      # them when the cache hits.
+      # --with-deps installs Chromium's system libraries (apt). It still checks them when the cache
+      # hits.
       - run: npx playwright install --with-deps chromium
       - run: npm run lint
       - run: npm run format:check
@@ -84,7 +84,7 @@ jobs:
   bench:
     needs: changes
     if: needs.changes.outputs.grid == 'true'
-    runs-on: [self-hosted, podman]
+    runs-on: ubuntu-24.04 # pinned: a new image can change the numbers
     timeout-minutes: 20
     env:
       GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -114,7 +114,7 @@ jobs:
   ci-ok:
     needs: [changes, build, bench]
     if: always()
-    runs-on: [self-hosted, podman]
+    runs-on: ubuntu-latest
     steps:
       - name: Fail if a needed job failed or was cancelled
         if: >-
@@ -131,7 +131,7 @@ jobs:
     if: >-
       !cancelled() && needs.ci-ok.result == 'success' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, podman]
+    runs-on: ubuntu-latest
     permissions:
       contents: write
       pull-requests: write
@@ -154,10 +154,6 @@ jobs:
       - name: Build the package from the release tag
         if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
         run: npm ci && npm run build:grid && npm pack ./dist/wj-grid
-      # Not in the image of the self-hosted runner, which is root.
-      - name: Install the GitHub CLI
-        if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
-        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends gh
       - name: Attach the package to the release
         if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
         env:
@@ -199,7 +195,7 @@ jobs:
     if: >-
       !cancelled() && needs.ci-ok.result == 'success' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, podman]
+    runs-on: ubuntu-latest
     permissions:
       contents: write
     concurrency: beta
@@ -220,8 +216,6 @@ jobs:
           npm version "$beta" --no-git-tag-version
           echo "beta=$beta" >> "$GITHUB_OUTPUT"
       - run: npm run build:grid && npm pack ./dist/wj-grid
-      - name: Install the GitHub CLI
-        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends gh
       # Made again each time: the file name holds the version, so an upload would add to the old ones.
       - name: Move the beta pre-release to this commit
         env:
