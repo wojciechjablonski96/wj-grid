@@ -39,19 +39,19 @@ const FRENCH: WjGridTextSet = {
 };
 ```
 
-A new field in an object that you give to the grid is always optional, also when the grid gives you that object first, as it does with [`WjGridState`](/reference/types/wjgridstate/).
+A new field in an object that you give to the grid is always optional, also when the grid gives you that object first, as it does with [`WjGridState`](/reference/types/wjgridstate/). The one exception is a new text, as above.
 
 ## The saved state
 
-What [`getState()`](/reference/types/wjgridapi/#getstate) gave you is read by every later version of the same major version, and by the next major version. You can keep it in a database for years.
+What [`getState()`](/reference/types/wjgridapi/#getstate) gave you is read by every later version of the same major version, and by the next major version. You can keep it in a database for years. Its fields keep their meaning, and so do the texts the grid writes in them: the path of a group of rows, the values of a filter, a day as `YYYY-MM-DD`.
 
 - A field that is not in the state, because an older version saved it, is empty after `setState`. `initialState` leaves it alone.
 - Entries about columns you no longer have are kept, and do nothing. So keep the `id` of a column when you change its header.
-- This holds for values that are text, numbers, booleans or days. If the values of a column are objects, give the column a [`valueKey`](/reference/types/wjgridcolumn/#valuekey): without one the grid saves the text it shows, which changes with the language.
+- This holds for values that are text, numbers, booleans, or days in a column with `type: 'date'`. If the values of a column are objects, give the column a [`valueKey`](/reference/types/wjgridcolumn/#valuekey): without one the grid saves the text it shows, which changes with the language.
 
 ## How a name goes away
 
-From `1.0.0` an old name works in every later version of the same major version, next to the new one. The next major version removes it.
+From `1.0.0` an old name works in every later version of the same major version, next to the new one. The next major version removes it. At least one minor version has both.
 
 | What                          | While both work                                                                                     |
 | :---------------------------- | :-------------------------------------------------------------------------------------------------- |

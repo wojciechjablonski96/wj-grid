@@ -77,9 +77,11 @@ While the version is `0.x`, a minor version may break; the changelog and [What i
 to write instead. From `1.0.0`:
 
 - **You can rely on** the exports, selectors, inputs, outputs and slots, their defaults, the names of
-  the `--wj-grid-*` properties, the keys of `WjGridTexts`, and the keyboard.
-- **You cannot rely on** the class names and elements in the grid, `-internal` properties, the exact
-  colours and sizes, the words of the texts, or on extending the classes.
+  the `--wj-grid-*` properties, the keys of `WjGridTexts`, and the keyboard. To style states: the
+  classes `top-unstuck` and `bottom-unstuck` on the grid, and `aria-sort`, `aria-expanded` and
+  `data-pin` on headers.
+- **You cannot rely on** the other class names and the elements in the grid, `-internal` properties,
+  the exact colours and sizes, the words of the texts, or on extending the classes.
 - **A saved state** is read by every later version of the same major version, and by the next one.
 - **A deprecated name** works until the next major version.
 
