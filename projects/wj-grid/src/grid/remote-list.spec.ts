@@ -278,6 +278,20 @@ describe('a remote list, without a paginator', () => {
     expect(host.second.rows()).toHaveLength(SIZE);
   });
 
+  it('says nothing of the rows it waited for when another source comes (#776)', async () => {
+    await setUpAnswered();
+    await userEvent.click(cell(2, 0));
+    await press('{Control>}{End}{/Control}');
+    expect(pages()).toEqual([0, 1]);
+
+    host.remote.set(host.second);
+    await settle();
+    await answer();
+
+    expect(pages()).toEqual([0, 1, 0]);
+    expect(announcement()).toBe('');
+  });
+
   it('says nothing to who clicks a row and scrolls', async () => {
     await setUpAnswered();
     gridElement().scrollTop = 150;
@@ -445,6 +459,44 @@ describe('a remote list, with a paginator in load-more mode', () => {
     host.remote().update((rows) => [{ ...rows[0], id: 1000 }, ...rows]);
     await settle();
     expect(paginator().textContent).toContain('21 of 51 rows shown');
+  });
+
+  it('starts again from the first page with another source (#776)', async () => {
+    await setUpAnswered((h) => h.paged.set(true));
+    await more();
+    await answer();
+
+    host.remote.set(host.second);
+    await settle();
+    await answer();
+
+    expect(host.pageIndex()).toBe(0);
+    expect(pages()).toEqual([0, 1, 0]);
+    expect(host.second.rows()).toHaveLength(SIZE);
+    expect(paginator().textContent).toContain('20 of 50 rows shown');
+  });
+
+  it('says nothing of the rows it waited for when another source comes (#776)', async () => {
+    await setUpAnswered((h) => h.paged.set(true));
+    await more();
+
+    host.remote.set(host.second);
+    await settle();
+    await answer();
+
+    expect(pages()).toEqual([0, 1, 0]);
+    expect(announcement()).toBe('');
+  });
+
+  it('shows the pages the app saved when it starts (#776)', async () => {
+    await setUp((h) => {
+      h.paged.set(true);
+      h.pageIndex.set(1);
+    });
+    await answer();
+    await answer();
+    expect(pages()).toEqual([0, 1]);
+    expect(host.pageIndex()).toBe(1);
   });
 
   it('goes back to the first page when the user sorts', async () => {
