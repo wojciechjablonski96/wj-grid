@@ -108,7 +108,8 @@ export function draftOf(filter: WjGridColumnFilter | null, type: WjGridColumnTyp
   };
 }
 
-function rowOf(condition: WjGridFilterCondition, key: number): ConditionDraft {
+/** The row that shows a condition. */
+export function rowOf(condition: WjGridFilterCondition, key: number): ConditionDraft {
   return {
     key,
     operator: condition.operator,

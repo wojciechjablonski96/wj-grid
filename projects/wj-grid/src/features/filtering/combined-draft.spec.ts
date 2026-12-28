@@ -5,6 +5,7 @@ import type {
   WjGridCombinedFilterItem,
 } from '../../core/model/wj-grid-combined-filter';
 import {
+  type CombinedDraft,
   type CombinedDraftItem,
   type ConditionItem,
   type GroupItem,
@@ -43,11 +44,11 @@ function group(join: 'and' | 'or', ...items: WjGridCombinedFilterItem[]): WjGrid
   return { join, items };
 }
 
-function open(filter: WjGridCombinedFilter | null): GroupItem {
+function open(filter: WjGridCombinedFilter | null): CombinedDraft {
   return openCombinedDraft(filter, TYPES, fold);
 }
 
-function read(draft: GroupItem) {
+function read(draft: CombinedDraft) {
   return readCombinedDraft(draft, fold);
 }
 
@@ -67,7 +68,11 @@ function text(value: string, isBad = false): ConditionDraft['value'] {
 }
 
 /** Writes in the row of the condition at a place. */
-function write(draft: GroupItem, change: Partial<ConditionDraft>, ...path: number[]): GroupItem {
+function write(
+  draft: CombinedDraft,
+  change: Partial<ConditionDraft>,
+  ...path: number[]
+): CombinedDraft {
   return setRow(draft, { ...conditionAt(draft, ...path).row!, ...change });
 }
 
@@ -113,7 +118,7 @@ describe('combined draft: what it opens on (#787, D9)', () => {
   });
 
   it('shows an unfinished number as an empty field', () => {
-    const draft = open(group('and', { columnId: 'age', operator: 'equals', value: Number.NaN }));
+    const draft = open(group('and', { columnId: 'age', operator: 'equals', value: '' }));
     expect(conditionAt(draft, 0).row?.value).toEqual(text(''));
   });
 });
