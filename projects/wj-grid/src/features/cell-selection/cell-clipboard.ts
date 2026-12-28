@@ -7,7 +7,7 @@ import { type CellRect, isSameRect } from '../../core/logic/cell-range';
 import { type HtmlCell, readTable, writeHtml, writeText } from '../../core/logic/clipboard-table';
 import { isPaste } from '../../core/logic/key-modifiers';
 import { type DataItem, isAppRow } from '../../core/logic/group-rows';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { isSameText } from '../../core/logic/parse-text';
 import { focusedFrom } from '../../core/logic/shadow-root';
 

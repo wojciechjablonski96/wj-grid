@@ -1,9 +1,9 @@
-import { TemplateRef } from '@angular/core';
-import type { WjGridColumn } from '../model/wj-grid-column';
-import type { WjGridEditorContext, WjGridEditorOption } from '../model/wj-grid-editor';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
+import type { WjGridEditorOption } from '../model/wj-grid-editor-base';
 import { isEditableAt, isSameValue } from './cell-fill';
+import { hasOptions } from './has-options';
 import { numberParser } from './parse-text';
-import type { WjGridResolvedColumn } from './resolve-column';
+import type { ResolvedColumn } from './resolve-column';
 import { toDate } from './to-date';
 
 /** The built-in controls. */
@@ -20,18 +20,18 @@ export interface FieldEditor {
   read(text: string): unknown;
 }
 
-/** A control of the app (#279, D9). */
-export interface TemplateEditor<T> {
+/** A control of the app, as its framework writes it (#279, D9). */
+export interface TemplateEditor<Template> {
   readonly kind: 'template';
-  readonly template: TemplateRef<WjGridEditorContext<T>>;
+  readonly template: Template;
 }
 
-export type CellEditor<T> = FieldEditor | TemplateEditor<T>;
+export type CellEditor<Template> = FieldEditor | TemplateEditor<Template>;
 
 type TypedKind = Exclude<FieldKind, 'options'>;
 
 /** Whether the user may edit the cell of `row`, and some control can carry its value. */
-export function canEdit<T>(column: WjGridResolvedColumn<T>, row: T): boolean {
+export function canEdit<T>(column: ResolvedColumn<T>, row: T): boolean {
   const { source } = column;
   if (!isEditableAt(source, row)) {
     return false;
@@ -48,20 +48,21 @@ export function canEdit<T>(column: WjGridResolvedColumn<T>, row: T): boolean {
 }
 
 /** What edits the cell of `row`; `null` when it cannot be edited. */
-export function cellEditor<T>(
-  column: WjGridResolvedColumn<T>,
+export function cellEditor<T, Template extends object>(
+  column: ResolvedColumn<T, WjGridColumnBase<T, unknown, Template>>,
   row: T,
   locale: string,
-): CellEditor<T> | null {
+): CellEditor<Template> | null {
   if (!canEdit(column, row)) {
     return null;
   }
   const { source } = column;
-  if (source.editor instanceof TemplateRef) {
-    return { kind: 'template', template: source.editor };
+  const { editor } = source;
+  if (hasOptions(editor)) {
+    return optionsEditor(editor.options, column.value(row));
   }
-  if (typeof source.editor === 'object') {
-    return optionsEditor(source.editor.options, column.value(row));
+  if (editor !== undefined && editor !== 'largeText') {
+    return { kind: 'template', template: editor };
   }
   const kind = typedKindOf(source) ?? 'text';
   const value = column.value(row);
@@ -74,8 +75,8 @@ export function cellEditor<T>(
 }
 
 /** The control the type of a column stands for; `null` for options and a template. */
-export function typedKindOf<T>({ editor, type }: WjGridColumn<T>): TypedKind | null {
-  return typeof editor === 'object' ? null : (editor ?? type ?? 'text');
+export function typedKindOf<T>({ editor, type }: WjGridColumnBase<T>): TypedKind | null {
+  return editor === undefined || editor === 'largeText' ? (editor ?? type ?? 'text') : null;
 }
 
 /** The first day a date field may give. */

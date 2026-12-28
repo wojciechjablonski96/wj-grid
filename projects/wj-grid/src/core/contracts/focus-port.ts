@@ -1,7 +1,7 @@
 import type { ColumnSpan } from '../logic/column-spans';
 import type { Injector, Signal } from '@angular/core';
 import type { CellFocus, GridPosition, HomeColumn, RowKeys } from '../logic/grid-navigation';
-import type { WjGridLayout } from '../model/wj-grid-card';
+import type { WjGridLayout } from '../model/wj-grid-layout';
 import type { ColumnReads } from './column-commands';
 import type { GestureCommands } from './gesture-commands';
 import type { TooltipCommands } from './tooltip-commands';

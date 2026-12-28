@@ -1,9 +1,9 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { LoadPhase } from '../logic/row-load';
 import type { RowTree, TreeRow } from '../logic/row-tree';
 import type { RowCounts } from '../logic/row-sections';
-import type { WjGridLayout } from '../model/wj-grid-card';
+import type { WjGridLayout } from '../model/wj-grid-layout';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { FocusCommands } from './focus-commands';
 import type { GestureCommands } from './gesture-commands';

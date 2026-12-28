@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
-import type { WjGridCardContext } from '../../core/model/wj-grid-card';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
+import type { WjGridCardContext } from '../../core/angular/wj-grid-card';
 
 /**
  * The `text` function of one card (#328, D4): a column's value as its table cell shows it. A pure

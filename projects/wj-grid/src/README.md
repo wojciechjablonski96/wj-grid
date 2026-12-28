@@ -20,6 +20,10 @@ any import that breaks this:
 - [grid](./grid/README.md): the component, the models it owns, the key router and the gesture
   list, and the DOM specs. It imports from `core/` and `features/`.
 
+Four folders of `core/` do not depend on Angular, not even through a type: `model/`, `logic/`,
+`export/` and `i18n/` ([core](./core/README.md#without-angular), #797). They are what a grid for another
+framework can take as it is.
+
 One folder adds a rule inside its own layer: the parts of `features/resizing/` import down only
 (`HandleDrag` and `ResizeMode` import `ResizeWidths`; none imports the facade `ColumnResizing`
 or another part), through `resizingPart(...)` in the same ESLint file
@@ -30,7 +34,7 @@ The other coding rules, and the size and complexity limits lint checks, are in
 
 ## Subdirectories & System Boundaries
 
-- [core](./core/README.md): `model/`, `i18n/`, `logic/`, `services/`, `styles/`, `contracts/`, and
+- [core](./core/README.md): `model/`, `angular/`, `i18n/`, `logic/`, `services/`, `styles/`, `contracts/`, and
   what more than one part or the app alone uses: `column-list/`, `draft/`, `export/`, `remote/`.
 - [features](./features/README.md):
   - [focus](./features/focus/README.md): the active cell and DOM focus;
@@ -71,19 +75,33 @@ The other coding rules, and the size and complexity limits lint checks, are in
 is in its TSDoc, which the reference of the documentation is built from. They are not listed again
 here. What is exported, by area:
 
-| Area                 | Exports                                                                                                                                                                 | Files                                                       |
-| :------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------- |
-| The grid             | `WjGrid`, `WjGridApi`, `WjGridState`, `WjGridDensity`, `WjGridClass`                                                                                                    | `grid/wj-grid.ts`, `core/model/`                            |
-| Templates            | `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow`, `WjGridRowGroupLabel` and their contexts                                                                         | their folders in `features/`                                |
-| Next to the grid     | `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                                                       | their folders in `features/`                                |
-| Columns              | `WjGridColumn`, `WjGridColumnGroup` and what their members take                                                                                                         | `core/model/wj-grid-column*.ts`                             |
-| Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column                                                                                                            | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`           |
-| Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorOption`, `WjGridRowEditEnd`                                                                        | `core/model/`                                               |
-| Rows                 | `WjGridRowSelection`, `WjGridSelectAllRows`, `WjGridTreeSelection`, `WjGridAggregate`, `WjGridLazyChildren`, `WjGridRowsMove`, `WjGridRowExchange`, `WjGridRowsReceive` | `core/model/`                                               |
-| Menus                | `WjGridCellMenu`, `WjGridHeaderMenu`, `WjGridMenuItem`                                                                                                                  | `core/model/wj-grid-menu.ts`                                |
-| Texts                | `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTexts`, `WjGridTextSet`                                                                                                | `core/i18n/`                                                |
-| Out of the grid      | `WjGridTable`, `wjGridCsv`, `wjGridXlsx`, `wjGridPrint`, `wjGridDownload`                                                                                               | `core/model/wj-grid-table.ts`, `core/export/`               |
-| Functions of the app | `wjGridRemoteRows` (rows of a server), `wjGridDraft` (changes not saved yet), `wjGridChangeRows`, `wjGridMoveRows` (the new array)                                      | `core/remote/`, `core/draft/`, `core/logic/`, `core/model/` |
+| Area                 | Exports                                                                                                                                                                 | Files                                                                                |
+| :------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| The grid             | `WjGrid`, `WjGridApi`, `WjGridState`, `WjGridDensity`, `WjGridClass`                                                                                                    | `grid/wj-grid.ts`, `core/angular/`, `core/model/`                                    |
+| Templates            | `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow`, `WjGridRowGroupLabel` and their contexts                                                                         | their folders in `features/`                                                         |
+| Next to the grid     | `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                                                       | their folders in `features/`                                                         |
+| Columns              | `WjGridColumn`, `WjGridColumnGroup`, what they are made from (`WjGridColumnBase`, `WjGridColumnGroupBase`) and what their members take                                  | `core/angular/`, `core/model/wj-grid-column-base.ts`, `wj-grid-column-group-base.ts` |
+| Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column                                                                                                            | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`                                    |
+| Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorBase`, `WjGridEditorOption`, `WjGridRowEditEnd`                                                    | `core/angular/`, `core/model/`                                                       |
+| Rows                 | `WjGridRowSelection`, `WjGridSelectAllRows`, `WjGridTreeSelection`, `WjGridAggregate`, `WjGridLazyChildren`, `WjGridRowsMove`, `WjGridRowExchange`, `WjGridRowsReceive` | `core/model/`                                                                        |
+| Menus                | `WjGridCellMenu`, `WjGridHeaderMenu`, `WjGridMenuItem`                                                                                                                  | `core/model/wj-grid-menu.ts`                                                         |
+| Texts                | `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTexts`, `WjGridTextSet`                                                                                                | `core/angular/`, `core/i18n/`                                                        |
+| Out of the grid      | `WjGridTable`, `wjGridCsv`, `wjGridXlsx`, `wjGridPrint`, `wjGridDownload`                                                                                               | `core/model/wj-grid-table.ts`, `core/export/`                                        |
+| Functions of the app | `wjGridRemoteRows` (rows of a server), `wjGridDraft` (changes not saved yet), `wjGridChangeRows`, `wjGridMoveRows` (the new array)                                      | `core/remote/`, `core/draft/`, `core/logic/`, `core/model/`                          |
+
+Most of these types do not depend on the framework, and a version of the grid for another one would
+have the same (#797). Those that do are Angular's:
+
+- the components and the directives, `WjGridApi` and `WjGridIntl`;
+- what holds a template or a signal: `WjGridColumn`, `WjGridColumnGroup`, `WjGridEditor`,
+  `WjGridRemoteRows`, `WjGridDraft` and `WjGridDraftOptions`, with the functions `wjGridRemoteRows`
+  and `wjGridDraft`;
+- the contexts of the templates that name a column or a control of Angular: `WjGridCellContext`,
+  `WjGridEditorContext`, `WjGridCardContext`, `WjGridColumnGroupLabelContext`.
+
+`WjGridColumn`, `WjGridColumnGroup` and `WjGridEditor` are made from `WjGridColumnBase`,
+`WjGridColumnGroupBase` and `WjGridEditorBase`, which take the type of a template as a parameter. A new
+member goes in the base, unless it is a template.
 
 What the types do not say:
 
@@ -278,14 +296,15 @@ FilterFocus`),
   `GridDims`, `KeyMods`, `HomeColumn`, `FocusRecovery`.
 - `core/logic/detail-navigation.ts` (#287): `nextDetailCell`, `masterCellOf`, `detailUnder`.
   `core/logic/arrow-direction.ts`: `arrowDirection`, an arrow that opens or closes.
-- `core/logic/focus-target.ts`: `findFocused`. `core/logic/return-focus.ts`: `returnFocus`, after a dialog
+- `core/logic/focus-target.ts`: `findFocused`. `core/services/return-focus.ts`: `returnFocus`, after a dialog
   closes. `core/logic/shadow-root.ts`: `focusedFrom`, `isFrom`, `listenToScrolls`, `topmostAt`,
   `parentAcrossRoots`: use them in place of what stops at a shadow root, as
   `document.activeElement` does.
 - `core/logic/grid-layout.ts`: `layoutFor`, table or cards by the grid's width (#328).
 - `core/logic/placement.ts`: `isTruncated`, `placeTooltip`, `placeMenu`; types `Size`, `Box`.
 - `core/logic/grid-widgets.ts`: `parkWidgets`, `widgetsOf`, `unparkWidgets`, `reparkWidgets`.
-- `core/logic/resolve-column.ts`: `resolveColumn`, `WjGridResolvedColumn`, `WjGridBounds`,
+- `core/logic/resolve-column.ts`: `resolveColumn`, `ResolvedColumn` (`WjGridResolvedColumn` in
+  `core/angular/`, with the column of Angular), `WjGridBounds`,
   `DEFAULT_MIN_WIDTH`, `MAX_RESIZE_WIDTH`.
 - `core/logic/sort-rows.ts`: `sortColumn`, `sortRows`, `SortColumn`, `SortSpec`.
   `core/logic/sort-changes.ts` (#282): `orderAfter`, the order after a few rows changed.

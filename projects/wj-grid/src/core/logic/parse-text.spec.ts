@@ -1,8 +1,5 @@
-import { TemplateRef } from '@angular/core';
-
 import { WJ_GRID_EN, WJ_GRID_IT } from '../i18n/wj-grid-texts';
-import type { WjGridColumn } from '../model/wj-grid-column';
-import type { WjGridEditorContext } from '../model/wj-grid-editor';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { textReader } from './parse-text';
 import { resolveColumn } from './resolve-column';
 
@@ -10,7 +7,7 @@ interface Row {
   readonly x?: unknown;
 }
 
-const reader = (column: Partial<WjGridColumn<Row>>, locale = 'en', texts = WJ_GRID_EN.texts) =>
+const reader = (column: Partial<WjGridColumnBase<Row>>, locale = 'en', texts = WJ_GRID_EN.texts) =>
   textReader(
     resolveColumn<Row>({ id: 'x', header: 'X', field: 'x', ...column }, locale, texts),
     locale,
@@ -158,10 +155,9 @@ describe('textReader of a column with options (#779)', () => {
   });
 
   it('takes any text where the editor is not a list', () => {
-    const template: TemplateRef<WjGridEditorContext<Row>> = Object.create(TemplateRef.prototype);
-
     expect(parser({ editor: 'largeText' })('abc')).toBe('abc');
-    expect(parser({ editor: template })('abc')).toBe('abc');
+    expect(parser({ editor: {} })('abc')).toBe('abc');
+    expect(parser({ editor: () => 'a control' })('abc')).toBe('abc');
   });
 
   it('leaves it to `parse` when the column has it', () => {

@@ -1,8 +1,8 @@
 import { type Signal, computed } from '@angular/core';
 import type { MarkedCells, StatusPort } from '../core/contracts/status-port';
-import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import { markedTotals } from '../core/logic/marked-totals';
-import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import type { WjGridCellRange } from '../core/model/wj-grid-cell-range';
 import type { RowModel } from './row-model';
 

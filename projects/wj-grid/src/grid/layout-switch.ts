@@ -5,7 +5,7 @@ import { anchorOf } from '../core/logic/row-anchor';
 import { type RowOffsets, rowAt } from '../core/logic/row-offsets';
 import { type RowCounts, rowOf } from '../core/logic/row-sections';
 import { focusedFrom } from '../core/logic/shadow-root';
-import type { WjGridLayout } from '../core/model/wj-grid-card';
+import type { WjGridLayout } from '../core/model/wj-grid-layout';
 import type { DataScroll } from './data-scroll';
 import type { RowLayout } from './row-layout';
 import type { RowMeasure } from './row-measure';

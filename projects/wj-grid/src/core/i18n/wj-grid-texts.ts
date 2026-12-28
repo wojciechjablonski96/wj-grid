@@ -3,7 +3,7 @@ import { EN_GROUPING_TEXTS, IT_GROUPING_TEXTS } from './grouping-texts';
 import { EN_DETAIL_TEXTS, IT_DETAIL_TEXTS } from './detail-texts';
 import { EN_MOVING_TEXTS, IT_MOVING_TEXTS } from './moving-texts';
 import { EN_TREE_TEXTS, IT_TREE_TEXTS } from './tree-texts';
-import type { WjGridColumnType } from '../model/wj-grid-column';
+import type { WjGridColumnType } from '../model/wj-grid-column-base';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
 import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
 import { EN_SELECTION_TEXTS, IT_SELECTION_TEXTS } from './selection-texts';

@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
-import type { WjGridState } from './wj-grid-state';
-import type { WjGridTable, WjGridTableOptions } from './wj-grid-table';
+import type { WjGridState } from '../model/wj-grid-state';
+import type { WjGridTable, WjGridTableOptions } from '../model/wj-grid-table';
 
 /**
  * Commands an app can send to a grid. The grid

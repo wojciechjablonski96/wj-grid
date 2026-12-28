@@ -1,6 +1,6 @@
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 import { toDate } from '../../core/logic/to-date';
-import type { WjGridColumnType } from '../../core/model/wj-grid-column';
+import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import type { WjGridColumnFilter, WjGridFilterCondition } from '../../core/model/wj-grid-filter';
 
 /**

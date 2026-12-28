@@ -1,5 +1,5 @@
 import { conditionFit } from '../../core/logic/filter-rows';
-import type { WjGridColumnType } from '../../core/model/wj-grid-column';
+import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import type {
   WjGridColumnFilter,
   WjGridConditionFilter,

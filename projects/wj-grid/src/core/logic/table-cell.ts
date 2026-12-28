@@ -1,4 +1,4 @@
-import type { WjGridColumnType } from '../model/wj-grid-column';
+import type { WjGridColumnType } from '../model/wj-grid-column-base';
 import type { WjGridTableCell } from '../model/wj-grid-table';
 import { toDate } from './to-date';
 

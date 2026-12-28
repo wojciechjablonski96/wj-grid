@@ -10,7 +10,7 @@ import {
 } from '../core/logic/row-offsets';
 import { VisibleRange, visibleRange } from '../core/logic/visible-range';
 import { type DataItem, appRowsOf, isAppRow } from '../core/logic/group-rows';
-import type { WjGridLayout } from '../core/model/wj-grid-card';
+import type { WjGridLayout } from '../core/model/wj-grid-layout';
 
 /** Rows rendered above and below the viewport, so a fast scroll does not show blanks. */
 const OVERSCAN = 6;

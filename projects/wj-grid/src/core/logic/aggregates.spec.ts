@@ -1,5 +1,5 @@
 import type { WjGridAggregate } from '../model/wj-grid-aggregate';
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { totalOf } from './aggregates';
 import { sortColumn } from './sort-rows';
 import { textOrder } from './text-order';
@@ -11,7 +11,7 @@ interface Row {
 function total(
   aggregate: WjGridAggregate<Row>,
   values: readonly unknown[],
-  column: Partial<WjGridColumn<Row>> = { type: 'number' },
+  column: Partial<WjGridColumnBase<Row>> = { type: 'number' },
 ): ReturnType<typeof totalOf<Row>> {
   const value = (row: Row): unknown => row.value;
   const declared = { id: 'value', header: 'Value', ...column };

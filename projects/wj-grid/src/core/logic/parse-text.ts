@@ -1,9 +1,8 @@
-import { TemplateRef } from '@angular/core';
-
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
-import type { WjGridEditorOption } from '../model/wj-grid-editor';
+import type { WjGridEditorOption } from '../model/wj-grid-editor-base';
 import { isSameValue } from './cell-fill';
-import type { WjGridResolvedColumn } from './resolve-column';
+import { hasOptions } from './has-options';
+import type { ResolvedColumn } from './resolve-column';
 
 type Texts = Pick<WjGridTexts, 'yes' | 'no'>;
 
@@ -17,7 +16,7 @@ export interface TextReader<T> {
 
 /** Reads with the column's `parse`, else as its `type` does by default, and only its options. */
 export function textReader<T>(
-  column: WjGridResolvedColumn<T>,
+  column: ResolvedColumn<T>,
   locale: string,
   texts: Texts,
 ): TextReader<T> {
@@ -30,10 +29,9 @@ export function textReader<T>(
     };
   }
   const reader = typeReader(column, locale, texts);
-  if (typeof editor !== 'object' || editor instanceof TemplateRef) {
-    return reader;
-  }
-  return { ...reader, read: (text, row) => optionValue(editor.options, reader.read(text, row)) };
+  return hasOptions(editor)
+    ? { ...reader, read: (text, row) => optionValue(editor.options, reader.read(text, row)) }
+    : reader;
 }
 
 /** The value when an option has it: a paste writes only what the list lets the user choose (#779). */
@@ -41,11 +39,7 @@ function optionValue(options: readonly WjGridEditorOption[], value: unknown): un
   return options.some((option) => isSameValue(option.value, value)) ? value : undefined;
 }
 
-function typeReader<T>(
-  column: WjGridResolvedColumn<T>,
-  locale: string,
-  texts: Texts,
-): TextReader<T> {
+function typeReader<T>(column: ResolvedColumn<T>, locale: string, texts: Texts): TextReader<T> {
   const { source } = column;
   const isShown = (text: string, row: T): boolean => isSameText(text, column.text(row));
   // The text of a `format` is the app's: only the app can read it.

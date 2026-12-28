@@ -7,7 +7,7 @@ import { type DataItem, isAppRow } from './group-rows';
 import type { TextTable } from './clipboard-table';
 import { refusalOf } from './cell-validation';
 import { type TextReader, textReader } from './parse-text';
-import type { WjGridResolvedColumn } from './resolve-column';
+import type { ResolvedColumn } from './resolve-column';
 
 /** What the grid put in the clipboard, with the values behind the text (#277, D5). */
 export interface CopiedCells {
@@ -29,7 +29,7 @@ export interface PasteInput<T> {
   readonly rows: readonly DataItem<T>[];
   /** Whether a cell takes a value: the text for one that does not is refused. */
   mayWrite?(row: T, columnId: string): boolean;
-  readonly columns: readonly WjGridResolvedColumn<T>[];
+  readonly columns: readonly ResolvedColumn<T>[];
   readonly locale: string;
   readonly texts: Pick<WjGridTexts, 'yes' | 'no'>;
 }
@@ -48,7 +48,7 @@ export interface PasteResult<T> {
 interface PasteColumn<T> {
   /** Its place among the shown columns. */
   readonly place: number;
-  readonly column: WjGridResolvedColumn<T>;
+  readonly column: ResolvedColumn<T>;
   readonly reader: TextReader<T>;
 }
 

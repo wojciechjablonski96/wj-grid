@@ -1,4 +1,4 @@
-import type { WjGridColumnType } from '../../core/model/wj-grid-column';
+import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import type { WjGridColumnFilter } from '../../core/model/wj-grid-filter';
 import { isYearUnfinished, readSimple, simpleTextOf } from './simple-filter';
 

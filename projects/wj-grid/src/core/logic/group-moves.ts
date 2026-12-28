@@ -2,13 +2,13 @@ import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import { isBlank } from './blank';
 import { isEditableAt } from './cell-fill';
 import { refusalOf } from './cell-validation';
-import type { WjGridResolvedColumn } from './resolve-column';
+import type { ResolvedColumn } from './resolve-column';
 import { toDate } from './to-date';
 import { valueKeyOf } from './value-key';
 
 /** A column of the groups, with what it says of the rows that move, in their order. */
 interface EntryColumn<T> {
-  readonly column: WjGridResolvedColumn<T>;
+  readonly column: ResolvedColumn<T>;
   readonly keyOf: (row: T) => string | null;
   readonly keys: readonly (string | null)[];
   readonly writable: readonly boolean[];
@@ -25,7 +25,7 @@ export class GroupEntry<T> {
 
   constructor(
     private readonly rows: readonly T[],
-    columns: readonly WjGridResolvedColumn<T>[],
+    columns: readonly ResolvedColumn<T>[],
     mayWrite: (row: T, columnId: string) => boolean,
   ) {
     this.columns = columns.map((column) => {
@@ -81,7 +81,7 @@ export class GroupEntry<T> {
  * Whether a group shares all its value says: not the hour of a day, nor what a `valueKey` leaves out
  * of a plain value, such as the day of a month. A row would get one that nobody chose.
  */
-function isWhole<T>({ source }: WjGridResolvedColumn<T>, value: unknown): boolean {
+function isWhole<T>({ source }: ResolvedColumn<T>, value: unknown): boolean {
   if (isBlank(value)) {
     return true;
   }

@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 import { isComposingKey } from '../../core/logic/key-modifiers';
-import type { WjGridColumnType } from '../../core/model/wj-grid-column';
+import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import type { WjGridColumnFilter } from '../../core/model/wj-grid-filter';
 import { isSameFilter } from './same-filter';
 import {

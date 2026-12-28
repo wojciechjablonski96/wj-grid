@@ -6,7 +6,7 @@ import { fillChanges, mayBeEditable } from '../../core/logic/cell-fill';
 import { type CellPlace, type CellRect, edgesAt, isSameRect } from '../../core/logic/cell-range';
 import { isCtrlOrMeta, isLetterKey } from '../../core/logic/key-modifiers';
 import { rowOf } from '../../core/logic/row-sections';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { CellDrag } from './cell-drag';
 
 /**

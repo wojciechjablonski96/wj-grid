@@ -1,6 +1,6 @@
 import { type Signal, computed, signal } from '@angular/core';
 import { type CellValue, changedColumns, looksSame } from '../core/logic/changed-cells';
-import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import type { WjGridCellChange } from '../core/model/wj-grid-cells-change';
 
 /** How long a flash is, and how long it is at its full strength, in ms. */

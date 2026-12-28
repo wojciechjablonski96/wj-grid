@@ -1,6 +1,7 @@
 import { ownValue } from '../../core/logic/own-value';
 import type { SharedChild } from '../../core/logic/group-widths';
-import type { WjGridBounds, WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridBounds } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import type { HeaderTarget } from '../../core/logic/header-target';
 
 /**

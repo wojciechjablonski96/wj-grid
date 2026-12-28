@@ -1,4 +1,4 @@
-import type { WjGridColumnType } from '../../core/model/wj-grid-column';
+import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import type { WjGridFilterCondition } from '../../core/model/wj-grid-filter';
 import {
   type ConditionDraft,

@@ -1,6 +1,6 @@
 import type { Signal, WritableSignal } from '@angular/core';
 import type { QuickFilterPort, QuickFilteringPort } from '../../core/contracts/quick-filter-port';
-import type { WjGridIntl } from '../../core/i18n/wj-grid-intl';
+import type { WjGridIntl } from '../../core/angular/wj-grid-intl';
 
 /**
  * The quick filter written by the user: the only writer of the `quickFilter` model after a user

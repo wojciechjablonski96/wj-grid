@@ -1,4 +1,4 @@
-import type { WjGridColumnType } from '../model/wj-grid-column';
+import type { WjGridColumnType } from '../model/wj-grid-column-base';
 import { tableCell } from './table-cell';
 
 describe('tableCell (#290, D5)', () => {

@@ -1,6 +1,6 @@
 import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
 import { resolveColumn } from '../../core/logic/resolve-column';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import { CardText } from './card-text';
 
 interface Person {

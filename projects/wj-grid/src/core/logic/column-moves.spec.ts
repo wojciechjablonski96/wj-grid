@@ -1,4 +1,4 @@
-import type { WjGridPin } from '../model/wj-grid-column';
+import type { WjGridPin } from '../model/wj-grid-column-base';
 import {
   MoveGroups,
   MoveUnit,

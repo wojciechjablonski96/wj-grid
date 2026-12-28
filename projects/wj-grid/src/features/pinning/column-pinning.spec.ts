@@ -1,9 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { MenuFragment, MenuItem } from '../../core/contracts/menu-contributor';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
-import { WjGridIntl } from '../../core/i18n/wj-grid-intl';
-import type { WjGridPin } from '../../core/model/wj-grid-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
+import { WjGridIntl } from '../../core/angular/wj-grid-intl';
+import type { WjGridPin } from '../../core/model/wj-grid-column-base';
 import { ColumnPinning } from './column-pinning';
 
 /** The grid context, named through the constructor: a feature spec does not import grid/. */

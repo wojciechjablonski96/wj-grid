@@ -7,7 +7,7 @@
  * `r + 1`.
  */
 
-import type { WjGridLayout } from '../model/wj-grid-card';
+import type { WjGridLayout } from '../model/wj-grid-layout';
 import { clamp } from './clamp';
 import {
   lastRow,

@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { DataItem } from '../logic/group-rows';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { CellRect } from '../logic/cell-range';
 import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
 import type { GridAnnouncer } from '../services/grid-announcer';

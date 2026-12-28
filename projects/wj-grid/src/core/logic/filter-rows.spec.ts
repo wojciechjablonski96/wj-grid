@@ -1,4 +1,4 @@
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import type { WjGridColumnFilter, WjGridFilterCondition } from '../model/wj-grid-filter';
 import {
   type FilterColumn,
@@ -15,7 +15,7 @@ interface Row {
   v: unknown;
 }
 
-type Column = Partial<WjGridColumn<Row>>;
+type Column = Partial<WjGridColumnBase<Row>>;
 
 function target(column: Column): FilterColumn<Row> {
   return {

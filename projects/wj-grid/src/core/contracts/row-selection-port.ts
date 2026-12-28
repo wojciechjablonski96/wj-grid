@@ -1,5 +1,5 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { RowCounts } from '../logic/row-sections';
 import type { WjGridRowSelection } from '../model/wj-grid-row-selection';
 import type { GridAnnouncer } from '../services/grid-announcer';

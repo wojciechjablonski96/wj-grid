@@ -11,7 +11,7 @@ The card layout's part of the public API (#328,
 
 - `ng-template[wjGridCard]`, declared inside `<wj-grid>`; the grid reads `template`.
 - `[wjGridCard]` optionally takes the rows (an array or a `Signal`), only for the type of `let-row`.
-- The template's context is `WjGridCardContext<T>` (`../../core/model/wj-grid-card.ts`).
+- The template's context is `WjGridCardContext<T>` (`../../core/angular/wj-grid-card.ts`).
 
 ## Invariants
 

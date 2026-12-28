@@ -1,4 +1,4 @@
-import { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { ownValue } from './own-value';
 
 /**
@@ -15,7 +15,7 @@ export type HiddenReason = 'space' | 'user' | 'collapsed';
  * applies to ({@link collapseStates}).
  */
 export function hiddenReasons<T>(
-  columns: readonly WjGridColumn<T>[],
+  columns: readonly WjGridColumnBase<T>[],
   alwaysShown: string | undefined,
   visibility: Readonly<Record<string, boolean>>,
   widthRem: number,
@@ -33,7 +33,7 @@ export function hiddenReasons<T>(
 }
 
 function reasonOf<T>(
-  column: WjGridColumn<T>,
+  column: WjGridColumnBase<T>,
   visibility: Readonly<Record<string, boolean>>,
   widthRem: number,
   collapse: ReadonlyMap<string, boolean>,
@@ -52,7 +52,7 @@ function reasonOf<T>(
  * column's `showWhen` does not match the state. The always-shown column is the caller's to skip.
  */
 export function isCollapsedAway<T>(
-  column: WjGridColumn<T>,
+  column: WjGridColumnBase<T>,
   collapse: ReadonlyMap<string, boolean>,
 ): boolean {
   const isOpen = column.columnGroup === undefined ? undefined : collapse.get(column.columnGroup);
@@ -61,7 +61,7 @@ export function isCollapsedAway<T>(
 
 /** The user hid the column: only a `hideable` one, through `visibility`, else its `visible`. */
 function isHiddenByUser<T>(
-  column: WjGridColumn<T>,
+  column: WjGridColumnBase<T>,
   visibility: Readonly<Record<string, boolean>>,
 ): boolean {
   return (
@@ -74,11 +74,11 @@ function isHiddenByUser<T>(
  * The columns the quick filter reads (#274, D3): all but those the user hid and those that opt
  * out. Not those `hideBelow` or a closed group hides: a search finds the same rows at any width.
  */
-export function searchedColumns<T>(
-  columns: readonly WjGridColumn<T>[],
+export function searchedColumns<Column extends WjGridColumnBase<never>>(
+  columns: readonly Column[],
   alwaysShown: string | undefined,
   visibility: Readonly<Record<string, boolean>>,
-): readonly WjGridColumn<T>[] {
+): readonly Column[] {
   return columns.filter(
     (column) =>
       column.quickFilter !== false &&
@@ -88,14 +88,14 @@ export function searchedColumns<T>(
 
 /** The same columns, the same objects, in the same order. */
 export function sameColumns<T>(
-  a: readonly WjGridColumn<T>[],
-  b: readonly WjGridColumn<T>[],
+  a: readonly WjGridColumnBase<T>[],
+  b: readonly WjGridColumnBase<T>[],
 ): boolean {
   return a.length === b.length && a.every((column, index) => column === b[index]);
 }
 
 /** The column's show condition matches its group's state. */
-function showsWhen<T>(column: WjGridColumn<T>, isOpen: boolean): boolean {
+function showsWhen<T>(column: WjGridColumnBase<T>, isOpen: boolean): boolean {
   const showWhen = column.showWhen ?? 'always';
   return showWhen === 'always' || (showWhen === 'open') === isOpen;
 }
@@ -108,7 +108,7 @@ function showsWhen<T>(column: WjGridColumn<T>, isOpen: boolean): boolean {
  * (D5). Groups are by id among `groupIds`; `isOpen` gives a group's state.
  */
 export function collapseStates<T>(
-  columns: readonly WjGridColumn<T>[],
+  columns: readonly WjGridColumnBase<T>[],
   alwaysShown: string | undefined,
   visibility: Readonly<Record<string, boolean>>,
   groupIds: ReadonlySet<string>,
@@ -125,7 +125,7 @@ export function collapseStates<T>(
 
 /** A group is declared collapsible, and neither of its states would leave it empty. */
 function collapseApplies<T>(
-  members: readonly WjGridColumn<T>[],
+  members: readonly WjGridColumnBase<T>[],
   alwaysShown: string | undefined,
   visibility: Readonly<Record<string, boolean>>,
 ): boolean {
@@ -139,10 +139,10 @@ function collapseApplies<T>(
 
 /** The member columns of each group of `groupIds`: the columns that name it in `columnGroup`. */
 function membersByGroup<T>(
-  columns: readonly WjGridColumn<T>[],
+  columns: readonly WjGridColumnBase<T>[],
   groupIds: ReadonlySet<string>,
-): ReadonlyMap<string, readonly WjGridColumn<T>[]> {
-  const members = new Map<string, WjGridColumn<T>[]>();
+): ReadonlyMap<string, readonly WjGridColumnBase<T>[]> {
+  const members = new Map<string, WjGridColumnBase<T>[]>();
   for (const column of columns) {
     const groupId = column.columnGroup;
     if (groupId !== undefined && groupIds.has(groupId)) {
@@ -183,11 +183,11 @@ export function sameReasons(
  * The declared columns of `order` that are not `hidden`, in that order; ids of `order` that no
  * column declares are left out.
  */
-export function shownColumns<T>(
-  columns: readonly WjGridColumn<T>[],
+export function shownColumns<Column extends WjGridColumnBase<never>>(
+  columns: readonly Column[],
   order: readonly string[],
   hidden: ReadonlyMap<string, HiddenReason>,
-): readonly WjGridColumn<T>[] {
+): readonly Column[] {
   const byId = new Map(columns.map((column) => [column.id, column]));
   return order.flatMap((id) => {
     const column = byId.get(id);

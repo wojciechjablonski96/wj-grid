@@ -6,9 +6,9 @@ import type {
   MenuFragment,
   MenuItem,
 } from '../../core/contracts/menu-contributor';
-import { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { focusedFrom } from '../../core/logic/shadow-root';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { ResizingPort } from '../../core/contracts/resizing-port';
 import { HandleDrag } from './handle-drag';
 import { ResizeSubject, changedWidths, subjectWidth } from './resize-subject';

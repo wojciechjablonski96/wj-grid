@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import type { BodyColumn } from '../core/logic/body-columns';
 import type { ActiveCell } from '../core/logic/grid-navigation';
 import type { PinLayout, PinSide } from '../core/logic/pin-layout';
-import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import { ColumnWindow, OVERSCAN_REM } from './column-window';
 
 /*

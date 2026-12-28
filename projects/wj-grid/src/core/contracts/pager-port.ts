@@ -1,5 +1,5 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 
 /** A range of the view rows: `[start, end)` (#269). */
 export interface RowRange {

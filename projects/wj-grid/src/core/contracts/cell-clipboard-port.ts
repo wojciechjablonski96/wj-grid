@@ -1,8 +1,8 @@
 import type { Signal } from '@angular/core';
 import type { DataItem, GroupItem } from '../logic/group-rows';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { CellPlace, CellRect } from '../logic/cell-range';
-import type { WjGridResolvedColumn } from '../logic/resolve-column';
+import type { WjGridResolvedColumn } from '../angular/wj-grid-resolved-column';
 import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { ColumnReads } from './column-commands';

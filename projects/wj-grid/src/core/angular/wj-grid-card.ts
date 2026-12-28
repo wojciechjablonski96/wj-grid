@@ -1,8 +1,5 @@
 import type { WjGridColumn } from './wj-grid-column';
 
-/** How the grid draws its rows: a table, or one card per row when it is narrow (#328). */
-export type WjGridLayout = 'table' | 'cards';
-
 /** The context of a card template: one row, drawn as one card (#328). */
 export interface WjGridCardContext<T> {
   /** The row. */

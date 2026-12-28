@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 
 import type { BoundPager, PagerPort } from '../../core/contracts/pager-port';
-import { WjGridIntl } from '../../core/i18n/wj-grid-intl';
+import { WjGridIntl } from '../../core/angular/wj-grid-intl';
 import type { WjGridPaginatorMode } from '../../core/model/wj-grid-paginator-mode';
 import { gridPortsOf } from '../../core/services/grid-ports';
 import {

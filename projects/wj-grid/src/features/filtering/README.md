@@ -79,7 +79,7 @@ through `GridFiltering`.
 - Each write calls the port's `written` (`stateChange`, and the first page of a bound paginator) and
   announces the filter with the rows left, 300 ms later, when focus is back.
 - `openFor` ends a gesture, closes the header menu and hides the tooltip. The dialog calls
-  `showModal()`; closing it returns focus as the chooser's does (`../../core/logic/return-focus.ts`).
+  `showModal()`; closing it returns focus as the chooser's does (`../../core/services/return-focus.ts`).
 
 ## Verification
 

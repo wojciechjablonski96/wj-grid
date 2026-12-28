@@ -1,6 +1,6 @@
 import type { GroupTarget } from '../logic/header-target';
-import type { WjGridResolvedColumn } from '../logic/resolve-column';
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridResolvedColumn } from '../angular/wj-grid-resolved-column';
+import type { WjGridColumn } from '../angular/wj-grid-column';
 
 /** Items of different groups are separated in the menu. */
 export type MenuGroup = 'sort' | 'filter' | 'rows' | 'width' | 'pin' | 'column' | 'app' | 'cells';

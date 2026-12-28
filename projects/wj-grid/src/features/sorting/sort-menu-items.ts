@@ -1,6 +1,6 @@
 import type { MenuItem } from '../../core/contracts/menu-contributor';
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
-import type { WjGridColumn } from '../../core/model/wj-grid-column';
+import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { WjGridSortDirection } from '../../core/model/wj-grid-sort';
 
 /** The ids of the sort items. */

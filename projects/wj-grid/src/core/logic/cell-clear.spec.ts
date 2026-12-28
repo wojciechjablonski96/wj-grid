@@ -1,4 +1,4 @@
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
 import { canBeCleared, clearChanges } from './cell-clear';
 import { resolveColumn } from './resolve-column';
@@ -7,11 +7,17 @@ interface Row {
   readonly value: unknown;
 }
 
-type Extra = Partial<WjGridColumn<Row>>;
+type Extra = Partial<WjGridColumnBase<Row>>;
 
 const resolve = (extra: Extra) =>
   resolveColumn<Row>(
-    { id: 'value', header: 'Value', field: 'value', editable: true, ...extra } as WjGridColumn<Row>,
+    {
+      id: 'value',
+      header: 'Value',
+      field: 'value',
+      editable: true,
+      ...extra,
+    } as WjGridColumnBase<Row>,
     'en',
     WJ_GRID_EN.texts,
   );

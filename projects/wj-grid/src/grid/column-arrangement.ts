@@ -12,8 +12,9 @@ import {
   unitIds,
 } from '../core/logic/column-moves';
 import { MoveDirection, MoveTarget, effectiveOrder } from '../core/logic/column-order';
-import type { WjGridColumn, WjGridPin } from '../core/model/wj-grid-column';
-import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
+import type { WjGridColumn } from '../core/angular/wj-grid-column';
+import type { WjGridPin } from '../core/model/wj-grid-column-base';
+import type { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 
 /** The inputs {@link ColumnArrangement} reads. */
 export interface ColumnArrangementInputs {

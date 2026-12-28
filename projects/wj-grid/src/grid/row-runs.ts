@@ -1,7 +1,7 @@
 import { isControlColumn } from '../core/logic/control-columns';
 import { type Signal, computed } from '@angular/core';
 import { type DataItem, isAppRow } from '../core/logic/group-rows';
-import type { WjGridResolvedColumn } from '../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import { type ViewStart, joinsRows, viewStartAt } from '../core/logic/row-runs';
 import type { ColumnSpans } from './column-spans';
 import type { RowDetails } from './row-details';

@@ -1,9 +1,9 @@
 import { OrderedRows, orderAfter } from './sort-changes';
 import { SortColumn, SortSpec, keyedRows, sortColumn, sortedOrder } from './sort-rows';
 import { textOrder } from './text-order';
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 
-type SortType = NonNullable<WjGridColumn<unknown>['type']>;
+type SortType = NonNullable<WjGridColumnBase<unknown>['type']>;
 
 interface Row {
   name: string | null;

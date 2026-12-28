@@ -1,8 +1,8 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGridIntl } from '../../core/i18n/wj-grid-intl';
+import { WjGridIntl } from '../../core/angular/wj-grid-intl';
 import type { ActiveCell } from '../../core/logic/grid-navigation';
-import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
+import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { GroupCollapsing } from './group-collapsing';
 
 /** CUJ 5: "Shift" over Start and End (open), Break (always) and Hours (closed). */

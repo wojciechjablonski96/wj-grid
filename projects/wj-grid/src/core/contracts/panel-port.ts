@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { ChooserDirection, ChooserItem } from '../column-list/chooser-item';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { AnnouncerVoice } from '../services/grid-announcer';
 
 /** A column the user can filter. */

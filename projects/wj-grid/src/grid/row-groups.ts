@@ -1,5 +1,5 @@
 import { type Signal, computed } from '@angular/core';
-import type { WjGridIntl } from '../core/i18n/wj-grid-intl';
+import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import { type Total, totalOf } from '../core/logic/aggregates';
 import { isBlank, isOrderedNumber } from '../core/logic/blank';
 import { GroupFooter } from '../core/logic/group-footer';
@@ -12,13 +12,15 @@ import {
   groupRows,
   shownItems,
 } from '../core/logic/group-rows';
-import { type WjGridResolvedColumn, resolveColumn } from '../core/logic/resolve-column';
+import { type WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
+import { resolveColumn } from '../core/logic/resolve-column';
 import { tableCell } from '../core/logic/table-cell';
 import type { TreePlace } from '../core/logic/row-tree';
 import { type SortColumn, type SortSpec, sortColumn } from '../core/logic/sort-rows';
 import type { TextOrder } from '../core/logic/text-order';
 import { valueKeyOf } from '../core/logic/value-key';
-import type { WjGridColumn, WjGridColumnType } from '../core/model/wj-grid-column';
+import type { WjGridColumn } from '../core/angular/wj-grid-column';
+import type { WjGridColumnType } from '../core/model/wj-grid-column-base';
 import type { WjGridTableCell } from '../core/model/wj-grid-table';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
 

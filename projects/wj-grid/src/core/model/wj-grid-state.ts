@@ -1,4 +1,4 @@
-import type { WjGridPin } from './wj-grid-column';
+import type { WjGridPin } from './wj-grid-column-base';
 import type { WjGridFilters } from './wj-grid-filter';
 import type { WjGridSortKey } from './wj-grid-sort';
 

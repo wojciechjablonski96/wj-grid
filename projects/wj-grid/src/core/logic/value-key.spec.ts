@@ -1,9 +1,9 @@
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { dayOf, valueKeyOf } from './value-key';
 
 /* The keys of a set of values, the same in every language (#272, D6). */
 
-function keyOf(value: unknown, column: Partial<WjGridColumn<unknown>> = {}): string | null {
+function keyOf(value: unknown, column: Partial<WjGridColumnBase<unknown>> = {}): string | null {
   const full = { id: 'v', header: 'V', ...column };
   return valueKeyOf(
     full,
@@ -21,7 +21,7 @@ describe('valueKeyOf', () => {
   });
 
   it('is the local day of a date, however it is written', () => {
-    const date: Partial<WjGridColumn<unknown>> = { type: 'date' };
+    const date: Partial<WjGridColumnBase<unknown>> = { type: 'date' };
     const evening = new Date(2026, 2, 5, 23, 30);
     expect(keyOf(evening, date)).toBe('2026-03-05');
     expect(keyOf(evening.getTime(), date)).toBe('2026-03-05');

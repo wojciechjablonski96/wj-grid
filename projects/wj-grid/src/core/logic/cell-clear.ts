@@ -2,7 +2,7 @@ import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import { isCarriedBy, typedKindOf } from './cell-editor';
 import { isEditableAt, isSameValue } from './cell-fill';
 import { refusalOf } from './cell-validation';
-import type { WjGridResolvedColumn } from './resolve-column';
+import type { ResolvedColumn } from './resolve-column';
 
 export interface ClearResult<T> {
   readonly changes: readonly WjGridCellChange<T>[];
@@ -13,7 +13,7 @@ export interface ClearResult<T> {
 /** What emptying the cells of some rows changes (#281, D3). */
 export function clearChanges<T>(
   rows: readonly T[],
-  columns: readonly WjGridResolvedColumn<T>[],
+  columns: readonly ResolvedColumn<T>[],
   mayWrite: (row: T, columnId: string) => boolean = () => true,
 ): ClearResult<T> {
   const outcomes = rows.flatMap((row) =>
@@ -26,16 +26,13 @@ export function clearChanges<T>(
 }
 
 /** Whether Delete has a value to give the cells of the column. */
-export function canBeCleared<T>({ source }: WjGridResolvedColumn<T>): boolean {
+export function canBeCleared<T>({ source }: ResolvedColumn<T>): boolean {
   const kind = typedKindOf(source);
   return source.parse !== undefined || (kind !== null && kind !== 'boolean');
 }
 
 /** The change of a cell; `kept` when it is not Delete's to empty, or empty already. */
-function clearCell<T>(
-  column: WjGridResolvedColumn<T>,
-  row: T,
-): WjGridCellChange<T> | 'kept' | 'refused' {
+function clearCell<T>(column: ResolvedColumn<T>, row: T): WjGridCellChange<T> | 'kept' | 'refused' {
   const { source } = column;
   const previous = column.value(row);
   if (isBlank(previous) || !canBeCleared(column) || !isEditableAt(source, row)) {

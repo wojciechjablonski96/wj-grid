@@ -1,5 +1,5 @@
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { type ColumnSpan, nextCellOver, spanOver, spannedColumns, spansIn } from './column-spans';
 import type { PinSide } from './pin-layout';
 import { resolveColumn } from './resolve-column';
@@ -13,7 +13,7 @@ function spansOf(
   extra: { sides?: Readonly<Record<string, PinSide>>; selector?: string } = {},
 ): readonly ColumnSpan[] {
   const columns = IDS.map((id) => {
-    const column: WjGridColumn<Named> = {
+    const column: WjGridColumnBase<Named> = {
       id,
       header: id,
       rowSelector: id === extra.selector,

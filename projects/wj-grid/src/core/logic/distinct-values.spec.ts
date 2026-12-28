@@ -1,5 +1,5 @@
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { type DistinctValue, distinctValues } from './distinct-values';
 import { resolveColumn } from './resolve-column';
 import { sortColumn } from './sort-rows';
@@ -8,7 +8,7 @@ import { valueKeyOf } from './value-key';
 
 function distinct(
   values: readonly unknown[],
-  column: Partial<WjGridColumn<unknown>> = {},
+  column: Partial<WjGridColumnBase<unknown>> = {},
 ): readonly DistinctValue[] {
   const rows = values.map((value) => ({ value }));
   const declared = {
@@ -16,7 +16,7 @@ function distinct(
     header: 'V',
     value: (row: unknown) => (row as { value: unknown }).value,
     ...column,
-  } as WjGridColumn<unknown>;
+  } as WjGridColumnBase<unknown>;
   const { value, text } = resolveColumn(declared, 'en', WJ_GRID_EN.texts);
   return distinctValues<unknown>(
     rows,
@@ -49,7 +49,7 @@ describe('distinctValues (#273, D11)', () => {
       { id: 'l', name: 'Lead' },
       { id: 'n', name: 'Infermiere' },
     ];
-    const column: Partial<WjGridColumn<unknown>> = {
+    const column: Partial<WjGridColumnBase<unknown>> = {
       valueKey: (value) => (value as { id: string }).id,
       format: (value) => (value as { name: string }).name,
     };
@@ -61,7 +61,7 @@ describe('distinctValues (#273, D11)', () => {
 
   it('shows the key of a value without a text, and follows the own order of a column', () => {
     const levels = ['low', 'mid', 'high'];
-    const column: Partial<WjGridColumn<unknown>> = {
+    const column: Partial<WjGridColumnBase<unknown>> = {
       format: (value) => (value === 'mid' ? '' : String(value)),
       compare: (a, b) => levels.indexOf(a as string) - levels.indexOf(b as string),
     };

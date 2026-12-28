@@ -1,5 +1,5 @@
 import { resolveColumn } from './resolve-column';
-import { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { WJ_GRID_EN, WJ_GRID_IT, WjGridTexts } from '../i18n/wj-grid-texts';
 
 interface Person {
@@ -12,7 +12,7 @@ interface Person {
 const row: Person = { name: 'Ada', age: 1234.5, born: '2026-03-09', active: true };
 
 function resolve(
-  column: Partial<WjGridColumn<Person>>,
+  column: Partial<WjGridColumnBase<Person>>,
   locale = 'en-US',
   texts: WjGridTexts = WJ_GRID_EN.texts,
 ) {

@@ -284,6 +284,8 @@ Done.
 - Documentation with live examples (#297, built and not online until #790); API review before
   1.0 (#788, done; design in `docs/designs/wj-grid-788-public-api-review.md`): it changes some names in
   `0.1.0` and adds no `columnDefaults` (#307).
+- Versions for React and Vue after 1.0. The logic, the export, the texts and the public types that are the same
+  for every framework do not depend on Angular, and lint keeps them so (#797, done); what the packages share is to be designed (#796).
 
 ## Decisions to take
 

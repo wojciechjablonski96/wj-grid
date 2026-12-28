@@ -1,8 +1,8 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { DistinctValue } from '../logic/distinct-values';
-import type { ReturnFocusPort } from '../logic/return-focus';
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { ReturnFocusPort } from '../services/return-focus';
+import type { WjGridColumn } from '../angular/wj-grid-column';
 import type { WjGridColumnFilter } from '../model/wj-grid-filter';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { GestureCommands } from './gesture-commands';

@@ -1,4 +1,4 @@
-import type { WjGridPin } from '../model/wj-grid-column';
+import type { WjGridPin } from '../model/wj-grid-column-base';
 import { ChooserNode, chooserTree } from './chooser-tree';
 
 /** A compact view of the tree: `a`, or `g(a b)` for a run of group g. */

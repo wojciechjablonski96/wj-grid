@@ -1,5 +1,5 @@
 import type { ElementRef, Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { ColumnReads } from './column-commands';
 import type { FocusCommands } from './focus-commands';
 import type { GestureCommands } from './gesture-commands';

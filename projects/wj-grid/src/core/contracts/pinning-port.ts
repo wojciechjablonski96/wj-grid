@@ -1,5 +1,5 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { ColumnCommands, ColumnReads } from './column-commands';
 import type { FocusCommands } from './focus-commands';

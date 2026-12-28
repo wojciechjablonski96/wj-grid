@@ -1,4 +1,4 @@
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { fillChanges, isEditableAt, mayBeEditable } from './cell-fill';
 import { resolveColumn } from './resolve-column';
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
@@ -9,7 +9,7 @@ interface Row {
   readonly day?: Date;
 }
 
-const resolve = (column: WjGridColumn<Row>) => resolveColumn(column, 'en', WJ_GRID_EN.texts);
+const resolve = (column: WjGridColumnBase<Row>) => resolveColumn(column, 'en', WJ_GRID_EN.texts);
 const HOURS = resolve({ id: 'hours', header: 'Hours', field: 'hours', editable: true });
 const rows = (...hours: number[]): Row[] => hours.map((value, id) => ({ id, hours: value }));
 

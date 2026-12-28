@@ -1,6 +1,6 @@
 import type { CellMenuCommands, CellMenuSubject } from '../../core/contracts/cell-menu-commands';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
-import type { WjGridIntl } from '../../core/i18n/wj-grid-intl';
+import type { WjGridIntl } from '../../core/angular/wj-grid-intl';
 import type { CellPlace } from '../../core/logic/cell-range';
 import type { CellClipboard } from './cell-clipboard';
 import type { CellFill } from './cell-fill';
