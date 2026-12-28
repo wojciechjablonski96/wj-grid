@@ -1,0 +1,68 @@
+import { Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { WjGrid, type WjGridApi, type WjGridColumn } from '@wojciechjablonski/grid';
+import { userEvent } from 'vitest/browser';
+import { contrast } from './testing/contrast';
+import { forceColors } from './testing/forced-colors';
+import { active, chooserButton, press, settle, useGrid } from './testing/grid-dom';
+import { type Person, people } from './testing/people';
+
+@Component({
+  imports: [WjGrid],
+  template: `
+    <wj-grid
+      ariaLabel="People"
+      style="height: 20rem; width: 40rem"
+      [columns]="columns"
+      [rows]="rows"
+      (apiReady)="api = $event"
+    />
+  `,
+})
+class Host {
+  api?: WjGridApi<Person>;
+  readonly rows = people(3);
+  readonly columns: WjGridColumn<Person>[] = [
+    { id: 'name', header: 'Name', field: 'name' },
+    { id: 'city', header: 'City', field: 'city', hideable: true },
+  ];
+}
+
+/** What the browser paints behind the text: Canvas, unless the element takes its own colours. */
+function colorBehindText({ forcedColorAdjust, backgroundColor }: CSSStyleDeclaration): string {
+  return forcedColorAdjust === 'none' ? backgroundColor : 'Canvas';
+}
+
+describe('WjGrid, the buttons of a dialog in forced colours (#743)', () => {
+  async function openChooser(): Promise<void> {
+    await forceColors();
+    const fixture = TestBed.createComponent(Host);
+    useGrid(fixture);
+    await settle();
+    fixture.componentInstance.api!.openColumnChooser();
+    await settle();
+  }
+
+  it.each(['Done', 'Reset columns'])('can be read with the focus: %s', async (label) => {
+    await openChooser();
+    const button = chooserButton(label);
+    for (let tabs = 0; active() !== button && tabs < 5; tabs++) {
+      await press('{Tab}');
+    }
+
+    expect(button.matches(':focus-visible')).toBe(true);
+    const style = getComputedStyle(button);
+    expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(style.outlineColor, 'Canvas')).toBeGreaterThanOrEqual(3);
+  });
+
+  it('can be read under the mouse', async () => {
+    await openChooser();
+    const button = chooserButton('Done');
+    await userEvent.hover(button);
+
+    const style = getComputedStyle(button);
+    expect(contrast(style.backgroundColor, 'Canvas')).toBeGreaterThanOrEqual(3);
+    expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
+  });
+});
