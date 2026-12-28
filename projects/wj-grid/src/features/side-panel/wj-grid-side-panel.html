@@ -37,8 +37,9 @@
                   [attr.data-filter]="filter.id"
                   (click)="openFilter(filter.id, $event)"
                 >
-                  <span class="header">{{ filter.header }}</span
-                  >&ngsp;<span class="words">{{ filter.words ?? texts.panelNoFilter }}</span>
+                  <span class="header">{{ filter.header }}</span>&ngsp;<span class="words">{{
+                    filter.words ?? texts.panelNoFilter
+                  }}</span>
                 </button>
                 @if (filter.words !== null) {
                   <button
