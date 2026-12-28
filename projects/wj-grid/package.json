@@ -1,6 +1,6 @@
 {
   "name": "@wojciechjablonski/grid",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "A data grid for Angular: virtual scrolling, accessible by construction, themeable, translatable.",
   "license": "MIT",
   "author": "Wojciech Jablonski",
