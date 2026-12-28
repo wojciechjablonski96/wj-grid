@@ -36,6 +36,18 @@ describe('OrderServer', () => {
     expect(items).toEqual([...items].sort((one, other) => other - one));
   });
 
+  it('filters by the conditions on the city (#745)', async () => {
+    const answer = new OrderServer().read(
+      request({ filters: { city: { conditions: [{ operator: 'contains', value: 'ly' }] } } }),
+      new AbortController().signal,
+    );
+    vi.runAllTimers();
+    const { rows, total } = await answer;
+
+    expect(total).toBe(78);
+    expect(rows.every(({ city }) => city === 'Lyon')).toBe(true);
+  });
+
   it('does no more work for an answer nobody waits for', () => {
     const question = new AbortController();
     void new OrderServer().read(request({}), question.signal);
