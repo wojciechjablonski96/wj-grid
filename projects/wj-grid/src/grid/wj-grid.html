@@ -287,7 +287,7 @@
           tabindex="-1"
           [checked]="part === 'all'"
           [indeterminate]="part === 'some'"
-          [attr.aria-label]="texts().selectRowGroup(rowModel.rowGroups.labelOf(group))"
+          [attr.aria-label]="texts().selectRowGroup(rowModel.rowGroups.texts.labelOf(group))"
           (click)="$event.preventDefault()"
         />
       </span>
@@ -554,9 +554,12 @@
     }
   </ng-template>
   <!-- A row that is one cell (#288, D10). It has no data-col: it stands for every column. In cards it
-       is a card with the same content (D11). -->
+       is a card with the same content (D11). The row for what is not loaded of a group is one too
+       (#785, D5). -->
   <ng-template #fullWidthCell let-row let-isTall="isTall" let-logicalRow="logicalRow">
     @let isCard = layout() === 'cards';
+    @let gap = gapOf(row);
+    @let face = gap && groupLoads.faceOf(gap.group);
     <div
       data-wj-grid-cell
       data-wj-grid-full-row
@@ -569,13 +572,19 @@
       [class.card]="isCard"
       [class.full-width-cell]="!isCard"
       [class.tall]="isTall"
+      [class.group-gap]="face !== null"
+      [class.pressable]="face?.button"
       [style.--wj-grid-detail-width-internal.rem]="detailWidth()"
       [tabindex]="tabIndexOf(logicalRow, 0, columnModel.resolved().length - 1)"
     >
-      <ng-container
-        [ngTemplateOutlet]="fullWidthTemplate()!.template"
-        [ngTemplateOutletContext]="{ $implicit: row }"
-      />
+      @if (face) {
+        <wj-grid-group-gap [text]="face.text" [button]="face.button" />
+      } @else {
+        <ng-container
+          [ngTemplateOutlet]="fullWidthTemplate()!.template"
+          [ngTemplateOutletContext]="{ $implicit: row }"
+        />
+      }
     </div>
   </ng-template>
   <!-- What stays at the top: the header rows, then the top rows (#270, § 5). -->
@@ -891,7 +900,7 @@
             class="row-line"
             [class.inside]="line.height !== null"
             [style.--wj-grid-row-cover-internal.rem]="
-              stuckGroups.coverOf(rowModel.rowGroups.columns().length)
+              stuckGroups.coverOf(rowModel.rowGroups.shownColumnIds().length)
             "
             [class.in-tree]="line.level > 0"
             [class.in-cards]="layout() === 'cards'"
@@ -915,7 +924,7 @@
             [attr.aria-selected]="isRowSelected(entry.row)"
             [attr.aria-level]="place?.level"
             [attr.aria-posinset]="place?.position"
-            [attr.aria-setsize]="place?.count"
+            [attr.aria-setsize]="place ? (place.count ?? -1) : null"
             [style.--wj-grid-row-depth-internal]="place ? place.level - 1 : 0"
             [style.--wj-grid-row-cover-internal.rem]="place && stuckGroups.coverOf(place.level - 1)"
             [attr.aria-rowindex]="

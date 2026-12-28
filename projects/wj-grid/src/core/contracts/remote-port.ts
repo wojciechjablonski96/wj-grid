@@ -1,4 +1,6 @@
 import type { Signal } from '@angular/core';
+import type { SentGroups } from '../logic/place-in-groups';
+import type { WjGridAggregateName } from '../model/wj-grid-aggregate';
 import type { WjGridFilters } from '../model/wj-grid-filter';
 import type { WjGridRemoteStatus } from '../model/wj-grid-remote';
 import type { WjGridSortKey } from '../model/wj-grid-sort';
@@ -10,13 +12,20 @@ export interface RemoteView extends PageRequest {
   readonly filters: WjGridFilters;
   readonly quickFilter: string;
   readonly params: unknown;
+  /** The columns that group the rows, the outermost first (#785, D7). */
+  readonly groupBy: readonly string[];
+  /** The totals that the groups have, by column id; nothing without groups. */
+  readonly aggregates: Readonly<Record<string, WjGridAggregateName | 'custom'>>;
 }
 
-/** How many rows an answer said there are; `undefined` when it did not. */
+/** What an answer said there is on all the pages; `undefined` for what it did not say. */
 export interface RemoteCount {
   /** What was asked. */
   readonly view: RemoteView;
+  /** The rows, or the outermost groups. */
   readonly total: number | undefined;
+  /** The rows, those in the groups too. */
+  readonly rowCount: number | undefined;
 }
 
 /** One failure of a request; also the same reason twice is two failures. */
@@ -24,13 +33,22 @@ export interface RemoteFailure {
   readonly reason: unknown;
 }
 
+/** The grid, for the remote rows bound to it. */
+export interface RemoteOwner {
+  /** Tells one row from another. */
+  rowKey(row: unknown): unknown;
+  /** The path of the innermost group that the values of a row give, by these columns (#785, D3). */
+  pathOf(row: unknown, columnIds: readonly string[]): string;
+  /** A block of the group with this path is there. */
+  contentRead(path: string): void;
+  /** What `load` or `loadGroups` failed with for a group; once for each failure. */
+  contentFailed(path: string, reason: unknown): void;
+}
+
 /** What remote rows give the grid they are bound to (#283, D12). */
 export interface RemotePort {
-  /**
-   * Binds the grid, which tells one row from another with `rowKey`; returns the call that unbinds
-   * it, or `null` when another grid is bound.
-   */
-  connect(rowKey: (row: unknown) => unknown): (() => void) | null;
+  /** Binds the grid; returns the call that unbinds it, or `null` when another one is bound. */
+  connect(owner: RemoteOwner): (() => void) | null;
   /** Asks for a view, unless it is the one asked for last. */
   show(view: RemoteView): void;
   retry(): void;
@@ -56,4 +74,19 @@ export interface RemotePort {
   /** The rows of a page without a paginator. */
   readonly pageSize: number;
   readonly maxSortKeys: number;
+  /** Whether the server can group the rows: the app gave `loadGroups`. */
+  readonly canGroup: boolean;
+  /** The groups that `answered` has; `null` when its rows are not grouped. */
+  readonly groups: Signal<SentGroups | null>;
+  /** The groups, by path, whose next block is under way or failed. */
+  readonly pending: Signal<ReadonlyMap<string, PendingContent>>;
+  /**
+   * Asks for the next block of a group, unless it is under way or there is none. Nothing while the
+   * groups shown are about to be replaced.
+   */
+  ask(path: string): void;
+  /** Gives up what is under way for a group and for those in it. What came of them stays. */
+  giveUp(path: string): void;
 }
+
+export type PendingContent = 'loading' | 'failed';

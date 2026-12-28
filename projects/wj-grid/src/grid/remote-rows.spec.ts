@@ -208,6 +208,7 @@ describe('remote rows: what is asked', () => {
       filters: {},
       quickFilter: '',
       params: { unit: 1 },
+      group: [],
     });
     expect(isBusy()).toBe(true);
     lastCall().resolve({ rows: people(3).reverse(), total: 3 });

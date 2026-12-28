@@ -3,7 +3,8 @@ import type { WritableSignal } from '@angular/core';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
 import type { RowGroupingPort } from '../../core/contracts/row-grouping-port';
-import { GroupFooter } from '../../core/logic/group-footer';
+import type { GroupEnd } from '../../core/logic/group-end';
+import { GroupGap } from '../../core/logic/group-gap';
 import { type GroupItem, GroupRow, isAppRow } from '../../core/logic/group-rows';
 import { arrowDirection } from '../../core/logic/arrow-direction';
 import { isInWidget } from '../../core/logic/grid-widgets';
@@ -36,21 +37,32 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
 
   /**
    * On a group row: Enter toggles it; Left and Right too, on its label (D7). From the label of its
-   * footer Left goes to the group row.
+   * footer Left goes to the group row, and from the row for what is not loaded, where Enter asks for
+   * it (#785, D5).
    */
   onKey(event: KeyboardEvent): KeyOutcome {
     const item = this.activeItem();
     if (item === null || hasAnyModifier(event)) {
       return 'pass';
     }
-    if (item instanceof GroupFooter) {
-      return this.onFooterKey(event, item);
+    if (item instanceof GroupRow) {
+      return this.onGroupKey(event, item);
     }
-    return this.onGroupKey(event, item);
+    if (item instanceof GroupGap && event.key === 'Enter') {
+      event.preventDefault();
+      if (!event.repeat) {
+        this.port.loads.more(item.group);
+      }
+      return 'stop';
+    }
+    return this.onEndKey(event, item);
   }
 
-  private onFooterKey(event: KeyboardEvent, { group }: GroupFooter<T>): KeyOutcome {
-    if (!this.isOnLabel() || arrowDirection(event, this.port.isRtl()) !== 'out') {
+  private onEndKey(event: KeyboardEvent, item: GroupEnd<T>): KeyOutcome {
+    const { group } = item;
+    // The row for what is not loaded has one cell.
+    const isAtStart = item instanceof GroupGap || this.isOnLabel();
+    if (!isAtStart || arrowDirection(event, this.port.isRtl()) !== 'out') {
       return 'pass';
     }
     event.preventDefault();
@@ -77,19 +89,24 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
 
   /**
    * A click on a label toggles its group; `true` when it did, so the row is not selected. One with
-   * a modifier, which extends a range, or on a link or a button of the app's label, does not.
+   * a modifier, which extends a range, or on a link or a button of the app's label, does not. A
+   * click anywhere on the row for what is not loaded asks for it.
    */
   onClick(event: MouseEvent, cell: HTMLElement | null, pressed: HTMLElement | null): boolean {
     const isDrag = pressed !== null && pressed !== cell;
-    if (!cell || isDrag || event.button !== 0 || !isPlainLabelClick(event, cell)) {
+    if (!cell || isDrag || event.button !== 0) {
       return false;
     }
     const place = placeOf(Number(cell.dataset['row']), this.port.counts());
-    const group = place.section === 'data' ? this.groupAt(place.index) : null;
-    if (group === null) {
+    const item = place.section === 'data' ? this.port.items()[place.index] : undefined;
+    if (item instanceof GroupGap) {
+      this.port.loads.more(item.group);
+      return true;
+    }
+    if (!(item instanceof GroupRow) || !isPlainLabelClick(event, cell)) {
       return false;
     }
-    this.toggle(group);
+    this.toggle(item);
     return true;
   }
 
@@ -101,10 +118,13 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
     this.models.openRowGroups.update((open) => ({ ...open, [group.key.path]: isOpen }));
     this.port.written();
     const texts = this.port.intl.texts();
-    const label = this.port.groups.labelOf(group);
+    const label = this.port.groups.texts.labelOf(group);
     this.port.announcer.announce(
-      isOpen ? texts.rowGroupOpened(label, group.rows.length) : texts.rowGroupClosed(label),
+      isOpen ? texts.rowGroupOpened(label, group.count) : texts.rowGroupClosed(label),
     );
+    if (isOpen) {
+      this.port.loads.open(group);
+    }
   }
 
   /** Opens or closes every group there is, for the app's own buttons. */
@@ -160,11 +180,6 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
     }
     const item = this.port.items()[active.place.index];
     return item === undefined || isAppRow(item) ? null : item;
-  }
-
-  private groupAt(index: number): GroupRow<T> | null {
-    const item = this.port.items()[index];
-    return item instanceof GroupRow ? item : null;
   }
 
   // ----- Grouping -----

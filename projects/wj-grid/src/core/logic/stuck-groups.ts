@@ -1,4 +1,4 @@
-import { GroupFooter } from './group-footer';
+import { GroupEnd } from './group-end';
 import { type DataItem, GroupRow } from './group-rows';
 
 /** Where the group rows are in a list of rows, and what each has under it (#285, D14). */
@@ -48,7 +48,7 @@ export function groupSpansOf<T>(items: readonly DataItem<T>[]): GroupSpans<T> {
       endFrom(item.level, index);
       groups.push(item);
       around.push({ group: item, start: index });
-    } else if (item instanceof GroupFooter) {
+    } else if (item instanceof GroupEnd) {
       endFrom(item.group.level + 1, index);
     }
   });

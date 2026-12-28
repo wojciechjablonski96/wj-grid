@@ -1,8 +1,10 @@
 import { type Signal, computed } from '@angular/core';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
-import { type Total, totalOf } from '../core/logic/aggregates';
-import { isBlank, isOrderedNumber } from '../core/logic/blank';
+import type { RemotePort } from '../core/contracts/remote-port';
+import { isOrderedNumber } from '../core/logic/blank';
+import { GroupEnd } from '../core/logic/group-end';
 import { GroupFooter } from '../core/logic/group-footer';
+import { GroupGap } from '../core/logic/group-gap';
 import {
   type DataItem,
   type GroupItem,
@@ -14,15 +16,16 @@ import {
 } from '../core/logic/group-rows';
 import { type WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import { resolveColumn } from '../core/logic/resolve-column';
-import { tableCell } from '../core/logic/table-cell';
 import type { TreePlace } from '../core/logic/row-tree';
 import { type SortColumn, type SortSpec, sortColumn } from '../core/logic/sort-rows';
 import type { TextOrder } from '../core/logic/text-order';
 import { valueKeyOf } from '../core/logic/value-key';
 import type { WjGridColumn } from '../core/angular/wj-grid-column';
-import type { WjGridColumnType } from '../core/model/wj-grid-column-base';
+import type { WjGridAggregateName } from '../core/model/wj-grid-aggregate';
 import type { WjGridTableCell } from '../core/model/wj-grid-table';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
+import { GroupTexts } from './group-texts';
+import { ServerGroups } from './server-groups';
 
 /** What {@link RowGroups} reads. */
 export interface RowGroupsInputs<T> {
@@ -37,7 +40,9 @@ export interface RowGroupsInputs<T> {
   readonly textOrder: Signal<TextOrder>;
   readonly intl: WjGridIntl;
   readonly rowKey: (row: T) => unknown;
-  /** Not with the rows of a server (#285, D13), nor in a tree (#286, D4). */
+  /** The server that groups the rows; `null` when the grid does (#785). */
+  readonly remote: Signal<Pick<RemotePort, 'groups'> | null>;
+  /** Not with a server that does not group (#785, D1), nor in a tree (#286, D4). */
   readonly canGroup: Signal<boolean>;
 }
 
@@ -53,20 +58,16 @@ export class RowGroups<T> {
     );
   });
 
-  /** How a column of each type without `format` writes a value; one formatter for all the groups. */
-  private readonly defaultTexts = computed(() => {
-    const { locale, texts } = this.inputs.intl;
-    const textOf = (type: WjGridColumnType) =>
-      resolveColumn<T>({ id: '', header: '', type }, locale(), texts()).textOf;
-    return {
-      text: textOf('text'),
-      number: textOf('number'),
-      date: textOf('date'),
-      boolean: textOf('boolean'),
-    };
-  });
+  /** What the groups say. */
+  readonly texts: GroupTexts<T>;
 
-  /** The columns that take effect, the outermost first. */
+  /** The groups of a server; none of them without one. */
+  readonly server: ServerGroups<T>;
+
+  /**
+   * The columns that take effect, the outermost first. Until a server answers, the groups shown are
+   * by the columns before: {@link shownColumnIds}.
+   */
   readonly columns = computed<readonly WjGridResolvedColumn<T>[]>(() => {
     if (this.inputs.groupBy().length === 0 || !this.inputs.canGroup()) {
       return [];
@@ -77,10 +78,40 @@ export class RowGroups<T> {
       .map((column) => column!);
   });
 
-  readonly isGrouped = computed(() => this.columns().length > 0);
+  /** The totals that a server is asked for (#785, D2), by column id: hidden columns have theirs. */
+  readonly aggregates = computed(() => {
+    const names: Record<string, WjGridAggregateName | 'custom'> = {};
+    if (this.columns().length > 0) {
+      for (const { id, aggregate } of this.inputs.columns()) {
+        if (aggregate !== undefined) {
+          names[id] = typeof aggregate === 'function' ? 'custom' : aggregate;
+        }
+      }
+    }
+    return names;
+  });
+
+  /** The columns that the groups shown are by. */
+  readonly shownColumnIds = computed(() =>
+    this.inputs.remote() === null
+      ? this.columns().map(({ id }) => id)
+      : (this.server.sent()?.columnIds ?? []),
+  );
+
+  /** The same as columns: those that are there. */
+  readonly shownColumns = computed(() =>
+    this.shownColumnIds()
+      .map((id) => this.resolved().get(id))
+      .filter((column) => column !== undefined),
+  );
+
+  readonly isGrouped = computed(() => this.shownColumnIds().length > 0);
 
   /** The outermost groups; none while the rows are not grouped. */
   readonly groups = computed<readonly GroupRow<T>[]>(() => {
+    if (this.inputs.remote() !== null) {
+      return this.server.groups();
+    }
     const levels = this.columns().map((column) => this.levelOf(column));
     return levels.length === 0
       ? []
@@ -100,8 +131,21 @@ export class RowGroups<T> {
     return footers;
   });
 
-  private readonly footerKeys = computed(
-    () => new Set<unknown>([...this.footers().values()].map(({ key }) => key)),
+  /** The rows at the end of each group: what stands for what is not loaded, then its footer. */
+  private readonly ends = computed(() => {
+    const ends = new Map<GroupRow<T>, readonly GroupEnd<T>[]>();
+    this.eachGroup((group) => {
+      const own = [this.server.gapOf(group), this.footers().get(group)];
+      ends.set(
+        group,
+        own.filter((end) => !!end),
+      );
+    });
+    return ends;
+  });
+
+  private readonly endKeys = computed(
+    () => new Set<unknown>([...this.ends().values()].flat().map(({ key }) => key)),
   );
 
   /** The rows shown, on every page: without groups the very list of the app's rows. */
@@ -110,7 +154,7 @@ export class RowGroups<T> {
       ? shownItems(
           this.groups(),
           (group) => this.isOpen(group),
-          (group) => this.footers().get(group) ?? null,
+          (group) => this.endsOf(group),
         )
       : this.inputs.viewRows(),
   );
@@ -121,9 +165,14 @@ export class RowGroups<T> {
       ? shownItems(
           this.groups(),
           () => true,
-          (group) => this.footers().get(group) ?? null,
+          (group) => this.endsOf(group),
         )
       : this.inputs.viewRows();
+  }
+
+  /** What is after the rows of a group while it is open. */
+  private endsOf(group: GroupRow<T>): readonly GroupEnd<T>[] {
+    return this.ends().get(group) ?? [];
   }
 
   /** For each row shown, the place of the last group row up to it. */
@@ -139,11 +188,14 @@ export class RowGroups<T> {
     return groups;
   });
 
-  /** The innermost group of each row and footer by its key: long to make, so read only when a row is gone. */
+  /**
+   * The innermost group of each row, and the group of each row at an end, by key: long to make, so
+   * read only when a row is gone.
+   */
   private readonly groupsByRow = computed(() => {
     const groups = new Map<unknown, GroupRow<T>>();
-    this.footers().forEach(({ key, group }) => groups.set(key, group));
     this.eachGroup((group) => {
+      this.endsOf(group).forEach(({ key }) => groups.set(key, group));
       if (group.groups.length === 0) {
         group.rows.forEach((row) => groups.set(this.inputs.rowKey(row), group));
       }
@@ -151,16 +203,13 @@ export class RowGroups<T> {
     return groups;
   });
 
-  /**
-   * The totals asked for: gone with their group, and all of them when the columns change. Each is a
-   * signal, as the `value` and the `aggregate` of a column may read signals of the app.
-   */
-  private readonly totals = computed(() => {
-    this.resolved();
-    return new WeakMap<GroupRow<T>, Map<string, Signal<Total<T>>>>();
-  });
-
-  constructor(private readonly inputs: RowGroupsInputs<T>) {}
+  constructor(private readonly inputs: RowGroupsInputs<T>) {
+    const { intl, remote, rowKey, textOrder, viewRows } = inputs;
+    const columns = this.resolved;
+    this.texts = new GroupTexts({ columns, intl, textOrder });
+    const keyFor = (path: string): GroupKey => this.keyFor(path);
+    this.server = new ServerGroups({ columns, keyFor, remote, rowKey, viewRows });
+  }
 
   isOpen(group: GroupRow<T>): boolean {
     const { path } = group.key;
@@ -192,14 +241,47 @@ export class RowGroups<T> {
     return this.groupsByKey().get(key) ?? null;
   }
 
+  /** The group with this path; `null` when it is not there. */
+  groupAt(path: string): GroupRow<T> | null {
+    return this.groupWith(this.keys.get(path));
+  }
+
+  /** Whether a group is open, and so is every group around it. */
+  isShownOpen(group: GroupRow<T>): boolean {
+    return this.isOpen(group) && (group.parent === null || this.isShownOpen(group.parent));
+  }
+
   /** The innermost group of a row; `null` when it is in none. */
   groupOfRow(key: unknown): GroupRow<T> | null {
     return this.isGrouped() ? (this.groupsByRow().get(key) ?? null) : null;
   }
 
-  /** Whether a key is that of a footer. */
-  isFooter(key: unknown): boolean {
-    return this.footerKeys().has(key);
+  /** The rows for what is not loaded that are shown, with their place among {@link items}. */
+  readonly gaps = computed(() =>
+    this.items().flatMap((item, index) => (item instanceof GroupGap ? [{ gap: item, index }] : [])),
+  );
+
+  /** Whether a server has rows of some group, open or closed, that are not here. */
+  isPartial(): boolean {
+    return this.groups().some((group) => this.lacksRows(group));
+  }
+
+  private lacksRows(group: GroupRow<T>): boolean {
+    return this.server.gapOf(group) !== null || group.groups.some((inner) => this.lacksRows(inner));
+  }
+
+  /** Which outermost group the row at `index` of {@link items} is of, or in; -1 without groups. */
+  outermostIndexAt(index: number): number {
+    let group = this.isGrouped() ? this.items()[this.lastGroupPlaces()[index]] : undefined;
+    while (group instanceof GroupRow && group.parent) {
+      group = group.parent;
+    }
+    return group instanceof GroupRow ? this.groups().indexOf(group) : -1;
+  }
+
+  /** Whether a key is that of a row at the end of a group. */
+  isEnd(key: unknown): boolean {
+    return this.endKeys().has(key);
   }
 
   /** Where the row at `index` of {@link items} is among the groups; `null` without groups. */
@@ -210,21 +292,34 @@ export class RowGroups<T> {
     const item = this.items()[index];
     if (item instanceof GroupRow) {
       const siblings = item.parent?.groups ?? this.groups();
-      const count = item.parent ? this.countIn(item.parent) : siblings.length;
-      return { level: item.level, position: siblings.indexOf(item) + 1, count };
+      const position = siblings.indexOf(item) + 1;
+      return { level: item.level, position, count: this.countIn(item.parent) };
     }
-    if (item instanceof GroupFooter) {
+    if (item instanceof GroupEnd) {
       const count = this.countIn(item.group);
-      return { level: item.group.level + 1, position: count, count };
+      const isAfterAll = item instanceof GroupFooter;
+      const position = isAfterAll ? count : this.server.loadedIn(item.group) + 1;
+      return { level: item.group.level + 1, position, count };
     }
     const groupPlace = this.lastGroupPlaces()[index];
     const group = this.items()[groupPlace] as GroupRow<T>;
     return { level: group.level + 1, position: index - groupPlace, count: this.countIn(group) };
   }
 
-  /** The rows or groups directly in a group, its footer with them. */
-  private countIn(group: GroupRow<T>): number {
-    return (group.groups.length || group.rows.length) + (this.footers().has(group) ? 1 : 0);
+  /**
+   * The rows or groups directly in a group, or the outermost groups for `null`, the footer with
+   * them; `null` when a server did not say how many.
+   */
+  private countIn(group: GroupRow<T> | null): number | null {
+    const size = this.sizeOf(group);
+    return size === undefined ? null : size + (group && this.footers().has(group) ? 1 : 0);
+  }
+
+  private sizeOf(group: GroupRow<T> | null): number | undefined {
+    if (this.server.sent() !== null) {
+      return this.server.sizeOf(group);
+    }
+    return group === null ? this.groups().length : group.groups.length || group.rows.length;
   }
 
   eachGroup(visit: (group: GroupRow<T>) => void, groups = this.groups()): void {
@@ -234,94 +329,25 @@ export class RowGroups<T> {
     }
   }
 
-  /** The value the rows of a group share, as its label says it (D5). */
-  labelOf(group: GroupRow<T>): string {
-    const texts = this.inputs.intl.texts();
-    const column = this.resolved().get(group.columnId);
-    if (group.valueKey === null || !column) {
-      return texts.rowGroupBlank;
-    }
-    if (column.source.type === 'date' && column.source.valueKey) {
-      // As a month: the day of one row would say something else.
-      return group.valueKey;
-    }
-    if (column.source.type === 'date') {
-      // The group is of a day: a format with the time would say that of one row.
-      return this.defaultTexts().date(column.value(group.rows[0]), group.rows[0]);
-    }
-    // A format may leave a value without text.
-    return column.text(group.rows[0]) || group.valueKey;
-  }
-
   /** The total a row of a group shows: with footers, a group row has them only while closed (D6). */
   shownTotal(item: GroupItem<T>, column: WjGridResolvedColumn<T>): string {
-    if (item instanceof GroupFooter) {
-      return this.totalText(item.group, column);
+    if (item instanceof GroupRow) {
+      const isOnFooter = this.footers().has(item) && this.isOpen(item);
+      return isOnFooter ? '' : this.texts.totalText(item, column);
     }
-    return this.footers().has(item) && this.isOpen(item) ? '' : this.totalText(item, column);
+    return item instanceof GroupFooter ? this.texts.totalText(item.group, column) : '';
   }
 
   /**
-   * The total for a file, with what is behind the text (#290, D4, D5): only on the footer when there
-   * is one, as a file has it for a closed group too.
+   * The total for a file (#290, D4, D5): only on the footer when there is one, as a file has it for
+   * a closed group too.
    */
-  totalCell(item: GroupItem<T>, column: WjGridResolvedColumn<T>): WjGridTableCell {
-    const { aggregate, aggregateFormat, type } = column.source;
-    if (aggregate === undefined || this.footers().has(item as GroupRow<T>)) {
+  totalCell(item: GroupRow<T> | GroupFooter<T>, column: WjGridResolvedColumn<T>): WjGridTableCell {
+    const isOnFooter = item instanceof GroupRow && this.footers().has(item);
+    if (column.source.aggregate === undefined || isOnFooter) {
       return { text: '' };
     }
-    const group = item instanceof GroupFooter ? item.group : item;
-    const text = this.totalText(group, column);
-    if (aggregateFormat && type !== 'number') {
-      return { text };
-    }
-    const { value, row } = this.totalOf(group, column);
-    const isOfColumn = row !== undefined || typeof aggregate === 'function';
-    const isFormatted = row !== undefined && column.source.format !== undefined;
-    return tableCell(text, { value, type: isOfColumn ? type : 'number', isFormatted });
-  }
-
-  /** The text of a column's total in a group; `''` without one. */
-  totalText(group: GroupRow<T>, column: WjGridResolvedColumn<T>): string {
-    const { aggregate, aggregateFormat, type, format } = column.source;
-    if (aggregate === undefined) {
-      return '';
-    }
-    const total = this.totalOf(group, column);
-    if (isBlank(total.value)) {
-      return '';
-    }
-    if (aggregateFormat) {
-      return aggregateFormat(total.value);
-    }
-    if (total.row !== undefined && format) {
-      return format(total.value, total.row);
-    }
-    // Of no row, so not a value of the column: its default text, never its `format`.
-    const isOfColumn = total.row !== undefined || typeof aggregate === 'function';
-    const textOf = this.defaultTexts()[isOfColumn ? (type ?? 'text') : 'number'];
-    return textOf(total.value, group.rows[0]);
-  }
-
-  private totalOf(group: GroupRow<T>, column: WjGridResolvedColumn<T>): Total<T> {
-    const totals = this.totals().get(group) ?? new Map<string, Signal<Total<T>>>();
-    this.totals().set(group, totals);
-    const known = totals.get(column.id);
-    if (known) {
-      return known();
-    }
-    const total = computed(() =>
-      totalOf(
-        {
-          aggregate: column.source.aggregate!,
-          value: (row) => column.value(row),
-          order: this.orderOf(column),
-        },
-        group.rows,
-      ),
-    );
-    totals.set(column.id, total);
-    return total();
+    return this.texts.totalCell(item instanceof GroupRow ? item : item.group, column);
   }
 
   private keyFor(path: string): GroupKey {
@@ -340,7 +366,7 @@ export class RowGroups<T> {
 
   /** By the first sort key that says something of a whole group, then by their value (D2). */
   private groupOrder(column: WjGridResolvedColumn<T>): readonly SortSpec<GroupRow<T>>[] {
-    const byValue = ofFirstRow(this.orderOf(column));
+    const byValue = ofFirstRow(this.texts.orderOf(column));
     const key = this.inputs
       .sortKeys()
       .find(({ columnId }) => columnId === column.id || this.hasTotal(columnId));
@@ -359,18 +385,23 @@ export class RowGroups<T> {
   private byTotal(column: WjGridResolvedColumn<T>): SortColumn<GroupRow<T>> {
     const { aggregate, type } = column.source;
     if (aggregate === 'min' || aggregate === 'max') {
-      const order = this.orderOf(column);
+      const order = this.texts.orderOf(column);
       const blank = sortColumn<unknown>({ id: '', header: '' }, () => null, String, this.order());
       return {
         keyOf: (group) => {
-          const { row } = this.totalOf(group, column);
+          const { row } = this.texts.totalOf(group, column);
           return row === undefined ? blank.keyOf(null) : order.keyOf(row);
         },
         compare: (a, b, groupA, groupB) =>
-          order.compare(a, b, this.totalOf(groupA, column).row!, this.totalOf(groupB, column).row!),
+          order.compare(
+            a,
+            b,
+            this.texts.totalOf(groupA, column).row!,
+            this.texts.totalOf(groupB, column).row!,
+          ),
       };
     }
-    const value = (group: GroupRow<T>): unknown => this.totalOf(group, column).value;
+    const value = (group: GroupRow<T>): unknown => this.texts.totalOf(group, column).value;
     const isOwn = typeof aggregate === 'function';
     const total = {
       id: column.id,
@@ -387,10 +418,6 @@ export class RowGroups<T> {
     isOrderedNumber(a) && isOrderedNumber(b)
       ? Number(a > b) - Number(a < b)
       : this.order().compare(String(a), String(b));
-
-  private orderOf(column: WjGridResolvedColumn<T>): SortColumn<T> {
-    return sortColumn(column.source, column.value, column.text, this.order());
-  }
 
   private order(): TextOrder {
     return this.inputs.textOrder();

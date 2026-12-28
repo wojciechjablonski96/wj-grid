@@ -268,6 +268,14 @@ export interface WjGridTexts {
   readonly rowGroupOpened: (value: string, count: number) => string;
   /** The label of the row with the totals of a group of rows, under them. */
   readonly rowGroupFooter: (value: string) => string;
+  /** The row for the rest of a group whose content a server has, when nobody knows how much. */
+  readonly showMoreOfGroup: string;
+  /** There while the next groups of a server are on their way (#785). */
+  readonly moreGroupsLoading: string;
+  /** There when they did not come; announced too. */
+  readonly moreGroupsFailed: string;
+  /** Announced to who asked for more groups when they came; `total` is `null` when not known. */
+  readonly groupsLoaded: (count: number, total: number | null) => string;
   /** Announced after the user closed a group of rows. */
   readonly rowGroupClosed: (value: string) => string;
   /** The name of the checkbox of a group row. */

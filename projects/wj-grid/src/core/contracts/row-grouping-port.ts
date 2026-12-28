@@ -19,7 +19,7 @@ export interface RowGroupReads<T> {
   /** Calls `visit` for every group, whether shown or in a closed one. */
   eachGroup(visit: (group: GroupRow<T>) => void): void;
   /** The value the rows of a group share, in words. */
-  labelOf(group: GroupRow<T>): string;
+  readonly texts: { labelOf(group: GroupRow<T>): string };
 }
 
 /** What `RowGrouping` reads of the grid and calls (ADR-0007, #285); its models are arguments. */
@@ -30,13 +30,20 @@ export interface RowGroupingPort<T> {
   readonly gestures: Pick<GestureCommands, 'busy'>;
   readonly layout: Signal<WjGridLayout>;
   readonly groups: RowGroupReads<T>;
+  /** The content of the groups of a server (#785). */
+  readonly loads: {
+    /** The user opened a group. */
+    open(group: GroupRow<T>): void;
+    /** The user asks for the rest of a group; nothing while it is on its way. */
+    more(group: GroupRow<T>): void;
+  };
   /** The place of the shown column that has the labels; -1 without one. */
   readonly labelColumn: Signal<number>;
   readonly counts: Signal<RowCounts>;
   /** The rows of the page and their keys, in display order. */
   readonly items: Signal<readonly DataItem<T>[]>;
   readonly keys: Signal<readonly unknown[]>;
-  /** Not with the rows of a server (D13), nor in a tree (#286, D4). */
+  /** Not with a server that does not group (#785, D1), nor in a tree (#286, D4). */
   readonly canGroup: Signal<boolean>;
   isRtl(): boolean;
   /** The user wrote a model: the grid emits `stateChange`. */

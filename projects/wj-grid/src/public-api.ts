@@ -15,7 +15,7 @@ export { WjGridFullWidthRow } from './features/full-width-row/wj-grid-full-width
 export type { WjGridFullWidthRowContext } from './core/model/wj-grid-full-width-row';
 export { WjGridRowGroupLabel } from './features/row-grouping/wj-grid-row-group-label';
 export type { WjGridRowGroupLabelContext } from './core/model/wj-grid-row-group-label-context';
-export type { WjGridAggregate } from './core/model/wj-grid-aggregate';
+export type { WjGridAggregate, WjGridAggregateName } from './core/model/wj-grid-aggregate';
 export type { WjGridCardContext } from './core/angular/wj-grid-card';
 export type { WjGridLayout } from './core/model/wj-grid-layout';
 export type { WjGridClass } from './core/model/wj-grid-class';
@@ -65,10 +65,14 @@ export { wjGridDraft } from './core/draft/wj-grid-draft';
 export type { WjGridDraft, WjGridDraftOptions } from './core/draft/wj-grid-draft';
 export { wjGridRemoteRows } from './core/remote/wj-grid-remote-rows';
 export type {
+  WjGridGroupStep,
+  WjGridGroupsPage,
+  WjGridGroupsRequest,
   WjGridRemoteOptions,
   WjGridRemoteStatus,
   WjGridRowsPage,
   WjGridRowsRequest,
+  WjGridServerGroup,
   WjGridSubscribable,
 } from './core/model/wj-grid-remote';
 export type { WjGridRemoteRows } from './core/angular/wj-grid-remote-rows';
