@@ -1,4 +1,4 @@
-import type { WjGridColumnFilter, WjGridFilterCondition } from '@wojciechjablonski/grid';
+import type { WjGridColumnFilter, WjGridFilterCondition } from '@wojciechjablonski/grid-angular';
 
 /** Whether a text that is never blank passes a column's filter: a set of values, or conditions. */
 export function passesFilter(text: string, filter: WjGridColumnFilter | undefined): boolean {

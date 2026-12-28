@@ -1,6 +1,6 @@
 import { Component, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGrid, type WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, type WjGridColumn } from '@wojciechjablonski/grid-angular';
 import { page } from 'vitest/browser';
 
 import { gridElement, settle, useGrid } from './testing/grid-dom';

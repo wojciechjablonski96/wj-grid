@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid-angular';
 import { RTL_SHIFTS, RtlShift } from '../data/rtl-shifts';
 
 @Component({

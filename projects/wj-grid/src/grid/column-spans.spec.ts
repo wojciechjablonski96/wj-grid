@@ -8,7 +8,7 @@ import {
   type WjGridColumn,
   type WjGridPin,
   WjGridRowDetail,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   cell,

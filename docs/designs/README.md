@@ -8,6 +8,8 @@ All the designs are implemented but #796, whose steps are still to be done. The 
 not say so: "Reviewed" and "Accepted" are those of the day it was merged. How the code is today is in
 the [README of the source](../../projects/wj-grid/src/README.md) and in that of each folder.
 
+The package `@wojciechjablonski/grid` of the designs is `@wojciechjablonski/grid-angular` since #804.
+
 ## Index
 
 Paths are in `projects/wj-grid/src/` unless they start with `projects/`.

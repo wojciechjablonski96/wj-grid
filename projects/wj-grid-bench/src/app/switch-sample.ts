@@ -1,5 +1,5 @@
 import { Injector, WritableSignal } from '@angular/core';
-import type { WjGridLayout } from '@wojciechjablonski/grid';
+import type { WjGridLayout } from '@wojciechjablonski/grid-angular';
 
 import { GridMeasure, afterPaint, collectGarbage } from './grid-measure';
 

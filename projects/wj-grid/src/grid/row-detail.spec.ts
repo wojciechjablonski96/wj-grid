@@ -7,7 +7,7 @@ import {
   type WjGridCellsChange,
   type WjGridColumn,
   WjGridRowDetail,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { active, gridElement, liveRegionText, press, settle, useGrid } from './testing/grid-dom';
 
 /* Rows that show more under them (#287), on a real grid. */

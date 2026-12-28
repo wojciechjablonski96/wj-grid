@@ -7,7 +7,7 @@ import {
   type WjGridRowSelection,
   type WjGridSelectAllRows,
   type WjGridTreeSelection,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { findCell, gridElement, liveRegionText, press, settle, useGrid } from './testing/grid-dom';
 
 /* Selecting the rows of a tree (#286, D9), on a real grid. */

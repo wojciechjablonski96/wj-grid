@@ -1,5 +1,5 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { WjGridState } from '@wojciechjablonski/grid';
+import { WjGridState } from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 
 import { KeepState } from './keep-state';

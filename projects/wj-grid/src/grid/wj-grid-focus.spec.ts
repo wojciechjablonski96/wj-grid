@@ -1,6 +1,6 @@
 import { Component, TemplateRef, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WjGrid, WjGridColumn, WjGridDensity } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn, WjGridDensity } from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 import {
   nextFrame,

@@ -1,4 +1,4 @@
-# Coding standards of `@wojciechjablonski/grid`
+# Coding standards of `@wojciechjablonski/grid-angular`
 
 These rules apply to the code of this library (`src/`): the measured rules and the
 [Specs](#specs) section cover the specs and `src/grid/testing/` too. They add to the client

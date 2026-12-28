@@ -7,7 +7,7 @@ import {
   type WjGridColumn,
   type WjGridSortKey,
   WjGridRowDetail,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { cell, gridElement, press, settle, useGrid } from './testing/grid-dom';
 
 /* A value shown once for the rows that repeat it (#288, D1 to D3), on a real grid. */

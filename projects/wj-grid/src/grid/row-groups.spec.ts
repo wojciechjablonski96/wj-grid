@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGridIntl, type WjGridColumn, type WjGridSortKey } from '@wojciechjablonski/grid';
+import { WjGridIntl, type WjGridColumn, type WjGridSortKey } from '@wojciechjablonski/grid-angular';
 import { type GroupRow } from '../core/logic/group-rows';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { textOrder } from '../core/logic/text-order';

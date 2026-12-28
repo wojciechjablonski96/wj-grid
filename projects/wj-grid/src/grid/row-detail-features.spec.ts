@@ -11,7 +11,7 @@ import {
   type WjGridRowsPage,
   type WjGridRowsRequest,
   wjGridRemoteRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { active, frames, gridElement, press, settle, useGrid } from './testing/grid-dom';
 import { middle, mouseDown, moveTo, release } from './testing/mouse';
 import { type Person, people } from './testing/people';

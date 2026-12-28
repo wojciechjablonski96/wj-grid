@@ -9,7 +9,7 @@ import {
   type WjGridFilters,
   WjGridPaginator,
   type WjGridState,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   elapse,
   fakeDelays,

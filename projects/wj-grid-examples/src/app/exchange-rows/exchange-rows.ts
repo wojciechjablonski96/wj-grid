@@ -1,5 +1,10 @@
 import { Component, signal } from '@angular/core';
-import { WjGrid, WjGridColumn, wjGridMoveRows, WjGridRowsReceive } from '@wojciechjablonski/grid';
+import {
+  WjGrid,
+  WjGridColumn,
+  wjGridMoveRows,
+  WjGridRowsReceive,
+} from '@wojciechjablonski/grid-angular';
 
 import { Task, TASKS } from '../data/tasks';
 

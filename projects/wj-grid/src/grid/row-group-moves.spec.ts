@@ -6,7 +6,7 @@ import {
   type WjGridRowSelection,
   type WjGridRowsMove,
   wjGridMoveRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   elapse,

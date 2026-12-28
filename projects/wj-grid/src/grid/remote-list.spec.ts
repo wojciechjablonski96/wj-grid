@@ -12,7 +12,7 @@ import {
   WjGridRowsRequest,
   WjGridSortKey,
   wjGridRemoteRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 import {
   active,

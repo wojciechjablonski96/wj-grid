@@ -9,7 +9,7 @@ import {
   type WjGridColumn,
   type WjGridFilters,
   WjGridPaginator,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   findItem,
   focusHeader,

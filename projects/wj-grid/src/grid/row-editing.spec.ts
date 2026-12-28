@@ -9,7 +9,7 @@ import {
   type WjGridRowEditEnd,
   type WjGridSortKey,
   wjGridDraft,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { active, cell, gridElement, nextFrame, press, settle, useGrid } from './testing/grid-dom';
 import { mouseDown, release } from './testing/mouse';
 

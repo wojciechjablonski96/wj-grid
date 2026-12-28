@@ -1,6 +1,6 @@
 import { Component, Signal, TemplateRef, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WJ_GRID_IT, WjGrid, WjGridColumn, WjGridIntl } from '@wojciechjablonski/grid';
+import { WJ_GRID_IT, WjGrid, WjGridColumn, WjGridIntl } from '@wojciechjablonski/grid-angular';
 import { nextFrame } from './testing/grid-dom';
 
 interface Person {

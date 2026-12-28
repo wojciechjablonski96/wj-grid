@@ -2,7 +2,7 @@
 
 ## Overview
 
-The bottom layer of `@wojciechjablonski/grid` (ADR-0007): public types, texts, pure logic, leaf
+The bottom layer of `@wojciechjablonski/grid-angular` (ADR-0007): public types, texts, pure logic, leaf
 services, shared styles and the interface types that features see each other through. Nothing
 here knows about a feature or about `WjGrid`.
 
@@ -55,7 +55,7 @@ in their TSDoc.
 - A file here imports only from `core/`: its own subfolder with `./`, another with `../`. The
   ESLint rule `no-restricted-imports` (`eslint.config.js`, `files: ['**/src/core/**/*.ts']`)
   reports any path matching `^(\.\./){2,}`, which leaves `core/`, and the package alias
-  `@wojciechjablonski/grid`.
+  `@wojciechjablonski/grid-angular`.
 
 ### Without Angular
 

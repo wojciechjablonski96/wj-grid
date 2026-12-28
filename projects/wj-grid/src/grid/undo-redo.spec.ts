@@ -7,7 +7,7 @@ import {
   type WjGridColumn,
   type WjGridFilters,
   type WjGridSortKey,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   announcement,

@@ -2,7 +2,7 @@
 
 ## System Overview
 
-The source of `@wojciechjablonski/grid`. `WjGrid` (`grid/wj-grid.ts`) is the only component
+The source of `@wojciechjablonski/grid-angular`. `WjGrid` (`grid/wj-grid.ts`) is the only component
 consumers use: an OnPush, signal-based, virtualized WAI-ARIA data grid. It builds its owners in
 dependency order and hands each feature class its own port, a narrow interface in `core/contracts/`;
 each feature owns one interaction and has a folder in `features/`. Pure helpers hold the logic that can be tested without a DOM

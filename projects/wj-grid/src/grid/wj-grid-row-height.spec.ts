@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 import { active, cell, gridElement, nextFrame, press, settle, useGrid } from './testing/grid-dom';
 import { Person, people } from './testing/people';

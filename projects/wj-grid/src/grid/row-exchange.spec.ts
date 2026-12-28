@@ -9,7 +9,7 @@ import {
   type WjGridRowsReceive,
   type WjGridSortKey,
   wjGridMoveRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { elapse, fakeDelays, liveRegionText, press, settle, useGrid } from './testing/grid-dom';
 import { mouseDown, moveTo, release } from './testing/mouse';
 

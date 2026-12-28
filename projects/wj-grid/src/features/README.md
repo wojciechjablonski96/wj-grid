@@ -2,7 +2,7 @@
 
 ## Overview
 
-One folder per interaction of `@wojciechjablonski/grid` (ADR-0007): `focus/` (the active cell
+One folder per interaction of `@wojciechjablonski/grid-angular` (ADR-0007): `focus/` (the active cell
 and DOM focus), `tooltip/`, `resizing/`, `reordering/` (move mode and mouse drag),
 `sorting/` (the only writer of `sort`), `filtering/` (the user's filters, #273, and the search, #274), `cell-selection/` (the cells the user marks, #276), `selection/` (the rows the user selects,
 #275), `editing/` (one cell in a control, #279), `validation/` (the errors the app tells, #280), `history/` (undo and redo, #281), `row-grouping/` (rows in groups, #285), `row-moving/` (rows the user moves, #289), `tree/` (rows that open and close, #286), `row-detail/` (what the app shows under a row, #287), `full-width-row/` (rows that are one cell, #288), `collapsing/` (the toggle of a collapsible column
@@ -27,7 +27,7 @@ and, when it has one, its Angular component.
 - A feature imports only from `core/` and, with `./`, from its own folder. The ESLint rule
   `no-restricted-imports` (`eslint.config.js`, `files: ['**/src/features/**/*.ts']`) reports
   any path matching `^\.\./(?!\.\./core/)`, which leaves the feature folder for anywhere but
-  `core/`, and the package alias `@wojciechjablonski/grid`.
+  `core/`, and the package alias `@wojciechjablonski/grid-angular`.
 - The rule is at `error`, in the pre-commit hook too. A feature reaches the grid only through
   its port (`core/contracts/*-port.ts`), which the component builds.
 

@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { WjGrid, WjGridColumn, wjGridChangeRows } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn, wjGridChangeRows } from '@wojciechjablonski/grid-angular';
 
 import { Order, orderOf, ordersOf } from '../data/orders';
 

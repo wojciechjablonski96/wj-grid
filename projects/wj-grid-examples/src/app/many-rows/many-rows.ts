@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { WjGrid, WjGridColumn, WjGridQuickFilter } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn, WjGridQuickFilter } from '@wojciechjablonski/grid-angular';
 
 import { Order, ordersOf } from '../data/orders';
 

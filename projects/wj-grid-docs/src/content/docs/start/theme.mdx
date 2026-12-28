@@ -26,7 +26,7 @@ In your own values use `light-dark()`, as in the example, or the custom properti
 An application that uses Angular Material has its colours in `--mat-sys-` properties. One file maps them to the grid. Load it once, in the global styles:
 
 ```scss
-@use '@wojciechjablonski/grid/theme/material';
+@use '@wojciechjablonski/grid-angular/theme/material';
 ```
 
 That file sets the properties on `wj-grid` itself, and on the components beside it: `wj-grid-paginator`, `wj-grid-quick-filter`, `wj-grid-side-panel`, `wj-grid-sort-control` and `wj-grid-status-bar`. To change one of them, set it on the same elements: a value set around them no longer reaches them.

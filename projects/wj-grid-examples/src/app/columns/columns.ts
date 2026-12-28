@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid-angular';
 
 import { FULL_TIME_HOURS, PEOPLE, Person } from '../data/people';
 

@@ -1,6 +1,6 @@
 # wj-grid
 
-Angular workspace of the data grid `@wojciechjablonski/grid` (`projects/wj-grid`), its documentation
+Angular workspace of the data grid `@wojciechjablonski/grid-angular` (`projects/wj-grid`), its documentation
 site, live examples and benchmark. Setup and commands: `docs/development.md`.
 
 ## Finding your way

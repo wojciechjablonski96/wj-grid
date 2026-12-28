@@ -5,7 +5,7 @@ import {
   WjGridPaginator,
   WjGridQuickFilter,
   wjGridRemoteRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 
 import { OrderServer } from '../data/order-server';
 import { CITIES, Order } from '../data/orders';

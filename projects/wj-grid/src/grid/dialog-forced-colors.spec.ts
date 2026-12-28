@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGrid, type WjGridApi, type WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, type WjGridApi, type WjGridColumn } from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 import { contrast } from './testing/contrast';
 import { forceColors } from './testing/forced-colors';

@@ -66,7 +66,7 @@ From the root:
 
 ## Invariants
 
-- The grid is imported only through `@wojciechjablonski/grid`, its public API, as a product
+- The grid is imported only through `@wojciechjablonski/grid-angular`, its public API, as a product
   would; lint refuses a path into `projects/wj-grid/src`.
 - The data is generated deterministically and shuffled with seed 271, so every run measures the
   same rows and a sort has work to do.

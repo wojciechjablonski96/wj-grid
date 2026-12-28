@@ -6,7 +6,7 @@ import {
   wjGridCsv,
   wjGridDownload,
   wjGridXlsx,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 
 import { PEOPLE, Person } from '../data/people';
 

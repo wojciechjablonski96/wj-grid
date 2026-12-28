@@ -3,7 +3,7 @@
 Status: draft
 
 Scope, principles and phases of `wj-grid`, a data grid published as its own npm package
-(`@wojciechjablonski/grid`, see "Open source"). It was developed in the monorepo of Rota, a
+(`@wojciechjablonski/grid-angular`, see "Open source"). It was developed in the monorepo of Rota, a
 shift-planning app, until it was extracted into this repository on 2026-12-27 (#298, ADR-0007).
 Rota's tables and the projects to come consume it; it is written entirely
 in this repository, with no third-party grid code or dependency.
@@ -287,7 +287,7 @@ Done.
 - Versions for React and Vue after 1.0: React first, then Vue. Rules, state and gestures are shared, and
   each framework draws (#796, designed; `docs/designs/wj-grid-796-react-and-vue.md`). The logic, the export,
   the texts and the public types that are the same for every framework do not depend on Angular, and lint
-  keeps them so (#797, done). The Angular package gets the name `@wojciechjablonski/grid-angular` before 1.0.
+  keeps them so (#797, done). The Angular package is `@wojciechjablonski/grid-angular` since #804.
 
 ## Decisions to take
 
@@ -429,10 +429,9 @@ it were already outside this repository.
   repository carries a `LICENSE` and `"license": "MIT"` in `package.json`; nothing
   checks the licences of dependencies in CI, as there are none at runtime but `tslib` (0BSD).
 - **Name.** An unscoped `wj-grid` is taken on npm (an unrelated CSS grid system), so the package
-  is scoped: `@wojciechjablonski/grid`, under the author's own npm user scope (the npm username
-  `wojciechjablonski`), which needs no organization; the component keeps the selector `wj-grid`. The
-  name can still change while the package is unpublished (a shorter organization scope would be
-  nicer; renaming after publication breaks consumers). The `wj-` selector prefix is also used by
+  is scoped: `@wojciechjablonski/grid-angular`, under the author's own npm user scope (the npm username
+  `wojciechjablonski`), which needs no organization. Up to `0.1.0` it was `@wojciechjablonski/grid` (#804).
+  The component keeps the selector `wj-grid`. The `wj-` selector prefix is also used by
   another library (`wj-elements`): to keep in mind if both are ever used in one app. No file may
   contain code or text from another grid.
 - **Package.** The grid is a project of its own in the workspace (`projects/wj-grid`,

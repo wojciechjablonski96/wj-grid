@@ -5,7 +5,7 @@ import {
   type WjGridColumn,
   WjGridRowDetail,
   type WjGridRowsReceive,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { settle, useGrid } from './testing/grid-dom';
 import { middle, mouseDown, moveTo, release } from './testing/mouse';
 

@@ -10,7 +10,7 @@ import {
   type WjGridRowsMove,
   type WjGridSortKey,
   wjGridMoveRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   cell,

@@ -10,7 +10,7 @@ import {
   type WjGridTable,
   type WjGridTableOptions,
   wjGridRemoteRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { settle, useGrid } from './testing/grid-dom';
 
 /* What a grid shows, as plain data (#290, D1 to D5), read from a real grid. */

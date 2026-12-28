@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { WjGrid, WjGridColumn, WjGridFullWidthRow } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn, WjGridFullWidthRow } from '@wojciechjablonski/grid-angular';
 
 import { Task, TASKS } from '../data/tasks';
 

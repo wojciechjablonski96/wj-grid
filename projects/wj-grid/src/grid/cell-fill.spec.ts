@@ -5,7 +5,7 @@ import {
   type WjGridCellRange,
   type WjGridCellsChange,
   type WjGridColumn,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   announcement,

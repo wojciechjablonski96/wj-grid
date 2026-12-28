@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid-angular';
 import { HeaderMenuState } from '../features/menu/header-menu-state';
 import { columnSubject } from '../features/resizing/resize-subject';
 import { GestureList } from './gestures';

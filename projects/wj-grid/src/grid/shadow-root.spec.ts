@@ -1,6 +1,6 @@
 import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { WjGrid } from '@wojciechjablonski/grid';
+import { WjGrid } from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 import { press, settle, useGrid } from './testing/grid-dom';
 

@@ -9,7 +9,7 @@ import {
   type WjGridRowsMove,
   wjGridMoveRows,
   wjGridRemoteRows,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import {
   active,
   elapse,

@@ -6,7 +6,7 @@ import {
   WjGridPaginator,
   WjGridQuickFilter,
   WjGridSortControl,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { contrast } from './testing/contrast';
 import { settle, useGrid } from './testing/grid-dom';
 import { type Person, people } from './testing/people';
