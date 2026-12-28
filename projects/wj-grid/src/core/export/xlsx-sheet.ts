@@ -36,11 +36,13 @@ const DAY_STYLES: Readonly<Record<CellStyle, number>> = { plain: 2, bold: 3 };
 /** The XML of the sheet, about a million characters at a time (#290, D9 and D10). */
 export function* sheetTexts(table: WjGridTable, namespace: string): Iterable<string> {
   const names = table.columns.map((_, index) => columnName(index));
-  yield `<worksheet xmlns="${namespace}">` +
+  yield (
+    `<worksheet xmlns="${namespace}">` +
     '<sheetPr><outlinePr summaryBelow="0"/></sheetPr>' +
     `<sheetViews><sheetView workbookViewId="0"${table.isRtl ? ' rightToLeft="1"' : ''}>` +
     '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' +
-    `</sheetView></sheetViews>${rowFormat(table)}${columnWidths(table)}<sheetData>`;
+    `</sheetView></sheetViews>${rowFormat(table)}${columnWidths(table)}<sheetData>`
+  );
   yield rowXml(
     1,
     '',
