@@ -1,5 +1,5 @@
 // Reads the accessibility tree of the grouped demo grid on /dev/patterns (#264, PR 1, D8).
-// Usage: serve the branch on port 4300 (npx ng serve rota --port 4300), then:
+// Usage: serve the branch on port 4300 (npx ng serve app --port 4300), then:
 // node snapshot.cjs <client dir with node_modules>
 const { createRequire } = require("node:module");
 const req = createRequire(process.argv[2] + "/package.json");

@@ -7,7 +7,7 @@ branch with `develop` on the measure harness of the patterns page (`/dev/pattern
 *Performance* section).
 
 Run: serve `develop` with the harness commit cherry-picked (`628c4d4`) on port 4201 and the branch
-on port 4200 (`npx ng serve rota --port …`), then `node measure.cjs <client dir> > results.json`.
+on port 4200 (`npx ng serve app --port …`), then `node measure.cjs <client dir> > results.json`.
 The script ([`measure.cjs`](measure.cjs)) opens each server in Playwright's Chromium and reads the
 harness:
 

@@ -10,7 +10,7 @@ Paths are relative to `client/`, unless they start with `docs/` or `.github/`. T
 
 ## Overview
 
-All that explains `wj-grid` is a README of 826 lines and a page of demos inside Rota that only its developers can open. Somebody who meets the library cannot search it, see a feature work next to its code, or look up an input.
+All that explains `wj-grid` is a README of 826 lines and a page of demos inside a private app that only its developers can open. Somebody who meets the library cannot search it, see a feature work next to its code, or look up an input.
 
 The site gives each feature a page: a short text, an example that runs, its code. Next to the guides is a reference of the API, made from the comments in the code. The pages are Markdown in this repository, and CI builds them with the grid.
 
@@ -36,12 +36,12 @@ The site gives each feature a page: a short text, an example that runs, its code
 ## Decisions
 
 - **D1. Astro with Starlight makes the pages.** Starlight brings the sidebar, a search that runs in the browser with no service behind it, light and dark, and a layout for phones. What is left to write is content, colours and the first page.
-  - It lives in `projects/wj-grid-docs/`, with its own `package.json` and lock file. Rota and the grid do not install it, and an update of Astro cannot touch them.
+  - It lives in `projects/wj-grid-docs/`, with its own `package.json` and lock file. The grid does not install it, and an update of Astro cannot touch them.
   - Tried on 2026-12-26 with Astro 7.5.3 and Starlight 0.43.4: a trial site builds in 9 s, search index included.
   - Astro 7 needs Node 22.23.4 or later. CI has Node 24. The README of the site says so.
 - **D2. The examples are an Angular application of their own.** It is one more application of the workspace, built, linted and tested like the others. Each example is a standalone component behind a lazy route, with hash routing: `#/sort`.
   - An example is a folder with the files the client conventions ask for: `sort.ts`, `sort.html`, a `.scss` and a spec if it needs them. It shows one feature, in at most 80 lines without the spec, with invented people and shifts.
-  - It uses plain HTML and Angular, as the grid itself does: no Material, no Transloco, nothing of Rota. The look is the neutral one of the grid; the page about the theme says how to load the Material 3 file.
+  - It uses plain HTML and Angular, as the grid itself does: no Material, no translation library, nothing of another app. The look is the neutral one of the grid; the page about the theme says how to load the Material 3 file.
   - A page shows an example in an `<iframe>` of the same origin, `loading="lazy"`. The styles of the site do not reach the grid, nor the other way round, and the site knows nothing about Angular.
   - The `Example` component of the site takes `name`, `title` and `height` in `rem`. The title names the frame. The height is given, so the page does not jump as frames load. It has a tab for the example, one for each of its files and one for the data they import (`data/people.ts`), so what a reader copies compiles, and a link that opens the example alone.
   - The component sets `data-theme` on the document in the frame, when it loads and when the reader changes theme. The stylesheet of the examples turns it into `color-scheme`, which the grid follows. An example opened alone follows the system.
@@ -54,7 +54,7 @@ The site gives each feature a page: a short text, an example that runs, its code
   - A type that is used but not exported is written as text, without a link.
 - **D5. One place for each text.** A section of the README of the grid moves to its guide and leaves the README. What stays there is what the library is, the start in five minutes, its invariants and how to work on it, with a link to the guides.
   - Until the site is online, the README links to the sources of the pages in the repository.
-  - The demos of `dev/patterns` use Material, Transloco and code of Rota, and most show several features. They are written again as small examples, not moved. A demo leaves once its examples cover what its spec checks. `/dev/patterns` keeps one grid, to show it in the theme and the languages of Rota.
+  - The demos of `dev/patterns` use Material, translations and code of the app, and most show several features. They are written again as small examples, not moved. A demo leaves once its examples cover what its spec checks. `/dev/patterns` keeps one grid, to show it in the theme and the languages of the app.
   - This departs from the "Done when" of #297 and from the roadmap, which ask for demos on `/dev/patterns`. PR 1 changes the roadmap, ADR-0007 and the READMEs that name them.
 - **D6. No versions yet.** The library is at 0.0.1 and nobody uses an older one. The site documents what is on the branch.
   - Versions start with the first release after 1.0 that breaks something. The site of the last 1.x tag is then built once and kept as static files under `/v1/`, with a link in the header. It needs no plugin, and nothing in the pages has to be ready for it now.

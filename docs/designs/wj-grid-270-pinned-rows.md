@@ -11,7 +11,7 @@
   [#268 row height](./wj-grid-268-row-height.md)
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
   (layering of `core`, `features` and `grid`)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md),
   [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 Paths in code font are relative to `projects/wj-grid/src/` unless they start with
@@ -113,7 +113,7 @@ code, text or option names come from another grid.
   `growWithRows`.
 - **`RowMeasure`** (#268, D8): measures data rows sized by their content, and keeps an
   **anchor** row in place while their heights change.
-- **The benchmark:** `GridMeasure` (`client/projects/rota/src/app/dev/patterns/grid-measure.ts`),
+- **The benchmark:** `GridMeasure` (`client/projects/app/src/app/dev/patterns/grid-measure.ts`),
   the timing harness of `/dev/patterns` (#258), behind its section "Performance: 50,000 rows ×
   30 columns" (`patterns.gridMeasure.*`). Its **render and scroll run** (the "Measure" button)
   reports, for the chosen column sizing (`fixed`, `flexible`, `wrapped`, or `wide` with 100
@@ -879,7 +879,7 @@ The library adds no text, shown or announced; the demo's texts are in § 10.
 ### 10. Demonstration (`/dev/patterns`, PR 2)
 
 The striped sample grid under the `patterns.grid` heading of `/dev/patterns`
-(`client/projects/rota/src/app/dev/patterns/`, aria-label `patterns.gridLabel`) gets:
+(`client/projects/app/src/app/dev/patterns/`, aria-label `patterns.gridLabel`) gets:
 
 - **A bottom row of totals,** computed by the demo from the shown rows: `name` shows "Total"
   (`patterns.gridTotal`), `amount` the sum of the amounts, and the other columns are blank. It
@@ -897,7 +897,7 @@ The `gridMeasure` section gets a toggle, `patterns.gridMeasure.pinned`, that bin
 and one bottom row to the measure grid's `pinnedTopRows` and `pinnedBottomRows`, for the run
 with pinned rows; off, the run is the gate's. Its data-row selector becomes
 `.sizer > [role=row]`, so pinned rows are not counted as data rows. The four keys get English
-and Italian texts in `client/projects/rota/public/i18n/en.json` and `it.json` ("Total" /
+and Italian texts in `client/projects/app/public/i18n/en.json` and `it.json` ("Total" /
 "Totale", "Target" / "Obiettivo", "Show targets" / "Mostra obiettivi", "With pinned rows" /
 "Con righe fisse"). CUJ 3's
 widget in a totals row is not in the demo: `pinned-rows.spec.ts` tests it with a test-host
@@ -1056,8 +1056,8 @@ Every file not marked "(new)" changes.
 - `grid/dev-warnings.ts` and its spec: duplicate keys per list (§ 4).
 - `grid/wj-grid.ts` (class TSDoc, `rowClass`, `cellClass`), `core/model/wj-grid-column.ts`
   (`cell`), `etc/wj-grid.api.md`: TSDoc and API report (§ 8).
-- `client/projects/rota/src/app/dev/patterns/`: `patterns.html`, `patterns.ts`,
-  `grid-measure.ts` and `grid-measure.spec.ts`; `client/projects/rota/public/i18n/en.json` and
+- `client/projects/app/src/app/dev/patterns/`: `patterns.html`, `patterns.ts`,
+  `grid-measure.ts` and `grid-measure.spec.ts`; `client/projects/app/public/i18n/en.json` and
   `it.json` (§ 10).
 - `grid/pinned-rows.spec.ts` (new), with a test-host component for the CUJ 3 widget: the
   behaviour specs marked PR 2 below.

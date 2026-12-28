@@ -3,10 +3,9 @@
 Status: draft
 
 Scope, principles and phases of `wj-grid`, a data grid published as its own npm package
-(`@wojciechjablonski/grid-angular`, see "Open source"). It was developed in the monorepo of Rota, a
-shift-planning app, until it was extracted into this repository on 2026-12-27 (#298, ADR-0007).
-Rota's tables and the projects to come consume it; it is written entirely
-in this repository, with no third-party grid code or dependency.
+(`@wojciechjablonski/grid-angular`, see "Open source"). It was developed inside a private app
+until it was extracted into this repository on 2026-12-27 (#298, ADR-0007). It has no
+third-party grid code or dependency.
 
 ## Goal
 
@@ -162,8 +161,7 @@ Everything about the shape of the columns.
   headers (header height follows the longest label, for translations and 200 % font size)
   (#268, design in `docs/designs/wj-grid-268-row-height.md`); done.
 - Auto-height layout: the grid grows with its rows, with no inner scroll and no virtualisation,
-  for short tables inside a page (opt-in `growWithRows`, the layout for small data sets such as
-  Rota's members list; #268); done, with a dev warning above 1000 rows.
+  for short tables inside a page (opt-in `growWithRows`, the layout for small data sets; #268); done, with a dev warning above 1000 rows.
 - Pagination (client side) as a separate component bound to the grid, plus "load more" (#269, design in
   `docs/designs/wj-grid-269-pagination.md`); done.
 - Pinned rows at the top and the bottom, for totals and targets, drawn with the grid's columns
@@ -277,10 +275,9 @@ Done.
   `docs/designs/wj-grid-293-accessibility.md`); tests with screen readers, put off (#638).
 - Performance pass on 100 000 rows and 100 columns (#294, done; design in
   `docs/designs/wj-grid-294-performance.md`).
-- Adoption in Rota: the members list first (#295, done), then the hand-written tables
-  (#296, done: the weekly coverage and the week by shifts; the roster stays in the app,
-  ADR-0007); the app picks the package's text set and locale from the user's language, and loads
-  the Material 3 theme file (light and dark follow the app).
+- Adoption in a real app (#295, #296, done): the app picks the package's text set and locale from
+  the user's language, and loads the Material 3 theme file (light and dark follow the app). It
+  gave the grid the short header (`docs/designs/wj-grid-296-short-header.md`).
 - Documentation with live examples (#297, built and not online until #790); API review before
   1.0 (#788, done; design in `docs/designs/wj-grid-788-public-api-review.md`): it changes some names in
   `0.1.0` and adds no `columnDefaults` (#307).
@@ -310,13 +307,13 @@ Done.
   keeping the focused row in a second block (moving between blocks re-creates it and loses focus).
 - **Texts delivery (taken, #258).** `WjGridIntl` holds `texts` and `locale` as signals and swaps
   both in one write; the package ships English and Italian sets; keys are added per phase.
-  Rejected: filling it from the app's Transloco catalogue (the Italian texts would exist twice),
+  Rejected: filling it from the app's translation catalogue (the Italian texts would exist twice),
   `{{name}}` template strings with a parser (no key needs parameters yet), a mutable class with a
   `Subject`, and keeping grid keys in `WjIntl` (which the grid cannot import).
 - **Material or not (decided).** The grid does not require Angular Material, so any project can
   use it with any look. It depends on `@angular/core` and `@angular/common` only (column drag
   is written in the grid, #262). All its styles read `--wj-grid-*` custom properties, whose defaults
-  are neutral values. Rota (and anyone who wants it) loads a small Material 3 theme file, shipped
+  are neutral values. An app that wants it loads a small Material 3 theme file, shipped
   with the package, that maps those properties to the `--mat-sys-*` tokens, so the grid looks like
   Material and follows light, dark and density; other themes are the same file with other values.
 - **Sorting (taken, #260).** A column opts in with `sortable`; the sort is a two-way `sort`
@@ -401,7 +398,7 @@ Done.
   a class on any element with a plain selector, no `!important`. The component styles are
   added when the grid is first loaded, and a layer takes its place in the order where it first
   appears: an app that orders its own layers declares the order first (`@layer wj-grid, app;`),
-  otherwise the grid's layer may land after them. Rota's styles use no layers and need nothing.
+  otherwise the grid's layer may land after them. An app whose styles use no layers needs nothing.
   Angular's emulated encapsulation scopes the selectors inside `@layer` as everywhere else.
   Rejected: `:where()` on every selector (zero specificity, but an app's selector still needs
   to come later in source order, and every new rule must remember it).
@@ -416,14 +413,14 @@ The grid is meant to be published and maintained as an open-source project, so i
 it were already outside this repository.
 
 - **Standalone from day one.** No import from an app that uses it; the demonstration and the specs
-  need nothing of one. It was extracted from Rota's monorepo with its history, after its API had
-  been used in Rota (ADR-0007).
+  need nothing of one. It was extracted with its history, after its API had been used in a
+  real app (ADR-0007).
 - **Small public surface.** One entry point, everything else internal; every exported symbol is
   intentional and documented. Versioned with semver and a changelog from the first release; a
   `0.x` line until 1.0 (#791).
 - **Few dependencies.** Peer dependencies are Angular only (see "Material or not"); no runtime
   dependency, so it can be audited and has a small bundle (a budget per feature, measured in CI).
-- **Licence: MIT**, copyright of the author, separate from the licence of Rota. A permissive
+- **Licence: MIT**, copyright of the author. A permissive
   licence is the norm for Angular libraries and keeps adoption open; copyleft would exclude the
   library from most projects. Contributions use the DCO (`Signed-off-by` on commits), no CLA. The
   repository carries a `LICENSE` and `"license": "MIT"` in `package.json`; nothing
@@ -435,15 +432,14 @@ it were already outside this repository.
   another library (`wj-elements`): to keep in mind if both are ever used in one app. No file may
   contain code or text from another grid.
 - **Package.** The grid is a project of its own in the workspace (`projects/wj-grid`,
-  built with ng-packagr), separate from `@wj/ui`, so it has its own releases, issues and extraction.
+  built with ng-packagr), so it has its own releases, issues and extraction.
 - **Project hygiene** (what is missing is in #298). README with a five-minute start, API documentation generated from TSDoc, a
   demonstration site, `CONTRIBUTING`, code of conduct, issue and PR templates, a security contact,
   CI on every PR (lint, specs, accessibility checks, bundle size; the benchmark on PRs that change
   the grid) and a supported
   Angular version policy (current and previous major).
-- **Maintenance.** From 1.0 a deprecated name works until the next major version (#788, D8). Rota uses the built package, like any other project.
+- **Maintenance.** From 1.0 a deprecated name works until the next major version (#788, D8).
 
 ## Related
 
-- ADR-0007 (the library), ADR-0005 in Rota (no calendar library; the roster stays in the app).
-- `08-ux.md` in Rota: design system and accessibility rules the grid follows.
+- ADR-0007 (the library, and the accessibility rules it follows).

@@ -4,8 +4,8 @@
 *   **Status:** Implemented ([PR #446](https://github.com/wojciechjablonski96/wj-grid/issues/446))
 *   **Date:** 2026-11-29
 *   **Issue:** [#445](https://github.com/wojciechjablonski96/wj-grid/issues/445)
-*   **Related:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md) (the wj-ui and wj-grid
-    libraries), [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md),
+*   **Related:** [ADR-0007](../analysis/adr/0007-grid-library.md) (the grid as a
+    library), [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md),
     [`column-resizing.ts`](../../projects/wj-grid/src/features/resizing/column-resizing.ts),
     [folder README](../../projects/wj-grid/src/features/resizing/README.md)
 

@@ -10,7 +10,7 @@
 - **Related designs:** [#262 column order and visibility](./wj-grid-262-column-reorder.md),
   [#263 pinning](./wj-grid-263-column-pinning.md),
   [#265 header menu](./wj-grid-265-header-menu.md)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md) (the library
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md) (the library
   rules wj-grid follows), [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
@@ -649,7 +649,7 @@ before merge. Test names cite this design's decisions (`D4`) and the decisions t
 | `docs/designs/wj-grid-262-column-reorder.md` | "Amended by #447" notes on D1, D8, D9, D10 and D15, per § 10. | The amended design says where its rules changed. |
 | `docs/designs/wj-grid-264-column-groups.md` | "Amended by #447" notes on D10, D11, § 10 (Moving row), § 11, the #447 Non-Goal and the Alternatives entry "Group cells that answer column features"; a line saying § 5, § 7 and the Header menu row are unchanged. | Same. |
 | `docs/analysis/10-wj-grid.md` | #447 marked done in the roadmap. | The roadmap tracks shipped issues. |
-| `client/projects/rota/src/app/dev/patterns/patterns.ts`, `client/projects/rota/src/app/dev/patterns/patterns.html` | A grid with a kept group, a plain group and a collapsible kept group, all movable. | Goal 7, the manual checks. |
+| `client/projects/app/src/app/dev/patterns/patterns.ts`, `client/projects/app/src/app/dev/patterns/patterns.html` | A grid with a kept group, a plain group and a collapsible kept group, all movable. | Goal 7, the manual checks. |
 
 ### After the last PR
 

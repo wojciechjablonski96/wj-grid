@@ -115,7 +115,7 @@ One PR, test first.
 | `core/i18n/wj-grid-texts.ts`, `core/styles/_select.scss`, `theme/material.scss` | D8, D9 |
 | `features/pagination/wj-grid-paginator.{ts,scss}` | the registry, the mixin |
 | `public-api.ts`, `etc/wj-grid.api.md`, the READMEs, `docs/analysis/10-wj-grid.md`, #328 (D7) | the new component; an app with a text set of its own adds the two texts |
-| `client/projects/rota/src/app/dev/patterns/cards-demo`, its texts and README | uses it in place of its own select |
+| `client/projects/app/src/app/dev/patterns/cards-demo`, its texts and README | uses it in place of its own select |
 
 Specs: the pure function (kept keys, none); `GridSorting.sortBy` (one announcement, `written`); the
 component on a real grid: the options and their order, a hidden and a `hideBelow` column, a choice

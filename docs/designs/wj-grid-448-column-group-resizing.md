@@ -10,7 +10,7 @@
   [#445 split column resizing](./wj-grid-445-split-column-resizing.md)
 - **Related designs:** [#447 kept groups and group moves](./wj-grid-447-keep-together-group-moves.md),
   [#263 pinning](./wj-grid-263-column-pinning.md)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md),
   [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
@@ -389,7 +389,7 @@ Cancel, finish and the dragged flags are unchanged.
 - `src/grid/wj-grid-group-resizing.spec.ts` (new): CUJ 1, 2, 4 and 5; Escape during a drag; a
   drag that ends where it began writes nothing; no handle on a group with no resizable child;
   a press on the handle does not move the group.
-- `client/projects/rota/src/app/dev/patterns/patterns.ts` (the demo): "Details" with resizable
+- `client/projects/app/src/app/dev/patterns/patterns.ts` (the demo): "Details" with resizable
   children, and one group with a column that is not resizable.
 
 ### PR 2: keyboard

@@ -19,7 +19,7 @@
   [#271 benchmark](./wj-grid-271-performance-benchmark.md),
   [#402 internal architecture](./wj-grid-402-internal-architecture.md),
   [#449 group header menu](./wj-grid-449-group-header-menu.md)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md),
   [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 Code paths below are relative to `projects/wj-grid/src`.
@@ -142,9 +142,7 @@ The issue lists more points to settle:
 - whether VoiceOver on iOS and TalkBack can swipe past the rendered cards of a virtual list
   (D15).
 
-The first consumer is the members list:
-[#295](https://github.com/wojciechjablonski96/wj-grid/issues/295) adopts the grid there, in place
-of a `mat-table`, with `growWithRows` (the roadmap's layout for small data sets, #268). At
+The first use is a list of people, with `growWithRows` (the roadmap's layout for small data sets, #268). At
 360 px it must show each member's name, role, unit and status with the row's actions, and must
 not scroll sideways. So both paths ship together and get the same guarantees: a grid that
 scrolls itself, with virtual cards, and a grid that grows with its rows, where the page
@@ -398,8 +396,7 @@ An app that provides its own `WjGridTexts` adds the three texts.
     checked, as the D15 re-check was skipped. Nothing depends on it: the app's own control
     shows the sort, and the row order is the sort.
   - The grid adds no sort control of its own. The app shows its own control, such as a select
-    bound to `sort`, and can show it only while `layout()` is `'cards'`. The members list gets
-    one in #295. A ready-made sort control came with
+    bound to `sort`, and can show it only while `layout()` is `'cards'`. A ready-made sort control came with
     [#606](./wj-grid-606-sort-control.md), placed by the app. ADR-0007's "ready to use" rule does not make it part of this issue: the grid in card
     layout is usable without it (the sort the app sets applies and is described), and the
     control needs its own design for labels and the column list.
@@ -708,7 +705,7 @@ An app that provides its own `WjGridTexts` adds the three texts.
     both readers scroll the scrolling ancestor to keep the focused element in view. That
     scroll renders the next cards, and the next swipe goes on.
   - The page: the main grid demo of the `/dev/patterns` page
-    (`client/projects/rota/src/app/dev/patterns`), changed locally for the check to 500 rows,
+    (`client/projects/app/src/app/dev/patterns`), changed locally for the check to 500 rows,
     one wrapping column and a phone width. The change is not committed.
   - The devices: a real iPhone (VoiceOver on iOS, Safari) and a real Android phone (TalkBack,
     Chrome).
@@ -734,9 +731,9 @@ An app that provides its own `WjGridTexts` adds the three texts.
 
 ## Critical User Journeys (CUJs)
 
-### CUJ 1: The members list on a phone
+### CUJ 1: A list of people on a phone
 
-A manager opens the members list on a phone. The grid grows with its rows (`growWithRows`),
+A manager opens a list of people on a phone. The grid grows with its rows (`growWithRows`),
 so the page scrolls. The app sets `cardBelow` to 40 rem; at 360 px (22.5 rem) the grid is
 narrower, so it shows cards. Each member is a card: the name as its
 title, then role, unit and status, then the actions button. Nothing scrolls sideways. At 200 %
@@ -749,7 +746,7 @@ Rossi, role nurse, unit B, active, row 1 of 42" (the exact words depend on the r
 moves to the next card. Enter moves focus to the card's actions button, Escape goes back to
 the card, and Tab leaves the grid.
 
-### CUJ 3: Sort without a header (app side in [#295](https://github.com/wojciechjablonski96/wj-grid/issues/295))
+### CUJ 3: Sort without a header (app side)
 
 On the phone, the app shows a "Sort by" select above the grid while `layout()` is `'cards'`.
 The user chooses "Unit", which writes `sort`. The cards change order; the select reads its new
@@ -1118,10 +1115,10 @@ Paths in this part are relative to `client/`.
 
 | File | Action | Steps |
 | :--- | :--- | :--- |
-| `projects/rota/src/app/dev/patterns/cards-demo/cards-demo.{ts,html,scss,spec.ts}` | Create | the card demo below |
-| `projects/rota/src/app/dev/patterns/patterns.{ts,html}` | Modify | show `<app-cards-demo>` after the load-more grid |
-| `projects/rota/public/i18n/{en,it}.json` | Modify | the texts under `patterns.gridCards` |
-| `projects/rota/src/app/dev/patterns/README.md` | Modify | name the component |
+| `projects/app/src/app/dev/patterns/cards-demo/cards-demo.{ts,html,scss,spec.ts}` | Create | the card demo below |
+| `projects/app/src/app/dev/patterns/patterns.{ts,html}` | Modify | show `<app-cards-demo>` after the load-more grid |
+| `projects/app/public/i18n/{en,it}.json` | Modify | the texts under `patterns.gridCards` |
+| `projects/app/src/app/dev/patterns/README.md` | Modify | name the component |
 | `projects/wj-grid-bench/src/app/{bench-api,bench-window-api,bench,grid-measure}.ts`, `bench.{html,scss}`, their specs, `README.md` | Modify | the card layout and the switch, below |
 | `projects/wj-grid-bench/src/app/switch-sample.ts` | Create | one switch sample, for the API and the page |
 | `projects/wj-grid-bench/budgets.json` | Modify | the 4 new measurements, budgets `null` |

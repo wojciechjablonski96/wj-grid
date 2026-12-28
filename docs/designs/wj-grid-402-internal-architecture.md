@@ -17,9 +17,9 @@
 
 ## Overview
 
-`@wojciechjablonski/grid` (`projects/wj-grid`) is the Angular data grid developed inside
-the Rota monorepo. It is planned as a public MIT package
-([ADR-0007](../analysis/adr/0007-wj-ui-library.md), roadmap in
+`@wojciechjablonski/grid` (`projects/wj-grid`) is an Angular data grid developed inside
+the monorepo of an app. It is planned as a public MIT package
+([ADR-0007](../analysis/adr/0007-grid-library.md), roadmap in
 [`docs/analysis/10-wj-grid.md`](../analysis/10-wj-grid.md)). It is at version 0.0.1 and has
 not been published.
 
@@ -105,7 +105,7 @@ parts are not written down or checked anywhere.
     and the custom signal `equal` functions are preserved.
 8.  **Readable by a stranger.** `src/README.md` and each layer's and feature's README explain
     the layers, who owns which state, the keyboard order per mode, and how to add a key, a
-    gesture or a menu item. Comments and test titles that point to Rota design notes (`§ 4.1`,
+    gesture or a menu item. Comments and test titles that point to design notes (`§ 4.1`,
     `D15`, `#261`) state the reasoning instead, so they still make sense outside the monorepo.
 9.  **Delivered in small steps.** Each stage is its own issue and PR off `develop`, leaves
     `ng test wj-grid`, `ng lint wj-grid` and `npm run build:grid` green, and can be reverted on
@@ -128,7 +128,7 @@ parts are not written down or checked anywhere.
     `active.mode`, the gesture modes) into a single mode union. That is a separate decision
     after this refactor.
 *   Angular dependency injection for feature classes.
-*   Changes to Rota's own app code. The app imports only the package alias, so no app file
+*   Changes to the code of the app. The app imports only the package alias, so no app file
     changes.
 
 ## Open Questions
@@ -142,7 +142,7 @@ The manual checks each stage requires are listed in the Verification Plan.
 
 ### CUJ 1: A consumer upgrades to the refactored grid
 
-*   **Given**: an app (Rota) that uses `<wj-grid>` with sorting, resizing, reordering, pinning,
+*   **Given**: an app that uses `<wj-grid>` with sorting, resizing, reordering, pinning,
     the header menu and the column chooser, and binds the `sort`, `widths`, `order`,
     `visibility` and `pinning` models.
 *   **When**: it updates to the version built after the refactor.
@@ -978,7 +978,7 @@ the refactor.
     for now: a cycle becomes a runtime error instead of a compile error, and `inject(WjGrid)`
     from a feature would give every feature access to the whole component again. To be revisited
     only if the app must replace features
-    ([#307](https://github.com/wojciechjablonski/rota/issues/307), deferred).
+    ([#307](https://github.com/wojciechjablonski96/wj-grid/issues/307), deferred).
 *   **View derivations kept in the component.** Rejected by author: `anyMenu` needs the menu,
     built late, and `GridFocus` needs `headerHeight` through `pageRows`. `GridView` makes the one
     remaining back-edge (focus → view) explicit as a late-bound point.
@@ -1042,7 +1042,7 @@ Three path bases are used:
 `ng` and `npm` commands run from `client/`; `git` and `grep` commands run from
 `projects/wj-grid/`, as each command states.
 
-**The demo grid** is the `/dev/patterns` page of Rota (`client/projects/rota/src/app/dev/patterns/`).
+**The demo grid** is the `/dev/patterns` page of the app (`client/projects/app/src/app/dev/patterns/`).
 It has a 50 000-row set (`patterns.ts`) and `GridMeasure` (`grid-measure.ts`), whose
 `scrollFrames` reports dropped frames.
 
@@ -1563,15 +1563,15 @@ squashed, so the `git mv` commit reaches `develop`.
     order, a glossary, and "how to add a key, a gesture, a menu item".
 *   The glossary defines at least: widget parking, interaction mode, open cell, last focused,
     `moved`, `RESERVED`, exclusive level, late-bound point, the demo grid
-    (`client/projects/rota/src/app/dev/patterns/`, the page used for manual checks), the large-row scroll check.
+    (`client/projects/app/src/app/dev/patterns/`, the page used for manual checks), the large-row scroll check.
 *   `core/README.md`, `grid/README.md`, and one `features/<name>/README.md` per feature folder,
     with the sections Overview, Interface, Invariants, Side Effects, Verification: the feature's
     port, what it owns, and the "behaviour that must not move" items it holds.
 *   `README.md` (package): consumer-facing usage and the subdirectory list.
-*   Rota design references are replaced by the reasoning they point to, in comments and in the
+*   References to designs are replaced by the reasoning they point to, in comments and in the
     `describe(`/`it(` titles of every file, the DOM specs included (89 titles in 20 spec files
     today). The check is the stage 10 reference grep in the Verification Plan. Every `TODO(stage N)` is gone.
-*   `docs/analysis/10-wj-grid.md` (Rota) gets an Architecture section that links
+*   `docs/analysis/10-wj-grid.md` gets an Architecture section that links
     `src/README.md`. That file is a draft, so the implementer asks the author before changing
     it.
 
@@ -1590,7 +1590,7 @@ squashed, so the `git mv` commit reaches `develop`.
     change it. The diff is empty, except
     lines for `protected` members of `WjGrid` that the template binds; the PR lists each such
     line. Any other change fails the stage.
-*   `(client/)` `npm run lint && npm test`: Rota still compiles and its tests pass against the
+*   `(client/)` `npm run lint && npm test`: the app still compiles and its tests pass against the
     grid through the path alias.
 
 **Per stage:**

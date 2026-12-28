@@ -155,7 +155,7 @@ menu on groups (#449), groups in the column chooser (#450) and group header cust
 - "Group" already means two other things in the code: a pin side (`pinGroups`, `groupOf` in
   `core/logic/pin-layout.ts`) and a set of menu items (`MenuGroup`). Row grouping (roadmap phase
   8) will add a third, which is why the public names below say `columnGroup`.
-- The only `<wj-grid>` in the app is the `/dev/patterns` demo, so nothing in Rota is waiting for
+- The only `<wj-grid>` in the app is the `/dev/patterns` demo, so nothing is waiting for
   this. The value is completeness of the library before phase 2 closes and the package is
   extracted (#298).
 
@@ -893,9 +893,9 @@ wiring, with the inline-style assertions it changes.
 | `grid/wj-grid.ts` | Read `contentBoxSize` from the existing host ResizeObserver into a `contentWidth` signal (px) passed to `ColumnModel`, which turns it into `contentWidthRem`; the border box keeps driving `widthRem` and `hideBelow`. |
 | `features/resizing/resize-widths.ts`, `core/contracts/resizing-port.ts` | `currentWidth` reads `solvedWidths` instead of `getBoundingClientRect` (§ 4); the port picks `solvedWidths`. |
 | `grid/wj-grid-widths.spec.ts` (new) | The characterization specs: flexible, fixed, `minWidth`, `maxWidth`, resized, pinned and hidden columns, at three host widths and in RTL; a new file, as `wj-grid-columns.spec.ts` is near 400 lines. The solver commit adds one spec of exact ratios (§ 4). |
-| `client/projects/rota/src/app/dev/patterns/grid-measure.ts`, `.spec.ts` | `generate` gains a `flexible` variant (`flex` 1 and 2, a `minWidth`, a `maxWidth`, a fixed width, a pinned column) next to today's all-`width: 8` set; a new `cellOffsets(host)` reports each header cell's offset and width against its body column; `p95` already exists. |
-| `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html` | Reuse the existing grid sample (lines 203-262), which already has `flex` 2, `minWidth`, `maxWidth`, fixed widths and pins, and add a switch to the flexible measure set. |
-| `client/projects/rota/public/i18n/en.json`, `it.json` | Labels of the new demo switch. |
+| `client/projects/app/src/app/dev/patterns/grid-measure.ts`, `.spec.ts` | `generate` gains a `flexible` variant (`flex` 1 and 2, a `minWidth`, a `maxWidth`, a fixed width, a pinned column) next to today's all-`width: 8` set; a new `cellOffsets(host)` reports each header cell's offset and width against its body column; `p95` already exists. |
+| `client/projects/app/src/app/dev/patterns/patterns.ts`, `patterns.html` | Reuse the existing grid sample (lines 203-262), which already has `flex` 2, `minWidth`, `maxWidth`, fixed widths and pins, and add a switch to the flexible measure set. |
+| `client/projects/app/public/i18n/en.json`, `it.json` | Labels of the new demo switch. |
 | `docs/analysis/spikes/wj-grid-264-widths/README.md` (new) | The measurements of this PR against `develop`, following the layout of `spikes/wj-grid-base`. |
 | `projects/wj-grid/README.md`, `src/README.md` | Columns get fixed rem widths from the solver; the p95 frame time is reported next to the scroll check. |
 
@@ -962,8 +962,8 @@ the header row.
 | `features/tooltip/cell-tooltip.ts` | `tooltipTarget` uses `ownFocusTarget`; measure the sticky label of a group cell for truncation. |
 | `grid/testing/grid-dom.ts` | Add `groupCell(name)` and `headerRow(index)`. `headerCell(name)` selects `[data-wj-grid-cell][role=columnheader]`, so it finds leaf headers only. |
 | `grid/wj-grid-groups.spec.ts` (new) | As built, the fixtures live in the spec itself. Component specs for CUJ 1–4 and 7: ARIA of group rows, cells and spacers; splits by move and pin; focus moves and recovery; every column feature key and every pointer gesture (sort click, drag, resize handle, move mode) on a group cell doing nothing. |
-| `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html` | Add groups to the existing sample: two levels, a column without a group, a split group and a pinned fragment. |
-| `client/projects/rota/public/i18n/en.json`, `it.json` | The group headers of the demo. |
+| `client/projects/app/src/app/dev/patterns/patterns.ts`, `patterns.html` | Add groups to the existing sample: two levels, a column without a group, a split group and a pinned fragment. |
+| `client/projects/app/public/i18n/en.json`, `it.json` | The group headers of the demo. |
 | `docs/analysis/spikes/wj-grid-264-screen-readers/README.md` (new) | The check of § 9 and the D8 outcome. |
 | `features/column-chooser/README.md`, `features/reordering/README.md`, `features/pinning/README.md`, `features/focus/README.md` | How each feature treats groups (§ 10); the group focus variant. |
 | `src/README.md`, `grid/README.md`, `core/README.md`, `projects/wj-grid/README.md` | The header plan, the invariants of § 11, the new files, a usage section. |
@@ -995,7 +995,7 @@ a key; the keyboard-only run of CUJ 5 and the screen-reader check of the toggle 
 | `core/i18n/wj-grid-texts.ts`, `wj-grid-intl.ts`, `wj-grid-intl.spec.ts` | `groupExpanded(group, shownCount)` and `groupCollapsed(group, shownCount)`, built with `Intl.PluralRules` ("1 column", "3 columns"), and `chooserHiddenByCollapse`, English and Italian. |
 | `features/column-chooser/column-chooser-state.ts`, `wj-grid-column-chooser.ts`, `wj-grid-column-chooser.spec.ts`, `README.md` | `ChooserRow['reason']` gains `'collapsed'`, shown with `chooserHiddenByCollapse`; it works like `'space'`: the checkbox shows and writes `visibility`, the reason explains why the column is not shown. `chooserCanReset` also checks `openColumnGroups`. |
 | `grid/wj-grid-groups.spec.ts` | CUJ 5 and 6: load with empty `openColumnGroups`, toggle by key and by click, single write, announcement, `aria-expanded`, Reset columns. |
-| `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/rota/public/i18n/en.json`, `it.json` | As built, the sample's "Review" group is collapsible (Active always, Notes when open), and the page shows `openColumnGroups`. |
+| `client/projects/app/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/app/public/i18n/en.json`, `it.json` | As built, the sample's "Review" group is collapsible (Active always, Notes when open), and the page shows `openColumnGroups`. |
 | `src/README.md`, `features/README.md`, `projects/wj-grid/README.md` | Collapse rules, the PR 2 invariants, and `collapsing` in the handler list. |
 | `docs/analysis/10-wj-grid.md` | Phase 2: mark column groups (#264) done. |
 

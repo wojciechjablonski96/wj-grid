@@ -32,12 +32,10 @@ viewport). The *grid width* is the border-box width of the `<wj-grid>` host, in 
 
 **For the people using it.**
 
-- At 360 px a row of a members list (name, home unit, contract, status) does not fit. The reader
+- At 360 px a row of a list of people (name, unit, contract, status) does not fit. The reader
   scrolls sideways and the name, which tells them whose row it is, leaves the screen.
-- Rota already solves this by hand. The members table (`manage/members/members.scss:59-76`)
-  hides Status below a 38 rem container and Home unit below 26 rem with CSS container queries,
-  and swaps the table for a list below 1200 px with `BreakpointObserver`
-  (`manage/members/members.ts:131-137`). Each table adopting the grid (#295, #296) would repeat
+- An app can solve this by hand: CSS container queries hide columns below a width, and
+  `BreakpointObserver` swaps the table for a list. Each table adopting the grid would repeat
   that logic outside the grid, where CSS cannot keep the grid's ARIA counts and keyboard model
   right.
 
@@ -75,12 +73,12 @@ recovery) already reads `resolved`, so it follows without change.
   app chooses which columns may hide: ones that are secondary or reachable elsewhere.
 - **Automatic hiding by priority.** Alternative C.
 - **Changing density by pointer type.** See Resolved during drafting.
-- **Adopting the grid in Rota's pages.** #295 and #296.
+- **Adopting the grid in the pages of an app.**
 
 ## Resolved during drafting
 
 *   **Scope.** Card layout split into #328 (EGM review: it needs content-sized rows, a header
-    model without row 0 and its own template contract; no consumer needs it before #295).
+    model without row 0 and its own template contract; no consumer needs it yet).
 *   **Which column never hides.** The `rowHeader` column, or the first column when none is a
     row header, ignores `hideBelow`: the row stays identifiable and `resolved` is never empty
     (with no columns, `recoverFocus` returns `null` and `activeAt` reads `resolved()[col]` of an
@@ -173,8 +171,7 @@ ResizeObserver(host, header) → hostWidth (px, host entry), measure() → rootF
 - **Strict "less than".** A column with `hideBelow: 26` is hidden when `widthRem < 26`, like the
   app's `width < …` media queries.
 - **Assumption.** `rootFontSize` is the computed font size of `<html>`; media-query `em` uses
-  the initial font size. They agree while the app does not set `html { font-size }`, which Rota
-  does not. Stated in the TSDoc.
+  the initial font size. They agree while the app does not set `html { font-size }`. Stated in the TSDoc.
 
 ### 2. Hiding columns
 
@@ -204,7 +201,7 @@ ResizeObserver(host, header) → hostWidth (px, host entry), measure() → rootF
   list, so with a hidden column it would name the wrong column. It reads the header cell's text
   instead (`[data-row="0"][data-col="n"]` of the same grid). README note for consumers:
   `data-col` indexes shown columns.
-- New i18n keys in `client/projects/rota/public/i18n/en.json` and `it.json`
+- New i18n keys in `client/projects/app/public/i18n/en.json` and `it.json`
   (`patterns.gridWidth`).
 
 ### 4. Public API added
@@ -249,9 +246,9 @@ ResizeObserver(host, header) → hostWidth (px, host entry), measure() → rootF
     cannot import the app's breakpoints.
 *   **Reason for rejection:** the grid's own width covers both cases.
 
-### Alternative B: CSS container queries (what the members page does today)
+### Alternative B: CSS container queries
 
-*   **Pros:** no JavaScript; already used in `members.scss`.
+*   **Pros:** no JavaScript.
 *   **Cons:** the hidden column stays in `aria-colcount`, in `aria-colindex` and in `nextCell`'s
     column count (Problem, fact 1).
 *   **Reason for rejection:** breaks the accessibility model of #258.
@@ -280,7 +277,7 @@ ResizeObserver(host, header) → hostWidth (px, host entry), measure() → rootF
     there are no rows (`grid-navigation.ts:113-118`, `wj-grid.ts:367, 622`), which a card list
     does not have; `ActiveCell` cannot hold a card position and remember the table column; fixed
     card heights clip text at 200 % until #268; the truncation tooltip works per cell, not per
-    line; no page needs cards before #295.
+    line; no page needs cards yet.
 *   **Reason for rejection:** moved to #328, with these points as its starting list.
 
 ### Alternative F: hysteresis on thresholds
@@ -354,12 +351,12 @@ criterion name it.
     exactly on a threshold.
 *   `tableMinWidth` (the `min-width` of `.table`) counts only shown columns.
 
-#### 6. `client/projects/rota/src/app/dev/patterns/` (Modify: `patterns.ts`, `patterns.html`, `patterns.scss`)
+#### 6. `client/projects/app/src/app/dev/patterns/` (Modify: `patterns.ts`, `patterns.html`, `patterns.scss`)
 
-*   Notes column `hideBelow: 38`, Date `hideBelow: 26` (the members page's values) on the
+*   Notes column `hideBelow: 38`, Date `hideBelow: 26` on the
     first grid; width range control (§ 3); readout reads the header cell.
 
-#### 7. `client/projects/rota/public/i18n/en.json`, `it.json` (Modify)
+#### 7. `client/projects/app/public/i18n/en.json`, `it.json` (Modify)
 
 *   `patterns.gridWidth`: "Grid width (rem)" / "Larghezza della griglia (rem)".
 

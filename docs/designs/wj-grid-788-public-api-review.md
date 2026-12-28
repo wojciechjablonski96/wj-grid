@@ -32,7 +32,7 @@ Every export stays, two of them with another name. What is a promise and what is
 - New features. Those before 1.0 have their own issues (#785, #786, #787).
 - Which versions of Angular are supported (#298) and which browsers (#789). What it means to drop one is in D7.
 - Releasing `0.1.0` or `1.0.0`. Each release waits for the owner's word (`CLAUDE.md`).
-- Changes in Rota, the app that uses the package. They go in its repository when it takes `0.1.0`.
+- Changes in the apps that use the package. They go in their repositories when they take `0.1.0`.
 
 ## Decisions
 
@@ -81,7 +81,7 @@ Every export stays, two of them with another name. What is a promise and what is
 
 ### Names
 
-- **D4. Seventeen names change, in `0.1.0`, without the old ones beside them.** The package has been on npm for days, and its known user is Rota, which reads three of these names: `page`, `size` and `'load-more'`. Old names kept for a while would cost more than they save.
+- **D4. Seventeen names change, in `0.1.0`, without the old ones beside them.** The package has been on npm for days, and its only known user is an app of the author, which reads three of these names: `page`, `size` and `'load-more'`. Old names kept for a while would cost more than they save.
 
   | Now                                    | From 0.1.0               | Why                                                                                     |
   | :------------------------------------- | :----------------------- | :-------------------------------------------------------------------------------------- |
@@ -108,7 +108,7 @@ Every export stays, two of them with another name. What is a promise and what is
     - what the grid tells reads as a question: `isOpen`, `isRtl`, `canUndo`;
     - what is only a function that answers yes or no reads as a question: `hasRowDetail`, `isCellChanged`. `rowFilter` has the usual word for such a function."
   - Values made of two words are in camel case. This goes in `CODING_STANDARDS.md` too.
-  - `page` and `size` came from the server of Rota (#283, D1). They fit that server, not the rest of this package.
+  - `page` and `size` came from the server of the first app that used the grid (#283, D1). They fit that server, not the rest of this package.
   - **The compiler does not find every use in an app.** The changelog and the page of D9 name these:
     - A request sent whole to a server, as in `http.post(url, request)`: the server gets the new field names.
     - `let-open="open"` in the template of a label: write `let-open="isOpen"`. The old one gives `undefined`.
@@ -128,7 +128,7 @@ Every export stays, two of them with another name. What is a promise and what is
   - `undo` turns the history on, and `undo()` of the API takes a change back: an input and a method are never met in the same place. `cellSelection` is a boolean while `rowSelection` is a word; it can take words later and still take `true`.
   - `WjGridSortedKey` has the header and the direction in words, for an announcement; `WjGridSortKey` has a column id.
   - **No default changes**, and all are part of the promise. Two look odd together and are kept: groups of rows start open, so that grouping hides no row the user was looking at, while rows of a tree start closed, as a tree may be deep.
-  - **No `columnDefaults`.** The members list, the coverage and the week of Rota are three real uses, and neither of the cases that would bring it back (#307, Future Improvements) shows there: the grid itself does not need to know which values are defaults, and mapping the columns has not been awkward. It would be a new optional input, so it can come after 1.0.
+  - **No `columnDefaults`.** The author's app has three real uses, and neither of the cases that would bring it back (#307, Future Improvements) shows in them: the grid itself does not need to know which values are defaults, and mapping the columns has not been awkward. It would be a new optional input, so it can come after 1.0.
 
 ### The promise
 
@@ -209,5 +209,5 @@ Release-please opens the pull request of `0.1.0` after the first of them. Look a
 ## Risks
 
 - **A new `protected` member without `@internal`.** The check of D3 fails, with a message that says what to write.
-- **An app uses a member that goes away.** Rota uses none of them. From outside, a `protected` member can only be reached by extending a class, and `template` only by a query for one of the directives.
+- **An app uses a member that goes away.** The one known app uses none of them. From outside, a `protected` member can only be reached by extending a class, and `template` only by a query for one of the directives.
 - **The changelog does not carry the table of names.** Look at the release pull request after each merge (see above). The page of D9 has the table too.

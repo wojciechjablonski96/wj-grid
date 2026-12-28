@@ -267,7 +267,7 @@ mode gives the keys to the widgets of one cell. Widgets are parked (`tabindex="-
 | `core/logic/return-focus.ts`, a shared style partial, `features/column-chooser`, `features/header-menu` | the shared dialog parts, the note, D5's last rule |
 | `grid/{row-model,grid-view,wj-grid}.ts`, `grid/wj-grid.{html,scss}`, `core/model/wj-grid-api.ts` | effective filters, D4, `openColumnFilter` |
 | `core/i18n/wj-grid-texts.ts`, `core/model/wj-grid-column.ts`, READMEs, `public-api.ts`, `etc/wj-grid.api.md`, roadmap | texts, docs |
-| `client/projects/rota/src/app/dev/patterns/filters-demo` | the grid's interface in place of the page's controls; the choice of roles stays until PR 2 |
+| `client/projects/app/src/app/dev/patterns/filters-demo` | the grid's interface in place of the page's controls; the choice of roles stays until PR 2 |
 
 **PR 2:** `core/logic/distinct-values.ts`, the dialog and its state, the texts, the bench page.
 **PR 3**

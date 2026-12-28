@@ -33,8 +33,8 @@ The work ships as four PRs, in this order:
 
 ## The Problem
 
-**For the people using it.** A grid in Rota will hold schedules, people and shifts, often
-thousands of rows. Someone who cannot or does not use a mouse needs to reach every cell, know
+**For the people using it.** A grid often holds thousands of
+rows. Someone who cannot or does not use a mouse needs to reach every cell, know
 where they are ("row 1 204 of 5 000, column Date"), and use a button inside a row without
 leaving the grid. Today none of this works.
 
@@ -56,8 +56,8 @@ leaving the grid. Today none of this works.
     navigates only the rows that are rendered. It has no PageUp/PageDown. Its package also
     requires `@angular/cdk` at an exact version, which a package promising "core and common
     only" cannot accept.
-3.  **The locale is fixed when the grid is created.** `LOCALE_ID` is read once and Rota never
-    provides it. A runtime language switch therefore cannot change how dates and numbers look,
+3.  **The locale is fixed when the grid is created.** `LOCALE_ID` is read once and an app
+    often does not provide it. A runtime language switch therefore cannot change how dates and numbers look,
     whatever the texts do.
 
 **The proposed solution, in short.** The logical focus becomes data, a `(rowKey, columnId)`
@@ -104,9 +104,9 @@ together in two signals, so one write switches the language of every open grid.
 
 *   **`@angular/aria` in any form.** It cannot handle virtual rows and would add peer
     dependencies.
-*   **Connecting the grid to Rota's active language.** This comes with the first real Rota
-    screen that uses the grid. It is a few lines, because `Language.active` is already a
-    signal. There is also no Transloco adapter: Rota will use the package's EN and IT sets.
+*   **Connecting the grid to the active language of an app.** The app does it, in a few lines.
+    There is also no adapter for a translation library: an app can use the package's EN and IT
+    sets.
 *   **Text keys for later phases** (sort labels, menus, filters, pagination). Each phase adds
     its own keys and their Italian texts.
 *   **A template syntax for texts** (`{{name}}`). A key is a string, or a function when it
@@ -289,7 +289,7 @@ Pure functions decide what happens; the component only applies their results to 
   `intl.locale()` and `intl.texts()` instead of the static `LOCALE_ID`, so `use()` rebuilds the
   formatters. The boolean type gets a default format from `yes` and `no`. `null` and
   `undefined` stay empty.
-- **`WjIntl`** in `@wj/ui` loses its six "Data grid" keys, in a separate commit.
+- **`WjIntl`**, the texts of the app's other components, loses its six "Data grid" keys, in a separate commit.
 
 ### 2. Rendering, roles and focus (PR a1)
 
@@ -562,7 +562,7 @@ Long press stays free for the phase 5 context menu.
 **`10-wj-grid.md`**
 - Principles:
   - `@angular/aria` becomes "own implementation";
-  - the Transloco adapter, here and in Phase 10, becomes "the app picks the package's set and
+  - the adapter for the app's translations, here and in Phase 10, becomes "the app picks the package's set and
     locale";
   - `{{name}}` becomes "a string, or a function for parameters".
 - Decisions:
@@ -703,13 +703,13 @@ The documentation lands as the first commit of b′, so the later PRs implement 
 
 ### Texts and locale
 
-#### Alternative K: Rota fills `WjGridIntl` from its Transloco catalogue
+#### Alternative K: the app fills `WjGridIntl` from its translation catalogue
 
-*   **Pros**: Rota's translators edit grid texts in the same files as the rest of the app. This
+*   **Pros**: the app's translators edit grid texts in the same files as the rest of the app. This
     is what the roadmap says today.
 *   **Cons**: with an Italian set inside the package, the Italian texts would exist twice and
     drift apart. It also needs an adapter for each key.
-*   **Reason for Rejection**: Rejected by author: Rota uses the package's sets and overrides
+*   **Reason for Rejection**: Rejected by author: an app uses the package's sets and overrides
     only where its wording differs.
 
 #### Alternative L: `{{name}}` template strings with a parser
@@ -726,7 +726,7 @@ The documentation lands as the first commit of b′, so the later PRs implement 
 
 #### Alternative M: a `WjIntl`-style class with mutable fields and a `Subject`
 
-*   **Pros**: the same pattern as the existing `WjIntl` in `@wj/ui`.
+*   **Pros**: the same pattern as the existing `WjIntl`.
 *   **Cons**: every grid would have to subscribe and mark itself for check. A single field
     changed on its own leaves the set half-updated.
 *   **Reason for Rejection**: Rejected after review: signals update open grids with no extra
@@ -734,9 +734,9 @@ The documentation lands as the first commit of b′, so the later PRs implement 
 
 #### Alternative N: keep the "Data grid" keys in `WjIntl`
 
-*   **Pros**: no breaking change in `@wj/ui`.
+*   **Pros**: no breaking change in `WjIntl`.
 *   **Cons**: a second place for grid texts. Nothing reads it, and `wj-grid` cannot read it,
-    because it must not import from `@wj/ui`.
+    because it must not import from the app's libraries.
 *   **Reason for Rejection**: Rejected by author: it misleads whoever translates the grid.
 
 ### Delivery
@@ -831,7 +831,7 @@ it.
 *   **Proposed Changes**: all the edits listed in Technical Plan § 7:
     *   Principles: own keyboard implementation; app picks the package's set and locale; key =
         string or function.
-    *   Phase 10: the Transloco adapter becomes "the app picks the package's set and locale".
+    *   Phase 10: the adapter for the app's translations becomes "the app picks the package's set and locale".
     *   Decisions:
         *   "@angular/aria maturity": taken, not used; reconsider when it is stable and
             supports virtualisation.
@@ -850,7 +850,7 @@ it.
 *   **Why**: CLAUDE.md requires analysis and code to agree in the same change. The later PRs
     implement agreed text.
 
-#### 2. `docs/analysis/adr/0007-wj-ui-library.md` (Modify) — first commit
+#### 2. `docs/analysis/adr/0007-grid-library.md` (Modify) — first commit
 
 *   **Type / Scope**: ADR amendment.
 *   **Proposed Changes**:
@@ -967,17 +967,17 @@ it.
 
     It also notes the boolean default format.
 
-#### 12. `client/projects/wj-ui/src/core/intl.ts` (Modify) — separate commit
+#### 12. `WjIntl` (Modify) — separate commit
 
-*   **Type / Scope**: `@wj/ui`.
+*   **Type / Scope**: the app's UI library.
 *   **Proposed Changes**:
     *   Delete the "Data grid" block (`sortAscending`, `sortDescending`, `selectRow`,
         `selectAllRows`, `noRows`, `loadingRows`).
     *   The `// Data grid` comment goes with the block; the class TSDoc is unchanged.
-    *   The commit message lists it as a breaking change of `@wj/ui`.
+    *   The commit message lists it as a breaking change of that library.
 *   **Why**: one place for grid texts. No code reads these keys.
 
-#### 13. `client/projects/rota/src/app/dev/patterns/patterns.ts` and `patterns.html` (Modify)
+#### 13. `client/projects/app/src/app/dev/patterns/patterns.ts` and `patterns.html` (Modify)
 
 *   **Type / Scope**: demo page.
 *   **Proposed Changes**:
@@ -986,10 +986,9 @@ it.
         generated rows.
     *   No toggle of its own. The page adds
         `effect(() => intl.use(this.language() === 'it' ? WJ_GRID_IT : WJ_GRID_EN))`, reading
-        the existing `language` signal (`patterns.ts:114`, Transloco's active language). This
+        the existing `language` signal (`patterns.ts:114`, the app's active language). This
         also sets the starting value. The demo headers already follow that signal, so the app's
-        existing language switch (`app.ts`) changes texts, locale and headers together. The demo adds no profile write: `Language.choose()` already saves the
-        language of a signed-in user, as it does everywhere in the app.
+        existing language switch (`app.ts`) changes texts, locale and headers together.
     *   A second grid, "Formats": the three `gridRows`, columns `active`, `date` and `amount`,
         `density="compact"`, under a heading `<h3 id="grid-formats-title">` with the new key
         `patterns.gridFormats`. The `ariaLabelledby` binding to that id is added in a1
@@ -997,12 +996,12 @@ it.
     *   `manyRows` stays (the "many" set) and gets the new fields too.
 *   **Why**: the CUJ 6 demonstration.
 
-#### 13b. `client/projects/rota/src/app/dev/patterns/patterns.scss` (Modify)
+#### 13b. `client/projects/app/src/app/dev/patterns/patterns.scss` (Modify)
 
 *   **Proposed Changes**: the existing `.sample-grid` rule applies to every demo grid. The
     "Formats" grid also gets a class `.formats-grid` with `height: 10rem`.
 
-#### 14. `client/projects/rota/public/i18n/en.json` and `it.json` (Modify)
+#### 14. `client/projects/app/public/i18n/en.json` and `it.json` (Modify)
 
 *   **Proposed Changes**: keys `patterns.gridSample.active` (header) and
     `patterns.gridFormats` (heading of the second grid).
@@ -1031,7 +1030,7 @@ it.
 #### 16. `angular.json` (Modify) — first commit
 
 *   **Proposed Changes**: `projects.wj-grid.architect.test.options.browsers: ["ChromiumHeadless"]`.
-    Only the `wj-grid` target changes; `rota` and `wj-ui` stay on jsdom.
+    Only the `wj-grid` target changes; the other projects stay on jsdom.
 
 #### 17. `.github/workflows/ci.yml` (Modify) — first commit
 
@@ -1056,9 +1055,9 @@ it.
 #### 17b. `client/sonar-project.properties` (Modify) — first commit
 
 *   **Proposed Changes**: today Sonar analyses only the app. Add the grid:
-    *   `sonar.sources=projects/rota/src,projects/wj-grid/src`
-    *   `sonar.tests=projects/rota/src,projects/wj-grid/src`
-    *   `sonar.javascript.lcov.reportPaths=coverage/rota/lcov.info,coverage/wj-grid/lcov.info`
+    *   `sonar.sources=projects/app/src,projects/wj-grid/src`
+    *   `sonar.tests=projects/app/src,projects/wj-grid/src`
+    *   `sonar.javascript.lcov.reportPaths=coverage/app/lcov.info,coverage/wj-grid/lcov.info`
 *   **Why**: without it, no coverage gate applies to `wj-grid`, and the Verification Plan relies
     on one.
 
@@ -1383,7 +1382,7 @@ it.
     *   In "Develop": the specs run in Chromium; run `npx playwright install chromium` once.
     *   The breaking change from `cell` to `gridcell`.
 
-#### 29. `client/projects/rota/src/app/dev/patterns/grid-measure.ts` (Create)
+#### 29. `client/projects/app/src/app/dev/patterns/grid-measure.ts` (Create)
 
 *   **Type / Scope**: demo helper. One injectable class `GridMeasure`, used only by the
     patterns page. Its scroll method follows the spike's `measureScroll`
@@ -1409,12 +1408,12 @@ it.
         as in the spike.
 *   **Why**: the performance bar needs a repeatable measurement (Non-Functional Requirements).
 
-#### 30. `client/projects/rota/src/app/dev/patterns/grid-measure.spec.ts` (Create)
+#### 30. `client/projects/app/src/app/dev/patterns/grid-measure.spec.ts` (Create)
 
 *   **Proposed Changes**: `generate` returns the requested sizes with unique ids. `frameStats`
     returns the expected dropped share, mean, p95 and max on a fixed sample of 20 deltas.
 
-#### 31. `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/rota/public/i18n/en.json`, `it.json` (Modify)
+#### 31. `client/projects/app/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/app/public/i18n/en.json`, `it.json` (Modify)
 
 *   **Proposed Changes**, in two commits (see the a1 commit order):
     *   **Commit (2), "Measure":**
@@ -1537,7 +1536,7 @@ it.
 *   **Proposed Changes**: an "Interactive cells" section covering the keys, the
     `preventDefault()` rule and the WCAG 2.1.2 note.
 
-#### 37. `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/rota/public/i18n/en.json`, `it.json` (Modify)
+#### 37. `client/projects/app/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/app/public/i18n/en.json`, `it.json` (Modify)
 
 *   **Proposed Changes**:
     *   A column with a `cell` template holding an "Edit" button and a "Delete" link, as in
@@ -1654,7 +1653,7 @@ it.
     *   The two tooltip tokens.
     *   The full phase 1 breaking-change list.
 
-#### 46. `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/rota/public/i18n/en.json`, `it.json` (Modify)
+#### 46. `client/projects/app/src/app/dev/patterns/patterns.ts`, `patterns.html`, `client/projects/app/public/i18n/en.json`, `it.json` (Modify)
 
 *   **Proposed Changes**:
     *   A narrow "Notes" column (`width: 8`, in rem) with synthetic long text in a new
@@ -1669,7 +1668,7 @@ it.
     *   ESLint, Stylelint (px only for borders, outlines and shadows) and Prettier.
 *   **Unit and component tests:**
     *   `cd client && npm test -- --watch=false`
-    *   `wj-grid` runs in Chromium headless; `rota` and `wj-ui` stay on jsdom.
+    *   `wj-grid` runs in Chromium headless; the other projects stay on jsdom.
 *   **Coverage:** `npm test -- --watch=false --coverage`. The new pure modules
     (`grid-navigation`, `grid-widgets`, `grid-tooltip`, `wj-grid-intl`) have 100 % branch
     coverage, checked in the coverage report of each PR. Sonar's new-code gate in CI applies to
