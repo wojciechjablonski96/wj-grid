@@ -154,7 +154,7 @@ Three words are used below:
   - The rest is known from `total`, or from `count` for rows. When `count` leaves nothing, the rest is not known.
   - It is indented as the content is, is as tall as a row of the density, and has no checkbox. A range, marked cells and a fill pass over it as over a footer. Left on it goes to the group row.
   - Its key is another one for each block. When rows take its place its key is gone, so focus keeps its index (#258) and is on the first row that came. `heirOf` gives the group row when the group closes.
-  - The first load is announced after 500 ms, as in a tree (#286, D6). `rowGroupOpened` says the count at once, as the server gave it. A failure is announced. Rows that come are announced with `rowsLoaded(loaded, count)` of their group only when a key or a click asked for them; those that scrolling asked for are not.
+  - The first load is announced after 500 ms, as in a tree (#286, D6). `rowGroupOpened` says the count at once, as the server gave it. A failure is announced. Rows that come are announced with `rowsLoaded(loaded, count)` of their group, or `groupsLoaded(loaded, total)` when it has groups in it, only when a key or a click asked for them; those that scrolling asked for are not.
   - What `loadGroups` or `load` threw for a group goes to the `ErrorHandler`, once for each failure.
   - `status`, `error` and `retry()` of `WjGridRemoteRows` are about the outermost groups, as they are about the flat list today, with its error state and its strip. `status` is `ready` while the content of a group loads or is old.
 - **D6. Pages.** With `remote` a paginator pages the outermost groups, not the rows shown: the server cannot know which groups are open. An open group is on its page in full, with its gaps. This differs from #285, D12, where a group may go on over the next page.
@@ -193,13 +193,14 @@ Three words are used below:
   | the footer       | the last one              | as the entries before it                                       |
 
   When the rows there have reached `count` and the content has not ended, the size is `-1`, as the server has more than it said, or an empty answer is to come. In old content it is never less than the rows there. As today, a footer counts as one more in the set. The gap row does not: it stands for the entries to come. While the size is `-1` the footer has no `aria-posinset`.
-- **D12. Public types that change.** `rows` of `WjGridRowGroupLabelContext` says "at least one" today. It becomes "those that are loaded: with `remote` maybe none"; `count` is all of them. Only a grid that uses `loadGroups` sees the difference. New texts, in English and Italian: the four of D6, `showMoreOfGroup`, `moreGroupsLoading` and `moreGroupsFailed` of D5, and `rowGroupNotLoaded` of D9.
+- **D12. Public types that change.** `rows` of `WjGridRowGroupLabelContext` says "at least one" today. It becomes "those that are loaded: with `remote` maybe none"; `count` is all of them. Only a grid that uses `loadGroups` sees the difference. New texts, in English and Italian: the four of D6, `groupsLoaded` and `showMoreOfGroup`, `moreGroupsLoading` and `moreGroupsFailed` of D5, and `rowGroupNotLoaded` of D9.
 - **D13. Owners.**
   - `core/remote/loaded-list.ts`: one list that grows by blocks: what is next, repeated entries, the end, reading again. Taken out of `RemoteStore`, which has it for rows today, and used for the outermost groups and for each content.
   - `core/remote/group-contents.ts`: the content of each group by its path, its request and its state: the table of D4 without the view, D7, D8, the paths of each row, and the counts with the changes of `update()`.
   - `core/contracts/remote-port.ts`: `connect` also gets the path of a row; the port gives the groups, `ask(path)`, `giveUp(path)` and the state of each gap. No type of it names Angular but `Signal`, as today.
-  - `core/logic/group-rows.ts`: D3, pure: `placeInGroups(contents, rows, pathOf)`, with the changes of drafts. `core/logic/group-end.ts` and `core/logic/group-gap.ts`: the classes of D5.
-  - `grid/remote-link.ts`: the queue of D4, which knows the view. `grid/row-groups.ts`: picks `groupRows` or `placeInGroups`; `RowModel.canGroup` asks the port.
+  - `core/remote/remote-reader.ts`: what the two functions of the app are asked for, and what is taken of their answers. `core/remote/row-places.ts`: which loaded row is in which group, for `group-contents.ts`.
+  - `core/logic/place-in-groups.ts`: D3, pure: `placeInGroups(contents, rows, pathOf)`, with the changes of drafts. `core/logic/group-end.ts` and `core/logic/group-gap.ts`: the classes of D5.
+  - `grid/group-queue.ts`: the queue of D4, held by `grid/remote-link.ts`, which knows the view. `grid/row-groups.ts`: picks `groupRows` or, through `grid/server-groups.ts`, `placeInGroups`; `RowModel.canGroup` asks the port.
   - `features/row-grouping/`: the keys, announcements and component of the gap row. `features/selection/`: D9.
   - These read loaded rows, or a footer, where they need something else; each gets a spec:
 

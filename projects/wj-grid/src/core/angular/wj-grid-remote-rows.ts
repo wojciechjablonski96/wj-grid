@@ -1,13 +1,22 @@
 import type { Signal } from '@angular/core';
 import type { WjGridRemoteStatus } from '../model/wj-grid-remote';
 
-/** Rows read from a server, page by page, as the grid asks for them (#283). */
+/**
+ * Rows read from a server, page by page, as the grid asks for them (#283); with `loadGroups` also
+ * the groups of the rows (#785).
+ */
 export interface WjGridRemoteRows<T> {
-  /** The rows shown, for the grid's `rows`. */
+  /** The rows shown, for the grid's `rows`; those of the groups that were read. */
   readonly rows: Signal<readonly T[]>;
-  /** The rows of all the pages, as the last answer said; `undefined` when it did not. */
+  /**
+   * The rows of all the pages, as the last answer said; `undefined` when it did not. While rows are
+   * grouped it is the `rowCount` of `loadGroups`, never a number of groups.
+   */
   readonly total: Signal<number | undefined>;
-  /** Whether rows are being read, are there, or could not be read. */
+  /**
+   * Whether rows, or the outermost groups, are being read, are there, or could not be read. What a
+   * group has is not in it: its own row says so.
+   */
   readonly status: Signal<WjGridRemoteStatus>;
   /** What `load` failed with, while `status` is `'error'`. */
   readonly error: Signal<unknown>;

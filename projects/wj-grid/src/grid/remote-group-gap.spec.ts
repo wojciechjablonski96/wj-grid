@@ -158,11 +158,18 @@ describe('the gap row: keys and focus', () => {
     expect(activeRow()).toBe('2010');
   });
 
-  it('is not selected, by a click or by Space', async () => {
-    await showItaly();
+  it('is not selected, by Space or among the rows around it, and has no checkbox', async () => {
+    const { host } = await showItaly((h) => h.rowSelection.set('multiple'));
+    const gap = rowSaying(T.showMore(10));
+    expect(gap.querySelector('input, [role=checkbox]')).toBeNull();
+    expect(gap.getAttribute('aria-selected')).toBeNull();
     await focusOn(T.showMore(10));
     await press(' ');
-    expect(rowSaying(T.showMore(10)).getAttribute('aria-selected')).toBeNull();
+    expect(host.selectedKeys()).toEqual([]);
+    rowSaying('2008').querySelector<HTMLElement>('[data-wj-grid-cell]')!.focus();
+    await press(' ');
+    await press('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+    expect(host.selectedKeys().filter((key) => typeof key !== 'number')).toEqual([]);
   });
 });
 
@@ -198,5 +205,17 @@ describe('the gap row: what is announced', () => {
     await settle();
     await elapse(600);
     expect(announcement()).toBe(T.rowGroupClosed('Italy'));
+  });
+});
+
+describe('the gap row: marked cells', () => {
+  it('is passed over, and keeps the column of the focus', async () => {
+    const { host } = await showItaly((h) => h.hasCellSelection.set(true));
+    rowSaying('2009').querySelector<HTMLElement>('[data-col="2"]')!.focus();
+    await settle();
+    await press('{Shift>}{ArrowDown}{ArrowDown}{ArrowDown}{/Shift}');
+    expect(host.range?.columnIds).toEqual(['status']);
+    expect(host.range?.rows.map(({ id }) => id)).toEqual([2009]);
+    expect(rowSaying(T.showMore(10)).querySelector('[data-wj-grid-range]')).toBeNull();
   });
 });

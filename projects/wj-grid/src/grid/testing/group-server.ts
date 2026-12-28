@@ -2,13 +2,17 @@ import { Component, ErrorHandler, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   WjGrid,
+  WjGridApi,
+  WjGridCellRange,
   WjGridColumn,
   WjGridFilters,
   WjGridGroupsPage,
   WjGridGroupsRequest,
+  WjGridRowSelection,
   WjGridRowsPage,
   WjGridRowsRequest,
   WjGridSortKey,
+  WjGridStatusBar,
   wjGridRemoteRows,
 } from '@wojciechjablonski/grid-angular';
 import { gridElement, settle, useGrid } from './grid-dom';
@@ -57,11 +61,13 @@ export interface GroupCall {
 }
 
 @Component({
-  imports: [WjGrid],
+  imports: [WjGrid, WjGridStatusBar],
   // eslint-disable-next-line @angular-eslint/component-max-inline-declarations -- a test host, as in the specs
   template: `
     <wj-grid
+      #grid
       ariaLabel="Orders"
+      [cellSelection]="hasCellSelection()"
       [columns]="columns()"
       [growWithRows]="growWithRows()"
       [cardBelow]="cardBelow()"
@@ -69,18 +75,21 @@ export interface GroupCall {
       [rowGroupFooters]="hasFooters()"
       [rowGroupsOpenByDefault]="areOpen()"
       [rowId]="rowId"
+      [rowSelection]="rowSelection()"
       [rows]="remote.rows"
       [style.height]="height()"
       [(filters)]="filters"
       [(groupBy)]="groupBy"
       [(openRowGroups)]="openRowGroups"
+      [(selectedKeys)]="selectedKeys"
       [(sort)]="sort"
+      (apiReady)="api = $event"
+      (cellRangeChange)="range = $event"
     />
+    <wj-grid-status-bar [for]="grid" />
   `,
 })
 export class GroupServerHost {
-  static hasLoadGroups = true;
-
   readonly server = signal(ORDERS);
   readonly calls: GroupCall[] = [];
   private readonly unanswered = new Set<GroupCall>();
@@ -102,6 +111,9 @@ export class GroupServerHost {
   ]);
   readonly height = signal<string | null>('20rem');
   readonly growWithRows = signal(false);
+  readonly hasCellSelection = signal(false);
+  readonly rowSelection = signal<WjGridRowSelection | undefined>(undefined);
+  readonly selectedKeys = signal<readonly unknown[]>([]);
   readonly cardBelow = signal(0);
   readonly hasFooters = signal(false);
   readonly areOpen = signal(false);
@@ -109,16 +121,16 @@ export class GroupServerHost {
   readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
   readonly sort = signal<readonly WjGridSortKey[]>([]);
   readonly filters = signal<WjGridFilters>({});
+  api!: WjGridApi<Order>;
+  range: WjGridCellRange<Order> | null = null;
   readonly rowId = (row: Order): number => row.id;
 
   readonly remote = wjGridRemoteRows<Order>({
     pageSize: BLOCK,
     load: (request, abortSignal) =>
       this.called('rows', request, abortSignal, () => this.rowsFor(request)),
-    loadGroups: GroupServerHost.hasLoadGroups
-      ? (request, abortSignal) =>
-          this.called('groups', request, abortSignal, () => this.groupsFor(request))
-      : undefined,
+    loadGroups: (request, abortSignal) =>
+      this.called('groups', request, abortSignal, () => this.groupsFor(request)),
   });
 
   /** The calls that wait for their answer and were not given up. */
@@ -251,4 +263,10 @@ export const cellSaying = (text: string): HTMLElement =>
 
 function dataRows(): readonly HTMLElement[] {
   return Array.from(gridElement().querySelectorAll<HTMLElement>('.sizer > [role=row]'));
+}
+
+/** The parts of the status bar. */
+export function statusParts(): readonly string[] {
+  const group = document.querySelector('wj-grid-status-bar [role=group]')!;
+  return Array.from(group.children, (part) => part.textContent!.trim());
 }

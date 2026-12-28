@@ -7,6 +7,7 @@ describe('OrderServer', () => {
   afterEach(() => vi.useRealTimers());
 
   const request = (changes: Partial<WjGridRowsRequest>): WjGridRowsRequest => ({
+    group: [],
     pageIndex: 0,
     pageSize: 10,
     sort: [],

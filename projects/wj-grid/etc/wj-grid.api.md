@@ -406,7 +406,10 @@ export class WjGrid<T = unknown> implements OnInit {
 }
 
 // @public
-export type WjGridAggregate<T> = 'sum' | 'count' | 'min' | 'max' | 'average' | ((values: readonly unknown[], rows: readonly T[]) => unknown);
+export type WjGridAggregate<T> = WjGridAggregateName | ((values: readonly unknown[], rows: readonly T[]) => unknown);
+
+// @public
+export type WjGridAggregateName = 'sum' | 'count' | 'min' | 'max' | 'average';
 
 // @public
 export type WjGridAlign = 'start' | 'center' | 'end';
@@ -704,6 +707,32 @@ export interface WjGridFullWidthRowContext<T> {
 }
 
 // @public
+export interface WjGridGroupsPage {
+    readonly groups: readonly WjGridServerGroup[];
+    readonly rowCount?: number | null;
+    readonly total?: number | null;
+}
+
+// @public
+export interface WjGridGroupsRequest<P = undefined> {
+    readonly aggregates: Readonly<Record<string, WjGridAggregateName | 'custom'>>;
+    readonly columnId: string;
+    readonly filters: WjGridFilters;
+    readonly group: readonly WjGridGroupStep[];
+    readonly pageIndex: number;
+    readonly pageSize: number;
+    readonly params: P;
+    readonly quickFilter: string;
+    readonly sort: readonly WjGridSortKey[];
+}
+
+// @public
+export interface WjGridGroupStep {
+    readonly columnId: string;
+    readonly key: string | null;
+}
+
+// @public
 export type WjGridHeaderMenu = (columnId: string) => readonly WjGridMenuItem[];
 
 // @public
@@ -825,6 +854,7 @@ export class WjGridQuickFilter {
 // @public
 export interface WjGridRemoteOptions<T, P = undefined> {
     readonly load: (request: WjGridRowsRequest<P>, abortSignal: AbortSignal) => PromiseLike<WjGridRowsPage<T>> | WjGridSubscribable<WjGridRowsPage<T>>;
+    readonly loadGroups?: (request: WjGridGroupsRequest<P>, abortSignal: AbortSignal) => PromiseLike<WjGridGroupsPage> | WjGridSubscribable<WjGridGroupsPage>;
     readonly maxSortKeys?: number;
     readonly pageSize?: number;
     readonly params?: () => P;
@@ -940,6 +970,7 @@ export interface WjGridRowsReceive<T> extends WjGridRowsMove<T> {
 // @public
 export interface WjGridRowsRequest<P = undefined> {
     readonly filters: WjGridFilters;
+    readonly group: readonly WjGridGroupStep[];
     readonly pageIndex: number;
     readonly pageSize: number;
     readonly params: P;
@@ -949,6 +980,14 @@ export interface WjGridRowsRequest<P = undefined> {
 
 // @public
 export type WjGridSelectAllRows = 'filtered' | 'all';
+
+// @public
+export interface WjGridServerGroup {
+    readonly count: number;
+    readonly key: string | null;
+    readonly label?: string;
+    readonly totals?: Readonly<Record<string, unknown>>;
+}
 
 // @public
 export type WjGridShowWhen = 'open' | 'closed' | 'always';
@@ -1184,6 +1223,7 @@ export interface WjGridTexts {
     readonly groupPinnedRight: (header: string) => string;
     readonly groupPosition: (group: string, span: number, position: number, count: number) => string;
     readonly groupShown: (header: string) => string;
+    readonly groupsLoaded: (count: number, total: number | null) => string;
     readonly groupUnpinned: (header: string) => string;
     readonly keptInGroup: (group: string) => string;
     readonly lastPage: string;
@@ -1215,6 +1255,8 @@ export interface WjGridTexts {
     readonly menuStopGrouping: string;
     readonly menuStopGroupingBy: (header: string) => string;
     readonly menuUnpin: string;
+    readonly moreGroupsFailed: string;
+    readonly moreGroupsLoading: string;
     readonly moreRowsFailed: string;
     readonly moreRowsLoading: string;
     readonly moveCancelled: (header: string, position: number, count: number) => string;
@@ -1285,6 +1327,7 @@ export interface WjGridTexts {
     readonly selectRow: (name: string) => string;
     readonly selectRowGroup: (value: string) => string;
     readonly showMore: (count: number) => string;
+    readonly showMoreOfGroup: string;
     readonly sidePanel: string;
     readonly sortAscending: string;
     readonly sortBy: string;

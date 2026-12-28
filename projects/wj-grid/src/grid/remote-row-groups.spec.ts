@@ -13,6 +13,7 @@ import {
   serve,
   showGroups,
   shownRows,
+  statusParts,
 } from './testing/group-server';
 
 /* Rows that a server groups (#785): what is asked for and when, and what the groups say. */
@@ -322,5 +323,33 @@ describe('remote row groups: what the rows are for assistive technology', () => 
     expect(placeOfFooter()).toEqual([null, '-1']);
     await serve(host);
     expect(placeOfFooter()).toEqual(['26', '26']);
+  });
+});
+
+describe('remote row groups: who reads the rows of the grid', () => {
+  it('counts rows, not groups, in the total and the status bar', async () => {
+    const { host } = await showGroups();
+    expect(host.remote.total()).toBe(ORDERS.length);
+    expect(host.remote.rows()).toEqual([]);
+    expect(statusParts()).toEqual([T.filteredRows(ORDERS.length, ORDERS.length)]);
+  });
+
+  it('counts the rows that came when the server does not say how many there are', async () => {
+    const { host } = await showGroups((h) => h.hasTotals.set(false));
+    expect(host.remote.total()).toBeUndefined();
+    await toggle('Spain');
+    await host.waiting()[0].answer();
+    expect(statusParts()).toEqual([T.rowsLoaded(3, null)]);
+  });
+
+  it('opens the groups that there are with one command, and closes them', async () => {
+    const { host } = await showGroups();
+    host.api.openAllRowGroups();
+    await settle();
+    await serve(host);
+    expect(shownRows().slice(0, 2)).toEqual(['France (45)', '1000']);
+    host.api.closeAllRowGroups();
+    await settle();
+    expect(shownRows()).toEqual(['France (45)', 'Italy (25)', 'Spain (3)']);
   });
 });

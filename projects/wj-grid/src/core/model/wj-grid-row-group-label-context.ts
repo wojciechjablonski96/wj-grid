@@ -8,6 +8,6 @@ export interface WjGridRowGroupLabelContext<T> {
   readonly columnId: string;
   /** How many rows the group has, those of the groups in it too. */
   readonly count: number;
-  /** These rows, at least one. */
+  /** These rows, at least one. With `loadGroups` those that are loaded: maybe none. */
   readonly rows: readonly T[];
 }

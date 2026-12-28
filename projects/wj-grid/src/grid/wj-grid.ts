@@ -2907,7 +2907,7 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The rows on all pages; `null` when a server does not say how many there are. */
   private knownRowCount(): number | null {
     const remote = this.remotePort();
-    return remote === null ? this.rowModel.rowCount() : (remote.count()?.total ?? null);
+    return remote === null ? this.rowModel.rowCount() : (remote.count()?.rowCount ?? null);
   }
 
   /** Tells whether the detail that may be around the grid holds it directly, or in another cell. */

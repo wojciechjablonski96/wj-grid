@@ -1,4 +1,5 @@
 import { GroupFooter } from './group-footer';
+import { GroupGap } from './group-gap';
 import { type DataItem, GroupRow } from './group-rows';
 import { groupSpansOf, stuckGroupsAt } from './stuck-groups';
 
@@ -50,6 +51,16 @@ describe('groupSpansOf', () => {
       { start: 1, end: 4 },
       { start: 4, end: 5 },
       { start: 6, end: 9 },
+    ]);
+  });
+
+  it('has the gap and the footer of a group in it, and ends the inner groups there (#785)', () => {
+    const gap = new GroupGap({ path: 'A/gap' }, A);
+    const { spans } = groupSpansOf([A, A1, row(1), gap, new GroupFooter({ path: 'A/end' }, A), B]);
+    expect([A, A1, B].map((one) => spans.get(one))).toEqual([
+      { start: 0, end: 5 },
+      { start: 1, end: 3 },
+      { start: 5, end: 6 },
     ]);
   });
 });
