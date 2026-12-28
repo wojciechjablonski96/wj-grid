@@ -81,7 +81,8 @@ class RemoteStore<T, P> implements RemotePort {
   /** Loading from the start: the grid asks as soon as it is drawn. */
   readonly status = signal<WjGridRemoteStatus>('loading');
   readonly failed = signal<RemoteFailure | null>(null);
-  readonly failure = computed(() => this.failed()?.reason);
+  /** Never equal: an effect of the app hears of the same reason twice. */
+  readonly failure = computed(() => this.failed()?.reason, { equal: () => false });
   readonly answered = signal<RemoteView | null>(null);
   readonly isAdding = signal(false);
   readonly hasMore = signal(false);
