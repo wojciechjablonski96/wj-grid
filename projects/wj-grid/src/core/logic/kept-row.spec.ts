@@ -9,6 +9,10 @@ function keyed(rows: readonly Row[]): KeyedItems {
   return { items: rows, keys: rows.map((row) => row.id) };
 }
 
+function header(key: { path: string }): GroupRow<Row> {
+  return new GroupRow(key, 'country', key.path, null, []);
+}
+
 describe('keptRow', () => {
   const rows = [1, 2, 3, 4, 5].map((id) => ({ id }));
   const copies = (...ids: number[]): KeyedItems => keyed(ids.map((id) => ({ id })));
@@ -61,10 +65,36 @@ describe('keptRow', () => {
 
   it('is a group row, which is another object when its rows come', () => {
     const group = { path: 'one' };
-    const open = (): GroupRow<Row> => new GroupRow(group, 'country', 'one', null, []);
-    const old = { items: [rows[0], open(), rows[4]], keys: [1, group, 5] };
-    const next = { items: [rows[0], open(), rows[1], rows[4]], keys: [1, group, 2, 5] };
+    const old = { items: [rows[0], header(group), rows[4]], keys: [1, group, 5] };
+    const next = { items: [rows[0], header(group), rows[1], rows[4]], keys: [1, group, 2, 5] };
     expect(keptRow(old, next, { first: 1, end: 3 })).toEqual({ before: 1, now: 1 });
+  });
+
+  it('is a row of the app before a group row, when all its rows are other objects', () => {
+    const group = { path: 'two' };
+    const old = { items: [...copies(1, 2, 3).items, header(group)], keys: [1, 2, 3, group] };
+    const next = { items: [...copies(1, 2, 3, 9).items, header(group)], keys: [1, 2, 3, 9, group] };
+    expect(keptRow(old, next, { first: 1, end: 4 })).toEqual({ before: 1, now: 1 });
+  });
+
+  it('is a group row that opens before one that is open', () => {
+    const [one, two] = [{ path: 'one' }, { path: 'two' }];
+    const second = header(two);
+    const old = { items: [header(one), second, rows[3], rows[4]], keys: [one, two, 4, 5] };
+    const next = {
+      items: [header(one), rows[0], second, rows[3], rows[4]],
+      keys: [one, 1, two, 4, 5],
+    };
+    expect(keptRow(old, next, { first: 0, end: 4 })).toEqual({ before: 0, now: 0 });
+  });
+
+  it('is no group row that went elsewhere', () => {
+    const groups = ['one', 'two', 'three'].map((path) => ({ path }));
+    const [one, two, three] = groups;
+    const old = { items: groups.map(header), keys: groups };
+    const moved = [three, two, one];
+    const next = { items: moved.map(header), keys: moved };
+    expect(keptRow(old, next, { first: 0, end: 3 })).toBeNull();
   });
 
   it('is none when no row in view is left', () => {
