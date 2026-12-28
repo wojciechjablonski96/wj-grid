@@ -22,8 +22,9 @@ hand. The jobs are `release`, `publish` and `beta` in [`ci.yml`](../.github/work
 
 For 1.0, put `Release-As: 1.0.0` at the end of a commit's message.
 
-CI does not run on the release pull request, because GitHub starts no workflow for what a workflow
-opens. It changes only the version and the changelog, and CI runs on `main` before the release.
+`main` takes only pull requests with a green `ci-ok`. CI does not start by itself on the release pull
+request, because GitHub starts no workflow for what a workflow opens. Close it and reopen it: CI
+runs, and it can be merged. Do it again when release-please updates it.
 
 ## Beta
 
@@ -54,8 +55,6 @@ pull request is ready to be merged. If it has expired, remove it and add it agai
 package's settings on npmjs.com, ask for two-factor authentication and disallow tokens.
 
 - `publish` must run on a GitHub-hosted runner: npm does not accept self-hosted ones.
-- While this repository is private npm makes no provenance statement, and the links to it from the
-  page on npm lead nowhere for others.
 - Renaming the repository or `ci.yml` breaks the trust: add it again.
 
 ## When something goes wrong
