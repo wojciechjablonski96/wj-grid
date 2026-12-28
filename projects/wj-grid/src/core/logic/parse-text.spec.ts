@@ -123,3 +123,40 @@ describe('textReader (#277, D4)', () => {
     expect(reader({ type: 'number', format: () => '1,234' }).isShown('1234', { x: 1 })).toBe(false);
   });
 });
+
+describe('textReader of a column with options (#779)', () => {
+  const options = [
+    { value: 'Lead', label: 'Team lead' },
+    { value: 'Operator', label: 'Operator' },
+  ];
+
+  it('takes a text that is one of the options, and no other', () => {
+    const read = parser({ editor: { options } });
+
+    expect(read('Operator')).toBe('Operator');
+    expect(read('abc')).toBeUndefined();
+    expect(read('')).toBeUndefined();
+  });
+
+  it('takes a number that is one of the options, and no other', () => {
+    const levels = [1, 2].map((value) => ({ value, label: `Level ${value}` }));
+    const read = parser({ type: 'number', editor: { options: levels } });
+
+    expect(read('2')).toBe(2);
+    expect(read('3')).toBeUndefined();
+    expect(read('')).toBeUndefined();
+  });
+
+  it('takes an empty text where an option has that value', () => {
+    const none = { value: null, label: 'None' };
+
+    expect(parser({ type: 'number', editor: { options: [none] } })('')).toBeNull();
+    expect(parser({ editor: { options: [{ value: '', label: 'None' }] } })('')).toBe('');
+  });
+
+  it('leaves it to `parse` when the column has it', () => {
+    const parse = (text: string) => text.toUpperCase();
+
+    expect(parser({ editor: { options }, parse })('abc')).toBe('ABC');
+  });
+});

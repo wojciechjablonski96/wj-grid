@@ -1,4 +1,8 @@
+import { TemplateRef } from '@angular/core';
+
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
+import type { WjGridOption } from '../model/wj-grid-editor';
+import { isSameValue } from './cell-fill';
 import type { WjGridResolvedColumn } from './resolve-column';
 
 type Texts = Pick<WjGridTexts, 'yes' | 'no'>;
@@ -11,17 +15,39 @@ export interface TextReader<T> {
   isShown(text: string, row: T): boolean;
 }
 
-/** Reads with the column's `parse`, else as its `type` does by default. */
+/** Reads with the column's `parse`, else as its `type` does by default, and only its options. */
 export function textReader<T>(
   column: WjGridResolvedColumn<T>,
   locale: string,
   texts: Texts,
 ): TextReader<T> {
   const { source } = column;
-  const isShown = (text: string, row: T): boolean => isSameText(text, column.text(row));
+  const { editor } = source;
   if (source.parse) {
-    return { read: (text, row) => source.parse?.(text, row), isShown };
+    return {
+      read: (text, row) => source.parse?.(text, row),
+      isShown: (text, row) => isSameText(text, column.text(row)),
+    };
   }
+  const reader = typeReader(column, locale, texts);
+  if (typeof editor !== 'object' || editor instanceof TemplateRef) {
+    return reader;
+  }
+  return { ...reader, read: (text, row) => optionValue(editor.options, reader.read(text, row)) };
+}
+
+/** The value when an option has it: a paste writes only what the list lets the user choose (#779). */
+function optionValue(options: readonly WjGridOption[], value: unknown): unknown {
+  return options.some((option) => isSameValue(option.value, value)) ? value : undefined;
+}
+
+function typeReader<T>(
+  column: WjGridResolvedColumn<T>,
+  locale: string,
+  texts: Texts,
+): TextReader<T> {
+  const { source } = column;
+  const isShown = (text: string, row: T): boolean => isSameText(text, column.text(row));
   // The text of a `format` is the app's: only the app can read it.
   if (source.format) {
     return { read: () => undefined, isShown };

@@ -71,6 +71,9 @@ cell gets which value and tells the app, which writes them, as with fill.
   | `boolean` | the grid's words for yes and no, `true` and `false`, in any case; else `undefined` |
   | `date`, or any column with `format` | nothing: it needs `parse` |
 
+  - Added by #779: in a column with `editor: { options }` (#279) the value read must be that of one of the options, else it
+    is `undefined`. A `parse` is not checked so.
+
   - For each cell the first that applies decides:
     1. not `editable`: not pasted;
     2. the exact value of D5, when there is one;
