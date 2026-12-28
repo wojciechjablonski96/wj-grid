@@ -28,10 +28,12 @@ test('a budget that is missing, misspelt or not a number is a mistake (#753)', (
   assert.deepEqual(mistakesOf({ ...RIGHT, sort: { bar: 300 } }), mistake);
   assert.deepEqual(mistakesOf({ ...RIGHT, sort: { bar: 300, budgt: 230 } }), mistake);
   assert.deepEqual(mistakesOf({ ...RIGHT, sort: { bar: 300, budget: '230' } }), mistake);
+  assert.deepEqual(mistakesOf({ ...RIGHT, sort: { bar: 300, budget: 0 } }), mistake);
 });
 
-test('a bar that is missing is a mistake', () => {
-  assert.deepEqual(mistakesOf({ ...RIGHT, sort: { budget: 230 } }), [
-    'sort: "bar" is not a number above 0',
-  ]);
+test('a bar that is missing or not above 0 is a mistake', () => {
+  const mistake = ['sort: "bar" is not a number above 0'];
+
+  assert.deepEqual(mistakesOf({ ...RIGHT, sort: { budget: 230 } }), mistake);
+  assert.deepEqual(mistakesOf({ ...RIGHT, sort: { bar: -1, budget: 230 } }), mistake);
 });
