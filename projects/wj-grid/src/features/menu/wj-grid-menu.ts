@@ -159,8 +159,16 @@ export class WjGridMenu {
         this.place();
         // On macOS a right click marks a word, which Ctrl+C would then copy.
         doc.getSelection()?.removeAllRanges();
-        (this.enabled()[0] ?? this.itemElements()[0])?.focus({ preventScroll: true });
+        this.focusFirstItem();
       });
+    });
+    // The item with the focus can go, as Remove filter when the app clears the filters (#746). The
+    // focus is then on the page, from where no key reaches the menu.
+    afterRenderEffect(() => {
+      this.entries();
+      if (doc.activeElement === doc.body) {
+        this.focusFirstItem();
+      }
     });
     afterNextRender(() => {
       const { signal } = listeners;
@@ -285,6 +293,11 @@ export class WjGridMenu {
 
   private itemElements(): HTMLElement[] {
     return Array.from(this.root().nativeElement.querySelectorAll<HTMLElement>('.item'));
+  }
+
+  /** The first enabled item, else the first one. */
+  private focusFirstItem(): void {
+    (this.enabled()[0] ?? this.itemElements()[0])?.focus({ preventScroll: true });
   }
 
   private enabled(): HTMLElement[] {

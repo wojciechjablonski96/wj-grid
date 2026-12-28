@@ -11,7 +11,17 @@ import {
   type WjGridSortKey,
   type WjGridState,
 } from '@wojciechjablonski/grid';
-import { active, cell, gridElement, press, settle, useGrid } from './testing/grid-dom';
+import {
+  active,
+  cell,
+  focusHeader,
+  gridElement,
+  headerCell,
+  item,
+  press,
+  settle,
+  useGrid,
+} from './testing/grid-dom';
 import { type Person, people } from './testing/people';
 
 /* The filters on a real grid (#272, D8): with the sort, the pages, focus, pinned rows and state. */
@@ -264,5 +274,18 @@ describe('WjGrid filters', () => {
     await settle();
     expect(names()).toEqual(['P17', 'P18', 'P19']);
     expect(host.changes).toEqual([]);
+  });
+
+  it('closes the header menu with Escape after the application clears its filter (#746)', async () => {
+    await setUp((h) => h.filters.set({ name: { values: ['P3'] } }));
+    await focusHeader(0);
+    await press('{Shift>}{F10}{/Shift}');
+    item('Remove filter').focus();
+
+    await filterBy({});
+    expect(active().getAttribute('role')).toMatch(/^menuitem/);
+    await press('{Escape}');
+    expect(gridElement().querySelector('[role=menu]')).toBeNull();
+    expect(active()).toBe(headerCell('Name'));
   });
 });

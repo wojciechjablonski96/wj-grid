@@ -117,6 +117,8 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   and lets the browser move on.
 - Disabled items (`aria-disabled="true"`, still focusable) never emit `choose`. Each time
   `target` changes, the first enabled item gets focus, else the first one, and marked text is dropped.
+- When the item with the focus goes while the menu is open, the focus goes to the first enabled item, so the keys still
+  reach the menu (#746); a focus the app moved elsewhere is left there.
 - A press outside the menu closes it (`'outside'`), except on the anchor's `toggle` (the glyph), which
   toggles it itself; a scroll outside the menu or a new width of the window or visual viewport closes it
   (`'dismiss'`). A new height only, as from the on-screen keyboard, places it again.
