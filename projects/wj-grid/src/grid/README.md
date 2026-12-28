@@ -94,7 +94,7 @@ Behaviour that must not move:
   `GridSorting`, built here, writes `sort`, `GridFiltering` `filters`, and `RowGrouping` `groupBy` and
   `openRowGroups`. After each write for a
   user action they call
-  `written()`, which queues one `stateChange` per task: a new writer of a model must call it too,
+  `written()`, which queues one `stateChange` per microtask: a new writer of a model must call it too,
   or `stateChange` misses the action. Only `GridState` writes the models without it, to restore
   a state.
 - `ngOnInit` restores `initialState` before the first render.

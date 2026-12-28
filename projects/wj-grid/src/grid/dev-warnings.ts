@@ -729,7 +729,6 @@ function emptyGroupProblems<T>(
 /** What takes focus: a group label template must hold none (#451, D11). */
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex], [contenteditable]';
 
-/** A group label template, as rendered, that holds a focusable element (D11). */
 /** `initialState` is read once (#266, D4): a later value is ignored. */
 function warnOfChangedInitialState<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   let first: { value: WjGridState | undefined } | null = null;
@@ -747,6 +746,7 @@ function warnOfChangedInitialState<T>(inputs: DevWarningInputs<T>, warnOnce: War
   });
 }
 
+/** Warns of a group label template, as rendered, that holds a focusable element (#451, D11). */
 function warnOfFocusableLabels<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   afterRenderEffect({
     read: () => {

@@ -18,7 +18,7 @@ An item has a `label`, which is unique in its menu, and `run`. When `run` is cal
 
 ## Items of the grid
 
-The grid adds its own: Edit on a cell that people can change, Move row with [`moveRows`](/rows/move/), and with [`cellSelection`](/cells/select/) Copy, Paste, Fill down and Select up to here. With `[cellMenu]="true"`, without a function, the menu has only these.
+The grid adds its own: Edit on a cell that people can change, Move row with [`moveRows`](/rows/move/), "Move to" and the name of another grid with [`rowExchange`](/rows/exchange/), and with [`cellSelection`](/cells/select/) Copy, Paste, Fill down and Select up to here. With `[cellMenu]="true"`, without a function, the menu has only these.
 
 Copy and Paste of the menu need HTTPS, and the browser may ask. It may also change what is copied, so "007" can become 7 in a spreadsheet: Ctrl+C is exact.
 
@@ -33,7 +33,7 @@ Copy and Paste of the menu need HTTPS, and the browser may ask. It may also chan
 
 - Nobody sees that a cell has a menu. Say so, and offer what matters in another place too.
 - On a link, a button or marked text the menu of the browser opens. So it does where there are no items.
-- Cards have no such menu, but for Move row: put buttons in their [template](/rows/cards/).
+- Cards have no such menu, but for Move row and "Move to": put buttons in their [template](/rows/cards/).
 
 ## Reference
 

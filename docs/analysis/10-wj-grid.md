@@ -421,8 +421,8 @@ it were already outside this repository.
 - **Licence: MIT**, copyright of the author, separate from the licence of Rota. A permissive
   licence is the norm for Angular libraries and keeps adoption open; copyleft would exclude the
   library from most projects. Contributions use the DCO (`Signed-off-by` on commits), no CLA. The
-  repository carries a `LICENSE`, `"license": "MIT"` in `package.json` and a CI check of the
-  licences of dependencies (none at runtime).
+  repository carries a `LICENSE` and `"license": "MIT"` in `package.json`; nothing
+  checks the licences of dependencies in CI, as there are none at runtime but `tslib` (0BSD).
 - **Name.** An unscoped `wj-grid` is taken on npm (an unrelated CSS grid system), so the package
   is scoped: `@wojciechjablonski/grid`, under the author's own npm user scope (the npm username
   `wojciechjablonski`), which needs no organization; the component keeps the selector `wj-grid`. The

@@ -182,7 +182,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `LateBound` (`grid/late-bound.ts`): a holder bound once in the constructor, for the three values
   built after their readers (`MenuStatus`, `ViewMetrics`, `HeaderTexts`); reading it before `bind` throws in dev
   mode.
-- `warnInDevMode` (`grid/dev-warnings.ts`): the dev-mode warnings about corrected inputs.
+- `warnInDevMode` (`grid/dev-warnings.ts`): the dev-mode warnings about corrected inputs, and about
+  rows taller in all than a browser lays out (`MAX_ROWS_HEIGHT`, #714).
 - `GridAnnouncer` (`core/services/grid-announcer.ts`): `announcement`, `announce`, `announceLater`,
   `cancel`.
 - Menus: [menu](./features/menu/README.md) (`HeaderMenuState`, `CellMenuState` (#278), `MenuPress` for right clicks and
@@ -199,6 +200,19 @@ Internal pure helpers:
   `sizingOf`, `sameWidths`; types `ColumnSizing`, `SizedColumn`. Once the grid is measured,
   every column is bound at a fixed rem width from it, so the `flex` ratios are exact whatever
   the cell padding.
+- `core/logic/width-draft.ts`: `columnDraft`, `isDraftOf`, `draftedWidth`; type `WidthDraft`, the widths shown
+  while a resize goes on. `core/logic/group-widths.ts` (#448): `groupBounds`, `distributeWidth`, how
+  the width of a group is shared among its columns.
+- `core/logic/column-range.ts`: `columnRange`, the scrolling columns to render.
+  `core/logic/body-columns.ts`: `bodyColumns`, those of a data row with the gaps between them.
+- `core/logic/column-spans.ts` (#288): `spansIn`, `spanOver`, `spannedColumns`, `nextCellOver`, cells over
+  several columns. `core/logic/row-runs.ts` (#288): `joinsRows`, `viewStartAt`, values shown once for
+  several rows.
+- `core/logic/can-hide.ts`: `canHide`. `core/logic/chooser-tree.ts`: `chooserTree`, the columns of the chooser in
+  their groups.
+- `core/logic/header-target.ts`: `sameTarget`, `identityOf`; type `HeaderTarget`, the column or the fragment of a
+  group that a resize or a menu belongs to. `core/logic/header-description.ts`: `descriptionOf`,
+  `repeatsHeader`.
 - `core/logic/shown-columns.ts`: `hiddenReasons`, `sameReasons`, `shownColumns`; type
   `HiddenReason`.
 - `core/logic/column-order.ts`: `effectiveOrder`, `move`, `duplicateIds`, `applyMoveKey`,
@@ -226,8 +240,24 @@ Internal pure helpers:
 - `core/logic/undo-steps.ts`, `core/logic/cell-clear.ts` (#281): the steps of undo, and what emptying cells changes.
 - `core/logic/cell-validation.ts` (#280): `refusalOf`, `errorOf`, `cellName`.
 - `core/logic/cell-paste.ts` (#277): `pasteBlock`.
+- `core/logic/changed-cells.ts` (#284): `changedColumns`, `looksSame`, the cells that flash.
+- `core/logic/table-cell.ts` (#290): `tableCell`, a cell for a file. `core/logic/formula-sign.ts`:
+  `FORMULA_SIGN`, a text that a spreadsheet could run.
 - `core/logic/cell-fill.ts` (#276): `fillChanges`, `isEditableAt`, `mayBeEditable`.
 - `core/logic/row-selection.ts` (#275): `rangeBetween`, `withRange`, `toggleAll`.
+- `core/logic/group-rows.ts` (#285): `groupRows`, `shownItems`, `isAppRow`, `appRowsOf`; `GroupRow`, and types
+  `GroupItem` and `DataItem`, a row as displayed. `core/logic/group-footer.ts`: `GroupFooter`.
+  `core/logic/aggregates.ts`: `totalOf`, `sumOf`. `core/logic/stuck-groups.ts`: `groupSpansOf`,
+  `stuckGroupsAt`, the group rows that stay in view.
+- `core/logic/row-tree.ts` (#286): `treeLinks`, `rowTree`, `matchesAndAbove`, `shownTree`, `closedAround`.
+  `core/logic/tree-selection.ts`: `withDescendants`, `countsUnder`. `core/logic/row-load.ts`: types
+  `RowLoad` and `LoadPhase`, what came of loading the rows under one.
+- `core/logic/row-places.ts` (#289): `rowPlaces`, `placeBeside`, `outwards`, `areBeside`, where moved rows may
+  go. `core/logic/tree-places.ts`: `treePlaces`, the same in a tree. `core/logic/group-moves.ts`:
+  `GroupEntry`, the values that put rows in another group.
+- `core/logic/row-sections.ts`: `placeOf`, `rowOf`, `lastRow`, `dataIndexOf`, `sectionPageTarget`, the logical
+  rows of the pinned and the data rows. `core/logic/kept-row.ts`: `keptRow`, the row in view that a
+  change of the rows keeps in place.
 - `core/logic/quick-filter.ts` (#274): `wordsOf`, `searchTexts`, `quickTest`; type
   `SearchedColumn`.
 - `core/logic/resize-width.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`,
@@ -246,12 +276,22 @@ Internal pure helpers:
   `RESERVED`; types `GridMode`, `GridPosition`, `ActiveCell` (`CellFocus | GroupFocus |
 FilterFocus`),
   `GridDims`, `KeyMods`, `HomeColumn`, `FocusRecovery`.
+- `core/logic/detail-navigation.ts` (#287): `nextDetailCell`, `masterCellOf`, `detailUnder`.
+  `core/logic/arrow-direction.ts`: `arrowDirection`, an arrow that opens or closes.
+- `core/logic/focus-target.ts`: `findFocused`. `core/logic/return-focus.ts`: `returnFocus`, after a dialog
+  closes. `core/logic/shadow-root.ts`: `focusedFrom`, `isFrom`, `listenToScrolls`, `topmostAt`,
+  `parentAcrossRoots`: use them in place of what stops at a shadow root, as
+  `document.activeElement` does.
 - `core/logic/grid-layout.ts`: `layoutFor`, table or cards by the grid's width (#328).
 - `core/logic/placement.ts`: `isTruncated`, `placeTooltip`, `placeMenu`; types `Size`, `Box`.
 - `core/logic/grid-widgets.ts`: `parkWidgets`, `widgetsOf`, `unparkWidgets`, `reparkWidgets`.
 - `core/logic/resolve-column.ts`: `resolveColumn`, `WjGridResolvedColumn`, `WjGridBounds`,
   `DEFAULT_MIN_WIDTH`, `MAX_RESIZE_WIDTH`.
 - `core/logic/sort-rows.ts`: `sortColumn`, `sortRows`, `SortColumn`, `SortSpec`.
+  `core/logic/sort-changes.ts` (#282): `orderAfter`, the order after a few rows changed.
+  `core/logic/text-order.ts`: `textOrder`, how a locale orders texts.
+- `core/logic/grid-state.ts` (#266): `sanitizeState`. `core/logic/same-data.ts`: `isSameData`.
+  `core/logic/own-value.ts`: `ownValue`, what a record holds itself, for a key of the app.
 - `core/logic/filter-rows.ts` (#272): `effectiveFilter`, `filterTest`, `filterRows`, `conditionFit`, the operators;
   types `RowTest`, `FilterColumn`, `ConditionFit`. `core/logic/text-fold.ts`: `textFold`, texts that
   match whatever the case and the accents. `core/logic/value-key.ts`: `valueKeyOf`, `dayOf`.
@@ -265,6 +305,9 @@ FilterFocus`),
 - `core/contracts/panel-port.ts`: `PanelPort`, `PanelColumns`, `PanelFilter`. `core/column-list/`: `WjGridColumnList`,
   `ChooserItem` and its parts (#292).
 - `core/contracts/status-port.ts`: `StatusPort`, `MarkedCells`. `core/logic/marked-totals.ts`: `markedTotals` (#292).
+- `core/services/remote-ports.ts` (#283): `registerRemotePort`, `remotePortOf`, how the grid reaches what is behind
+  a `wjGridRemoteRows`. `core/services/pointer-drag.ts`: `PointerDrag`, what the drags over cells and
+  rows share.
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
   `core/services/grid-ports.ts`: `registerGridPorts`, `gridPortsOf`.
   `features/pagination/pager-math.ts`: the page arithmetic of the paginator.

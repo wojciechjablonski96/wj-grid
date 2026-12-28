@@ -3,9 +3,18 @@
 ## System Overview
 
 The Angular data grid `@wojciechjablonski/grid` (`0.x`); roadmap in [`docs/analysis/10-wj-grid.md`].
-Source in `src/`, entry point `src/public-api.ts` (`WjGrid`, `WjGridCard`, `WjGridPaginator`,
-`WjGridSortControl`, `WjGridStatusBar`, `WjGridSidePanel`, `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT`
-and the public types). ng-packagr builds it into `dist/wj-grid` (`ng-package.json`);
+Source in `src/`, entry point `src/public-api.ts`, which exports:
+
+- the grid, `WjGrid`, and its templates: `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow` and
+  `WjGridRowGroupLabel`;
+- the components beside it: `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSortControl`,
+  `WjGridStatusBar` and `WjGridSidePanel`;
+- the texts: `WjGridIntl`, `WJ_GRID_EN` and `WJ_GRID_IT`;
+- functions for the app: `wjGridRemoteRows`, `wjGridDraft`, `withRowChanges`, `wjGridMoveRows`,
+  `wjGridCsv`, `wjGridXlsx`, `wjGridPrint` and `wjGridDownload`;
+- the public types.
+
+ng-packagr builds it into `dist/wj-grid` (`ng-package.json`);
 `theme/material.scss` ships alongside as a stylesheet.
 
 ## Usage
@@ -42,8 +51,9 @@ export class People {
 
 - Start: [introduction] and [first grid], in five minutes. The site made of these guides is not
   online yet.
-- Inputs, models and outputs: `columns` and `rows` are required; the rest is off by default. All of them, with
-  every other export, are in [`etc/wj-grid.api.md`].
+- Inputs, models and outputs: `columns` and `rows` are required; the features are off
+  by default. In a grid that groups its rows, groups start open (`rowGroupsOpen`) and, with
+  `rowSelection="multiple"`, have a checkbox (`rowGroupSelection`). All of them, with every other export, are in [`etc/wj-grid.api.md`].
 - Columns: how to define, size, pin, move, group and choose them is in the guides,
   [`wj-grid-docs/src/content/docs/columns/`].
 - Rows: how to sort, filter, search, select, group, pin and move them, trees, details, heights and
