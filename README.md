@@ -24,7 +24,7 @@ It works from the keyboard, on small screens and with 100,000 rows.
 </picture>
 
 > [!NOTE]
-> `wj-grid` is at `0.x`: it is **not on npm yet**, and its API can still change. See [Status](#status).
+> `wj-grid` is at `0.x`: its API can still change. See [Status](#status).
 
 ## Why wj-grid
 
@@ -89,18 +89,11 @@ It works from the keyboard, on small screens and with 100,000 rows.
 
 ## Quick start
 
-The package is not on npm yet. Until then, build it from this repository:
+Install [the package](https://www.npmjs.com/package/@wojciechjablonski/grid) in your application
+(Angular 22.2 or later):
 
 ```sh
-npm ci
-npm run build:grid
-npm pack ./dist/wj-grid
-```
-
-and install the file that comes out in your application (Angular 22.2 or later):
-
-```sh
-npm install ../wj-grid/wojciechjablonski-grid-0.0.1.tgz
+npm install @wojciechjablonski/grid
 ```
 
 Then describe the columns and give the grid your rows:
@@ -170,7 +163,7 @@ Pivot tables, charts, formulas and PDF export are out of scope, on purpose.
 | ---------- | ------------------------------------------------------------------------------------ |
 | ✅ Checked | Chromium, with the keyboard, in light and dark, with text at 200 %, from 360 px wide |
 | ⏳ Not yet | Firefox, Safari, a real phone, and a full pass with a screen reader                  |
-| 📦 Next    | The first release on npm, and the documentation site with its live examples          |
+| 📦 Next    | The documentation site with its live examples                                        |
 
 [What is checked](projects/wj-grid-docs/src/content/docs/accessibility/checks.md) says more, and [Keyboard](projects/wj-grid-docs/src/content/docs/accessibility/keyboard.mdx) lists every key.
 

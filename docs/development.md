@@ -103,7 +103,8 @@ Every push to `main` and every pull request runs [`ci.yml`](../.github/workflows
 GitHub-hosted runners. Never add a self-hosted one: a pull request from a fork would run its code on
 that machine. SonarQube (project `wj-grid`) runs when the secrets `SONAR_TOKEN` and `SONAR_HOST_URL`
 are set, and a red quality gate fails `build`. Dependabot pull requests and those from forks do not
-get them, so it does not run there. [`grid-bench-calibrate.yml`](../.github/workflows/grid-bench-calibrate.yml),
+get them, so it does not run there. A ruleset protects `main`: only pull requests, squash-merged, with
+a green `ci-ok`. [`grid-bench-calibrate.yml`](../.github/workflows/grid-bench-calibrate.yml),
 started by hand, measures the budgets of the benchmark again.
 
 ## Releases

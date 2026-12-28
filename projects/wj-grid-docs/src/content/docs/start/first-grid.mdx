@@ -8,18 +8,10 @@ import Example from '../../../components/Example.astro';
 
 <Steps>
 
-1. **Install the package.** It is not on npm yet. In the `client` folder of its repository, build it and make a file of it:
+1. **Install the package** in your application:
 
    ```sh
-   npm ci
-   npm run build:grid
-   npm pack ./dist/wj-grid
-   ```
-
-   Then, in your application, install that file:
-
-   ```sh
-   npm install ../path/to/wojciechjablonski-grid-0.0.1.tgz
+   npm install @wojciechjablonski/grid
    ```
 
 2. **Describe the columns.** Each has an `id`, a `header` and the `field` of the row it shows. `type` chooses how a value is written and compared.
