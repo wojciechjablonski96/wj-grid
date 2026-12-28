@@ -6,6 +6,7 @@ import type { ResizingPort } from '../../core/contracts/resizing-port';
 import type { Press } from './press';
 import type { ResizeSubject } from './resize-subject';
 import type { ResizeWidths } from './resize-widths';
+import { UserScroll } from './user-scroll';
 
 /** What a press on a handle asks of `ColumnResizing` when it ends. */
 export interface DragCallbacks {
@@ -72,16 +73,29 @@ export class HandleDrag<T> {
       pointerId: event.pointerId,
       startX: event.clientX,
       cellEdges: this.widths.edgesOf(subject),
+      scroll: new UserScroll(this.port.host),
       handle,
       frame: 0,
       lastX: event.clientX,
       dragging: false,
-      detach: followPointer(handle, {
-        onMove: (moved) => this.onMove(moved),
-        onUp: (released) => this.onUp(released),
-        onCancel: (lost) => this.onCancel(lost),
-      }),
+      detach: this.listen(handle),
     });
+  }
+
+  /** Follows the pointer and the grid's scroll; returns what stops both. */
+  private listen(handle: HTMLElement): () => void {
+    const { host } = this.port;
+    const unfollow = followPointer(handle, {
+      onMove: (moved) => this.onMove(moved),
+      onUp: (released) => this.onUp(released),
+      onCancel: (lost) => this.onCancel(lost),
+    });
+    const scrolled = (): void => this.onScroll();
+    host.addEventListener('scroll', scrolled, { passive: true });
+    return () => {
+      unfollow();
+      host.removeEventListener('scroll', scrolled);
+    };
   }
 
   /** A press takes every key: Escape cancels it, every other key waits. */
@@ -137,13 +151,34 @@ export class HandleDrag<T> {
       this.port.cellTooltip.hideTooltip();
       this.showDraft(press.subject, this.widths.draftWidths(press.subject, press.subject.original));
     }
-    // One width per frame, from the latest pointer position.
+    this.scheduleDraft(press);
+  }
+
+  /** The dragged edge went with the grid: it comes back under the pointer. */
+  private onScroll(): void {
+    const press = this.press();
+    if (press?.dragging) {
+      this.scheduleDraft(press);
+    }
+  }
+
+  /** One width per frame, from the latest pointer position. */
+  private scheduleDraft(press: Press): void {
     press.frame ||= requestAnimationFrame(() => {
       press.frame = 0;
       if (this.press() === press) {
-        this.showDraft(press.subject, this.widthsAt(press, press.lastX));
+        this.showDraftUnderPointer(press);
       }
     });
+  }
+
+  /** A width that makes the cell stick, or stop, moves its other edge: it is measured once more. */
+  private showDraftUnderPointer(press: Press): void {
+    const wasStuck = this.widths.isStuck(press.subject);
+    this.showDraft(press.subject, this.widthsAt(press, press.lastX));
+    if (this.widths.isStuck(press.subject) !== wasStuck) {
+      this.showDraft(press.subject, this.widthsAt(press, press.lastX));
+    }
   }
 
   private onUp(event: PointerEvent): void {
@@ -165,11 +200,15 @@ export class HandleDrag<T> {
   /**
    * The children's widths for the pointer at `clientX`, from the cell's other edge at the press.
    * That edge moves during the drag when flexible columns come before it or the grid is scrolled
-   * to its end: measured from where it is now, a move would count more than once (#544).
+   * to its end: measured from where it is now, a move would count more than once (#544). Only a
+   * scroll of the user takes the edge away from the pointer, and is added, unless the cell is
+   * stuck. The drag itself can change that: a side that gets too wide does not stick (#740).
    */
   private widthsAt(press: Press, clientX: number): Readonly<Record<string, number>> {
-    const { subject, cellEdges } = press;
-    const width = cellEdges ? this.widths.widthAt(subject, cellEdges, clientX) : subject.original;
+    const { subject, cellEdges, scroll } = press;
+    const scrolled = scroll.read();
+    const x = this.widths.isStuck(subject) ? clientX : clientX + scrolled;
+    const width = cellEdges ? this.widths.widthAt(subject, cellEdges, x) : subject.original;
     return this.widths.draftWidths(subject, width);
   }
 

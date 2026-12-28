@@ -131,6 +131,11 @@ export class ResizeWidths<T> {
     return this.port.isRtl() !== sticksToEnd;
   }
 
+  /** Whether the subject's cell is stuck to a side, and so stays put when the grid scrolls. */
+  isStuck(subject: ResizeSubject): boolean {
+    return this.port.columnModel.pinLayout().side.has(subject.children[0].id);
+  }
+
   /** The width from the cell's edge that stays, as given, to `clientX`. */
   widthAt(subject: ResizeSubject, edges: CellEdges, clientX: number): number {
     return pointerWidth(clientX, edges, edges.growsLeft, this.port.rootFontSize(), subject.bounds);

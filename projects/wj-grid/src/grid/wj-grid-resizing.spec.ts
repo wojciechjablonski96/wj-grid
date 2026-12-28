@@ -4,6 +4,7 @@ import { WJ_GRID_EN, WjGrid, WjGridColumn, WjGridSortKey } from '@wojciechjablon
 import { userEvent } from 'vitest/browser';
 import {
   nextFrame,
+  frames,
   settle,
   headerCell,
   announcement,
@@ -191,6 +192,17 @@ function truncated(element: Element): boolean {
 
 const enterMode = (): Promise<void> => press('{Control>}{Enter}{/Control}');
 
+/** Moves a dragged handle to each x, and gives the width after each. */
+async function widthsAlong(target: HTMLElement, name: string, xs: number[]): Promise<number[]> {
+  const widths: number[] = [];
+  for (const x of xs) {
+    pointer(target, 'pointermove', x);
+    await settle();
+    widths.push(Math.round(widthOf(name)));
+  }
+  return widths;
+}
+
 describe('WjGrid resizing: drag the handle', () => {
   for (const dir of ['ltr', 'rtl'] as const) {
     it(`follows the pointer and writes widths once on release, ${dir}`, async () => {
@@ -216,17 +228,6 @@ describe('WjGrid resizing: drag the handle', () => {
       expect(grid.classList).not.toContain('wj-grid-dragging');
       expect(announcement()).toBe(T.widthSet('Name', share(14)));
     });
-  }
-
-  /** Moves a dragged handle to each x, and gives the width after each. */
-  async function widthsAlong(target: HTMLElement, name: string, xs: number[]): Promise<number[]> {
-    const widths: number[] = [];
-    for (const x of xs) {
-      pointer(target, 'pointermove', x);
-      await settle();
-      widths.push(Math.round(widthOf(name)));
-    }
-    return widths;
   }
 
   for (const dir of ['ltr', 'rtl'] as const) {
@@ -337,6 +338,162 @@ describe('WjGrid resizing: drag the handle', () => {
       expect(inResizeMode()).toBe(false);
     });
   }
+});
+
+describe('WjGrid resizing: the grid scrolls sideways during a drag (#740)', () => {
+  for (const dir of ['ltr', 'rtl'] as const) {
+    describe(`${dir}`, () => {
+      /** Towards the end of the row, in the window and as `scrollLeft` counts it. */
+      const forward = dir === 'rtl' ? -1 : 1;
+
+      async function scrollBy(px: number): Promise<void> {
+        grid.scrollLeft += px * forward;
+        await frames(3);
+      }
+
+      it('keeps the edge under the pointer', async () => {
+        await setUp((h) => {
+          h.dir.set(dir);
+          h.widths.set({ name: 10, city: 80 });
+        });
+        const x = at('Name', 14);
+        const target = await startDrag('Name', x);
+
+        await scrollBy(100);
+        expect(Math.round(widthOf('Name'))).toBe(14 * 16 + 100);
+        expect(await widthsAlong(target, 'Name', [x + forward])).toEqual([14 * 16 + 101]);
+        await scrollBy(-40);
+        expect(Math.round(widthOf('Name'))).toBe(14 * 16 + 61);
+
+        pointer(target, 'pointerup', x);
+        await settle();
+        expect(host.widths()).toMatchObject({ name: 14 + 60 / 16 });
+      });
+
+      it('counts only the scroll of the user in a grid scrolled to its end', async () => {
+        await setUp((h) => {
+          h.dir.set(dir);
+          h.columns.update(([name, age]) => [{ ...name, width: 60 }, age]);
+          h.widths.set({ age: 20 });
+        });
+        await scrollBy(grid.scrollWidth);
+        const from = at('Age', 0);
+        const x = (rem: number): number => from + rem * 16 * forward;
+        const target = await startDrag('Age', x(15));
+
+        expect(await widthsAlong(target, 'Age', [x(12)])).toEqual([12 * 16]);
+        await scrollBy(-32);
+        expect(await widthsAlong(target, 'Age', [x(12), x(13)])).toEqual([10 * 16, 11 * 16]);
+
+        pointer(target, 'pointercancel', from);
+        await settle();
+      });
+    });
+  }
+
+  describe('a pinned column', () => {
+    async function setUpPinned(pinned: 'start' | 'end', name: number, dir: 'ltr' | 'rtl' = 'ltr') {
+      await setUp((h) => {
+        h.dir.set(dir);
+        h.columns.update(([first, ...others]) => [{ ...first, pinned }, ...others]);
+        h.widths.set({ name, city: 80 });
+      });
+    }
+
+    async function scrollTo(left: number): Promise<void> {
+      grid.scrollLeft = left;
+      await frames(3);
+    }
+
+    it.each([
+      ['start', 'ltr'],
+      ['start', 'rtl'],
+      ['end', 'ltr'],
+      ['end', 'rtl'],
+    ] as const)('its width stays: %s, %s', async (side, dir) => {
+      await setUpPinned(side, 10, dir);
+      const { left, right } = handle('Name').getBoundingClientRect();
+      const x = (left + right) / 2;
+      const outward = (side === 'end') === (dir === 'ltr') ? -1 : 1;
+      pointer(handle('Name'), 'pointerdown', x);
+      const [before] = await widthsAlong(handle('Name'), 'Name', [x + 40 * outward]);
+
+      await scrollTo(dir === 'rtl' ? -100 : 100);
+
+      expect(await widthsAlong(handle('Name'), 'Name', [x + 41 * outward])).toEqual([before + 1]);
+      pointer(handle('Name'), 'pointercancel', x);
+      await settle();
+    });
+
+    it('its edge comes along once it is too wide to stick', async () => {
+      await setUpPinned('start', 10);
+      const x = at('Name', 30);
+      const target = await startDrag('Name', x);
+      await settle();
+
+      await scrollTo(100);
+
+      expect(await widthsAlong(target, 'Name', [x + 1])).toEqual([30 * 16 + 101]);
+      pointer(target, 'pointercancel', x);
+      await settle();
+    });
+
+    it.each([
+      ['too wide to stick', 10, 30, 30 * 16 + 100],
+      ['narrow enough to stick', 30, 15, 15 * 16],
+    ])('one move is enough to make it %s', async (_, from, to, width) => {
+      await setUpPinned('start', from);
+      const x = at('Name', to);
+      const target = await startDrag('Name', at('Name', from + 1));
+      await scrollTo(100);
+
+      expect(await widthsAlong(target, 'Name', [x])).toEqual([width]);
+      pointer(target, 'pointercancel', x);
+      await settle();
+    });
+
+    it('its width stays once it is narrow enough to stick', async () => {
+      await setUpPinned('start', 30);
+      const x = at('Name', 15);
+      const target = await startDrag('Name', x);
+      await settle();
+
+      await scrollTo(100);
+
+      expect(await widthsAlong(target, 'Name', [x + 1])).toEqual([15 * 16 + 1]);
+      pointer(target, 'pointercancel', x);
+      await settle();
+    });
+  });
+
+  it('a release right after a scroll writes the width under the pointer', async () => {
+    await setUp((h) => h.widths.set({ name: 10, city: 80 }));
+    const x = at('Name', 14);
+    const target = await startDrag('Name', x);
+
+    grid.scrollLeft = 32;
+    pointer(target, 'pointerup', x);
+    await settle();
+
+    expect(host.widths()).toMatchObject({ name: 16 });
+  });
+
+  it('listens to the scroll of the grid only while a handle is pressed', async () => {
+    await setUp();
+    const added = vi.spyOn(grid, 'addEventListener');
+    const removed = vi.spyOn(grid, 'removeEventListener');
+    const scrollListeners = (spy: typeof added | typeof removed) =>
+      spy.mock.calls.filter(([type]) => type === 'scroll').map(([, listener]) => listener);
+
+    const x = at('Name', 14);
+    const target = await startDrag('Name', x);
+    expect(scrollListeners(added)).toHaveLength(1);
+    expect(scrollListeners(removed)).toEqual([]);
+
+    pointer(target, 'pointerup', x);
+    await settle();
+    expect(scrollListeners(removed)).toEqual(scrollListeners(added));
+  });
 });
 
 describe('WjGrid resizing: a column pinned to the end', () => {
