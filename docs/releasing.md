@@ -73,11 +73,12 @@ package's settings on npmjs.com, ask for two-factor authentication and disallow 
 
 Up to `0.1.0` the package was `@wojciechjablonski/grid`. Since #804 it has the name of its framework, so
 that the versions for React and Vue can stand beside it (#796, D6). For npm it is a new package: all the
-commands above but the last are run again for it, from `main`. The old package stays, with a message
-that gives the new name, and its name is not used again:
+commands above but the last are run again for it, from `main`. The old package is removed from npm
+rather than deprecated: only its owner used it. The owner does it by hand, once no project of theirs
+installs it any more. It cannot be undone, and the name is not used again:
 
 ```bash
-npm deprecate @wojciechjablonski/grid "Renamed: install @wojciechjablonski/grid-angular"
+npm unpublish @wojciechjablonski/grid --force
 ```
 
 ## When something goes wrong
