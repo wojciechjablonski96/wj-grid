@@ -1,6 +1,12 @@
-import type { WjGridRowsPage, WjGridRowsRequest, WjGridSortKey } from '@wojciechjablonski/grid';
+import type {
+  WjGridColumnFilter,
+  WjGridRowsPage,
+  WjGridRowsRequest,
+  WjGridSortKey,
+} from '@wojciechjablonski/grid';
 
 import { Order, ordersOf } from './orders';
+import { passesFilter } from './passes-filter';
 
 const ANSWER_AFTER = 600;
 
@@ -14,7 +20,7 @@ export class OrderServer {
     { page, size, sort, filters, quickFilter }: WjGridRowsRequest,
     abortSignal: AbortSignal,
   ): Promise<WjGridRowsPage<Order>> {
-    const found = sorted(this.find(quickFilter, filters['city']?.values), sort[0]);
+    const found = sorted(this.find(quickFilter, filters['city']), sort[0]);
     const rows = found.slice(page * size, (page + 1) * size);
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -28,11 +34,11 @@ export class OrderServer {
     });
   }
 
-  private find(text: string, cities: readonly unknown[] | undefined): readonly Order[] {
+  private find(text: string, cityFilter: WjGridColumnFilter | undefined): readonly Order[] {
     const wanted = text.toLowerCase();
     return this.orders.filter(
       ({ customer, city }) =>
-        customer.toLowerCase().includes(wanted) && (!cities || cities.includes(city)),
+        customer.toLowerCase().includes(wanted) && passesFilter(city, cityFilter),
     );
   }
 }
