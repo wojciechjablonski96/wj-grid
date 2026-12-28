@@ -101,6 +101,8 @@ describe('combined draft: what it opens on (#787, D9)', () => {
     ['a set with yes and blank', { columnId: 'active', values: ['true', null] }],
     ['an empty set', { columnId: 'active', values: [] }],
     ['a day that is none', { columnId: 'born', operator: 'equals', value: '2026-02-30' }],
+    ['a year no field takes', { columnId: 'born', operator: 'atLeast', value: '0000-01-01' }],
+    ['a line break', { columnId: 'name', operator: 'contains', value: 'ann\nlee' }],
   ])('keeps %s in words', (_, condition) => {
     expect(at(open(group('and', condition)), 0).kind).toBe('kept');
   });
@@ -206,6 +208,14 @@ describe('combined draft: changes (#787, D9)', () => {
     const draft = open(group('and', ANN));
     expect(isSameCombinedDraft(draft, open(group('and', ANN)))).toBe(true);
     expect(isSameCombinedDraft(write(draft, { value: text('bob') }, 0), draft)).toBe(false);
+  });
+
+  it('knows a draft that is again as it opened, at any level', () => {
+    const opened = open(group('and', ANN, group('or', ADULT)));
+    const { key } = at(opened, 1, 0);
+    const other = chooseColumn(opened, key, 'name', 'text');
+    expect(isSameCombinedDraft(other, opened)).toBe(false);
+    expect(isSameCombinedDraft(chooseColumn(other, key, 'age', 'number'), opened)).toBe(true);
   });
 });
 

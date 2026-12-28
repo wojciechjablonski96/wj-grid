@@ -410,6 +410,20 @@ describe('wj-grid-combined-filter: what the dialog writes (#787, D9)', () => {
     expect(shownCount()).toBe(4);
   });
 
+  it('stops at a date typed by half in a group, which sends no event', async () => {
+    await openOn(NESTED);
+    await press('Add a condition to group 2');
+    await choose('Condition 2.3, column', 'born');
+    const field = control<HTMLInputElement>('Condition 2.3, value');
+    field.focus();
+    await userEvent.keyboard('0102');
+    await settle();
+    await press('Apply');
+    expect(describedBy(field)).toBe('This value is not valid');
+    expect(active()).toBe(field);
+    expect(host.filter()).toEqual(NESTED);
+  });
+
   it('forgets a problem when its condition gets another column', async () => {
     await openOn(P1_OR_OLD);
     await choose('Condition 2, operator', 'between');
@@ -454,6 +468,16 @@ describe('wj-grid-combined-filter: what the dialog writes (#787, D9)', () => {
     await press('Apply');
     expect(host.filter()).toEqual(NESTED);
 
+    await press(TITLE);
+    await choose('Condition 1, column', 'age');
+    await choose('Condition 1, column', 'name');
+    host.filter.set(P1_OR_OLD);
+    await settle();
+    await press('Apply');
+    expect(host.filter()).toEqual(P1_OR_OLD);
+
+    host.filter.set(NESTED);
+    await settle();
     await press(TITLE);
     await press('Remove group 2');
     host.filter.set(P1_OR_OLD);
