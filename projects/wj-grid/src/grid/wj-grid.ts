@@ -1002,6 +1002,7 @@ export class WjGrid<T = unknown> implements OnInit {
     host: this.host,
     growWithRows: this.growWithRows,
     rowCount: () => this.rowModel.shownCount(),
+    hasGroupPages: () => this.rowModel.hasServerGroups(),
     intl: this.intl,
     announcer: this.announcer,
     gridElementId: this.gridId,
@@ -1375,7 +1376,7 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly groupQueue: GroupQueue<T> = new GroupQueue<T>({
     port: computed(() => this.remoteLink.connected()),
     rowGroups: this.rowModel.rowGroups,
-    isInReach: (index) => this.isInReach(index),
+    isInReach: (first, last) => this.isInReach(first, last),
     isAsTallAsRows: () => this.growWithRows() || this.isAsTallAsRows(),
   });
   /** Less than one height of the grid is left below what is in view (#283, D6). */
@@ -2589,12 +2590,12 @@ export class WjGrid<T = unknown> implements OnInit {
     return isFilled && scrollHeight <= clientHeight && clientHeight > windowHeight;
   }
 
-  /** Whether a data row is in view, or less than one height of the grid below (#785, D4). */
-  private isInReach(index: number): boolean {
+  /** Whether one of these data rows is in view, or less than one height of the grid below (#785, D4). */
+  private isInReach(first: number, last: number): boolean {
     const height = this.viewportRem();
     const top = this.dataScroll.top() / this.rootFontSize();
-    const start = this.rowLayout.offsetOf(index);
-    const isNear = start < top + 2 * height && start + this.rowLayout.heightOf(index) > top;
+    const end = this.rowLayout.offsetOf(last) + this.rowLayout.heightOf(last);
+    const isNear = this.rowLayout.offsetOf(first) < top + 2 * height && end > top;
     // A hidden grid has no height, and nothing in view.
     return height > 0 && (this.growWithRows() || isNear);
   }
@@ -2699,7 +2700,7 @@ export class WjGrid<T = unknown> implements OnInit {
     const node = tree?.nodeWith(key);
     if (tree && node) {
       const keys = (): readonly unknown[] => tree.matchesFrom(node);
-      return { keys, isOpen: tree.isOpen(key), isInTree: true };
+      return { keys, isOpen: tree.isOpen(key), isInTree: true, isComplete: true };
     }
     const { rowGroups } = this.rowModel;
     const selectsGroups = this.rowSelection() === 'multiple' && this.rowGroupSelection();
@@ -2707,13 +2708,21 @@ export class WjGrid<T = unknown> implements OnInit {
     if (group === null) {
       return null;
     }
+    const { isComplete } = group;
     // Asked at each render, so only up to the first row that can be selected.
-    if (!group.rows.some((row) => this.fullWidthRows.hasCells(row))) {
+    if (isComplete && !group.rows.some((row) => this.fullWidthRows.hasCells(row))) {
       return null;
     }
     const keys = (): readonly unknown[] =>
       this.fullWidthRows.rowsWithCells(group.rows).map((row) => this.rowKey(row));
-    return { keys, isOpen: rowGroups.isOpen(group), isInTree: false };
+    return { keys, isOpen: rowGroups.isOpen(group), isInTree: false, isComplete };
+  }
+
+  /** Why the checkbox of a group does nothing; `null` when it does (#785, D9). @internal */
+  protected groupSelectorProblem(item: DataItem<T>): string | null {
+    const isPartial = item instanceof GroupRow && !item.isComplete;
+    const isBlocked = isPartial && this.selection.groupPart(item.key) === 'none';
+    return isBlocked ? this.texts().rowGroupNotLoaded : null;
   }
 
   /** The key of a displayed row, a group's too (#285). @internal */

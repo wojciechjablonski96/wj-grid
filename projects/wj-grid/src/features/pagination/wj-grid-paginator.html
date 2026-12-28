@@ -2,7 +2,7 @@
   @if (mode() === 'pages') {
     @if (sizes().length > 1) {
       <label class="size">
-        <span>{{ texts().rowsPerPage }}</span>
+        <span>{{ pageTexts().perPage }}</span>
         <select #select class="select" (change)="changeSize(select.value)">
           @for (size of sizes(); track size.value) {
             <option [value]="size.value" [selected]="size.value === selectedSize()">
@@ -75,7 +75,7 @@
       @if (nextBatchCount() > 0) {
         {{ texts().showMore(nextBatchCount()) }}
       } @else {
-        {{ texts().allRowsShown }}
+        {{ pageTexts().allShown }}
       }
     </button>
   }

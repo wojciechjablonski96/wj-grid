@@ -7,23 +7,22 @@ import {
   untracked,
 } from '@angular/core';
 import type { RemotePort } from '../core/contracts/remote-port';
-import type { GroupGap } from '../core/logic/group-gap';
-import type { RowGroups } from './row-groups';
+import type { GroupToRead, RowGroups } from './row-groups';
 
 /** What {@link GroupQueue} reads. */
 export interface GroupQueueInputs<T> {
   /** The port that serves the grid; `null` without one. */
   readonly port: Signal<Pick<RemotePort, 'answered' | 'ask' | 'pending' | 'status'> | null>;
-  readonly rowGroups: Pick<RowGroups<T>, 'gaps' | 'server'>;
-  /** Whether a data row is in view, or less than one height of the grid below. */
-  readonly isInReach: (index: number) => boolean;
+  readonly rowGroups: Pick<RowGroups<T>, 'server' | 'toRead'>;
+  /** Whether one of these data rows is in view, or less than one height of the grid below. */
+  readonly isInReach: (first: number, last: number) => boolean;
   /** The grid is as tall as its rows, so all of them are in view, whatever comes. */
   readonly isAsTallAsRows: () => boolean;
 }
 
 /**
- * Asks a server for the groups in view that are open and not all here (#785, D4), one request at a
- * time, the topmost first.
+ * Asks a server for the groups in view that are open and not all here, or old (#785, D4, D8), one
+ * request at a time, the topmost first.
  */
 export class GroupQueue<T> {
   /** The path of the group asked for last. */
@@ -44,17 +43,17 @@ export class GroupQueue<T> {
     computation: () => false,
   });
 
-  /** The rows to load, the topmost first. */
-  private readonly wanted = computed<readonly GroupGap<T>[]>(() => {
+  /** What to read, the topmost first. */
+  private readonly wanted = computed<readonly GroupToRead<T>[]>(() => {
     const port = this.inputs.port();
     if (port?.status() !== 'ready' || this.isPaused() || this.isBusy()) {
       return [];
     }
     const pending = port.pending();
     return this.inputs.rowGroups
-      .gaps()
-      .filter(({ gap, index }) => !pending.has(gap.group.key.path) && this.inputs.isInReach(index))
-      .map(({ gap }) => gap);
+      .toRead()
+      .filter(({ group }) => !pending.has(group.key.path))
+      .filter(({ first, last }) => this.inputs.isInReach(first, last));
   });
 
   constructor(private readonly inputs: GroupQueueInputs<T>) {}
@@ -79,14 +78,14 @@ export class GroupQueue<T> {
     this.isPaused.set(true);
   }
 
-  private next(): GroupGap<T> | undefined {
+  private next(): GroupToRead<T> | undefined {
     const wanted = this.wanted();
     if (wanted.length === 0 || !this.inputs.isAsTallAsRows()) {
       return wanted[0];
     }
     // Every block makes the grid taller, so the rest of a group waits for its button.
     const { server } = this.inputs.rowGroups;
-    return wanted.find(({ group }) => !server.hasContent(group));
+    return wanted.find(({ group }) => !server.isRead(group));
   }
 
   private ask(path: string): void {

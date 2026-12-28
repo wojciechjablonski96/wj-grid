@@ -100,6 +100,16 @@ describe('CellTooltip', () => {
       expect(t.open()).toBe(false);
     });
 
+    it('says on a card why it cannot be selected (#785, D9)', () => {
+      t.cell.dataset['wjGridCard'] = '';
+      t.cell.dataset['wjGridProblem'] = 'Not all the rows are loaded';
+      t.pointerOver();
+      vi.advanceTimersByTime(500);
+
+      expect(t.open()).toBe(true);
+      expect(t.tip.textContent).toContain('Not all the rows are loaded');
+    });
+
     it('does not show when the pointer leaves before the delay', () => {
       t.pointerOver();
       t.pointerOut();

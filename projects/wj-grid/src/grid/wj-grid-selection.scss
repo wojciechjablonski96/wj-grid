@@ -71,4 +71,8 @@
     margin: 0;
     accent-color: tokens.$accent-color;
   }
+
+  .select > [aria-disabled='true'] {
+    opacity: 0.38;
+  }
 }

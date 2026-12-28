@@ -63,7 +63,7 @@ export class ServerGroups<T> {
   /** The row for what is not loaded of a group; `null` when everything is. */
   gapOf(group: GroupRow<T>): GroupGap<T> | null {
     const content = this.contentOf(group);
-    if (this.sent() === null || content?.hasEnded) {
+    if (this.sent() === null || (content?.hasEnded && !this.isBlank(group))) {
       return null;
     }
     // Another block, another row: focus goes to the first row that came. No path of a group ends so.
@@ -71,9 +71,19 @@ export class ServerGroups<T> {
     return new GroupGap(this.inputs.keyFor(path), group);
   }
 
-  /** Whether a block of a group is here. */
-  hasContent(group: GroupRow<T>): boolean {
-    return (this.contentOf(group)?.blocks ?? 0) > 0;
+  /** Whether a block of a group is here, and not from before a reload. */
+  isRead(group: GroupRow<T>): boolean {
+    return (this.contentOf(group)?.blocks ?? 0) > 0 && !this.isOld(group);
+  }
+
+  /** Whether what is here of a group is from before a reload. */
+  isOld(group: GroupRow<T>): boolean {
+    return this.contentOf(group)?.isOld ?? false;
+  }
+
+  /** Whether a group is old and drafts took all its rows: without a row nothing would read it. */
+  private isBlank(group: GroupRow<T>): boolean {
+    return this.isOld(group) && this.loadedIn(group) === 0;
   }
 
   /** Whether the content of a group is that of groups, not of rows. */
@@ -88,11 +98,11 @@ export class ServerGroups<T> {
   sizeOf(group: GroupRow<T> | null): number | undefined {
     const content = this.contentOf(group);
     const here = this.loadedIn(group);
-    if (content?.hasEnded) {
-      return here;
-    }
     const isOfRows = group !== null && !this.hasGroups(group);
     const said = isOfRows ? group.count : content?.total;
+    if (content?.hasEnded) {
+      return content.isOld ? Math.max(said ?? 0, here) : here;
+    }
     // More is to come, so a number that is reached is wrong.
     return said !== undefined && said > here ? said : undefined;
   }

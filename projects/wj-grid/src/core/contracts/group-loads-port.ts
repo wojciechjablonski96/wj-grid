@@ -8,8 +8,8 @@ import type { RemotePort } from './remote-port';
 export interface ServerGroupReads<T> {
   /** Whether a group has groups in it, not rows. */
   hasGroups(group: GroupRow<T>): boolean;
-  /** Whether a block of a group is here. */
-  hasContent(group: GroupRow<T>): boolean;
+  /** Whether a block of a group is here, and not from before a reload. */
+  isRead(group: GroupRow<T>): boolean;
   /** How many groups or rows are here directly in a group. */
   loadedIn(group: GroupRow<T>): number;
   /** How many there are; `undefined` when nobody knows. */

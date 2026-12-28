@@ -25,6 +25,9 @@ wants it, by click. For a user action it is the only writer of the `selectedKeys
   stores a copy of the keys changes nothing.
 - **A row that selects others** (`groupOf`): a group's never is in `selectedKeys`; a row of a tree (#286) is, with those
   under it. Unselecting takes out the rows above too (`tree.withAbove`); nothing selects them again.
+- **A group that is not all here** (`isComplete`, #785): a server has more of its rows. It is never ticked, only in between
+  or empty; a press unselects those that are selected, else says why nothing is. A range leaves its rows out while it
+  is closed.
 - A range adds the rows under a closed row, and an open one by itself, but all those of the row that was picked where
   it starts: it never shrinks as it grows.
 - Shift+arrow goes on with a range only from the row where that range ended.

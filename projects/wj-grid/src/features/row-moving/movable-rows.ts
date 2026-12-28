@@ -34,10 +34,22 @@ export class MovableRows<T> implements MoveScope<T> {
     this.port.items().map((item) => this.placeRowOf(item)),
   );
 
+  /** The rows that closed groups hide and a server has more of: they stay (#785, D8). */
+  private readonly staying = computed<ReadonlySet<unknown>>(
+    () =>
+      new Set(
+        this.port
+          .items()
+          .filter((item) => this.isClosed(item) && !item.isComplete)
+          .flatMap((item) => this.rowsOf(item))
+          .map((row) => this.port.rowKey(row)),
+      ),
+  );
+
   constructor(private readonly port: MovableRowsPort<T>) {}
 
   movedOf(keys: readonly unknown[]): ReadonlySet<unknown> {
-    return new Set(keys);
+    return new Set(keys.filter((key) => !this.staying().has(key)));
   }
 
   whichGo(moved: ReadonlySet<unknown>): (key: unknown) => boolean {
@@ -87,9 +99,11 @@ export class MovableRows<T> implements MoveScope<T> {
     const keys = leafRows(group).map((row) => this.port.rowKey(row));
     const next = keys.indexOf(place.anchorKey ?? held) + (place.side === 'after' ? 1 : 0);
     const isStaying = (key: unknown): boolean => !moved.has(key);
+    // Those that only the server has count too (#785).
+    const notHere = Math.max(group.count - keys.length, 0);
     return {
       position: keys.slice(0, next).filter(isStaying).length + 1,
-      total: keys.filter(isStaying).length + 1,
+      total: keys.filter(isStaying).length + notHere + 1,
       label: this.port.groups.labelOf(group),
     };
   }

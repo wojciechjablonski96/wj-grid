@@ -25,7 +25,42 @@ type GroupingTexts = Pick<
   | 'moreGroupsLoading'
   | 'moreGroupsFailed'
   | 'groupsLoaded'
+  | 'rowGroupNotLoaded'
+  | 'groupsPerPage'
+  | 'groupPageRangeSpoken'
+  | 'allGroupsShown'
+  | 'groupsShown'
 >;
+
+/** "Groups 26 to 50 of 312", "Group 26 of 26", "No groups". */
+function enGroupPageRangeSpoken(first: number, last: number, total: number): string {
+  if (total === 0) return 'No groups';
+  const of = `of ${EN_NUMBER.format(total)}`;
+  return first === last
+    ? `Group ${EN_NUMBER.format(first)} ${of}`
+    : `Groups ${EN_NUMBER.format(first)} to ${EN_NUMBER.format(last)} ${of}`;
+}
+
+/** "Gruppi da 26 a 50 di 312", "Gruppo 26 di 26", "Nessun gruppo". */
+function itGroupPageRangeSpoken(first: number, last: number, total: number): string {
+  if (total === 0) return 'Nessun gruppo';
+  const of = `di ${IT_NUMBER.format(total)}`;
+  return first === last
+    ? `Gruppo ${IT_NUMBER.format(first)} ${of}`
+    : `Gruppi da ${IT_NUMBER.format(first)} a ${IT_NUMBER.format(last)} ${of}`;
+}
+
+/** "50 of 312 groups shown", "1 of 1 group shown". */
+function enGroupsShown(shown: number, total: number): string {
+  const groups = EN_PLURAL.select(total) === 'one' ? 'group' : 'groups';
+  return `${EN_NUMBER.format(shown)} of ${EN_NUMBER.format(total)} ${groups} shown`;
+}
+
+/** "50 di 312 gruppi mostrati", "1 di 1 gruppo mostrato". */
+function itGroupsShown(shown: number, total: number): string {
+  const groups = IT_PLURAL.select(total) === 'one' ? 'gruppo mostrato' : 'gruppi mostrati';
+  return `${IT_NUMBER.format(shown)} di ${IT_NUMBER.format(total)} ${groups}`;
+}
 
 export const EN_GROUPING_TEXTS: GroupingTexts = {
   groupBy: 'Group by',
@@ -48,6 +83,11 @@ export const EN_GROUPING_TEXTS: GroupingTexts = {
     total === null
       ? `${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'group' : 'groups'} loaded`
       : `${EN_NUMBER.format(count)} of ${EN_NUMBER.format(total)} groups loaded`,
+  rowGroupNotLoaded: 'Not all the rows of this group are loaded',
+  groupsPerPage: 'Groups per page',
+  groupPageRangeSpoken: enGroupPageRangeSpoken,
+  allGroupsShown: 'All groups shown',
+  groupsShown: enGroupsShown,
 };
 
 export const IT_GROUPING_TEXTS: GroupingTexts = {
@@ -71,4 +111,9 @@ export const IT_GROUPING_TEXTS: GroupingTexts = {
     total === null
       ? `${IT_NUMBER.format(count)} ${IT_PLURAL.select(count) === 'one' ? 'gruppo caricato' : 'gruppi caricati'}`
       : `${IT_NUMBER.format(count)} gruppi caricati su ${IT_NUMBER.format(total)}`,
+  rowGroupNotLoaded: 'Non tutte le righe di questo gruppo sono caricate',
+  groupsPerPage: 'Gruppi per pagina',
+  groupPageRangeSpoken: itGroupPageRangeSpoken,
+  allGroupsShown: 'Tutti i gruppi mostrati',
+  groupsShown: itGroupsShown,
 };

@@ -101,14 +101,20 @@ export class RowSelection implements KeyHandler {
     return this.port.groupOf(key) !== null || !this.port.selectsNothing(key);
   }
 
-  /** How many rows of a group are selected; `null` when it cannot be selected (#285, D10). */
+  /**
+   * How many rows of a group are selected, never all of one that is not all here (#785, D9); `null`
+   * when it cannot be selected (#285, D10).
+   */
   groupPart(key: unknown): SelectedPart | null {
     if (this.port.groupOf(key) === null) {
       return null;
     }
     const part =
       this.groupParts.get(key) ??
-      computed(() => partOf(this.port.groupOf(key)?.keys() ?? [], this.selected()));
+      computed(() => {
+        const group = this.port.groupOf(key);
+        return group ? partOfGroup(group, this.selected()) : 'none';
+      });
     this.groupParts.set(key, part);
     return part();
   }
@@ -219,8 +225,7 @@ export class RowSelection implements KeyHandler {
     const key = this.port.keys()[index];
     const group = this.port.groupOf(key);
     if (group) {
-      this.write(this.toggled(group.keys()));
-      this.startAtGroup(key, group);
+      this.pickGroup(key, group, this.toggled(group.keys()));
       return;
     }
     if (this.port.selectsNothing(key)) {
@@ -237,12 +242,28 @@ export class RowSelection implements KeyHandler {
     const key = this.port.keys()[index];
     const group = this.port.groupOf(key);
     if (group) {
-      this.write(group.keys());
-      this.startAtGroup(key, group);
+      this.pickGroup(key, group, group.keys());
     } else if (!this.port.selectsNothing(key)) {
       this.write([key]);
       this.startAt(key);
     }
+  }
+
+  /**
+   * Writes the selection that a press on a group gives. One that is not all here can only be
+   * unselected: "Italy (1,200)" is never ticked for the 50 rows that are here (#785, D9).
+   */
+  private pickGroup(key: unknown, group: SelectableGroup, keys: readonly unknown[]): void {
+    if (group.isComplete) {
+      this.write(keys);
+    } else if (this.groupPart(key) === 'none') {
+      this.port.announcer.announceLater(() => this.port.intl.texts().rowGroupNotLoaded);
+      return;
+    } else {
+      const unselected = new Set(group.keys());
+      this.write(this.selectedKeys().filter((other) => !unselected.has(other)));
+    }
+    this.startAtGroup(key, group);
   }
 
   /** The selection with all of `keys`, or without any when it has them all. */
@@ -314,13 +335,13 @@ export class RowSelection implements KeyHandler {
   }
 
   /**
-   * What a row shown adds to a range: a closed group its rows; an open one only itself, if it is a
+   * What a row shown adds to a range: a closed group its rows, when all are here; an open one only itself, if it is a
    * row, as the others are shown too, so a range never shrinks as it grows (#285, D10).
    */
   private keysIn(key: unknown, isWhole: boolean): readonly unknown[] {
     const group = this.port.groupOf(key);
     if (group && (isWhole || !group.isOpen)) {
-      return group.keys();
+      return group.isComplete ? group.keys() : [];
     }
     return this.port.selectsNothing(key) ? [] : [key];
   }
@@ -430,6 +451,12 @@ export class RowSelection implements KeyHandler {
         return 0;
     }
   }
+}
+
+function partOfGroup(group: SelectableGroup, selected: ReadonlySet<unknown>): SelectedPart {
+  const keys = group.keys();
+  const part = keys.length === 0 ? 'none' : partOf(keys, selected);
+  return part === 'all' && !group.isComplete ? 'some' : part;
 }
 
 function partOf(keys: readonly unknown[], selected: ReadonlySet<unknown>): SelectedPart {

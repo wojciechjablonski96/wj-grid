@@ -1,6 +1,7 @@
 import type { RemoteOwner, RemoteView } from '../contracts/remote-port';
-import { type GroupContent, SentGroup } from '../logic/place-in-groups';
+import { SentGroup } from '../logic/place-in-groups';
 import { GroupContents } from './group-contents';
+import type { OutermostGroups } from './read-groups';
 import type { BlockHandler, BlockRequest, RemoteBlock } from './remote-reader';
 
 /* What was read of the groups of a server (#785, D4). */
@@ -31,11 +32,13 @@ const sentStatus = (country: string, status: string, count: number): SentGroup =
 
 const order = (id: number, country: string, status?: string): Order => ({ id, country, status });
 
-const contentOf = (groups: readonly SentGroup[]): GroupContent => ({
-  groups,
-  blocks: 1,
-  total: groups.length,
-  hasEnded: true,
+/** One page of groups, or all of them; `kept` are those of the other pages. */
+const contentOf = (
+  groups: readonly SentGroup[],
+  kept: readonly SentGroup[] = [],
+): OutermostGroups => ({
+  shown: { groups, blocks: 1, total: groups.length, hasEnded: true },
+  kept: [...groups, ...kept],
 });
 
 function viewBy(...groupBy: readonly string[]): RemoteView {
@@ -94,7 +97,7 @@ const idsOf = ({ contents }: Setup): readonly number[] => contents.rows().map(({
 
 function showCountries(setup: Setup): void {
   const groups = [sentCountry('France', 4), sentCountry('Italy', 3)];
-  setup.contents.show(viewBy('country'), contentOf(groups), true);
+  setup.contents.start(viewBy('country'), contentOf(groups));
 }
 
 describe('GroupContents: blocks', () => {
@@ -121,6 +124,7 @@ describe('GroupContents: blocks', () => {
     expect(setup.contents.sent()!.contents.get(italy)).toMatchObject({
       blocks: 1,
       hasEnded: false,
+      isOld: false,
     });
     setup.contents.ask(italy);
     expect(setup.calls[1].page).toBe(1);
@@ -188,7 +192,7 @@ describe('GroupContents: blocks', () => {
 
 describe('GroupContents: groups in groups', () => {
   function showStatuses(setup: Setup): void {
-    setup.contents.show(viewBy('country', 'status'), contentOf([sentCountry('Italy', 3)]), true);
+    setup.contents.start(viewBy('country', 'status'), contentOf([sentCountry('Italy', 3)]));
     setup.contents.ask(countryPath('Italy'));
     answer(setup.calls[0], [sentStatus('Italy', 'open', 2), sentStatus('Italy', 'paid', 1)], 2);
   }
@@ -230,10 +234,10 @@ describe('GroupContents: changes', () => {
 
   it('takes a row whose value changed to its new group, after the rows there', () => {
     const setup = showLoaded();
-    const hasChanged = setup.contents.change((rows) =>
+    const left = setup.contents.change((rows) =>
       rows.map((row) => (row.id === 1 ? order(1, 'Italy') : row)),
     );
-    expect(hasChanged).toBe(true);
+    expect(left?.map(({ path }) => path)).toEqual([countryPath('France'), countryPath('Italy')]);
     expect(idsOf(setup)).toEqual([2, 5, 6, 1]);
     expect(countsOf(setup)).toEqual([3, 4]);
   });
@@ -248,7 +252,7 @@ describe('GroupContents: changes', () => {
   it('does nothing when the app gives the same list', () => {
     const setup = showLoaded();
     const sent = setup.contents.sent();
-    expect(setup.contents.change((rows) => rows)).toBe(false);
+    expect(setup.contents.change((rows) => rows)).toBeNull();
     expect(setup.contents.sent()).toBe(sent);
   });
 
@@ -302,7 +306,115 @@ describe('GroupContents: changes', () => {
   it('keeps the content when more groups come', () => {
     const setup = showLoaded();
     const groups = ['France', 'Italy', 'Spain'].map((country) => sentCountry(country, 4));
-    setup.contents.show(viewBy('country'), contentOf(groups), false);
+    setup.contents.show(viewBy('country'), contentOf(groups));
     expect(idsOf(setup)).toEqual([1, 2, 5, 6]);
+  });
+});
+
+describe('GroupContents: a reload', () => {
+  const FRANCE = countryPath('France');
+  const reload = ({ contents }: Setup, ...groups: readonly SentGroup[]): void =>
+    contents.startAgain(viewBy('country'), contentOf(groups));
+  const isOld = ({ contents }: Setup, path: string): boolean | undefined =>
+    contents.sent()!.contents.get(path)?.isOld;
+
+  /** Three rows of France are here, of its four, and those of Italy. */
+  function showThree(): Setup {
+    const setup = setUp();
+    showCountries(setup);
+    setup.contents.ask(FRANCE);
+    answer(setup.calls[0], [order(1, 'France'), order(2, 'France')]);
+    setup.contents.ask(FRANCE);
+    answer(setup.calls[1], [order(3, 'France')]);
+    setup.contents.ask(countryPath('Italy'));
+    answer(setup.calls[2], [order(5, 'Italy')]);
+    setup.calls.length = 0;
+    return setup;
+  }
+
+  it('keeps the rows, old, under the new counts', () => {
+    const setup = showThree();
+    reload(setup, sentCountry('France', 9), sentCountry('Italy', 1));
+    expect(idsOf(setup)).toEqual([1, 2, 3, 5]);
+    expect(setup.contents.sent()!.counts.get(FRANCE)).toBe(9);
+    expect([isOld(setup, FRANCE), isOld(setup, countryPath('Italy'))]).toEqual([true, true]);
+  });
+
+  it('drops the rows of a group that is gone, and what failed for it', () => {
+    const setup = showThree();
+    reload(setup, sentCountry('Italy', 1));
+    expect(idsOf(setup)).toEqual([5]);
+    expect(setup.contents.pending().size).toBe(0);
+  });
+
+  it('puts as many rows as there were in their place, in one step', () => {
+    const setup = showThree();
+    reload(setup, sentCountry('France', 9), sentCountry('Italy', 1));
+    setup.contents.ask(FRANCE);
+    answer(setup.calls[0], [order(11, 'France'), order(12, 'France')]);
+    expect(idsOf(setup)).toEqual([1, 2, 3, 5]);
+    answer(setup.calls[1], [order(13, 'France'), order(14, 'France')]);
+    expect(setup.calls.map(({ page }) => page)).toEqual([0, 1]);
+    expect(idsOf(setup)).toEqual([11, 12, 13, 14, 5]);
+    expect(isOld(setup, FRANCE)).toBe(false);
+  });
+
+  it('keeps the old rows when it fails, says it, and asks for all of them again', () => {
+    const setup = showThree();
+    reload(setup, sentCountry('France', 9), sentCountry('Italy', 1));
+    setup.contents.ask(FRANCE);
+    setup.calls[0].handler.error('offline');
+    expect(idsOf(setup)).toEqual([1, 2, 3, 5]);
+    expect(setup.contents.pending().get(FRANCE)).toBe('failed');
+    expect(setup.contents.sent()!.contents.get(FRANCE)?.hasEnded).toBe(false);
+    setup.contents.ask(FRANCE);
+    expect(setup.calls[1].page).toBe(0);
+  });
+
+  it('forgets a failure of before', () => {
+    const setup = setUp();
+    showCountries(setup);
+    setup.contents.ask(FRANCE);
+    setup.calls[0].handler.error('offline');
+    expect(setup.contents.pending().size).toBe(1);
+    reload(setup, sentCountry('France', 4), sentCountry('Italy', 1));
+    expect(setup.contents.pending().size).toBe(0);
+  });
+});
+
+describe('GroupContents: pages of groups', () => {
+  const [france, italy, spain] = ['France', 'Italy', 'Spain'].map((name) => sentCountry(name, 4));
+  const asked = ({ calls }: Setup): readonly unknown[] => calls.map(({ group }) => group[0].key);
+
+  function showFrance(): Setup {
+    const setup = setUp();
+    setup.contents.start(viewBy('country'), contentOf([france]));
+    setup.contents.ask(france.path);
+    answer(setup.calls[0], [order(1, 'France'), order(2, 'France')]);
+    return setup;
+  }
+
+  it('has the rows of the groups on the page, and keeps those of the kept pages', () => {
+    const setup = showFrance();
+    setup.contents.show(viewBy('country'), contentOf([italy], [france]));
+    expect(idsOf(setup)).toEqual([]);
+    setup.contents.show(viewBy('country'), contentOf([france], [italy]));
+    expect(idsOf(setup)).toEqual([1, 2]);
+    expect(asked(setup)).toEqual(['France']);
+  });
+
+  it('drops the rows with the page that goes', () => {
+    const setup = showFrance();
+    setup.contents.show(viewBy('country'), contentOf([italy], [spain]));
+    setup.contents.show(viewBy('country'), contentOf([france], [italy]));
+    expect(idsOf(setup)).toEqual([]);
+  });
+
+  it('drops the rows of the other pages when they are forgotten', () => {
+    const setup = showFrance();
+    setup.contents.show(viewBy('country'), contentOf([italy], [france]));
+    setup.contents.forgetElsewhere();
+    setup.contents.show(viewBy('country'), contentOf([france]));
+    expect(idsOf(setup)).toEqual([]);
   });
 });

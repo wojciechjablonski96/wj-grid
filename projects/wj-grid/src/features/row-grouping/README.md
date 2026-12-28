@@ -42,6 +42,7 @@ closes groups and changes what the rows are grouped by. The groups themselves ar
 
 - `../../grid/row-grouping.spec.ts`, `../../grid/stuck-groups.spec.ts`, `../../grid/row-groups.spec.ts`,
   `../../grid/remote-row-groups.spec.ts`, `../../grid/remote-group-gap.spec.ts`,
+  `../../grid/remote-group-reload.spec.ts`, `../../grid/remote-group-rows.spec.ts`,
   `wj-grid-group-gap.spec.ts` and
   `../../core/logic/group-rows.spec.ts`
 - Run: `ng test wj-grid --include='**/row-group*.spec.ts'`

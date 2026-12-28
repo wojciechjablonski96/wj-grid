@@ -24,6 +24,8 @@ the range of either mode, the next batch and the page after a size change.
   server both wait for the answer, so `announce` takes a function. In a list of a server `listedRows` counts the
   rows here, as `update()` adds and removes some (#739). While `isUnanswered`, the button of `loadMore` calls
   `askAgain`, so that it does not skip a page after a failure.
+- When a server groups the rows (`hasGroupPages`, #785) a page is of outermost groups: the counts are of groups and the texts
+  say so. What is open is on the page of its group in full.
 - `WjGridLoadStrip` (`wj-grid-load-strip.ts`), which the grid draws below the rows: that a server's next rows are on
   their way, or why they did not come and "Try again" (#283). Not public.
 
