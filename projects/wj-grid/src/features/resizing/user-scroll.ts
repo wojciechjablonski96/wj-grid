@@ -21,14 +21,13 @@ export class UserScroll {
     const { scrollLeft, scrollWidth, clientWidth } = this.element;
     const end = scrollWidth - clientWidth;
     // From right to left `scrollLeft` goes from 0 down to -end. A bounce goes past the end.
-    const left = clamp(scrollLeft, -end, end);
-    const moved = left - clamp(this.lastLeft, -end, end);
+    const moved = clamp(scrollLeft, -end, end) - clamp(this.lastLeft, -end, end);
     // `scrollWidth` is rounded and `scrollLeft` is not: at the end, less than a pixel may be that.
     const isRounding = Math.abs(this.lastLeft) > end - 1 && Math.abs(moved) < 1;
     if (!isRounding) {
       this.distance += moved;
     }
-    this.lastLeft = left;
+    this.lastLeft = scrollLeft;
     return this.distance;
   }
 }

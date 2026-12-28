@@ -438,6 +438,20 @@ describe('WjGrid resizing: the grid scrolls sideways during a drag (#740)', () =
       await settle();
     });
 
+    it.each([
+      ['too wide to stick', 10, 30, 30 * 16 + 100],
+      ['narrow enough to stick', 30, 15, 15 * 16],
+    ])('one move is enough to make it %s', async (_, from, to, width) => {
+      await setUpPinned('start', from);
+      const x = at('Name', to);
+      const target = await startDrag('Name', at('Name', from + 1));
+      await scrollTo(100);
+
+      expect(await widthsAlong(target, 'Name', [x])).toEqual([width]);
+      pointer(target, 'pointercancel', x);
+      await settle();
+    });
+
     it('its width stays once it is narrow enough to stick', async () => {
       await setUpPinned('start', 30);
       const x = at('Name', 15);

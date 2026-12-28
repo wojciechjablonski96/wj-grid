@@ -54,6 +54,19 @@ describe('UserScroll (#740)', () => {
         expect(scroll.read()).toBe(0);
       });
 
+      it('leaves out that rounding while the content gets narrower and wider again', () => {
+        const left = vi.spyOn(box, 'scrollLeft', 'get').mockReturnValue(400.4 * forward);
+        const scroll = new UserScroll(box);
+        for (let step = 1; step <= 20; step++) {
+          content.style.width = '480px';
+          left.mockReturnValue(380.4 * forward);
+          scroll.read();
+          content.style.width = '500px';
+          scroll.read();
+        }
+        expect(scroll.read()).toBe(0);
+      });
+
       it('leaves out a bounce past the end', () => {
         box.scrollLeft = 400 * forward;
         const scroll = new UserScroll(box);

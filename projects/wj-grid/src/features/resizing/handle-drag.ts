@@ -167,9 +167,18 @@ export class HandleDrag<T> {
     press.frame ||= requestAnimationFrame(() => {
       press.frame = 0;
       if (this.press() === press) {
-        this.showDraft(press.subject, this.widthsAt(press, press.lastX));
+        this.showDraftUnderPointer(press);
       }
     });
+  }
+
+  /** A width that makes the cell stick, or stop, moves its other edge: it is measured once more. */
+  private showDraftUnderPointer(press: Press): void {
+    const wasStuck = this.widths.isStuck(press.subject);
+    this.showDraft(press.subject, this.widthsAt(press, press.lastX));
+    if (this.widths.isStuck(press.subject) !== wasStuck) {
+      this.showDraft(press.subject, this.widthsAt(press, press.lastX));
+    }
   }
 
   private onUp(event: PointerEvent): void {
