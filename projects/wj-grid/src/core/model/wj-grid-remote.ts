@@ -23,8 +23,9 @@ export interface WjGridRowsRequest<P = undefined> {
   readonly filters: WjGridFilters;
   /**
    * What takes effect of the filter across columns, `null` for none: the rows must pass it too,
-   * besides `filters` (#787). It comes from the user or from a saved view: check its columns,
-   * operators, depth and number of conditions before making a query of it.
+   * besides `filters` (#787). A request can hold anything, whatever the grid sends: before making
+   * a query of it, check the columns, the operators, the type and number of the values, the depth
+   * of the groups and the number of conditions.
    */
   readonly combinedFilter: WjGridCombinedFilter | null;
   /** The text of the quick filter, without spaces around it; `''` for none. */
