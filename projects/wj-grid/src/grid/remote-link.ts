@@ -240,8 +240,8 @@ export class RemoteLink {
 
   /**
    * With other params the bound pager goes back to its first page, and in a list also with another
-   * source, which would be asked for every page of the old one (#776). The first value is no
-   * change: a page that was saved is shown.
+   * source, or none, which would be asked for every page of the old one (#776). The first value is
+   * no change: a page that was saved is shown.
    */
   private showFirstPageAgain(): void {
     let last: { port: RemotePort | null; params: unknown } | null = null;
@@ -253,7 +253,8 @@ export class RemoteLink {
       last = { port, params };
       untracked(() => {
         const { pager } = this.inputs;
-        if (hasOtherParams || (isOtherSource && pager.requested()?.isList)) {
+        const isOtherList = isOtherSource && !!pager.requested()?.isList;
+        if (hasOtherParams || isOtherList) {
           pager.showFirst();
         }
       });

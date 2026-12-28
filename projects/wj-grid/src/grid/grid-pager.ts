@@ -23,7 +23,7 @@ export interface GridPagerInputs {
   readonly askAgain: () => void;
   /**
    * Runs `act` when the rows asked for are there: at once without a server (#283), never when
-   * another one came meanwhile (#776).
+   * another source came meanwhile (#776).
    */
   readonly whenAnswered: (act: () => void) => void;
 }

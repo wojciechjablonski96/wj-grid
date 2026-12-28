@@ -5,6 +5,8 @@ import {
   WjGrid,
   WjGridColumn,
   WjGridPaginator,
+  WjGridPaginatorMode,
+  WjGridQuickFilter,
   WjGridRemoteRows,
   WjGridRowsPage,
   WjGridRowsRequest,
@@ -42,8 +44,9 @@ interface Call {
 }
 
 @Component({
-  imports: [WjGrid, WjGridPaginator],
+  imports: [WjGrid, WjGridPaginator, WjGridQuickFilter],
   template: `
+    <wj-grid-quick-filter [for]="grid" />
     <wj-grid
       #grid
       ariaLabel="People"
@@ -57,7 +60,7 @@ interface Call {
       [(sort)]="sort"
     />
     @if (paged()) {
-      <wj-grid-paginator mode="load-more" [for]="grid" [pageSize]="20" [(pageIndex)]="pageIndex" />
+      <wj-grid-paginator [for]="grid" [mode]="mode()" [pageSize]="20" [(pageIndex)]="pageIndex" />
     }
   `,
 })
@@ -76,6 +79,7 @@ class ListHost {
   readonly bottom = signal<readonly Person[]>([]);
   readonly growWithRows = signal(false);
   readonly paged = signal(false);
+  readonly mode = signal<WjGridPaginatorMode>('load-more');
   readonly pageIndex = signal(0);
   readonly sort = signal<readonly WjGridSortKey[]>([]);
 
@@ -126,6 +130,14 @@ const pages = (): number[] => host.calls.map(({ request }) => request.page);
 const strip = (): HTMLElement | null => gridElement().querySelector('wj-grid-load-strip');
 const rowCount = (): string | null =>
   gridElement().querySelector('[role=grid]')!.getAttribute('aria-rowcount');
+
+const paginator = (): HTMLElement =>
+  (fixture.nativeElement as HTMLElement).querySelector('wj-grid-paginator')!;
+
+async function more(): Promise<void> {
+  await userEvent.click(paginator().querySelector('button')!);
+  await settle();
+}
 
 describe('a remote list, without a paginator', () => {
   it('asks for more only near the end, once, and shows it below', async () => {
@@ -265,33 +277,6 @@ describe('a remote list, without a paginator', () => {
     expect(pages()).toEqual([0, 1, 0]);
   });
 
-  it('starts again from the first page with another source (#748)', async () => {
-    await setUpAnswered();
-    await scrollToEnd();
-    await answer();
-    expect(pages()).toEqual([0, 1]);
-
-    host.remote.set(host.second);
-    await settle();
-    await answer();
-    expect(pages()).toEqual([0, 1, 0]);
-    expect(host.second.rows()).toHaveLength(SIZE);
-  });
-
-  it('says nothing of the rows it waited for when another source comes (#776)', async () => {
-    await setUpAnswered();
-    await userEvent.click(cell(2, 0));
-    await press('{Control>}{End}{/Control}');
-    expect(pages()).toEqual([0, 1]);
-
-    host.remote.set(host.second);
-    await settle();
-    await answer();
-
-    expect(pages()).toEqual([0, 1, 0]);
-    expect(announcement()).toBe('');
-  });
-
   it('says nothing to who clicks a row and scrolls', async () => {
     await setUpAnswered();
     gridElement().scrollTop = 150;
@@ -350,14 +335,6 @@ describe('a remote list, without a paginator', () => {
 });
 
 describe('a remote list, with a paginator in load-more mode', () => {
-  const paginator = (): HTMLElement =>
-    (fixture.nativeElement as HTMLElement).querySelector('wj-grid-paginator')!;
-
-  async function more(): Promise<void> {
-    await userEvent.click(paginator().querySelector('button')!);
-    await settle();
-  }
-
   it('asks one page at each press, and says it when it is there', async () => {
     await setUpAnswered((h) => h.paged.set(true));
     await scrollToEnd();
@@ -461,33 +438,6 @@ describe('a remote list, with a paginator in load-more mode', () => {
     expect(paginator().textContent).toContain('21 of 51 rows shown');
   });
 
-  it('starts again from the first page with another source (#776)', async () => {
-    await setUpAnswered((h) => h.paged.set(true));
-    await more();
-    await answer();
-
-    host.remote.set(host.second);
-    await settle();
-    await answer();
-
-    expect(host.pageIndex()).toBe(0);
-    expect(pages()).toEqual([0, 1, 0]);
-    expect(host.second.rows()).toHaveLength(SIZE);
-    expect(paginator().textContent).toContain('20 of 50 rows shown');
-  });
-
-  it('says nothing of the rows it waited for when another source comes (#776)', async () => {
-    await setUpAnswered((h) => h.paged.set(true));
-    await more();
-
-    host.remote.set(host.second);
-    await settle();
-    await answer();
-
-    expect(pages()).toEqual([0, 1, 0]);
-    expect(announcement()).toBe('');
-  });
-
   it('shows the pages the app saved when it starts (#776)', async () => {
     await setUp((h) => {
       h.paged.set(true);
@@ -507,5 +457,92 @@ describe('a remote list, with a paginator in load-more mode', () => {
     await press('{Enter}');
     expect(host.pageIndex()).toBe(0);
     expect(pages()).toEqual([0, 1, 0]);
+  });
+});
+
+describe('a remote list with another source (#748, #776)', () => {
+  describe('without a paginator', () => {
+    it('starts again from the first page with another source (#748)', async () => {
+      await setUpAnswered();
+      await scrollToEnd();
+      await answer();
+      expect(pages()).toEqual([0, 1]);
+
+      host.remote.set(host.second);
+      await settle();
+      await answer();
+      expect(pages()).toEqual([0, 1, 0]);
+      expect(host.second.rows()).toHaveLength(SIZE);
+    });
+
+    it('says nothing of the rows it waited for when another source comes (#776)', async () => {
+      await setUpAnswered();
+      await userEvent.click(cell(2, 0));
+      await press('{Control>}{End}{/Control}');
+      expect(pages()).toEqual([0, 1]);
+
+      host.remote.set(host.second);
+      await settle();
+      await answer();
+
+      expect(pages()).toEqual([0, 1, 0]);
+      expect(announcement()).toBe('');
+    });
+
+    it('says what a filter leaves of another source that comes meanwhile (#776)', async () => {
+      await setUpAnswered();
+      const search = (fixture.nativeElement as HTMLElement).querySelector('input')!;
+      await userEvent.type(search, 'P1');
+      await expect.poll(() => host.calls.at(-1)!.request.quickFilter).toBe('P1');
+
+      host.remote.set(host.second);
+      await settle();
+      host.calls.at(-1)!.resolve({ rows: people(11), total: 11 });
+      await settle();
+
+      await expect.poll(announcement).toBe(T.filteredRows(11, 11));
+    });
+  });
+
+  describe('with a paginator', () => {
+    it('starts again from the first page with another source (#776)', async () => {
+      await setUpAnswered((h) => h.paged.set(true));
+      await more();
+      await answer();
+
+      host.remote.set(host.second);
+      await settle();
+      await answer();
+
+      expect(host.pageIndex()).toBe(0);
+      expect(pages()).toEqual([0, 1, 0]);
+      expect(host.second.rows()).toHaveLength(SIZE);
+      expect(paginator().textContent).toContain('20 of 50 rows shown');
+    });
+
+    it('says nothing of the rows it waited for when another source comes (#776)', async () => {
+      await setUpAnswered((h) => h.paged.set(true));
+      await more();
+
+      host.remote.set(host.second);
+      await settle();
+      await answer();
+
+      expect(pages()).toEqual([0, 1, 0]);
+      expect(announcement()).toBe('');
+    });
+
+    it('keeps the page of a paginator in pages mode with another source (#776)', async () => {
+      await setUp((h) => {
+        h.paged.set(true);
+        h.mode.set('pages');
+        h.pageIndex.set(1);
+      });
+      await answer();
+      host.remote.set(host.second);
+      await settle();
+      expect(pages()).toEqual([1, 1]);
+      expect(host.pageIndex()).toBe(1);
+    });
   });
 });
