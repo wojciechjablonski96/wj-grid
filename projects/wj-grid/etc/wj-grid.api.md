@@ -4,9 +4,7 @@
 
 ```ts
 
-import { ElementRef } from '@angular/core';
 import * as i0 from '@angular/core';
-import { Injector } from '@angular/core';
 import { InputSignal } from '@angular/core';
 import { InputSignalWithTransform } from '@angular/core';
 import { ModelSignal } from '@angular/core';
@@ -17,7 +15,6 @@ import { OutputEmitterRef } from '@angular/core';
 import { Signal } from '@angular/core';
 import { SimpleChanges } from '@angular/core';
 import { TemplateRef } from '@angular/core';
-import { WritableSignal } from '@angular/core';
 
 // @public
 export function withRowChanges<T>(rows: readonly T[], changes: WjGridRowChanges<T>): readonly T[];
@@ -31,228 +28,70 @@ export const WJ_GRID_IT: WjGridTextSet;
 // @public
 export class WjGrid<T = unknown> implements OnInit {
     constructor();
-    protected readonly announcer: GridAnnouncer;
-    protected readonly anyGroupMenu: Signal<boolean>;
-    protected readonly anyMenu: Signal<boolean>;
     readonly apiReady: OutputEmitterRef<WjGridApi<T>>;
     readonly ariaLabel: InputSignal<string | undefined>;
     readonly ariaLabelledby: InputSignal<string | undefined>;
-    protected readonly ariaRowCount: Signal<number>;
-    protected readonly baseRowHeight: Signal<number>;
-    protected readonly bodyHeight: Signal<number | null>;
-    // (undocumented)
-    protected readonly bodyPadding: Signal<number | null>;
-    protected readonly bottomBlockHeight: Signal<number>;
-    protected readonly bottomRowsPx: WritableSignal<number>;
-    protected readonly bottomUnstuck: Signal<boolean>;
-    // (undocumented)
-    protected readonly canHaveTabStop: Signal<boolean>;
     readonly cardBelow: InputSignal<number | undefined>;
-    protected readonly cardSources: Signal<WjGridColumn<T>[]>;
-    protected readonly cardTemplate: Signal<WjGridCard<T> | undefined>;
     readonly cellChanged: InputSignal<((row: T, columnId: string) => boolean) | undefined>;
     readonly cellClass: InputSignal<((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined>;
     readonly cellMenu: InputSignal<boolean | WjGridCellMenu<T>>;
-    protected readonly cellMenuState: CellMenuState<T>;
     readonly cellRangeChange: OutputEmitterRef<WjGridCellRange<T> | null>;
     readonly cellsChange: OutputEmitterRef<WjGridCellsChange<T>>;
     readonly cellSelection: InputSignalWithTransform<boolean, unknown>;
-    // (undocumented)
-    protected readonly cellTooltip: CellTooltip<T>;
-    // (undocumented)
-    protected readonly chooser: ColumnChooserState<T>;
-    // (undocumented)
-    protected classOfCell(column: WjGridResolvedColumn<T>, row: T): WjGridClass;
-    // (undocumented)
-    protected classOfRow(row: DataItem<T>, index: number): WjGridClass;
-    protected readonly collapsing: GroupCollapsing<T>;
     readonly columnGroups: InputSignal<readonly WjGridColumnGroup[]>;
-    protected readonly columnModel: ColumnModel<T>;
     readonly columns: InputSignal<readonly WjGridColumn<T>[]>;
-    protected readonly columnSpans: ColumnSpans<T>;
-    protected readonly columnWindow: ColumnWindow<T>;
-    protected readonly defaultCard: Signal<{
-        title: WjGridResolvedColumn<T> | undefined;
-        facts: WjGridResolvedColumn<T>[];
-    }>;
     readonly density: InputSignal<WjGridDensity>;
-    protected readonly describedBy: Signal<string | null>;
-    protected readonly describesFilters: Signal<boolean>;
-    protected readonly describesSort: Signal<boolean>;
-    protected readonly descriptions: Signal<HeaderDescription[]>;
-    protected detailLabel(item: DataItem<T>): string | null;
-    protected readonly detailTemplate: Signal<WjGridRowDetail<T> | undefined>;
-    protected readonly detailWidth: Signal<number | null>;
-    // (undocumented)
-    protected readonly drag: ColumnDrag<T>;
-    protected readonly editing: CellEditing<T>;
     readonly error: InputSignalWithTransform<boolean, unknown>;
-    protected readonly errorOf: typeof errorOf;
-    protected expandedOf(row: T, node: TreeRow<T> | null, opensDetail: boolean): boolean | null;
-    protected readonly fill: CellFill<T>;
-    // (undocumented)
-    protected readonly filterDialog: FilterDialogState<T>;
     readonly filteredRowCount: Signal<number>;
-    protected readonly filtering: GridFiltering<T>;
     readonly filterRow: InputSignalWithTransform<boolean, unknown>;
     readonly filters: ModelSignal<Readonly<Record<string, WjGridColumnFilter>>>;
     readonly flashChanges: InputSignalWithTransform<boolean, unknown>;
-    // (undocumented)
-    protected readonly focus: GridFocus<T>;
-    protected footerLabel(input: GroupFooter<T>): string;
     readonly fullWidthRow: InputSignal<((row: T) => boolean) | undefined>;
-    protected readonly fullWidthRows: FullWidthRows<T>;
-    protected readonly fullWidthTemplate: Signal<WjGridFullWidthRow<T> | undefined>;
-    protected readonly gridId: string;
     readonly groupBy: ModelSignal<readonly string[]>;
-    protected groupFacts(item: GroupItem<T>): readonly {
-        header: string;
-        text: string;
-    }[];
-    protected groupItemOf(item: DataItem<T>): GroupItem<T> | null;
-    protected groupLabel(group: GroupRow<T>): string;
-    // (undocumented)
-    protected groupLabelContext(group: GroupRow<T>): WjGridRowGroupLabelContext<T>;
-    protected readonly groupRows: Signal<GroupRowCell[][]>;
     readonly growWithRows: InputSignalWithTransform<boolean, unknown>;
     readonly hasRowDetail: InputSignal<((row: T) => boolean) | undefined>;
-    protected hasRowMenu(row: T, section: RowSection): boolean;
-    protected readonly hasTabStop: Signal<boolean>;
-    protected readonly headerHeight: Signal<number>;
     readonly headerMenu: InputSignal<WjGridHeaderMenu | undefined>;
-    protected readonly headerRowCount: Signal<number>;
-    protected readonly headers: Signal<Map<string, HeaderView>>;
     readonly initialState: InputSignal<WjGridState | undefined>;
-    protected isContextRow(item: DataItem<T>): boolean;
-    // (undocumented)
-    protected readonly isControlColumn: typeof isControlColumn;
-    protected isDetailEntered(row: number): boolean;
-    // (undocumented)
-    protected isFooter(item: GroupItem<T>): item is GroupFooter<T>;
-    // (undocumented)
-    protected isFullWidthItem(item: DataItem<T>): boolean;
-    protected isPlainText(input: WjGridResolvedColumn<T>): boolean;
-    protected isRowSelected(item: DataItem<T>): boolean | null;
-    // (undocumented)
-    protected isRtl(): boolean;
-    protected itemKey(item: DataItem<T>): unknown;
-    protected readonly labelColumn: Signal<number>;
-    protected readonly labelStart: Signal<number>;
-    protected readonly labelWidth: Signal<number>;
     readonly layout: Signal<WjGridLayout>;
     readonly lazyChildren: InputSignal<WjGridLazyChildren<T> | undefined>;
     readonly loading: InputSignalWithTransform<boolean, unknown>;
-    protected readonly marking: CellSelection<T>;
-    protected readonly marksCells: Signal<boolean>;
-    protected measureAfterResize(): void;
-    protected readonly menu: HeaderMenuState<T>;
-    protected readonly menuPress: MenuPress;
     readonly moveRows: InputSignalWithTransform<boolean | ((row: T) => boolean), string | boolean | ((row: T) => boolean)>;
     ngOnInit(): void;
-    protected readonly offersMoving: Signal<boolean>;
-    protected onClick(event: MouseEvent): void;
-    // (undocumented)
-    protected onDoubleClick(event: MouseEvent): void;
-    protected onFilterProblem(columnId: string, header: string, message: string | null): void;
-    // (undocumented)
-    protected onFocusIn(event: FocusEvent): void;
-    // (undocumented)
-    protected onFocusOut(event: FocusEvent): void;
-    protected onHeaderHeight(px: number): void;
-    // (undocumented)
-    protected onKeydown(event: KeyboardEvent): void;
-    // (undocumented)
-    protected onMouseDown(event: MouseEvent): void;
-    // (undocumented)
-    protected onPointerDown(event: PointerEvent): void;
-    // (undocumented)
-    protected onScroll(): void;
     readonly openColumnGroups: ModelSignal<Readonly<Record<string, boolean>>>;
     readonly openRowDetails: ModelSignal<Readonly<Record<string, boolean>>>;
     readonly openRowGroups: ModelSignal<Readonly<Record<string, boolean>>>;
     readonly openRows: ModelSignal<Readonly<Record<string, boolean>>>;
     readonly order: ModelSignal<readonly string[]>;
-    protected ownCell(target: EventTarget | null): HTMLElement | null;
     readonly parentId: InputSignal<((row: T) => string | number | null | undefined) | undefined>;
     readonly pinColumns: InputSignalWithTransform<boolean, unknown>;
     readonly pinnedBottomRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
     readonly pinnedTopRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
     readonly pinning: ModelSignal<Readonly<Record<string, WjGridPin>>>;
     readonly quickFilter: ModelSignal<string>;
-    // (undocumented)
-    protected readonly rangeDrag: RangeDrag;
     readonly remote: InputSignal<WjGridRemoteRows<T> | undefined>;
-    protected readonly remoteLink: RemoteLink;
-    protected readonly rendered: Signal<RenderedRow<T>[]>;
     readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
-    // (undocumented)
-    protected readonly resizing: ColumnResizing<T>;
-    protected readonly resizingColumn: Signal<string | null>;
-    protected readonly resizingGroup: Signal<string | null>;
-    protected readonly rowBase: Signal<number>;
     readonly rowClass: InputSignal<((row: T, index: number) => WjGridClass) | undefined>;
-    protected readonly rowDetails: RowDetails<T>;
-    protected readonly rowDetailToggle: RowDetailToggle<T>;
-    // (undocumented)
-    protected readonly rowDrag: RowDrag;
     readonly rowEditEnd: OutputEmitterRef<WjGridRowEditEnd<T>>;
     readonly rowEditing: InputSignalWithTransform<boolean, unknown>;
     readonly rowExchange: InputSignal<WjGridRowExchange | undefined>;
-    // (undocumented)
-    protected readonly rowExchanging: RowExchange<T>;
     readonly rowFilter: InputSignal<((row: T) => boolean) | undefined>;
     readonly rowGroupFooters: InputSignalWithTransform<boolean, unknown>;
-    protected readonly rowGrouping: RowGrouping<T>;
-    protected readonly rowGroupLabelTemplate: Signal<WjGridRowGroupLabel<T> | undefined>;
     readonly rowGroupSelection: InputSignalWithTransform<boolean, unknown>;
     readonly rowGroupsOpen: InputSignalWithTransform<boolean, unknown>;
     readonly rowId: InputSignal<((row: T) => string | number) | undefined>;
-    // (undocumented)
-    protected rowKey(row: T): unknown;
-    protected rowLabel(row: T): string;
-    protected readonly rowLayout: RowLayout<T>;
-    protected readonly rowMeasure: RowMeasure;
     readonly rowMinHeight: InputSignal<((row: T) => number) | undefined>;
-    protected readonly rowModel: RowModel<T>;
-    // (undocumented)
-    protected readonly rowMoving: RowMoving<T>;
     readonly rows: InputSignal<readonly T[] | Signal<readonly T[]>>;
-    protected readonly rowsAboveBody: Signal<number>;
     readonly rowSelection: InputSignal<WjGridRowSelection | undefined>;
     readonly rowsMove: OutputEmitterRef<WjGridRowsMove<T>>;
     readonly rowsOpen: InputSignalWithTransform<boolean, unknown>;
     readonly rowsReceive: OutputEmitterRef<WjGridRowsReceive<T>>;
-    protected runOf(column: WjGridResolvedColumn<T>, logicalRow: number): RunCell | null;
     readonly selectAllRows: InputSignal<WjGridSelectAllRows>;
     readonly selectedKeys: ModelSignal<readonly unknown[]>;
-    protected readonly selection: RowSelection;
     readonly selectOnClick: InputSignalWithTransform<boolean, unknown>;
-    protected readonly showsFilterRow: Signal<boolean>;
     readonly sort: ModelSignal<readonly WjGridSortKey[]>;
-    protected readonly sortSentence: Signal<string>;
-    // (undocumented)
-    protected readonly spanOver: typeof spanOver;
-    protected readonly state: Signal<BodyState>;
     readonly stateChange: OutputEmitterRef<WjGridState>;
-    protected readonly stateLabel: Signal<string>;
     readonly striped: InputSignalWithTransform<boolean, unknown>;
-    protected readonly stuckGroups: StuckGroups<T>;
-    protected readonly stuckSides: Signal<{
-        start: number | null;
-        end: number | null;
-    }>;
-    protected tabIndexOf(row: number, column: number, lastColumn?: number): number;
-    protected tabIndexOfDetail(row: number): number;
-    protected tabIndexOfFilter(columnId: string): number;
-    protected tabIndexOfGroup(key: string): number;
-    protected readonly texts: Signal<WjGridTexts>;
-    protected readonly topBlockHeight: Signal<number>;
-    protected readonly topRowsPx: WritableSignal<number>;
-    protected readonly topUnstuck: Signal<boolean>;
-    protected readonly touchPointer: WritableSignal<boolean>;
-    protected treeNodeOf(row: T): TreeRow<T> | null;
     readonly treeSelection: InputSignal<WjGridTreeSelection>;
-    protected readonly treeToggle: TreeToggle<T>;
     readonly undo: InputSignalWithTransform<boolean, unknown>;
     readonly visibility: ModelSignal<Readonly<Record<string, boolean>>>;
     readonly widths: ModelSignal<Readonly<Record<string, number>>>;
@@ -598,7 +437,6 @@ export interface WjGridApi<T> {
 export class WjGridCard<T> {
     static ngTemplateContextGuard<T>(_: WjGridCard<T>, ctx: unknown): ctx is WjGridCardContext<T>;
     readonly rows: InputSignal<"" | readonly T[] | Signal<readonly T[]>>;
-    readonly template: TemplateRef<WjGridCardContext<T>>;
     // (undocumented)
     static ɵdir: i0.ɵɵDirectiveDeclaration<WjGridCard<any>, "ng-template[wjGridCard]", never, {
         "rows": {
@@ -827,7 +665,6 @@ export interface WjGridFilterValue {
 export class WjGridFullWidthRow<T> {
     static ngTemplateContextGuard<T>(_: WjGridFullWidthRow<T>, ctx: unknown): ctx is WjGridFullWidthRowContext<T>;
     readonly rows: InputSignal<"" | readonly T[] | Signal<readonly T[]>>;
-    readonly template: TemplateRef<WjGridFullWidthRowContext<T>>;
     // (undocumented)
     static ɵdir: i0.ɵɵDirectiveDeclaration<WjGridFullWidthRow<any>, "ng-template[wjGridFullWidthRow]", never, {
         "rows": {
@@ -891,31 +728,13 @@ export type WjGridOrderOperator = 'equals' | 'notEquals' | 'lessThan' | 'atMost'
 
 // @public
 export class WjGridPaginator implements OnChanges, OnDestroy {
-    protected readonly atFirst: Signal<boolean>;
-    protected readonly atLast: Signal<boolean>;
-    protected changeSize(value: string): void;
-    protected first(): void;
     readonly for: InputSignal<object>;
-    protected readonly gridElementId: Signal<string | null>;
-    protected last(): void;
     readonly mode: InputSignal<WjGridPaginatorMode>;
-    protected more(): void;
-    protected next(): void;
-    protected readonly nextBatchCount: Signal<number>;
     ngOnChanges(changes: SimpleChanges): void;
     ngOnDestroy(): void;
     readonly pageIndex: ModelSignal<number>;
     readonly pageSize: ModelSignal<number>;
     readonly pageSizeOptions: InputSignal<readonly number[]>;
-    protected previous(): void;
-    protected readonly rangeText: Signal<string>;
-    protected readonly selectedSize: Signal<number>;
-    protected readonly shownText: Signal<string>;
-    protected readonly sizes: Signal<    {
-    value: number;
-    label: string;
-    }[]>;
-    protected readonly texts: Signal<WjGridTexts>;
     // (undocumented)
     static ɵcmp: i0.ɵɵComponentDeclaration<WjGridPaginator, "wj-grid-paginator", never, {
         "for": {
@@ -969,16 +788,8 @@ export interface WjGridPrintOptions {
 // @public
 export class WjGridQuickFilter {
     constructor();
-    // (undocumented)
-    protected clear(): void;
     readonly for: InputSignal<object>;
-    protected readonly isFilled: WritableSignal<boolean>;
     readonly label: InputSignal<string | undefined>;
-    protected onEnter(event: Event): void;
-    // (undocumented)
-    protected onInput(): void;
-    // (undocumented)
-    protected readonly texts: Signal<WjGridTexts | undefined>;
     // (undocumented)
     static ɵcmp: i0.ɵɵComponentDeclaration<WjGridQuickFilter, "wj-grid-quick-filter", never, {
         "for": {
@@ -1033,7 +844,6 @@ export interface WjGridRowChanges<T> {
 export class WjGridRowDetail<T> {
     static ngTemplateContextGuard<T>(_: WjGridRowDetail<T>, ctx: unknown): ctx is WjGridRowDetailContext<T>;
     readonly rows: InputSignal<"" | readonly T[] | Signal<readonly T[]>>;
-    readonly template: TemplateRef<WjGridRowDetailContext<T>>;
     // (undocumented)
     static ɵdir: i0.ɵɵDirectiveDeclaration<WjGridRowDetail<any>, "ng-template[wjGridRowDetail]", never, {
         "rows": {
@@ -1068,7 +878,6 @@ export interface WjGridRowExchange {
 export class WjGridRowGroupLabel<T> {
     static ngTemplateContextGuard<T>(_: WjGridRowGroupLabel<T>, ctx: unknown): ctx is WjGridRowGroupLabelContext<T>;
     readonly rows: InputSignal<"" | readonly T[] | Signal<readonly T[]>>;
-    readonly template: TemplateRef<WjGridRowGroupLabelContext<T>>;
     // (undocumented)
     static ɵdir: i0.ɵɵDirectiveDeclaration<WjGridRowGroupLabel<any>, "ng-template[wjGridRowGroupLabel]", never, {
         "rows": {
@@ -1132,29 +941,8 @@ export type WjGridShowWhen = 'open' | 'closed' | 'always';
 // @public
 export class WjGridSidePanel {
     constructor();
-    protected readonly announcement: WritableSignal<string>;
-    // (undocumented)
-    protected readonly columns: Signal<PanelColumns | null>;
-    // (undocumented)
-    protected readonly filters: Signal<readonly PanelFilter[]>;
-    protected focusPressed(event: Event): void;
     readonly for: InputSignal<object>;
-    // (undocumented)
-    protected readonly id: string;
-    // (undocumented)
-    protected readonly isEmpty: Signal<boolean>;
-    // (undocumented)
-    protected readonly isFiltered: Signal<boolean>;
     readonly label: InputSignal<string | undefined>;
-    // (undocumented)
-    protected openFilter(columnId: string, event: Event): void;
-    // (undocumented)
-    protected removeAllFilters(): void;
-    protected removeFilter(columnId: string): void;
-    // (undocumented)
-    protected resetColumns(columns: PanelColumns): void;
-    // (undocumented)
-    protected readonly texts: Signal<WjGridTexts | undefined>;
     // (undocumented)
     static ɵcmp: i0.ɵɵComponentDeclaration<WjGridSidePanel, "wj-grid-side-panel", never, {
         "for": {
@@ -1175,22 +963,7 @@ export class WjGridSidePanel {
 // @public
 export class WjGridSortControl {
     constructor();
-    // (undocumented)
-    protected readonly canGroup: Signal<boolean>;
-    protected choose(value: string): void;
-    protected chooseGroup(value: string): void;
     readonly for: InputSignal<object>;
-    protected readonly group: Signal<string>;
-    // (undocumented)
-    protected readonly groupColumns: Signal<readonly SortControlColumn[]>;
-    // (undocumented)
-    protected readonly isShown: Signal<boolean>;
-    protected readonly options: Signal<readonly SortOption[]>;
-    protected readonly otherGroups: Signal<string | null>;
-    protected readonly otherSort: Signal<string | null>;
-    protected readonly selected: Signal<string>;
-    // (undocumented)
-    protected readonly texts: Signal<WjGridTexts | undefined>;
     // (undocumented)
     static ɵcmp: i0.ɵɵComponentDeclaration<WjGridSortControl, "wj-grid-sort-control", never, {
         "for": {
@@ -1237,10 +1010,6 @@ export class WjGridStatusBar {
     constructor();
     readonly for: InputSignal<object>;
     readonly label: InputSignal<string | undefined>;
-    protected readonly port: Signal<StatusPort | undefined>;
-    // (undocumented)
-    protected readonly texts: Signal<WjGridTexts | undefined>;
-    protected readonly totals: Signal<readonly string[]>;
     // (undocumented)
     static ɵcmp: i0.ɵɵComponentDeclaration<WjGridStatusBar, "wj-grid-status-bar", never, {
         "for": {

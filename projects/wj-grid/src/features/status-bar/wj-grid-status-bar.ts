@@ -44,8 +44,9 @@ export class WjGridStatusBar {
   /** The name of the bar, "Status of the grid" by default: a page with two grids names each. */
   readonly label = input<string>();
 
-  /** The grid's port; `undefined` when `for` is not a grid, and nothing is then drawn. */
+  /** The grid's port; `undefined` when `for` is not a grid, and nothing is then drawn. @internal */
   protected readonly port = computed(() => gridPortsOf(this.for())?.status);
+  /** @internal */
   protected readonly texts = computed(() => this.port()?.intl.texts());
 
   /** The last cells, until others are marked for good; those of another grid, or none, go at once. */
@@ -58,7 +59,7 @@ export class WjGridStatusBar {
       isMarked && previous && previous.value.port === port ? previous.value : { port, cells: null },
   });
 
-  /** The numbers in words, in their order. */
+  /** The numbers in words, in their order. @internal */
   protected readonly totals = computed<readonly string[]>(() => {
     const totals = this.shown().cells?.totals();
     const texts = this.texts();

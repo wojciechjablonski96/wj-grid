@@ -27,4 +27,4 @@ Run:
 
 - `npx ng serve wj-grid-examples`, then `http://localhost:4200/#/sort`
 - `npx ng test wj-grid-examples --watch=false`, and `npm run test:scripts` for names and lengths
-- `npm run build:examples`
+- `npm run build:examples`, after `npm run build:grid`: it reads the built grid, as an app does

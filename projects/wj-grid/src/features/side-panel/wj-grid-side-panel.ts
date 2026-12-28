@@ -46,18 +46,28 @@ export class WjGridSidePanel {
 
   /** The grid's port; `undefined` when `for` is not a grid, and nothing is then drawn. */
   private readonly port = computed(() => gridPortsOf(this.for())?.panel);
+  /** @internal */
   protected readonly texts = computed(() => this.port()?.intl.texts());
+  /** @internal */
   protected readonly columns = computed(() => this.port()?.columns() ?? null);
+  /** @internal */
   protected readonly filters = computed(() => this.port()?.filters() ?? []);
+  /** @internal */
   protected readonly isFiltered = computed(() =>
     this.filters().some(({ words }) => words !== null),
   );
+  /** @internal */
   protected readonly isEmpty = computed(
     () => this.columns() === null && this.filters().length === 0,
   );
 
+  /** @internal */
   protected readonly id = `wj-grid-panel-${nextPanelId++}`;
-  /** What the grid says while focus is here: in a modal drawer its own region is silent (D11). */
+  /**
+   * What the grid says while focus is here: in a modal drawer its own region is silent (D11).
+   *
+   * @internal
+   */
   protected readonly announcement = signal('');
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -75,28 +85,35 @@ export class WjGridSidePanel {
     });
   }
 
+  /** @internal */
   protected resetColumns(columns: PanelColumns): void {
     if (columns.canReset()) {
       columns.reset();
     }
   }
 
+  /** @internal */
   protected openFilter(columnId: string, event: Event): void {
     this.port()?.openFilter(columnId, event.currentTarget as HTMLElement);
   }
 
-  /** The button goes with the filter, so focus goes to the one that opens it. */
+  /** The button goes with the filter, so focus goes to the one that opens it. @internal */
   protected removeFilter(columnId: string): void {
     this.host.querySelector<HTMLElement>(`[data-filter="${CSS.escape(columnId)}"]`)?.focus();
     this.port()?.removeFilter(columnId);
   }
 
+  /** @internal */
   protected removeAllFilters(): void {
     this.host.querySelector<HTMLElement>('[data-filter]')?.focus();
     this.port()?.removeAllFilters();
   }
 
-  /** Safari gives a pressed button or box no focus, and what is said would be said elsewhere. */
+  /**
+   * Safari gives a pressed button or box no focus, and what is said would be said elsewhere.
+   *
+   * @internal
+   */
   protected focusPressed(event: Event): void {
     if (!this.hasFocus()) {
       (event.target as Element).closest<HTMLElement>('button, input')?.focus();

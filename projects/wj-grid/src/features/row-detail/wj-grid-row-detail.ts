@@ -16,7 +16,7 @@ export class WjGridRowDetail<T> {
   /** The rows given to the grid, for the type of the template's row; never read. */
   readonly rows = input<readonly T[] | Signal<readonly T[]> | ''>('', { alias: 'wjGridRowDetail' });
 
-  /** The template, for the grid. */
+  /** The template, for the grid. @internal */
   readonly template = inject<TemplateRef<WjGridRowDetailContext<T>>>(TemplateRef);
 
   /** Types the template's variables for the compiler; it checks nothing at run time. */

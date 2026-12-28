@@ -63,6 +63,12 @@ Never a block or file-wide disable. A disable that no longer excuses anything fa
 - Full words, no abbreviations a reader has to decode (`column`, not `col`, in new code).
 - A boolean on the public API has JsDoc starting with "Whether…".
 
+## What an app sees
+
+A `protected` member of an exported class is for the template of the grid: its comment has
+`@internal`, which leaves it out of the published types (#788, D2). `npm run test:scripts` fails on
+one without it, and `npm run api:check` on a public member with a type that is not exported.
+
 ## Domain conditions
 
 A compound condition that has a meaning in the grid's domain gets a name: a `const` just above

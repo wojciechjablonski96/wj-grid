@@ -98,7 +98,6 @@ test('a component has its selector, and its inputs and outputs by the names of a
       declaration,
       property('page', 'import("@angular/core").ModelSignal<number>'),
       property('left', 'OutputEmitterRef<void>'),
-      { ...property('inner', 'string'), isProtected: true },
       { ...property('ngOnInit', 'void'), kind: 'Method' },
     ],
   };

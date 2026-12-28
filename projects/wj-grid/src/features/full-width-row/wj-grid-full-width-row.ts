@@ -19,7 +19,7 @@ export class WjGridFullWidthRow<T> {
     alias: 'wjGridFullWidthRow',
   });
 
-  /** The template, for the grid. */
+  /** The template, for the grid. @internal */
   readonly template = inject<TemplateRef<WjGridFullWidthRowContext<T>>>(TemplateRef);
 
   /** Types the template's variables for the compiler; it checks nothing at run time. */

@@ -131,6 +131,7 @@
           },
           "configurations": {
             "production": {
+              "tsConfig": "projects/wj-grid-examples/tsconfig.package.json",
               "outputHashing": "all"
             },
             "development": {
