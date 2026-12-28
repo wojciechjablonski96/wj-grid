@@ -363,6 +363,27 @@ describe('remote rows: when it fails', () => {
     expect(announcement()).toBe(T.rowsFailed);
   });
 
+  it('says a second failure too, however fast it comes (#749)', async () => {
+    await setUp();
+    await fail();
+    expect(announcement()).toBe(T.rowsFailed);
+    const said = liveRegionText();
+
+    const failure = new Error('offline');
+    vi.spyOn(host.calls, 'push').mockImplementation(({ reject }) => {
+      reject(failure);
+      return 0;
+    });
+    await userEvent.click(retryButton()!);
+    await settle();
+    expect(liveRegionText()).not.toBe(said);
+    expect(announcement()).toBe(T.rowsFailed);
+
+    host.remote.retry();
+    await settle();
+    expect(liveRegionText()).toBe(said);
+  });
+
   it('leaves focus on the header that sorts after a retry that failed', async () => {
     await setUp();
     await fail();

@@ -8,7 +8,7 @@ import {
   untracked,
 } from '@angular/core';
 import type { FocusCommands } from '../core/contracts/focus-commands';
-import type { RemotePort, RemoteView } from '../core/contracts/remote-port';
+import type { RemoteFailure, RemotePort, RemoteView } from '../core/contracts/remote-port';
 import type { WjGridTexts } from '../core/i18n/wj-grid-texts';
 import { type ActiveCell, rowOfFocus } from '../core/logic/grid-navigation';
 import { rowOf } from '../core/logic/row-sections';
@@ -167,7 +167,7 @@ export class RemoteLink {
   private readonly held = signal<(() => void) | null>(null);
   /** The column whose header has focus since the user tried again: it goes to the rows. */
   private retriedFrom: string | null = null;
-  private isFailureSaid = false;
+  private saidFailure: RemoteFailure | null = null;
   private readonly warned = new Set<RemoteProblem>();
 
   constructor(private readonly inputs: RemoteLinkInputs) {}
@@ -325,25 +325,25 @@ export class RemoteLink {
   }
 
   private settle(): void {
-    const status = this.inputs.port()?.status();
+    const port = this.inputs.port();
     const act = this.held();
-    if (status === 'loading') {
-      this.isFailureSaid = false;
+    if (port?.status() === 'loading') {
       return;
     }
     this.held.set(null);
-    if (status === 'error') {
-      untracked(() => this.onFailure());
+    const failed = port?.failed();
+    if (failed) {
+      untracked(() => this.onFailure(failed));
     } else {
       untracked(() => act?.());
     }
   }
 
   /** Said once for each failure, not again when something else would have waited. */
-  private onFailure(): void {
+  private onFailure(failed: RemoteFailure): void {
     this.retriedFrom = null;
-    if (!this.isFailureSaid) {
-      this.isFailureSaid = true;
+    if (failed !== this.saidFailure) {
+      this.saidFailure = failed;
       this.inputs.announcer.announce(this.failureText() ?? '');
     }
   }

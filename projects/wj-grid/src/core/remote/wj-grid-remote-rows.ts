@@ -1,5 +1,5 @@
 import { DestroyRef, computed, inject, isDevMode, signal, untracked } from '@angular/core';
-import type { RemoteCount, RemotePort, RemoteView } from '../contracts/remote-port';
+import type { RemoteCount, RemoteFailure, RemotePort, RemoteView } from '../contracts/remote-port';
 import type {
   WjGridRemoteOptions,
   WjGridRemoteRows,
@@ -40,7 +40,7 @@ export function wjGridRemoteRows<T, P = undefined>(
     rows: store.rows.asReadonly(),
     total: store.total,
     status: store.status.asReadonly(),
-    failure: store.failure.asReadonly(),
+    failure: store.failure,
     retry: () => store.retry(),
     reload: () => store.reload(),
     update: (change) => store.update(change),
@@ -80,7 +80,9 @@ class RemoteStore<T, P> implements RemotePort {
   readonly total = computed(() => this.count()?.total);
   /** Loading from the start: the grid asks as soon as it is drawn. */
   readonly status = signal<WjGridRemoteStatus>('loading');
-  readonly failure = signal<unknown>(undefined);
+  readonly failed = signal<RemoteFailure | null>(null);
+  /** Never equal: an effect of the app hears of the same reason twice. */
+  readonly failure = computed(() => this.failed()?.reason, { equal: () => false });
   readonly answered = signal<RemoteView | null>(null);
   readonly isAdding = signal(false);
   readonly hasMore = signal(false);
@@ -233,7 +235,7 @@ class RemoteStore<T, P> implements RemotePort {
     const isNextPage = view.isList && !isReload && this.isShown(view);
     this.isAdding.set(isNextPage);
     this.status.set('loading');
-    this.failure.set(undefined);
+    this.failed.set(null);
     if (view.isList) {
       this.askList(view, isNextPage ? this.shownPart(view) : this.emptyPart(view, isReload));
     } else {
@@ -335,7 +337,7 @@ class RemoteStore<T, P> implements RemotePort {
 
   private place(view: RemoteView, rows: readonly T[]): void {
     this.rows.set(rows);
-    this.failure.set(undefined);
+    this.failed.set(null);
     this.isAdding.set(false);
     this.isReloadDue = false;
     this.status.set('ready');
@@ -345,7 +347,7 @@ class RemoteStore<T, P> implements RemotePort {
   }
 
   private onFailure(view: RemoteView, failure: unknown): void {
-    this.failure.set(failure);
+    this.failed.set({ reason: failure });
     this.status.set('error');
     if (!this.isShown(view)) {
       // Rows of another view would contradict the header.

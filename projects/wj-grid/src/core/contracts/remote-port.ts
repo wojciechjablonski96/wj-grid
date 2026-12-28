@@ -19,6 +19,11 @@ export interface RemoteCount {
   readonly total: number | undefined;
 }
 
+/** One failure of a request; also the same reason twice is two failures. */
+export interface RemoteFailure {
+  readonly reason: unknown;
+}
+
 /** What remote rows give the grid they are bound to (#283, D12). */
 export interface RemotePort {
   /**
@@ -37,6 +42,11 @@ export interface RemotePort {
    */
   readonly answered: Signal<RemoteView | null>;
   readonly status: Signal<WjGridRemoteStatus>;
+  /**
+   * What failed, while the status is `error`: another object for each failure. A fast one follows
+   * the one before with no `loading` in between that an effect could see.
+   */
+  readonly failed: Signal<RemoteFailure | null>;
   /** What the last answer said, also one that a failure followed. */
   readonly count: Signal<RemoteCount | null>;
   /** Whether the next page of a list is under way, or failed. */

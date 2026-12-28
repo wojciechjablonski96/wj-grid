@@ -1,4 +1,4 @@
-import { EnvironmentInjector, createEnvironmentInjector, signal } from '@angular/core';
+import { EnvironmentInjector, createEnvironmentInjector, effect, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { RemotePort, RemoteView } from '../contracts/remote-port';
 import type { WjGridRemoteRows, WjGridRowsPage, WjGridRowsRequest } from '../model/wj-grid-remote';
@@ -171,6 +171,21 @@ describe('wjGridRemoteRows', () => {
     expect(remote.failure()).toBeUndefined();
     remote.retry();
     expect(calls).toHaveLength(3);
+  });
+
+  it('tells an effect of a failure for the same reason as the one before (#749)', async () => {
+    port.show(VIEW);
+    await calls[0].fail('offline');
+    const read = vi.fn(() => remote.failure());
+    TestBed.runInInjectionContext(() => effect(read));
+    TestBed.tick();
+    expect(read).toHaveBeenCalledTimes(1);
+
+    remote.retry();
+    await calls[1].fail('offline');
+    TestBed.tick();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read).toHaveLastReturnedWith('offline');
   });
 
   it('keeps the rows and the view while it reloads, and when that fails', async () => {
