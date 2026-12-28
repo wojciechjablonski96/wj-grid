@@ -319,7 +319,7 @@ function labelOf(
   }
   return {
     label: declared.label,
-    labelContext: { $implicit: declared.header, group: declared, open },
+    labelContext: { $implicit: declared.header, group: declared, isOpen: open },
   };
 }
 

@@ -3,7 +3,7 @@ import type { WjGridFullWidthRowContext } from '../../core/model/wj-grid-full-wi
 
 /**
  * Marks the template of the rows that are one cell as wide as the grid, declared inside `<wj-grid>`
- * (#288): `<ng-template [wjGridFullWidthRow]="rows()" let-row>…</ng-template>`. The `fullWidthRow`
+ * (#288): `<ng-template [wjGridFullWidthRow]="rows()" let-row>…</ng-template>`. The `isFullWidthRow`
  * input says which rows those are.
  *
  * The row has the height of the others: give it more with `rowMinHeight`, or let the rows be sized by

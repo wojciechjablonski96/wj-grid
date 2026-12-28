@@ -70,9 +70,13 @@ export type {
   WjGridRowsRequest,
   WjGridSubscribable,
 } from './core/model/wj-grid-remote';
-export { withRowChanges, type WjGridRowChanges } from './core/logic/row-changes';
+export { wjGridChangeRows, type WjGridRowChanges } from './core/logic/row-changes';
 export type { WjGridRowEditEnd } from './core/model/wj-grid-row-edit-end';
-export type { WjGridEditor, WjGridEditorContext, WjGridOption } from './core/model/wj-grid-editor';
+export type {
+  WjGridEditor,
+  WjGridEditorContext,
+  WjGridEditorOption,
+} from './core/model/wj-grid-editor';
 export type {
   WjGridCellMenu,
   WjGridCellMenuContext,

@@ -10,7 +10,7 @@
   [attr.aria-colcount]="layout() === 'cards' ? 1 : columnModel.resolved().length"
   [attr.aria-describedby]="describedBy()"
   [attr.aria-busy]="loading() || remoteLink.isWaiting() || null"
-  [style.--wj-grid-row-height.rem]="rowBase()"
+  [style.--wj-grid-row-height-internal.rem]="rowBase()"
   [style.min-width.rem]="layout() === 'cards' ? null : columnModel.tableMinWidth()"
   [style.--wj-grid-pin-start-internal.rem]="stuckSides().start"
 >
@@ -134,7 +134,7 @@
               [attr.aria-label]="problem"
             ></span>
           }
-          @if (cellChanged()?.(row, column.id)) {
+          @if (isCellChanged()?.(row, column.id)) {
             <span
               class="cell-changed"
               data-wj-grid-overlay
@@ -543,7 +543,7 @@
       &ngsp;<span class="value-text">{{ column.text(row) }}</span
       >&ngsp;
     }
-    @if (cellChanged()?.(row, column.id)) {
+    @if (isCellChanged()?.(row, column.id)) {
       <span class="card-changed">{{ texts().cellChanged }}</span>
     }
     @if (errorOf(column, row); as problem) {
@@ -589,7 +589,7 @@
             class="row header group-row"
             role="row"
             [attr.aria-rowindex]="$index + 1"
-            [style.--wj-grid-row-height.rem]="headerHeight()"
+            [style.--wj-grid-row-height-internal.rem]="headerHeight()"
           >
             @for (item of groupRow; track item.key) {
               @if (item.kind === 'group') {
@@ -681,7 +681,7 @@
           [attr.aria-rowindex]="headerRowCount()"
           [class.resize-mode]="columnModel.draft()?.inMode"
           [class.move-mode]="columnModel.movingIds().size > 0"
-          [style.--wj-grid-row-height.rem]="headerHeight()"
+          [style.--wj-grid-row-height-internal.rem]="headerHeight()"
         >
           @for (column of columnModel.resolved(); track column.id) {
             @let layout = columnModel.layout().get(column.id)!;
@@ -779,13 +779,13 @@
             </div>
           }
         </div>
-        @if (showsFilterRow()) {
+        @if (hasFilterRow()) {
           <!-- A filter cell carries data-wj-grid-filter, never data-wj-grid-cell (#273, D14). -->
           <div
             class="row header filter-row"
             role="row"
             [attr.aria-rowindex]="rowsAboveBody()"
-            [style.--wj-grid-row-height.rem]="headerHeight()"
+            [style.--wj-grid-row-height-internal.rem]="headerHeight()"
           >
             @for (column of columnModel.resolved(); track column.id) {
               @let layout = columnModel.layout().get(column.id)!;
@@ -1094,7 +1094,7 @@
     }
   </div>
 }
-@if (showsFilterRow()) {
+@if (hasFilterRow()) {
   <span class="visually-hidden" [id]="`${gridId}-filter-hint`">{{ texts().filterRowHint }}</span>
 }
 @if (descriptions().length > 0) {

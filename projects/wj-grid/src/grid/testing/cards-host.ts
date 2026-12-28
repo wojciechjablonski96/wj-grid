@@ -105,7 +105,7 @@ const COLUMNS: readonly WjGridColumn<Member>[] = [
       </wj-grid>
       @if (paginated()) {
         <wj-grid-paginator
-          mode="load-more"
+          mode="loadMore"
           [for]="grid"
           [pageSizeOptions]="[5]"
           [(pageSize)]="pageSize"

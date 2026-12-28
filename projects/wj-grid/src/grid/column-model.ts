@@ -158,7 +158,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /**
    * The groups that collapse applies to, with their open state (#264, Terms): the user's
-   * `openColumnGroups`, else the group's `initiallyOpen`, else closed. By value, so a toggle
+   * `openColumnGroups`, else the group's `openByDefault`, else closed. By value, so a toggle
    * that changes no state stops here.
    */
   readonly collapsibleGroups = computed(
@@ -170,7 +170,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
         this.alwaysShown(),
         this.visibility(),
         new Set(groups.keys()),
-        (id) => ownValue(open, id) ?? groups.get(id)?.initiallyOpen ?? false,
+        (id) => ownValue(open, id) ?? groups.get(id)?.openByDefault ?? false,
       );
     },
     { equal: sameStates },

@@ -215,7 +215,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   }
 
   private endsWithEnter(event: KeyboardEvent): boolean {
-    return this.edited()?.editor.kind !== 'large-text' || isCtrlOrMeta(event);
+    return this.edited()?.editor.kind !== 'largeText' || isCtrlOrMeta(event);
   }
 
   /** Focus that a press puts on the grid or on the edited cell goes back to the field. */

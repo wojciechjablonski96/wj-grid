@@ -20,7 +20,7 @@ import { clamp } from '../../core/logic/clamp';
 import { nextCellOver } from '../../core/logic/column-spans';
 import { RESERVED } from '../../core/logic/grid-navigation';
 import { isAppRow } from '../../core/logic/group-rows';
-import { isFullWidthRow, isInWidget } from '../../core/logic/grid-widgets';
+import { isInFullWidthRow, isInWidget } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, isSelectAll } from '../../core/logic/key-modifiers';
 import { lastRow, placeOf, rowOf } from '../../core/logic/row-sections';
 import { areSameKeys } from '../../core/logic/row-selection';
@@ -170,7 +170,7 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     if (!cell || isInWidget(event.target as Element, cell)) {
       return;
     }
-    if (isFullWidthRow(cell) && event.button === 0) {
+    if (isInFullWidthRow(cell) && event.button === 0) {
       this.held.set(null);
     }
     const place = this.placeOfCell(cell);

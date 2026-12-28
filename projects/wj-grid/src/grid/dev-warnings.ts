@@ -47,8 +47,8 @@ export interface DevWarningInputs<T> {
   readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
   /** The `filters` model (#272). */
   readonly filters: Signal<WjGridFilters>;
-  /** The `filterRow` input (#273). */
-  readonly filterRow: Signal<boolean>;
+  /** The `showFilterRow` input (#273). */
+  readonly showFilterRow: Signal<boolean>;
   readonly order: Signal<readonly string[]>;
   readonly widths: Signal<Readonly<Record<string, number>>>;
   readonly ariaLabel: Signal<string | undefined>;
@@ -86,7 +86,7 @@ export interface DevWarningInputs<T> {
   readonly rowExchange: Signal<WjGridRowExchange | undefined>;
   readonly exchangeGrids: Signal<readonly ExchangeGrid[]>;
   readonly hasCellMenu: Signal<boolean>;
-  /** Why `fullWidthRow` does nothing (#288). */
+  /** Why `isFullWidthRow` does nothing (#288). */
   readonly fullWidthProblem: Signal<'template' | 'tree' | null>;
   readonly groupBy: Signal<readonly string[]>;
   readonly circularRows: Signal<readonly unknown[]>;
@@ -286,10 +286,14 @@ function warnOfBadFilters<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): v
 function warnOfUselessFilterRow<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   effect(() => {
     const columns = inputs.columns();
-    if (inputs.filterRow() && columns.length > 0 && !columns.some((column) => column.filterable)) {
+    if (
+      inputs.showFilterRow() &&
+      columns.length > 0 &&
+      !columns.some((column) => column.filterable)
+    ) {
       warnOnce(
-        'filterRow',
-        'wj-grid: "filterRow" is on but no column is filterable; no row is shown.',
+        'showFilterRow',
+        'wj-grid: "showFilterRow" is on but no column is filterable; no row is shown.',
       );
     }
   });
@@ -431,11 +435,11 @@ function warnOfUselessFullWidthRow<T>(inputs: DevWarningInputs<T>, warnOnce: War
     const problem = inputs.fullWidthProblem();
     if (problem === 'template') {
       warnOnce(
-        'fullWidthRow',
-        'wj-grid: "fullWidthRow" needs an ng-template[wjGridFullWidthRow] inside the grid; it is ignored.',
+        'isFullWidthRow',
+        'wj-grid: "isFullWidthRow" needs an ng-template[wjGridFullWidthRow] inside the grid; it is ignored.',
       );
     } else if (problem === 'tree') {
-      warnOnce('fullWidthRow-tree', 'wj-grid: "fullWidthRow" does nothing with "parentId".');
+      warnOnce('isFullWidthRow-tree', 'wj-grid: "isFullWidthRow" does nothing with "parentId".');
     }
   });
 }

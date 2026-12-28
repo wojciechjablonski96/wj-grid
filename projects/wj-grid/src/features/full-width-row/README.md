@@ -10,7 +10,7 @@
 
 - The row is a row of the app: `items`, `keys` and `counts` have it. Only its cells are missing.
 - Its cell has `data-wj-grid-full-row` and, in a table, no `data-col`: what reads the column of a cell
-  tests for it with `isFullWidthRow` (`../../core/logic/grid-widgets.ts`). The focus keeps its column.
+  tests for it with `isInFullWidthRow` (`../../core/logic/grid-widgets.ts`). The focus keeps its column.
 - It stands for every column (`ColumnSpans.at`), and all of them are covered (`coveredIn`), so what
   writes or copies cells passes it by. It is never selected.
 
