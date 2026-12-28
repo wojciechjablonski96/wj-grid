@@ -53,7 +53,7 @@ interface Request {
         [lazyChildren]="lazy()"
         [parentId]="parentOf"
         [rowId]="rowId"
-        [rowsOpen]="rowsOpen()"
+        [rowsOpenByDefault]="rowsOpenByDefault()"
         [rows]="rows()"
         [style.height.rem]="30"
         [style.width.rem]="40"
@@ -71,7 +71,7 @@ class LoadsHost {
   readonly rows = signal<readonly Unit[]>([HOSPITAL, CLINIC]);
   readonly rowId = (row: Unit): number => row.id;
   readonly parentOf = (row: Unit): number | null => row.parentId;
-  readonly rowsOpen = signal(false);
+  readonly rowsOpenByDefault = signal(false);
   readonly cards = signal(false);
   readonly treeSelection = signal<WjGridTreeSelection>('descendants');
   readonly open = signal<Readonly<Record<string, boolean>>>({});
@@ -80,7 +80,7 @@ class LoadsHost {
   api!: WjGridApi<Unit>;
   readonly requests: Request[] = [];
   readonly lazy = signal<WjGridLazyChildren<Unit>>({
-    toLoad: (row) => row.hasMore === true,
+    hasMore: (row) => row.hasMore === true,
     load: (row, abortSignal) =>
       new Promise<void>((resolve, reject) =>
         this.requests.push({ row, signal: abortSignal, resolve, reject }),
@@ -189,10 +189,10 @@ describe('rows that load when their parent opens (#286, D6)', () => {
     await answer(0, done);
   });
 
-  it('never loads for `openRows`, `rowsOpen` or the API, and shows the row closed', async () => {
+  it('never loads for `openRows`, `rowsOpenByDefault` or the API, and shows the row closed', async () => {
     await setUp((h) => {
       h.open.set({ 1: true });
-      h.rowsOpen.set(true);
+      h.rowsOpenByDefault.set(true);
       h.rows.update((rows) => [...rows, ...WARDS]);
     });
     expect(names()).toEqual(['Hospital', 'Clinic']);
@@ -270,7 +270,7 @@ describe('rows that load when their parent opens (#286, D6)', () => {
   it('takes a value that comes at once', async () => {
     await setUp((h) =>
       h.lazy.set({
-        toLoad: (row) => row.hasMore === true,
+        hasMore: (row) => row.hasMore === true,
         load: () => ({
           subscribe: (observer) => {
             h.add(WARDS, 1);
@@ -288,7 +288,7 @@ describe('rows that load when their parent opens (#286, D6)', () => {
   it('takes the end of a stream without a value as done', async () => {
     await setUp((h) =>
       h.lazy.set({
-        toLoad: (row) => row.hasMore === true,
+        hasMore: (row) => row.hasMore === true,
         load: () => ({
           subscribe: (observer) => {
             h.add(WARDS, 1);
@@ -339,7 +339,7 @@ describe('a load that fails (#286, D6)', () => {
   it('may fail at once', async () => {
     await setUp((h) =>
       h.lazy.set({
-        toLoad: (row) => row.hasMore === true,
+        hasMore: (row) => row.hasMore === true,
         load: () => {
           throw new Error('at once');
         },
@@ -480,7 +480,7 @@ describe('rows that load under a selected one (#286, D9)', () => {
     await setUp((h) => {
       h.selected.set([1]);
       h.lazy.set({
-        toLoad: (row) => row.hasMore === true,
+        hasMore: (row) => row.hasMore === true,
         load: () => {
           h.rows.update((rows) => [...rows, WARDS[0]]);
           throw new Error('at once');

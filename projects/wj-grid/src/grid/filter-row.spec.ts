@@ -35,7 +35,7 @@ import { type Person, people } from './testing/people';
       <button type="button" id="before">Before</button>
       <wj-grid
         ariaLabel="People"
-        [filterRow]="filterRow()"
+        [showFilterRow]="showFilterRow()"
         [style.height.rem]="30"
         [style.width.rem]="60"
         [cardBelow]="cardBelow()"
@@ -54,7 +54,7 @@ import { type Person, people } from './testing/people';
 })
 class RowHost {
   submits = 0;
-  readonly filterRow = signal(true);
+  readonly showFilterRow = signal(true);
   readonly cardBelow = signal<number | undefined>(undefined);
   readonly loading = signal(false);
   readonly groups = signal<readonly WjGridColumnGroup[]>([]);
@@ -382,7 +382,7 @@ describe('The filter row while the app or the columns change (#273, D13)', () =>
     await userEvent.click(control('name'));
     await settle();
     const dialog = document.querySelector<HTMLDialogElement>('wj-grid-filter-dialog dialog')!;
-    host.filterRow.set(false);
+    host.showFilterRow.set(false);
     await settle();
     const closed = new Promise((resolve) => dialog.addEventListener('close', resolve));
     await userEvent.keyboard('{Escape}');
@@ -506,7 +506,7 @@ describe('Focus in the filter row (#273, D14 to D19)', () => {
     host.columns.update(([name, city, ...others]) => [city, name, ...others]);
     await settle();
     expect(active()).toBe(filterCell('name'));
-    host.filterRow.set(false);
+    host.showFilterRow.set(false);
     await settle();
     expect(active()).toBe(headerCell('Name'));
     expect(cell(2, 0).textContent!.trim()).toBe('C0');

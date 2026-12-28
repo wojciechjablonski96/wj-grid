@@ -217,8 +217,8 @@ class RemoteHost {
 
   answer(): void {
     const { request, resolve } = this.calls.at(-1)!;
-    const start = request.page * request.size;
-    resolve({ rows: people(50).slice(start, start + request.size), total: 50 });
+    const start = request.pageIndex * request.pageSize;
+    resolve({ rows: people(50).slice(start, start + request.pageSize), total: 50 });
   }
 }
 
@@ -234,7 +234,7 @@ describe('the rows of a server with details (#287)', () => {
     await press('{ArrowDown}');
     await frames(2);
     expect(active()).toBe(detailCell(20));
-    expect(remote.componentInstance.calls.map(({ request }) => request.page)).toEqual([0, 1]);
+    expect(remote.componentInstance.calls.map(({ request }) => request.pageIndex)).toEqual([0, 1]);
     remote.componentInstance.answer();
     await settle();
     expect(active()).toBe(detailCell(20));

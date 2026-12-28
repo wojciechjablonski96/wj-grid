@@ -33,14 +33,14 @@ const orders = (count: number): readonly Order[] =>
     <wj-grid
       ariaLabel="Orders"
       cellSelection
-      filterRow
+      showFilterRow
       rowSelection="multiple"
       [cardBelow]="cards() ? 100 : undefined"
       [columns]="columns()"
       [groupBy]="groupBy()"
       [growWithRows]="grow()"
       [hasRowDetail]="hasDetail()"
-      [rowGroupsOpen]="true"
+      [rowGroupsOpenByDefault]="true"
       [rowId]="rowId"
       [rows]="rows()"
       [visibility]="hidden()"

@@ -31,7 +31,7 @@ function setUp(
     columns: signal(columns),
     groupBy: signal(groupBy),
     openRowGroups,
-    rowGroupsOpen: signal(true),
+    rowGroupsOpenByDefault: signal(true),
     rowGroupFooters: signal(false),
     sortKeys: signal(sort),
     textOrder: signal(textOrder('en')),

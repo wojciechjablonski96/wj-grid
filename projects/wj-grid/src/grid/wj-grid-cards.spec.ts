@@ -135,7 +135,7 @@ describe('WjGrid cards: what a card shows (#328, D4, D5)', () => {
     ]);
   });
 
-  it('adds the next batch of cards with a load-more paginator', async () => {
+  it('adds the next batch of cards with a loadMore paginator', async () => {
     const host = await setUpCards((h) => {
       h.rows.set(members(12));
       h.paginated.set(true);

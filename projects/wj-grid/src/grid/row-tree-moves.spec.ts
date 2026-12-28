@@ -231,7 +231,7 @@ describe('moveRows in a tree (#289, D10): keys', () => {
   it('says no total under a row that has more to load', async () => {
     fakeDelays();
     await setUp((h) => {
-      h.lazy.set({ toLoad: ({ id }) => id === 'c', load: () => new Promise(() => undefined) });
+      h.lazy.set({ hasMore: ({ id }) => id === 'c', load: () => new Promise(() => undefined) });
     });
     await hold('a1');
     await press('{End}{ArrowUp}');

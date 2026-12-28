@@ -411,7 +411,7 @@ describe('pagination (#269), accessibility and edges', () => {
   });
 });
 
-describe('pagination (#269), load-more mode', () => {
+describe('pagination (#269), loadMore mode', () => {
   function moreButton(): HTMLButtonElement {
     return paginator().querySelector<HTMLButtonElement>('button.more')!;
   }
@@ -422,7 +422,7 @@ describe('pagination (#269), load-more mode', () => {
   }
 
   it('shows the first batch, then the next one below it, with focus on the button', async () => {
-    await setUp((h) => h.mode.set('load-more'));
+    await setUp((h) => h.mode.set('loadMore'));
     expect(shownIds()).toEqual(peopleFrom(0, 25).map((person) => person.id));
 
     await clickMore();
@@ -435,7 +435,7 @@ describe('pagination (#269), load-more mode', () => {
 
   it('a header sort sorts every row and keeps the rows shown, writing nothing', async () => {
     await setUp((h) => {
-      h.mode.set('load-more');
+      h.mode.set('loadMore');
       h.pageIndex.set(1);
     });
 
@@ -450,7 +450,7 @@ describe('pagination (#269), load-more mode', () => {
 
   it('never scrolls a scrolling grid', async () => {
     await setUp((h) => {
-      h.mode.set('load-more');
+      h.mode.set('loadMore');
       h.grow.set(false);
     });
     grid.scrollTop = 200;

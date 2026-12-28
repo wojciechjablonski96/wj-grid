@@ -30,7 +30,7 @@ import { Person, people } from './testing/people';
 
 /*
  * The rows of a server as one list that grows (#283, D6): as the user nears its end, or with a
- * paginator in `load-more` mode. The test answers for the server, when it likes.
+ * paginator in `loadMore` mode. The test answers for the server, when it likes.
  */
 
 const T = WJ_GRID_EN.texts;
@@ -79,7 +79,7 @@ class ListHost {
   readonly bottom = signal<readonly Person[]>([]);
   readonly growWithRows = signal(false);
   readonly paged = signal(false);
-  readonly mode = signal<WjGridPaginatorMode>('load-more');
+  readonly mode = signal<WjGridPaginatorMode>('loadMore');
   readonly pageIndex = signal(0);
   readonly sort = signal<readonly WjGridSortKey[]>([]);
 
@@ -105,8 +105,8 @@ async function setUp(configure: (h: ListHost) => void = () => undefined): Promis
 
 async function answer(total: number | undefined = TOTAL): Promise<void> {
   const { request, resolve } = host.calls.at(-1)!;
-  const start = request.page * request.size;
-  resolve({ rows: people(TOTAL).slice(start, start + request.size), total });
+  const start = request.pageIndex * request.pageSize;
+  resolve({ rows: people(TOTAL).slice(start, start + request.pageSize), total });
   await settle();
 }
 
@@ -126,7 +126,7 @@ async function scrollToEnd(): Promise<void> {
   await settle();
 }
 
-const pages = (): number[] => host.calls.map(({ request }) => request.page);
+const pages = (): number[] => host.calls.map(({ request }) => request.pageIndex);
 const strip = (): HTMLElement | null => gridElement().querySelector('wj-grid-load-strip');
 const rowCount = (): string | null =>
   gridElement().querySelector('[role=grid]')!.getAttribute('aria-rowcount');
@@ -176,8 +176,8 @@ describe('a remote list, without a paginator', () => {
         const answerAll = async (): Promise<void> => {
           // Also those that come while it answers.
           for (const { request, resolve } of host.calls) {
-            const start = request.page * request.size;
-            const rows = server.slice(start, start + request.size);
+            const start = request.pageIndex * request.pageSize;
+            const rows = server.slice(start, start + request.pageSize);
             resolve({ rows, total: isTotalKnown ? server.length : undefined });
             await settle();
             await scrollToEnd();
@@ -334,7 +334,7 @@ describe('a remote list, without a paginator', () => {
   });
 });
 
-describe('a remote list, with a paginator in load-more mode', () => {
+describe('a remote list, with a paginator in loadMore mode', () => {
   it('asks one page at each press, and says it when it is there', async () => {
     await setUpAnswered((h) => h.paged.set(true));
     await scrollToEnd();

@@ -264,7 +264,7 @@ describe('ColumnModel', () => {
 
 describe('ColumnModel: collapsible groups (#264, PR 2)', () => {
   /** CUJ 5: "Shift" over Start and End (open), Break (always) and Hours (closed). */
-  function shift(initiallyOpen?: boolean) {
+  function shift(openByDefault?: boolean) {
     const columns: WjGridColumn<Row>[] = [
       NAME,
       { id: 'start', header: 'Start', columnGroup: 'shift', showWhen: 'open' },
@@ -273,7 +273,7 @@ describe('ColumnModel: collapsible groups (#264, PR 2)', () => {
       { id: 'hours', header: 'Hours', columnGroup: 'shift', showWhen: 'closed', hideable: true },
     ];
     const set = setUp(columns);
-    set.columnGroups.set([{ id: 'shift', header: 'Shift', initiallyOpen }]);
+    set.columnGroups.set([{ id: 'shift', header: 'Shift', openByDefault }]);
     return set;
   }
 
@@ -285,7 +285,7 @@ describe('ColumnModel: collapsible groups (#264, PR 2)', () => {
     expect(openColumnGroups()).toEqual({});
   });
 
-  it('starts open with initiallyOpen, and the user state wins over it', () => {
+  it('starts open with openByDefault, and the user state wins over it', () => {
     const { shownIds, openColumnGroups } = shift(true);
     expect(shownIds()).toEqual(['name', 'start', 'end', 'break']);
 
