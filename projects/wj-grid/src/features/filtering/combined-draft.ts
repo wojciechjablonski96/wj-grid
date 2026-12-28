@@ -135,8 +135,17 @@ function entryOf(
     const choice = choiceOf(condition);
     return choice === '' ? null : { row: null, choice };
   }
-  const isShown = !('values' in condition) && conditionFit(condition, type, fold) !== 'wrong';
-  return isShown ? { row: rowOf(condition, key), choice: '' } : null;
+  if ('values' in condition || conditionFit(condition, type, fold) === 'wrong') {
+    return null;
+  }
+  const row = rowOf(condition, key);
+  return canFieldsHold(row, type) ? { row, choice: '' } : null;
+}
+
+/** The browser drops line breaks and the year 0 from a field: Apply would write another value. */
+function canFieldsHold({ value, to }: ConditionDraft, type: WjGridColumnType): boolean {
+  const dropped = type === 'date' ? /^0000/ : /[\r\n]/;
+  return !dropped.test(value.text) && !dropped.test(to.text);
 }
 
 /** The choice that says a condition on a `boolean` column; `''` when none does. */
@@ -194,8 +203,22 @@ function isSame(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** Whether two drafts show the same: the rows put aside for other types do not count. */
 export function isSameCombinedDraft(a: CombinedDraft, b: CombinedDraft): boolean {
-  return a.join === b.join && isSame(a.items, b.items);
+  return a.join === b.join && isSame(shownItems(a), shownItems(b));
+}
+
+function shownItems({ items }: GroupItem): readonly unknown[] {
+  return items.map((item) => {
+    switch (item.kind) {
+      case 'group':
+        return { ...item, items: shownItems(item) };
+      case 'kept':
+        return item;
+      case 'condition':
+        return { ...item, otherRows: null };
+    }
+  });
 }
 
 /** Adds an empty condition at the end of a group. */
