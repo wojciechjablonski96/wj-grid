@@ -8,7 +8,7 @@ import {
   WjGridColumnGroup,
   WjGridColumnGroupLabelContext,
   WjGridPin,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 import {
   active,

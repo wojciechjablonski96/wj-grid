@@ -1,6 +1,6 @@
 // Maps the grid's tokens to Material 3 (--mat-sys-*), so it follows the app's colours, scheme
 // and typography. Load it once, in the global styles:
-//   @use '@wojciechjablonski/grid/theme/material';
+//   @use '@wojciechjablonski/grid-angular/theme/material';
 // Another look is the same list with other values.
 // In the grid's cascade layer, like its component styles: an app value set outside a layer wins.
 @layer wj-grid {

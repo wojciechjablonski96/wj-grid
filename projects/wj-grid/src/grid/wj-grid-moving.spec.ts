@@ -1,6 +1,11 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { WJ_GRID_EN, WjGrid, WjGridColumn, WjGridColumnGroup } from '@wojciechjablonski/grid';
+import {
+  WJ_GRID_EN,
+  WjGrid,
+  WjGridColumn,
+  WjGridColumnGroup,
+} from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
 import {
   settle,
