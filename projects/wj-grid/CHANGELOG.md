@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.0](https://github.com/wojciechjablonski96/wj-grid/compare/v0.0.3...v0.1.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* names of the public API change: `withRowChanges` → `wjGridChangeRows`, `WjGridOption` → `WjGridEditorOption`, `WjGridRowsRequest.page` → `pageIndex`, `WjGridRowsRequest.size` → `pageSize`, `WjGridRemoteRows.failure` → `error`, `rowGroupsOpen` → `rowGroupsOpenByDefault`, `rowsOpen` → `rowsOpenByDefault`, `WjGridColumnGroup.initiallyOpen` → `openByDefault`, `filterRow` → `showFilterRow`, `cellChanged` → `isCellChanged`, `fullWidthRow` → `isFullWidthRow`, `WjGridLazyChildren.toLoad` → `hasMore`, `WjGridTableOptions.columns` → `columnIds`, `WjGridColumnGroupLabelContext.open` → `isOpen`, `WjGridPrintOptions.isLandscape` → `landscape`, `mode="load-more"` → `mode="loadMore"`, `editor: 'large-text'` → `editor: 'largeText'`. The compiler does not find three uses: a `load` that sends the whole request to a server now sends `pageIndex` and `pageSize`; in a label of a group of columns `let-open="open"` becomes `let-open="isOpen"`; `rowsOpen`, `rowGroupsOpen` and `filterRow` written as attributes without brackets do nothing any more. A `WjGridClass` is a readonly list: code that adds to one, or passes it on as a `string[]`, copies it first. `--wj-grid-row-height`, never for apps, is now `--wj-grid-row-height-internal`.
+* the `protected` members of the components, and `template` of the template directives, are no longer in the published types. They were for the templates of the grid. Use the inputs, the outputs and `WjGridApi`.
+
+### Features
+
+* names that follow one rule ([#799](https://github.com/wojciechjablonski96/wj-grid/issues/799)) ([1da9812](https://github.com/wojciechjablonski96/wj-grid/commit/1da98123ef5d76a6babb05beb22f864923dd7427))
+* the published types have only what is public ([#798](https://github.com/wojciechjablonski96/wj-grid/issues/798)) ([32b758f](https://github.com/wojciechjablonski96/wj-grid/commit/32b758f2d5766c489bfdf61360cb27b0d4a724d7))
+
 ## [0.0.3](https://github.com/wojciechjablonski96/wj-grid/compare/v0.0.2...v0.0.3) (2026-12-28)
 
 
