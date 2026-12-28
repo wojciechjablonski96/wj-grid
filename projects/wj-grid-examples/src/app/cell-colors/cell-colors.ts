@@ -1,5 +1,5 @@
 import { Component, ViewEncapsulation } from '@angular/core';
-import { WjGrid, WjGridClass, WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridClass, WjGridColumn } from '@wojciechjablonski/grid-angular';
 
 import { FULL_TIME_HOURS, PEOPLE, Person } from '../data/people';
 

@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { WjGrid, WjGridColumn, WjGridPaginator } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn, WjGridPaginator } from '@wojciechjablonski/grid-angular';
 
 import { Order, ordersOf } from '../data/orders';
 

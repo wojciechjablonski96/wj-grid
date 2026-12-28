@@ -1,4 +1,4 @@
-import { WjGridRowsRequest } from '@wojciechjablonski/grid';
+import { WjGridRowsRequest } from '@wojciechjablonski/grid-angular';
 
 import { OrderServer } from './order-server';
 

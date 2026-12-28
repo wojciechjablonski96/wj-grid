@@ -1,4 +1,4 @@
-import type { WjGridFilterCondition } from '@wojciechjablonski/grid';
+import type { WjGridFilterCondition } from '@wojciechjablonski/grid-angular';
 
 import { CITIES } from './orders';
 import { passesFilter } from './passes-filter';

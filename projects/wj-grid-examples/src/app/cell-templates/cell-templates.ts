@@ -1,5 +1,5 @@
 import { Component, computed, signal, TemplateRef, viewChild } from '@angular/core';
-import { WjGrid, WjGridCellContext, WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridCellContext, WjGridColumn } from '@wojciechjablonski/grid-angular';
 
 import { PEOPLE, Person } from '../data/people';
 

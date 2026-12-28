@@ -3,7 +3,7 @@
   "extends": "./tsconfig.app.json",
   "compilerOptions": {
     "paths": {
-      "@wojciechjablonski/grid": ["../../dist/wj-grid"]
+      "@wojciechjablonski/grid-angular": ["../../dist/wj-grid"]
     }
   }
 }

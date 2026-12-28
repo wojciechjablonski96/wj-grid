@@ -22,7 +22,7 @@ module.exports = defineConfig([
           patterns: [
             {
               group: ['**/wj-grid/src/**'],
-              message: 'Import the grid through @wojciechjablonski/grid, its public API',
+              message: 'Import the grid through @wojciechjablonski/grid-angular, its public API',
             },
           ],
         },

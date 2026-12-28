@@ -1,5 +1,5 @@
 import { Component, ViewEncapsulation } from '@angular/core';
-import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn } from '@wojciechjablonski/grid-angular';
 
 import { DAYS, Plan, PLANS } from '../data/leaves';
 

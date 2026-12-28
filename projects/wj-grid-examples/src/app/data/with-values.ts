@@ -1,4 +1,4 @@
-import { WjGridCellChange } from '@wojciechjablonski/grid';
+import { WjGridCellChange } from '@wojciechjablonski/grid-angular';
 
 /**
  * The rows with the new values, for columns whose `id` is the name of a field. An emptied number or

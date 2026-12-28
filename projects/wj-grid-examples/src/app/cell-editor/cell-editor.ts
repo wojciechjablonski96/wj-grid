@@ -4,7 +4,7 @@ import {
   WjGridCellsChange,
   WjGridColumn,
   WjGridEditorContext,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 
 import { PEOPLE, Person } from '../data/people';
 import { withValues } from '../data/with-values';

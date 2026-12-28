@@ -3,7 +3,7 @@ import type {
   WjGridRowsPage,
   WjGridRowsRequest,
   WjGridSortKey,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 
 import { Order, ordersOf } from './orders';
 import { passesFilter } from './passes-filter';

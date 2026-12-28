@@ -1,5 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { WJ_GRID_EN, WJ_GRID_IT, WjGrid, WjGridColumn, WjGridIntl } from '@wojciechjablonski/grid';
+import {
+  WJ_GRID_EN,
+  WJ_GRID_IT,
+  WjGrid,
+  WjGridColumn,
+  WjGridIntl,
+} from '@wojciechjablonski/grid-angular';
 
 import { PEOPLE, Person } from '../data/people';
 

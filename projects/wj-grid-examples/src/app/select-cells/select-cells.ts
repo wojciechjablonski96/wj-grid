@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { WjGrid, WjGridCellRange, WjGridColumn } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridCellRange, WjGridColumn } from '@wojciechjablonski/grid-angular';
 
 import { Week, WEEKS } from '../data/weeks';
 

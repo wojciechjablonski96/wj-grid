@@ -4,7 +4,7 @@ import {
   WjGridColumn,
   WjGridColumnGroup,
   WjGridColumnGroupLabelContext,
-} from '@wojciechjablonski/grid';
+} from '@wojciechjablonski/grid-angular';
 
 import { hoursOf, Week, WEEKS } from '../data/weeks';
 
