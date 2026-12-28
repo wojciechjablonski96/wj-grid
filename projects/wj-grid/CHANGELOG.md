@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/wojciechjablonski96/wj-grid/compare/v0.1.0...v0.2.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* the package has a new name: `@wojciechjablonski/grid` → `@wojciechjablonski/grid-angular`. Change it in the dependencies, in the imports, and in the path of the theme: `@wojciechjablonski/grid/theme/material` → `@wojciechjablonski/grid-angular/theme/material`. The old package gets no new versions.
+
+### Features
+
+* the package is named @wojciechjablonski/grid-angular ([#809](https://github.com/wojciechjablonski96/wj-grid/issues/809)) ([de8f8b8](https://github.com/wojciechjablonski96/wj-grid/commit/de8f8b8b8c8b28aaed9af29dc9690ad83d6f268d))
+
 ## [0.1.0](https://github.com/wojciechjablonski96/wj-grid/compare/v0.0.3...v0.1.0) (2026-12-28)
 
 
