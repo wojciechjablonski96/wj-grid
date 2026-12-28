@@ -1,0 +1,21 @@
+<div class="bar">
+  <label>
+    <input #down type="checkbox" (change)="server.isDown = down.checked" />
+    Server down
+  </label>
+  <button type="button" (click)="orders.reload()">Read again</button>
+</div>
+
+<!-- Closed at first: the orders of a group are read when it opens. -->
+<wj-grid
+  ariaLabel="Orders by city and status"
+  [columns]="columns"
+  [remote]="orders"
+  [rowGroupsOpenByDefault]="false"
+  [rowId]="orderId"
+  [rows]="orders.rows"
+  [(groupBy)]="groupBy"
+>
+  <p wjGridLoading>Reading the orders…</p>
+  <p wjGridError>The orders did not come.</p>
+</wj-grid>

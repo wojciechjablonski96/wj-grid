@@ -237,6 +237,9 @@ Done.
   retry and error states; without a paginator, more rows as the user scrolls. The grid shows the
   sort without reordering the rows, limits the number of keys a server accepts, and an empty sort
   means the server's own order.
+- Rows grouped by the server (#785, design in `docs/designs/wj-grid-785-server-row-groups.md`):
+  groups with their counts and totals first, the rows of a group when it is opened; pages of
+  groups; a group that fails has its own retry.
 - Live updates (#284, design in `docs/designs/wj-grid-284-live-updates.md`): values changed by others
   flash in the cell or card, on request; no fade with reduced motion; nothing is announced.
 

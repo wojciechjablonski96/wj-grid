@@ -86,6 +86,7 @@ export default defineConfig({
             'data/pages',
             'data/changing',
             'data/server',
+            'data/server-groups',
             'data/many',
             'data/api',
           ],

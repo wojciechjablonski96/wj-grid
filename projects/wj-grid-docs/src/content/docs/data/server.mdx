@@ -50,6 +50,7 @@ readonly shifts = wjGridRemoteRows({
 | `filters` | the filters that are on, by column, as people typed them |
 | `quickFilter` | the text of the search |
 | `params` | what you add |
+| `group` | the group to look in, when your server [groups the rows](/data/server-groups/); else empty |
 
 - When a signal that `params` reads makes it another value, the first page shows. Signals read in `load` are not followed.
 - `maxSortKeys: 1` is for a server that sorts by one column: people cannot add a second one.
@@ -79,6 +80,7 @@ When rows come or go on the server, the pages of a list shift. A row that comes 
 
 - The grid does not know all the values of a column, so its filter offers conditions only. Give the values with `filterValues`; a `boolean` column needs none.
 - `rowFilter` does nothing.
+- People can group the rows only with [`loadGroups`](/data/server-groups/).
 - Ctrl+A and the checkbox in the header select the rows of the page. `selectedKeys` may hold keys of other pages.
 - Undo works on the rows of the page. Call `clearHistory()` when the page changes if you would rather not have it.
 - A [file](/out/files/) and a [print](/out/print/) have only the rows that came, unless you give them all.
