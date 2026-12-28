@@ -100,7 +100,8 @@ resize mode with no idle moment between them, which only one owner can do.
   moves too with flexible columns before it, or in a grid scrolled to its end (#544).
 - A scroll of the user during the drag is added to the pointer's place, so the edge stays under it
   (#740). `UserScroll` leaves out the scroll the browser moves when the content gets narrower, and
-  is read before each draft. A stuck column does not scroll.
+  is read before each draft. A stuck column does not scroll: whether it is stuck is asked at each draft,
+  since the drag itself can make its side too wide to stick, or narrow enough.
 - A press given up with Escape swallows the click that follows.
 - A resize changes one target; a group target changes only the resizable shown children of its
   fragment.

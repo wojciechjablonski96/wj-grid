@@ -241,6 +241,23 @@ describe('WjGrid group resizing: drag the group handle (#448)', () => {
     expect(host.widths()).toEqual({ amount: 10, date: 15 });
   });
 
+  it('keeps the edge under the pointer when the grid scrolls (#740)', async () => {
+    await setUp((h) => h.widths.set({ amount: 8, date: 80 }));
+    const details = groupCell('Details');
+    grid.scrollLeft = grid.scrollWidth;
+    await settle();
+    const before = remOf(details);
+    const x = at(details, before - 4);
+    const handle = await startDrag(details, x);
+
+    grid.scrollLeft -= 160;
+    pointer(handle, 'pointerup', x);
+    await settle();
+
+    const { amount, date } = host.widths();
+    expect(amount + date).toBeCloseTo(before - 14, 1);
+  });
+
   it('changes only the resizable columns, down to the group minimum (CUJ 4)', async () => {
     await setUp();
     const shift = groupCell('Shift');

@@ -73,7 +73,7 @@ export class HandleDrag<T> {
       pointerId: event.pointerId,
       startX: event.clientX,
       cellEdges: this.widths.edgesOf(subject),
-      scroll: this.widths.isStuck(subject) ? null : new UserScroll(this.port.host),
+      scroll: new UserScroll(this.port.host),
       handle,
       frame: 0,
       lastX: event.clientX,
@@ -192,11 +192,13 @@ export class HandleDrag<T> {
    * The children's widths for the pointer at `clientX`, from the cell's other edge at the press.
    * That edge moves during the drag when flexible columns come before it or the grid is scrolled
    * to its end: measured from where it is now, a move would count more than once (#544). Only a
-   * scroll of the user takes the edge away from the pointer, and is added (#740).
+   * scroll of the user takes the edge away from the pointer, and is added, unless the cell is
+   * stuck. The drag itself can change that: a side that gets too wide does not stick (#740).
    */
   private widthsAt(press: Press, clientX: number): Readonly<Record<string, number>> {
     const { subject, cellEdges, scroll } = press;
-    const x = clientX + (scroll?.read() ?? 0);
+    const scrolled = scroll.read();
+    const x = this.widths.isStuck(subject) ? clientX : clientX + scrolled;
     const width = cellEdges ? this.widths.widthAt(subject, cellEdges, x) : subject.original;
     return this.widths.draftWidths(subject, width);
   }

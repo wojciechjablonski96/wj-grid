@@ -32,6 +32,37 @@ describe('UserScroll (#740)', () => {
         expect(scroll.read()).toBe(-30 * forward);
       });
 
+      it('adds up steps of less than a pixel', () => {
+        const scroll = new UserScroll(box);
+        // A display that is scaled has them; here they are given, as the browser rounds.
+        const left = vi.spyOn(box, 'scrollLeft', 'get');
+        for (let step = 1; step <= 60; step++) {
+          left.mockReturnValue(step * 0.5 * forward);
+          scroll.read();
+        }
+        expect(scroll.read()).toBe(30 * forward);
+      });
+
+      it('leaves out the rounding of the end while the content gets narrower', () => {
+        const left = vi.spyOn(box, 'scrollLeft', 'get').mockReturnValue(399.6 * forward);
+        const scroll = new UserScroll(box);
+        for (let step = 1; step <= 60; step++) {
+          content.style.width = `${500 - step}px`;
+          left.mockReturnValue((399.6 - step) * forward);
+          scroll.read();
+        }
+        expect(scroll.read()).toBe(0);
+      });
+
+      it('leaves out a bounce past the end', () => {
+        box.scrollLeft = 400 * forward;
+        const scroll = new UserScroll(box);
+        const left = vi.spyOn(box, 'scrollLeft', 'get').mockReturnValue(430 * forward);
+        expect(scroll.read()).toBe(0);
+        left.mockReturnValue(400 * forward);
+        expect(scroll.read()).toBe(0);
+      });
+
       it('leaves out what narrower content pulls back', () => {
         box.scrollLeft = 400 * forward;
         const scroll = new UserScroll(box);

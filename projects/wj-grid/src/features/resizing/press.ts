@@ -13,8 +13,8 @@ export interface Press {
   readonly startX: number;
   /** Where the header cell sat at the press; null when it was not shown. */
   readonly cellEdges: CellEdges | null;
-  /** How far the header cell went from there with the scroll; null when it is stuck. */
-  readonly scroll: UserScroll | null;
+  /** How far the user scrolled the grid since the press. */
+  readonly scroll: UserScroll;
   readonly handle: HTMLElement;
   /** The pending animation frame of a drag, or 0. */
   frame: number;
