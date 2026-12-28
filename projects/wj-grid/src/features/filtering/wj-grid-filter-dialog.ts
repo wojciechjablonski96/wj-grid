@@ -122,11 +122,16 @@ export class WjGridFilterDialog {
   private readonly checkedAtFirst = computed(() =>
     initialKeys(this.choices(), this.subject().filter),
   );
-  /** What the user checked stays when more values come. */
-  protected readonly checked = linkedSignal<CheckedKeys, CheckedKeys>({
+  /** Every key checked at first since the dialog opened: values may go and come back (#747). */
+  private readonly seenKeys = linkedSignal<CheckedKeys, CheckedKeys>({
     source: () => this.checkedAtFirst(),
-    computation: (first, previous) =>
-      previous ? withNewKeys(previous.value, first, previous.source) : first,
+    computation: (first, previous) => new Set([...(previous?.value ?? []), ...first]),
+  });
+  /** What the user checked, and unchecked, stays when more values come. */
+  protected readonly checked = linkedSignal<CheckedKeys, CheckedKeys>({
+    source: () => this.seenKeys(),
+    computation: (seen, previous) =>
+      previous ? withNewKeys(previous.value, seen, previous.source) : seen,
   });
   /** Apply found no value checked, until one is. */
   protected readonly needsValue = signal(false);

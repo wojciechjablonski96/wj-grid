@@ -55,6 +55,8 @@ of one column, by condition or by value, the filter row, and the filters in word
   dialog closes; changing only the kind changes nothing.
 - The values and their counts are those of all the rows, whatever the filters, as they were when first
   shown. Values of the current set that no row has come first, with 0.
+- Values that the app gives are followed while the dialog is open. A new one is checked when no set of
+  values is there; one that goes and comes back is as the user left it.
 - Everything checked is no filter; nothing checked stops Apply.
 - The search is there from 10 values. At most 200 values are drawn, but Select all and Only these act on all the search finds.
 - A field of the filter row applies 300 ms after its last change, or on Enter. Leaving it applies

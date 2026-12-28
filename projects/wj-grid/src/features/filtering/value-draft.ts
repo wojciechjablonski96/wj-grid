@@ -30,13 +30,13 @@ export function initialKeys(
   return new Set(filter?.values ?? choices.map((choice) => choice.key));
 }
 
-/** What is checked once more values came: those checked at first are, unless they were there. */
+/** What is checked once more values came: the ones never seen before are too (#747). */
 export function withNewKeys(
   checked: CheckedKeys,
-  first: CheckedKeys,
-  firstBefore: CheckedKeys,
+  seen: CheckedKeys,
+  seenBefore: CheckedKeys,
 ): CheckedKeys {
-  return new Set([...checked, ...[...first].filter((key) => !firstBefore.has(key))]);
+  return new Set([...checked, ...[...seen].filter((key) => !seenBefore.has(key))]);
 }
 
 export function areSameKeys(a: CheckedKeys, b: CheckedKeys): boolean {

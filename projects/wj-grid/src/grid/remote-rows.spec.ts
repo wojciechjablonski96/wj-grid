@@ -502,6 +502,25 @@ describe('remote rows: sort, filters and selection', () => {
     expect(lastCall().request.filters).toEqual({ city: { values: ['mi'] } });
   });
 
+  it('keeps a value unchecked when the values go and come back (#747)', async () => {
+    const cities = [
+      { key: 'rm', label: 'Rome' },
+      { key: 'mi', label: 'Milan' },
+    ];
+    await setUpAnswered((h) => h.cities.set(cities));
+    const dialog = await openFilter('City');
+    await userEvent.click(dialog.querySelectorAll('.radio')[1]);
+    const boxes = () => [...dialog.querySelectorAll<HTMLInputElement>('.choices .box')];
+    await userEvent.click(boxes()[0]);
+
+    host.cities.set([]);
+    await settle();
+    expect(boxes()).toHaveLength(0);
+    host.cities.set([...cities, { key: 'to', label: 'Turin' }]);
+    await settle();
+    expect(boxes().map((box) => box.checked)).toEqual([false, true, true]);
+  });
+
   it('offers no values of a column whose values it does not know', async () => {
     await setUpAnswered();
     const dialog = await openFilter('Name');
