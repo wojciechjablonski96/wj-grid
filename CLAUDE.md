@@ -38,10 +38,14 @@ site, live examples and benchmark. Setup and commands: `docs/development.md`.
 
 ## Plugins
 
-`.claude/settings.json` enables two plugins for the project. This file and the project's skills win
-wherever they differ (commit messages, file names).
+`.claude/settings.json` enables two plugins for the project, and both are mandatory: a feature is
+analysed with `egm` and implemented with the right pipeline of `ecc`. This file and the project's
+skills win wherever they differ (commit messages, file names).
 
-- `ecc`, the workflow. Bugs: `/ecc:orch-fix-defect`; new features: `/ecc:orch-add-feature`; changes:
-  `/ecc:orch-change-feature`. Reviews of code: `ecc:typescript-reviewer`. Do not run the ECC
-  installer here: it copies what the plugin already gives.
-- `egm`, the review of documents: `egm:egm-synthesizer` on every design before its PR is merged.
+- `egm`, the analysis. Every feature starts from its design in `docs/designs/`, reviewed with
+  `egm:egm-synthesizer` before the PR of the design is merged.
+- `ecc`, the implementation. Start its pipeline before writing code, tests first. New features:
+  `/ecc:orch-add-feature`, with the merged design as its plan; changes: `/ecc:orch-change-feature`;
+  bugs: `/ecc:orch-fix-defect`; refactoring: `/ecc:orch-refine-code`. Reviews of code:
+  `ecc:typescript-reviewer`; code rewritten after a review is reviewed again before the merge. Do
+  not run the ECC installer here: it copies what the plugin already gives.
