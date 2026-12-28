@@ -30,8 +30,8 @@ The grid keeps owning everything that makes a header work: the toggle, the menu 
 handle, focus, keys and ARIA. The plain `header` stays the group's name everywhere: the
 accessible name, the column chooser, the header menu and announcements.
 
-The behaviour follows AG Grid's header class, header tooltip and group header component, used as
-a reference for behaviour only. No code, text or option names come from another grid.
+The behaviour follows the header class, header tooltip and group header component of existing data
+grids, used as a reference for behaviour only. No code, text or option names come from another grid.
 
 ### Delivery
 
@@ -243,7 +243,7 @@ opens its menu. A press on the badge is a press on the cell: it still starts a g
 
 ## Alternatives Considered
 
-- **AG Grid's names (`headerClass`, `headerTooltip`).** Rejected by author: the library takes no
+- **The option names of another grid.** Rejected by author: the library takes no
   option names from another grid.
 - **Passing the new options through the header plan.** Rejected by author: `sameHeaderPlan`
   ignores them, so a change to one alone would not render, and #264 keeps presentation out of the

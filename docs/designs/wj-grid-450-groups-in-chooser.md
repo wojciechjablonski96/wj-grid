@@ -35,7 +35,7 @@ The list stays in display order, split by pin side, as today. A group whose colu
 next to each other (a column dragged out, or a column pinned) has one group row per run, the
 way the header has one group cell per fragment.
 
-The behaviour follows AG Grid's column tool panel, used as a reference for behaviour only: a
+The behaviour follows the column panel of existing data grids, used as a reference for behaviour only: a
 group row with a checkbox that selects its children, three states, and a move of the group as
 one block. No code, text or option names come from another grid.
 

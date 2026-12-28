@@ -68,7 +68,7 @@ apart from two different groups? They can, because two different groups have dif
 Groups that share a label are already ambiguous without a split, and a description would not fix
 that.
 
-AG Grid, the reference for behaviour, adds no description to split groups.
+The existing grid used as a reference for behaviour adds no description to split groups.
 
 A "part n of m" description would have a cost. It would be a new text in both languages, and it
 would add an `aria-describedby` to each piece. Screen readers read that description again on

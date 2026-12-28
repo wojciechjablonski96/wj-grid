@@ -40,10 +40,10 @@ This design adds two things:
    columns on that pin side, hidden ones included, so a collapsed group does not come back split
    when it is opened.
 
-The behaviour follows AG Grid (`marryChildren` and group-header drags), which is used as a
+The behaviour follows existing data grids (groups that stay whole, group-header drags), used as a
 reference for behaviour only. No code, text or option names come from another grid. Keys follow
-wj-grid's own contract ([`src/README.md`](../../projects/wj-grid/src/README.md)), not AG
-Grid's.
+wj-grid's own contract ([`src/README.md`](../../projects/wj-grid/src/README.md)), not
+another grid's.
 
 The design rests on two rules, each with a single implementation:
 
@@ -137,7 +137,7 @@ shown column the group comes back split when it is opened.
 Issue #447 lists two choices this design does not take:
 
 - **Pinning.** The issue asks to choose between pinning a member pinning the whole group, and
-  disabling pinning on a single member. This design takes a third option, the one AG Grid takes:
+  disabling pinning on a single member. This design takes a third option, known from other grids:
   pinning still splits a kept group at the pin side, as #264 D7 already does, and `keepTogether`
   governs moves only. Pinning is a choice the user makes per column, and pinning a whole group
   belongs to the group header menu of #449.
@@ -196,7 +196,7 @@ Issue #447 lists two choices this design does not take:
   column or a group into a group that is not kept together splits that group, as today.
 - **Inheriting `keepTogether`.** An inner group is kept together only when it declares the
   option itself.
-- **Shift+ArrowLeft and Shift+ArrowRight on a header** (AG Grid's move keys). Move mode stays the
+- **Shift+ArrowLeft and Shift+ArrowRight on a header** (the move keys of another grid). Move mode stays the
   only keyboard way to move, for columns and for groups.
 
 ## Open Questions
@@ -207,7 +207,7 @@ None.
 
 | ID | Decision | Why |
 | --- | --- | --- |
-| D1 | `keepTogether?: boolean` on `WjGridColumnGroup`, off by default, not inherited. It governs moves only: pinning, hiding and collapse ignore it. | AG Grid's `marryChildren` does the same. Pinning is a per-column choice; a whole-group pin is #449. |
+| D1 | `keepTogether?: boolean` on `WjGridColumnGroup`, off by default, not inherited. It governs moves only: pinning, hiding and collapse ignore it. | Pinning is a per-column choice; a whole-group pin is #449. |
 | D2 | One arranged order: `effectiveIds` returns `regather(effectiveOrder(…))`. It is never written on load; a confirmed move writes `displayOrder`, which contains it. | Every reader sees what the user sees, with one signal. Writing on load breaks #262 D1 and can loop with an app that feeds `order` back. |
 | D3 | `regather` works per side sequence, inner kept groups first. A split group gathers around its longest run (the earliest on a tie): its columns before that run move to just before it, those after it to just after it, each keeping their relative order. | The run that stays is the one most columns already form, so a lone column joins its group, not the reverse (CUJ 6, CUJ 7). |
 | D4 | One legality check: a placement is legal when the arranged order with the move applied is still arranged. The list of legal placements, in logical order and with the unit's own place, is the only input of every move path. | One rule covers entering, leaving, nested kept groups and hidden members; no path has its own. |
@@ -540,7 +540,7 @@ Non-Goal "A header menu on group cells" (#449).
 - **Require each kept group to be one run across pin sides.** Rejected by author: a pinned
   member could then move almost nowhere, and it contradicts #264 D7.
 - **Make `keepTogether` also forbid pinning one member,** or pin the whole group with it.
-  Rejected by author: AG Grid lets pinning break a group, and pinning a whole group belongs to
+  Rejected by author: pinning may break a group (#264 D7), and pinning a whole group belongs to
   #449.
 
 ### How a group is moved
@@ -550,7 +550,7 @@ Non-Goal "A header menu on group cells" (#449).
 - **A group unit that gathers every fragment of the group on its side.** It would also mend a
   group the user split. Rejected by author: the unit would have several places at once, so its
   outline, its position and its own place have no single answer.
-- **Group moves only for kept groups.** Rejected by author: AG Grid moves any group header, and a
+- **Group moves only for kept groups.** Rejected by author: a
   plain group is as useful to move; the fragment-run unit (D6) makes it well defined.
 - **A header menu on group cells with one "Move group" item.** Rejected by author: it needs the
   glyph, a menu target type, new key routing and the `aria-haspopup` question of #449, for one

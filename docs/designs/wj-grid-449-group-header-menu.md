@@ -35,7 +35,7 @@ The menu opens, closes, places itself and moves focus as the column menu does. T
 component and its keys do not change. What changes is what a menu belongs to: a column id
 becomes a header target, the same column-or-fragment type that #448 introduced for resizing.
 
-The behaviour follows AG Grid's column group header menu, which is used as a reference for
+The behaviour follows the column group header menu of existing data grids, used as a reference for
 behaviour only: a menu on the group header, pinning that applies to the whole group, and no sort
 on a group. No code, text or option names come from another grid.
 

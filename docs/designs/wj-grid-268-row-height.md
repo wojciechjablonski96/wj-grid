@@ -40,8 +40,8 @@ This design adds:
 - **`growWithRows`**, a grid input: the grid is as tall as its rows and renders them all;
 - **`RowLayout`**, the internal owner of row offsets, with a cache of measured heights.
 
-The behaviour follows AG Grid's per-row height, auto height and wrapped text, used as a
-reference for behaviour only. No code, text or option names come from another grid.
+The behaviour follows the per-row height, auto height and wrapped text of existing data grids, used
+as a reference for behaviour only. No code, text or option names come from another grid.
 
 ### Delivery
 
