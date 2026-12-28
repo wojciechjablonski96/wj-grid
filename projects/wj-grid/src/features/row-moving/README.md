@@ -29,6 +29,8 @@ pointer, and tells `RowMoving` the place. The places are listed in
 
 - Of two grids the source keeps the pointer, the keys and the end of a drag; the target finds the place, scrolls, draws
   the line and emits `rowsReceive`. The source emits nothing.
+- The target is the grid on top under the pointer, whatever shadow roots it and the source are in (`topmostAt`,
+  `../../core/logic/shadow-root.ts`, #751).
 - Rows are given once some of them are gone from the app's `rows`, not from the page: a filter gives none away.
 - A grid that goes away ends what is dragged from it or over it.
 - It changes no row: it emits `rowsMove`, once for a move, and never for a place where the rows are already.
@@ -46,5 +48,6 @@ pointer, and tells `RowMoving` the place. The places are listed in
 
 - `../../grid/row-moving.spec.ts`, `../../grid/row-dragging.spec.ts`, `../../grid/row-group-moves.spec.ts`,
   `../../grid/row-tree-moves.spec.ts`, `../../grid/row-exchange.spec.ts`,
+  `../../grid/row-exchange-shadow-roots.spec.ts`,
   `../../core/logic/row-places.spec.ts`, `../../core/logic/tree-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`
 - Run: `ng test wj-grid --include='**/row-moving.spec.ts'`

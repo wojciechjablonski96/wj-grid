@@ -1,6 +1,7 @@
 import { computed, signal } from '@angular/core';
 import type { RowExchangePort } from '../../core/contracts/row-exchange-port';
 import { type RowPlace, type RowPlaces, placeBeside } from '../../core/logic/row-places';
+import { parentAcrossRoots, topmostAt } from '../../core/logic/shadow-root';
 import type { WjGridRowExchange } from '../../core/model/wj-grid-row-exchange';
 import type { ExchangeGrid } from '../../core/services/row-exchanges';
 import { MovableRows } from './movable-rows';
@@ -64,15 +65,14 @@ export class RowExchange<T> implements ExchangeGrid {
 
   /** The other grid of the group at a point of the viewport, if it is the topmost there. */
   gridAt(x: number, y: number): ExchangeGrid | null {
-    // The document does not see into a component with a shadow root.
-    const root = this.host.getRootNode() as Document | ShadowRoot;
-    let element = root.elementFromPoint(x, y);
+    const hosts = [this.host, ...this.others().map(({ host }) => host)];
+    let element = topmostAt(x, y, hosts);
     while (element !== null && element !== this.host) {
       const grid = this.others().find(({ host }) => host === element);
       if (grid) {
         return grid;
       }
-      element = element.parentElement;
+      element = parentAcrossRoots(element);
     }
     return null;
   }
