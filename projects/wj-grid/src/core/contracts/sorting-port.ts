@@ -1,5 +1,5 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { ActiveCell } from '../logic/grid-navigation';
 import type { WjGridSortDirection, WjGridSortKey } from '../model/wj-grid-sort';
 import type { GridAnnouncer } from '../services/grid-announcer';

@@ -1,7 +1,7 @@
 import type { ColumnSpan } from '../logic/column-spans';
 import type { Signal } from '@angular/core';
 import type { DataItem } from '../logic/group-rows';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { CellPlace } from '../logic/cell-range';
 import type { RowCounts } from '../logic/row-sections';
 import type { WjGridRowSelection } from '../model/wj-grid-row-selection';

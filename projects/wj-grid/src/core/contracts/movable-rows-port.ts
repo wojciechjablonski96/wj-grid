@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { DataItem, GroupRow } from '../logic/group-rows';
-import type { WjGridResolvedColumn } from '../logic/resolve-column';
+import type { WjGridResolvedColumn } from '../angular/wj-grid-resolved-column';
 
 /** What `MovableRows` reads of the grid (ADR-0007, #289). */
 export interface MovableRowsPort<T> {

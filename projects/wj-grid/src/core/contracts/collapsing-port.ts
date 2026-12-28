@@ -1,7 +1,7 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { ActiveCell } from '../logic/grid-navigation';
-import type { WjGridColumnGroup } from '../model/wj-grid-column-group';
+import type { WjGridColumnGroup } from '../angular/wj-grid-column-group';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { ColumnCommands, ColumnReads } from './column-commands';
 import type { GestureCommands } from './gesture-commands';

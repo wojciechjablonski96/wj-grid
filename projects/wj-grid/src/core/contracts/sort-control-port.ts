@@ -1,5 +1,5 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { WjGridSortKey } from '../model/wj-grid-sort';
 
 /** A column the user can sort by. */

@@ -1,5 +1,5 @@
 import type { ErrorHandler, Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { WjGridLazyChildren } from '../model/wj-grid-lazy-children';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { TreeReads } from './tree-toggle-port';

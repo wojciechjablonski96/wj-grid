@@ -1,5 +1,5 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { GridAnnouncer } from '../services/grid-announcer';
 
 /** What a grid gives the quick filter control next to it (ADR-0007, #274). */

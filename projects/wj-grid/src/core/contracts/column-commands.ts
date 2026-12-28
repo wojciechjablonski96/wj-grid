@@ -3,9 +3,10 @@ import type { HeaderPlan } from '../logic/column-groups';
 import type { MoveGroups, MoveUnit, Placement } from '../logic/column-moves';
 import type { MoveDirection, MoveTarget } from '../logic/column-order';
 import type { PinLayout } from '../logic/pin-layout';
-import type { WjGridResolvedColumn } from '../logic/resolve-column';
+import type { WjGridResolvedColumn } from '../angular/wj-grid-resolved-column';
 import type { WidthDraft } from '../logic/width-draft';
-import type { WjGridColumn, WjGridPin } from '../model/wj-grid-column';
+import type { WjGridColumn } from '../angular/wj-grid-column';
+import type { WjGridPin } from '../model/wj-grid-column-base';
 
 /** A move under way: the unit, and where it is shown until the move ends (`null`: its place). */
 export interface MovePreview {

@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
-import type { WjGridResolvedColumn } from '../logic/resolve-column';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
+import type { WjGridResolvedColumn } from '../angular/wj-grid-resolved-column';
 import type { GridAnnouncer } from '../services/grid-announcer';
 
 /** What `CellErrors` reads of the grid (ADR-0007). */

@@ -1,7 +1,7 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
-import type { WjGridLayout } from '../model/wj-grid-card';
-import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
+import type { WjGridLayout } from '../model/wj-grid-layout';
+import type { WjGridColumn } from '../angular/wj-grid-column';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { ColumnCommands, ColumnReads } from './column-commands';
 import type { FocusCommands } from './focus-commands';

@@ -1,5 +1,5 @@
 import type { Signal } from '@angular/core';
-import type { WjGridIntl } from '../i18n/wj-grid-intl';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { MarkedTotals } from '../logic/marked-totals';
 
 /** Cells the user marked, added up only when read: a large range takes a while (#292, D6). */
