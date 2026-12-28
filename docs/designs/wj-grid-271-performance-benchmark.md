@@ -334,7 +334,10 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   available, the Node version, the commit and the CI runner name. When the CPU model is not in
   `calibration.cpuModels` and that list is not empty, the driver prints a warning (a
   `::warning::` annotation in CI): the budgets were calibrated on other hardware.
-- **D8. The CI job is separate, gated by a filter, and on the self-hosted runner.** A `bench` job
+- **D8. The CI job is separate, gated by a filter, and on the self-hosted runner.** _Amended by
+  #700 on 2026-12-28: every CI job runs on GitHub-hosted runners again, and the bench on the pinned
+  image `ubuntu-24.04`, one fresh VM per job, on the kind of hardware its budgets were calibrated
+  on. What follows about the local runner is history._ A `bench` job
   in `.github/workflows/ci.yml`, after `changes`, with `runs-on: [self-hosted, podman]`. Until
   #655 it ran on a pinned GitHub-hosted image, one fresh VM per job; every CI job now runs
   on the local runner, which takes one job at a time, so no job of the workflow runs next to the

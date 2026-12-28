@@ -1,6 +1,6 @@
 name: wj-grid bench calibration
 
-# Runs the wj-grid benchmark eight times on the self-hosted runner, report only, to set the budgets of
+# Runs the wj-grid benchmark eight times on GitHub-hosted runners, report only, to set the budgets of
 # projects/wj-grid-bench/budgets.json (docs/designs/wj-grid-271-performance-benchmark.md, D6).
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         job: [1, 2, 3, 4, 5, 6, 7, 8]
-    runs-on: [self-hosted, podman]
+    runs-on: ubuntu-24.04 # the image of the bench job of ci.yml
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
