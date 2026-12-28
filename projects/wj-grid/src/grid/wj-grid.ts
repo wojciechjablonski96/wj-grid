@@ -784,23 +784,23 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The open filter dialog. */
   private readonly filterDialogElement = viewChild(WjGridFilterDialog);
 
-  /** The app's own label of the group rows (#285, D5). */
+  /** The app's own label of the group rows (#285, D5). @internal */
   protected readonly rowGroupLabelTemplate = contentChild<WjGridRowGroupLabel<T>>(
     WjGridRowGroupLabel,
     { descendants: false },
   );
 
-  /** What the app shows under an open row (#287). */
+  /** What the app shows under an open row (#287). @internal */
   protected readonly detailTemplate = contentChild<WjGridRowDetail<T>>(WjGridRowDetail, {
     descendants: false,
   });
 
-  /** What the app shows in a full-width row (#288). */
+  /** What the app shows in a full-width row (#288). @internal */
   protected readonly fullWidthTemplate = contentChild<WjGridFullWidthRow<T>>(WjGridFullWidthRow, {
     descendants: false,
   });
 
-  /** The app's template of one card (#328, D4); without it the grid draws the columns. */
+  /** The app's template of one card (#328, D4); without it the grid draws the columns. @internal */
   protected readonly cardTemplate = contentChild<WjGridCard<T>>(WjGridCard, {
     descendants: false,
   });
@@ -821,26 +821,36 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly contentWidth = signal(0);
   /** The header rows' border-box height in px, from the resize observer; 0 until measured. */
   private readonly headerBlockPx = signal(0);
-  /** The top rows' rowgroup border-box height in px, from `wjBlockHeight`; 0 until measured. */
+  /**
+   * The top rows' rowgroup border-box height in px, from `wjBlockHeight`; 0 until measured.
+   *
+   * @internal
+   */
   protected readonly topRowsPx = signal(0);
-  /** The bottom rows' rowgroup border-box height in px, as `topRowsPx`. */
+  /** The bottom rows' rowgroup border-box height in px, as `topRowsPx`. @internal */
   protected readonly bottomRowsPx = signal(0);
 
   /**
    * The last pointer pressed on the grid was a finger. Set by every press, before the
    * next touch starts, as the browser reads `touch-action` when a touch begins.
+   *
+   * @internal
    */
   protected readonly touchPointer = signal(false);
 
   /** A pen was: a drag of it scrolls, as a finger's does. */
   private readonly penPointer = signal(false);
 
-  /** Per-grid id prefix for the descriptions of sortable and resizable headers. */
+  /** Per-grid id prefix for the descriptions of sortable and resizable headers. @internal */
   protected readonly gridId = `wj-grid-${nextGridId++}`;
 
   // ----- Models: the columns and rows as shown -----
 
-  /** The height of a row of the density, in rem; the header row's too, at least (#268). */
+  /**
+   * The height of a row of the density, in rem; the header row's too, at least (#268).
+   *
+   * @internal
+   */
   protected readonly baseRowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
   /** The ten models as one state (#266): read, restored, and `stateChange` after user writes. */
@@ -861,7 +871,11 @@ export class WjGrid<T = unknown> implements OnInit {
     () => this.destroyed,
   );
 
-  /** Whether rows have handles (#289): from the inputs alone, as the columns depend on it. */
+  /**
+   * Whether rows have handles (#289): from the inputs alone, as the columns depend on it.
+   *
+   * @internal
+   */
   protected readonly offersMoving = computed(
     () =>
       (this.moveRows() !== false || this.rowExchange() !== undefined) &&
@@ -885,6 +899,8 @@ export class WjGrid<T = unknown> implements OnInit {
   /**
    * The writer of `order`, `visibility`, `pinning`, `widths` and `openColumnGroups` for user
    * actions; `gridState` writes them only to restore a state.
+   *
+   * @internal
    */
   protected readonly columnModel = new ColumnModel<T>(
     {
@@ -934,7 +950,11 @@ export class WjGrid<T = unknown> implements OnInit {
     layoutFor(this.layoutWidthRem(), this.cardBelowRem()),
   );
 
-  /** The base height of a row in this layout, in rem: the density's, or a card's least one. */
+  /**
+   * The base height of a row in this layout, in rem: the density's, or a card's least one.
+   *
+   * @internal
+   */
   protected readonly rowBase = computed(() =>
     this.layout() === 'cards'
       ? Math.max(CARD_MIN_HEIGHT, this.baseRowHeight())
@@ -951,7 +971,7 @@ export class WjGrid<T = unknown> implements OnInit {
     { equal: (a, b) => a?.column === b?.column && a?.columnId === b?.columnId },
   );
 
-  /** The grid's live region: sorts, resizes, moves and a paginator's actions. */
+  /** The grid's live region: sorts, resizes, moves and a paginator's actions. @internal */
   protected readonly announcer = new GridAnnouncer();
 
   /** The server the rows come from, `null` when the app gives all of them (#283). */
@@ -983,7 +1003,11 @@ export class WjGrid<T = unknown> implements OnInit {
     whenAnswered: (act) => this.remoteLink.whenSourceAnswers(act),
   });
 
-  /** The rows as shown: sorted, keyed and cut to a paginator's range. Reads `sort`, never writes it. */
+  /**
+   * The rows as shown: sorted, keyed and cut to a paginator's range. Reads `sort`, never writes it.
+   *
+   * @internal
+   */
   protected readonly rowModel = new RowModel<T>(
     {
       rows: this.rows,
@@ -1012,7 +1036,7 @@ export class WjGrid<T = unknown> implements OnInit {
     this.gridId,
   );
 
-  /** The rows that are one cell as wide as the grid (#288). */
+  /** The rows that are one cell as wide as the grid (#288). @internal */
   protected readonly fullWidthRows = new FullWidthRows<T>({
     fullWidthRow: this.fullWidthRow,
     hasTemplate: computed(() => this.fullWidthTemplate() !== undefined),
@@ -1021,7 +1045,7 @@ export class WjGrid<T = unknown> implements OnInit {
     rowKey: (row) => this.rowKey(row),
   });
 
-  /** The rows that show more under them, and which are open (#287). */
+  /** The rows that show more under them, and which are open (#287). @internal */
   protected readonly rowDetails = new RowDetails<T>({
     isOn: computed(
       () =>
@@ -1051,7 +1075,7 @@ export class WjGrid<T = unknown> implements OnInit {
     scrolled: () => this.onScroll(),
   });
 
-  /** Where each row sits, and the rows in view (#268). */
+  /** Where each row sits, and the rows in view (#268). @internal */
   protected readonly rowLayout = new RowLayout<T>({
     openDetails: this.rowDetails.openKeys,
     items: this.rowModel.items,
@@ -1073,19 +1097,19 @@ export class WjGrid<T = unknown> implements OnInit {
 
   // ----- Derived state -----
 
-  /** The column a column resize is drafting, for its header's `.resizing` class. */
+  /** The column a column resize is drafting, for its header's `.resizing` class. @internal */
   protected readonly resizingColumn = computed(() => {
     const target = this.columnModel.draft()?.target;
     return target?.kind === 'column' ? target.columnId : null;
   });
 
-  /** The key of the group fragment being resized, for its outline; else null (#448). */
+  /** The key of the group fragment being resized, for its outline; else null (#448). @internal */
   protected readonly resizingGroup = computed(() => {
     const target = this.columnModel.draft()?.target;
     return target?.kind === 'group' ? target.key : null;
   });
 
-  /** The filter row is drawn: in a table with a shown column that filters (#273, D12). */
+  /** The filter row is drawn: in a table with a shown column that filters (#273, D12). @internal */
   protected readonly showsFilterRow = computed(
     () =>
       this.filterRow() &&
@@ -1093,15 +1117,18 @@ export class WjGrid<T = unknown> implements OnInit {
       this.columnModel.resolved().some((column) => column.source.filterable),
   );
 
-  /** The user can mark cells: in a table, not in cards (#276, D1). */
+  /** The user can mark cells: in a table, not in cards (#276, D1). @internal */
   protected readonly marksCells = computed(() => this.cellSelection() && this.layout() === 'table');
 
   /**
    * Whether a cell of the grid can be reached with Tab: not while the app's rows load or failed.
    * With rows of a server the headers can, as another sort or filter is a way out (#283, D5).
+   *
+   * @internal
    */
   protected readonly hasTabStop = computed(() => this.canHaveTabStop() && this.isInTabOrder());
 
+  /** @internal */
   protected readonly canHaveTabStop = computed(() => {
     const isWithoutRows = this.state() === 'loading' || this.state() === 'error';
     return !isWithoutRows || (this.remotePort() !== null && !this.loading() && !this.error());
@@ -1117,7 +1144,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return detail === null || this.isControlOfDetail() === false || this.isEnteredWith(detail);
   });
 
-  /** What the body shows: the rows, or the slot of the state that replaces them. */
+  /** What the body shows: the rows, or the slot of the state that replaces them. @internal */
   protected readonly state = computed<BodyState>(() => {
     if (this.error() || this.remoteLink.failure() === 'view') {
       return 'error';
@@ -1131,6 +1158,8 @@ export class WjGrid<T = unknown> implements OnInit {
   /**
    * The header rows, and the rows of every section when there are any (#270); without any, cards
    * have one row for the state cell.
+   *
+   * @internal
    */
   protected readonly ariaRowCount = computed(() => {
     if (this.state() === 'rows') {
@@ -1142,7 +1171,11 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.layout() === 'cards' ? 1 : this.rowsAboveBody();
   });
 
-  /** The columns of a card without a template: the one that titles it, then the others. */
+  /**
+   * The columns of a card without a template: the one that titles it, then the others.
+   *
+   * @internal
+   */
   protected readonly defaultCard = computed(() => {
     const columns = this.columnModel.cardColumns();
     const titleId = this.columnModel.alwaysShown();
@@ -1152,7 +1185,7 @@ export class WjGrid<T = unknown> implements OnInit {
     };
   });
 
-  /** The card columns as the app declared them, for its template. */
+  /** The card columns as the app declared them, for its template. @internal */
   protected readonly cardSources = computed(() =>
     this.columnModel.cardColumns().map((column) => column.source),
   );
@@ -1161,6 +1194,8 @@ export class WjGrid<T = unknown> implements OnInit {
    * The height of the data rows, in rem. Null, so the rows give it themselves, when all of them
    * are drawn at the height of their content: an estimate would limit the scroll of the page on a
    * switch to cards (#328, D12).
+   *
+   * @internal
    */
   protected readonly bodyHeight = computed(() => {
     const isMeasured = this.rowLayout.mode() === 'content' || this.rowLayout.hasDetails();
@@ -1173,15 +1208,19 @@ export class WjGrid<T = unknown> implements OnInit {
     data: this.rowModel.viewKeys(),
   }));
 
-  /** How far the stuck columns reach from each side, in rem; cards have no columns. */
+  /** How far the stuck columns reach from each side, in rem; cards have no columns. @internal */
   protected readonly stuckSides = computed<{ start: number | null; end: number | null }>(() =>
     this.layout() === 'cards' ? { start: null, end: null } : this.columnModel.pinLayout(),
   );
 
-  /** The texts in use, for the template and the column chooser. */
+  /** The texts in use, for the template and the column chooser. @internal */
   protected readonly texts = this.intl.texts;
 
-  /** The name of the cell that stands in for the cards while there are none (#328, D8). */
+  /**
+   * The name of the cell that stands in for the cards while there are none (#328, D8).
+   *
+   * @internal
+   */
   protected readonly stateLabel = computed(() => {
     const texts = this.texts();
     switch (this.state()) {
@@ -1292,6 +1331,7 @@ export class WjGrid<T = unknown> implements OnInit {
   };
   private readonly menuClose = { close: () => this.menuStatus.get().close() };
 
+  /** @internal */
   protected readonly cellTooltip = new CellTooltip<T>({
     ...this.dom,
     tooltip: this.tooltip,
@@ -1300,6 +1340,7 @@ export class WjGrid<T = unknown> implements OnInit {
     menuStatus: { isOpen: () => this.menuStatus.get().isOpen() },
     headerText: (cell) => this.headerTexts.get().tooltipTextOf(cell),
   });
+  /** @internal */
   protected readonly focus = new GridFocus<T>({
     staysOpen: (): boolean => this.editing.staysOpen(),
     ...this.dom,
@@ -1329,7 +1370,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return height > 0 && this.rowLayout.total() - bottom < height;
   });
   private isLastInputKey = false;
-  /** Asks a server for the rows the grid shows (#283). */
+  /** Asks a server for the rows the grid shows (#283). @internal */
   protected readonly remoteLink: RemoteLink = new RemoteLink({
     remote: this.remote,
     port: this.remotePort,
@@ -1362,7 +1403,11 @@ export class WjGrid<T = unknown> implements OnInit {
     focus: this.focus,
     written: () => this.viewChangedByUser(),
   });
-  /** The user's filters: the filter items of the menu, the dialog's writes, the words (#273). */
+  /**
+   * The user's filters: the filter items of the menu, the dialog's writes, the words (#273).
+   *
+   * @internal
+   */
   protected readonly filtering = new GridFiltering<T>(this.filters, {
     intl: this.intl,
     announcer: this.answerAnnouncer,
@@ -1390,7 +1435,7 @@ export class WjGrid<T = unknown> implements OnInit {
     const isOn = treeRows.isOn() && this.treeSelection() === 'descendants';
     return isOn && this.rowSelection() === 'multiple' ? treeRows : null;
   });
-  /** The rows the user selects (#275). */
+  /** The rows the user selects (#275). @internal */
   protected readonly selection = new RowSelection(this.selectedKeys, {
     intl: this.intl,
     announcer: this.announcer,
@@ -1419,7 +1464,7 @@ export class WjGrid<T = unknown> implements OnInit {
     tree: this.selectableTree,
     groupOf: (key) => this.selectableGroup(key),
   });
-  /** The cells the user marks (#276). */
+  /** The cells the user marks (#276). @internal */
   protected readonly marking = new CellSelection<T>({
     ...this.dom,
     intl: this.intl,
@@ -1448,6 +1493,7 @@ export class WjGrid<T = unknown> implements OnInit {
     resolved: this.columnModel.resolved,
     coveredIn: (row) => this.columnSpans.coveredIn(row),
   });
+  /** @internal */
   protected readonly filterDialog = new FilterDialogState<T>({
     ...this.dom,
     layout: this.layout,
@@ -1462,7 +1508,11 @@ export class WjGrid<T = unknown> implements OnInit {
     distinctValues: (columnId) => this.rowModel.distinctValues(columnId),
   });
   /** What `wj-grid-sort-control` reads and calls: cards have no header to sort from (#606). */
-  /** The shown column with the labels of group rows, or the toggles of rows; -1 without any. */
+  /**
+   * The shown column with the labels of group rows, or the toggles of rows; -1 without any.
+   *
+   * @internal
+   */
   protected readonly labelColumn = computed(() =>
     this.rowModel.hasLevels() || this.rowDetails.isOn()
       ? this.columnModel.resolved().findIndex((column) => !isControlColumn(column.source))
@@ -1474,20 +1524,24 @@ export class WjGrid<T = unknown> implements OnInit {
     const shown = isCards ? this.columnModel.cardColumns() : this.columnModel.resolved();
     return shown.find((column) => !isControlColumn(column.source));
   });
-  /** The width of a detail, in rem: what the columns share, once measured (#287, D6). */
+  /** The width of a detail, in rem: what the columns share, once measured (#287, D6). @internal */
   protected readonly detailWidth = computed(() => {
     const width = this.columnModel.contentWidthRem();
     return Number.isFinite(width) ? width : null;
   });
-  /** The width of that column, or of a card, in rem: the indent takes half of it at most. */
+  /**
+   * The width of that column, or of a card, in rem: the indent takes half of it at most.
+   *
+   * @internal
+   */
   protected readonly labelWidth = computed(() =>
     this.layout() === 'cards'
       ? this.columnModel.contentWidthRem()
       : (this.columnModel.solvedWidths()[this.labelColumn()] ?? 0),
   );
-  /** Where that column starts now, in rem from the start of the row; 0 in cards. */
+  /** Where that column starts now, in rem from the start of the row; 0 in cards. @internal */
   protected readonly labelStart = computed(() => this.startOfLabel());
-  /** Rows in groups (#285). */
+  /** Rows in groups (#285). @internal */
   protected readonly rowGrouping = new RowGrouping<T>(
     { groupBy: this.groupBy, openRowGroups: this.openRowGroups },
     {
@@ -1507,7 +1561,7 @@ export class WjGrid<T = unknown> implements OnInit {
       viewChanged: () => this.pager.viewChanged(),
     },
   );
-  /** Rows in a tree (#286). */
+  /** Rows in a tree (#286). @internal */
   protected readonly treeToggle = new TreeToggle<T>(
     { openRows: this.openRows, closedInFilter: this.rowModel.treeRows.closedInFilter },
     {
@@ -1525,7 +1579,7 @@ export class WjGrid<T = unknown> implements OnInit {
       load: (node) => this.childLoads.start(node),
     },
   );
-  /** Rows that show more under them (#287). */
+  /** Rows that show more under them (#287). @internal */
   protected readonly rowDetailToggle = new RowDetailToggle<T>(this.openRowDetails, {
     intl: this.intl,
     announcer: this.announcer,
@@ -1557,6 +1611,7 @@ export class WjGrid<T = unknown> implements OnInit {
     offsetOf: (index: number) => this.rowLayout.offsetOf(index),
     extentOf: (index: number) => this.rowLayout.extentOf(index),
   };
+  /** @internal */
   protected readonly rowExchanging = new RowExchange<T>({
     ...this.movableRows,
     host: this.host,
@@ -1570,6 +1625,7 @@ export class WjGrid<T = unknown> implements OnInit {
     heightOf: (index) => this.rowLayout.heightOf(index),
     emit: (rows) => this.rowsReceive.emit(rows),
   });
+  /** @internal */
   protected readonly rowMoving = new RowMoving<T>({
     ...this.movableRows,
     ...this.dom,
@@ -1600,9 +1656,14 @@ export class WjGrid<T = unknown> implements OnInit {
     rows: this.rowModel.source,
     emit: (move) => this.rowsMove.emit(move),
   });
+  /** @internal */
   protected readonly isControlColumn = isControlColumn;
 
-  /** Its cells hold one text the grid writes, and no element of the app or of a run (#293, D1). */
+  /**
+   * Its cells hold one text the grid writes, and no element of the app or of a run (#293, D1).
+   *
+   * @internal
+   */
   protected isPlainText({ cell, source }: WjGridResolvedColumn<T>): boolean {
     return !cell && !source.spanRows && !isControlColumn(source);
   }
@@ -1635,15 +1696,19 @@ export class WjGrid<T = unknown> implements OnInit {
     grouping: this.rowGrouping,
     focus: this.focus,
   });
-  /** Cards of a grid that sorts are described by the sort: no header shows it (#328, D7). */
+  /**
+   * Cards of a grid that sorts are described by the sort: no header shows it (#328, D7).
+   *
+   * @internal
+   */
   protected readonly describesSort = computed(
     () => this.layout() === 'cards' && this.columnModel.anySortable(),
   );
-  /** Cards are described by their filters too (#273, D4). */
+  /** Cards are described by their filters too (#273, D4). @internal */
   protected readonly describesFilters = computed(
     () => this.layout() === 'cards' && this.filtering.words().size > 0,
   );
-  /** `aria-describedby` of the grid, for cards. */
+  /** `aria-describedby` of the grid, for cards. @internal */
   protected readonly describedBy = computed(() => {
     const ids = [
       this.describesSort() ? `${this.gridId}-sort-state` : null,
@@ -1651,9 +1716,13 @@ export class WjGrid<T = unknown> implements OnInit {
     ].filter((id) => id !== null);
     return ids.length > 0 ? ids.join(' ') : null;
   });
-  /** The sort in words, for the grid's description. */
+  /** The sort in words, for the grid's description. @internal */
   protected readonly sortSentence = computed(() => this.sorting.sortSentence());
-  /** Opens and closes a collapsible column group (#264); the group toggle's click calls it. */
+  /**
+   * Opens and closes a collapsible column group (#264); the group toggle's click calls it.
+   *
+   * @internal
+   */
   protected readonly collapsing = new GroupCollapsing<T>({
     intl: this.intl,
     announcer: this.announcer,
@@ -1662,6 +1731,7 @@ export class WjGrid<T = unknown> implements OnInit {
     gestures: this.gestures,
     focus: this.focus,
   });
+  /** @internal */
   protected readonly resizing = new ColumnResizing<T>({
     ...this.dom,
     injector: this.injector,
@@ -1685,6 +1755,7 @@ export class WjGrid<T = unknown> implements OnInit {
     cellTooltip: this.cellTooltip,
     focus: this.focus,
   });
+  /** @internal */
   protected readonly drag = new ColumnDrag<T>({
     ...this.dom,
     intl: this.intl,
@@ -1706,6 +1777,7 @@ export class WjGrid<T = unknown> implements OnInit {
     columnModel: this.columnModel,
     focus: this.focus,
   });
+  /** @internal */
   protected readonly chooser = new ColumnChooserState<T>({
     ...this.dom,
     intl: this.intl,
@@ -1738,7 +1810,11 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly isDialogOpen = computed(
     () => this.chooser.chooserOpen() !== null || this.filterDialog.subject() !== null,
   );
-  /** The menu's contributors, in menu order: sort, filter, rows, width, pin, then Move, Hide and Columns…, the app's. */
+  /**
+   * The menu's contributors, in menu order: sort, filter, rows, width, pin, then Move, Hide and Columns…, the app's.
+   *
+   * @internal
+   */
   protected readonly menu = new HeaderMenuState<T>(
     {
       ...this.dom,
@@ -1762,7 +1838,11 @@ export class WjGrid<T = unknown> implements OnInit {
       new AppHeaderItems<T>(this.headerMenu),
     ],
   );
-  /** What a data row renders: the columns in and near the band, and the kept ones (#267). */
+  /**
+   * What a data row renders: the columns in and near the band, and the kept ones (#267).
+   *
+   * @internal
+   */
   protected readonly columnWindow = new ColumnWindow<T>({
     resolved: this.columnModel.resolved,
     solvedWidths: this.columnModel.solvedWidths,
@@ -1773,7 +1853,7 @@ export class WjGrid<T = unknown> implements OnInit {
     fitSubject: computed(() => [...this.resizing.fitSubjectIds(), ...this.menu.menuColumnIds()]),
     labelColumn: computed(() => this.columnModel.resolved()[this.labelColumn()]?.id ?? null),
   });
-  /** The cells that cover the columns after them (#288). */
+  /** The cells that cover the columns after them (#288). @internal */
   protected readonly columnSpans: ColumnSpans<T> = new ColumnSpans<T>({
     isTable: computed(() => this.layout() === 'table'),
     resolved: this.columnModel.resolved,
@@ -1786,6 +1866,7 @@ export class WjGrid<T = unknown> implements OnInit {
     itemsOf: (section) => this.rowModel.itemsOf(section),
     isFullWidth: (row) => this.fullWidthRows.isFullWidth(row),
   });
+  /** @internal */
   protected readonly spanOver = spanOver;
   private readonly view = new GridView<T>({
     filterRow: this.showsFilterRow,
@@ -1819,7 +1900,7 @@ export class WjGrid<T = unknown> implements OnInit {
     counts: this.rowModel.counts,
     stuckGroups: computed(() => this.stuckGroups.height()),
   });
-  /** The group rows that stay in view while their rows scroll (#285). */
+  /** The group rows that stay in view while their rows scroll (#285). @internal */
   protected readonly stuckGroups: StuckGroups<T> = new StuckGroups<T>({
     items: this.rowModel.items,
     isGrouped: this.rowModel.rowGroups.isGrouped,
@@ -1864,7 +1945,9 @@ export class WjGrid<T = unknown> implements OnInit {
     gate: this.gate,
     cellTooltip: this.cellTooltip,
   };
+  /** @internal */
   protected readonly rangeDrag = new RangeDrag({ ...this.cellDragPort, selection: this.marking });
+  /** @internal */
   protected readonly rowDrag = new RowDrag({
     ...this.cellDragPort,
     gestures: {
@@ -1877,7 +1960,7 @@ export class WjGrid<T = unknown> implements OnInit {
     isRtl: () => this.isRtl(),
     rootFontSize: this.rootFontSize,
   });
-  /** Repeats values over the rows below (#276). */
+  /** Repeats values over the rows below (#276). @internal */
   protected readonly fill = new CellFill<T>({
     ...this.cellDragPort,
     intl: this.intl,
@@ -1995,9 +2078,9 @@ export class WjGrid<T = unknown> implements OnInit {
     const isRowWithCells = row !== undefined && isAppRow(row) && !this.isFullWidthAt(active.row);
     return column && isRowWithCells ? errorOf(column, row) : null;
   });
-  /** What is wrong with a cell (#280). */
+  /** What is wrong with a cell (#280). @internal */
   protected readonly errorOf = errorOf;
-  /** Editing a cell (#279). */
+  /** Editing a cell (#279). @internal */
   protected readonly editing = new CellEditing<T>({
     ...this.dom,
     intl: this.intl,
@@ -2024,7 +2107,7 @@ export class WjGrid<T = unknown> implements OnInit {
     this.fill,
     this.clipboard,
   );
-  /** The menu of a data cell (#278). */
+  /** The menu of a data cell (#278). @internal */
   protected readonly cellMenuState = new CellMenuState<T>({
     ...this.dom,
     cellMenu: this.cellMenu,
@@ -2053,7 +2136,7 @@ export class WjGrid<T = unknown> implements OnInit {
       this.cellMenuState.closeMenu();
     },
   };
-  /** Right clicks and long presses (#278). */
+  /** Right clicks and long presses (#278). @internal */
   protected readonly menuPress = new MenuPress({
     ...this.dom,
     openMenu: (cell, point) => {
@@ -2091,31 +2174,36 @@ export class WjGrid<T = unknown> implements OnInit {
 
   // ----- What the template renders, from GridView -----
 
-  /** A header has a menu. */
+  /** A header has a menu. @internal */
   protected readonly anyMenu = this.view.anyMenu;
-  /** A group cell has a menu (#449). */
+  /** A group cell has a menu (#449). @internal */
   protected readonly anyGroupMenu = this.view.anyGroupMenu;
-  /** The group rows above the leaf header row (#264). */
+  /** The group rows above the leaf header row (#264). @internal */
   protected readonly groupRows = this.view.groupRows;
-  /** The header row's height in rem. */
+  /** The header row's height in rem. @internal */
   protected readonly headerHeight = this.view.headerHeight;
-  /** The number of header rows, for the ARIA row indexes. */
+  /** The number of header rows, for the ARIA row indexes. @internal */
   protected readonly headerRowCount = this.view.headerRowCount;
-  /** The header rows and the filter row, for the ARIA row indexes (#273). */
+  /** The header rows and the filter row, for the ARIA row indexes (#273). @internal */
   protected readonly rowsAboveBody = this.view.rowsAboveBody;
-  /** The header rows and the top rows scroll with the data on a low grid (#605). */
+  /** The header rows and the top rows scroll with the data on a low grid (#605). @internal */
   protected readonly topUnstuck = this.view.topUnstuck;
-  /** The header rows and the top rows, in rem: the scroll padding at the top (#270). */
+  /** The header rows and the top rows, in rem: the scroll padding at the top (#270). @internal */
   protected readonly topBlockHeight = this.view.topBlockHeight;
-  /** The bottom rows, in rem: the scroll padding at the bottom (#270). */
+  /** The bottom rows, in rem: the scroll padding at the bottom (#270). @internal */
   protected readonly bottomBlockHeight = this.view.bottomBlockHeight;
-  /** The bottom rows follow the data on a short grid (#270, D11). */
+  /** The bottom rows follow the data on a short grid (#270, D11). @internal */
   protected readonly bottomUnstuck = this.view.bottomUnstuck;
-  /** The rows to render, in data order. */
+  /** The rows to render, in data order. @internal */
   protected readonly rendered = this.view.rendered;
+  /** @internal */
   protected readonly bodyPadding = this.view.bodyPadding;
 
-  /** Measures rows sized by their content and keeps the rows in view in place (#268, D6, D8). */
+  /**
+   * Measures rows sized by their content and keeps the rows in view in place (#268, D6, D8).
+   *
+   * @internal
+   */
   protected readonly rowMeasure = new RowMeasure({
     host: this.host,
     layout: this.rowLayout,
@@ -2161,9 +2249,9 @@ export class WjGrid<T = unknown> implements OnInit {
     focus: this.focus,
     scrolled: () => this.onScroll(),
   });
-  /** What each shown header binds besides its column. */
+  /** What each shown header binds besides its column. @internal */
   protected readonly headers = this.view.headers;
-  /** The header descriptions, as hidden elements for `aria-describedby` (#451). */
+  /** The header descriptions, as hidden elements for `aria-describedby` (#451). @internal */
   protected readonly descriptions = this.view.descriptions;
 
   // The registrations below run in this order, which is fixed: an effect registered first runs
@@ -2453,6 +2541,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return isFilled && scrollHeight <= clientHeight && clientHeight > windowHeight;
   }
 
+  /** @internal */
   protected onScroll(): void {
     this.scrollTop.set(this.host.scrollTop);
     this.scrollLeft.set(this.host.scrollLeft);
@@ -2481,13 +2570,13 @@ export class WjGrid<T = unknown> implements OnInit {
     this.contentWidth.set(contentWidth);
   }
 
-  /** The header rows grow when a label wraps (#268, D10). */
+  /** The header rows grow when a label wraps (#268, D10). @internal */
   protected onHeaderHeight(px: number): void {
     this.headerBlockPx.set(px);
     this.measureAfterResize();
   }
 
-  /** A column drag is cancelled; a width drag needs no new measure. */
+  /** A column drag is cancelled; a width drag needs no new measure. @internal */
   protected measureAfterResize(): void {
     if (this.gestures.current()?.onHostResize() ?? true) {
       this.measure();
@@ -2508,6 +2597,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return active ? dataIndexOf(active.place, this.rowModel.counts()) : -1;
   }
 
+  /** @internal */
   protected rowKey(row: T): unknown {
     return this.rowId()?.(row) ?? row;
   }
@@ -2524,19 +2614,23 @@ export class WjGrid<T = unknown> implements OnInit {
     }
   }
 
-  /** The place of a row in the tree; `null` without a tree (#286). */
+  /** The place of a row in the tree; `null` without a tree (#286). @internal */
   protected treeNodeOf(row: T): TreeRow<T> | null {
     const { treeRows } = this.rowModel;
     return treeRows.isOn() ? treeRows.nodeWith(this.rowKey(row)) : null;
   }
 
-  /** Whether a row shows only for the ones under it, as the filters leave it out (#286, D3). */
+  /**
+   * Whether a row shows only for the ones under it, as the filters leave it out (#286, D3).
+   *
+   * @internal
+   */
   protected isContextRow(item: DataItem<T>): boolean {
     const { treeRows } = this.rowModel;
     return treeRows.isOn() && isAppRow(item) && treeRows.isContext(this.rowKey(item));
   }
 
-  /** What names a row for its toggle: its header cell, else what is beside the toggle. */
+  /** What names a row for its toggle: its header cell, else what is beside the toggle. @internal */
   protected rowLabel(row: T): string {
     return this.columnModel.rowName()(row) || (this.nameColumn()?.text(row) ?? '');
   }
@@ -2564,25 +2658,27 @@ export class WjGrid<T = unknown> implements OnInit {
     return { keys, isOpen: rowGroups.isOpen(group), isInTree: false };
   }
 
-  /** The key of a displayed row, a group's too (#285). */
+  /** The key of a displayed row, a group's too (#285). @internal */
   protected itemKey(item: DataItem<T>): unknown {
     return isAppRow(item) ? this.rowKey(item) : item.key;
   }
 
-  /** The group a displayed row was added for; `null` for a row of the app. */
+  /** The group a displayed row was added for; `null` for a row of the app. @internal */
   protected groupItemOf(item: DataItem<T>): GroupItem<T> | null {
     return isAppRow(item) ? null : item;
   }
 
+  /** @internal */
   protected isFullWidthItem(item: DataItem<T>): boolean {
     return isAppRow(item) && this.fullWidthRows.isFullWidth(item);
   }
 
+  /** @internal */
   protected isFooter(item: GroupItem<T>): item is GroupFooter<T> {
     return item instanceof GroupFooter;
   }
 
-  /** `aria-selected` of a data row: of a group row when all its rows are selected. */
+  /** `aria-selected` of a data row: of a group row when all its rows are selected. @internal */
   protected isRowSelected(item: DataItem<T>): boolean | null {
     if (isAppRow(item)) {
       const isPickable = !this.fullWidthRows.isFullWidth(item);
@@ -2599,13 +2695,13 @@ export class WjGrid<T = unknown> implements OnInit {
     return isLabel ? [this.itemLabel(item), total].filter(Boolean).join(' ') : total;
   }
 
-  /** "Ward 3 (12)". */
+  /** "Ward 3 (12)". @internal */
   protected groupLabel(group: GroupRow<T>): string {
     const value = this.rowModel.rowGroups.labelOf(group);
     return this.texts().rowGroupLabel(value, group.rows.length);
   }
 
-  /** "Total of Ward 3". */
+  /** "Total of Ward 3". @internal */
   protected footerLabel({ group }: GroupFooter<T>): string {
     return this.texts().rowGroupFooter(this.rowModel.rowGroups.labelOf(group));
   }
@@ -2614,6 +2710,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.isFooter(item) ? this.footerLabel(item) : this.groupLabel(item);
   }
 
+  /** @internal */
   protected groupLabelContext(group: GroupRow<T>): WjGridRowGroupLabelContext<T> {
     return {
       $implicit: this.rowModel.rowGroups.labelOf(group),
@@ -2624,7 +2721,7 @@ export class WjGrid<T = unknown> implements OnInit {
     };
   }
 
-  /** The totals on the card of a group or of its footer (#285, D5, D6). */
+  /** The totals on the card of a group or of its footer (#285, D5, D6). @internal */
   protected groupFacts(item: GroupItem<T>): readonly { header: string; text: string }[] {
     return this.columnModel
       .cardColumns()
@@ -2635,7 +2732,11 @@ export class WjGrid<T = unknown> implements OnInit {
       .filter(({ text }) => text !== '');
   }
 
-  /** `aria-expanded` of the cell or the card with the toggle: of the tree, or of the detail. */
+  /**
+   * `aria-expanded` of the cell or the card with the toggle: of the tree, or of the detail.
+   *
+   * @internal
+   */
   protected expandedOf(row: T, node: TreeRow<T> | null, opensDetail: boolean): boolean | null {
     if (node) {
       return this.treeToggle.expanded(node);
@@ -2643,15 +2744,17 @@ export class WjGrid<T = unknown> implements OnInit {
     return opensDetail ? this.rowDetailToggle.expanded(row) : null;
   }
 
-  /** The name of the detail of a drawn row; only rows of the app have one. */
+  /** The name of the detail of a drawn row; only rows of the app have one. @internal */
   protected detailLabel(item: DataItem<T>): string | null {
     return isAppRow(item) ? this.rowDetailToggle.labelOf(item) : null;
   }
 
+  /** @internal */
   protected classOfRow(row: DataItem<T>, index: number): WjGridClass {
     return isAppRow(row) ? this.rowClass()?.(row, index) : undefined;
   }
 
+  /** @internal */
   protected classOfCell(column: WjGridResolvedColumn<T>, row: T): WjGridClass {
     return this.cellClass()?.(column.value(row), row, column.source);
   }
@@ -2659,6 +2762,8 @@ export class WjGrid<T = unknown> implements OnInit {
   /**
    * 0 for the active cell, -1 for the others; no Tab stop while loading or failed. A card is the
    * active one by its row alone: the focus keeps its table column aside (#328, D9).
+   *
+   * @internal
    */
   protected tabIndexOf(row: number, column: number, lastColumn = column): number {
     const active = this.focus.active();
@@ -2748,24 +2853,28 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.isControlOfDetail() === true && detail.isEntered();
   }
 
-  /** Whether the user went into the detail of a row, and has not left it (#287, D8). */
+  /** Whether the user went into the detail of a row, and has not left it (#287, D8). @internal */
   protected isDetailEntered(row: number): boolean {
     const active = this.focus.active();
     return active?.kind === 'detail' && active.row === row && active.mode === 'interaction';
   }
 
-  /** How a data cell that shares its value with the rows beside it is drawn (#288). */
+  /** How a data cell that shares its value with the rows beside it is drawn (#288). @internal */
   protected runOf(column: WjGridResolvedColumn<T>, logicalRow: number): RunCell | null {
     return this.rowRuns.cellAt(column, logicalRow - rowOf('data', 0, this.rowModel.counts()));
   }
 
-  /** 0 for the active detail, -1 for the others (#287). */
+  /** 0 for the active detail, -1 for the others (#287). @internal */
   protected tabIndexOfDetail(row: number): number {
     const active = this.focus.active();
     return active?.kind === 'detail' && active.row === row && this.hasTabStop() ? 0 : -1;
   }
 
-  /** 0 for the active group cell, -1 for the others; no Tab stop while loading or failed. */
+  /**
+   * 0 for the active group cell, -1 for the others; no Tab stop while loading or failed.
+   *
+   * @internal
+   */
   protected tabIndexOfGroup(key: string): number {
     if (!this.hasTabStop()) {
       return -1;
@@ -2773,14 +2882,18 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.view.activeFragmentKey() === key ? 0 : -1;
   }
 
-  /** 0 for the active cell of the filter row, -1 for the others (#273, D18). */
+  /** 0 for the active cell of the filter row, -1 for the others (#273, D18). @internal */
   protected tabIndexOfFilter(columnId: string): number {
     const active = this.focus.active();
     const isActive = active?.kind === 'filter' && active.columnId === columnId;
     return isActive && this.hasTabStop() ? 0 : -1;
   }
 
-  /** A value of the filter row cannot be read: said, and shown while its cell has focus (D13). */
+  /**
+   * A value of the filter row cannot be read: said, and shown while its cell has focus (D13).
+   *
+   * @internal
+   */
   protected onFilterProblem(columnId: string, header: string, message: string | null): void {
     if (message === null) {
       this.cellTooltip.hideOf(this.dom.filterCellOf(columnId));
@@ -2799,6 +2912,7 @@ export class WjGrid<T = unknown> implements OnInit {
     );
   }
 
+  /** @internal */
   protected onKeydown(event: KeyboardEvent): void {
     this.isLastInputKey = true;
     this.menuPress.onKeydown();
@@ -2814,6 +2928,7 @@ export class WjGrid<T = unknown> implements OnInit {
     }
   }
 
+  /** @internal */
   protected onPointerDown(event: PointerEvent): void {
     this.isLastInputKey = false;
     this.touchPointer.set(event.pointerType === 'touch');
@@ -2868,6 +2983,7 @@ export class WjGrid<T = unknown> implements OnInit {
     this.cellsChange.emit(change);
   }
 
+  /** @internal */
   protected onFocusIn(event: FocusEvent): void {
     if (!this.editing.takesFocusBack(event)) {
       this.editing.onFocusIn(event);
@@ -2875,12 +2991,14 @@ export class WjGrid<T = unknown> implements OnInit {
     }
   }
 
+  /** @internal */
   protected onFocusOut(event: FocusEvent): void {
     this.editing.onFocusOut(event);
     this.focus.onFocusOut(event);
     this.changedRows.onFocusOut();
   }
 
+  /** @internal */
   protected onMouseDown(event: MouseEvent): void {
     if (isOnFillHandle(event.target, this.host)) {
       this.fill.onMouseDown(event);
@@ -2899,6 +3017,8 @@ export class WjGrid<T = unknown> implements OnInit {
    * header and not on a part marked `data-wj-grid-no-sort` (a resize handle, a menu glyph). A
    * click with no press before it, as a screen reader sends, sorts too. On a data cell it may
    * select the row (#275).
+   *
+   * @internal
    */
   protected onClick(event: MouseEvent): void {
     const cell = this.ownCell(event.target);
@@ -2930,11 +3050,12 @@ export class WjGrid<T = unknown> implements OnInit {
     }
   }
 
-  /** Whether a card has a menu of its row (#289, D7). */
+  /** Whether a card has a menu of its row (#289, D7). @internal */
   protected hasRowMenu(row: T, section: RowSection): boolean {
     return section === 'data' && this.rowMoving.canMove(row);
   }
 
+  /** @internal */
   protected onDoubleClick(event: MouseEvent): void {
     if (!this.rowMoving.endsWithDoubleClick()) {
       this.editing.onDoubleClick(event);
@@ -2946,6 +3067,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return index < 0 ? null : this.cellAt(0, index);
   }
 
+  /** @internal */
   protected isRtl(): boolean {
     return getComputedStyle(this.host).direction === 'rtl';
   }
@@ -2964,7 +3086,11 @@ export class WjGrid<T = unknown> implements OnInit {
     return cellFocusAt(row, column, this.rowModel.sectionKeys(), ids, 'navigation');
   }
 
-  /** The cell of this grid that contains `target`, ignoring the cells of a nested grid. */
+  /**
+   * The cell of this grid that contains `target`, ignoring the cells of a nested grid.
+   *
+   * @internal
+   */
   protected ownCell(target: EventTarget | null): HTMLElement | null {
     if (!(target instanceof Element)) {
       return null;

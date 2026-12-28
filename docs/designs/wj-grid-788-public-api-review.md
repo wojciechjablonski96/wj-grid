@@ -74,9 +74,9 @@ Every export stays, two of them with another name. What is a promise and what is
 
   - An app that uses one of these members stops compiling. A subclass of the app that declares a member with the same name replaces the one of the grid, and no error says so. Extending the components is not supported (D7).
 
-- **D3. CI fails when something internal shows again, and compiles an app against the package.** Nobody will notice a missing `@internal` in a review. And a wrong one, on an input, would pass today: `tsconfig.json` points the examples at the source, where `@internal` members are still there.
+- **D3. CI fails when something internal shows again, and compiles an app against the package.** Nobody will notice a missing `@internal` in a review. And a wrong one, on a method that apps call, would pass today: `tsconfig.json` points the examples at the source, where `@internal` members are still there.
   - The rule `ae-forgotten-export` of API Extractor goes from off to error, with `addToApiReportFile: false`: a public member with a type that is not exported fails `npm run api:check`. In the trial there is none.
-  - `scripts/api-report.test.mjs`, new, reads the committed report. It fails on a `protected` member, and on an `(undocumented)` entry whose name does not start with `ɵ`. `api:check` already fails when the committed report is not that of the code. `scripts/api-pages.mjs` already stops at a member without a comment, but leaves out the `protected` ones; that filter is no longer needed.
+  - `scripts/api-report.test.mjs`, new, reads the committed report. It fails on a `protected` member, and on an `(undocumented)` entry whose name does not start with `ɵ`. It also fails when a class has no member for one of its inputs or outputs: when `@internal` hides an input, Angular still binds it, but no longer checks its type in the templates of apps, and no build fails (seen while implementing it, #793). `api:check` already fails when the committed report is not that of the code. `scripts/api-pages.mjs` already stops at a member without a comment, but leaves out the `protected` ones; that filter is no longer needed.
   - `projects/wj-grid-examples/tsconfig.package.json`, new, points `@wojciechjablonski/grid` at `dist/wj-grid`, and the `production` build of the examples uses it. `build:docs` already needs `build:grid` before it, in CI and in `docs/development.md`; `build:examples` by itself now needs it too. Development and the specs of the examples keep the source.
 
 ### Names
@@ -192,7 +192,7 @@ Release-please opens the pull request of `0.1.0` after the first of them. Look a
 ## Tests
 
 - **D2:** the library builds, then the examples build against the package (D3). All specs pass unchanged, as they read the source.
-- **D3:** the check has its own test: a report with a `protected` member and one with an undocumented export both fail, and entries that start with `ɵ` pass. By hand, once: `@internal` on an input makes the build of the examples fail.
+- **D3:** the check has its own test: a report with a `protected` member and one with an undocumented export both fail, as does one with an input that has no member, and entries that start with `ɵ` pass. By hand, once: `@internal` on a method of `WjGridApi` makes the build of the examples fail.
 - **D4:** the specs that use the names change first. The compiler finds most uses in TypeScript and in strict templates. What it does not see is found by a search of the repository for each old name: Markdown, code in comments, attributes without brackets, `let-` variables. `page`, `size`, `open`, `columns` and `failure` are too common for that, so the pages and comments about requests, groups of columns and tables are read. The changelog and the designs keep the old names.
 - **D7:** a spec already loads a state with malformed entries. One more loads a state with all ten fields, written out as `0.0.3` saves it: two conditions joined, a range, a set of values with a blank one, a day, and a group inside a group. A later change of a format cannot go unnoticed.
 - **D9:** the build of the site checks the links.

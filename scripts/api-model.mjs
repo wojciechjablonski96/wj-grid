@@ -70,8 +70,8 @@ function typeOf(member) {
     : singleLine(textOf(member.excerptTokens)).replace(/;$/, '');
 }
 
-const isPublished = ({ kind, name, isProtected }) =>
-  kind !== 'Constructor' && !isProtected && !name.startsWith('ɵ') && !FOR_ANGULAR.test(name);
+const isPublished = ({ kind, name }) =>
+  kind !== 'Constructor' && !name.startsWith('ɵ') && !FOR_ANGULAR.test(name);
 
 /** The part of the page that a member of a component is in. */
 function roleOf(member, declaration) {

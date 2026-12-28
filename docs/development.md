@@ -40,7 +40,7 @@ npm ci --prefix projects/wj-grid-docs      # once: only for the documentation
 | `npm run build:docs`   | Builds the reference, the examples and the site, and checks its links; needs `build:grid` first |
 | `npm run bench:grid`   | Builds and runs the benchmark; `bench:grid:serve` serves it, to look at it by hand              |
 
-`build:docs` and `bench:grid` run `build:reference`, `build:examples` and `build:bench`; each also runs by itself.
+`build:docs` and `bench:grid` run `build:reference`, `build:examples` and `build:bench`; each also runs by itself. The first two read the built grid: run `build:grid` before them.
 
 `npm test` keeps watching the files; `npm test -- --watch=false` runs once, as CI does.
 

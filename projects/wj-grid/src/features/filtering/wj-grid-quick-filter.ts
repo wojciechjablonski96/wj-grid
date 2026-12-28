@@ -48,9 +48,10 @@ export class WjGridQuickFilter {
   /** The grid's port; `undefined` when `for` is not a grid, and nothing is then drawn. */
   private readonly port = computed(() => gridPortsOf(this.for())?.quickFilter);
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
+  /** @internal */
   protected readonly texts = computed(() => this.port()?.intl.texts());
 
-  /** Whether the field holds something to clear, applied or not. */
+  /** Whether the field holds something to clear, applied or not. @internal */
   protected readonly isFilled = signal(false);
 
   /** The last text the field wrote or was given; any other comes from elsewhere. */
@@ -81,6 +82,7 @@ export class WjGridQuickFilter {
     inject(DestroyRef).onDestroy(() => this.dropPending());
   }
 
+  /** @internal */
   protected onInput(): void {
     this.dropPending();
     const field = this.field()!.nativeElement;
@@ -89,7 +91,11 @@ export class WjGridQuickFilter {
     this.timer = setTimeout(() => this.apply(field, port), APPLY_DELAY);
   }
 
-  /** Enter applies at once, and is never the app's form's; while composing it is the keyboard's. */
+  /**
+   * Enter applies at once, and is never the app's form's; while composing it is the keyboard's.
+   *
+   * @internal
+   */
   protected onEnter(event: Event): void {
     if (isComposingKey(event as KeyboardEvent)) {
       return;
@@ -98,6 +104,7 @@ export class WjGridQuickFilter {
     this.apply(this.field()!.nativeElement, this.port());
   }
 
+  /** @internal */
   protected clear(): void {
     const field = this.field()!.nativeElement;
     field.value = '';

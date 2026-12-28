@@ -1,0 +1,9 @@
+/* The production build reads the built grid, as an app does (#788, D3): `npm run build:grid` first. */
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "paths": {
+      "@wojciechjablonski/grid": ["../../dist/wj-grid"]
+    }
+  }
+}

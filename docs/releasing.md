@@ -26,6 +26,18 @@ For 1.0, put `Release-As: 1.0.0` at the end of a commit's message.
 request, because GitHub starts no workflow for what a workflow opens. Close it and reopen it: CI
 runs, and it can be merged. Do it again when release-please updates it.
 
+### A change that breaks
+
+- The title has `!`, and the text of the pull request ends with a `BREAKING CHANGE:` footer, after
+  the line that closes the issue. The repository puts that text in the squashed commit, and
+  release-please copies the footer into the changelog.
+- The footer is one paragraph of plain text, without a table. It says what to write instead, as
+  pairs: `old` → `new`. It also says which uses the compiler does not find.
+- After the merge, read the changelog in the release pull request. To correct an entry, add the
+  right message to the text of the **merged** pull request, between `BEGIN_COMMIT_OVERRIDE` and
+  `END_COMMIT_OVERRIDE`: release-please reads it the next time it runs. Never edit
+  `CHANGELOG.md`.
+
 ## Beta
 
 Every push to `main` builds `<next patch>-beta.<run number>` and puts it in the `beta` pre-release

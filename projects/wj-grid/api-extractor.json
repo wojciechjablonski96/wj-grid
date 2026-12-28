@@ -41,7 +41,7 @@
         "logLevel": "warning"
       },
       "ae-forgotten-export": {
-        "logLevel": "none",
+        "logLevel": "error",
         "addToApiReportFile": false
       },
       "ae-missing-release-tag": {

@@ -53,10 +53,12 @@ export class WjGridSortControl {
   private readonly select = viewChild<ElementRef<HTMLSelectElement>>('select');
   private readonly groupSelect = viewChild<ElementRef<HTMLSelectElement>>('groupSelect');
 
+  /** @internal */
   protected readonly isShown = computed(() => this.port()?.isShown() ?? false);
+  /** @internal */
   protected readonly texts = computed(() => this.port()?.intl.texts());
 
-  /** Both directions of each column. */
+  /** Both directions of each column. @internal */
   protected readonly options = computed<readonly SortOption[]>(() => {
     const port = this.port();
     if (!port) {
@@ -71,7 +73,7 @@ export class WjGridSortControl {
       ]);
   });
 
-  /** The value of the option that stands for the grid's sort; empty for no sort. */
+  /** The value of the option that stands for the grid's sort; empty for no sort. @internal */
   protected readonly selected = computed(() => {
     const [first, ...others] = this.port()?.sortKeys() ?? [];
     if (!first) {
@@ -83,17 +85,27 @@ export class WjGridSortControl {
     return isOffered ? value : OTHER;
   });
 
-  /** A sort by several keys, or by a column not offered, in words; null for any other (D4). */
+  /**
+   * A sort by several keys, or by a column not offered, in words; null for any other (D4).
+   *
+   * @internal
+   */
   protected readonly otherSort = computed(() =>
     this.selected() === OTHER ? (this.port()?.sortSentence() ?? null) : null,
   );
 
+  /** @internal */
   protected readonly groupColumns = computed(() => this.port()?.groupColumns() ?? []);
+  /** @internal */
   protected readonly canGroup = computed(
     () => this.groupColumns().length > 0 || (this.port()?.groupedBy().length ?? 0) > 0,
   );
 
-  /** The value of the option that stands for the grid's groups; empty without any (#285, D8). */
+  /**
+   * The value of the option that stands for the grid's groups; empty without any (#285, D8).
+   *
+   * @internal
+   */
   protected readonly group = computed(() => {
     const [first, ...others] = this.port()?.groupedBy() ?? [];
     if (first === undefined) {
@@ -102,7 +114,7 @@ export class WjGridSortControl {
     return others.length === 0 ? `by:${first}` : OTHER;
   });
 
-  /** Groups in groups, which the list does not offer, in words. */
+  /** Groups in groups, which the list does not offer, in words. @internal */
   protected readonly otherGroups = computed(() =>
     this.group() === OTHER ? (this.port()?.groupSentence() ?? null) : null,
   );
@@ -128,13 +140,13 @@ export class WjGridSortControl {
     });
   }
 
-  /** The user chose an option: the grid sorts by it alone. */
+  /** The user chose an option: the grid sorts by it alone. @internal */
   protected choose(value: string): void {
     const option = this.options().find((candidate) => candidate.value === value);
     this.port()?.sortBy(option?.key ?? null);
   }
 
-  /** The user chose what to group by: one column, or none. */
+  /** The user chose what to group by: one column, or none. @internal */
   protected chooseGroup(value: string): void {
     this.port()?.groupBy(value === '' ? null : value.slice('by:'.length));
   }

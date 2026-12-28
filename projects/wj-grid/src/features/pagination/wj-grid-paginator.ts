@@ -74,10 +74,10 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   private readonly appIntl = inject(WjGridIntl);
 
   private readonly intl = computed(() => this.port()?.intl ?? this.appIntl);
-  /** The bound grid's texts, else the app's. */
+  /** The bound grid's texts, else the app's. @internal */
   protected readonly texts = computed(() => this.intl().texts());
   private readonly numberFormat = computed(() => new Intl.NumberFormat(this.intl().locale()));
-  /** The grid's element id, for `aria-controls`. */
+  /** The grid's element id, for `aria-controls`. @internal */
   protected readonly gridElementId = computed(() => this.port()?.gridElementId ?? null);
 
   private readonly rowCount = computed(() => this.port()?.rowCount() ?? 0);
@@ -90,14 +90,14 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
     pageRange(this.mode(), this.shownIndex(), this.size(), this.rowCount()),
   );
 
-  /** Whether the first page is shown: first and previous are `aria-disabled` (D6). */
+  /** Whether the first page is shown: first and previous are `aria-disabled` (D6). @internal */
   protected readonly atFirst = computed(() => this.shownIndex() === 0);
-  /** Whether the last page is shown: next and last are `aria-disabled` (D6). */
+  /** Whether the last page is shown: next and last are `aria-disabled` (D6). @internal */
   protected readonly atLast = computed(() => this.shownIndex() === this.lastIndex());
 
-  /** The size the `select` shows: the effective page size. */
+  /** The size the `select` shows: the effective page size. @internal */
   protected readonly selectedSize = this.size;
-  /** The sizes the `select` offers, with their labels in the grid's locale. */
+  /** The sizes the `select` offers, with their labels in the grid's locale. @internal */
   protected readonly sizes = computed(() =>
     offeredPageSizes(this.pageSizeOptions(), this.size()).map((value) => ({
       value,
@@ -105,7 +105,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
     })),
   );
 
-  /** "26–50 of 312". */
+  /** "26–50 of 312". @internal */
   protected readonly rangeText = computed(() => this.texts().pageRange(...this.rangeNumbers()));
 
   /**
@@ -114,11 +114,11 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
    */
   private readonly shownEnd = computed(() => this.port()?.listedRows() ?? this.range().end);
 
-  /** The rows the `load-more` button adds; 0 when every row is shown. */
+  /** The rows the `load-more` button adds; 0 when every row is shown. @internal */
   protected readonly nextBatchCount = computed(() =>
     nextBatch(this.shownEnd(), this.size(), this.rowCount()),
   );
-  /** "50 of 312 rows shown", in `load-more` mode. */
+  /** "50 of 312 rows shown", in `load-more` mode. @internal */
   protected readonly shownText = computed(() =>
     this.texts().rowsShown(this.shownEnd(), this.rowCount()),
   );
@@ -151,22 +151,22 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
     this.unbind?.();
   }
 
-  /** Shows the first page. */
+  /** Shows the first page. @internal */
   protected first(): void {
     if (!this.atFirst()) this.show(0);
   }
 
-  /** Shows the previous page. */
+  /** Shows the previous page. @internal */
   protected previous(): void {
     if (!this.atFirst()) this.show(this.shownIndex() - 1);
   }
 
-  /** Shows the next page. */
+  /** Shows the next page. @internal */
   protected next(): void {
     if (!this.atLast()) this.show(this.shownIndex() + 1);
   }
 
-  /** Shows the last page. */
+  /** Shows the last page. @internal */
   protected last(): void {
     if (!this.atLast()) this.show(this.lastIndex());
   }
@@ -174,6 +174,8 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   /**
    * Shows the next batch in `load-more` mode and announces the rows shown. Nothing scrolls: the
    * new rows appear below the ones read (D9); focus stays on the button (D10).
+   *
+   * @internal
    */
   protected more(): void {
     const port = this.port();
@@ -188,7 +190,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
     port.announce(() => this.shownText());
   }
 
-  /** The `select`'s choice: the page that holds the first row shown (D11). */
+  /** The `select`'s choice: the page that holds the first row shown (D11). @internal */
   protected changeSize(value: string): void {
     const size = Number(value);
     const index = pageIndexAfterSizeChange(this.range().start, size);
