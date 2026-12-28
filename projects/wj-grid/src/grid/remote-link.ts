@@ -143,8 +143,11 @@ export class RemoteLink {
     { equal: isSameData },
   );
 
-  /** The last page of a list without a paginator, which grows until the question changes. */
-  private readonly listPage = linkedSignal({ source: this.question, computation: () => 0 });
+  /** The last page of a list without a paginator, which grows until the question or the source changes. */
+  private readonly listPage = linkedSignal({
+    source: () => ({ question: this.question(), port: this.inputs.port() }),
+    computation: () => 0,
+  });
 
   /** What the grid shows, as a server is asked for it. */
   private readonly view = computed<RemoteView | null>(() => {

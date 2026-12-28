@@ -5,6 +5,7 @@ import {
   WjGrid,
   WjGridColumn,
   WjGridPaginator,
+  WjGridRemoteRows,
   WjGridRowsPage,
   WjGridRowsRequest,
   WjGridSortKey,
@@ -50,9 +51,9 @@ interface Call {
       [columns]="columns"
       [growWithRows]="growWithRows()"
       [pinnedBottomRows]="bottom()"
-      [remote]="remote"
+      [remote]="remote()"
       [rowId]="rowId"
-      [rows]="remote.rows"
+      [rows]="remote().rows"
       [(sort)]="sort"
     />
     @if (paged()) {
@@ -64,11 +65,9 @@ class ListHost {
   static pageSize = SIZE;
 
   readonly calls: Call[] = [];
-  readonly remote = wjGridRemoteRows<Person>({
-    pageSize: ListHost.pageSize,
-    load: (request) =>
-      new Promise((resolve, reject) => this.calls.push({ request, resolve, reject })),
-  });
+  readonly first = this.people();
+  readonly second = this.people();
+  readonly remote = signal(this.first);
   readonly columns: readonly WjGridColumn<Person>[] = [
     { id: 'name', header: 'Name', field: 'name', sortable: true },
     { id: 'age', header: 'Age', field: 'age', type: 'number', sortable: true },
@@ -79,6 +78,14 @@ class ListHost {
   readonly paged = signal(false);
   readonly pageIndex = signal(0);
   readonly sort = signal<readonly WjGridSortKey[]>([]);
+
+  private people(): WjGridRemoteRows<Person> {
+    return wjGridRemoteRows<Person>({
+      pageSize: ListHost.pageSize,
+      load: (request) =>
+        new Promise((resolve, reject) => this.calls.push({ request, resolve, reject })),
+    });
+  }
 }
 
 let fixture: ComponentFixture<ListHost>;
@@ -130,7 +137,7 @@ describe('a remote list, without a paginator', () => {
     expect(gridElement().querySelector('.busy-line')).toBeNull();
     const top = gridElement().scrollTop;
     await answer();
-    expect(host.remote.rows()).toHaveLength(40);
+    expect(host.remote().rows()).toHaveLength(40);
     expect(strip()).toBeNull();
     expect(Math.abs(gridElement().scrollTop - top)).toBeLessThan(40);
     expect(announcement()).toBe('');
@@ -171,13 +178,13 @@ describe('a remote list, without a paginator', () => {
         });
         await settle();
         server = change(server);
-        host.remote.update(change);
+        host.remote().update(change);
         await settle();
         await scrollToEnd();
         host.calls.shift();
         await answerAll();
         const ids = (rows: readonly Person[]) => rows.map(({ id }) => id).sort((a, b) => a - b);
-        expect(ids(host.remote.rows())).toEqual(ids(server));
+        expect(ids(host.remote().rows())).toEqual(ids(server));
       }
 
       it('that adds a page of rows at the start', async () => {
@@ -205,7 +212,7 @@ describe('a remote list, without a paginator', () => {
     expect(rowCount()).toBe('52');
     const pinned = gridElement().querySelector('.pinned-rows.bottom [role=row]')!;
     expect(pinned.getAttribute('aria-rowindex')).toBe('52');
-    host.remote.reload();
+    host.remote().reload();
     await settle();
     host.calls.at(-1)!.resolve({ rows: people(SIZE) });
     await settle();
@@ -241,7 +248,7 @@ describe('a remote list, without a paginator', () => {
     expect(pages()).toEqual([0, 1, 1]);
     expect(active()).toBe(cell(SIZE + 1, 1));
     await answer();
-    expect(host.remote.rows()).toHaveLength(40);
+    expect(host.remote().rows()).toHaveLength(40);
   });
 
   it('starts again from the top when the user sorts', async () => {
@@ -251,11 +258,24 @@ describe('a remote list, without a paginator', () => {
     await focusHeader(1);
     await press('{Enter}');
     expect(pages()).toEqual([0, 1, 0]);
-    expect(host.remote.rows()).toHaveLength(40);
+    expect(host.remote().rows()).toHaveLength(40);
     await answer();
-    expect(host.remote.rows()).toHaveLength(SIZE);
+    expect(host.remote().rows()).toHaveLength(SIZE);
     expect(gridElement().scrollTop).toBe(0);
     expect(pages()).toEqual([0, 1, 0]);
+  });
+
+  it('starts again from the first page with another source (#748)', async () => {
+    await setUpAnswered();
+    await scrollToEnd();
+    await answer();
+    expect(pages()).toEqual([0, 1]);
+
+    host.remote.set(host.second);
+    await settle();
+    await answer();
+    expect(pages()).toEqual([0, 1, 0]);
+    expect(host.second.rows()).toHaveLength(SIZE);
   });
 
   it('says nothing to who clicks a row and scrolls', async () => {
@@ -297,12 +317,12 @@ describe('a remote list, without a paginator', () => {
     await answer();
     gridElement().scrollTop = 600;
     await settle();
-    host.remote.reload();
+    host.remote().reload();
     await settle();
     await answer();
     await answer();
     expect(pages()).toEqual([0, 1, 0, 1]);
-    expect(host.remote.rows()).toHaveLength(40);
+    expect(host.remote().rows()).toHaveLength(40);
     expect(gridElement().scrollTop).toBe(600);
   });
 
@@ -355,7 +375,7 @@ describe('a remote list, with a paginator in load-more mode', () => {
 
   it('does nothing while the rows are read again', async () => {
     await setUpAnswered((h) => h.paged.set(true));
-    host.remote.reload();
+    host.remote().reload();
     await settle();
     await more();
     expect(pages()).toEqual([0, 0]);
@@ -379,14 +399,14 @@ describe('a remote list, with a paginator in load-more mode', () => {
     await more();
     host.calls[1].resolve({ rows: all.slice(SIZE, 2 * SIZE), total });
     await settle();
-    host.remote.update((rows) => rows.slice(1));
+    host.remote().update((rows) => rows.slice(1));
     await settle();
     expect(paginator().textContent).toContain('39 of 40 rows shown');
     await more();
     host.calls[2].resolve({ rows: all.slice(SIZE + 1), total: total - 1 });
     await settle();
     expect(pages()).toEqual([0, 1, 1]);
-    expect(host.remote.rows()).toEqual(all.slice(1));
+    expect(host.remote().rows()).toEqual(all.slice(1));
     expect(paginator().textContent).toContain('40 of 40 rows shown');
   });
 
@@ -394,21 +414,20 @@ describe('a remote list, with a paginator in load-more mode', () => {
     await setUpAnswered((h) => h.paged.set(true));
     await more();
     await answer();
-    host.remote.update((rows) => rows.slice(35));
+    host.remote().update((rows) => rows.slice(35));
     await settle();
     expect(paginator().textContent).toContain('5 of 15 rows shown');
     await more();
     host.calls[2].resolve({ rows: people(TOTAL).slice(35), total: 15 });
     await settle();
-    expect(host.remote.rows()).toHaveLength(15);
+    expect(host.remote().rows()).toHaveLength(15);
   });
 
   it('goes on past the total when an update added rows that the server has not (#739)', async () => {
     await setUpAnswered((h) => h.paged.set(true));
-    host.remote.update((rows) => [
-      ...people(25).map((row) => ({ ...row, id: row.id + 1000 })),
-      ...rows,
-    ]);
+    host
+      .remote()
+      .update((rows) => [...people(25).map((row) => ({ ...row, id: row.id + 1000 })), ...rows]);
     await settle();
     await more();
     await answer();
@@ -417,13 +436,13 @@ describe('a remote list, with a paginator in load-more mode', () => {
     expect(paginator().textContent).toContain('65 of 66 rows shown');
     await more();
     await answer();
-    expect(host.remote.rows()).toHaveLength(75);
+    expect(host.remote().rows()).toHaveLength(75);
     expect(paginator().textContent).toContain('75 of 75 rows shown');
   });
 
   it('counts the rows an update added (#739)', async () => {
     await setUpAnswered((h) => h.paged.set(true));
-    host.remote.update((rows) => [{ ...rows[0], id: 1000 }, ...rows]);
+    host.remote().update((rows) => [{ ...rows[0], id: 1000 }, ...rows]);
     await settle();
     expect(paginator().textContent).toContain('21 of 51 rows shown');
   });
