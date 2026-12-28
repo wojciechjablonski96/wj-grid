@@ -10,7 +10,7 @@
 - **Related designs:** [#258 ARIA, keyboard and texts](./wj-grid-258-aria-keyboard-texts.md),
   [#307 column presets](./wj-grid-307-column-presets.md),
   [#402 internal architecture](./wj-grid-402-internal-architecture.md)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md),
   [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---

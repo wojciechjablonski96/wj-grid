@@ -11,12 +11,10 @@
 
 ## Overview
 
-`wj-grid` (`projects/wj-grid`, published as `@wojciechjablonski/grid`) is the Angular data
-grid library of Rota. Issues #402 to #413 reorganised its internals into layers (`core`,
+`wj-grid` (`projects/wj-grid`, published as `@wojciechjablonski/grid`) is an Angular data
+grid library. Issues #402 to #413 reorganised its internals into layers (`core`,
 `features`, `grid`) that talk through ports: small interfaces that each owner of state hands to
-the code that needs it ([ADR-0007](../analysis/adr/0007-wj-ui-library.md)). `wj-ui`
-(`client/projects/wj-ui`) is the other generic library of the repository; this change does not
-touch it.
+the code that needs it ([ADR-0007](../analysis/adr/0007-grid-library.md)).
 
 A spike on the library's production code (65 non-spec `.ts` files, 7,121 lines) measured what
 the reorganisation left behind. At the SonarSource default thresholds, 4 functions fail. At a
@@ -125,9 +123,9 @@ Each goal names the check that shows it is met.
 *   Changing assertions in the frozen DOM specs or in the existing unit specs. New cases may be
     added.
 *   Making the specs themselves more readable (a follow-up issue).
-*   Changing the Sonar quality profile of `rota-frontend`: the gate lives in the library's ESLint
+*   Changing the Sonar quality profile of the workspace: the gate lives in the library's ESLint
     config (see Alternatives).
-*   Applying the new ESLint rules to the Rota app or to `wj-ui`.
+*   Applying the new ESLint rules to the other projects of the workspace.
 *   HTML templates and styles.
 *   Functions outside the checklist. A defect found there during the rewrite goes to a follow-up
     issue, not into this pull request.
@@ -247,7 +245,7 @@ issue #430. It is closed: no other function is rewritten. "Cog." is cognitive co
 ```
 
 The rules live only in `eslint.config.js` of the library. The root `eslint.config.js` is
-shared with the Rota app and `wj-ui`, so it is not touched. The guide adds to the client
+shared with the other projects, so it is not touched. The guide adds to the client
 conventions (`.claude/skills/client-conventions/`), which link to it.
 
 ### New shared code in `src/core/logic`
@@ -456,7 +454,7 @@ commit passes the same `rebase --exec` check.
 ### Enforce the rule through Sonar ("Sonar way extended" profile)
 
 *   **Pros**: one more quality gate, with no new dev dependency.
-*   **Cons**: changes the profile for the whole `rota-frontend` project (app and `wj-ui` too); the
+*   **Cons**: changes the profile for the whole workspace, not only the library; the
     finding arrives after the push, not at commit time.
 *   **Rejected:** the ESLint rule in the library's own config reports at commit time and touches
     only the library.
@@ -486,7 +484,7 @@ commit passes the same `rebase --exec` check.
 ## Future Improvements
 
 *   Apply the same review to the spec files of `wj-grid` (separate issue).
-*   Consider the same ESLint rules for `wj-ui` and the Rota app, each with its own spike.
+*   Consider the same ESLint rules for the other projects, each with its own spike.
 *   Run `npm run api:grid` in CI, so a public API change cannot pass unnoticed.
 
 ## Detailed Implementation Plan
@@ -728,7 +726,7 @@ Run:
     changed assertion in an existing case.
 5.  `npm run api:grid`: no change to `projects/wj-grid/etc/wj-grid.api.md`.
 6.  `npm run build:grid`: the minified and compressed size grows by at most 1,024 bytes over
-    step 1 (see Non-Functional Requirements). Then Rota's
+    step 1 (see Non-Functional Requirements). Then the app's
     `npm run lint` and `npm test`.
 7.  Each commit on its own: `git rebase --exec "cd client && npx ng lint wj-grid && npx ng test
     wj-grid --watch=false" origin/develop` passes.
@@ -738,7 +736,7 @@ Run:
     run the pre-commit hook; it fails with `sonarjs/cognitive-complexity`. Unstage it.
 10. The checklist in the pull request description: every row marked "rewritten" or carrying its
     reason, with the commit that changed it.
-11. CI green; the pull request and `develop` Sonar gates for `rota-frontend` and `rota-backend`
+11. CI green; the pull request and `develop` Sonar gates
     pass with no new issues.
 12. By hand, on the demo grid: resize mode, move mode, header menu and cell focus with the
     keyboard, and one screen reader pass through resize mode and move mode.

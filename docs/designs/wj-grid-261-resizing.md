@@ -20,7 +20,7 @@ WAI-ARIA grid. Phase 1 is complete (#255–#259) and phase 2 has started with so
 design covers issue #261: resizing a column with a mouse, a pen, a finger and the keyboard, with
 bounds, a fit-to-content command, and announcements for screen readers.
 
-There is no concrete consumer in Rota yet. The issue closes a phase 2 roadmap item before the
+There is no concrete consumer yet. The issue closes a phase 2 roadmap item before the
 package is extracted into its own repository (published later as `@wojciechjablonski/grid`), so
 the public surface is kept small: one column option, one two-way model, and keys inside the
 header.
@@ -139,7 +139,7 @@ Line references are relative to `projects/wj-grid/src/`.
     it already fits.
 10. **The grid has no words for resizing.** The hint, the mode, the width and its limits need
     keys in `WjGridTexts` in English and Italian. ADR-0007
-    ([`0007-wj-ui-library.md`](../analysis/adr/0007-wj-ui-library.md)) requires every string
+    ([`0007-grid-library.md`](../analysis/adr/0007-grid-library.md)) requires every string
     the grid shows or announces to be one of its translatable texts. The live region is wired
     to sorting only (`announcement`, `wj-grid.ts:303, 620`).
 
@@ -823,7 +823,7 @@ the #265 menu).
   - 1.4.1 and 1.4.11: the resize indicator is a dashed outline, not colour alone, at 3:1.
   - 2.5.7: met by the two-click path.
   - 2.5.8: the declared gap of D10.
-  - Rota's 48 px rule (ADR-0007: touch targets of at least 48 px): the header height and,
+  - The 48 px rule (ADR-0007: touch targets of at least 48 px): the header height and,
     from PR 3, the touch handle.
   - 1.4.4 and 1.4.10: at 200 % and 360 px the handle keeps its 0.5 rem width and the label truncates
     with its tooltip.
@@ -1100,7 +1100,7 @@ pointerId: 1, clientX }`; `pointermove` and `pointerup` are dispatched on the ha
 - Lines 120-144: restored wide widths scroll sideways.
 - Lines 198-212: add the new tokens to the token table.
 
-#### 14. `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html`, `grid-measure.ts`, `grid-measure.spec.ts`, `client/projects/rota/public/i18n/en.json`, `it.json` (Modify)
+#### 14. `client/projects/app/src/app/dev/patterns/patterns.ts`, `patterns.html`, `grid-measure.ts`, `grid-measure.spec.ts`, `client/projects/app/public/i18n/en.json`, `it.json` (Modify)
 
 - `patterns.ts` and `patterns.html`, as in § 9: resizable columns (one with `width`, one with
   `minWidth`/`maxWidth`, one flexible); a `widths` signal bound two-way and shown as JSON, in

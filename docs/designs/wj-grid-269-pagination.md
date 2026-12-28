@@ -9,7 +9,7 @@
   [#268 row height](./wj-grid-268-row-height.md), [#270 pinned rows](./wj-grid-270-pinned-rows.md)
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
   (layering of `core`, `features` and `grid`)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md),
   [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 Paths in code font are relative to `projects/wj-grid/src/` unless they start with
@@ -77,7 +77,7 @@ as a reference for behaviour only; no code, text or option names come from anoth
 ## The Problem
 
 - **Long lists in a web page.** A grid that grows with its rows (#268) is the layout for short
-  tables inside a web page, and warns above 1000 rows; a members list or a log can still be
+  tables inside a web page, and warns above 1000 rows; a list of people or a log can still be
   longer than a reader wants to scroll. Today the app must cut `rows` itself, and then sorting
   only sorts the cut.
 - **Sorting must come first.** Pages of a sorted list are slices of the sorted rows: the cut has
@@ -394,7 +394,7 @@ mode the paginator announces `rowsShown` after each press. The new keys are requ
 example of the Overview and says that a user sort shows the first page; the `pageIndex` TSDoc
 says it is the requested page, shown clamped, and its `load-more` meaning.
 
-### 7. Demonstration (`client/projects/rota/src/app/dev/patterns/patterns.html` and `.ts`, PR 1 and PR 2)
+### 7. Demonstration (`client/projects/app/src/app/dev/patterns/patterns.html` and `.ts`, PR 1 and PR 2)
 
 PR 1: a grid of 312 generated rows that grows with its rows, with a paginator of 25. PR 2: the
 same data with a `load-more` paginator.

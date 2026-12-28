@@ -162,7 +162,7 @@ One PR.
 | `features/filtering/quick-filtering.ts`, `core/contracts/quick-filter-port.ts`, `core/services/grid-ports.ts` | the write and the port (D8) |
 | `features/filtering/wj-grid-quick-filter.{ts,html,scss}`, `public-api.ts` | the control |
 | texts (`quickFilter`, `quickFilterClear`, `quickFilterRemoved`), READMEs, API report, roadmap, the bench page | docs, numbers |
-| `client/projects/rota/src/app/dev/patterns/filters-demo` | the control and a `rowFilter` |
+| `client/projects/app/src/app/dev/patterns/filters-demo` | the control and a `rowFilter` |
 
 Specs, test first. Pure: words, folding, two words in two columns, never across two, blank values. The
 row model: each searched-column rule (hidden by the user and by the width, `visible: false` without

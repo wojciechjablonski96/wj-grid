@@ -12,7 +12,7 @@
   #448 fit to content, #451 header class and group label template (which moved header wrapping
   here)
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md),
   [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
@@ -30,8 +30,7 @@ one division. The analysis (`10-wj-grid.md`, phase 3) asks for more:
 - a layout where the grid grows with its rows, with no inner scroll, for short tables inside a
   page.
 
-No Rota screen uses wj-grid yet (the members list is still a `mat-table` with server paging and
-"load more"); the CUJs below describe the screens the grid is meant for.
+No app screen uses wj-grid yet; the CUJs below describe the screens the grid is meant for.
 
 This design adds:
 

@@ -698,7 +698,7 @@ viewport, 4, rtl)` (next to `placeTooltip` in `grid-tooltip.ts`; it returns the 
    - `aria-haspopup`, `aria-keyshortcuts` and the hint on menu headers only;
    - touch mode: the glyph's hit area is at least 48 px, the handle takes no presses, the end
      padding is 2 rem in both modes.
-6. **Demo.** No change: `client/projects/rota/src/app/dev/patterns/patterns.ts` already has
+6. **Demo.** No change: `client/projects/app/src/app/dev/patterns/patterns.ts` already has
    columns that sort, resize, do both and do neither.
 7. **Docs** (§ 13, PR 1 rows).
    - `projects/wj-grid/src/wj-grid-column.ts`: `resizable` TSDoc.
@@ -763,9 +763,9 @@ Automated, in every PR, from `client/`:
 - `npm run lint` and `npm run format:check`;
 - `npm run build:grid`, then a grep of the built package for `wj-grid-header-menu` (present) and
   for `--wj-grid-resize-handle-touch-width` (absent);
-- `npx ng build rota` (the demo compiles against the library).
+- `npx ng build app` (the demo compiles against the library).
 
-By hand on `/dev/patterns` (`npx ng serve rota --port 4317`), per the roadmap's quality bars,
+By hand on `/dev/patterns` (`npx ng serve app --port 4317`), per the roadmap's quality bars,
 recorded in the PR description:
 
 | Check                                                                                | Expected                                                                                                                   | PR 1 | PR 2 |

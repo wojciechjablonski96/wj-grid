@@ -18,7 +18,7 @@ Nome and Azioni have no group.
 - it moves Data past Attivo with move mode, which splits both second-level groups, and repeats
   the first two steps.
 
-Run: `npx ng serve rota --port 4300` in `client/`, then
+Run: `npx ng serve app --port 4300` in `client/`, then
 `node docs/analysis/spikes/wj-grid-264-screen-readers/snapshot.cjs <client dir>`.
 
 Not yet done: a pass with NVDA and JAWS on Chrome and VoiceOver on Safari. It needs a person at

@@ -46,8 +46,7 @@ In short:
 **For the people using it.**
 
 - A list of a few hundred shifts or people is useful only if it can be put in the order the
-  reader needs: by name, by date, by status. Rota's members table does this with `matSort`
-  (`manage/members/members.html:71-77`).
+  reader needs: by name, by date, by status.
 - A keyboard or screen reader user must be able to find out that a header sorts, sort by it, and
   know the current order without seeing the arrows.
 
@@ -367,8 +366,8 @@ direction keys are lowercase fragments.
   header carries `aria-sort` and the shown secondary keys start from "2". The announcement still
   names it. Closed by #265: the header menu's caption shows the whole sort.
 - **Multi-sort on touch (D8):** closed by #265, whose menu has Add to sort and Remove from sort.
-- **Members list adoption (#295)** needs server-side sorting (#283): its API takes one key and
-  has no unsorted state.
+- **Lists sorted by a server** need #283: a server may take one key and have no unsorted
+  state.
 
 ### 7. Interaction with later phases
 
@@ -392,7 +391,7 @@ direction keys are lowercase fragments.
   (`grid-measure.ts:69-77`), the time from setting `sort` to the next frame for three keys:
   `c0` (text), `c1` (number), and `c0` with a `format` that prefixes an accented word (the
   collator's slow path); one warm-up and 5 runs each, median shown.
-- New i18n keys in `client/projects/rota/public/i18n/en.json` and `it.json`
+- New i18n keys in `client/projects/app/public/i18n/en.json` and `it.json`
   (`patterns.gridSort`, `patterns.gridMeasure.sort`, `patterns.gridMeasure.sortResult`).
 
 ### 9. Documentation changes
@@ -450,8 +449,8 @@ direction keys are lowercase fragments.
 
 ### Alternative G: `sortMode: 'external'` now
 
-*   **Pros:** the members list could adopt sorting earlier.
-*   **Cons:** its API takes one key and has no unsorted state; a server request per action needs
+*   **Pros:** lists sorted by a server could adopt the grid earlier.
+*   **Cons:** a server may take one key and have no unsorted state; a server request per action needs
     the contract of #283.
 *   **Reason for rejection:** D1.
 
@@ -467,7 +466,7 @@ direction keys are lowercase fragments.
 *   **Accessibility.** WCAG 2.2 AA: 1.3.1 and 4.1.2 (`aria-sort`, descriptions, names unchanged),
     4.1.3 (status messages), 2.1.1 (keyboard), 2.4.7 and 2.4.11 (focus visible and not
     obscured under the taller sticky header), 1.4.1 (arrow and number, not colour), 1.4.11
-    (indicator at 3:1), 2.5.8 and Rota's 48 px (header height), 1.4.4 and 1.4.10 (200 % and
+    (indicator at 3:1), 2.5.8 and the 48 px of ADR-0007 (header height), 1.4.4 and 1.4.10 (200 % and
     360 px: label truncates with its tooltip, the indicator keeps its width). Screen readers:
     NVDA with Chrome, VoiceOver with Safari.
 *   **Provenance.** No code or text from another grid; the arrow, comparers and texts are written
@@ -542,8 +541,8 @@ cover.
 
 #### 10. `/dev/patterns` (Modify)
 
-*   `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html`, `grid-measure.ts`,
-    `grid-measure.spec.ts`; `client/projects/rota/public/i18n/en.json`, `it.json` (§ 8). The
+*   `client/projects/app/src/app/dev/patterns/patterns.ts`, `patterns.html`, `grid-measure.ts`,
+    `grid-measure.spec.ts`; `client/projects/app/public/i18n/en.json`, `it.json` (§ 8). The
     focus readout keeps reading the header cell's text: with the digit in CSS content it reads
     the header alone.
 

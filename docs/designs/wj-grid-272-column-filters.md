@@ -213,7 +213,7 @@ One PR: apart, the rules would leave public column members that do nothing.
 | `grid/grid-state.ts`, `core/logic/{grid-state,sanitize-filters}.ts` | D10 |
 | `core/i18n/wj-grid-texts.ts` | `noMatchingRows`, English and Italian |
 | `public-api.ts`, `etc/wj-grid.api.md`, the READMEs, `docs/analysis/10-wj-grid.md` | the public side; D9; how matching uses the collator (D5) |
-| `client/projects/rota/src/app/dev/patterns` | a grid with app controls bound to `filters`; #273 replaces them |
+| `client/projects/app/src/app/dev/patterns` | a grid with app controls bound to `filters`; #273 replaces them |
 | `projects/wj-grid-bench` | "Measure filtering", by hand: a probe in the CI script would change the set of measurements #271 is calibrating |
 
 Specs, test first: each operator on each type, with blanks; a fitting and an unfitting condition;

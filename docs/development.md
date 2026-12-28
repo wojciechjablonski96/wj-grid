@@ -13,7 +13,7 @@ How to set up this repository, what is in it, and where it comes from. To use th
 | [`wj-grid-bench`](../projects/wj-grid-bench/README.md)       | The app that measures the performance        |
 
 The [roadmap](analysis/10-wj-grid.md), the [designs](designs/README.md) and the
-[decision](analysis/adr/0007-wj-ui-library.md) behind the library are in this folder.
+[decision](analysis/adr/0007-grid-library.md) behind the library are in this folder.
 
 ## Setup
 
@@ -117,12 +117,13 @@ to set up once on npm: [`releasing.md`](releasing.md).
 
 ## History
 
-The grid was developed in the private monorepo `wojciechjablonski96/rota` until 2026-12-27. Its
-commits, issues and designs came with it:
+The grid was developed inside a private app until 2026-12-27. Its commits, issues and designs came
+with it:
 
 - Issues have the numbers they had there. The pull requests could not be moved: each is an issue
   with its old number, its text and comments, and the label `archived pull request`.
-- A number that leads nowhere here (`#141`) is an issue of Rota.
-- In the designs, `client/` is what is now the root of this repository.
-- The commits hold only the files of the grid, so their hashes differ from Rota's, and an old commit
-  does not build by itself: the workspace files (`angular.json`, `package.json`…) start here.
+- A number that leads nowhere here (`#141`) is an issue of that app.
+- In the designs, `client/` is what is now the root of this repository, and `projects/app/` is the
+  app, which is not here.
+- The commits hold only the files of the grid, so their hashes differ from the original ones, and an
+  old commit does not build by itself: the workspace files (`angular.json`, `package.json`…) start here.

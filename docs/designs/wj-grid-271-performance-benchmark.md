@@ -7,7 +7,7 @@
 - **Builds on:** [#258 ARIA, keyboard and texts](./wj-grid-258-aria-keyboard-texts.md) (the
   measurement harness and the manual protocol), [#260 sorting](./wj-grid-260-sorting.md)
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md),
   [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 Paths in code font are relative to `client/` unless they start with `client/`, `docs/` or
@@ -88,14 +88,14 @@ baseline stays manual, on the same bench app, with the #258 protocol.
 1. **The manual protocol runs only on suspicion.** It takes a person, a quiet machine and about
    10 minutes, so it runs when a PR looks likely to cost frames; a regression in a PR that looked
    harmless goes unseen.
-2. **The numbers come from a development build.** `/dev/patterns` is a route of the rota app that
+2. **The numbers come from a development build.** `/dev/patterns` is a route of the app that
    exists only in development mode, so the harness measures Angular's dev checks too. A first
    paint of 180 ms there says little about the product, and a regression of the production build
    can hide under the noise of the dev build.
 3. **Sort is measured by hand on a dev build, never in CI.** `runSortMeasure` (#260) times text,
    number and accented sorts, but only when someone presses its button.
 4. **The measurement code lives in the app.** It measures the library, but sits in
-   `projects/rota/src/app/dev/patterns/`, next to the app's UI patterns; the library cannot be
+   `projects/app/src/app/dev/patterns/`, next to the app's UI patterns; the library cannot be
    benchmarked without the app.
 
 ## Goals
@@ -109,7 +109,7 @@ baseline stays manual, on the same bench app, with the #258 protocol.
    same bench app and the same built files.
 4. **G4**: the bench runs locally with one command, `npm run bench:grid`, and gives a report of
    the same shape.
-5. **G5** (Problem 4): the rota app no longer carries measurement code.
+5. **G5** (Problem 4): the app no longer carries measurement code.
 
 ## Non-Goals
 
@@ -124,7 +124,7 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   comparison with the last `develop` artifact can come later if `warn` proves too coarse.
 - **Memory, bundle size, Lighthouse.** None is in the quality bars. A bundle-size budget for the
   library does not exist yet and is not added here.
-- **Benchmarks of the rota app.** The bench measures the library only.
+- **Benchmarks of the app.** The bench measures the library only.
 - **Other browsers in CI.** Chromium only; the manual protocol covers what a person checks.
 
 ## Decisions
@@ -370,7 +370,7 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   `[(order)]` and `[(visibility)]` bindings, and every measurement: `runMeasure` (first paint and
   frames), `runSortMeasure` (#260), `runDragMeasure` (#261), `runColumnsMeasure` (#262),
   `runAlignmentMeasure` and `runSidewaysMeasure` (#267). The gates of those designs keep a home;
-  their text still names `/dev/patterns`, as a record of where they ran. The rota app keeps the
+  their text still names `/dev/patterns`, as a record of where they ran. The app keeps the
   grid demonstrations and loses the section, `grid-measure.ts`, its spec and the
   `patterns.gridMeasure.*` texts. The window API and the manual controls set the same signals of
   the page, so both drive one grid in one state model.
@@ -378,7 +378,7 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   people who change the grid, so `CODING_STANDARDS.md` and the client conventions apply to it,
   through an ESLint config that spreads the wj-grid one (§ 1). It imports the grid only through
   `@wojciechjablonski/grid`, the public API, which the tsconfig path compiles from source, as for
-  the rota app. It is in Sonar's sources, so its issues are seen; its specs cover the API with
+  the app. It is in Sonar's sources, so its issues are seen; its specs cover the API with
   small data (Verification Plan).
 
 ## Critical User Journeys (CUJs)
@@ -392,7 +392,7 @@ a fix, and the job passes.
 
 ### CUJ 2: A PR that does not touch the grid (PR 2)
 
-A PR changes only the rota app. The `grid` filter is false, the `bench` job is skipped, and
+A PR changes only the app. The `grid` filter is false, the `bench` job is skipped, and
 `ci-ok` passes.
 
 ### CUJ 3: A manual frame-rate run (PR 1)
@@ -420,7 +420,7 @@ An application project in `angular.json`: `root` `projects/wj-grid-bench`, `sour
   - `tsConfig`: `projects/wj-grid-bench/tsconfig.app.json`, `inlineStyleLanguage`: `scss`;
   - `styles`: `@fontsource/roboto/latin-400.css`, `@fontsource/roboto/latin-500.css`,
     `projects/wj-grid-bench/src/styles.scss`;
-  - `loader`: `{ ".svg": "text" }`, as the rota app, in case a grid icon needs it;
+  - `loader`: `{ ".svg": "text" }`, as the app, in case a grid icon needs it;
   - configurations: `production` (default; `outputHashing: all`, no budgets, no service worker,
     no assets) and `development` (`optimization: false`, `extractLicenses: false`,
     `sourceMap: true`), for debugging only.
@@ -432,7 +432,7 @@ An application project in `angular.json`: `root` `projects/wj-grid-bench`, `sour
   `projects/wj-grid-bench/**/*.ts` and `projects/wj-grid-bench/**/*.html`, `eslintConfig`
   `projects/wj-grid-bench/eslint.config.js`.
 
-`styles.scss` sets the Material theme the grid's theme maps onto, as rota's `styles.scss` does,
+`styles.scss` sets the Material theme the grid's theme maps onto, as the app's `styles.scss` does,
 so the grid's layout and fonts cost what they cost in a product. It uses Material's Sass only, no
 Material component:
 
@@ -471,13 +471,13 @@ projects/wj-grid-bench/
     main.ts, index.html, styles.scss                                                         PR 1
     app/
       bench.ts, .html, .scss, .spec.ts   the page: one grid, the manual controls            PR 1
-      grid-measure.ts, .spec.ts          moved from the rota app; changed in PR 2 (§ 3)      PR 1
+      grid-measure.ts, .spec.ts          moved from the app; changed in PR 2 (§ 3)           PR 1
       bench-api.ts                       the window API (§ 2) and its types                  PR 2
       shuffle.ts, .spec.ts               the seeded shuffle of D4                            PR 2
 ```
 
 `main.ts` bootstraps `Bench` with `bootstrapApplication` and no router; change detection is
-zoneless, the Angular 22 default, as in the rota app.
+zoneless, the Angular 22 default, as in the app.
 
 The README covers how to run the bench and what it measures, and links the #258 NFR for the
 manual protocol and its pass rule rather than copying them.
@@ -560,7 +560,7 @@ Fisher–Yates order driven by mulberry32; the input is not changed.
   never as zero.
 
 In PR 1 the existing functions and their spec move with only their imports changed. The spec ran
-in jsdom in the rota project; it now runs in Chromium and may need its geometry stubs adjusted,
+in jsdom in the app; it now runs in Chromium and may need its geometry stubs adjusted,
 without changing what it checks.
 
 ### 4. The page (`src/app/bench.ts`, `.html`, PR 1 and PR 2)
@@ -568,7 +568,7 @@ without changing what it checks.
 One `<wj-grid>` filling the viewport below a toolbar, with the bindings of D9 (`[rowMinHeight]`
 included). The toolbar holds the manual controls of today's measure section, as plain HTML
 controls (`select`, `input`, `button`) with English literals: the bench app has no Material
-components and no Transloco. Each manual measurement shows its result on the page and logs it.
+components and no translations. Each manual measurement shows its result on the page and logs it.
 In PR 1 the data is `GridMeasure.generate`'s, unshuffled, as today; PR 2 shuffles it (D4), so
 every run measures the same rows. Column 0 is text and column 1 is number, as `generate` types
 them. The window API (PR 2) writes the same signals the controls do (D9).
@@ -731,11 +731,11 @@ them.
 **Required check** (after PR 2): the maintainer replaces the required checks of `develop` and
 `master` with `ci-ok` (D8).
 
-### 7. The rota app (`projects/rota/src/app/dev/patterns/`, PR 1)
+### 7. The app (`projects/app/src/app/dev/patterns/`, PR 1)
 
 `patterns.ts`, `.html` and `.scss` lose the measure section and the `GridMeasure` import;
 `grid-measure.ts` and its spec move (D9); the patterns README points to the bench app;
-`projects/rota/public/i18n/en.json` and `it.json` lose the `patterns.gridMeasure.*` keys.
+`projects/app/public/i18n/en.json` and `it.json` lose the `patterns.gridMeasure.*` keys.
 
 ### 8. Documentation (PR 0 to PR 3)
 
@@ -755,11 +755,11 @@ them.
 | Action | File                                                                                                 | PR   |
 | :----- | :--------------------------------------------------------------------------------------------------- | :--- |
 | Create | `projects/wj-grid-bench/**` except the PR 2 files of § 1                                             | 1    |
-| Move   | `projects/rota/src/app/dev/patterns/grid-measure.ts`, `.spec.ts` → `projects/wj-grid-bench/src/app/` | 1    |
+| Move   | `projects/app/src/app/dev/patterns/grid-measure.ts`, `.spec.ts` → `projects/wj-grid-bench/src/app/` | 1    |
 | Modify | `angular.json`, `tsconfig.json`, `package.json`, `lint-staged.config.js`, `scripts/build.mjs`        | 1    |
 | Modify | `sonar-project.properties`, `.github/workflows/ci.yml` (`build:bench` step)                          | 1    |
-| Modify | `projects/rota/src/app/dev/patterns/patterns.ts`, `.html`, `.scss`, `README.md`                      | 1    |
-| Modify | `projects/rota/public/i18n/en.json`, `it.json`, `projects/wj-grid/src/README.md`                     | 1    |
+| Modify | `projects/app/src/app/dev/patterns/patterns.ts`, `.html`, `.scss`, `README.md`                      | 1    |
+| Modify | `projects/app/public/i18n/en.json`, `it.json`, `projects/wj-grid/src/README.md`                     | 1    |
 | Modify | `docs/designs/wj-grid-258-aria-keyboard-texts.md` (environment line)                                 | 1    |
 | Create | `scripts/bench-grid.mjs` (server and `--serve` in PR 1, the rest in PR 2)                            | 1, 2 |
 | Create | `projects/wj-grid-bench/budgets.json`, `src/app/bench-api.ts`, `shuffle.ts`, `shuffle.spec.ts`       | 2    |
@@ -791,7 +791,7 @@ them.
 - **Lighthouse CI or a trace analysis.** Lighthouse measures page load, not interaction on a
   loaded grid; a trace gives richer data, but the driver would have to parse the trace event
   format to get the numbers that LoAF entries and `TaskDuration` give directly.
-- **Keeping the harness on `/dev/patterns` and adding a production route.** The rota app would
+- **Keeping the harness on `/dev/patterns` and adding a production route.** The app would
   ship measuring code, or need a build configuration of its own; the library would still depend
   on the app to be measured.
 - **A data generator of the bench's own.** Duplicates `GridMeasure.generate`, which the manual
@@ -890,7 +890,7 @@ browser's favicon request, which the driver counts as a run error.
   with the report written.
 - A request for `/../package.json` to the server gets 404.
 - On the PR: the summary table shows in the job, the artifact is uploaded, and `ci-ok` passes;
-  on a PR touching only `projects/rota`, `bench` is skipped and `ci-ok` passes.
+  on a PR touching only `projects/app`, `bench` is skipped and `ci-ok` passes.
 
 ### Calibration (PR 3)
 

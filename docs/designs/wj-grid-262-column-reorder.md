@@ -27,8 +27,8 @@ change either.
 
 This design lets that person move columns, hide and show them, and manage both in one column
 chooser. The motivation is that the grid be complete before its open-source release (#298), not
-a specific Rota table. The roadmap still forbids extracting the package before the phase 1-2 API
-has been used in Rota (`10-wj-grid.md:306-307`); this design does not change that gate.
+a specific table. The roadmap still forbids extracting the package before the phase 1-2 API
+has been used in an app (`10-wj-grid.md:306-307`); this design does not change that gate.
 
 The design adds:
 
@@ -225,7 +225,7 @@ unless a path says otherwise.
 - **Undo for Reset columns:** the app owns both models and can keep history.
 - **A side panel or tool panel:** phase 9. The chooser is a dialog, not a panel.
 - **More API members.** `WjGridApi` has one member in #262; later phases add theirs.
-- **Adoption in Rota's members table**, and the conflict between the extraction gate
+- **Adoption in an app**, and the conflict between the extraction gate
   (`10-wj-grid.md:306-307`) and that adoption in phase 10 (`10-wj-grid.md:195`): raised
   separately, outside #262.
 
@@ -748,13 +748,13 @@ docs. No UI changes; an app drives both models from outside.
     - `docs/analysis/10-wj-grid.md`: the PR 1 rows of § 12.
     - Issue #262 "Done when": edited by hand on GitHub (no finger drag, no CDK, chooser as a
       dialog), recorded in the PR description.
-7.  **Demo.** On the "Data grid" sample of `client/projects/rota/src/app/dev/patterns/`
+7.  **Demo.** On the "Data grid" sample of `client/projects/app/src/app/dev/patterns/`
     (`patterns.html:74-92`, columns `name`, `category`, `amount`, `date`, `active`, `notes`,
     `actions`): bind `[(order)]="gridOrder"` and `[(visibility)]="gridVisibility"`; mark
     `category` and `notes` `hideable`, `category` `visible: false`; print both models under the
     grid like `gridWidthsText` (`patterns.html:95`). New keys `patterns.gridOrder` ("Order:
     {{order}}") and `patterns.gridVisibility` ("Visibility: {{visibility}}") in
-    `client/projects/rota/public/i18n/en.json` and `it.json`.
+    `client/projects/app/public/i18n/en.json` and `it.json`.
 8.  **Measurement baseline** (Goal 13). Before the `shownColumns` change, record on the measure
     grid (50 000 rows × 30 columns, `patterns.ts:293`) the time from writing `order` (one column
     moved) and `visibility` (one column hidden) to the next frame, median of 5 runs; repeat
@@ -1020,9 +1020,9 @@ Automated, in every PR, from `client/`:
 - `npm run lint` and `npm run format:check`;
 - `npm run build:grid`, then a grep of `client/dist/wj-grid/fesm2022/*.mjs` for `@angular/cdk`
   (absent) and, from PR 2, for `wj-grid-column-chooser` (present);
-- `npx ng build rota` (the demo compiles against the library).
+- `npx ng build app` (the demo compiles against the library).
 
-By hand on `/dev/patterns` (`npx ng serve rota --port 4317`), recorded in each PR description.
+By hand on `/dev/patterns` (`npx ng serve app --port 4317`), recorded in each PR description.
 
 PR 1:
 

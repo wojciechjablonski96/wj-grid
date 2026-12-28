@@ -15,7 +15,7 @@
   column; D8 adds a rule for the other cells)
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
   (layering of `core`, `features` and `grid`)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md),
   [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
@@ -633,7 +633,7 @@ path is marked **(new)** or **(change)**.
 
 ### PR 2: measures and baseline
 
-- (change) `client/projects/rota/src/app/dev/patterns/grid-measure.ts` and its spec:
+- (change) `client/projects/app/src/app/dev/patterns/grid-measure.ts` and its spec:
   - `scrollFrames(el: HTMLElement, options: ScrollOptions = {})`, with
     `interface ScrollOptions { axis?: 'block' | 'inline'; step?: number; durationMs?: number }`,
     default `{axis: 'block', step: 50, durationMs: 4000}`. Its only caller (`patterns.ts`)
@@ -657,8 +657,8 @@ path is marked **(new)** or **(change)**.
     only `c0` is `resizable`, as in the other sizings; `c0` is pinned at the start, `c99` at
     the end, and `c1` is a row-header column. Wrapping is measured by the existing
     `'wrapped'` set (Goals).
-- (change) `client/projects/rota/src/app/dev/patterns/patterns.ts`, `patterns.html` and the
-  transloco files (en, it):
+- (change) `client/projects/app/src/app/dev/patterns/patterns.ts`, `patterns.html` and the
+  translation files (en, it):
   - `measureSizings` gains `'wide'`, labelled `patterns.gridMeasure.sizings.wide`;
     `measureData` generates 50 000 rows × 100 columns for it (a
     `Partial<Record<MeasureSizing, number>>` of `{ flexible: 8, wide: 100 }` gives the column
@@ -672,7 +672,7 @@ path is marked **(new)** or **(change)**.
     `cells`), as the existing measures do;
   - each button runs once, as today; the PR author runs each measure 5 times and the tables
     hold the medians. The width is the browser window's, set to 1280 px as for #258.
-- (change) `client/projects/rota/src/app/dev/patterns/README.md`: the `GridMeasure` members
+- (change) `client/projects/app/src/app/dev/patterns/README.md`: the `GridMeasure` members
   (`scrollFrames` options, `bandCoverage`, `dataCellCount`, `cellOffsets` by `data-col`) and the
   `'wide'` sizing.
 - The PR description: the baseline table on `develop` (Verification Plan, Performance).
@@ -729,7 +729,7 @@ path is marked **(new)** or **(change)**.
   behaviour change in the PR description.
 
 Every PR updates `README.md`, `grid/README.md`, the API report and
-`client/projects/rota/src/app/dev/patterns/README.md` where its change touches them.
+`client/projects/app/src/app/dev/patterns/README.md` where its change touches them.
 
 ## Verification Plan
 

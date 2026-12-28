@@ -440,9 +440,9 @@ Automated, in every PR, from `client/`:
 
 - `npx ng test wj-grid --watch=false`;
 - `npm run lint` and `npm run format:check`;
-- `npm run build:grid` and `npx ng build rota`.
+- `npm run build:grid` and `npx ng build app`.
 
-By hand on `/dev/patterns` (`npx ng serve rota --port 4317`), recorded in each PR description.
+By hand on `/dev/patterns` (`npx ng serve app --port 4317`), recorded in each PR description.
 
 PR 1:
 

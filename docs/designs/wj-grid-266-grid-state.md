@@ -10,7 +10,7 @@
   [#263 pinning](./wj-grid-263-column-pinning.md),
   [#264 column groups](./wj-grid-264-column-groups.md)
 - **Related designs:** [#402 internal architecture](./wj-grid-402-internal-architecture.md)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md),
   [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---

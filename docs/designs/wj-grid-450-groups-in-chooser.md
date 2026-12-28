@@ -11,7 +11,7 @@
   [#449 header menu on groups](./wj-grid-449-group-header-menu.md)
 - **Related designs:** [#263 pinning](./wj-grid-263-column-pinning.md),
   [#402 internal architecture](./wj-grid-402-internal-architecture.md)
-- **Library rules:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md),
+- **Library rules:** [ADR-0007](../analysis/adr/0007-grid-library.md),
   [`CODING_STANDARDS.md`](../../projects/wj-grid/CODING_STANDARDS.md)
 
 ---
@@ -357,7 +357,7 @@ is false, and stops the box changing (`preventDefault`) as for a column that can
   2, 3, 4, 6; keyboard; announcements; a grid without groups unchanged.
 - `features/column-chooser/README.md`: § 6; `features/header-menu/README.md`: Hide group.
 - `docs/designs/wj-grid-264-column-groups.md`: D5 amended by #450.
-- `projects/rota/src/app/dev/patterns`: the grouped grid gets a chooser with a hideable group.
+- `projects/app/src/app/dev/patterns`: the grouped grid gets a chooser with a hideable group.
 - `src/README.md`: chooser and header menu sections.
 
 ### PR 2: group moves

@@ -14,7 +14,7 @@ named, reusable column types. This design resolves #307 **without adding any API
 A `WjGridColumn<T>` is plain data, so an app reuses settings by spreading a shared partial column
 (a _column preset_) into each column, and applies grid-wide defaults by mapping its typed column
 list once. The grid's part is to document this recipe in the TSDoc of `WjGridColumn`, prove in a
-spec that it type-checks, show it on `/dev/patterns` (the dev-only page of the Rota app where UI
+spec that it type-checks, show it on `/dev/patterns` (the dev-only page of the app where UI
 patterns are tried by hand), and record in the roadmap which APIs are deferred and what would
 bring them back.
 
@@ -29,10 +29,8 @@ its `type`.
 
 Both features are public API in a package that will be extracted as open source
 ([#298](https://github.com/wojciechjablonski96/wj-grid/issues/298)). Once extracted, removing or
-reshaping them is a breaking change. No Rota screen uses the grid yet: adoption is Phase 10
-([#295](https://github.com/wojciechjablonski96/wj-grid/issues/295),
-[#296](https://github.com/wojciechjablonski96/wj-grid/issues/296)), so there is no real case that
-needs more than a plain object spread. Rota's columns are written in TypeScript, not loaded as
+reshaping them is a breaking change. No app screen uses the grid yet: adoption is Phase 10, so there is no real case that
+needs more than a plain object spread. An app's columns are written in TypeScript, not loaded as
 JSON, and a `WjGridColumn<T>` holds functions and templates (`value`, `format`, `cell`,
 `compare`), so it cannot be pure JSON in any case. Adding the API later is non-breaking only if
 two things are decided now: the naming, and which column object callbacks receive. So the
@@ -246,7 +244,7 @@ harness), so its behaviour must not change. That is checked by hand (Verificatio
 - **Pros:** what users of other grids look for first; the column list needs no `map`.
 - **Cons:** public API that #298 freezes; forces a choice about which object callbacks receive
   (the raw column misses the defaults, a merged copy breaks `===` with the app's objects).
-- **Decision:** deferred. The typed `map` does the same in one line, and no Rota screen uses the
+- **Decision:** deferred. The typed `map` does the same in one line, and no app screen uses the
   grid yet.
 
 ### A DI provider for app-wide defaults
@@ -286,7 +284,7 @@ harness), so its behaviour must not change. That is checked by hand (Verificatio
 ### A separate ADR
 
 - **Pros:** the decision is findable among the project's decisions.
-- **Cons:** [ADR-0007](../analysis/adr/0007-wj-ui-library.md) already covers the grid library, and
+- **Cons:** [ADR-0007](../analysis/adr/0007-grid-library.md) already covers the grid library, and
   the roadmap keeps the grid's decisions.
 - **Decision:** rejected. The record is an entry in `docs/analysis/10-wj-grid.md`.
 
@@ -376,7 +374,7 @@ instead of repeating them.
 
 - [#307](https://github.com/wojciechjablonski96/wj-grid/issues/307): the issue this design resolves.
 - [`docs/analysis/10-wj-grid.md`](../analysis/10-wj-grid.md): roadmap and grid decisions.
-- [ADR-0007](../analysis/adr/0007-wj-ui-library.md): the generic UI library and the grid package.
+- [ADR-0007](../analysis/adr/0007-grid-library.md): the grid as a library of its own.
 - [`wj-grid-column.ts`](../../projects/wj-grid/src/core/model/wj-grid-column.ts) and
   [`resolve-column.ts`](../../projects/wj-grid/src/core/logic/resolve-column.ts): the column type
   and its built-in defaults.
@@ -615,7 +613,7 @@ identity with the declared column is not guaranteed. */`. No link to `/dev/patte
   not guaranteed." No change to the template, styles or i18n files.
 - **Checkpoint**: `cd client && npx ng build wj-grid`.
 
-#### 4. `client/projects/rota/src/app/dev/patterns/patterns.ts` (Modify)
+#### 4. `client/projects/app/src/app/dev/patterns/patterns.ts` (Modify)
 
 - **Type / Scope**: Angular component of the dev-only patterns page.
 - **Proposed Changes**: Rewrite `gridColumns` with the recipe, keeping every column's
@@ -630,7 +628,7 @@ identity with the declared column is not guaranteed. */`. No link to `/dev/patte
   - `formatColumns`: code unchanged, with the comment `// The recipe of WjGridColumn on a
 derived list: undefined resets each copy's own hideBelow (fine under the client's flags).`
   - No change to the template, styles or i18n files.
-- **Checkpoint**: `cd client && npx ng build rota`.
+- **Checkpoint**: `cd client && npx ng build app`.
 
 #### 5. `projects/wj-grid/src/README.md` (Modify)
 
@@ -683,7 +681,7 @@ derived list: undefined resets each copy's own hideBelow (fine under the client'
 
 ### Verification Plan
 
-- **Compilation/Build**: `cd client && npx ng build wj-grid && npx ng build rota`.
+- **Compilation/Build**: `cd client && npx ng build wj-grid && npx ng build app`.
 - **Unit Tests**: `cd client && npm test -- --watch=false`.
 - **Mutation check** (once, not committed): remove `satisfies ColumnPreset` from `MONEY` in
   the spec, run `npx ng test wj-grid --watch=false`, expect TS2322, revert. Optionally, delete
