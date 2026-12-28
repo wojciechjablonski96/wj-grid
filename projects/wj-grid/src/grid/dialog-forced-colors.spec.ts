@@ -43,9 +43,13 @@ describe('WjGrid, the buttons of a dialog in forced colours (#743)', () => {
     await settle();
   }
 
-  it.each(['Done', 'Reset columns'])('can be read with the focus: %s', async (label) => {
+  it.each([
+    { label: 'Done', disabled: null },
+    { label: 'Reset columns', disabled: 'true' },
+  ])('can be read with the focus: $label, disabled $disabled', async ({ label, disabled }) => {
     await openChooser();
     const button = chooserButton(label);
+    expect(button.getAttribute('aria-disabled')).toBe(disabled);
     for (let tabs = 0; active() !== button && tabs < 5; tabs++) {
       await press('{Tab}');
     }
@@ -63,6 +67,16 @@ describe('WjGrid, the buttons of a dialog in forced colours (#743)', () => {
 
     const style = getComputedStyle(button);
     expect(contrast(style.backgroundColor, 'Canvas')).toBeGreaterThanOrEqual(3);
+    expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('can be read under the mouse when it is disabled', async () => {
+    await openChooser();
+    const button = chooserButton('Reset columns');
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    await userEvent.hover(button);
+
+    const style = getComputedStyle(button);
     expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
   });
 });
