@@ -16,6 +16,7 @@ import { canHide } from '../../core/logic/can-hide';
 import { ChooserNode, chooserTree } from '../../core/logic/chooser-tree';
 import type { MoveUnit, Placement } from '../../core/logic/column-moves';
 import type { MoveTarget } from '../../core/logic/column-order';
+import { ownValue } from '../../core/logic/own-value';
 import { pinSideOrder } from '../../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { type ReturnTo, returnFocus } from '../../core/logic/return-focus';
@@ -580,5 +581,5 @@ function chosenVisible<T>(
   column: WjGridColumn<T>,
   visibility: Readonly<Record<string, boolean>>,
 ): boolean {
-  return visibility[column.id] ?? column.visible ?? true;
+  return ownValue(visibility, column.id) ?? column.visible ?? true;
 }

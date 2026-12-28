@@ -1,5 +1,6 @@
 import type { KeyHandler } from '../core/contracts/key-handler';
 import type { ActiveCell } from '../core/logic/grid-navigation';
+import { isComposingKey } from '../core/logic/key-modifiers';
 
 /** What {@link KeyRouter} reads and calls. */
 export interface KeyRouterDeps {
@@ -85,7 +86,7 @@ export class KeyRouter {
     const active = this.deps.focus.active();
     const cell = this.deps.ownFocusTarget(event.target);
     // A key the content handled with preventDefault() is never taken, in either mode.
-    if (!active || !cell || event.defaultPrevented || event.isComposing) {
+    if (!active || !cell || event.defaultPrevented || isComposingKey(event)) {
       return;
     }
     // A running gesture takes every key, including keys it ignores.

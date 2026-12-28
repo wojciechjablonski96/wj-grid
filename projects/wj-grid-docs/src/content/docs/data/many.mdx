@@ -24,6 +24,7 @@ With `growWithRows` the grid is as high as all its rows, and draws every one. Us
 
 ## Limits
 
+- Browsers limit how high an element can be, Firefox the most: about 370,000 rows of 48 px in one scroll. The rows past the limit cannot be reached, and the grid warns in the console during development. Show more rows than that in [pages](/data/pages/).
 - The find of the browser (Ctrl+F) sees only the rows in view. Give people a [search field](/rows/search/). The print of the browser has only those too: see [print](/out/print/).
 - The first word of a search reads every cell of every row. With very many rows and columns it takes a moment; the next letters do not. `quickFilter: false` leaves a column out.
 - The rows are all in the memory of the page. When they are too many to send, use [rows of a server](/data/server/).

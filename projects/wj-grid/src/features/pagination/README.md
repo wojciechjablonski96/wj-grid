@@ -21,8 +21,9 @@ the range of either mode, the next batch and the page after a size change.
   something else. It
   returns the function that unbinds, or `null` when another paginator is already bound.
 - Reads `rowCount` from the port, and calls `showStart` and `announce` after each user action. With rows of a
-  server both wait for the answer, so `announce` takes a function; `partlyShown` counts the rows here meanwhile,
-  and `askAgain` asks again after a failure, so that the button of `load-more` does not skip a page.
+  server both wait for the answer, so `announce` takes a function. In a list of a server `listedRows` counts the
+  rows here, as `update()` adds and removes some (#739). While `isUnanswered`, the button of `load-more` calls
+  `askAgain`, so that it does not skip a page after a failure.
 - `WjGridLoadStrip` (`wj-grid-load-strip.ts`), which the grid draws below the rows: that a server's next rows are on
   their way, or why they did not come and "Try again" (#283). Not public.
 

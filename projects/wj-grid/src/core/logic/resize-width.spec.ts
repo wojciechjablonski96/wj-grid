@@ -15,7 +15,7 @@ const state: ResizeModeState = { columnId: 'name', original: 10, draft: 10 };
 function press(
   key: string,
   modifiers: Partial<Omit<ModeKey, 'key'>> = {},
-  options: { rtl?: boolean; from?: number } = {},
+  options: { growsLeft?: boolean; from?: number } = {},
 ) {
   return applyResizeKey(
     { ...state, draft: options.from ?? state.draft },
@@ -28,7 +28,7 @@ function press(
       repeat: false,
       ...modifiers,
     },
-    { rtl: options.rtl ?? false, bounds },
+    { growsLeft: options.growsLeft ?? false, bounds },
   );
 }
 
@@ -207,14 +207,14 @@ describe('applyResizeKey', () => {
       preventDefault: true,
     });
     expect(press('ArrowLeft').state?.draft).toBe(9.5);
-    expect(press('ArrowLeft', {}, { rtl: true }).state?.draft).toBe(10.5);
-    expect(press('ArrowRight', {}, { rtl: true }).state?.draft).toBe(9.5);
+    expect(press('ArrowLeft', {}, { growsLeft: true }).state?.draft).toBe(10.5);
+    expect(press('ArrowRight', {}, { growsLeft: true }).state?.draft).toBe(9.5);
   });
 
   it('steps 4 rem with Shift', () => {
     expect(press('ArrowRight', { shiftKey: true }).state?.draft).toBe(14);
     expect(press('ArrowLeft', { shiftKey: true }).state?.draft).toBe(6);
-    expect(press('ArrowLeft', { shiftKey: true }, { rtl: true }).state?.draft).toBe(14);
+    expect(press('ArrowLeft', { shiftKey: true }, { growsLeft: true }).state?.draft).toBe(14);
   });
 
   it('steps once per repeat of a held arrow', () => {
@@ -236,7 +236,7 @@ describe('applyResizeKey', () => {
       preventDefault: true,
     });
     expect(press('ArrowLeft', {}, { from: 5 }).effect).toEqual({ kind: 'limit', bound: 'min' });
-    expect(press('ArrowRight', {}, { rtl: true, from: 5 }).effect).toEqual({
+    expect(press('ArrowRight', {}, { growsLeft: true, from: 5 }).effect).toEqual({
       kind: 'limit',
       bound: 'min',
     });

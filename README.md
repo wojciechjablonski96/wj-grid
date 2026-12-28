@@ -1,68 +1,190 @@
-# wj-grid
+<div align="center">
 
-`@wojciechjablonski/grid`: a data grid for Angular, with virtual scrolling, accessible by
-construction, themeable and translatable. It is not published on npm yet (#298).
+<img src="assets/banner.svg" alt="wj-grid: a data grid for Angular. Angular signals, keyboard first, 100,000 rows." width="100%">
 
-| Project | What |
-| --- | --- |
-| [`wj-grid`](projects/wj-grid/README.md) | The library |
-| [`wj-grid-docs`](projects/wj-grid-docs/README.md) | The documentation site; a package of its own |
-| [`wj-grid-examples`](projects/wj-grid-examples/README.md) | The live examples of the documentation |
-| [`wj-grid-bench`](projects/wj-grid-bench/README.md) | The app that measures the performance |
+[![CI](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml)
+[![Quality gate](https://sonarqube.wojciechjablonski.com/api/project_badges/measure?project=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a&metric=alert_status&token=sqb_8f6235d36ae7b0250378b92a43184f228991975c)](https://sonarqube.wojciechjablonski.com/summary/new_code?id=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a)
+[![Coverage](https://sonarqube.wojciechjablonski.com/api/project_badges/measure?project=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a&metric=coverage&token=sqb_8f6235d36ae7b0250378b92a43184f228991975c)](https://sonarqube.wojciechjablonski.com/summary/new_code?id=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a)
 
-The [roadmap](docs/analysis/10-wj-grid.md), the [designs](docs/designs/) and the
-[decision](docs/analysis/adr/0007-wj-ui-library.md) behind the library are in `docs/`.
+![Angular 22.2 or later](https://img.shields.io/badge/Angular-%E2%89%A5%2022.2-0F0F11?logo=angular&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![WCAG 2.2 AA is the aim](https://img.shields.io/badge/aim-WCAG%202.2%20AA-2b5bb5)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-## Setup
+**Sort, filter, group, select, edit and export, in one Angular component.**<br>
+It works from the keyboard, on small screens and with 100,000 rows.
 
-Node 24 (22.23.4 at least, for the documentation).
+[Quick start](#quick-start) · [Features](#features) · [Guides](projects/wj-grid-docs/src/content/docs/start/introduction.md) · [Roadmap](docs/analysis/10-wj-grid.md)
 
-```bash
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/overview-dark.png">
+  <img src="assets/overview-light.png" alt="People in groups by role, with the hours of each group added up, two people selected and the menu of a column open." width="100%">
+</picture>
+
+> [!NOTE]
+> `wj-grid` is at `0.x`: it is **not on npm yet**, and its API can still change. See [Status](#status).
+
+## Why wj-grid
+
+- ⌨️ **Keyboard first.** One Tab stop, arrows between cells, a menu on every header. axe checks the grid
+  against the rules of WCAG 2.2 A and AA in every build.
+- ⚡ **Fast with many rows.** Only the rows and columns in view are drawn. A benchmark on 50,000 rows runs on
+  every change to the grid, and [its budgets](projects/wj-grid-bench/budgets.json) stop a slower one.
+- 🅰️ **Only Angular.** Signals, no zone.js, no other library to add: 120 to 140 kB compressed.
+- 🔒 **Your data stays yours.** The grid never changes your rows. Edits come to you as events; sort, filters,
+  widths and selection are two-way bindings that you can save.
+- 🎨 **Your look.** CSS custom properties, light and dark, and a ready theme for Material 3.
+- 🌍 **Your language.** English and Italian included, any text can be replaced, and right to left works.
+
+## A closer look
+
+<table>
+<tr>
+<td width="50%">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/filter-dark.png">
+  <img src="assets/filter-light.png" alt="A row of filters under the headers: only people with at least 36 hours are shown." width="100%">
+</picture>
+
+**Filters** under the headers, in a dialog, or one search over every column.
+
+</td>
+<td width="50%">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/side-panel-dark.png">
+  <img src="assets/side-panel-light.png" alt="A panel beside the grid lists the columns, to hide and to move, and the filters." width="100%">
+</picture>
+
+**A side panel** to show, hide and move columns.
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/cell-templates-dark.png">
+  <img src="assets/cell-templates-light.png" alt="Roles drawn as coloured labels, and a button on each row." width="100%">
+</picture>
+
+**Your templates** in any cell, reached from the keyboard too.
+
+</td>
+<td width="50%">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/select-cells-dark.png">
+  <img src="assets/select-cells-light.png" alt="A block of cells is marked, and their hours are added up below." width="100%">
+</picture>
+
+**Ranges of cells** to mark, copy, paste and sum up.
+
+</td>
+</tr>
+</table>
+
+## Quick start
+
+The package is not on npm yet. Until then, build it from this repository:
+
+```sh
 npm ci
-npx playwright install chromium            # once: the specs run in a browser
-npm ci --prefix projects/wj-grid-docs      # once: only for the documentation
+npm run build:grid
+npm pack ./dist/wj-grid
 ```
 
-## Commands
+and install the file that comes out in your application (Angular 22.2 or later):
 
-| Command | What |
-| --- | --- |
-| `npm test` | Specs of every project (Vitest, in Chromium) |
-| `npm run test:scripts` | Tests of `scripts/` |
-| `npm run lint` | ESLint and Stylelint |
-| `npm run format` | Formats with Prettier; `format:check` only checks |
-| `npm run build:grid` | Builds the library into `dist/wj-grid` |
-| `npm run api:grid` | Builds the library and updates its public API report |
-| `npm run start:docs` | Serves the documentation while it is written |
-| `npm run build:docs` | Builds the reference, the examples and the site, and checks its links; needs `build:grid` first |
-| `npm run bench:grid` | Builds and runs the benchmark; `bench:grid:serve` serves it, to look at it by hand |
+```sh
+npm install ../wj-grid/wojciechjablonski-grid-0.0.1.tgz
+```
 
-`npm ci` also installs a pre-commit hook that checks the staged files and never rewrites them.
+Then describe the columns and give the grid your rows:
 
-## CI
+```ts
+import { Component, signal } from '@angular/core';
+import { WjGrid, type WjGridColumn, type WjGridSortKey } from '@wojciechjablonski/grid';
 
-Every push to `main` and every pull request runs [`ci.yml`](.github/workflows/ci.yml) on
-self-hosted runners labelled `podman`; with none online the jobs wait. SonarQube (project `wj-grid`)
-runs when the secrets `SONAR_TOKEN` and `SONAR_HOST_URL` are set.
+interface Person {
+  id: number;
+  name: string;
+  hired: string;
+  hours: number;
+}
 
-## Releases
+@Component({
+  selector: 'app-people',
+  imports: [WjGrid],
+  template: `
+    <wj-grid
+      growWithRows
+      ariaLabel="People"
+      [columns]="columns"
+      [rows]="people()"
+      [rowId]="personId"
+      [(sort)]="sort"
+    />
+  `,
+})
+export class People {
+  protected readonly people = signal<readonly Person[]>([
+    { id: 1, name: 'Amara Osei', hired: '2017-03-06', hours: 38 },
+    { id: 2, name: 'Bruno Keller', hired: '2021-09-13', hours: 40 },
+  ]);
+  protected readonly sort = signal<readonly WjGridSortKey[]>([]);
 
-release-please keeps a release pull request open; merging it makes the GitHub release and publishes
-the package on npm. Every push to `main` also moves the `beta` pre-release. How it works, and what
-to set up once on npm: [`docs/releasing.md`](docs/releasing.md).
+  protected readonly columns: readonly WjGridColumn<Person>[] = [
+    { id: 'name', header: 'Name', field: 'name', rowHeader: true, sortable: true },
+    { id: 'hired', header: 'Hired', field: 'hired', type: 'date', sortable: true },
+    { id: 'hours', header: 'Hours', field: 'hours', type: 'number', sortable: true },
+  ];
+  protected readonly personId = (person: Person): number => person.id;
+}
+```
 
-## History
+For a long list, leave out `growWithRows` and give the grid a height: it then draws only the rows in view.
 
-The grid was developed in the private monorepo `wojciechjablonski96/rota` until 2026-12-27. Its
-commits, issues and designs came with it:
+## Features
 
-- Issues have the numbers they had there. The pull requests could not be moved: each is an issue
-  with its old number, its text and comments, and the label `archived pull request`.
-- A number that leads nowhere here (`#141`) is an issue of Rota.
-- In the designs, `client/` is what is now the root of this repository.
-- The commits hold only the files of the grid, so their hashes differ from Rota's, and an old commit
-  does not build by itself: the workspace files (`angular.json`, `package.json`…) start here.
+What you do not ask for is not there: a column sorts when it is `sortable`, filters when it is `filterable`.
 
-## Licence
+|                     |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Columns**         | [define](projects/wj-grid-docs/src/content/docs/columns/define.mdx), [size](projects/wj-grid-docs/src/content/docs/columns/size.mdx), [pin](projects/wj-grid-docs/src/content/docs/columns/pin.mdx), [move](projects/wj-grid-docs/src/content/docs/columns/move.mdx), [group](projects/wj-grid-docs/src/content/docs/columns/group.mdx), [choose](projects/wj-grid-docs/src/content/docs/columns/choose.mdx)                                                                                                                                                                                                                                                                     |
+| **Rows**            | [sort](projects/wj-grid-docs/src/content/docs/rows/sort.mdx), [filter](projects/wj-grid-docs/src/content/docs/rows/filter.mdx), [search](projects/wj-grid-docs/src/content/docs/rows/search.mdx), [select](projects/wj-grid-docs/src/content/docs/rows/select.mdx), [group](projects/wj-grid-docs/src/content/docs/rows/group.mdx), [trees](projects/wj-grid-docs/src/content/docs/rows/tree.mdx), [details](projects/wj-grid-docs/src/content/docs/rows/details.mdx), [pin](projects/wj-grid-docs/src/content/docs/rows/pin.mdx), [move](projects/wj-grid-docs/src/content/docs/rows/move.mdx), [cards on small screens](projects/wj-grid-docs/src/content/docs/rows/cards.mdx) |
+| **Cells**           | [templates](projects/wj-grid-docs/src/content/docs/cells/template.mdx), [cells over rows](projects/wj-grid-docs/src/content/docs/cells/span-rows.mdx) and [columns](projects/wj-grid-docs/src/content/docs/cells/span-columns.mdx), [ranges](projects/wj-grid-docs/src/content/docs/cells/select.mdx), [copy and paste](projects/wj-grid-docs/src/content/docs/cells/copy.mdx), [colours](projects/wj-grid-docs/src/content/docs/cells/color.mdx), [menus](projects/wj-grid-docs/src/content/docs/cells/menu.mdx), [tooltips](projects/wj-grid-docs/src/content/docs/cells/tooltip.mdx)                                                                                          |
+| **Editing**         | [edit](projects/wj-grid-docs/src/content/docs/editing/edit.mdx), [your own editor](projects/wj-grid-docs/src/content/docs/editing/editor.mdx), [check](projects/wj-grid-docs/src/content/docs/editing/check.mdx), [undo](projects/wj-grid-docs/src/content/docs/editing/undo.mdx), [save](projects/wj-grid-docs/src/content/docs/editing/save.mdx)                                                                                                                                                                                                                                                                                                                               |
+| **Data**            | [pages](projects/wj-grid-docs/src/content/docs/data/pages.mdx), [rows of a server](projects/wj-grid-docs/src/content/docs/data/server.mdx), [rows that change](projects/wj-grid-docs/src/content/docs/data/changing.mdx), [many rows](projects/wj-grid-docs/src/content/docs/data/many.mdx), [loading and errors](projects/wj-grid-docs/src/content/docs/data/states.mdx)                                                                                                                                                                                                                                                                                                        |
+| **Out**             | [Excel and CSV](projects/wj-grid-docs/src/content/docs/out/files.mdx), [print](projects/wj-grid-docs/src/content/docs/out/print.mdx), [saved state](projects/wj-grid-docs/src/content/docs/out/state.mdx)                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Beside the grid** | [sort control](projects/wj-grid-docs/src/content/docs/beside/sort-control.mdx), [status bar](projects/wj-grid-docs/src/content/docs/beside/status-bar.mdx), [side panel](projects/wj-grid-docs/src/content/docs/beside/side-panel.mdx)                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+Pivot tables, charts, formulas and PDF export are out of scope, on purpose.
+
+## Status
+
+|            |                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------ |
+| ✅ Checked | Chromium, with the keyboard, in light and dark, with text at 200 %, from 360 px wide |
+| ⏳ Not yet | Firefox, Safari, a real phone, and a full pass with a screen reader                  |
+| 📦 Next    | The first release on npm, and the documentation site with its live examples          |
+
+[What is checked](projects/wj-grid-docs/src/content/docs/accessibility/checks.md) says more, and [Keyboard](projects/wj-grid-docs/src/content/docs/accessibility/keyboard.mdx) lists every key.
+
+## Development
+
+```sh
+npm ci
+npx playwright install chromium   # once: the specs run in a browser
+npx ng serve wj-grid-examples     # the live examples
+npm test
+```
+
+[Developing wj-grid](docs/development.md) has the projects, every command, CI and the history of the code.
+
+## License
 
 [MIT](LICENSE)

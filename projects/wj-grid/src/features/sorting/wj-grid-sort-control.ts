@@ -9,6 +9,7 @@ import {
   isDevMode,
   viewChild,
 } from '@angular/core';
+import { focusedFrom } from '../../core/logic/shadow-root';
 import type { WjGridSortKey } from '../../core/model/wj-grid-sort';
 import { gridPortsOf } from '../../core/services/grid-ports';
 
@@ -119,7 +120,7 @@ export class WjGridSortControl {
     afterRenderEffect(() => {
       const selects = [this.select()?.nativeElement, this.groupSelect()?.nativeElement];
       const hasFocus = selects.some(
-        (select) => select !== undefined && select === select.ownerDocument.activeElement,
+        (select) => select !== undefined && select === focusedFrom(select),
       );
       if (!this.isShown() && hasFocus) {
         this.port()?.focusGrid();

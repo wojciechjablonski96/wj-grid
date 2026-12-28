@@ -111,11 +111,16 @@ export class RemoteLink {
     return isWithoutTotal && (port.hasMore() || !this.isList());
   });
 
-  /** How many rows a list has while more were asked for; else `null`. */
-  readonly partlyShown = computed(() => {
+  /** How many rows a list with a paginator has; else `null`. */
+  readonly listedRows = computed(() => {
     const { port, pager, rowModel } = this.inputs;
-    const isWaitingOrFailed = port() !== null && port()?.status() !== 'ready';
-    return isWaitingOrFailed && pager.requested()?.isList ? rowModel.counts().data : null;
+    return port() !== null && pager.requested()?.isList ? rowModel.counts().data : null;
+  });
+
+  /** What was asked for is not there: it is on its way, or it failed. */
+  readonly isUnanswered = computed(() => {
+    const port = this.inputs.port();
+    return port !== null && port.status() !== 'ready';
   });
 
   private readonly isLoading = computed(() => this.inputs.port()?.status() === 'loading');

@@ -181,6 +181,7 @@ describe('The filter row (#273, D12 and D13)', () => {
     write('name', 'P4');
     const enter = keydown({ key: 'Enter', isComposing: true }, control('name'));
     expect(enter.defaultPrevented).toBe(false);
+    keydown({ key: 'Enter', keyCode: 229 }, control('name'));
     expect(host.filters()).toEqual({});
   });
 

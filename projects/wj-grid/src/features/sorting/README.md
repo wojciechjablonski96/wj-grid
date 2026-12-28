@@ -13,7 +13,8 @@ sort items of a column's menu. `WjGridSortControl` (`wj-grid-sort-control.ts`, #
 - Built with the `sort` model and `SortingPort<T>` (`../../core/contracts/sorting-port.ts`):
   - the texts and the announcer;
   - the resolved columns, the sortable ids and `headerOf`;
-  - the effective sort keys and the sort state, both from `RowModel`;
+  - the effective sort keys and the sort state, both from `RowModel`, and `maxSortKeys`;
+  - `written`, called after the user sorts;
   - the active cell.
 - `sortFromHeader(columnId, additive)`: from Enter or a click. `additive` is Shift.
 - `sortFromMenu(columnId, command)`: from a sort item.

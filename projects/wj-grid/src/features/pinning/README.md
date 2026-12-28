@@ -14,7 +14,7 @@ the pin layout (`../../core/logic/pin-layout.ts`). This feature owns no state.
   - the column reads (`resolved`, `chosenSides`, `pinLayout`, `pinnedWidth`, `widthRem`,
     `headerOf`, `moveGroups`) and the commands `pin` and `pinMany`;
   - `activate`, `activateGroup` and `isRtl`.
-- Implements `MenuContributor`, third in menu order, with `pinColumns` only:
+- Implements `MenuContributor`, fifth in menu order, with `pinColumns` only:
   - Pin left and Pin right, radios with the current side checked;
   - Unpin, for a pinned column.
 - On a group cell (#449), the same items act on every shown column of the group, all fragments

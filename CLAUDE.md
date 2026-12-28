@@ -1,15 +1,17 @@
 # wj-grid
 
 Angular workspace of the data grid `@wojciechjablonski/grid` (`projects/wj-grid`), its documentation
-site, live examples and benchmark. Setup and commands: `README.md`.
+site, live examples and benchmark. Setup and commands: `docs/development.md`.
 
 ## Finding your way
 
 - Read `projects/wj-grid/src/README.md` (architecture) and `projects/wj-grid/CODING_STANDARDS.md`
   before changing the library. Most directories have a `README.md` with their interface and
   invariants: read it first, and update it in the same change.
+- How the parts work together, and where to look for what: `docs/development.md`.
 - Roadmap and open decisions: `docs/analysis/10-wj-grid.md`. One design per issue:
-  `docs/designs/wj-grid-<issue>-<slug>.md`, with decisions cited as `(#283, D2)`.
+  `docs/designs/wj-grid-<issue>-<slug>.md`, with decisions cited as `(#283, D2)`;
+  `docs/designs/README.md` says which design amends which, and what the old names are now.
 - Angular and file conventions: `.claude/skills/angular-developer` and
   `.claude/skills/client-conventions`.
 
@@ -30,5 +32,16 @@ site, live examples and benchmark. Setup and commands: `README.md`.
   breaking change, `docs`, `test`, `ci`, `chore`, `refactor`, `perf`.
 - release-please writes the version and `projects/wj-grid/CHANGELOG.md`: never edit them by hand.
   Merging its release PR publishes on npm, for good: only when the user asks (`docs/releasing.md`).
-- Merging needs `ci-ok` and SonarQube (project `wj-grid`) green.
-- Before committing: `npm run lint`, `npm run format:check`, `npm test`.
+- Merging needs `ci-ok` and SonarQube green (it does not run on Dependabot pull requests).
+- One spec file: `npx ng test wj-grid --watch=false --include='**/grid-sorting.spec.ts'`.
+- Before committing: `npm run lint`, `npm run format:check`, `npm test -- --watch=false`.
+
+## Plugins
+
+`.claude/settings.json` enables two plugins for the project. This file and the project's skills win
+wherever they differ (commit messages, file names).
+
+- `ecc`, the workflow. Bugs: `/ecc:orch-fix-defect`; new features: `/ecc:orch-add-feature`; changes:
+  `/ecc:orch-change-feature`. Reviews of code: `ecc:typescript-reviewer`. Do not run the ECC
+  installer here: it copies what the plugin already gives.
+- `egm`, the review of documents: `egm:egm-synthesizer` on every design before its PR is merged.

@@ -60,7 +60,7 @@ export class WjGridCellEditor implements EditorField {
   constructor() {
     // Also after a render that moved the row, which closes a popover.
     afterEveryRender(() => this.showPanel());
-    whenPageMoves(this.host.ownerDocument, () => this.showPanel());
+    whenPageMoves(this.host, () => this.showPanel());
   }
 
   focus(marksAll: boolean): void {

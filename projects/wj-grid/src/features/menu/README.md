@@ -4,7 +4,7 @@
 
 The grid's menus: on a leaf header or a group cell (#265, #449), and on a data cell (#278,
 `docs/designs/wj-grid-278-context-menu.md`). One component draws both. A header's items come from the menu contributors
-(`MenuContributor`, `../../core/contracts/menu-contributor.ts`): `GridSorting`, `GridFiltering`, `ColumnResizing`,
+(`MenuContributor`, `../../core/contracts/menu-contributor.ts`): `GridSorting`, `GridFiltering`, `RowGrouping`, `ColumnResizing`,
 `ColumnPinning`, `MoveMode`, `ColumnChooserState` and, for those of the app, `AppHeaderItems`, each building its own group with a pure
 builder next to it (`sort-menu-items.ts`, `filter-menu-items.ts`, `width-menu-items.ts`, `pin-menu-items.ts`,
 `move-menu-items.ts`, `column-menu-items.ts`) and running its own items. `HeaderMenuState` is the
@@ -18,7 +18,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 - `MenuItem` (`../../core/contracts/menu-contributor.ts`): `id` (a string the contributor
   reads back), `label`, `kind` (`'command' | 'radio' | 'caption'`), `checked?`, `disabled?`,
   `hint?` (a line under the label, read as the description), `group`
-  (`'sort' | 'filter' | 'width' | 'pin' | 'column' | 'app' | 'cells'`), `startsGroup?` (a line before it, within its group).
+  (`'sort' | 'filter' | 'rows' | 'width' | 'pin' | 'column' | 'app' | 'cells'`), `startsGroup?` (a line before it, within its group).
 - `MenuContributor<T>` (same file): `offersItems(column)` (whether the column has a menu because
   of this contributor), `menuItems(column)`, `runMenuItem(columnId, id)`; for a group cell
   `offersGroupItems(fragment)`, `groupMenuItems(fragment)`, `runGroupMenuItem(fragment, id)`.
@@ -56,12 +56,13 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 
 ## Invariants
 
-- The contributor order keeps the group order sort, filter, width, pin, column:
+- The contributor order keeps the group order sort, filter, rows, width, pin, column, app:
   - sort items only on a `sortable` column: the `sort-caption` caption (the whole sort in words),
     the `sort-asc` and `sort-desc` radios (checked by the column's direction), then `sort-remove` if the column is a key, else `sort-add` if the sort
     has any key;
   - filter items: `filter-open` only on a `filterable` column, with its filter as the hint,
     `filter-remove` when it has one, `filter-clear` when another column has one (#273);
+  - row group items as [row-grouping](../row-grouping/README.md) says (#285);
   - width items only on a `resizable` column: `resize`, `fit`, `reset-width` (disabled without
     an own `widths` entry), `reset-all-widths` (disabled unless some resizable column, hidden
     included, has an entry);
@@ -83,7 +84,8 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   `offersGroupItems`, so pinning or moving alone gives a group cell a menu (D4).
 - `HeaderMenuState.hasMenu`: a column has a menu when some contributor `offersItems`: it is
   sortable, filterable, resizable or `canHide`; the always-shown column also has one when the chooser is
-  available. Pinning and moving never give a column a menu on their own; without one,
+  available. So has a column in a group with `reorderColumns`, for its Move group items (#447, D7), and those
+  `RowGrouping` offers items to (#285). Pin items and Move column alone never give one; without one,
   `menuItemsOf` is empty. `canHide` is
   `hideable` and not the always-shown column, so being always shown only removes Hide column.
 - `WjGrid` (`../../grid/wj-grid.ts`) closes the open menu (`closeMenu()`) when every list of
@@ -132,7 +134,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 - `closeMenu` focuses the header (`preventScroll`), or sets `grid.hasFocus` so a render effect
   focuses the active cell when the header is gone, before the menu is removed.
 - `runMenuItem` calls the chosen contributor's `runMenuItem`, which writes the grid's `sort`,
-  `widths`, `pinning`, `order` or `visibility` (Hide group in one write), enters resize or move
+  `filters`, `groupBy`, `widths`, `pinning`, `order` or `visibility` (Hide group in one write), enters resize or move
   mode, or opens the chooser;
   the pin items announce through `grid.announcer`.
 - `MenuPress` cancels the `touchmove`s and the `touchend` of the finger that opened a menu, and swallows its click; it listens on the

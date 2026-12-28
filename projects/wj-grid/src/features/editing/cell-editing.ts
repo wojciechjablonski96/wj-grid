@@ -18,6 +18,7 @@ import { firstEditorControl, isInWidget, widgetsOf } from '../../core/logic/grid
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
+import { focusedFrom } from '../../core/logic/shadow-root';
 import type { WjGridEditorContext } from '../../core/model/wj-grid-editor';
 
 /** The cell that is edited; what it has stays as it was at the start. */
@@ -194,7 +195,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
 
   private hasFocusInGrid(): boolean {
     const { host } = this.port;
-    return host.contains(host.ownerDocument.activeElement);
+    return host.contains(focusedFrom(host));
   }
 
   /** Every key pressed in the edited cell. */
@@ -248,7 +249,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     }
     // Decided after the render, which may have moved the row and focused the field again.
     queueMicrotask(() => {
-      const focused = findFocused(field.ownerDocument, next);
+      const focused = findFocused(this.port.host, next);
       const cell = this.port.ownFocusTarget(focused);
       const isInCell = cell !== null && this.isCellOf(edited, cell);
       if (this.edited() !== edited || isInCell || !field.isConnected) {

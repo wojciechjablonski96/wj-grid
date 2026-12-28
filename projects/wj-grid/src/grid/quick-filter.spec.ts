@@ -123,6 +123,7 @@ describe('wj-grid-quick-filter (#274, D8)', () => {
     await goInto();
     write('P4');
     expect(keydown({ key: 'Enter', isComposing: true }).defaultPrevented).toBe(false);
+    expect(keydown({ key: 'Enter', keyCode: 229 }).defaultPrevented).toBe(false);
     expect(host.search()).toBe('');
     keydown({ key: 'Enter' });
     expect(host.search()).toBe('P4');

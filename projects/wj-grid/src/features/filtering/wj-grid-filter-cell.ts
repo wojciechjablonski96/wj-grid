@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
+import { isComposingKey } from '../../core/logic/key-modifiers';
 import type { WjGridColumnType } from '../../core/model/wj-grid-column';
 import type { WjGridColumnFilter } from '../../core/model/wj-grid-filter';
 import { isSameFilter } from './same-filter';
@@ -138,7 +139,7 @@ export class WjGridFilterCell {
 
   /** Enter applies at once, and is never the app's form's; while composing it is the keyboard's. */
   protected onEnter(event: Event): void {
-    if ((event as KeyboardEvent).isComposing) {
+    if (isComposingKey(event as KeyboardEvent)) {
       return;
     }
     event.preventDefault();

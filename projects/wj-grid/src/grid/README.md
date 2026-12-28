@@ -5,14 +5,14 @@
 The top layer of `@wojciechjablonski/grid` (ADR-0007): the `WjGrid` component (`wj-grid.ts`,
 `.html`, `.scss`), which builds every owner in dependency order and hands each feature its
 port, `GridView` (`grid-view.ts`: what the template renders, and `pageTarget`), `LateBound`
-(`late-bound.ts`: the holders of `MenuStatus` and `ViewMetrics`, built after their readers),
+(`late-bound.ts`: the holders of `MenuStatus`, `ViewMetrics` and `HeaderTexts`, built after their readers),
 `GridState` (`grid-state.ts`: the ten models as one `WjGridState`, restored and emitted, #266),
 `ClickGate`
 (`click-gate.ts`: whether the click that ends a press may sort), `GestureList` (`gestures.ts`:
 which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where a key goes),
-`ColumnModel` (`column-model.ts`: the columns as shown, and the only writer of the four
+`ColumnModel` (`column-model.ts`: the columns as shown, and the only writer of the five
 column models), `ColumnArrangement` (`column-arrangement.ts`: the order of the columns and the
-move preview, built and forwarded by `ColumnModel`), `RowModel` (`row-model.ts`: the rows as
+move preview, built and forwarded by `ColumnModel`), `column-layout.ts` (where the columns sit), `RowModel` (`row-model.ts`: the rows as
 shown, cut to a bound paginator's range, and the sort state), `GridPager` (`grid-pager.ts`: the
 `PagerPort` the grid registers, one bound paginator at a time, #269), `GridSortControl`
 (`grid-sort-control.ts`: the `SortControlPort` the grid registers, covered by
@@ -35,13 +35,14 @@ differs is told by `core/logic/changed-cells.ts`); `BlockHeight`
 `PinnedRowEntry` (`pinned-row-entry.ts`: a pinned row as the template renders it, #270); `shownHeight`
 (`shown-height.ts`: the part of a grid that grows with its rows the page shows, for its page
 size, #268); `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole grid
-with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` builds rows;
+with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` builds rows,
+`testing/cards-host.ts` is a grid of cards;
 spec-only).
 
 ## Interface
 
-- `WjGrid` is exported from `../public-api.ts`; its inputs, models and outputs are listed in
-  [src](../README.md).
+- `WjGrid` is exported from `../public-api.ts`; its inputs, models and outputs are in
+  `etc/wj-grid.api.md`, and [src](../README.md) says what the types do not.
 
 ## Invariants
 
@@ -90,7 +91,8 @@ Behaviour that must not move:
   `wjBlockHeight` (#270; #328, D13).
 - `LayoutSwitch` scrolls the grid, or the box or page around a grid that grows with its rows.
 - `ColumnModel` writes `widths`, `order`, `visibility`, `pinning` and `openColumnGroups`.
-  `GridSorting`, built here, writes `sort`, and `GridFiltering` `filters`. After each write for a
+  `GridSorting`, built here, writes `sort`, `GridFiltering` `filters`, and `RowGrouping` `groupBy` and
+  `openRowGroups`. After each write for a
   user action they call
   `written()`, which queues one `stateChange` per task: a new writer of a model must call it too,
   or `stateChange` misses the action. Only `GridState` writes the models without it, to restore

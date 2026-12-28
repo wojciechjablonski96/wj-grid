@@ -72,11 +72,13 @@ export class PointerCells<T> implements PointerCellCommands, PointerRowCommands 
     const total = widths.reduce((sum, one) => sum + one, 0);
     const scrolled = Math.abs(host.scrollLeft) / rem;
     const fromStart = clamp(this.fromStart(x) / rem, 0, width);
-    if (total <= width) {
-      return columnAtOffset(widths, fromStart);
-    }
     const isOverStart = fromStart < pins.start;
     const isOverEnd = fromStart >= width - pins.end;
+    if (total <= width) {
+      // The columns pinned to the end are at the end of the grid: the space left is before them.
+      const beforeEnd = Math.min(fromStart, total - pins.end - 1 / rem);
+      return columnAtOffset(widths, isOverEnd ? total - (width - fromStart) : beforeEnd);
+    }
     const anchorSide = this.sideOf(anchor);
     if (isOverStart && (anchorSide === 'start' || scrolled < 1 / rem)) {
       return columnAtOffset(widths, fromStart);

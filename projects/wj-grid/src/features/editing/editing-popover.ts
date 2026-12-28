@@ -1,14 +1,17 @@
 import { type Box, placeTooltip } from '../../core/logic/placement';
-import { DestroyRef, inject } from '@angular/core';
+import { listenToScrolls } from '../../core/logic/shadow-root';
+import { DestroyRef, afterNextRender, inject } from '@angular/core';
 
 /** Calls `place` when the page or a box in it scrolls, and when the window changes its size. */
-export function whenPageMoves(page: Document, place: () => void): void {
-  page.addEventListener('scroll', place, { capture: true, passive: true });
-  page.defaultView?.addEventListener('resize', place);
-  inject(DestroyRef).onDestroy(() => {
-    page.removeEventListener('scroll', place, { capture: true });
-    page.defaultView?.removeEventListener('resize', place);
+export function whenPageMoves(host: Element, place: () => void): void {
+  const listeners = new AbortController();
+  // Before the first render the host may not be in its shadow root yet.
+  afterNextRender(() => {
+    const { signal } = listeners;
+    listenToScrolls(host, place, signal);
+    host.ownerDocument.defaultView?.addEventListener('resize', place, { signal });
   });
+  inject(DestroyRef).onDestroy(() => listeners.abort());
 }
 
 /** Shows a popover at `anchor`, inside the window; again after a render that moved its row. */

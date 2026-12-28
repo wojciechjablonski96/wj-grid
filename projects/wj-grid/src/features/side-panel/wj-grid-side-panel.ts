@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { WjGridColumnList } from '../../core/column-list/wj-grid-column-list';
 import type { PanelColumns, PanelPort } from '../../core/contracts/panel-port';
+import { focusedFrom } from '../../core/logic/shadow-root';
 import { gridPortsOf } from '../../core/services/grid-ports';
 
 let nextPanelId = 0;
@@ -103,7 +104,7 @@ export class WjGridSidePanel {
   }
 
   private hasFocus(): boolean {
-    return this.host.contains(this.host.ownerDocument.activeElement);
+    return this.host.contains(focusedFrom(this.host));
   }
 
   private speakFor(port: PanelPort): () => void {

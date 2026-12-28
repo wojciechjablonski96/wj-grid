@@ -8,6 +8,7 @@ import type {
 } from '../core/contracts/column-commands';
 import { WidthDraft, draftedWidth } from '../core/logic/width-draft';
 import { canHide } from '../core/logic/can-hide';
+import { ownValue } from '../core/logic/own-value';
 import type { MoveUnit, Placement } from '../core/logic/column-moves';
 import type { MoveDirection, MoveTarget } from '../core/logic/column-order';
 import {
@@ -169,7 +170,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
         this.alwaysShown(),
         this.visibility(),
         new Set(groups.keys()),
-        (id) => open[id] ?? groups.get(id)?.initiallyOpen ?? false,
+        (id) => ownValue(open, id) ?? groups.get(id)?.initiallyOpen ?? false,
       );
     },
     { equal: sameStates },

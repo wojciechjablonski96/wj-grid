@@ -13,12 +13,12 @@ hand. The jobs are `release`, `publish` and `beta` in [`ci.yml`](../.github/work
 3. Merging that pull request tags `v<version>`, creates the GitHub release, builds the package from
    the tag, attaches it, and publishes the same file on npm.
 
-| Title | Version, while it is 0.x | From 1.0 |
-| --- | --- | --- |
-| `fix: ...`, `perf: ...` | patch | patch |
-| `feat: ...` | minor | minor |
-| `feat!: ...`, or `BREAKING CHANGE:` in the text | minor | major |
-| `docs`, `test`, `ci`, `chore`, `refactor` | no release | no release |
+| Title                                           | Version, while it is 0.x | From 1.0   |
+| ----------------------------------------------- | ------------------------ | ---------- |
+| `fix: ...`, `perf: ...`                         | patch                    | patch      |
+| `feat: ...`                                     | minor                    | minor      |
+| `feat!: ...`, or `BREAKING CHANGE:` in the text | minor                    | major      |
+| `docs`, `test`, `ci`, `chore`, `refactor`       | no release               | no release |
 
 For 1.0, put `Release-As: 1.0.0` at the end of a commit's message.
 
@@ -36,14 +36,18 @@ the file. Betas do not go to npm.
 npm trusts the workflow instead of a token
 ([trusted publishing](https://docs.npmjs.com/trusted-publishers)). That can only be set on a package
 that exists, so the first version is published by hand, by the owner of the npm account
-`wojciechjablonski`, with two-factor authentication on:
+`wojciechjablonski`, with two-factor authentication on. Use Node 24: the npm of Node 22 refuses the
+lock file.
 
 ```bash
 npm ci && npm run build:grid
 npm login
 npm publish ./dist/wj-grid
 npx npm@latest trust github @wojciechjablonski/grid --repo wojciechjablonski96/wj-grid --file ci.yml --allow-publish
+gh release create v0.0.1 --target "$(git rev-parse HEAD)" --title v0.0.1 --notes "First version on npm."
 ```
+
+The last command gives release-please the version to start from.
 
 The trust expires if no version is published through it within two days: do this when a release
 pull request is ready to be merged. If it has expired, remove it and add it again. Then, in the

@@ -147,6 +147,51 @@ describe('a remote list, without a paginator', () => {
     expect(findCell(TOTAL + 1, 0)?.textContent?.trim()).toBe('P49');
   });
 
+  for (const isTotalKnown of [true, false]) {
+    describe(`shows every row after an update, total ${isTotalKnown ? '' : 'not '}known (#739)`, () => {
+      const all = people(TOTAL + SIZE);
+
+      /** Changes the rows of the server and of the list alike, then scrolls to the last one. */
+      async function readAllAfter(change: (rows: readonly Person[]) => readonly Person[]) {
+        let server: readonly Person[] = all;
+        const answerAll = async (): Promise<void> => {
+          // Also those that come while it answers.
+          for (const { request, resolve } of host.calls) {
+            const start = request.page * request.size;
+            const rows = server.slice(start, start + request.size);
+            resolve({ rows, total: isTotalKnown ? server.length : undefined });
+            await settle();
+            await scrollToEnd();
+          }
+        };
+        await setUp();
+        host.calls[0].resolve({
+          rows: all.slice(0, SIZE),
+          total: isTotalKnown ? all.length : null,
+        });
+        await settle();
+        server = change(server);
+        host.remote.update(change);
+        await settle();
+        await scrollToEnd();
+        host.calls.shift();
+        await answerAll();
+        const ids = (rows: readonly Person[]) => rows.map(({ id }) => id).sort((a, b) => a - b);
+        expect(ids(host.remote.rows())).toEqual(ids(server));
+      }
+
+      it('that adds a page of rows at the start', async () => {
+        const added = people(SIZE).map((row) => ({ ...row, id: row.id + 1000 }));
+        await readAllAfter((rows) => [...added, ...rows]);
+      });
+
+      it('that removes one row', () => readAllAfter((rows) => rows.filter(({ id }) => id !== 3)));
+
+      it('that removes the rows loaded', () =>
+        readAllAfter((rows) => rows.filter(({ id }) => id >= SIZE)));
+    });
+  }
+
   it('asks on until a tall grid is full', async () => {
     await setUp();
     gridElement().style.height = '60rem';
@@ -323,6 +368,64 @@ describe('a remote list, with a paginator in load-more mode', () => {
     host.calls[1].resolve({ rows: people(SIZE), total: TOTAL });
     await settle();
     expect(paginator().textContent).toContain('20 of 20 rows shown');
+  });
+
+  it('reaches the last row after an update removed one (#739)', async () => {
+    const total = 2 * SIZE + 1;
+    const all = people(total);
+    await setUp((h) => h.paged.set(true));
+    host.calls[0].resolve({ rows: all.slice(0, SIZE), total });
+    await settle();
+    await more();
+    host.calls[1].resolve({ rows: all.slice(SIZE, 2 * SIZE), total });
+    await settle();
+    host.remote.update((rows) => rows.slice(1));
+    await settle();
+    expect(paginator().textContent).toContain('39 of 40 rows shown');
+    await more();
+    host.calls[2].resolve({ rows: all.slice(SIZE + 1), total: total - 1 });
+    await settle();
+    expect(pages()).toEqual([0, 1, 1]);
+    expect(host.remote.rows()).toEqual(all.slice(1));
+    expect(paginator().textContent).toContain('40 of 40 rows shown');
+  });
+
+  it('goes on after an update removed most rows (#739)', async () => {
+    await setUpAnswered((h) => h.paged.set(true));
+    await more();
+    await answer();
+    host.remote.update((rows) => rows.slice(35));
+    await settle();
+    expect(paginator().textContent).toContain('5 of 15 rows shown');
+    await more();
+    host.calls[2].resolve({ rows: people(TOTAL).slice(35), total: 15 });
+    await settle();
+    expect(host.remote.rows()).toHaveLength(15);
+  });
+
+  it('goes on past the total when an update added rows that the server has not (#739)', async () => {
+    await setUpAnswered((h) => h.paged.set(true));
+    host.remote.update((rows) => [
+      ...people(25).map((row) => ({ ...row, id: row.id + 1000 })),
+      ...rows,
+    ]);
+    await settle();
+    await more();
+    await answer();
+    // 40 rows of the 50 on the server, and 25 more.
+    await answer();
+    expect(paginator().textContent).toContain('65 of 66 rows shown');
+    await more();
+    await answer();
+    expect(host.remote.rows()).toHaveLength(75);
+    expect(paginator().textContent).toContain('75 of 75 rows shown');
+  });
+
+  it('counts the rows an update added (#739)', async () => {
+    await setUpAnswered((h) => h.paged.set(true));
+    host.remote.update((rows) => [{ ...rows[0], id: 1000 }, ...rows]);
+    await settle();
+    expect(paginator().textContent).toContain('21 of 51 rows shown');
   });
 
   it('goes back to the first page when the user sorts', async () => {

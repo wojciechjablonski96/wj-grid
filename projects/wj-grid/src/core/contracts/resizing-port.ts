@@ -18,7 +18,7 @@ export interface ResizingPort<T> {
   readonly rootFontSize: Signal<number>;
   readonly columnModel: Pick<
     ColumnReads<T>,
-    'resolved' | 'widths' | 'draft' | 'headerPlan' | 'resizedWidth' | 'solvedWidths'
+    'resolved' | 'widths' | 'draft' | 'headerPlan' | 'pinLayout' | 'resizedWidth' | 'solvedWidths'
   > &
     Pick<
       ColumnCommands,

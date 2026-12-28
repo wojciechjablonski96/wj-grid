@@ -40,9 +40,10 @@ resize mode with no idle moment between them, which only one owner can do.
 - Built with `ResizingPort<T>` (`../../core/contracts/resizing-port.ts`); each part takes it too:
   - the host, the injector, the texts, the announcer, the declared columns and the root font
     size;
-  - the column reads (`resolved`, `widths`, `draft`, `headerOf`, `resizedWidth`) and commands
+  - the column reads (`resolved`, `widths`, `draft`, `headerPlan`, `resizedWidth`,
+    `solvedWidths`) and commands
     (`resizeMany`, `resetWidth`, `resetWidths`, `resetAllWidths`, `setDraft`, `clearDraft`);
-  - `busy` and `endGesture`, and the click gate's `clear`;
+  - `busy` and `endGesture`, and the click gate's `clear` and `swallowNext`;
   - the tooltip commands and the focus commands (`active`, `activate`, `activateGroup`,
     `holds`);
   - `MenuStatus.close`, which is late-bound to the header menu;
@@ -59,7 +60,7 @@ resize mode with no idle moment between them, which only one owner can do.
   window keeps rendered so a fit measures their cells (#267, D4).
 - Commands: `enterResizeMode`, `confirmResize`, `fit`, `resetWidth`, `reset`, `resetAllWidths`,
   `finishResize`.
-- Implements `MenuContributor`, second in menu order: Resize, Fit to content, Reset width,
+- Implements `MenuContributor`, fourth in menu order: Resize, Fit to content, Reset width,
   Reset all widths.
 
 ## Invariants
@@ -71,7 +72,7 @@ resize mode with no idle moment between them, which only one owner can do.
 - During a press, Escape releases it. After a drag, Escape also restores the width and
   announces the cancel. Every other key waits.
 - Resize mode goes through `applyResizeKey` (`../../core/logic/resize-width.ts`):
-  - arrows step 0.5 rem, or 4 rem with Shift;
+  - arrows move the edge 0.5 rem, or 4 rem with Shift: the inner one of a column stuck to the end;
   - Home goes to the minimum and End fits;
   - Delete or Backspace reset;
   - Enter and Tab confirm, Escape cancels;
@@ -92,7 +93,8 @@ resize mode with no idle moment between them, which only one owner can do.
 - The parts import down only: `HandleDrag` and `ResizeMode` import `ResizeWidths`, none imports
   `ColumnResizing` or another part (`no-restricted-imports` in `../../../eslint.config.js`).
 - No resize starts while another gesture runs (`busy`).
-- A drag measures from the cell's leading edge at the press, not from where it is now: that edge
+- A drag measures from the cell's edge that stays, as it was at the press: the leading one, or the
+  trailing one of a column stuck to the end, whose handle is on its inner edge (#718). That edge
   moves too with flexible columns before it, or in a grid scrolled to its end (#544). A press given up with Escape swallows the click that follows.
 - A resize changes one target; a group target changes only the resizable shown children of its
   fragment.
@@ -121,4 +123,4 @@ resize mode with no idle moment between them, which only one owner can do.
     tooltip" (the order of the click hand-off);
   - "a double-click after a click then a drag does not fit" (the dragged flags).
 - Run: `ng test wj-grid --include='**/features/resizing/**/*.spec.ts'`
-- By hand, on the demo grid: a screen reader pass of resize mode.
+- By hand, on the live examples: a screen reader pass of resize mode.

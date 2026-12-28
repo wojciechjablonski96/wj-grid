@@ -4,11 +4,12 @@ import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import { mayBeEditable } from '../../core/logic/cell-fill';
 import { type CopiedCells, type ExactValue, pasteBlock } from '../../core/logic/cell-paste';
 import { type CellRect, isSameRect } from '../../core/logic/cell-range';
-import { readTable, writeHtml, writeText } from '../../core/logic/clipboard-table';
+import { type HtmlCell, readTable, writeHtml, writeText } from '../../core/logic/clipboard-table';
 import { isPaste } from '../../core/logic/key-modifiers';
 import { type DataItem, isAppRow } from '../../core/logic/group-rows';
 import type { WjGridResolvedColumn } from '../../core/logic/resolve-column';
 import { isSameText } from '../../core/logic/parse-text';
+import { focusedFrom } from '../../core/logic/shadow-root';
 
 /** What a copy puts on the clipboard, and what the grid remembers of it. */
 interface Copy extends CopiedCells {
@@ -132,10 +133,13 @@ export class CellClipboard<T> implements KeyHandler {
     const rows = this.port.items().slice(source.firstRow, source.lastRow + 1);
     const cells = rows.map((row) => this.cellsOf(row, columns));
     const table = cells.map((line) => line.map(({ text }) => text));
-    const isText = columns.map((column) => (column.source.type ?? 'text') === 'text');
     return {
       text: writeText(table),
-      html: writeHtml(table, isText),
+      html: writeHtml(
+        cells.map((line) =>
+          line.map(({ text, exact }, index) => ({ text, kind: kindOf(columns[index], exact) })),
+        ),
+      ),
       columnIds: columns.map((column) => column.id),
       values: cells.map((line) => line.map(({ exact }) => exact)),
     };
@@ -214,7 +218,7 @@ export class CellClipboard<T> implements KeyHandler {
   /** The marked cells, when the event is meant for them; `null` leaves it to others. */
   private cellsFor(event: ClipboardEvent): CellRect | null {
     const cell = this.port.focus.focusTarget();
-    const isFocused = cell !== null && cell === cell.ownerDocument.activeElement;
+    const isFocused = cell !== null && cell === focusedFrom(cell);
     return isFocused && !event.defaultPrevented && !this.port.gestures.busy()
       ? this.port.selection.source()
       : null;
@@ -246,4 +250,12 @@ function isSamePlaceToPaste(before: PlaceToPaste, after: PlaceToPaste): boolean 
 
 function isSameList(before: readonly unknown[], after: readonly unknown[]): boolean {
   return before.length === after.length && before.every((item, index) => item === after[index]);
+}
+
+/** What a copied cell is for a spreadsheet: a column of texts makes texts even of numbers. */
+function kindOf<T>(column: WjGridResolvedColumn<T>, exact: CopiedCell['exact']): HtmlCell['kind'] {
+  if ((column.source.type ?? 'text') === 'text') {
+    return 'text';
+  }
+  return Number.isFinite(exact?.value) ? 'number' : 'other';
 }

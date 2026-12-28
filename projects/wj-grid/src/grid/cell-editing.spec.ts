@@ -378,6 +378,17 @@ describe('editing a cell (#279): ending', () => {
     expect(host.events).toEqual([]);
   });
 
+  it.each(['Process', 'Dead', 'a'])(
+    'the key %s of an input method starts to write',
+    async (key) => {
+      await setUp();
+      await on(2, NAME);
+      keydown({ key, keyCode: 229 });
+      expect(field()).not.toBeNull();
+      expect(active()).toBe(field());
+    },
+  );
+
   it('a typed text that is deleted again clears the cell', async () => {
     await setUp();
     await on(2, HOURS);
@@ -391,6 +402,10 @@ describe('editing a cell (#279): ending', () => {
     await press('{F2}');
     keydown({ key: 'Enter', isComposing: true });
     keydown({ key: 'Escape', isComposing: true });
+    // Safari: the Enter that ends a composition comes after it.
+    keydown({ key: 'Enter', keyCode: 229 });
+    keydown({ key: 'Escape', keyCode: 229 });
+    await settle();
     expect(field()).not.toBeNull();
   });
 

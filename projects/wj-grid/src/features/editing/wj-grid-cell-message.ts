@@ -32,7 +32,7 @@ export class WjGridCellMessage {
 
   constructor() {
     afterEveryRender(() => this.place());
-    whenPageMoves(this.host.ownerDocument, () => this.place());
+    whenPageMoves(this.host, () => this.place());
   }
 
   private place(): void {

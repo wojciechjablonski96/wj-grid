@@ -302,7 +302,10 @@ export class RowModel<T> {
     // A list that ended has what it has: rows that came twice were left out of it.
     const hasAll = !!remote?.answered()?.isList && !remote.hasMore();
     const total = hasAll ? undefined : remote?.count()?.total;
-    return total ?? this.viewRows().length;
+    const shown = this.viewRows().length;
+    // The app may have added rows that the total is without, and the list still goes on (#739).
+    const goesOn = !!remote?.answered()?.isList && remote.hasMore();
+    return goesOn && total !== undefined ? Math.max(total, shown + 1) : (total ?? shown);
   });
 
   /** Whether a server has rows that are not here (#290). */

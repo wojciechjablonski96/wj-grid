@@ -1,3 +1,4 @@
+import { FORMULA_SIGN } from '../logic/formula-sign';
 import { dayOf } from '../logic/value-key';
 import type { WjGridTable, WjGridTableCell } from '../model/wj-grid-table';
 import { usableValue } from './usable-value';
@@ -14,8 +15,6 @@ const LINE_END = '\r\n';
 
 /** Where a text can start a cell in a program that splits at another separator than ours. */
 const PIECE_END = /([,;\t\r\n])/;
-/** What a spreadsheet may skip, then a sign that starts a formula, also as a full-width one. */
-const FORMULA = /^([\s\p{Cc}\p{Cf}"]*)([=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/u;
 /** One number, or a phone number: nothing to run. */
 const HARMLESS = /^\s*(?:[+-]\d+(?:\.\d+)?|\+[\d ]+)$/;
 
@@ -65,7 +64,7 @@ function escaped(text: string): string {
 }
 
 function escapedPiece(piece: string): string {
-  return HARMLESS.test(piece) ? piece : piece.replace(FORMULA, "$1'$2");
+  return HARMLESS.test(piece) ? piece : piece.replace(FORMULA_SIGN, "$1'$2");
 }
 
 function quoted(text: string, separator: string): string {

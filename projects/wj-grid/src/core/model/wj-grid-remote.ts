@@ -24,9 +24,9 @@ export interface WjGridRowsPage<T> {
   readonly rows: readonly T[];
   /**
    * The rows of all the pages, with the filters. A paginator needs it. Without it a list ends with
-   * a page that has fewer rows than asked for.
+   * a page that has fewer rows than asked for. `null` is as leaving it out.
    */
-  readonly total?: number;
+  readonly total?: number | null;
 }
 
 /** Something to subscribe to, such as an RxJS `Observable`; its first value counts, and
@@ -81,6 +81,7 @@ export interface WjGridRemoteRows<T> {
   /**
    * Changes the rows shown without asking the server, for what the app knows, as after a save:
    * `shifts.update((rows) => withRowChanges(rows, { rowId, put: [saved] }))`.
+   * A list may read a page again: a row taken out before the server deleted it can come back.
    */
   update(change: (rows: readonly T[]) => readonly T[]): void;
 }

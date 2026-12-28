@@ -17,8 +17,9 @@ export interface GridPagerInputs {
   readonly gridElementId: string;
   /** The rows are a server's (#283). */
   readonly isRemote: () => boolean;
-  /** See `PagerPort.partlyShown` and `PagerPort.askAgain` (#283). */
-  readonly partlyShown: () => number | null;
+  /** See `PagerPort`, for these three (#283). */
+  readonly listedRows: () => number | null;
+  readonly isUnanswered: () => boolean;
   readonly askAgain: () => void;
   /** Runs `act` when the rows asked for are there: at once without a server (#283). */
   readonly whenAnswered: (act: () => void) => void;
@@ -41,7 +42,8 @@ export class GridPager implements PagerPort {
     () => this.boundPager()?.requested() ?? null,
   );
 
-  readonly partlyShown = computed(() => this.inputs.partlyShown());
+  readonly listedRows = computed(() => this.inputs.listedRows());
+  readonly isUnanswered = computed(() => this.inputs.isUnanswered());
   readonly rowCount = computed(() => this.inputs.rowCount());
   readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
   readonly gridElementId: string;

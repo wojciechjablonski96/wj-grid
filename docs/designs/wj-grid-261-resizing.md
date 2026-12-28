@@ -497,7 +497,8 @@ runs after the guard at `wj-grid.ts:511` and before the interaction branch at li
 it only looks for the entry key. Shift+arrow is reserved in navigation
 (`grid-navigation.ts:60-61`), so a Shift step cannot clash.
 
-"Towards the trailing edge" is ArrowRight in LTR and ArrowLeft in RTL.
+"Towards the trailing edge" is ArrowRight in LTR and ArrowLeft in RTL. For a column stuck to the
+end the arrows are the other way round: its inner edge moves (#718).
 
 The step, Home and End rows match only with no Ctrl, Meta or Alt (Shift is allowed on arrows).
 

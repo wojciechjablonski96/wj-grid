@@ -9,6 +9,7 @@ import type { WjGridColumnGroup } from '../core/model/wj-grid-column-group';
 import {
   DevWarningInputs,
   GROW_WITH_ROWS_LIMIT,
+  MAX_ROWS_HEIGHT,
   columnGroupProblems,
   repeatedDescriptionProblems,
   showWhenProblems,
@@ -75,6 +76,7 @@ function inputsWith(
     baseRowHeight: signal(2.5),
     cardBelow: signal(undefined),
     growWithRows: signal(growWithRows),
+    rowsHeight: signal(80),
   };
 }
 
@@ -198,6 +200,29 @@ describe('warnInDevMode growWithRows (#268, D9)', () => {
   it('stays quiet at the limit, and for a grid that scrolls', () => {
     expect(warningsFor(GROW_WITH_ROWS_LIMIT, true)).toEqual([]);
     expect(warningsFor(GROW_WITH_ROWS_LIMIT + 1, false)).toEqual([]);
+  });
+});
+
+describe('warnInDevMode height of the rows (#714)', () => {
+  const warningsFor = (height: number): string[] => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const inputs = { ...inputsWith(signal({})), rowsHeight: signal(height) };
+    TestBed.runInInjectionContext(() => warnInDevMode(inputs));
+    TestBed.tick();
+    const messages = warn.mock.calls.map(([message]) => String(message));
+    vi.restoreAllMocks();
+    return messages;
+  };
+
+  it('warns of rows higher in all than a browser can lay out', () => {
+    expect(warningsFor(MAX_ROWS_HEIGHT + 1)).toEqual([
+      'wj-grid: the 2 rows are higher in all than a browser can lay out, so the last ones ' +
+        'cannot be reached; show them in pages.',
+    ]);
+  });
+
+  it('stays quiet at the limit', () => {
+    expect(warningsFor(MAX_ROWS_HEIGHT)).toEqual([]);
   });
 });
 

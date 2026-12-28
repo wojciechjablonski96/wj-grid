@@ -12,8 +12,13 @@ import { ResizeSubject, columnSubject } from './resize-subject';
  */
 export type AnnounceTiming = 'now' | 'after-focus-move';
 
-/** The left and right of a header cell in the window, in pixels. */
-export type CellEdges = Readonly<Pick<DOMRect, 'left' | 'right'>>;
+/** The left and right of a header cell in the window, in pixels, and the one a resize moves. */
+export interface CellEdges {
+  readonly left: number;
+  readonly right: number;
+  /** Whether the left edge moves and the right one stays: from right to left, or stuck to the end. */
+  readonly growsLeft: boolean;
+}
 
 /**
  * The width operations the press, resize mode and the menu share: reading, measuring and
@@ -111,18 +116,24 @@ export class ResizeWidths<T> {
 
   /** Where the subject's header cell sits now, or null if it is not shown. */
   edgesOf(subject: ResizeSubject): CellEdges | null {
-    return this.cellOf(subject.target)?.getBoundingClientRect() ?? null;
+    const cell = this.cellOf(subject.target);
+    if (!cell) {
+      return null;
+    }
+    const { left, right } = cell.getBoundingClientRect();
+    return { left, right, growsLeft: this.growsLeft(subject) };
   }
 
-  /** The width from the cell's leading edge, as given, to `clientX`. */
+  /** Whether the left edge moves: a column stuck to the end keeps its outer edge (#718). */
+  growsLeft(subject: ResizeSubject): boolean {
+    const sticksToEnd =
+      this.port.columnModel.pinLayout().side.get(subject.children[0].id) === 'end';
+    return this.port.isRtl() !== sticksToEnd;
+  }
+
+  /** The width from the cell's edge that stays, as given, to `clientX`. */
   widthAt(subject: ResizeSubject, edges: CellEdges, clientX: number): number {
-    return pointerWidth(
-      clientX,
-      edges,
-      this.port.isRtl(),
-      this.port.rootFontSize(),
-      subject.bounds,
-    );
+    return pointerWidth(clientX, edges, edges.growsLeft, this.port.rootFontSize(), subject.bounds);
   }
 
   /**

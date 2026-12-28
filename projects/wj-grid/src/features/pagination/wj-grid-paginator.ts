@@ -108,8 +108,11 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   /** "26–50 of 312". */
   protected readonly rangeText = computed(() => this.texts().pageRange(...this.rangeNumbers()));
 
-  /** How many rows are shown in `load-more` mode: a server may still owe the last ones (#283). */
-  private readonly shownEnd = computed(() => this.port()?.partlyShown() ?? this.range().end);
+  /**
+   * How many rows are shown in `load-more` mode. A server may still owe the last ones (#283), and
+   * the app adds and removes some by itself (#739).
+   */
+  private readonly shownEnd = computed(() => this.port()?.listedRows() ?? this.range().end);
 
   /** The rows the `load-more` button adds; 0 when every row is shown. */
   protected readonly nextBatchCount = computed(() =>
@@ -175,10 +178,12 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
   protected more(): void {
     const port = this.port();
     if (!port || this.nextBatchCount() === 0) return;
-    if (port.partlyShown() === null) {
-      this.pageIndex.set(this.shownIndex() + 1);
-    } else {
+    if (port.isUnanswered()) {
       port.askAgain();
+    } else {
+      // A list of a server never gets shorter by asking for more, also after rows went (#739).
+      const isListed = port.listedRows() !== null;
+      this.pageIndex.set((isListed ? requestedPage(this.pageIndex()) : this.shownIndex()) + 1);
     }
     port.announce(() => this.shownText());
   }

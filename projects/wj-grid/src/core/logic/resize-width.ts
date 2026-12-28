@@ -23,18 +23,18 @@ export function clampWidth(rem: number, bounds: WjGridBounds): number {
 }
 
 /**
- * The width that puts a column's trailing edge under the pointer: the signed distance
- * from the cell's leading edge (`left` in LTR, `right` in RTL), in rem, rounded and clamped, so a
- * pointer before the leading edge gives the minimum.
+ * The width that puts the edge a column is resized by under the pointer: the signed distance from
+ * its other edge (`right` when the column grows to the left), in rem, rounded and clamped, so a
+ * pointer past that other edge gives the minimum.
  */
 export function pointerWidth(
   pointerX: number,
   cellRect: { left: number; right: number },
-  rtl: boolean,
+  growsLeft: boolean,
   rootPx: number,
   bounds: WjGridBounds,
 ): number {
-  const distance = rtl ? cellRect.right - pointerX : pointerX - cellRect.left;
+  const distance = growsLeft ? cellRect.right - pointerX : pointerX - cellRect.left;
   return clampWidth(distance / rootPx, bounds);
 }
 
@@ -160,8 +160,8 @@ const IGNORE: ResizeEffect = { kind: 'ignore' };
 const PASS: ResizeEffect = { kind: 'pass' };
 
 /**
- * The key table of resize mode. "Towards the trailing edge" is ArrowRight in LTR and
- * ArrowLeft in RTL. Arrows and Home act only without Ctrl, Meta or Alt (Shift makes an arrow's
+ * The key table of resize mode. An arrow moves the edge its way: to the right it widens, or it
+ * narrows what `growsLeft`, as in RTL or pinned to the end (#718). Arrows and Home act only without Ctrl, Meta or Alt (Shift makes an arrow's
  * step 4 rem); a held key other than an arrow is ignored, so the repeats of the key that entered
  * the mode do not end it. End, without Ctrl, Meta or Alt, asks for a fit and stays in the
  * mode: the grid measures and sets the draft, as the reducer cannot read the DOM.
@@ -169,7 +169,7 @@ const PASS: ResizeEffect = { kind: 'pass' };
 export function applyResizeKey(
   state: ResizeModeState,
   key: ModeKey,
-  context: { rtl: boolean; bounds: WjGridBounds },
+  context: { growsLeft: boolean; bounds: WjGridBounds },
 ): ResizeKeyResult {
   // The order of the checks is the contract (src/README.md, Keyboard contract): arrows, held
   // keys, the mode's own keys, the rows shared with move mode, then the ignored keys. Only
@@ -203,24 +203,24 @@ export function applyResizeKey(
 function steppedWidth(
   state: ResizeModeState,
   key: ModeKey,
-  context: { rtl: boolean; bounds: WjGridBounds },
+  context: { growsLeft: boolean; bounds: WjGridBounds },
 ): ResizeKeyResult {
-  const towardsTrailing = (key.key === 'ArrowRight') !== context.rtl;
+  const widens = (key.key === 'ArrowRight') !== context.growsLeft;
   const size = key.shiftKey ? SHIFT_STEP : STEP;
-  const draft = clampWidth(state.draft + (towardsTrailing ? size : -size), context.bounds);
+  const draft = clampWidth(state.draft + (widens ? size : -size), context.bounds);
   return {
     state: { ...state, draft },
-    effect: stepEffect(draft, towardsTrailing, context.bounds),
+    effect: stepEffect(draft, widens, context.bounds),
     preventDefault: true,
   };
 }
 
 /** A limit when the step reached the bound it was going towards, else a plain step. */
-function stepEffect(draft: number, towardsTrailing: boolean, bounds: WjGridBounds): ResizeEffect {
-  if (towardsTrailing && draft === bounds.max) {
+function stepEffect(draft: number, widens: boolean, bounds: WjGridBounds): ResizeEffect {
+  if (widens && draft === bounds.max) {
     return { kind: 'limit', bound: 'max' };
   }
-  if (!towardsTrailing && draft === bounds.min) {
+  if (!widens && draft === bounds.min) {
     return { kind: 'limit', bound: 'min' };
   }
   return { kind: 'step' };
