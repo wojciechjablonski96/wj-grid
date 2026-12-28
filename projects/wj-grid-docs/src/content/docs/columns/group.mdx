@@ -18,7 +18,7 @@ A group is a header over the columns that belong together. When a group is long,
 
 Say with `showWhen` when a column of the group shows: `'open'`, `'closed'` or `'always'`, which is what it does without it. The header of the group then has a button.
 
-- A group starts closed; `initiallyOpen: true` opens it.
+- A group starts closed; `openByDefault: true` opens it.
 - Some column has to show in both states. A group that would vanish has no button, and shows all its columns.
 - `showWhen` looks only at the innermost group of the column.
 - Bind `[(openColumnGroups)]` to save which are open.
@@ -39,7 +39,7 @@ private readonly hours = viewChild.required<TemplateRef<WjGridColumnGroupLabelCo
 readonly groups = computed(() => [{ id: 'week', header: 'Hours', label: this.hours() }]);
 ```
 
-- Show the `header` first, as text. The template also gets the `group`, and `open`: whether it is open, or `null` when it does not close.
+- Show the `header` first, as text. The template also gets the `group`, and `isOpen`: whether it is open, or `null` when it does not close.
 - Keep it short: a long one wraps, and the header row grows.
 - Put no button or link in it: nothing in it takes the focus. Commands go in the [menu](/cells/menu/) of a column.
 - Screen readers, the menus and the list of the columns say only the `header`. What the template adds must be somewhere else too, as in a column, or in `headerDescription`.

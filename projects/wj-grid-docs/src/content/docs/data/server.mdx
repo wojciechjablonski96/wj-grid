@@ -18,9 +18,16 @@ Say how to read one page with `wjGridRemoteRows`:
 ```ts
 readonly shifts = wjGridRemoteRows({
   params: () => ({ unitId: this.unitId() }),
-  load: ({ page, size, sort: [key], quickFilter, params }) =>
+  load: ({ pageIndex, pageSize, sort: [key], quickFilter, params }) =>
     this.api
-      .shifts({ ...params, page, size, q: quickFilter, sort: key?.columnId, direction: key?.direction })
+      .shifts({
+        ...params,
+        page: pageIndex,
+        size: pageSize,
+        q: quickFilter,
+        sort: key?.columnId,
+        direction: key?.direction,
+      })
       .pipe(map(({ content, totalElements }) => ({ rows: content, total: totalElements }))),
 });
 ```
@@ -38,7 +45,7 @@ readonly shifts = wjGridRemoteRows({
 
 | Name | What it is |
 | :-- | :-- |
-| `page`, `size` | the page, from 0, and how many rows it has |
+| `pageIndex`, `pageSize` | the page, from 0, and how many rows it has |
 | `sort` | the columns to sort by, the first one first; when empty, your own order |
 | `filters` | the filters that are on, by column, as people typed them |
 | `quickFilter` | the text of the search |
@@ -50,18 +57,18 @@ readonly shifts = wjGridRemoteRows({
 
 ## Pages, or one list
 
-- With a [paginator](/data/pages/) the answer needs the `total`; `null` stands for one that is not known. Its `load-more` mode adds a page at each press.
+- With a [paginator](/data/pages/) the answer needs the `total`; `null` stands for one that is not known. Its `loadMore` mode adds a page at each press.
 - When you bind another source to `[remote]`, a list starts again from its first page. With the pages of a paginator the page stays: set `pageIndex` yourself if you want the first one.
 - Without one the rows are one list. The next `pageSize` rows, 50 by default, come as people near its end, which is a page that is not full or the `total`. Give the grid a height.
 - With `growWithRows` use a paginator. Every row is drawn there, so the end is always near.
 
 ## While it waits, and when it fails
 
-The rows shown stay, and a line moves under the header. If a reload or the next rows fail, the rows stay too, and a line below them says so, with a "Try again" button. If there are no rows to show, `wjGridError` shows, with the same button. `status`, `failure` and `retry()` are there for your own page.
+The rows shown stay, and a line moves under the header. If a reload or the next rows fail, the rows stay too, and a line below them says so, with a "Try again" button. If there are no rows to show, `wjGridError` shows, with the same button. `status`, `error` and `retry()` are there for your own page.
 
 ## After a save
 
-- `update((rows) => withRowChanges(rows, …))` changes the rows shown without asking the server.
+- `update((rows) => wjGridChangeRows(rows, …))` changes the rows shown without asking the server.
 - `reload()` asks for them again.
 
 The last ten pages are kept until one of the two, so going back to them is at once.

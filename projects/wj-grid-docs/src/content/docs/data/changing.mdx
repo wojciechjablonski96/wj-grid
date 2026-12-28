@@ -19,11 +19,11 @@ Press Start, then scroll down: the rows you read stay where they are.
 
 ## Make the new array
 
-`withRowChanges` does it from what your server tells you:
+`wjGridChangeRows` does it from what your server tells you:
 
 ```ts
 this.shifts.update((rows) =>
-  withRowChanges(rows, { rowId: (shift) => shift.id, put: [changed, added], remove: [7] }),
+  wjGridChangeRows(rows, { rowId: (shift) => shift.id, put: [changed, added], remove: [7] }),
 );
 ```
 
@@ -61,6 +61,6 @@ The cell gets a tint that fades within a second. In a card the value does, or th
 
 ## Reference
 
-- [`withRowChanges`](/reference/functions/withrowchanges/) and [`WjGridRowChanges`](/reference/types/wjgridrowchanges/)
+- [`wjGridChangeRows`](/reference/functions/wjgridchangerows/) and [`WjGridRowChanges`](/reference/types/wjgridrowchanges/)
 - [`flashChanges`](/reference/components/wjgrid/#flashchanges) and [`rowId`](/reference/components/wjgrid/#rowid) of the grid
 - [`valueKey`](/reference/types/wjgridcolumn/#valuekey) of a column

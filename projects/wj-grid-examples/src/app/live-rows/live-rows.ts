@@ -1,5 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { WjGrid, WjGridColumn, withRowChanges } from '@wojciechjablonski/grid';
+import { WjGrid, WjGridColumn, wjGridChangeRows } from '@wojciechjablonski/grid';
 
 import { Order, orderOf, ordersOf } from '../data/orders';
 
@@ -47,7 +47,7 @@ export class LiveRows {
     const [newest, , , changed] = this.orders();
     const oldest = this.orders().at(-1)!;
     this.orders.update((orders) =>
-      withRowChanges(orders, {
+      wjGridChangeRows(orders, {
         rowId: this.orderId,
         put: [orderOf(newest.id + 200), { ...changed, items: changed.items + 1 }],
         remove: [oldest.id],

@@ -89,4 +89,23 @@ Files moved by the split in layers (#402), the split of resizing (#445) and the 
 | `/dev/patterns`, `filters-demo`, `cards-demo`                                 | Rota's pages; here the live examples, `projects/wj-grid-examples/`                      |
 | `client/`                                                                     | the root of this repository                                                             |
 
+The names of the public API that changed in 0.1.0 (#788, D4):
+
+| In the designs                                                   | Now                                                |
+| :--------------------------------------------------------------- | :------------------------------------------------- |
+| `withRowChanges`                                                 | `wjGridChangeRows`                                 |
+| `WjGridOption`                                                   | `WjGridEditorOption`                               |
+| `WjGridRowsRequest.page`, `size`                                 | `pageIndex`, `pageSize`                            |
+| `WjGridRemoteRows.failure`                                       | `error`                                            |
+| `rowGroupsOpen`, `rowsOpen`                                      | `rowGroupsOpenByDefault`, `rowsOpenByDefault`      |
+| `WjGridColumnGroup.initiallyOpen`                                | `openByDefault`                                    |
+| `filterRow`, `cellChanged`, `fullWidthRow`                       | `showFilterRow`, `isCellChanged`, `isFullWidthRow` |
+| `WjGridLazyChildren.toLoad`                                      | `hasMore`                                          |
+| `WjGridTableOptions.columns`                                     | `columnIds`                                        |
+| `WjGridColumnGroupLabelContext.open`                             | `isOpen`                                           |
+| `WjGridPrintOptions.isLandscape`                                 | `landscape`                                        |
+| `'load-more'`, `'large-text'`                                    | `'loadMore'`, `'largeText'`                        |
+| `--wj-grid-row-height`                                           | `--wj-grid-row-height-internal`                    |
+| `showsFilterRow`, the function `isFullWidthRow`, inside the grid | `hasFilterRow`, `isInFullWidthRow`                 |
+
 A name that is neither here nor in the code was a detail that later work removed.

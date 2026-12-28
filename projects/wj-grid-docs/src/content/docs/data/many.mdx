@@ -17,7 +17,7 @@ With `growWithRows` the grid is as high as all its rows, and draws every one. Us
 
 ## Keep it quick
 
-- **Keep the row objects.** When some rows change, give a new array with the same objects for the others, as `withRowChanges` does. Only the new ones are then sorted and searched again.
+- **Keep the row objects.** When some rows change, give a new array with the same objects for the others, as `wjGridChangeRows` does. Only the new ones are then sorted and searched again.
 - **Keep the columns.** Make the array of columns once, in a field or a `computed`, not in a function that the template calls.
 - **Keep functions short.** `value` and `format` can run for every row when people sort, filter or search. `cellClass` and templates run only for the cells that are drawn.
 - **Prefer `field` and `type`** to a `value` of your own, and `format` to a `cell` template that shows only a text.
@@ -32,4 +32,4 @@ With `growWithRows` the grid is as high as all its rows, and draws every one. Us
 ## Reference
 
 - [`growWithRows`](/reference/components/wjgrid/#growwithrows) of the grid
-- [`withRowChanges`](/reference/functions/withrowchanges/)
+- [`wjGridChangeRows`](/reference/functions/wjgridchangerows/)

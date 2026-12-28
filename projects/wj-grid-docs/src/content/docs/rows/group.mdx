@@ -15,7 +15,7 @@ Rows with the same value go under one row, which opens, closes and shows totals.
 - Bind `[(groupBy)]`: the ids of the columns, the outermost first. People change it from the menu of the header, and in cards from Group by in [`wj-grid-sort-control`](/reference/components/wjgridsortcontrol/).
 - `aggregate` on each column that has a total.
 
-Bind `[(openRowGroups)]` to save which groups are open. It holds what people changed; the others are as `rowGroupsOpen` says, open unless you say `false`. `openAllRowGroups()` and `closeAllRowGroups()` do it for all.
+Bind `[(openRowGroups)]` to save which groups are open. It holds what people changed; the others are as `rowGroupsOpenByDefault` says, open unless you say `false`. `openAllRowGroups()` and `closeAllRowGroups()` do it for all.
 
 A column of objects needs a `valueKey`, or its groups go by their text.
 
@@ -73,7 +73,7 @@ While the rows of an open group scroll in a grid with a height of its own, its o
 
 ## Reference
 
-- [`groupBy`](/reference/components/wjgrid/#groupby), [`openRowGroups`](/reference/components/wjgrid/#openrowgroups), [`rowGroupsOpen`](/reference/components/wjgrid/#rowgroupsopen), [`rowGroupFooters`](/reference/components/wjgrid/#rowgroupfooters) and [`rowGroupSelection`](/reference/components/wjgrid/#rowgroupselection) of the grid
+- [`groupBy`](/reference/components/wjgrid/#groupby), [`openRowGroups`](/reference/components/wjgrid/#openrowgroups), [`rowGroupsOpenByDefault`](/reference/components/wjgrid/#rowgroupsopenbydefault), [`rowGroupFooters`](/reference/components/wjgrid/#rowgroupfooters) and [`rowGroupSelection`](/reference/components/wjgrid/#rowgroupselection) of the grid
 - [`groupable`](/reference/types/wjgridcolumn/#groupable), [`aggregate`](/reference/types/wjgridcolumn/#aggregate) and [`aggregateFormat`](/reference/types/wjgridcolumn/#aggregateformat) of a column
 - [`WjGridRowGroupLabel`](/reference/components/wjgridrowgrouplabel/)
 - [`openAllRowGroups()`](/reference/types/wjgridapi/#openallrowgroups) and [`closeAllRowGroups()`](/reference/types/wjgridapi/#closeallrowgroups) of the API

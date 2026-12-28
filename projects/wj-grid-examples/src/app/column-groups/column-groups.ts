@@ -36,7 +36,7 @@ export class ColumnGroups {
       header: 'Hours',
       headerDescription: `${this.total} hours in all`,
       label: this.hours(),
-      initiallyOpen: true,
+      openByDefault: true,
     },
   ]);
   protected readonly columns: readonly WjGridColumn<Week>[] = [
