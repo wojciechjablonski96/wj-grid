@@ -25,6 +25,29 @@ export function listenToScrolls(
   }
 }
 
+/**
+ * The topmost element at a point of the viewport, looking into the shadow roots that `nodes` are in:
+ * a document gives only the host of the first one, and none sees into a closed one.
+ */
+export function topmostAt(x: number, y: number, nodes: readonly Element[]): Element | null {
+  const roots = nodes.flatMap(rootsOf).filter((root) => root instanceof ShadowRoot);
+  let element = nodes[0]?.ownerDocument.elementFromPoint(x, y) ?? null;
+  let inner = roots.find((root) => root.host === element);
+  while (inner) {
+    element = inner.elementFromPoint(x, y);
+    // The host itself, where nothing in its root is.
+    const host: Element = inner.host;
+    inner = element === host ? undefined : roots.find((root) => root.host === element);
+  }
+  return element;
+}
+
+/** The element around one: the host of its shadow root, for one at the top of it. */
+export function parentAcrossRoots(element: Element): Element | null {
+  const { parentNode } = element;
+  return parentNode instanceof ShadowRoot ? parentNode.host : element.parentElement;
+}
+
 /** The shadow roots a node is in, from the inside out, then its document. */
 function rootsOf(node: Element): readonly Node[] {
   const root = node.getRootNode();
