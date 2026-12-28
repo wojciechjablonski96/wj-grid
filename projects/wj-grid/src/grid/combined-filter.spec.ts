@@ -261,4 +261,17 @@ describe('WjGrid: warnings of a filter across columns', () => {
     expect(said()).toHaveLength(1);
     expect(said()[0]).toContain('10 levels');
   });
+
+  it('warns of the depth also after a column called "depth"', async () => {
+    const onDepth = { columnId: 'depth', operator: 'blank' } as const;
+    const deep = (levels: number): WjGridCombinedFilter => ({
+      join: 'and',
+      items: [levels === 1 ? YOUNG : deep(levels - 1)],
+    });
+    await setUp((h) => {
+      h.columns.update((columns) => [...columns, { id: 'depth', header: 'Depth', value: () => 1 }]);
+      h.combinedFilter.set({ join: 'and', items: [onDepth, deep(10)] });
+    });
+    expect(said()).toHaveLength(2);
+  });
 });

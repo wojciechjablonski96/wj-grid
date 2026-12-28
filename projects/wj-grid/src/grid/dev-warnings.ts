@@ -516,7 +516,7 @@ export function combinedProblems<T>(
   });
   if (isTooDeep(bound)) {
     problems.push({
-      key: 'combined:depth',
+      key: 'combined-depth',
       message:
         `wj-grid: combinedFilter has a group below ${MAX_COMBINED_LEVELS} levels of groups; ` +
         'it is left out.',

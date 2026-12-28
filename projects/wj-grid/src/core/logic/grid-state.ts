@@ -8,7 +8,10 @@ import { sanitizeCombinedFilter, sanitizeFilters } from './sanitize-filters';
 /** A state with what had the right shape, and the paths of what was dropped. */
 export interface SanitizedState {
   readonly state: WjGridState;
-  /** `'pinning'` for a whole field, `'widths.name'` or `'sort.2'` for one entry. */
+  /**
+   * `'pinning'` for a whole field, `'widths.name'` or `'sort.2'` for one entry;
+   * `'combinedFilter.items[0]'` for an item of the filter across columns.
+   */
   readonly dropped: readonly string[];
 }
 
