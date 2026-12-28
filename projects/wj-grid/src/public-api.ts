@@ -1,6 +1,6 @@
 export { WjGrid } from './grid/wj-grid';
 export type { WjGridLazyChildren } from './core/model/wj-grid-lazy-children';
-export type { WjGridApi } from './core/model/wj-grid-api';
+export type { WjGridApi } from './core/angular/wj-grid-api';
 export { WjGridPaginator } from './features/pagination/wj-grid-paginator';
 export { WjGridQuickFilter } from './features/filtering/wj-grid-quick-filter';
 export { WjGridSidePanel } from './features/side-panel/wj-grid-side-panel';
@@ -16,20 +16,22 @@ export type { WjGridFullWidthRowContext } from './core/model/wj-grid-full-width-
 export { WjGridRowGroupLabel } from './features/row-grouping/wj-grid-row-group-label';
 export type { WjGridRowGroupLabelContext } from './core/model/wj-grid-row-group-label-context';
 export type { WjGridAggregate } from './core/model/wj-grid-aggregate';
-export type { WjGridCardContext, WjGridLayout } from './core/model/wj-grid-card';
+export type { WjGridCardContext } from './core/angular/wj-grid-card';
+export type { WjGridLayout } from './core/model/wj-grid-layout';
 export type { WjGridClass } from './core/model/wj-grid-class';
 export type {
   WjGridAlign,
-  WjGridCellContext,
-  WjGridColumn,
   WjGridColumnType,
   WjGridFilterValue,
   WjGridPin,
   WjGridShowWhen,
-} from './core/model/wj-grid-column';
-export type { WjGridColumnGroup } from './core/model/wj-grid-column-group';
-export type { WjGridColumnGroupLabelContext } from './core/model/wj-grid-column-group-label-context';
-export { WjGridIntl } from './core/i18n/wj-grid-intl';
+  WjGridColumnBase,
+} from './core/model/wj-grid-column-base';
+export type { WjGridCellContext, WjGridColumn } from './core/angular/wj-grid-column';
+export type { WjGridColumnGroup } from './core/angular/wj-grid-column-group';
+export type { WjGridColumnGroupBase } from './core/model/wj-grid-column-group-base';
+export type { WjGridColumnGroupLabelContext } from './core/angular/wj-grid-column-group-label-context';
+export { WjGridIntl } from './core/angular/wj-grid-intl';
 export { WJ_GRID_EN, WJ_GRID_IT } from './core/i18n/wj-grid-texts';
 export type { WjGridTextSet, WjGridTexts } from './core/i18n/wj-grid-texts';
 export type { WjGridSortedKey } from './core/i18n/wj-grid-texts';
@@ -64,19 +66,16 @@ export type { WjGridDraft, WjGridDraftOptions } from './core/draft/wj-grid-draft
 export { wjGridRemoteRows } from './core/remote/wj-grid-remote-rows';
 export type {
   WjGridRemoteOptions,
-  WjGridRemoteRows,
   WjGridRemoteStatus,
   WjGridRowsPage,
   WjGridRowsRequest,
   WjGridSubscribable,
 } from './core/model/wj-grid-remote';
+export type { WjGridRemoteRows } from './core/angular/wj-grid-remote-rows';
 export { wjGridChangeRows, type WjGridRowChanges } from './core/logic/row-changes';
 export type { WjGridRowEditEnd } from './core/model/wj-grid-row-edit-end';
-export type {
-  WjGridEditor,
-  WjGridEditorContext,
-  WjGridEditorOption,
-} from './core/model/wj-grid-editor';
+export type { WjGridEditor, WjGridEditorContext } from './core/angular/wj-grid-editor';
+export type { WjGridEditorBase, WjGridEditorOption } from './core/model/wj-grid-editor-base';
 export type {
   WjGridCellMenu,
   WjGridCellMenuContext,

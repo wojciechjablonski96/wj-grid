@@ -499,19 +499,26 @@ export function wjGridChangeRows<T>(rows: readonly T[], changes: WjGridRowChange
 export type WjGridClass = string | readonly string[] | null | undefined;
 
 // @public
-export interface WjGridColumn<T> {
+export interface WjGridColumn<T> extends WjGridColumnBase<T, TemplateRef<WjGridCellContext<T>>, TemplateRef<WjGridEditorContext<T>>> {
+    readonly cell?: TemplateRef<WjGridCellContext<T>>;
+    readonly editor?: WjGridEditor<T>;
+    readonly filterValues?: readonly WjGridFilterValue[] | Signal<readonly WjGridFilterValue[]>;
+}
+
+// @public
+export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = object> {
     readonly aggregate?: WjGridAggregate<T>;
     readonly aggregateFormat?: (total: unknown) => string;
     readonly align?: WjGridAlign;
-    readonly cell?: TemplateRef<WjGridCellContext<T>>;
+    readonly cell?: CellTemplate;
     readonly cellError?: (row: T) => string | null;
     readonly columnGroup?: string;
     readonly compare?: (a: unknown, b: unknown, rowA: T, rowB: T) => number;
     readonly editable?: boolean | ((row: T) => boolean);
-    readonly editor?: WjGridEditor<T>;
+    readonly editor?: WjGridEditorBase<EditorTemplate>;
     readonly field?: keyof T & string;
     readonly filterable?: boolean;
-    readonly filterValues?: readonly WjGridFilterValue[] | Signal<readonly WjGridFilterValue[]>;
+    readonly filterValues?: readonly WjGridFilterValue[] | (() => readonly WjGridFilterValue[]);
     readonly flex?: number;
     readonly format?: (value: unknown, row: T) => string;
     readonly groupable?: boolean;
@@ -548,13 +555,18 @@ export interface WjGridColumn<T> {
 export type WjGridColumnFilter = WjGridConditionFilter | WjGridValueFilter;
 
 // @public
-export interface WjGridColumnGroup {
+export interface WjGridColumnGroup extends WjGridColumnGroupBase<TemplateRef<WjGridColumnGroupLabelContext>> {
+    readonly label?: TemplateRef<WjGridColumnGroupLabelContext>;
+}
+
+// @public
+export interface WjGridColumnGroupBase<LabelTemplate = unknown> {
     readonly header: string;
     readonly headerCellClass?: WjGridClass;
     readonly headerDescription?: string;
     readonly id: string;
     readonly keepTogether?: boolean;
-    readonly label?: TemplateRef<WjGridColumnGroupLabelContext>;
+    readonly label?: LabelTemplate;
     readonly openByDefault?: boolean;
     readonly parent?: string;
 }
@@ -617,9 +629,12 @@ export type WjGridDraftOptions<T> = {
 });
 
 // @public
-export type WjGridEditor<T> = 'largeText' | {
+export type WjGridEditor<T> = WjGridEditorBase<TemplateRef<WjGridEditorContext<T>>>;
+
+// @public
+export type WjGridEditorBase<Template> = 'largeText' | {
     readonly options: readonly WjGridEditorOption[];
-} | TemplateRef<WjGridEditorContext<T>>;
+} | Template;
 
 // @public
 export interface WjGridEditorContext<T> {

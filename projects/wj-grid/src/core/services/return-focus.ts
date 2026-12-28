@@ -1,7 +1,7 @@
 import type { Signal } from '@angular/core';
 import type { ColumnReads } from '../contracts/column-commands';
 import type { FocusCommands } from '../contracts/focus-commands';
-import type { WjGridLayout } from '../model/wj-grid-card';
+import type { WjGridLayout } from '../model/wj-grid-layout';
 
 /**
  * Where focus goes when a dialog of the grid closes: the header its menu came from, the cell of the

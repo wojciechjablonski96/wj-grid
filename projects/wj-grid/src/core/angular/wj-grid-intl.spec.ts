@@ -2,7 +2,7 @@ import { LOCALE_ID, effect } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { WjGridIntl } from './wj-grid-intl';
-import { WJ_GRID_EN, WJ_GRID_IT, WjGridTextSet } from './wj-grid-texts';
+import { WJ_GRID_EN, WJ_GRID_IT, WjGridTextSet } from '../i18n/wj-grid-texts';
 
 describe('WjGridIntl', () => {
   it("speaks English with the app's LOCALE_ID until a set is used", () => {

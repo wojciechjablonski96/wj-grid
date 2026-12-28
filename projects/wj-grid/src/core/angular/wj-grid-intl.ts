@@ -1,6 +1,6 @@
 import { Injectable, LOCALE_ID, computed, inject, signal } from '@angular/core';
 
-import { WJ_GRID_EN, WjGridTextSet, WjGridTexts } from './wj-grid-texts';
+import { WJ_GRID_EN, WjGridTextSet, WjGridTexts } from '../i18n/wj-grid-texts';
 
 /**
  * The words and the locale of every grid in the app. Both are signals: a change re-renders open

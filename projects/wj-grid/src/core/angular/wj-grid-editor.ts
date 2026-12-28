@@ -1,12 +1,5 @@
 import type { Signal, TemplateRef } from '@angular/core';
-
-/** One choice of a cell edited from a list. */
-export interface WjGridEditorOption {
-  /** The value the cell gets. */
-  readonly value: unknown;
-  /** Already translated. */
-  readonly label: string;
-}
+import type { WjGridEditorBase } from '../model/wj-grid-editor-base';
 
 /** What a template that edits a cell gets. */
 export interface WjGridEditorContext<T> {
@@ -37,7 +30,4 @@ export interface WjGridEditorContext<T> {
  * How the cells of a column are edited, where its `type` does not say it: a text of several lines,
  * one of some options, or a control of the app.
  */
-export type WjGridEditor<T> =
-  | 'largeText'
-  | { readonly options: readonly WjGridEditorOption[] }
-  | TemplateRef<WjGridEditorContext<T>>;
+export type WjGridEditor<T> = WjGridEditorBase<TemplateRef<WjGridEditorContext<T>>>;

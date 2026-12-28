@@ -1,7 +1,8 @@
 import { EnvironmentInjector, createEnvironmentInjector, effect, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { RemotePort, RemoteView } from '../contracts/remote-port';
-import type { WjGridRemoteRows, WjGridRowsPage, WjGridRowsRequest } from '../model/wj-grid-remote';
+import type { WjGridRemoteRows } from '../angular/wj-grid-remote-rows';
+import type { WjGridRowsPage, WjGridRowsRequest } from '../model/wj-grid-remote';
 import { remotePortOf } from '../services/remote-ports';
 import { wjGridRemoteRows } from './wj-grid-remote-rows';
 

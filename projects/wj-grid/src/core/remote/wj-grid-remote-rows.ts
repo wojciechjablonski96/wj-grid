@@ -1,10 +1,7 @@
 import { DestroyRef, computed, inject, isDevMode, signal, untracked } from '@angular/core';
 import type { RemoteCount, RemoteFailure, RemotePort, RemoteView } from '../contracts/remote-port';
-import type {
-  WjGridRemoteOptions,
-  WjGridRemoteRows,
-  WjGridRemoteStatus,
-} from '../model/wj-grid-remote';
+import type { WjGridRemoteOptions, WjGridRemoteStatus } from '../model/wj-grid-remote';
+import type { WjGridRemoteRows } from '../angular/wj-grid-remote-rows';
 import { isPlainObject } from '../logic/plain-object';
 import { isSameData } from '../logic/same-data';
 import { registerRemotePort } from '../services/remote-ports';
