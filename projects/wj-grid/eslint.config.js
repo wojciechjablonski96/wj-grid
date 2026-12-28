@@ -99,6 +99,29 @@ module.exports = defineConfig([
       ],
     },
   },
+  // What a grid for another framework takes as it is (#797): nothing of Angular, not even a type,
+  // directly or through another folder.
+  {
+    files: ['**/src/core/{logic,model,export,i18n}/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [PACKAGE_ALIAS],
+          patterns: [
+            {
+              regex: '^@angular/',
+              message: 'core/{logic,model,export,i18n} hold what does not depend on Angular.',
+            },
+            {
+              regex: '^\.\./(?!(logic|model|export|i18n)/)',
+              message: 'core/{logic,model,export,i18n} import only from each other.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ['**/src/features/**/*.ts'],
     rules: {

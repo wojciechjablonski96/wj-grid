@@ -8,15 +8,18 @@ here knows about a feature or about `WjGrid`.
 
 ## Interface
 
-- `model/`: the public types (`WjGridColumn`, `WjGridColumnGroup`, `WjGridApi`, `WjGridSortKey`,
-  the filters…), one file for each subject, and the sort helpers.
-- `i18n/`: `WjGridIntl` and the text sets.
+- `model/`: the public types that are the same for every framework (`WjGridColumnBase`,
+  `WjGridColumnGroupBase`, `WjGridSortKey`, the filters…), one file for each subject, and the sort helpers.
+- `angular/`: the public types that need Angular, for a template or a signal (`WjGridColumn`,
+  `WjGridColumnGroup`, `WjGridEditor`, `WjGridApi`, `WjGridRemoteRows`), `WjGridIntl`, and
+  `WjGridResolvedColumn`, the column that `features/` and `grid/` work with.
+- `i18n/`: the text sets.
 - `logic/`: pure functions (order, column widths, pin layout, the header plan of column groups
   and the keys on a group cell, resize maths, navigation, sorting, filtering, visible range,
   dates, placement, `clamp`, `wrapIndex`, widget parking), the key-modifier predicates every
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
   share (`mode-keys.ts`) and `capturePointer` with `followPointer`.
-- `services/`: `GridAnnouncer`, the grids that exchange rows (`row-exchanges.ts`, #289), `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
+- `services/`: `GridAnnouncer`, `returnFocus` (after a dialog closes), the grids that exchange rows (`row-exchanges.ts`, #289), `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
   from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort`, `StatusPort` and `PanelPort`, so the public paginator,
   sort control, search, status bar and side panel find a grid from a template reference without a public method on `WjGrid` and
   without keeping a destroyed grid alive.
@@ -53,6 +56,17 @@ in their TSDoc.
   ESLint rule `no-restricted-imports` (`eslint.config.js`, `files: ['**/src/core/**/*.ts']`)
   reports any path matching `^(\.\./){2,}`, which leaves `core/`, and the package alias
   `@wojciechjablonski/grid`.
+
+### Without Angular
+
+`model/`, `logic/`, `export/` and `i18n/` import nothing from `@angular/*`, not even a type, and only
+from each other: through another folder they would reach Angular again (#797). ESLint reports both, in
+the specs too.
+
+- Their functions take a `WjGridColumnBase` or a `ResolvedColumn`, and give back the type of column
+  they were given.
+- A template is a value they pass on without looking into it. `hasOptions` (`logic/has-options.ts`)
+  tells a list of options from the template of an editor, which may be an object or a function.
 
 ## Side Effects
 
