@@ -1,5 +1,8 @@
+import { TemplateRef } from '@angular/core';
+
 import { WJ_GRID_EN, WJ_GRID_IT } from '../i18n/wj-grid-texts';
 import type { WjGridColumn } from '../model/wj-grid-column';
+import type { WjGridEditorContext } from '../model/wj-grid-editor';
 import { textReader } from './parse-text';
 import { resolveColumn } from './resolve-column';
 
@@ -121,5 +124,49 @@ describe('textReader (#277, D4)', () => {
     expect(isShown('1234.57', { x: 1234.5678 })).toBe(false);
     expect(isShown('abc', { x: 'def' })).toBe(false);
     expect(reader({ type: 'number', format: () => '1,234' }).isShown('1234', { x: 1 })).toBe(false);
+  });
+});
+
+describe('textReader of a column with options (#779)', () => {
+  const options = [
+    { value: 'Lead', label: 'Team lead' },
+    { value: 'Operator', label: 'Operator' },
+  ];
+
+  it('takes a text that is one of the options, and no other', () => {
+    const read = parser({ editor: { options } });
+
+    expect(read('Operator')).toBe('Operator');
+    expect(read('abc')).toBeUndefined();
+    expect(read('')).toBeUndefined();
+  });
+
+  it('takes a number that is one of the options, and no other', () => {
+    const levels = [1, 2].map((value) => ({ value, label: `Level ${value}` }));
+    const read = parser({ type: 'number', editor: { options: levels } });
+
+    expect(read('2')).toBe(2);
+    expect(read('3')).toBeUndefined();
+    expect(read('')).toBeUndefined();
+  });
+
+  it('takes an empty text where an option has that value', () => {
+    const none = { value: null, label: 'None' };
+
+    expect(parser({ type: 'number', editor: { options: [none] } })('')).toBeNull();
+    expect(parser({ editor: { options: [{ value: '', label: 'None' }] } })('')).toBe('');
+  });
+
+  it('takes any text where the editor is not a list', () => {
+    const template: TemplateRef<WjGridEditorContext<Row>> = Object.create(TemplateRef.prototype);
+
+    expect(parser({ editor: 'large-text' })('abc')).toBe('abc');
+    expect(parser({ editor: template })('abc')).toBe('abc');
+  });
+
+  it('leaves it to `parse` when the column has it', () => {
+    const parse = (text: string) => text.toUpperCase();
+
+    expect(parser({ editor: { options }, parse })('abc')).toBe('ABC');
   });
 });
