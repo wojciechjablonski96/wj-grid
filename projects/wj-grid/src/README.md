@@ -81,7 +81,7 @@ here. What is exported, by area:
 | Templates            | `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow`, `WjGridRowGroupLabel` and their contexts                                                                         | their folders in `features/`                                                         |
 | Next to the grid     | `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                                                       | their folders in `features/`                                                         |
 | Columns              | `WjGridColumn`, `WjGridColumnGroup`, what they are made from (`WjGridColumnBase`, `WjGridColumnGroupBase`) and what their members take                                  | `core/angular/`, `core/model/wj-grid-column-base.ts`, `wj-grid-column-group-base.ts` |
-| Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column                                                                                                            | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`                                    |
+| Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column, `WjGridCombinedFilter`                                                                                    | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`, `wj-grid-combined-filter.ts`      |
 | Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorBase`, `WjGridEditorOption`, `WjGridRowEditEnd`                                                    | `core/angular/`, `core/model/`                                                       |
 | Rows                 | `WjGridRowSelection`, `WjGridSelectAllRows`, `WjGridTreeSelection`, `WjGridAggregate`, `WjGridLazyChildren`, `WjGridRowsMove`, `WjGridRowExchange`, `WjGridRowsReceive` | `core/model/`                                                                        |
 | Menus                | `WjGridCellMenu`, `WjGridHeaderMenu`, `WjGridMenuItem`                                                                                                                  | `core/model/wj-grid-menu.ts`                                                         |
@@ -318,7 +318,9 @@ FilterFocus`),
   types `RowTest`, `FilterColumn`, `ConditionFit`. `core/logic/text-fold.ts`: `textFold`, texts that
   match whatever the case and the accents. `core/logic/value-key.ts`: `valueKeyOf`, `dayOf`.
   `core/logic/distinct-values.ts`: the values of a column with their counts (#273).
-  `core/logic/sanitize-filters.ts`: `sanitizeFilters`. `core/logic/blank.ts`: `isBlank`,
+  `core/logic/combined-filter.ts` (#787): `effectiveCombinedFilter`, `combinedTest`,
+  `combinedConditions`, `isCombinedGroup`, on top of `filter-rows.ts`.
+  `core/logic/sanitize-filters.ts`: `sanitizeFilters`, `sanitizeCombinedFilter`. `core/logic/blank.ts`: `isBlank`,
   `isOrderedNumber`. `core/logic/plain-object.ts`: `isPlainObject`.
 - `core/model/wj-grid-sort.ts` (internal part): `effectiveKeys`, `applySortAction`,
   `applySortChoice`, `applySortCommand`, `WjGridSortCommand`.
@@ -342,40 +344,41 @@ Each piece of state has one owner, the only class that writes it. Other classes 
 their port, or change it by calling one of the owner's commands. No port holds a
 `WritableSignal` (`grid/ports.spec.ts` checks this at compile time).
 
-| State                                                                                    | Owner                | Written through                                                                                     |
-| :--------------------------------------------------------------------------------------- | :------------------- | :-------------------------------------------------------------------------------------------------- |
-| `order`, `visibility`, `pinning`, `widths` models; the width draft; the move preview     | `ColumnModel`        | `move`, `setVisible`, `pin`, `resize`, `resetWidth`, `resetAllWidths`, `resetColumns`, the drafts   |
-| `openColumnGroups` model                                                                 | `ColumnModel`        | `setGroupOpen`, from `GroupCollapsing`                                                              |
-| `sort` model                                                                             | `GridSorting`        | `sortFromHeader`, `sortFromMenu`, the sort menu items                                               |
-| `filters` model                                                                          | `GridFiltering`      | `applyFilter`, `clearAll`, from the filter menu items and dialog                                    |
-| `selectedKeys` model                                                                     | `RowSelection`       | `onKey`, `onClick`                                                                                  |
-| `quickFilter` model                                                                      | `QuickFiltering`     | `apply`, from `wj-grid-quick-filter`                                                                |
-| `groupBy`, `openRowGroups` models                                                        | `RowGrouping`        | its keys, its click and its menu items                                                              |
-| `openRows` model                                                                         | `TreeToggle`         | its keys, its button and the API of the grid                                                        |
-| the loads of the rows under a row                                                        | `ChildLoads`         | `follow`, `stop`                                                                                    |
-| `openRowDetails` model                                                                   | `RowDetailToggle`    | its key and its button                                                                              |
-| the marked range                                                                         | `CellSelection`      | its keys and presses; `RangeDrag` through `CellRangeCommands`                                       |
-| the edited cell                                                                          | `CellEditing`        | its keys and clicks; `dropStale`                                                                    |
-| the steps of undo and redo                                                               | `CellHistory`        | the changes of cells the grid asks for; `undo`, `redo`, `clearHistory`                              |
-| row move mode, and where the rows would land                                             | `RowMoving`          | its handlers; `RowDrag` while the pointer drags                                                     |
-| the ten models of `WjGridState`, only to restore a state; the pending `stateChange`      | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit                |
-| the rows as shown, their keys, the sort state                                            | `RowModel`           | nothing: all `computed`, from `rows`, `sort`, `filters`, `quickFilter` and `rowFilter`              |
-| the offset and height of each row, the rendered range, the measured heights              | `RowLayout`          | `measured`; the rest `computed`, from the rows, `rowMinHeight`, `wrap`, the density and the scroll  |
-| the row observer, the scroll position pending after a measure                            | `RowMeasure`         | `register`, `unregister`, its observer callback                                                     |
-| the columns a data row renders and the gaps between them (#267)                          | `ColumnWindow`       | nothing: all `computed`, from the widths, the pins, the scroll, the active cell and the fit subject |
-| the active cell, `moved`, "holds focus", the open cell, last focused, the pending reveal | `GridFocus`          | `activate`, `reclaim`, `openCellAt`, `closeCell`                                                    |
-| the running gesture                                                                      | `GestureList`        | each owner's own start; `endGesture` to end it                                                      |
-| resize press (`HandleDrag`), resize mode (`ResizeMode`), both behind `ColumnResizing`    | `ColumnResizing`     | its handlers                                                                                        |
-| move mode                                                                                | `MoveMode`           | its handlers                                                                                        |
-| column press, column drag, drop line                                                     | `ColumnDrag`         | its handlers                                                                                        |
-| the open header menu (`menuTarget`)                                                      | `HeaderMenuState`    | `openMenu`, `closeMenu` (`MenuStatus.close` for the others)                                         |
-| the open menu of a cell                                                                  | `CellMenuState`      | `openAt`, `closeMenu`, its key                                                                      |
-| the filter dialog                                                                        | `FilterDialogState`  | its handlers                                                                                        |
-| the chooser dialog and its list                                                          | `ColumnChooserState` | `openChooser`, its handlers                                                                         |
-| the tooltip                                                                              | `CellTooltip`        | `showTooltip`, `hideTooltip`, `hideIfOpen`                                                          |
-| the live region text                                                                     | `GridAnnouncer`      | `announce`, `announceLater`, `cancel`                                                               |
-| whether the click after a press may sort                                                 | `ClickGate`          | `press`, `swallowNext`, `clear`, `consume`                                                          |
-| host width, scroll position, viewport height, root font size, last pointer type          | `WjGrid`             | its host listeners and `ResizeObserver`; `RowMeasure` reads the scroll again after it moves it      |
+| State                                                                                    | Owner                | Written through                                                                                          |
+| :--------------------------------------------------------------------------------------- | :------------------- | :------------------------------------------------------------------------------------------------------- |
+| `order`, `visibility`, `pinning`, `widths` models; the width draft; the move preview     | `ColumnModel`        | `move`, `setVisible`, `pin`, `resize`, `resetWidth`, `resetAllWidths`, `resetColumns`, the drafts        |
+| `openColumnGroups` model                                                                 | `ColumnModel`        | `setGroupOpen`, from `GroupCollapsing`                                                                   |
+| `sort` model                                                                             | `GridSorting`        | `sortFromHeader`, `sortFromMenu`, the sort menu items                                                    |
+| `filters` model                                                                          | `GridFiltering`      | `applyFilter`, `clearAll`, from the filter menu items and dialog                                         |
+| `selectedKeys` model                                                                     | `RowSelection`       | `onKey`, `onClick`                                                                                       |
+| `combinedFilter` model                                                                   | nobody yet (#787)    | the app only                                                                                             |
+| `quickFilter` model                                                                      | `QuickFiltering`     | `apply`, from `wj-grid-quick-filter`                                                                     |
+| `groupBy`, `openRowGroups` models                                                        | `RowGrouping`        | its keys, its click and its menu items                                                                   |
+| `openRows` model                                                                         | `TreeToggle`         | its keys, its button and the API of the grid                                                             |
+| the loads of the rows under a row                                                        | `ChildLoads`         | `follow`, `stop`                                                                                         |
+| `openRowDetails` model                                                                   | `RowDetailToggle`    | its key and its button                                                                                   |
+| the marked range                                                                         | `CellSelection`      | its keys and presses; `RangeDrag` through `CellRangeCommands`                                            |
+| the edited cell                                                                          | `CellEditing`        | its keys and clicks; `dropStale`                                                                         |
+| the steps of undo and redo                                                               | `CellHistory`        | the changes of cells the grid asks for; `undo`, `redo`, `clearHistory`                                   |
+| row move mode, and where the rows would land                                             | `RowMoving`          | its handlers; `RowDrag` while the pointer drags                                                          |
+| the eleven models of `WjGridState`, only to restore a state; the pending `stateChange`   | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit                     |
+| the rows as shown, their keys, the sort state                                            | `RowModel`           | nothing: all `computed`, from `rows`, `sort`, `filters`, `combinedFilter`, `quickFilter` and `rowFilter` |
+| the offset and height of each row, the rendered range, the measured heights              | `RowLayout`          | `measured`; the rest `computed`, from the rows, `rowMinHeight`, `wrap`, the density and the scroll       |
+| the row observer, the scroll position pending after a measure                            | `RowMeasure`         | `register`, `unregister`, its observer callback                                                          |
+| the columns a data row renders and the gaps between them (#267)                          | `ColumnWindow`       | nothing: all `computed`, from the widths, the pins, the scroll, the active cell and the fit subject      |
+| the active cell, `moved`, "holds focus", the open cell, last focused, the pending reveal | `GridFocus`          | `activate`, `reclaim`, `openCellAt`, `closeCell`                                                         |
+| the running gesture                                                                      | `GestureList`        | each owner's own start; `endGesture` to end it                                                           |
+| resize press (`HandleDrag`), resize mode (`ResizeMode`), both behind `ColumnResizing`    | `ColumnResizing`     | its handlers                                                                                             |
+| move mode                                                                                | `MoveMode`           | its handlers                                                                                             |
+| column press, column drag, drop line                                                     | `ColumnDrag`         | its handlers                                                                                             |
+| the open header menu (`menuTarget`)                                                      | `HeaderMenuState`    | `openMenu`, `closeMenu` (`MenuStatus.close` for the others)                                              |
+| the open menu of a cell                                                                  | `CellMenuState`      | `openAt`, `closeMenu`, its key                                                                           |
+| the filter dialog                                                                        | `FilterDialogState`  | its handlers                                                                                             |
+| the chooser dialog and its list                                                          | `ColumnChooserState` | `openChooser`, its handlers                                                                              |
+| the tooltip                                                                              | `CellTooltip`        | `showTooltip`, `hideTooltip`, `hideIfOpen`                                                               |
+| the live region text                                                                     | `GridAnnouncer`      | `announce`, `announceLater`, `cancel`                                                                    |
+| whether the click after a press may sort                                                 | `ClickGate`          | `press`, `swallowNext`, `clear`, `consume`                                                               |
+| host width, scroll position, viewport height, root font size, last pointer type          | `WjGrid`             | its host listeners and `ResizeObserver`; `RowMeasure` reads the scroll again after it moves it           |
 
 ## Construction order
 
