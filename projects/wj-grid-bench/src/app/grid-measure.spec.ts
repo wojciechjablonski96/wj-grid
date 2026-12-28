@@ -13,6 +13,9 @@ import { GridMeasure } from './grid-measure';
 
 const measure = (): GridMeasure => TestBed.inject(GridMeasure);
 
+/** Time enough for four frames, on a busy machine too: 200 ms once gave only one. */
+const FOUR_FRAMES_MS = 1000;
+
 // The elements are not laid out: each reports the box it is given.
 const placed = (element: HTMLElement, rect: DOMRect): HTMLElement => {
   element.getBoundingClientRect = () => rect;
@@ -183,7 +186,7 @@ describe('GridMeasure', () => {
   it('scrolls sideways by the step and turns back at either end (#267)', async () => {
     const { el, positions } = sidewaysScroller('ltr');
 
-    await measure().scrollFrames(el, { axis: 'inline', durationMs: 200 });
+    await measure().scrollFrames(el, { axis: 'inline', durationMs: FOUR_FRAMES_MS });
     el.remove();
 
     expect(positions.slice(0, 4)).toEqual([50, 100, 50, 0]);
@@ -192,7 +195,7 @@ describe('GridMeasure', () => {
   it('scrolls sideways towards negative positions in RTL (#267)', async () => {
     const { el, positions } = sidewaysScroller('rtl');
 
-    await measure().scrollFrames(el, { axis: 'inline', durationMs: 200 });
+    await measure().scrollFrames(el, { axis: 'inline', durationMs: FOUR_FRAMES_MS });
     el.remove();
 
     expect(positions.slice(0, 4)).toEqual([-50, -100, -50, -0]);
