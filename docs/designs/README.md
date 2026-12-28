@@ -9,6 +9,7 @@ not say so: "Reviewed" and "Accepted" are those of the day it was merged. How th
 the [README of the source](../../projects/wj-grid/src/README.md) and in that of each folder.
 
 The package `@wojciechjablonski/grid` of the designs is `@wojciechjablonski/grid-angular` since #804.
+The old package is removed from npm, not deprecated as D6 of #796 says.
 
 ## Index
 
