@@ -148,6 +148,8 @@ import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
 import { CellErrors } from '../features/validation/cell-errors';
 import { errorOf } from '../core/logic/cell-validation';
+import { isDateField } from '../core/logic/focus-target';
+import { scrollToNearest } from '../core/logic/scroll-to-nearest';
 import { focusedFrom } from '../core/logic/shadow-root';
 import { WjGridCellMessage } from '../features/editing/wj-grid-cell-message';
 import { CellEditing } from '../features/editing/cell-editing';
@@ -303,15 +305,13 @@ let nextGridId = 0;
     '[class.top-unstuck]': 'topUnstuck()',
     '[class.bottom-unstuck]': 'bottomUnstuck()',
     '[class.has-stuck-groups]': 'stuckGroups.most() > 0',
-    // Keeps a revealed cell clear of the stuck blocks: the header and top rows, the bottom rows
-    // (WCAG 2.4.11).
-    '[style.scroll-padding-top.rem]': 'topBlockHeight()',
-    '[style.scroll-padding-bottom.rem]': 'bottomBlockHeight()',
-    // The same heights for the stuck rows' scroll margin (D9), in wj-grid-pinned-rows.scss. None in
-    // a grid that grows with its rows: the page scrolls, and nothing is stuck to the host.
+    '[class.active-in-stuck-row]': 'focus.isInStuckRow()',
+    // The heights of the stuck blocks, for the scroll padding of the host and the scroll margin of
+    // their cells (#270, D9), in wj-grid-pinned-rows.scss. None in a grid that grows with its rows:
+    // the page scrolls, and nothing is stuck to the host.
     '[style.--wj-grid-top-block-internal.rem]': 'growWithRows() ? 0 : topBlockHeight()',
     '[style.--wj-grid-bottom-block-internal.rem]': 'growWithRows() ? 0 : bottomBlockHeight()',
-    // ... and beside the stuck columns, never under them.
+    // A revealed cell is beside the stuck columns, never under them (WCAG 2.4.11).
     '[style.--wj-grid-label-width-internal.rem]': 'labelWidth()',
     '[style.scroll-padding-inline-start.rem]': 'stuckSides().start',
     '[style.scroll-padding-inline-end.rem]': 'stuckSides().end',
@@ -1391,6 +1391,7 @@ export class WjGrid<T = unknown> implements OnInit {
     cellTooltip: this.cellTooltip,
     pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
     inStuckRow: (row) => this.viewMetrics.get().inStuckRow(row),
+    isLastInputKey: () => this.isLastInputKey(),
   });
   /** Asks a server for the groups in view (#785). */
   private readonly groupQueue: GroupQueue<T> = new GroupQueue<T>({
@@ -1406,7 +1407,9 @@ export class WjGrid<T = unknown> implements OnInit {
     // A hidden grid has no height, and no end the user could near.
     return height > 0 && this.rowLayout.total() - bottom < height;
   });
-  private isLastInputKey = false;
+  private isKeyLast = false;
+  /** Whether the last input in the grid was a key, not a press. @internal */
+  protected readonly isLastInputKey = (): boolean => this.isKeyLast;
   /** Asks a server for the rows the grid shows (#283). @internal */
   protected readonly remoteLink: RemoteLink<T> = new RemoteLink<T>({
     remote: this.remote,
@@ -1431,7 +1434,7 @@ export class WjGrid<T = unknown> implements OnInit {
     },
     growWithRows: this.growWithRows,
     isNearEnd: this.isNearEnd,
-    isLastInputKey: () => this.isLastInputKey,
+    isLastInputKey: this.isLastInputKey,
     scrollToStart: () => {
       this.pager.scrollToStart();
       // At once: the event of the scroll comes after what depends on the position.
@@ -2357,6 +2360,8 @@ export class WjGrid<T = unknown> implements OnInit {
       this.fill,
     ]);
 
+    this.listenToDateFields();
+
     // After the first render: the API, the first measure, the size observer, widget focus.
     afterNextRender(() => {
       this.apiReady.emit(this.api);
@@ -2947,7 +2952,7 @@ export class WjGrid<T = unknown> implements OnInit {
     const line = this.rowMoving.choice() && untracked(this.rowLine)?.nativeElement;
     if (line) {
       const { scrollLeft } = this.host;
-      line.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      scrollToNearest(this.host, line);
       this.host.scrollLeft = scrollLeft;
     }
   }
@@ -3046,7 +3051,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** @internal */
   protected onKeydown(event: KeyboardEvent): void {
-    this.isLastInputKey = true;
+    this.isKeyLast = true;
     this.menuPress.onKeydown();
     // The key that chose an item of a menu may have asked for the move.
     if (!event.defaultPrevented) {
@@ -3062,7 +3067,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** @internal */
   protected onPointerDown(event: PointerEvent): void {
-    this.isLastInputKey = false;
+    this.isKeyLast = false;
     this.touchPointer.set(event.pointerType === 'touch');
     this.penPointer.set(event.pointerType === 'pen');
     this.gate.clear();
@@ -3123,6 +3128,21 @@ export class WjGrid<T = unknown> implements OnInit {
     }
   }
 
+  /**
+   * WebKit fires no `focusin` for a date field (#789, D6). The other engines tell of it twice, and
+   * the second time changes nothing. Not a host listener: Angular's cannot capture.
+   */
+  private listenToDateFields(): void {
+    const listeners = new AbortController();
+    const onFocus = (event: FocusEvent): void => {
+      if (isDateField(event.target)) {
+        this.onFocusIn(event);
+      }
+    };
+    this.host.addEventListener('focus', onFocus, { capture: true, signal: listeners.signal });
+    this.destroyRef.onDestroy(() => listeners.abort());
+  }
+
   /** @internal */
   protected onFocusOut(event: FocusEvent): void {
     this.editing.onFocusOut(event);
@@ -3132,6 +3152,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** @internal */
   protected onMouseDown(event: MouseEvent): void {
+    this.focus.onMouseDown(event);
     this.editing.onMouseDown(event);
     if (isOnFillHandle(event.target, this.host)) {
       this.fill.onMouseDown(event);

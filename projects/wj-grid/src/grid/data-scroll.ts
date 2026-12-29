@@ -1,4 +1,5 @@
 import { Injector, WritableSignal, afterNextRender, computed } from '@angular/core';
+import { scrollToNearest } from '../core/logic/scroll-to-nearest';
 import { focusedFrom } from '../core/logic/shadow-root';
 
 /** What {@link DataScroll} reads and calls. Positions are in px. */
@@ -86,7 +87,7 @@ export class DataScroll {
     host.scrollTop = this.hostScrollFor(target);
     const hasFocusLeftView = focused !== null && wasInView && !isInView(focused, host);
     if (this.drawnStart > 0 && hasFocusLeftView) {
-      focused.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      scrollToNearest(host, focused);
     }
   }
 

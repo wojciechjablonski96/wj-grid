@@ -49,6 +49,8 @@ export interface FocusPort<T> {
   /** The cell, group cell, filter cell or detail of this grid that contains `target`. */
   ownFocusTarget(target: EventTarget | null): HTMLElement | null;
   isRtl(): boolean;
+  /** Whether the last input in the grid was a key, not a press. */
+  isLastInputKey(): boolean;
   /** Late-bound (`ViewMetrics`): the logical row PageUp or PageDown lands on from `row`. */
   pageTarget(row: number, direction: 1 | -1): number;
   /** Late-bound (`ViewMetrics`): whether logical row `row` stays in view as the data scroll. */

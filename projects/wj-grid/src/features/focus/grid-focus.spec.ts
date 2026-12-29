@@ -45,6 +45,7 @@ function setUp() {
   const stateCell = document.createElement('div');
   stateCell.tabIndex = -1;
   const stuckRows = new Set<number>([0]);
+  const input = { isKey: false };
   const grid = {
     host,
     state,
@@ -77,6 +78,7 @@ function setUp() {
     cellTooltip: { tooltipTarget: () => null, showTooltip: vi.fn(), hideIfOpen: vi.fn() },
     staysOpen: () => false,
     inStuckRow: (row: number) => stuckRows.has(row),
+    isLastInputKey: () => input.isKey,
     isRtl: () => false,
     pageTarget: (row: number) => row,
   } as unknown as Context;
@@ -93,6 +95,7 @@ function setUp() {
     layout,
     stateCell,
     stuckRows,
+    input,
     gesture,
     first,
     second,
@@ -236,6 +239,22 @@ describe('GridFocus', () => {
 
       expect(reveal).toHaveBeenCalledTimes(1);
     });
+
+    it('asks for the focus ring when the last input was a key (#789, D3)', () => {
+      const focus = vi.spyOn(t.cell(2, 0), 'focus');
+      t.input.isKey = true;
+      t.focus.activate({ row: 2, column: 0 }, { claimFocus: true });
+      t.focus.sync();
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: true });
+
+      t.outside.focus();
+      t.input.isKey = false;
+      t.focus.activate({ row: 1, column: 0 }, { claimFocus: true });
+      t.outside.blur();
+      const other = vi.spyOn(t.cell(1, 0), 'focus');
+      t.focus.sync();
+      expect(other).toHaveBeenLastCalledWith({ preventScroll: true });
+    });
   });
 
   describe('interaction mode', () => {
@@ -256,6 +275,26 @@ describe('GridFocus', () => {
       t.focus.closeCell();
       expect(t.focus.active()).toMatchObject({ row: 1, column: 1, mode: 'navigation' });
       expect(t.first.tabIndex).toBe(-1);
+    });
+
+    it('takes the focus back from a widget that is removed, without a render (#789, D7)', async () => {
+      t.first.focus();
+      t.first.remove();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(document.activeElement).toBe(t.widgetCell);
+      expect(t.focus.active()).toMatchObject({ mode: 'navigation' });
+    });
+
+    it('leaves the focus elsewhere on the page when a widget is removed', async () => {
+      t.first.focus();
+      t.outside.focus();
+      t.first.remove();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(document.activeElement).toBe(t.outside);
     });
 
     it('focusing a widget opens its cell', () => {
@@ -304,35 +343,47 @@ describe('GridFocus', () => {
       expect(t.first.tabIndex).toBe(-1);
     });
   });
+});
 
-  describe('focus leaving the grid', () => {
-    it('clears "holds focus" once focus is outside, after a microtask', async () => {
-      t.cell(1, 0).focus();
-      expect(t.focus.holds()).toBe(true);
+describe('GridFocus: focus leaving the grid', () => {
+  let t: ReturnType<typeof setUp>;
 
-      t.outside.focus();
-      expect(t.focus.holds()).toBe(true);
-      await Promise.resolve();
-      expect(t.focus.holds()).toBe(false);
-    });
+  beforeEach(() => {
+    t = setUp();
+  });
 
-    it('keeps holding focus when the focused element was removed, so sync() recovers it', async () => {
-      t.cell(2, 0).focus();
-      t.cell(2, 0).remove();
-      await Promise.resolve();
+  afterEach(() => {
+    t.destroy();
+    t.host.remove();
+    t.outside.remove();
+  });
 
-      expect(t.focus.holds()).toBe(true);
-    });
+  it('clears "holds focus" once focus is outside, after a microtask', async () => {
+    t.cell(1, 0).focus();
+    expect(t.focus.holds()).toBe(true);
 
-    it('tells the running gesture where focus went, after a microtask', async () => {
-      t.cell(0, 0).focus();
-      t.cell(1, 0).focus();
-      expect(t.gesture.onFocusLeft).not.toHaveBeenCalled();
+    t.outside.focus();
+    expect(t.focus.holds()).toBe(true);
+    await Promise.resolve();
+    expect(t.focus.holds()).toBe(false);
+  });
 
-      await Promise.resolve();
+  it('keeps holding focus when the focused element was removed, so sync() recovers it', async () => {
+    t.cell(2, 0).focus();
+    t.cell(2, 0).remove();
+    await Promise.resolve();
 
-      expect(t.gesture.onFocusLeft).toHaveBeenCalledWith(t.cell(1, 0), true);
-    });
+    expect(t.focus.holds()).toBe(true);
+  });
+
+  it('tells the running gesture where focus went, after a microtask', async () => {
+    t.cell(0, 0).focus();
+    t.cell(1, 0).focus();
+    expect(t.gesture.onFocusLeft).not.toHaveBeenCalled();
+
+    await Promise.resolve();
+
+    expect(t.gesture.onFocusLeft).toHaveBeenCalledWith(t.cell(1, 0), true);
   });
 });
 
@@ -369,6 +420,20 @@ describe('GridFocus: reveal (#270, D9)', () => {
       );
     });
   });
+});
+
+describe('GridFocus: stuck rows', () => {
+  let t: ReturnType<typeof setUp>;
+
+  beforeEach(() => {
+    t = setUp();
+  });
+
+  afterEach(() => {
+    t.destroy();
+    t.host.remove();
+    t.outside.remove();
+  });
 
   describe('widgets in a stuck row (#270, D9)', () => {
     beforeEach(() => {
@@ -391,6 +456,73 @@ describe('GridFocus: reveal (#270, D9)', () => {
       t.focus.onInteractionKey(t.key(t.first, 'Tab'), t.widgetCell);
 
       expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+  });
+
+  describe('from a stuck row to the data (#789, D8)', () => {
+    /** The elements that `sync()` scrolls to, in order. */
+    function spyOnScrolls(): Element[] {
+      const shown: Element[] = [];
+      for (const element of [t.cell(2, 0), t.widgetCell, t.second]) {
+        vi.spyOn(element, 'scrollIntoView').mockImplementation(() => shown.push(element));
+      }
+      return shown;
+    }
+
+    beforeEach(() => t.focus.activate({ row: 0, column: 0 }, { moved: true }));
+
+    it('tells whether the active cell is in a stuck row', () => {
+      expect(t.focus.isInStuckRow()).toBe(true);
+      t.focus.activate({ row: 2, column: 0 });
+      expect(t.focus.isInStuckRow()).toBe(false);
+    });
+
+    it('shows a cell that gets the focus, once', () => {
+      const shown = spyOnScrolls();
+      t.cell(2, 0).focus();
+      t.focus.sync();
+      t.focus.sync();
+      expect(shown).toEqual([t.cell(2, 0)]);
+    });
+
+    it('shows the widget that gets the focus, not its whole cell', () => {
+      const shown = spyOnScrolls();
+      t.second.focus();
+      t.focus.sync();
+      expect(shown).toEqual([t.second]);
+    });
+
+    it('shows the cell when the widget is gone by then', () => {
+      const shown = spyOnScrolls();
+      t.second.focus();
+      t.second.remove();
+      t.focus.sync();
+      expect(shown).toEqual([t.widgetCell]);
+    });
+
+    it('does not scroll to a cell that is pressed, until the focus goes elsewhere', () => {
+      const shown = spyOnScrolls();
+      const press = (): void => t.focus.onMouseDown({ target: t.second } as unknown as MouseEvent);
+      press();
+      t.second.focus();
+      t.focus.sync();
+      expect(shown).toEqual([]);
+
+      t.focus.activate({ row: 0, column: 0 });
+      t.cell(0, 0).focus();
+      t.focus.sync();
+      shown.length = 0;
+      t.second.focus();
+      t.focus.sync();
+      expect(shown).toEqual([t.second]);
+    });
+
+    it('leaves alone a focus that goes from a data cell to another', () => {
+      t.focus.activate({ row: 1, column: 0 });
+      const shown = spyOnScrolls();
+      t.cell(2, 0).focus();
+      t.focus.sync();
+      expect(shown).toEqual([]);
     });
   });
 });

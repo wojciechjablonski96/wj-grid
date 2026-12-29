@@ -303,7 +303,9 @@ FilterFocus`),
   `GridDims`, `KeyMods`, `HomeColumn`, `FocusRecovery`.
 - `core/logic/detail-navigation.ts` (#287): `nextDetailCell`, `masterCellOf`, `detailUnder`.
   `core/logic/arrow-direction.ts`: `arrowDirection`, an arrow that opens or closes.
-- `core/logic/focus-target.ts`: `findFocused`. `core/services/return-focus.ts`: `returnFocus`, after a dialog
+- `core/logic/focus-target.ts`: `findFocused`, `focusAfterInput` (the focus given after a render, with its
+  ring after a key), `isDateField`. `core/logic/scroll-to-nearest.ts`: `scrollToNearest`, for every
+  scroll of the grid to a data cell (#789). `core/services/return-focus.ts`: `returnFocus`, after a dialog
   closes. `core/logic/shadow-root.ts`: `focusedFrom`, `isFrom`, `listenToScrolls`, `topmostAt`,
   `parentAcrossRoots`: use them in place of what stops at a shadow root, as
   `document.activeElement` does.
@@ -618,12 +620,15 @@ handle the keys inside their own popovers. The specs marked
   rows; the filter row (#273) is the last of the header block and has no logical row.
   `aria-rowindex` is the logical row plus `GridView.rowsAboveBody` (`headerPlan().rowCount`, and
   one with the filter row), and `aria-rowcount` counts them all. `topBlockHeight` (the header
-  rows and the top rows) and `bottomBlockHeight` set the host's `scroll-padding-top` and
-  `scroll-padding-bottom`, so a revealed cell is never under a stuck block; the page distance of
+  rows and the top rows) and `bottomBlockHeight` give the host its block `scroll-padding`
+  (`wj-grid-pinned-rows.scss`), so a revealed cell is never under a stuck block; the page distance of
   PageUp and PageDown is the shown height less both blocks. A focus move into a stuck row never
   scrolls the data rows: the grid writes `scrollTop` back after revealing it, and the cells of the
   stuck blocks take a negative `scroll-margin` as deep as the padding, so focus the browser moves
-  (a click, Tab into the grid) does not scroll either. Ctrl+Home shows the top of the data,
+  does not scroll either. WebKit ignores that margin when the focus moves (#789, D8): while the
+  active cell is in a stuck row, the host class `active-in-stuck-row` sets the padding to 0, for Tab
+  into the grid. So the grid scrolls to the data with `scrollToNearest` only, which takes the class
+  off meanwhile, and shows what gets the focus when it comes from a stuck row. Ctrl+Home shows the top of the data,
   Ctrl+End its end. In a host too short for both blocks and one base row, the host class
   `bottom-unstuck` lets the bottom rows follow the data rows instead of sticking (D11). In a host
   too low for the header, the top rows and one base row, `top-unstuck` lets the whole top block

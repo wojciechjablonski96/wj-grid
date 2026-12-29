@@ -20,17 +20,23 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
     `ownFocusTarget`, `activeAt`, `isRtl`);
   - the open details (`openDetails`, `hasOpenDetail`, `detailCellAt`, `scrollDetail`, #287), and
     `staysOpen`;
-  - `pageTarget`, which is late-bound to `GridView`.
+  - `pageTarget` and `inStuckRow`, which are late-bound to `GridView`;
+  - `isLastInputKey`, whether the last input in the grid was a key (#789).
 - Implements `FocusCommands` (`../../core/contracts/focus-commands.ts`): `active` (read only),
   `activate(position, options)`, `activateGroup(groupId, originColumnId, options)`,
   `activateFilter(columnId, options)`, `openCellAt`, `closeCell`, `reclaim`, `holds`,
   `focusTarget` (the element DOM focus belongs on).
+- `isInStuckRow`: whether the active cell stays in view as the data scroll. The host has no block
+  scroll padding meanwhile (#789, D8).
 - Implements `KeyHandler`. Its `onKey` is the last navigation handler: Enter or F2 opens a cell
   with widgets (until the render that brings a newly active column in, the key does nothing,
   #267), and every other key goes to `nextCell`. `onInteractionKey` takes every key in
   interaction mode.
 - Called by `WjGrid`:
-  - `onFocusIn` and `onFocusOut`, from the host listeners;
+  - `onFocusIn` and `onFocusOut`, from the host listeners. `onFocusIn` also comes from a `focus`
+    listener for date fields, which fire no `focusin` in WebKit: elsewhere it comes twice, and the
+    second time must change nothing (#789, D6);
+  - `onMouseDown`, first in the grid's own, before the handlers that give a cell the focus;
   - `sync`, from the `afterRenderEffect`. It runs three steps in this order:
     `closeStaleOpenCell` (the open cell is no longer the active one), `restoreFocus` (a
     re-render took focus from a grid that held it) and `revealCell` (scrolls the cell
@@ -68,6 +74,14 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
   and clears "holds focus". A removed element changes neither: `sync` recovers it.
   After a real press the browser runs it with the focus still on the body: then what counts is
   where the focus goes (`relatedTarget`), or a press in move mode would end the mode (#649).
+- `sync` focuses with `focusAfterInput`, or Firefox would show no ring after a click and then a key
+  (#789, D3).
+- When the focus goes from a stuck row to the data, the next `sync` reveals the element that got it,
+  unless a reveal is waiting: with no scroll padding the browser may have left it covered (#789, D8).
+  Not when the cell was pressed with the mouse (`onMouseDown`, before the focus it gives): the data
+  would move before the release, and the click would miss a checkbox.
+- WebKit fires no `focusout` for a focused element that is removed: `observeWidgets` finds it, and
+  calls `sync` (#789, D7).
 - `sync` never takes focus back from outside the grid. It gives focus back only when the grid
   held it and a re-render took it away.
 - In navigation mode the widgets in cells are parked out of the Tab order
@@ -79,7 +93,8 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
 - Moves DOM focus (`focus({ preventScroll: true })`) and scrolls the active cell into view.
   Ctrl+Home also sets `scrollTop` to 0.
 - From the first render until destroy, a `MutationObserver` parks the widgets of new cells,
-  searching only the added nodes, so a sideways scroll costs only the cells it adds (#267).
+  searching only the added nodes, so a sideways scroll costs only the cells it adds (#267). It also
+  recovers the focus of a removed widget (#789, D7).
 - Writes `tabindex` and `data-wj-grid-tabindex` on the widgets inside cells.
 
 ## Verification

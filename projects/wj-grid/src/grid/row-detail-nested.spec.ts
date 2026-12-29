@@ -299,6 +299,21 @@ describe('a grid in a detail: its own keys (#287, D8)', () => {
     expect(active()).toBe(cellOf(inner(), 2, 2));
   });
 
+  it('gives a date field to the inner grid, and Escape goes out one grid at a time (#789, D6)', async () => {
+    await setUp();
+    const date = document.createElement('input');
+    date.type = 'date';
+    cellOf(inner(), 2, 1).append(date);
+    await settle();
+    date.focus();
+    await settle();
+    expect(active()).toBe(date);
+    await press('{Escape}');
+    expect(active()).toBe(cellOf(inner(), 2, 1));
+    await press('{Escape}');
+    expect(active()).toBe(detailOf(gridElement(), 1));
+  });
+
   it('gives the focus to the row when the detail closes', async () => {
     await setUp();
     await enter();

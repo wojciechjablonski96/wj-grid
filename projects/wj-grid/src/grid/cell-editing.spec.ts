@@ -572,6 +572,19 @@ describe('editing a cell (#279): the other controls', () => {
     expect(values()).toEqual([new Date(2026, 11, 24, 8, 30)]);
   });
 
+  it('a date that hears of its focus twice stays open, with what was typed (#789, D6)', async () => {
+    await setUp();
+    await on(2, DAY);
+    await press('{F2}');
+    await pick('2026-12-24');
+    field()!.dispatchEvent(new FocusEvent('focus'));
+    await settle();
+    expect(field()!.value).toBe('2026-12-24');
+    expect(host.events).toEqual([]);
+    await press('{Enter}');
+    expect(values()).toHaveLength(1);
+  });
+
   it('a day that does not exist stays until another is given (#742)', async () => {
     await setUp((h) => {
       h.rows.update((rows) => rows.map((row) => ({ ...row, day: '2026-02-31' })));

@@ -59,6 +59,7 @@ const orders = (count: number): readonly Order[] =>
             <input class="late" aria-label="Late" />
           }
           <button type="button" class="save">Save {{ order.name }}</button>
+          <div [style.height.rem]="space()"></div>
         } @else {
           <p class="text" [style.height.rem]="height()">Lines of {{ order.name }}</p>
         }
@@ -74,6 +75,8 @@ class DetailHost {
   readonly late = signal(false);
   readonly columnWidth = signal<number | undefined>(undefined);
   readonly height = signal(4);
+  /** Under the form, to make its detail taller than the grid. */
+  readonly space = signal(0);
   readonly cards = signal(false);
   readonly grow = signal(false);
   readonly groupBy = signal<readonly string[]>([]);
@@ -600,5 +603,27 @@ describe('the detail of a card (#287, D9)', () => {
     await settle();
     await press('{ArrowUp}');
     expect(active()).toBe(cellAt(2, 2));
+  });
+});
+
+describe('the focus that goes from a header into a detail (#789, D8)', () => {
+  it('shows a button half under the header, in a detail taller than the grid', async () => {
+    await setUp((h) => {
+      h.kind.set('form');
+      h.space.set(60);
+      h.open.set({ 1: true });
+    });
+    await focusOn(gridElement().querySelector<HTMLElement>('[role=columnheader]')!);
+    const save = details()[0].querySelector<HTMLElement>('.save')!;
+    const line = (): number =>
+      gridElement().querySelector('.header-rows')!.getBoundingClientRect().bottom;
+    scroller().scrollTop += topOf(save) + save.offsetHeight / 2 - line();
+    await settle();
+    expect(topOf(save)).toBeLessThan(line());
+
+    await focusOn(save);
+
+    expect(active()).toBe(save);
+    expect(topOf(save)).toBeGreaterThanOrEqual(line() - 1);
   });
 });
