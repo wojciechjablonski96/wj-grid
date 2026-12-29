@@ -19,12 +19,13 @@ This page says what your application can rely on when it takes a new version of 
 | The keys of `WjGridTexts`                                                                                                                      | The words in `WJ_GRID_EN` and `WJ_GRID_IT`, and those of errors and warnings                           |
 | What the keys on the page about the [keyboard](/accessibility/keyboard/) do                                                                    | The keys inside menus and dialogs, which follow the ARIA patterns                                      |
 | The versions of Angular in `peerDependencies`, with the TypeScript they take                                                                   |                                                                                                        |
+| The oldest [browsers](/start/introduction/#browsers) the grid works in                                                                         | Browsers that were not tried, and what one does by itself                                              |
 
 A bug fix may change what you see, when the grid did not do what these pages say. So may a fix for security or accessibility. The changelog says so.
 
 ## What a minor version may add
 
-A minor version may add an export, an optional input or field, a method, a custom property, a text, a key of the keyboard or a version of Angular. To drop a version of Angular takes a major version.
+A minor version may add an export, an optional input or field, a method, a custom property, a text, a key of the keyboard or a version of Angular. To drop a version of Angular, or to need a newer browser, takes a major version.
 
 Three additions can touch code that compiles today:
 

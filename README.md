@@ -160,11 +160,12 @@ Pivot tables, charts, formulas and PDF export are out of scope, on purpose.
 
 ## Status
 
-|            |                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------ |
-| ✅ Checked | Chromium, with the keyboard, in light and dark, with text at 200 %, from 360 px wide |
-| ⏳ Not yet | Firefox, Safari, a real phone, and a full pass with a screen reader                  |
-| 📦 Next    | The documentation site with its live examples                                        |
+|            |                                                                                                           |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| ✅ Checked | Chromium, with the keyboard, in light and dark, with text at 200 %, from 360 px wide                      |
+| ✅ Checked | Firefox, and WebKit, the engine of Safari: the specs on each change, the examples once with scripts       |
+| ⏳ Not yet | Safari itself, a real phone, and a full pass with a screen reader                                         |
+| 📦 Next    | The documentation site with its live examples                                                             |
 
 [What is checked](projects/wj-grid-docs/src/content/docs/accessibility/checks.md) says more, and [Keyboard](projects/wj-grid-docs/src/content/docs/accessibility/keyboard.mdx) lists every key.
 

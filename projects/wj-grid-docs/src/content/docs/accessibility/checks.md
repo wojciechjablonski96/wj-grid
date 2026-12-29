@@ -7,7 +7,7 @@ The aim is WCAG 2.2, levels A and AA. This page says what stands behind that, an
 
 ## On every change
 
-- The keys of each feature are pressed in a real browser, Chromium.
+- The keys of each feature are pressed in real browsers: Chromium, Firefox, and WebKit, the engine of Safari. Only the tests of forced colours run in Chromium alone.
 - axe looks for what breaks the rules of WCAG 2.2 A and AA, as far as a program can tell. It looks at a table, groups, a tree, details, cards, the menu, the filters, the list of columns, an editor with an error, and an empty, a loading and a failed grid. Each is checked left to right in light and right to left in dark.
 - axe looks at every example of this site too.
 
@@ -18,10 +18,29 @@ The aim is WCAG 2.2, levels A and AA. This page says what stands behind that, an
 - **Less motion.** Nothing in the grid turns or slides for those who ask their system for less motion.
 - **High contrast.** With the forced colours of Windows the grid uses the colours of the system.
 
+## Once in Firefox and WebKit
+
+On 29 December 2026 the examples of this site were tried in Firefox 162.0.1 and in WebKit 27.2, as Playwright ships them for Linux. Scripts sent the clicks and the keys, and the results were read from the page and from pictures of it. No person has used the grid in them from start to end.
+
+| What | Firefox | WebKit |
+| :-- | :-- | :-- |
+| All 53 examples open, with no error in the console | yes | yes |
+| Copy and paste with the keyboard | yes | yes |
+| A date edited in a cell, and in a filter | yes | yes, see below |
+| Menus, dialogs and lists of options at the edges of the window, and a page that scrolls under a menu | yes | yes |
+| The last of 100,000 rows | yes | yes |
+| A tap, a finger held on a cell, a row moved with a finger | yes | yes |
+| Forced colours | yes | not possible: this WebKit does not replace the colours |
+| [Print](/out/print/) | yes | not possible: this WebKit does not print |
+
+- The finger was made by a program. How the grid scrolls under a real one is not checked.
+- The tallest element is 33,554,428 px in WebKit, as in Chromium. In Firefox it is about half of that, and the [limit of rows in one scroll](/data/many/) comes from there.
+- In WebKit a date is typed one part at a time, with Right between them: after two digits it does not go on by itself. A date field in an empty page does the same.
+
 ## Not checked yet
 
 - **Screen readers.** The grid has roles, names and messages for them, but nobody has tried it with one from start to end.
-- **Safari and Firefox**, and a real phone.
+- **Safari itself**, on a Mac and on an iPhone, and Chrome on a real phone. WebKit is its engine, not the whole browser.
 
 ## Up to you
 
