@@ -64,6 +64,26 @@ describe('DataScroll (#605)', () => {
     expect(host.scrollTop).toBe(500);
   });
 
+  it('does not lose the fraction the browser drops, write after write (#789, D14)', () => {
+    const { scroll, scrollHost } = setUp();
+    scrollHost(300);
+    for (let i = 0; i < 100; i++) {
+      scroll.write(scroll.read() + 0.4);
+    }
+    expect(scroll.read()).toBeCloseTo(340);
+    expect(Math.abs(host.scrollTop - 340)).toBeLessThanOrEqual(1);
+  });
+
+  it('is where the user scrolled to after a write, and where the rows end (#789, D14)', () => {
+    const { scroll, scrollHost } = setUp();
+    scroll.write(300.4);
+    scrollHost(310);
+    expect(scroll.read()).toBe(310);
+
+    scroll.write(5000.4);
+    expect(scroll.read()).toBe(host.scrollHeight - host.clientHeight);
+  });
+
   it('keeps the data scroll when the block unsticks and when it sticks again', () => {
     const { scroll, scrollTop, scrolled, scrollHost, setStart } = setUp();
     scrollHost(300);

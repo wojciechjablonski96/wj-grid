@@ -22,7 +22,7 @@ covered by `status-bar.spec.ts`, #292), `ColumnWindow` (`column-window.ts`: the 
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
 `MeasuredRow` directive in `measured-row.ts`, #268) and `DataScroll` (`data-scroll.ts`: the scroll
-position in the data rows, #605), each with its unit spec; `LayoutSwitch`
+position in the data rows, #605, with the fraction of a pixel that the browser drops, #789), each with its unit spec; `LayoutSwitch`
 (`layout-switch.ts`: keeps the user's place when the table turns into cards or back, #328, covered
 by `wj-grid-cards-switch.spec.ts`); `RowAnchoring` (`row-anchoring.ts`: keeps the rows in view in
 place when the app changes its rows, #282, covered by `row-changes.spec.ts`); `RemoteLink`
