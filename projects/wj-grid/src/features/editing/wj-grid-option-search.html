@@ -12,7 +12,8 @@
   [attr.aria-activedescendant]="activeId()"
   [attr.aria-invalid]="error() ? 'true' : null"
   [attr.aria-describedby]="describedBy()"
-  (input)="onInput()"
+  (input)="onInput($event)"
+  (compositionend)="onCompositionEnd()"
   (keydown)="onKeydown($event)"
 />
 <!-- A press in it is not one on the cell: a widget has a `tabindex`. The field keeps the focus. -->
@@ -56,7 +57,15 @@
       </div>
     </div>
   } @else {
-    <div class="line" [id]="emptyId()">{{ texts().noOptions }}</div>
+    <div class="line instead">
+      <span [id]="insteadId()">{{ insteadText() }}</span>
+      @if (list().status() === 'failed') {
+        <!-- For the pointer: Enter does the same, and the field keeps the focus. -->
+        <button type="button" class="button" tabindex="-1" (click)="onRetry()">
+          {{ texts().retry }}
+        </button>
+      }
+    </div>
   }
   @if (cutLabel(); as text) {
     <!-- The option has its whole name already. -->

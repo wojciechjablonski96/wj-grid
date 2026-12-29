@@ -98,6 +98,11 @@ describe('cellEditor (#279, D3)', () => {
     expect(takesTyping('options')).toBe(false);
   });
 
+  it('is a list to search when a function gives the options (#786)', () => {
+    const options = () => Promise.resolve([]);
+    expect(editor({ editor: { options } }, 'a')).toEqual({ kind: 'search', options });
+  });
+
   it('starts with the text shown and reads with `parse`', () => {
     const parse = (text: string): unknown => (text === '' ? null : Number.parseFloat(text));
     const field = editor({ type: 'number', format: (v) => `${v} h`, parse }, 7)!;

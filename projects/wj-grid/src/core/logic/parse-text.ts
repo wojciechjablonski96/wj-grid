@@ -1,5 +1,5 @@
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
-import type { WjGridEditorOption } from '../model/wj-grid-editor-base';
+import type { WjGridEditorOption, WjGridEditorOptionsLoad } from '../model/wj-grid-editor-base';
 import { isSameValue } from './cell-fill';
 import { hasOptions } from './has-options';
 import type { ResolvedColumn } from './resolve-column';
@@ -34,8 +34,17 @@ export function textReader<T>(
     : reader;
 }
 
-/** The value when an option has it: a paste writes only what the list lets the user choose (#779). */
-function optionValue(options: readonly WjGridEditorOption[], value: unknown): unknown {
+/**
+ * The value when an option has it: a paste writes only what the list lets the user choose (#779).
+ * A function is not asked, since its answer would come after the paste (#786, D11).
+ */
+function optionValue(
+  options: readonly WjGridEditorOption[] | WjGridEditorOptionsLoad,
+  value: unknown,
+): unknown {
+  if (typeof options === 'function') {
+    return undefined;
+  }
   return options.some((option) => isSameValue(option.value, value)) ? value : undefined;
 }
 

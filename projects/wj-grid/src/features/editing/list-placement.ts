@@ -15,6 +15,8 @@ export interface ListSurroundings {
   readonly grid: DOMRect;
   /** The height of all the options, found or not. */
   readonly optionsHeight: number;
+  /** Options are on their way: the popover gets no lower until they are here. */
+  readonly keepsHeight: boolean;
   readonly isRtl: boolean;
 }
 
@@ -33,10 +35,14 @@ interface SeenPart {
 export class ListPlacement {
   private isBelow = true;
 
+  /** The height of the popover when it had its options last, in pixels. */
+  private height = 0;
+
   /** Where the cell and the window were when the side was chosen. */
   private chosenFor = '';
 
-  place(popover: HTMLElement, { cell, grid, optionsHeight, isRtl }: ListSurroundings): void {
+  place(popover: HTMLElement, surroundings: ListSurroundings): void {
+    const { cell, grid, optionsHeight, isRtl, keepsHeight } = surroundings;
     popover.style.minInlineSize = `min(${cell.width}px, 100vi)`;
     const page = popover.ownerDocument;
     const seen = seenPart(page);
@@ -52,10 +58,15 @@ export class ListPlacement {
     const room = this.isBelow ? seen.height - anchor.bottom : anchor.top;
     // From below, the lower edge would move with the height of the list.
     const fromBottom = page.documentElement.clientHeight - (anchor.top + seen.top);
-    popover.style.maxBlockSize = `min(${MAX_HEIGHT}rem, ${Math.max(0, room)}px)`;
+    const maxHeight = `min(${MAX_HEIGHT}rem, ${Math.max(0, room)}px)`;
+    popover.style.maxBlockSize = maxHeight;
+    popover.style.minBlockSize = keepsHeight ? `min(${this.height}px, ${maxHeight})` : '';
     popover.style.left = `${left + seen.left}px`;
     popover.style.top = this.isBelow ? `${anchor.bottom + seen.top}px` : 'auto';
     popover.style.bottom = this.isBelow ? 'auto' : `${fromBottom}px`;
+    if (!keepsHeight) {
+      this.height = popover.offsetHeight;
+    }
   }
 
   private chooseSide(situation: string, isBelow: boolean): void {

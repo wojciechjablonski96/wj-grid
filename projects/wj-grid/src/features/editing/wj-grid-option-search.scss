@@ -82,12 +82,45 @@
 
   // The options alone give the popover its width.
   .line {
-    flex: none;
     box-sizing: border-box;
     inline-size: 0;
     min-inline-size: 100%;
     padding: 0.5rem tokens.$cell-padding;
     overflow-wrap: anywhere;
+  }
+
+  .line:not(.instead) {
+    flex: none;
+  }
+
+  // With little room it shrinks and scrolls, so its button can be reached.
+  .instead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    overflow-y: auto;
+  }
+
+  .button {
+    min-block-size: 2.25rem;
+    padding: 0 1rem;
+    border: 1px solid tokens.$border-color;
+    border-radius: 1.25rem;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+
+    &:hover {
+      background: color-mix(in srgb, currentcolor 10%, transparent);
+    }
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5).
+  :host-context(.wj-grid-touch) .button {
+    min-block-size: 3rem;
+    border-radius: 1.5rem;
   }
 
   .error {

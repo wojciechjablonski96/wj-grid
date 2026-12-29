@@ -101,6 +101,10 @@ export interface WjGridTexts {
   readonly noOptions: string;
   /** What the user typed there is no option. */
   readonly notAnOption: string;
+  /** The options that a function of the app finds are on their way. */
+  readonly optionsLoading: string;
+  /** They could not be loaded; `retry` is on the button beside it. */
+  readonly optionsFailed: string;
   /** An editing ended without its value. */
   readonly cellNotChanged: (reason: string | null) => string;
   /** A cell the user changed has an error (#280); `cell` is its column and row. */

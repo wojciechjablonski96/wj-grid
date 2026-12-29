@@ -73,7 +73,7 @@ Code paths are relative to `projects/wj-grid/src`.
   - The first question is asked at once: on opening, for `''`; when typing opened the cell, at the first `input`, since the browser writes the character after the key press. The next ones are asked 300 ms after the last key, as in the search of the grid.
   - The options are on their way from the key on, not from the question on: the old ones leave the list at once, so none can be kept for a text it does not answer.
   - The last answer is kept with its text. When the text is that one again, it is shown again without a question.
-  - While an input method composes, nothing is asked. A list that is here is searched all the same: the keyboards of phones compose every word, so it would stay whole until the word ends. A composition that is cancelled leaves an empty field, which asks for `''`. Until the first question the list shows the line of loading.
+  - While an input method composes, the text is searched and asked for like any other, because the keyboards of phones compose every word: a list would stay whole, and a question unasked, until the word ends. But a composed text always waits the 300 ms, also for the first question, so a letter that is half written is not asked for. A composition that is cancelled leaves an empty field, which asks for `''`. Until the first question the list shows the line of loading.
   - A new question, and the end of the editing, abort the one before (`loadOnce`, `core/remote/load-once.ts`), and its answer is dropped.
   - A failure goes to the `ErrorHandler` of the app, as that of the rows of a tree. An answer that is not a list is a failure too.
   - The grid keeps no answer after the editing ends. A cache, and how many options an answer has, are the app's.
@@ -104,7 +104,7 @@ Code paths are relative to `projects/wj-grid/src`.
 
   | The field | Enter, Tab, a click on an option | Focus that leaves |
   | :--- | :--- | :--- |
-  | not searched, and the user moved to no option | nothing is sent, whatever the load is doing | the same |
+  | not searched, and the user moved to no option | nothing is sent, also while the options load; after a failed load Enter asks again | nothing is sent |
   | options on their way | "The options are loading" | the same |
   | the load failed | Enter asks again; Tab: "The options did not load" | "The options did not load" |
   | no option found | "Choose one of the options" | the same |
@@ -115,6 +115,7 @@ Code paths are relative to `projects/wj-grid/src`.
   - A text in quotes is a refusal, like "Not a number": Enter and Tab announce it and leave the field open; when focus leaves, the value stays and the grid announces "Not changed" with the reason.
   - The last row is the one place where the two columns differ. Enter and Tab are pressed with the list in view. A click elsewhere is not: whoever typed "an" to look around must not find the first label with "an" in the cell.
   - Enter is not remembered until the answer comes: it would write a value that nobody has seen. After "The options are loading" the question is asked at once, without waiting out the 300 ms, and an answer that comes within the same key press is shown, not kept.
+  - After a failed load Enter asks again even when nothing is searched: the button "Try again" is for the pointer only, and the keyboard needs the same. Escape and Tab still leave.
   - Emptying the field does not empty the cell. An app that allows no value gives an option for it, as with the `select`: `{ value: null, label: 'None' }`.
 
 - **D7. Keys and pointer.** The field listens before the grid and calls `preventDefault()` on what it uses, which keeps those keys from `CellEditing`.
@@ -153,7 +154,7 @@ Code paths are relative to `projects/wj-grid/src`.
   - The field: `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, and the name, `aria-invalid` and `aria-describedby` of every field. It is described by the first line and by the one in place of the options.
   - The list: `role="listbox"` with the name of the field; each option `role="option"`, `aria-selected` on the active one, `aria-checked` on the one with the value of the cell, `aria-setsize` and `aria-posinset`, since not all are drawn.
   - The lines and the button are beside the listbox, not in it. With no option to show there is no listbox and no `aria-controls`, and `aria-expanded` is `false`.
-  - The announcer says how many options were found once typing rests, "No options", the failure, and "The options are loading" when an answer takes more than 500 ms, as for the rows of a group. On opening it says no number. A number that still waits when the editing ends is not said.
+  - The announcer says how many options were found once typing rests, "No options", the failure, and "The options are loading" when an answer takes more than 500 ms, as for the rows of a group. On opening it says no number, unless "The options are loading" was said: who heard it must hear the end of it. That text is not said a second time to who just heard it from Enter or Tab. A number that still waits when the editing ends is not said.
 
 ### The rest of the grid
 
@@ -172,7 +173,7 @@ Code paths are relative to `projects/wj-grid/src`.
 - **D12. Owners.** `CellEditing` stays the only one that decides how an editing ends and what is sent. It also owns the open list, so the component only draws.
   - `core/logic/option-search.ts`: the folded labels, the search and its order (D4), the active option (D5), the longest labels (D9). No Angular, for #796.
   - `core/logic/cell-editor.ts`: `CellEditor` gets a third form, `SearchEditor { kind: 'search', options }`, with the list or the function. It has no `start` and no `read`, because what it gives is an option and not a text.
-  - `features/editing/option-list.ts`: `OptionList`, the state of one open list: the text, the options, the answer awaited, the active option, and what is announced about them. `CellEditing.start` makes it for the kind `search`, with a function that gives the value the cell has now; `close` ends it, which aborts the question and stops its timers. A text of the list that still waits in the announcer then gives `''`; it is not cancelled there, because "changed" may be what waits.
+  - `features/editing/option-list.ts`: `OptionList`, the state of one open list: the text, the options, the answer awaited, the active option, and what is announced about them. `CellEditing.start` makes it for the kind `search`, with a function that gives the value the cell has now; `close` ends it, and so does `destroy` when the grid goes: that aborts the question and stops its timers. A text of the list that still waits in the announcer then gives `''`; it is not cancelled there, because "changed" may be what waits.
 
     ```ts
     /** What the list gives at the end; `undefined` when there is nothing to send. */
@@ -181,7 +182,8 @@ Code paths are relative to `projects/wj-grid/src`.
     choice(end: 'chosen' | 'left'): OptionChoice | undefined;
     ```
 
-  - `features/editing/wj-grid-option-search.ts`: the component that draws the field and the list, beside `WjGridCellEditor`. Its inputs are `list` (the `OptionList`), `label`, `error`, `errorId` and `rtl`. It tells the list what is typed and where the arrows go. It takes Enter for itself only when the text is searched and the load failed, and tells the list to ask again; every other Enter goes on to `CellEditing`. It has two outputs: `typed`, also for a move to another option, which calls `onInput()`; and `chosen`, for a click, which calls the new `onChosen()`, an `endWith('keep')`.
+  - `features/editing/option-loads.ts`: `OptionLoads`, the questions to the function (D2): the text awaited, the last answer, the wait for typing to rest, and what is slow. `OptionList` makes it when the options are a function. `hurry()` of the list asks at once, `askAgain()` after a failure.
+  - `features/editing/wj-grid-option-search.ts`: the component that draws the field and the list, beside `WjGridCellEditor`. Its inputs are `list` (the `OptionList`), `label`, `error`, `errorId` and `rtl`. It tells the list what is typed and where the arrows go. It takes Enter for itself only when the load failed, and tells the list to ask again; every other Enter goes on to `CellEditing`. It has two outputs: `typed`, also for a move to another option, which calls `onInput()`; and `chosen`, for a click, which calls the new `onChosen()`, an `endWith('keep')`.
   - `features/editing/cell-places.ts`: `CellPlaces`, where the cells that can be edited are by now, taken out of `CellEditing`, which was too long for one more job.
   - In `CellEditing`: `hasUnsent` and `outcome` read `choice()` for the kind `search`, `'left'` from `leave` and `'chosen'` from the rest, also from `leave` once a value was sent, or an app that moves the focus in `cellsChange` would hear "Not changed"; a value of `undefined` is allowed, as for `options`; `focusField` also knows the new field; after the refusal "loading" it lets the list ask at once.
   - `CellEditingPort` gets `optionField`, which can only take the focus, `fold` (the `textFold` that `RowModel` has) and, with the function, `errorHandler`.
@@ -226,7 +228,7 @@ Code paths are relative to `projects/wj-grid/src`.
 | PR | New files | Changed files |
 | :--- | :--- | :--- |
 | 1 | `core/logic/option-search.ts`, `core/i18n/editor-texts.ts`; in `features/editing/`: `option-list.ts`, `list-placement.ts`, `cell-places.ts`, `wj-grid-option-search.ts` with its template and styles | `core/model/wj-grid-editor-base.ts`, `core/logic/cell-editor.ts`, `core/contracts/cell-editing-port.ts`, `core/i18n/wj-grid-texts.ts`, `features/editing/{cell-editing,editing-popover}.ts`, `grid/wj-grid.{ts,html}` |
-| 2 | none | `core/model/wj-grid-editor-base.ts`, `core/logic/{has-options,parse-text,cell-editor}.ts`, `core/contracts/cell-editing-port.ts`, `core/i18n/editor-texts.ts`, `features/editing/{cell-editing,option-list,wj-grid-option-search}.ts`, `grid/wj-grid.ts`, `public-api.ts`; `start/stability.md` of the site |
+| 2 | `features/editing/option-loads.ts` | `core/model/wj-grid-editor-base.ts`, `core/logic/{has-options,parse-text,cell-editor}.ts`, `core/contracts/cell-editing-port.ts`, `core/i18n/editor-texts.ts`, `core/i18n/wj-grid-texts.ts`, `features/editing/{cell-editing,option-list,list-placement,wj-grid-option-search}.ts`, `grid/wj-grid.ts`, `public-api.ts`; `start/stability.md` of the site |
 
 PR 1 and PR 2 update the TSDoc of `editor` and `parse` (`core/angular/wj-grid-column.ts`, `core/model/wj-grid-column-base.ts`), the report `projects/wj-grid/etc/wj-grid.api.md`, and the `README.md` of `src`, `core` and `features/editing`.
 

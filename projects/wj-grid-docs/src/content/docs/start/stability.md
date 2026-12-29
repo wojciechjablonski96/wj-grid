@@ -63,6 +63,11 @@ From `1.0.0` an old name works in every later version of the same major version,
 
 ## What to change
 
+### 0.3.0
+
+- **`options` of a cell editor is a list or a function.** [`WjGridEditor`](/reference/types/wjgrideditor/) also takes a function that finds the options on a server. Code that gives the grid a list stays as it is. Code that reads `column.editor.options` back checks `typeof options !== 'function'` first.
+- **A language of your own has five new texts:** `optionsFound`, `noOptions`, `notAnOption`, `optionsLoading` and `optionsFailed`.
+
 ### 0.1.0
 
 These names change, and the old ones are gone:

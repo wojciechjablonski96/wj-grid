@@ -2178,6 +2178,7 @@ export class WjGrid<T = unknown> implements OnInit {
     errorId: `${this.gridId}-edit-error`,
     field: this.cellEditor,
     optionField: this.optionSearch,
+    errorHandler: inject(ErrorHandler),
     fold: this.rowModel.textFold,
     render: () => this.changeDetector.detectChanges(),
     emit: (change) => this.changeCells(change),
@@ -2374,7 +2375,8 @@ export class WjGrid<T = unknown> implements OnInit {
 
     // On destroy: nothing is left running or pending.
     this.destroyRef.onDestroy(() => {
-      const parts = [this.rowDrag, this.rowExchanging, this.rangeDrag, this.fill, this.menuPress];
+      const gestures = [this.rowDrag, this.rowExchanging, this.rangeDrag, this.fill];
+      const parts = [...gestures, this.menuPress, this.editing];
       parts.forEach((part) => part.destroy());
       this.destroyed = true;
       this.cellTooltip.hideTooltip();
