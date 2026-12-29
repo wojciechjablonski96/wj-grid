@@ -287,7 +287,8 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
 
   private noteCutLabel(): void {
     const label = this.listbox()?.nativeElement.querySelector('[aria-selected="true"] > .label');
-    const isCut = !!label && label.scrollHeight > label.clientHeight;
+    // In Firefox the letters of a line are 1 px taller than it (#789, D5).
+    const isCut = !!label && label.scrollHeight > label.clientHeight + 2;
     const cutLabel = isCut ? label.textContent : null;
     if (cutLabel !== this.cutLabel()) {
       this.cutLabel.set(cutLabel);

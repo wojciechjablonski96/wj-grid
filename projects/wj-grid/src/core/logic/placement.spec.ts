@@ -88,18 +88,78 @@ describe('placeMenu', () => {
 });
 
 describe('isTruncated', () => {
-  it('tells text cut off by its box from text that fits', () => {
-    const element = document.createElement('div');
+  let element: HTMLElement;
+
+  beforeEach(() => {
+    element = document.createElement('div');
     element.style.cssText =
-      'width: 5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis';
+      'inline-size: 5rem; padding: 0 0.5rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis';
     document.body.appendChild(element);
-    try {
-      element.textContent = 'Short';
-      expect(isTruncated(element)).toBe(false);
-      element.textContent = 'A sentence far too long for five rem';
+  });
+
+  afterEach(() => element.remove());
+
+  it('tells text cut off by its box from text that fits', () => {
+    element.textContent = 'Short';
+    expect(isTruncated(element)).toBe(false);
+    element.textContent = 'A sentence far too long for five rem';
+    expect(isTruncated(element)).toBe(true);
+  });
+
+  it.each([
+    ['ltr', 'מנהל משמרת בכיר מאוד מאוד מאוד', 'מנהל'],
+    ['rtl', 'A sentence far too long for five rem', 'Short'],
+  ])('knows a text of the other direction in a page %s (#789, D4)', (dir, long, short) => {
+    element.dir = dir;
+    element.style.unicodeBidi = 'plaintext';
+    element.textContent = long;
+    expect(isTruncated(element)).toBe(true);
+    element.textContent = short;
+    expect(isTruncated(element)).toBe(false);
+  });
+
+  it('does not count a hidden note beside the text (#789, D4)', () => {
+    element.style.position = 'relative';
+    element.innerHTML =
+      'Short<span style="position: absolute; inset-inline-start: 0; inline-size: 1px; overflow: hidden">, a note for screen readers only</span>';
+    expect(isTruncated(element)).toBe(false);
+  });
+
+  it('does not measure an inline element, which has no width of its own (#789, D4)', () => {
+    element.style.whiteSpace = 'normal';
+    element.innerHTML = '<span>A sentence far too long for five rem</span>';
+    expect(isTruncated(element.querySelector('span')!)).toBe(false);
+  });
+
+  it('takes a box as wide as its text for one that fits, whatever the rounding (#789, D4)', () => {
+    element.style.inlineSize = 'max-content';
+    for (let length = 1; length <= 30; length++) {
+      element.textContent = 'Responsible for the night shift'.slice(0, length).trim();
+      expect(isTruncated(element), element.textContent).toBe(false);
+    }
+  });
+
+  it.each(['A sentence far too long for five rem', 'מנהל משמרת בכיר'])(
+    'knows that a box squeezed to nothing cuts "%s" (#789, D4)',
+    (text) => {
+      element.style.cssText += '; inline-size: 0; padding: 0; unicode-bidi: plaintext';
+      element.textContent = text;
       expect(isTruncated(element)).toBe(true);
-    } finally {
-      element.remove();
+    },
+  );
+
+  it('says that a box that is not drawn cuts nothing (#789, D4)', () => {
+    element.textContent = 'A sentence far too long for five rem';
+    element.style.display = 'none';
+    expect(isTruncated(element)).toBe(false);
+  });
+
+  it('finds the same when the page is scaled (#789, D4)', () => {
+    element.style.inlineSize = 'max-content';
+    element.textContent = 'A text as wide as its box';
+    for (const scale of ['0.5', '1', '3']) {
+      element.style.scale = scale;
+      expect(isTruncated(element)).toBe(false);
     }
   });
 });

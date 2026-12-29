@@ -115,11 +115,11 @@ describe('WjGrid, the direction of texts', () => {
     return boxOf(element, first).left < boxOf(element, second).left;
   }
 
-  /** The first letters of a text are drawn inside `element`. */
+  /** The first letters of a text are drawn inside `element`, but for a rounding. */
   function showsStartOf(element: Element, text: string): boolean {
     const box = element.getBoundingClientRect();
     const letters = boxOf(element, text.slice(0, 3));
-    return letters.left >= box.left && letters.right <= box.right;
+    return letters.left >= box.left - 0.5 && letters.right <= box.right + 0.5;
   }
 
   function changePerson(change: PersonColumn): void {

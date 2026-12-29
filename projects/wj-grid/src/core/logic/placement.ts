@@ -26,9 +26,45 @@ export function boxInside(box: Box, area: Box): Box {
   };
 }
 
-/** The text of `el` does not fit its box: CSS cut it with an ellipsis. One layout read. */
+/**
+ * The text of `element` does not fit its box: CSS cut it with an ellipsis. An inline element has no
+ * box of its own, and cuts nothing; a box squeezed to nothing cuts all its text.
+ */
 export function isTruncated(element: HTMLElement): boolean {
-  return element.scrollWidth > element.clientWidth;
+  const { clientWidth, scrollWidth } = element;
+  if (clientWidth === 0 && getComputedStyle(element).display === 'inline') {
+    return false;
+  }
+  return scrollWidth > clientWidth || isTextWider(element);
+}
+
+/**
+ * Firefox leaves out of `scrollWidth` what is cut at the start of the box, as a Hebrew text in a
+ * page that reads left to right: the text itself is measured (#789, D4).
+ */
+function isTextWider(element: HTMLElement): boolean {
+  const { paddingLeft, paddingRight } = getComputedStyle(element);
+  const room = element.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+  // A box without width does not tell the scale.
+  const scale = element.getBoundingClientRect().width / element.offsetWidth || 1;
+  // Widths in a layout are rounded to the pixel, those of a text are not.
+  return ownTextWidth(element) / scale > Math.max(0, room) + 1;
+}
+
+/** The width in the viewport of the text right inside `element`, without that of its children. */
+function ownTextWidth(element: HTMLElement): number {
+  const range = document.createRange();
+  const boxes = [...element.childNodes]
+    .filter((node) => node.nodeType === Node.TEXT_NODE)
+    .map((node) => {
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect();
+    })
+    // Spaces that are not drawn have an empty box, at the corner of the viewport.
+    .filter((box) => box.width > 0);
+  const left = Math.min(...boxes.map((box) => box.left));
+  const right = Math.max(...boxes.map((box) => box.right));
+  return boxes.length > 0 ? right - left : 0;
 }
 
 /**
