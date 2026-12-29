@@ -120,6 +120,50 @@ jobs:
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx ng test wj-grid-examples --watch=false --browsers=${{ matrix.browser }}
 
+  # The package, built as it will be published and tried in both versions of Angular it accepts
+  # (docs/designs/wj-grid-842-angular-versions.md, D5). First 21, then the 22 of the root.
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/angular-21/package-lock.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-package-${{ hashFiles('package-lock.json', 'tools/angular-21/package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-package-
+      - name: Install Angular 21
+        run: |
+          cp tools/angular-21/package.json tools/angular-21/package-lock.json .
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Build the package
+        run: npx ng build wj-grid && npm pack ./dist/wj-grid
+      - name: npm accepts the package beside Angular 21
+        run: npm install --no-save --dry-run ./wojciechjablonski-grid-angular-*.tgz
+      - run: npx ng test wj-grid --watch=false
+      - run: npx ng build wj-grid-examples
+      - run: npx ng test wj-grid-examples --configuration package --watch=false
+      # `dist/wj-grid` stays: the same package goes on with 22.
+      - name: Install Angular 22
+        run: |
+          git restore package.json package-lock.json
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: The types of the package have no error
+        run: npx api-extractor run -c projects/wj-grid/api-model.json
+      - name: npm accepts the package beside Angular 22
+        run: npm install --no-save --dry-run ./wojciechjablonski-grid-angular-*.tgz
+      - run: npx ng build wj-grid-examples
+      - run: npx ng test wj-grid-examples --configuration package --watch=false
+
   # The performance benchmark (docs/designs/wj-grid-271-performance-benchmark.md). A separate job,
   # so its failure has a name of its own in the checks of a pull request.
   bench:
@@ -153,7 +197,7 @@ jobs:
   # The one check to require on main. A job skipped by its `if` passes a required check, but so does
   # one skipped because a job it needs failed: this job turns those into a failure.
   ci-ok:
-    needs: [changes, build, bench, browsers]
+    needs: [changes, build, package, bench, browsers]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -191,10 +235,13 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: tools/angular-21/package-lock.json
       - name: Build the package from the release tag
         if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
-        run: npm ci && npm run build:grid && npm pack ./dist/wj-grid
+        # With Angular 21.0.0, the oldest version the grid accepts (#842, D4).
+        run: |
+          cp tools/angular-21/package.json tools/angular-21/package-lock.json .
+          npm ci && npx ng build wj-grid && npm pack ./dist/wj-grid
       - name: Attach the package to the release
         if: steps.release.outputs['projects/wj-grid--release_created'] == 'true'
         env:
@@ -246,8 +293,9 @@ jobs:
         with:
           node-version: '24'
           cache: npm
-          cache-dependency-path: package-lock.json
-      - run: npm ci
+          cache-dependency-path: tools/angular-21/package-lock.json
+      # With Angular 21.0.0, as `release` does.
+      - run: cp tools/angular-21/package.json tools/angular-21/package-lock.json . && npm ci
       - name: Set the beta version
         id: version
         working-directory: projects/wj-grid
@@ -256,7 +304,7 @@ jobs:
           beta="${next#v}-beta.$GITHUB_RUN_NUMBER"
           npm version "$beta" --no-git-tag-version
           echo "beta=$beta" >> "$GITHUB_OUTPUT"
-      - run: npm run build:grid && npm pack ./dist/wj-grid
+      - run: npx ng build wj-grid && npm pack ./dist/wj-grid
       # Made again each time: the file name holds the version, so an upload would add to the old ones.
       - name: Move the beta pre-release to this commit
         env:

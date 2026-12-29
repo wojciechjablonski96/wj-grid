@@ -159,6 +159,11 @@
           "options": {
             "tsConfig": "projects/wj-grid-examples/tsconfig.spec.json",
             "browsers": ["ChromiumHeadless"]
+          },
+          "configurations": {
+            "package": {
+              "tsConfig": "projects/wj-grid-examples/tsconfig.spec.package.json"
+            }
           }
         },
         "lint": {

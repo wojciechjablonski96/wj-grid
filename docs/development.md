@@ -48,7 +48,7 @@ npm ci --prefix projects/wj-grid-docs      # once: only for the documentation
 
 ## The code in ten minutes
 
-Angular 22 (signals, no zone in the library), TypeScript 6, Vitest in a real Chromium, ng-packagr for the
+Angular 22 (signals, no zone in the library; the published package is built with [21](#angular-21)), TypeScript 6, Vitest in a real Chromium, ng-packagr for the
 package, Astro with Starlight for the site.
 
 The library has three layers, and lint checks who imports whom: `core/` (types, pure functions, contracts)
@@ -116,13 +116,35 @@ In `projects/wj-grid/src/`, unless the path says otherwise.
 
 - The rules for writing them are in [`CODING_STANDARDS.md`](../projects/wj-grid/CODING_STANDARDS.md#specs).
 
+## Angular 21
+
+The grid supports Angular 21 and 22 ([design](designs/wj-grid-842-angular-versions.md)). You develop with 22, and
+the published package is built with 21.0.0, whose packages are in [`tools/angular-21/`](../tools/angular-21/README.md).
+So the library, its specs and the examples must compile with both. The job `package` of CI checks it. To do it
+here, on the last commit, in a folder of its own:
+
+```bash
+git worktree add --detach ../wj-grid-21 && cd ../wj-grid-21
+cp tools/angular-21/package.json tools/angular-21/package-lock.json .
+npm ci
+npx ng test wj-grid --watch=false
+npx ng build wj-grid && npx ng build wj-grid-examples
+npx ng test wj-grid-examples --configuration package --watch=false
+```
+
+Then, from the repository: `git worktree remove --force ../wj-grid-21` (its `package.json` is changed).
+
+When a new major version of Angular comes out, one `feat` raises the root, `peerDependencies`, the job
+`package` in `ci.yml`, the documents that name the versions, and `ignore` in `.github/dependabot.yml` if its packages changed. An old version is dropped only
+in a major version of the grid: then `tools/angular-21/` gives way to a folder for the oldest version left.
+
 ## CI
 
 Every push to `main` and every pull request runs [`ci.yml`](../.github/workflows/ci.yml) on
 GitHub-hosted runners. Never add a self-hosted one: a pull request from a fork would run its code on
 that machine. SonarQube (project `wj-grid`) runs when the secrets `SONAR_TOKEN` and `SONAR_HOST_URL`
 are set, and a red quality gate fails `build`. Dependabot pull requests and those from forks do not
-get them, so it does not run there. The job `browsers` runs the specs in Firefox and in WebKit. A change of the public API without its report fails `build` too. A ruleset protects `main`: only pull requests, squash-merged, with
+get them, so it does not run there. The job `browsers` runs the specs in Firefox and in WebKit. The job `package` builds the package as it is published and tries it with Angular 21 and 22. A change of the public API without its report fails `build` too. A ruleset protects `main`: only pull requests, squash-merged, with
 a green `ci-ok`. [`grid-bench-calibrate.yml`](../.github/workflows/grid-bench-calibrate.yml),
 started by hand, measures the budgets of the benchmark again. An action is pinned to a commit, with
 its version beside it: a tag can be moved to other code. Dependabot updates both.

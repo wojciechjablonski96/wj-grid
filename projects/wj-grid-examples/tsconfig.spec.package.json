@@ -1,0 +1,9 @@
+/* The specs against the built grid in `dist/wj-grid`, not its sources (#842, D5). */
+{
+  "extends": "./tsconfig.spec.json",
+  "compilerOptions": {
+    "paths": {
+      "@wojciechjablonski/grid-angular": ["../../dist/wj-grid"]
+    }
+  }
+}

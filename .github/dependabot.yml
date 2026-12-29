@@ -28,6 +28,37 @@ updates:
       # Angular says which TypeScript it supports: raised by hand, together with Angular.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # A new Angular is taken by hand, with what the grid accepts and the documents (#842, D6).
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'angular-eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'ng-packagr'
+        update-types: ['version-update:semver-major']
+  # What the published package is built with (#842, D6): only security updates of the tools. The
+  # framework stays at the oldest version the grid accepts.
+  - package-ecosystem: npm
+    directory: /tools/angular-21
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      - dependency-name: '@angular/common'
+      - dependency-name: '@angular/compiler'
+      - dependency-name: '@angular/compiler-cli'
+      - dependency-name: '@angular/core'
+      - dependency-name: '@angular/platform-browser'
+      - dependency-name: '@angular/router'
+      - dependency-name: 'typescript'
+      - dependency-name: '@angular/build'
+        versions: ['>=22']
+      - dependency-name: '@angular/cli'
+        versions: ['>=22']
+      - dependency-name: 'ng-packagr'
+        versions: ['>=22']
   # The documentation, a package of its own (#297).
   - package-ecosystem: npm
     directory: /projects/wj-grid-docs

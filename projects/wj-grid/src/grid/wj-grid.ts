@@ -52,7 +52,7 @@ import { WjGridColumn } from '../core/angular/wj-grid-column';
 import { WjGridPin } from '../core/model/wj-grid-column-base';
 import { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter';
-import type { WjGridFilters } from '../core/model/wj-grid-filter';
+import type { WjGridColumnFilter } from '../core/model/wj-grid-filter';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/angular/wj-grid-intl';
 import { isSameRange } from '../core/logic/cell-range';
@@ -437,7 +437,7 @@ export class WjGrid<T = unknown> implements OnInit {
    *
    * @example `{ name: { conditions: [{ operator: 'contains', value: 'ann' }] } }`
    */
-  readonly filters = model<WjGridFilters>({});
+  readonly filters = model<Readonly<Record<string, WjGridColumnFilter>>>({});
 
   /**
    * A filter across columns: conditions joined by "and" or "or", in groups; two-way
@@ -1245,6 +1245,9 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** The texts in use, for the template and the column chooser. @internal */
   protected readonly texts = this.intl.texts;
+
+  /** The language in use, for the template. @internal */
+  protected readonly locale = this.intl.locale;
 
   /**
    * The name of the cell that stands in for the cards while there are none (#328, D8).

@@ -7,7 +7,7 @@ description: What wj-grid does, what it needs, and what has been checked.
 
 ## What it needs
 
-- Angular 22, from version 22.2. It uses signals and works without zone.js.
+- Angular 21 or 22 ([which versions, and until when](/start/stability/#versions-of-angular)). The grid uses signals and works without zone.js.
 - `@angular/core` and `@angular/common`. Its only other dependency is `tslib`, which Angular applications have already.
 
 ## How it is made

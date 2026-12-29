@@ -446,7 +446,7 @@ it were already outside this repository.
   demonstration site, `CONTRIBUTING`, code of conduct, issue and PR templates, a security contact,
   CI on every PR (lint, specs, accessibility checks, bundle size; the benchmark on PRs that change
   the grid) and a supported
-  Angular version policy (current and previous major).
+  Angular version policy (current and previous major: #842).
 - **Maintenance.** From 1.0 a deprecated name works until the next major version (#788, D8).
 
 ## Related

@@ -16,7 +16,7 @@ example at a time, for a page of the site to frame. Design:
 
 1. A folder in `src/app/` with a component of the same name, and its route in `routes.ts`.
 2. One feature, in at most 80 lines without the spec: readers see these files as they are.
-3. Plain HTML and Angular, and the grid through `@wojciechjablonski/grid-angular`. People and shifts are
+3. Plain HTML and Angular, only with what Angular 21 has too (#842), and the grid through `@wojciechjablonski/grid-angular`. People and shifts are
    invented (`src/app/data/`).
 4. `examples.spec.ts` opens every route: it shows rows, logs no error, and axe finds nothing. Add a
    spec to the folder only for what the example does itself.
@@ -28,3 +28,5 @@ Run:
 - `npx ng serve wj-grid-examples`, then `http://localhost:4200/#/sort`
 - `npx ng test wj-grid-examples --watch=false`, and `npm run test:scripts` for names and lengths
 - `npm run build:examples`, after `npm run build:grid`: it reads the built grid, as an app does
+- `npx ng test wj-grid-examples --configuration package --watch=false`: the specs against whatever grid is
+  in `dist/wj-grid`. After `npm run build:grid` it is built with Angular 22, not as the published one
