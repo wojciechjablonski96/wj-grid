@@ -22,7 +22,10 @@ export function focusAfterInput(
   isLastInputKey: boolean,
   options: FocusOptions = {},
 ): void {
-  element.focus(isLastInputKey ? { ...options, focusVisible: true } : options);
+  // The DOM types of TypeScript 5.9 do not know `focusVisible`: `FocusOptions` alone is enough once
+  // Angular 21 is dropped (#842, D3).
+  const withRing: FocusOptions & { focusVisible: boolean } = { ...options, focusVisible: true };
+  element.focus(isLastInputKey ? withRing : options);
 }
 
 const DATE_FIELD = ['date', 'datetime-local', 'month', 'week', 'time']

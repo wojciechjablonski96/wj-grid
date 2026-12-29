@@ -9,9 +9,10 @@ hand. The jobs are `release`, `publish` and `beta` in [`ci.yml`](../.github/work
    [Conventional Commit](https://www.conventionalcommits.org/).
 2. [release-please](https://github.com/googleapis/release-please-action) opens or updates the
    release pull request: the new version in `projects/wj-grid/package.json`, and
-   `projects/wj-grid/CHANGELOG.md`. Only commits that touch `projects/wj-grid` count.
+   `projects/wj-grid/CHANGELOG.md`. Only commits that touch `projects/wj-grid` count: a change of
+   `tools/angular-21/` alone changes the package, and makes no release.
 3. Merging that pull request tags `v<version>`, creates the GitHub release, builds the package from
-   the tag, attaches it, and publishes the same file on npm.
+   the tag with Angular 21.0.0 ([why](designs/wj-grid-842-angular-versions.md)), attaches it, and publishes the same file on npm.
 
 | Title                                           | Version, while it is 0.x | From 1.0   |
 | ----------------------------------------------- | ------------------------ | ---------- |
@@ -53,14 +54,17 @@ that exists, so the first version is published by hand, by the owner of the npm 
 lock file.
 
 ```bash
-npm ci && npm run build:grid
+git worktree add --detach ../wj-grid-publish && cd ../wj-grid-publish
+cp tools/angular-21/package.json tools/angular-21/package-lock.json .
+npm ci && npx ng build wj-grid
 npm login
 npm publish ./dist/wj-grid
 npx npm@latest trust github @wojciechjablonski/grid-angular --repo wojciechjablonski96/wj-grid --file ci.yml --allow-publish
 gh release create v0.0.1 --target "$(git rev-parse HEAD)" --title v0.0.1 --notes "First version on npm."
 ```
 
-The last command gives release-please the version to start from.
+The last command gives release-please the version to start from. Then, from the repository:
+`git worktree remove --force ../wj-grid-publish` (its `package.json` is changed).
 
 The trust expires if no version is published through it within two days: do this when a release
 pull request is ready to be merged. If it has expired, remove it and add it again. Then, in the

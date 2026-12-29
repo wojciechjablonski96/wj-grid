@@ -99,7 +99,7 @@ to write instead. From `1.0.0`:
 
 - The public API is exactly what `src/public-api.ts` exports; internal files can change in any
   release.
-- Peers are `@angular/core` and `@angular/common` only; the one dependency is `tslib`.
+- Peers are `@angular/core` and `@angular/common` only, 21 or 22 (#842); the one dependency is `tslib`.
 - The grid imports nothing from the apps beside it, nor from an app that uses it.
 - Every user-facing string comes from `WjGridIntl` texts (`WJ_GRID_EN`, `WJ_GRID_IT` or the
   consumer's overrides).

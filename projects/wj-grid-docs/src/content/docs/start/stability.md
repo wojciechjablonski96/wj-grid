@@ -25,7 +25,7 @@ A bug fix may change what you see, when the grid did not do what these pages say
 
 ## What a minor version may add
 
-A minor version may add an export, an optional input or field, a method, a custom property, a text, a key of the keyboard or a version of Angular. To drop a version of Angular, or to need a newer browser, takes a major version.
+A minor version may add an export, an optional input or field, a method, a custom property, a text, a key of the keyboard or a version of Angular. To need a newer browser takes a major version.
 
 Three additions can touch code that compiles today:
 
@@ -41,6 +41,15 @@ const FRENCH: WjGridTextSet = {
 ```
 
 A new field in an object that you give to the grid is always optional, also when the grid gives you that object first, as it does with [`WjGridState`](/reference/types/wjgridstate/). The one exception is a new text, as above.
+
+## Versions of Angular
+
+The grid supports at least the current major version of Angular and the one before: today 22 and 21.
+
+- **A new version is added once it is tested,** in a minor version of the grid, or in a major one when an old version has to be dropped for it. Until then npm refuses to install the two together.
+- **A version is dropped only in a major version of the grid,** and not before Angular [stops supporting it](https://angular.dev/reference/releases).
+
+TypeScript is the one your version of Angular takes.
 
 ## The saved state
 

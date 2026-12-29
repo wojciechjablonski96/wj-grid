@@ -7,7 +7,7 @@
 [![Quality gate](https://sonarqube.wojciechjablonski.com/api/project_badges/measure?project=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a&metric=alert_status&token=sqb_8f6235d36ae7b0250378b92a43184f228991975c)](https://sonarqube.wojciechjablonski.com/summary/new_code?id=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a)
 [![Coverage](https://sonarqube.wojciechjablonski.com/api/project_badges/measure?project=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a&metric=coverage&token=sqb_8f6235d36ae7b0250378b92a43184f228991975c)](https://sonarqube.wojciechjablonski.com/summary/new_code?id=wojciechjablonski96_wj-grid_0180148b-d0cd-432f-bf56-4bcb4be01d1a)
 
-![Angular 22.2 or later](https://img.shields.io/badge/Angular-%E2%89%A5%2022.2-0F0F11?logo=angular&logoColor=white)
+![Angular 21 or 22](https://img.shields.io/badge/Angular-21%20%7C%2022-0F0F11?logo=angular&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![WCAG 2.2 AA is the aim](https://img.shields.io/badge/aim-WCAG%202.2%20AA-2b5bb5)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
@@ -91,7 +91,7 @@ It works from the keyboard, on small screens and with 100,000 rows.
 ## Quick start
 
 Install [the package](https://www.npmjs.com/package/@wojciechjablonski/grid-angular) in your application
-(Angular 22.2 or later):
+(Angular 21 or 22):
 
 ```sh
 npm install @wojciechjablonski/grid-angular

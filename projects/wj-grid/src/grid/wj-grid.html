@@ -1199,7 +1199,7 @@
     [distinctValues]="filterDialog.distinctValues"
     [fold]="rowModel.textFold()"
     [texts]="texts()"
-    [locale]="intl.locale()"
+    [locale]="locale()"
     [idPrefix]="gridId"
     (applied)="filtering.applyFilter(subject.columnId, $event)"
     (closed)="filterDialog.onClosed()"
