@@ -4,8 +4,8 @@ One design per issue: what was decided before the code, and why. A design is not
 one changes it. This page says where its code is, which decisions were amended, and what the names it
 uses are called now. Checked against the code on 2026-12-27.
 
-All the designs are implemented but #796, whose steps are still to be done. The status in a file
-does not say so: "Reviewed" and "Accepted" are those of the day it was merged. How the code is
+All the designs are implemented but #789 and #796, whose steps are still to be done. The status in a
+file does not say so: "Reviewed" and "Accepted" are those of the day it was merged. How the code is
 today is in the [README of the source](../../projects/wj-grid/src/README.md) and in that of each folder.
 
 The package `@wojciechjablonski/grid` of the designs is `@wojciechjablonski/grid-angular` since #804.
@@ -29,7 +29,7 @@ Paths are in `projects/wj-grid/src/` unless they start with `projects/`.
 | [#267](wj-grid-267-column-virtualisation.md) column virtualisation                                                       | `grid/column-window.ts`                                                  |                                                                                                                                     |
 | [#268](wj-grid-268-row-height.md) variable and content-based row height                                                  | `grid/row-layout.ts`, `grid/row-measure.ts`                              |                                                                                                                                     |
 | [#269](wj-grid-269-pagination.md) pagination                                                                             | `features/pagination/`, `grid/grid-pager.ts`                             | D2: `grid-ports.ts` holds the ports of every companion (#606, #274, #292)                                                           |
-| [#270](wj-grid-270-pinned-rows.md) pinned rows                                                                           | `grid/pinned-row-entry.ts`, `grid/block-height.ts`                       |                                                                                                                                     |
+| [#270](wj-grid-270-pinned-rows.md) pinned rows                                                                           | `grid/pinned-row-entry.ts`, `grid/block-height.ts`                       | D8: no block scroll padding with the active cell in a stuck row (#789, D8)                                                          |
 | [#271](wj-grid-271-performance-benchmark.md) performance benchmark in CI                                                 | `projects/wj-grid-bench/`                                                |                                                                                                                                     |
 | [#272](wj-grid-272-column-filters.md) column filters by type                                                             | `core/logic/`, `core/model/wj-grid-filter.ts`                            | D8: a few changed rows are put at their place, without sorting all (#282, D2). D1: one more filter (#787)                           |
 | [#273](wj-grid-273-filter-interface.md) filter interface                                                                 | `features/filtering/`                                                    | D11: a server gives the list of values (#283, D10)                                                                                  |
@@ -72,6 +72,7 @@ Paths are in `projects/wj-grid/src/` unless they start with `projects/`.
 | [#786](wj-grid-786-searchable-options.md) a cell editor with a searchable list of options                                | `core/logic/option-search.ts`, `features/editing/`                       |                                                                                                                                     |
 | [#787](wj-grid-787-filter-across-columns.md) a filter across columns, with all and any                                   | `core/logic/combined-filter.ts`, `features/filtering/`                   |                                                                                                                                     |
 | [#788](wj-grid-788-public-api-review.md) review of the public API before 1.0                                             | `src/public-api.ts`, `tsconfig.lib.json`                                 | The state has one more field, `combinedFilter` (#787)                                                                               |
+| [#789](wj-grid-789-firefox-and-webkit.md) the grid tested in Firefox and WebKit too                                      | `grid/testing/`, `features/focus/`, `.github/workflows/ci.yml`           |                                                                                                                                     |
 | [#796](wj-grid-796-react-and-vue.md) the grid for React and Vue                                                          | not built yet; the trial is in `docs/analysis/spikes/wj-grid-796-react/` |                                                                                                                                     |
 
 ## Old names
