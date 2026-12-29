@@ -1,0 +1,73 @@
+---
+title: Filter by several columns
+description: Let people join conditions on several columns, with all, any and groups.
+---
+
+import Example from '../../../components/Example.astro';
+
+The [filters of the columns](/rows/filter/) all have to match. With `wj-grid-combined-filter` people can also ask for rows that match any of several conditions, on any columns, and put conditions in groups.
+
+<Example name="combined-filter" title="People, with a filter across the columns" height={32} />
+
+The example starts with a filter of two levels: who leads, or was hired since 2020 for 36 hours or less.
+
+## Turn it on
+
+- Put `wj-grid-combined-filter` next to the grid and bind it with `[for]`. The columns that are `filterable` can be chosen, also those that people hid.
+- Bind `[(combinedFilter)]` to start with a filter or to save it; `null` is none. Without the binding the grid keeps it by itself.
+
+The bar says in words what the filter asks. Its first button opens the dialog, and "Remove" takes the filter away. The rows change when people press "Apply", not while they write.
+
+## Write a filter in code
+
+A filter has a `join`, `'and'` or `'or'`, and `items`. An item is a condition, with a `columnId`, or a group, with a `join` and `items` of its own. The conditions and the lists of values are [those of a column](/rows/filter/#conditions):
+
+```ts
+filter.set({
+  join: 'or',
+  items: [
+    { columnId: 'hours', operator: 'lessThan', value: 36 },
+    { columnId: 'role', values: ['Lead', 'Trainee'] },
+  ],
+});
+```
+
+The dialog shows a list of values in words. People can remove it, not change it. In a `boolean` column they can: they choose yes, no or blank from a list.
+
+## With the other filters
+
+A row shows when it passes this filter, those of the columns, the search and your `rowFilter`.
+
+"Clear all filters", in the menu of a header, leaves this one. Its own "Remove" takes it away.
+
+## What has no effect
+
+A condition is left out while it is not finished, does not fit the type of its column, or its column is not there or not `filterable`. It counts neither as true nor as false, and it stays in the filter. The bar says how many there are, and the dialog says which.
+
+## Save it
+
+The filter is part of the [state of the grid](/out/state/). Nothing in the headers shows it, so put the bar on every page that restores a state with it. `setState({})` takes it away, with the rest of the state.
+
+## With a server
+
+The [request](/data/server/) has it as `combinedFilter`, with only what has an effect. The grid does not apply it for you: put the bar next to a grid only when its server reads it.
+
+## Two grids on a page
+
+Put each bar next to its grid, and give it a `label`: the name that screen readers say for the bar. It is not shown.
+
+## Keyboard
+
+Tab goes through the dialog, Enter in a field applies and Escape closes it without a change. Focus then goes back to the button that opened it.
+
+## Limits
+
+- Groups can be ten levels deep, the outermost one included. One below them is dropped.
+- Without a `filterable` column the bar shows only while there is a filter to remove.
+- Pinned rows are not filtered.
+
+## Reference
+
+- [`WjGridCombinedFilterBar`](/reference/components/wjgridcombinedfilterbar/)
+- [`combinedFilter`](/reference/components/wjgrid/#combinedfilter) of the grid
+- [`WjGridCombinedFilter`](/reference/types/wjgridcombinedfilter/) and [`WjGridCombinedCondition`](/reference/types/wjgridcombinedcondition/)

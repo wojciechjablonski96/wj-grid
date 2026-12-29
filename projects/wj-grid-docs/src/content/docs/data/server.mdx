@@ -9,7 +9,7 @@ When there are too many rows to send to the page, the grid asks your server for 
 
 <Example name="server-rows" title="Orders, read a page at a time" height={35} />
 
-The server here is made up, and takes a moment to answer. Try "Server down" and "Read again".
+The server here is made up, and takes a moment to answer. Try "Server down" and "Read again", or filter by city and items together.
 
 ## Turn it on
 
@@ -48,7 +48,7 @@ readonly shifts = wjGridRemoteRows({
 | `pageIndex`, `pageSize` | the page, from 0, and how many rows it has |
 | `sort` | the columns to sort by, the first one first; when empty, your own order |
 | `filters` | the filters that are on, by column, as people typed them |
-| `combinedFilter` | the filter across columns that is on, `null` for none: a row must pass it and `filters` |
+| `combinedFilter` | the [filter across columns](/rows/combined-filter/) that is on, `null` for none: a row must pass it and `filters` |
 | `quickFilter` | the text of the search |
 | `params` | what you add |
 | `group` | the group to look in, when your server [groups the rows](/data/server-groups/); else empty |
@@ -81,7 +81,7 @@ When rows come or go on the server, the pages of a list shift. A row that comes 
 
 - The grid does not know all the values of a column, so its filter offers conditions only. Give the values with `filterValues`; a `boolean` column needs none.
 - `rowFilter` does nothing.
-- The grid does not apply `combinedFilter` for you: if you set it, the server must read it. If the server refuses fields it does not know, leave it out of what `load` sends.
+- The grid does not apply `combinedFilter` for you: if you set it, or put `wj-grid-combined-filter` next to the grid, the server must read it. If the server refuses fields it does not know, leave it out of what `load` sends.
 - A request can hold anything, whatever the grid sends. Before you make a query of the filters, check on the server:
   - each `columnId` against your own list of fields, never put into the query as it came;
   - the operators, the type of the values and how many a set has; pass them as parameters of the query;

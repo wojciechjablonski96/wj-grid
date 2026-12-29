@@ -190,6 +190,8 @@ Everything about the shape of the columns.
 - Combination of conditions per column (and/or), floating filter row, filter menu in the header.
 - Quick filter over all columns; external filter function. Done (#274, design in
   `docs/designs/wj-grid-274-quick-filter.md`).
+- Filter across columns, with all, any and groups, written in a dialog next to the grid. Done (#787,
+  design in `docs/designs/wj-grid-787-filter-across-columns.md`).
 - Filter model in `WjGridState`; active filters shown with an icon in the header, and in words in
   its menu, tooltip and description (#273, design in
   `docs/designs/wj-grid-273-filter-interface.md`).
