@@ -96,6 +96,24 @@ In `projects/wj-grid/src/`, unless the path says otherwise.
   npx ng test wj-grid --watch=false --include='**/grid-sorting.spec.ts'
   ```
 
+- `npm test` runs them in Chromium. CI also runs those of `wj-grid` and `wj-grid-examples` in Firefox and in
+  WebKit, the engine of Safari. To do it here:
+
+  ```bash
+  npx playwright install firefox webkit      # once
+  npx ng test wj-grid --watch=false --browsers=FirefoxHeadless   # or WebkitHeadless
+  ```
+
+- Smart App Control of Windows 11 blocks these two browsers, because their files are not signed. The specs then
+  run in the container image of Playwright, with the version that `package-lock.json` has. From Git Bash, with
+  Podman or Docker, on the last commit:
+
+  ```bash
+  version=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
+  git archive HEAD | podman run --rm -i --ipc=host "mcr.microsoft.com/playwright:v$version-noble" bash -c \
+    "mkdir /work && cd /work && tar x && npm ci && npx ng test wj-grid --watch=false --browsers=WebkitHeadless"
+  ```
+
 - The rules for writing them are in [`CODING_STANDARDS.md`](../projects/wj-grid/CODING_STANDARDS.md#specs).
 
 ## CI
@@ -104,7 +122,7 @@ Every push to `main` and every pull request runs [`ci.yml`](../.github/workflows
 GitHub-hosted runners. Never add a self-hosted one: a pull request from a fork would run its code on
 that machine. SonarQube (project `wj-grid`) runs when the secrets `SONAR_TOKEN` and `SONAR_HOST_URL`
 are set, and a red quality gate fails `build`. Dependabot pull requests and those from forks do not
-get them, so it does not run there. A change of the public API without its report fails `build` too. A ruleset protects `main`: only pull requests, squash-merged, with
+get them, so it does not run there. The job `browsers` runs the specs in Firefox and in WebKit. A change of the public API without its report fails `build` too. A ruleset protects `main`: only pull requests, squash-merged, with
 a green `ci-ok`. [`grid-bench-calibrate.yml`](../.github/workflows/grid-bench-calibrate.yml),
 started by hand, measures the budgets of the benchmark again. An action is pinned to a commit, with
 its version beside it: a tag can be moved to other code. Dependabot updates both.
