@@ -152,6 +152,7 @@ import { focusedFrom } from '../core/logic/shadow-root';
 import { WjGridCellMessage } from '../features/editing/wj-grid-cell-message';
 import { CellEditing } from '../features/editing/cell-editing';
 import { WjGridCellEditor } from '../features/editing/wj-grid-cell-editor';
+import { WjGridOptionSearch } from '../features/editing/wj-grid-option-search';
 import { AppHeaderItems } from '../features/menu/app-menu-items';
 import { CellMenuState } from '../features/menu/cell-menu-state';
 import { MenuPress } from '../features/menu/menu-press';
@@ -249,6 +250,7 @@ let nextGridId = 0;
     WjGridFilterCell,
     WjGridFilterDialog,
     WjGridCellEditor,
+    WjGridOptionSearch,
     WjGridCellMessage,
     WjGridGroupGap,
     WjGridLoadStrip,
@@ -802,6 +804,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** The open menu's element, to know whether it holds focus when it closes. */
   private readonly cellEditor = viewChild(WjGridCellEditor);
+  private readonly optionSearch = viewChild(WjGridOptionSearch);
   private readonly menuElement = viewChild(WjGridMenu, { read: ElementRef });
   /** Where moved rows would go (#289). */
   private readonly rowLine = viewChild<ElementRef<HTMLElement>>('rowLine');
@@ -2174,6 +2177,8 @@ export class WjGrid<T = unknown> implements OnInit {
     cellSelection: this.marksCells,
     errorId: `${this.gridId}-edit-error`,
     field: this.cellEditor,
+    optionField: this.optionSearch,
+    fold: this.rowModel.textFold,
     render: () => this.changeDetector.detectChanges(),
     emit: (change) => this.changeCells(change),
   });
@@ -3125,6 +3130,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** @internal */
   protected onMouseDown(event: MouseEvent): void {
+    this.editing.onMouseDown(event);
     if (isOnFillHandle(event.target, this.host)) {
       this.fill.onMouseDown(event);
       return;

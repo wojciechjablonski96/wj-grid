@@ -73,7 +73,7 @@ Code paths are relative to `projects/wj-grid/src`.
   - The first question is asked at once: on opening, for `''`; when typing opened the cell, at the first `input`, since the browser writes the character after the key press. The next ones are asked 300 ms after the last key, as in the search of the grid.
   - The options are on their way from the key on, not from the question on: the old ones leave the list at once, so none can be kept for a text it does not answer.
   - The last answer is kept with its text. When the text is that one again, it is shown again without a question.
-  - While an input method composes, nothing is asked, and a list that is here is not searched. A composition that is cancelled leaves an empty field, which asks for `''`. Until the first question the list shows the line of loading.
+  - While an input method composes, nothing is asked. A list that is here is searched all the same: the keyboards of phones compose every word, so it would stay whole until the word ends. A composition that is cancelled leaves an empty field, which asks for `''`. Until the first question the list shows the line of loading.
   - A new question, and the end of the editing, abort the one before (`loadOnce`, `core/remote/load-once.ts`), and its answer is dropped.
   - A failure goes to the `ErrorHandler` of the app, as that of the rows of a tree. An answer that is not a list is a failure too.
   - The grid keeps no answer after the editing ends. A cache, and how many options an answer has, are the app's.
@@ -136,7 +136,7 @@ Code paths are relative to `projects/wj-grid/src`.
 ### The list
 
 - **D8. Drawn in the top layer.** A `popover="manual"` beside the field, as the large text (#279, D7), so neither the edge of the grid nor a box of the app cuts it. It opens with the field and closes with it.
-  - It is under the cell when it fits there, else on the side with more room, shortened to that room (`placeMenu`). The side is chosen for the tallest the list can be: 18 rem, or less when all the options are here and need less. It is chosen on opening and when the cell or the page moves, never while typing, so the list does not jump. Above the cell its lower edge stays still.
+  - It is under the cell when it fits there, else on the side with more room, shortened to that room (`placeMenu`). The side is chosen for the tallest the list can be: 18 rem, or less when all the options are here and need less, with two lines for the reason of a refusal. It is chosen on opening and when the cell or the page moves, never while typing, so the list does not jump. Above the cell its lower edge stays still.
   - The room is that of `visualViewport`, so the keyboard of a phone does not cover the list. `placeMenu` starts from 0,0: the cell is measured from the corner of the visual viewport, and that corner is added to the answer. `whenPageMoves` also hears `resize` and `scroll` of `visualViewport`, and no longer the scroll of the popover itself.
   - When the cell is scrolled out of the grid, the list stays at the nearest edge of the grid (`boxInside`), as the menu of a cell. A render that moves the row closes a popover: it is shown again, with its scroll put back.
   - It is as wide as the cell or as the longest label, whichever is wider, and never wider than the window.
@@ -146,7 +146,7 @@ Code paths are relative to `projects/wj-grid/src`.
 - **D9. Only the options in view are drawn.** `visibleRange` (`core/logic/visible-range.ts`) gives the window. The active option is drawn on its own when it is outside the window, because the field points at it.
   - An arrow scrolls the active option into view. So does every new text and every new answer; with no active option the list goes to the top.
   - Every option has the same height, or the window could not be computed. No label may be cut without need, at 360 px and 200 % font size too. So the five labels with most characters are drawn once, unseen: first for the width of the list, then, at that width, for the height of every option, up to three lines. They are those of all the options or of the answer, not of the found ones, and are measured again only for new options or a new size of the window.
-  - A label that needs more than three lines ends with an ellipsis. When it is that of the active option, its whole text is in a line under the list.
+  - A label that needs more than three lines ends with an ellipsis. When it is that of the active option, its whole text is under the list, in five lines that scroll.
   - A list of 10,000 options opens, and answers a key, in under 50 ms on the bench machine.
 
 - **D10. Roles.** The combobox pattern of ARIA with a list and focus in the field.
@@ -182,6 +182,7 @@ Code paths are relative to `projects/wj-grid/src`.
     ```
 
   - `features/editing/wj-grid-option-search.ts`: the component that draws the field and the list, beside `WjGridCellEditor`. Its inputs are `list` (the `OptionList`), `label`, `error`, `errorId` and `rtl`. It tells the list what is typed and where the arrows go. It takes Enter for itself only when the text is searched and the load failed, and tells the list to ask again; every other Enter goes on to `CellEditing`. It has two outputs: `typed`, also for a move to another option, which calls `onInput()`; and `chosen`, for a click, which calls the new `onChosen()`, an `endWith('keep')`.
+  - `features/editing/cell-places.ts`: `CellPlaces`, where the cells that can be edited are by now, taken out of `CellEditing`, which was too long for one more job.
   - In `CellEditing`: `hasUnsent` and `outcome` read `choice()` for the kind `search`, `'left'` from `leave` and `'chosen'` from the rest, also from `leave` once a value was sent, or an app that moves the focus in `cellsChange` would hear "Not changed"; a value of `undefined` is allowed, as for `options`; `focusField` also knows the new field; after the refusal "loading" it lets the list ask at once.
   - `CellEditingPort` gets `optionField`, which can only take the focus, `fold` (the `textFold` that `RowModel` has) and, with the function, `errorHandler`.
 
@@ -224,7 +225,7 @@ Code paths are relative to `projects/wj-grid/src`.
 
 | PR | New files | Changed files |
 | :--- | :--- | :--- |
-| 1 | `core/logic/option-search.ts`, `core/i18n/editor-texts.ts`; in `features/editing/`: `option-list.ts`, `wj-grid-option-search.ts` with its template and styles | `core/model/wj-grid-editor-base.ts`, `core/logic/cell-editor.ts`, `core/contracts/cell-editing-port.ts`, `core/i18n/wj-grid-texts.ts`, `features/editing/{cell-editing,editing-popover}.ts`, `grid/wj-grid.{ts,html}` |
+| 1 | `core/logic/option-search.ts`, `core/i18n/editor-texts.ts`; in `features/editing/`: `option-list.ts`, `list-placement.ts`, `cell-places.ts`, `wj-grid-option-search.ts` with its template and styles | `core/model/wj-grid-editor-base.ts`, `core/logic/cell-editor.ts`, `core/contracts/cell-editing-port.ts`, `core/i18n/wj-grid-texts.ts`, `features/editing/{cell-editing,editing-popover}.ts`, `grid/wj-grid.{ts,html}` |
 | 2 | none | `core/model/wj-grid-editor-base.ts`, `core/logic/{has-options,parse-text,cell-editor}.ts`, `core/contracts/cell-editing-port.ts`, `core/i18n/editor-texts.ts`, `features/editing/{cell-editing,option-list,wj-grid-option-search}.ts`, `grid/wj-grid.ts`, `public-api.ts`; `start/stability.md` of the site |
 
 PR 1 and PR 2 update the TSDoc of `editor` and `parse` (`core/angular/wj-grid-column.ts`, `core/model/wj-grid-column-base.ts`), the report `projects/wj-grid/etc/wj-grid.api.md`, and the `README.md` of `src`, `core` and `features/editing`.

@@ -1,6 +1,7 @@
 import { EN_COMPANION_TEXTS, IT_COMPANION_TEXTS } from './companion-texts';
 import { EN_GROUPING_TEXTS, IT_GROUPING_TEXTS } from './grouping-texts';
 import { EN_DETAIL_TEXTS, IT_DETAIL_TEXTS } from './detail-texts';
+import { EN_EDITOR_TEXTS, IT_EDITOR_TEXTS } from './editor-texts';
 import { EN_MOVING_TEXTS, IT_MOVING_TEXTS } from './moving-texts';
 import { EN_TREE_TEXTS, IT_TREE_TEXTS } from './tree-texts';
 import type { WjGridColumnType } from '../model/wj-grid-column-base';
@@ -94,6 +95,12 @@ export interface WjGridTexts {
   readonly notADate: string;
   /** The column's `parse` could not read it. */
   readonly notReadable: string;
+  /** How many options a search in the list of a cell found (#786). */
+  readonly optionsFound: (count: number) => string;
+  /** That list has no option, or a search found none. */
+  readonly noOptions: string;
+  /** What the user typed there is no option. */
+  readonly notAnOption: string;
   /** An editing ended without its value. */
   readonly cellNotChanged: (reason: string | null) => string;
   /** A cell the user changed has an error (#280); `cell` is its column and row. */
@@ -787,6 +794,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     sortOption: (header, direction) => `${header}, ${direction}`,
     ...EN_GROUPING_TEXTS,
     ...EN_DETAIL_TEXTS,
+    ...EN_EDITOR_TEXTS,
     ...EN_TREE_TEXTS,
     ...EN_MOVING_TEXTS,
     ...EN_FILTER_TEXTS,
@@ -930,6 +938,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     sortOption: (header, direction) => `${header}, ${direction}`,
     ...IT_GROUPING_TEXTS,
     ...IT_DETAIL_TEXTS,
+    ...IT_EDITOR_TEXTS,
     ...IT_TREE_TEXTS,
     ...IT_MOVING_TEXTS,
     ...IT_FILTER_TEXTS,

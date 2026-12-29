@@ -42,6 +42,10 @@ export interface CellEditingPort<T> {
   /** The id of the line that says why a value cannot be kept. */
   readonly errorId: string;
   readonly field: Signal<EditorField | undefined>;
+  /** The field that searches a list (#786); what it has is in the `OptionList`. */
+  readonly optionField: Signal<Pick<EditorField, 'focus'> | undefined>;
+  /** Makes texts equal that differ in case and accents only, in the locale of the grid. */
+  readonly fold: Signal<(text: string) => string>;
   /** Draws the grid now, so a field is there before the key that opened it is written. */
   render(): void;
   /** The columns the cell at a place stands for; `row` is the logical row (#288). */

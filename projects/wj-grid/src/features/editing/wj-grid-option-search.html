@@ -1,0 +1,74 @@
+<input
+  #control
+  class="control"
+  type="text"
+  role="combobox"
+  autocomplete="off"
+  aria-autocomplete="list"
+  [value]="firstText()"
+  [attr.aria-label]="label()"
+  [attr.aria-expanded]="hasOptions()"
+  [attr.aria-controls]="hasOptions() ? listId() : null"
+  [attr.aria-activedescendant]="activeId()"
+  [attr.aria-invalid]="error() ? 'true' : null"
+  [attr.aria-describedby]="describedBy()"
+  (input)="onInput()"
+  (keydown)="onKeydown($event)"
+/>
+<!-- A press in it is not one on the cell: a widget has a `tabindex`. The field keeps the focus. -->
+<div #popover class="popover" popover="manual" tabindex="-1" (mousedown)="$event.preventDefault()">
+  @if (error(); as text) {
+    <div class="line error" [id]="errorId()">{{ text }}</div>
+  }
+  @if (hasOptions()) {
+    <div
+      #listbox
+      class="list"
+      role="listbox"
+      tabindex="-1"
+      [id]="listId()"
+      [attr.aria-label]="label()"
+      (scroll)="onScroll()"
+    >
+      <div
+        class="options"
+        role="presentation"
+        [style.block-size.px]="list().found().length * optionHeight()"
+      >
+        @for (item of drawn(); track item.index) {
+          <!-- The field keeps the focus and hears the keys of the options. -->
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+          <div
+            class="option"
+            role="option"
+            [id]="optionId(item.index)"
+            [attr.aria-selected]="item.index === list().active()"
+            [attr.aria-checked]="item.index === list().checked()"
+            [attr.aria-setsize]="list().found().length"
+            [attr.aria-posinset]="item.index + 1"
+            [style.block-size.px]="optionHeight()"
+            [style.inset-block-start.px]="item.index * optionHeight()"
+            (click)="onOptionClick(item.index)"
+          >
+            <span class="label">{{ item.option.label }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="line" [id]="emptyId()">{{ texts().noOptions }}</div>
+  }
+  @if (cutLabel(); as text) {
+    <!-- The option has its whole name already. -->
+    <div #cutLine class="line cut" tabindex="-1" aria-hidden="true">{{ text }}</div>
+  }
+  <div class="measure" aria-hidden="true">
+    <div #sample class="samples">
+      @for (text of measured(); track $index) {
+        <div class="option">
+          <span class="label">{{ text }}</span>
+        </div>
+      }
+    </div>
+  </div>
+</div>

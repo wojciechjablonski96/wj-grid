@@ -20,13 +20,19 @@ export interface FieldEditor {
   read(text: string): unknown;
 }
 
+/** A field that searches a list (#786). What it gives is an option, not a text. */
+export interface SearchEditor {
+  readonly kind: 'search';
+  readonly options: readonly WjGridEditorOption[];
+}
+
 /** A control of the app, as its framework writes it (#279, D9). */
 export interface TemplateEditor<Template> {
   readonly kind: 'template';
   readonly template: Template;
 }
 
-export type CellEditor<Template> = FieldEditor | TemplateEditor<Template>;
+export type CellEditor<Template> = FieldEditor | SearchEditor | TemplateEditor<Template>;
 
 type TypedKind = Exclude<FieldKind, 'options'>;
 
@@ -59,7 +65,8 @@ export function cellEditor<T, Template extends object>(
   const { source } = column;
   const { editor } = source;
   if (hasOptions(editor)) {
-    return optionsEditor(editor.options, column.value(row));
+    const { options, searchable } = editor;
+    return searchable ? { kind: 'search', options } : optionsEditor(options, column.value(row));
   }
   if (editor !== undefined && editor !== 'largeText') {
     return { kind: 'template', template: editor };
@@ -106,7 +113,7 @@ export function isCarriedBy(kind: TypedKind, value: unknown): boolean {
 
 /** Whether typing starts the editor with what is typed. */
 export function takesTyping(kind: CellEditor<unknown>['kind']): boolean {
-  return kind === 'text' || kind === 'number' || kind === 'largeText';
+  return kind === 'text' || kind === 'number' || kind === 'largeText' || kind === 'search';
 }
 
 /** As a text area has them: `\n` only. */

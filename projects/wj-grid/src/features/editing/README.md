@@ -3,7 +3,8 @@
 ## Overview
 
 Editing one cell (#279): Enter, F2, typing, a double click or Edit in its menu open a control over the cell, and the app is told
-the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing.md`.
+the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing.md`. A long list of options is searched in the cell
+(#786): `docs/designs/wj-grid-786-searchable-options.md`.
 
 ## Interface
 
@@ -16,8 +17,15 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
   - `onDoubleClick`; `menuItems` and `runMenuItem` (a `CellMenuCommands`): the other ways to start.
   - `takesFocusBack(event)`, asked before `GridFocus` hears a `focusin`; `onFocusIn`, `onFocusOut`; `staysOpen()`, for `GridFocus`.
   - `dropStale()`: run by an effect of the grid when `isStale()`.
+  - `onChosen()`: an option of the list was pressed. `onMouseDown`, before every press on the grid: tells the double click that
+    chose an option from the next one.
+- `CellPlaces` (`cell-places.ts`): where the cells that can be edited are by now, by row and column or by element. It changes nothing.
 - `WjGridCellEditor` (`wj-grid-cell-editor.ts`): the built-in controls. An
   `EditorField`: `focus` and `text()`, what the control has now.
+- `OptionList` (`option-list.ts`, #786): one open list. `type`, `move` and `moveTo` say what the user does; `found()`, `active()` and `checked()`
+  are what is drawn; `choice('chosen' | 'left')` is what it gives at the end; `end()` silences it. `CellEditing` makes it and ends it.
+- `WjGridOptionSearch` (`wj-grid-option-search.ts`, #786): draws that list in a popover, and its field, an `EditorField` without `text()`.
+  `ListPlacement` (`list-placement.ts`) keeps the popover beside the cell.
 - `WjGridCellMessage` (`wj-grid-cell-message.ts`): the line under the cell that says why a value cannot be kept, for the grid's controls and
   the app's (#280). `editing-popover.ts` places it, and the large text.
 - What each cell is edited with, what it starts with and what its text means: `core/logic/cell-editor.ts`.
@@ -29,15 +37,21 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
 - A cell whose value its control cannot carry whole is not editable here (`canEdit`).
 - The control is drawn and focused within the event that starts it: the browser writes the first character itself.
 - `validate` of the column (#280) is asked about every new value before it is sent; one it refuses is never sent.
+- An option that is only the first found is kept by Enter, Tab and a press, never by focus that leaves (#786, D6).
+- Only the options in view are drawn, and the active one; all have the same height, measured on the longest labels.
+- The popover of the list chooses its side again only when the cell or the window moves, with room for the reason of a refusal, which it
+  holds itself.
+- The text is searched while an input method composes it, and never written back to the field: that would disturb the composition.
 - The app's own control stays open while focus is outside the grid; every other one ends.
 
 ## Side Effects
 
 - Draws the grid at once (`ChangeDetectorRef.detectChanges()`) and moves focus; makes the cell the active one.
-- Announces what cannot be read, "Not changed" for a value that is lost, and "Changed" when the cell does not show the value.
-- The control listens to scrolls and to the window's size, to keep its popovers on the cell.
+- Announces what cannot be read, how many options were found, "Not changed" for a value that is lost, and "Changed" when the cell does not show the value.
+- The control listens to scrolls, to the window's size and to its part in view (`visualViewport`), to keep its popovers on the cell.
 
 ## Verification
 
 - `../../core/logic/cell-editor.spec.ts` and the DOM spec `../../grid/cell-editing.spec.ts`
-- Run: `ng test wj-grid --include='**/cell-edit*.spec.ts'`
+- The list: `../../core/logic/option-search.spec.ts`, `option-list.spec.ts` and the DOM spec `../../grid/option-search.spec.ts`
+- Run: `ng test wj-grid --include='**/{cell-edit*,option-*}.spec.ts'`

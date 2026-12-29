@@ -160,6 +160,17 @@
                   />
                 }
               </div>
+            } @else if (edited.editor.kind === 'search') {
+              <wj-grid-option-search
+                [list]="edited.editor.list"
+                [label]="edited.label"
+                [error]="editing.error()"
+                [errorId]="`${gridId}-edit-error`"
+                [rtl]="isRtl()"
+                [texts]="texts()"
+                (typed)="editing.onInput()"
+                (chosen)="editing.onChosen()"
+              />
             } @else {
               <wj-grid-cell-editor
                 [editor]="edited.editor"

@@ -1,0 +1,205 @@
+@use '../../core/styles/direction';
+@use '../../core/styles/a11y';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  // Over the content of the cell, which keeps its place and the height of the row.
+  :host {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    padding-inline: tokens.$cell-padding;
+    background: tokens.$background;
+    outline: 2px solid tokens.$focus-ring-color;
+    outline-offset: -2px;
+  }
+
+  .control {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    color: tokens.$color;
+    background: transparent;
+    font: inherit;
+    text-align: inherit;
+
+    // The line around the cell shows the focus.
+    outline: none;
+
+    @include direction.own-order;
+
+    // Not by colour alone: a line under the text, and the message.
+    &[aria-invalid='true'] {
+      text-decoration: underline wavy;
+    }
+  }
+
+  // iOS zooms in on a field with a smaller text.
+  :host-context(.wj-grid-touch) .control {
+    font-size: max(1em, 1rem);
+  }
+
+  // In the top layer, so no box cuts it; placed from code, which also gives its least width and
+  // its height.
+  .popover {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    flex-direction: column;
+    inline-size: max-content;
+    max-inline-size: 100vi;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid tokens.$border-color;
+    border-radius: 0.25rem;
+    outline: none;
+    color: tokens.$menu-color;
+    background: tokens.$menu-background;
+    box-shadow: tokens.$menu-shadow;
+    font: tokens.$font;
+    line-height: 1.25rem;
+    text-align: start;
+    white-space: normal;
+    cursor: default;
+    user-select: none;
+
+    @include a11y.forced-colors {
+      border-color: CanvasText;
+      color: CanvasText;
+      background: Canvas;
+    }
+
+    &:popover-open {
+      display: flex;
+    }
+  }
+
+  // The options alone give the popover its width.
+  .line {
+    flex: none;
+    box-sizing: border-box;
+    inline-size: 0;
+    min-inline-size: 100%;
+    padding: 0.5rem tokens.$cell-padding;
+    overflow-wrap: anywhere;
+  }
+
+  .error {
+    border-inline-start: 0.25rem solid tokens.$cell-error-color;
+
+    @include a11y.forced-colors {
+      border-color: CanvasText;
+    }
+  }
+
+  // Five lines, then it scrolls: a longer label must leave room for the list.
+  .cut {
+    max-block-size: 7.25rem;
+    overflow-y: auto;
+    border-block-start: 1px solid tokens.$border-color;
+    outline: none;
+  }
+
+  .list {
+    flex: 0 1 auto;
+    min-block-size: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    outline: none;
+    scrollbar-gutter: stable;
+  }
+
+  .options {
+    position: relative;
+  }
+
+  .option {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-block-size: 2.25rem;
+    padding-block: 0.25rem;
+    padding-inline: 2.25rem tokens.$cell-padding;
+
+    &:hover {
+      background: color-mix(in srgb, tokens.$menu-focus-background 50%, transparent);
+    }
+
+    &[aria-selected='true'] {
+      outline: 0.125rem solid tokens.$menu-focus-ring-color;
+      outline-offset: -0.125rem;
+      background: tokens.$menu-focus-background;
+
+      @include a11y.forced-colors {
+        outline-color: Highlight;
+        color: HighlightText;
+        background: Highlight;
+
+        // Else the browser paints Canvas behind the text, which is as light as it.
+        forced-color-adjust: none;
+      }
+    }
+
+    // The check mark, drawn with borders so forced colours keep it; physical ones, so
+    // right-to-left does not mirror it.
+    &[aria-checked='true']::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 1rem;
+      inline-size: 0.3rem;
+      block-size: 0.6rem;
+      border-bottom: 2px solid currentcolor;
+      border-right: 2px solid currentcolor;
+      translate: 0 -60%;
+      rotate: 45deg;
+    }
+  }
+
+  // Their places are bound from the template.
+  .options > .option {
+    position: absolute;
+    inset-inline: 0;
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5).
+  :host-context(.wj-grid-touch) .option {
+    min-block-size: 3rem;
+  }
+
+  .label {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+
+    @include direction.own-order;
+    @include direction.at-start;
+  }
+
+  // Unseen and without height: the labels with most characters, on top of each other, for the width
+  // of the list and the height of its options.
+  .measure {
+    flex: none;
+    block-size: 0;
+    overflow: hidden;
+    scrollbar-gutter: stable;
+    visibility: hidden;
+  }
+
+  .samples {
+    display: grid;
+
+    > .option {
+      grid-area: 1 / 1;
+    }
+  }
+}

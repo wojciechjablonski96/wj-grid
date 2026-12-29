@@ -1,15 +1,26 @@
 import { type Box, placeTooltip } from '../../core/logic/placement';
-import { listenToScrolls } from '../../core/logic/shadow-root';
+import { isFrom, listenToScrolls } from '../../core/logic/shadow-root';
 import { DestroyRef, afterNextRender, inject } from '@angular/core';
 
-/** Calls `place` when the page or a box in it scrolls, and when the window changes its size. */
+/**
+ * Calls `place` when the page or a box in it scrolls, but none in `host`, and when the window or the
+ * part of it that is seen changes: a keyboard on the screen covers it, or the user zooms in.
+ */
 export function whenPageMoves(host: Element, place: () => void): void {
   const listeners = new AbortController();
   // Before the first render the host may not be in its shadow root yet.
   afterNextRender(() => {
     const { signal } = listeners;
-    listenToScrolls(host, place, signal);
-    host.ownerDocument.defaultView?.addEventListener('resize', place, { signal });
+    const onScroll = (event: Event): void => {
+      if (!isFrom(event, host)) {
+        place();
+      }
+    };
+    listenToScrolls(host, onScroll, signal);
+    const view = host.ownerDocument.defaultView;
+    view?.addEventListener('resize', place, { signal });
+    view?.visualViewport?.addEventListener('resize', place, { signal });
+    view?.visualViewport?.addEventListener('scroll', place, { signal });
   });
   inject(DestroyRef).onDestroy(() => listeners.abort());
 }
