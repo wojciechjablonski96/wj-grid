@@ -107,7 +107,7 @@ export class CombinedEditor {
 
   /** Reads the draft, with the rows as their fields are now. */
   read(rows: readonly ConditionDraft[]): EditorResult {
-    this.change((draft) => rows.reduce(setRow, draft));
+    this.change((draft) => rows.reduce((current, row) => setRow(current, row), draft));
     if (isSameCombinedDraft(this.draft(), this.initial)) {
       return 'unchanged';
     }
