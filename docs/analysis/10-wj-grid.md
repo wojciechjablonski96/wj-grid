@@ -221,6 +221,8 @@ Done.
 - Built-in editors: text, number, date, select, checkbox, large text; custom editors as slots
   (#279).
   Revisit #307 (registry) if a custom editor must be found by name.
+- A list of options that is searched, or loaded from a server while the user types. Done (#786,
+  design in `docs/designs/wj-grid-786-searchable-options.md`).
 - Validation per cell with messages from the app; async validation; invalid cells marked by icon
   and text (#280, design in `docs/designs/wj-grid-280-cell-validation.md`).
 - Full-row editing mode; batch editing with apply/discard; undo and redo (#281,

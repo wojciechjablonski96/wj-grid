@@ -74,6 +74,7 @@ export default defineConfig({
           label: 'Editing',
           items: [
             'editing/edit',
+            'editing/options',
             'editing/editor',
             'editing/check',
             'editing/undo',
