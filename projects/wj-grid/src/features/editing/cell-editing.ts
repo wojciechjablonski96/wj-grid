@@ -217,7 +217,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   }
 
   private openSearch({ options }: SearchEditor, cell: OpenedCell<T>): OpenSearch {
-    const { intl, announcer, fold } = this.port;
+    const { intl, announcer, errorHandler, fold } = this.port;
     const list = new OptionList({
       options,
       shown: cell.shown,
@@ -225,6 +225,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       value: this.places.valueSignalOf(cell),
       fold: fold(),
       announcer,
+      errorHandler,
       texts: () => intl.texts(),
     });
     return { kind: 'search', list };
@@ -418,10 +419,20 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   private keepOrExplain(): boolean {
     const refusal = this.keep('chosen');
     if (refusal !== null) {
-      this.error.set(refusal);
-      this.port.announcer.announce(refusal);
+      this.explain(refusal);
     }
     return refusal === null;
+  }
+
+  private explain(refusal: string): void {
+    this.port.announcer.announce(refusal);
+    const editor = this.edited()?.editor;
+    if (editor?.kind === 'search' && editor.list.status() !== 'here') {
+      // The line in place of the options says it already.
+      editor.list.hurry();
+    } else {
+      this.error.set(refusal);
+    }
   }
 
   /** Sends what is new. Why it cannot be kept, or `null` when nothing is left to send. */
@@ -464,7 +475,12 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     if (choice === undefined) {
       return 'same';
     }
-    return 'missing' in choice ? { refusal: this.port.intl.texts().notAnOption } : choice;
+    if (!('missing' in choice)) {
+      return choice;
+    }
+    const { notAnOption, optionsLoading, optionsFailed } = this.port.intl.texts();
+    const refusals = { none: notAnOption, loading: optionsLoading, failed: optionsFailed };
+    return { refusal: refusals[choice.missing] };
   }
 
   private fieldValue(editor: FieldEditor, column: WjGridResolvedColumn<T>): Outcome {

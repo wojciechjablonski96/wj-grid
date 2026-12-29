@@ -20,6 +20,7 @@ import type { WjGridEditorOption } from '../../core/model/wj-grid-editor-base';
 import { whenPageMoves } from './editing-popover';
 import { ListPlacement } from './list-placement';
 import type { OptionList } from './option-list';
+import type { Typing } from './option-loads';
 
 /** The labels that are measured for the size of the list. */
 const MEASURED_LABELS = 5;
@@ -52,7 +53,8 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
   readonly error = input<string | null>(null);
   readonly errorId = input.required<string>();
   readonly rtl = input(false);
-  readonly texts = input.required<Pick<WjGridTexts, 'noOptions'>>();
+  readonly texts =
+    input.required<Pick<WjGridTexts, 'noOptions' | 'optionsLoading' | 'optionsFailed' | 'retry'>>();
 
   /** The user changed the text, or moved to another option. */
   readonly typed = output();
@@ -67,8 +69,15 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
   private readonly listbox = viewChild<ElementRef<HTMLElement>>('listbox');
 
   protected readonly listId = computed(() => `${this.errorId()}-list`);
-  protected readonly emptyId = computed(() => `${this.errorId()}-empty`);
+  protected readonly insteadId = computed(() => `${this.errorId()}-instead`);
   protected readonly hasOptions = computed(() => this.list().found().length > 0);
+
+  /** What the line in place of the options says. */
+  protected readonly insteadText = computed(() => {
+    const { noOptions, optionsLoading, optionsFailed } = this.texts();
+    const texts = { here: noOptions, loading: optionsLoading, failed: optionsFailed };
+    return texts[this.list().status()];
+  });
 
   /** Written once for each list: writing it again would disturb an input method that composes. */
   protected readonly firstText = computed(() => {
@@ -77,7 +86,7 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
   });
 
   protected readonly describedBy = computed(() => {
-    const ids = [this.error() ? this.errorId() : '', this.hasOptions() ? '' : this.emptyId()];
+    const ids = [this.error() ? this.errorId() : '', this.hasOptions() ? '' : this.insteadId()];
     return ids.filter((id) => id !== '').join(' ') || null;
   });
 
@@ -87,7 +96,9 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
   });
 
   /** Drawn unseen: they give the list its width, and every option its height. */
-  protected readonly measured = computed(() => longestLabels(this.list().options, MEASURED_LABELS));
+  protected readonly measured = computed(() =>
+    longestLabels(this.list().options(), MEASURED_LABELS),
+  );
 
   /** The height of every option, in pixels; 0 until it is measured. */
   protected readonly optionHeight = signal(0);
@@ -105,6 +116,9 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
 
   /** The active option, or the text, is new: the list scrolls to it. */
   private shouldReveal = true;
+
+  /** The options the list scrolled for last: an answer may come long after the key. */
+  private revealedIn: readonly WjGridEditorOption[] | null = null;
 
   private readonly placement = new ListPlacement();
 
@@ -129,9 +143,17 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
 
   // ----- What the user does -----
 
-  protected onInput(): void {
+  protected onInput(event: Event): void {
     // Also while an input method composes: the keyboards of phones compose every word.
-    const isNew = this.list().type(this.control().nativeElement.value);
+    this.read((event as InputEvent).isComposing ? 'composed' : 'typed');
+  }
+
+  protected onCompositionEnd(): void {
+    this.read('typed');
+  }
+
+  private read(typing: Typing): void {
+    const isNew = this.list().type(this.control().nativeElement.value, typing);
     if (isNew) {
       this.noteChange();
     }
@@ -143,11 +165,22 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    const step = hasAnyModifier(event) || isComposingKey(event) ? 0 : this.stepOf(event.key);
-    if (step === 0) {
+    if (hasAnyModifier(event) || isComposingKey(event)) {
       return;
     }
-    event.preventDefault();
+    const step = this.stepOf(event.key);
+    if (step !== 0) {
+      event.preventDefault();
+      this.move(step);
+    } else if (event.key === 'Enter' && this.list().hasFailedSearch()) {
+      event.preventDefault();
+      if (!event.repeat) {
+        this.list().askAgain();
+      }
+    }
+  }
+
+  private move(step: number): void {
     const before = this.list().active();
     this.list().move(step);
     this.shouldReveal = true;
@@ -182,6 +215,10 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
     this.chosen.emit();
   }
 
+  protected onRetry(): void {
+    this.list().askAgain();
+  }
+
   protected onScroll(): void {
     this.scrollTop.set(this.listbox()?.nativeElement.scrollTop ?? 0);
   }
@@ -190,6 +227,11 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
 
   private afterRender(): void {
     const drawnWith = this.optionHeight();
+    const found = this.list().found();
+    if (found !== this.revealedIn) {
+      this.revealedIn = found;
+      this.shouldReveal = true;
+    }
     this.show();
     // With another height the options are drawn again first, and that render comes here too.
     if (this.optionHeight() === drawnWith) {
@@ -205,10 +247,13 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
       this.open(popover);
     }
     this.optionHeight.set(this.sample().nativeElement.offsetHeight);
+    const list = this.list();
     this.placement.place(popover, {
       cell: this.host.getBoundingClientRect(),
       grid: this.host.closest('wj-grid')!.getBoundingClientRect(),
-      optionsHeight: this.list().options.length * this.optionHeight(),
+      // How many the next answers have is not known.
+      optionsHeight: list.isLoaded ? Infinity : list.options().length * this.optionHeight(),
+      keepsHeight: list.status() === 'loading',
       isRtl: this.rtl(),
     });
     this.viewHeight.set(this.listbox()?.nativeElement.clientHeight ?? 0);

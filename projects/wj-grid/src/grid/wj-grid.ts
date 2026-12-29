@@ -2178,6 +2178,7 @@ export class WjGrid<T = unknown> implements OnInit {
     errorId: `${this.gridId}-edit-error`,
     field: this.cellEditor,
     optionField: this.optionSearch,
+    errorHandler: inject(ErrorHandler),
     fold: this.rowModel.textFold,
     render: () => this.changeDetector.detectChanges(),
     emit: (change) => this.changeCells(change),

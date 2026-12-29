@@ -73,7 +73,7 @@ Code paths are relative to `projects/wj-grid/src`.
   - The first question is asked at once: on opening, for `''`; when typing opened the cell, at the first `input`, since the browser writes the character after the key press. The next ones are asked 300 ms after the last key, as in the search of the grid.
   - The options are on their way from the key on, not from the question on: the old ones leave the list at once, so none can be kept for a text it does not answer.
   - The last answer is kept with its text. When the text is that one again, it is shown again without a question.
-  - While an input method composes, nothing is asked. A list that is here is searched all the same: the keyboards of phones compose every word, so it would stay whole until the word ends. A composition that is cancelled leaves an empty field, which asks for `''`. Until the first question the list shows the line of loading.
+  - While an input method composes, the text is searched and asked for like any other, because the keyboards of phones compose every word: a list would stay whole, and a question unasked, until the word ends. But a composed text always waits the 300 ms, also for the first question, so a letter that is half written is not asked for. A composition that is cancelled leaves an empty field, which asks for `''`. Until the first question the list shows the line of loading.
   - A new question, and the end of the editing, abort the one before (`loadOnce`, `core/remote/load-once.ts`), and its answer is dropped.
   - A failure goes to the `ErrorHandler` of the app, as that of the rows of a tree. An answer that is not a list is a failure too.
   - The grid keeps no answer after the editing ends. A cache, and how many options an answer has, are the app's.
@@ -181,6 +181,7 @@ Code paths are relative to `projects/wj-grid/src`.
     choice(end: 'chosen' | 'left'): OptionChoice | undefined;
     ```
 
+  - `features/editing/option-loads.ts`: `OptionLoads`, the questions to the function (D2): the text awaited, the last answer, the wait for typing to rest, and what is slow. `OptionList` makes it when the options are a function. `hurry()` of the list asks at once, `askAgain()` after a failure.
   - `features/editing/wj-grid-option-search.ts`: the component that draws the field and the list, beside `WjGridCellEditor`. Its inputs are `list` (the `OptionList`), `label`, `error`, `errorId` and `rtl`. It tells the list what is typed and where the arrows go. It takes Enter for itself only when the text is searched and the load failed, and tells the list to ask again; every other Enter goes on to `CellEditing`. It has two outputs: `typed`, also for a move to another option, which calls `onInput()`; and `chosen`, for a click, which calls the new `onChosen()`, an `endWith('keep')`.
   - `features/editing/cell-places.ts`: `CellPlaces`, where the cells that can be edited are by now, taken out of `CellEditing`, which was too long for one more job.
   - In `CellEditing`: `hasUnsent` and `outcome` read `choice()` for the kind `search`, `'left'` from `leave` and `'chosen'` from the rest, also from `leave` once a value was sent, or an app that moves the focus in `cellsChange` would hear "Not changed"; a value of `undefined` is allowed, as for `options`; `focusField` also knows the new field; after the refusal "loading" it lets the list ask at once.
@@ -226,7 +227,7 @@ Code paths are relative to `projects/wj-grid/src`.
 | PR | New files | Changed files |
 | :--- | :--- | :--- |
 | 1 | `core/logic/option-search.ts`, `core/i18n/editor-texts.ts`; in `features/editing/`: `option-list.ts`, `list-placement.ts`, `cell-places.ts`, `wj-grid-option-search.ts` with its template and styles | `core/model/wj-grid-editor-base.ts`, `core/logic/cell-editor.ts`, `core/contracts/cell-editing-port.ts`, `core/i18n/wj-grid-texts.ts`, `features/editing/{cell-editing,editing-popover}.ts`, `grid/wj-grid.{ts,html}` |
-| 2 | none | `core/model/wj-grid-editor-base.ts`, `core/logic/{has-options,parse-text,cell-editor}.ts`, `core/contracts/cell-editing-port.ts`, `core/i18n/editor-texts.ts`, `features/editing/{cell-editing,option-list,wj-grid-option-search}.ts`, `grid/wj-grid.ts`, `public-api.ts`; `start/stability.md` of the site |
+| 2 | `features/editing/option-loads.ts` | `core/model/wj-grid-editor-base.ts`, `core/logic/{has-options,parse-text,cell-editor}.ts`, `core/contracts/cell-editing-port.ts`, `core/i18n/editor-texts.ts`, `core/i18n/wj-grid-texts.ts`, `features/editing/{cell-editing,option-list,list-placement,wj-grid-option-search}.ts`, `grid/wj-grid.ts`, `public-api.ts`; `start/stability.md` of the site |
 
 PR 1 and PR 2 update the TSDoc of `editor` and `parse` (`core/angular/wj-grid-column.ts`, `core/model/wj-grid-column-base.ts`), the report `projects/wj-grid/etc/wj-grid.api.md`, and the `README.md` of `src`, `core` and `features/editing`.
 

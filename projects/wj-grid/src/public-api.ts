@@ -85,7 +85,12 @@ export type { WjGridRemoteRows } from './core/angular/wj-grid-remote-rows';
 export { wjGridChangeRows, type WjGridRowChanges } from './core/logic/row-changes';
 export type { WjGridRowEditEnd } from './core/model/wj-grid-row-edit-end';
 export type { WjGridEditor, WjGridEditorContext } from './core/angular/wj-grid-editor';
-export type { WjGridEditorBase, WjGridEditorOption } from './core/model/wj-grid-editor-base';
+export type {
+  WjGridEditorBase,
+  WjGridEditorOption,
+  WjGridEditorOptionsLoad,
+  WjGridOptionsRequest,
+} from './core/model/wj-grid-editor-base';
 export type {
   WjGridCellMenu,
   WjGridCellMenuContext,

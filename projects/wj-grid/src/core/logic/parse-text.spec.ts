@@ -154,6 +154,15 @@ describe('textReader of a column with options (#779)', () => {
     expect(parser({ editor: { options: [{ value: '', label: 'None' }] } })('')).toBe('');
   });
 
+  it('takes no text when a function gives the options, but knows the one shown (#786)', () => {
+    const load = vi.fn(() => Promise.resolve(options));
+    const { read, isShown } = reader({ editor: { options: load } });
+
+    expect(read('Operator', { x: 'Lead' })).toBeUndefined();
+    expect(isShown('Lead', { x: 'Lead' })).toBe(true);
+    expect(load).not.toHaveBeenCalled();
+  });
+
   it('takes any text where the editor is not a list', () => {
     expect(parser({ editor: 'largeText' })('abc')).toBe('abc');
     expect(parser({ editor: {} })('abc')).toBe('abc');

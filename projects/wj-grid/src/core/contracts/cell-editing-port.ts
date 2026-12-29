@@ -1,5 +1,5 @@
 import type { ColumnSpan } from '../logic/column-spans';
-import type { Signal } from '@angular/core';
+import type { ErrorHandler, Signal } from '@angular/core';
 import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { RowCounts } from '../logic/row-sections';
 import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
@@ -24,7 +24,9 @@ export interface EditorField {
 export interface CellEditingPort<T> {
   readonly host: HTMLElement;
   readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
-  readonly announcer: Pick<GridAnnouncer, 'announce' | 'announceLater'>;
+  readonly announcer: Pick<GridAnnouncer, 'announce' | 'announceLater' | 'announceAfterPending'>;
+  /** Gets why the options of a cell did not load (#786). */
+  readonly errorHandler: Pick<ErrorHandler, 'handleError'>;
   readonly focus: Pick<FocusCommands, 'active' | 'activate' | 'focusTarget'>;
   readonly gestures: Pick<GestureCommands, 'busy'>;
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;

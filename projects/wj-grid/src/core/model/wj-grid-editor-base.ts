@@ -1,3 +1,5 @@
+import type { WjGridSubscribable } from './wj-grid-remote';
+
 /** One choice of a cell edited from a list. */
 export interface WjGridEditorOption {
   /**
@@ -8,6 +10,22 @@ export interface WjGridEditorOption {
   /** Already translated. */
   readonly label: string;
 }
+
+/** What a function that gives the options is asked. */
+export interface WjGridOptionsRequest {
+  /** What the user typed, without the spaces around it; `''` when nothing is typed. */
+  readonly search: string;
+}
+
+/**
+ * Finds the options for what the user typed, usually on a server. They are shown as they come, in
+ * their order: a few dozen are enough, the most used ones for `''`. The signal is aborted when the
+ * answer is not needed any more.
+ */
+export type WjGridEditorOptionsLoad = (
+  request: WjGridOptionsRequest,
+  abortSignal: AbortSignal,
+) => PromiseLike<readonly WjGridEditorOption[]> | WjGridSubscribable<readonly WjGridEditorOption[]>;
 
 /**
  * How the cells of a column are edited, in every version of the grid (#797): `Template` is a control
@@ -22,5 +40,14 @@ export type WjGridEditorBase<Template> =
        * with the options under it. Off by default, which gives the `select` of the browser.
        */
       readonly searchable?: boolean;
+    }
+  | {
+      /**
+       * Finds the options while the user types; such a list is always searchable. The cell shows
+       * the text of its column, never the label of an option: give the column a `format` when the
+       * value is an id.
+       */
+      readonly options: WjGridEditorOptionsLoad;
+      readonly searchable?: never;
     }
   | Template;

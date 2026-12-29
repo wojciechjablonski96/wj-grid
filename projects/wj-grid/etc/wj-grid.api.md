@@ -681,6 +681,9 @@ export type WjGridEditor<T> = WjGridEditorBase<TemplateRef<WjGridEditorContext<T
 export type WjGridEditorBase<Template> = 'largeText' | {
     readonly options: readonly WjGridEditorOption[];
     readonly searchable?: boolean;
+} | {
+    readonly options: WjGridEditorOptionsLoad;
+    readonly searchable?: never;
 } | Template;
 
 // @public
@@ -701,6 +704,9 @@ export interface WjGridEditorOption {
     readonly label: string;
     readonly value: unknown;
 }
+
+// @public
+export type WjGridEditorOptionsLoad = (request: WjGridOptionsRequest, abortSignal: AbortSignal) => PromiseLike<readonly WjGridEditorOption[]> | WjGridSubscribable<readonly WjGridEditorOption[]>;
 
 // @public
 export type WjGridFilterCondition = {
@@ -811,6 +817,11 @@ export interface WjGridMenuItem {
 
 // @public
 export function wjGridMoveRows<T>(rows: readonly T[], move: WjGridRowsMove<T> | WjGridRowsReceive<T>): readonly T[];
+
+// @public
+export interface WjGridOptionsRequest {
+    readonly search: string;
+}
 
 // @public
 export type WjGridOrderOperator = 'equals' | 'notEquals' | 'lessThan' | 'atMost' | 'greaterThan' | 'atLeast';
@@ -1343,7 +1354,9 @@ export interface WjGridTexts {
     readonly nothingToUndo: string;
     readonly notReadable: string;
     readonly notSorted: string;
+    readonly optionsFailed: string;
     readonly optionsFound: (count: number) => string;
+    readonly optionsLoading: string;
     readonly pageRange: (first: number, last: number, total: number) => string;
     readonly pageRangeSpoken: (first: number, last: number, total: number) => string;
     readonly pagination: string;

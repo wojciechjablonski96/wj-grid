@@ -69,7 +69,7 @@ the specs too.
 - Their functions take a `WjGridColumnBase` or a `ResolvedColumn`, and give back the type of column
   they were given.
 - A template is a value they pass on without looking into it. `hasOptions` (`logic/has-options.ts`)
-  tells a list of options from the template of an editor, which may be an object or a function.
+  tells a list of options, or the function that finds them (#786), from the template of an editor, which may be an object or a function.
 
 ## Side Effects
 

@@ -1,7 +1,10 @@
 import { type WritableSignal, signal } from '@angular/core';
 import { textFold } from '../../core/logic/text-fold';
 import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
-import type { WjGridEditorOption } from '../../core/model/wj-grid-editor-base';
+import type {
+  WjGridEditorOption,
+  WjGridEditorOptionsLoad,
+} from '../../core/model/wj-grid-editor-base';
 import { OptionList } from './option-list';
 
 /* The open list of a cell edited by searching (#786, D4 to D6). */
@@ -15,9 +18,11 @@ const CITIES: readonly WjGridEditorOption[] = [
 
 let value: WritableSignal<unknown>;
 let waiting: (() => string) | null;
+let said: string[];
+let failures: unknown[];
 
 interface Opening {
-  readonly options?: readonly WjGridEditorOption[];
+  readonly options?: readonly WjGridEditorOption[] | WjGridEditorOptionsLoad;
   readonly value?: unknown;
   readonly shown?: string;
   readonly isTyped?: boolean;
@@ -26,13 +31,19 @@ interface Opening {
 function open({ options = CITIES, shown = 'Shown', isTyped = false, ...rest }: Opening = {}) {
   value = signal<unknown>('value' in rest ? rest.value : 3);
   waiting = null;
+  said = [];
+  failures = [];
   return new OptionList({
     options,
     shown,
     isTyped,
     value,
     fold: textFold('en'),
-    announcer: { announceLater: (text) => (waiting = text) },
+    announcer: {
+      announceLater: (text) => (waiting = text),
+      announceAfterPending: (text) => said.push(text),
+    },
+    errorHandler: { handleError: (failure) => failures.push(failure) },
     texts: () => WJ_GRID_EN.texts,
   });
 }
@@ -240,5 +251,153 @@ describe('OptionList: the choice', () => {
     const list = open({ options: [{ value: none, label: 'None' }, ...CITIES] });
     list.type('none');
     expect(list.choice('chosen')).toEqual({ value: none });
+  });
+});
+
+describe('OptionList: options that a function gives (#786, D2)', () => {
+  let answers: Map<string, (options: readonly WjGridEditorOption[] | null) => void>;
+
+  /** Answers with a list, or fails with `null`. */
+  const load: WjGridEditorOptionsLoad = ({ search }) =>
+    new Promise((resolve, reject) => {
+      answers.set(search, (options) => (options ? resolve(options) : reject(new Error('down'))));
+    });
+
+  const pass = (ms: number): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
+
+  async function answer(
+    search: string,
+    options: readonly WjGridEditorOption[] | null,
+  ): Promise<void> {
+    answers.get(search)!(options);
+    await pass(0);
+  }
+
+  let list: OptionList;
+
+  function openLoaded(opening: Opening = {}): void {
+    list = open({ options: load, ...opening });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    answers = new Map();
+  });
+
+  afterEach(() => {
+    list.end();
+    vi.useRealTimers();
+  });
+
+  it('starts with the text of the cell, and asks for no text at once', async () => {
+    openLoaded();
+    expect(list.start).toBe('Shown');
+    expect([...answers.keys()]).toEqual(['']);
+    expect(list.status()).toBe('loading');
+    expect(list.found()).toEqual([]);
+
+    await answer('', CITIES);
+    expect(list.status()).toBe('here');
+    expect(activeLabel(list)).toBe('Rome');
+    expect(waiting).toBeNull();
+  });
+
+  it('waits for the first character when typing opens it', () => {
+    openLoaded({ isTyped: true });
+    expect(answers.size).toBe(0);
+    expect(list.status()).toBe('loading');
+    list.type(' Mi ');
+    expect([...answers.keys()]).toEqual(['Mi']);
+  });
+
+  it('asks for no text after a composition that is cancelled', () => {
+    openLoaded({ isTyped: true });
+    expect(list.type('')).toBe(false);
+    expect([...answers.keys()]).toEqual(['']);
+  });
+
+  it('shows an answer as it is, and makes the label that equals the text active', async () => {
+    openLoaded({ isTyped: true });
+    list.type('rome');
+    await answer('rome', [
+      { value: 7, label: 'Fiumicino' },
+      { value: 4, label: 'Rome' },
+      { value: 3, label: 'Rome' },
+    ]);
+    expect(labels(list)).toEqual(['Fiumicino', 'Rome', 'Rome']);
+    expect(list.active()).toBe(2);
+    expect(waiting!()).toBe('3 options found');
+  });
+
+  it('makes the first one active when no label equals the text', async () => {
+    openLoaded({ isTyped: true });
+    list.type('fco');
+    await answer('fco', [{ value: 7, label: 'Fiumicino' }, ...CITIES]);
+    expect(list.active()).toBe(0);
+  });
+
+  it('shows none of the old options from the key on, but knows them for the size', async () => {
+    openLoaded();
+    await answer('', CITIES);
+    list.move(-1);
+    list.type('mi');
+    expect(list.found()).toEqual([]);
+    expect(list.active()).toBe(-1);
+    expect(list.options()).toBe(CITIES);
+    expect(waiting!()).toBe('');
+  });
+
+  it.each(['chosen', 'left'] as const)('sends nothing when nothing is searched (%s)', (end) => {
+    openLoaded();
+    expect(list.choice(end)).toBeUndefined();
+  });
+
+  it.each(['chosen', 'left'] as const)(
+    'is missing while it loads and when it failed (%s)',
+    async (end) => {
+      openLoaded({ isTyped: true });
+      list.type('mi');
+      expect(list.choice(end)).toEqual({ missing: 'loading' });
+      await answer('mi', null);
+      expect(list.choice(end)).toEqual({ missing: 'failed' });
+    },
+  );
+
+  it('says a failure and hands it on, and asks again only when it is told to', async () => {
+    openLoaded();
+    await answer('', null);
+    expect(said).toEqual(['The options did not load']);
+    expect(failures).toHaveLength(1);
+
+    answers.clear();
+    list.hurry();
+    expect(answers.size).toBe(0);
+    list.askAgain();
+    expect([...answers.keys()]).toEqual(['']);
+    await answer('', CITIES);
+    expect(waiting!()).toBe('4 options found');
+  });
+
+  it('says that it is loading when an answer is slow', async () => {
+    openLoaded();
+    await pass(500);
+    expect(said).toEqual(['The options are loading']);
+  });
+
+  it('asks at once when it is told to hurry', async () => {
+    openLoaded();
+    list.type('mi');
+    expect(answers.has('mi')).toBe(false);
+    list.hurry();
+    expect(answers.has('mi')).toBe(true);
+  });
+
+  it('asks and says nothing after the end', async () => {
+    openLoaded();
+    list.type('mi');
+    list.end();
+    await pass(1000);
+    expect([...answers.keys()]).toEqual(['']);
+    expect(said).toEqual([]);
   });
 });

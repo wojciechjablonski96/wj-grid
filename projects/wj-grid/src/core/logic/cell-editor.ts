@@ -1,5 +1,5 @@
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
-import type { WjGridEditorOption } from '../model/wj-grid-editor-base';
+import type { WjGridEditorOption, WjGridEditorOptionsLoad } from '../model/wj-grid-editor-base';
 import { isEditableAt, isSameValue } from './cell-fill';
 import { hasOptions } from './has-options';
 import { numberParser } from './parse-text';
@@ -23,7 +23,8 @@ export interface FieldEditor {
 /** A field that searches a list (#786). What it gives is an option, not a text. */
 export interface SearchEditor {
   readonly kind: 'search';
-  readonly options: readonly WjGridEditorOption[];
+  /** The list, or the function of the app that finds the options. */
+  readonly options: readonly WjGridEditorOption[] | WjGridEditorOptionsLoad;
 }
 
 /** A control of the app, as its framework writes it (#279, D9). */
@@ -66,7 +67,9 @@ export function cellEditor<T, Template extends object>(
   const { editor } = source;
   if (hasOptions(editor)) {
     const { options, searchable } = editor;
-    return searchable ? { kind: 'search', options } : optionsEditor(options, column.value(row));
+    return typeof options === 'function' || searchable
+      ? { kind: 'search', options }
+      : optionsEditor(options, column.value(row));
   }
   if (editor !== undefined && editor !== 'largeText') {
     return { kind: 'template', template: editor };

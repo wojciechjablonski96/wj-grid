@@ -156,7 +156,7 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
    * the cell then stays as it is: do not throw, or nothing is pasted. An empty text comes as `''`. Without it a text is taken as it is
    * (line breaks as `\n`) where the cell holds a text or nothing, a number is read as the grid's locale writes it, and a
    * boolean by its words; a date, and any column with `format`, need it. Also without it, only the
-   * value of one of the `options` is taken for a list. It is not called for the text the cell shows already, nor for
+   * value of one of the `options` is taken for a list, and no text when a function finds them. It is not called for the text the cell shows already, nor for
    * cells copied in the same column, which keep their value.
    */
   readonly parse?: (text: string, row: T) => unknown;
