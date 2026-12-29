@@ -1,0 +1,8 @@
+<wj-grid
+  growWithRows
+  ariaLabel="Visits"
+  [columns]="columns"
+  [rows]="visits()"
+  [rowId]="visitId"
+  (cellsChange)="write($event)"
+/>

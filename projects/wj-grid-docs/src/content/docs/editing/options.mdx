@@ -1,0 +1,95 @@
+---
+title: Choose from a long list
+description: Let people search the options of a cell, also those that a server finds.
+---
+
+import Example from '../../../components/Example.astro';
+
+A short list is a `select`. In a long one people type a part of what they look for, and the options can also come from a server.
+
+<Example name="search-options" title="Visits, with a country and a customer to search" height={26} />
+
+The countries are a list in the page. The customers are found by a server that takes a moment to answer.
+
+## Search a list
+
+Add `searchable` to a list of options:
+
+```ts
+{ id: 'country', header: 'Country', field: 'country', editable: true, editor: { options: COUNTRY_OPTIONS, searchable: true } }
+```
+
+An option is found when its `label` contains the text, whatever the capitals and the accents. A label equal to the text comes first, then those that start with it, then the others, each in your order.
+
+The grid does not choose the field by the number of options: without `searchable` a list stays a `select`, however long.
+
+## Load the options
+
+Give a function instead of a list. It gets the text that people typed as `search`, and an `AbortSignal` that says when the answer is no longer wanted. It returns a promise or an observable of the options; of an observable the first list counts:
+
+```ts
+const findCustomers: WjGridEditorOptionsLoad = async ({ search }, signal) => {
+  const response = await fetch(`/api/customers?name=${encodeURIComponent(search)}`, { signal });
+  if (!response.ok) {
+    throw new Error('The customers did not load');
+  }
+  const customers: Customer[] = await response.json();
+  return customers.map(({ id, name }) => ({ value: id, label: name }));
+};
+```
+
+- `search` is `''` when the cell opens and nothing is typed. Answer with what helps most, such as the customers used last.
+- While people type, the grid asks once they stop for a moment.
+- The options are shown as you give them, in your order. The grid does not search them again.
+- Answer with a few dozen. People type more to find the others.
+- The function does not get the row, so the options cannot depend on it.
+- The grid keeps no answer once the cell is closed. Keep them yourself if your server is slow.
+
+When the function fails, the list says so with a button to try again, and your `ErrorHandler` gets the error.
+
+## Show the name, not the id
+
+A cell shows its value, or what `format` makes of it. The grid does not remember the labels it loaded, so an id needs one of these:
+
+- **Names that you keep.** Your function sees every option before people can choose it: note its name there, and read it in `format`, as the example does. The names of the first rows come with the rows.
+- **A name in the row, beside the id.** Show it with `format: (_, row) => row.customerName`. `cellsChange` gives only the id, so write it with the name that your function noted, or with the one your server sends back. A fill, a paste or an undo can bring the id of another row: note the names of the rows too.
+
+A value that people can read, such as a country, needs neither.
+
+## What is kept
+
+- Enter or Tab keeps the marked option. While people type, that is the first one, or the one whose label is the text.
+- While the options for a typed text load, Enter and Tab keep nothing, and the field stays open.
+- A click elsewhere keeps an option only when people moved to it, or typed its whole label. Otherwise the cell stays as it is, and screen readers hear why.
+- An emptied field does not empty the cell. For no value, give an option for it: `{ value: null, label: 'None' }`.
+- [`validate`](/editing/check/) is asked about the option, as about any value.
+
+## Paste
+
+Cells copied in the same column keep their value. What another text becomes is in [Copy, paste and fill](/cells/copy/#what-a-pasted-text-becomes), with two things to know here:
+
+- The grid never asks your function about a pasted text, so with loaded options it takes none without `parse`.
+- With `parse`, what it gives is not looked up in the options. Refuse a wrong value with `validate`.
+
+## Keyboard
+
+| Key | What it does |
+| :-- | :-- |
+| Enter, F2 or a double click | opens the cell with all the options, or with what your function gives for `''` |
+| a letter or a digit | opens the cell and searches for it |
+| Up, Down | the option before or after |
+| Page Up, Page Down | as many options as the list shows |
+| Enter | keeps the marked option; after a failure, asks again |
+| Tab, Shift+Tab | keep it and go on |
+| Escape | gives up |
+
+## Limits
+
+- The value of an option is a text, a number, a boolean, a date or `null`, not an object. Use its id.
+- People choose one option, and cannot write one that is not there.
+- A label is shown in three lines at most. The whole text of the marked option is under the list.
+
+## Reference
+
+- [`WjGridEditor`](/reference/types/wjgrideditor/), [`WjGridEditorOption`](/reference/types/wjgrideditoroption/) and [`WjGridEditorOptionsLoad`](/reference/types/wjgrideditoroptionsload/)
+- [`editor`](/reference/types/wjgridcolumn/#editor) of a column

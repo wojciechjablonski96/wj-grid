@@ -116,6 +116,10 @@ export const routes: Routes = [
     loadComponent: () => import('./edit-cells/edit-cells').then((m) => m.EditCells),
   },
   {
+    path: 'search-options',
+    loadComponent: () => import('./search-options/search-options').then((m) => m.SearchOptions),
+  },
+  {
     path: 'cell-editor',
     loadComponent: () => import('./cell-editor/cell-editor').then((m) => m.CellEditor),
   },

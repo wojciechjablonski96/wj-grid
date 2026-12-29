@@ -4,8 +4,8 @@ One design per issue: what was decided before the code, and why. A design is not
 one changes it. This page says where its code is, which decisions were amended, and what the names it
 uses are called now. Checked against the code on 2026-12-27.
 
-All the designs are implemented but #786 and #796, whose steps are still to be done. The status in a
-file does not say so: "Reviewed" and "Accepted" are those of the day it was merged. How the code is
+All the designs are implemented but #796, whose steps are still to be done. The status in a file
+does not say so: "Reviewed" and "Accepted" are those of the day it was merged. How the code is
 today is in the [README of the source](../../projects/wj-grid/src/README.md) and in that of each folder.
 
 The package `@wojciechjablonski/grid` of the designs is `@wojciechjablonski/grid-angular` since #804.
@@ -69,7 +69,7 @@ Paths are in `projects/wj-grid/src/` unless they start with `projects/`.
 | [#605](wj-grid-605-top-unstuck.md) a top block taller than the grid stops sticking                                       | `grid/data-scroll.ts`                                                    |                                                                                                                                     |
 | [#606](wj-grid-606-sort-control.md) a ready-made sort control for the card layout                                        | `features/sorting/`, `grid/grid-sort-control.ts`                         | D7: more ports: quick filter, status bar, side panel                                                                                |
 | [#785](wj-grid-785-server-row-groups.md) rows grouped by the server, with totals                                         | `core/remote/`, `core/logic/place-in-groups.ts`, `grid/server-groups.ts` |                                                                                                                                     |
-| [#786](wj-grid-786-searchable-options.md) a cell editor with a searchable list of options                                | not built yet                                                            |                                                                                                                                     |
+| [#786](wj-grid-786-searchable-options.md) a cell editor with a searchable list of options                                | `core/logic/option-search.ts`, `features/editing/`                       |                                                                                                                                     |
 | [#787](wj-grid-787-filter-across-columns.md) a filter across columns, with all and any                                   | `core/logic/combined-filter.ts`, `features/filtering/`                   |                                                                                                                                     |
 | [#788](wj-grid-788-public-api-review.md) review of the public API before 1.0                                             | `src/public-api.ts`, `tsconfig.lib.json`                                 | The state has one more field, `combinedFilter` (#787)                                                                               |
 | [#796](wj-grid-796-react-and-vue.md) the grid for React and Vue                                                          | not built yet; the trial is in `docs/analysis/spikes/wj-grid-796-react/` |                                                                                                                                     |
