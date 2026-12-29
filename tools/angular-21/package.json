@@ -4,7 +4,7 @@
   "description": "The packages the published grid is built with (#842, D4).",
   "devDependencies": {
     "@angular/build": "^21.2.34",
-    "@angular/cli": "^21.2.34",
+    "@angular/cli": "^22.3.2",
     "@angular/common": "21.0.0",
     "@angular/compiler": "21.0.0",
     "@angular/compiler-cli": "21.0.0",
