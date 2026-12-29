@@ -19,13 +19,13 @@ description: What wj-grid does, what it needs, and what has been checked.
 ## What has been checked
 
 - With the keyboard, in light and dark, at 200 % text and from 360 px wide, in Chromium.
-- In Firefox, and in WebKit, the engine of Safari: all the tests on every change, and the examples once, with scripts.
+- In Firefox, and in WebKit, the engine of Safari: the tests on every change, but those of forced colours, and the examples once, with scripts.
 - With axe, for the rules of WCAG 2.2 A and AA that a program can check.
 - Not yet: Safari itself, a real phone, and a pass with screen readers. [What is checked](/accessibility/checks/) says more.
 
 ## Browsers
 
-The two latest versions of Chrome, Edge, Firefox and Safari. The grid also needs `popover` and `light-dark()`, so it cannot work before Chrome and Edge 123, Firefox 125 and Safari 17.5. These numbers come from the compatibility tables of MDN, read on 29 December 2026: the versions between them and the latest ones have not been tried.
+The grid supports the two latest versions of Chrome, Edge, Firefox and Safari. It needs `popover` and `light-dark()`, so it cannot work before Chrome and Edge 123, Firefox 125 and Safari 17.5. These numbers come from the compatibility tables of MDN, read on 29 December 2026, not from a test. The tests run in one recent version of each engine, and no older one has been tried.
 
 In Firefox 125 and 126 the menus of the cells have no Copy. Ctrl+C works.
 

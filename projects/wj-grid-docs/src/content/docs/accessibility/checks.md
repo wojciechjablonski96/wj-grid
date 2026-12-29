@@ -7,7 +7,7 @@ The aim is WCAG 2.2, levels A and AA. This page says what stands behind that, an
 
 ## On every change
 
-- The keys of each feature are pressed in real browsers: Chromium, Firefox, and WebKit, the engine of Safari.
+- The keys of each feature are pressed in real browsers: Chromium, Firefox, and WebKit, the engine of Safari. Only the tests of forced colours run in Chromium alone.
 - axe looks for what breaks the rules of WCAG 2.2 A and AA, as far as a program can tell. It looks at a table, groups, a tree, details, cards, the menu, the filters, the list of columns, an editor with an error, and an empty, a loading and a failed grid. Each is checked left to right in light and right to left in dark.
 - axe looks at every example of this site too.
 
@@ -30,10 +30,11 @@ On 29 December 2026 the examples of this site were tried in Firefox 162.0.1 and 
 | Menus, dialogs and lists of options at the edges of the window, and a page that scrolls under a menu | yes | yes |
 | The last of 100,000 rows | yes | yes |
 | A tap, a finger held on a cell, a row moved with a finger | yes | yes |
-| Forced colours | yes | not possible: only the borders changed |
+| Forced colours | yes | not possible: this WebKit does not replace the colours |
 | [Print](/out/print/) | yes | not possible: this WebKit does not print |
 
 - The finger was made by a program. How the grid scrolls under a real one is not checked.
+- The tallest element is 33,554,428 px in WebKit, as in Chromium. In Firefox it is about half of that, and the [limit of rows in one scroll](/data/many/) comes from there.
 - In WebKit a date is typed one part at a time, with Right between them: after two digits it does not go on by itself. A date field in an empty page does the same.
 
 ## Not checked yet
