@@ -71,7 +71,7 @@ A `Range` over the whole cell would take in what is not text, or not seen: the n
 
 - it is read only when `scrollWidth` says that nothing is cut;
 - it covers only the text nodes that are direct children of the element: the text of the cell, of `.value-text` or of `.header-text`;
-- an element with `clientWidth` 0 is not measured: in a column that wraps, `.value-text` is inline and has no width of its own;
+- an inline element cuts nothing, and this is asked first: in a column that wraps, `.value-text` is inline and has no width of its own (`clientWidth` 0). Firefox gives it a `scrollWidth` all the same, so there a cell of a tree that wraps had a tooltip it did not need. The name of a header squeezed to nothing has no width either, but it is a box, and is cut;
 - the width is divided by the scale of the page (`getBoundingClientRect().width / offsetWidth`), and the text is cut when it is more than 1 px wider than `clientWidth` less the padding.
 
 Specs in every engine: a cell of a tree in a column that wraps, a cell with a hidden note, and a changed cell whose text just fits have no tooltip.

@@ -211,8 +211,10 @@
     overflow: hidden;
     overflow-wrap: anywhere;
     -webkit-box-orient: vertical;
+
+    // Not `line-clamp`, which does not lay out the lines it hides: `noteCutLabel` would not know of
+    // them (#789, D5).
     -webkit-line-clamp: 3;
-    line-clamp: 3;
 
     @include direction.own-order;
     @include direction.at-start;
