@@ -28,15 +28,15 @@ The grid is one Tab stop, however many buttons it has. People enter a cell to us
 | Tab, Shift+Tab | goes to the next one, to the one before |
 | Escape or F2 | goes back to the cell |
 
-A click on a button works at once. When people can also [edit](/editing/edit/) the cell, F2 opens its field instead. If your content uses one of these keys itself, call `preventDefault()` on its `keydown`. Name each button after its row, as "Greet Amara Osei".
+A click on a button works at once. When people can also [edit](../../editing/edit/) the cell, F2 opens its field instead. If your content uses one of these keys itself, call `preventDefault()` on its `keydown`. Name each button after its row, as "Greet Amara Osei".
 
 ## Limits
 
-- A cell is one line high, unless the column has [`wrap`](/cells/wrap/).
+- A cell is one line high, unless the column has [`wrap`](../../cells/wrap/).
 - The template draws the cells of pinned rows too: look at the row when a total needs no buttons.
 - A column without `field` or `value` has nothing to sort, filter or search by.
 
 ## Reference
 
-- [`cell`](/reference/types/wjgridcolumn/#cell), [`format`](/reference/types/wjgridcolumn/#format) and [`value`](/reference/types/wjgridcolumn/#value) of a column
-- [`WjGridCellContext`](/reference/types/wjgridcellcontext/)
+- [`cell`](../../reference/types/wjgridcolumn/#cell), [`format`](../../reference/types/wjgridcolumn/#format) and [`value`](../../reference/types/wjgridcolumn/#value) of a column
+- [`WjGridCellContext`](../../reference/types/wjgridcellcontext/)

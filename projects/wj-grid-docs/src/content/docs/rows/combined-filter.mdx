@@ -5,7 +5,7 @@ description: Let people join conditions on several columns, with all, any and gr
 
 import Example from '../../../components/Example.astro';
 
-The [filters of the columns](/rows/filter/) all have to match. With `wj-grid-combined-filter` people can also ask for rows that match any of several conditions, on any columns, and put conditions in groups.
+The [filters of the columns](../../rows/filter/) all have to match. With `wj-grid-combined-filter` people can also ask for rows that match any of several conditions, on any columns, and put conditions in groups.
 
 <Example name="combined-filter" title="People, with a filter across the columns" height={32} />
 
@@ -20,7 +20,7 @@ The bar says in words what the filter asks. Its first button opens the dialog, a
 
 ## Write a filter in code
 
-A filter has a `join`, `'and'` or `'or'`, and `items`. An item is a condition, with a `columnId`, or a group, with a `join` and `items` of its own. The conditions and the lists of values are [those of a column](/rows/filter/#conditions):
+A filter has a `join`, `'and'` or `'or'`, and `items`. An item is a condition, with a `columnId`, or a group, with a `join` and `items` of its own. The conditions and the lists of values are [those of a column](../../rows/filter/#conditions):
 
 ```ts
 filter.set({
@@ -46,11 +46,11 @@ A condition is left out while it is not finished, does not fit the type of its c
 
 ## Save it
 
-The filter is part of the [state of the grid](/out/state/). Nothing in the headers shows it, so put the bar on every page that restores a state with it. `setState({})` takes it away, with the rest of the state.
+The filter is part of the [state of the grid](../../out/state/). Nothing in the headers shows it, so put the bar on every page that restores a state with it. `setState({})` takes it away, with the rest of the state.
 
 ## With a server
 
-The [request](/data/server/) has it as `combinedFilter`, with only what has an effect. The grid does not apply it for you: put the bar next to a grid only when its server reads it.
+The [request](../../data/server/) has it as `combinedFilter`, with only what has an effect. The grid does not apply it for you: put the bar next to a grid only when its server reads it.
 
 ## Two grids on a page
 
@@ -68,6 +68,6 @@ Tab goes through the dialog, Enter in a field applies and Escape closes it witho
 
 ## Reference
 
-- [`WjGridCombinedFilterBar`](/reference/components/wjgridcombinedfilterbar/)
-- [`combinedFilter`](/reference/components/wjgrid/#combinedfilter) of the grid
-- [`WjGridCombinedFilter`](/reference/types/wjgridcombinedfilter/) and [`WjGridCombinedCondition`](/reference/types/wjgridcombinedcondition/)
+- [`WjGridCombinedFilterBar`](../../reference/components/wjgridcombinedfilterbar/)
+- [`combinedFilter`](../../reference/components/wjgrid/#combinedfilter) of the grid
+- [`WjGridCombinedFilter`](../../reference/types/wjgridcombinedfilter/) and [`WjGridCombinedCondition`](../../reference/types/wjgridcombinedcondition/)

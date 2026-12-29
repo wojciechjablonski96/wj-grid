@@ -13,7 +13,7 @@ The server here is made up, and takes a moment to answer. Try "Server down", the
 
 ## Turn it on
 
-Next to `load`, which reads [rows](/data/server/), say how to read one page of groups with `loadGroups`:
+Next to `load`, which reads [rows](../../data/server/), say how to read one page of groups with `loadGroups`:
 
 ```ts
 readonly orders = wjGridRemoteRows({
@@ -42,7 +42,7 @@ readonly orders = wjGridRemoteRows({
 />
 ```
 
-- `groupable`, `aggregate`, `groupBy` and `openRowGroups` are as for [rows in the page](/rows/group/).
+- `groupable`, `aggregate`, `groupBy` and `openRowGroups` are as for [rows in the page](../../rows/group/).
 - `group` says which group to look in: its column and its key, after those of the groups around it. It is empty for the outermost groups, and in `load` when the rows are not grouped.
 - `load` always gets `group`. If you send the whole request to a server that refuses names it does not know, leave it out until you group.
 - Without `loadGroups` people cannot group these rows.
@@ -87,7 +87,7 @@ When a row comes with another value than that of its group, such as a day in ano
 
 ## Pages
 
-A [paginator](/data/pages/) counts the outermost groups, not the rows. An open group is on its page in full.
+A [paginator](../../data/pages/) counts the outermost groups, not the rows. An open group is on its page in full.
 
 ## After a save
 
@@ -100,9 +100,9 @@ A [paginator](/data/pages/) counts the outermost groups, not the rows. An open g
 - The checkbox of a group selects its rows only when all of them came. Until then it can only unselect. `selectedKeys` holds the ids of rows only.
 - Ctrl+A and the checkbox in the header take the rows that came.
 - A closed group is moved by drag only when all its rows came.
-- A [file](/out/files/) and a [print](/out/print/) have the groups and the rows that came, unless you give them all.
+- A [file](../../out/files/) and a [print](../../out/print/) have the groups and the rows that came, unless you give them all.
 
 ## Reference
 
-- [`loadGroups`](/reference/types/wjgridremoteoptions/#loadgroups) and the other options
-- [`WjGridGroupsRequest`](/reference/types/wjgridgroupsrequest/), [`WjGridGroupStep`](/reference/types/wjgridgroupstep/), [`WjGridGroupsPage`](/reference/types/wjgridgroupspage/) and [`WjGridServerGroup`](/reference/types/wjgridservergroup/)
+- [`loadGroups`](../../reference/types/wjgridremoteoptions/#loadgroups) and the other options
+- [`WjGridGroupsRequest`](../../reference/types/wjgridgroupsrequest/), [`WjGridGroupStep`](../../reference/types/wjgridgroupstep/), [`WjGridGroupsPage`](../../reference/types/wjgridgroupspage/) and [`WjGridServerGroup`](../../reference/types/wjgridservergroup/)

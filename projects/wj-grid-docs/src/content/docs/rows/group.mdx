@@ -12,7 +12,7 @@ Rows with the same value go under one row, which opens, closes and shows totals.
 ## Turn it on
 
 - `groupable: true` on each column that rows can be grouped by.
-- Bind `[(groupBy)]`: the ids of the columns, the outermost first. People change it from the menu of the header, and in cards from Group by in [`wj-grid-sort-control`](/reference/components/wjgridsortcontrol/).
+- Bind `[(groupBy)]`: the ids of the columns, the outermost first. People change it from the menu of the header, and in cards from Group by in [`wj-grid-sort-control`](../../reference/components/wjgridsortcontrol/).
 - `aggregate` on each column that has a total.
 
 Bind `[(openRowGroups)]` to save which groups are open. It holds what people changed; the others are as `rowGroupsOpenByDefault` says, open unless you say `false`. `openAllRowGroups()` and `closeAllRowGroups()` do it for all.
@@ -64,7 +64,7 @@ While the rows of an open group scroll in a grid with a height of its own, its o
 ## Limits
 
 - Pages count the rows shown, those of groups too.
-- With the [rows of a server](/data/server/) the grid has only some of them, so [the server makes the groups](/data/server-groups/). Without `loadGroups`, grouping does nothing.
+- With the [rows of a server](../../data/server/) the grid has only some of them, so [the server makes the groups](../../data/server-groups/). Without `loadGroups`, grouping does nothing.
 - While rows are in groups the grid has `role="treegrid"`: a test that looks for `role="grid"` does not find it.
 
 ## Colours
@@ -73,7 +73,7 @@ While the rows of an open group scroll in a grid with a height of its own, its o
 
 ## Reference
 
-- [`groupBy`](/reference/components/wjgrid/#groupby), [`openRowGroups`](/reference/components/wjgrid/#openrowgroups), [`rowGroupsOpenByDefault`](/reference/components/wjgrid/#rowgroupsopenbydefault), [`rowGroupFooters`](/reference/components/wjgrid/#rowgroupfooters) and [`rowGroupSelection`](/reference/components/wjgrid/#rowgroupselection) of the grid
-- [`groupable`](/reference/types/wjgridcolumn/#groupable), [`aggregate`](/reference/types/wjgridcolumn/#aggregate) and [`aggregateFormat`](/reference/types/wjgridcolumn/#aggregateformat) of a column
-- [`WjGridRowGroupLabel`](/reference/components/wjgridrowgrouplabel/)
-- [`openAllRowGroups()`](/reference/types/wjgridapi/#openallrowgroups) and [`closeAllRowGroups()`](/reference/types/wjgridapi/#closeallrowgroups) of the API
+- [`groupBy`](../../reference/components/wjgrid/#groupby), [`openRowGroups`](../../reference/components/wjgrid/#openrowgroups), [`rowGroupsOpenByDefault`](../../reference/components/wjgrid/#rowgroupsopenbydefault), [`rowGroupFooters`](../../reference/components/wjgrid/#rowgroupfooters) and [`rowGroupSelection`](../../reference/components/wjgrid/#rowgroupselection) of the grid
+- [`groupable`](../../reference/types/wjgridcolumn/#groupable), [`aggregate`](../../reference/types/wjgridcolumn/#aggregate) and [`aggregateFormat`](../../reference/types/wjgridcolumn/#aggregateformat) of a column
+- [`WjGridRowGroupLabel`](../../reference/components/wjgridrowgrouplabel/)
+- [`openAllRowGroups()`](../../reference/types/wjgridapi/#openallrowgroups) and [`closeAllRowGroups()`](../../reference/types/wjgridapi/#closeallrowgroups) of the API

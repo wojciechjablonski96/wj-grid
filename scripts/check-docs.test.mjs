@@ -64,3 +64,46 @@ test('tells upper from lower case, and names a link that is not valid', () => {
     'index.html: /50% leads to no page',
   ]);
 });
+
+test('a site under a path has its links under it, or relative', () => {
+  page(
+    'index.html',
+    '<a href="/grid/sort/">a</a> <a href="sort/#keys">b</a> <a href="/grid/">c</a>',
+  );
+  page(
+    'sort/index.html',
+    '<h2 id="keys">Keys</h2> <a href="../">d</a> <iframe src="/grid/examples/index.html#/sort">',
+  );
+  page('examples/index.html', '');
+
+  assert.deepEqual(problemsIn(site, ['sort'], '/grid'), []);
+});
+
+test('finds a link that leaves the path of the site', () => {
+  page('index.html', '<a href="/sort/">a</a> <a href="/grids/sort/">b</a>');
+  page('sort/index.html', '<a href="../../sort/">c</a>');
+
+  assert.deepEqual(problemsIn(site, [], '/grid'), [
+    'index.html: /sort/ leads to no page',
+    'index.html: /grids/sort/ leads to no page',
+    'sort/index.html: ../../sort/ leads to no page',
+  ]);
+});
+
+test('finds an example that is not there in a site under a path', () => {
+  page('index.html', '<iframe src="/grid/examples/index.html#/filtre"></iframe>');
+  page('examples/index.html', '');
+
+  assert.deepEqual(problemsIn(site, ['filter'], '/grid'), [
+    'index.html: /grid/examples/index.html#/filtre is no example',
+  ]);
+});
+
+test('finds an example outside the path of the site', () => {
+  page('index.html', '<iframe src="/examples/index.html#/sort"></iframe>');
+  page('examples/index.html', '');
+
+  assert.deepEqual(problemsIn(site, ['sort'], '/grid'), [
+    'index.html: /examples/index.html#/sort leads to no page',
+  ]);
+});

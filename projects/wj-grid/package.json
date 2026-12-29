@@ -4,6 +4,7 @@
   "description": "A data grid for Angular: virtual scrolling, accessible by construction, themeable, translatable.",
   "license": "MIT",
   "author": "Wojciech Jablonski",
+  "homepage": "https://wojciechjablonski96.github.io/wj-grid/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wojciechjablonski96/wj-grid.git",

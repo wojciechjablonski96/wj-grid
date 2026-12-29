@@ -145,14 +145,16 @@ GitHub-hosted runners. Never add a self-hosted one: a pull request from a fork w
 that machine. SonarQube (project `wj-grid`) runs when the secrets `SONAR_TOKEN` and `SONAR_HOST_URL`
 are set, and a red quality gate fails `build`. Dependabot pull requests and those from forks do not
 get them, so it does not run there. The job `browsers` runs the specs in Firefox and in WebKit. The job `package` builds the package as it is published and tries it with Angular 21 and 22. A change of the public API without its report fails `build` too. A ruleset protects `main`: only pull requests, squash-merged, with
-a green `ci-ok`. [`grid-bench-calibrate.yml`](../.github/workflows/grid-bench-calibrate.yml),
+a green `ci-ok`. [`site.yml`](../.github/workflows/site.yml) puts the
+documentation site online after a release, or [by hand](releasing.md#the-documentation-site).
+[`grid-bench-calibrate.yml`](../.github/workflows/grid-bench-calibrate.yml),
 started by hand, measures the budgets of the benchmark again. An action is pinned to a commit, with
 its version beside it: a tag can be moved to other code. Dependabot updates both.
 
 ## Releases
 
 release-please keeps a release pull request open; merging it makes the GitHub release and publishes
-the package on npm. Every push to `main` also moves the `beta` pre-release. How it works, and what
+the package on npm, then the documentation site. Every push to `main` also moves the `beta` pre-release. How it works, and what
 to set up once on npm: [`releasing.md`](releasing.md).
 
 ## History

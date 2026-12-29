@@ -1,6 +1,8 @@
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 
+import { BASE, SITE } from './address.mjs';
+
 /** The generated pages of one kind of export (`scripts/api-pages.mjs`). */
 const reference = (label, folder) => ({
   label,
@@ -9,6 +11,8 @@ const reference = (label, folder) => ({
 });
 
 export default defineConfig({
+  site: SITE,
+  base: BASE,
   integrations: [
     starlight({
       title: 'wj-grid',

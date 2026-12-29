@@ -26,14 +26,14 @@ protected readonly api = signal<WjGridApi<Person> | null>(null);
 
 | Function | What it does |
 | :-- | :-- |
-| `openAllRowGroups`, `closeAllRowGroups` | open and close the [groups](/rows/group/) |
-| `openAllRows`, `closeAllRows` | open and close the rows of a [tree](/rows/tree/) |
-| `openColumnChooser` | opens the [list of columns](/columns/choose/) |
-| `openColumnFilter` | opens the [filter](/rows/filter/) of a column |
-| `selectAll` | [selects](/rows/select/) every row that passes the filters, with `rowSelection="multiple"`; with `selectAllRows="all"`, the others too |
-| `undo`, `redo`, `canUndo`, `canRedo`, `clearHistory` | [undo](/editing/undo/) what people edited |
-| `getState`, `setState` | [keep the state](/out/state/) |
-| `getTable` | what the grid shows as data, for a [file](/out/files/) or a [print](/out/print/) |
+| `openAllRowGroups`, `closeAllRowGroups` | open and close the [groups](../../rows/group/) |
+| `openAllRows`, `closeAllRows` | open and close the rows of a [tree](../../rows/tree/) |
+| `openColumnChooser` | opens the [list of columns](../../columns/choose/) |
+| `openColumnFilter` | opens the [filter](../../rows/filter/) of a column |
+| `selectAll` | [selects](../../rows/select/) every row that passes the filters, with `rowSelection="multiple"`; with `selectAllRows="all"`, the others too |
+| `undo`, `redo`, `canUndo`, `canRedo`, `clearHistory` | [undo](../../editing/undo/) what people edited |
+| `getState`, `setState` | [keep the state](../../out/state/) |
+| `getTable` | what the grid shows as data, for a [file](../../out/files/) or a [print](../../out/print/) |
 
 ## Models or functions
 
@@ -49,5 +49,5 @@ After the grid is gone from the page its functions do nothing.
 
 ## Reference
 
-- [`WjGridApi`](/reference/types/wjgridapi/)
-- [`apiReady`](/reference/components/wjgrid/#apiready) of the grid
+- [`WjGridApi`](../../reference/types/wjgridapi/)
+- [`apiReady`](../../reference/components/wjgrid/#apiready) of the grid

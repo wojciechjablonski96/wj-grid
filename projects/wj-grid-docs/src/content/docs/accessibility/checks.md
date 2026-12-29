@@ -31,10 +31,10 @@ On 29 December 2026 the examples of this site were tried in Firefox 162.0.1 and 
 | The last of 100,000 rows | yes | yes |
 | A tap, a finger held on a cell, a row moved with a finger | yes | yes |
 | Forced colours | yes | not possible: this WebKit does not replace the colours |
-| [Print](/out/print/) | yes | not possible: this WebKit does not print |
+| [Print](../../out/print/) | yes | not possible: this WebKit does not print |
 
 - The finger was made by a program. How the grid scrolls under a real one is not checked.
-- The tallest element is 33,554,428 px in WebKit, as in Chromium. In Firefox it is about half of that, and the [limit of rows in one scroll](/data/many/) comes from there.
+- The tallest element is 33,554,428 px in WebKit, as in Chromium. In Firefox it is about half of that, and the [limit of rows in one scroll](../../data/many/) comes from there.
 - In WebKit a date is typed one part at a time, with Right between them: after two digits it does not go on by itself. A date field in an empty page does the same.
 
 ## Not checked yet
@@ -47,6 +47,6 @@ On 29 December 2026 the examples of this site were tried in Firefox 162.0.1 and 
 - Name the grid: `ariaLabel`, or `ariaLabelledby` with the id of a title. An `aria-label` on `<wj-grid>` does not name it.
 - Mark the column that names a row with `rowHeader`.
 - Give a `header` to every column, also to one of buttons.
-- If you change the [colours](/start/theme/), check their contrast.
+- If you change the [colours](../../start/theme/), check their contrast.
 - Name the links and buttons of your templates: "Edit Amara Osei" says more than "Edit" on every row.
 - Do not say something with colour alone.

@@ -11,7 +11,7 @@ People take cells to a spreadsheet and back, and repeat a value over the rows be
 
 ## Turn it on
 
-- [`cellSelection`](/cells/select/) on the grid. Copying needs no more; without it none of the keys below work.
+- [`cellSelection`](../../cells/select/) on the grid. Copying needs no more; without it none of the keys below work.
 - `[rowId]`, or the marked cells are lost when you write new values.
 - `editable` on a column, for pasting and filling: `true`, or a function that says for which rows.
 - `(cellsChange)`: the grid changes no row itself. It says which `row`, `columnId` and `value`, and you write them. `previous` is the value the cell had.
@@ -40,7 +40,7 @@ The text people see, which `format` gives, also as a table for spreadsheets. Cel
 - A text is taken as it is, where the cell has a text or nothing.
 - A number, in a column of `type: 'number'`, is read as the language of the grid writes it.
 - A boolean is read by its words: yes, no, `true`, `false`.
-- In a column with a list of [options](/editing/edit/), and without `parse`, only the value of one of them is taken. When a function [loads them](/editing/options/#paste), no text is.
+- In a column with a list of [options](../../editing/edit/), and without `parse`, only the value of one of them is taken. When a function [loads them](../../editing/options/#paste), no text is.
 - A date, and any column with `format`, needs `parse`: a function that gives the value for a text, or `undefined` when it cannot be read.
 
 ```ts
@@ -60,7 +60,7 @@ With `parse`, what `parse('')` gives. Without it:
 | list of options | stays as it is | as for its `type`, if an option has that value |
 | editor of your own | stays as it is | as for its `type` |
 
-A column with `format` takes no pasted text without `parse`, an empty one included. To allow no empty cell, refuse it with [`validate`](/editing/check/).
+A column with `format` takes no pasted text without `parse`, an empty one included. To allow no empty cell, refuse it with [`validate`](../../editing/check/).
 
 ## Limits
 
@@ -69,6 +69,6 @@ A column with `format` takes no pasted text without `parse`, an empty one includ
 
 ## Reference
 
-- [`cellsChange`](/reference/components/wjgrid/#cellschange) of the grid
-- [`editable`](/reference/types/wjgridcolumn/#editable) and [`parse`](/reference/types/wjgridcolumn/#parse) of a column
-- [`WjGridCellsChange`](/reference/types/wjgridcellschange/)
+- [`cellsChange`](../../reference/components/wjgrid/#cellschange) of the grid
+- [`editable`](../../reference/types/wjgridcolumn/#editable) and [`parse`](../../reference/types/wjgridcolumn/#parse) of a column
+- [`WjGridCellsChange`](../../reference/types/wjgridcellschange/)

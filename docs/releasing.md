@@ -1,7 +1,7 @@
 # Releasing
 
 The version, the changelog and the release come from the commits on `main`; nothing is written by
-hand. The jobs are `release`, `publish` and `beta` in [`ci.yml`](../.github/workflows/ci.yml).
+hand. The jobs are `release`, `publish`, `site` and `beta` in [`ci.yml`](../.github/workflows/ci.yml).
 
 ## From a commit to npm
 
@@ -13,6 +13,7 @@ hand. The jobs are `release`, `publish` and `beta` in [`ci.yml`](../.github/work
    `tools/angular-21/` alone changes the package, and makes no release.
 3. Merging that pull request tags `v<version>`, creates the GitHub release, builds the package from
    the tag with Angular 21.0.0 ([why](designs/wj-grid-842-angular-versions.md)), attaches it, and publishes the same file on npm.
+4. Then the [documentation site](#the-documentation-site) of that tag goes online.
 
 | Title                                           | Version, while it is 0.x | From 1.0   |
 | ----------------------------------------------- | ------------------------ | ---------- |
@@ -44,6 +45,26 @@ runs, and it can be merged. Do it again when release-please updates it.
 Every push to `main` builds `<next patch>-beta.<run number>` and puts it in the `beta` pre-release
 of GitHub. To try it: `gh release download beta -R wojciechjablonski96/wj-grid`, then `npm install`
 the file. Betas do not go to npm.
+
+## The documentation site
+
+<https://wojciechjablonski96.github.io/wj-grid/> is the site of the last release, so its guides say what
+the version on npm does ([design](designs/wj-grid-790-site-online.md)). The job `site` publishes it after
+`publish`, with [`site.yml`](../.github/workflows/site.yml). To do it by hand, start the workflow from
+what it has to publish:
+
+```bash
+gh workflow run site.yml --ref v1.2.3
+```
+
+- **The tag of the last release,** when its site is missing, for any reason. The tags up to `v0.3.0` do
+  not have the workflow: their links are for the root of a server.
+- **`main`,** to put a correction of the guides online before the next release. Only while no release
+  pull request is open: otherwise the guides would describe what npm does not have, and the correction
+  waits for that release.
+
+GitHub Pages is turned on in the settings of the repository, with GitHub Actions as its source. Its
+environment, `github-pages`, takes deployments only from `main` and from tags `v*`.
 
 ## Set up once on npm
 
@@ -88,6 +109,10 @@ npm unpublish @wojciechjablonski/grid --force
 ## When something goes wrong
 
 - **`publish` failed.** Fix the cause, then re-run the failed job: it publishes the file that
-  `release` built. The file is also on the GitHub release, to be published by hand.
+  `release` built. The file is also on the GitHub release, to be published by hand; then publish
+  the site by hand too.
+- **`site` failed.** The package is already on npm. Re-run the failed jobs, or publish the site
+  [by hand](#the-documentation-site). After a later release do neither for the older one: it would put the
+  older site back.
 - **A bad version is out.** A version on npm cannot be replaced. Revert the commit in a pull request
   titled `fix: ...` and release again; `npm deprecate` the bad version.

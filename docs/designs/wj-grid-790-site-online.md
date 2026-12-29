@@ -44,17 +44,16 @@ On `main` at `c470dca`, with the changes of D3: the 161 pages build, and `script
 **D2. The site follows the last release, not `main`.** A guide that shows an input which is not on npm yet costs its reader more than a correction that waits. Two ways lead online:
 
 - **A release.** After the package is on npm, the site is built from the tag and published.
-- **By hand.** `site.yml` is started from `main`, with what to publish in its input `ref`: a tag, a branch or a full commit id. It is for the first time, for a correction that cannot wait, and to go back to an earlier site.
+- **By hand.** `site.yml` is started from what it has to publish: a tag, or `main`. It is for the first time, for a correction that cannot wait, and to go back to an earlier site.
 
 This amends #297 (D6), where the site documents what is on the branch.
 
-What may be given by hand:
+What can be published by hand:
 
-- **A tag,** from the first release with D3 on. `v0.3.0` and those before have links for the root of a server, and would publish a broken site.
-- **`main`,** while no release pull request is open: then it has nothing that npm does not have.
-- **A branch,** for a correction while `main` may not be given. It starts from the last tag and has only the correction, which goes to `main` too. Until a tag has D3, it starts from a commit of `main` that has D3 and nothing unreleased.
+- **A tag,** from the first release with D3 on. `v0.3.0` and those before have links for the root of a server; they do not have the workflow either, so it cannot be started from them.
+- **`main`,** while no release pull request is open: then it has nothing that npm does not have. While one is open, a correction waits for that release.
 
-One rule covers what goes wrong: if the site of a release is missing, for any reason, start `site.yml` by hand with its tag.
+One rule covers what goes wrong: if the site of a release is missing, for any reason, start `site.yml` by hand from its tag.
 
 The first time is by hand, from `main`. The library, the guides and the examples on `main` are those of `v0.3.0`: only packages of the build changed since.
 
@@ -64,16 +63,18 @@ The first time is by hand, from `main`. The library, the guides and the examples
 - `problemsIn` of `check-docs.mjs` takes the path of the site. It resolves a link as a browser does, and refuses one that leaves the path. So `/rows/sort/`, written by habit, fails CI.
 - `npm run start:docs` serves the site at `http://localhost:4321/wj-grid/`, as online.
 
-**D4. One workflow, `.github/workflows/site.yml`, builds and publishes.** It takes one input, `ref`, required and without a default, and starts in the two ways of D2: `workflow_call` and `workflow_dispatch`.
+**D4. One workflow, `.github/workflows/site.yml`, builds and publishes.** It starts in the two ways of D2: `workflow_call`, with the tag as its input, and `workflow_dispatch`, without inputs.
 
-| Job      | Permissions                       | What it does                                                                                                                                                                                                                                                                                       |
-| :------- | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `build`  | `contents: read`                  | Checks out `ref`, and stops if `projects/wj-grid-docs/address.mjs` is not there: what is older than D3 cannot be published. Then `npm ci`, `build:grid`, `npm ci` of the site, and `build:docs`, which checks the links. Uploads `projects/wj-grid-docs/dist` with `actions/upload-pages-artifact` |
-| `deploy` | `pages: write`, `id-token: write` | Publishes the artifact with `actions/deploy-pages`, in the environment `github-pages`                                                                                                                                                                                                              |
+| Job      | Permissions                       | What it does                                                                                                                                                                                                                              |
+| :------- | :-------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `build`  | `contents: read`                  | Checks out the tag, or by hand what the workflow was started from. Then `npm ci`, `build:grid`, `npm ci` of the site, and `build:docs`, which checks the links. Uploads `projects/wj-grid-docs/dist` with `actions/upload-pages-artifact` |
+| `deploy` | `pages: write`, `id-token: write` | Publishes the artifact with `actions/deploy-pages`, in the environment `github-pages`                                                                                                                                                     |
 
 - **In `ci.yml`,** a job `site` calls it with the tag, a second output of `release`. It needs `release` and `publish`, and its condition is `!cancelled() && needs.publish.result == 'success'`: without the first half a skipped `bench` would skip it, as the note above `release` says.
 - **The job `site` grants** `contents: read`, `pages: write` and `id-token: write`, because a called workflow cannot have more than its caller. In `site.yml` each job takes only its own.
 - **The `id-token`.** With this permission a job in `ci.yml` can publish on npm, because npm trusts that workflow. So `deploy` runs no code of the repository or of its packages: no checkout, no install, no build. `publish` follows the same rule.
+- **No other code by hand.** The first version had an input for what to publish, and CodeQL stopped it. A run started on `main` can write the caches of `main`, and `release` builds the package from them: the code of any branch could have reached npm. A run started from a tag has caches of its own.
+- **The environment** `github-pages` takes deployments only from `main` and from tags `v*`.
 - **One at a time.** The whole of `site.yml` has the concurrency group `pages`, a fixed name, so that both ways share it. A second run waits for the first and never stops it. Of several that wait, only the last runs.
 - **It is not in `ci-ok`,** the one check a pull request needs, because it runs after the merge. The pull request has already run the same build of the site, in the job `build` of `ci.yml`. Only the publishing is new.
 - The actions are pinned to a commit, as the others are.
@@ -86,7 +87,7 @@ The first time is by hand, from `main`. The library, the guides and the examples
 | `projects/wj-grid/README.md`      | The same; the sentence that says the site is not online is removed. npm shows it from the next release. Its short form of `start/stability` (#788, D9) stays: who reads it on npm needs it there |
 | `projects/wj-grid/package.json`   | `homepage` is the site: npm links to it, from the next release                                                                                                                                   |
 | The About of the repository       | The site, in place of the page on npm                                                                                                                                                            |
-| `docs/releasing.md`               | The site after a release, what may be given by hand, and the rule for when it is missing                                                                                                         |
+| `docs/releasing.md`               | The site after a release, what can be published by hand, and the rule for when it is missing                                                                                                     |
 | `projects/wj-grid-docs/README.md` | Where the site is, how links and redirects are written, the address of `start:docs`                                                                                                              |
 | `docs/development.md`             | The workflow beside `ci.yml`                                                                                                                                                                     |
 | `docs/analysis/10-wj-grid.md`     | The site is online                                                                                                                                                                               |
@@ -110,7 +111,7 @@ The README on `main` can link a page that is online only at the next release. Th
 
 ## Risks
 
-- **The first run by hand publishes `main`,** and later ones can too, by mistake, with features not released. The next release puts it right; the description of the input and `docs/releasing.md` say when `main` may be given.
+- **The first run by hand publishes `main`,** and later ones can too, by mistake, with features not released. The next release puts it right; `docs/releasing.md` says when `main` may be published.
 - **GitHub Pages sees the addresses of the readers,** as any host does. The site itself still sends nothing and sets no cookies (#297, D8).
 - **An address that changes breaks bookmarks.** A page that is renamed gets a redirect in `astro.config.mjs` from now on. Astro does not add the path to where it leads, so it is written with `BASE`; the README of the site says so.
 
@@ -127,7 +128,7 @@ One pull request, `docs: the guides and the live examples are online`. It says `
 
 Around the merge:
 
-1. Just before it, Pages is turned on for the repository, with GitHub Actions as its source.
+1. Just before it, Pages is turned on for the repository, with GitHub Actions as its source, and the environment gets its rule.
 2. Right after it, the workflow runs by hand from `main`, if no release pull request is open.
 3. At the public address, in Chromium: links, live examples, search, light and dark, a missing page in a folder (`/wj-grid/rows/gone/`), and a width of 360 px. The links of both READMEs are opened once: `check-docs` does not read them.
 4. The About of the repository.

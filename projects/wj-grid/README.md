@@ -49,13 +49,13 @@ export class People {
 }
 ```
 
-- Start: [introduction] and [first grid], in five minutes. The site made of these guides is not
-  online yet.
+- Start: [introduction] and [first grid], in five minutes. The [documentation site] has all the
+  guides, with live examples.
 - Inputs, models and outputs: `columns` and `rows` are required; the features are off
   by default. In a grid that groups its rows, groups start open (`rowGroupsOpenByDefault`) and, with
   `rowSelection="multiple"`, have a checkbox (`rowGroupSelection`). All of them, with every other export, are in [`etc/wj-grid.api.md`].
 - Columns: how to define, size, pin, move, group and choose them is in the guides,
-  [`wj-grid-docs/src/content/docs/columns/`].
+  [`columns/`].
 - Rows: how to sort, filter, search, select, group, pin and move them, trees, details, heights and
   cards, is in the guides too, [`rows/`].
 - Cells: templates, long texts, cells over rows and columns, marking, copying, colours, menus and
@@ -125,17 +125,18 @@ Coding rules, measured and not: [CODING_STANDARDS.md].
 
 [`docs/analysis/10-wj-grid.md`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/docs/analysis/10-wj-grid.md
 [`etc/wj-grid.api.md`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/etc/wj-grid.api.md
-[introduction]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/start/introduction.md
-[What is stable]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/start/stability.md
-[first grid]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/start/first-grid.mdx
-[`wj-grid-docs/src/content/docs/columns/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/columns/define.mdx
-[`rows/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/rows/sort.mdx
-[`cells/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/cells/template.mdx
-[`editing/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/editing/edit.mdx
-[`data/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/data/states.mdx
-[`beside/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/beside/sort-control.mdx
-[`out/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/out/files.mdx
-[`accessibility/`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid-docs/src/content/docs/accessibility/keyboard.mdx
+[documentation site]: https://wojciechjablonski96.github.io/wj-grid/
+[introduction]: https://wojciechjablonski96.github.io/wj-grid/start/introduction/
+[What is stable]: https://wojciechjablonski96.github.io/wj-grid/start/stability/
+[first grid]: https://wojciechjablonski96.github.io/wj-grid/start/first-grid/
+[`columns/`]: https://wojciechjablonski96.github.io/wj-grid/columns/define/
+[`rows/`]: https://wojciechjablonski96.github.io/wj-grid/rows/sort/
+[`cells/`]: https://wojciechjablonski96.github.io/wj-grid/cells/template/
+[`editing/`]: https://wojciechjablonski96.github.io/wj-grid/editing/edit/
+[`data/`]: https://wojciechjablonski96.github.io/wj-grid/data/states/
+[`beside/`]: https://wojciechjablonski96.github.io/wj-grid/beside/sort-control/
+[`out/`]: https://wojciechjablonski96.github.io/wj-grid/out/files/
+[`accessibility/`]: https://wojciechjablonski96.github.io/wj-grid/accessibility/keyboard/
 [src]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/README.md
 [core]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/core/README.md
 [features]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/features/README.md
