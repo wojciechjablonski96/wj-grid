@@ -5,6 +5,17 @@
 // component style budget. Same layer as wj-grid.scss and listed after it: `.pinned-row` sets the
 // height that `.row` sets there.
 @layer wj-grid {
+  // Keeps a revealed cell clear of the stuck blocks: the header and top rows, the bottom rows
+  // (WCAG 2.4.11). Not while the active cell is in one of them: WebKit would scroll the data as Tab
+  // goes into the grid, as it ignores the scroll margins below (#789, D8).
+  :host {
+    scroll-padding-block: var(--wj-grid-top-block-internal) var(--wj-grid-bottom-block-internal);
+  }
+
+  :host(.active-in-stuck-row) {
+    scroll-padding-block: 0;
+  }
+
   // The top rows sit under the header rows, the bottom rows at the bottom of the scrolling box:
   // opaque, and parted from the data rows by a line. A stacking context of their own, as `.sizer`.
   // Their stuck cells take the same base under the row's tint.

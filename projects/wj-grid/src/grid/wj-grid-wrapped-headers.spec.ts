@@ -5,6 +5,7 @@ import { userEvent } from 'vitest/browser';
 import {
   active,
   cell,
+  focusInPlace,
   gridElement,
   groupCell,
   headerCell,
@@ -120,6 +121,9 @@ describe('WjGrid: header labels that wrap (#268, D10)', () => {
 
   it('scrolls the body below the taller header block (D10)', async () => {
     await setUp(LONG);
+    // The padding is that of a data cell: a header needs none (#789, D8).
+    focusInPlace(cell(2, 0));
+    await settled();
 
     const padding = Number.parseFloat(getComputedStyle(gridElement()).scrollPaddingTop) / REM;
     expect(padding).toBeCloseTo(blockHeight(), 1);

@@ -438,6 +438,7 @@ describe('WjGrid pinned rows: stuck blocks (#270, D3, G1)', () => {
 describe('WjGrid pinned rows: scroll padding (#270, D8, G4)', () => {
   it('sets the padding to the stuck blocks and keeps a focused data row clear of them', async () => {
     await setUp();
+    await focusCell(cell(FIRST_DATA, 0));
 
     expect(paddingTop()).toBeCloseTo(heightOf(headerBlock()) + heightOf(topBlock()!), 0);
     expect(paddingBottom()).toBeCloseTo(heightOf(bottomBlock()!), 0);
@@ -461,6 +462,18 @@ describe('WjGrid pinned rows: scroll padding (#270, D8, G4)', () => {
 
     expect(paddingTop()).toBeCloseTo(heightOf(headerBlock()), 0);
     expect(paddingBottom()).toBe(0);
+  });
+
+  it('has no padding while the active cell is in a stuck row (#789, D8)', async () => {
+    await setUp();
+    for (const target of [headerCell('Name'), cell(FIRST_TOP, 0), cell(BOTTOM, 0)]) {
+      await clickInPlace(target);
+      expect([paddingTop(), paddingBottom()]).toEqual([0, 0]);
+
+      await clickInPlace(cell(FIRST_DATA, 0));
+      expect(paddingTop()).toBeGreaterThan(0);
+      expect(paddingBottom()).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -685,6 +698,7 @@ describe('WjGrid pinned rows: heights (#270, § 6)', () => {
     host.rows.set(people(100));
     host.bottom.set([total(-3, 'Total')]);
     await settle();
+    await focusCell(cell(FIRST_DATA, 0));
 
     expect(paddingBottom()).toBeGreaterThan(40);
     expect(paddingBottom()).toBeCloseTo(heightOf(bottomBlock()!), 0);
@@ -692,6 +706,7 @@ describe('WjGrid pinned rows: heights (#270, § 6)', () => {
 
   it('grows a pinned row with a wrapped cell, and the padding follows', async () => {
     await setUp(withWrappedCity);
+    await focusCell(cell(FIRST_DATA, 0));
     const before = paddingTop();
 
     host.top.set([{ ...total(-1, 'Target'), city: 'A city name long enough to wrap twice' }]);
@@ -704,6 +719,7 @@ describe('WjGrid pinned rows: heights (#270, § 6)', () => {
 
   it('sets the bottom padding to 0 when the bottom rows go', async () => {
     await setUp();
+    await focusCell(cell(FIRST_DATA, 0));
     expect(paddingBottom()).toBeGreaterThan(0);
 
     host.bottom.set([]);
@@ -830,9 +846,13 @@ describe('WjGrid pinned rows: reveal (#270, D9, CUJ 2, G4)', () => {
     expect(grid.scrollTop).toBe(top);
   });
 
-  it('leaves the data where they are on Tab into the grid with a total active', async () => {
+  it.each([
+    ['a header', () => headerCell('Age')],
+    ['a target', () => cell(FIRST_TOP, 1)],
+    ['a total', () => cell(BOTTOM, 1)],
+  ])('leaves the data where they are on Tab into the grid with %s active', async (_, target) => {
     await setUp();
-    await focusCell(cell(BOTTOM, 1));
+    await focusCell(target());
     const top = await scrollToMiddle();
     const before = document.createElement('button');
     grid.before(before);
@@ -841,9 +861,41 @@ describe('WjGrid pinned rows: reveal (#270, D9, CUJ 2, G4)', () => {
     await userEvent.tab();
     await settle();
 
-    expect(active()).toBe(cell(BOTTOM, 1));
+    expect(active()).toBe(target());
     expect(grid.scrollTop).toBe(top);
     before.remove();
+  });
+
+  it('shows a data cell that a script focuses from a header (#789, D8)', async () => {
+    await setUp();
+    await focusCell(headerCell('Name'));
+    const covered = row(FIRST_DATA + 9);
+    // The row half behind the bottom block.
+    await scrollTo(grid.scrollTop + rect(covered).bottom - rect(bottomBlock()!).top - 20);
+    expect(rect(covered).bottom).toBeGreaterThan(rect(bottomBlock()!).top + 1);
+
+    cell(FIRST_DATA + 9, 1).focus();
+    await settle();
+
+    expect(rect(covered).bottom).toBeLessThanOrEqual(rect(bottomBlock()!).top + 1);
+  });
+
+  it('does not move the data under a press on a button in view, from a header (#789, D8)', async () => {
+    await setUp((h) => {
+      h.withActions.set(true);
+      h.rowMinHeight.set(() => 5);
+    });
+    await focusCell(headerCell('Name'));
+    const cut = row(FIRST_DATA + 3);
+    const button = cut.querySelector<HTMLElement>('.edit')!;
+    // The button is in view, and the end of its row is not.
+    await scrollTo(grid.scrollTop + rect(button).bottom + 2 - rect(bottomBlock()!).top);
+    expect(rect(cut).bottom).toBeGreaterThan(rect(bottomBlock()!).top + 1);
+    const top = grid.scrollTop;
+
+    await clickInPlace(button);
+
+    expect(grid.scrollTop).toBe(top);
   });
 
   it('shows the end of the data on Ctrl+End, with and without bottom rows', async () => {

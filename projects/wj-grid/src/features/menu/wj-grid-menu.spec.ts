@@ -33,6 +33,7 @@ const ITEMS: MenuItem[] = [
         idPrefix="g-menu"
         [contributions]="shown()"
         [anchor]="anchor"
+        [isLastInputKey]="isLastInputKey"
         (choose)="choose($event)"
         (closed)="closed($event)"
       />
@@ -46,6 +47,8 @@ class MenuHost {
   readonly items = signal<readonly MenuItem[]>(ITEMS);
   readonly contributions = signal<readonly (readonly MenuItem[])[] | null>(null);
   readonly shown = computed(() => this.contributions() ?? [this.items()]);
+  isKey = false;
+  readonly isLastInputKey = (): boolean => this.isKey;
   readonly choose = vi.fn((choice: MenuChoice) => choice);
   readonly closed = vi.fn((reason: MenuCloseReason) => reason);
   readonly header = (): HTMLElement => document.querySelector<HTMLElement>('.header')!;
@@ -112,6 +115,24 @@ describe('WjGridMenu', () => {
     expect(box.top).toBeCloseTo(header.bottom + 4, 0);
     expect(box.left).toBeCloseTo(header.left, 0);
     expect(focused()).toBe('Resize');
+  });
+  it('asks for the focus ring on its first item after a key only (#789, D3)', async () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    await setUp();
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+
+    host.open.set(false);
+    await settle();
+    host.isKey = true;
+    host.open.set(true);
+    await settle();
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: true });
+
+    items()[0].remove();
+    host.items.set(ITEMS.slice(1));
+    await settle();
+    expect(focus).toHaveBeenLastCalledWith({ focusVisible: true });
+    focus.mockRestore();
   });
   it('skips a disabled first item when it opens', async () => {
     fixture = TestBed.createComponent(MenuHost);

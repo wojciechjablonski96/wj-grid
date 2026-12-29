@@ -955,6 +955,24 @@ describe('WjGrid focus, characterization: interaction mode', () => {
     expect(tabbableWidgets()).toEqual([editOf(5), deleteOf(5)]);
   });
 
+  it('opens the cell of a date field once, and Escape goes back to it (#789, D6)', async () => {
+    await setUp((host) => host.withActions.set(true));
+    const date = document.createElement('input');
+    date.type = 'date';
+    actionsOf(4).append(date);
+    await settle();
+    expect(date.tabIndex).toBe(-1);
+
+    date.focus();
+    await settle();
+    expect(active()).toBe(date);
+    expect(tabbableWidgets()).toContain(editOf(4));
+
+    await press('{Escape}');
+    expect(active()).toBe(actionsOf(4));
+    expect(tabbableWidgets()).toEqual([]);
+  });
+
   it('goes back to navigation mode when a cell itself takes focus', async () => {
     await setUp((host) => host.withActions.set(true));
     await focusCell(editOf(4));

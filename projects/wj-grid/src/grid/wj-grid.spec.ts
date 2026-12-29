@@ -321,11 +321,11 @@ describe('WjGrid: measuring', () => {
       const fixture = TestBed.createComponent(StatesHost);
       await fixture.whenStable();
 
-      expect(
-        observed.map(
-          (element) => `${element.localName}${element.className ? `.${element.className}` : ''}`,
-        ),
-      ).toEqual(['div.header-rows', 'div.rem-probe', 'wj-grid.striped']);
+      expect(observed.map((element) => `${element.localName}.${element.classList[0]}`)).toEqual([
+        'div.header-rows',
+        'div.rem-probe',
+        'wj-grid.striped',
+      ]);
 
       fixture.destroy();
       expect(disconnect).toHaveBeenCalled();

@@ -1,8 +1,8 @@
-import { DestroyRef, Signal, linkedSignal } from '@angular/core';
+import { DestroyRef, Signal, computed, linkedSignal } from '@angular/core';
 import type { ActivateOptions, FocusCommands, Reveal } from '../../core/contracts/focus-commands';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { HeaderPlan } from '../../core/logic/column-groups';
-import { findFocused } from '../../core/logic/focus-target';
+import { findFocused, focusAfterInput } from '../../core/logic/focus-target';
 import {
   ActiveCell,
   CellFocus,
@@ -51,6 +51,7 @@ import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic
 import { lastRow } from '../../core/logic/row-sections';
 import type { WjGridLayout } from '../../core/model/wj-grid-layout';
 import { isInSpan, nextCellOver } from '../../core/logic/column-spans';
+import { scrollToNearest } from '../../core/logic/scroll-to-nearest';
 import { focusedFrom } from '../../core/logic/shadow-root';
 import { wrapIndex } from '../../core/logic/wrap-index';
 
@@ -79,6 +80,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   /** The element in a cell that last received focus, to restore it after a re-sort. */
   private lastFocused: HTMLElement | null = null;
 
+  /** Focus came from a stuck row to the data, which the browser may have left covered (#789, D8). */
+  private cameFromStuckRow = false;
+
   private readonly current = linkedSignal<FocusSource, ActiveCell | null>({
     source: () => ({
       keys: this.port.rowKeys(),
@@ -100,6 +104,12 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
    * a stale position.
    */
   readonly active: Signal<ActiveCell | null> = this.current.asReadonly();
+
+  /** Whether the active cell stays in view as the data scroll; the state cell of the cards does not. */
+  readonly isInStuckRow: Signal<boolean> = computed(() => {
+    const active = this.current();
+    return active !== null && !this.showsStateCell() && this.port.inStuckRow(activeRow(active));
+  });
 
   constructor(private readonly port: FocusPort<T>) {}
 
@@ -309,7 +319,8 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
    * Widgets in cells leave the Tab order as soon as they are in the DOM: with new rows, and with
    * content a cell template renders later (@if, @defer, async data), and with cells a sideways
    * scroll renders (#267). Only the added nodes are searched, so a scroll costs no more than the
-   * cells it adds. Called once, after the first render; stops on destroy.
+   * cells it adds. Called once, after the first render; stops on destroy. It also finds the focus
+   * of a removed widget.
    */
   observeWidgets(): void {
     const host = this.port.host;
@@ -324,9 +335,22 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
           }
         });
       }
+      this.recoverRemovedFocus();
     });
     widgets.observe(host, { childList: true, subtree: true });
     this.port.injector.get(DestroyRef).onDestroy(() => widgets.disconnect());
+  }
+
+  /** WebKit fires no `focusout` for a focused element that is removed: no render would follow (#789, D7). */
+  private recoverRemovedFocus(): void {
+    const wasRemoved = this.hasFocus && this.lastFocused?.isConnected === false;
+    if (wasRemoved && this.isFocusLost(focusedFrom(this.port.host))) {
+      this.sync();
+    }
+  }
+
+  private isFocusLost(focused: Element | null): boolean {
+    return focused === null || focused === this.port.host.ownerDocument.body;
   }
 
   /** Tab in a detail is the browser's, so a control that comes late must stay in its order (#287). */
@@ -533,6 +557,14 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   }
 
   onFocusIn(event: FocusEvent): void {
+    const wasInStuckRow = this.isInStuckRow();
+    this.takeFocus(event);
+    if (wasInStuckRow && !this.isInStuckRow()) {
+      this.cameFromStuckRow = true;
+    }
+  }
+
+  private takeFocus(event: FocusEvent): void {
     if (event.target === this.port.host) {
       this.focusTarget()?.focus({ preventScroll: true });
       return;
@@ -688,9 +720,15 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       this.restoreFocus(target);
     }
     const reveal = this.revealPending;
+    const cameFromStuckRow = this.cameFromStuckRow;
     this.revealPending = null;
+    this.cameFromStuckRow = false;
     if (reveal) {
       this.revealCell(target, reveal, row);
+    } else if (cameFromStuckRow) {
+      // Not the whole cell of a button: it would move under the mouse before the release.
+      const focused = this.lastFocused;
+      this.revealCell(focused && target.contains(focused) ? focused : target, 'nearest', row);
     }
   }
 
@@ -733,9 +771,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   }
 
   private restoreFocus(target: HTMLElement, isRenderOver = false): void {
-    const { host } = this.port;
-    const current = focusedFrom(host);
-    const lost = current === null || current === host.ownerDocument.body;
+    const current = focusedFrom(this.port.host);
+    const lost = this.isFocusLost(current);
+    const isKey = this.port.isLastInputKey();
     const last = this.lastFocused;
     // A re-sort moved the row with focus inside a widget.
     const shouldRefocusLastWidget =
@@ -758,13 +796,13 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (isLeftToInnerGrid) {
       queueMicrotask(() => this.restoreAfterRender(target));
     } else if (shouldRefocusLastWidget) {
-      last.focus({ preventScroll: true });
+      focusAfterInput(last, isKey, { preventScroll: true });
     } else if (shouldFocusTarget) {
       // Back to the cell, in navigation mode.
       if (this.openCell) {
         this.closeCell();
       }
-      target.focus({ preventScroll: true });
+      focusAfterInput(target, isKey, { preventScroll: true });
     } else if (hasFocusLeftTarget) {
       // Never take it back.
       this.hasFocus = false;
@@ -776,7 +814,6 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
    * show the start or the end of the data: a stuck cell is always in view, its data are not. A
    * grid that grows with its rows does not scroll, so those writes do nothing there. A cell in a
    * stuck row is already in view on the block axis, so only the sideways scroll may change.
-   * Instant, so a smooth `scroll-behavior` animates nothing that is written back.
    */
   private revealCell(target: HTMLElement, reveal: Reveal, row: number): void {
     const host = this.port.host;
@@ -789,7 +826,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     // Without the stuck rows' scroll margin, kept for focus the browser moves: the page around
     // the grid then shows the cell's real box.
     host.classList.add('revealing');
-    target.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    scrollToNearest(host, target);
     host.classList.remove('revealing');
     if (this.port.inStuckRow(row)) {
       host.scrollTo({ top, behavior: 'instant' });

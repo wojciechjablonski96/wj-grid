@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 
 import { domIdPart } from '../../core/logic/dom-id';
+import { focusAfterInput } from '../../core/logic/focus-target';
 import { isComposingKey, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { type Box, placeMenu } from '../../core/logic/placement';
 import { focusedFrom, isFrom, listenToScrolls } from '../../core/logic/shadow-root';
@@ -111,6 +112,8 @@ export class WjGridMenu {
   /** Looked up when needed: a header cell can be re-created. */
   readonly anchor = input.required<() => MenuAnchor | null>();
   readonly rtl = input(false);
+  /** Whether the last input in the grid was a key: the first item then shows its focus ring. */
+  readonly isLastInputKey = input<() => boolean>(() => false);
 
   /** An enabled item was chosen. */
   readonly choose = output<MenuChoice>();
@@ -159,7 +162,7 @@ export class WjGridMenu {
         this.place();
         // On macOS a right click marks a word, which Ctrl+C would then copy.
         doc.getSelection()?.removeAllRanges();
-        this.firstItem()?.focus({ preventScroll: true });
+        this.focusFirstItem({ preventScroll: true });
       });
     });
     // The item with the focus can go, as Remove filter when the app clears the filters (#746). The
@@ -168,7 +171,7 @@ export class WjGridMenu {
       this.entries();
       if (doc.activeElement === doc.body) {
         // It may be out of view in a menu that scrolls.
-        this.firstItem()?.focus();
+        this.focusFirstItem();
       }
     });
     afterNextRender(() => {
@@ -297,6 +300,13 @@ export class WjGridMenu {
   }
 
   /** The first enabled item, else the first one. */
+  private focusFirstItem(options?: FocusOptions): void {
+    const item = this.firstItem();
+    if (item) {
+      focusAfterInput(item, this.isLastInputKey()(), options);
+    }
+  }
+
   private firstItem(): HTMLElement | undefined {
     return this.enabled()[0] ?? this.itemElements()[0];
   }

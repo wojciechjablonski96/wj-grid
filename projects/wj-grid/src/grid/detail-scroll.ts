@@ -1,4 +1,5 @@
 import { signal, untracked } from '@angular/core';
+import { scrollToNearest } from '../core/logic/scroll-to-nearest';
 import type { RowLayout } from './row-layout';
 import { type Span, clientSpan, scrolledSpan, scrollingAncestor } from './shown-height';
 
@@ -39,7 +40,9 @@ export class DetailScroll {
       this.opened.set(null);
       for (const part of ['detail', 'row'] as const) {
         const element = this.inputs.elementOf(opened.key, part);
-        element?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        if (element) {
+          scrollToNearest(this.inputs.host, element);
+        }
       }
     });
   }

@@ -11,3 +11,25 @@ export function findFocused(host: Element, next: EventTarget | null): Element | 
   const isOnItsWay = isNowhere && next instanceof Element && next.isConnected;
   return isOnItsWay ? next : focused;
 }
+
+/**
+ * Focuses an element after a render, with its ring when the last input was a key. Firefox would copy the
+ * state of the element that had the focus, which after a click has no ring (#789, D3). After a
+ * press the browser decides.
+ */
+export function focusAfterInput(
+  element: HTMLElement,
+  isLastInputKey: boolean,
+  options: FocusOptions = {},
+): void {
+  element.focus(isLastInputKey ? { ...options, focusVisible: true } : options);
+}
+
+const DATE_FIELD = ['date', 'datetime-local', 'month', 'week', 'time']
+  .map((type) => `input[type="${type}"]`)
+  .join();
+
+/** A field of a date or a time: in WebKit it fires `focus` but not `focusin` (#789, D6). */
+export function isDateField(target: EventTarget | null): boolean {
+  return target instanceof Element && target.matches(DATE_FIELD);
+}

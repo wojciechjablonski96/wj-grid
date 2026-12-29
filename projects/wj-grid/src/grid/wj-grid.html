@@ -1158,6 +1158,7 @@
     [idPrefix]="`${gridId}-menu`"
     [anchor]="menu.menuAnchor(target)"
     [rtl]="isRtl()"
+    [isLastInputKey]="isLastInputKey"
     (choose)="menu.runMenuItem(target, $event)"
     (closed)="menu.onMenuClosed($event)"
   />
@@ -1169,6 +1170,7 @@
     [idPrefix]="`${gridId}-menu`"
     [anchor]="cellMenuState.anchor"
     [rtl]="isRtl()"
+    [isLastInputKey]="isLastInputKey"
     (choose)="cellMenuState.runMenuItem($event)"
     (closed)="cellMenuState.closeMenu()"
   />
