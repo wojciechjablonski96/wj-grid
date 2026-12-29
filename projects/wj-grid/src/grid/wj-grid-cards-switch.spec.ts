@@ -2,6 +2,7 @@ import { userEvent } from 'vitest/browser';
 import {
   active,
   chooserButton,
+  focusInPlace,
   gridElement,
   groupCell,
   headerCell,
@@ -73,6 +74,11 @@ function firstInView(): number {
   return Number(/member-(\d+)/.exec(first.className)![1]);
 }
 
+/** Row `id` is `distance` px below the line, but for the fraction WebKit drops (#789, D14). */
+function expectBelowLine(id: number, distance: number): void {
+  expect(Math.abs(topOf(id) - line() - distance)).toBeLessThan(1);
+}
+
 async function scrollTo(px: number): Promise<void> {
   gridElement().scrollTop = px;
   await measured();
@@ -86,11 +92,11 @@ describe('WjGrid cards: the scroll on a switch (#328, D12)', () => {
 
     await toCards(host);
     expect(firstInView()).toBe(first);
-    expect(topOf(first) - line()).toBeCloseTo(0, 0);
+    expectBelowLine(first, 0);
 
     await toTable(host);
     expect(firstInView()).toBe(first);
-    expect(topOf(first) - line()).toBeCloseTo(0, 0);
+    expectBelowLine(first, 0);
   });
 
   it('keeps the active row in view where it was, below the top', async () => {
@@ -103,15 +109,15 @@ describe('WjGrid cards: the scroll on a switch (#328, D12)', () => {
 
     await toCards(host);
     expect(active()).toBe(memberCell(84));
-    expect(topOf(84) - line()).toBeCloseTo(distance, 0);
+    expectBelowLine(84, distance);
 
     await toTable(host);
-    expect(topOf(84) - line()).toBeCloseTo(distance, 0);
+    expectBelowLine(84, distance);
   });
 
   it('keeps the row in view when the active one is far above', async () => {
     const host = await setUpTable();
-    memberCell(2).focus();
+    focusInPlace(memberCell(2));
     await scrollTo(100 * 2.5 * REM);
     const first = firstInView();
     await toCards(host);
@@ -204,7 +210,7 @@ describe('WjGrid cards: the scroll on a switch (#328, D12)', () => {
     expect(topOf(first)).toBeLessThan(line());
 
     await toTable(host);
-    expect(topOf(first) - line()).toBeCloseTo(0, 0);
+    expectBelowLine(first, 0);
   });
 
   it('keeps the last row in view from the end of the table', async () => {

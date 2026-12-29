@@ -29,12 +29,14 @@ export class DataScroll {
   private drawnStart = 0;
   /** The data scroll to write after the render. */
   private pending: number | null = null;
+  /** The host scroll last written: the browser may drop its fraction, as WebKit always does. */
+  private written = 0;
 
   constructor(private readonly inputs: DataScrollInputs) {}
 
   /** The data scroll now. Right also when `bodyStart` has a new value that is not drawn yet. */
   read(): number {
-    return this.inputs.host.scrollTop - this.drawnStart;
+    return this.hostScroll() - this.drawnStart;
   }
 
   /** The data scroll the next render draws the rows for, else the one now. */
@@ -84,7 +86,8 @@ export class DataScroll {
     const wasInView = this.drawnStart === 0 || (focused !== null && isInView(focused, host));
     this.pending = null;
     this.drawnStart = bodyStart();
-    host.scrollTop = this.hostScrollFor(target);
+    this.written = this.hostScrollFor(target);
+    host.scrollTop = this.written;
     const hasFocusLeftView = focused !== null && wasInView && !isInView(focused, host);
     if (this.drawnStart > 0 && hasFocusLeftView) {
       scrollToNearest(host, focused);
@@ -116,6 +119,15 @@ export class DataScroll {
     const focused = focusedFrom(host);
     const part = host.querySelector(`:scope > .table > ${selector}`);
     return part?.contains(focused) ? focused : null;
+  }
+
+  /**
+   * The scroll of the host, with the fraction it was written with. A measure moves the rows from
+   * here, so without the fraction each one would move them by up to a pixel (#789, D14).
+   */
+  private hostScroll(): number {
+    const { scrollTop } = this.inputs.host;
+    return Math.abs(scrollTop - this.written) < 1 ? this.written : scrollTop;
   }
 
   private hostScrollFor(target: number): number {

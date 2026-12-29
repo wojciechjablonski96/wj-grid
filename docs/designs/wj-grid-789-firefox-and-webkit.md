@@ -104,7 +104,9 @@ While the active cell is in a stuck row, the block `scroll-padding` is 0, not th
 
 One case stays: in WebKit, a script of the app that focuses a stuck cell while a data cell is active scrolls the data. A click of the mouse does not.
 
-**D14. WebKit: a switch to cards keeps the row in view.** Found while the specs were corrected. The grid goes from a table to cards, and the row at the top changes: 80 becomes 79. The grid keeps the row that has more than 1 px in view, as a browser may scroll whole pixels only. In WebKit that is not enough: the position is written before the cards are measured and again after, each time without its fraction, and the row above is left with 1.09 px in view. The next switch takes that row for the one in view. A row with less than 2 px in view counts as scrolled past, for the grid and for the spec.
+**D14. WebKit: a switch to cards keeps the row in view.** Found while the specs were corrected. The grid goes from a table to cards, and the row at the top is left 1.09 px too low, with the row above still in view; the next switch may take that row for the one to keep. WebKit scrolls whole pixels and drops the fraction. The grid writes a position after the switch and again after each measure of the rows, and each measure starts from the position it reads back, so the lost fractions add up.
+
+`DataScroll` keeps the position it wrote, and `read()` gives that one while the element is less than 1 px from it. The error stays under one pixel however many times the rows are measured, and the grid still takes a row with less than 1 px in view as scrolled past. Raising that limit to 2 px was tried first: it hides one switch, and the error still grows with each measure. The specs allow for the pixel, and focus a cell without scrolling to it (D9).
 
 ### The specs
 
