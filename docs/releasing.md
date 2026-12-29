@@ -50,23 +50,21 @@ the file. Betas do not go to npm.
 
 <https://wojciechjablonski96.github.io/wj-grid/> is the site of the last release, so its guides say what
 the version on npm does ([design](designs/wj-grid-790-site-online.md)). The job `site` publishes it after
-`publish`, with [`site.yml`](../.github/workflows/site.yml). To do it by hand, always from `main`:
+`publish`, with [`site.yml`](../.github/workflows/site.yml). To do it by hand, start the workflow from
+what it has to publish:
 
 ```bash
-gh workflow run site.yml --ref main -f ref=v1.2.3
+gh workflow run site.yml --ref v1.2.3
 ```
 
-`ref` is what to publish:
-
-- **The tag of the last release,** when its site is missing, for any reason. Up to `v0.3.0` a tag cannot be
-  published: its links are for the root of a server.
+- **The tag of the last release,** when its site is missing, for any reason. The tags up to `v0.3.0` do
+  not have the workflow: their links are for the root of a server.
 - **`main`,** to put a correction of the guides online before the next release. Only while no release
-  pull request is open: otherwise the guides would describe what npm does not have.
-- **A branch,** for a correction while one is open. It starts from the last tag and has only the
-  correction, which goes to `main` too. While the last tag is `v0.3.0`, it starts from a commit of `main`
-  that has `projects/wj-grid-docs/address.mjs` and nothing unreleased.
+  pull request is open: otherwise the guides would describe what npm does not have, and the correction
+  waits for that release.
 
-GitHub Pages is turned on in the settings of the repository, with GitHub Actions as its source.
+GitHub Pages is turned on in the settings of the repository, with GitHub Actions as its source. Its
+environment, `github-pages`, takes deployments only from `main` and from tags `v*`.
 
 ## Set up once on npm
 

@@ -1,21 +1,17 @@
 name: Site
 
 # Builds the documentation site and puts it on GitHub Pages
-# (docs/designs/wj-grid-790-site-online.md). A release calls it with its tag, from ci.yml. By hand:
-# docs/releasing.md says what may be given.
+# (docs/designs/wj-grid-790-site-online.md). A release calls it with its tag, from ci.yml. By hand it
+# is started from what it publishes, a tag or main (docs/releasing.md). It takes no other code: on
+# main, that code could write the caches from which `release` builds the package.
 on:
   workflow_call:
     inputs:
-      ref:
-        description: The tag to publish the site of
+      tag:
+        description: The tag of the release
         required: true
         type: string
   workflow_dispatch:
-    inputs:
-      ref:
-        description: 'What to publish: the tag of the last release. main only while no release pull request is open'
-        required: true
-        type: string
 
 permissions: {}
 
@@ -33,19 +29,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.tag }} # empty by hand: what the workflow was started from
           persist-credentials: false
-      - name: Stop if the site is older than its address
-        run: |
-          if [ ! -f projects/wj-grid-docs/address.mjs ]; then
-            echo "::error::This version has links for the root of a server: its site cannot be published."
-            exit 1
-          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-          # Started by hand it runs the code of any branch, and `release` in ci.yml restores the
-          # caches of main: this job writes none.
+          # No cache: on main, `release` in ci.yml would build the package from what is written here.
           package-manager-cache: false
       - run: npm ci
       - run: npm run build:grid
