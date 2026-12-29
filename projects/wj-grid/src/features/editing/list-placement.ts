@@ -42,7 +42,7 @@ export class ListPlacement {
     const seen = seenPart(page);
     // `placeMenu` counts from the corner of what is seen.
     const anchor = movedBy(boxInside(cell, grid), -seen.left, -seen.top);
-    const rem = parseFloat(getComputedStyle(page.documentElement).fontSize);
+    const rem = Number.parseFloat(getComputedStyle(page.documentElement).fontSize);
     // With room for a reason that may come: the side does not change then.
     const needed = Math.max(EMPTY_HEIGHT * rem, optionsHeight) + REASON_HEIGHT * rem;
     const height = Math.min(MAX_HEIGHT * rem, needed);
