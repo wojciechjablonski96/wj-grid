@@ -58,11 +58,13 @@ jobs:
             package-lock.json
             projects/wj-grid-docs/package-lock.json
       # The specs run in Chromium through Playwright; the browser version follows the lock file.
+      # The key names the browser: with a shared start, a job would restore the browsers of another
+      # one and save them again with its own (#789).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-          restore-keys: ${{ runner.os }}-playwright-
+          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-chromium-
       - run: npm ci
       # --with-deps installs Chromium's system libraries (apt). It still checks them when the cache
       # hits.
@@ -84,6 +86,40 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
+  # The same specs in the engines of Firefox and Safari (docs/designs/wj-grid-789-firefox-and-webkit.md).
+  # `build` runs them in Chromium, with the coverage.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false # a failure in one engine does not hide those of the other
+      matrix:
+        include:
+          - engine: firefox
+            browser: FirefoxHeadless
+          - engine: webkit
+            browser: WebkitHeadless
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ matrix.engine }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-${{ matrix.engine }}-
+      - run: npm ci
+      - id: install
+        run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npx ng test wj-grid --watch=false --browsers=${{ matrix.browser }}
+      # Also when the specs of the library fail: both results are worth reading. Not without the
+      # packages: npx would download another `ng`.
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx ng test wj-grid-examples --watch=false --browsers=${{ matrix.browser }}
+
   # The performance benchmark (docs/designs/wj-grid-271-performance-benchmark.md). A separate job,
   # so its failure has a name of its own in the checks of a pull request.
   bench:
@@ -103,8 +139,8 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-          restore-keys: ${{ runner.os }}-playwright-
+          key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-chromium-
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run bench:grid
