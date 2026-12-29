@@ -292,6 +292,7 @@ describe('The filter row (#273, D12 and D13)', () => {
   it('empties a field it cannot read when every filter is cleared', async () => {
     await setUp({ name: contains('P4') });
     await userEvent.type(control('age'), '4e');
+    await settle();
     headerCell('Age').querySelector<HTMLElement>('.menu-glyph')!.click();
     await settle();
     expect(control('age').getAttribute('aria-invalid')).toBe('true');

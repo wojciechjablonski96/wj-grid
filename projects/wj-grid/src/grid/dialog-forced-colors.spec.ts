@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WjGrid, type WjGridApi, type WjGridColumn } from '@wojciechjablonski/grid-angular';
-import { userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import { contrast } from './testing/contrast';
 import { forceColors } from './testing/forced-colors';
 import { active, chooserButton, press, settle, useGrid } from './testing/grid-dom';
@@ -33,50 +33,56 @@ function colorBehindText({ forcedColorAdjust, backgroundColor }: CSSStyleDeclara
   return forcedColorAdjust === 'none' ? backgroundColor : 'Canvas';
 }
 
-describe('WjGrid, the buttons of a dialog in forced colours (#743)', () => {
-  async function openChooser(): Promise<void> {
-    await forceColors();
-    const fixture = TestBed.createComponent(Host);
-    useGrid(fixture);
-    await settle();
-    fixture.componentInstance.api!.openColumnChooser();
-    await settle();
-  }
+// Only Chromium lets a test switch the forced colours on (`forceColors`).
+const cannotForceColors = server.browser !== 'chromium';
 
-  it.each([
-    { label: 'Done', disabled: null },
-    { label: 'Reset columns', disabled: 'true' },
-  ])('can be read with the focus: $label, disabled $disabled', async ({ label, disabled }) => {
-    await openChooser();
-    const button = chooserButton(label);
-    expect(button.getAttribute('aria-disabled')).toBe(disabled);
-    for (let tabs = 0; active() !== button && tabs < 5; tabs++) {
-      await press('{Tab}');
+describe.skipIf(cannotForceColors)(
+  'WjGrid, the buttons of a dialog in forced colours (#743)',
+  () => {
+    async function openChooser(): Promise<void> {
+      await forceColors();
+      const fixture = TestBed.createComponent(Host);
+      useGrid(fixture);
+      await settle();
+      fixture.componentInstance.api!.openColumnChooser();
+      await settle();
     }
 
-    expect(button.matches(':focus-visible')).toBe(true);
-    const style = getComputedStyle(button);
-    expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(style.outlineColor, 'Canvas')).toBeGreaterThanOrEqual(3);
-  });
+    it.each([
+      { label: 'Done', disabled: null },
+      { label: 'Reset columns', disabled: 'true' },
+    ])('can be read with the focus: $label, disabled $disabled', async ({ label, disabled }) => {
+      await openChooser();
+      const button = chooserButton(label);
+      expect(button.getAttribute('aria-disabled')).toBe(disabled);
+      for (let tabs = 0; active() !== button && tabs < 5; tabs++) {
+        await press('{Tab}');
+      }
 
-  it('can be read under the mouse', async () => {
-    await openChooser();
-    const button = chooserButton('Done');
-    await userEvent.hover(button);
+      expect(button.matches(':focus-visible')).toBe(true);
+      const style = getComputedStyle(button);
+      expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(style.outlineColor, 'Canvas')).toBeGreaterThanOrEqual(3);
+    });
 
-    const style = getComputedStyle(button);
-    expect(contrast(style.backgroundColor, 'Canvas')).toBeGreaterThanOrEqual(3);
-    expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
-  });
+    it('can be read under the mouse', async () => {
+      await openChooser();
+      const button = chooserButton('Done');
+      await userEvent.hover(button);
 
-  it('can be read under the mouse when it is disabled', async () => {
-    await openChooser();
-    const button = chooserButton('Reset columns');
-    expect(button.getAttribute('aria-disabled')).toBe('true');
-    await userEvent.hover(button);
+      const style = getComputedStyle(button);
+      expect(contrast(style.backgroundColor, 'Canvas')).toBeGreaterThanOrEqual(3);
+      expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
+    });
 
-    const style = getComputedStyle(button);
-    expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
-  });
-});
+    it('can be read under the mouse when it is disabled', async () => {
+      await openChooser();
+      const button = chooserButton('Reset columns');
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      await userEvent.hover(button);
+
+      const style = getComputedStyle(button);
+      expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
+    });
+  },
+);

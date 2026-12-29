@@ -10,6 +10,7 @@ import {
   WjGridPaginator,
   type WjGridSortKey,
 } from '@wojciechjablonski/grid-angular';
+import { clipboardEvent } from './testing/clipboard';
 import {
   active,
   announcement,
@@ -205,8 +206,7 @@ async function said(text: string): Promise<void> {
 async function paste(text: string): Promise<void> {
   const clipboardData = new DataTransfer();
   clipboardData.setData('text/plain', text);
-  const init = { clipboardData, bubbles: true, cancelable: true };
-  active().dispatchEvent(new ClipboardEvent('paste', init));
+  active().dispatchEvent(clipboardEvent('paste', clipboardData));
   await settle();
 }
 

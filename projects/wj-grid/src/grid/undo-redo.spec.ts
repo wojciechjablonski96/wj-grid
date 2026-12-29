@@ -8,6 +8,7 @@ import {
   type WjGridFilters,
   type WjGridSortKey,
 } from '@wojciechjablonski/grid-angular';
+import { clipboardEvent } from './testing/clipboard';
 import {
   active,
   announcement,
@@ -262,8 +263,7 @@ describe('where undo and redo work (#281, D2)', () => {
     await on(2, HOURS);
     const clipboardData = new DataTransfer();
     clipboardData.setData('text/plain', '1\n2');
-    const init = { clipboardData, bubbles: true, cancelable: true };
-    active().dispatchEvent(new ClipboardEvent('paste', init));
+    active().dispatchEvent(clipboardEvent('paste', clipboardData));
     await settle();
     expect(host.events[0].changes.map(({ previous }) => previous)).toEqual([8, 8]);
     expect(host.hours()).toEqual([1, 2, 8, 8]);

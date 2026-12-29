@@ -20,7 +20,8 @@ describe('filterText (#273, D3)', () => {
     ['text', { operator: 'contains', value: 'ann' }, 'contains “ann”', 'contiene «ann»'],
     ['text', { operator: 'notEquals', value: 'ann' }, 'is not “ann”', 'non è «ann»'],
     ['text', { operator: 'blank' }, 'is blank', 'è vuoto'],
-    ['number', { operator: 'atLeast', value: 1234.5 }, 'at least 1,234.5', 'almeno 1234,5'],
+    // Five digits: some browsers write 1234,5 in Italian, others 1.234,5.
+    ['number', { operator: 'atLeast', value: 12345.6 }, 'at least 12,345.6', 'almeno 12.345,6'],
     ['number', { operator: 'between', value: 20, to: 16 }, 'from 16 to 20', 'da 16 a 20'],
     [
       'date',

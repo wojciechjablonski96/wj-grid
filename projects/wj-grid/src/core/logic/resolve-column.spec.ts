@@ -41,7 +41,9 @@ describe('resolveColumn', () => {
     const column = resolve({ field: 'age', type: 'number' });
     expect(column.text(row)).toBe('1,234.5');
     expect(column.align).toBe('end');
-    expect(resolve({ field: 'age', type: 'number' }, 'it-IT').text(row)).toBe('1234,5');
+    // Five digits: some browsers write 1234,5 in Italian, others 1.234,5.
+    const more = { ...row, age: 12345.6 };
+    expect(resolve({ field: 'age', type: 'number' }, 'it-IT').text(more)).toBe('12.345,6');
   });
 
   it('formats a bigint as a number, and shows a value that is not a number as text', () => {

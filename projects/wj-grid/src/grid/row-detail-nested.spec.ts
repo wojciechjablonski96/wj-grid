@@ -6,7 +6,7 @@ import {
   type WjGridColumn,
   WjGridRowDetail,
 } from '@wojciechjablonski/grid-angular';
-import { active, gridElement, press, settle, useGrid } from './testing/grid-dom';
+import { active, focusInPlace, gridElement, press, settle, useGrid } from './testing/grid-dom';
 import { type Person, people } from './testing/people';
 
 /* A grid in the detail of a row of another (#287, D8). */
@@ -236,7 +236,7 @@ describe('a grid in a detail: its own keys (#287, D8)', () => {
   it('closes its menu, then its editor, and stays in', async () => {
     await setUp((h) => h.editable.set(true));
     await enter();
-    cellOf(inner(), 1, 1).focus();
+    focusInPlace(cellOf(inner(), 1, 1));
     await press('{Shift>}{F10}{/Shift}');
     expect(document.querySelector('wj-grid-menu[open], wj-grid-menu dialog[open], .item')).not.toBe(
       null,

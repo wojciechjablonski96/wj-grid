@@ -9,6 +9,7 @@ import {
   type WjGridPin,
   WjGridRowDetail,
 } from '@wojciechjablonski/grid-angular';
+import { clipboardEvent } from './testing/clipboard';
 import {
   active,
   cell,
@@ -165,18 +166,14 @@ const written = (): string[] =>
 
 function copy(): string {
   const clipboardData = new DataTransfer();
-  active().dispatchEvent(
-    new ClipboardEvent('copy', { clipboardData, bubbles: true, cancelable: true }),
-  );
+  active().dispatchEvent(clipboardEvent('copy', clipboardData));
   return clipboardData.getData('text/plain').replace(/\r\n/g, '\n');
 }
 
 async function paste(text: string): Promise<void> {
   const clipboardData = new DataTransfer();
   clipboardData.setData('text/plain', text);
-  active().dispatchEvent(
-    new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-  );
+  active().dispatchEvent(clipboardEvent('paste', clipboardData));
   await settle();
 }
 

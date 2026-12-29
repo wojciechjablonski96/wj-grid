@@ -167,6 +167,14 @@ export async function scrollInline(distancePx: number): Promise<void> {
   await settle();
 }
 
+/**
+ * Focuses `element` and leaves the scroll alone. WebKit scrolls to an element focused by a script one
+ * frame later, over what the spec has done since.
+ */
+export function focusInPlace(element: HTMLElement): void {
+  element.focus({ preventScroll: true });
+}
+
 /** The element with DOM focus. */
 export function active(): HTMLElement {
   return document.activeElement as HTMLElement;
@@ -269,12 +277,18 @@ export function keydown(init: KeyboardEventInit, target: Element = active()): Ke
   return event;
 }
 
+/**
+ * The id of the pointer the specs make up. No real one has it: WebKit sends a move of the real
+ * mouse, wherever it was left, after a scroll, and a drag would follow it.
+ */
+export const SPEC_POINTER_ID = 99;
+
 const MOUSE: PointerEventInit = {
   bubbles: true,
   cancelable: true,
   isPrimary: true,
   button: 0,
-  pointerId: 1,
+  pointerId: SPEC_POINTER_ID,
   pointerType: 'mouse',
 };
 

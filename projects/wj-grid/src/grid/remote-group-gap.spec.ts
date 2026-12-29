@@ -1,5 +1,6 @@
 import { WJ_GRID_EN } from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
+import { clipboardEvent } from './testing/clipboard';
 import { active, announcement, elapse, fakeDelays, press, settle } from './testing/grid-dom';
 import {
   BLOCK,
@@ -247,9 +248,7 @@ describe('the gap row: marked cells', () => {
     await settle();
     await press('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
     const clipboardData = new DataTransfer();
-    active().dispatchEvent(
-      new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData }),
-    );
+    active().dispatchEvent(clipboardEvent('copy', clipboardData));
     const lines = clipboardData.getData('text/plain').split('\r\n');
     expect(lines).toEqual(['2009', '', 'Spain (3)']);
   });

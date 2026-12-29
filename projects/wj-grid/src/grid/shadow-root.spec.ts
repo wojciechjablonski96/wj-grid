@@ -2,6 +2,7 @@ import { Component, ViewEncapsulation } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WjGrid } from '@wojciechjablonski/grid-angular';
 import { userEvent } from 'vitest/browser';
+import { clipboardEvent } from './testing/clipboard';
 import { press, settle, useGrid } from './testing/grid-dom';
 
 interface Person {
@@ -76,12 +77,7 @@ describe('a grid inside a shadow root (#713)', () => {
     await setUp();
     cell('n1').focus();
     await settle();
-    const event = new ClipboardEvent('copy', {
-      clipboardData: new DataTransfer(),
-      bubbles: true,
-      composed: true,
-      cancelable: true,
-    });
+    const event = clipboardEvent('copy');
     cell('n1').dispatchEvent(event);
     expect(event.clipboardData!.getData('text/plain')).toBe('n1');
   });

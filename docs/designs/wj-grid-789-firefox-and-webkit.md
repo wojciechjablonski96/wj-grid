@@ -18,7 +18,7 @@ The specs of the grid run in Chromium only. Before this design they were run onc
 | Firefox  | 162.0                        | 52 or 53 of 4255 fail (three runs), 48 s         | 179 pass              |
 | WebKit   | 27.2                         | 26 to 29 of 4255 fail (three runs), 49 s         | 179 pass              |
 
-Most of the failures are of the specs, not of the grid. Seven are defects that a user meets, four of them by keyboard. This design fixes them, corrects the specs, and makes CI run the three engines on every pull request.
+Most of the failures are of the specs, not of the grid. Eight are defects that a user meets, four of them by keyboard. This design fixes them, corrects the specs, and makes CI run the three engines on every pull request.
 
 An **engine** is what a browser is built on: Chromium (Chrome and Edge), Firefox's own, and WebKit (Safari). Playwright's WebKit is the engine of Safari, not Safari itself.
 
@@ -104,6 +104,8 @@ While the active cell is in a stuck row, the block `scroll-padding` is 0, not th
 
 One case stays: in WebKit, a script of the app that focuses a stuck cell while a data cell is active scrolls the data. A click of the mouse does not.
 
+**D14. WebKit: a switch to cards keeps the row in view.** Found while the specs were corrected. The grid goes from a table to cards, and the row at the top changes: 80 becomes 79. The grid keeps the row that has more than 1 px in view, as a browser may scroll whole pixels only. In WebKit that is not enough: the position is written before the cards are measured and again after, each time without its fraction, and the row above is left with 1.09 px in view. The next switch takes that row for the one in view. A row with less than 2 px in view counts as scrolled past, for the grid and for the spec.
+
 ### The specs
 
 **D9. What a spec gets wrong is corrected in the spec, in all engines.** No spec is written once per engine. The causes, and the correction of each:
@@ -111,14 +113,14 @@ One case stays: in WebKit, a script of the app that focuses a stuck cell while a
 | Cause                                                                                                                                          | Specs                                                                             | Correction                                                                                         |
 | :--------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
 | Firefox copies the `DataTransfer` given to `new ClipboardEvent`, and the copy is empty                                                         | the 12 files of `grid/` that make a `ClipboardEvent`, also `shadow-root`, which does not fail                                                          | One helper in `grid/testing/` makes the event and defines its `clipboardData`                      |
-| WebKit scrolls to an element focused by script one frame later: that undoes the scroll set by the spec, or closes the menu just opened           | `grid/stuck-groups`, `wj-grid-cards-switch`, `row-detail-nested`, `filter-row`         | A helper focuses with `preventScroll`, or waits for the scroll                                     |
-| WebKit sends a `pointermove` of the real mouse, wherever it was left, after a scroll                                                           | `wj-grid-dragging`                                                                | The synthetic mouse has a `pointerId` that no real one has                                         |
+| WebKit scrolls to an element focused by script one frame later: that undoes the scroll set by the spec, or closes the menu just opened | `grid/stuck-groups`, `row-detail-nested`, `filter-row` | `focusInPlace` focuses with `preventScroll`, or the spec waits for the scroll |
+| WebKit sends a `pointermove` of the real mouse, wherever it was left, after a scroll | `wj-grid-dragging`, and now and then `row-tree-moves`, `grid/row-changes`, `row-dragging` | The synthetic mouse has a `pointerId` that no real one has |
 | `locator.click()` of Playwright scrolls a stuck element                                                                                        | `pinned-rows`                                                                     | A click at the coordinates of the cell                                                             |
 | `elementFromPoint` finds nothing in an iframe that was just added                                                                              | `core/logic/shadow-root`                                                          | The spec waits a frame                                                                             |
-| `Intl` writes 1.234,5 in Italian in WebKit, 1234,5 in the others: both are right                                                               | `resolve-column`, `filter-text`                                                   | The expected text is made with `Intl`, or the number has five digits                               |
-| Slower frames under load                                                                                                                       | `row-tree-moves`, `grid/row-changes`, `row-dragging`                                   | They wait for what they expect, not for a number of frames                                         |
+| `Intl` writes 1.234,5 in Italian in WebKit, 1234,5 in the others: both are right | `resolve-column`, `filter-text` | The number has five digits |
+| Slower frames under load | `row-exchange` | It waits for what it expects, not for a number of pixels |
 
-`pinned-rows` and `grid/row-runs` also fail in Firefox on the colour of a row under the mouse. In the example a real mouse gives that colour in Firefox. The cause is looked for with the correction; if it is the grid, it is one more defect to fix.
+`pinned-rows` and `grid/row-runs` also fail in Firefox on the colour of the row with the focus. That is the defect of D3: the row is coloured as the ring is drawn, and D3 corrects both.
 
 **D10. A spec is skipped only with its reason, and only for a limit of the tool.** Forced colours are switched on through a CDP session, which only Chromium has: the four specs of `dialog-forced-colors` are skipped elsewhere, with `it.skipIf(server.browser !== 'chromium')` and a comment. The check by hand (D12) covers them in Firefox. A spec that fails for a difference in what the user gets is not skipped without a line in the guide of that feature.
 
@@ -154,17 +156,18 @@ CI tests one version of each engine, that of Playwright, which moves with the lo
 
 ## Risks
 
-- **A spec that fails now and then in an engine blocks every pull request.** In step 4 the job is added first, and run again until both engines have passed five times in a row. Only then the same pull request adds it to `ci-ok`.
+- **A spec that fails now and then in an engine blocks every pull request.** In step 5 the job is added first, and run again until both engines have passed five times in a row. Only then the same pull request adds it to `ci-ok`.
 - **D8 changes the scroll padding with the active cell**, which is in the header until the user moves. The specs that read the padding (`pinned-rows` and `wj-grid-wrapped-headers`) set an active cell in the data first. An app that calls `scrollIntoView` on a data cell by itself while a stuck row is active may leave it under the stuck block. This is accepted: the grid has no public way to scroll to a row yet, and Tab into the grid is far more common.
 
 ## Implementation Plan
 
-Each step is a pull request, and tests come first. The first three are run in Firefox and WebKit by hand.
+Each step is a pull request, and tests come first. The first four are run in Firefox and WebKit by hand.
 
 1. `test:` the specs (D9, D10).
 2. `fix:` the focus: the ring in Firefox, date fields, a removed widget, Tab into a stuck row (D3, D6, D7, D8). It also corrects `src/README.md` (the scroll padding) and the README of `features/focus`.
 3. `fix:` texts that are cut (D4, D5).
-4. `ci:` the job `browsers`, `ci-ok` and `docs/development.md` (D1, D2).
-5. `docs:` the checks by hand and what they find, the supported browsers, the README, the introduction, `accessibility/checks` and `out/print` (D11, D12); the issue for Safari and phones (D13).
+4. `fix:` the row in view after a switch to cards (D14).
+5. `ci:` the job `browsers`, `ci-ok` and `docs/development.md` (D1, D2).
+6. `docs:` the checks by hand and what they find, the supported browsers, the README, the introduction, `accessibility/checks` and `out/print` (D11, D12); the issue for Safari and phones (D13).
 
-A defect that step 5 finds is fixed in a pull request of its own or gets an issue.
+A defect that step 6 finds is fixed in a pull request of its own or gets an issue.

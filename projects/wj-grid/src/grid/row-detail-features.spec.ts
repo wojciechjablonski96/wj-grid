@@ -12,6 +12,7 @@ import {
   type WjGridRowsRequest,
   wjGridRemoteRows,
 } from '@wojciechjablonski/grid-angular';
+import { clipboardEvent } from './testing/clipboard';
 import { active, frames, gridElement, press, settle, useGrid } from './testing/grid-dom';
 import { middle, mouseDown, moveTo, release } from './testing/mouse';
 import { type Person, people } from './testing/people';
@@ -95,9 +96,7 @@ const marked = (): number => gridElement().querySelectorAll('[data-wj-grid-range
 async function clipboard(type: 'copy' | 'paste', text = ''): Promise<string> {
   const clipboardData = new DataTransfer();
   clipboardData.setData('text/plain', text);
-  active().dispatchEvent(
-    new ClipboardEvent(type, { clipboardData, bubbles: true, cancelable: true }),
-  );
+  active().dispatchEvent(clipboardEvent(type, clipboardData));
   await settle();
   return clipboardData.getData('text/plain');
 }

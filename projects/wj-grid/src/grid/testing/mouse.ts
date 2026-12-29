@@ -1,4 +1,4 @@
-import { frames, pointerOn, settle } from './grid-dom';
+import { SPEC_POINTER_ID, focusInPlace, frames, pointerOn, settle } from './grid-dom';
 
 /* A mouse whose button stays down over several cells (#276). */
 
@@ -8,7 +8,12 @@ export function middle(element: Element): { clientX: number; clientY: number } {
   return { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
 }
 
-export const MOUSE = { pointerId: 1, pointerType: 'mouse', isPrimary: true, bubbles: true };
+export const MOUSE = {
+  pointerId: SPEC_POINTER_ID,
+  pointerType: 'mouse',
+  isPrimary: true,
+  bubbles: true,
+};
 
 /** A press as the browser sends it: the pointer event, the mouse event, then focus. */
 export function mouseDown(target: HTMLElement, init: PointerEventInit = {}): MouseEvent {
@@ -17,7 +22,7 @@ export function mouseDown(target: HTMLElement, init: PointerEventInit = {}): Mou
   const down = new MouseEvent('mousedown', { ...at, cancelable: true });
   target.dispatchEvent(down);
   if (!down.defaultPrevented) {
-    target.focus({ preventScroll: true });
+    focusInPlace(target);
   }
   return down;
 }
