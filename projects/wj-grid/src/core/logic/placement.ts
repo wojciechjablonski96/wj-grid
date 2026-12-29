@@ -44,7 +44,8 @@ export function isTruncated(element: HTMLElement): boolean {
  */
 function isTextWider(element: HTMLElement): boolean {
   const { paddingLeft, paddingRight } = getComputedStyle(element);
-  const room = element.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+  const room =
+    element.clientWidth - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight);
   // A box without width does not tell the scale.
   const scale = element.getBoundingClientRect().width / element.offsetWidth || 1;
   // Widths in a layout are rounded to the pixel, those of a text are not.

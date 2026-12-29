@@ -81,7 +81,7 @@ describe.each(['ltr', 'rtl'] as const)('WjGrid, the texts that are cut, %s (#789
     await setUp();
     for (const row of [1, 2, 3]) {
       const lines =
-        cell(row, 0).clientHeight / parseFloat(getComputedStyle(cell(row, 0)).lineHeight);
+        cell(row, 0).clientHeight / Number.parseFloat(getComputedStyle(cell(row, 0)).lineHeight);
       expect(lines).toBeGreaterThan(1.9);
       expect(await tooltipOf(cell(row, 0))).toBeNull();
     }
