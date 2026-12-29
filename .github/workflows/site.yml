@@ -1,0 +1,72 @@
+name: Site
+
+# Builds the documentation site and puts it on GitHub Pages
+# (docs/designs/wj-grid-790-site-online.md). A release calls it with its tag, from ci.yml. By hand:
+# docs/releasing.md says what may be given.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: The tag to publish the site of
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'What to publish: the tag of the last release. main only while no release pull request is open'
+        required: true
+        type: string
+
+permissions: {}
+
+# One site at a time, whoever starts it: a fixed name, as `github.workflow` is that of the caller.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: Stop if the site is older than its address
+        run: |
+          if [ ! -f projects/wj-grid-docs/address.mjs ]; then
+            echo "::error::This version has links for the root of a server: its site cannot be published."
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          # Started by hand it runs the code of any branch, and `release` in ci.yml restores the
+          # caches of main: this job writes none.
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run build:grid
+      - run: npm ci --prefix projects/wj-grid-docs
+      - run: npm run build:docs
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: projects/wj-grid-docs/dist
+
+  # npm trusts what ci.yml runs, and this job can ask for a token there: it installs and builds
+  # nothing, as `publish` in ci.yml.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

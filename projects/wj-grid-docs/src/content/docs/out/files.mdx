@@ -11,7 +11,7 @@ People take the rows with them in a file, as they see them: filtered, sorted and
 
 ## Turn it on
 
-`getTable()` of the [API](/data/api/) gives what the grid shows as plain data. Then:
+`getTable()` of the [API](../../data/api/) gives what the grid shows as plain data. Then:
 
 - `wjGridXlsx(table)` makes an Excel file. It is a `Promise`.
 - `wjGridCsv(table)` makes a CSV, for other programs.
@@ -24,7 +24,7 @@ For a person prefer the Excel file: its numbers, days and texts mean the same in
 - The rows that pass the filters, on every page and in closed groups too, in the order of the sort.
 - The columns that people did not hide.
 - `getTable({ rows: 'selected' })` has only the selected rows that pass the filters, and `columnIds: ['name', 'day']` only the columns you name.
-- Of [rows of a server](/data/server/), only those that came. Ask your server for all of them and give them: `getTable({ rows: all })`.
+- Of [rows of a server](../../data/server/), only those that came. Ask your server for all of them and give them: `getTable({ rows: all })`.
 
 What a `cell` template draws is not in it. Give the column a `format` too.
 
@@ -48,5 +48,5 @@ What a `cell` template draws is not in it. Give the column a `format` too.
 
 ## Reference
 
-- [`getTable`](/reference/types/wjgridapi/#gettable), its [options](/reference/types/wjgridtableoptions/) and [what it gives](/reference/types/wjgridtable/)
-- [`wjGridXlsx`](/reference/functions/wjgridxlsx/), [`wjGridCsv`](/reference/functions/wjgridcsv/) and [`wjGridDownload`](/reference/functions/wjgriddownload/)
+- [`getTable`](../../reference/types/wjgridapi/#gettable), its [options](../../reference/types/wjgridtableoptions/) and [what it gives](../../reference/types/wjgridtable/)
+- [`wjGridXlsx`](../../reference/functions/wjgridxlsx/), [`wjGridCsv`](../../reference/functions/wjgridcsv/) and [`wjGridDownload`](../../reference/functions/wjgriddownload/)

@@ -18,13 +18,16 @@ const CODE = /(```[\s\S]*?```|`[^`]*`)/;
 /** Text that Markdown and HTML leave as it is. */
 const escaped = (text) => text.replaceAll(/[&<>*_`|[\]{}~\\]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** What the pages link to: exports by name, with their address and their members. */
+/**
+ * What the pages link to: exports by name, with their address and their members. The address is
+ * relative, as every page is in the folder of a group: the site can be served under any path (#790).
+ */
 function indexOf(items) {
   return new Map(
     items.map(({ name, group, members }) => [
       name,
       {
-        address: `/reference/${group}/${name.toLowerCase()}/`,
+        address: `../../${group}/${name.toLowerCase()}/`,
         members: new Set(members.map((member) => member.name)),
       },
     ]),

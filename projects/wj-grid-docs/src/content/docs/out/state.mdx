@@ -26,7 +26,7 @@ The selection, open rows of a tree and open details are not in it. Bind their mo
 
 ## Later on
 
-- `setState(state)` of the [API](/data/api/) shows another state, such as a view that people saved with a name. What the state leaves out is emptied: `setState({ sort })` also takes away filters, groups and widths. `setState({})` empties all, also a sort or groups that your app set at the start.
+- `setState(state)` of the [API](../../data/api/) shows another state, such as a view that people saved with a name. What the state leaves out is emptied: `setState({ sort })` also takes away filters, groups and widths. `setState({})` empties all, also a sort or groups that your app set at the start.
 - `getState()` gives the one of now.
 - Neither `[initialState]` nor `setState` makes `(stateChange)` run.
 
@@ -40,11 +40,11 @@ When a new version of your app gives an `id` another meaning, save under another
 
 - `[initialState]` wins over a model that you bind. Use one or the other for each thing.
 - When the state comes from a server, draw the grid once it has come.
-- A `combinedFilter` in the state hides rows, and the header does not show it. Restore it only on a page with [`wj-grid-combined-filter`](/rows/combined-filter/), where people can see it and take it away, or leave it out.
+- A `combinedFilter` in the state hides rows, and the header does not show it. Restore it only on a page with [`wj-grid-combined-filter`](../../rows/combined-filter/), where people can see it and take it away, or leave it out.
 - Filters and the search may have names of people in them. Think of who else uses that browser.
 
 ## Reference
 
-- [`WjGridState`](/reference/types/wjgridstate/)
-- [`initialState`](/reference/components/wjgrid/#initialstate) and [`stateChange`](/reference/components/wjgrid/#statechange) of the grid
-- [`getState`](/reference/types/wjgridapi/#getstate) and [`setState`](/reference/types/wjgridapi/#setstate)
+- [`WjGridState`](../../reference/types/wjgridstate/)
+- [`initialState`](../../reference/components/wjgrid/#initialstate) and [`stateChange`](../../reference/components/wjgrid/#statechange) of the grid
+- [`getState`](../../reference/types/wjgridapi/#getstate) and [`setState`](../../reference/types/wjgridapi/#setstate)

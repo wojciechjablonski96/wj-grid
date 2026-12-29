@@ -7,7 +7,7 @@ description: What wj-grid does, what it needs, and what has been checked.
 
 ## What it needs
 
-- Angular 21 or 22 ([which versions, and until when](/start/stability/#versions-of-angular)). The grid uses signals and works without zone.js.
+- Angular 21 or 22 ([which versions, and until when](../../start/stability/#versions-of-angular)). The grid uses signals and works without zone.js.
 - `@angular/core` and `@angular/common`. Its only other dependency is `tslib`, which Angular applications have already.
 
 ## How it is made
@@ -21,7 +21,7 @@ description: What wj-grid does, what it needs, and what has been checked.
 - With the keyboard, in light and dark, at 200 % text and from 360 px wide, in Chromium.
 - In Firefox, and in WebKit, the engine of Safari: the tests on every change, but those of forced colours, and the examples once, with scripts.
 - With axe, for the rules of WCAG 2.2 A and AA that a program can check.
-- Not yet: Safari itself, a real phone, and a pass with screen readers. [What is checked](/accessibility/checks/) says more.
+- Not yet: Safari itself, a real phone, and a pass with screen readers. [What is checked](../../accessibility/checks/) says more.
 
 ## Browsers
 
@@ -31,4 +31,4 @@ In Firefox 125 and 126 the menus of the cells have no Copy. Ctrl+C works.
 
 ## Before 1.0
 
-The version is still `0.x`, so the API can change. [What is stable](/start/stability/) says how.
+The version is still `0.x`, so the API can change. [What is stable](../../start/stability/) says how.

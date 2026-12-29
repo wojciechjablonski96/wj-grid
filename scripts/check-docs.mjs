@@ -4,6 +4,8 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { BASE } from '../projects/wj-grid-docs/address.mjs';
+
 const ATTRIBUTE = /\s(?:href|src)="([^"]*)"/g;
 const ID = /\sid="([^"]*)"/g;
 const EXAMPLE = /\/examples\/index\.html#\/([^"?]*)$/;
@@ -35,18 +37,26 @@ function decoded(path) {
   }
 }
 
-/** The file that the site serves for the link of a page, or undefined. */
-function servedFile(files, page, address) {
+/** The file that a site under `base` serves for the link of a page, or undefined. */
+function servedFile(files, page, address, base) {
   if (address === '') {
     return page;
   }
-  const path = posix.join(address.startsWith('/') ? '' : posix.dirname(page), decoded(address));
-  const file = path.replace(/^\//, '');
+  const root = `${base}/`;
+  const folder = address.startsWith('/') ? '/' : posix.join(root, posix.dirname(page));
+  const path = posix.join(folder, decoded(address));
+  if (!path.startsWith(root)) {
+    return undefined;
+  }
+  const file = path.slice(root.length);
   return [file, posix.join(file, 'index.html')].find((candidate) => files.has(candidate));
 }
 
-/** What is wrong in the site built in `site`, one line each; `examples` are the names there are. */
-export function problemsIn(site, examples) {
+/**
+ * What is wrong in the site built in `site`, one line each; `examples` are the names there are, and
+ * `base` is the path the site is served under.
+ */
+export function problemsIn(site, examples, base = '') {
   const files = filesOf(site);
   const read = (file) => readFileSync(join(site, file), 'utf8');
 
@@ -56,7 +66,7 @@ export function problemsIn(site, examples) {
       return 'is no example';
     }
     const [address, anchor] = link.split('#');
-    const file = servedFile(files, page, address.split('?')[0]);
+    const file = servedFile(files, page, address.split('?')[0], base);
     if (!file) {
       return 'leads to no page';
     }
@@ -87,7 +97,8 @@ export function exampleNames(app) {
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const projects = join(dirname(fileURLToPath(import.meta.url)), '..', 'projects');
   const site = join(projects, 'wj-grid-docs', 'dist');
-  const problems = problemsIn(site, exampleNames(join(projects, 'wj-grid-examples', 'src', 'app')));
+  const examples = exampleNames(join(projects, 'wj-grid-examples', 'src', 'app'));
+  const problems = problemsIn(site, examples, BASE);
   console.log(
     problems.join('\n') || `The ${pagesOf(filesOf(site)).length} pages lead where they say.`,
   );

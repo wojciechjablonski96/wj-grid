@@ -29,7 +29,7 @@ test('a type links to the exports in it', () => {
   assert.deepEqual(problems, []);
   assert.match(
     pages.get('types/row.md'),
-    /readonly <a href="\/reference\/types\/cell\/">Cell<\/a>&#60;T&#62;/,
+    /readonly <a href="\.\.\/\.\.\/types\/cell\/">Cell<\/a>&#60;T&#62;/,
   );
 });
 
@@ -46,9 +46,7 @@ test('a link in a comment leads to an export, its member or a part of the page',
   assert.ok(
     pages
       .get('types/row.md')
-      .includes(
-        '[Cell](/reference/types/cell/), [its text](/reference/types/cell/#text) and [id](#id).',
-      ),
+      .includes('[Cell](../../types/cell/), [its text](../../types/cell/#text) and [id](#id).'),
   );
 });
 

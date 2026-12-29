@@ -287,7 +287,7 @@ Done.
 - Adoption in a real app (#295, #296, done): the app picks the package's text set and locale from
   the user's language, and loads the Material 3 theme file (light and dark follow the app). It
   gave the grid the short header (`docs/designs/wj-grid-296-short-header.md`).
-- Documentation with live examples (#297, built and not online until #790); API review before
+- Documentation with live examples (#297, online with each release since #790); API review before
   1.0 (#788, done; design in `docs/designs/wj-grid-788-public-api-review.md`): it changes some names in
   `0.1.0` and adds no `columnDefaults` (#307).
 - Versions for React and Vue after 1.0: React first, then Vue. Rules, state and gestures are shared, and

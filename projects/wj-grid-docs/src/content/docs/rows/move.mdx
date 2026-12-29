@@ -13,7 +13,7 @@ People put the rows in order: by a handle, by touch or from the keyboard.
 
 - `moveRows` on the grid: for every row, or a function that says which.
 - `[rowId]`, which it needs.
-- A column with `rowHandle: true`, for the handles. Or [`cellMenu`](/reference/components/wjgrid/#cellmenu), whose menu has Move row on every cell.
+- A column with `rowHandle: true`, for the handles. Or [`cellMenu`](../../reference/components/wjgrid/#cellmenu), whose menu has Move row on every cell.
 - `(rowsMove)`: the grid moves nothing itself. `wjGridMoveRows` gives your rows in their new order.
 
 The event does not name an index but the row they go next to (`anchor`) and on which `side`. That is right with filters and pages too, and it is what to send to a server. To refuse a move, do nothing.
@@ -60,7 +60,7 @@ A drag to the side picks the level. The middle of a row that shows none under it
 
 ## Reference
 
-- [`moveRows`](/reference/components/wjgrid/#moverows) and [`rowsMove`](/reference/components/wjgrid/#rowsmove) of the grid
-- [`rowHandle`](/reference/types/wjgridcolumn/#rowhandle) of a column
-- [`wjGridMoveRows`](/reference/functions/wjgridmoverows/)
-- [`WjGridRowsMove`](/reference/types/wjgridrowsmove/)
+- [`moveRows`](../../reference/components/wjgrid/#moverows) and [`rowsMove`](../../reference/components/wjgrid/#rowsmove) of the grid
+- [`rowHandle`](../../reference/types/wjgridcolumn/#rowhandle) of a column
+- [`wjGridMoveRows`](../../reference/functions/wjgridmoverows/)
+- [`WjGridRowsMove`](../../reference/types/wjgridrowsmove/)

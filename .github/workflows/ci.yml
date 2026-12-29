@@ -223,6 +223,7 @@ jobs:
     concurrency: release
     outputs:
       created: ${{ steps.release.outputs['projects/wj-grid--release_created'] }}
+      tag: ${{ steps.release.outputs['projects/wj-grid--tag_name'] }}
     steps:
       - id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
@@ -274,6 +275,19 @@ jobs:
         with:
           name: npm-package
       - run: npm publish ./wojciechjablonski-grid-angular-*.tgz
+
+  # The documentation site of the release, once the package is on npm
+  # (docs/designs/wj-grid-790-site-online.md). A called workflow has no more than what is granted here.
+  site:
+    needs: [release, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml
+    with:
+      ref: ${{ needs.release.outputs.tag }}
 
   # The beta channel: every push to main is built as <next patch>-beta.<run number> and put in the
   # "beta" pre-release, whose tag is moved to that commit. It never goes to npm, where a version

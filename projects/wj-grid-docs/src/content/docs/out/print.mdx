@@ -38,12 +38,12 @@ await wjGridPrint({ ...table, rows });
 
 ## Limits
 
-- The promise resolves when the browser is done, whether people printed or not. It is rejected where the browser cannot print it: say so, and offer a [file](/out/files/).
+- The promise resolves when the browser is done, whether people printed or not. It is rejected where the browser cannot print it: say so, and offer a [file](../../out/files/).
 - For thousands of rows prefer a file. The preview takes long, and few people read so many sheets.
 - In Firefox the title of a group can be the last line of a sheet, with its rows on the next one. Chromium keeps them together.
 - It has been tried in Chromium and in Firefox, not in Safari or on phones.
 
 ## Reference
 
-- [`wjGridPrint`](/reference/functions/wjgridprint/) and its [options](/reference/types/wjgridprintoptions/)
-- [`getTable`](/reference/types/wjgridapi/#gettable)
+- [`wjGridPrint`](../../reference/functions/wjgridprint/) and its [options](../../reference/types/wjgridprintoptions/)
+- [`getTable`](../../reference/types/wjgridapi/#gettable)

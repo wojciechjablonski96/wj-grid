@@ -62,11 +62,11 @@ A value that people can read, such as a country, needs neither.
 - While the options for a typed text load, Enter and Tab keep nothing, and the field stays open.
 - A click elsewhere keeps an option only when people moved to it, or typed its whole label. Otherwise the cell stays as it is, and screen readers hear why.
 - An emptied field does not empty the cell. For no value, give an option for it: `{ value: null, label: 'None' }`.
-- [`validate`](/editing/check/) is asked about the option, as about any value.
+- [`validate`](../../editing/check/) is asked about the option, as about any value.
 
 ## Paste
 
-Cells copied in the same column keep their value. What another text becomes is in [Copy, paste and fill](/cells/copy/#what-a-pasted-text-becomes), with two things to know here:
+Cells copied in the same column keep their value. What another text becomes is in [Copy, paste and fill](../../cells/copy/#what-a-pasted-text-becomes), with two things to know here:
 
 - The grid never asks your function about a pasted text, so with loaded options it takes none without `parse`.
 - With `parse`, what it gives is not looked up in the options. Refuse a wrong value with `validate`.
@@ -91,5 +91,5 @@ Cells copied in the same column keep their value. What another text becomes is i
 
 ## Reference
 
-- [`WjGridEditor`](/reference/types/wjgrideditor/), [`WjGridEditorOption`](/reference/types/wjgrideditoroption/) and [`WjGridEditorOptionsLoad`](/reference/types/wjgrideditoroptionsload/)
-- [`editor`](/reference/types/wjgridcolumn/#editor) of a column
+- [`WjGridEditor`](../../reference/types/wjgrideditor/), [`WjGridEditorOption`](../../reference/types/wjgrideditoroption/) and [`WjGridEditorOptionsLoad`](../../reference/types/wjgrideditoroptionsload/)
+- [`editor`](../../reference/types/wjgridcolumn/#editor) of a column

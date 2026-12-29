@@ -6,7 +6,9 @@ The documentation of `wj-grid` (#297): Markdown pages made into a static site by
 [Starlight](https://starlight.astro.build), with the live examples of
 [`wj-grid-examples`](../wj-grid-examples/README.md). Design:
 [`docs/designs/wj-grid-297-documentation-site.md`](../../docs/designs/wj-grid-297-documentation-site.md).
-It is not online: that comes with the open-source release (#298).
+It is online at <https://wojciechjablonski96.github.io/wj-grid/>, with the last release
+([design](../../docs/designs/wj-grid-790-site-online.md)). Publishing it by hand:
+[`docs/releasing.md`](../../docs/releasing.md#the-documentation-site).
 
 A package of its own, with its own lock file: the workspace does not install it.
 
@@ -15,8 +17,8 @@ A package of its own, with its own lock file: the workspace does not install it.
 Astro needs **Node 22.23.4 or later**. Once: `npm ci --prefix projects/wj-grid-docs`.
 The reference reads the built grid: run `npm run build:grid` first, and again when its comments change.
 
-- `npm run start:docs`: the site on `http://localhost:4321`, made again on every change of a page or
-  an example. The search works only in the built site.
+- `npm run start:docs`: the site on `http://localhost:4321/wj-grid/`, made again on every change of a
+  page or an example. The search works only in the built site.
 - `npm run build:docs`: the reference, the examples, the site in `dist/`, and a check of its links
   (`scripts/check-docs.mjs`).
 
@@ -28,6 +30,13 @@ The reference reads the built grid: run `npm run build:grid` first, and again wh
 3. `<Example name="sort" title="…" height={25} />` shows an example and its files. `name` is its
    folder; `title` names the frame for screen readers; `height` is in rem, enough for all of it.
 4. Say only what the code does and what was checked.
+
+A link to another page is `../../` and then its address from the root of the site:
+`../../rows/sort/`, `../../reference/types/wjgridcolumn/`. It works under any path; one that begins
+with `/` leaves the site, and `build:docs` refuses it.
+
+A page that is renamed leaves a redirect in `astro.config.mjs`, as others link to it. Astro does not add
+the path of the site to where it leads: write it with `BASE`, from `address.mjs`.
 
 ## The reference
 

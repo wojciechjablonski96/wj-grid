@@ -15,7 +15,7 @@ A paginator next to the grid cuts its rows into pages.
 - `wj-grid-paginator` next to the grid, with `[for]`.
 - `growWithRows` on the grid, if it should be as high as the page has rows. Otherwise the grid has the height you give it and scrolls.
 
-You give the grid all the rows. When a server gives one page at a time, see [rows of a server](/data/server/): the paginator is the same.
+You give the grid all the rows. When a server gives one page at a time, see [rows of a server](../../data/server/): the paginator is the same.
 
 ## Options
 
@@ -26,16 +26,16 @@ You give the grid all the rows. When a server gives one page at a time, see [row
 ## Which page shows
 
 - The grid sorts and filters all the rows, then cuts the page.
-- When people sort, filter or search, the first page shows. In `loadMore` mode as many rows as before stay in view. Only [rows of a server](/data/server/) start again.
+- When people sort, filter or search, the first page shows. In `loadMore` mode as many rows as before stay in view. Only [rows of a server](../../data/server/) start again.
 - A sort that you write keeps the page. When you change the rows for a new search of yours, set `pageIndex` to 0.
 - When rows go and the page is no longer there, the last one shows.
 
 ## Limits
 
 - One paginator for each grid. A second one does nothing.
-- With many rows you need no pages: [the grid draws only the rows in view](/data/many/).
+- With many rows you need no pages: [the grid draws only the rows in view](../../data/many/).
 
 ## Reference
 
-- [`WjGridPaginator`](/reference/components/wjgridpaginator/)
-- [`growWithRows`](/reference/components/wjgrid/#growwithrows) of the grid
+- [`WjGridPaginator`](../../reference/components/wjgridpaginator/)
+- [`growWithRows`](../../reference/components/wjgrid/#growwithrows) of the grid
