@@ -1,7 +1,7 @@
 # wj-grid #854: a default look with a character of its own
 
 - **Author:** Wojciech Jablonski
-- **Status:** Draft
+- **Status:** Reviewed (egm, two rounds)
 - **Date:** 2026-12-29
 - **Issue:** [#854](https://github.com/wojciechjablonski96/wj-grid/issues/854)
 - **Builds on:** the custom properties of `core/styles/_tokens.scss` and
@@ -33,7 +33,7 @@ follows (D2) without breaking the themes of today (D3), the frame (D4) and the t
 
 - The grid looks finished with no theme, in light and dark, at 360 and 1280 px.
 - One property, the accent, gives the grid the colour of an app.
-- A partial theme that is readable today stays readable. D3 names the one exception.
+- A partial theme that is readable today stays readable. D3 names the two exceptions.
 - Texts keep a contrast of 4.5, and what tells a state or a control 3 (WCAG 2.2, 1.4.3 and 1.4.11).
 - What answers to the pointer does so softly, and at once for a reader who wants less motion.
 
@@ -75,16 +75,18 @@ the frame and the line under the header, so the rows recede and the grid holds t
 `border-color` gets two fallbacks. Between rows it is the pale line. A new variable, `$edge-color`, reads
 the same property with the darker fallback, for what needs an edge: the line of the pinned rows
 (`pinned-row-border-color` falls back to it), the bordered buttons of the paginator, the load strip and
-the group gap, the list of options, the large editor and the message of a cell.
+the group gap, the list of options and its button, the large editor and the message of a cell. The lines
+inside the list of options and around the values of a filter are of the pale kind.
 
 The arrow of a header that is not sorted has an opacity of 60 %, which would give 2.7: it becomes 70 %,
 which gives 3.3.
 
 Lowest contrasts, computed: accent as text and header text 6.5 (hovered header), texts of marked
 cells in a selected row 5.4 (dark), field edges 4.3, the line of marked cells in a selected row 3.7
-(dark). Two things stay below the goal:
+(dark). Three things stay below the goal:
 
 - A context row that is selected and marked at once: 3.8 in dark. It is 3.3 today.
+- A worded button of a dialog while it is pressed: 4.46 in dark.
 - The resize handle at rest: 1.4, about as today. It repeats the edge of the column, and the pointer
   over it shows the accent.
 
@@ -109,37 +111,46 @@ What sticks already paints the tint of its row over an opaque base, as the Mater
 `headerCellClass`. The colour of the text reads on each of them; an indigo ring on a dark red cell would
 have a contrast of 1.2, and no property can tell. An app that wants it sets `focus-ring-color`, as today.
 
-**What an accent needs.** It is a text on the header, plain and hovered: 4.5 on both, in each scheme.
-The guide says so and opens with one that has it: `light-dark(#0f766e, #5eead4)`, a teal with at least
-4.6 in light and 8.9 in dark.
+**What an accent needs.** It is a text in two places: on the header, plain and hovered, and on the worded
+buttons of dialogs and panels, plain, hovered and pressed. It needs 4.5 on each, in both schemes. The guide
+says so and opens with one that has it: `light-dark(#115e59, #5eead4)`, a teal with 4.8 on the
+pressed button of a panel, its lowest in light.
+
+The item under the pointer in a list of options stays at half the tint of the focused one: about as
+strong as today.
 
 ### D3. A partial theme stays readable
 
 A new fallback first follows what the style follows today. The whole chain of each variable, from the
 first that is set:
 
-| Variable                                                                                | Chain                                                                        |
-| :-------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
-| `$header-color`                                                                         | `header-color`, `color`, slate                                               |
-| `$header-sorted-color`                                                                  | `header-sorted-color`, `header-color`, `color`, `accent-color`, indigo       |
-| `$sort-indicator-active-color`                                                          | `sort-indicator-active-color`, `sort-indicator-color`, then as the row above |
-| `$busy-line-color`, new                                                                 | `accent-color`, `header-color`, `color`, indigo                              |
-| `$accent-text-color`, dialogs and panels                                                | `accent-color`, `menu-color`, indigo                                         |
-| `$page-accent-color`, new, the filter bar                                               | `accent-color`, `color`, indigo                                              |
-| `$accent-color`, checkboxes and tints                                                   | `accent-color`, indigo                                                       |
-| `$row-selected-marker-color`, `$cell-range-border-color`, `$resize-handle-active-color` | own property, `accent-color`, indigo                                         |
-| `$row-group-background`                                                                 | `row-group-background`, `header-background`, slate                           |
-| `$side-panel-background`, new                                                           | `menu-background`, then `#f4f6fa` light, `#22242c` dark                      |
+| Variable                                                                                | Chain                                                                           |
+| :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| `$header-color`                                                                         | `header-color`, `color`, slate                                                  |
+| `$header-sorted-color`                                                                  | `header-sorted-color`, `header-color`, `color`, `accent-color`, indigo          |
+| `$sort-indicator-active-color`                                                          | as today: `sort-indicator-active-color`, `sort-indicator-color`, `currentcolor` |
+| `$busy-line-color`, new                                                                 | `accent-color`, `header-color`, `color`, indigo                                 |
+| `$accent-text-color`, dialogs and panels                                                | `accent-color`, `menu-color`, indigo                                            |
+| `$page-accent-color`, new, the filter bar                                               | `accent-color`, `color`, indigo                                                 |
+| `$accent-color`, checkboxes and tints                                                   | `accent-color`, indigo                                                          |
+| `$row-selected-marker-color`, `$cell-range-border-color`, `$resize-handle-active-color` | own property, `accent-color`, indigo                                            |
+| `$row-group-background`                                                                 | `row-group-background`, `header-background`, slate                              |
+| `$side-panel-background`, new                                                           | `menu-background`, then `#f4f6fa` light, `#22242c` dark                         |
 
 - An app with a dark header and white labels keeps white sorted labels. The cost: one that sets
   `color` or `header-color` gets no accent in its header, unless it sets `header-sorted-color` too.
+- The arrow of a sorted header takes the accent from the text it stands beside. So it also reads on a header
+  that the app colours by `headerCellClass`.
 - The side panel has no shadow, so on white it would melt into the page: it keeps a tint. It never follows
   `header-background`, as its text is that of the menus.
 - The filter bar lies on the page of the app, not on a menu, so its button follows `color`.
 
-**The exception.** An app that sets `header-background` alone, to a mid grey, gets slate labels on it:
-4.3 on `#c0c0c0`, where today it has 9.4. CSS cannot make one property answer to another. The upgrade note
-says to set `header-color` with it.
+**The two exceptions.** CSS cannot make one property answer to another, so the upgrade note names both:
+
+- An app that sets `header-background` alone, to a mid grey, gets slate labels on it: 4.3 on `#c0c0c0`,
+  where today it has 9.4. It sets `header-color` and `menu-glyph-color` too.
+- An app that sets a pale `accent-color`, meant for its checkboxes, gets sorted labels in it: 1.5 for
+  `#fbbf24`. It sets `header-sorted-color` too, or takes a darker accent.
 
 ### D4. The frame
 
@@ -153,7 +164,7 @@ A grid of a given size has 2 px less inside. A grid in the detail of a row has t
 grid of its own, and inherits both properties.
 
 - It was tried on all the specs. The code that measures the grid mostly allows for a border, as an app could
-  always set one; three places count from the outer box, and are 1 px off at most. 14 tests failed, in
+  always set one; a few places count from the outer box, and are 1 px off at most. 14 tests failed, in
   `pinned-rows.spec.ts`, `wj-grid-focus.spec.ts` and `wj-grid-widths.spec.ts`, which all give sizes to
   the pixel. Each is checked: where only the size of the box is assumed, its host sets
   `--wj-grid-frame: 0`; anything else is a defect to fix.
@@ -176,6 +187,7 @@ that changed with it would cut texts that fit before.
 | Frame                                           | 0.5 rem  | new, `frame-radius`                             |
 | Menus and the list of options                   | 0.5 rem  | was 0.25 rem, new property `menu-border-radius` |
 | Dialogs                                         | 0.75 rem | as today                                        |
+| Filter entries of the side panel                | 0.5 rem  | as today                                        |
 | Small square buttons, fields, messages of cells | 0.25 rem | as today                                        |
 | Round buttons and those with a word             | round    | as today                                        |
 
@@ -186,8 +198,7 @@ Menus are now as white as the rows, so `menu-shadow` becomes wider and softer, w
 0 0.5rem 1.5rem light-dark(#0f172a29, #0009)
 ```
 
-The list of options reads the same shadow and keeps its border, so that Material keeps its own: the thin
-line, of 8 %, only softens that border. An app that sets `menu-shadow` replaces the line too.
+The list of options reads the same shadow and keeps its border, so that Material keeps its own: the thin line, very pale, only softens that border. An app that sets `menu-shadow` replaces the line too.
 
 ### D6. Transitions
 
@@ -234,9 +245,10 @@ that repeat the old blue by hand (`cell-templates`, `column-groups`) take the in
 ## Tests
 
 - `look-contrast.spec.ts`, light and dark: the pairs of D1 as the browser paints them, on plain, hovered,
-  selected, marked and group rows and in the header.
+  selected, marked and group rows and in the header, and the worded buttons plain, hovered and pressed.
 - `partial-theme.spec.ts`: the accent alone reaches all of D2; each chain of D3, with a dark header, a dark
-  body and a dark menu, each with its light text, and the side panel with only a dark header.
+  body and a dark menu, each with its light text; the side panel with only a dark header; and a sorted
+  header and a focused cell that the app colours by a class.
 - `frame.spec.ts`: a grid with `height: 100%` fits its parent; both properties at 0 give the whole box
   back; a column drag, the reveal of a cell and the sticky blocks with the frame, in both directions.
 - `grid/testing/contrast.ts` drops the alpha of a colour, so a tint of 12 % would read as solid indigo.
@@ -250,12 +262,14 @@ that repeat the old blue by hand (`cell-templates`, `column-groups`) take the in
 
 ## Documentation
 
-- `start/theme.mdx` opens with the accent and what it needs; the three new properties, and the new text of
-  `accent-color`, `border-color`, `menu-shadow` and `focus-ring-color`.
+- `start/theme.mdx` opens with the accent and what it needs; the three new properties, and the new text
+  of `accent-color`, `border-color`, `menu-shadow`, `menu-background` (the side panel), `header-color`
+  and `header-sorted-color` (what they follow).
 - `start/stability.md`, "What to change": the accent now also colours the sorted header, the selection
   and the marked cells, so a pale one meant for checkboxes must be checked; `frame` and `frame-radius` at 0
-  for an app that draws its own box; `header-color` with `header-background`. The version is `0.x`, so
-  this is a `feat`; the look was never promised, but the wider accent deserves the note.
+  for an app that draws its own box; the two exceptions of D3; and a grid as high as its rows, to the
+  pixel, which loses 2 px and may get a scroll bar. The version is `0.x`, so this is a `feat`; the look was never promised, but the wider accent deserves the note.
+- `CODING_STANDARDS.md`: a property is read only in `_tokens.scss`, no longer once.
 - The comments of `_tokens.scss`, the README of `core` for D3, and the "neutral" defaults in
   `docs/analysis/10-wj-grid.md`.
 
