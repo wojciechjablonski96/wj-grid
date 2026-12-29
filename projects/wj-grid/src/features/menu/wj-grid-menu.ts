@@ -272,8 +272,15 @@ export class WjGridMenu {
     }
   }
 
-  /** The pointer moving over an item focuses it, as the arrows would. */
+  /**
+   * The pointer moving over an item focuses it, as the arrows would. One that rests does not:
+   * WebKit sends an event without movement when something scrolls under it, and a menu opened with
+   * a key there would not start at its first item (#789).
+   */
   protected onPointerMove(event: PointerEvent): void {
+    if (event.movementX === 0 && event.movementY === 0) {
+      return;
+    }
     const item = (event.target as Element).closest<HTMLElement>('.item');
     if (item && item !== focusedFrom(item)) {
       item.focus({ preventScroll: true });
