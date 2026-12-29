@@ -23,7 +23,12 @@ machine use a `git worktree` ([`docs/development.md`](../../docs/development.md#
 - `@angular/build`, `@angular/cli` and `ng-packagr` are the latest of that major version.
 - The test tools are those of the root. `playwright` is raised together with it.
 - `overrides` gives `@angular/build` the Vitest of this folder: it asks for an older one, with which some specs fail.
-- Dependabot opens a pull request only for a vulnerability in a tool.
+- The other `overrides` raise packages with a known vulnerability, which the tools of Angular 21 ask for in ranges
+  without the fixed version (#849). Each goes away when they ask for a fixed one themselves.
+- `tar` has no override: with version 8 the `pacote` of the CLI no longer unpacks anything. Building the grid does not
+  load it.
+- Dependabot opens a pull request only for a vulnerability in a tool. One that raises `@angular/build` or
+  `@angular/cli` to 22 is closed, and an override takes its place.
 
 ## Changing it
 
