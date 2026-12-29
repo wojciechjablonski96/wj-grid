@@ -108,6 +108,8 @@ One case stays: in WebKit, a script of the app that focuses a stuck cell while a
 
 `DataScroll` keeps the position it wrote, and `read()` gives that one while the element is less than 1 px from it. The error stays under one pixel however many times the rows are measured, and the grid still takes a row with less than 1 px in view as scrolled past. Raising that limit to 2 px was tried first: it hides one switch, and the error still grows with each measure. The specs allow for the pixel, and focus a cell without scrolling to it (D9).
 
+**D15. WebKit: a menu opened with a key starts at its first item.** Found by `menu-contrast`, which failed now and then. When something scrolls under a mouse that rests, WebKit sends a `pointermove` without movement (`movementX` and `movementY` are 0); Chromium and Firefox send none. The menu took it for a hover and focused the item under the mouse. It now ignores a move of 0. A browser that does not know `movementX` gives `undefined`, and its moves count as before.
+
 ### The specs
 
 **D9. What a spec gets wrong is corrected in the spec, in all engines.** No spec is written once per engine. The causes, and the correction of each:
@@ -168,7 +170,7 @@ Each step is a pull request, and tests come first. The first four are run in Fir
 1. `test:` the specs (D9, D10).
 2. `fix:` the focus: the ring in Firefox, date fields, a removed widget, Tab into a stuck row (D3, D6, D7, D8). It also corrects `src/README.md` (the scroll padding) and the README of `features/focus`.
 3. `fix:` texts that are cut (D4, D5).
-4. `fix:` the row in view after a switch to cards (D14).
+4. `fix:` the row in view after a switch to cards (D14). In a pull request of its own, a menu under a mouse that rests (D15).
 5. `ci:` the job `browsers`, `ci-ok` and `docs/development.md` (D1, D2).
 6. `docs:` the checks by hand and what they find, the supported browsers, the README, the introduction, `accessibility/checks` and `out/print` (D11, D12); the issue for Safari and phones (D13).
 

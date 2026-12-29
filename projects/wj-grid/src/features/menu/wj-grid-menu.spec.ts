@@ -394,6 +394,24 @@ describe('WjGridMenu: keys', () => {
 });
 
 describe('WjGridMenu: the pointer', () => {
+  it('keeps focus on the first item over a resting pointer (#789)', async () => {
+    await setUp();
+    const move = (index: number, movementX: number, movementY: number) =>
+      items()[index].dispatchEvent(
+        new PointerEvent('pointermove', { bubbles: true, movementX, movementY }),
+      );
+    expect(document.activeElement).toBe(items()[0]);
+
+    // WebKit sends one after a scroll, though nobody moved the mouse.
+    move(1, 0, 0);
+    expect(document.activeElement).toBe(items()[0]);
+
+    move(1, 0, 1);
+    expect(document.activeElement).toBe(items()[1]);
+    move(3, 1, 0);
+    expect(document.activeElement).toBe(items()[3]);
+  });
+
   it('a click chooses an enabled item; a disabled one does nothing', async () => {
     await setUp();
 

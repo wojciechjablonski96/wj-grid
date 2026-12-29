@@ -142,7 +142,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 - `MenuPress` cancels the `touchmove`s and the `touchend` of the finger that opened a menu, and swallows its click; it listens on the
   document only while a finger is down.
 - `WjGridMenu` calls `showPopover()` (`popover="manual"`, top layer), writes inline `top`,
-  `left` and `maxBlockSize`, and moves focus between items (also on pointer hover).
+  `left` and `maxBlockSize`, and moves focus between items (also when the pointer moves over one; a pointer that rests moves nothing, #789).
 - It adds document `pointerdown` and `scroll` listeners (capture), and window and
   `visualViewport` `resize` listeners, removed on destroy.
 
