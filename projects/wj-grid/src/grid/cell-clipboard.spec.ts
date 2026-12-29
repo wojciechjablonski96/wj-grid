@@ -200,6 +200,25 @@ describe('copying cells (#277)', () => {
     expect(signals.map((signal) => signal.aborted)).toEqual([true, true]);
   });
 
+  it('gives the cells just marked, before the focus has followed the key', async () => {
+    await setUp();
+    cell(3, 0).focus();
+    await settle();
+    keydown({ key: 'ArrowDown' });
+    expect(document.activeElement).toBe(cell(3, 0));
+    expect((await copy(cell(3, 0)))!.text).toBe('P2');
+    keydown({ key: 'ArrowDown', shiftKey: true });
+    expect((await copy(cell(4, 0)))!.text).toBe('P2\r\nP3');
+  });
+
+  it('gives a cell that is not drawn yet', async () => {
+    await setUp((h) => h.rows.set(people(10_000)));
+    cell(3, 0).focus();
+    await settle();
+    keydown({ key: 'End', ctrlKey: true });
+    expect((await copy(cell(3, 0)))!.text).toBe('C9999');
+  });
+
   it('leaves the copy of a widget in a cell to the widget', async () => {
     await setUp();
     const field = document.createElement('input');
@@ -323,6 +342,17 @@ describe('pasting cells (#277)', () => {
     await settle();
     expect(await paste('a')).toBe(false);
     expect(host.events).toEqual([]);
+  });
+
+  it('writes on the cell just made active, before the focus has followed the key', async () => {
+    await setUpEditable();
+    cell(3, 0).focus();
+    await settle();
+    keydown({ key: 'ArrowDown' });
+    expect(await paste('X', cell(3, 0))).toBe(true);
+    expect(host.rows().map((row) => row.name)).toEqual(
+      people(8).map((row, index) => (index === 2 ? 'X' : row.name)),
+    );
   });
 
   it('stops the repeats of a held Ctrl+V', async () => {

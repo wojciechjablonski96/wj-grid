@@ -15,6 +15,8 @@ export interface CellClipboardPort<T> {
   readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
   readonly announcer: Pick<GridAnnouncer, 'announce'>;
   readonly focus: Pick<FocusCommands, 'focusTarget'>;
+  /** The cell of this grid that contains `target`, or is it. */
+  ownFocusTarget(target: EventTarget | null): HTMLElement | null;
   readonly gestures: Pick<GestureCommands, 'busy'>;
   readonly columnModel: Pick<ColumnReads<T>, 'resolved'>;
   readonly selection: {
