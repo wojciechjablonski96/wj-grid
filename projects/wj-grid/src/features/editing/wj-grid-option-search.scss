@@ -82,7 +82,6 @@
 
   // The options alone give the popover its width.
   .line {
-    flex: none;
     box-sizing: border-box;
     inline-size: 0;
     min-inline-size: 100%;
@@ -90,10 +89,13 @@
     overflow-wrap: anywhere;
   }
 
-  // With little room it scrolls, so its button can be reached.
+  .line:not(.instead) {
+    flex: none;
+  }
+
+  // With little room it shrinks and scrolls, so its button can be reached.
   .instead {
     display: flex;
-    flex: 0 1 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 1rem;

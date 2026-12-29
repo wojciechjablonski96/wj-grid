@@ -152,12 +152,13 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
   /** How the user edits a cell of an `editable` column. Without it `type` says. */
   readonly editor?: WjGridEditorBase<EditorTemplate>;
   /**
-   * The value for a text the user typed or pasted in a cell of `row`; `undefined` when it cannot be read, and
-   * the cell then stays as it is: do not throw, or nothing is pasted. An empty text comes as `''`. Without it a text is taken as it is
-   * (line breaks as `\n`) where the cell holds a text or nothing, a number is read as the grid's locale writes it, and a
-   * boolean by its words; a date, and any column with `format`, need it. Also without it, only the
-   * value of one of the `options` is taken for a list, and no text when a function finds them. It is not called for the text the cell shows already, nor for
-   * cells copied in the same column, which keep their value.
+   * The value for a text the user typed or pasted in a cell of `row`; `undefined` when it cannot be
+   * read, and the cell then stays as it is: do not throw, or nothing is pasted. An empty text comes
+   * as `''`. Without it a text is taken as it is (line breaks as `\n`) where the cell holds a text
+   * or nothing, a number is read as the grid's locale writes it, and a boolean by its words; a date,
+   * and any column with `format`, need it. Also without it, only the value of one of the `options`
+   * is taken for a list, and no text when a function finds them. It is not called for the text the
+   * cell shows already, nor for cells copied in the same column, which keep their value.
    */
   readonly parse?: (text: string, row: T) => unknown;
   /**

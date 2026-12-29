@@ -355,7 +355,8 @@ describe('options that a function loads (#786): failures and words', () => {
     expect(active()).toBe(field());
     await fail();
     await press('{Tab}');
-    expect(field()?.getAttribute('role')).toBeUndefined();
+    expect(field()).toBeNull();
+    expect(active().getAttribute('aria-label')).toBe('Again, Ada');
     expect(asked()).toEqual(['', '']);
     expect(host.events).toEqual([]);
   });
