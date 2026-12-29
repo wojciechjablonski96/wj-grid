@@ -1,4 +1,5 @@
 @use 'a11y';
+@use 'button';
 @use 'direction';
 @use 'select';
 @use 'tokens';
@@ -90,10 +91,14 @@
   font: inherit;
   cursor: pointer;
 
+  &:focus-visible {
+    background: tokens.$button-hover-background;
+  }
+
+  @include button.tint;
+
   &:hover,
   &:focus-visible {
-    background: color-mix(in srgb, currentcolor 10%, transparent);
-
     @include a11y.forced-colors {
       color: HighlightText;
       background: Highlight;
@@ -122,10 +127,6 @@
       forced-color-adjust: auto;
       opacity: 1;
     }
-  }
-
-  &[aria-disabled='true']:hover {
-    background: transparent;
   }
 }
 

@@ -407,6 +407,15 @@ describe('options that a function loads (#786): failures and words', () => {
     expect(active()).toBe(field());
   });
 
+  it('"Try again" has a background under the mouse', async () => {
+    await open();
+    await fail();
+    await userEvent.hover(field()!); // away from the button, where the test before left the mouse
+    const rest = getComputedStyle(tryAgain()!).backgroundColor;
+    await userEvent.hover(tryAgain()!);
+    expect(getComputedStyle(tryAgain()!).backgroundColor).not.toBe(rest);
+  });
+
   it('typing after a failure asks for the new text', async () => {
     await openAnswered();
     await search('mil');

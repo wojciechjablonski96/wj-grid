@@ -1,3 +1,4 @@
+@use '../core/styles/button';
 @use '../core/styles/tokens';
 
 // The group rows of the header (#264), apart from wj-grid.scss to keep each stylesheet under the
@@ -33,8 +34,11 @@
     width: 1.5rem;
     line-height: tokens.$line-height;
     text-align: center;
+    border-radius: 0.25rem;
     cursor: pointer;
     color: tokens.$menu-glyph-color;
+
+    @include button.feedback;
 
     &::after {
       content: '+';

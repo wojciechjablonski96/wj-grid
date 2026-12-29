@@ -20,6 +20,17 @@ $field-border-color: var(--wj-grid-field-border-color, light-dark(#77767f, #918f
 $focus-ring-color: var(--wj-grid-focus-ring-color, currentcolor);
 $cell-padding: var(--wj-grid-cell-padding, 0.75rem);
 
+// A small button under the mouse; and pressed, or with its menu open (#855). A tint of its own
+// colour, so it shows on every background a button lies on.
+$button-hover-background: var(
+  --wj-grid-button-hover-background,
+  color-mix(in srgb, currentcolor 14%, transparent)
+);
+$button-active-background: var(
+  --wj-grid-button-active-background,
+  color-mix(in srgb, currentcolor 24%, transparent)
+);
+
 // Set by the grid itself, on the table and on the header row, from the density and the header's.
 $row-height: var(--wj-grid-row-height-internal);
 

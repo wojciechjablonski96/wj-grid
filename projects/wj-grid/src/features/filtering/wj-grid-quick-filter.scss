@@ -1,5 +1,6 @@
 @use '../../core/styles/direction';
 @use '../../core/styles/a11y';
+@use '../../core/styles/button';
 @use '../../core/styles/select';
 @use '../../core/styles/tokens';
 
@@ -59,6 +60,8 @@
     color: inherit;
     background: none;
     cursor: pointer;
+
+    @include button.feedback;
 
     &:focus-visible {
       outline: 0.125rem solid tokens.$focus-ring-color;

@@ -673,6 +673,7 @@
                       class="menu-glyph"
                       data-wj-grid-no-sort
                       aria-hidden="true"
+                      [class.open]="menu.openGroupKey() === item.key"
                       (click)="menu.openGroupMenu(item.key)"
                     ></span>
                   }
@@ -789,6 +790,7 @@
                   class="menu-glyph"
                   data-wj-grid-no-sort
                   aria-hidden="true"
+                  [class.open]="menu.openColumnId() === column.id"
                   (click)="menu.openMenu({ kind: 'column', columnId: column.id })"
                 ></span>
               }

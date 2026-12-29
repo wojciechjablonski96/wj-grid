@@ -1,0 +1,42 @@
+@use 'a11y';
+@use 'tokens';
+
+// What a small button shows under the mouse, and while it is pressed (#855).
+// `$pressed`: the selectors of a pressed button; one that opens a menu adds its open state.
+// `$part`: what shows it, when that is not the pressable element itself: a part of it as
+// `'::after'`, or what is in it as `' > .toggle'`.
+
+// The two backgrounds. No hover where the main pointer is a finger, as it would stay after a tap;
+// none in forced colours, which would hide them.
+@mixin tint($pressed: ':active', $part: '') {
+  @media (hover: hover) and (forced-colors: none) {
+    &:hover:not(#{$pressed}, [aria-disabled='true'])#{$part} {
+      background: tokens.$button-hover-background;
+    }
+  }
+
+  @media (forced-colors: none) {
+    &:is(#{$pressed}):not([aria-disabled='true'])#{$part} {
+      background: tokens.$button-active-background;
+    }
+  }
+}
+
+// The same, with a line in forced colours.
+@mixin feedback($pressed: ':active', $part: '') {
+  @include tint($pressed, $part);
+
+  @media (hover: hover) {
+    &:hover:not([aria-disabled='true'])#{$part} {
+      @include a11y.forced-colors {
+        outline: 0.125rem solid Highlight;
+      }
+    }
+  }
+
+  &:is(#{$pressed}):not([aria-disabled='true'])#{$part} {
+    @include a11y.forced-colors {
+      outline: 0.125rem solid Highlight;
+    }
+  }
+}

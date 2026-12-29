@@ -1,4 +1,5 @@
 @use '../core/styles/a11y';
+@use '../core/styles/button';
 @use '../core/styles/tokens';
 
 // Rows the user moves (#289): the handles, the rows that move, and the line where they would go.
@@ -44,6 +45,8 @@
     // A finger on it drags; beside it, it scrolls.
     touch-action: none;
 
+    @include button.feedback($part: '::after');
+
     @include a11y.forced-colors {
       color: CanvasText;
     }
@@ -60,6 +63,17 @@
         forced-color-adjust: none;
       }
     }
+
+    // The background of the dots: that of the whole cell would not look like a button.
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: calc((#{tokens.$row-height} - 1.5625rem) / 2);
+      inset-inline-start: calc(50% - 0.75rem);
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      border-radius: 0.25rem;
+    }
   }
 
   .row-handle[aria-disabled='true'] {
@@ -75,6 +89,10 @@
     inset-inline-start: auto;
     inline-size: 3rem;
     padding-block-start: calc(1rem + (#{tokens.$line-height} - 1rem) / 2);
+
+    &::after {
+      inset-block-start: calc(0.75rem + (#{tokens.$line-height} - 1rem) / 2);
+    }
   }
 
   // Dimmed as a row that the filters leave out, whose text keeps its contrast.
