@@ -680,6 +680,7 @@ export type WjGridEditor<T> = WjGridEditorBase<TemplateRef<WjGridEditorContext<T
 // @public
 export type WjGridEditorBase<Template> = 'largeText' | {
     readonly options: readonly WjGridEditorOption[];
+    readonly searchable?: boolean;
 } | Template;
 
 // @public
@@ -1330,8 +1331,10 @@ export interface WjGridTexts {
     readonly nextPage: string;
     readonly no: string;
     readonly noMatchingRows: string;
+    readonly noOptions: string;
     readonly noRows: string;
     readonly notADate: string;
+    readonly notAnOption: string;
     readonly notANumber: string;
     readonly notCopied: string;
     readonly notGrouped: string;
@@ -1340,6 +1343,7 @@ export interface WjGridTexts {
     readonly nothingToUndo: string;
     readonly notReadable: string;
     readonly notSorted: string;
+    readonly optionsFound: (count: number) => string;
     readonly pageRange: (first: number, last: number, total: number) => string;
     readonly pageRangeSpoken: (first: number, last: number, total: number) => string;
     readonly pagination: string;

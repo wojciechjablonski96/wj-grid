@@ -3,6 +3,7 @@ import type { WjGridEditorBase, WjGridEditorOption } from '../model/wj-grid-edit
 /** The editor that is a list of options. */
 interface OptionsEditor {
   readonly options: readonly WjGridEditorOption[];
+  readonly searchable?: boolean;
 }
 
 /**

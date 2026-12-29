@@ -6,29 +6,39 @@ import type { MenuItem } from '../../core/contracts/menu-contributor';
 import {
   type CellEditor,
   type FieldEditor,
+  type SearchEditor,
   canEdit,
   cellEditor,
   takesTyping,
 } from '../../core/logic/cell-editor';
 import { isEditableAt, isSameValue } from '../../core/logic/cell-fill';
 import { cellName, errorOf, refusalOf } from '../../core/logic/cell-validation';
-import { type CellPlace, edgesAt, isSamePlace } from '../../core/logic/cell-range';
+import { type CellPlace, edgesAt } from '../../core/logic/cell-range';
 import { findFocused } from '../../core/logic/focus-target';
 import { firstEditorControl, isInWidget, widgetsOf } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
-import { placeOf, rowOf } from '../../core/logic/row-sections';
+import { rowOf } from '../../core/logic/row-sections';
 import { focusedFrom } from '../../core/logic/shadow-root';
 import type { WjGridEditorContext } from '../../core/angular/wj-grid-editor';
+import { type CellIdentity, CellPlaces } from './cell-places';
+import { type OptionChoice, OptionList } from './option-list';
 
-/** What edits a cell: a field of the grid, or the template of the column. */
+/** What can edit the cells of a column: a field of the grid, or the template of the column. */
 type ColumnEditor<T> = CellEditor<TemplateRef<WjGridEditorContext<T>>>;
 
+/** A list to search, once it is open (#786). */
+interface OpenSearch {
+  readonly kind: 'search';
+  readonly list: OptionList;
+}
+
+/** What edits the cell. */
+type OpenEditor<T> = Exclude<ColumnEditor<T>, SearchEditor> | OpenSearch;
+
 /** The cell that is edited; what it has stays as it was at the start. */
-export interface EditedCell<T> {
-  readonly rowKey: unknown;
-  readonly columnId: string;
-  readonly editor: ColumnEditor<T>;
+export interface EditedCell<T> extends CellIdentity {
+  readonly editor: OpenEditor<T>;
   /** The accessible name of the control. */
   readonly label: string;
   /** The text the cell shows, for a value that is not among its options. */
@@ -38,6 +48,12 @@ export interface EditedCell<T> {
   /** For the app's own control. */
   readonly context: WjGridEditorContext<T>;
 }
+
+/** The cell a list is opened for. */
+type OpenedCell<T> = Pick<EditedCell<T>, 'rowKey' | 'columnId' | 'shown' | 'isTyped'>;
+
+/** How an editing ends: by a key or a click, or since focus left. A list keeps less then (#786, D6). */
+type ListEnd = 'chosen' | 'left';
 
 /** What the user made of a cell: nothing new, a value, or one that cannot be kept, and why. */
 type Outcome = 'same' | { readonly value: unknown } | { readonly refusal: string };
@@ -52,7 +68,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   /** The edited cell left the page, or may not be edited any longer. */
   readonly isStale = computed(() => {
     const edited = this.edited();
-    return edited !== null && this.placeOf(edited) === null;
+    return edited !== null && this.places.find(edited) === null;
   });
 
   /** The value the app's control gave last, not sent yet. */
@@ -61,7 +77,14 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   /** The last value sent in this editing, which the cell may not have yet. */
   private sent: { readonly value: unknown } | null = null;
 
-  constructor(private readonly port: CellEditingPort<T>) {}
+  /** The last press chose an option of a list, which is gone since. */
+  private hasChosenByPress = false;
+
+  private readonly places: CellPlaces<T>;
+
+  constructor(private readonly port: CellEditingPort<T>) {
+    this.places = new CellPlaces(port);
+  }
 
   isEditing(rowKey: unknown, columnId: string): boolean {
     const edited = this.edited();
@@ -80,8 +103,12 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
 
   /** Enter, F2 or a character on the active cell. */
   onKey(event: KeyboardEvent, cell: HTMLElement): KeyOutcome {
-    const place = this.activePlace();
-    if (place === null || !(isEditKey(event) || isCharacter(event)) || !this.canEditAt(place)) {
+    const place = this.places.active();
+    if (
+      place === null ||
+      !(isEditKey(event) || isCharacter(event)) ||
+      !this.places.canEditAt(place)
+    ) {
       return 'pass';
     }
     if (isEditKey(event)) {
@@ -100,11 +127,23 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     return this.start(place, true) ? 'stop' : 'pass';
   }
 
+  /** A press anywhere in the grid. */
+  onMouseDown(event: MouseEvent): void {
+    // The second press of a double click belongs to the first.
+    if (event.detail < 2) {
+      this.hasChosenByPress = false;
+    }
+  }
+
   onDoubleClick(event: MouseEvent): void {
+    // It began on the option of a list, and ends on the cell that was under it.
+    if (this.hasChosenByPress) {
+      return;
+    }
     const cell = this.port.ownFocusTarget(event.target);
-    const place = cell && this.placeOfCell(cell);
+    const place = cell && this.places.ofElement(cell);
     const isOnWidget = cell !== null && isInWidget(event.target as Element, cell);
-    if (place && !isOnWidget && this.edited() === null && this.canEditAt(place)) {
+    if (place && !isOnWidget && this.edited() === null && this.places.canEditAt(place)) {
       this.start(place, false);
     }
   }
@@ -113,7 +152,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     const label = this.port.intl.texts().editCell;
     // A range may end on a cell that is not marked (#288, D8).
     const isMarked = edgesAt(source, cell.row, cell.column) !== null;
-    return isMarked && this.canEditAt(cell)
+    return isMarked && this.places.canEditAt(cell)
       ? [{ id: 'edit', label, kind: 'command', group: 'cells' }]
       : [];
   }
@@ -133,7 +172,11 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     if (editor === null || !isTakenByTyping || this.port.gestures.busy()) {
       return false;
     }
-    this.activateCell(place);
+    const position = {
+      row: rowOf('data', place.row, this.port.counts()),
+      column: this.places.focusColumn(place),
+    };
+    this.port.focus.activate(position, { reveal: 'nearest', moved: true });
     this.port.marks.clear();
     this.port.cellTooltip.hideTooltip();
     this.close();
@@ -144,13 +187,16 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
         act();
       }
     };
-    const edited: EditedCell<T> = {
+    const opened = {
       rowKey: this.port.keys()[place.row],
       columnId: column.id,
-      editor,
-      label,
       shown: column.text(row),
       isTyped,
+    };
+    const edited: EditedCell<T> = {
+      ...opened,
+      editor: editor.kind === 'search' ? this.openSearch(editor, opened) : editor,
+      label,
       context: {
         $implicit: column.value(row),
         row,
@@ -170,8 +216,22 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     return true;
   }
 
+  private openSearch({ options }: SearchEditor, cell: OpenedCell<T>): OpenSearch {
+    const { intl, announcer, fold } = this.port;
+    const list = new OptionList({
+      options,
+      shown: cell.shown,
+      isTyped: cell.isTyped,
+      value: this.places.valueSignalOf(cell),
+      fold: fold(),
+      announcer,
+      texts: () => intl.texts(),
+    });
+    return { kind: 'search', list };
+  }
+
   private focusField(marksAll: boolean): void {
-    const field = this.port.field();
+    const field = this.port.field() ?? this.port.optionField();
     if (field) {
       field.focus(marksAll);
     } else {
@@ -184,6 +244,12 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   /** The user goes on typing after what could not be read. */
   onInput(): void {
     this.error.set(null);
+  }
+
+  /** A click chose an option of the list. */
+  onChosen(): void {
+    this.hasChosenByPress = true;
+    this.endWith('keep');
   }
 
   /** The value of the app's control. */
@@ -226,7 +292,10 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     const edited = this.edited();
     const cell = this.port.ownFocusTarget(event.target);
     const isOnCell =
-      edited !== null && cell !== null && cell === event.target && this.isCellOf(edited, cell);
+      edited !== null &&
+      cell !== null &&
+      cell === event.target &&
+      this.places.isElementOf(edited, cell);
     if (edited === null || !(isOnCell || event.target === this.port.host)) {
       return false;
     }
@@ -238,7 +307,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   onFocusIn(event: FocusEvent): void {
     const edited = this.edited();
     const cell = this.port.ownFocusTarget(event.target);
-    if (edited && cell && !this.isCellOf(edited, cell)) {
+    if (edited && cell && !this.places.isElementOf(edited, cell)) {
       this.leave();
     }
   }
@@ -254,7 +323,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     queueMicrotask(() => {
       const focused = findFocused(this.port.host, next);
       const cell = this.port.ownFocusTarget(focused);
-      const isInCell = cell !== null && this.isCellOf(edited, cell);
+      const isInCell = cell !== null && this.places.isElementOf(edited, cell);
       if (this.edited() !== edited || isInCell || !field.isConnected) {
         return;
       }
@@ -302,7 +371,8 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
 
   /** Ends where focus went elsewhere. */
   private leave(): void {
-    const refusal = this.keep();
+    // What was sent was chosen, and the app may have moved the focus when it heard of it.
+    const refusal = this.keep(this.sent === null ? 'left' : 'chosen');
     this.close();
     if (refusal !== null) {
       this.port.announcer.announce(this.port.intl.texts().cellNotChanged(refusal));
@@ -312,13 +382,13 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   /** Tab: keeps the value and edits the next cell of the row that can be. */
   private goOn(step: 1 | -1): void {
     const edited = this.edited();
-    const place = edited && this.placeOf(edited);
+    const place = edited && this.places.find(edited);
     if (!edited || !place) {
       return;
     }
     const columns = this.port.columnModel.resolved();
     let column = place.column + step;
-    while (columns[column] && !this.canEditAt({ row: place.row, column })) {
+    while (columns[column] && !this.places.canEditAt({ row: place.row, column })) {
       column += step;
     }
     const next = columns[column]?.id;
@@ -326,7 +396,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       return;
     }
     // The app may have changed the rows and the columns by now.
-    const nextPlace = next === undefined ? null : this.placeOf({ ...edited, columnId: next });
+    const nextPlace = next === undefined ? null : this.places.find({ ...edited, columnId: next });
     this.close();
     if (nextPlace === null || !this.start(nextPlace, false)) {
       this.port.focus.focusTarget()?.focus({ preventScroll: true });
@@ -334,6 +404,10 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   }
 
   private close(): void {
+    const editor = this.edited()?.editor;
+    if (editor?.kind === 'search') {
+      editor.list.end();
+    }
     this.edited.set(null);
     this.error.set(null);
     this.draft = null;
@@ -342,7 +416,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
 
   /** Sends what is new, or shows and says why not. */
   private keepOrExplain(): boolean {
-    const refusal = this.keep();
+    const refusal = this.keep('chosen');
     if (refusal !== null) {
       this.error.set(refusal);
       this.port.announcer.announce(refusal);
@@ -351,15 +425,15 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   }
 
   /** Sends what is new. Why it cannot be kept, or `null` when nothing is left to send. */
-  private keep(): string | null {
+  private keep(end: ListEnd): string | null {
     const edited = this.edited();
-    const place = edited && this.placeOf(edited);
+    const place = edited && this.places.find(edited);
     if (!edited || !place) {
       return null;
     }
     const column = this.port.columnModel.resolved()[place.column];
     const row = this.port.rowAt(place.row)!;
-    const outcome = this.outcome(edited.editor, column, row);
+    const outcome = this.outcome(this.given(edited.editor, column, end), column, row);
     if (outcome !== 'same' && 'refusal' in outcome) {
       return outcome.refusal;
     }
@@ -374,27 +448,55 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     return null;
   }
 
-  private outcome(editor: ColumnEditor<T>, column: WjGridResolvedColumn<T>, row: T): Outcome {
+  /** What the user gave, before it is checked. */
+  private given(editor: OpenEditor<T>, column: WjGridResolvedColumn<T>, end: ListEnd): Outcome {
+    switch (editor.kind) {
+      case 'template':
+        return this.draft ?? 'same';
+      case 'search':
+        return this.optionOf(editor.list.choice(end));
+      default:
+        return this.fieldValue(editor, column);
+    }
+  }
+
+  private optionOf(choice: OptionChoice | undefined): Outcome {
+    if (choice === undefined) {
+      return 'same';
+    }
+    return 'missing' in choice ? { refusal: this.port.intl.texts().notAnOption } : choice;
+  }
+
+  private fieldValue(editor: FieldEditor, column: WjGridResolvedColumn<T>): Outcome {
     if (!this.hasUnsent(editor)) {
       return 'same';
     }
-    const value = editor.kind === 'template' ? this.draft?.value : this.readField(editor);
+    const value = this.readField(editor);
     // The value of an option may be `undefined`.
-    const mayBeUndefined = editor.kind === 'template' || editor.kind === 'options';
-    if (value === undefined && !mayBeUndefined) {
-      return { refusal: this.whyUnread(editor, column) };
+    const isRead = value !== undefined || editor.kind === 'options';
+    return isRead ? { value } : { refusal: this.whyUnread(editor, column) };
+  }
+
+  /** What becomes of what the user gave. */
+  private outcome(given: Outcome, column: WjGridResolvedColumn<T>, row: T): Outcome {
+    if (given === 'same' || 'refusal' in given) {
+      return given;
     }
+    const { value } = given;
     if (isSameValue(value, this.sent === null ? column.value(row) : this.sent.value)) {
       return 'same';
     }
     const refusal = refusalOf(column, value, row);
-    return refusal === null ? { value } : { refusal };
+    return refusal === null ? given : { refusal };
   }
 
   /** A field that is as it started is not read, whatever the cell has by now (D6). */
-  private hasUnsent(editor: ColumnEditor<T>): boolean {
+  private hasUnsent(editor: OpenEditor<T>): boolean {
     if (editor.kind === 'template') {
       return this.draft !== null;
+    }
+    if (editor.kind === 'search') {
+      return editor.list.choice('chosen') !== undefined;
     }
     const text = this.port.field()?.text();
     return text !== undefined && text !== editor.start;
@@ -407,81 +509,18 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
 
   /** Said when the cell does not show the new value, which focus on it would read. */
   private changeStillToCome(edited: EditedCell<T>, value: unknown): string {
-    const place = this.placeOf(edited);
+    const place = this.places.find(edited);
     const column = place && this.port.columnModel.resolved()[place.column];
     const isShown = column && isSameValue(column.value(this.port.rowAt(place.row)!), value);
     return isShown ? '' : this.port.intl.texts().cellChanged;
   }
 
-  private whyUnread({ kind }: ColumnEditor<T>, column: WjGridResolvedColumn<T>): string {
+  private whyUnread({ kind }: FieldEditor, column: WjGridResolvedColumn<T>): string {
     const texts = this.port.intl.texts();
     if (kind === 'date') {
       return texts.notADate;
     }
     return kind === 'number' && !column.source.parse ? texts.notANumber : texts.notReadable;
-  }
-
-  // ----- Places -----
-
-  private canEditAt({ row, column }: CellPlace): boolean {
-    const resolved = this.port.columnModel.resolved()[column];
-    const item = this.port.rowAt(row);
-    const isCell = this.port.isOn() && !!resolved && item !== null;
-    return isCell && this.drawnColumn(row, column) === column && canEdit(resolved, item);
-  }
-
-  /** The own column of the cell that is drawn at a place (#288, D7). */
-  private drawnColumn(row: number, column: number): number {
-    return this.port.spanAt(rowOf('data', row, this.port.counts()), column).first;
-  }
-
-  /** Where the edited cell is now; `null` when it is gone or may not be edited any longer. */
-  private placeOf({
-    rowKey,
-    columnId,
-  }: Pick<EditedCell<T>, 'rowKey' | 'columnId'>): CellPlace | null {
-    const place = {
-      row: this.port.keys().indexOf(rowKey),
-      column: this.port.columnModel.resolved().findIndex(({ id }) => id === columnId),
-    };
-    return this.canEditAt(place) ? place : null;
-  }
-
-  private activePlace(): CellPlace | null {
-    const active = this.port.focus.active();
-    if (active?.kind !== 'cell' || active.place.section !== 'data') {
-      return null;
-    }
-    const { index } = active.place;
-    return { row: index, column: this.drawnColumn(index, active.column) };
-  }
-
-  private placeOfCell({ dataset }: HTMLElement): CellPlace | null {
-    if (dataset['wjGridCell'] === undefined || dataset['wjGridFullRow'] !== undefined) {
-      return null;
-    }
-    const place = placeOf(Number(dataset['row']), this.port.counts());
-    return place.section === 'data' ? { row: place.index, column: Number(dataset['col']) } : null;
-  }
-
-  private isCellOf(edited: EditedCell<T>, cell: HTMLElement): boolean {
-    const place = this.placeOfCell(cell);
-    const columnId = place && this.port.columnModel.resolved()[place.column]?.id;
-    return (
-      place !== null &&
-      columnId === edited.columnId &&
-      this.port.keys()[place.row] === edited.rowKey
-    );
-  }
-
-  /** Focus that is on the cell keeps its column, maybe a covered one. */
-  private activateCell(place: CellPlace): void {
-    const active = this.port.focus.active();
-    const activePlace = this.activePlace();
-    const isActive = active?.kind === 'cell' && activePlace && isSamePlace(activePlace, place);
-    const column = isActive ? active.column : place.column;
-    const position = { row: rowOf('data', place.row, this.port.counts()), column };
-    this.port.focus.activate(position, { reveal: 'nearest', moved: true });
   }
 }
 

@@ -1,6 +1,6 @@
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
-import { type FieldEditor, cellEditor } from './cell-editor';
+import { type FieldEditor, cellEditor, takesTyping } from './cell-editor';
 import { resolveColumn } from './resolve-column';
 
 interface Row {
@@ -86,6 +86,16 @@ describe('cellEditor (#279, D3)', () => {
     expect(field.start).toBe('1');
     expect(field.read('0')).toBeNull();
     expect(editor({ editor: { options } }, 'gone')!.start).toBe('-1');
+  });
+
+  it('is a list to search when the column says so, also for a value no option has', () => {
+    const options = [{ value: 'a', label: 'A' }];
+    const search = { kind: 'search', options };
+    expect(editor({ editor: { options, searchable: true } }, 'a')).toEqual(search);
+    expect(editor({ editor: { options, searchable: true } }, 'gone')).toEqual(search);
+    expect(editor({ editor: { options, searchable: false } }, 'a')!.kind).toBe('options');
+    expect(takesTyping('search')).toBe(true);
+    expect(takesTyping('options')).toBe(false);
   });
 
   it('starts with the text shown and reads with `parse`', () => {
