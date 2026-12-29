@@ -2128,6 +2128,7 @@ export class WjGrid<T = unknown> implements OnInit {
     intl: this.intl,
     announcer: this.announcer,
     focus: this.focus,
+    ownFocusTarget: (target) => this.ownFocusTarget(target),
     gestures: this.gestures,
     columnModel: this.columnModel,
     selection: this.marking,

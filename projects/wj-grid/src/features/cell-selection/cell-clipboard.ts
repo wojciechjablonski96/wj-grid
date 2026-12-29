@@ -222,11 +222,18 @@ export class CellClipboard<T> implements KeyHandler {
 
   /** The marked cells, when the event is meant for them; `null` leaves it to others. */
   private cellsFor(event: ClipboardEvent): CellRect | null {
-    const cell = this.port.focus.focusTarget();
-    const isFocused = cell !== null && cell === focusedFrom(cell);
-    return isFocused && !event.defaultPrevented && !this.port.gestures.busy()
+    return this.isOnCell() && !event.defaultPrevented && !this.port.gestures.busy()
       ? this.port.selection.source()
       : null;
+  }
+
+  /**
+   * The focus is on a cell, not on a widget in one. It need not be the active one: right after a
+   * key the focus is still on the cell before it, until the grid renders (#789).
+   */
+  private isOnCell(): boolean {
+    const focused = focusedFrom(this.port.host);
+    return focused !== null && focused === this.port.ownFocusTarget(focused);
   }
 
   /** The user marked text inside the active cell, and no range: that text is what they copy. */
