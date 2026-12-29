@@ -79,7 +79,7 @@ here. What is exported, by area:
 | :------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
 | The grid             | `WjGrid`, `WjGridApi`, `WjGridState`, `WjGridDensity`, `WjGridClass`                                                                                                    | `grid/wj-grid.ts`, `core/angular/`, `core/model/`                                    |
 | Templates            | `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow`, `WjGridRowGroupLabel` and their contexts                                                                         | their folders in `features/`                                                         |
-| Next to the grid     | `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                                                       | their folders in `features/`                                                         |
+| Next to the grid     | `WjGridCombinedFilterBar`, `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                            | their folders in `features/`                                                         |
 | Columns              | `WjGridColumn`, `WjGridColumnGroup`, what they are made from (`WjGridColumnBase`, `WjGridColumnGroupBase`) and what their members take                                  | `core/angular/`, `core/model/wj-grid-column-base.ts`, `wj-grid-column-group-base.ts` |
 | Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column, `WjGridCombinedFilter`                                                                                    | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`, `wj-grid-combined-filter.ts`      |
 | Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorBase`, `WjGridEditorOption`, `WjGridRowEditEnd`                                                    | `core/angular/`, `core/model/`                                                       |
@@ -184,6 +184,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   user action; `isSelected`, `onKey`, `notePress`, `onMouseDown`, `onClick`.
 - `QuickFiltering` (`features/filtering/quick-filtering.ts`, #274): the only writer of `quickFilter`
   for a user action, from `WjGridQuickFilter`, the public search field next to the grid.
+- `CombinedFiltering` (`features/filtering/combined-filtering.ts`, #787): the only writer of
+  `combinedFilter` for a user action, from `WjGridCombinedFilterBar`, the public control next to the grid.
 - `RowGrouping` (`features/row-grouping/`, #285): the only writer of `groupBy` and `openRowGroups` for a
   user action: Enter and the arrows on a group row, its click, and items of the header menu. `GroupLoads`
   asks a server for the content of a group for the user (#785).
@@ -351,7 +353,7 @@ their port, or change it by calling one of the owner's commands. No port holds a
 | `sort` model                                                                             | `GridSorting`        | `sortFromHeader`, `sortFromMenu`, the sort menu items                                                    |
 | `filters` model                                                                          | `GridFiltering`      | `applyFilter`, `clearAll`, from the filter menu items and dialog                                         |
 | `selectedKeys` model                                                                     | `RowSelection`       | `onKey`, `onClick`                                                                                       |
-| `combinedFilter` model                                                                   | nobody yet (#787)    | the app only                                                                                             |
+| `combinedFilter` model                                                                   | `CombinedFiltering`  | `apply`, from `wj-grid-combined-filter`                                                                  |
 | `quickFilter` model                                                                      | `QuickFiltering`     | `apply`, from `wj-grid-quick-filter`                                                                     |
 | `groupBy`, `openRowGroups` models                                                        | `RowGrouping`        | its keys, its click and its menu items                                                                   |
 | `openRows` model                                                                         | `TreeToggle`         | its keys, its button and the API of the grid                                                             |

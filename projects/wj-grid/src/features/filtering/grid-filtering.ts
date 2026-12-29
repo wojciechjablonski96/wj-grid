@@ -68,11 +68,14 @@ export class GridFiltering<T> implements MenuContributor<T> {
     });
   }
 
-  /** Removes the filters of every column. */
+  /** Removes the filters of every column, not the one across columns (#787, D14). */
   clearAll(): void {
     this.clearCount.update((count) => count + 1);
     if (this.entries().length > 0) {
-      this.write({}, () => this.port.intl.texts().filtersRemoved);
+      this.write({}, () => {
+        const { columnFiltersRemoved, filtersRemoved } = this.port.intl.texts();
+        return this.port.isCombinedFiltered() ? columnFiltersRemoved : filtersRemoved;
+      });
     }
   }
 

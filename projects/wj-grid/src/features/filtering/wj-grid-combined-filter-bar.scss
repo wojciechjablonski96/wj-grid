@@ -1,0 +1,40 @@
+@use '../../core/styles/dialog';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  // No least width, so it also shrinks where the app lays the host out as a flex box.
+  :host {
+    display: block;
+    min-inline-size: 0;
+    color: tokens.$color;
+    font: tokens.$font;
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  // In full, on as many lines as needed.
+  .words {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .without-effect {
+    font-size: 0.875em;
+    font-weight: 500;
+  }
+
+  .action {
+    @include dialog.button;
+    @include dialog.action;
+
+    @media (pointer: coarse) {
+      min-block-size: 3rem;
+    }
+  }
+}

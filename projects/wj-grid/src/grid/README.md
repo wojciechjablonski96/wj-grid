@@ -31,7 +31,8 @@ by `remote-rows.spec.ts` and `remote-list.spec.ts`); `TreeRows` (`tree-rows.ts`:
 `row-detail.spec.ts`); `DetailScroll` (`detail-scroll.ts`: scrolls to and in what they show); `RowRuns` (`row-runs.ts`: which cells look like one with those above and below, #288; tested by `row-runs.spec.ts`); `ColumnSpans` (`column-spans.ts`: which cells cover the columns after them, #288, by the rules of `core/logic/column-spans.ts`; tested by `column-spans.spec.ts`); `FullWidthRows` (`full-width-rows.ts`: which data rows are one cell, #288; tested by `full-width-rows.spec.ts`); `ViewTable` (`view-table.ts`, with `TableCells`: the view as plain data for a file, #290; tested by `view-table.spec.ts`); `RowGroups` (`row-groups.ts`: the groups of the rows, which are open, their labels and
 totals, #285, used by `RowModel` alone); `ServerGroups` (`server-groups.ts`: the groups that a server sent with the rows in them, #785, used by `RowGroups`; tested on a grid by
 `remote-row-groups.spec.ts` and `remote-group-gap.spec.ts`); `GroupTexts` (`group-texts.ts`: the labels and totals of both kinds of groups); `GroupQueue` (`group-queue.ts`: asks for the groups in view that are not all here, #785, held by `RemoteLink`); `CellFlash` (`cell-flash.ts`: shows which values changed, #284; what
-differs is told by `core/logic/changed-cells.ts`); `BlockHeight`
+differs is told by `core/logic/changed-cells.ts`); `outsideAction` (`outside-action.ts`: what a control
+next to the grid does to it, #787); `BlockHeight`
 (`block-height.ts`: the `wjBlockHeight` directive, the height of a pinned rowgroup, #270) and
 `PinnedRowEntry` (`pinned-row-entry.ts`: a pinned row as the template renders it, #270); `shownHeight`
 (`shown-height.ts`: the part of a grid that grows with its rows the page shows, for its page

@@ -20,8 +20,8 @@ here knows about a feature or about `WjGrid`.
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
   share (`mode-keys.ts`) and `capturePointer` with `followPointer`.
 - `services/`: `GridAnnouncer`, `returnFocus` (after a dialog closes), the grids that exchange rows (`row-exchanges.ts`, #289), `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
-  from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort`, `StatusPort` and `PanelPort`, so the public paginator,
-  sort control, search, status bar and side panel find a grid from a template reference without a public method on `WjGrid` and
+  from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort`, `CombinedFilterPort`, `StatusPort` and `PanelPort`, so the public paginator,
+  sort control, search, filter across columns, status bar and side panel find a grid from a template reference without a public method on `WjGrid` and
   without keeping a destroyed grid alive.
 - `column-list/`: `WjGridColumnList`, the list of every declared column with its boxes and moves, which the column chooser and
   the side panel draw (#292), and what it lists (`chooser-item.ts`).

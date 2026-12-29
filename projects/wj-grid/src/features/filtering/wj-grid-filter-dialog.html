@@ -56,61 +56,25 @@
               </select>
             </label>
           }
-          @for (row of draft().rows; track row.key; let index = $index) {
+          @for (row of draft().rows; track row.key) {
             <div class="condition" [attr.data-row]="row.key">
               <div class="fields">
-                <select
-                  #operator
-                  class="control"
-                  [attr.aria-label]="texts().filterField(index + 1, 'operator')"
-                  (change)="setOperator(row, operator.value)"
-                >
-                  @for (option of operators(); track option) {
-                    <option [value]="option" [selected]="option === row.operator">
-                      {{ operatorLabel(option) }}
-                    </option>
-                  }
-                </select>
-                @for (end of endsOf(row.operator); track end) {
-                  <span class="field">
-                    <label class="field-label">
-                      @if (rangeLabel(row, end); as label) {
-                        <span>{{ label }}</span>
-                      }
-                      <!-- The attribute, not the property: it gives the first text only, and never writes
-                     over what is being typed. -->
-                      <input
-                        #field
-                        class="control"
-                        autocomplete="off"
-                        step="any"
-                        [attr.data-end]="end"
-                        [type]="inputType()"
-                        [attr.value]="row[end].text"
-                        [attr.aria-label]="fieldName(row, index, end)"
-                        [attr.aria-invalid]="isProblem(row, end) ? 'true' : null"
-                        [attr.aria-describedby]="isProblem(row, end) ? problemId() : null"
-                        (input)="setOperand(row, end, field)"
-                      />
-                    </label>
-                    @if (isProblem(row, end)) {
-                      <span class="problem" role="alert" [id]="problemId()">
-                        {{
-                          problem()?.kind === 'missing'
-                            ? texts().filterMissing
-                            : texts().filterInvalid
-                        }}
-                      </span>
-                    }
-                  </span>
-                }
+                <wj-grid-condition-fields
+                  [row]="row"
+                  [type]="subject().type"
+                  [texts]="texts()"
+                  [names]="names()[$index]"
+                  [problem]="problem()?.key === row.key ? problem() : null"
+                  [problemId]="problemId()"
+                  (changed)="changeRow($event)"
+                />
               </div>
               @if ($count > 1) {
                 <button
                   type="button"
                   class="remove"
-                  [attr.aria-label]="texts().filterRemoveCondition(index + 1)"
-                  (click)="removeCondition(index)"
+                  [attr.aria-label]="texts().filterRemoveCondition($index + 1)"
+                  (click)="removeCondition($index)"
                 >
                   <span class="cross" aria-hidden="true"></span>
                 </button>

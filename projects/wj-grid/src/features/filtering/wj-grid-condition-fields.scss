@@ -1,0 +1,37 @@
+@use '../../core/styles/dialog';
+
+@layer wj-grid {
+  // The controls wrap with what the dialog puts before them.
+  :host {
+    display: contents;
+  }
+
+  .control {
+    @include dialog.control;
+
+    flex: 1 1 9rem;
+  }
+
+  .field {
+    display: flex;
+    flex: 1 1 9rem;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-inline-size: 0;
+  }
+
+  .field-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    > .control {
+      flex: 1 1 auto;
+      inline-size: 100%;
+    }
+  }
+
+  .problem {
+    @include dialog.problem;
+  }
+}

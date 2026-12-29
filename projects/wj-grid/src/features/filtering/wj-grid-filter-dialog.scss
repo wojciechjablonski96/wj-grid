@@ -1,6 +1,4 @@
-@use '../../core/styles/direction';
 @use '../../core/styles/dialog';
-@use '../../core/styles/select';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
@@ -80,18 +78,7 @@
   }
 
   .control {
-    @include select.control;
-    @include direction.field;
-
-    box-sizing: border-box;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-
-    // Not by colour alone: the border is thicker, and a message says why.
-    &[aria-invalid='true'] {
-      border-width: 2px;
-      border-color: currentcolor;
-    }
+    @include dialog.control;
   }
 
   .condition {
@@ -107,34 +94,10 @@
     flex-wrap: wrap;
     gap: 0.5rem;
     min-inline-size: 0;
-
-    > .control {
-      flex: 1 1 9rem;
-    }
-  }
-
-  .field {
-    display: flex;
-    flex: 1 1 9rem;
-    flex-direction: column;
-    gap: 0.25rem;
-    min-inline-size: 0;
-  }
-
-  .field-label {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-
-    > .control {
-      flex: 1 1 auto;
-      inline-size: 100%;
-    }
   }
 
   .problem {
-    font-size: 0.875em;
-    font-weight: 500;
+    @include dialog.problem;
   }
 
   .remove,

@@ -77,6 +77,7 @@ function registerPager(grid: object, pager: PagerPort): void {
     pager,
     sort: {} as never,
     quickFilter: {} as never,
+    combinedFilter: {} as never,
     status: {} as never,
     panel: {} as never,
   });

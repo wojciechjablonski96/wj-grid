@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   WjGrid,
@@ -8,7 +8,8 @@ import {
   type WjGridFilters,
   type WjGridState,
 } from '@wojciechjablonski/grid-angular';
-import { gridElement, settle, useGrid } from './testing/grid-dom';
+import { gridPortsOf } from '../core/services/grid-ports';
+import { announcement, elapse, fakeDelays, gridElement, settle, useGrid } from './testing/grid-dom';
 import { type Person, people } from './testing/people';
 
 /* A filter across columns on a real grid (#787): with the other filters, groups and the state. */
@@ -37,6 +38,7 @@ import { type Person, people } from './testing/people';
   `,
 })
 class CombinedHost {
+  readonly grid = viewChild.required<WjGrid<Person>>(WjGrid);
   /** Each name read as text, by a filter or to be drawn. */
   readonly namesRead: unknown[] = [];
   readonly columns = signal<readonly WjGridColumn<Person>[]>([
@@ -211,6 +213,38 @@ describe('WjGrid: a filter across columns', () => {
       expect(names()).toHaveLength(20);
     },
   );
+});
+
+describe('WjGrid: "Clear all filters" beside a filter across columns (#787, D14)', () => {
+  const NAMED_P: WjGridFilters = {
+    name: { conditions: [{ operator: 'contains', value: 'P' }] },
+  };
+
+  async function clearAll(): Promise<void> {
+    fakeDelays();
+    gridPortsOf(host.grid())!.panel.removeAllFilters();
+    await elapse();
+  }
+
+  it('leaves it, and says that only those of the columns went', async () => {
+    await setUp((h) => {
+      h.combinedFilter.set(YOUNG_OR_18);
+      h.filters.set(NAMED_P);
+    });
+    await clearAll();
+    expect(host.filters()).toEqual({});
+    expect(host.combinedFilter()).toEqual(YOUNG_OR_18);
+    expect(announcement()).toBe('Column filters removed. 4 of 20 rows');
+  });
+
+  it('says "all" when the one across columns has no effect', async () => {
+    await setUp((h) => {
+      h.combinedFilter.set({ join: 'and', items: [{ ...YOUNG, columnId: 'gone' }] });
+      h.filters.set(NAMED_P);
+    });
+    await clearAll();
+    expect(announcement()).toBe('All filters removed. 20 rows');
+  });
 });
 
 describe('WjGrid: warnings of a filter across columns', () => {

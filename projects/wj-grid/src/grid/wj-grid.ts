@@ -109,6 +109,7 @@ import type { WjGridRemoteRows } from '../core/angular/wj-grid-remote-rows';
 import { WjGridLoadStrip } from '../features/pagination/wj-grid-load-strip';
 import { RowSelection } from '../features/selection/row-selection';
 import { GridPanel } from './grid-panel';
+import { outsideAction } from './outside-action';
 import { GridSortControl } from './grid-sort-control';
 import { GridStatus } from './grid-status';
 import { BlockHeight } from './block-height';
@@ -157,6 +158,7 @@ import { MenuPress } from '../features/menu/menu-press';
 import type { WjGridCellMenu, WjGridHeaderMenu } from '../core/model/wj-grid-menu';
 import { HeaderMenuState } from '../features/menu/header-menu-state';
 import { FilterDialogState } from '../features/filtering/filter-dialog-state';
+import { CombinedFiltering, combinedFilterColumn } from '../features/filtering/combined-filtering';
 import { GridFiltering } from '../features/filtering/grid-filtering';
 import { QuickFiltering } from '../features/filtering/quick-filtering';
 import { WjGridFilterCell } from '../features/filtering/wj-grid-filter-cell';
@@ -1457,6 +1459,7 @@ export class WjGrid<T = unknown> implements OnInit {
     announcer: this.answerAnnouncer,
     columns: this.gridColumns,
     effectiveFilters: this.rowModel.effectiveFilters,
+    isCombinedFiltered: () => this.rowModel.effectiveCombinedFilter() !== null,
     rowCount: this.rowModel.rowCount,
     totalCount: this.rowModel.totalCount,
     written: () => this.viewChangedByUser(),
@@ -1470,6 +1473,20 @@ export class WjGrid<T = unknown> implements OnInit {
     words: this.rowModel.quickWords,
     rowCount: this.rowModel.rowCount,
     totalCount: this.rowModel.totalCount,
+    stateWritten: () => this.gridState.written(),
+    rowsChanged: () => this.pager.viewChanged(),
+  });
+  /** The filter across columns written by the user, for `wj-grid-combined-filter` (#787). */
+  private readonly combinedFiltering = new CombinedFiltering(this.combinedFilter, {
+    intl: this.intl,
+    announcer: this.answerAnnouncer,
+    columns: computed(() => this.chooser.listedColumns().map(combinedFilterColumn)),
+    filter: this.rowModel.wellFormedCombinedFilter,
+    effective: this.rowModel.effectiveCombinedFilter,
+    fold: this.rowModel.textFold,
+    rowCount: this.rowModel.rowCount,
+    totalCount: this.rowModel.totalCount,
+    act: (run) => this.actFromOutside(run),
     stateWritten: () => this.gridState.written(),
     rowsChanged: () => this.pager.viewChanged(),
   });
@@ -1848,6 +1865,13 @@ export class WjGrid<T = unknown> implements OnInit {
     focus: this.focus,
     menuStatus: this.menuClose,
   });
+  /** Runs an action of a component next to the grid. */
+  private readonly actFromOutside = outsideAction({
+    gestures: this.gestures,
+    menuStatus: this.menuClose,
+    cellTooltip: this.cellTooltip,
+    isDestroyed: () => this.destroyed,
+  });
   /** What `wj-grid-side-panel` shows and writes (#292). */
   private readonly panel = new GridPanel<T>({
     ...this.dom,
@@ -1858,10 +1882,7 @@ export class WjGrid<T = unknown> implements OnInit {
     chooser: this.chooser,
     filtering: this.filtering,
     filterDialog: this.filterDialog,
-    gestures: this.gestures,
-    menuStatus: this.menuClose,
-    cellTooltip: this.cellTooltip,
-    isDestroyed: () => this.destroyed,
+    act: (run) => this.actFromOutside(run),
   });
   private readonly isDialogOpen = computed(
     () => this.chooser.chooserOpen() !== null || this.filterDialog.subject() !== null,
@@ -2315,13 +2336,7 @@ export class WjGrid<T = unknown> implements OnInit {
   // "Behaviour that must not move" in src/grid/README.md.
   constructor() {
     // For the components an app places next to the grid.
-    registerGridPorts(this, {
-      pager: this.pager,
-      sort: this.sortControl,
-      quickFilter: this.quickFiltering,
-      status: this.status,
-      panel: this.panel,
-    });
+    this.registerPorts();
     // Bindings: the ports that read state built after them.
     this.menuStatus.bind(this.menus);
     this.viewMetrics.bind(this.view);
@@ -2570,6 +2585,18 @@ export class WjGrid<T = unknown> implements OnInit {
         host: this.host,
       });
     }
+  }
+
+  /** Gives the components next to the grid what each needs of it. */
+  private registerPorts(): void {
+    registerGridPorts(this, {
+      pager: this.pager,
+      sort: this.sortControl,
+      quickFilter: this.quickFiltering,
+      combinedFilter: this.combinedFiltering,
+      status: this.status,
+      panel: this.panel,
+    });
   }
 
   /** Loads follow the rows of the app and the groups: what comes, and what goes (#286, D6; #785). */

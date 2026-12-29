@@ -396,6 +396,41 @@ export interface WjGridTexts {
   readonly quickFilterClear: string;
   /** Announced when the quick filter is emptied, before the number of rows. */
   readonly quickFilterRemoved: string;
+  /** Announced when the column filters are removed and the filter across columns stays. */
+  readonly columnFiltersRemoved: string;
+  /** The name of the filter across columns, of the button that opens it and of its dialog. */
+  readonly combinedFilterTitle: string;
+  /** The button that removes the filter across columns. */
+  readonly combinedFilterRemove: string;
+  /** Announced when the filter across columns is applied, before the number of rows. */
+  readonly combinedFilterSet: string;
+  /** Announced when nothing of the filter across columns takes effect any more. */
+  readonly combinedFilterRemoved: string;
+  /** How many conditions of the filter across columns do nothing; `count` is at least 1. */
+  readonly combinedFilterWithoutEffect: (count: number) => string;
+  /** Next to a condition of the dialog that does nothing. */
+  readonly combinedFilterNoEffect: string;
+  /** A group inside the filter, in words: "all of (…; …)", with the join before the parts. */
+  readonly combinedFilterGroup: (parts: readonly string[], join: 'and' | 'or') => string;
+  /** The name of a group; `position` is its place, such as "2" or "2.1". */
+  readonly combinedFilterGroupName: (position: string) => string;
+  /** The accessible name of a control of the condition at `position`. */
+  readonly combinedFilterField: (
+    position: string,
+    field: 'column' | 'operator' | 'value' | 'from' | 'to',
+  ) => string;
+  /** The accessible name of the choice between all and any in a group. */
+  readonly combinedFilterGroupJoin: (position: string) => string;
+  /** The first choice in the list of columns of a new condition. */
+  readonly combinedFilterNoColumn: string;
+  /** The button that adds a group. */
+  readonly combinedFilterAddGroup: string;
+  /** The accessible name of a button that adds to a group; it holds the words on the button. */
+  readonly combinedFilterAddTo: (kind: 'condition' | 'group', position: string) => string;
+  /** The accessible name of the button that removes the condition at `position`. */
+  readonly combinedFilterRemoveItem: (position: string) => string;
+  /** The accessible name of the button that removes the group at `position`. */
+  readonly combinedFilterRemoveGroup: (position: string) => string;
   /** The label of the choice between `filterByCondition` and `filterByValue`. */
   readonly filterKind: string;
   /** The choice of one or more conditions. */

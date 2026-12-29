@@ -1,0 +1,42 @@
+<select
+  #operator
+  class="control"
+  [attr.aria-label]="names().operator"
+  (change)="setOperator(operator.value)"
+>
+  @for (option of operators(); track option) {
+    <option [value]="option" [selected]="option === current().operator">
+      {{ operatorLabel(option) }}
+    </option>
+  }
+</select>
+@for (end of ends(); track end) {
+  @let wrong = problem()?.end === end ? problem() : null;
+  <span class="field">
+    <label class="field-label">
+      @if (rangeLabel(end); as label) {
+        <span>{{ label }}</span>
+      }
+      <!-- The attribute, not the property: it gives the first text only, and never writes over what
+           is being typed. -->
+      <input
+        #field
+        class="control"
+        autocomplete="off"
+        step="any"
+        [attr.data-end]="end"
+        [type]="inputType()"
+        [attr.value]="current()[end].text"
+        [attr.aria-label]="fieldName(end)"
+        [attr.aria-invalid]="wrong ? 'true' : null"
+        [attr.aria-describedby]="wrong ? problemId() : null"
+        (input)="setOperand(end, field)"
+      />
+    </label>
+    @if (wrong) {
+      <span class="problem" role="alert" [id]="problemId()">
+        {{ wrong.kind === 'missing' ? texts().filterMissing : texts().filterInvalid }}
+      </span>
+    }
+  </span>
+}

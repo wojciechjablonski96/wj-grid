@@ -163,8 +163,32 @@ function itFilteredRows(count: number, total: number): string {
   return count === total ? all : `${IT_NUMBER.format(count)} di ${all}`;
 }
 
-const EN_FIELDS = { operator: 'operator', value: 'value', from: 'from', to: 'to' } as const;
-const IT_FIELDS = { operator: 'operatore', value: 'valore', from: 'da', to: 'a' } as const;
+/** "2 conditions have no effect", "1 condition has no effect". */
+function enWithoutEffect(count: number): string {
+  const words = EN_PLURAL.select(count) === 'one' ? 'condition has' : 'conditions have';
+  return `${EN_NUMBER.format(count)} ${words} no effect`;
+}
+
+/** "2 condizioni non hanno effetto", "1 condizione non ha effetto". */
+function itWithoutEffect(count: number): string {
+  const words = IT_PLURAL.select(count) === 'one' ? 'condizione non ha' : 'condizioni non hanno';
+  return `${IT_NUMBER.format(count)} ${words} effetto`;
+}
+
+const EN_FIELDS = {
+  column: 'column',
+  operator: 'operator',
+  value: 'value',
+  from: 'from',
+  to: 'to',
+} as const;
+const IT_FIELDS = {
+  column: 'colonna',
+  operator: 'operatore',
+  value: 'valore',
+  from: 'da',
+  to: 'a',
+} as const;
 
 export const EN_FILTER_TEXTS = {
   menuFilter: 'Filter…',
@@ -188,6 +212,23 @@ export const EN_FILTER_TEXTS = {
   quickFilter: 'Search',
   quickFilterClear: 'Clear the search',
   quickFilterRemoved: 'Search removed',
+  columnFiltersRemoved: 'Column filters removed',
+  combinedFilterTitle: 'Filter by several columns',
+  combinedFilterRemove: 'Remove',
+  combinedFilterSet: 'Filter by several columns applied',
+  combinedFilterRemoved: 'Filter by several columns removed',
+  combinedFilterWithoutEffect: enWithoutEffect,
+  combinedFilterNoEffect: 'has no effect',
+  combinedFilterGroup: (parts, join) =>
+    `${join === 'and' ? 'all of' : 'any of'} (${parts.join('; ')})`,
+  combinedFilterGroupName: (position) => `Group ${position}`,
+  combinedFilterField: (position, field) => `Condition ${position}, ${EN_FIELDS[field]}`,
+  combinedFilterGroupJoin: (position) => `Group ${position}, rows match`,
+  combinedFilterNoColumn: 'Choose a column',
+  combinedFilterAddGroup: 'Add a group',
+  combinedFilterAddTo: (kind, position) => `Add a ${kind} to group ${position}`,
+  combinedFilterRemoveItem: (position) => `Remove condition ${position}`,
+  combinedFilterRemoveGroup: (position) => `Remove group ${position}`,
   filterKind: 'Filter by',
   filterByCondition: 'Condition',
   filterByValue: 'Values',
@@ -236,6 +277,24 @@ export const IT_FILTER_TEXTS = {
   quickFilter: 'Cerca',
   quickFilterClear: 'Cancella la ricerca',
   quickFilterRemoved: 'Ricerca tolta',
+  columnFiltersRemoved: 'Filtri delle colonne tolti',
+  combinedFilterTitle: 'Filtra per più colonne',
+  combinedFilterRemove: 'Togli',
+  combinedFilterSet: 'Filtro per più colonne applicato',
+  combinedFilterRemoved: 'Filtro per più colonne tolto',
+  combinedFilterWithoutEffect: itWithoutEffect,
+  combinedFilterNoEffect: 'non ha effetto',
+  combinedFilterGroup: (parts, join) =>
+    `${join === 'and' ? 'tutte' : 'almeno una'} (${parts.join('; ')})`,
+  combinedFilterGroupName: (position) => `Gruppo ${position}`,
+  combinedFilterField: (position, field) => `Condizione ${position}, ${IT_FIELDS[field]}`,
+  combinedFilterGroupJoin: (position) => `Gruppo ${position}, le righe soddisfano`,
+  combinedFilterNoColumn: 'Scegli una colonna',
+  combinedFilterAddGroup: 'Aggiungi un gruppo',
+  combinedFilterAddTo: (kind, position) =>
+    `Aggiungi ${kind === 'group' ? 'un gruppo' : 'una condizione'} al gruppo ${position}`,
+  combinedFilterRemoveItem: (position) => `Togli la condizione ${position}`,
+  combinedFilterRemoveGroup: (position) => `Togli il gruppo ${position}`,
   filterKind: 'Filtra per',
   filterByCondition: 'Condizione',
   filterByValue: 'Valori',

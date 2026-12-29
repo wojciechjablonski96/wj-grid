@@ -221,13 +221,19 @@ export class RowModel<T> {
   /** The filters that take effect, by column id, for the filter interface (#273). */
   readonly effectiveFilters = computed(() => new Map(this.columnFilters()));
 
+  /** The app may bind what it read from storage: a filter of the wrong shape would throw. */
+  readonly wellFormedCombinedFilter = computed(() =>
+    sanitizeCombinedFilter(this.inputs.combinedFilter()),
+  );
+
   /** What takes effect of the filter across columns, by value (#787, D5). */
   readonly effectiveCombinedFilter = computed(
-    () => {
-      // The app may bind what it read from storage: a filter of the wrong shape would throw.
-      const wellFormed = sanitizeCombinedFilter(this.inputs.combinedFilter());
-      return effectiveCombinedFilter(wellFormed, this.inputs.columns(), this.textFold());
-    },
+    () =>
+      effectiveCombinedFilter(
+        this.wellFormedCombinedFilter(),
+        this.inputs.columns(),
+        this.textFold(),
+      ),
     { equal: isSameData },
   );
 

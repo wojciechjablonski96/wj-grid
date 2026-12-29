@@ -44,6 +44,11 @@ export type DraftReading =
   | { readonly filter: WjGridConditionFilter | null; readonly problem?: never }
   | { readonly problem: DraftProblem };
 
+/** One row as a condition, `null` when it asks nothing; or what is wrong with it. */
+export type RowReading =
+  | { readonly condition: WjGridFilterCondition | null; readonly problem?: never }
+  | { readonly problem: DraftProblem };
+
 const EMPTY: DraftOperand = { text: '', isBad: false };
 
 const TEXT: readonly WjGridFilterOperator[] = [
@@ -103,7 +108,8 @@ export function draftOf(filter: WjGridColumnFilter | null, type: WjGridColumnTyp
   };
 }
 
-function rowOf(condition: WjGridFilterCondition, key: number): ConditionDraft {
+/** The row that shows a condition. */
+export function rowOf(condition: WjGridFilterCondition, key: number): ConditionDraft {
   return {
     key,
     operator: condition.operator,
@@ -128,24 +134,39 @@ export function readDraft(
 ): DraftReading {
   const conditions: WjGridFilterCondition[] = [];
   for (const row of draft.rows) {
-    const ends = endsOf(row.operator);
-    const isUntouched = ends.length > 0 && ends.every((end) => isEmpty(row[end]));
-    if (row.operator === '' || isUntouched) {
-      continue;
+    const reading = readRow(row, type, fold);
+    if (reading.problem) {
+      return reading;
     }
-    for (const end of ends) {
-      const kind = problemOf(row[end], row.operator, type, fold);
-      if (kind) {
-        return { problem: { key: row.key, end, kind } };
-      }
+    if (reading.condition) {
+      conditions.push(reading.condition);
     }
-    conditions.push(conditionOf(row, type));
   }
   if (conditions.length === 0) {
     return { filter: null };
   }
   const isEither = draft.join === 'or' && conditions.length > 1;
   return { filter: isEither ? { conditions, join: 'or' } : { conditions } };
+}
+
+/** Reads one row; its problem is that of the first field to correct. */
+export function readRow(
+  row: ConditionDraft,
+  type: WjGridColumnType,
+  fold: (text: string) => string,
+): RowReading {
+  const ends = endsOf(row.operator);
+  const isUntouched = ends.length > 0 && ends.every((end) => isEmpty(row[end]));
+  if (row.operator === '' || isUntouched) {
+    return { condition: null };
+  }
+  for (const end of ends) {
+    const kind = problemOf(row[end], row.operator, type, fold);
+    if (kind) {
+      return { problem: { key: row.key, end, kind } };
+    }
+  }
+  return { condition: conditionOf(row, type) };
 }
 
 function isEmpty({ text, isBad }: DraftOperand): boolean {

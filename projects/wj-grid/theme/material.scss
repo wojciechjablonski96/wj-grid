@@ -6,6 +6,7 @@
 @layer wj-grid {
   // The components an app places next to the grid are its siblings, so they need the tokens too.
   wj-grid,
+  wj-grid-combined-filter,
   wj-grid-paginator,
   wj-grid-quick-filter,
   wj-grid-side-panel,
