@@ -74,7 +74,7 @@ conventions.
 
 ## Phases
 
-Phases 1 to 9 are done; what is left of phase 10 is in #298 and #638.
+Phases 1 to 9 are done; what is left of phase 10 is in #298, #638 and #840.
 
 Each phase is one GitHub issue and one PR (or a few, when large). Order matters: later phases rely
 on the model of the earlier ones.
@@ -280,6 +280,8 @@ Done.
 
 - Accessibility checks and right-to-left layout (#293, done; design in
   `docs/designs/wj-grid-293-accessibility.md`); tests with screen readers, put off (#638).
+- Firefox and WebKit (#789, done; design in `docs/designs/wj-grid-789-firefox-and-webkit.md`); Safari
+  itself and real phones are still to be tried (#840).
 - Performance pass on 100 000 rows and 100 columns (#294, done; design in
   `docs/designs/wj-grid-294-performance.md`).
 - Adoption in a real app (#295, #296, done): the app picks the package's text set and locale from

@@ -163,7 +163,7 @@ Pivot tables, charts, formulas and PDF export are out of scope, on purpose.
 |            |                                                                                                           |
 | ---------- | --------------------------------------------------------------------------------------------------------- |
 | ✅ Checked | Chromium, with the keyboard, in light and dark, with text at 200 %, from 360 px wide                      |
-| ✅ Checked | Firefox, and WebKit, the engine of Safari: every spec on each change, and the examples once with scripts    |
+| ✅ Checked | Firefox, and WebKit, the engine of Safari: every spec on each change, and the examples once with scripts  |
 | ⏳ Not yet | Safari itself, a real phone, and a full pass with a screen reader                                         |
 | 📦 Next    | The documentation site with its live examples                                                             |
 
