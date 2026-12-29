@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.3.0](https://github.com/wojciechjablonski96/wj-grid/compare/v0.2.0...v0.3.0) (2026-12-29)
+
+
+### Features
+
+* a cell is edited by searching a list of options ([#829](https://github.com/wojciechjablonski96/wj-grid/issues/829)) ([cbd1fc9](https://github.com/wojciechjablonski96/wj-grid/commit/cbd1fc90152dbdea82986258efc2f89ed8ec5701))
+* groups of a server have pages, reload, selection and export ([#819](https://github.com/wojciechjablonski96/wj-grid/issues/819)) ([07f5225](https://github.com/wojciechjablonski96/wj-grid/commit/07f522574bde95fbe94b23c112e6cfd14e3dbec7))
+* rows are filtered across columns, with and, or and groups ([#823](https://github.com/wojciechjablonski96/wj-grid/issues/823)) ([c0c90d0](https://github.com/wojciechjablonski96/wj-grid/commit/c0c90d0e636cfaff4f4de4973d3512b69fb114f8))
+* rows are grouped by the server ([#817](https://github.com/wojciechjablonski96/wj-grid/issues/817)) ([48d9e60](https://github.com/wojciechjablonski96/wj-grid/commit/48d9e60d57d71aeca3d440d171489ba0565b8528))
+* the grid works with Angular 21 too ([#844](https://github.com/wojciechjablonski96/wj-grid/issues/844)) ([1a064c8](https://github.com/wojciechjablonski96/wj-grid/commit/1a064c816a247f197f2d08684e44db6b8ec50c3f))
+* the options of a cell are loaded while the user types ([#830](https://github.com/wojciechjablonski96/wj-grid/issues/830)) ([a4bf1f1](https://github.com/wojciechjablonski96/wj-grid/commit/a4bf1f1169771f58a41b9816d836cfa8168edb52))
+* the user filters by several columns in a dialog next to the grid ([#824](https://github.com/wojciechjablonski96/wj-grid/issues/824)) ([8a1b172](https://github.com/wojciechjablonski96/wj-grid/commit/8a1b17260e106aa997da9e00d2817a81dab9e31d))
+
+
+### Bug Fixes
+
+* a copy right after an arrow is not lost ([#839](https://github.com/wojciechjablonski96/wj-grid/issues/839)) ([a13e804](https://github.com/wojciechjablonski96/wj-grid/commit/a13e804333be8dcc8cc1bde52fee3711d382c37f))
+* a cut text is known to be cut in Firefox and WebKit ([#835](https://github.com/wojciechjablonski96/wj-grid/issues/835)) ([b64388a](https://github.com/wojciechjablonski96/wj-grid/commit/b64388a69e23c656e566182f60e2223c0de26e6f))
+* a menu opened with a key starts at its first item in WebKit ([#838](https://github.com/wojciechjablonski96/wj-grid/issues/838)) ([4b070eb](https://github.com/wojciechjablonski96/wj-grid/commit/4b070eb0deec83a159d182aadc1a2c5253635555))
+* rows changed and sorted elsewhere together do not take the view along ([#821](https://github.com/wojciechjablonski96/wj-grid/issues/821)) ([1e98c4e](https://github.com/wojciechjablonski96/wj-grid/commit/1e98c4ecda040f2d32553c848f0c22f1f5629460))
+* rows stay where they are after a measure in WebKit ([#836](https://github.com/wojciechjablonski96/wj-grid/issues/836)) ([c90d585](https://github.com/wojciechjablonski96/wj-grid/commit/c90d58550b7439f4e36cb2da63133cec5a76625f))
+* the focus of the grid in Firefox and WebKit ([#834](https://github.com/wojciechjablonski96/wj-grid/issues/834)) ([d44dccc](https://github.com/wojciechjablonski96/wj-grid/commit/d44dccca59c16922ad2e172bafb8c367dea2a152))
+
 ## [0.2.0](https://github.com/wojciechjablonski96/wj-grid/compare/v0.1.0...v0.2.0) (2026-12-28)
 
 
