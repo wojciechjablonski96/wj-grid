@@ -172,7 +172,7 @@ export class WjGridOptionSearch implements Pick<EditorField, 'focus'> {
     if (step !== 0) {
       event.preventDefault();
       this.move(step);
-    } else if (event.key === 'Enter' && this.list().hasFailedSearch()) {
+    } else if (event.key === 'Enter' && this.list().status() === 'failed') {
       event.preventDefault();
       if (!event.repeat) {
         this.list().askAgain();

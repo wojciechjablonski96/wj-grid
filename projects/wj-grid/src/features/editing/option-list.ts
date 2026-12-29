@@ -65,8 +65,11 @@ export class OptionList {
 
   private hasEnded = false;
 
-  /** The user waits for what a load gives. On opening nothing is said about it. */
+  /** The user waits for what a load gives: not on opening, unless it is slow. */
   private saysAnswer = false;
+
+  /** The user was told that the options for this text load. */
+  private hasSaidLoading = false;
 
   /** What the user searches; `''` when nothing (D5). */
   private readonly search = computed(() => {
@@ -77,9 +80,6 @@ export class OptionList {
   private readonly query = computed(() => this.inputs.fold(this.search()));
 
   private readonly isSearched = computed(() => this.query() !== '');
-
-  /** What the user searches did not load, and Enter asks again (D6). */
-  readonly hasFailedSearch = computed(() => this.isSearched() && this.status() === 'failed');
 
   /** The options there are for the text, before a list is searched. */
   private readonly here = computed(() => (this.status() === 'here' ? this.options() : []));
@@ -135,7 +135,9 @@ export class OptionList {
       load,
       onSlow: () => {
         this.saysAnswer = true;
-        announcer.announceAfterPending(texts().optionsLoading);
+        if (!this.hasSaidLoading) {
+          announcer.announceAfterPending(texts().optionsLoading);
+        }
       },
       onSettled: () => {
         if (this.status() === 'failed') {
@@ -164,6 +166,7 @@ export class OptionList {
       this.written.set(text);
       this.moved.set(null);
       this.saysAnswer = true;
+      this.hasSaidLoading = false;
       this.announceCount();
     }
     // Also for the text there is: a composition that is cancelled leaves the field as it opened.
@@ -184,9 +187,10 @@ export class OptionList {
     return count === 0 ? texts.noOptions : texts.optionsFound(count);
   }
 
-  /** The user cannot wait: the options on their way are asked for now. */
+  /** The user cannot wait, and was told that the options load: they are asked for now. */
   hurry(): void {
     if (this.status() === 'loading') {
+      this.hasSaidLoading = true;
       this.loads?.askNow();
     }
   }
@@ -195,6 +199,7 @@ export class OptionList {
   askAgain(): void {
     if (this.status() === 'failed') {
       this.saysAnswer = true;
+      this.hasSaidLoading = false;
       this.loads?.askNow();
     }
   }

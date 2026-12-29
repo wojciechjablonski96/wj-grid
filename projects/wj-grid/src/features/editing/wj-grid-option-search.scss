@@ -90,8 +90,10 @@
     overflow-wrap: anywhere;
   }
 
+  // With little room it scrolls, so its button can be reached.
   .instead {
     display: flex;
+    flex: 0 1 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem 1rem;

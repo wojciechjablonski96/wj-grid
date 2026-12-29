@@ -2375,7 +2375,8 @@ export class WjGrid<T = unknown> implements OnInit {
 
     // On destroy: nothing is left running or pending.
     this.destroyRef.onDestroy(() => {
-      const parts = [this.rowDrag, this.rowExchanging, this.rangeDrag, this.fill, this.menuPress];
+      const gestures = [this.rowDrag, this.rowExchanging, this.rangeDrag, this.fill];
+      const parts = [...gestures, this.menuPress, this.editing];
       parts.forEach((part) => part.destroy());
       this.destroyed = true;
       this.cellTooltip.hideTooltip();

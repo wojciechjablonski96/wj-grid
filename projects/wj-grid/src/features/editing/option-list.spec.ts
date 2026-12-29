@@ -378,10 +378,34 @@ describe('OptionList: options that a function gives (#786, D2)', () => {
     expect(waiting!()).toBe('4 options found');
   });
 
-  it('says that it is loading when an answer is slow', async () => {
+  it('says that it is loading when an answer is slow, and then how many there are', async () => {
     openLoaded();
     await pass(500);
     expect(said).toEqual(['The options are loading']);
+    await answer('', CITIES);
+    expect(waiting!()).toBe('4 options found');
+  });
+
+  it('does not say that it is loading to who was just told', async () => {
+    openLoaded();
+    list.type('mi');
+    list.hurry();
+    await pass(500);
+    expect(said).toEqual([]);
+
+    list.type('mil');
+    await pass(800);
+    expect(said).toEqual(['The options are loading']);
+  });
+
+  it('says that it is loading again for a question that is asked again', async () => {
+    openLoaded();
+    list.type('mi');
+    list.hurry();
+    await answer('mi', null);
+    list.askAgain();
+    await pass(500);
+    expect(said).toEqual(['The options did not load', 'The options are loading']);
   });
 
   it('asks at once when it is told to hurry', async () => {

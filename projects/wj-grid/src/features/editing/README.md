@@ -23,7 +23,7 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
 - `WjGridCellEditor` (`wj-grid-cell-editor.ts`): the built-in controls. An
   `EditorField`: `focus` and `text()`, what the control has now.
 - `OptionList` (`option-list.ts`, #786): one open list. `type`, `move`, `moveTo` and `askAgain` say what the user does; `status()`, `found()`,
-  `active()` and `checked()` are what is drawn; `choice('chosen' | 'left')` is what it gives at the end; `end()` silences it. `CellEditing` makes it and ends it.
+  `active()` and `checked()` are what is drawn; `choice('chosen' | 'left')` is what it gives at the end; `end()` silences it. `CellEditing` makes it and ends it, also in `destroy()`, when the grid goes.
 - `OptionLoads` (`option-loads.ts`, #786): the questions of one open list to the app's function. `want(text)` asks when typing rests, `askNow()`
   at once, `stop()` gives up; `status()` and `options()` are the answer.
 - `WjGridOptionSearch` (`wj-grid-option-search.ts`, #786): draws that list in a popover, and its field, an `EditorField` without `text()`.

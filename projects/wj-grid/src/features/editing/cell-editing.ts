@@ -405,14 +405,23 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   }
 
   private close(): void {
-    const editor = this.edited()?.editor;
-    if (editor?.kind === 'search') {
-      editor.list.end();
-    }
+    this.endList();
     this.edited.set(null);
     this.error.set(null);
     this.draft = null;
     this.sent = null;
+  }
+
+  private endList(): void {
+    const editor = this.edited()?.editor;
+    if (editor?.kind === 'search') {
+      editor.list.end();
+    }
+  }
+
+  /** The grid goes: nothing more is asked for the open list, and nothing is sent or said. */
+  destroy(): void {
+    this.endList();
   }
 
   /** Sends what is new, or shows and says why not. */

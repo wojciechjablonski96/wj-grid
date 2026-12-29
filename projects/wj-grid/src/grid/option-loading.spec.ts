@@ -254,6 +254,30 @@ describe('options that a function loads (#786): asking', () => {
     await answer(CITIES);
     expect(field()).toBeNull();
   });
+
+  it('gives up the question when the row goes', async () => {
+    await open();
+    host.rows.set([]);
+    await settle();
+    expect(host.questions[0].abortSignal.aborted).toBe(true);
+  });
+
+  it('gives up the question when the grid goes', async () => {
+    await open();
+    fixture.destroy();
+    expect(host.questions[0].abortSignal.aborted).toBe(true);
+    host.questions[0].fail('down');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(errors).toEqual([]);
+  });
+
+  it('asks for nothing when the grid goes before typing rests', async () => {
+    await openAnswered();
+    await write('mil');
+    fixture.destroy();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(asked()).toEqual(['']);
+  });
 });
 
 describe('options that a function loads (#786): the end', () => {
@@ -321,8 +345,30 @@ describe('options that a function loads (#786): failures and words', () => {
     expect(description(field()!)).toBe(FAILED);
     expect(announcement()).toBe(FAILED);
     expect(errors).toEqual(['down']);
+  });
+
+  it('Enter asks again also when the first question failed, and Tab goes on', async () => {
+    await open();
+    await fail();
     await press('{Enter}');
+    expect(asked()).toEqual(['', '']);
+    expect(active()).toBe(field());
+    await fail();
+    await press('{Tab}');
+    expect(field()?.getAttribute('role')).toBeUndefined();
+    expect(asked()).toEqual(['', '']);
+    expect(host.events).toEqual([]);
+  });
+
+  it('focus that leaves after a failure changes nothing, and says why', async () => {
+    await openAnswered();
+    await search('mil');
+    await fail();
+    document.getElementById('outside')!.focus();
+    await settle();
     expect(field()).toBeNull();
+    expect(host.events).toEqual([]);
+    expect(announcement()).toContain(FAILED);
   });
 
   it('Enter asks again after a failure, a held one does not', async () => {
