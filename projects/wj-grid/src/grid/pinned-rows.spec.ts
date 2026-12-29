@@ -183,6 +183,7 @@ async function clickInPlace(target: HTMLElement): Promise<void> {
     position: { x: at.clientX - from.left, y: at.clientY - from.top },
   });
   await settle();
+  expect(active()).toBe(target);
 }
 
 async function scrollTo(top: number): Promise<void> {

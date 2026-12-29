@@ -38,6 +38,7 @@ next to the grid does to it, #787); `BlockHeight`
 (`shown-height.ts`: the part of a grid that grows with its rows the page shows, for its page
 size, #268); `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole grid
 with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` builds rows,
+`testing/mouse.ts` drags, `testing/clipboard.ts` makes the events of copy and paste,
 `testing/cards-host.ts` is a grid of cards, `testing/group-server.ts` is a grid with a server that groups;
 spec-only).
 

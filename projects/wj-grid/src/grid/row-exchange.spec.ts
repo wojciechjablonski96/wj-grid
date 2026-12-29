@@ -342,9 +342,9 @@ describe('rowExchange: dragging (#289, D11)', () => {
     await setUp((h) => h.two.rows.set(jobs('defghijklmnopqrstuvwxyz')));
     const two = grids()[1];
     await drag('a', two, 0.98);
-    const before = lineIn(two)!.style.top;
-    await vi.waitFor(() => expect(lineIn(two)!.style.top).not.toBe(before));
-    expect(two.scrollTop).toBeGreaterThan(0);
+    const before = { line: lineIn(two)!.style.top, scrollTop: two.scrollTop };
+    await vi.waitFor(() => expect(lineIn(two)!.style.top).not.toBe(before.line));
+    expect(two.scrollTop).toBeGreaterThan(before.scrollTop);
     expect(grids()[0].scrollTop).toBe(0);
     await release();
     expect(host.events).toHaveLength(1);

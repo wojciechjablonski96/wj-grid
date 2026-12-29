@@ -122,7 +122,7 @@ One case stays: in WebKit, a script of the app that focuses a stuck cell while a
 
 `pinned-rows` and `grid/row-runs` also fail in Firefox on the colour of the row with the focus. That is the defect of D3: the row is coloured as the ring is drawn, and D3 corrects both.
 
-**D10. A spec is skipped only with its reason, and only for a limit of the tool.** Forced colours are switched on through a CDP session, which only Chromium has: the four specs of `dialog-forced-colors` are skipped elsewhere, with `it.skipIf(server.browser !== 'chromium')` and a comment. The check by hand (D12) covers them in Firefox. A spec that fails for a difference in what the user gets is not skipped without a line in the guide of that feature.
+**D10. A spec is skipped only with its reason, and only for a limit of the tool.** Forced colours are switched on through a CDP session, which only Chromium has: the four specs of `dialog-forced-colors` are skipped elsewhere, with one `describe.skipIf` and a comment. The check by hand (D12) covers them in Firefox. A spec that fails for a difference in what the user gets is not skipped without a line in the guide of that feature.
 
 No retries. A spec that passes on the second attempt hides either a defect or a wait that is too short.
 

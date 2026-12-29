@@ -514,7 +514,7 @@ describe('selecting groups (#285, D10)', () => {
 });
 
 describe('cells of group rows (#285, D11)', () => {
-  function useClipboard(type: 'copy' | 'paste', text?: string): DataTransfer {
+  function dispatchClipboard(type: 'copy' | 'paste', text?: string): DataTransfer {
     const clipboardData = new DataTransfer();
     if (text !== undefined) {
       clipboardData.setData('text/plain', text);
@@ -528,7 +528,9 @@ describe('cells of group rows (#285, D11)', () => {
     await goTo(0);
     await press('{Shift>}{ArrowDown}{ArrowRight}{ArrowRight}{ArrowRight}{/Shift}');
     expect(host.range!.rows.map((row) => row.id)).toEqual([2]);
-    expect(useClipboard('copy').getData('text/plain')).toBe('A (3)\t\t\t26\r\nN2\tA\tNurse\t6');
+    expect(dispatchClipboard('copy').getData('text/plain')).toBe(
+      'A (3)\t\t\t26\r\nN2\tA\tNurse\t6',
+    );
   });
 
   it('are left alone by Delete, a paste, a fill and typing', async () => {
@@ -538,7 +540,7 @@ describe('cells of group rows (#285, D11)', () => {
     await press('{Delete}');
     expect(host.changes.map(({ row }) => row.id)).toEqual([5, 1]);
     host.changes = [];
-    useClipboard('paste', 'Porter');
+    dispatchClipboard('paste', 'Porter');
     await settle();
     expect(host.changes.map(({ row }) => row.id)).toEqual([5, 1]);
     await goTo(4, 2);
