@@ -500,6 +500,23 @@ describe('GridFocus: stuck rows', () => {
       expect(shown).toEqual([t.widgetCell]);
     });
 
+    it('does not scroll to a cell that is pressed, until the focus goes elsewhere', () => {
+      const shown = spyOnScrolls();
+      const press = (): void => t.focus.onMouseDown({ target: t.second } as unknown as MouseEvent);
+      press();
+      t.second.focus();
+      t.focus.sync();
+      expect(shown).toEqual([]);
+
+      t.focus.activate({ row: 0, column: 0 });
+      t.cell(0, 0).focus();
+      t.focus.sync();
+      shown.length = 0;
+      t.second.focus();
+      t.focus.sync();
+      expect(shown).toEqual([t.second]);
+    });
+
     it('leaves alone a focus that goes from a data cell to another', () => {
       t.focus.activate({ row: 1, column: 0 });
       const shown = spyOnScrolls();

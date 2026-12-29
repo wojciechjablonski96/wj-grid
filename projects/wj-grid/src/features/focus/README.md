@@ -77,6 +77,8 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
   (#789, D3).
 - When the focus goes from a stuck row to the data, the next `sync` reveals the element that got it,
   unless a reveal is waiting: with no scroll padding the browser may have left it covered (#789, D8).
+  Not when the cell was pressed with the mouse (`onMouseDown`, before the focus it gives): the data
+  would move before the release, and the click would miss a checkbox.
 - WebKit fires no `focusout` for a focused element that is removed: `observeWidgets` finds it, and
   calls `sync` (#789, D7).
 - `sync` never takes focus back from outside the grid. It gives focus back only when the grid

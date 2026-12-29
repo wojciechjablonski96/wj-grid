@@ -67,6 +67,7 @@ function total(id: number, name: string): Person {
       [rowMinHeight]="rowMinHeight()"
       [rowClass]="rowClass()"
       [cellClass]="cellClass()"
+      [rowSelection]="selection()"
       [(sort)]="sort"
       [(widths)]="widths"
       [(visibility)]="visibility"
@@ -93,6 +94,7 @@ class PinnedHost {
   readonly grow = signal(false);
   readonly reorder = signal(false);
   readonly withActions = signal(false);
+  readonly selection = signal<'multiple' | undefined>(undefined);
   readonly rowMinHeight = signal<((row: Person) => number) | undefined>(undefined);
   readonly rowClass = signal<((row: Person, index: number) => WjGridClass) | undefined>(undefined);
   readonly cellClass = signal<
@@ -895,6 +897,41 @@ describe('WjGrid pinned rows: reveal (#270, D9, CUJ 2, G4)', () => {
 
     await clickInPlace(button);
 
+    expect(grid.scrollTop).toBe(top);
+  });
+
+  it('does not move the data under a press on a cell half covered, from a header (#789, D8)', async () => {
+    await setUp();
+    await focusCell(headerCell('Name'));
+    const covered = row(FIRST_DATA + 9);
+    await scrollTo(grid.scrollTop + rect(covered).bottom - rect(bottomBlock()!).top - 15);
+    expect(rect(covered).bottom).toBeGreaterThan(rect(bottomBlock()!).top + 1);
+    const top = grid.scrollTop;
+
+    await clickInPlace(cell(FIRST_DATA + 9, 1));
+
+    expect(grid.scrollTop).toBe(top);
+  });
+
+  it('does not move the data between the press and the release on a checkbox (#789, D8)', async () => {
+    await setUp((h) => {
+      h.selection.set('multiple');
+      h.columns.update((columns) => [
+        ...columns,
+        { id: 'select', header: 'Select', rowSelector: true },
+      ]);
+    });
+    await focusCell(headerCell('Name'));
+    const covered = row(FIRST_DATA + 9);
+    await scrollTo(grid.scrollTop + rect(covered).bottom - rect(bottomBlock()!).top - 15);
+    expect(rect(covered).bottom).toBeGreaterThan(rect(bottomBlock()!).top + 1);
+    const top = grid.scrollTop;
+    const checkbox = covered.querySelector<HTMLElement>('[data-wj-grid-select] > input')!;
+
+    checkbox.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    await settle();
+
+    expect(covered.contains(active())).toBe(true);
     expect(grid.scrollTop).toBe(top);
   });
 

@@ -80,6 +80,9 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   /** The element in a cell that last received focus, to restore it after a re-sort. */
   private lastFocused: HTMLElement | null = null;
 
+  /** The cell last pressed with the mouse, until the focus goes to another one. */
+  private pressed: HTMLElement | null = null;
+
   /** Focus came from a stuck row to the data, which the browser may have left covered (#789, D8). */
   private cameFromStuckRow = false;
 
@@ -556,10 +559,21 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     return nextCellOver(from, key, mods, dims, (row, column) => this.port.spanAt(row, column));
   }
 
+  /** Before the focus that the press gives. */
+  onMouseDown(event: MouseEvent): void {
+    this.pressed = this.port.ownFocusTarget(event.target);
+  }
+
   onFocusIn(event: FocusEvent): void {
+    const isPressed =
+      this.pressed !== null && this.port.ownFocusTarget(event.target) === this.pressed;
+    if (!isPressed) {
+      this.pressed = null;
+    }
     const wasInStuckRow = this.isInStuckRow();
     this.takeFocus(event);
-    if (wasInStuckRow && !this.isInStuckRow()) {
+    // What is pressed stays under the mouse, or the release would miss it.
+    if (wasInStuckRow && !this.isInStuckRow() && !isPressed) {
       this.cameFromStuckRow = true;
     }
   }
@@ -726,7 +740,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     if (reveal) {
       this.revealCell(target, reveal, row);
     } else if (cameFromStuckRow) {
-      // Not the whole cell of a button: it would move under the mouse before the release.
+      // A detail may be taller than the grid: what got the focus in it, not its start.
       const focused = this.lastFocused;
       this.revealCell(focused && target.contains(focused) ? focused : target, 'nearest', row);
     }
@@ -739,6 +753,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   private syncStateCell(): void {
     this.closeCell();
     this.revealPending = null;
+    this.cameFromStuckRow = false;
     const target = this.focusTarget();
     if (!this.hasFocus || target === null) {
       return;

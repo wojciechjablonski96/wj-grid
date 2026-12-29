@@ -3152,6 +3152,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** @internal */
   protected onMouseDown(event: MouseEvent): void {
+    this.focus.onMouseDown(event);
     this.editing.onMouseDown(event);
     if (isOnFillHandle(event.target, this.host)) {
       this.fill.onMouseDown(event);

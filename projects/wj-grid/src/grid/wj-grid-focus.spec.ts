@@ -973,6 +973,19 @@ describe('WjGrid focus, characterization: interaction mode', () => {
     expect(tabbableWidgets()).toEqual([]);
   });
 
+  it('opens the cell of a date field that fires no focusin, as in WebKit (#789, D6)', async () => {
+    await setUp((host) => host.withActions.set(true));
+    const date = document.createElement('input');
+    date.type = 'date';
+    actionsOf(4).append(date);
+    await settle();
+
+    date.dispatchEvent(new FocusEvent('focus'));
+    await settle();
+
+    expect(tabbableWidgets()).toContain(editOf(4));
+  });
+
   it('goes back to navigation mode when a cell itself takes focus', async () => {
     await setUp((host) => host.withActions.set(true));
     await focusCell(editOf(4));

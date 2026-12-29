@@ -299,7 +299,6 @@ export class WjGridMenu {
     return Array.from(this.root().nativeElement.querySelectorAll<HTMLElement>('.item'));
   }
 
-  /** The first enabled item, else the first one. */
   private focusFirstItem(options?: FocusOptions): void {
     const item = this.firstItem();
     if (item) {
@@ -307,6 +306,7 @@ export class WjGridMenu {
     }
   }
 
+  /** The first enabled item, else the first one. */
   private firstItem(): HTMLElement | undefined {
     return this.enabled()[0] ?? this.itemElements()[0];
   }
