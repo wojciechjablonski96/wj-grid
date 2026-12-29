@@ -8,6 +8,7 @@ import {
   type WjGridSortKey,
   WjGridRowDetail,
 } from '@wojciechjablonski/grid-angular';
+import { clipboardEvent } from './testing/clipboard';
 import { cell, gridElement, press, settle, useGrid } from './testing/grid-dom';
 
 /* A value shown once for the rows that repeat it (#288, D1 to D3), on a real grid. */
@@ -280,9 +281,7 @@ describe('spanRows (#288)', () => {
     cell(2, UNIT).focus();
     await press('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
     const clipboardData = new DataTransfer();
-    document.activeElement!.dispatchEvent(
-      new ClipboardEvent('copy', { clipboardData, bubbles: true, cancelable: true }),
-    );
+    document.activeElement!.dispatchEvent(clipboardEvent('copy', clipboardData));
     expect(clipboardData.getData('text/plain').split(/\r?\n/)).toEqual(['A', 'A', 'A']);
   });
 

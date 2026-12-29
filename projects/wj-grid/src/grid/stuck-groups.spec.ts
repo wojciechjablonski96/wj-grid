@@ -9,6 +9,7 @@ import {
 } from '@wojciechjablonski/grid-angular';
 import {
   active,
+  focusInPlace,
   cell,
   findCell,
   frames,
@@ -178,7 +179,7 @@ describe('group rows that stay in view (#285, D14)', () => {
 
   it('are for the eyes only, and change nothing when clicked', async () => {
     await setUp();
-    cell(2, 1).focus();
+    focusInPlace(cell(2, 1));
     await scrollTo(20 * ROW_PX);
     expect(copies()[0].closest('[aria-hidden=true]')).not.toBeNull();
     expect(copies()[0].querySelector('[tabindex], [data-wj-grid-cell], input')).toBeNull();

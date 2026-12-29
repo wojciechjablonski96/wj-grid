@@ -11,6 +11,7 @@ import {
   type WjGridFilters,
   WjGridPaginator,
 } from '@wojciechjablonski/grid-angular';
+import { clipboardEvent } from './testing/clipboard';
 import {
   findItem,
   focusHeader,
@@ -163,9 +164,7 @@ const changedIds = (): number[] =>
 function paste(text: string): void {
   const clipboardData = new DataTransfer();
   clipboardData.setData('text/plain', text);
-  active().dispatchEvent(
-    new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-  );
+  active().dispatchEvent(clipboardEvent('paste', clipboardData));
 }
 
 const toggleIn = (row: number): HTMLElement | null =>

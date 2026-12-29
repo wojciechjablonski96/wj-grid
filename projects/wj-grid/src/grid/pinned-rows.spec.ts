@@ -23,6 +23,7 @@ import {
   settle,
   useGrid,
 } from './testing/grid-dom';
+import { middle } from './testing/mouse';
 import { Person, people } from './testing/people';
 
 /*
@@ -169,6 +170,20 @@ function paddingBottom(): number {
 async function focusCell(target: HTMLElement): Promise<void> {
   await userEvent.click(target);
   await settle();
+}
+
+/**
+ * A real click where a stuck cell is seen. `focusCell` would scroll to it first in WebKit, where
+ * Playwright takes it to be where it would be without `position: sticky`.
+ */
+async function clickInPlace(target: HTMLElement): Promise<void> {
+  const at = middle(target);
+  const from = rect(document.body);
+  await userEvent.click(document.body, {
+    position: { x: at.clientX - from.left, y: at.clientY - from.top },
+  });
+  await settle();
+  expect(active()).toBe(target);
 }
 
 async function scrollTo(top: number): Promise<void> {
@@ -769,7 +784,7 @@ describe('WjGrid pinned rows: reveal (#270, D9, CUJ 2, G4)', () => {
     expect(active()).toBe(headerCell('Age'));
     expect(grid.scrollTop).toBe(top);
 
-    await focusCell(cell(BOTTOM, 0));
+    await clickInPlace(cell(BOTTOM, 0));
     await press('{ArrowRight}{End}{Home}');
     expect(active()).toBe(cell(BOTTOM, 0));
     expect(grid.scrollTop).toBe(top);
@@ -808,9 +823,9 @@ describe('WjGrid pinned rows: reveal (#270, D9, CUJ 2, G4)', () => {
     await setUp();
     const top = await scrollToMiddle();
 
-    await focusCell(cell(FIRST_TOP, 1));
-    await focusCell(cell(BOTTOM, 1));
-    await focusCell(headerCell('City'));
+    await clickInPlace(cell(FIRST_TOP, 1));
+    await clickInPlace(cell(BOTTOM, 1));
+    await clickInPlace(headerCell('City'));
 
     expect(grid.scrollTop).toBe(top);
   });

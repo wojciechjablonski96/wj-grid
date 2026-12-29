@@ -13,6 +13,7 @@ import {
   type WjGridState,
   WjGridSortControl,
 } from '@wojciechjablonski/grid-angular';
+import { clipboardEvent } from './testing/clipboard';
 import {
   active,
   announcement,
@@ -513,14 +514,12 @@ describe('selecting groups (#285, D10)', () => {
 });
 
 describe('cells of group rows (#285, D11)', () => {
-  function clipboardEvent(type: 'copy' | 'paste', text?: string): DataTransfer {
+  function dispatchClipboard(type: 'copy' | 'paste', text?: string): DataTransfer {
     const clipboardData = new DataTransfer();
     if (text !== undefined) {
       clipboardData.setData('text/plain', text);
     }
-    active().dispatchEvent(
-      new ClipboardEvent(type, { bubbles: true, cancelable: true, clipboardData }),
-    );
+    active().dispatchEvent(clipboardEvent(type, clipboardData));
     return clipboardData;
   }
 
@@ -529,7 +528,9 @@ describe('cells of group rows (#285, D11)', () => {
     await goTo(0);
     await press('{Shift>}{ArrowDown}{ArrowRight}{ArrowRight}{ArrowRight}{/Shift}');
     expect(host.range!.rows.map((row) => row.id)).toEqual([2]);
-    expect(clipboardEvent('copy').getData('text/plain')).toBe('A (3)\t\t\t26\r\nN2\tA\tNurse\t6');
+    expect(dispatchClipboard('copy').getData('text/plain')).toBe(
+      'A (3)\t\t\t26\r\nN2\tA\tNurse\t6',
+    );
   });
 
   it('are left alone by Delete, a paste, a fill and typing', async () => {
@@ -539,7 +540,7 @@ describe('cells of group rows (#285, D11)', () => {
     await press('{Delete}');
     expect(host.changes.map(({ row }) => row.id)).toEqual([5, 1]);
     host.changes = [];
-    clipboardEvent('paste', 'Porter');
+    dispatchClipboard('paste', 'Porter');
     await settle();
     expect(host.changes.map(({ row }) => row.id)).toEqual([5, 1]);
     await goTo(4, 2);
@@ -822,9 +823,7 @@ describe('footers of groups (#285, D6)', () => {
     await goTo(4);
     await press('{Shift>}{ArrowRight}{ArrowRight}{ArrowRight}{/Shift}');
     const clipboardData = new DataTransfer();
-    active().dispatchEvent(
-      new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData }),
-    );
+    active().dispatchEvent(clipboardEvent('copy', clipboardData));
     expect(clipboardData.getData('text/plain')).toBe('Total of A\t\t\t26');
     await press('{Delete}');
     await goTo(4, 2);

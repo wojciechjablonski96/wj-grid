@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { WjGrid, type WjGridCellsChange, type WjGridColumn } from '@wojciechjablonski/grid-angular';
+import { clipboardEvent } from './testing/clipboard';
 import {
   active,
   announcement,
@@ -92,7 +93,7 @@ async function copy(
   target: Element = document.body,
 ): Promise<{ text: string; html: string } | null> {
   const clipboardData = new DataTransfer();
-  const event = new ClipboardEvent('copy', { clipboardData, bubbles: true, cancelable: true });
+  const event = clipboardEvent('copy', clipboardData);
   target.dispatchEvent(event);
   await settle();
   return event.defaultPrevented
@@ -246,7 +247,7 @@ const EDITABLE: readonly WjGridColumn<Person>[] = [
 async function paste(text: string, target: Element = document.body): Promise<boolean> {
   const clipboardData = new DataTransfer();
   clipboardData.setData('text/plain', text);
-  const event = new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true });
+  const event = clipboardEvent('paste', clipboardData);
   target.dispatchEvent(event);
   await settle();
   return event.defaultPrevented;

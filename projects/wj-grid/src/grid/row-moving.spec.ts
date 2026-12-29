@@ -24,6 +24,7 @@ import {
   press,
   settle,
   useGrid,
+  SPEC_POINTER_ID,
 } from './testing/grid-dom';
 import { mouseDown, release } from './testing/mouse';
 
@@ -403,7 +404,7 @@ describe('moveRows: what happens during a move (#289, D6)', () => {
         button: 0,
         buttons: 1,
         isPrimary: true,
-        pointerId: 1,
+        pointerId: SPEC_POINTER_ID,
         pointerType: 'mouse',
       }),
     );

@@ -23,6 +23,7 @@ import {
   inResizeMode,
   description,
   useGrid,
+  SPEC_POINTER_ID,
 } from './testing/grid-dom';
 import { Person, people } from './testing/people';
 
@@ -367,7 +368,7 @@ describe('WjGrid column chooser, characterization', () => {
         cancelable: true,
         isPrimary: true,
         button: 0,
-        pointerId: 1,
+        pointerId: SPEC_POINTER_ID,
         pointerType: 'mouse',
         clientX,
       }),

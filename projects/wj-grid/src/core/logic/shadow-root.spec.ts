@@ -5,7 +5,7 @@ describe('shadow roots in the document of another window (#751)', () => {
   let host: HTMLElement;
   let inner: HTMLElement;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     frame = document.createElement('iframe');
     document.body.append(frame);
     const page = frame.contentDocument!;
@@ -15,6 +15,8 @@ describe('shadow roots in the document of another window (#751)', () => {
     host.attachShadow({ mode: 'closed' }).append(inner);
     page.body.style.margin = '0';
     page.body.append(host);
+    // WebKit finds nothing at a point of a frame it has not drawn yet.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
   });
 
   afterEach(() => frame.remove());

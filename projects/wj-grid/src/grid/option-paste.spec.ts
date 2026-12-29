@@ -6,6 +6,7 @@ import {
   type WjGridColumn,
   type WjGridEditorOption,
 } from '@wojciechjablonski/grid-angular';
+import { clipboardEvent } from './testing/clipboard';
 import { announcement, cell, keydown, settle, useGrid } from './testing/grid-dom';
 import { mouseDown, release } from './testing/mouse';
 
@@ -104,9 +105,7 @@ async function mark(from: number, to = from): Promise<void> {
 async function clipboard(type: 'copy' | 'paste', text = ''): Promise<string> {
   const clipboardData = new DataTransfer();
   clipboardData.setData('text/plain', text);
-  document.activeElement!.dispatchEvent(
-    new ClipboardEvent(type, { clipboardData, bubbles: true, cancelable: true }),
-  );
+  document.activeElement!.dispatchEvent(clipboardEvent(type, clipboardData));
   await settle();
   return clipboardData.getData('text/plain');
 }
