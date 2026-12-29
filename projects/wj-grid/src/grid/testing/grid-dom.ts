@@ -75,6 +75,8 @@ export async function settle(): Promise<void> {
 /**
  * Replaces the timers behind the grid's delays (announcements, tooltips) with fake ones, so a
  * spec states "after the delay" exactly instead of sleeping. Animation frames stay real.
+ * Commands of `userEvent` that act on an element, such as `click`, `hover` or `fill`, move them on
+ * by the time they take; `keyboard` and `tab` do not. Where an exact time counts, use `press`.
  */
 export function fakeDelays(): void {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });

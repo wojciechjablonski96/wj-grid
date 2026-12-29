@@ -199,9 +199,9 @@ describe('the gap row: keys and focus', () => {
 describe('the gap row: what is announced', () => {
   it('says the count of a group at once, and a load only when it is slow', async () => {
     const { host } = await showGroups(growing);
+    await focusOn('Italy');
     fakeDelays();
-    await userEvent.click(cellSaying('Italy'));
-    await settle();
+    await press('{Enter}');
     expect(announcement()).toBe(T.rowGroupOpened('Italy', 25));
     await elapse(499);
     expect(announcement()).toBe(T.rowGroupOpened('Italy', 25));
@@ -221,11 +221,10 @@ describe('the gap row: what is announced', () => {
 
   it('says nothing of a load that was given up', async () => {
     await showGroups(growing);
+    await focusOn('Italy');
     fakeDelays();
-    await userEvent.click(cellSaying('Italy'));
-    await settle();
-    await userEvent.click(cellSaying('Italy'));
-    await settle();
+    await press('{Enter}');
+    await press('{Enter}');
     await elapse(600);
     expect(announcement()).toBe(T.rowGroupClosed('Italy'));
   });
