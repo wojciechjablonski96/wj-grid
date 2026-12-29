@@ -11,6 +11,7 @@
   <button type="button" (click)="orders.reload()">Read again</button>
 </div>
 
+<wj-grid-combined-filter [for]="grid" />
 <wj-grid
   #grid
   ariaLabel="Orders"

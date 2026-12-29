@@ -23,7 +23,7 @@ A column that is `filterable` has a filter in the menu of its header: one or two
 | `number`, `date` | `equals`, `notEquals`, `lessThan`, `atMost`, `greaterThan`, `atLeast`, `between` |
 | all | `blank`, `notBlank` |
 
-`text` columns compare the text shown, whatever the case and the accents, by the rules of the language of the grid. `number` and `date` columns compare the value. A day is written `YYYY-MM-DD`. A row shows when it passes the filters of every column. Within a column all the conditions have to match, unless its filter has `join: 'or'`. A condition with nothing to compare with yet has no effect.
+`text` columns compare the text shown, whatever the case and the accents, by the rules of the language of the grid. `number` and `date` columns compare the value. A day is written `YYYY-MM-DD`. A row shows when it passes the filters of every column. Within a column all the conditions have to match, unless its filter has `join: 'or'`. A condition with nothing to compare with yet has no effect. To join conditions on several columns with "any", let people [filter by several columns](/rows/combined-filter/).
 
 To choose from a list of values, write them in place of conditions, as text: the value itself, or the day of a date. `null` stands for a blank one:
 

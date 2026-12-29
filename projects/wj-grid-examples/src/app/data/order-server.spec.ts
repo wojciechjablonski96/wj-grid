@@ -1,6 +1,7 @@
 import { WjGridRowsRequest } from '@wojciechjablonski/grid-angular';
 
 import { OrderServer } from './order-server';
+import { Order, ordersOf } from './orders';
 
 describe('OrderServer', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -48,6 +49,31 @@ describe('OrderServer', () => {
 
     expect(total).toBe(78);
     expect(rows.every(({ city }) => city === 'Lyon')).toBe(true);
+  });
+
+  it('wants the filters of all the columns, and the one across them (#787)', async () => {
+    const answer = new OrderServer().read(
+      request({
+        pageSize: 400,
+        filters: { items: { conditions: [{ operator: 'atLeast', value: 30 }] } },
+        combinedFilter: {
+          join: 'or',
+          items: [
+            { columnId: 'city', values: ['Lyon'] },
+            { columnId: 'placed', operator: 'lessThan', value: '2026-02-01' },
+          ],
+        },
+      }),
+      new AbortController().signal,
+    );
+    vi.runAllTimers();
+    const { rows, total } = await answer;
+
+    const isWanted = ({ city, placed, items }: Order): boolean =>
+      items >= 30 && (city === 'Lyon' || placed < '2026-02-01');
+    expect(rows).toEqual(ordersOf(312).filter(isWanted));
+    expect(total).toBe(rows.length);
+    expect(total).toBeGreaterThan(0);
   });
 
   it('does no more work for an answer nobody waits for', () => {

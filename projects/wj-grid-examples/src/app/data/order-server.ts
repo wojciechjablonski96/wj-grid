@@ -1,26 +1,23 @@
 import type {
-  WjGridColumnFilter,
   WjGridRowsPage,
   WjGridRowsRequest,
   WjGridSortKey,
 } from '@wojciechjablonski/grid-angular';
 
 import { Order, ordersOf } from './orders';
-import { passesFilter } from './passes-filter';
+import { passesCombinedFilter, passesFilter } from './passes-filter';
 
 const ANSWER_AFTER = 600;
 
-/** Stands for your server. It sorts by one column, filters by city and searches customers. */
+/** Stands for your server. It sorts by one column, filters by all and searches customers. */
 export class OrderServer {
   private readonly orders = ordersOf(312);
   /** Whether it fails. */
   isDown = false;
 
-  read(
-    { pageIndex, pageSize, sort, filters, quickFilter }: WjGridRowsRequest,
-    abortSignal: AbortSignal,
-  ): Promise<WjGridRowsPage<Order>> {
-    const found = sorted(this.find(quickFilter, filters['city']), sort[0]);
+  read(request: WjGridRowsRequest, abortSignal: AbortSignal): Promise<WjGridRowsPage<Order>> {
+    const { pageIndex, pageSize, sort } = request;
+    const found = sorted(this.find(request), sort[0]);
     const rows = found.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -34,11 +31,15 @@ export class OrderServer {
     });
   }
 
-  private find(text: string, cityFilter: WjGridColumnFilter | undefined): readonly Order[] {
-    const wanted = text.toLowerCase();
+  private find({ quickFilter, filters, combinedFilter }: WjGridRowsRequest): readonly Order[] {
+    const wanted = quickFilter.toLowerCase();
     return this.orders.filter(
-      ({ customer, city }) =>
-        customer.toLowerCase().includes(wanted) && passesFilter(city, cityFilter),
+      (order) =>
+        order.customer.toLowerCase().includes(wanted) &&
+        Object.entries(filters).every(([columnId, filter]) =>
+          passesFilter(order[columnId as keyof Order], filter),
+        ) &&
+        passesCombinedFilter(order, combinedFilter),
     );
   }
 }

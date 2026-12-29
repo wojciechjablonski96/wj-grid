@@ -42,6 +42,7 @@ export default defineConfig({
           items: [
             'rows/sort',
             'rows/filter',
+            'rows/combined-filter',
             'rows/search',
             'rows/select',
             'rows/group',

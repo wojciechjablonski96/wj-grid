@@ -1,0 +1,12 @@
+<wj-grid-combined-filter [for]="grid" />
+<wj-grid
+  #grid
+  growWithRows
+  ariaLabel="People"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+  [(combinedFilter)]="filter"
+>
+  <p wjGridEmpty>Nobody found.</p>
+</wj-grid>

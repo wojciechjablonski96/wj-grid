@@ -1,35 +1,72 @@
-import type { WjGridColumnFilter, WjGridFilterCondition } from '@wojciechjablonski/grid-angular';
+import type {
+  WjGridColumnFilter,
+  WjGridCombinedFilter,
+  WjGridCombinedFilterItem,
+  WjGridFilterCondition,
+} from '@wojciechjablonski/grid-angular';
 
-/** Whether a text that is never blank passes a column's filter: a set of values, or conditions. */
-export function passesFilter(text: string, filter: WjGridColumnFilter | undefined): boolean {
+/** A text, a number, or a day as `YYYY-MM-DD`; never blank. */
+type Value = string | number;
+
+/** Whether a row passes the filter across its columns: a condition, or a group that has others. */
+export function passesCombinedFilter(row: object, filter: WjGridCombinedFilter | null): boolean {
+  const passes = (item: WjGridCombinedFilterItem): boolean => {
+    if ('items' in item) {
+      return item.join === 'or' ? item.items.some(passes) : item.items.every(passes);
+    }
+    const value = row[item.columnId as keyof typeof row] as Value;
+    return passesFilter(value, 'values' in item ? item : { conditions: [item] });
+  };
+  return !filter || passes(filter);
+}
+
+/** Whether a value passes the filter of its column: a set of values, or conditions. */
+export function passesFilter(value: Value, filter: WjGridColumnFilter | undefined): boolean {
   if (!filter) {
     return true;
   }
   if (filter.values) {
-    return filter.values.includes(text);
+    return filter.values.includes(String(value));
   }
-  const passes = (condition: WjGridFilterCondition): boolean => passesCondition(text, condition);
+  const passes = (condition: WjGridFilterCondition): boolean => passesCondition(value, condition);
   return filter.join === 'or' ? filter.conditions.some(passes) : filter.conditions.every(passes);
 }
 
-/** As the grid does on its own rows, whatever the case. */
-function passesCondition(text: string, condition: WjGridFilterCondition): boolean {
-  const found = text.toLowerCase();
-  const asked = 'value' in condition ? String(condition.value).toLowerCase() : '';
+/** As the grid does on its own rows, whatever the case. The grid ignores accents too. */
+function passesCondition(value: Value, condition: WjGridFilterCondition): boolean {
+  const found = folded(value);
+  const text = String(found);
+  const asked = 'value' in condition ? folded(condition.value) : '';
   switch (condition.operator) {
     case 'contains':
-      return found.includes(asked);
+      return text.includes(String(asked));
     case 'notContains':
-      return !found.includes(asked);
+      return !text.includes(String(asked));
     case 'startsWith':
-      return found.startsWith(asked);
+      return text.startsWith(String(asked));
     case 'endsWith':
-      return found.endsWith(asked);
+      return text.endsWith(String(asked));
     case 'equals':
       return found === asked;
     case 'notEquals':
       return found !== asked;
+    case 'lessThan':
+      return found < asked;
+    case 'atMost':
+      return found <= asked;
+    case 'greaterThan':
+      return found > asked;
+    case 'atLeast':
+      return found >= asked;
+    case 'between':
+      return isBetween(found, asked, condition.to);
     default:
-      return condition.operator !== 'blank';
+      return condition.operator === 'notBlank';
   }
 }
+
+const folded = (value: Value): Value => (typeof value === 'string' ? value.toLowerCase() : value);
+
+/** Both ends included, in either order. */
+const isBetween = (value: Value, one: Value, other: Value): boolean =>
+  one <= other ? one <= value && value <= other : other <= value && value <= one;
