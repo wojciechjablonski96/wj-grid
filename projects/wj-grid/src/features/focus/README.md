@@ -36,6 +36,7 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
   - `onFocusIn` and `onFocusOut`, from the host listeners. `onFocusIn` also comes from a `focus`
     listener for date fields, which fire no `focusin` in WebKit: elsewhere it comes twice, and the
     second time must change nothing (#789, D6);
+  - `onMouseDown`, first in the grid's own, before the handlers that give a cell the focus;
   - `sync`, from the `afterRenderEffect`. It runs three steps in this order:
     `closeStaleOpenCell` (the open cell is no longer the active one), `restoreFocus` (a
     re-render took focus from a grid that held it) and `revealCell` (scrolls the cell
