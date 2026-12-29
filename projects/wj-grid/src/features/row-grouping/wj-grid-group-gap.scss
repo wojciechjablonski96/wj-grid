@@ -1,3 +1,4 @@
+@use '../../core/styles/a11y';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
@@ -21,7 +22,21 @@
     border-radius: 1.25rem;
   }
 
-  :host-context([data-wj-grid-cell]:hover) .button {
-    background: color-mix(in srgb, currentcolor 10%, transparent);
+  @media (hover: hover) {
+    :host-context([data-wj-grid-cell]:hover:not(:active)) .button {
+      background: tokens.$button-hover-background;
+
+      @include a11y.forced-colors {
+        outline: 0.125rem solid Highlight;
+      }
+    }
+  }
+
+  :host-context([data-wj-grid-cell]:active) .button {
+    background: tokens.$button-active-background;
+
+    @include a11y.forced-colors {
+      outline: 0.125rem solid Highlight;
+    }
   }
 }

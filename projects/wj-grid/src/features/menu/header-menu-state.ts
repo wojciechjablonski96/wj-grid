@@ -25,6 +25,18 @@ export class HeaderMenuState<T> implements MenuStatus, KeyHandler {
   /** The header cell whose menu is open, or null. */
   readonly menuTarget = signal<HeaderTarget | null>(null);
 
+  /** The column whose menu is open, or null; its glyph stays pressed (#855). */
+  readonly openColumnId = computed(() => {
+    const target = this.menuTarget();
+    return target?.kind === 'column' ? target.columnId : null;
+  });
+
+  /** The key of the group fragment whose menu is open, or null. */
+  readonly openGroupKey = computed(() => {
+    const target = this.menuTarget();
+    return target?.kind === 'group' ? target.key : null;
+  });
+
   /** Where a right click or a long press opened it; `null` under the header. */
   private point: Box | null = null;
 

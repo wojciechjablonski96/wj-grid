@@ -1,5 +1,6 @@
 @use '../../core/styles/direction';
 @use '../../core/styles/a11y';
+@use '../../core/styles/button';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
@@ -112,9 +113,7 @@
     background: transparent;
     cursor: pointer;
 
-    &:hover {
-      background: color-mix(in srgb, currentcolor 10%, transparent);
-    }
+    @include button.feedback;
   }
 
   // A finger needs 48 px of target (WCAG 2.5.5).

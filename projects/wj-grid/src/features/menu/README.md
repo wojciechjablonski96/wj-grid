@@ -30,7 +30,8 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   the string the menu's `target` input takes.
 - `HeaderMenuState<T>` (`header-menu-state.ts`): controller built with a `HeaderMenuPort<T>` and the
   contributor list, in menu order.
-  - Signals: `menuTarget` (the open `HeaderTarget` or `null`); computed `menuItemsOf` (one item
+  - Signals: `menuTarget` (the open `HeaderTarget` or `null`); computed `openColumnId` and
+    `openGroupKey` (whose glyph stays pressed), `menuItemsOf` (one item
     list per contributor), `menuColumnIds` (the columns the open menu acts on, which the column
     window keeps rendered, #267) and `menuLabel` (`menuLabel` or `groupMenuLabel` text).
   - Methods: `hasMenu(column)`, `hasGroupMenu(fragment)`, `canHide`, `openMenu(target)`

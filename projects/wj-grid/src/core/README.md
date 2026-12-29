@@ -39,6 +39,7 @@ here knows about a feature or about `WjGrid`.
 - `styles/`: `_direction.scss` (the order and the side of a text the grid did not write, #293),
   `_tokens.scss` (every `--wj-grid-*` property with its fallback), `_a11y.scss`
   (forced colours, visually hidden), used by the grid, the header menu and the column chooser, and
+  `_button.scss` (what a small button shows under the mouse and while pressed, #855),
   `_select.scss`, the native `select` of the paginator and of the sort control, and
   `_dialog.scss`, what the dialogs share.
 - `contracts/`: interface types; `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`
