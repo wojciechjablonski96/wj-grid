@@ -272,9 +272,8 @@ Done.
   virtualisation, as a plain table in a document apart.
 - Side panel for columns and filters, and status bar with row counts, selection and aggregates (#292, design in
   `docs/designs/wj-grid-292-side-panel.md`): two components an app places next to the grid.
-- Out of scope: pivot, charts and sparklines, formulas and calculated columns, cell notes,
-  editable headers, PDF export and AI features. The grid shows and edits data; it is not a
-  spreadsheet or a reporting tool.
+- Out of scope: editable headers. Pivot, charts, formulas, cell notes, PDF export and AI features were
+  too, until 2026-12-30: they are phase 11.
 
 ### Phase 10: hardening and adoption
 
@@ -294,6 +293,20 @@ Done.
   each framework draws (#796, designed; `docs/designs/wj-grid-796-react-and-vue.md`). The logic, the export,
   the texts and the public types that are the same for every framework do not depend on Angular, and lint
   keeps them so (#797, done). The Angular package is `@wojciechjablonski/grid-angular` since #804.
+
+### Phase 11: after 1.0
+
+Each one starts from a design, adds to the API without breaking it, and costs nothing to an app that does
+not use it. The library still has no dependency but Angular.
+
+- Find with the matches marked (#882), and row numbers (#883).
+- A column filtered by conditions and by values together (#884).
+- A tree whose rows come from a server (#885).
+- Columns that people calculate (#886), then formulas in cells (#887).
+- Pivot (#888), then a pivot calculated by a server (#889).
+- Small charts in cells (#890), then a chart of the marked cells (#891).
+- Notes on cells (#892), a PDF of the grid (#893), and a language model of the app that drives the
+  grid (#894).
 
 ## Decisions to take
 

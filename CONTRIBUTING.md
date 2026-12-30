@@ -10,8 +10,7 @@ Thank you for your help. A good report of a problem is worth as much as code.
   The form asks for what is needed to work on it.
 - **A vulnerability:** never in public. See [SECURITY.md](SECURITY.md).
 
-Pivot tables, charts, formulas and PDF export are out of scope, on purpose. The
-[roadmap](docs/analysis/10-wj-grid.md) says what is planned.
+The [roadmap](docs/analysis/10-wj-grid.md) says what is planned.
 
 ## Change the code
 
