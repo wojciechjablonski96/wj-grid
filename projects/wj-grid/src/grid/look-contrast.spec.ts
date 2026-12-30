@@ -87,12 +87,13 @@ describe.each(['light', 'dark'])('WjGrid, contrasts of the default look, %s (#85
   const WORDED: readonly { name: string; button: (look: Look) => Promise<HTMLElement> }[] = [
     {
       name: 'the filter bar',
-      button: async ({ page }) => page.querySelector('wj-grid-combined-filter .action')!,
+      button: async ({ page }) =>
+        page.querySelector<HTMLElement>('wj-grid-combined-filter .action')!,
     },
     {
       name: 'the side panel',
       button: async ({ page }) =>
-        page.querySelector('wj-grid-side-panel .action:not([aria-disabled])')!,
+        page.querySelector<HTMLElement>('wj-grid-side-panel .action:not([aria-disabled])')!,
     },
     {
       name: 'a dialog',

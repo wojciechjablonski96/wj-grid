@@ -51,11 +51,13 @@ async function setUpTable(configure: (host: CardsHost) => void = () => undefined
   });
 }
 
-/** The bottom of what sticks at the top of a grid that scrolls itself, in px, or its top edge. */
+/** Where the data starts in a grid that scrolls itself, in px: below what sticks, or in the frame. */
 function line(): number {
   const grid = gridElement();
   const block = grid.querySelector('.stuck-top')!;
-  return isUnstuck() ? grid.getBoundingClientRect().top : block.getBoundingClientRect().bottom;
+  return isUnstuck()
+    ? grid.getBoundingClientRect().top + grid.clientTop
+    : block.getBoundingClientRect().bottom;
 }
 
 /** The top block scrolls with the data (#605). */
