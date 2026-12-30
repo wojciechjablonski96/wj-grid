@@ -59,8 +59,9 @@
     }
   }
 
-  // Over the border.
-  &:focus-visible {
+  // Over the border. A date field is never `:focus-visible` in WebKit on Linux, not even by Tab. A
+  // `:where()`, so what a rule needs to win over the ring is the same for every field.
+  &:is(:focus-visible, :where([type='date']):focus) {
     outline: 0.125rem solid tokens.$focus-ring-color;
     outline-offset: -1px;
 
@@ -82,8 +83,8 @@
     }
   }
 
-  // Around the border, so both are whole.
-  &[aria-invalid='true']:focus-visible {
+  // Around the border, so both are whole. `:focus`, for a date field too.
+  &[aria-invalid='true']:focus {
     outline-offset: 0;
   }
 }

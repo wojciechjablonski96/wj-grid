@@ -89,6 +89,8 @@ keeps `control`, which is `field.frame` and what the layout of a dialog needs. `
 - **A wrong value** is not told by colour alone: the border is twice as thick, the field is `aria-invalid`, and the message is
   in the dialog or in the tooltip, as today. One look replaces the two, and it is the colour that a wrong cell already has. With
   the focus the ring has `outline-offset: 0`, so ring and border are both whole; the 4 px of padding of a filter cell have room for it.
+- **The ring of a date** is on `:focus`: WebKit on Linux never gives `:focus-visible` to a date field, not even by Tab. The
+  other browsers show it for a text field on a click too, so nothing looks different.
 - **`appearance: none`** on all of them, so no browser adds a background or a shape. A number field is the one exception (D3).
 
 **The filter row gets lower.** Its minimum is the height of the header, 3.0625 rem as every filterable column has a menu, so a

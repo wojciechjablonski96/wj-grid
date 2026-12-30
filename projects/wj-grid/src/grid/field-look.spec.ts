@@ -222,6 +222,20 @@ describe('WjGrid, the arrow of a select (#859, D3)', () => {
   });
 });
 
+describe('WjGrid, the ring of a field (#859, D2)', () => {
+  // WebKit on Linux needs a rule of its own for a date.
+  it.each(['name', 'since', 'adult'])('is over the border, after a key: %s', async (column) => {
+    await showFields('light', { 'focus-ring-color': 'rgb(1, 2, 3)' });
+    const field = filterField(column);
+
+    await press('{Tab}');
+    field.focus();
+
+    const { outlineStyle, outlineColor, outlineOffset } = styleOf(field);
+    expect([outlineStyle, outlineColor, outlineOffset]).toEqual(['solid', 'rgb(1, 2, 3)', '-1px']);
+  });
+});
+
 describe('WjGrid, a wrong value (#859, D2)', () => {
   it('has a thick border in the colour of an error, and keeps the height of the row', async () => {
     await showFields('light', { 'cell-error-color': ERROR });
