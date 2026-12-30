@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.0](https://github.com/wojciechjablonski96/wj-grid/compare/v0.3.0...v1.0.0) (2026-12-30)
+
+
+### Features
+
+* a dragged column follows the pointer, and the others make room ([#867](https://github.com/wojciechjablonski96/wj-grid/issues/867)) ([a3dc99d](https://github.com/wojciechjablonski96/wj-grid/commit/a3dc99dfd70409756692cc8bb4afd29109aefa17))
+* columns are dragged in the column chooser and the side panel ([#869](https://github.com/wojciechjablonski96/wj-grid/issues/869)) ([04d3146](https://github.com/wojciechjablonski96/wj-grid/commit/04d314692fcb7f895fd03228b325526d9c042c98))
+* small buttons show a background under the mouse and when pressed ([#862](https://github.com/wojciechjablonski96/wj-grid/issues/862)) ([6bf2328](https://github.com/wojciechjablonski96/wj-grid/commit/6bf232849a57344e0938c2ad25f5a5da7ea19876)), refs [#855](https://github.com/wojciechjablonski96/wj-grid/issues/855)
+* the API is stable ([96d9dd0](https://github.com/wojciechjablonski96/wj-grid/commit/96d9dd00992bff580e258af531a8c5abdf8ee256))
+* the fields, checkboxes and dialogs have one look ([#874](https://github.com/wojciechjablonski96/wj-grid/issues/874)) ([21e42c1](https://github.com/wojciechjablonski96/wj-grid/commit/21e42c18f5ce7db0f2b56f7bb8499ac6027d45a8))
+* the grid has a finished look with no theme ([#865](https://github.com/wojciechjablonski96/wj-grid/issues/865)) ([56cdd87](https://github.com/wojciechjablonski96/wj-grid/commit/56cdd878bd939e442a146c09d563d954134bfb94)), refs [#854](https://github.com/wojciechjablonski96/wj-grid/issues/854)
+* the grid has one set of icons, in the menus too ([#871](https://github.com/wojciechjablonski96/wj-grid/issues/871)) ([29c94f4](https://github.com/wojciechjablonski96/wj-grid/commit/29c94f4d20e2b9c5405790e62895686a3490f787)), refs [#856](https://github.com/wojciechjablonski96/wj-grid/issues/856)
+
+
+### Bug Fixes
+
+* Firefox shows the placeholders of the filters right to left ([#879](https://github.com/wojciechjablonski96/wj-grid/issues/879)) ([7fd271c](https://github.com/wojciechjablonski96/wj-grid/commit/7fd271c467cef78bce4692e5cd17c4350f8c5a36))
+
 ## [0.3.0](https://github.com/wojciechjablonski96/wj-grid/compare/v0.2.0...v0.3.0) (2026-12-29)
 
 
