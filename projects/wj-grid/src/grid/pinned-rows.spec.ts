@@ -497,7 +497,7 @@ describe('WjGrid pinned rows: stacking (#270, § 5)', () => {
     await expectTopCellOnTop();
   });
 
-  it('paints the drop line of a column drag over the pinned rows', async () => {
+  it('paints the slot of a dragged column over the pinned rows', async () => {
     await setUp((h) => h.reorder.set(true));
     const name = headerCell('Name');
     const from = rect(name);
@@ -507,15 +507,14 @@ describe('WjGrid pinned rows: stacking (#270, § 5)', () => {
     pointer(name, 'pointermove', from.left + from.width / 2 + 2);
     pointer(name, 'pointermove', x);
     await settle();
-    const dropLine = grid.querySelector<HTMLElement>('.drop-line')!;
-    const line = rect(dropLine);
-    const lineX = (line.left + line.right) / 2;
-    // The line lets the pointer through; hit-testable here only to see what is painted on top.
-    dropLine.style.pointerEvents = 'auto';
+    const slot = grid.querySelector<HTMLElement>('.slot')!;
+    const slotX = (rect(slot).left + rect(slot).right) / 2;
+    // The slot lets the pointer through; hit-testable here only to see what is painted on top.
+    slot.style.pointerEvents = 'auto';
 
     for (const target of [cell(FIRST_TOP, 0), cell(BOTTOM, 0)]) {
-      const hit = document.elementFromPoint(lineX, rect(target).top + rect(target).height / 2);
-      expect(hit?.classList).toContain('drop-line');
+      const hit = document.elementFromPoint(slotX, rect(target).top + rect(target).height / 2);
+      expect(hit?.classList).toContain('slot');
     }
     pointer(name, 'pointerup', x);
   });

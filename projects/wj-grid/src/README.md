@@ -130,9 +130,9 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `MoveMode` (`features/reordering/move-mode.ts`): keyboard and click move mode of a column or a
   group (#447); `unitText`, `confirmMove`; a `GestureOwner`.
 - `ColumnDrag` (`features/reordering/column-drag.ts`): mouse drag of a header or a group cell
-  (#447), inside its pin side;
-  `columnDrag` and `dropLine` signals; a `GestureOwner`. Its press is `ColumnPress`
-  (`features/reordering/column-press.ts`).
+  (#447), inside its pin side, with the columns in the order of the drop (#857);
+  `columnDrag` and `picture` signals; a `GestureOwner`. Its press is `ColumnPress`
+  (`features/reordering/column-press.ts`), and `WjGridDraggedColumn` draws what is dragged.
 - `GestureList` (`grid/gestures.ts`): the gesture owners; `register`, `current`, `busy`,
   `tooltipSuppressed`, `endGesture`. `ClickGate` (`grid/click-gate.ts`): `press`,
   `swallowNext`, `clear`, `consume`.
@@ -376,7 +376,7 @@ their port, or change it by calling one of the owner's commands. No port holds a
 | the running gesture                                                                      | `GestureList`        | each owner's own start; `endGesture` to end it                                                           |
 | resize press (`HandleDrag`), resize mode (`ResizeMode`), both behind `ColumnResizing`    | `ColumnResizing`     | its handlers                                                                                             |
 | move mode                                                                                | `MoveMode`           | its handlers                                                                                             |
-| column press, column drag, drop line                                                     | `ColumnDrag`         | its handlers                                                                                             |
+| column press, column drag, where its copy and its slot are                               | `ColumnDrag`         | its handlers                                                                                             |
 | the open header menu (`menuTarget`)                                                      | `HeaderMenuState`    | `openMenu`, `closeMenu` (`MenuStatus.close` for the others)                                              |
 | the open menu of a cell                                                                  | `CellMenuState`      | `openAt`, `closeMenu`, its key                                                                           |
 | the filter dialog                                                                        | `FilterDialogState`  | its handlers                                                                                             |
@@ -458,9 +458,10 @@ template. Each flow lists who acts, in order.
 
 - **Host resize** (`ResizeObserver` on the host; `wjBlockHeight` on the header rows and on
   `.rem-probe`, which is as tall as the root font size): it updates `hostWidth`,
-  which can hide columns through `hideBelow` or switch the layout through `cardBelow`. The running gesture gets `onHostResize`: a column
-  drag is cancelled and returns false, so no measure is taken. Otherwise the grid measures
-  again: the scroll position, the viewport and the root font size.
+  which can hide columns through `hideBelow` or switch the layout through `cardBelow`. The running gesture gets `onHostResize`:
+  a width drag returns false, so no measure is taken. Otherwise the grid measures
+  again: the scroll position, the viewport and the root font size. A column drag compares the
+  width and the font with those of its start at its next frame, and cancels when they differ (#857).
 - **Layout switch** (#328, D12): an effect gives `LayoutSwitch.rowsChange` the layout, the offsets
   and the keys of each render. When the layout changed, it works in three steps:
   1. Before the render, it ends the gesture, closes the menu and finds the anchor (the active row
@@ -599,8 +600,8 @@ handle the keys inside their own popovers. The specs marked
   end), so DOM order is visual order and `aria-colindex` follows it; `order` stays one list.
   Moves (keys, click, chooser, mouse drag) stay inside the column's pin side (`pinSideOf`). A drag
   of a stuck column measures its pin side in visible-box coordinates and never scrolls the grid; a
-  drag of a scrolling column scrolls from the inner edges of the stuck areas, and its drop line
-  stays out of them. A stuck column has a fixed width (`pinnedWidth`); when the stuck
+  drag of a scrolling column scrolls from the inner edges of the stuck areas, and its slot
+  is cut there. A stuck column has a fixed width (`pinnedWidth`); when the stuck
   widths pass `PIN_SHARE` of the grid the end side pauses, then the start side, without writing
   `pinning`. Reset columns clears `pinning` with `order` and `visibility`. With `pinColumns`, the
   header menu's Pin left, Pin right and Unpin write `pinning` once per choice; a pin that would

@@ -54,6 +54,7 @@ describe('ColumnArrangement (#447, § 5)', () => {
     const { arrangement, order } = setUp();
 
     arrangement.previewMove({
+      by: 'moveMode',
       unit: { kind: 'column', id: 'note' },
       target: { anchorId: 'name', side: 'before' },
     });
@@ -72,7 +73,11 @@ describe('ColumnArrangement (#447, § 5)', () => {
   it('shows the effective order while the preview has no target', () => {
     const { arrangement } = setUp();
 
-    arrangement.previewMove({ unit: { kind: 'column', id: 'city' }, target: null });
+    arrangement.previewMove({
+      by: 'moveMode',
+      unit: { kind: 'column', id: 'city' },
+      target: null,
+    });
 
     expect([...arrangement.movingIds()]).toEqual(['city']);
     expect(arrangement.displayOrder()).toBe(arrangement.effectiveIds());
@@ -81,6 +86,7 @@ describe('ColumnArrangement (#447, § 5)', () => {
   it('re-reads the anchor after an app write to order during a preview (CUJ 6)', () => {
     const { arrangement, order } = setUp();
     arrangement.previewMove({
+      by: 'moveMode',
       unit: { kind: 'column', id: 'name' },
       target: { anchorId: 'city', side: 'after' },
     });
@@ -90,11 +96,25 @@ describe('ColumnArrangement (#447, § 5)', () => {
     expect(arrangement.displayOrder()).toEqual(['city', 'name', 'note']);
   });
 
+  it('a drag has its own marks: its unit is not outlined as in move mode (#857, D4)', () => {
+    const { arrangement } = setUp();
+
+    arrangement.previewMove({
+      by: 'drag',
+      unit: { kind: 'column', id: 'note' },
+      target: { anchorId: 'name', side: 'before' },
+    });
+
+    expect(arrangement.displayOrder()).toEqual(['note', 'name', 'city']);
+    expect(arrangement.movingIds().size).toBe(0);
+  });
+
   it('outlines only the shown ids of the unit', () => {
     const { arrangement, shownIds } = setUp(GROUPED, [CONTACT]);
     shownIds.set(new Set(['name', 'phone', 'note']));
 
     arrangement.previewMove({
+      by: 'moveMode',
       unit: { kind: 'group', groupId: 'contact', originId: 'phone' },
       target: null,
     });

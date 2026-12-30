@@ -115,8 +115,8 @@ resize mode with no idle moment between them, which only one owner can do.
 ## Side Effects
 
 - Pointer capture (`capturePointer`, `../../core/logic/capture-pointer.ts`), listeners on the
-  document from the press to its end (`followPointer`, same file), a `scroll` listener on the grid
-  for as long, and `requestAnimationFrame` during a drag.
+  document and on the handle from the press to its end (`followPointer`, same file), a `scroll`
+  listener on the grid for as long, and `requestAnimationFrame` during a drag.
 - Reads layout to fit (`measureFit`) and to place the edge.
 - Writes `widths` through `ColumnModel`. Announces through `GridAnnouncer`. Closes the header
   menu when Resize runs from it.

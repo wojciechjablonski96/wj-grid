@@ -146,6 +146,7 @@ import { CellTooltip } from '../features/tooltip/cell-tooltip';
 import { ColumnResizing } from '../features/resizing/column-resizing';
 import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
+import { WjGridDraggedColumn } from '../features/reordering/wj-grid-dragged-column';
 import { CellErrors } from '../features/validation/cell-errors';
 import { errorOf } from '../core/logic/cell-validation';
 import { isDateField } from '../core/logic/focus-target';
@@ -256,6 +257,7 @@ let nextGridId = 0;
     WjGridCellMessage,
     WjGridGroupGap,
     WjGridLoadStrip,
+    WjGridDraggedColumn,
     WjGridMenu,
   ],
   templateUrl: './wj-grid.html',
@@ -288,6 +290,7 @@ let nextGridId = 0;
     '[attr.data-wj-grid-no-stop]': "canHaveTabStop() ? null : ''",
     '[class.wj-grid-dragging]': 'columnModel.draft()?.inMode === false',
     '[class.wj-grid-moving-column]': 'drag.columnDrag() !== null',
+    '[class.wj-grid-reorders-columns]': 'canDragColumns()',
     '[class.wj-grid-moving-row]': 'rowDrag.isActive()',
     '[class.wj-grid-takes-rows]': 'rowExchanging.isAimedAt()',
     '[class.wj-grid-marking]': 'rangeDrag.isActive() || fill.isActive()',
@@ -1844,13 +1847,20 @@ export class WjGrid<T = unknown> implements OnInit {
     announcer: this.announcer,
     reorderColumns: this.reorderColumns,
     rootFontSize: this.rootFontSize,
-    scrollTop: this.scrollTop,
     columnModel: this.columnModel,
     gestures: this.gestures,
     gate: this.gate,
     cellTooltip: this.cellTooltip,
     moving: this.moving,
+    afterRender: (run) => afterNextRender(run, { injector: this.injector }),
   });
+  /** A mouse can drag the headers: not in the modes, where a press does something else. @internal */
+  protected readonly canDragColumns = computed(
+    () =>
+      this.reorderColumns() &&
+      this.columnModel.movingIds().size === 0 &&
+      !this.columnModel.draft()?.inMode,
+  );
   private readonly pinningFeature = new ColumnPinning<T>({
     ...this.dom,
     intl: this.intl,
@@ -2695,7 +2705,7 @@ export class WjGrid<T = unknown> implements OnInit {
     this.measureAfterResize();
   }
 
-  /** A column drag is cancelled; a width drag needs no new measure. @internal */
+  /** A width drag needs no new measure. @internal */
   protected measureAfterResize(): void {
     if (this.gestures.current()?.onHostResize() ?? true) {
       this.measure();

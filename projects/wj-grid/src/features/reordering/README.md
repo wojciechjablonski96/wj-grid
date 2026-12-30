@@ -8,9 +8,16 @@ Two ways to move a unit, a column or a group (#447), both only with `reorderColu
   column's chain (innermost first), in the header menu enters it. Arrows or a click then place
   the unit, and Enter, Tab or a focus-out confirm.
 - `ColumnDrag` (`column-drag.ts`) drags a header, or a group cell with its shown columns, with
-  the mouse. It handles the threshold, the
-  drop line, edge scroll and every way a drag is cancelled. Its press is `ColumnPress`
-  (`column-press.ts`).
+  the mouse. The columns show the order of the drop while it goes on (#857). It handles the
+  threshold, the preview, edge scroll and every way a drag is cancelled. Its press is
+  `ColumnPress` (`column-press.ts`). Its parts:
+  - `DragConditions` (`drag-conditions.ts`): what must not change for the measures of the start
+    to hold;
+  - `DragGeometry` (`drag-geometry.ts`): the edges of the headers, and where the copy and the
+    slot are;
+  - `ColumnGlide` (`column-glide.ts`): the other columns glide to their new place;
+  - `WjGridDraggedColumn` (`wj-grid-dragged-column.ts`): draws the copy, which has the name of
+    the unit and follows the pointer, and the slot, where a release leaves the unit.
 
 Each owns its gesture. `ColumnModel` owns the move preview and the `order` model.
 `moveMenuItems` (`move-menu-items.ts`) builds the Move column and Move group items.
@@ -30,13 +37,14 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
     column gets a menu with `reorderColumns` even with nothing else in it.
 - `ColumnDrag`:
   - built with `ColumnDragPort<T>` (`../../core/contracts/column-drag-port.ts`): the host, the
-    texts, the announcer, `reorderColumns`, the root font size, the scroll position,
-    the column reads and `move`, `busy`, the gate's `swallowNext`,
-    `hideTooltip`, `moving.unitText`, `headerCellOf` and `isRtl`;
-  - a `GestureOwner`: `movePress`, `onKey`, `end`, `onHostResize` (cancels a drag) and
-    `suppressesTooltip`;
-  - `startColumnPress`, called by the host's `pointerdown`;
-  - the `columnDrag` and `dropLine` signals the template draws.
+    texts, the announcer, `reorderColumns`, the root font size, the column reads and the
+    commands `move`, `previewMove` and `clearPreview`, `busy`, the gate's `swallowNext`,
+    `hideTooltip`, `moving.unitText`, `headerCellOf`, `filterCellOf`, `afterRender` and `isRtl`;
+  - a `GestureOwner`: `isActive`, `columnId`, `onKey`, `end` and `suppressesTooltip`;
+  - `startColumnPress`, called by the host's `pointerdown`, and `giveUpPress`;
+  - the signals `columnDrag`, what is dragged, and `picture`, where the copy and the slot are.
+    Only `WjGridDraggedColumn` reads `picture`, which changes at each frame: the grid is not
+    checked for it.
 
 ## Invariants
 
@@ -55,27 +63,42 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
   (`isInsideMenu`) leaves the mode on; a click on a group cell or on a header of the unit
   confirms where it is (#447); any other click places the unit
   (`placeFromHeaderClick`, at the nearest legal place, `nearestPlacement`) and confirms. A drag
-  drops at the nearest legal place too, and draws its line only there.
+  shows the unit at the nearest legal place too, and drops it there.
+- A drag chooses the place on the edges measured at its start, so a still pointer keeps the
+  columns still. It compares the conditions of those measures at each frame and before the drop,
+  and any difference cancels it with an announcement: the width inside the grid, the root font,
+  the legal places, the side and the width of each column. A resize alone does not.
+- The columns render only when the place changes, at most once per frame.
+- `movingIds` is only that of move mode: a drag has none of its look.
 - A mouse press on a header or a group cell drags only past `DRAG_THRESHOLD` (4 px); a press
   on a collapse toggle never drags. A group move ends silently when its origin column hides.
 - During a press Escape ends the press, or cancels its drag with an announcement. Either way the
-  click that follows does not sort. A host resize also cancels a drag.
-- A header or a group cell that goes ends its press or its drag, without a word (#750).
+  click that follows does not sort.
+- A header or a group cell that goes ends its press (#750). A drag does not need its cell, which
+  the preview moves or replaces: it ends, without a word, when the unit no longer shows the column
+  it was taken by.
+- A drag that ends clears the preview, releases the pointer and only then announces, so the text
+  names the real place.
 - A drag of a stuck column never scrolls the grid. A drag of a scrolling column scrolls from the
-  inner edges of the stuck areas, and its drop line stays out of them.
+  inner edges of the stuck areas, and its slot is cut there.
+- Nothing glides with reduced motion or in forced colours.
 - No move starts while another gesture runs.
 
 ## Side Effects
 
 - Pointer capture (`capturePointer`, `../../core/logic/capture-pointer.ts`) and, from the press to
-  its end, listeners on the document (`followPointer`, same file). `requestAnimationFrame` and
-  `host.scrollLeft` during a drag, for the frames and the edge scroll.
+  its end, listeners on the document and on the element that captures (`followPointer`, same
+  file). The pressed cell captures, and the grid takes over when the drag starts.
+  `requestAnimationFrame` and `host.scrollLeft` during a drag, for the frames and the edge scroll.
+- `element.animate` on the cells that glide.
 - Writes `order` through `ColumnModel`. Announces through `GridAnnouncer`.
 
 ## Verification
 
-- `move-menu-items.spec.ts`
-- The DOM specs `../../grid/wj-grid-moving.spec.ts` and `../../grid/wj-grid-dragging.spec.ts`
+- `move-menu-items.spec.ts` and `drag-conditions.spec.ts`
+- The DOM specs in `../../grid/`: `wj-grid-moving.spec.ts` (move mode), `wj-grid-dragging.spec.ts`
+  (when a drag starts, what it writes, how it ends), `wj-grid-dragged-column.spec.ts` (what it
+  shows) and `column-glide.spec.ts`
 - `../../core/logic/column-order.spec.ts` and `../../core/logic/column-moves.spec.ts`
 - Run: `ng test wj-grid --include='**/features/reordering/**/*.spec.ts'`
 - By hand, on the live examples: a screen reader pass of move mode.

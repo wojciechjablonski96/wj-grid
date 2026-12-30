@@ -63,6 +63,25 @@ describe('followPointer (#750)', () => {
     expect(heard).toEqual([]);
   });
 
+  it.each(['open', 'closed'] as const)('cancels in a shadow root that is %s', (mode) => {
+    const shadowHost = document.createElement('div');
+    document.body.append(shadowHost);
+    // The page then sees the events as those of the host.
+    shadowHost.attachShadow({ mode }).append(element);
+    element.dispatchEvent(
+      new PointerEvent('lostpointercapture', { bubbles: true, composed: true }),
+    );
+    shadowHost.remove();
+    expect(heard).toEqual(['cancel']);
+  });
+
+  it('ignores the capture that a part of the element lost', () => {
+    const part = document.createElement('span');
+    element.append(part);
+    send(part, 'lostpointercapture');
+    expect(heard).toEqual([]);
+  });
+
   it('cancels when the page loses the capture of an element that is gone', () => {
     element.remove();
     send(document.body, 'lostpointercapture');

@@ -10,6 +10,8 @@ import type { WjGridPin } from '../model/wj-grid-column-base';
 
 /** A move under way: the unit, and where it is shown until the move ends (`null`: its place). */
 export interface MovePreview {
+  /** Whose it is: a drag does not take the look of move mode (#857, D4). */
+  readonly by: 'moveMode' | 'drag';
   readonly unit: MoveUnit;
   readonly target: MoveTarget | null;
 }
@@ -46,7 +48,7 @@ export interface ColumnReads<T> {
   readonly effectiveIds: Signal<readonly string[]>;
   /** The order shown, with the pending move applied. */
   readonly displayOrder: Signal<readonly string[]>;
-  /** The shown ids of the unit being moved, outlined in the header; empty outside a move. */
+  /** The shown ids of the unit in move mode, outlined in the header; empty outside the mode. */
   readonly movingIds: Signal<ReadonlySet<string>>;
   /** The side each declared column is pinned to. */
   readonly chosenSides: Signal<ReadonlyMap<string, WjGridPin>>;
