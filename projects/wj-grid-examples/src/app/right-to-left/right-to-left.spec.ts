@@ -14,7 +14,7 @@ describe('RightToLeft', () => {
     };
     await expect.poll(isNameBeforeHours).toBe(false);
 
-    await userEvent.click(example.querySelector('p button')!);
+    await userEvent.click(example.querySelector('.example-bar button')!);
     await expect.poll(isNameBeforeHours).toBe(true);
   });
 });

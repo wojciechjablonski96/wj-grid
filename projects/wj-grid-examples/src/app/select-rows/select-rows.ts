@@ -7,7 +7,6 @@ import { PEOPLE, Person } from '../data/people';
   selector: 'example-select-rows',
   imports: [WjGrid],
   templateUrl: './select-rows.html',
-  styleUrl: './select-rows.scss',
 })
 export class SelectRows {
   protected readonly people = PEOPLE;

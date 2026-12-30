@@ -31,7 +31,7 @@ describe('ServerRows', () => {
   it('offers to try again while the server is down, then shows the rows', async () => {
     const [, down] = boxes();
     down.click();
-    example.querySelector<HTMLElement>('.bar > button')!.click();
+    example.querySelector<HTMLElement>('.example-bar > button')!.click();
     await serverAnswers();
     const retry = example.querySelector<HTMLElement>('wj-grid-load-strip button')!;
     expect(retry).not.toBeNull();

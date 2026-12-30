@@ -54,7 +54,7 @@ products or orders in eight examples that people do not fit.
 `.bar > button` or `p` would dress the combined filter, the paginator and the note of a tree. A test keeps the rule (D5).
 
 A button has the edge, radius and height of a field of the grid (#859), a background under the pointer, a darker one while pressed, and a ring
-on focus. `disabled` and `aria-disabled='true'` look the same. With a coarse pointer it is at least 2.75 rem high. Buttons, badges,
+on focus. `disabled` and `aria-disabled='true'` look the same. With a coarse pointer it is at least 2.75 rem high, but 1.75 in a cell, whose row has no room for more. Buttons, badges,
 circles and bars have a border, which forced colours keep.
 
 The colours are copied from `projects/wj-grid/src/core/styles/_tokens.scss`, as the site does (#860, D1), and for the same
@@ -94,8 +94,8 @@ grid scrolls sideways.
 
 - **The state** comes from the percent shown: ahead from 100, behind below 70. So `70%` is never "Behind". The word says it, the colour repeats it.
 - **The line** under the number is a pseudo-element, 100% long at most, also for `112%`. No text lies on it.
-- **The initials** are drawn from an attribute (`content: attr(data-initials)`) in an `aria-hidden` element. As text they would be in the
-  tooltip of a name that is cut, which reads the text of the cell: "ARAda Rossi".
+- **The initials** are drawn from an attribute (`content: attr(data-initials)`) in an `aria-hidden` element. As text they would be in
+  the names that the grid makes from the text of the cell, such as that of the checkbox: "Select ARAda Rossi".
 
 The grid has a height of its own and scrolls: the name of a group stays under the header while its rows go by. Sorting, filters, the
 menu of the headers, moving and pinning columns and "Selected: n" are as now.
@@ -152,8 +152,10 @@ addresses and headings do not.
   about whose a button is. It uses no test function, as the build compiles the file too. A button that shows later, "Try again" of `grid-states`, is checked by
   the spec of its example.
 - **The accent.** `accent-color` of the root is not `auto`, once: it is inherited.
-- **360 px.** The example is put in a block 328 px wide, what a guide leaves on such a phone, and less than the first page does. The grid and every visible element that is not in one are
+- **360 px.** The example is put in a block 312 px wide: what a guide leaves on such a phone, without the padding of the page of the example. It is less than the first page leaves. The grid and every visible element that is not in one are
   within its edges, with 1 px of tolerance. What scrolls inside a grid is not measured.
+  No header of a column breaks inside a word there.
+- **Nothing cut.** No button and no badge goes over the top or the bottom of its cell.
 - **Both schemes.** The check of axe runs with `data-theme` of the document set to `light` and to `dark`, and removes it after.
 
 `scripts/examples.test.mjs` reads `styles.scss`: each class in it begins with `example-`, each selector has one or is `:root` or `body`, and no
@@ -184,7 +186,7 @@ purpose.
 ## Testing
 
 - The checks of D5, and the specs of the examples, changed first where their data or their bar changes.
-- `overview`: a tooltip of a cut name has no initials; state and share are in words; a group shows the sum of its team; at 40 rem the
+- `overview`: the checkbox of a row is named after the seller, without the initials; state and share are in words; a group shows the sum of its team; at 40 rem the
   rows are still in groups with Team hidden, and at 60 rem all the columns show.
 - `cell-editor` has no spec and gets one: the slider opens and writes the stock.
 - `sellers.ts`: the state at 69, 70, 99, 100 and 112. `amount.ts`: an amount, `null` and a text.

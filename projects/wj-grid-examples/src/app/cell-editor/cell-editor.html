@@ -1,20 +1,20 @@
 <ng-template #slider let-value let-label="label" let-change="change">
   <input
-    #hours
+    #stock
     type="range"
     min="0"
-    max="40"
+    max="100"
     [attr.aria-label]="label"
     [value]="value"
-    (input)="change(hours.valueAsNumber)"
+    (input)="change(stock.valueAsNumber)"
   />
 </ng-template>
 
 <wj-grid
   growWithRows
-  ariaLabel="People"
+  ariaLabel="Products"
   [columns]="columns()"
-  [rows]="people()"
-  [rowId]="personId"
+  [rows]="products()"
+  [rowId]="productId"
   (cellsChange)="write($event)"
 />

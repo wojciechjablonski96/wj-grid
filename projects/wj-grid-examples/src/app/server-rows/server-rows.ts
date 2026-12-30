@@ -26,7 +26,14 @@ export class ServerRows {
     load: (request, abortSignal) => this.server.read(request, abortSignal),
   });
   protected readonly columns: readonly WjGridColumn<Order>[] = [
-    { id: 'customer', header: 'Customer', field: 'customer', rowHeader: true, sortable: true },
+    {
+      id: 'customer',
+      header: 'Customer',
+      field: 'customer',
+      rowHeader: true,
+      sortable: true,
+      minWidth: 9,
+    },
     // The grid has only one page, so it is told which values there are.
     { id: 'city', header: 'City', field: 'city', filterable: true, filterValues: CITY_VALUES },
     { id: 'placed', header: 'Placed', field: 'placed', type: 'date', sortable: true, minWidth: 8 },

@@ -22,7 +22,7 @@ describe('ColumnSizes', () => {
     await fixture.whenStable();
     expect(width()).toBeGreaterThan(first);
 
-    example.querySelector<HTMLButtonElement>('p button')!.click();
+    example.querySelector<HTMLButtonElement>('.example-bar button')!.click();
     await fixture.whenStable();
     expect(width()).toBe(first);
   });

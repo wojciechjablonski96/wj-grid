@@ -1,9 +1,10 @@
 // The grid draws the cells: with `ViewEncapsulation.None` these styles reach them.
-.lead {
-  font-weight: 600;
+.sold-out {
+  color: light-dark(#4a5268, #b7bccb);
+  font-style: italic;
 }
 
-.part-time {
+.low-stock {
   color: light-dark(#6b3a00, #ffdcbe);
   background: light-dark(#ffdcbe, #5c3200);
 }

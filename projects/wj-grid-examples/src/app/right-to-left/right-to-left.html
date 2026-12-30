@@ -1,8 +1,8 @@
-<p>
+<div class="example-bar">
   <button type="button" (click)="turn()">
     {{ direction() === 'rtl' ? 'Left to right' : 'Right to left' }}
   </button>
-</p>
+</div>
 
 <div [dir]="direction()">
   <wj-grid growWithRows ariaLabel="Shifts" [columns]="columns" [rows]="shifts" [rowId]="shiftId" />

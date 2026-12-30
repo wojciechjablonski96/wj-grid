@@ -17,7 +17,7 @@ describe('ExportFiles', () => {
     vi.restoreAllMocks();
   });
 
-  it('saves every person, as Excel and as CSV', async () => {
+  it('saves every product, as Excel and as CSV', async () => {
     const files: Blob[] = [];
     vi.stubGlobal('URL', {
       createObjectURL: (file: Blob) => `blob:${files.push(file)}`,
@@ -27,7 +27,7 @@ describe('ExportFiles', () => {
     const [excel, csv] = example.querySelectorAll('button');
 
     csv.click();
-    // The line of the headers, and eight people.
+    // The line of the headers, and eight products.
     expect((await files[0].text()).trimEnd().split('\r\n')).toHaveLength(9);
 
     excel.click();

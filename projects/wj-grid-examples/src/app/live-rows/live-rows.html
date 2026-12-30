@@ -1,6 +1,6 @@
-<p>
+<div class="example-bar">
   <button type="button" (click)="toggle()">{{ isLive() ? 'Stop' : 'Start' }}</button>
   <span>{{ orders().length }} orders</span>
-</p>
+</div>
 
 <wj-grid flashChanges ariaLabel="Orders" [columns]="columns" [rows]="orders()" [rowId]="orderId" />

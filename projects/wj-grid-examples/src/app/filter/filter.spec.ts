@@ -3,19 +3,19 @@ import { TestBed } from '@angular/core/testing';
 import { Filter } from './filter';
 
 describe('Filter', () => {
-  it('starts with the people of 36 hours or more, and shows everyone on request', async () => {
+  it('starts with the products of €20 or more, and shows all on request', async () => {
     const fixture = TestBed.createComponent(Filter);
     await fixture.whenStable();
     const example = fixture.nativeElement as HTMLElement;
     const names = () => example.querySelectorAll('[role=rowheader]').length;
     const status = () => example.querySelector('[role=status]')!.textContent;
-    expect(names()).toBe(6);
-    expect(status()).toBe('6 of 8 people');
+    expect(names()).toBe(3);
+    expect(status()).toBe('3 of 8 products');
 
-    example.querySelector<HTMLButtonElement>('p button')!.click();
+    example.querySelector<HTMLButtonElement>('.example-bar button')!.click();
     await fixture.whenStable();
 
     expect(names()).toBe(8);
-    expect(status()).toBe('8 of 8 people');
+    expect(status()).toBe('8 of 8 products');
   });
 });

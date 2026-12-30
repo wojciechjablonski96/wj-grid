@@ -1,8 +1,20 @@
-// The default look of the grid. An example alone follows the system; the site that frames it sets
-// `data-theme` on this document, with the theme of the reader.
+// The look of what is around the grids. A class here begins with `example-`, and a rule never selects
+// an element alone: the styles of the grid are in a layer, so any rule outside one wins over them.
 :root {
-  color-scheme: light dark;
+  // As in `projects/wj-grid/src/core/styles/_tokens.scss`, by hand: change them together.
+  --example-color: light-dark(#1b1d28, #e6e7ee);
+  --example-background: light-dark(#fff, #1a1b21);
+  --example-quiet-color: light-dark(#4a5268, #b7bccb);
+  --example-line-color: light-dark(#cbd2de, #3a3d49);
+  --example-edge-color: light-dark(#7a849a, #8a91a5);
+  --example-accent-color: light-dark(#4338ca, #a5b4fc);
+  --example-good-color: light-dark(#115e59, #5eead4);
+  --example-bad-color: light-dark(#8a5000, #ffb86f);
 
+  color-scheme: light dark;
+  accent-color: var(--example-accent-color);
+
+  // An example alone follows the system; the site that frames it sets the theme of the reader.
   &[data-theme='light'] {
     color-scheme: light;
   }
@@ -17,20 +29,156 @@ body {
 
   // So the frame of a grid does not touch the edge of the embedded page.
   padding: 0.5rem;
-  color: light-dark(#1b1d28, #e6e7ee);
-  background: light-dark(#fff, #1a1b21);
+  color: var(--example-color);
+  background: var(--example-background);
   font:
     0.875rem/1.25rem system-ui,
     sans-serif;
 }
 
-// The buttons over or under a grid.
-p:has(> button) {
+// ----- Around a grid -----
+
+// The controls over or under a grid; a `fieldset` for a choice.
+.example-bar {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
   align-items: center;
+  min-inline-size: 0;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+
+  > legend {
+    // In the row with the choices, not over it.
+    float: inline-start;
+    font-weight: 600;
+  }
+
+  > label {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-block-size: 2.25rem;
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
 }
 
-button[aria-disabled='true'] {
-  opacity: 0.5;
+// A line under a grid.
+.example-note {
+  margin: 0.75rem 0 0;
+  color: var(--example-quiet-color);
+}
+
+.example-bar > button,
+.example-button {
+  box-sizing: border-box;
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--example-edge-color);
+  border-radius: 0.375rem;
+  color: inherit;
+  background-color: var(--example-background);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  @media (pointer: coarse) {
+    min-block-size: 2.75rem;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--example-accent-color);
+    outline-offset: 2px;
+  }
+
+  &:is(:disabled, [aria-disabled='true']) {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:not(:disabled, [aria-disabled='true']) {
+    @media (hover: hover) {
+      &:hover {
+        background-color: color-mix(in srgb, currentcolor 8%, var(--example-background));
+      }
+    }
+
+    &:active {
+      background-color: color-mix(in srgb, currentcolor 16%, var(--example-background));
+    }
+  }
+}
+
+// ----- In the cells -----
+
+// Lower than the row, whose height is the line height of its cells.
+[role='gridcell'] > .example-button {
+  min-block-size: 1.75rem;
+  padding-block: 0;
+  line-height: 1.25rem;
+}
+
+// A state, always with its word: `data-state` is `good`, `bad` or nothing.
+.example-badge {
+  --example-badge-color: var(--example-quiet-color);
+
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--example-badge-color) 45%, transparent);
+  border-radius: 1rem;
+  color: var(--example-badge-color);
+  background: color-mix(in srgb, var(--example-badge-color) 8%, transparent);
+  font-size: 0.8125rem;
+
+  &[data-state='good'] {
+    --example-badge-color: var(--example-good-color);
+  }
+
+  &[data-state='bad'] {
+    --example-badge-color: var(--example-bad-color);
+  }
+}
+
+// The initials of a name that follows. From an attribute, so the text of the cell is the name alone.
+.example-initials::before {
+  content: attr(data-initials);
+  display: inline-grid;
+  place-content: center;
+  box-sizing: border-box;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  margin-inline-end: 0.625rem;
+
+  // Lifts the circle to the middle of the row: "middle" is that of the small letters.
+  margin-block-end: 0.25rem;
+  border: 1px solid var(--example-line-color);
+  border-radius: 50%;
+  color: var(--example-accent-color);
+  background: color-mix(in srgb, var(--example-accent-color) 10%, transparent);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+// A percentage, and under it a line as long as `--share` of the cell.
+.example-share {
+  display: inline-block;
+  inline-size: 100%;
+  line-height: 1;
+  vertical-align: middle;
+
+  &::after {
+    content: '';
+    display: block;
+    box-sizing: border-box;
+    block-size: 0.375rem;
+    margin-block-start: 0.25rem;
+    border: 1px solid var(--example-line-color);
+    border-radius: 0.25rem;
+    background: linear-gradient(var(--example-accent-color) 0 0) 0 / var(--share) 100% no-repeat;
+  }
 }

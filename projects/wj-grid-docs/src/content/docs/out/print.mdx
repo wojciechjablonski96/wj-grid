@@ -7,14 +7,14 @@ import Example from '../../../components/Example.astro';
 
 The print of the browser (Ctrl+P) has only the rows in view. This one has them all, on as many sheets as they need.
 
-<Example name="print-rows" title="People by role, to print" height={36.5} />
+<Example name="print-rows" title="Products by category, to print" height={36.5} />
 
 ## Turn it on
 
 Give `wjGridPrint` the table of `getTable()`:
 
 ```ts
-await wjGridPrint(this.api()!.getTable(), { title: 'People by role' });
+await wjGridPrint(this.api()!.getTable(), { title: 'Products by category' });
 ```
 
 It opens the print dialog of the browser, where people can also save a PDF. The headers are on each sheet, and the app around the grid is on none.

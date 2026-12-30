@@ -1,13 +1,23 @@
+<ng-template #name let-name>
+  <span class="example-initials" aria-hidden="true" [attr.data-initials]="initialsOf(name)"></span>
+  {{ name }}
+</ng-template>
+<ng-template #target let-target>
+  <span class="example-badge" [attr.data-state]="stateOf(target)">{{ target }}</span>
+</ng-template>
+<ng-template #reached let-reached>
+  <span class="example-share" [style.--share.%]="reached">{{ reached }}%</span>
+</ng-template>
+
 <wj-grid
-  growWithRows
   pinColumns
   reorderColumns
-  ariaLabel="People by role"
+  ariaLabel="Sellers by team"
   rowSelection="multiple"
-  [columns]="columns"
-  [rows]="people"
-  [rowId]="personId"
+  [columns]="columns()"
+  [rows]="sellers"
+  [rowId]="sellerId"
   [(groupBy)]="groupBy"
   [(selectedKeys)]="selected"
 />
-<p role="status">Selected: {{ selected().length }}</p>
+<p class="example-note" role="status">Selected: {{ selected().length }}</p>

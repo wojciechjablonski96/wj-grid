@@ -8,7 +8,7 @@ describe('ChooseColumns', () => {
     await fixture.whenStable();
     const example = fixture.nativeElement as HTMLElement;
 
-    example.querySelector<HTMLButtonElement>('p button')!.click();
+    example.querySelector<HTMLButtonElement>('.example-bar button')!.click();
     await fixture.whenStable();
 
     const dialog = example.querySelector('dialog')!;

@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { WjGrid, WjGridCellsChange, WjGridColumn } from '@wojciechjablonski/grid-angular';
 
-import { FULL_TIME_HOURS, PEOPLE, Person } from '../data/people';
+import { Product, PRODUCTS } from '../data/products';
 import { withValues } from '../data/with-values';
 
 @Component({
@@ -10,28 +10,27 @@ import { withValues } from '../data/with-values';
   templateUrl: './check-cells.html',
 })
 export class CheckCells {
-  protected readonly people = signal(PEOPLE);
-  protected readonly columns: readonly WjGridColumn<Person>[] = [
+  protected readonly products = signal(PRODUCTS);
+  protected readonly columns: readonly WjGridColumn<Product>[] = [
     { id: 'name', header: 'Name', field: 'name', rowHeader: true, minWidth: 9 },
-    { id: 'role', header: 'Role', field: 'role', minWidth: 6 },
+    { id: 'cost', header: 'Cost (€)', field: 'cost', type: 'number', minWidth: 6 },
     {
-      id: 'hours',
-      header: 'Hours',
-      field: 'hours',
+      id: 'price',
+      header: 'Price (€)',
+      field: 'price',
       type: 'number',
       editable: true,
       minWidth: 6,
       // Never gets into the cell.
-      validate: (hours) => (Number(hours) > 48 ? 'At most 48 hours' : null),
+      validate: (price) => (Number(price) > 500 ? 'At most €500' : null),
       // May stay in the cell, with a mark.
-      cellError: ({ role, hours }) =>
-        role === 'Operator' && hours < FULL_TIME_HOURS ? 'Too few for an operator' : null,
+      cellError: ({ cost, price }) => (price < cost ? 'Below its cost' : null),
     },
   ];
-  protected readonly personId = (person: Person): number => person.id;
+  protected readonly productId = (product: Product): number => product.id;
 
   /** The grid says what to change. You write it. */
-  protected write({ changes }: WjGridCellsChange<Person>): void {
-    this.people.update((people) => withValues(people, changes));
+  protected write({ changes }: WjGridCellsChange<Product>): void {
+    this.products.update((products) => withValues(products, changes));
   }
 }

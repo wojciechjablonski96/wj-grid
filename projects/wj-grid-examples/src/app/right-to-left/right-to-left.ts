@@ -6,7 +6,6 @@ import { RTL_SHIFTS, RtlShift } from '../data/rtl-shifts';
   selector: 'example-right-to-left',
   imports: [WjGrid],
   templateUrl: './right-to-left.html',
-  styleUrl: './right-to-left.scss',
 })
 export class RightToLeft {
   protected readonly direction = signal<'ltr' | 'rtl'>('rtl');
