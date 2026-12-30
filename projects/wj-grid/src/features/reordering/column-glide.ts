@@ -145,7 +145,8 @@ export class ColumnGlide<T> {
         const isOfSide = ids.every((id) => sideIds.has(id));
         const isOfUnit = ids.every((id) => drag.unitIds.has(id));
         if (element && isOfSide && !isOfUnit) {
-          cells.set(JSON.stringify([rowIndex, ...ids.sort()]), element);
+          const sortedIds = ids.sort((a, b) => a.localeCompare(b));
+          cells.set(JSON.stringify([rowIndex, ...sortedIds]), element);
         }
       }
     });

@@ -1,4 +1,10 @@
-import { Component, TemplateRef, computed, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  viewChild,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   WJ_GRID_EN,
@@ -451,6 +457,8 @@ describe('WjGrid column drag: the cursors (#857, D7)', () => {
 });
 
 @Component({
+  // By default Angular 21 would check it, and its templates, at each render of the page.
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [WjGrid],
   template: `
     <ng-template #city let-row="row">{{ checked() }}{{ row.city }}</ng-template>
