@@ -34,6 +34,7 @@ export function sortMenuItems<T>(
       kind: 'radio',
       checked: key?.direction === 'asc',
       group: 'sort',
+      icon: 'arrow-up',
     },
     {
       id: 'sort-desc',
@@ -41,6 +42,7 @@ export function sortMenuItems<T>(
       kind: 'radio',
       checked: key?.direction === 'desc',
       group: 'sort',
+      icon: 'arrow-down',
     },
   ];
   if (key) {
@@ -49,9 +51,16 @@ export function sortMenuItems<T>(
       label: texts.menuRemoveFromSort,
       kind: 'command',
       group: 'sort',
+      icon: 'unsorted',
     });
   } else if (sort.size > 0 && sort.size < most) {
-    items.push({ id: 'sort-add', label: texts.menuAddToSort, kind: 'command', group: 'sort' });
+    items.push({
+      id: 'sort-add',
+      label: texts.menuAddToSort,
+      kind: 'command',
+      group: 'sort',
+      icon: 'plus',
+    });
   }
   return items;
 }

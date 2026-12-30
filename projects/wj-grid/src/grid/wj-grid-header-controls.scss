@@ -91,27 +91,12 @@
 
     @include button.feedback($pressed: ':active, .open');
 
-    // Forced colours drop shadows and backgrounds: the dots keep theirs, in a system colour.
     @include a11y.forced-colors {
-      forced-color-adjust: none;
       color: ButtonText;
     }
 
-    // Three dots in a column ("more"), not a chevron, which reads as a sort arrow: the middle dot
-    // is the box, the other two its shadows.
-    &::after {
-      content: '';
-      position: absolute;
-      inset-block-start: 50%;
-      inset-inline-start: 50%;
-      width: 0.1875rem;
-      height: 0.1875rem;
-      translate: -50% -50%;
-      border-radius: 50%;
-      background: currentcolor;
-      box-shadow:
-        0 -0.3125rem currentcolor,
-        0 0.3125rem currentcolor;
+    > wj-grid-icon {
+      margin: 0.25rem;
     }
   }
 

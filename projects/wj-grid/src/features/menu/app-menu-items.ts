@@ -6,13 +6,14 @@ import type { WjGridHeaderMenu, WjGridMenuItem } from '../../core/model/wj-grid-
 
 /** The app's items as the menu draws them; the label is the id. */
 export function appMenuItems(items: readonly WjGridMenuItem[]): readonly MenuItem[] {
-  return items.map(({ label, disabled, hint, startsGroup }) => ({
+  return items.map(({ label, disabled, hint, icon, startsGroup }) => ({
     id: label,
     label,
     kind: 'command',
     group: 'app',
     disabled,
     hint,
+    iconUrl: icon,
     startsGroup,
   }));
 }

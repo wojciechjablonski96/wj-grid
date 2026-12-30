@@ -276,7 +276,8 @@
         class="row-group-toggle"
         aria-hidden="true"
         [class.open]="rowModel.rowGroups.isOpen(group)"
-      ></span>
+        ><wj-grid-icon name="chevron-right"
+      /></span>
       <ng-container *ngTemplateOutlet="rowGroupName; context: { $implicit: group }" />
     </span>
   </ng-template>
@@ -367,7 +368,11 @@
         [class.loading]="treeToggle.isLoading(node)"
         [class.open]="expanded"
         [attr.aria-label]="treeToggle.labelOf(node)"
-      ></button>
+      >
+        @if (!treeToggle.failureOf(node) && !treeToggle.isLoading(node)) {
+          <wj-grid-icon name="chevron-right" />
+        }
+      </button>
     }
   </ng-template>
   <!-- What opens and closes the detail of a row (#287, D4), as the one above. -->
@@ -382,7 +387,9 @@
         [attr.aria-expanded]="expanded"
         [attr.aria-label]="rowDetailToggle.labelOf(row)"
         [class.open]="expanded"
-      ></button>
+      >
+        <wj-grid-icon name="chevron-right" />
+      </button>
     }
   </ng-template>
   <!-- What the dimmed text of a row says (#286, D3). -->
@@ -417,7 +424,9 @@
         data-wj-grid-row-handle
         [attr.aria-disabled]="rowMoving.isUsable() ? null : 'true'"
         [attr.aria-label]="texts().rowHandle(rowLabel(row))"
-      ></button>
+      >
+        <wj-grid-icon name="grip" />
+      </button>
     }
   </ng-template>
   <!-- What a copy of a group row shows (#285, D14): no cell, so it takes no key and no click of one. -->
@@ -664,7 +673,8 @@
                         aria-hidden="true"
                         [class.open]="item.expanded"
                         (click)="collapsing.toggle(item.groupId)"
-                      ></span>
+                        ><wj-grid-icon name="chevron-right"
+                      /></span>
                     }
                   </span>
                   @if (item.menu) {
@@ -675,7 +685,8 @@
                       aria-hidden="true"
                       [class.open]="menu.openGroupKey() === item.key"
                       (click)="menu.openGroupMenu(item.key)"
-                    ></span>
+                      ><wj-grid-icon name="more"
+                    /></span>
                   }
                   @if (item.resizable) {
                     <!-- Mouse and pen only: the keyboard resizes from the group cell (Ctrl+Enter). -->
@@ -771,17 +782,18 @@
                 }
               }
               @if (column.source.sortable) {
-                <!-- The arrow and the key's position are drawn by CSS: no text, nothing read. -->
+                <!-- The key's position is drawn by CSS: no text, nothing read. -->
                 <span
                   class="sort-indicator"
                   aria-hidden="true"
                   [attr.data-sort]="header.sort"
                   [attr.data-sort-position]="header.sortPosition"
-                ></span>
+                  ><wj-grid-icon [name]="header.sortIcon"
+                /></span>
               }
               @if (header.filtered) {
                 <!-- Not a control: a click on it is a click on the header (#273, D4). -->
-                <span class="filter-mark" aria-hidden="true"></span>
+                <span class="filter-mark" aria-hidden="true"><wj-grid-icon name="filter" /></span>
               }
               @if (header.menu && !isControlColumn(column.source)) {
                 <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10). The
@@ -792,7 +804,8 @@
                   aria-hidden="true"
                   [class.open]="menu.openColumnId() === column.id"
                   (click)="menu.openMenu({ kind: 'column', columnId: column.id })"
-                ></span>
+                  ><wj-grid-icon name="more"
+                /></span>
               }
               @if (column.source.resizable) {
                 <!-- Mouse and pen only: the keyboard resizes from the header (Ctrl+Enter), a

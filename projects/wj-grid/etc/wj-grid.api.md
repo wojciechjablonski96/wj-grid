@@ -810,6 +810,7 @@ export interface WjGridLazyChildren<T> {
 export interface WjGridMenuItem {
     readonly disabled?: boolean;
     readonly hint?: string;
+    readonly icon?: string;
     readonly label: string;
     run(): void;
     readonly startsGroup?: boolean;

@@ -31,35 +31,26 @@ export interface PinMenuState {
 export function pinMenuItems(pin: PinMenuState, texts: WjGridTexts): MenuItem[] {
   const left: PinSide = pin.rtl ? 'end' : 'start';
   const right: PinSide = pin.rtl ? 'start' : 'end';
-  const radio = (id: PinItemId, label: string, side: PinSide): MenuItem => {
-    if (pin.side === side) {
-      return {
-        id,
-        label,
-        kind: 'radio',
-        checked: true,
-        group: 'pin',
-        ...(pin.paused ? { hint: texts.pinPaused } : {}),
-      };
+  const radio = (id: 'pin-left' | 'pin-right', label: string, side: PinSide): MenuItem => {
+    const checked = pin.side === side;
+    const item: MenuItem = { id, label, kind: 'radio', checked, group: 'pin', icon: id };
+    if (checked) {
+      return pin.paused ? { ...item, hint: texts.pinPaused } : item;
     }
-    return pin.canPin[side]
-      ? { id, label, kind: 'radio', checked: false, group: 'pin' }
-      : {
-          id,
-          label,
-          kind: 'radio',
-          checked: false,
-          group: 'pin',
-          disabled: true,
-          hint: texts.pinNoSpace,
-        };
+    return pin.canPin[side] ? item : { ...item, disabled: true, hint: texts.pinNoSpace };
   };
   const items = [
     radio('pin-left', texts.menuPinLeft, left),
     radio('pin-right', texts.menuPinRight, right),
   ];
   if (pin.side !== 'none') {
-    items.push({ id: 'unpin', label: texts.menuUnpin, kind: 'command', group: 'pin' });
+    items.push({
+      id: 'unpin',
+      label: texts.menuUnpin,
+      kind: 'command',
+      group: 'pin',
+      icon: 'pin-off',
+    });
   }
   return items;
 }

@@ -14,6 +14,7 @@ import {
 
 import type { BoundPager, PagerPort } from '../../core/contracts/pager-port';
 import { WjGridIntl } from '../../core/angular/wj-grid-intl';
+import { WjGridIcon } from '../../core/icon/wj-grid-icon';
 import type { WjGridPaginatorMode } from '../../core/model/wj-grid-paginator-mode';
 import { gridPortsOf } from '../../core/services/grid-ports';
 import {
@@ -45,6 +46,7 @@ import {
  */
 @Component({
   selector: 'wj-grid-paginator',
+  imports: [WjGridIcon],
   templateUrl: './wj-grid-paginator.html',
   styleUrl: './wj-grid-paginator.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -20,6 +20,7 @@ import {
   useGrid,
 } from './testing/grid-dom';
 import { type Person, people } from './testing/people';
+import { iconIn } from './testing/icons';
 
 /* Filtering by the user (#273): the header menu, the dialog, the mark, what is announced. */
 
@@ -335,6 +336,7 @@ describe('The filter dialog (#273)', () => {
     });
 
     await openDialog('name');
+    expect(iconIn(button('Remove condition 1')!)).toBe('close');
     await press('Remove condition 1');
     expect(field('Condition 1, value').value).toBe('P12');
     expect(document.activeElement).toBe(field('Condition 1, operator'));

@@ -2,6 +2,7 @@ import type { CellMenuCommands, CellMenuSubject } from '../../core/contracts/cel
 import type { MenuItem } from '../../core/contracts/menu-contributor';
 import type { WjGridIntl } from '../../core/angular/wj-grid-intl';
 import type { CellPlace } from '../../core/logic/cell-range';
+import type { IconName } from '../../core/logic/icon-paths';
 import type { CellClipboard } from './cell-clipboard';
 import type { CellFill } from './cell-fill';
 import type { CellSelection } from './cell-selection';
@@ -22,15 +23,15 @@ export class CellCommands<T> implements CellMenuCommands {
       return [];
     }
     const texts = this.intl.texts();
-    const items: readonly [CommandId, string, boolean][] = [
-      ['copy', texts.copyCells, this.clipboard.canCopy()],
-      ['paste', texts.pasteCells, this.clipboard.canPaste(source)],
-      ['fill-down', texts.fillDown, this.fill.canFillDown(source)],
-      ['mark', texts.markUpToHere, isByPress && this.selection.pressStart(cell) !== null],
+    const items: readonly [CommandId, string, IconName, boolean][] = [
+      ['copy', texts.copyCells, 'copy', this.clipboard.canCopy()],
+      ['paste', texts.pasteCells, 'paste', this.clipboard.canPaste(source)],
+      ['fill-down', texts.fillDown, 'fill-down', this.fill.canFillDown(source)],
+      ['mark', texts.markUpToHere, 'select', isByPress && this.selection.pressStart(cell) !== null],
     ];
     return items
-      .filter(([, , isOffered]) => isOffered)
-      .map(([id, label]) => ({ id, label, kind: 'command', group: 'cells' }));
+      .filter(([, , , isOffered]) => isOffered)
+      .map(([id, label, icon]) => ({ id, label, icon, kind: 'command', group: 'cells' }));
   }
 
   runMenuItem(id: string, cell: CellPlace): void {

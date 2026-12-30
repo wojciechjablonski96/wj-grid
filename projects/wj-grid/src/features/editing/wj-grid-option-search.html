@@ -51,6 +51,9 @@
             [style.inset-block-start.px]="item.index * optionHeight()"
             (click)="onOptionClick(item.index)"
           >
+            @if (item.index === list().checked()) {
+              <wj-grid-icon name="check" />
+            }
             <span class="label">{{ item.option.label }}</span>
           </div>
         }

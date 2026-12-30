@@ -13,7 +13,14 @@ const CHAIN: MenuGroupMove[] = [
 describe('moveMenuItems', () => {
   it('offers Move column only with reorderColumns', () => {
     expect(moveMenuItems(true, 3, [], T)).toEqual([
-      { id: 'move', label: T.menuMove, kind: 'command', group: 'column', disabled: false },
+      {
+        id: 'move',
+        label: T.menuMove,
+        kind: 'command',
+        group: 'column',
+        icon: 'move',
+        disabled: false,
+      },
     ]);
     expect(moveMenuItems(false, 3, [], T)).toEqual([]);
   });
@@ -29,6 +36,7 @@ describe('moveMenuItems', () => {
         label: 'Move group Contact',
         kind: 'command',
         group: 'column',
+        icon: 'move',
         disabled: false,
       },
       {
@@ -36,6 +44,7 @@ describe('moveMenuItems', () => {
         label: 'Move group People',
         kind: 'command',
         group: 'column',
+        icon: 'move',
         disabled: true,
       },
     ]);
@@ -53,6 +62,7 @@ describe('groupMoveMenuItem', () => {
       label: T.menuMoveGroup('Contact'),
       kind: 'command',
       group: 'column',
+      icon: 'move',
       disabled: false,
     });
     expect(groupMoveMenuItem(CHAIN[1], T).disabled).toBe(true);

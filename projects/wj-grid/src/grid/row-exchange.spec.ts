@@ -11,6 +11,7 @@ import {
   wjGridMoveRows,
 } from '@wojciechjablonski/grid-angular';
 import { elapse, fakeDelays, liveRegionText, press, settle, useGrid } from './testing/grid-dom';
+import { iconIn } from './testing/icons';
 import { mouseDown, moveTo, release } from './testing/mouse';
 
 /* Rows the user gives from one grid to another (#289, D11 and D12), on real grids. */
@@ -394,6 +395,8 @@ describe('rowExchange: keys and taps (#289, D12)', () => {
     await focusHandle('b');
     await press('{Shift>}{F10}{/Shift}');
     expect(menuLabels()).toEqual(['Move row', 'Move to Done']);
+    const items = Array.from(document.querySelectorAll('[role=menuitem]'));
+    expect(items.map(iconIn)).toEqual(['move', 'move-to']);
     await choose('Move to Done');
     expect(host.events).toEqual(['b from one after ']);
     await focusHandle('a');

@@ -19,6 +19,7 @@ import {
   useGrid,
 } from './testing/grid-dom';
 import { type Person, people } from './testing/people';
+import { iconIn } from './testing/icons';
 
 /* The quick filter's control and the row filter on a real grid (#274, D5 and D8 to D10). */
 
@@ -149,6 +150,7 @@ describe('wj-grid-quick-filter (#274, D8)', () => {
     await setUp((h) => h.search.set('P4'));
     expect(field().value).toBe('P4');
     expect(clearButton()!.getAttribute('aria-label')).toBe('Clear the search');
+    expect(iconIn(clearButton()!)).toBe('close');
     await userEvent.click(clearButton()!);
     fakeDelays();
     await settle();

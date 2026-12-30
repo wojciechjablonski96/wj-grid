@@ -22,6 +22,7 @@ import {
   useGrid,
 } from './testing/grid-dom';
 import { type Person, people } from './testing/people';
+import { iconIn } from './testing/icons';
 
 /* The side panel next to a grid (#292): its columns and its filters. */
 
@@ -217,6 +218,15 @@ describe('the columns in the side panel', () => {
     expect(active()).toBe(up());
     await elapse();
     expect(said()).toContain('City');
+  });
+
+  it('have the icons of the grid', async () => {
+    await setUp((h) => h.filters.set(OVER_THREE));
+    const iconOf = (selector: string): string | null => iconIn(panel().querySelector(selector)!);
+    expect(iconOf('[data-row="city"] [data-move="up"]')).toBe('chevron-up');
+    expect(iconOf('[data-row="city"] [data-move="down"]')).toBe('chevron-down');
+    expect(iconOf('[data-row="city"] .handle')).toBe('grip');
+    expect(iconIn(button('Remove the filter of Age'))).toBe('close');
   });
 
   it('go back to the declared ones', async () => {

@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
+import { WjGridIcon } from '../icon/wj-grid-icon';
 import type { MoveUnit } from '../logic/column-moves';
 import { domIdPart } from '../logic/dom-id';
 import type { ChooserDirection, ChooserGroupRow, ChooserItem, ChooserRow } from './chooser-item';
@@ -38,7 +39,7 @@ const NO_KEYS: ReadonlySet<string> = new Set();
   templateUrl: './wj-grid-column-list.html',
   styleUrl: './wj-grid-column-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, WjGridIcon],
   host: { '[class.dragging]': 'listDrag.isActive()' },
 })
 export class WjGridColumnList {

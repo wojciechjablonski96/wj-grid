@@ -281,17 +281,15 @@ describe('WjGrid, the direction of texts', () => {
     expect(style.textAlign).toBe('center');
   });
 
-  it('draws the arrow of the sort upright', async () => {
+  it('mirrors no sign that has no direction along the line', async () => {
     await setUp();
-    const arrow = gridElement().querySelector('.sort-indicator')!;
-    const style = getComputedStyle(arrow, '::before');
-    expect(style.borderLeftWidth).toBe('2px');
-    expect(style.borderRightWidth).toBe('0px');
+    const sign = gridElement().querySelector('.sort-indicator svg')!;
+    expect(getComputedStyle(sign).scale).toBe('none');
   });
 
   it('turns the arrows of the paginator', async () => {
     await setUp();
-    const icon = document.querySelector('wj-grid-paginator .icon')!;
+    const icon = document.querySelector('wj-grid-paginator svg')!;
     expect(getComputedStyle(icon).scale).toBe('-1 1');
     host.dir.set('ltr');
     await settle();

@@ -28,24 +28,28 @@
     min-width: 0;
   }
 
-  // Plus to open, minus to close: the same in both writing directions.
+  // The columns of a group go out sideways, so its chevron points back when it is open.
   .group-toggle {
+    position: relative;
     flex: none;
     width: 1.5rem;
     line-height: tokens.$line-height;
-    text-align: center;
     border-radius: 0.25rem;
     cursor: pointer;
     color: tokens.$menu-glyph-color;
 
     @include button.feedback;
+    @include button.turn(180deg);
 
-    &::after {
-      content: '+';
+    // An empty line gives it the height of the text; the icon lies on its middle.
+    &::before {
+      content: '\200b' / '';
     }
 
-    &.open::after {
-      content: '\2212';
+    > wj-grid-icon {
+      position: absolute;
+      inset-block-start: calc(50% - 0.5rem);
+      inset-inline-start: calc(50% - 0.5rem);
     }
   }
 

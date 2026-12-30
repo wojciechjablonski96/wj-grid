@@ -17,6 +17,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 
 - `MenuItem` (`../../core/contracts/menu-contributor.ts`): `id` (a string the contributor
   reads back), `label`, `kind` (`'command' | 'radio' | 'caption'`), `checked?`, `disabled?`,
+  `icon?` (a name of the grid's set) or `iconUrl?` (the address of the app's SVG, #856),
   `hint?` (a line under the label, read as the description), `group`
   (`'sort' | 'filter' | 'rows' | 'width' | 'pin' | 'column' | 'app' | 'cells'`), `startsGroup?` (a line before it, within its group).
 - `MenuContributor<T>` (same file): `offersItems(column)` (whether the column has a menu because
@@ -44,7 +45,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   effect of the grid to close it.
 - `MenuPress` (`menu-press.ts`): `onContextMenu(event)` and the finger held 500 ms, whichever comes first; `onPointerDown` and
   `onKeydown` tell it what came before.
-- `appMenuItems(items)`, `AppHeaderItems<T>` (`app-menu-items.ts`): the app's items (`WjGridMenuItem`), the label as `id`.
+- `appMenuItems(items)`, `AppHeaderItems<T>` (`app-menu-items.ts`): the app's items (`WjGridMenuItem`), the label as `id` and its `icon` as `iconUrl`.
 - `isContextMenuKey(event)` (`menu-key.ts`): Shift+F10 or ContextMenu; Alt+ArrowDown is the header's only.
 - `isMenuKey(event)` (`menu-key.ts`): Alt+ArrowDown, Shift+F10 or ContextMenu, with no other
   modifier.
@@ -110,6 +111,9 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
   (`groupPinnedLeft`, `groupPinnedRight`, `groupUnpinned`) are announced (D9).
 - An item with a `hint` is named by its label (`aria-labelledby`) and described by its hint
   (`aria-describedby`); the radios of a contributor with a caption are also described by it.
+- The icons are decoration: an item is named by its label alone. When an item of the menu has an icon, every
+  item keeps the room for one, so the labels line up; when none has, there is no room. The check mark is at the end (#856, D8).
+- The app's icon is a mask in the colour of the text; its address cannot get out of `url("…")` (#856, D7).
 - A caption is text, not an item: no role, not focusable, skipped by the keys and never chosen.
   Item ids are `<idPrefix>-<contributor index>-<item id>`.
 - `WjGridMenu` keys (Ctrl, Meta and IME composition ignored): Down/Up move through every

@@ -4,7 +4,6 @@
   popover="manual"
   role="menu"
   tabindex="-1"
-  [class.has-radio]="hasRadio()"
   [attr.aria-label]="label()"
   (keydown)="onKeydown($event)"
   (click)="onClick($event)"
@@ -31,13 +30,29 @@
         [id]="entry.domId"
         [attr.data-index]="$index"
       >
-        @if (item.hint) {
-          <!-- The hint says why the item is disabled or paused, or the filter it edits: a description,
-               not the name. -->
-          <span [id]="entry.labelId">{{ item.label }}</span>
-          <span class="hint" [id]="entry.hintId">{{ item.hint }}</span>
-        } @else {
-          {{ item.label }}
+        @if (hasIcon()) {
+          <span class="icon">
+            @if (item.icon) {
+              <wj-grid-icon [name]="item.icon" />
+            } @else if (entry.mask) {
+              <span class="image" aria-hidden="true" [style.mask-image]="entry.mask"></span>
+            }
+          </span>
+        }
+        <span class="text">
+          <span class="label" [attr.id]="entry.labelId">{{ item.label }}</span>
+          @if (item.hint) {
+            <!-- The hint says why the item is disabled or paused, or the filter it edits: a
+                 description, not the name. -->
+            <span class="hint" [id]="entry.hintId">{{ item.hint }}</span>
+          }
+        </span>
+        @if (hasRadio()) {
+          <span class="check">
+            @if (entry.checked) {
+              <wj-grid-icon name="check" />
+            }
+          </span>
         }
       </div>
     }

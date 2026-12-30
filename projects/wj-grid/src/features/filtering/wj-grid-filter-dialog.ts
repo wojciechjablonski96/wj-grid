@@ -15,6 +15,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
+import { WjGridIcon } from '../../core/icon/wj-grid-icon';
 import type { DistinctValue } from '../../core/logic/distinct-values';
 import type { WjGridColumnFilter } from '../../core/model/wj-grid-filter';
 import { conditionNames } from './condition-names';
@@ -67,7 +68,7 @@ const MOST_CONDITIONS = 2;
   selector: 'wj-grid-filter-dialog',
   templateUrl: './wj-grid-filter-dialog.html',
   styleUrl: './wj-grid-filter-dialog.scss',
-  imports: [WjGridConditionFields, WjGridFilterValues],
+  imports: [WjGridConditionFields, WjGridFilterValues, WjGridIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WjGridFilterDialog {

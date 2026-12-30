@@ -65,13 +65,14 @@ function widthItems<T>(
 ): MenuItem[] {
   const anySaved = columns.some((column) => column.resizable && Object.hasOwn(widths, column.id));
   return [
-    { id: 'resize', label: texts.menuResize, kind: 'command', group: 'width' },
-    { id: 'fit', label: texts.menuFit, kind: 'command', group: 'width' },
+    { id: 'resize', label: texts.menuResize, kind: 'command', group: 'width', icon: 'width' },
+    { id: 'fit', label: texts.menuFit, kind: 'command', group: 'width', icon: 'fit' },
     {
       id: reset.id,
       label: reset.label,
       kind: 'command',
       group: 'width',
+      icon: 'undo',
       disabled: !reset.saved,
     },
     {
@@ -79,6 +80,7 @@ function widthItems<T>(
       label: texts.menuResetAllWidths,
       kind: 'command',
       group: 'width',
+      icon: 'undo',
       disabled: !anySaved,
     },
   ];

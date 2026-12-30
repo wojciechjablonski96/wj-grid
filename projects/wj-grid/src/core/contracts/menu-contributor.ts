@@ -1,6 +1,7 @@
 import type { GroupTarget } from '../logic/header-target';
 import type { WjGridResolvedColumn } from '../angular/wj-grid-resolved-column';
 import type { WjGridColumn } from '../angular/wj-grid-column';
+import type { IconName } from '../logic/icon-paths';
 
 /** Items of different groups are separated in the menu. */
 export type MenuGroup = 'sort' | 'filter' | 'rows' | 'width' | 'pin' | 'column' | 'app' | 'cells';
@@ -24,6 +25,10 @@ export interface MenuItem {
   readonly disabled?: boolean;
   /** A short line under the label, read as the item's description. */
   readonly hint?: string;
+  /** Every item of the grid has one, but a caption (#856, D6). */
+  readonly icon?: IconName;
+  /** The icon of an item of the app: the address of an SVG image (#856, D7). */
+  readonly iconUrl?: string;
 }
 
 /** A group cell whose menu is built: its fragment and the columns it spans (#449). */

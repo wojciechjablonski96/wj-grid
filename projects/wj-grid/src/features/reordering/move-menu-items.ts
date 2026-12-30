@@ -35,6 +35,7 @@ export function moveMenuItems(
       label: texts.menuMove,
       kind: 'command',
       group: 'column',
+      icon: 'move',
       disabled: shownCount < 2,
     },
     ...groups.map((group) => groupMoveMenuItem(group, texts)),
@@ -48,6 +49,7 @@ export function groupMoveMenuItem(group: MenuGroupMove, texts: WjGridTexts): Men
     label: texts.menuMoveGroup(group.header),
     kind: 'command',
     group: 'column',
+    icon: 'move',
     disabled: !group.movable,
   };
 }
