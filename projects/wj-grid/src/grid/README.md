@@ -40,6 +40,7 @@ size, #268); `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole
 with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` builds rows,
 `testing/mouse.ts` drags, `testing/real-mouse.ts` holds the browser's mouse down (Chromium only),
 `testing/clipboard.ts` makes the events of copy and paste,
+`testing/column-dragging.ts` is a grid whose columns are dragged, and the mouse that drags them,
 `testing/cards-host.ts` is a grid of cards, `testing/group-server.ts` is a grid with a server that groups;
 spec-only).
 

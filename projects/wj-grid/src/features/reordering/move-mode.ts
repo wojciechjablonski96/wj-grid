@@ -177,7 +177,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
   enterMoveMode(unit: MoveUnit): void {
     this.port.cellTooltip.hideTooltip();
     this.unitInMode.set(unit);
-    this.port.columnModel.previewMove({ unit, target: null });
+    this.port.columnModel.previewMove({ by: 'moveMode', unit, target: null });
     this.port.announcer.announceLater(() => this.unitText('started', unit));
   }
 
@@ -262,7 +262,7 @@ export class MoveMode<T> extends GestureOwnerBase implements MenuContributor<T> 
 
   /** Shows the unit at `target`; focus follows its origin header, which is revealed. */
   private showMoveAt(unit: MoveUnit, target: MoveTarget | null): void {
-    this.port.columnModel.previewMove({ unit, target });
+    this.port.columnModel.previewMove({ by: 'moveMode', unit, target });
     const columnId = originOf(unit);
     const index = this.port.columnModel.resolved().findIndex((column) => column.id === columnId);
     if (index >= 0) {

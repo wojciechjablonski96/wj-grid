@@ -1134,14 +1134,8 @@
     }
   </div>
 }
-<!-- Where a dragged column will go: rendered only while a drop would move it. -->
-@if (drag.dropLine(); as line) {
-  <div
-    class="drop-line"
-    aria-hidden="true"
-    [style.left.rem]="line.left"
-    [style.top.rem]="line.top"
-  ></div>
+@if (drag.columnDrag(); as dragged) {
+  <wj-grid-dragged-column [dragged]="dragged" [picture]="drag.picture" />
 }
 <!-- Sorts and resizes made from the header; there from the first render, as live
      regions must be. -->

@@ -199,13 +199,13 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   /** The arranged order: every declared and unknown id, kept groups in one run (#447, D2). */
   readonly effectiveIds = this.arrangement.effectiveIds;
 
-  /** The shown ids of the unit being moved, outlined in the header; empty outside a move. */
+  /** The shown ids of the unit in move mode, outlined in the header; empty without one. */
   readonly movingIds = this.arrangement.movingIds;
 
   /** The group chains of the declared columns and the kept groups (#447). */
   readonly moveGroups = this.arrangement.moveGroups;
 
-  /** The order shown: the effective one, with the pending move of move mode applied. */
+  /** The order shown: the effective one, with the pending move of move mode or of a drag. */
   readonly displayOrder = this.arrangement.displayOrder;
 
   /**

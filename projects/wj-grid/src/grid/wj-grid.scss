@@ -299,6 +299,14 @@
     @include button.fade;
   }
 
+  // Headers and group cells that a mouse can drag (#857, D7); the filter cells below are fields.
+  // Not while one is dragged: `grabbing`, below, is then the cursor of them all.
+  :host(.wj-grid-reorders-columns:not(.wj-grid-moving-column))
+    .header:where(:not(.filter-row))
+    .cell:where(:not(.spacer)) {
+    cursor: grab;
+  }
+
   // Opaque, a stuck header too: the header is sticky over the rows.
   .header .cell.sortable:hover {
     background: tokens.$header-hover-background;
@@ -421,23 +429,6 @@
   :host(.wj-grid-moving-column) .header * {
     cursor: grabbing;
     user-select: none;
-  }
-
-  // Where a dragged column will go: centred on the edge it marks, above the sticky header.
-  // As tall as the box the columns scroll in, exactly: a measured height is rounded and can
-  // overflow it by a fraction, and the scrollbar that brings would cancel the drag (#459).
-  .drop-line {
-    position: absolute;
-    z-index: 2;
-    width: 0.125rem;
-    height: 100%;
-    translate: -50%;
-    pointer-events: none;
-    background: tokens.$focus-ring-color;
-
-    @include a11y.forced-colors {
-      background: Highlight;
-    }
   }
 
   // ----- Loading, empty and error states -----

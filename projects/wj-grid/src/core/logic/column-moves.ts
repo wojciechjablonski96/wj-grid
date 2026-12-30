@@ -207,6 +207,39 @@ export function nearestPlacement(
 }
 
 /**
+ * Where the unit `ids` is once it is at `placement`, from the `bounds` it was measured at (#857,
+ * D4). Towards the end it finishes where the column before it ended; towards the start it begins
+ * where the column after it began. `null` when the unit or that column is not measured.
+ */
+export function slotOf(
+  placement: Placement,
+  bounds: readonly HeaderBounds[],
+  ids: ReadonlySet<string>,
+  rtl: boolean,
+): Pick<HeaderBounds, 'left' | 'right'> | null {
+  const own = bounds.filter((bound) => ids.has(bound.id));
+  if (own.length === 0) {
+    return null;
+  }
+  const left = Math.min(...own.map((bound) => bound.left));
+  const right = Math.max(...own.map((bound) => bound.right));
+  if (placement.target === null) {
+    return { left, right };
+  }
+  const first = bounds.indexOf(own[0]);
+  const towardsEnd = bounds.findIndex((bound) => bound.id === placement.previous) > first;
+  const neighbourId = towardsEnd ? placement.previous : placement.next;
+  const neighbour = bounds.find((bound) => bound.id === neighbourId);
+  if (!neighbour) {
+    return null;
+  }
+  const width = right - left;
+  return towardsEnd === rtl
+    ? { left: neighbour.left, right: neighbour.left + width }
+    : { left: neighbour.right - width, right: neighbour.right };
+}
+
+/**
  * The kept group that stops a unit at its edge towards `direction` (§ 7): the innermost kept group
  * of the unit's chain (above its own group for a group unit) whose run ends at the unit's edge,
  * when a shown column of the side lies beyond it. `null` when the side's edge stops it.

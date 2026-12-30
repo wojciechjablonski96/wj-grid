@@ -398,6 +398,7 @@ describe('ColumnModel: drafts', () => {
     const { model, order, shownIds } = setUp();
 
     model.previewMove({
+      by: 'moveMode',
       unit: { kind: 'column', id: 'note' },
       target: { anchorId: 'name', side: 'before' },
     });

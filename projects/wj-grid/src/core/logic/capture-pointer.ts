@@ -57,6 +57,26 @@ export function followPointer(element: HTMLElement, follower: PointerFollower): 
     options,
   );
   page.addEventListener('pointercancel', cancel, options);
-  page.addEventListener('lostpointercapture', cancel, options);
+  // Only that of `element`: the one that handed the capture over loses it later (#857, D6). Heard
+  // on the element, as in a shadow root the page does not see which one it was.
+  element.addEventListener(
+    'lostpointercapture',
+    (event) => {
+      if (event.target === element) {
+        cancel(event);
+      }
+    },
+    options,
+  );
+  // The page loses it in place of an element that is gone.
+  page.addEventListener(
+    'lostpointercapture',
+    (event) => {
+      if (!element.isConnected) {
+        cancel(event);
+      }
+    },
+    options,
+  );
   return () => listeners.abort();
 }

@@ -41,7 +41,7 @@ const NOTHING_MOVING: ReadonlySet<string> = new Set();
 export class ColumnArrangement {
   private readonly previewState = signal<MovePreview | null>(null);
 
-  /** The unit in move mode and where it is shown, or null. */
+  /** The unit in move mode or in a drag, and where it is shown, or null. */
   readonly preview = this.previewState.asReadonly();
 
   /** The group chains of the declared columns and the kept groups. */
@@ -76,7 +76,7 @@ export class ColumnArrangement {
   /** The shown ids of the unit in move mode, outlined in the header; empty outside the mode. */
   readonly movingIds = computed(() => {
     const preview = this.preview();
-    if (!preview) {
+    if (preview?.by !== 'moveMode') {
       return NOTHING_MOVING;
     }
     return this.shownIdsOf(preview.unit);

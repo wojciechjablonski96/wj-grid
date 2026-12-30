@@ -175,12 +175,11 @@ describe.each(['ltr', 'rtl'] as const)('WjGrid, inside the frame, %s (#854, D4)'
     expect(shown.bottom).toBeLessThan(bottom);
   });
 
-  it('the line of a dragged column is on the edge it marks', async () => {
+  it('the slot of a dragged column is over its header', async () => {
     await setUp((h) => h.dir.set(dir));
     const from = headerCell('Name');
     const start = from.getBoundingClientRect();
-    const target = headerCell('Id');
-    const to = target.getBoundingClientRect();
+    const to = headerCell('Id').getBoundingClientRect();
     // The half of the target nearest to the dragged column: the drop goes before it.
     const x = dir === 'ltr' ? to.left + to.width / 4 : to.right - to.width / 4;
     const middle = start.left + start.width / 2;
@@ -190,10 +189,11 @@ describe.each(['ltr', 'rtl'] as const)('WjGrid, inside the frame, %s (#854, D4)'
     pointer(from, 'pointermove', x);
     await settle();
 
-    const line = gridElement().querySelector('.drop-line')!.getBoundingClientRect();
-    // Again: the grid scrolls as the pointer nears its edge.
-    const edges = target.getBoundingClientRect();
-    expectNear((line.left + line.right) / 2, dir === 'ltr' ? edges.left : edges.right);
+    const slot = gridElement().querySelector('.slot')!.getBoundingClientRect();
+    // Its header now, before the target; the grid may have scrolled near its edge.
+    const header = headerCell('Name').getBoundingClientRect();
+    expectNear(slot.left, header.left);
+    expectNear(slot.right, header.right);
     pointer(from, 'pointercancel', x);
     await settle();
   });

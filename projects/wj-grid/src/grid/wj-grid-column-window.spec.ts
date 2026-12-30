@@ -708,7 +708,7 @@ describe('WjGrid column window: other features', () => {
     await settle();
   });
 
-  it('Moving: shows the drop line and scrolls at the edge on a windowed grid', async () => {
+  it('Moving: shows the slot and scrolls at the edge on a windowed grid', async () => {
     await setUp();
     const header = headerCell('C0');
     const start = header.getBoundingClientRect().left + header.offsetWidth / 2;
@@ -718,7 +718,7 @@ describe('WjGrid column window: other features', () => {
     pointer(header, 'pointermove', start + 2);
     pointer(header, 'pointermove', right);
     await settle();
-    expect(grid.querySelector('.drop-line')).not.toBeNull();
+    expect(grid.querySelector('.slot')).not.toBeNull();
 
     // Column 0 is the default active cell and stays; column 1 leaves once the window moves.
     await expect.poll(() => dataCells(2)[1], { timeout: 10_000 }).toBeGreaterThan(1);

@@ -14,17 +14,28 @@ export interface ColumnDragPort<T> {
   readonly announcer: Pick<GridAnnouncer, 'announce'>;
   readonly reorderColumns: Signal<boolean>;
   readonly rootFontSize: Signal<number>;
-  readonly scrollTop: Signal<number>;
   readonly columnModel: Pick<
     ColumnReads<T>,
-    'resolved' | 'chosenSides' | 'pinLayout' | 'legalPlacements' | 'orderWith' | 'headerPlan'
+    | 'resolved'
+    | 'solvedWidths'
+    | 'chosenSides'
+    | 'pinLayout'
+    | 'headerPlan'
+    | 'headerOf'
+    | 'groupHeaderOf'
+    | 'shownIdsOf'
+    | 'legalPlacements'
+    | 'orderWith'
   > &
-    Pick<ColumnCommands, 'move'>;
+    Pick<ColumnCommands, 'move' | 'previewMove' | 'clearPreview'>;
   readonly gestures: Pick<GestureCommands, 'busy'>;
   readonly gate: { swallowNext(): void };
   readonly cellTooltip: Pick<TooltipCommands, 'hideTooltip'>;
   /** The place of a column as move mode announces it: its header, position and count. */
   readonly moving: { unitText(kind: UnitTextKind, unit: MoveUnit): string };
   headerCellOf(columnId: string): HTMLElement | null;
+  filterCellOf(columnId: string): HTMLElement | null;
+  /** Runs `run` once, after the next render. */
+  afterRender(run: () => void): void;
   isRtl(): boolean;
 }
