@@ -97,12 +97,16 @@ describe('the signs of the headers (#856, D2, D3)', () => {
       ]),
     );
     const room = sortSign('Name');
+    // The widest digits of the usual fonts, on Windows and on Linux.
+    room.style.fontFamily = "Verdana, 'DejaVu Sans', sans-serif";
     expect(room.dataset['sortPosition']).toBe('2');
     expect(room.scrollWidth).toBeLessThanOrEqual(room.clientWidth);
     const sign = room.querySelector('path')!.getBoundingClientRect();
-    // The number starts after 10px of sign and 2px of gap.
-    expect(sign.right).toBeLessThanOrEqual(room.getBoundingClientRect().left + 10);
-    expect(sign.left).toBeGreaterThanOrEqual(room.getBoundingClientRect().left);
+    // The number starts after 8px of icon and 2px of gap. Some engines measure the stroke too,
+    // which is half a pixel wider than the icon on each side.
+    const start = room.getBoundingClientRect().left;
+    expect(sign.right).toBeLessThan(start + 10);
+    expect(sign.left).toBeGreaterThan(start - 1);
   });
 });
 

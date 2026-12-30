@@ -21,9 +21,9 @@
       color: CanvasText;
     }
 
-    // Without the empty sides of the icon, the sign and the position fit (#856, D2).
+    // Without the empty sides of the icon, the sign and a wide digit fit (#856, D2).
     > wj-grid-icon {
-      margin-inline: -0.1875rem;
+      margin-inline: -0.25rem;
     }
 
     &::after {
