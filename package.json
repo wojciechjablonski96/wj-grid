@@ -7,6 +7,7 @@
     "build:examples": "ng build wj-grid-examples",
     "build:reference": "api-extractor run -c projects/wj-grid/api-model.json && node scripts/api-pages.mjs",
     "build:docs": "npm run build:reference && npm run build:examples && npm --prefix projects/wj-grid-docs run build && node scripts/check-docs.mjs",
+    "build:share-image": "node scripts/share-image.mjs",
     "start:docs": "npm run build:reference && node scripts/start-docs.mjs",
     "bench:grid": "npm run build:bench && node scripts/bench-grid.mjs",
     "bench:grid:serve": "npm run build:bench && node scripts/bench-grid.mjs --serve",

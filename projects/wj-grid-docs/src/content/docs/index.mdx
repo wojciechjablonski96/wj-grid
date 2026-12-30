@@ -3,35 +3,88 @@ title: wj-grid
 description: An accessible data grid for Angular, with virtual scrolling, themes and translations.
 template: splash
 hero:
-  tagline: A data grid for Angular that works from the keyboard, on small screens and with 100,000 rows.
-  actions:
-    - text: Make a first grid
-      link: start/first-grid/
-      icon: right-arrow
-    - text: What it is
-      link: start/introduction/
-      variant: minimal
+  title: The Angular data grid you can work without a mouse
+  tagline: Sort, filter, group and edit from the keyboard, with 100,000 rows too. On a phone, rows can become cards. One component, and no other library to add.
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components';
 import Example from '../../components/Example.astro';
+import Feature from '../../components/Feature.astro';
 
-Sort by a header, open its menu, close a group, select a few people. All of it works from the keyboard too.
+<Example name="overview" title="People in groups by role, with their hours" height={34} bare />
 
-<Example name="overview" title="People in groups by role, with their hours" height={34} />
+Sort by a header, open its menu, close a group, select a few people. The arrow keys move from cell to cell.
 
-<CardGrid>
-  <Card title="For the keyboard first" icon="seti:config">
-    One Tab stop, arrows between cells, a menu on each header. axe checks the parts of the grid
-    against WCAG 2.2 AA in every build.
-  </Card>
-  <Card title="Only Angular" icon="puzzle">
-    Signals, no zone.js, no other library to add.
-  </Card>
-  <Card title="Your colours" icon="sun">
-    Custom properties for the colours, light and dark, and a file for Material 3.
-  </Card>
-  <Card title="Your language" icon="translate">
-    English and Italian are in it, right to left works, and any text can be replaced.
-  </Card>
-</CardGrid>
+<Feature
+  title="Filters under each header"
+  href="rows/filter/"
+  link="Filter rows"
+  example="filter"
+  label="People who work 36 hours a week or more"
+  height={28}
+>
+  Text, numbers, dates, yes and no, or a list of values. Add a search over all columns, or a filter across them.
+</Feature>
+
+<Feature
+  title="Edit in the cell"
+  href="editing/edit/"
+  link="Edit cells"
+  example="edit-cells"
+  label="People, to edit"
+  height={26}
+>
+  Press Enter or start to write. Your application decides what is saved, and the grid can undo it.
+</Feature>
+
+<Feature
+  title="100,000 rows, a few on the page"
+  href="data/many/"
+  link="Many rows"
+  example="many-rows"
+  label="100,000 orders"
+  height={31}
+>
+  Only the rows in view are drawn. They can also come from your server, a page at a time.
+</Feature>
+
+<Feature
+  title="Columns that move out of the way"
+  href="columns/move/"
+  link="Move columns"
+  example="move-columns"
+  label="People, with columns to move"
+  height={26}
+>
+  Drag a header and the others make room. The same is in its menu, and on the keyboard.
+</Feature>
+
+<Feature
+  title="Cards on a phone"
+  href="rows/cards/"
+  link="Rows as cards"
+  example="cards"
+  label="People, as cards while the grid is narrow"
+  height={29}
+  narrow
+>
+  Where the columns do not fit, each row becomes a card.
+</Feature>
+
+<Feature
+  title="Your colours"
+  href="start/theme/"
+  link="Colours and sizes"
+  example="theme"
+  label="A compact grid with green headers, stripes and accent"
+  height={20}
+>
+  Custom properties for the colours, light and dark, and a file for Material 3.
+</Feature>
+
+## Before you choose it
+
+- It works with Angular 21 and 22, with signals and without zone.js.
+- axe checks the parts of the grid against WCAG 2.2 AA in every build. [What is checked](accessibility/checks/), and what is not yet.
+- English and Italian are in it, right to left works, and [any text can be replaced](start/language/).
+- The version is still `0.x`, so the API can change. [What is stable](start/stability/) says how.
+- It is free, with the MIT license.
