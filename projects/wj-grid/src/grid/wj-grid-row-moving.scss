@@ -32,6 +32,7 @@
   .row-handle {
     position: absolute;
     inset: 0;
+    isolation: isolate; // the background of the dots stays over that of the cell
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -55,6 +56,7 @@
     &::after {
       content: '';
       position: absolute;
+      z-index: -1; // under the dots
       inset-block-start: calc((#{tokens.$row-height} - 1.5625rem) / 2);
       inset-inline-start: calc(50% - 0.75rem);
       inline-size: 1.5rem;

@@ -6,6 +6,7 @@ import {
   type WjGridColumn,
   type WjGridColumnGroup,
   type WjGridFilters,
+  type WjGridSortKey,
   WjGridPaginator,
   WjGridQuickFilter,
   WjGridRowDetail,
@@ -21,6 +22,8 @@ import {
   gridElement,
   groupCell,
   headerCell,
+  inMoveMode,
+  item,
   press,
   settle,
   useGrid,
@@ -72,6 +75,7 @@ const UNITS: readonly Unit[] = [
       [style.width.rem]="25"
       [(filters)]="filters"
       [(quickFilter)]="search"
+      [(sort)]="sort"
       (apiReady)="api = $event"
     >
       @if (shows() === 'details') {
@@ -88,6 +92,7 @@ class UnitsHost {
   api?: WjGridApi<Unit>;
   readonly search = signal('');
   readonly filters = signal<WjGridFilters>({});
+  readonly sort = signal<readonly WjGridSortKey[]>([]);
   readonly rows = UNITS;
   readonly rowId = (row: Unit): number => row.id;
   readonly parentOf = (row: Unit): number | null => row.parentId;
@@ -117,6 +122,10 @@ async function setUp(
 
 function find(root: HTMLElement, selector: string): HTMLElement {
   return root.querySelector<HTMLElement>(selector)!;
+}
+
+function sortArrow(header: string): HTMLElement {
+  return find(headerCell(header), '.sort-indicator');
 }
 
 function background(button: HTMLElement, part?: string): string {
@@ -151,6 +160,13 @@ interface Case {
 
 const CASES: readonly Case[] = [
   { name: 'the menu of a column', button: () => glyph('Name')! },
+  { name: 'the sort arrow of a column', button: () => sortArrow('Name'), part: '::before' },
+  {
+    name: 'the sort arrow of a sorted column',
+    prepare: (host) => host.sort.set([{ columnId: 'name', direction: 'asc' }]),
+    button: () => sortArrow('Name'),
+    part: '::before',
+  },
   { name: 'the menu of a group', button: () => find(groupCell('Size'), '.menu-glyph') },
   { name: 'the toggle of a group', button: () => find(groupCell('Size'), '.group-toggle') },
   {
@@ -266,6 +282,20 @@ describe('WjGrid small buttons: mouse', () => {
     expect(background(handle, '::after')).toBe(TRANSPARENT);
   });
 
+  it('nor has a sort arrow while a click places a column', async () => {
+    await setUp();
+    await userEvent.click(glyph('Ward')!);
+    await settle();
+    await userEvent.click(item('Move column'));
+    await settle();
+    expect(inMoveMode()).toBe(true);
+
+    // Forced: the pointer goes through the arrow, to its header.
+    await userEvent.hover(sortArrow('Name'), { force: true });
+
+    expect(background(sortArrow('Name'), '::before')).toBe(TRANSPARENT);
+  });
+
   it('a button of a dialog has one, and a disabled one has none', async () => {
     let host!: UnitsHost;
     await setUp((created) => (host = created));
@@ -325,6 +355,34 @@ describe('WjGrid small buttons: colours', () => {
       const over = layered(header, background(glyph('Name')!));
       expect(contrast(over, header)).toBeGreaterThan(1.1);
       expect(contrast(getComputedStyle(glyph('Name')!).color, over)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  it.each(['light', 'dark'])(
+    'the sort arrow is at full strength on its background, %s',
+    async (scheme) => {
+      const root = await setUp();
+      root.style.colorScheme = scheme;
+      const arrow = sortArrow('Name');
+
+      await userEvent.hover(arrow);
+
+      const header = background(headerCell('Name'));
+      const over = layered(header, background(arrow, '::before'));
+      expect(contrast(over, header)).toBeGreaterThan(1.1);
+      expect(getComputedStyle(arrow).opacity).toBe('1');
+      expect(contrast(getComputedStyle(arrow).color, over)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  // An app may set an opaque one.
+  it.each(CASES.filter(({ part }) => part !== undefined))(
+    '$name keeps its background under its sign',
+    async ({ prepare, button, part }) => {
+      const target = button(await setUp(prepare));
+
+      expect(getComputedStyle(target).isolation).toBe('isolate');
+      expect(getComputedStyle(target, part).zIndex).toBe('-1');
     },
   );
 
