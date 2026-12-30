@@ -69,8 +69,8 @@ conventions.
   measured by hand, numbers recorded in the PR, protocol in the #258 design.
 - A phase delivered in several PRs runs in each PR the bars that PR can affect; the closing PR
   carries the full checklist.
-- Public API documented in the code (TSDoc) and in the demonstration; breaking changes are allowed
-  in a minor version until 1.0, and the changelog says what to write instead (#788, D8).
+- Public API documented in the code (TSDoc) and in the demonstration; breaking changes wait
+  for a major version, and the changelog says what to write instead (#788, D8).
 
 ## Phases
 
@@ -425,8 +425,8 @@ it were already outside this repository.
   need nothing of one. It was extracted with its history, after its API had been used in a
   real app (ADR-0007).
 - **Small public surface.** One entry point, everything else internal; every exported symbol is
-  intentional and documented. Versioned with semver and a changelog from the first release; a
-  `0.x` line until 1.0 (#791).
+  intentional and documented. Versioned with semver and a changelog from the first release;
+  stable since 1.0 (#791).
 - **Few dependencies.** Peer dependencies are Angular only (see "Material or not"); no runtime
   dependency, so it can be audited and has a small bundle (a budget per feature, measured in CI).
 - **Licence: MIT**, copyright of the author. A permissive

@@ -21,11 +21,11 @@ It works from the keyboard, on small screens and with 100,000 rows.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/overview-dark.png">
-  <img src="assets/overview-light.png" alt="People in groups by role, with the hours of each group added up, two people selected and the menu of a column open." width="100%">
+  <img src="assets/overview-light.png" alt="Sellers in groups by team, with the sales of each group added up, two sellers selected and the menu of a column open." width="100%">
 </picture>
 
 > [!NOTE]
-> `wj-grid` is at `0.x`: its API can still change. See [What is stable](https://wojciechjablonski96.github.io/wj-grid/start/stability/) and [Status](#status).
+> The API is stable: only a new major version may break your code. See [What is stable](https://wojciechjablonski96.github.io/wj-grid/start/stability/), and [Status](#status) for what is not tried yet.
 
 ## Why wj-grid
 
@@ -47,7 +47,7 @@ It works from the keyboard, on small screens and with 100,000 rows.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/filter-dark.png">
-  <img src="assets/filter-light.png" alt="A row of filters under the headers: only people with at least 36 hours are shown." width="100%">
+  <img src="assets/filter-light.png" alt="A row of filters under the headers: only products of at least 20 euros are shown." width="100%">
 </picture>
 
 **Filters** under the headers, in a dialog, or one search over every column.

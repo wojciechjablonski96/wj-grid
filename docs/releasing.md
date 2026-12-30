@@ -15,14 +15,15 @@ hand. The jobs are `release`, `publish`, `site` and `beta` in [`ci.yml`](../.git
    the tag with Angular 21.0.0 ([why](designs/wj-grid-842-angular-versions.md)), attaches it, and publishes the same file on npm.
 4. Then the [documentation site](#the-documentation-site) of that tag goes online.
 
-| Title                                           | Version, while it is 0.x | From 1.0   |
-| ----------------------------------------------- | ------------------------ | ---------- |
-| `fix: ...`, `perf: ...`                         | patch                    | patch      |
-| `feat: ...`                                     | minor                    | minor      |
-| `feat!: ...`, or `BREAKING CHANGE:` in the text | minor                    | major      |
-| `docs`, `test`, `ci`, `chore`, `refactor`       | no release               | no release |
+| Title                                           | Version    |
+| ----------------------------------------------- | ---------- |
+| `fix: ...`, `perf: ...`                         | patch      |
+| `feat: ...`                                     | minor      |
+| `feat!: ...`, or `BREAKING CHANGE:` in the text | major      |
+| `docs`, `test`, `ci`, `chore`, `refactor`       | no release |
 
-For 1.0, put `Release-As: 1.0.0` at the end of a commit's message.
+To choose the version by hand, as for 1.0, end the text of a pull request that touches `projects/wj-grid`
+with the line `Release-As: 1.0.0`.
 
 `main` takes only pull requests with a green `ci-ok`. CI does not start by itself on the release pull
 request, because GitHub starts no workflow for what a workflow opens. Close it and reopen it: CI

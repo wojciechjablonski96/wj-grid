@@ -236,7 +236,7 @@ user has chosen.
 | `features/row-grouping/wj-grid-group-gap.scss`                                            | the corners of the button                                                               |
 | `features/column-chooser/`, `features/side-panel/`                                        | `main`; `action`                                                                        |
 | `core/README.md`, `docs/designs/README.md`                                                | the new files; what this amends                                                         |
-| `projects/wj-grid-docs`: `start/theme.mdx`, `start/stability.md`, `start/introduction.md` | what follows the accent and the error colour; what changes in 0.4.0; Firefox 125 to 127 |
+| `projects/wj-grid-docs`: `start/theme.mdx`, `start/stability.md`, `start/introduction.md` | what follows the accent and the error colour; what changes in 1.0.0; Firefox 125 to 127 |
 
 No new page and no new live example: nothing is new to use, and every example shows the new look. The public API does not
 change.
