@@ -82,7 +82,7 @@ example imports. It adds one for `styles.scss` too, when a template of the examp
 | :---------- | :------------------------------------------------------------------ | :--------- | :----------------------------------------------------------------- |
 | Select      | A checkbox                                                          | 3 (fixed)  |                                                                    |
 | Name        | The initials in a circle, then the name                             | 11.5       | The row header                                                     |
-| Team        | Text                                                                | 8          | Groups the rows. Hidden below 54 rem: the rows of the groups say it |
+| Team        | Text                                                                | 8          | Groups the rows. Hidden below 53.5 rem: the rows of the groups say it |
 | Target      | `Ahead`, `On track` or `Behind` in a badge                          | 7.5        | Filters, does not sort: its order is that of the next column       |
 | Reached     | `84%`, with a line under it as long as the share                    | 8          | A `number` of whole percents, with a `format`                      |
 | Sold        | An amount in euro, with the sum of the team                         | 7.5        | `format` and `aggregateFormat`                                     |
