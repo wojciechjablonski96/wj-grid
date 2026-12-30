@@ -18,13 +18,17 @@ here knows about a feature or about `WjGrid`.
   and the keys on a group cell, resize maths, navigation, sorting, filtering, visible range,
   dates, placement, `clamp`, `wrapIndex`, widget parking), the key-modifier predicates every
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
-  share (`mode-keys.ts`) and `capturePointer` with `followPointer`.
+  share (`mode-keys.ts`), `capturePointer` with `followPointer`, what the drags of columns and of the list of
+  columns share (`glide.ts`: elements that glide to a new place; `swallow-click.ts`: the click after a drag,
+  #858) and what is in view (`shown-height.ts`: how much of a grid the page shows, #268, and what a drag in a
+  list scrolls, #858).
 - `services/`: `GridAnnouncer`, `returnFocus` (after a dialog closes), the grids that exchange rows (`row-exchanges.ts`, #289), `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
   from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort`, `CombinedFilterPort`, `StatusPort` and `PanelPort`, so the public paginator,
   sort control, search, filter across columns, status bar and side panel find a grid from a template reference without a public method on `WjGrid` and
   without keeping a destroyed grid alive.
 - `column-list/`: `WjGridColumnList`, the list of every declared column with its boxes and moves, which the column chooser and
-  the side panel draw (#292), and what it lists (`chooser-item.ts`).
+  the side panel draw (#292), what it lists (`chooser-item.ts`) and the drag of its rows (#858):
+  [its README](./column-list/README.md).
 - `export/`: what writes a `WjGridTable` as a file (#290) or prints it (#291: `wjGridPrint` in `print.ts`, with the
   document in `print-document.ts`). `outline.ts` tells which rows are in closed ones. The files: `wjGridCsv` (`csv.ts`), `wjGridXlsx`
   (`xlsx.ts`, with the sheet in `xlsx-sheet.ts` and the package in `zip.ts`) and `wjGridDownload` (`download.ts`). They know nothing of the grid, which imports none of them: an app that does not use them
@@ -42,6 +46,7 @@ here knows about a feature or about `WjGrid`.
   background, so a theme of a few properties stays readable, #854 D3), `_a11y.scss`
   (forced colours, visually hidden), used by the grid, the header menu and the column chooser, and
   `_button.scss` (what a small button shows under the mouse and while pressed, #855),
+  `_drag.scss` (the dots, the slot and the copy of every drag, #858),
   `_select.scss`, the native `select` of the paginator and of the sort control, and
   `_dialog.scss`, what the dialogs share.
 - `contracts/`: interface types; `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`

@@ -5,7 +5,6 @@ import {
   ChooserGroupRow,
   ChooserItem,
   ChooserRow,
-  ChooserStep,
 } from './wj-grid-column-chooser';
 import type {
   MenuContributor,
@@ -13,17 +12,16 @@ import type {
   MenuItem,
 } from '../../core/contracts/menu-contributor';
 import { canHide } from '../../core/logic/can-hide';
-import { ChooserNode, chooserTree } from '../../core/logic/chooser-tree';
-import type { MoveUnit, Placement } from '../../core/logic/column-moves';
-import type { MoveTarget } from '../../core/logic/column-order';
+import type { ChooserNode } from '../../core/logic/chooser-tree';
+import type { MoveUnit } from '../../core/logic/column-moves';
 import { ownValue } from '../../core/logic/own-value';
-import { pinSideOrder } from '../../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { type ReturnTo, returnFocus } from '../../core/services/return-focus';
 import { isCollapsedAway } from '../../core/logic/shown-columns';
 import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { WjGridPin } from '../../core/model/wj-grid-column-base';
 import type { ColumnChooserPort } from '../../core/contracts/column-chooser-port';
+import { ColumnChooserMoves } from './column-chooser-moves';
 import { ColumnItemId, columnMenuItems, groupColumnMenuItems } from './column-menu-items';
 
 /**
@@ -49,11 +47,13 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   /** The chooser's last announcement: it has its own live region, as the modal makes ours inert. */
   readonly chooserAnnouncement = signal<ChooserAnnouncement | null>(null);
 
+  /** The order of the list, and the moves from it; a drag in the list asks it too (#858). */
+  readonly moves: ColumnChooserMoves;
+
   /** Every declared column, in the order of the list: grouped by pin side. */
   readonly listedColumns = computed<readonly WjGridColumn<T>[]>(() => {
     const byId = new Map(this.port.columns().map((column) => [column.id, column]));
-    const { effectiveIds, chosenSides } = this.port.columnModel;
-    return pinSideOrder(effectiveIds(), chosenSides()).flatMap((id) => byId.get(id) ?? []);
+    return this.moves.ids().flatMap((id) => byId.get(id) ?? []);
   });
 
   /** Those `hideBelow` hides now; the same set while the width changes nothing. */
@@ -100,8 +100,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
         filter: filterWords.get(column.id) ?? null,
         position: index + 1,
         count: declared.length,
-        up: this.stepOf({ kind: 'column', id: column.id }, 'up'),
-        down: this.stepOf({ kind: 'column', id: column.id }, 'down'),
+        up: this.moves.stepOf({ kind: 'column', id: column.id }, 'up'),
+        down: this.moves.stepOf({ kind: 'column', id: column.id }, 'down'),
       };
     });
   });
@@ -114,11 +114,6 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     const rows = this.chooserRows();
     const byId = new Map(rows.map((row) => [row.id, row]));
     const boxes = this.groupBoxes();
-    const tree = chooserTree(
-      rows.map((row) => row.id),
-      this.port.columnModel.moveGroups().chains,
-      this.port.columnModel.chosenSides(),
-    );
     const itemOf = (node: ChooserNode): ChooserItem =>
       node.kind === 'column'
         ? { kind: 'column', row: byId.get(node.id)! }
@@ -127,7 +122,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
             row: this.groupRow(node, boxes.get(node.groupId)),
             children: node.children.map(itemOf),
           };
-    return tree.map(itemOf);
+    return this.moves.tree().map(itemOf);
   });
 
   /**
@@ -168,7 +163,14 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
 
   private chooserSeq = 0;
 
-  constructor(private readonly port: ColumnChooserPort<T>) {}
+  constructor(private readonly port: ColumnChooserPort<T>) {
+    this.moves = new ColumnChooserMoves({
+      canMove: port.canMove,
+      columnModel: port.columnModel,
+      texts: () => port.intl.texts(),
+      say: (text) => this.chooserSay(text),
+    });
+  }
 
   /**
    * Opens the chooser. A gesture ends first, keeping its width as a release would; then the
@@ -206,8 +208,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       depth: node.depth,
       state: checked === 0 ? 'unchecked' : checked === counted ? 'checked' : 'mixed',
       canToggle: counted > 0,
-      up: this.stepOf(unit, 'up'),
-      down: this.stepOf(unit, 'down'),
+      up: this.moves.stepOf(unit, 'up'),
+      down: this.moves.stepOf(unit, 'down'),
     };
   }
 
@@ -420,13 +422,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
    * kept group is crossed in one step and never left.
    */
   onChooserMove({ id, direction }: { id: string; direction: ChooserDirection }): void {
-    if (!this.moveOneStep({ kind: 'column', id }, direction)) {
-      return;
-    }
-    const row = this.chooserRows().find((candidate) => candidate.id === id);
-    if (row) {
-      this.chooserSay(this.port.intl.texts().chooserPosition(row.header, row.position, row.count));
-    }
+    this.moves.step({ kind: 'column', id }, direction);
   }
 
   /**
@@ -443,43 +439,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     originId: string;
     direction: ChooserDirection;
   }): void {
-    if (!this.moveOneStep({ kind: 'group', groupId, originId }, direction)) {
-      return;
-    }
-    const first = runFirstRow(this.chooserItems(), groupId, originId);
-    if (first) {
-      const header = this.port.columnModel.groupHeaderOf(groupId);
-      this.chooserSay(this.port.intl.texts().chooserPosition(header, first.position, first.count));
-    }
-  }
-
-  /** Moves `unit` one legal place in `direction` among the declared columns; whether it moved. */
-  private moveOneStep(unit: MoveUnit, direction: ChooserDirection): boolean {
-    const model = this.port.columnModel;
-    const target = stepFrom(model.legalPlacements(unit, 'declared'), direction);
-    if (!target) {
-      return false;
-    }
-    const order = model.effectiveIds();
-    const next = model.orderWith(unit, target, 'declared');
-    if (next === order) {
-      return false;
-    }
-    model.move([...next]);
-    return true;
-  }
-
-  /** Whether the unit can move one place in `direction`, and the kept group that stops it. */
-  private stepOf(unit: MoveUnit, direction: ChooserDirection): ChooserStep {
-    if (!this.port.canMove()) {
-      return { possible: false, keptIn: null };
-    }
-    const model = this.port.columnModel;
-    if (stepFrom(model.legalPlacements(unit, 'declared'), direction)) {
-      return { possible: true, keptIn: null };
-    }
-    const towards = direction === 'up' ? 'start' : 'end';
-    return { possible: false, keptIn: model.limitGroupHeader(unit, towards, 'declared') };
+    this.moves.step({ kind: 'group', groupId, originId }, direction);
   }
 
   /**
@@ -520,53 +480,6 @@ function reasonOf(space: boolean, collapsed: boolean, hideable: boolean): Choose
     return 'collapsed';
   }
   return hideable ? null : 'cannot-hide';
-}
-
-/** The target one placement up or down from the unit's own place, or null at an end. */
-function stepFrom(
-  placements: readonly Placement[],
-  direction: ChooserDirection,
-): MoveTarget | null {
-  const own = placements.findIndex((placement) => placement.target === null);
-  const next = placements[direction === 'up' ? own - 1 : own + 1];
-  return own >= 0 && next ? next.target : null;
-}
-
-/**
- * The first column row of the run of `groupId` that holds the column `columnId`, searched through
- * nested runs; null when no such run is listed.
- */
-function runFirstRow(
-  items: readonly ChooserItem[],
-  groupId: string,
-  columnId: string,
-): ChooserRow | null {
-  for (const item of items) {
-    if (item.kind === 'group') {
-      if (item.row.groupId === groupId && holdsColumn(item.children, columnId)) {
-        return firstRow(item.children);
-      }
-      const nested = runFirstRow(item.children, groupId, columnId);
-      if (nested) {
-        return nested;
-      }
-    }
-  }
-  return null;
-}
-
-function holdsColumn(items: readonly ChooserItem[], columnId: string): boolean {
-  return items.some((item) =>
-    item.kind === 'column' ? item.row.id === columnId : holdsColumn(item.children, columnId),
-  );
-}
-
-function firstRow(items: readonly ChooserItem[]): ChooserRow | null {
-  const [first] = items;
-  if (!first) {
-    return null;
-  }
-  return first.kind === 'column' ? first.row : firstRow(first.children);
 }
 
 /** The physical edge a pinned column sticks to: the start side is the left one in LTR. */

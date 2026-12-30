@@ -1,11 +1,8 @@
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
+import { Glides, canGlide, waysBetween } from '../../core/logic/glide';
 import type { StartedDrag } from './column-press';
 import type { DragGeometry } from './drag-geometry';
 
-/** How long a column takes to its new place, in ms. */
-const DURATION = 150;
-/** The shortest way that is worth a glide, in px. */
-const SHORTEST = 1;
 /**
  * The cells of one column, its header among them. Not one over several columns (#288), nor those of
  * the group rows that stay at the top (#285): they are at their place at once.
@@ -24,14 +21,13 @@ interface Places {
 
 /**
  * The columns that make room for a dragged one glide from where they were seen to their new place
- * (#857, D5). Web Animations, and not a CSS transition: the render moves the cells in the DOM,
- * which ends transitions.
+ * (#857, D5).
  */
 export class ColumnGlide<T> {
   /** Where the columns were before a change that waits for its render, or null. */
   private from: Places | null = null;
 
-  private readonly running = new Set<Animation>();
+  private readonly glides = new Glides();
 
   constructor(
     private readonly port: Pick<
@@ -53,7 +49,7 @@ export class ColumnGlide<T> {
   /** The columns are at their places at once: those they glide from no longer hold. */
   cancel(): void {
     this.from = null;
-    this.stopRunning();
+    this.glides.stop();
   }
 
   /** The render is done: what is seen elsewhere now glides there. */
@@ -63,15 +59,10 @@ export class ColumnGlide<T> {
       return;
     }
     this.from = null;
-    this.stopRunning();
+    this.glides.stop();
     const now = this.placesOf(drag);
     this.glideGroups(drag, waysBetween(from.groups, now.groups));
     this.glideColumns(waysBetween(from.columns, now.columns));
-  }
-
-  private stopRunning(): void {
-    this.running.forEach((animation) => animation.cancel());
-    this.running.clear();
   }
 
   private glideGroups(drag: GlidingDrag, ways: ReadonlyMap<string, number>): void {
@@ -79,7 +70,7 @@ export class ColumnGlide<T> {
       return;
     }
     const cells = this.groupCells(drag);
-    ways.forEach((way, key) => this.glide(cells.get(key)!, way));
+    ways.forEach((way, key) => this.glides.start(cells.get(key)!, { x: way }));
   }
 
   private glideColumns(ways: ReadonlyMap<string, number>): void {
@@ -90,24 +81,15 @@ export class ColumnGlide<T> {
     for (const cell of ownElements(this.port.host, COLUMN_CELLS)) {
       const way = wayAt[Number(cell.dataset['col'])];
       if (way !== undefined) {
-        this.glide(cell, way);
+        this.glides.start(cell, { x: way });
       }
     }
     ways.forEach((way, id) => {
       const filterCell = this.port.filterCellOf(id);
       if (filterCell) {
-        this.glide(filterCell, way);
+        this.glides.start(filterCell, { x: way });
       }
     });
-  }
-
-  private glide(cell: HTMLElement, way: number): void {
-    const animation = cell.animate(
-      { translate: [`${way}px 0`, 'none'] },
-      { duration: DURATION, easing: 'ease-out' },
-    );
-    this.running.add(animation);
-    animation.onfinish = () => this.running.delete(animation);
   }
 
   /** Read as they are seen, so with the glides that run. */
@@ -152,29 +134,6 @@ export class ColumnGlide<T> {
     });
     return cells;
   }
-}
-
-/** Not with reduced motion, nor in forced colours, as the fades of the buttons (#854, D6). */
-function canGlide(): boolean {
-  return (
-    !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-    !matchMedia('(forced-colors: active)').matches
-  );
-}
-
-/** How far each place is from the one it was, in px, for those that are elsewhere. */
-function waysBetween(
-  from: ReadonlyMap<string, number>,
-  now: ReadonlyMap<string, number>,
-): ReadonlyMap<string, number> {
-  const ways = new Map<string, number>();
-  now.forEach((place, key) => {
-    const way = (from.get(key) ?? place) - place;
-    if (Math.abs(way) >= SHORTEST) {
-      ways.set(key, way);
-    }
-  });
-  return ways;
 }
 
 /** The elements of this grid, without those of a grid inside it. */

@@ -14,7 +14,8 @@ filters, always in view.
 ## Invariants
 
 - It writes nothing itself: `ColumnChooserState`, `GridFiltering` and `FilterDialogState` do, as from the menus.
-- Each action first ends a gesture of the grid, and closes its menu and its tooltip (D8).
+- Each action first ends a gesture of the grid, and closes its menu and its tooltip (D8). A drag in the list
+  does it at a release that moves; one that is given up leaves the gestures of the grid alone (#858, D2).
 - Its ids have a prefix of its own: the column chooser may show the same list over it (D9).
 - After a filter is removed focus is on the button of its column; after all, on the first one (D10).
 - What the grid says while focus is in the panel is said by the live region of the panel (D11).
@@ -26,4 +27,4 @@ filters, always in view.
 
 ## Verification
 
-- `src/grid/side-panel.spec.ts`, on a real grid.
+- `src/grid/side-panel.spec.ts` and `src/grid/drag-in-column-list.spec.ts`, on a real grid.

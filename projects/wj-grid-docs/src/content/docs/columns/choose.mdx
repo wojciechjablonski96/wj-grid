@@ -1,6 +1,6 @@
 ---
 title: Choose columns
-description: Let people hide the columns they do not need.
+description: Let people hide the columns they do not need, and put the others in order.
 ---
 
 import Example from '../../../components/Example.astro';
@@ -15,7 +15,16 @@ People do not all need the same columns. Let them hide some, and start with the 
 - `visible: false` on a `hideable` column that starts hidden.
 - Bind `[(visibility)]` to save the choice. It holds only what people changed.
 
-The list has a button that puts back the columns as you wrote them: which are shown, their order, their sides and their groups. With `reorderColumns` it moves columns too.
+The list has a button that puts back the columns as you wrote them: which are shown, their order, their sides and their groups.
+
+## Move them in the list
+
+With `reorderColumns` on the grid, as above, the list moves columns too:
+
+- **Drag a row by the dots at its start**, with the mouse, a finger or a pen. The other rows make room, and the marked place is where the column goes when you release it. Near the top or the bottom the list scrolls. Escape puts everything back, and the list stays open.
+- **Press the arrows of a row** to move it by one place, also from the keyboard.
+
+The row of a [group](../../columns/group/) moves its columns together. Where a column may go is said in [Move columns](../../columns/move/#limits). `order` is written once for each move, and not before the release.
 
 ## A button of your own
 

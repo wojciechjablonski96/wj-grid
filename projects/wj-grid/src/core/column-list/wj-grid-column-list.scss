@@ -1,5 +1,8 @@
-@use '../styles/direction';
+@use '../styles/a11y';
+@use '../styles/button';
 @use '../styles/dialog';
+@use '../styles/direction';
+@use '../styles/drag';
 @use '../styles/tokens';
 
 @mixin touch {
@@ -11,11 +14,27 @@
   .move {
     min-inline-size: 3rem;
   }
+
+  .with-handle {
+    --wj-grid-handle-room-internal: 2.5rem;
+  }
+
+  .handle {
+    block-size: 3rem;
+  }
 }
 
 @layer wj-grid {
+  // The copy is placed in it.
   :host {
+    position: relative;
     display: block;
+  }
+
+  // It has the pointer during a drag, so its cursor is the one shown.
+  :host(.dragging) {
+    cursor: grabbing;
+    user-select: none;
   }
 
   .list {
@@ -56,9 +75,109 @@
     padding: 0.25rem 0.5rem;
   }
 
-  .label {
+  // What the handle takes from the name.
+  .row:not(.with-handle) {
+    --wj-grid-handle-room-internal: 0rem;
+  }
+
+  .with-handle {
+    --wj-grid-handle-room-internal: 1rem;
+  }
+
+  // The handle and the label keep one line, so the buttons wrap where they do without a handle.
+  .main {
     display: flex;
     flex: 1 1 8rem;
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  // It starts in the padding of the row, which gives it 0.5rem.
+  .handle {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: calc(var(--wj-grid-handle-room-internal) + 0.5rem);
+    block-size: 2.5rem;
+    margin-inline-start: -0.5rem;
+    color: tokens.$menu-glyph-color;
+    user-select: none;
+
+    @include a11y.forced-colors {
+      color: CanvasText;
+    }
+  }
+
+  .handle:not(.dimmed) {
+    cursor: grab;
+
+    // A finger on it drags; beside it, it scrolls.
+    touch-action: none;
+
+    @include button.feedback($part: '::after');
+
+    // The background of the dots: that of the whole target would not look like a button.
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(50% - 0.75rem);
+      inset-inline-start: calc(50% - 0.75rem);
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      border-radius: 0.25rem;
+    }
+  }
+
+  :host(.dragging) .handle {
+    cursor: inherit;
+  }
+
+  .dimmed > .dots {
+    opacity: tokens.$disabled-opacity;
+  }
+
+  .dots {
+    @include drag.dots;
+  }
+
+  // Where a release leaves what is dragged. Drawn inside, so the row keeps its size.
+  .slot {
+    outline: 2px solid;
+    outline-offset: -2px;
+
+    @include drag.slot(outline);
+  }
+
+  // Above the rows that glide. The frame of the drag moves it.
+  .copy {
+    position: absolute;
+    inset-block-start: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+
+    @include drag.copy;
+  }
+
+  .copy > .dots {
+    flex: none;
+  }
+
+  .copy-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    @include direction.own-order;
+    @include direction.at-start;
+  }
+
+  .label {
+    display: flex;
+    flex: 1;
     align-items: center;
     gap: 0.5rem;
     min-block-size: 2.5rem;
@@ -80,13 +199,13 @@
     }
   }
 
-  // Under the name: past the checkbox (1.125rem) and the label's gap (0.5rem).
+  // Under the name: past the handle, the checkbox (1.125rem) and the label's gap (0.5rem).
   .reason {
     box-sizing: border-box;
     flex: 1 0 100%;
     order: 1;
     margin-block-start: -0.5rem;
-    padding-inline-start: 1.625rem;
+    padding-inline-start: calc(1.625rem + var(--wj-grid-handle-room-internal));
     font-size: 0.875em;
     opacity: 0.8;
   }

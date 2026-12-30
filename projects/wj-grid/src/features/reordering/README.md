@@ -90,7 +90,7 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
   its end, listeners on the document and on the element that captures (`followPointer`, same
   file). The pressed cell captures, and the grid takes over when the drag starts.
   `requestAnimationFrame` and `host.scrollLeft` during a drag, for the frames and the edge scroll.
-- `element.animate` on the cells that glide.
+- `element.animate` on the cells that glide (`Glides`, `../../core/logic/glide.ts`).
 - Writes `order` through `ColumnModel`. Announces through `GridAnnouncer`.
 
 ## Verification

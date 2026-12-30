@@ -34,13 +34,11 @@ totals, #285, used by `RowModel` alone); `ServerGroups` (`server-groups.ts`: the
 differs is told by `core/logic/changed-cells.ts`); `outsideAction` (`outside-action.ts`: what a control
 next to the grid does to it, #787); `BlockHeight`
 (`block-height.ts`: the `wjBlockHeight` directive, the height of a pinned rowgroup, #270) and
-`PinnedRowEntry` (`pinned-row-entry.ts`: a pinned row as the template renders it, #270); `shownHeight`
-(`shown-height.ts`: the part of a grid that grows with its rows the page shows, for its page
-size, #268); `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole grid
+`PinnedRowEntry` (`pinned-row-entry.ts`: a pinned row as the template renders it, #270); `warnInDevMode` (`dev-warnings.ts`); and the DOM specs of the whole grid
 with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` builds rows,
-`testing/mouse.ts` drags, `testing/real-mouse.ts` holds the browser's mouse down (Chromium only),
+`testing/mouse.ts` drags, `testing/real-mouse.ts` is the mouse and the finger of the browser (Chromium only),
 `testing/clipboard.ts` makes the events of copy and paste,
-`testing/column-dragging.ts` is a grid whose columns are dragged, and the mouse that drags them,
+`testing/column-dragging.ts` is a grid whose columns are dragged, and the mouse that drags them, `testing/list-dragging.ts` drags the rows of a list of columns,
 `testing/cards-host.ts` is a grid of cards, `testing/group-server.ts` is a grid with a server that groups;
 spec-only).
 

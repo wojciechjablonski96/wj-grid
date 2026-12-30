@@ -11,6 +11,8 @@ describe('ChooseColumns', () => {
     example.querySelector<HTMLButtonElement>('p button')!.click();
     await fixture.whenStable();
 
-    expect(example.querySelector('dialog')!.open).toBe(true);
+    const dialog = example.querySelector('dialog')!;
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelectorAll('.handle')).toHaveLength(7);
   });
 });

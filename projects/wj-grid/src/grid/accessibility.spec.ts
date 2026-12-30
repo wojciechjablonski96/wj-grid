@@ -375,7 +375,7 @@ const PARTS: readonly Part[] = [
     name: 'the column chooser',
     scene: TableScene,
     prepare: ({ api }) => api.openColumnChooser(),
-    shows: ['dialog[open] wj-grid-column-list'],
+    shows: ['dialog[open] wj-grid-column-list .handle'],
   },
   {
     name: 'a filter by value',

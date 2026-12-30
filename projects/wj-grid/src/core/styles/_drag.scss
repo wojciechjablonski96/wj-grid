@@ -1,0 +1,45 @@
+@use 'a11y';
+@use 'tokens';
+
+// What every drag looks like (#289, #857, #858). The size and the place stay with who draws it.
+
+// The dots of a handle: two columns of three, in the colour of the text around them.
+@mixin dots {
+  inline-size: 0.625rem;
+  block-size: 1rem;
+  background: radial-gradient(circle, currentcolor 0.0938rem, transparent 0.125rem) 0 0 / 0.3125rem
+    0.3333rem;
+
+  @include a11y.forced-colors {
+    forced-color-adjust: none;
+  }
+}
+
+// Where a release leaves what is dragged. `$edge`: what draws its edge of 2px, `border` or `outline`.
+@mixin slot($edge: border) {
+  #{$edge}-color: tokens.$focus-ring-color;
+  background: tokens.$cell-range-background;
+
+  @include a11y.forced-colors {
+    #{$edge}-color: Highlight;
+    background: none;
+  }
+}
+
+// What follows the pointer, which goes through it.
+@mixin copy {
+  display: flex;
+  align-items: center;
+  border-radius: tokens.$menu-border-radius;
+  color: tokens.$menu-color;
+  background: tokens.$menu-background;
+  box-shadow: tokens.$menu-shadow;
+  pointer-events: none;
+
+  // Shadows are dropped there: an edge tells the copy from what is under it.
+  @include a11y.forced-colors {
+    border: 1px solid CanvasText;
+    color: CanvasText;
+    background: Canvas;
+  }
+}

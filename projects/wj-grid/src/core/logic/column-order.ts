@@ -206,6 +206,9 @@ export interface HeaderBounds {
 /** The auto-scroll speed of a mouse drag near an edge, in px per ms. */
 export const EDGE_SCROLL_SPEED = 0.5;
 
+/** The band along each edge where a drag of a column scrolls, in rem. */
+export const EDGE_SCROLL_ZONE = 3;
+
 /**
  * The pixels to add to `scrollLeft` for a pointer at viewport x `x` over a scroll container
  * whose visible box spans `left` to `right`: 0 farther than `zone` from both edges, else

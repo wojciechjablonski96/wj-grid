@@ -53,14 +53,15 @@ export interface ChooserGroupRow {
   readonly down: ChooserStep;
 }
 
+/** A group row with its run. */
+export interface ChooserGroupItem {
+  readonly kind: 'group';
+  readonly row: ChooserGroupRow;
+  readonly children: readonly ChooserItem[];
+}
+
 /** An entry of the chooser's list: a column, or a group row with its run. */
-export type ChooserItem =
-  | { readonly kind: 'column'; readonly row: ChooserRow }
-  | {
-      readonly kind: 'group';
-      readonly row: ChooserGroupRow;
-      readonly children: readonly ChooserItem[];
-    };
+export type ChooserItem = { readonly kind: 'column'; readonly row: ChooserRow } | ChooserGroupItem;
 
 /** One move button of a row. */
 export interface ChooserStep {

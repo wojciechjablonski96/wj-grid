@@ -1,7 +1,7 @@
 import { signal, untracked } from '@angular/core';
 import { scrollToNearest } from '../core/logic/scroll-to-nearest';
 import type { RowLayout } from './row-layout';
-import { type Span, clientSpan, scrolledSpan, scrollingAncestor } from './shown-height';
+import { type Span, clientSpan, scrolledSpan, scrollingAncestor } from '../core/logic/shown-height';
 
 /** What {@link DetailScroll} reads and calls. */
 export interface DetailScrollInputs {

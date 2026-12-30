@@ -2,22 +2,33 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   input,
   output,
+  viewChild,
 } from '@angular/core';
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
+import type { MoveUnit } from '../logic/column-moves';
 import { domIdPart } from '../logic/dom-id';
 import type { ChooserDirection, ChooserGroupRow, ChooserItem, ChooserRow } from './chooser-item';
+import type { ColumnListDrag } from './column-list-drag';
+import { ListDrag } from './list-drag';
+import { ListRows } from './list-rows';
+import { itemKey, previewItems, unitItemKeys } from './preview-items';
+
+const NO_KEYS: ReadonlySet<string> = new Set();
 
 /**
  * Every declared column of a grid, with a checkbox to show or hide it and, with `moves`, buttons to
  * move it one place. A group row with its own checkbox heads each run of a group's columns, in a
  * nested list (#450). The column chooser and the side panel (#292) draw it, and say what scrolls;
- * it only reports what the user asked for. Not part of the public API.
+ * it only reports what the user asked for. With `drag` too, a handle on each row drags it (#858).
+ * Not part of the public API.
  *
  * Disabled controls use `aria-disabled` and stay focusable: a move that makes a button inert at
  * an edge keeps the focus on it.
@@ -28,11 +39,14 @@ import type { ChooserDirection, ChooserGroupRow, ChooserItem, ChooserRow } from 
   styleUrl: './wj-grid-column-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet],
+  host: { '[class.dragging]': 'listDrag.isActive()' },
 })
 export class WjGridColumnList {
   readonly items = input.required<readonly ChooserItem[]>();
   /** Rows have Move up and Move down (the grid's `reorderColumns`). */
   readonly moves = input(false);
+  /** Says where a row can go, and moves it. With `moves`, the rows have handles. */
+  readonly drag = input<ColumnListDrag | null>(null);
   readonly texts = input.required<WjGridTexts>();
   /** The id prefix of the list's parts: two lists of one grid may be on the page. */
   readonly idPrefix = input.required<string>();
@@ -41,19 +55,45 @@ export class WjGridColumnList {
   readonly toggleGroup = output<{ groupId: string; visible: boolean }>();
   readonly moveColumn = output<{ id: string; direction: ChooserDirection }>();
   readonly moveGroup = output<{ groupId: string; originId: string; direction: ChooserDirection }>();
+  /** A drag starts, before the list changes its height, or is over. */
+  readonly dragging = output<boolean>();
 
-  private readonly list = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
+  private readonly rows = new ListRows(this.host);
+  private readonly copyElement = viewChild<ElementRef<HTMLElement>>('copy');
+
+  protected readonly listDrag = new ListDrag({
+    host: this.host,
+    rows: this.rows,
+    owner: () => this.drag(),
+    afterRender: (callback) => afterNextRender(callback, { injector: this.injector }),
+    tell: (isDragging) => this.dragging.emit(isDragging),
+    placeCopy: (top) => this.placeCopy(top),
+  });
 
   protected readonly directions: readonly ChooserDirection[] = ['up', 'down'];
+  protected readonly trackItem = itemKey;
+  protected readonly hasHandles = computed(() => this.moves() && this.drag() !== null);
+
+  /** The items as they would be if the user let go now. */
+  protected readonly shownItems = computed(() => {
+    const place = this.listDrag.shown();
+    return place ? previewItems(this.items(), place.tree) : this.items();
+  });
+  /** The items a release leaves where they are drawn. */
+  protected readonly slotKeys = computed(() => {
+    const place = this.listDrag.shown();
+    return place ? unitItemKeys(place.tree, this.listDrag.unitIds()) : NO_KEYS;
+  });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.listDrag.destroy());
+  }
 
   /** The items of a nested list, typed again after the template context. */
   protected itemsOf(items: readonly ChooserItem[]): readonly ChooserItem[] {
     return items;
-  }
-
-  protected trackItem(item: ChooserItem): string {
-    return item.kind === 'column' ? `column:${item.row.id}` : `group:${item.row.key}`;
   }
 
   /** The id of a group row's reason, by its place in the list: never a column or group id. */
@@ -131,46 +171,52 @@ export class WjGridColumnList {
     return item.row;
   }
 
+  /** Whether a drag could move the row: as its buttons, both of them. */
+  protected canDrag(item: ChooserItem): boolean {
+    return item.row.up.possible || item.row.down.possible;
+  }
+
+  protected onHandlePress(event: PointerEvent, item: ChooserItem): void {
+    // Around the chooser is the grid, which takes a press for one on it (#858, D7).
+    event.stopPropagation();
+    if (this.canDrag(item)) {
+      this.listDrag.pressOn(event, unitOf(item), item.row.header);
+    }
+  }
+
   protected onStep(item: ChooserItem, direction: ChooserDirection): void {
-    if (item.kind === 'column') {
-      this.onMove(item.row, direction);
+    if (!item.row[direction].possible) {
+      return;
+    }
+    const unit = unitOf(item);
+    if (unit.kind === 'column') {
+      this.moveColumn.emit({ id: unit.id, direction });
     } else {
-      this.onGroupMove(item.row, direction);
+      const { groupId, originId } = unit;
+      this.moveGroup.emit({ groupId, originId, direction });
     }
-  }
-
-  private onMove(row: ChooserRow, direction: ChooserDirection): void {
-    if (!row[direction].possible) {
-      return;
-    }
-    this.moveColumn.emit({ id: row.id, direction });
     // The row moves in the DOM; its same button takes the focus back once rendered.
-    this.focusAfterRender(
-      () => this.list.querySelector(`[data-row="${CSS.escape(row.id)}"]`),
-      direction,
-    );
-  }
-
-  private onGroupMove(group: ChooserGroupRow, direction: ChooserDirection): void {
-    if (!group[direction].possible) {
-      return;
-    }
-    const { groupId, originId } = group;
-    this.moveGroup.emit({ groupId, originId, direction });
-    // D9: the group row of the run now holding the origin column, merged runs included.
-    this.focusAfterRender(() => {
-      const groups = this.list.querySelectorAll(`[data-group-id="${CSS.escape(groupId)}"]`);
-      const origin = `[data-row="${CSS.escape(originId)}"]`;
-      const run = Array.from(groups).find((entry) => entry.querySelector(origin));
-      return run?.querySelector(':scope > .group-row') ?? null;
-    }, direction);
-  }
-
-  /** Once rendered, focuses the `direction` move button inside the element `rowOf` finds. */
-  private focusAfterRender(rowOf: () => Element | null, direction: ChooserDirection): void {
     afterNextRender(
-      () => rowOf()?.querySelector<HTMLElement>(`[data-move="${direction}"]`)?.focus(),
+      () =>
+        this.rows.rowOf(unit)?.querySelector<HTMLElement>(`[data-move="${direction}"]`)?.focus(),
       { injector: this.injector },
     );
   }
+
+  /** Written on the element: a signal in the template would check every row at each frame. */
+  private placeCopy(top: number): void {
+    const copy = this.copyElement()?.nativeElement;
+    if (copy) {
+      copy.style.translate = `0 ${this.rows.list().offsetTop + top}px`;
+    }
+  }
+}
+
+/** What moves with an item: its column, or the run it heads. */
+function unitOf(item: ChooserItem): MoveUnit {
+  if (item.kind === 'column') {
+    return { kind: 'column', id: item.row.id };
+  }
+  const { groupId, originId } = item.row;
+  return { kind: 'group', groupId, originId };
 }
