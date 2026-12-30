@@ -54,10 +54,20 @@ function cut(example: HTMLElement): string[] {
     .map(({ textContent }) => textContent.trim());
 }
 
-/** The headers whose text takes more than one line. */
+/** Whether a word of a text is on more than one line. */
+function hasBrokenWord({ firstChild }: Element): boolean {
+  const range = document.createRange();
+  return [...(firstChild?.textContent ?? '').matchAll(/\S+/g)].some(({ 0: word, index }) => {
+    range.setStart(firstChild!, index);
+    range.setEnd(firstChild!, index + word.length);
+    return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1;
+  });
+}
+
+/** The headers that break inside a word, for want of room. */
 const brokenHeaders = (example: HTMLElement): string[] =>
   [...example.querySelectorAll('[role=columnheader] .header-text')]
-    .filter((header) => header.getBoundingClientRect().height > 30)
+    .filter(hasBrokenWord)
     .map((header) => header.textContent.trim());
 
 /* What every example of the documentation has to do (#297, D7; #861, D5). */
@@ -100,6 +110,8 @@ describe('Examples', () => {
     const example = await open(path);
     const page = example.parentElement!;
     page.style.width = `${PHONE}px`;
+    // As wide as the fonts of phones, and the same on every system that runs this.
+    page.style.fontFamily = 'Arial, sans-serif';
     await nextFrames();
     expect(aroundTheGrids(example)).not.toHaveLength(0);
     await expect.poll(() => wider(aroundTheGrids(example), page)).toEqual([]);

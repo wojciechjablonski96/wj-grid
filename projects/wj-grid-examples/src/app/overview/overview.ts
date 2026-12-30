@@ -9,9 +9,9 @@ type Cell = TemplateRef<WjGridCellContext<Seller>>;
 /** The kinds of column: what the columns of a kind have in common. */
 const DATA = { sortable: true, filterable: true, minWidth: 8 };
 const NAME = { ...DATA, rowHeader: true, minWidth: 11.5 };
-const PERCENT = { ...DATA, type: 'number', format: percent } as const;
+const PERCENT = { ...DATA, type: 'number', format: percent, minWidth: 8.5 } as const;
 const SUM = { aggregate: 'sum', aggregateFormat: amount } as const;
-const EURO = { ...DATA, ...SUM, type: 'number', format: amount, minWidth: 7.5 } as const;
+const EURO = { ...DATA, ...SUM, type: 'number', format: amount, minWidth: 7 } as const;
 
 @Component({
   selector: 'example-overview',
