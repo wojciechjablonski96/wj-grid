@@ -179,6 +179,11 @@ npm test
 
 [Developing wj-grid](docs/development.md) has the projects, every command, CI and the history of the code.
 
+## Contributing
+
+Questions, bugs, ideas and pull requests are welcome: [Contributing](CONTRIBUTING.md) says where and how.
+Report a vulnerability [in private](SECURITY.md).
+
 ## License
 
 [MIT](LICENSE)

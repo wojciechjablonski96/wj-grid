@@ -1,0 +1,54 @@
+name: A bug
+description: The grid does something wrong.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what you expected
+      description: A screenshot helps when the problem can be seen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it
+      description: The steps, one by one. Say so if one of the live examples of the documentation shows it.
+      placeholder: |
+        1. Sort by name.
+        2. Press Escape in the menu.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The smallest code that shows it
+      description: The columns, a few rows and the template, or a link to a project. Without private data.
+      render: ts
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the grid
+      description: What `npm ls @wojciechjablonski/grid-angular` says. Only the latest version gets fixes.
+    validations:
+      required: true
+  - type: input
+    id: angular
+    attributes:
+      label: Version of Angular
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      description: With their versions, and the screen reader if you use one.
+    validations:
+      required: true
+  - type: textarea
+    id: errors
+    attributes:
+      label: Errors in the console
+      render: text
