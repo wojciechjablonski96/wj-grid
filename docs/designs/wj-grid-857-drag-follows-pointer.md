@@ -1,7 +1,7 @@
 # wj-grid #857: a dragged column follows the pointer, and the others make room
 
 - **Author:** Wojciech Jablonski
-- **Status:** Draft
+- **Status:** Reviewed (egm, two rounds)
 - **Date:** 2026-12-30
 - **Issue:** [#857](https://github.com/wojciechjablonski96/wj-grid/issues/857)
 - **Amends:** [#262](wj-grid-262-column-reorder.md) D6, § 9, CUJ 6, the note on
@@ -72,15 +72,21 @@ swap a narrow column and a wide one back and forth: after the swap the pointer l
 On the first measures the same x always gives the same place. The order does not change the widths, so
 the measures hold for the whole drag, but for a rounding of 1/64 rem.
 
-They hold as long as nothing else changes. So a drag is cancelled, with its announcement, when one of these differs
-from the start:
+They hold as long as nothing else changes. So at each frame and before the drop the drag compares these with the
+start, and any difference cancels it, with its announcement:
 
-- **The width inside the grid, or the size of the root font.** Today any resize that reaches the drag cancels it,
-  and one comes also when the header gets taller. That must not end a drag any more: a column shown inside a group
-  splits it, the name of the group wraps over a narrower cell, and the preview would cancel its own drag.
-- **The legal places or the widths of the columns.** They change when the app writes `columns`, `order`,
-  `visibility`, pins, groups or widths meanwhile. The drag compares them, by content, at each frame and before the
-  drop. The same columns given again change nothing, so the drag goes on, as today.
+- the width inside the grid, and the size of the root font;
+- the legal places of the unit, which do not depend on the preview;
+- the side of each shown column;
+- the width of each shown column, by its id. The list of widths follows the shown order, so the preview changes it;
+  and a difference up to the rounding above does not count.
+
+The last three change when the app writes `columns`, `order`, `visibility`, pins, groups or widths meanwhile. The
+same columns given again change nothing, so the drag goes on, as today.
+
+A resize no longer cancels by itself: `onHostResize` only lets the grid measure. One comes also when the header
+gets taller, and that must not end a drag: a column shown inside a group splits it, the name of the group wraps over a
+narrower cell, and the preview would cancel its own drag.
 
 When the dragged column itself goes, or leaves its group, the drag ends without a word, as today.
 
@@ -92,21 +98,22 @@ do, and keeps the distance from the pointer that the press had.
 | Property             | Value                                                                                               |
 | :------------------- | :-------------------------------------------------------------------------------------------------- |
 | Size                 | that of the pressed cell, at most 20 rem and the width of the grid                                  |
-| Position             | under the pointer at the point of the press, inside the visible box; its top is read at each frame  |
+| Position             | under the pointer at the point of the press, inside the visible box                                 |
 | Text                 | the header of the column or group, on one line, cut with an ellipsis; never the template of the app |
 | Look                 | background, colour, corners and shadow of the menus; weight of the headers                          |
 | Forced colours       | `Canvas`, with an edge of 1 px in `CanvasText`                                                      |
 | Assistive technology | `aria-hidden`: the release is announced, as today                                                   |
 
-When the copy is narrower than the cell, the point of the press is moved inside it, so the pointer is always on
-the copy. It goes over the stuck columns, because it is what the user holds, but its slot stays in its side.
+When the copy is narrower than the cell, the point of the press is moved inside it, so the pointer is on
+the copy as long as it is inside the visible box. The top of the copy is that of the header row, which is kept at the
+press and read at each frame: the pressed cell itself may go. It goes over the stuck columns, because it is what the user holds, but its slot stays in its side.
 
 The template of the app is not repeated: it may hold ids, controls or state that must exist once.
 
 ### D4. The slot
 
 The slot replaces the drop line. It is one element over the cells of the unit where they are now, from the row of
-the pressed cell to the bottom of the grid; the header of a group above a dragged column is not covered. It has the
+the pressed cell, read as for the copy, to the bottom of the grid; the header of a group above a dragged column is not covered. It has the
 tint of marked cells and an edge of 2 px in `--wj-grid-focus-ring-color`, `Highlight` in forced colours: the edge that
 a closed group has when rows would go into it (#289). The cells under it keep their content, so the user sees the column in
 its new place.
@@ -135,7 +142,8 @@ For each change of place, in this order:
 4. where the two differ by 1 px or more, run `element.animate` with `translate` from the difference to none, on the
    header, the filter cell and the drawn body cells of that column.
 
-- Body cells are found by their position (`data-col`), as focus finds them.
+- Body cells are found by their position (`data-col`), without those of a grid inside this one, as
+  `features/resizing/resize-widths.ts` finds them.
 - A group cell glides when a cell over the same columns was there before. One that was split or joined appears
   at once: its key alone would match it with another part of the group.
 - The unit does not glide: the slot is at its place at once.
@@ -145,8 +153,8 @@ For each change of place, in this order:
   columns that are not drawn change place without a glide.
 - Nothing glides with `prefers-reduced-motion: reduce` or in forced colours, as for the small buttons
   (#854, D6). The columns change place at once.
-- Escape glides back. No other end of a drag glides, and a release cancels the running glides only when it
-  changes the place shown.
+- Escape glides back, by the same steps. Every other end of a drag cancels the running glides, which were made for the
+  places of the preview, but for a release at the place already shown.
 
 Web Animations and not a CSS transition: the elements are moved in the DOM by the render, which ends
 transitions, and the grid already uses them for the cells that flash.
@@ -165,10 +173,12 @@ So the press still captures on the header, whose click sorts, but at the thresho
 - There is no need to wait for the host to have the capture. Tried with a real mouse in Chromium, Firefox and WebKit,
   with the pressed element moved or removed right after the call: the host gets the capture and every later event.
 
-A press that is not yet a drag ends with its cell, as #750 decided. A drag no longer looks at the element: its end is
-silent when its unit no longer shows the column it was taken by, and announced otherwise. It ends in this order: the
-preview is cleared, the capture released, then the text is made and announced, so that it names the real place and
-not the previewed one.
+A press that is not yet a drag ends with its cell, as #750 decided. A drag no longer looks at the element: when its unit no longer shows the column it was taken by, it ends without a word.
+A cancel that the drag decides, by Escape, a lost pointer or a difference of D2, is announced. One that the grid asks
+for with `end('cancel')`, when it is destroyed, changes layout or gets a saved state, stays silent, as today.
+
+It ends in this order: the preview is cleared, the capture released, then the text is made and announced, so that it
+names the real place and not the previewed one.
 
 Focus stays on the header pressed: `GridFocus` already gives it back after a render that moves it.
 
@@ -192,16 +202,16 @@ is. A drag by touch would need to take one of the two away.
 
 ## Structure
 
-| File                                                                   | Change                                                                        |
-| :--------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| `core/logic/column-moves.ts`                                           | `slotOf(placement, bounds, unitIds, rtl)`: the edges of the slot              |
-| `core/logic/capture-pointer.ts`                                        | `followPointer` ignores the lost capture of another element (D6)              |
-| `core/contracts/column-drag-port.ts`, `column-commands.ts`             | the preview, the shown ids and the name of the unit, `afterRender`            |
-| `features/reordering/column-drag.ts`, `column-press.ts`                | previews, compares with the start, hands the capture over; the drop line goes |
-| `features/reordering/column-glide.ts`, new                             | `ColumnGlide`: reads the x of the columns, runs and cancels the glides (D5)   |
-| `features/reordering/wj-grid-dragged-column.ts`, `.html`, `.scss`, new | the copy and the slot                                                         |
-| `grid/column-arrangement.ts`, `features/reordering/move-mode.ts`       | whose preview it is; `movingIds` only for move mode (D4)                      |
-| `grid/wj-grid.ts`, `.html`, `.scss`                                    | the port; the component in place of `.drop-line`; the cursor                  |
+| File                                                                   | Change                                                                         |
+| :--------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| `core/logic/column-moves.ts`                                           | `slotOf(placement, bounds, unitIds, rtl)`: the edges of the slot               |
+| `core/logic/capture-pointer.ts`                                        | `followPointer` ignores the lost capture of another element (D6)               |
+| `core/contracts/column-drag-port.ts`, `column-commands.ts`             | the preview, the shown ids and the name of the unit, the widths, `afterRender` |
+| `features/reordering/column-drag.ts`, `column-press.ts`                | previews, compares with the start, hands the capture over; the drop line goes  |
+| `features/reordering/column-glide.ts`, new                             | `ColumnGlide`: reads the x of the columns, runs and cancels the glides (D5)    |
+| `features/reordering/wj-grid-dragged-column.ts`, `.html`, `.scss`, new | the copy and the slot                                                          |
+| `grid/column-arrangement.ts`, `features/reordering/move-mode.ts`       | whose preview it is; `movingIds` only for move mode (D4)                       |
+| `grid/wj-grid.ts`, `.html`, `.scss`                                    | the port; the component in place of `.drop-line`; the cursor                   |
 
 The copy moves at each frame. It is a component of its own, `OnPush`, that reads the signals itself: Angular then
 refreshes that component and not the template of the grid with all its cells. Its x is a signal apart from the one
@@ -216,12 +226,16 @@ Tests first, in `grid/wj-grid-dragging.spec.ts` unless said otherwise:
 
 - during a drag the headers, the filter cells and the body cells have the order of the drop; `orderChange` is not
   emitted before the release, and once at it;
-- Escape, `pointercancel`, a change of the width or of the root font, and each write of the app named in D2 give the
-  first order back, and the announcement names the first place;
+- Escape, `pointercancel`, and a change of the width or of the root font give the first order back, and the
+  announcement names the first place;
+- a write of the app named in D2 gives the order of the app, and the announcement names the place in it;
+- a dragged column that is hidden, removed or taken out of its group ends the drag without an announcement;
+- flexible columns whose shares do not divide evenly, next to a fixed one: crossing a place does not end the drag;
 - a header that gets taller, by a long group name over a part of the group, does not end the drag;
 - a still pointer keeps the order still, with a narrow column next to a wide one;
 - with a real mouse (`userEvent.dragAndDrop` with steps), a header and a group cell that the preview replaces are
-  dropped in their new place: the other specs send synthetic events, which never capture;
+  dropped in their new place: the other specs send synthetic events, which never capture. The test also checks that
+  a preview was drawn, and the pressed group cell gone, before the `pointerup`;
 - `core/logic/capture-pointer.spec.ts`: the lost capture of another element is ignored, that of the followed one cancels;
 - no look of move mode during a drag;
 - the slot covers the header of the unit after the render: both directions, right to left, in a stuck side, with an
@@ -229,7 +243,7 @@ Tests first, in `grid/wj-grid-dragging.spec.ts` unless said otherwise:
 - the copy: name, distance from the pointer, inside the visible box at both edges, at most 20 rem, hidden from
   assistive technology, no change of `scrollWidth` and `scrollHeight`;
 - a frame inside the same place does not check the cells of the body (a cell template that counts);
-- the glide: the right cells, the unit not among them, a second change during a glide, none with reduced motion, with a value given by
+- the glide: the right cells, the unit and the cells of a grid inside not among them, a second change during a glide, none with reduced motion, with a value given by
   the test in place of `matchMedia`;
 - focus is on the pressed header after the drop and after Escape;
 - the cursor of a header, a menu button and a handle, with and without `reorderColumns`;
