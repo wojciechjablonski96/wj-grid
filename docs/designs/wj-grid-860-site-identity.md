@@ -109,7 +109,7 @@ of the site says when to draw it. Drawing it in every build would need a browser
 changes.
 
 `astro.config.mjs` adds `og:image`, `og:image:width`, `og:image:height` and `og:image:alt` to every page. The address is whole, from `SITE` and
-`BASE` (`site/address.mjs`): a relative one is not read. The text is "The Angular data grid you can work without a mouse, over a grid
+`BASE` (`address.mjs`): a relative one is not read. The text is "The Angular data grid you can work without a mouse, over a grid
 of people in groups".
 
 ### D7. In the sidebar, only "Start" and the group of the page are open
