@@ -106,8 +106,8 @@ export class WjGridFilterDialog {
   protected readonly choices = computed(() => {
     const { filter, type, valuesFrom } = this.subject();
     const read = () => {
-      // Only the rows tell how many have a value.
-      const countOfGone = valuesFrom === 'rows' ? 0 : null;
+      // Without a list nobody says how many rows have a value.
+      const countOfGone = valuesFrom === 'nowhere' ? null : 0;
       const textOfKey = keyFormat(type, this.locale(), this.texts());
       return choicesOf(this.distinctValues()(), filter, textOfKey, countOfGone);
     };

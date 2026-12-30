@@ -144,6 +144,44 @@ describe('A server and a filter with conditions and values (#884, D4)', () => {
     expect(lastFilters()).toEqual(BOTH);
   });
 
+  it('is asked again, without the set, when another one reads one half', async () => {
+    await setUp((h) => h.readsBoth.set(true));
+    host.readsBoth.set(false);
+    await settle();
+    expect(lastFilters()).toEqual(ALONE);
+    expect(host.filters()).toEqual(BOTH);
+  });
+
+  it('shows 0 for a value of the set that the app no longer gives', async () => {
+    await setUp((h) => {
+      h.names.set(valuesOf('P1'));
+      h.filters.set({ name: { values: ['P1', 'P2'] } });
+    });
+    await kindsOffered('name');
+    const counts = [...gridElement().querySelectorAll('dialog .count')];
+    expect(counts.map((count) => count.textContent!.trim())).toEqual(['0']);
+  });
+
+  it('goes to the kind when nothing is checked and the values are gone (D7)', async () => {
+    await setUp((h) => {
+      h.readsBoth.set(true);
+      h.filters.set({});
+    });
+    await kindsOffered('name');
+    gridElement().querySelectorAll<HTMLInputElement>('dialog .kind input')[2].click();
+    await settle();
+    gridElement()
+      .querySelectorAll<HTMLElement>('dialog .choices .box')
+      .forEach((box) => box.click());
+    await settle();
+    host.names.set([]);
+    await settle();
+    gridElement().querySelector<HTMLElement>('dialog [type=submit]')!.click();
+    await settle();
+    expect(document.activeElement).toBe(gridElement().querySelector('dialog .radio:checked'));
+    expect(host.filters()).toEqual({});
+  });
+
   it('shows a set on a column without a list, with no counts', async () => {
     await setUp((h) => {
       h.readsBoth.set(true);

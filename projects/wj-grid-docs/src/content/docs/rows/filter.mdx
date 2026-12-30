@@ -45,6 +45,7 @@ filters.set({
 });
 ```
 
+- The choice is there where the dialog has a list of values, but not on a `boolean` column. With a server it also needs [`conditionsWithValues`](../../data/server/#both-halves-of-a-filter).
 - A row has to have one of `andValues` whatever `join` is. An empty list lets no row pass.
 - A set holds the values that are checked. One that comes later does not pass until people check it.
 - Code of yours that reads `filters` has to read `andValues` too, or it lets too many rows pass.

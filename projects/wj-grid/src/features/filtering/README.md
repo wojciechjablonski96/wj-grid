@@ -83,7 +83,8 @@ The filter across columns (#787):
 - A half the user did not change is written as it was, also what its controls cannot show.
 - The problems are shown one at a time, the conditions first.
 - The values and their counts are those of all the rows, whatever the filters, as they were when first
-  shown. Values of the current set that no row has come first, with 0.
+  shown. Values of the current set that no row has come first, with 0, or without a count on a column
+  that has no list.
 - Values that the app gives are followed while the dialog is open. A new one is checked when no set of
   values is there; one that goes and comes back is as the user left it.
 - Everything checked is no filter, or no set beside the conditions; nothing checked stops Apply.
