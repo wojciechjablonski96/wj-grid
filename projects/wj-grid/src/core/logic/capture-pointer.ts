@@ -57,6 +57,15 @@ export function followPointer(element: HTMLElement, follower: PointerFollower): 
     options,
   );
   page.addEventListener('pointercancel', cancel, options);
-  page.addEventListener('lostpointercapture', cancel, options);
+  page.addEventListener(
+    'lostpointercapture',
+    // An element that handed the capture over loses it after `element` has it (#857, D6).
+    (event) => {
+      if (event.target === element || !element.isConnected) {
+        cancel(event);
+      }
+    },
+    options,
+  );
   return () => listeners.abort();
 }

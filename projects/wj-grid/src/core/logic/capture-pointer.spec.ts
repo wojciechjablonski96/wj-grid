@@ -58,6 +58,17 @@ describe('followPointer (#750)', () => {
     expect(heard).toEqual(['cancel', 'cancel']);
   });
 
+  it('ignores the capture that another element lost (#857, D6)', () => {
+    send(document.body, 'lostpointercapture');
+    expect(heard).toEqual([]);
+  });
+
+  it('cancels when the page loses the capture of an element that is gone', () => {
+    element.remove();
+    send(document.body, 'lostpointercapture');
+    expect(heard).toEqual(['cancel']);
+  });
+
   it('hears nothing once stopped', () => {
     stop();
     send(element, 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture');

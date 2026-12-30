@@ -10,6 +10,7 @@ import {
   nearestPlacement,
   originOf,
   regather,
+  slotOf,
   unitIds,
 } from './column-moves';
 import type { HeaderBounds, MoveTarget } from './column-order';
@@ -350,6 +351,50 @@ describe('nearestPlacement', () => {
 
     expect(nearestPlacement(placements, onlyC, -50, false)?.target).toEqual(after('C'));
     expect(nearestPlacement(placements, [], 10, false)).toBeNull();
+  });
+});
+
+describe('slotOf', () => {
+  // A 100 px, B 50 px, C 200 px, D 80 px.
+  const ltr: HeaderBounds[] = [
+    { id: 'A', left: 0, right: 100 },
+    { id: 'B', left: 100, right: 150 },
+    { id: 'C', left: 150, right: 350 },
+    { id: 'D', left: 350, right: 430 },
+  ];
+  const rtl: HeaderBounds[] = ltr.map(({ id, left, right }) => ({
+    id,
+    left: 430 - right,
+    right: 430 - left,
+  }));
+  const own: Placement = { target: null, previous: 'A', next: 'C' };
+  const towardsEnd: Placement = { target: after('C'), previous: 'C', next: 'D' };
+  const towardsStart: Placement = { target: before('A'), previous: null, next: 'A' };
+  const last: Placement = { target: after('D'), previous: 'D', next: null };
+
+  it.each([
+    ['its own place', own, [100, 150]],
+    ['a place towards the end', towardsEnd, [300, 350]],
+    ['the first place', towardsStart, [0, 50]],
+    ['the last place', last, [380, 430]],
+  ])('of a column at %s', (_, placement, [left, right]) => {
+    const b = new Set(['B']);
+    expect(slotOf(placement, ltr, b, false)).toEqual({ left, right });
+    expect(slotOf(placement, rtl, b, true)).toEqual({ left: 430 - right, right: 430 - left });
+  });
+
+  it('of a group is as wide as its columns together', () => {
+    const group = new Set(['B', 'C']);
+    expect(slotOf({ target: null, previous: 'A', next: 'D' }, ltr, group, false)).toEqual({
+      left: 100,
+      right: 350,
+    });
+    expect(slotOf(last, ltr, group, false)).toEqual({ left: 180, right: 430 });
+  });
+
+  it('is null when the unit or its neighbour is not measured', () => {
+    expect(slotOf(own, ltr, new Set(['X']), false)).toBeNull();
+    expect(slotOf({ ...last, previous: 'X' }, ltr, new Set(['B']), false)).toBeNull();
   });
 });
 
