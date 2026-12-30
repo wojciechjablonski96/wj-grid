@@ -1,25 +1,48 @@
 <ul class="list">
-  <ng-container *ngTemplateOutlet="list; context: { $implicit: items(), path: '' }" />
+  <ng-container *ngTemplateOutlet="list; context: { $implicit: shownItems(), path: '' }" />
 </ul>
+@if (listDrag.copy(); as copy) {
+  <div
+    #copy
+    class="copy"
+    aria-hidden="true"
+    [style.left.rem]="copy.left"
+    [style.width.rem]="copy.width"
+    [style.height.rem]="copy.height"
+  >
+    <span class="dots"></span>
+    <span class="copy-name">{{ copy.name }}</span>
+  </div>
+}
 <ng-template #list let-items let-path="path">
   @for (item of itemsOf(items); track trackItem(item); let index = $index) {
     @if (item.kind === 'column') {
       @let row = item.row;
       @let rowNotes = notes(row);
       @let notesId = rowNotes.length > 0 ? reasonId(row) : null;
-      <li class="row" [attr.data-row]="row.id">
-        <label class="label">
-          <input
-            class="box"
-            type="checkbox"
-            [checked]="row.checked"
-            [attr.aria-disabled]="row.boxAction === 'none' ? 'true' : null"
-            [attr.aria-describedby]="notesId"
-            (click)="onBoxClick($event, row)"
-            (change)="onToggle($event, row)"
-          />
-          <span class="header">{{ row.header }}</span>
-        </label>
+      <li
+        class="row"
+        [class.with-handle]="hasHandles()"
+        [class.slot]="slotKeys().has(trackItem(item))"
+        [attr.data-row]="row.id"
+      >
+        <div class="main">
+          @if (hasHandles()) {
+            <ng-container *ngTemplateOutlet="handle; context: { $implicit: item }" />
+          }
+          <label class="label">
+            <input
+              class="box"
+              type="checkbox"
+              [checked]="row.checked"
+              [attr.aria-disabled]="row.boxAction === 'none' ? 'true' : null"
+              [attr.aria-describedby]="notesId"
+              (click)="onBoxClick($event, row)"
+              (change)="onToggle($event, row)"
+            />
+            <span class="header">{{ row.header }}</span>
+          </label>
+        </div>
         @if (notesId) {
           <span class="reason" [id]="notesId">
             @for (note of rowNotes; track $index) {
@@ -40,21 +63,31 @@
       @let group = item.row;
       @let groupPath = path + index;
       @let groupNotesId = group.canToggle ? null : groupReasonId(groupPath);
-      <li class="group" [attr.data-group]="group.key" [attr.data-group-id]="group.groupId">
-        <div class="row group-row">
-          <label class="label">
-            <input
-              class="box"
-              type="checkbox"
-              [checked]="group.state === 'checked'"
-              [indeterminate]="group.state === 'mixed'"
-              [attr.aria-disabled]="group.canToggle ? null : 'true'"
-              [attr.aria-describedby]="groupNotesId"
-              (click)="onGroupBoxClick($event, group)"
-              (change)="onGroupToggle($event, group)"
-            />
-            <span class="header group-header">{{ group.header }}</span>
-          </label>
+      <li
+        class="group"
+        [class.slot]="slotKeys().has(trackItem(item))"
+        [attr.data-group]="group.key"
+        [attr.data-group-id]="group.groupId"
+      >
+        <div class="row group-row" [class.with-handle]="hasHandles()">
+          <div class="main">
+            @if (hasHandles()) {
+              <ng-container *ngTemplateOutlet="handle; context: { $implicit: item }" />
+            }
+            <label class="label">
+              <input
+                class="box"
+                type="checkbox"
+                [checked]="group.state === 'checked'"
+                [indeterminate]="group.state === 'mixed'"
+                [attr.aria-disabled]="group.canToggle ? null : 'true'"
+                [attr.aria-describedby]="groupNotesId"
+                (click)="onGroupBoxClick($event, group)"
+                (change)="onGroupToggle($event, group)"
+              />
+              <span class="header group-header">{{ group.header }}</span>
+            </label>
+          </div>
           @if (groupNotesId) {
             <span class="reason" [id]="groupNotesId">{{ texts().chooserCannotHide }}</span>
           }
@@ -106,5 +139,17 @@
         <span hidden [id]="keptId">{{ texts().keptInGroup(group) }}</span>
       }
     }
+  </span>
+</ng-template>
+<!-- For a pointer alone: with keys and assistive technology the buttons move a row. -->
+<ng-template #handle let-item>
+  <span
+    class="handle"
+    aria-hidden="true"
+    [class.dimmed]="!canDrag(item)"
+    (pointerdown)="onHandlePress($event, item)"
+    (mousedown)="$event.preventDefault()"
+  >
+    <span class="dots"></span>
   </span>
 </ng-template>

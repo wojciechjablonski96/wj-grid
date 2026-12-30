@@ -286,6 +286,8 @@ The chooser's first focus goes to the first `input` or `button`, so never to a h
 | `core/column-list/list-drag.ts`, new                                              | `ListDrag extends PointerDrag`: preview, scroll, end (D6, D7)                     |
 | `core/column-list/list-rows.ts`, new                                              | `ListRows`: the elements, their heights and places, the box in view               |
 | `core/column-list/list-glide.ts`, new                                             | `ListGlide` (D5)                                                                  |
+| `core/column-list/list-drag-keys.ts`, new                                         | `ListDragKeys`: the keys during a drag (D8)                                       |
+| `core/logic/swallow-click.ts`, new                                                | the click after a drag (D7)                                                       |
 | `core/column-list/wj-grid-column-list.ts`, `.html`, `.scss`                       | `drag`, `dragging`, the handles, the slot, the copy, the focus                    |
 | `core/column-list/README.md`, new                                                 | the interface and the invariants of the list                                      |
 | `core/logic/glide.ts`, new; `features/reordering/column-glide.ts`                 | the shared part of the glides                                                     |
@@ -308,7 +310,7 @@ export interface RowHeights {
 }
 
 /** The ids of the unit's columns, in the tree of its own place. */
-export function columnsOf(unit: MoveUnit, own: ListPlace): ReadonlySet<string>;
+export function columnsOf(unit: MoveUnit, tree: readonly ChooserNode[]): ReadonlySet<string>;
 
 /** A place, with where the unit starts and ends in it and how tall its list is, in px from the top of the list. */
 export interface MeasuredPlace extends ListPlace {
@@ -373,8 +375,9 @@ In `core/column-list/wj-grid-column-list.spec.ts` (new), with an owner made for 
 In `features/column-chooser/column-chooser-moves.spec.ts`: a pinned column that is declared last, an id of `order` that
 is not declared, a target that is no longer legal.
 
-On a real grid, in `grid/wj-grid-chooser.spec.ts`, `grid/wj-grid-group-chooser.spec.ts` and
-`grid/side-panel.spec.ts`:
+`core/logic/shown-height.spec.ts`: which element scrolls the list.
+
+On a real grid, in `grid/drag-in-column-list.spec.ts` (new), for the chooser and the panel:
 
 - a drag writes `order` once, gives the same order as the buttons, and announces the position in the right region;
 - pin sides and kept groups hold; a hidden column is moved; the filters of the panel do not move before the release;

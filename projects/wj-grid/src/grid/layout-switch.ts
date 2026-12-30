@@ -10,7 +10,7 @@ import type { WjGridLayout } from '../core/model/wj-grid-layout';
 import type { DataScroll } from './data-scroll';
 import type { RowLayout } from './row-layout';
 import type { RowMeasure } from './row-measure';
-import { type Span, clientSpan, scrolledSpan, scrollingAncestor } from './shown-height';
+import { type Span, clientSpan, scrolledSpan, scrollingAncestor } from '../core/logic/shown-height';
 
 /** The data rows as one render drew them. */
 export interface ShownRows {

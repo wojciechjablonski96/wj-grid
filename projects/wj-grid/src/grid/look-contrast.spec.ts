@@ -1,6 +1,7 @@
 import { server, userEvent } from 'vitest/browser';
 import { behind, contrast, layered } from './testing/contrast';
 import { cell, chooserButton, gridElement, headerCell, settle } from './testing/grid-dom';
+import { listHandle } from './testing/list-dragging';
 import { type Look, SELECTED_ROW, markCells, showLook } from './testing/look-host';
 import { holdDown } from './testing/real-mouse';
 import { finishTransitions } from './testing/transitions';
@@ -82,6 +83,21 @@ describe.each(['light', 'dark'])('WjGrid, contrasts of the default look, %s (#85
     const arrow = `color-mix(in srgb, ${color} ${Number(opacity) * 100}%, transparent)`;
 
     expect(contrast(layered(back, arrow), back)).toBeGreaterThanOrEqual(SHAPE);
+  });
+
+  it('the dots that drag a column in the side panel: plain and hovered', async () => {
+    const { page } = await showLook(scheme);
+    const handle = listHandle(page, 'city');
+    const dots = (): number => {
+      finishTransitions();
+      const back = behind(handle);
+      const lit = layered(back, getComputedStyle(handle, '::after').backgroundColor);
+      return contrast(layered(lit, getComputedStyle(handle).color), lit);
+    };
+
+    expect(dots()).toBeGreaterThanOrEqual(SHAPE);
+    await hovered(handle);
+    expect(dots()).toBeGreaterThanOrEqual(SHAPE);
   });
 
   const WORDED: readonly { name: string; button: (look: Look) => Promise<HTMLElement> }[] = [

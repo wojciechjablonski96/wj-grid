@@ -1,5 +1,6 @@
 @use '../core/styles/a11y';
 @use '../core/styles/button';
+@use '../core/styles/drag';
 @use '../core/styles/tokens';
 
 // Rows the user moves (#289): the handles, the rows that move, and the line where they would go.
@@ -51,17 +52,10 @@
       color: CanvasText;
     }
 
-    // Two columns of three dots.
     &::before {
       content: '';
-      inline-size: 0.625rem;
-      block-size: 1rem;
-      background: radial-gradient(circle, currentcolor 0.0938rem, transparent 0.125rem) 0 0 /
-        0.3125rem 0.3333rem;
 
-      @include a11y.forced-colors {
-        forced-color-adjust: none;
-      }
+      @include drag.dots;
     }
 
     // The background of the dots: that of the whole cell would not look like a button.

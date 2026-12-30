@@ -1,4 +1,5 @@
-@use '../../core/styles/a11y';
+@use '../../core/styles/direction';
+@use '../../core/styles/drag';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
@@ -20,37 +21,25 @@
   // overflow it by a fraction, and the scrollbar that brings would cancel the drag (#459).
   .slot {
     height: calc(100% - var(--wj-grid-row-offset-internal));
-    border: 2px solid tokens.$focus-ring-color;
-    background: tokens.$cell-range-background;
+    border: 2px solid;
 
-    @include a11y.forced-colors {
-      border-color: Highlight;
-      background: none;
-    }
+    @include drag.slot;
   }
 
   // After the slot in the page, so over it.
   .copy {
-    display: flex;
-    align-items: center;
     padding: 0 tokens.$cell-padding;
-    border-radius: tokens.$menu-border-radius;
-    color: tokens.$menu-color;
     font-weight: tokens.$header-font-weight;
-    background: tokens.$menu-background;
-    box-shadow: tokens.$menu-shadow;
 
-    // Shadows are dropped there: an edge tells the copy from what is under it.
-    @include a11y.forced-colors {
-      border: 1px solid CanvasText;
-      color: CanvasText;
-      background: Canvas;
-    }
+    @include drag.copy;
   }
 
   .name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    @include direction.own-order;
+    @include direction.at-start;
   }
 }

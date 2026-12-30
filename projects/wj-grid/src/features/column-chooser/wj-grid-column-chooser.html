@@ -3,6 +3,7 @@
   class="chooser"
   tabindex="-1"
   [attr.aria-labelledby]="titleId()"
+  [style.margin-block-start]="heldTop()"
   (close)="closed.emit()"
   (keydown)="onKeydown($event)"
 >
@@ -11,12 +12,14 @@
     class="columns"
     [items]="items()"
     [moves]="moves()"
+    [drag]="drag()"
     [texts]="texts()"
     [idPrefix]="idPrefix()"
     (toggleColumn)="toggleColumn.emit($event)"
     (toggleGroup)="toggleGroup.emit($event)"
     (moveColumn)="moveColumn.emit($event)"
     (moveGroup)="moveGroup.emit($event)"
+    (dragging)="onDragging($event)"
   />
   <div class="live" aria-live="polite">{{ liveText() }}</div>
   <div class="actions">

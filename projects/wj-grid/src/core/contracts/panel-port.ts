@@ -1,5 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { ChooserDirection, ChooserItem } from '../column-list/chooser-item';
+import type { ColumnListDrag } from '../column-list/column-list-drag';
 import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { AnnouncerVoice } from '../services/grid-announcer';
 
@@ -16,6 +17,7 @@ export interface PanelColumns {
   readonly items: Signal<readonly ChooserItem[]>;
   readonly canMove: Signal<boolean>;
   readonly canReset: Signal<boolean>;
+  readonly drag: ColumnListDrag;
   toggleColumn(change: { id: string; visible: boolean }): void;
   toggleGroup(change: { groupId: string; visible: boolean }): void;
   moveColumn(move: { id: string; direction: ChooserDirection }): void;

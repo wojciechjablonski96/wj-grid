@@ -119,7 +119,7 @@ import { RowLayout } from './row-layout';
 import { DetailScroll } from './detail-scroll';
 import { RowMeasure } from './row-measure';
 import { warnInDevMode } from './dev-warnings';
-import { shownHeight } from './shown-height';
+import { shownHeight } from '../core/logic/shown-height';
 import { LayoutSwitch } from './layout-switch';
 import { RowAnchoring } from './row-anchoring';
 import { GridFocus } from '../features/focus/grid-focus';
@@ -1902,6 +1902,7 @@ export class WjGrid<T = unknown> implements OnInit {
     filtering: this.filtering,
     filterDialog: this.filterDialog,
     act: (run) => this.actFromOutside(run),
+    isDestroyed: () => this.destroyed,
   });
   private readonly isDialogOpen = computed(
     () => this.chooser.chooserOpen() !== null || this.filterDialog.subject() !== null,

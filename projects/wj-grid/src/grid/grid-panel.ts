@@ -1,4 +1,5 @@
 import { type Signal, computed, isDevMode } from '@angular/core';
+import type { ColumnListDrag } from '../core/column-list/column-list-drag';
 import type { ColumnReads } from '../core/contracts/column-commands';
 import type { PanelColumns, PanelFilter, PanelPort } from '../core/contracts/panel-port';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
@@ -19,6 +20,7 @@ export interface GridPanelInputs<T> {
   readonly filterDialog: Pick<FilterDialogState<T>, 'openFor'>;
   /** Runs an action from outside the grid (`outsideAction`). */
   act(run: () => void): void;
+  isDestroyed(): boolean;
 }
 
 /**
@@ -49,6 +51,7 @@ export class GridPanel<T> implements PanelPort {
       items: chooser.chooserItems,
       canMove: inputs.reorderColumns,
       canReset: chooser.chooserCanReset,
+      drag: this.dragOf(chooser.moves),
       toggleColumn: (change) => this.inputs.act(() => chooser.onChooserToggle(change)),
       toggleGroup: (change) => this.inputs.act(() => chooser.onChooserGroupToggle(change)),
       moveColumn: (move) => this.inputs.act(() => chooser.onChooserMove(move)),
@@ -77,6 +80,21 @@ export class GridPanel<T> implements PanelPort {
 
   speakThrough(voice: AnnouncerVoice): () => void {
     return this.inputs.announcer.speakThrough(voice);
+  }
+
+  /** The drags of the chooser, from outside the grid. */
+  private dragOf(moves: ColumnListDrag): ColumnListDrag {
+    return {
+      placesOf: (unit) => moves.placesOf(unit),
+      drop: (unit, target) => {
+        if (target) {
+          this.inputs.act(() => moves.drop(unit, target));
+        } else if (!this.inputs.isDestroyed()) {
+          // Nothing is written, so a move or a resize by keys in the grid goes on (#858, D2).
+          moves.drop(unit, null);
+        }
+      },
+    };
   }
 
   /** The dialog is in the grid: when that is hidden it would block the page, unseen. */

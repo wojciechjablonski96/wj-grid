@@ -9,15 +9,13 @@ import {
   releasePointer,
 } from '../../core/logic/capture-pointer';
 import { MoveUnit, Placement, nearestPlacement, originOf } from '../../core/logic/column-moves';
-import { edgeScrollStep } from '../../core/logic/column-order';
+import { EDGE_SCROLL_ZONE, edgeScrollStep } from '../../core/logic/column-order';
 import { ColumnGlide } from './column-glide';
 import type { ColumnPress, StartedDrag } from './column-press';
 import { DragConditions, hasSameConditions } from './drag-conditions';
 import { DragGeometry, NO_PICTURE, isSamePicture } from './drag-geometry';
 import type { DraggedColumn } from './wj-grid-dragged-column';
 
-/** The band along each edge of the grid where a column drag scrolls it sideways, in rem. */
-const EDGE_SCROLL_ZONE = 3;
 /** The copy of a header is no wider than this, in rem. */
 const WIDEST_COPY = 20;
 

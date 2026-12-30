@@ -2,10 +2,12 @@
 
 <wj-grid
   growWithRows
+  reorderColumns
   ariaLabel="People"
   [columns]="columns"
   [rows]="people"
   [rowId]="personId"
+  [(order)]="order"
   [(visibility)]="visibility"
   (apiReady)="gridApi.set($event)"
 />

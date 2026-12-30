@@ -3,11 +3,11 @@
 ## Overview
 
 The grid's internal column chooser: a modal `<dialog>` that lists every declared column with a
-show/hide checkbox, under a row for each run of a column group (#450), and, with `reorderColumns`, Move up and Move down buttons, plus Reset columns
-and Done. The component only reports what the user asked for; `ColumnChooserState` owns every
+show/hide checkbox, under a row for each run of a column group (#450), and, with `reorderColumns`,
+Move up and Move down buttons and a handle that drags the row (#858), plus Reset columns and Done. The component only reports what the user asked for; `ColumnChooserState` owns every
 write to the grid's `order` and `visibility` models, every announcement and every focus return.
 The list itself is `WjGridColumnList` (`../../core/column-list/`), which the side panel draws too (#292): it has the rows, the
-moves and the focus after a move. Nothing here is exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
+drag and the focus after a move. See [its README](../../core/column-list/README.md). Nothing here is exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
 its `ColumnChooserPort` (`../../core/contracts/column-chooser-port.ts`).
 
 ## Interface
@@ -15,7 +15,7 @@ its `ColumnChooserPort` (`../../core/contracts/column-chooser-port.ts`).
 - `WjGridColumnChooser` (`wj-grid-column-chooser.ts`): OnPush component, selector
   `wj-grid-column-chooser`.
   - Inputs: `items` (required, `readonly ChooserItem[]`), `moves` (default `false`; shows the move
-    buttons), `canReset` (default `false`), `announcement` (`ChooserAnnouncement | null`), `texts`
+    buttons), `drag` (`ColumnListDrag | null`; with `moves`, the handles), `canReset` (default `false`), `announcement` (`ChooserAnnouncement | null`), `texts`
     (required, `WjGridTexts`), `idPrefix` (required, unique per grid).
   - Outputs: `toggleColumn` (`{ id, visible }`), `toggleGroup` (`{ groupId, visible }`),
     `moveColumn` (`{ id, direction }`), `moveGroup` (`{ groupId, originId, direction }`),
@@ -40,6 +40,9 @@ null`, the physical side of a pinned column), `filter` (its filter in words, or 
   - Methods: `openChooser(returnTo)`, `hideFromMenu(columnId)` (the header menu's Hide column),
     `onChooserToggle`, `onChooserGroupToggle`, `onChooserMove`, `onChooserGroupMove`,
     `onChooserReset`, `onChooserClosed`.
+  - `moves`: its `ColumnChooserMoves`.
+- `ColumnChooserMoves` (`column-chooser-moves.ts`): the order of the list and the moves from it. `tree`,
+  `ids`, `step` and `stepOf` for the buttons; `placesOf` and `drop` for a drag (`ColumnListDrag`, #858).
 
 ## Invariants
 
@@ -82,6 +85,9 @@ null`, the physical side of a pinned column), `filter` (its filter in words, or 
   (`orderWith(unit, target, 'declared')`), so a run whose columns are hidden still moves. It
   announces `chooserPosition` with the group header and the position of the first column of the
   run now holding the origin column.
+- `ColumnChooserMoves.drop` looks for the place again among the legal ones: one that is no longer legal,
+  or `null`, writes nothing. Either way it says where the unit is, as after a button (#858, D8).
+- While a row is dragged the dialog keeps the top it had, since the list may get higher (#858, D6).
 - `onChooserReset` clears `order`, `visibility` and `pinning` only when they are non-empty;
   `widths` and `sort` are never touched.
 - `onChooserClosed` returns focus to the header that opened it (if that column still exists and the
