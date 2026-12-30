@@ -18,8 +18,10 @@
   .columns {
     flex: 1 1 auto;
     min-block-size: 0;
-    padding-inline: 1rem;
     overflow: auto;
+
+    // The rows have a padding of their own.
+    @include dialog.inset($own: 0.5rem);
   }
 
   .action {
@@ -27,9 +29,8 @@
     @include dialog.action;
   }
 
-  // A finger needs 48 px of target (WCAG 2.5.5).
-  :host-context(.wj-grid-touch) .action {
-    min-block-size: 3rem;
+  .action.main {
+    @include dialog.main;
   }
 
   .live {

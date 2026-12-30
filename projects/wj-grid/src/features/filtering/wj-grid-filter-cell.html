@@ -13,6 +13,7 @@
       #field
       form=""
       class="control"
+      [class.empty]="isEmpty()"
       [attr.aria-label]="texts().filterRowField(header(), operatorName()!)"
       (change)="onChange()"
       (keydown.enter)="onEnter($event)"
@@ -32,6 +33,7 @@
       autocomplete="off"
       step="any"
       [type]="type()"
+      [class.empty]="isEmpty()"
       [attr.aria-label]="texts().filterRowField(header(), operatorName()!)"
       [attr.placeholder]="type() === 'date' ? null : operatorName()"
       [attr.aria-invalid]="problem() ? 'true' : null"

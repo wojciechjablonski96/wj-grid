@@ -44,15 +44,20 @@ main button. It changes styles, a few lines of templates, and one height in `gri
 
 ### D1. One file of styles, `core/styles/_field.scss`, in place of `_select.scss`
 
-It has four mixins. Two are the frame, and two are for controls that have no frame of their own.
+It has one mixin for each part of the look: `frame` and `box` are the base, and the others add to them, or to a control that has no
+frame of its own.
 
-| Mixin                                           | What it gives                                                             | Who uses it                                                                                                            |
-| :---------------------------------------------- | :------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------- |
-| `frame($block-size: 2.25rem, $inset: 0.625rem)` | size, border, colours, hover, focus, wrong value, touch; includes `parts` | the filter row, the filter dialogs, the search of the values, the quick filter, the sort control, the paginator        |
-| `parts`                                         | placeholder, number without spinners, quiet picker icon                   | `frame`, and the borderless editors of the cells                                                                       |
-| `arrow($inset: 0.625rem)`                       | the arrow of a select, and room for it                                    | every `select`, with `frame` or in a cell                                                                              |
-| `box`                                           | a checkbox or a radio button                                              | the column list, the filter by value, the kind of a filter, the selection of rows and groups, the editor of yes and no |
+| Mixin                                           | What it gives                                                       | Who uses it                                                                                                            |
+| :---------------------------------------------- | :------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------- |
+| `frame($block-size: 2.25rem, $inset: 0.625rem)` | size, border, colours, hover, focus, touch                          | the filter row, the filter dialogs, the search of the values, the quick filter, the sort control, the paginator        |
+| `placeholder`, `number`, `date`                 | a quiet placeholder; a number without spinners; a quiet picker icon | the fields that have one: the filter row, the conditions, the search of the values, the editors of the cells           |
+| `wrong`                                         | the border of a wrong value                                         | the filter row, the conditions                                                                                         |
+| `arrow($inset: 0.625rem)`                       | the arrow of a select, and room for it                              | every `select`, with `frame` or in a cell                                                                              |
+| `box($mark: check)`                             | a checkbox, or a radio button with `$mark: dot`                     | the column list, the filter by value, the kind of a filter, the selection of rows and groups, the editor of yes and no |
+| `box-off`, `box-wrong`                          | a box that is disabled; one with a wrong value                      | the column list and the selection; the filter by value and the editor of yes and no                                    |
 
+- **Only the states a template has.** Each component gets its own copy of what it includes, and a gzip window does not reach from
+  one to the next, so a state no template shows is weight for nothing: `frame` has no placeholder and no wrong value by itself.
 - **One class, several types.** The class of a field is on a `select`, an `input` and a `button` alike. A rule for one type is
   written inside the mixin as `&:where(select)` or `&[type='number']`, so no template needs another class and none can forget it.
 - **`background-color`, never the shorthand,** in `frame` and in the cell editor: the shorthand would erase the arrow.
@@ -84,6 +89,8 @@ keeps `control`, which is `field.frame` and what the layout of a dialog needs. `
 - **A wrong value** is not told by colour alone: the border is twice as thick, the field is `aria-invalid`, and the message is
   in the dialog or in the tooltip, as today. One look replaces the two, and it is the colour that a wrong cell already has. With
   the focus the ring has `outline-offset: 0`, so ring and border are both whole; the 4 px of padding of a filter cell have room for it.
+- **The ring of a date** is on `:focus`: WebKit on Linux never gives `:focus-visible` to a date field, not even by Tab. The
+  other browsers show it for a text field on a click too, so nothing looks different.
 - **`appearance: none`** on all of them, so no browser adds a background or a shape. A number field is the one exception (D3).
 
 **The filter row gets lower.** Its minimum is the height of the header, 3.0625 rem as every filterable column has a menu, so a
@@ -95,8 +102,8 @@ over the 24 of WCAG 2.5.8.
 
 ### D3. What the browser draws inside a field
 
-- **Placeholder:** `color-mix(in srgb, currentcolor 70%, transparent)` and `opacity: 1`. It has 6.2:1 light and 7.4 dark, and
-  follows an application's own text colour.
+- **Placeholder:** 70 % of `--wj-grid-color`, by `color-mix`, and `opacity: 1`. It has 6.2:1 light and 7.4 dark, and follows
+  an application's own text colour. The magnifier of D6 has the same token.
 - **Number:** no spinners. The arrow keys still step, and a phone shows its keys for numbers. It takes `appearance: textfield`,
   which is what Firefox listens to, and the two `::-webkit-*-spin-button` are hidden, for WebKit.
 - **Date:** the icon of the picker is at 65 % of its strength where the browser lets a style reach it.
@@ -224,7 +231,7 @@ user has chosen.
 | `core/column-list/`, `grid/wj-grid-selection.scss`                                        | `box`                                                                                   |
 | `grid/grid-view.ts`, `grid/wj-grid.ts`, `grid/wj-grid.html`                               | the height of the filter row (D2)                                                       |
 | `features/filtering/` (cell, condition fields, group, values, dialogs, bar, quick filter) | `frame`, `arrow`, `box`, `main`, the class `empty`, the magnifier                       |
-| `features/editing/` (cell editor, option search)                                          | `parts`, `arrow`, `box`; the corners of the button                                      |
+| `features/editing/` (cell editor, option search)                                          | `date`, `arrow`, `box`; the corners of the button                                       |
 | `features/pagination/`, `features/sorting/wj-grid-sort-control.scss`                      | `frame`, `arrow`; the corners of the buttons                                            |
 | `features/row-grouping/wj-grid-group-gap.scss`                                            | the corners of the button                                                               |
 | `features/column-chooser/`, `features/side-panel/`                                        | `main`; `action`                                                                        |
@@ -270,8 +277,9 @@ measures.
 
 Before the merge, looked at one by one: the same pages in the three browsers, light, dark, right to left, with a touch screen, on
 paper and with Material's theme; the fallback of D5, with its `@supports` rules taken out, as no engine of CI needs it. The
-weight: 1.5 kB more at most, on the built `fesm2022` file compressed with gzip. The benchmark in CI is no worse, as every row with a
-selection has a box.
+weight: 4 kB more in an app, compressed with gzip, on 192 (2 %). This design asked for 1.5 at most, without counting that each
+component has its own copy of the styles; what is left after the split in D1 is the look itself. The benchmark in CI is no worse, as
+every row with a selection has a box.
 
 **Not checked:** a date field on an iPhone, for want of one. With `appearance: none` an empty one may lose its width or centre its
 text. It has a fixed height and a width of its own, so at worst its text moves.

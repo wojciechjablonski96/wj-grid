@@ -1,15 +1,18 @@
 @if (hasSearch()) {
   <!-- Enter does not apply: the search only narrows the list. -->
-  <input
-    #field
-    class="search"
-    type="search"
-    autocomplete="off"
-    [attr.aria-label]="texts().filterSearch"
-    [placeholder]="texts().filterSearch"
-    (input)="search.set(field.value)"
-    (keydown.enter)="$event.preventDefault()"
-  />
+  <span class="search">
+    <wj-grid-icon class="magnifier" name="search" />
+    <input
+      #field
+      class="field"
+      type="search"
+      autocomplete="off"
+      [attr.aria-label]="texts().filterSearch"
+      [placeholder]="texts().filterSearch"
+      (input)="search.set(field.value)"
+      (keydown.enter)="$event.preventDefault()"
+    />
+  </span>
 }
 <div class="live" aria-live="polite">{{ foundText() }}</div>
 @if (found().length > 0) {

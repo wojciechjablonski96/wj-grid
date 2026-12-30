@@ -1,5 +1,5 @@
 @use '../../core/styles/dialog';
-@use '../../core/styles/tokens';
+@use '../../core/styles/field';
 
 @layer wj-grid {
   :host {
@@ -27,7 +27,9 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    padding: 0.25rem 1.5rem 1rem;
+    padding-block: 0.25rem 1rem;
+
+    @include dialog.inset;
   }
 
   // The conditions, or the values.
@@ -64,10 +66,7 @@
   }
 
   .radio {
-    inline-size: 1.125rem;
-    block-size: 1.125rem;
-    margin: 0;
-    accent-color: tokens.$accent-color;
+    @include field.box($mark: dot);
   }
 
   .join {
@@ -107,10 +106,23 @@
 
   .remove {
     @include dialog.round;
+
+    // As high as the field it is in line with.
+    min-inline-size: 2.25rem;
+    min-block-size: 2.25rem;
+
+    @media (pointer: coarse) {
+      min-inline-size: 3rem;
+      min-block-size: 3rem;
+    }
   }
 
   .action {
     @include dialog.action;
+  }
+
+  .action.main {
+    @include dialog.main;
   }
 
   .add {
@@ -126,11 +138,8 @@
     @include dialog.actions;
   }
 
-  :host-context(.wj-grid-touch) :is(.remove, .action) {
-    min-block-size: 3rem;
-  }
-
   :host-context(.wj-grid-touch) .remove {
     min-inline-size: 3rem;
+    min-block-size: 3rem;
   }
 }

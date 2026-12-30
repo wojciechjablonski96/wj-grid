@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
+import { WjGridIcon } from '../../core/icon/wj-grid-icon';
 import type { DistinctValue } from '../../core/logic/distinct-values';
 import { type CheckedKeys, withKeys } from './value-draft';
 
@@ -14,6 +15,7 @@ const SEARCH_FROM = 10;
  */
 @Component({
   selector: 'wj-grid-filter-values',
+  imports: [WjGridIcon],
   templateUrl: './wj-grid-filter-values.html',
   styleUrl: './wj-grid-filter-values.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

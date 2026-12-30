@@ -24,6 +24,8 @@ The accent is also the colour of texts, so it needs a contrast of 4.5 on what is
 - on the header, also under the pointer;
 - on the buttons of dialogs and panels, also under the pointer and while they are pressed.
 
+What is on the accent needs nothing: the check marks and the text of the main button of a dialog are white or black, whichever reads better on it.
+
 The accent above has it on the colours that the grid has by default. If you set `--wj-grid-color` or `--wj-grid-header-color`, the label of a sorted column keeps that colour. Set `--wj-grid-header-sorted-color` too if you want the accent there.
 
 <Example name="theme" title="A compact grid with green headers, stripes and accent" height={20} />
@@ -83,7 +85,7 @@ A class that a later version adds there begins with `wj-grid-`. Do not style the
 | `--wj-grid-font`                     | The font, as in the CSS `font`                                                                |
 | `--wj-grid-line-height`              | A line of text, in rows of given heights                                                      |
 | `--wj-grid-border-color`             | The lines between the rows, and the edges of buttons and lists                                |
-| `--wj-grid-field-border-color`       | The border of the filter fields and the selects                                               |
+| `--wj-grid-field-border-color`       | The border of the fields, the lists and the checkboxes                                        |
 | `--wj-grid-cell-padding`             | The space at the sides of a cell                                                              |
 | `--wj-grid-focus-ring-color`         | The ring of the focused cell                                                                  |
 | `--wj-grid-button-hover-background`  | A small button under the pointer                                                              |
@@ -136,7 +138,7 @@ A class that a later version adds there begins with `wj-grid-`. Do not style the
 | ----------------------------------- | ---------------------------------- |
 | `--wj-grid-cell-range-background`   | The marked cells                   |
 | `--wj-grid-cell-range-border-color` | The line around them               |
-| `--wj-grid-cell-error-color`        | A cell with an error               |
+| `--wj-grid-cell-error-color`        | A cell or a filter with an error   |
 | `--wj-grid-cell-changed-color`      | The corner of a cell not saved yet |
 | `--wj-grid-cell-flash-background`   | A value that just changed          |
 

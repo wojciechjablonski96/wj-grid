@@ -51,7 +51,10 @@ here knows about a feature or about `WjGrid`.
   `_button.scss` (what a small button shows under the mouse and while pressed, #855, and `turn`, the
   chevron that turns as what it controls opens, #856),
   `_drag.scss` (the slot and the copy of every drag, #858),
-  `_select.scss`, the native `select` of the paginator and of the sort control, and
+  `_field.scss` (the one look of the native fields, selects, checkboxes and radio buttons, in the
+  grid, beside it and in the dialogs: a new one takes `frame` or `box`, and of
+  the others only the states its template has, #859),
+  `_on-accent.scss` (white or black, whichever reads better on the accent of the app, #859 D5), and
   `_dialog.scss`, what the dialogs share.
 - `contracts/`: interface types; `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`
   (`gesture-owner.ts`), `KeyHandler` and `KeyOutcome` (`key-handler.ts`), `MenuContributor` and

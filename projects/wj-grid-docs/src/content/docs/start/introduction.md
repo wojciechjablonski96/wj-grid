@@ -29,6 +29,8 @@ The grid supports the two latest versions of Chrome, Edge, Firefox and Safari. I
 
 In Firefox 125 and 126 the menus of the cells have no Copy. Ctrl+C works.
 
+In Firefox 125 to 127 the check marks and the text of the main button of a dialog are white in the light scheme and black in the dark one, whatever your [accent](../../start/theme/#the-accent).
+
 ## Before 1.0
 
 The version is still `0.x`, so the API can change. [What is stable](../../start/stability/) says how.

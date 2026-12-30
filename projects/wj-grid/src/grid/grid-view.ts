@@ -30,6 +30,12 @@ import type { RowLayout } from './row-layout';
  */
 const HEADER_MIN_HEIGHT = 3.0625;
 
+/**
+ * The least height of the filter row, in rem, the same in each density (#859, D2): its fields of
+ * 2 rem, the padding around them and the row's 1 px bottom border. More with a finger, as measured.
+ */
+export const FILTER_ROW_HEIGHT = 2.5625;
+
 /** The sign of a header that sorts: one not sorted has a shape of its own (#856, D3). */
 const SORT_ICONS: Record<HeaderView['sort'], IconName> = {
   none: 'unsorted',
@@ -426,13 +432,15 @@ export class GridView<T> implements ViewMetrics {
   });
 
   /**
-   * The height of all the header rows, the filter row included, in rem: what stays at the top while the body scrolls. At
-   * least one header height per row; more when a label wraps, as measured (#268, D10). None over
-   * cards, whatever the header measured before.
+   * The height of the header rows and of the filter row in rem: what stays at the top while the
+   * body scrolls. At least the least height of each; more when a label wraps, as measured (#268,
+   * D10). None over cards, whatever the header measured before.
    */
   readonly headerBlockHeight = computed(() => {
-    const rows = this.rowsAboveBody();
-    return rows === 0 ? 0 : Math.max(rows * this.headerHeight(), this.inputs.measuredHeaderBlock());
+    const least =
+      this.headerRowCount() * this.headerHeight() +
+      (this.inputs.filterRow() ? FILTER_ROW_HEIGHT : 0);
+    return least === 0 ? 0 : Math.max(least, this.inputs.measuredHeaderBlock());
   });
 
   /**

@@ -59,9 +59,8 @@ describe('WjGrid, the accent alone (#854, D2)', () => {
     expect(layered('white', mark.backgroundColor)).toBe(
       layered('white', `color-mix(in srgb, ${ACCENT} 14%, transparent)`),
     );
-    expect(
-      getComputedStyle(find(page, 'wj-grid-side-panel input[type=checkbox]')).accentColor,
-    ).toBe(ACCENT);
+    const box = find(page, 'wj-grid-side-panel input[type=checkbox]:checked');
+    expect(getComputedStyle(box).backgroundColor).toBe(ACCENT);
   });
 
   it('colours the resize handle under the mouse', async () => {

@@ -1,4 +1,5 @@
 @use '../core/styles/a11y';
+@use '../core/styles/field';
 @use '../core/styles/tokens';
 
 // Selected rows (#275). After wj-grid.scss: a selected row keeps its tint over stripes and hover.
@@ -65,14 +66,7 @@
   }
 
   .select > input {
-    flex: none;
-    inline-size: 1.125rem;
-    block-size: 1.125rem;
-    margin: 0;
-    accent-color: tokens.$accent-color;
-  }
-
-  .select > [aria-disabled='true'] {
-    opacity: 0.38;
+    @include field.box;
+    @include field.box-off;
   }
 }

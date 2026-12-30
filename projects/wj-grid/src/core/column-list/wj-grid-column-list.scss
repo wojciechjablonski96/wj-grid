@@ -3,6 +3,7 @@
 @use '../styles/dialog';
 @use '../styles/direction';
 @use '../styles/drag';
+@use '../styles/field';
 @use '../styles/tokens';
 
 @mixin touch {
@@ -186,14 +187,8 @@
   }
 
   .box {
-    inline-size: 1.125rem;
-    block-size: 1.125rem;
-    margin: 0;
-    accent-color: tokens.$accent-color;
-
-    &[aria-disabled='true'] {
-      opacity: tokens.$disabled-opacity;
-    }
+    @include field.box;
+    @include field.box-off;
   }
 
   // Under the name: past the handle, the checkbox (1.125rem) and the label's gap (0.5rem).

@@ -89,6 +89,9 @@ wj-grid {
 ```
 
 - **The frame is inside the size you give.** A grid exactly as high as its rows has 2 pixels less for them, and may show a scroll bar. Make it 2 pixels higher, or let it [grow with its rows](../../reference/components/wjgrid/#growwithrows).
+- **The grid draws its checkboxes and lists.** `accent-color` in your styles does nothing to them: they follow `--wj-grid-accent-color`, and `--wj-grid-field-border-color` when they are not checked.
+- **A wrong filter is in the colour of an error,** `--wj-grid-cell-error-color`. It had a dashed border in the colour of the text.
+- **The filter row is lower:** 41 pixels in every density. A grid with a height of its own shows more of its rows.
 
 ### 0.3.0
 

@@ -1,4 +1,4 @@
-@use '../../core/styles/select';
+@use '../../core/styles/field';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
@@ -21,7 +21,8 @@
 
   // Never wider than the control: a long sort in words is cut by the select.
   .select {
-    @include select.control;
+    @include field.frame;
+    @include field.arrow;
 
     max-inline-size: 100%;
   }
