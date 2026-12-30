@@ -49,7 +49,7 @@ On `/dev/patterns`, 20 grids in 13 demos, with axe-core 4 in Chromium at 1280 px
   | Card | a span around the value, apart from "Modified"; the message of an error; each `dt` |
   | Tooltip | `dir="auto"` on each line, as the lines are made in code; they take their side from the tooltip |
   | Filter dialog, side panel, column list | a value or a column's name that stands alone |
-  | Text, number and large-text editors, inputs of a filter and of the search | the field. Not `dir="auto"`: an empty field and "-5" would go to the left (tried in Chromium) |
+  | Text, number and large-text editors, inputs of a filter and of the search | the field. Not `dir="auto"`: an empty field and "-5" would go to the left (tried in Chromium). Not while the field shows its placeholder: right to left, Firefox would not draw it (#873) |
   | Print | `th`, `td`, `h1` in the document's own styles |
 
   - A sentence of the text set ("1–50 of 120", the status bar, an announcement, a filter in words) keeps the direction of the page. A name in the other script inside it is a known limit.
