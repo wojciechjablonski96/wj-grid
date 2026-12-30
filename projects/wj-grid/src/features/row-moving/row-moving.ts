@@ -402,6 +402,7 @@ export class RowMoving<T>
         label: texts.menuMoveRow,
         kind: 'command',
         group: 'cells',
+        icon: 'move',
         startsGroup: true,
         disabled: !this.isOn(),
         hint: this.isOn() ? undefined : texts.rowMoveOrdered,
@@ -418,6 +419,7 @@ export class RowMoving<T>
         label: texts.menuMoveRowTo(label),
         kind: 'command',
         group: 'cells',
+        icon: 'move-to',
         startsGroup: index === 0,
       };
     });

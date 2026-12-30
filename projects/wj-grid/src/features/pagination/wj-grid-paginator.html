@@ -22,9 +22,7 @@
         [attr.aria-controls]="gridElementId()"
         (click)="first()"
       >
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M17 6l-6 6 6 6M7 6v12" />
-        </svg>
+        <wj-grid-icon name="first" />
       </button>
       <button
         type="button"
@@ -34,9 +32,7 @@
         [attr.aria-controls]="gridElementId()"
         (click)="previous()"
       >
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
+        <wj-grid-icon name="chevron-left" />
       </button>
       <button
         type="button"
@@ -46,9 +42,7 @@
         [attr.aria-controls]="gridElementId()"
         (click)="next()"
       >
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 6l6 6-6 6" />
-        </svg>
+        <wj-grid-icon name="chevron-right" />
       </button>
       <button
         type="button"
@@ -58,9 +52,7 @@
         [attr.aria-controls]="gridElementId()"
         (click)="last()"
       >
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M7 6l6 6-6 6M17 6v12" />
-        </svg>
+        <wj-grid-icon name="last" />
       </button>
     </span>
   } @else {

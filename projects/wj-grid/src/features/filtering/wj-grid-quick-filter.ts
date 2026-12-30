@@ -14,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { QuickFilterPort } from '../../core/contracts/quick-filter-port';
+import { WjGridIcon } from '../../core/icon/wj-grid-icon';
 import { isComposingKey } from '../../core/logic/key-modifiers';
 import { gridPortsOf } from '../../core/services/grid-ports';
 
@@ -35,6 +36,7 @@ const APPLY_DELAY = 300;
  */
 @Component({
   selector: 'wj-grid-quick-filter',
+  imports: [WjGridIcon],
   templateUrl: './wj-grid-quick-filter.html',
   styleUrl: './wj-grid-quick-filter.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

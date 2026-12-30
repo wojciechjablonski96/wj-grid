@@ -17,7 +17,7 @@
     position: relative;
   }
 
-  // Plus to open, minus to close, as in the rows of groups.
+  // Its chevron is that of the rows of groups.
   .tree-toggle {
     position: absolute;
     inset-block-start: calc((#{tokens.$row-height} - 1.5625rem) / 2);
@@ -35,17 +35,14 @@
     text-align: center;
 
     @include button.feedback;
+    @include button.turn(90deg);
 
     @include a11y.forced-colors {
       color: CanvasText;
     }
 
-    &:not(.open, .loading, .failed)::after {
-      content: '+' / '';
-    }
-
-    &.open:not(.loading, .failed)::after {
-      content: '\2212' / '';
+    > wj-grid-icon {
+      margin-inline: auto;
     }
   }
 

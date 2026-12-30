@@ -16,6 +16,7 @@ import {
   settle,
   useGrid,
 } from './testing/grid-dom';
+import { iconIn } from './testing/icons';
 
 /* Rows of a tree that load when the user opens the one above (#286, D6), on a real grid. */
 
@@ -143,11 +144,13 @@ describe('rows that load when their parent opens (#286, D6)', () => {
   it('asks once, shows them as open, and says how many came', async () => {
     await setUp();
     expect(labelOf('Hospital').getAttribute('aria-expanded')).toBe('false');
+    expect(iconIn(toggleOf('Hospital')!)).toBe('chevron-right');
     expect(toggleOf('Clinic')).toBeNull();
     await click('Hospital');
     expect(host.requests.map(({ row }) => row.id)).toEqual([1]);
     expect(host.open()).toEqual({ 1: true });
     expect(toggleOf('Hospital')!.classList).toContain('loading');
+    expect(iconIn(toggleOf('Hospital')!)).toBeNull();
     expect(labelOf('Hospital').textContent).toContain('Loading the rows of Hospital');
     host.add(WARDS, 1);
     await settle();
@@ -321,6 +324,7 @@ describe('a load that fails (#286, D6)', () => {
     expect(labelOf('Hospital').dataset['wjGridProblem']).toBe(text);
     expect(labelOf('Hospital').getAttribute('aria-invalid')).toBeNull();
     expect(toggleOf('Hospital')!.classList).toContain('failed');
+    expect(iconIn(toggleOf('Hospital')!)).toBeNull();
     await click('Hospital');
     expect(host.requests).toHaveLength(2);
     expect(toggleOf('Hospital')!.classList).not.toContain('failed');

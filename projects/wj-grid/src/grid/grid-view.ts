@@ -9,6 +9,7 @@ import { type ActiveCell, rowOfFocus } from '../core/logic/grid-navigation';
 import { domIdPart } from '../core/logic/dom-id';
 import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { descriptionOf } from '../core/logic/header-description';
+import type { IconName } from '../core/logic/icon-paths';
 import { FragmentPin, PinLayout, fragmentPin } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import { type RowCounts, placeOf, rowOf, sectionPageTarget } from '../core/logic/row-sections';
@@ -29,6 +30,13 @@ import type { RowLayout } from './row-layout';
  */
 const HEADER_MIN_HEIGHT = 3.0625;
 
+/** The sign of a header that sorts: one not sorted has a shape of its own (#856, D3). */
+const SORT_ICONS: Record<HeaderView['sort'], IconName> = {
+  none: 'unsorted',
+  asc: 'arrow-up',
+  desc: 'arrow-down',
+};
+
 /** What the body shows: the rows, or the error, loading or empty state in their place. */
 export type BodyState = 'empty' | 'error' | 'rows' | 'loading';
 
@@ -40,8 +48,10 @@ export interface HeaderView {
   readonly menu: boolean;
   readonly ariaSort: string | null;
   readonly describedBy: string | null;
-  /** Its sort direction, or 'none', for the CSS-drawn indicator. */
+  /** Its sort direction, or 'none'. */
   readonly sort: WjGridSortDirection | 'none';
+  /** The sign of that direction (#856, D2). */
+  readonly sortIcon: IconName;
   /** Its position among several sort keys, for the indicator; null with one key or none. */
   readonly sortPosition: number | null;
   /** The app's `headerCellClass` (#451). */
@@ -598,12 +608,14 @@ export class GridView<T> implements ViewMetrics {
     severalKeys: boolean,
   ): HeaderView {
     const menu = this.inputs.hasMenu(column.source);
+    const direction = sort?.direction ?? 'none';
     return {
       menu,
       justify: justifyOf(column.align),
       ariaSort: ariaSortOf(column.source.sortable, sort),
       describedBy: this.describedBy(column, sort, menu),
-      sort: sort?.direction ?? 'none',
+      sort: direction,
+      sortIcon: SORT_ICONS[direction],
       sortPosition: severalKeys ? (sort?.position ?? null) : null,
       className: column.source.headerCellClass ?? null,
       filtered: this.inputs.filterWords().has(column.id),

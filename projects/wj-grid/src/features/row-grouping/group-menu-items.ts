@@ -20,14 +20,14 @@ export function groupMenuItems<T>(
   const items: MenuItem[] = [];
   if (isGrouped) {
     const label = texts.menuStopGroupingBy(column.header);
-    items.push({ id: 'group-stop', label, kind: 'command', group: 'rows' });
+    items.push({ id: 'group-stop', label, kind: 'command', group: 'rows', icon: 'group-off' });
   } else if (column.groupable) {
     const label = texts.menuGroupBy(column.header);
-    items.push({ id: 'group-by', label, kind: 'command', group: 'rows' });
+    items.push({ id: 'group-by', label, kind: 'command', group: 'rows', icon: 'group' });
   }
   if (grouped.some((id) => id !== column.id)) {
     const label = texts.menuStopGrouping;
-    items.push({ id: 'group-stop-all', label, kind: 'command', group: 'rows' });
+    items.push({ id: 'group-stop-all', label, kind: 'command', group: 'rows', icon: 'group-off' });
   }
   return items;
 }

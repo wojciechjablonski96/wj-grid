@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import type { EditorField } from '../../core/contracts/cell-editing-port';
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
+import { WjGridIcon } from '../../core/icon/wj-grid-icon';
 import { hasAnyModifier, isComposingKey } from '../../core/logic/key-modifiers';
 import { longestLabels } from '../../core/logic/option-search';
 import { visibleRange } from '../../core/logic/visible-range';
@@ -41,6 +42,7 @@ interface DrawnOption {
  */
 @Component({
   selector: 'wj-grid-option-search',
+  imports: [WjGridIcon],
   templateUrl: './wj-grid-option-search.html',
   styleUrl: './wj-grid-option-search.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

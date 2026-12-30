@@ -19,6 +19,7 @@ import { isComposingKey, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import { type Box, placeMenu } from '../../core/logic/placement';
 import { focusedFrom, isFrom, listenToScrolls } from '../../core/logic/shadow-root';
 import { wrapIndex } from '../../core/logic/wrap-index';
+import { WjGridIcon } from '../../core/icon/wj-grid-icon';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
 
 /** Why the menu asks to close: the grid returns focus to the header for all but `outside`. */
@@ -51,6 +52,16 @@ interface MenuEntry {
   readonly hintId: string | null;
   /** The radio's caption and the item's hint, as `aria-describedby` lists them; else null. */
   readonly describedBy: string | null;
+  /** The icon of an item of the app, as the value of a CSS mask. */
+  readonly mask: string | null;
+}
+
+/** Characters that would end the quoted address in `url("…")`, or are not allowed in it. */
+const NOT_IN_QUOTES = /["\\\n\r\f]/g;
+
+/** The image at `address` as a CSS value; nothing in the address can add CSS (#856, D7). */
+function cssUrl(address: string): string {
+  return `url("${address.replace(NOT_IN_QUOTES, encodeURIComponent)}")`;
 }
 
 /** A caption or a disabled item does nothing when chosen. */
@@ -81,6 +92,7 @@ function toEntry(
     labelId: item.hint ? `${domId}-label` : null,
     hintId,
     describedBy: described.length > 0 ? described.join(' ') : null,
+    mask: item.iconUrl ? cssUrl(item.iconUrl) : null,
   };
 }
 
@@ -93,6 +105,7 @@ function toEntry(
  */
 @Component({
   selector: 'wj-grid-menu',
+  imports: [WjGridIcon],
   templateUrl: './wj-grid-menu.html',
   styleUrl: './wj-grid-menu.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -202,7 +215,12 @@ export class WjGridMenu {
     });
   });
 
-  /** Radio items leave room at their start for the check mark, and the others align with them. */
+  /** With one icon in the menu every item keeps its room, so that the labels line up. */
+  protected readonly hasIcon = computed(() =>
+    this.entries().some(({ item, mask }) => item.icon !== undefined || mask !== null),
+  );
+
+  /** With radios every item keeps the room of the check mark: a choice moves nothing. */
   protected readonly hasRadio = computed(() =>
     this.entries().some(({ item }) => item.kind === 'radio'),
   );

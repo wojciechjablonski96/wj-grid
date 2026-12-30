@@ -10,7 +10,7 @@
     [style.width.rem]="copy.width"
     [style.height.rem]="copy.height"
   >
-    <span class="dots"></span>
+    <wj-grid-icon name="grip" />
     <span class="copy-name">{{ copy.name }}</span>
   </div>
 }
@@ -128,12 +128,7 @@
         [attr.aria-describedby]="step.keptIn ? keptId : null"
         (click)="onStep(item, direction)"
       >
-        <span
-          class="arrow"
-          aria-hidden="true"
-          [class.up]="direction === 'up'"
-          [class.down]="direction === 'down'"
-        ></span>
+        <wj-grid-icon [name]="direction === 'up' ? 'chevron-up' : 'chevron-down'" />
       </button>
       @if (step.keptIn; as group) {
         <span hidden [id]="keptId">{{ texts().keptInGroup(group) }}</span>
@@ -150,6 +145,6 @@
     (pointerdown)="onHandlePress($event, item)"
     (mousedown)="$event.preventDefault()"
   >
-    <span class="dots"></span>
+    <wj-grid-icon name="grip" />
   </span>
 </ng-template>

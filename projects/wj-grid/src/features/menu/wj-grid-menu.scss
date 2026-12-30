@@ -12,7 +12,7 @@
     position: fixed;
     inset: auto;
     box-sizing: border-box;
-    min-inline-size: 12rem;
+    min-inline-size: min(12rem, 100vw - 2rem);
     max-inline-size: calc(100vw - 2rem);
     max-block-size: min(20rem, 100dvh - 2rem);
     margin: 0;
@@ -33,9 +33,11 @@
   }
 
   .item {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
+    // The icon, the text, the check mark. A menu without icons or radios has nothing in that column.
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-content: center;
+    align-items: start;
     box-sizing: border-box;
     min-block-size: 2.5rem;
     padding: 0.25rem 1rem;
@@ -75,27 +77,50 @@
         color: GrayText;
       }
     }
+  }
 
-    // The check mark of the checked radio, drawn with borders so forced colours keep it; physical
-    // ones, so right-to-left does not mirror it.
-    &[aria-checked='true']::before {
-      content: '';
-      position: absolute;
-      inset-block-start: 50%;
-      inset-inline-start: 1rem;
-      inline-size: 0.3rem;
-      block-size: 0.6rem;
-      border-bottom: 2px solid currentcolor;
-      border-right: 2px solid currentcolor;
-      translate: 0 -60%;
-      rotate: 45deg;
+  // As high as a line, so that they stand on the first one of the label.
+  .icon,
+  .check {
+    display: grid;
+    place-items: center;
+    inline-size: 1rem;
+    block-size: 1lh;
+  }
+
+  // Paler than the label, which is read first; not where the text is pale or on a strong colour.
+  .icon {
+    margin-inline-end: 0.75rem;
+    opacity: 0.7;
+
+    :is(:focus, [aria-disabled='true']) > & {
+      opacity: 1;
+    }
+
+    @include a11y.forced-colors {
+      opacity: 1;
     }
   }
 
-  // Radio items leave room at their start for the check mark, and the others align with them.
-  .has-radio .item {
-    position: relative;
-    padding-inline-start: 2.25rem;
+  // The shape of an image of the app, in the colour of the text (#856, D7).
+  .image {
+    inline-size: 1rem;
+    block-size: 1rem;
+    background: currentcolor;
+    mask: center / contain no-repeat;
+
+    // Else the browser paints it in the colour of the page.
+    forced-color-adjust: none;
+  }
+
+  .text {
+    display: flex;
+    grid-column: 2;
+    flex-direction: column;
+  }
+
+  .check {
+    margin-inline-start: 0.75rem;
   }
 
   // A finger needs 48 px of target (WCAG 2.5.5).

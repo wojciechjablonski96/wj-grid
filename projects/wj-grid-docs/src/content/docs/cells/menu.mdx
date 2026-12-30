@@ -16,6 +16,8 @@ A right click on a cell opens a menu with your commands. A header has a menu too
 
 An item has a `label`, which is unique in its menu, and `run`. When `run` is called the menu is closed and the focus is back on the cell, so a dialog that you open gives it back there. An item can also be `disabled`, have a `hint` that says why, and start a new part of the menu with `startsGroup`.
 
+Its `icon` is the address of an SVG file, as `icons/remove.svg`. It is shown before the label, in the colour of the text, as the grid's own icons are: only its shape counts, so give it a transparent background. The `img-src` of your Content Security Policy must allow the address, and another site has to send it with CORS headers: without them the place of the icon stays empty. In a `data:` address, write a `#` as `%23`. The icon is decoration, so the label has to say everything.
+
 ## Items of the grid
 
 The grid adds its own: Edit on a cell that people can change, Move row with [`moveRows`](../../rows/move/), "Move to" and the name of another grid with [`rowExchange`](../../rows/exchange/), and with [`cellSelection`](../../cells/select/) Copy, Paste, Fill down and Select up to here. With `[cellMenu]="true"`, without a function, the menu has only these.

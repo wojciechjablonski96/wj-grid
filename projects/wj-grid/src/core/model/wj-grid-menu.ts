@@ -10,6 +10,11 @@ export interface WjGridMenuItem {
   readonly disabled?: boolean;
   /** A short line under the label, such as why the item is disabled. */
   readonly hint?: string;
+  /**
+   * The address of an SVG image, shown before the label in the colour of the text. It is
+   * decoration: the label says it all.
+   */
+  readonly icon?: string;
   /** Draws a line before the item. */
   readonly startsGroup?: boolean;
 }

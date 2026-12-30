@@ -30,7 +30,7 @@
     padding-inline-start: calc(#{tokens.$cell-padding} + var(--wj-grid-row-inset-internal));
   }
 
-  // All of it is pressed, and its plus or minus is what looks like a button.
+  // All of it is pressed, and its chevron is what looks like a button.
   .row-group-label {
     cursor: pointer;
 
@@ -42,25 +42,29 @@
     user-select: none;
   }
 
-  // Plus to open, minus to close, as in the header's groups.
   .row-group-toggle {
+    position: relative;
     display: inline-block;
     inline-size: 1.25rem;
     border-radius: 0.25rem;
     line-height: 1.25rem; // a square, also in a cell whose line is as high as the row
-    text-align: center;
     color: tokens.$menu-glyph-color;
+
+    @include button.turn(90deg);
 
     @include a11y.forced-colors {
       color: CanvasText;
     }
 
-    &::after {
-      content: '+' / '';
+    // An empty line gives it the height and the baseline of the text; the icon lies on its middle.
+    &::before {
+      content: '\200b' / '';
     }
 
-    &.open::after {
-      content: '\2212' / '';
+    > wj-grid-icon {
+      position: absolute;
+      inset-block-start: calc(50% - 0.5rem);
+      inset-inline-start: calc(50% - 0.5rem);
     }
   }
 
@@ -96,7 +100,7 @@
     user-select: none;
   }
 
-  // The room of the plus or minus, so the label stands where that of the row does.
+  // The room of the chevron, so the label stands where that of the row does.
   .stuck-groups .in-group::before {
     display: inline-block;
     inline-size: 1.25rem;

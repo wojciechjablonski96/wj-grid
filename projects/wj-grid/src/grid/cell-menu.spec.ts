@@ -18,6 +18,7 @@ import {
   settle,
   useGrid,
 } from './testing/grid-dom';
+import { iconIn } from './testing/icons';
 import { middle, mouseDown, release } from './testing/mouse';
 import { type Person, people } from './testing/people';
 
@@ -528,6 +529,7 @@ describe("the grid's own items (#278)", () => {
     await settle();
     await rightClick(cell(5, 1));
     expect(labels()).toEqual(['Edit', 'Copy', 'Paste', 'Select up to here']);
+    expect(items().map(iconIn)).toEqual(['edit', 'copy', 'paste', 'select']);
     keydown({ key: 'Escape' });
     await settle();
     keydown({ key: 'F10', shiftKey: true });
@@ -569,6 +571,7 @@ describe("the grid's own items (#278)", () => {
     );
     await rightClick(cell(4, 0));
     expect(labels()).toEqual(['Copy', 'Paste', 'Fill down', 'Select up to here']);
+    expect(iconIn(items()[2])).toBe('fill-down');
     await choose('Copy');
     const text = await written[0].getType('text/plain');
     expect(await text.text()).toBe('P1\t1\r\nP2\t2\r\nP3\t3');

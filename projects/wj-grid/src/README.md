@@ -819,8 +819,10 @@ handle the keys inside their own popovers. The specs marked
      puts a separator between groups.
   2. Add the contributor to the list `HeaderMenuState` is built with, at its place in menu
      order.
-  3. Add the item's label to `WjGridTexts`, in every text set.
-  4. Write a contributor spec (see `*-menu-items.spec.ts`) and a DOM spec of the menu.
+  3. Give it an `icon` of the set (`core/logic/icon-paths.ts`): every item but a caption has one (#856).
+     When none fits, draw one: [icon](./core/icon/README.md).
+  4. Add the item's label to `WjGridTexts`, in every text set.
+  5. Write a contributor spec (see `*-menu-items.spec.ts`) and a DOM spec of the menu.
 
 ## System Verification
 

@@ -23,9 +23,14 @@ export class CellMenu {
   protected readonly done = signal('nothing yet');
 
   protected readonly cellMenu: WjGridCellMenu<Person> = ({ row }) => [
-    { label: 'Greet', run: () => this.done.set(`greeted ${row.name}`) },
+    {
+      label: 'Greet',
+      icon: 'icons/greet.svg',
+      run: () => this.done.set(`greeted ${row.name}`),
+    },
     {
       label: 'Remove',
+      icon: 'icons/remove.svg',
       startsGroup: true,
       disabled: row.role === 'Lead',
       hint: row.role === 'Lead' ? 'A lead stays' : undefined,
@@ -35,7 +40,13 @@ export class CellMenu {
 
   protected readonly headerMenu: WjGridHeaderMenu = (columnId) =>
     columnId === 'role'
-      ? [{ label: 'What the roles mean', run: () => this.done.set('explained the roles') }]
+      ? [
+          {
+            label: 'What the roles mean',
+            icon: 'icons/info.svg',
+            run: () => this.done.set('explained the roles'),
+          },
+        ]
       : [];
 
   private remove({ id, name }: Person): void {

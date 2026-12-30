@@ -31,6 +31,7 @@ import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
 import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
 import { layoutFor } from '../core/logic/grid-layout';
+import { WjGridIcon } from '../core/icon/wj-grid-icon';
 import {
   CellFocus,
   GridPosition,
@@ -256,6 +257,7 @@ let nextGridId = 0;
     WjGridOptionSearch,
     WjGridCellMessage,
     WjGridGroupGap,
+    WjGridIcon,
     WjGridLoadStrip,
     WjGridDraggedColumn,
     WjGridMenu,

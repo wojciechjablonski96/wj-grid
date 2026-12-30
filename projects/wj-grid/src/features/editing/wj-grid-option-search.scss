@@ -178,19 +178,11 @@
       }
     }
 
-    // The check mark, drawn with borders so forced colours keep it; physical ones, so
-    // right-to-left does not mirror it.
-    &[aria-checked='true']::before {
-      content: '';
+    // In the padding, before the text.
+    > wj-grid-icon {
       position: absolute;
-      inset-block-start: 50%;
-      inset-inline-start: 1rem;
-      inline-size: 0.3rem;
-      block-size: 0.6rem;
-      border-bottom: 2px solid currentcolor;
-      border-right: 2px solid currentcolor;
-      translate: 0 -60%;
-      rotate: 45deg;
+      inset-block-start: calc(50% - 0.5rem);
+      inset-inline-start: 0.75rem;
     }
   }
 

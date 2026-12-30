@@ -67,6 +67,9 @@ describe.each(['light', 'dark'])('WjGrid, contrasts of the default look, %s (#85
     const label = gridElement().querySelector<HTMLElement>('[data-wj-grid-row-group-label]')!;
 
     expect(textContrast(label)).toBeGreaterThanOrEqual(TEXT);
+    const chevron = label.querySelector('.row-group-toggle')!;
+    const { color } = getComputedStyle(chevron);
+    expect(contrast(color, behind(chevron))).toBeGreaterThanOrEqual(SHAPE);
   });
 
   it.each(['Name', 'Age', 'City'])('the header %s: plain and hovered', async (name) => {
@@ -76,13 +79,13 @@ describe.each(['light', 'dark'])('WjGrid, contrasts of the default look, %s (#85
     expect(textContrast(await hovered(headerCell(name)))).toBeGreaterThanOrEqual(TEXT);
   });
 
-  it('the arrow of a header that is not sorted', async () => {
+  it('the sign of a header that is not sorted', async () => {
     await showLook(scheme);
     const { color, opacity } = style('.sort-indicator[data-sort=none]');
     const back = behind(headerCell('Age'));
-    const arrow = `color-mix(in srgb, ${color} ${Number(opacity) * 100}%, transparent)`;
+    const sign = `color-mix(in srgb, ${color} ${Number(opacity) * 100}%, transparent)`;
 
-    expect(contrast(layered(back, arrow), back)).toBeGreaterThanOrEqual(SHAPE);
+    expect(contrast(layered(back, sign), back)).toBeGreaterThanOrEqual(SHAPE);
   });
 
   it('the dots that drag a column in the side panel: plain and hovered', async () => {

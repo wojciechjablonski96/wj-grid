@@ -23,6 +23,7 @@ import {
   useGrid,
 } from './testing/grid-dom';
 import { mouseDown, release } from './testing/mouse';
+import { iconIn } from './testing/icons';
 
 /* A cell edited by searching a list of options (#786). Ada is row 2, Bob row 3, Cleo row 4. */
 
@@ -273,6 +274,18 @@ describe('a searchable list (#786): starting', () => {
 });
 
 describe('a searchable list (#786): keys', () => {
+  it('marks the option of the value, also when another is active', async () => {
+    await open();
+    await press('{ArrowDown}');
+    const marked = [...popover().querySelectorAll('[role=option]')].filter((item) => iconIn(item));
+    expect(marked).toEqual([option('Rome')]);
+    expect(iconIn(option('Rome')!)).toBe('check');
+    const [mark, text] = ['wj-grid-icon', '.label'].map((part) =>
+      option('Rome')!.querySelector(part)!.getBoundingClientRect(),
+    );
+    expect(mark.right).toBeLessThanOrEqual(text.left);
+  });
+
   it('arrows move the active option, and leave the text and the focus', async () => {
     await open();
     await press('{ArrowDown}');

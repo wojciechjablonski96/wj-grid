@@ -4,9 +4,8 @@
 // The sort indicator of the header cells, apart from wj-grid.scss to keep each stylesheet under
 // the component style budget. Same layer as wj-grid.scss; no rule there targets the indicator.
 @layer wj-grid {
-  // An arrow drawn with two borders (no icon font, no text), and the key's position from
-  // `data-sort-position` when the sort has several keys. Unsorted: the up arrow, faint but at
-  // 3:1 at least on the header background.
+  // The sign of the sort, and the key's position from `data-sort-position` when it has several
+  // keys. Unsorted: faint, but at 3:1 at least on the header background.
   .sort-indicator {
     display: inline-flex;
     flex: none;
@@ -22,23 +21,13 @@
       color: CanvasText;
     }
 
-    &::before {
-      content: '';
-      width: 0.45em;
-      height: 0.45em;
-      margin-block-start: 0.25em;
-      border-top: 2px solid currentcolor;
-      border-left: 2px solid currentcolor;
-      transform: rotate(45deg);
+    // Without the empty sides of the icon, the sign and a wide digit fit (#856, D2).
+    > wj-grid-icon {
+      margin-inline: -0.25rem;
     }
 
     &::after {
       content: attr(data-sort-position);
-    }
-
-    &[data-sort='desc']::before {
-      margin-block: 0 0.25em;
-      transform: rotate(225deg);
     }
 
     &[data-sort='none'] {

@@ -133,26 +133,4 @@
   :host-context(.wj-grid-touch) .remove {
     min-inline-size: 3rem;
   }
-
-  // Two bars drawn with borders, so forced colours keep them.
-  .cross {
-    position: relative;
-    inline-size: 1rem;
-    block-size: 1rem;
-
-    &::before,
-    &::after {
-      content: '';
-      position: absolute;
-      inset-block-start: 50%;
-      inset-inline: 0;
-      border-block-start: 2px solid currentcolor;
-      translate: 0 -50%;
-      rotate: 45deg;
-    }
-
-    &::after {
-      rotate: -45deg;
-    }
-  }
 }

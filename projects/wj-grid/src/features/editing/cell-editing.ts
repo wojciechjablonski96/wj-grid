@@ -153,7 +153,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     // A range may end on a cell that is not marked (#288, D8).
     const isMarked = edgesAt(source, cell.row, cell.column) !== null;
     return isMarked && this.places.canEditAt(cell)
-      ? [{ id: 'edit', label, kind: 'command', group: 'cells' }]
+      ? [{ id: 'edit', label, kind: 'command', group: 'cells', icon: 'edit' }]
       : [];
   }
 

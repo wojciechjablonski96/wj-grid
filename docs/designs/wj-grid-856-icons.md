@@ -126,9 +126,9 @@ Each icon is put in the element that is there today, which keeps its class, its 
 faint colour of the unsorted sign and the opacity of a disabled one stay with that element, or move to the icon where they
 are on a pseudo-element today. No column fits to another width. In detail:
 
-- **Sort.** The room stays 1.25 rem. It also holds the number of the key, which stays in `::after`. The three signs are drawn,
-  stroke included, between 3 and 13 of the 16 units across, and `margin-inline: -0.1875rem` takes the empty sides away: sign,
-  gap and number fit.
+- **Sort.** The room stays 1.25 rem. It also holds the number of the key, which stays in `::after`. The three signs are drawn
+  between 4.5 and 11.5 of the 16 units across, and `margin-inline: -0.25rem` takes the empty sides away: sign, gap and number
+  fit, with the widest digits too (bold DejaVu Sans, a default of Linux).
 - **Filter.** The room stays 0.75 rem. The funnel is drawn between 2 and 14 in both directions, with `margin: -0.125rem`. The
   background, the clip path and `forced-color-adjust` of `.filter-mark` go, else a filled box would stay behind the icon. In
   forced colours it sets `color: CanvasText`.

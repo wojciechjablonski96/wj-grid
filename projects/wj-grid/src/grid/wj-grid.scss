@@ -328,20 +328,20 @@
 
   // ----- Filter mark -----
 
-  // A funnel, drawn as a shape so it does not rest on colour; forced colours would drop its
-  // background, so it takes a system colour itself.
   .filter-mark {
     flex: none;
     inline-size: 0.75rem;
     block-size: 0.75rem;
     margin-inline-start: 0.25rem;
-    translate: 0 0.125rem; // from the text's baseline to its middle
-    background: currentcolor;
-    clip-path: polygon(0 0, 100% 0, 100% 15%, 62% 55%, 62% 100%, 38% 85%, 38% 55%, 0 15%);
+    translate: 0 0.25rem; // from the text's baseline to its middle
 
     @include a11y.forced-colors {
-      forced-color-adjust: none;
-      background: CanvasText;
+      color: CanvasText;
+    }
+
+    // Without the empty sides of the icon.
+    > wj-grid-icon {
+      margin: -0.125rem;
     }
   }
 

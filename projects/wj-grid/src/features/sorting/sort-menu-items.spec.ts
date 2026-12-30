@@ -47,13 +47,21 @@ describe('sortMenuItems', () => {
 
   it('lists the two radios alone, unchecked, when nothing is sorted', () => {
     expect(itemsOf(SORTS).slice(1)).toEqual([
-      { id: 'sort-asc', label: T.menuSortAscending, kind: 'radio', checked: false, group: 'sort' },
+      {
+        id: 'sort-asc',
+        label: T.menuSortAscending,
+        kind: 'radio',
+        checked: false,
+        group: 'sort',
+        icon: 'arrow-up',
+      },
       {
         id: 'sort-desc',
         label: T.menuSortDescending,
         kind: 'radio',
         checked: false,
         group: 'sort',
+        icon: 'arrow-down',
       },
     ]);
   });
@@ -72,6 +80,7 @@ describe('sortMenuItems', () => {
       label: T.menuRemoveFromSort,
       kind: 'command',
       group: 'sort',
+      icon: 'unsorted',
     });
   });
 

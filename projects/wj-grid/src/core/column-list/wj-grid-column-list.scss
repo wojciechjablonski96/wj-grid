@@ -134,12 +134,13 @@
     cursor: inherit;
   }
 
-  .dimmed > .dots {
+  .dimmed > wj-grid-icon {
     opacity: tokens.$disabled-opacity;
   }
 
-  .dots {
-    @include drag.dots;
+  // The dots without the empty sides of their icon.
+  :is(.handle, .copy) > wj-grid-icon {
+    margin-inline: -0.1875rem;
   }
 
   // Where a release leaves what is dragged. Drawn inside, so the row keeps its size.
@@ -160,10 +161,6 @@
     padding: 0.25rem 0.5rem;
 
     @include drag.copy;
-  }
-
-  .copy > .dots {
-    flex: none;
   }
 
   .copy-name {
@@ -228,24 +225,5 @@
 
   @media (pointer: coarse) {
     @include touch;
-  }
-
-  // A chevron drawn with borders, so forced colours keep it.
-  .arrow {
-    display: inline-block;
-    inline-size: 0.5rem;
-    block-size: 0.5rem;
-    border-top: 2px solid currentcolor;
-    border-left: 2px solid currentcolor;
-
-    &.up {
-      rotate: 45deg;
-      translate: 0 0.125rem;
-    }
-
-    &.down {
-      rotate: 225deg;
-      translate: 0 -0.125rem;
-    }
   }
 }

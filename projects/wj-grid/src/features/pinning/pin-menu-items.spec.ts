@@ -20,8 +20,22 @@ function checked(items: MenuItem[]): Record<string, boolean> {
 describe('pinMenuItems', () => {
   it('offers Pin left and Pin right, unchecked, on an unpinned column', () => {
     expect(pinOf()).toEqual([
-      { id: 'pin-left', label: T.menuPinLeft, kind: 'radio', checked: false, group: 'pin' },
-      { id: 'pin-right', label: T.menuPinRight, kind: 'radio', checked: false, group: 'pin' },
+      {
+        id: 'pin-left',
+        label: T.menuPinLeft,
+        kind: 'radio',
+        checked: false,
+        group: 'pin',
+        icon: 'pin-left',
+      },
+      {
+        id: 'pin-right',
+        label: T.menuPinRight,
+        kind: 'radio',
+        checked: false,
+        group: 'pin',
+        icon: 'pin-right',
+      },
     ]);
   });
 
@@ -37,7 +51,13 @@ describe('pinMenuItems', () => {
 
       expect(items.map((item) => item.id)).toEqual(['pin-left', 'pin-right', 'unpin']);
       expect(checked(items)).toEqual({ 'pin-left': left, 'pin-right': !left });
-      expect(items[2]).toEqual({ id: 'unpin', label: T.menuUnpin, kind: 'command', group: 'pin' });
+      expect(items[2]).toEqual({
+        id: 'unpin',
+        label: T.menuUnpin,
+        kind: 'command',
+        group: 'pin',
+        icon: 'pin-off',
+      });
     },
   );
 

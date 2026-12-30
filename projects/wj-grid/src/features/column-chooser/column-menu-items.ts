@@ -18,10 +18,22 @@ export function columnMenuItems(
 ): MenuItem[] {
   const items: MenuItem[] = [];
   if (hideable) {
-    items.push({ id: 'hide', label: texts.menuHide, kind: 'command', group: 'column' });
+    items.push({
+      id: 'hide',
+      label: texts.menuHide,
+      kind: 'command',
+      group: 'column',
+      icon: 'hide',
+    });
   }
   if (chooser) {
-    items.push({ id: 'columns', label: texts.menuColumns, kind: 'command', group: 'column' });
+    items.push({
+      id: 'columns',
+      label: texts.menuColumns,
+      kind: 'command',
+      group: 'column',
+      icon: 'columns',
+    });
   }
   return items;
 }
@@ -44,6 +56,7 @@ export function groupColumnMenuItems(
       label: texts.menuHideGroup(hideGroup),
       kind: 'command',
       group: 'column',
+      icon: 'hide',
     });
   }
   return [...items, ...columnMenuItems(false, chooser, texts)];

@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { WjGridColumnList } from '../../core/column-list/wj-grid-column-list';
 import type { PanelColumns, PanelPort } from '../../core/contracts/panel-port';
+import { WjGridIcon } from '../../core/icon/wj-grid-icon';
 import { focusedFrom } from '../../core/logic/shadow-root';
 import { gridPortsOf } from '../../core/services/grid-ports';
 
@@ -35,7 +36,7 @@ let nextPanelId = 0;
   templateUrl: './wj-grid-side-panel.html',
   styleUrl: './wj-grid-side-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [WjGridColumnList],
+  imports: [WjGridColumnList, WjGridIcon],
   host: { '(click)': 'focusPressed($event)' },
 })
 export class WjGridSidePanel {

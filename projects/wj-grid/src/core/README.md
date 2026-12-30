@@ -22,6 +22,9 @@ here knows about a feature or about `WjGrid`.
   columns share (`glide.ts`: elements that glide to a new place; `swallow-click.ts`: the click after a drag,
   #858) and what is in view (`shown-height.ts`: how much of a grid the page shows, #268, and what a drag in a
   list scrolls, #858).
+  `icon-paths.ts` has the drawings of the icons (#856).
+- `icon/`: `WjGridIcon`, which draws the signs of the controls and the icons of the menu items (#856):
+  [its README](./icon/README.md).
 - `services/`: `GridAnnouncer`, `returnFocus` (after a dialog closes), the grids that exchange rows (`row-exchanges.ts`, #289), `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
   from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort`, `CombinedFilterPort`, `StatusPort` and `PanelPort`, so the public paginator,
   sort control, search, filter across columns, status bar and side panel find a grid from a template reference without a public method on `WjGrid` and
@@ -45,8 +48,9 @@ here knows about a feature or about `WjGrid`.
   in the accent colour and of the busy line go first through the text the app gave to the same
   background, so a theme of a few properties stays readable, #854 D3), `_a11y.scss`
   (forced colours, visually hidden), used by the grid, the header menu and the column chooser, and
-  `_button.scss` (what a small button shows under the mouse and while pressed, #855),
-  `_drag.scss` (the dots, the slot and the copy of every drag, #858),
+  `_button.scss` (what a small button shows under the mouse and while pressed, #855, and `turn`, the
+  chevron that turns as what it controls opens, #856),
+  `_drag.scss` (the slot and the copy of every drag, #858),
   `_select.scss`, the native `select` of the paginator and of the sort control, and
   `_dialog.scss`, what the dialogs share.
 - `contracts/`: interface types; `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`

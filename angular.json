@@ -127,6 +127,7 @@
             },
             "tsConfig": "projects/wj-grid-examples/tsconfig.app.json",
             "inlineStyleLanguage": "scss",
+            "assets": [{ "glob": "**/*", "input": "projects/wj-grid-examples/public" }],
             "styles": ["projects/wj-grid-examples/src/styles.scss"]
           },
           "configurations": {

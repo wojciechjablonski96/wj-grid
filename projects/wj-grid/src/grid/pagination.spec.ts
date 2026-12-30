@@ -22,6 +22,7 @@ import {
   settle,
   useGrid,
 } from './testing/grid-dom';
+import { iconIn } from './testing/icons';
 import { Person, people } from './testing/people';
 
 /*
@@ -146,6 +147,12 @@ function peopleFrom(from: number, count: number): Person[] {
 }
 
 describe('pagination (#269), the page and sorting', () => {
+  it('has the icons of the grid on its buttons (#856)', async () => {
+    await setUp();
+    const buttons = [...document.querySelectorAll('wj-grid-paginator button')];
+    expect(buttons.map(iconIn)).toEqual(['first', 'chevron-left', 'chevron-right', 'last']);
+  });
+
   describe('the range', () => {
     it('draws only the rows of the page', async () => {
       await setUp();
