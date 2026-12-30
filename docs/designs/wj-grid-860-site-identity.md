@@ -102,7 +102,7 @@ bottom edge. `scripts/share-image.mjs` (`npm run build:share-image`) draws it:
 
 1. It stops with a message if the site is not built, and serves it with `astro preview`, which knows the base path.
 2. It opens the first page in Chromium, with the Playwright of the root, and hides the search, the links and the command with a style.
-3. It waits for the font and for a row in the frame, then takes the screenshot at scale 1.
+3. It waits for the font and for a row in the frame, then takes the screenshot of a window of 800 × 420 at scale 1.5: the picture is seen small.
 
 It is run by hand when the title, the look or that example changes, and the file is committed. Nothing notices an old picture: the README
 of the site says when to draw it. Drawing it in every build would need a browser where the site is published, for a picture that seldom
