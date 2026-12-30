@@ -43,6 +43,8 @@ export interface FilterDialogPort<T> extends ReturnFocusPort<T> {
   readonly menuStatus: Pick<MenuStatus, 'close'>;
   /** Where the values of a column come from (#283). */
   filterValuesFrom(columnId: string): FilterValuesFrom;
+  /** Whether a filter may have conditions and values: not for a server that reads one (#884). */
+  readonly canAskBoth: Signal<boolean>;
   /** The values of a column, in all the rows or given; it may read every row. */
   distinctValues(columnId: string): readonly DistinctValue[];
 }

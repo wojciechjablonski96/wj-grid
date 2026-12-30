@@ -6,6 +6,7 @@ import {
   effectiveFilter,
   filterRows,
   filterTest,
+  withoutAndValues,
 } from '../core/logic/filter-rows';
 import { combinedTest, effectiveCombinedFilter } from '../core/logic/combined-filter';
 import { type DataItem, isAppRow } from '../core/logic/group-rows';
@@ -78,12 +79,10 @@ function effectiveFilters<T>(
   filters: WjGridFilters,
   fold: (text: string) => string,
 ): (readonly [string, WjGridColumnFilter])[] {
-  // The app may bind what it read from storage: a filter of the wrong shape would throw.
-  const wellFormed = sanitizeFilters(filters);
   const effective: (readonly [string, WjGridColumnFilter])[] = [];
   for (const { id, type, filterable } of columns) {
-    const isFiltered = filterable && Object.hasOwn(wellFormed, id);
-    const filter = isFiltered ? effectiveFilter(wellFormed[id], type ?? 'text', fold) : null;
+    const isFiltered = filterable && Object.hasOwn(filters, id);
+    const filter = isFiltered ? effectiveFilter(filters[id], type ?? 'text', fold) : null;
     if (filter) {
       effective.push([id, filter]);
     }
@@ -136,7 +135,13 @@ export interface RowModelInputs<T> {
   /** The server that sorts, filters and pages the rows; `null` when the grid does (#283). */
   readonly remote: Signal<Pick<
     RemotePort,
-    'answered' | 'canGroup' | 'count' | 'groups' | 'hasMore' | 'maxSortKeys'
+    | 'answered'
+    | 'canGroup'
+    | 'conditionsWithValues'
+    | 'count'
+    | 'groups'
+    | 'hasMore'
+    | 'maxSortKeys'
   > | null>;
 }
 
@@ -218,9 +223,18 @@ export class RowModel<T> {
   /** One text folding per locale: a text filter matches as the reader's language does. */
   readonly textFold = computed(() => textFold(this.inputs.intl.locale()));
 
+  /** Whether a filter may have conditions and values: a server says if it reads both (#884). */
+  readonly canAskBoth = computed(() => this.inputs.remote()?.conditionsWithValues ?? true);
+
+  /** The app may bind what it read from storage: a filter of the wrong shape would throw. */
+  private readonly readFilters = computed(() => {
+    const filters = sanitizeFilters(this.inputs.filters());
+    return this.canAskBoth() ? filters : withoutAndValues(filters);
+  });
+
   /** What takes effect of the filters (#272, D3), by value: equal filters do not run again. */
   private readonly columnFilters = computed(
-    () => effectiveFilters(this.inputs.columns(), this.inputs.filters(), this.textFold()),
+    () => effectiveFilters(this.inputs.columns(), this.readFilters(), this.textFold()),
     { equal: isSameData },
   );
 

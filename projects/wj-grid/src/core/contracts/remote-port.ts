@@ -76,6 +76,8 @@ export interface RemotePort {
   /** The rows of a page without a paginator. */
   readonly pageSize: number;
   readonly maxSortKeys: number;
+  /** Whether the server reads conditions and values in one filter (#884). */
+  readonly conditionsWithValues: boolean;
   /** Whether the server can group the rows: the app gave `loadGroups`. */
   readonly canGroup: boolean;
   /** The groups that `answered` has; `null` when its rows are not grouped. */

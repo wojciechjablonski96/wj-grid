@@ -3,7 +3,7 @@
 ## Overview
 
 Filtering by the user (#273): the filter items of the header menu, the dialog that edits the filter
-of one column, by condition or by value, the filter row, the filters in words, and the control of the
+of one column, by condition, by value or by both, the filter row, the filters in words, and the control of the
 filter across columns (#787, `docs/designs/wj-grid-787-filter-across-columns.md`). The rules that decide which rows pass are pure and live in
 `../../core/logic/filter-rows.ts` (#272); `RowModel` applies them. Design:
 `docs/designs/wj-grid-273-filter-interface.md`.
@@ -23,6 +23,9 @@ filter across columns (#787, `docs/designs/wj-grid-787-filter-across-columns.md`
     `texts`, `locale`, `idPrefix`, all required.
   - Outputs: `applied` (the filter, or `null` to remove it), `closed`.
   - `close()`, for a column that went.
+- `filter-answer.ts` (#884, `docs/designs/wj-grid-884-conditions-and-values.md`), pure: which kinds
+  the dialog offers (`kindsOf`), on which it opens (`kindOf`), and what Apply does with what it holds
+  (`answerOf`).
 - `filterText` (`filter-text.ts`), `draftOf`, `readDraft`, `isSameDraft`, `operatorsOf`, `endsOf`,
   `emptyRow` (`filter-draft.ts`): pure.
 - `WjGridConditionFields` (`wj-grid-condition-fields.ts`), selector `wj-grid-condition-fields`: the
@@ -71,13 +74,20 @@ The filter across columns (#787):
 - The dialog works on a snapshot. It writes on Apply or Enter only, and nothing when nothing changed.
 - Rows with nothing entered are left out. A half-filled one, or a value that cannot be read, stops
   Apply: a message under the field, which takes focus.
-- A filter is conditions or a set of values, never both. The kind not shown keeps its draft until the
-  dialog closes; changing only the kind changes nothing.
+- A filter is conditions, a set of values, or conditions with a set (`andValues`): a row must then
+  pass both. Both are offered where there is a list and the server reads them (`canAskBoth`), never on
+  a `boolean` column; a filter that has both always shows both.
+- Each half keeps its draft until the dialog closes, whatever kind is shown. Apply reads the halves
+  shown: from both, one kind alone drops the other half; from one kind to the other, a kind with
+  nothing entered changes nothing.
+- A half the user did not change is written as it was, also what its controls cannot show.
+- The problems are shown one at a time, the conditions first.
 - The values and their counts are those of all the rows, whatever the filters, as they were when first
-  shown. Values of the current set that no row has come first, with 0.
+  shown. Values of the current set that no row has come first, with 0, or without a count on a column
+  that has no list.
 - Values that the app gives are followed while the dialog is open. A new one is checked when no set of
   values is there; one that goes and comes back is as the user left it.
-- Everything checked is no filter; nothing checked stops Apply.
+- Everything checked is no filter, or no set beside the conditions; nothing checked stops Apply.
 - The search is there from 10 values. At most 200 values are drawn, but Select all and Only these act on all the search finds.
 - A field of the filter row applies 300 ms after its last change, or on Enter. Leaving it applies
   nothing at that moment, but reads it again: some changes of a date send no event.
@@ -110,8 +120,9 @@ through `GridFiltering`.
 
 ## Verification
 
-- `filter-text.spec.ts`, `filter-draft.spec.ts`, `value-draft.spec.ts`, and on a real grid
-  `../../grid/filter-interface.spec.ts` and `../../grid/filter-row.spec.ts`; `simple-filter.spec.ts`;
+- `filter-text.spec.ts`, `filter-answer.spec.ts`, `filter-draft.spec.ts`, `value-draft.spec.ts`, and on a real grid
+  `../../grid/filter-interface.spec.ts`, `../../grid/filter-both.spec.ts`,
+  `../../grid/remote-filter-both.spec.ts` and `../../grid/filter-row.spec.ts`; `simple-filter.spec.ts`;
   `../../grid/quick-filter.spec.ts`.
 - The filter across columns: `combined-draft.spec.ts`, `combined-filter-text.spec.ts`,
   `combined-filtering.spec.ts` and, on a real grid, `../../grid/combined-filter-bar.spec.ts`.

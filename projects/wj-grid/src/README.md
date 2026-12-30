@@ -326,7 +326,8 @@ FilterFocus`),
   `core/logic/text-order.ts`: `textOrder`, how a locale orders texts.
 - `core/logic/grid-state.ts` (#266): `sanitizeState`. `core/logic/same-data.ts`: `isSameData`.
   `core/logic/own-value.ts`: `ownValue`, what a record holds itself, for a key of the app.
-- `core/logic/filter-rows.ts` (#272): `effectiveFilter`, `filterTest`, `filterRows`, `conditionFit`, the operators;
+- `core/logic/filter-rows.ts` (#272): `effectiveFilter`, `allowedKeys`, `conditionsAlone`, `withoutAndValues` (#884),
+  `filterTest`, `filterRows`, `conditionFit`, the operators;
   types `RowTest`, `FilterColumn`, `ConditionFit`. `core/logic/text-fold.ts`: `textFold`, texts that
   match whatever the case and the accents. `core/logic/value-key.ts`: `valueKeyOf`, `dayOf`.
   `core/logic/distinct-values.ts`: the values of a column with their counts (#273).

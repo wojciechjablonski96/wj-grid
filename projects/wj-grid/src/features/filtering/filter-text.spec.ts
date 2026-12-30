@@ -74,6 +74,23 @@ describe('filterText (#273, D3)', () => {
     expect(words({ values: ['a', 'b'] }, 'text', WJ_GRID_IT)).toBe('2 valori');
   });
 
+  it('says conditions, then the set (#884, D9)', () => {
+    const starts: WjGridFilterCondition = { operator: 'startsWith', value: 'A' };
+    const both: WjGridColumnFilter = { conditions: [starts], andValues: ['Ada', 'Anna'] };
+    expect(words(both)).toBe('starts with “A”, and 2 values');
+    expect(words(both, 'text', WJ_GRID_IT)).toBe('inizia con «A», e 2 valori');
+
+    const either: WjGridColumnFilter = {
+      conditions: [starts, { operator: 'blank' }],
+      join: 'or',
+      andValues: [],
+    };
+    expect(words(either)).toBe('starts with “A” or is blank, and no value chosen');
+    expect(words(either, 'text', WJ_GRID_IT)).toBe(
+      'inizia con «A» o è vuoto, e nessun valore scelto',
+    );
+  });
+
   it('names the values of a boolean column', () => {
     expect(words({ values: ['true'] }, 'boolean')).toBe('Yes');
     expect(words({ values: ['false', null] }, 'boolean')).toBe('No or is blank');

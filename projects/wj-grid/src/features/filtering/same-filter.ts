@@ -14,5 +14,5 @@ function asked(filter: WjGridColumnFilter | null): unknown {
     'value' in condition ? condition.value : null,
     'to' in condition ? condition.to : null,
   ]);
-  return { conditions, join: filter.join ?? 'and' };
+  return { conditions, join: filter.join ?? 'and', andValues: filter.andValues };
 }

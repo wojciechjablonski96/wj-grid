@@ -1603,6 +1603,7 @@ export class WjGrid<T = unknown> implements OnInit {
     focus: this.focus,
     menuStatus: this.menuClose,
     filterValuesFrom: (columnId) => this.rowModel.filterValuesFrom(columnId),
+    canAskBoth: this.rowModel.canAskBoth,
     distinctValues: (columnId) => this.rowModel.distinctValues(columnId),
   });
   /** What `wj-grid-sort-control` reads and calls: cards have no header to sort from (#606). */
@@ -2639,6 +2640,7 @@ export class WjGrid<T = unknown> implements OnInit {
       warnInDevMode({
         showFilterRow: this.showFilterRow,
         filters: this.filters,
+        canAskBoth: this.rowModel.canAskBoth,
         combinedFilter: this.combinedFilter,
         columns: this.columns,
         flashChanges: this.flashChanges,

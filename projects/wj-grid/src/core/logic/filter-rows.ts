@@ -4,6 +4,7 @@ import type {
   WjGridColumnFilter,
   WjGridConditionFilter,
   WjGridFilterCondition,
+  WjGridFilters,
 } from '../model/wj-grid-filter';
 import { isBlank, isOrderedNumber } from './blank';
 import { toDate } from './to-date';
@@ -57,8 +58,9 @@ export function filterRows<T>(rows: readonly T[], tests: readonly RowTest<T>[]):
 }
 
 /**
- * The part of a column's filter that takes effect: a set as it is, else the conditions that fit;
- * `null` when none does (#272, D3).
+ * The part of a column's filter that takes effect: the conditions that fit, and the set as it is;
+ * `null` for neither (#272, D3). A set without conditions always has the form of a filter by
+ * values, so nobody meets an empty list of conditions (#884, D2).
  */
 export function effectiveFilter(
   filter: WjGridColumnFilter,
@@ -71,12 +73,48 @@ export function effectiveFilter(
   const conditions = filter.conditions.filter(
     (condition) => conditionFit(condition, type, fold) === 'fits',
   );
-  return conditions.length > 0 ? { ...filter, conditions } : null;
+  if (conditions.length > 0) {
+    return { ...filter, conditions };
+  }
+  return filter.andValues ? { values: filter.andValues } : null;
+}
+
+/** The keys a filter allows, alone or beside conditions; `undefined` when it has no set. */
+export function allowedKeys(
+  filter: WjGridColumnFilter | null,
+): readonly (string | null)[] | undefined {
+  return filter?.values ?? filter?.andValues;
+}
+
+/** Conditions alone, for a server that does not read a set beside them (#884, D4). */
+export function withoutAndValues(filters: WjGridFilters): WjGridFilters {
+  return Object.fromEntries(
+    Object.entries(filters).map(([id, filter]) => [
+      id,
+      filter.andValues ? conditionsAlone(filter) : filter,
+    ]),
+  );
+}
+
+/** A filter by conditions without the set beside them. */
+export function conditionsAlone({
+  conditions,
+  join,
+}: WjGridConditionFilter): WjGridConditionFilter {
+  return join ? { conditions, join } : { conditions };
 }
 
 /** The test of an {@link effectiveFilter}. */
 export function filterTest<T>(filter: WjGridColumnFilter, target: FilterColumn<T>): RowTest<T> {
-  return filter.values ? valuesTest(filter.values, target) : conditionsTest(filter, target);
+  if (filter.values) {
+    return valuesTest(filter.values, target);
+  }
+  const passesConditions = conditionsTest(filter, target);
+  if (!filter.andValues) {
+    return passesConditions;
+  }
+  const hasAllowedKey = valuesTest(filter.andValues, target);
+  return (row) => passesConditions(row) && hasAllowedKey(row);
 }
 
 /** Whether a condition fits a column's type (#272, D3). */

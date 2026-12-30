@@ -24,13 +24,19 @@ export type WjGridFilterCondition =
 /** What a condition asks: every operator of every type. */
 export type WjGridFilterOperator = WjGridFilterCondition['operator'];
 
-/** A filter by conditions. */
+/** A filter by conditions, and by a set of values too when it has `andValues`. */
 export interface WjGridConditionFilter {
   /** A condition that does not fit the column's type, or is not finished, is ignored. */
   readonly conditions: readonly WjGridFilterCondition[];
   /** How the conditions combine. Defaults to `'and'`. */
   readonly join?: 'and' | 'or';
-  /** Not here: a filter has conditions or values, never both. */
+  /**
+   * The keys a row may have besides, as `values` of a {@link WjGridValueFilter}: it must pass the
+   * conditions and have one of them, whatever `join` is. With `wjGridRemoteRows` it has effect only
+   * when `conditionsWithValues` is set.
+   */
+  readonly andValues?: readonly (string | null)[];
+  /** Not here: the values beside conditions are `andValues`. */
   readonly values?: never;
 }
 
@@ -41,11 +47,13 @@ export interface WjGridValueFilter {
    * matches no row.
    */
   readonly values: readonly (string | null)[];
-  /** Not here: a filter has conditions or values, never both. */
+  /** Not here: a filter with conditions has its values in `andValues`. */
   readonly conditions?: never;
+  /** Not here: it goes with `conditions`. */
+  readonly andValues?: never;
 }
 
-/** What one column asks of a row: conditions, or a set of values. */
+/** What one column asks of a row: conditions, a set of values, or both. */
 export type WjGridColumnFilter = WjGridConditionFilter | WjGridValueFilter;
 
 /** The filters of a grid by column id; a row is shown when it passes all of them. */

@@ -53,6 +53,8 @@ export interface DevWarningInputs<T> {
   readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
   /** The `filters` model (#272). */
   readonly filters: Signal<WjGridFilters>;
+  /** `RowModel.canAskBoth`: whether a filter may have conditions and values (#884). */
+  readonly canAskBoth: Signal<boolean>;
   /** The `combinedFilter` model (#787). */
   readonly combinedFilter: Signal<WjGridCombinedFilter | null>;
   /** The `showFilterRow` input (#273). */
@@ -294,8 +296,17 @@ function warnOfBadCardBelow<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce):
 /** A filter the grid ignores for good; one that is only unfinished is no mistake (#272, D3). */
 function warnOfBadFilters<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   effect(() => {
-    for (const problem of filterProblems(inputs.columns(), sanitizeFilters(inputs.filters()))) {
-      warnOnce(problem.key, problem.message);
+    const filters = sanitizeFilters(inputs.filters());
+    for (const { key, message } of filterProblems(inputs.columns(), filters)) {
+      warnOnce(key, message);
+    }
+    const ids = inputs.canAskBoth() ? [] : Object.keys(filters);
+    for (const id of ids.filter((columnId) => filters[columnId].andValues)) {
+      warnOnce(
+        `filter:${id}:andValues`,
+        `wj-grid: the "andValues" of the filter of column "${id}" is ignored: this [remote] does ` +
+          'not have "conditionsWithValues".',
+      );
     }
   });
 }

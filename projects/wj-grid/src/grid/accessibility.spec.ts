@@ -335,9 +335,9 @@ async function openHeaderMenu(): Promise<void> {
   await press('{Alt>}{ArrowDown}{/Alt}');
 }
 
-/** Opens the filter dialog on one of its two kinds, a condition (0) or values (1). */
+/** Opens the filter dialog on one of its kinds: conditions (0), values (1) or both (2). */
 const openFilter =
-  (kind: 0 | 1) =>
+  (kind: 0 | 1 | 2) =>
   async ({ api }: Scene): Promise<void> => {
     api.openColumnFilter('city');
     await settle();
@@ -403,6 +403,12 @@ const PARTS: readonly Part[] = [
     scene: TableScene,
     prepare: openFilter(0),
     shows: ['dialog[open] .condition'],
+  },
+  {
+    name: 'a filter by conditions and values',
+    scene: TableScene,
+    prepare: openFilter(2),
+    shows: ['dialog[open] .condition', 'dialog[open] wj-grid-filter-values'],
   },
   {
     name: 'rows in groups',

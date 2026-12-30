@@ -20,7 +20,7 @@ export function passesCombinedFilter(row: object, filter: WjGridCombinedFilter |
   return !filter || passes(filter);
 }
 
-/** Whether a value passes the filter of its column: a set of values, or conditions. */
+/** Whether a value passes the filter of its column: a set of values, conditions, or both. */
 export function passesFilter(value: Value, filter: WjGridColumnFilter | undefined): boolean {
   if (!filter) {
     return true;
@@ -29,7 +29,11 @@ export function passesFilter(value: Value, filter: WjGridColumnFilter | undefine
     return filter.values.includes(String(value));
   }
   const passes = (condition: WjGridFilterCondition): boolean => passesCondition(value, condition);
-  return filter.join === 'or' ? filter.conditions.some(passes) : filter.conditions.every(passes);
+  const { conditions, join, andValues } = filter;
+  return (
+    (join === 'or' ? conditions.some(passes) : conditions.every(passes)) &&
+    (!andValues || andValues.includes(String(value)))
+  );
 }
 
 /** As the grid does on its own rows, whatever the case. The grid ignores accents too. */

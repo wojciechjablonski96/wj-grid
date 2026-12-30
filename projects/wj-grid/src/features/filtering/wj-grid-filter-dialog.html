@@ -21,71 +21,76 @@
                 [checked]="kind() === option"
                 (change)="setKind(option)"
               />
-              <span>{{
-                option === 'condition' ? texts().filterByCondition : texts().filterByValue
-              }}</span>
+              <span>{{ kindLabels()[option] }}</span>
             </label>
           }
         </fieldset>
       }
       <div class="panel">
-        @if (kind() === 'value') {
-          <wj-grid-filter-values
-            [choices]="choices()"
-            [fold]="fold()"
-            [texts]="texts()"
-            [locale]="locale()"
-            [problemId]="needsValue() ? problemId() : null"
-            [checked]="checked()"
-            (checkedChange)="setChecked($event)"
-          />
-          @if (needsValue()) {
-            <span class="problem" role="alert" [id]="problemId()">{{ texts().filterNoValue }}</span>
-          }
-        } @else {
-          @if (draft().rows.length > 1) {
-            <label class="join">
-              <span>{{ texts().filterJoin }}</span>
-              <select #join class="control" (change)="setJoin(join.value)">
-                <option value="and" [selected]="draft().join === 'and'">
-                  {{ texts().filterJoinAll }}
-                </option>
-                <option value="or" [selected]="draft().join === 'or'">
-                  {{ texts().filterJoinAny }}
-                </option>
-              </select>
-            </label>
-          }
-          @for (row of draft().rows; track row.key) {
-            <div class="condition" [attr.data-row]="row.key">
-              <div class="fields">
-                <wj-grid-condition-fields
-                  [row]="row"
-                  [type]="subject().type"
-                  [texts]="texts()"
-                  [names]="names()[$index]"
-                  [problem]="problem()?.key === row.key ? problem() : null"
-                  [problemId]="problemId()"
-                  (changed)="changeRow($event)"
-                />
+        @if (hasConditions()) {
+          <div class="conditions" role="group" [attr.aria-label]="texts().filterByCondition">
+            @if (draft().rows.length > 1) {
+              <label class="join">
+                <span>{{ texts().filterJoin }}</span>
+                <select #join class="control" (change)="setJoin(join.value)">
+                  <option value="and" [selected]="draft().join === 'and'">
+                    {{ texts().filterJoinAll }}
+                  </option>
+                  <option value="or" [selected]="draft().join === 'or'">
+                    {{ texts().filterJoinAny }}
+                  </option>
+                </select>
+              </label>
+            }
+            @for (row of draft().rows; track row.key) {
+              <div class="condition" [attr.data-row]="row.key">
+                <div class="fields">
+                  <wj-grid-condition-fields
+                    [row]="row"
+                    [type]="subject().type"
+                    [texts]="texts()"
+                    [names]="names()[$index]"
+                    [problem]="problem()?.key === row.key ? problem() : null"
+                    [problemId]="problemId()"
+                    (changed)="changeRow($event)"
+                  />
+                </div>
+                @if ($count > 1) {
+                  <button
+                    type="button"
+                    class="remove"
+                    [attr.aria-label]="texts().filterRemoveCondition($index + 1)"
+                    (click)="removeCondition($index)"
+                  >
+                    <wj-grid-icon name="close" />
+                  </button>
+                }
               </div>
-              @if ($count > 1) {
-                <button
-                  type="button"
-                  class="remove"
-                  [attr.aria-label]="texts().filterRemoveCondition($index + 1)"
-                  (click)="removeCondition($index)"
-                >
-                  <wj-grid-icon name="close" />
-                </button>
-              }
-            </div>
-          }
-          @if (canAdd()) {
-            <button type="button" class="action add" (click)="addCondition()">
-              {{ texts().filterAddCondition }}
-            </button>
-          }
+            }
+            @if (canAdd()) {
+              <button type="button" class="action add" (click)="addCondition()">
+                {{ texts().filterAddCondition }}
+              </button>
+            }
+          </div>
+        }
+        @if (hasList()) {
+          <div class="values" role="group" [attr.aria-label]="texts().filterByValue">
+            <wj-grid-filter-values
+              [choices]="choices()"
+              [fold]="fold()"
+              [texts]="texts()"
+              [locale]="locale()"
+              [problemId]="needsValue() ? problemId() : null"
+              [checked]="checked()"
+              (checkedChange)="setChecked($event)"
+            />
+            @if (needsValue()) {
+              <span class="problem" role="alert" [id]="problemId()">{{
+                texts().filterNoValue
+              }}</span>
+            }
+          </div>
         }
       </div>
     </div>

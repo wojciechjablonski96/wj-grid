@@ -199,3 +199,64 @@ describe('sanitizeState (#266, D6)', () => {
     });
   });
 });
+
+describe('The set beside the conditions of a filter (#884, D3)', () => {
+  it('keeps a set beside the conditions', () => {
+    const conditions = [{ operator: 'startsWith', value: 'a' }];
+    const filters = {
+      name: { conditions, join: 'or', andValues: ['Ada', null] },
+      role: { conditions, andValues: [] },
+      city: { conditions: [], andValues: ['Rome'] },
+    };
+    expect(sanitizeState({ filters })).toEqual({ state: { filters }, dropped: [] });
+  });
+
+  it('drops a wrong set, or a wrong key of it, and keeps the conditions', () => {
+    const conditions = [{ operator: 'blank' }];
+    const filters = {
+      a: { conditions, andValues: ['x', 42] },
+      b: { conditions, andValues: [42] },
+      c: { conditions, andValues: 'x' },
+      d: { conditions, andValues: null },
+      e: { values: ['x'], andValues: ['y'] },
+    };
+    expect(sanitizeState({ filters })).toEqual({
+      state: {
+        filters: {
+          a: { conditions, andValues: ['x'] },
+          b: { conditions },
+          c: { conditions },
+          d: { conditions },
+          e: { values: ['x'] },
+        },
+      },
+      dropped: [
+        'filters.a.andValues.1',
+        'filters.b.andValues.0',
+        'filters.b.andValues',
+        'filters.c.andValues',
+        'filters.d.andValues',
+        'filters.e.andValues',
+      ],
+    });
+  });
+
+  it('keeps a right set whose conditions are all wrong, not one without a list', () => {
+    const filters = {
+      a: { conditions: ['blank'], andValues: ['x'] },
+      b: { andValues: ['x'] },
+      c: { conditions: ['blank'], andValues: [42] },
+    };
+    expect(sanitizeState({ filters })).toEqual({
+      state: { filters: { a: { conditions: [], andValues: ['x'] } } },
+      dropped: [
+        'filters.a.conditions.0',
+        'filters.b',
+        'filters.c.conditions.0',
+        'filters.c.andValues.0',
+        'filters.c.andValues',
+        'filters.c',
+      ],
+    });
+  });
+});

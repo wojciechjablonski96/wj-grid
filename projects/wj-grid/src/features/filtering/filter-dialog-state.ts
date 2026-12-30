@@ -14,6 +14,8 @@ export interface FilterSubject {
   readonly filter: WjGridColumnFilter | null;
   /** Where its values come from. */
   readonly valuesFrom: FilterValuesFrom;
+  /** Whether conditions and values can be asked together (#884, D4). */
+  readonly canAskBoth: boolean;
 }
 
 /** The filter dialog: which column it is open for, and where focus goes when it closes. */
@@ -61,6 +63,7 @@ export class FilterDialogState<T> {
       type: column.type ?? 'text',
       filter: this.port.effectiveFilters().get(columnId) ?? null,
       valuesFrom: this.port.filterValuesFrom(columnId),
+      canAskBoth: this.port.canAskBoth(),
     };
     this.open.set({ subject, returnTo });
   }

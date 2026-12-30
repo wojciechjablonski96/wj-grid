@@ -9,11 +9,11 @@ const CHOICES: readonly DistinctValue[] = [
 
 describe('value draft (#273, D11)', () => {
   it('lists the values of the current set that no row has first, once, with no rows', () => {
-    expect(choicesOf(CHOICES, { values: ['x', 'n', 'x'] }, (key) => `Gone ${key}`)).toEqual([
+    expect(choicesOf(CHOICES, { values: ['x', 'n', 'x'] }, (key) => `Gone ${key}`, 0)).toEqual([
       { key: 'x', text: 'Gone x', count: 0 },
       ...CHOICES,
     ]);
-    expect(choicesOf(CHOICES, { conditions: [] }, String)).toEqual(CHOICES);
+    expect(choicesOf(CHOICES, { conditions: [] }, String, 0)).toEqual(CHOICES);
   });
 
   it('starts from the current set, else with everything checked', () => {

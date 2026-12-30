@@ -47,6 +47,22 @@ describe('OrderGroupServer', () => {
     expect(totals).toEqual([...totals].sort((one, other) => other - one));
   });
 
+  it('groups only the orders that pass the filters, also both halves of one (#884)', async () => {
+    const filters = {
+      status: { conditions: [{ operator: 'contains', value: 'e' }], andValues: ['Sent'] },
+    } as const;
+    const server = new OrderGroupServer();
+    const { signal } = new AbortController();
+    const [groups, rows] = [
+      server.readGroups(request({ columnId: 'status', filters }), signal),
+      server.readRows(request({ filters }), signal),
+    ];
+    vi.runAllTimers();
+
+    expect((await groups).groups).toMatchObject([{ key: 'Sent', count: 104 }]);
+    expect((await rows).total).toBe(104);
+  });
+
   it('does no more work for an answer nobody waits for', () => {
     const question = new AbortController();
     void new OrderGroupServer().readGroups(request({}), question.signal);

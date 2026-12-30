@@ -4,8 +4,9 @@ import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import type { WjGridColumnFilter, WjGridFilterCondition } from '../../core/model/wj-grid-filter';
 
 /**
- * A filter that takes effect, in words (#273, D3): "contains “ann” or is blank", "3 values". A set
- * holds keys, so it is told by its size, except for a `boolean` column, whose keys have a text.
+ * A filter that takes effect, in words (#273, D3): "contains “ann” or is blank", "3 values", or
+ * both (#884, D9). A set holds keys, so it is told by its size, except for a `boolean` column,
+ * whose keys have a text.
  */
 export function filterText(
   filter: WjGridColumnFilter,
@@ -20,7 +21,10 @@ export function filterText(
   const conditions = filter.conditions.map((condition) =>
     conditionText(condition, type, texts, operandText),
   );
-  return joinedText(conditions, filter.join ?? 'and', texts);
+  const words = joinedText(conditions, filter.join ?? 'and', texts);
+  return filter.andValues
+    ? texts.filterBoth(words, valuesText(filter.andValues, type, texts))
+    : words;
 }
 
 /** The text of a key of a set that no row has: only a `boolean` and a day have one of their own. */

@@ -55,7 +55,28 @@ readonly shifts = wjGridRemoteRows({
 
 - When a signal that `params` reads makes it another value, the first page shows. Signals read in `load` are not followed.
 - `maxSortKeys: 1` is for a server that sorts by one column: people cannot add a second one.
+- `conditionsWithValues: true` is for a server that reads [both halves](#both-halves-of-a-filter) of a filter.
 - The second argument of `load` is an `AbortSignal`. It is aborted when the answer is no longer needed; an `Observable` is unsubscribed.
+
+## Both halves of a filter
+
+The filter of a column has `conditions`, or `values`, or `conditions` with `andValues`: a row must then pass the conditions and have one of those values. Until you set `conditionsWithValues`, people are not offered both, and `andValues` is left out of what `load` and `loadGroups` get. Set it once your server reads both, as here:
+
+```ts
+function passes(value: string, filter: WjGridColumnFilter): boolean {
+  if (filter.values) {
+    return filter.values.includes(value);
+  }
+  const { conditions, join, andValues } = filter;
+  const passesOne = (condition: WjGridFilterCondition) => passesCondition(value, condition);
+  return (
+    (join === 'or' ? conditions.some(passesOne) : conditions.every(passesOne)) &&
+    (!andValues || andValues.includes(value))
+  );
+}
+```
+
+`andValues: []` lets no row pass. In a query it is an `IN` next to the conditions, which go in brackets when they are joined with "or".
 
 ## Pages, or one list
 
@@ -84,7 +105,7 @@ When rows come or go on the server, the pages of a list shift. A row that comes 
 - The grid does not apply `combinedFilter` for you: if you set it, or put `wj-grid-combined-filter` next to the grid, the server must read it. If the server refuses fields it does not know, leave it out of what `load` sends.
 - A request can hold anything, whatever the grid sends. Before you make a query of the filters, check on the server:
   - each `columnId` against your own list of fields, never put into the query as it came;
-  - the operators, the type of the values and how many a set has; pass them as parameters of the query;
+  - the operators, the type of the values and how many a set has, in `values` and in `andValues`; pass them as parameters of the query;
   - how deep the groups of `combinedFilter` are, and how many conditions they have.
 - Filters are not access control: the server decides which rows a person may see.
 - People can group the rows only with [`loadGroups`](../../data/server-groups/).

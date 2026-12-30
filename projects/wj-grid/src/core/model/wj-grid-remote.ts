@@ -141,6 +141,12 @@ export interface WjGridRemoteOptions<T, P = undefined> {
   readonly pageSize?: number;
   /** How many keys the server sorts by; any number by default. */
   readonly maxSortKeys?: number;
+  /**
+   * Whether the server reads `andValues`, the values beside the conditions of a filter, in `load`
+   * and in `loadGroups`. `false` by default: users are not offered both, and `andValues` set by the
+   * app has no effect.
+   */
+  readonly conditionsWithValues?: boolean;
 }
 
 /** Whether rows are on their way, there, or could not be read. */

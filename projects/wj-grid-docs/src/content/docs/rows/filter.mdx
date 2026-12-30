@@ -5,7 +5,7 @@ description: Let people find rows by the values of the columns.
 
 import Example from '../../../components/Example.astro';
 
-A column that is `filterable` has a filter in the menu of its header: one or two conditions, or a list of its values to choose from.
+A column that is `filterable` has a filter in the menu of its header: one or two conditions, a list of its values to choose from, or both.
 
 <Example name="filter" title="Products with a price of 20 or more" height={29} />
 
@@ -34,6 +34,21 @@ filters.set({ category: { values: ['Seat', null] } });
 The list has the values of all the rows, also those that other filters hide. A saved value that no row has any more stays in it.
 
 In a `boolean` column write `'true'` and `'false'`. A column of objects needs a `valueKey`, so that two rows with the same one count as one value, and a saved filter does not depend on the language.
+
+## Conditions and values together
+
+"Condition and values" in the dialog asks for both, such as the names that start with "A", but not all of them. In `filters` those values are in `andValues`, next to the conditions:
+
+```ts
+filters.set({
+  name: { conditions: [{ operator: 'startsWith', value: 'A' }], andValues: ['Ash desk lamp'] },
+});
+```
+
+- The choice is there where the dialog has a list of values, but not on a `boolean` column. With a server it also needs [`conditionsWithValues`](../../data/server/#both-halves-of-a-filter).
+- A row has to have one of `andValues` whatever `join` is. An empty list lets no row pass.
+- A set holds the values that are checked. One that comes later does not pass until people check it.
+- Code of yours that reads `filters` has to read `andValues` too, or it lets too many rows pass.
 
 ## Pages
 
