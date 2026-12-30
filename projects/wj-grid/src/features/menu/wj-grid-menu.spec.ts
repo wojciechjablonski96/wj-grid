@@ -513,13 +513,14 @@ describe('WjGridMenu', () => {
     host.items.set(many);
     await settle();
     await userEvent.keyboard('{End}');
-    expect(menu().scrollTop).toBeGreaterThan(0);
+    // WebKit can scroll to what gets the focus a frame later.
+    await vi.waitFor(() => expect(menu().scrollTop).toBeGreaterThan(0));
 
     host.items.set(many.slice(0, -1));
     await settle();
 
     expect(focused()).toBe('Item 0');
-    expect(menu().scrollTop).toBeLessThan(items()[0].offsetHeight);
+    await vi.waitFor(() => expect(menu().scrollTop).toBeLessThan(items()[0].offsetHeight));
   });
   it('leaves the focus that the application moved elsewhere (#746)', async () => {
     await setUp();
