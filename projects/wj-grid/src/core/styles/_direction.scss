@@ -25,7 +25,11 @@
 // A field for a text or a number, not a button that looks like one. A date field orders its own parts, and a select its options.
 @mixin field {
   &[type]:not([type='date'], [type='button']) {
-    @include own-order;
     @include at-start;
+
+    // Not for a placeholder: in a page that reads right to left, Firefox would not draw it (#873).
+    &:not(:placeholder-shown) {
+      @include own-order;
+    }
   }
 }

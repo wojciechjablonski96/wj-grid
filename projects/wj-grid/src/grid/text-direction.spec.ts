@@ -43,6 +43,7 @@ const SHIFTS: readonly Shift[] = [
         [rowGroupsOpenByDefault]="true"
         [rowId]="rowId"
         [rows]="rows()"
+        [showFilterRow]="filterRow()"
         [style.width.rem]="40"
       />
       <wj-grid-paginator [for]="grid" />
@@ -54,6 +55,7 @@ const SHIFTS: readonly Shift[] = [
 class DirectionHost {
   readonly dir = signal<'ltr' | 'rtl'>('rtl');
   readonly cards = signal(false);
+  readonly filterRow = signal(false);
   readonly groupBy = signal<readonly string[]>([]);
   readonly isTree = signal(false);
   readonly noParent = (): null => null;
@@ -279,6 +281,16 @@ describe('WjGrid, the direction of texts', () => {
     const style = getComputedStyle(gridElement().querySelector('wj-grid-cell-editor input')!);
     expect(style.unicodeBidi).toBe('plaintext');
     expect(style.textAlign).toBe('center');
+  });
+
+  /* In a page that reads right to left, Firefox draws no placeholder in a field with an order of
+     its own (#873). */
+  it('leaves a placeholder to the order of the page, not what is written', async () => {
+    await setUp((h) => h.filterRow.set(true));
+    const field = gridElement().querySelector<HTMLInputElement>('input[placeholder]')!;
+    expect(getComputedStyle(field).unicodeBidi).not.toBe('plaintext');
+    field.value = '-5';
+    expect(getComputedStyle(field).unicodeBidi).toBe('plaintext');
   });
 
   it('mirrors no sign that has no direction along the line', async () => {
