@@ -29,9 +29,10 @@ import { Person, people } from './testing/people';
 /*
  * Pinned rows (#270, PR 2 and PR 3) in a real browser: the top rows under the header, the bottom
  * rows at the bottom of the scrolling box, their logical rows, focus, reveal, heights and styles.
- * The grid is 27.5 rem = 440 px tall with one header row; comfortable rows are 2.5 rem = 40 px.
- * With two top rows, 100 data rows and one bottom row, the logical rows are 0 (header), 1–2
- * (top), 3–102 (data) and 103 (bottom); `aria-rowindex` is one more.
+ * The grid is 27.5 rem = 440 px tall with one header row and no frame, as the heights here are to
+ * the pixel; comfortable rows are 2.5 rem = 40 px. With two top rows, 100 data rows and one bottom
+ * row, the logical rows are 0 (header), 1–2 (top), 3–102 (data) and 103 (bottom); `aria-rowindex`
+ * is one more.
  */
 
 const FIRST_TOP = 2;
@@ -51,6 +52,7 @@ function total(id: number, name: string): Person {
     </ng-template>
     <wj-grid
       ariaLabel="People"
+      style="--wj-grid-frame: 0"
       [style.height.rem]="height()"
       [style.width.rem]="width()"
       [columns]="withActions() ? columnsWithActions() : columns()"

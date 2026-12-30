@@ -13,7 +13,7 @@ import {
 import { server, userEvent } from 'vitest/browser';
 import { WjGridLoadStrip } from '../features/pagination/wj-grid-load-strip';
 import { WjGridGroupGap } from '../features/row-grouping/wj-grid-group-gap';
-import { contrast } from './testing/contrast';
+import { contrast, layered } from './testing/contrast';
 import { forceColors } from './testing/forced-colors';
 import {
   chooserButton,
@@ -26,6 +26,7 @@ import {
   useGrid,
 } from './testing/grid-dom';
 import { holdDown } from './testing/real-mouse';
+import { finishTransitions } from './testing/transitions';
 
 /* What the small buttons show under the mouse, pressed, and with their menu open (#855). */
 
@@ -119,6 +120,7 @@ function find(root: HTMLElement, selector: string): HTMLElement {
 }
 
 function background(button: HTMLElement, part?: string): string {
+  finishTransitions();
   return getComputedStyle(button, part).backgroundColor;
 }
 
@@ -362,14 +364,3 @@ describe('WjGrid small buttons: colours', () => {
     expect(line(glyph('Ward')!)).not.toBe(THICK_LINE);
   });
 });
-
-/** The colour that shows where `over` lies on `under`. */
-function layered(under: string, over: string): string {
-  const canvas = document.createElement('canvas').getContext('2d')!;
-  for (const color of [under, over]) {
-    canvas.fillStyle = color;
-    canvas.fillRect(0, 0, 1, 1);
-  }
-  const [red, green, blue] = canvas.getImageData(0, 0, 1, 1).data;
-  return `rgb(${red}, ${green}, ${blue})`;
-}

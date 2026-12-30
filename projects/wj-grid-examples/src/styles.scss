@@ -1,4 +1,4 @@
-// The neutral look of the grid. An example alone follows the system; the site that frames it sets
+// The default look of the grid. An example alone follows the system; the site that frames it sets
 // `data-theme` on this document, with the theme of the reader.
 :root {
   color-scheme: light dark;
@@ -14,8 +14,11 @@
 
 body {
   margin: 0;
-  color: light-dark(#1b1b1f, #e4e1e6);
-  background: light-dark(#fff, #1b1b1f);
+
+  // So the frame of a grid does not touch the edge of the embedded page.
+  padding: 0.5rem;
+  color: light-dark(#1b1d28, #e6e7ee);
+  background: light-dark(#fff, #1a1b21);
   font:
     0.875rem/1.25rem system-ui,
     sans-serif;

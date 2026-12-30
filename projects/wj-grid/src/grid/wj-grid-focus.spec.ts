@@ -19,7 +19,8 @@ import { Person, people } from './testing/people';
 /*
  * Focus and keyboard in a real browser: layout, scrolling and DOM focus
  * (WCAG 2.1.1, 2.4.3, 2.4.11).
- * The grid is 27.5 rem = 440 px tall; comfortable rows are 2.5 rem = 40 px, so a page is 9 rows.
+ * The grid is 27.5 rem = 440 px tall, with no frame; comfortable rows are 2.5 rem = 40 px, so a
+ * page is 9 rows.
  */
 
 @Component({
@@ -35,6 +36,7 @@ import { Person, people } from './testing/people';
     <button type="button" id="before">Before</button>
     <wj-grid
       ariaLabel="People"
+      style="--wj-grid-frame: 0"
       [style.height.rem]="27.5"
       [style.width.rem]="width()"
       [columns]="

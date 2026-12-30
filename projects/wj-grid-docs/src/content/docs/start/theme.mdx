@@ -7,7 +7,26 @@ import Example from '../../../components/Example.astro';
 
 The look of the grid is a list of custom properties, all starting with `--wj-grid-`. Set those you want to change on `wj-grid`, or on anything around it. They are all [listed below](#all-the-properties).
 
-<Example name="theme" title="A compact grid with green headers and stripes" height={20} />
+## The accent
+
+One property gives the grid the colour of your application:
+
+```css
+wj-grid {
+  --wj-grid-accent-color: light-dark(#115e59, #5eead4);
+}
+```
+
+The label of a sorted column, the selected rows, the marked cells, the checkboxes and the buttons of the dialogs follow it.
+
+The accent is also the colour of texts, so it needs a contrast of 4.5 on what is behind them, in light and in dark:
+
+- on the header, also under the pointer;
+- on the buttons of dialogs and panels, also under the pointer and while they are pressed.
+
+The accent above has it on the colours that the grid has by default. If you set `--wj-grid-color` or `--wj-grid-header-color`, the label of a sorted column keeps that colour. Set `--wj-grid-header-sorted-color` too if you want the accent there.
+
+<Example name="theme" title="A compact grid with green headers, stripes and accent" height={20} />
 
 ## Light and dark
 
@@ -29,7 +48,7 @@ An application that uses Angular Material has its colours in `--mat-sys-` proper
 @use '@wojciechjablonski/grid-angular/theme/material';
 ```
 
-That file sets the properties on `wj-grid` itself, and on the components beside it: `wj-grid-paginator`, `wj-grid-quick-filter`, `wj-grid-side-panel`, `wj-grid-sort-control` and `wj-grid-status-bar`. To change one of them, set it on the same elements: a value set around them no longer reaches them.
+That file sets the properties on `wj-grid` itself, and on the components beside it: `wj-grid-combined-filter`, `wj-grid-paginator`, `wj-grid-quick-filter`, `wj-grid-side-panel`, `wj-grid-sort-control` and `wj-grid-status-bar`. To change one of them, set it on the same elements: a value set around them no longer reaches them.
 
 ## Density
 
@@ -57,41 +76,43 @@ A class that a later version adds there begins with `wj-grid-`. Do not style the
 
 ### The grid
 
-| Property                             | What                                                  |
-| ------------------------------------ | ----------------------------------------------------- |
-| `--wj-grid-color`                    | The text                                              |
-| `--wj-grid-background`               | Behind the rows                                       |
-| `--wj-grid-font`                     | The font, as in the CSS `font`                        |
-| `--wj-grid-line-height`              | A line of text, in rows of given heights              |
-| `--wj-grid-border-color`             | The lines between the rows                            |
-| `--wj-grid-field-border-color`       | The border of the filter fields and the selects       |
-| `--wj-grid-cell-padding`             | The space at the sides of a cell                      |
-| `--wj-grid-focus-ring-color`         | The ring of the focused cell                          |
-| `--wj-grid-button-hover-background`  | A small button under the pointer                      |
-| `--wj-grid-button-active-background` | A small button that is pressed, or whose menu is open |
-| `--wj-grid-scrollbar-color`          | The scroll bars, as in the CSS `scrollbar-color`      |
-| `--wj-grid-state-color`              | The text of the loading, empty and error states       |
-| `--wj-grid-accent-color`             | Checkboxes, and the buttons of the dialogs            |
+| Property                             | What                                                                                          |
+| ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `--wj-grid-color`                    | The text                                                                                      |
+| `--wj-grid-background`               | Behind the rows                                                                               |
+| `--wj-grid-font`                     | The font, as in the CSS `font`                                                                |
+| `--wj-grid-line-height`              | A line of text, in rows of given heights                                                      |
+| `--wj-grid-border-color`             | The lines between the rows, and the edges of buttons and lists                                |
+| `--wj-grid-field-border-color`       | The border of the filter fields and the selects                                               |
+| `--wj-grid-cell-padding`             | The space at the sides of a cell                                                              |
+| `--wj-grid-focus-ring-color`         | The ring of the focused cell                                                                  |
+| `--wj-grid-button-hover-background`  | A small button under the pointer                                                              |
+| `--wj-grid-button-active-background` | A small button that is pressed, or whose menu is open                                         |
+| `--wj-grid-scrollbar-color`          | The scroll bars, as in the CSS `scrollbar-color`                                              |
+| `--wj-grid-state-color`              | The text of the loading, empty and error states                                               |
+| `--wj-grid-accent-color`             | [The accent](#the-accent): what is sorted, selected or marked, checkboxes, buttons of dialogs |
+| `--wj-grid-frame`                    | The line around the grid, as in the CSS `border`                                              |
+| `--wj-grid-frame-radius`             | The corners of the grid                                                                       |
 
 ### Header
 
-| Property                                | What                                     |
-| --------------------------------------- | ---------------------------------------- |
-| `--wj-grid-header-color`                | The text                                 |
-| `--wj-grid-header-background`           | The background                           |
-| `--wj-grid-header-font-weight`          | The weight of the text                   |
-| `--wj-grid-header-border-color`         | The line under it                        |
-| `--wj-grid-header-hover-background`     | The background under the pointer         |
-| `--wj-grid-header-sorted-color`         | The text of a sorted column              |
-| `--wj-grid-sort-indicator-color`        | The arrow of a header that is not sorted |
-| `--wj-grid-sort-indicator-active-color` | The arrow of a sorted one                |
-| `--wj-grid-menu-glyph-color`            | The button of the menu                   |
-| `--wj-grid-resize-handle-width`         | The width of the handle that resizes     |
-| `--wj-grid-resize-handle-color`         | Its colour                               |
-| `--wj-grid-resize-handle-active-color`  | Its colour while it is used              |
-| `--wj-grid-group-header-background`     | The background of a column group         |
-| `--wj-grid-group-header-border-color`   | The line under it                        |
-| `--wj-grid-group-header-font-weight`    | The weight of its text                   |
+| Property                                | What                                                                                               |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `--wj-grid-header-color`                | The text; without it, `--wj-grid-color`                                                            |
+| `--wj-grid-header-background`           | The background                                                                                     |
+| `--wj-grid-header-font-weight`          | The weight of the text                                                                             |
+| `--wj-grid-header-border-color`         | The line under it, and the frame of the grid                                                       |
+| `--wj-grid-header-hover-background`     | The background under the pointer                                                                   |
+| `--wj-grid-header-sorted-color`         | The text of a sorted column; without it, the text you gave the header or the grid, then the accent |
+| `--wj-grid-sort-indicator-color`        | The arrow of a header that is not sorted                                                           |
+| `--wj-grid-sort-indicator-active-color` | The arrow of a sorted one                                                                          |
+| `--wj-grid-menu-glyph-color`            | The button of the menu                                                                             |
+| `--wj-grid-resize-handle-width`         | The width of the handle that resizes                                                               |
+| `--wj-grid-resize-handle-color`         | Its colour                                                                                         |
+| `--wj-grid-resize-handle-active-color`  | Its colour while it is used                                                                        |
+| `--wj-grid-group-header-background`     | The background of a column group                                                                   |
+| `--wj-grid-group-header-border-color`   | The line under it                                                                                  |
+| `--wj-grid-group-header-font-weight`    | The weight of its text                                                                             |
 
 ### Rows
 
@@ -121,13 +142,14 @@ A class that a later version adds there begins with `wj-grid-`. Do not style the
 
 ### Menus, dialogs and tooltip
 
-| Property                          | What                          |
-| --------------------------------- | ----------------------------- |
-| `--wj-grid-tooltip-color`         | The text of the tooltip       |
-| `--wj-grid-tooltip-background`    | Its background                |
-| `--wj-grid-menu-color`            | The text of menus and dialogs |
-| `--wj-grid-menu-background`       | Their background              |
-| `--wj-grid-menu-focus-background` | The item with the focus       |
-| `--wj-grid-menu-shadow`           | The shadow of a menu          |
-| `--wj-grid-dialog-shadow`         | The shadow of a dialog        |
-| `--wj-grid-dialog-border-radius`  | Its corners                   |
+| Property                          | What                                               |
+| --------------------------------- | -------------------------------------------------- |
+| `--wj-grid-tooltip-color`         | The text of the tooltip                            |
+| `--wj-grid-tooltip-background`    | Its background                                     |
+| `--wj-grid-menu-color`            | The text of menus and dialogs                      |
+| `--wj-grid-menu-background`       | Their background, and that of the side panel       |
+| `--wj-grid-menu-focus-background` | The item with the focus                            |
+| `--wj-grid-menu-shadow`           | The shadow of a menu, with the thin line around it |
+| `--wj-grid-menu-border-radius`    | The corners of menus and lists of options          |
+| `--wj-grid-dialog-shadow`         | The shadow of a dialog                             |
+| `--wj-grid-dialog-border-radius`  | Its corners                                        |

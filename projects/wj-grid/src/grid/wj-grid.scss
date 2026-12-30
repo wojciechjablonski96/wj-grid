@@ -1,4 +1,5 @@
 @use '../core/styles/a11y';
+@use '../core/styles/button';
 @use '../core/styles/tokens';
 
 // One layer for everything the package ships (docs/analysis/10-wj-grid.md, Cascade layer): any
@@ -11,6 +12,11 @@
     display: block;
     position: relative;
     overflow: auto;
+
+    // The frame is inside the size the app gives, so a grid with `height: 100%` fits its parent.
+    box-sizing: border-box;
+    border: tokens.$frame;
+    border-radius: tokens.$frame-radius;
 
     // Rows sized by their content keep what is in view in place themselves (#268, D8): the
     // browser's own anchoring would move it twice.
@@ -31,6 +37,10 @@
     font-variant-numeric: tabular-nums;
     scrollbar-color: tokens.$scrollbar-color;
     scrollbar-width: thin;
+
+    @include a11y.forced-colors {
+      border-color: CanvasText;
+    }
   }
 
   // ----- Rows -----
@@ -200,7 +210,7 @@
     bottom: 0;
     height: 0.125rem;
     overflow: hidden;
-    color: tokens.$accent-text-color;
+    color: tokens.$busy-line-color;
     pointer-events: none;
 
     &::before {
@@ -285,6 +295,8 @@
   .header .cell.sortable {
     cursor: pointer;
     user-select: none;
+
+    @include button.fade;
   }
 
   // Opaque, a stuck header too: the header is sticky over the rows.

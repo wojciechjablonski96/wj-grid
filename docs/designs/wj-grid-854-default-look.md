@@ -203,9 +203,10 @@ The list of options reads the same shadow and keeps its border, so that Material
 ### D6. Transitions
 
 The background of small buttons and of sortable headers changes in 120 ms, `ease-out`, only with
-`prefers-reduced-motion: no-preference`. For the buttons it is in the mixin `tint` of `_button.scss`, on
-the part that shows the background; so the buttons of dialogs and panels have it as well. The
-group gap does not use the mixin, and gets the same line.
+`prefers-reduced-motion: no-preference`, and not in forced colours: there the text of a dialog button
+changes at once, and could not be read until its background has changed too. For the buttons it is in
+the mixin `tint` of `_button.scss`, on the part that shows the background; so the buttons of dialogs
+and panels have it as well. The group gap does not use the mixin, and gets the same line.
 
 Menu items and options change at once: the keyboard runs through them faster than a fade. So do rows. The
 tint of a row is a custom property that its stuck cells paint too, and that does not fade, so the row
@@ -253,8 +254,8 @@ that repeat the old blue by hand (`cell-templates`, `column-groups`) take the in
   back; a column drag, the reveal of a cell and the sticky blocks with the frame, in both directions.
 - `grid/testing/contrast.ts` drops the alpha of a colour, so a tint of 12 % would read as solid indigo.
   The helper `layered()` of `button-feedback.spec.ts` moves there, and `menu-contrast.spec.ts` uses it.
-- `button-feedback`, `option-loading` and `dialog-forced-colors` read colours right after a hover: a
-  helper finishes the transitions first.
+- `button-feedback` and `option-loading` read colours right after a hover: a helper finishes the
+  transitions first.
 - Pictures of the examples in light, dark and forced colours, at 360 and 1280 px, looked at before
   the merge; and of the bench app, which loads the Material theme, before and after.
 - Rounded corners clip what scrolls. The benchmark in CI cannot see it, as it runs with Material: it is

@@ -1,22 +1,43 @@
-// The --wj-grid-* custom properties, each with its fallback, written once. Every look comes from
-// one of them: a theme sets the properties (theme/material.scss maps them to Material 3) and the
-// styles read these variables, never the property itself (Stylelint enforces it).
+// The --wj-grid-* custom properties, each with its fallback. Every look comes from one of them: a
+// theme sets the properties (theme/material.scss maps them to Material 3) and the styles read these
+// variables, never the property itself (Stylelint enforces it).
 
-// The colour fallbacks are neutral and follow `color-scheme`: the system's, or one forced on the
-// grid or an ancestor. The header menu and the column chooser inherit the grid's properties,
-// `color-scheme` and `dir`: they are rendered inside the grid, and the top layer only lifts them
-// out of its scrolling box.
+// The colour fallbacks are the default look (#854): slate, with one accent. They follow
+// `color-scheme`: the system's, or one forced on the grid or an ancestor. The header menu and the
+// column chooser inherit the grid's properties, `color-scheme` and `dir`: they are rendered inside
+// the grid, and the top layer only lifts them out of its scrolling box.
+
+// The fallbacks of the labels of headers, of the texts in the accent colour and of the busy line go
+// first through the text the app gave to the background they are on, so a theme of a few properties
+// stays readable (#854, D3).
+
+// ----- Accent -----
+
+// Not properties: the accent that stands in for one the app does not set, and the accent as a tint
+// of the light and the dark scheme. See-through, so it shows on every background of a row.
+$indigo: light-dark(#4338ca, #a5b4fc);
+$accent-color: var(--wj-grid-accent-color, #{$indigo});
+
+@function accent-tint($light, $dark) {
+  @return light-dark(
+    color-mix(in srgb, #{$accent-color} #{$light}, transparent),
+    color-mix(in srgb, #{$accent-color} #{$dark}, transparent)
+  );
+}
 
 // ----- Grid -----
 
-$color: var(--wj-grid-color, light-dark(#1b1b1f, #e4e1e6));
-$background: var(--wj-grid-background, light-dark(#fff, #1b1b1f));
+$color: var(--wj-grid-color, light-dark(#1b1d28, #e6e7ee));
+$background: var(--wj-grid-background, light-dark(#fff, #1a1b21));
 $font: var(--wj-grid-font, inherit);
 $scrollbar-color: var(--wj-grid-scrollbar-color, auto);
-$border-color: var(--wj-grid-border-color, light-dark(#c7c6d0, #46464f));
+
+// One property, two fallbacks: a pale line between rows, and a darker one for what needs an edge.
+$border-color: var(--wj-grid-border-color, light-dark(#e8ebf1, #2b2d37));
+$edge-color: var(--wj-grid-border-color, light-dark(#cbd2de, #3a3d49));
 
 // The edge of a field, the only thing that shows an empty one: darker than a line (WCAG 1.4.11).
-$field-border-color: var(--wj-grid-field-border-color, light-dark(#77767f, #918f9a));
+$field-border-color: var(--wj-grid-field-border-color, light-dark(#6b7488, #8a91a5));
 $focus-ring-color: var(--wj-grid-focus-ring-color, currentcolor);
 $cell-padding: var(--wj-grid-cell-padding, 0.75rem);
 
@@ -39,11 +60,24 @@ $line-height: var(--wj-grid-line-height, 1.25rem);
 
 // Header: its cells, and the line under it.
 $header-font-weight: var(--wj-grid-header-font-weight, 600);
-$header-color: var(--wj-grid-header-color, inherit);
-$header-background: var(--wj-grid-header-background, light-dark(#f0f0f5, #2a2a2f));
-$header-border-color: var(--wj-grid-header-border-color, light-dark(#77767f, #918f9a));
-$header-hover-background: var(--wj-grid-header-hover-background, light-dark(#e2e2e9, #38383e));
-$header-sorted-color: var(--wj-grid-header-sorted-color, inherit);
+$header-color: var(--wj-grid-header-color, var(--wj-grid-color, light-dark(#4a5268, #b7bccb)));
+$header-background: var(--wj-grid-header-background, light-dark(#f4f6fa, #22242c));
+$header-border-color: var(--wj-grid-header-border-color, light-dark(#cbd2de, #3a3d49));
+$header-hover-background: var(--wj-grid-header-hover-background, light-dark(#e7ebf3, #2d303b));
+$header-sorted-color: var(
+  --wj-grid-header-sorted-color,
+  var(--wj-grid-header-color, var(--wj-grid-color, #{$accent-color}))
+);
+
+// The line that moves under the header while a server answers (#283).
+$busy-line-color: var(
+  --wj-grid-accent-color,
+  var(--wj-grid-header-color, var(--wj-grid-color, #{$indigo}))
+);
+
+// The frame of the grid, as a CSS `border`, and its corners (#854, D4).
+$frame: var(--wj-grid-frame, 0.0625rem solid #{$header-border-color});
+$frame-radius: var(--wj-grid-frame-radius, 0.5rem);
 
 // Group header cells (#264): the header's look unless set.
 $group-header-background: var(--wj-grid-group-header-background, #{$header-background});
@@ -51,24 +85,28 @@ $group-header-border-color: var(--wj-grid-group-header-border-color, #{$header-b
 $group-header-font-weight: var(--wj-grid-group-header-font-weight, #{$header-font-weight});
 
 // Body rows.
-$row-stripe-background: var(--wj-grid-row-stripe-background, light-dark(#f6f6fa, #232327));
-$row-hover-background: var(--wj-grid-row-hover-background, light-dark(#e8e8ee, #34343a));
+$row-stripe-background: var(--wj-grid-row-stripe-background, light-dark(#f8f9fc, #1e2027));
+$row-hover-background: var(--wj-grid-row-hover-background, light-dark(#f1f3fb, #252733));
 
 // Selected rows (#275): their background, and the bar at their start that says it without colour.
-$row-selected-background: var(--wj-grid-row-selected-background, light-dark(#d9e2f7, #2f3b54));
-$row-selected-marker-color: var(--wj-grid-row-selected-marker-color, light-dark(#3b5ba9, #a9c0f5));
+$row-selected-background: var(--wj-grid-row-selected-background, #{accent-tint(12%, 22%)});
+$row-selected-marker-color: var(--wj-grid-row-selected-marker-color, #{$accent-color});
 
-// Group rows (#285): the header's look unless set, and how far in each level starts.
-$row-group-background: var(--wj-grid-row-group-background, #{$header-background});
+// Group rows (#285): the header the app set, else a slate paler than the header's; and how far in
+// each level starts.
+$row-group-background: var(
+  --wj-grid-row-group-background,
+  var(--wj-grid-header-background, light-dark(#fafbfd, #1f2128))
+);
 $row-group-font-weight: var(--wj-grid-row-group-font-weight, #{$header-font-weight});
 $row-group-indent: var(--wj-grid-row-group-indent, 1.25rem);
 
 // A row of a tree that shows only for the ones under it (#286).
-$row-context-color: var(--wj-grid-row-context-color, light-dark(#5c5c66, #a9a9b4));
+$row-context-color: var(--wj-grid-row-context-color, light-dark(#4a5268, #b7bccb));
 
 // The marked cells (#276): a tint over that of their row, and the line around them.
-$cell-range-background: var(--wj-grid-cell-range-background, light-dark(#3b5ba926, #a9c0f533));
-$cell-range-border-color: var(--wj-grid-cell-range-border-color, light-dark(#3b5ba9, #a9c0f5));
+$cell-range-background: var(--wj-grid-cell-range-background, #{accent-tint(14%, 20%)});
+$cell-range-border-color: var(--wj-grid-cell-range-border-color, #{$accent-color});
 
 // A cell with an error (#280): its icon and its line; and the line under a field that says why.
 $cell-error-color: var(--wj-grid-cell-error-color, light-dark(#b3261e, #f2b8b5));
@@ -82,7 +120,7 @@ $cell-flash-background: var(--wj-grid-cell-flash-background, light-dark(#ffefb8,
 // Pinned rows (#270): opaque, as the data rows scroll under them; a 2 px line, in this colour,
 // parts them from the data rows.
 $pinned-row-background: var(--wj-grid-pinned-row-background, #{$background});
-$pinned-row-border-color: var(--wj-grid-pinned-row-border-color, #{$border-color});
+$pinned-row-border-color: var(--wj-grid-pinned-row-border-color, #{$edge-color});
 
 // Sort indicator; the active one is the plain one unless a theme sets it.
 $sort-indicator-color: var(--wj-grid-sort-indicator-color, currentcolor);
@@ -90,40 +128,44 @@ $sort-indicator-active-color: var(--wj-grid-sort-indicator-active-color, #{$sort
 
 // Resize handle.
 $resize-handle-width: var(--wj-grid-resize-handle-width, 0.5rem);
-$resize-handle-color: var(--wj-grid-resize-handle-color, light-dark(#c7c6d0, #46464f));
-$resize-handle-active-color: var(
-  --wj-grid-resize-handle-active-color,
-  light-dark(#46464f, #c7c6d0)
-);
+$resize-handle-color: var(--wj-grid-resize-handle-color, light-dark(#cbd2de, #3a3d49));
+$resize-handle-active-color: var(--wj-grid-resize-handle-active-color, #{$accent-color});
 
 // Menu glyph, at rest; it takes the header's colour on hover and focus.
-$menu-glyph-color: var(--wj-grid-menu-glyph-color, light-dark(#46464f, #c7c6d0));
+$menu-glyph-color: var(--wj-grid-menu-glyph-color, light-dark(#5d6680, #a0a6b8));
 
 // The header's line by default: the scrolling columns go under the stuck ones as under the header.
-$pinned-border-color: var(--wj-grid-pinned-border-color, light-dark(#77767f, #918f9a));
+$pinned-border-color: var(--wj-grid-pinned-border-color, light-dark(#cbd2de, #3a3d49));
 
 // Loading, empty and error states.
 $state-color: var(--wj-grid-state-color, inherit);
 
 // Tooltip of a truncated cell or header.
-$tooltip-color: var(--wj-grid-tooltip-color, light-dark(#fff, #1b1b1f));
-$tooltip-background: var(--wj-grid-tooltip-background, light-dark(#2f2f33, #e4e1e6));
+$tooltip-color: var(--wj-grid-tooltip-color, light-dark(#fff, #1a1b21));
+$tooltip-background: var(--wj-grid-tooltip-background, light-dark(#262a36, #e6e7ee));
 
 // ----- Header menu and column chooser -----
 
-$menu-color: var(--wj-grid-menu-color, light-dark(#1b1b1f, #e4e1e6));
-$menu-background: var(--wj-grid-menu-background, light-dark(#f0f0f5, #2a2a2f));
-$menu-focus-background: var(--wj-grid-menu-focus-background, light-dark(#dcdcea, #46464f));
+$menu-color: var(--wj-grid-menu-color, light-dark(#1b1d28, #e6e7ee));
+$menu-background: var(--wj-grid-menu-background, light-dark(#fff, #26272e));
+$menu-focus-background: var(--wj-grid-menu-focus-background, #{accent-tint(12%, 12%)});
+$menu-border-radius: var(--wj-grid-menu-border-radius, 0.5rem);
+
+// The side panel is a menu with no shadow: on white it would melt into the page. Not the header's
+// background, as its text is that of the menus (#854, D3).
+$side-panel-background: var(--wj-grid-menu-background, light-dark(#f4f6fa, #22242c));
 
 // The line around the focused item: not the current colour, which is pale on a disabled one (#722).
 $menu-focus-ring-color: var(--wj-grid-focus-ring-color, #{$menu-color});
 
-// Two soft shadows, a near one and a far one: the menu floats a little, the dialog more.
+// A menu is as white as the rows: a thin line draws its edge and a wide soft shadow lifts it.
 $menu-shadow: var(
   --wj-grid-menu-shadow,
-  0 0.0625rem 0.125rem rgb(0 0 0 / 30%),
-  0 0.125rem 0.375rem 0.125rem rgb(0 0 0 / 15%)
+  0 0 0 0.0625rem light-dark(#0f172a14, #ffffff1f),
+  0 0.5rem 1.5rem light-dark(#0f172a29, #0009)
 );
+
+// Two soft shadows, a near one and a far one.
 $dialog-shadow: var(
   --wj-grid-dialog-shadow,
   0 0.0625rem 0.1875rem rgb(0 0 0 / 30%),
@@ -131,10 +173,9 @@ $dialog-shadow: var(
 );
 $dialog-border-radius: var(--wj-grid-dialog-border-radius, 0.75rem);
 
-// One property, two fallbacks: the browser's accent for the checkboxes, the inherited colour for
-// the chooser's buttons.
-$accent-color: var(--wj-grid-accent-color, auto);
-$accent-text-color: var(--wj-grid-accent-color, inherit);
+// The accent of a button with a word: on a menu or a dialog, and on the page of the app.
+$accent-text-color: var(--wj-grid-accent-color, var(--wj-grid-menu-color, #{$indigo}));
+$page-accent-color: var(--wj-grid-accent-color, var(--wj-grid-color, #{$indigo}));
 
 // Not a property: the opacity of a disabled item, box or button.
 $disabled-opacity: 0.38;

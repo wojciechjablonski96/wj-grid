@@ -48,7 +48,7 @@ conventions.
   languages are contributions.
 - **Tokens only.** No literal colours, sizes or fonts in the component styles, only the grid's own
   `--wj-grid-*` custom properties; a Material 3 theme file maps them to `--mat-sys-*`. Light and
-  dark are part of the contract: the neutral defaults use `light-dark()` and follow `color-scheme`
+  dark are part of the contract: the defaults use `light-dark()` and follow `color-scheme`
   (the system, or the app forcing it on the grid or an ancestor), and forced-colors (high
   contrast) mode is honoured. Density comes from the tokens too. The grid's styles sit in a CSS
   cascade layer of their own, so any style of the app overrides them without raising specificity.
@@ -322,7 +322,7 @@ Done.
 - **Material or not (decided).** The grid does not require Angular Material, so any project can
   use it with any look. It depends on `@angular/core` and `@angular/common` only (column drag
   is written in the grid, #262). All its styles read `--wj-grid-*` custom properties, whose defaults
-  are neutral values. An app that wants it loads a small Material 3 theme file, shipped
+  are a look of its own: slate, with one accent the app can change (#854). An app that wants it loads a small Material 3 theme file, shipped
   with the package, that maps those properties to the `--mat-sys-*` tokens, so the grid looks like
   Material and follows light, dark and density; other themes are the same file with other values.
 - **Sorting (taken, #260).** A column opts in with `sortable`; the sort is a two-way `sort`

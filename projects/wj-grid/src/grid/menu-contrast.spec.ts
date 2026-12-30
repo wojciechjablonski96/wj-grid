@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WjGrid, type WjGridColumn } from '@wojciechjablonski/grid-angular';
-import { contrast } from './testing/contrast';
+import { contrast, layered } from './testing/contrast';
 import { active, gridElement, press, settle, useGrid } from './testing/grid-dom';
 import { type Person, people } from './testing/people';
 
@@ -37,13 +37,15 @@ describe('WjGrid, the focused menu item (#722)', () => {
     await press('{ArrowRight}{ArrowLeft}');
     await press('{Alt>}{ArrowDown}{/Alt}');
 
-    const items = active().closest('[role=menu]')!.querySelectorAll('.item');
+    const menu = active().closest('[role=menu]')!;
+    const items = menu.querySelectorAll('.item');
     const disabled: boolean[] = [];
     for (const item of items) {
       expect(active()).toBe(item);
       const { outlineStyle, outlineColor, backgroundColor, opacity } = getComputedStyle(item);
       expect({ outlineStyle, opacity }).toEqual({ outlineStyle: 'solid', opacity: '1' });
-      expect(contrast(outlineColor, backgroundColor)).toBeGreaterThanOrEqual(3);
+      const behind = layered(getComputedStyle(menu).backgroundColor, backgroundColor);
+      expect(contrast(outlineColor, behind)).toBeGreaterThanOrEqual(3);
       disabled.push(item.ariaDisabled === 'true');
       await press('{ArrowDown}');
     }

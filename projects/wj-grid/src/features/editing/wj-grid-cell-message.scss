@@ -9,7 +9,7 @@
     max-inline-size: min(20rem, 100vi);
     margin: 0;
     padding: 0.25rem tokens.$cell-padding;
-    border: 1px solid tokens.$border-color;
+    border: 1px solid tokens.$edge-color;
     border-inline-start: 0.25rem solid tokens.$cell-error-color;
     border-radius: 0.25rem;
     color: tokens.$color;
