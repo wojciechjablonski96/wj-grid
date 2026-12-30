@@ -31,6 +31,6 @@ In Firefox 125 and 126 the menus of the cells have no Copy. Ctrl+C works.
 
 In Firefox 125 to 127 the check marks and the text of the main button of a dialog are white in the light scheme and black in the dark one, whatever your [accent](../../start/theme/#the-accent).
 
-## Before 1.0
+## New versions
 
-The version is still `0.x`, so the API can change. [What is stable](../../start/stability/) says how.
+Only a new major version may break your code. [What is stable](../../start/stability/) says what you can rely on, and what to change when you update.

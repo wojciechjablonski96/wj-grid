@@ -4,7 +4,7 @@ labels: [enhancement]
 body:
   - type: markdown
     attributes:
-      value: Pivot tables, charts, formulas and PDF export are out of scope, on purpose.
+      value: Pivot tables, charts, formulas and PDF export are planned, and have an issue each. Add what you need there.
   - type: textarea
     id: need
     attributes:

@@ -5,7 +5,7 @@ description: What a new version can change, what it cannot, and how a name goes 
 
 This page says what your application can rely on when it takes a new version of the grid.
 
-**The version is still `0.x`.** Until `1.0.0` a minor version, such as `0.2.0`, may break your code. [What to change](#what-to-change) says what to write instead. The promise below holds from `1.0.0`: a change that breaks it waits for the next major version.
+The promise holds from `1.0.0`: a change that breaks it waits for the next major version. The versions before, `0.x`, could break in each minor version. If you come from one of them, [What to change](#what-to-change) says what to write instead.
 
 ## What you can rely on
 
@@ -61,7 +61,7 @@ What [`getState()`](../../reference/types/wjgridapi/#getstate) gave you is read 
 
 ## How a name goes away
 
-From `1.0.0` an old name works in every later version of the same major version, next to the new one. The next major version removes it. At least one minor version has both.
+An old name works in every later version of the same major version, next to the new one. The next major version removes it. At least one minor version has both.
 
 | What                          | While both work                                                                                     |
 | :---------------------------- | :-------------------------------------------------------------------------------------------------- |
@@ -73,9 +73,9 @@ From `1.0.0` an old name works in every later version of the same major version,
 
 ## What to change
 
-### 0.4.0
+### 1.0.0
 
-The grid has a new look. An application that loads `theme/material` keeps its own. One that sets a few [custom properties](../../start/theme/#all-the-properties) checks these:
+No name changes. The grid has a new look. An application that loads `theme/material` keeps its own. One that sets a few [custom properties](../../start/theme/#all-the-properties) checks these:
 
 - **`--wj-grid-accent-color` colours more.** It was for checkboxes and the buttons of dialogs. Now the label of a sorted column, the selected rows and the marked cells follow it too, unless you set their colours. A pale accent, chosen for checkboxes, is hard to read as a label: take a darker one, or set `--wj-grid-header-sorted-color` too.
 - **`--wj-grid-header-background` alone may need a text.** The labels of the header are now a softer grey. On a background of a middle grey, set `--wj-grid-header-color` and `--wj-grid-menu-glyph-color` too.

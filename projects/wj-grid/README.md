@@ -2,7 +2,7 @@
 
 ## System Overview
 
-The Angular data grid `@wojciechjablonski/grid-angular` (`0.x`); roadmap in [`docs/analysis/10-wj-grid.md`].
+The Angular data grid `@wojciechjablonski/grid-angular`; roadmap in [`docs/analysis/10-wj-grid.md`].
 Source in `src/`, entry point `src/public-api.ts`, which exports:
 
 - the grid, `WjGrid`, and its templates: `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow` and
@@ -73,8 +73,8 @@ export class People {
 
 ## What is stable
 
-While the version is `0.x`, a minor version may break; the changelog and [What is stable] say what
-to write instead. From `1.0.0`:
+Only a new major version may break an app; the changelog and [What is stable] say what to write
+instead.
 
 - **You can rely on** the exports, selectors, inputs, outputs and slots, their defaults, the names of
   the `--wj-grid-*` properties, the keys of `WjGridTexts`, and the keyboard. To style states: the
