@@ -87,10 +87,6 @@
   .action {
     @include dialog.button;
     @include dialog.action;
-
-    @media (pointer: coarse) {
-      min-block-size: 3rem;
-    }
   }
 
   .remove {

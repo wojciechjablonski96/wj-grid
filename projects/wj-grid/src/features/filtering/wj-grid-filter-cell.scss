@@ -1,36 +1,31 @@
 @use '../../core/styles/direction';
 @use '../../core/styles/a11y';
 @use '../../core/styles/button';
-@use '../../core/styles/select';
+@use '../../core/styles/field';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
   .control {
-    @include select.control;
+    @include field.frame($block-size: 2rem, $inset: 0.5rem);
+    @include field.placeholder;
+    @include field.number;
+    @include field.date;
+    @include field.wrong;
+    @include field.arrow($inset: 0.5rem);
     @include direction.field;
 
-    box-sizing: border-box;
     inline-size: 100%;
     min-inline-size: 0;
     font-weight: normal;
-
-    // The cell clips what is drawn outside it.
-    &:focus-visible {
-      outline-offset: -0.125rem;
-    }
-
-    // Not by colour alone: a thicker, dashed border.
-    &[aria-invalid='true'] {
-      border: 0.125rem dashed tokens.$color;
-
-      @include a11y.forced-colors {
-        border-color: CanvasText;
-      }
-    }
   }
 
-  :host-context(.wj-grid-touch) .control {
-    min-block-size: 3rem;
+  // What the browser writes in it is no filter: as quiet as a placeholder.
+  .empty:not(:focus) {
+    color: tokens.$placeholder-color;
+
+    @include a11y.forced-colors {
+      color: GrayText;
+    }
   }
 
   .words {

@@ -21,7 +21,7 @@
     min-block-size: 2.5rem;
     padding: 0 1rem;
     border: 1px solid tokens.$edge-color;
-    border-radius: 1.25rem;
+    border-radius: tokens.$control-radius;
     font: inherit;
     color: inherit;
     background: transparent;
@@ -45,7 +45,6 @@
     // A finger needs 48 px of target (WCAG 2.5.5).
     @media (pointer: coarse) {
       min-block-size: 3rem;
-      border-radius: 1.5rem;
     }
   }
 }

@@ -34,9 +34,5 @@
     @include dialog.action;
 
     color: tokens.$page-accent-color;
-
-    @media (pointer: coarse) {
-      min-block-size: 3rem;
-    }
   }
 }

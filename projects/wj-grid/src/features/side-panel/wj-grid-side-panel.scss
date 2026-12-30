@@ -92,7 +92,6 @@
 
   // A finger needs 48 px of target (WCAG 2.5.5).
   @media (pointer: coarse) {
-    .action,
     .open,
     .remove {
       min-block-size: 3rem;

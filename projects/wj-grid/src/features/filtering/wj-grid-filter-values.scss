@@ -1,7 +1,7 @@
 @use '../../core/styles/direction';
 @use '../../core/styles/a11y';
 @use '../../core/styles/dialog';
-@use '../../core/styles/select';
+@use '../../core/styles/field';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
@@ -12,11 +12,13 @@
   }
 
   .search {
-    @include select.control;
-    @include direction.field;
+    @include field.search;
+  }
 
-    box-sizing: border-box;
-    inline-size: 100%;
+  .field {
+    @include field.frame;
+    @include field.placeholder;
+    @include direction.field;
   }
 
   .all {
@@ -53,11 +55,8 @@
   }
 
   .box {
-    flex: none;
-    inline-size: 1.125rem;
-    block-size: 1.125rem;
-    margin: 0;
-    accent-color: tokens.$accent-color;
+    @include field.box;
+    @include field.box-wrong;
   }
 
   .text {

@@ -1,0 +1,285 @@
+@use 'a11y';
+@use 'on-accent';
+@use 'tokens';
+
+// The native controls in one look (#859). One class may be on a `select`, an `input` and a `button`
+// alike, so a rule for one of them is here as `:where(select)`: no template can forget it.
+// The background is always `background-color`: the shorthand would erase the arrow of a select.
+// A component gets a copy of what it includes, so it includes only the states its template has.
+
+// ----- Fields -----
+
+@mixin placeholder {
+  &::placeholder {
+    color: tokens.$placeholder-color;
+    opacity: 1;
+
+    @include a11y.forced-colors {
+      color: GrayText;
+    }
+  }
+}
+
+@mixin number {
+  // No spinners: Firefox listens to this, WebKit to the next one.
+  &[type='number'] {
+    appearance: textfield;
+  }
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    display: none;
+  }
+}
+
+@mixin date {
+  &::-webkit-calendar-picker-indicator {
+    opacity: 0.65;
+  }
+}
+
+// `$block-size` and `$inset` are parameters, as a rule after the include would win over the size for
+// a finger.
+@mixin frame($block-size: 2.25rem, $inset: 0.625rem) {
+  box-sizing: border-box;
+  min-block-size: $block-size;
+  padding: 0 $inset;
+  border: 1px solid tokens.$field-border-color;
+  border-radius: tokens.$control-radius;
+  color: tokens.$color;
+  background-color: tokens.$background;
+  font: inherit;
+  appearance: none;
+
+  @include a11y.finger;
+
+  @media (hover: hover) {
+    &:hover:not([aria-invalid='true']) {
+      border-color: tokens.$color;
+    }
+  }
+
+  // Over the border.
+  &:focus-visible {
+    outline: 0.125rem solid tokens.$focus-ring-color;
+    outline-offset: -1px;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
+  }
+}
+
+// A field with `aria-invalid`, after `frame`.
+@mixin wrong {
+  // Not by colour alone: the border is thicker, and a message says why.
+  &[aria-invalid='true'] {
+    border: 2px solid tokens.$cell-error-color;
+
+    // Where the colour of an error is not painted.
+    @include a11y.forced-colors {
+      border: 2px dashed CanvasText;
+    }
+  }
+
+  // Around the border, so both are whole.
+  &[aria-invalid='true']:focus-visible {
+    outline-offset: 0;
+  }
+}
+
+// A half of the arrow of a select.
+@function half-arrow($angle) {
+  @return linear-gradient(
+    $angle,
+    transparent calc(50% - 0.055rem),
+    currentcolor calc(50% - 0.045rem) calc(50% + 0.045rem),
+    transparent calc(50% + 0.055rem)
+  );
+}
+
+// The arrow of a `select`, after `frame`: gradients, which no policy of the page refuses, as it may
+// an image.
+@mixin arrow($inset: 0.625rem) {
+  $half: 0.3125rem;
+
+  &:where(select) {
+    padding-inline-end: $inset + 2 * $half + 0.375rem;
+    background-image: half-arrow(45deg), half-arrow(-45deg);
+    background-repeat: no-repeat;
+    background-position:
+      right ($inset + $half) center,
+      right $inset center;
+    background-size: $half $half;
+    text-overflow: ellipsis;
+    appearance: none;
+
+    // The system draws its own.
+    @include a11y.forced-colors {
+      padding-inline-end: $inset;
+      background-image: none;
+      appearance: auto;
+    }
+  }
+
+  &:where(select):dir(rtl) {
+    background-position:
+      left $inset center,
+      left ($inset + $half) center;
+  }
+}
+
+// Around a field to search in: the magnifier at its start.
+@mixin search {
+  position: relative;
+
+  > input {
+    inline-size: 100%;
+    padding-inline-start: 2rem;
+  }
+
+  // A click on it reaches the field.
+  > .magnifier {
+    position: absolute;
+    inset-block-start: calc(50% - 0.5rem);
+    inset-inline-start: 0.625rem;
+    color: tokens.$placeholder-color;
+    pointer-events: none;
+
+    @include a11y.forced-colors {
+      color: CanvasText;
+    }
+  }
+}
+
+// ----- Checkboxes and radio buttons -----
+
+// The colour of a mark is only on the mark, so the ring does not take it.
+@mixin check {
+  &:is(:checked, :indeterminate) {
+    background-color: tokens.$accent-color;
+
+    &:not([aria-invalid='true']) {
+      border-color: tokens.$accent-color;
+    }
+  }
+
+  &::before {
+    @include on-accent.color;
+  }
+
+  &:checked::before {
+    content: '';
+    inline-size: 0.25rem;
+    block-size: 0.5rem;
+    border: solid;
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    translate: 0 -0.0625rem;
+  }
+
+  // After the check, as it wins over it.
+  &:indeterminate::before {
+    content: '';
+    inline-size: 0.5rem;
+    block-size: 0;
+    border: solid;
+    border-width: 2px 0 0;
+    rotate: none;
+    translate: none;
+  }
+}
+
+// It is `:indeterminate` when none of its group is chosen, which is no state to show.
+@mixin dot {
+  border-radius: 50%;
+
+  &:checked {
+    border-color: tokens.$accent-color;
+    background-color: tokens.$accent-color;
+  }
+
+  &:checked::before {
+    content: '';
+    inline-size: 0.4375rem;
+    block-size: 0.4375rem;
+    border-radius: 50%;
+    background: currentcolor;
+
+    @include on-accent.color;
+  }
+}
+
+// `$mark` is `check` for a checkbox and `dot` for a radio button.
+@mixin box($mark: check) {
+  display: grid;
+  flex: none;
+  place-content: center;
+  box-sizing: border-box;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  margin: 0;
+  border: 1px solid tokens.$field-border-color;
+  border-radius: 0.25rem;
+  color: inherit;
+  background-color: tokens.$background;
+  appearance: none;
+
+  // Else a white check would be printed on white paper.
+  print-color-adjust: exact;
+
+  // The system draws its own, with its marks.
+  @include a11y.forced-colors {
+    appearance: auto;
+  }
+
+  @media (forced-colors: none) {
+    @if $mark == dot {
+      @include dot;
+    } @else {
+      @include check;
+    }
+  }
+
+  @media (hover: hover) {
+    &:hover:not(
+        :checked,
+        :indeterminate,
+        :disabled,
+        [aria-disabled='true'],
+        [aria-invalid='true']
+      ) {
+      border-color: tokens.$color;
+    }
+  }
+
+  &:focus-visible {
+    outline: 0.125rem solid tokens.$focus-ring-color;
+    outline-offset: 0.0625rem;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
+  }
+}
+
+// A box that may be disabled, after `box`.
+@mixin box-off {
+  &:is(:disabled, [aria-disabled='true']) {
+    opacity: tokens.$disabled-opacity;
+  }
+
+  // The system greys it already.
+  &:disabled {
+    @include a11y.forced-colors {
+      opacity: 1;
+    }
+  }
+}
+
+// A box with `aria-invalid`, after `box`: around a checked one too.
+@mixin box-wrong {
+  &[aria-invalid='true'] {
+    border: 2px solid tokens.$cell-error-color;
+  }
+}

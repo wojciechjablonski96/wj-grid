@@ -1,0 +1,31 @@
+@use 'tokens';
+
+// What lies on the accent, which the app chooses: a check mark, the text of the main button (#859,
+// D5). Mixins and not values: a declaration with `var()` fails too late for the one before it to be
+// used, so the fallback needs its `@supports`.
+
+// Black or white, by the luminance of the accent. At 0.179 both have 4.58:1 on it.
+@function by-luminance($side) {
+  @return color(
+    from #{tokens.$accent-color} xyz-d65 clamp(0, #{$side} * 1000000, 0.9505)
+      clamp(0, #{$side} * 1000000, 1) clamp(0, #{$side} * 1000000, 1.089) / 1
+  );
+}
+
+// White on a dark accent, black on a pale one.
+@mixin color {
+  color: light-dark(#fff, #1a1b21);
+
+  @supports (color: color(from red xyz-d65 x y z)) {
+    color: by-luminance('(0.179 - y)');
+  }
+}
+
+// The accent with some of the opposite of its text, so the contrast grows.
+@mixin background($amount) {
+  background: color-mix(in srgb, light-dark(#1a1b21, #fff) $amount, tokens.$accent-color);
+
+  @supports (color: color(from red xyz-d65 x y z)) {
+    background: color-mix(in srgb, by-luminance('(y - 0.179)') $amount, tokens.$accent-color);
+  }
+}

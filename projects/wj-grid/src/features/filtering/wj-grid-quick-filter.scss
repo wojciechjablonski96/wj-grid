@@ -1,7 +1,7 @@
 @use '../../core/styles/direction';
 @use '../../core/styles/a11y';
 @use '../../core/styles/button';
-@use '../../core/styles/select';
+@use '../../core/styles/field';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
@@ -30,16 +30,19 @@
     gap: 0.25rem 0.5rem;
   }
 
-  .field {
-    @include select.control;
-    @include direction.field;
-
-    box-sizing: border-box;
+  .search {
     flex: 1 1 10rem;
-    inline-size: 100%;
     min-inline-size: 0;
     max-inline-size: 20rem;
-    appearance: none;
+
+    @include field.search;
+  }
+
+  .field {
+    @include field.frame;
+    @include direction.field;
+
+    min-inline-size: 0;
 
     // The control has its own, large enough for a finger and in the Tab order.
     &::-webkit-search-cancel-button {
@@ -50,8 +53,8 @@
   .clear {
     display: inline-flex;
     flex: none;
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
     align-items: center;
     justify-content: center;
     padding: 0;

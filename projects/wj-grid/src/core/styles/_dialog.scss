@@ -1,7 +1,8 @@
 @use 'a11y';
 @use 'button';
 @use 'direction';
-@use 'select';
+@use 'field';
+@use 'on-accent';
 @use 'tokens';
 
 // The frame of a modal dialog in the top layer: the column chooser and the filter dialogs. It
@@ -40,12 +41,24 @@
   }
 }
 
+// The space at the sides of the title, of the content and of the buttons. `$own` is the padding that
+// the content has by itself.
+@mixin inset($own: 0) {
+  padding-inline: 1.5rem - $own;
+
+  @media (width < 40em) {
+    padding-inline: 1rem - $own;
+  }
+}
+
 @mixin title {
   margin: 0;
-  padding: 1.5rem 1.5rem 1rem;
-  font-size: 1.5em;
-  font-weight: 400;
+  padding-block: 1.25rem 0.75rem;
+  font-size: 1.25em;
+  font-weight: 600;
   line-height: 1.333;
+
+  @include inset;
 }
 
 // The row of buttons at the bottom.
@@ -54,25 +67,25 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
-  padding: 1rem 1.5rem 1.5rem;
+  padding-block: 0.875rem;
   border-top: 1px solid currentcolor;
   border-top-color: color-mix(in srgb, currentcolor 20%, transparent);
+
+  @include inset;
+
+  > button {
+    padding-inline: 1rem;
+  }
 }
 
 // A field or a list.
 @mixin control {
-  @include select.control;
-  @include direction.field;
-
-  box-sizing: border-box;
   min-inline-size: 0;
   max-inline-size: 100%;
 
-  // Not by colour alone: the border is thicker, and a message says why.
-  &[aria-invalid='true'] {
-    border-width: 2px;
-    border-color: currentcolor;
-  }
+  @include field.frame;
+  @include field.arrow;
+  @include direction.field;
 }
 
 // The message of what stops Apply.
@@ -130,12 +143,55 @@
   }
 }
 
-// A button with a word, in the accent colour.
+// A button with a word, in the accent colour, as high as a field.
 @mixin action {
+  min-block-size: 2.25rem;
   padding: 0 0.75rem;
-  border-radius: 1.25rem;
+  border-radius: tokens.$control-radius;
   color: tokens.$accent-text-color;
   font-weight: 500;
+
+  @include a11y.finger;
+}
+
+// The one that ends the dialog: filled with the accent. Included in two classes, `.action.main`, so
+// its background wins over the see-through tints of `button` in every state.
+@mixin main {
+  @media (forced-colors: none) {
+    background: tokens.$accent-color;
+
+    @include on-accent.color;
+
+    // Not `currentcolor`, which would be white on a white dialog.
+    &:focus-visible {
+      background: tokens.$accent-color;
+      outline-color: tokens.$menu-focus-ring-color;
+    }
+
+    &:active:not([aria-disabled='true']) {
+      @include on-accent.background(24%);
+    }
+  }
+
+  @media (hover: hover) and (forced-colors: none) {
+    &:hover:not(:active) {
+      @include on-accent.background(14%);
+    }
+  }
+
+  @include a11y.forced-colors {
+    color: ButtonFace;
+    background: ButtonText;
+
+    // Else the browser paints Canvas behind the text.
+    forced-color-adjust: none;
+
+    &:hover,
+    &:focus-visible {
+      color: HighlightText;
+      background: Highlight;
+    }
+  }
 }
 
 // A round button with only a drawing.

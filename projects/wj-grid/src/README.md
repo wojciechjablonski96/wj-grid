@@ -618,7 +618,8 @@ handle the keys inside their own popovers. The specs marked
   block, one sticky wrapper (`.stuck-top`, a generic element) before the data rows' rowgroup
   (`.sizer`); the bottom rows' rowgroup (`.pinned-rows.bottom`) sticks after it (#270). Logical
   rows follow visual order: 0 is the header, then the top rows, the data rows and the bottom
-  rows; the filter row (#273) is the last of the header block and has no logical row.
+  rows; the filter row (#273) is the last of the header block, has no logical row, and has a least
+  height of its own, the same in each density (`FILTER_ROW_HEIGHT`, #859).
   `aria-rowindex` is the logical row plus `GridView.rowsAboveBody` (`headerPlan().rowCount`, and
   one with the filter row), and `aria-rowcount` counts them all. `topBlockHeight` (the header
   rows and the top rows) and `bottomBlockHeight` give the host its block `scroll-padding`

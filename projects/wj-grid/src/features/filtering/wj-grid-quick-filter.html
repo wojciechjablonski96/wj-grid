@@ -3,15 +3,18 @@
     <label class="label">
       <span>{{ label() ?? texts.quickFilter }}</span>
       <!-- Its value is written by hand: a binding would not write the same text again. -->
-      <input
-        #field
-        type="search"
-        form=""
-        class="field"
-        autocomplete="off"
-        (input)="onInput()"
-        (keydown.enter)="onEnter($event)"
-      />
+      <span class="search">
+        <wj-grid-icon class="magnifier" name="search" />
+        <input
+          #field
+          type="search"
+          form=""
+          class="field"
+          autocomplete="off"
+          (input)="onInput()"
+          (keydown.enter)="onEnter($event)"
+        />
+      </span>
     </label>
     @if (isFilled()) {
       <button

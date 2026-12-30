@@ -827,7 +827,7 @@
             class="row header filter-row"
             role="row"
             [attr.aria-rowindex]="rowsAboveBody()"
-            [style.--wj-grid-row-height-internal.rem]="headerHeight()"
+            [style.--wj-grid-row-height-internal.rem]="filterRowHeight"
           >
             @for (column of columnModel.resolved(); track column.id) {
               @let layout = columnModel.layout().get(column.id)!;

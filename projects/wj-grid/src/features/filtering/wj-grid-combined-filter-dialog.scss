@@ -14,10 +14,6 @@
     @include dialog.title;
 
     overflow-wrap: anywhere;
-
-    @media (width < 40em) {
-      padding-inline: 1rem;
-    }
   }
 
   // All of it scrolls, the title and the buttons too: with large text on a phone they would leave
@@ -28,27 +24,21 @@
   }
 
   .body {
-    padding: 0.25rem 1.5rem 1rem;
+    padding-block: 0.25rem 1rem;
 
-    @media (width < 40em) {
-      padding-inline: 1rem;
-    }
+    @include dialog.inset;
   }
 
   .actions {
     @include dialog.actions;
-
-    @media (width < 40em) {
-      padding-inline: 1rem;
-    }
   }
 
   .action {
     @include dialog.button;
     @include dialog.action;
+  }
 
-    @media (pointer: coarse) {
-      min-block-size: 3rem;
-    }
+  .action.main {
+    @include dialog.main;
   }
 }

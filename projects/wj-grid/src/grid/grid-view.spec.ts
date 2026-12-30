@@ -62,6 +62,7 @@ function setUp(heights?: readonly number[]) {
   const resolved = signal(resolve(COLUMNS));
   const groups = signal<ReadonlyMap<string, WjGridColumnGroup>>(new Map());
   const { range, layout } = placement(heights);
+  const filterRow = signal(false);
   const active = signal<ActiveCell | null>(null);
   const sortKeys = signal<readonly WjGridSortKey[]>([]);
   const sortState = signal<SortState>(new Map());
@@ -81,7 +82,7 @@ function setUp(heights?: readonly number[]) {
   const keys = Array.from({ length: 10 }, (_, index) => index);
   const view = new GridView<number>({
     stuckGroups,
-    filterRow: signal(false),
+    filterRow,
     columns,
     groups,
     resolved,
@@ -122,6 +123,7 @@ function setUp(heights?: readonly number[]) {
     );
   return {
     view,
+    filterRow,
     stuckGroups,
     mode: layout.mode,
     layoutInput,
@@ -415,6 +417,25 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
 
     expect(view.headerRowCount()).toBe(1);
     expect(view.headerBlockHeight()).toBe(view.headerHeight());
+  });
+
+  it('adds the filter row, which has a height of its own (#859, D2)', () => {
+    const { view, plan, filterRow } = setUp();
+
+    plan.set(grouped());
+    filterRow.set(true);
+
+    expect(view.rowsAboveBody()).toBe(3);
+    expect(view.headerBlockHeight()).toBe(2 * view.headerHeight() + 2.5625);
+  });
+
+  it('keeps the height of the filter row when no header has a menu (#859, D2)', () => {
+    const { view, menuOn, filterRow } = setUp();
+
+    menuOn.set(new Set());
+    filterRow.set(true);
+
+    expect(view.headerBlockHeight()).toBe(ROW + 2.5625);
   });
 
   it('raises the header row to 48 px when a group cell may have a toggle (#264)', () => {

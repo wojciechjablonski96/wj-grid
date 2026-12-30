@@ -1,4 +1,5 @@
 @use '../../core/styles/dialog';
+@use '../../core/styles/field';
 
 @layer wj-grid {
   // The controls wrap with what the dialog puts before them.
@@ -8,6 +9,9 @@
 
   .control {
     @include dialog.control;
+    @include field.number;
+    @include field.date;
+    @include field.wrong;
 
     flex: 1 1 9rem;
   }

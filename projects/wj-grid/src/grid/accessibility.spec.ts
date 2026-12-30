@@ -54,6 +54,11 @@ const ACCEPTED: readonly Accepted[] = [
     reason: 'It has the colours of its row, in layers; the cells that scroll are judged.',
   },
   {
+    rule: 'color-contrast',
+    on: 'select',
+    reason: 'Its arrow is a gradient, which the text never reaches (field-contrast.spec.ts).',
+  },
+  {
     rule: 'target-size',
     on: '[data-wj-grid-card] > [data-wj-grid-select] > input',
     reason:

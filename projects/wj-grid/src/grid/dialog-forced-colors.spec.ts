@@ -65,6 +65,17 @@ describe.skipIf(cannotForceColors)(
       expect(contrast(style.outlineColor, 'Canvas')).toBeGreaterThanOrEqual(3);
     });
 
+    it('can be read at rest: the main one, which is filled (#859)', async () => {
+      await openChooser();
+      const button = chooserButton('Done');
+      await userEvent.hover(chooserButton('Reset columns'));
+      button.blur();
+
+      const style = getComputedStyle(button);
+      expect(contrast(style.backgroundColor, 'Canvas')).toBeGreaterThanOrEqual(3);
+      expect(contrast(style.color, colorBehindText(style))).toBeGreaterThanOrEqual(4.5);
+    });
+
     it('can be read under the mouse', async () => {
       await openChooser();
       const button = chooserButton('Done');

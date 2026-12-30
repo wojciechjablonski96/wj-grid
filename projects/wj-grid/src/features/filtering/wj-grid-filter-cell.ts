@@ -104,6 +104,11 @@ export class WjGridFilterCell {
     return this.problem() ? `${this.problemId()} ${this.hintId()}` : this.hintId();
   });
 
+  /** The browser writes something in a field without a value: a format, or "All" (#859, D3). */
+  protected readonly isEmpty = computed(
+    () => ['date', 'boolean'].includes(this.type()) && !this.shownText() && !this.problem(),
+  );
+
   /** The last effective filter the field wrote or was given; any other comes from elsewhere. */
   private known: WjGridColumnFilter | null = null;
   /** Counts what the field wrote: the app may refuse it, and then no input changes. */

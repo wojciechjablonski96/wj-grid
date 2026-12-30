@@ -1,6 +1,6 @@
 @use '../../core/styles/a11y';
 @use '../../core/styles/button';
-@use '../../core/styles/select';
+@use '../../core/styles/field';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
@@ -28,7 +28,8 @@
   }
 
   .select {
-    @include select.control;
+    @include field.frame;
+    @include field.arrow;
   }
 
   .buttons {
@@ -46,11 +47,11 @@
     border-radius: 50%;
   }
 
-  // The button of the `loadMore` mode: a labelled pill with the grid's border, full width on a phone (CUJ 4).
+  // The button of the `loadMore` mode: labelled, with the grid's border, full width on a phone (CUJ 4).
   .more {
     padding: 0 1rem;
     border: 1px solid tokens.$edge-color;
-    border-radius: 1.25rem;
+    border-radius: tokens.$control-radius;
     font: inherit;
 
     @media (width < 40em) {
@@ -97,10 +98,6 @@
     .button,
     .more {
       min-block-size: 3rem;
-    }
-
-    .more {
-      border-radius: 1.5rem;
     }
 
     .button {

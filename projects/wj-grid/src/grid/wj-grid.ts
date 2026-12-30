@@ -96,7 +96,7 @@ import { FullWidthRows } from './full-width-rows';
 import { WjGridMenu } from '../features/menu/wj-grid-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/angular/wj-grid-api';
-import { type BodyState, GridView } from './grid-view';
+import { type BodyState, FILTER_ROW_HEIGHT, GridView } from './grid-view';
 import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
 import { GridState } from './grid-state';
@@ -2285,6 +2285,8 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly groupRows = this.view.groupRows;
   /** The header row's height in rem. @internal */
   protected readonly headerHeight = this.view.headerHeight;
+  /** The filter row's least height in rem. @internal */
+  protected readonly filterRowHeight = FILTER_ROW_HEIGHT;
   /** The number of header rows, for the ARIA row indexes. @internal */
   protected readonly headerRowCount = this.view.headerRowCount;
   /** The header rows and the filter row, for the ARIA row indexes (#273). @internal */

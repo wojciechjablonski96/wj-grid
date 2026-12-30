@@ -20,7 +20,7 @@
     padding: 0 0.75rem;
     outline: 1px solid tokens.$edge-color;
     outline-offset: -1px;
-    border-radius: 1.25rem;
+    border-radius: tokens.$control-radius;
 
     @include button.fade;
   }

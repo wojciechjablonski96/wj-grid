@@ -1,5 +1,6 @@
 @use '../../core/styles/direction';
 @use '../../core/styles/a11y';
+@use '../../core/styles/field';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
@@ -25,9 +26,12 @@
     padding: 0;
     border: 0;
     color: tokens.$color;
-    background: transparent;
+    background-color: transparent;
     font: inherit;
     text-align: inherit;
+
+    @include field.date;
+    @include field.arrow($inset: 0);
 
     // A date field orders its own parts.
     &:not([type='date']) {
@@ -40,6 +44,16 @@
     // Not by colour alone: a line under the text, and the message.
     &[aria-invalid='true'] {
       text-decoration: underline wavy;
+    }
+  }
+
+  .box {
+    @include field.box;
+    @include field.box-wrong;
+
+    // The line around the cell shows the focus.
+    &:focus-visible {
+      outline: none;
     }
   }
 

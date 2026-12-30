@@ -272,8 +272,10 @@ describe('WjGrid small buttons: mouse', () => {
     host.api!.openColumnChooser();
     await settle();
 
+    // The main button is filled at rest too (#859, D6).
+    const rest = background(chooserButton('Done'));
     await userEvent.hover(chooserButton('Done'));
-    expect(strength(background(chooserButton('Done')))).toBeGreaterThan(0);
+    expect(background(chooserButton('Done'))).not.toBe(rest);
 
     expect(chooserButton('Reset columns').getAttribute('aria-disabled')).toBe('true');
     await userEvent.hover(chooserButton('Reset columns'));

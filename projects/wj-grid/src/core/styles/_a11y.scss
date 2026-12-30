@@ -22,3 +22,15 @@
     @content;
   }
 }
+
+// A finger needs 48 px of target (WCAG 2.5.5). The class is on the grid, which its companions, as the
+// paginator, are not in. Written after the size it replaces.
+@mixin finger {
+  @media (pointer: coarse) {
+    min-block-size: 3rem;
+  }
+
+  :host-context(.wj-grid-touch) & {
+    min-block-size: 3rem;
+  }
+}
