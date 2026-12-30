@@ -7,7 +7,7 @@ import Example from '../../../components/Example.astro';
 
 A column that is `filterable` has a filter in the menu of its header: one or two conditions, or a list of its values to choose from.
 
-<Example name="filter" title="People who work 36 hours a week or more" height={28} />
+<Example name="filter" title="Products with a price of 20 or more" height={29} />
 
 ## Turn it on
 
@@ -28,7 +28,7 @@ A column that is `filterable` has a filter in the menu of its header: one or two
 To choose from a list of values, write them in place of conditions, as text: the value itself, or the day of a date. `null` stands for a blank one:
 
 ```ts
-filters.set({ role: { values: ['Lead', null] } });
+filters.set({ category: { values: ['Seat', null] } });
 ```
 
 The list has the values of all the rows, also those that other filters hide. A saved value that no row has any more stays in it.

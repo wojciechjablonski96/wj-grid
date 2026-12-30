@@ -11,13 +11,13 @@ import { Shift, SHIFTS } from '../data/shifts';
 export class SpanRows {
   protected readonly shifts = SHIFTS;
   protected readonly columns: readonly WjGridColumn<Shift>[] = [
-    { id: 'unit', header: 'Unit', field: 'unit', sortable: true, spanRows: true, minWidth: 5 },
+    { id: 'unit', header: 'Unit', field: 'unit', sortable: true, spanRows: true, minWidth: 6.5 },
     {
       id: 'role',
       header: 'Role',
       field: 'role',
       sortable: true,
-      minWidth: 5,
+      minWidth: 6.5,
       // A role ends with its unit.
       spanRows: (shift, above) => shift.role === above.role && shift.unit === above.unit,
     },

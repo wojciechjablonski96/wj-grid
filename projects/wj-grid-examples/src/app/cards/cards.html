@@ -1,8 +1,8 @@
-<p>
+<div class="example-bar">
   <button type="button" (click)="toggleWidth()">
     {{ isNarrow() ? 'As wide as it can be' : 'As wide as a phone' }}
   </button>
-</p>
+</div>
 
 <div [class.narrow]="isNarrow()">
   <wj-grid-sort-control [for]="grid" />

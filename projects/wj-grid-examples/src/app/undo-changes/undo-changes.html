@@ -1,11 +1,11 @@
-<p>
+<div class="example-bar">
   <button type="button" [attr.aria-disabled]="!api()?.canUndo()" (click)="api()?.undo()">
     Undo
   </button>
   <button type="button" [attr.aria-disabled]="!api()?.canRedo()" (click)="api()?.redo()">
     Redo
   </button>
-</p>
+</div>
 
 <wj-grid
   cellSelection

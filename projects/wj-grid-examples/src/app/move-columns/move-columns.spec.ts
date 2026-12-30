@@ -17,7 +17,7 @@ describe('MoveColumns', () => {
     await fixture.whenStable();
     expect(headers()).not.toEqual(first);
 
-    example.querySelector<HTMLButtonElement>('p button')!.click();
+    example.querySelector<HTMLButtonElement>('.example-bar button')!.click();
     await fixture.whenStable();
     expect(headers()).toEqual(first);
   });

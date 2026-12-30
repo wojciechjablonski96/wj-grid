@@ -25,7 +25,7 @@ export class KeepState {
     { id: 'name', header: 'Name', field: 'name', rowHeader: true, sortable: true, minWidth: 9 },
     { id: 'role', header: 'Role', field: 'role', sortable: true, minWidth: 7 },
     { id: 'hired', header: 'Hired', field: 'hired', type: 'date', sortable: true, minWidth: 8 },
-    { id: 'hours', header: 'Hours', field: 'hours', type: 'number', sortable: true, minWidth: 6 },
+    { id: 'hours', header: 'Hours', field: 'hours', type: 'number', sortable: true, minWidth: 7.5 },
   ];
   protected readonly personId = (person: Person): number => person.id;
 

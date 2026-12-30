@@ -7,7 +7,6 @@ import { PEOPLE, Person } from '../data/people';
   selector: 'example-column-sizes',
   imports: [WjGrid],
   templateUrl: './column-sizes.html',
-  styleUrl: './column-sizes.scss',
 })
 export class ColumnSizes {
   protected readonly people = PEOPLE;

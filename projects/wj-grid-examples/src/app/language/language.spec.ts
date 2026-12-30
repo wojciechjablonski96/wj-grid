@@ -8,7 +8,7 @@ describe('Language', () => {
     await fixture.whenStable();
     const example = fixture.nativeElement as HTMLElement;
     const change = () => {
-      example.querySelector<HTMLButtonElement>('p button')!.click();
+      example.querySelector<HTMLButtonElement>('.example-bar button')!.click();
       return fixture.whenStable();
     };
     expect(example.textContent).toContain('Mar 6, 2017');

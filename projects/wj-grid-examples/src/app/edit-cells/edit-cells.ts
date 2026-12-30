@@ -1,10 +1,10 @@
 import { Component, signal } from '@angular/core';
 import { WjGrid, WjGridCellsChange, WjGridColumn } from '@wojciechjablonski/grid-angular';
 
-import { PEOPLE, Person } from '../data/people';
+import { CATEGORIES, Product, PRODUCTS } from '../data/products';
 import { withValues } from '../data/with-values';
 
-const ROLES = ['Lead', 'Operator', 'Trainee'].map((role) => ({ value: role, label: role }));
+const OPTIONS = CATEGORIES.map((category) => ({ value: category, label: category }));
 
 @Component({
   selector: 'example-edit-cells',
@@ -12,24 +12,31 @@ const ROLES = ['Lead', 'Operator', 'Trainee'].map((role) => ({ value: role, labe
   templateUrl: './edit-cells.html',
 })
 export class EditCells {
-  protected readonly people = signal(PEOPLE);
-  protected readonly columns: readonly WjGridColumn<Person>[] = [
+  protected readonly products = signal(PRODUCTS);
+  protected readonly columns: readonly WjGridColumn<Product>[] = [
     { id: 'name', header: 'Name', field: 'name', rowHeader: true, editable: true, minWidth: 9 },
     {
-      id: 'role',
-      header: 'Role',
-      field: 'role',
+      id: 'category',
+      header: 'Category',
+      field: 'category',
       editable: true,
-      editor: { options: ROLES },
+      editor: { options: OPTIONS },
       minWidth: 7,
     },
-    { id: 'hired', header: 'Hired', field: 'hired', type: 'date', editable: true, minWidth: 9 },
-    { id: 'hours', header: 'Hours', field: 'hours', type: 'number', editable: true, minWidth: 5 },
+    { id: 'added', header: 'Added', field: 'added', type: 'date', editable: true, minWidth: 9 },
+    {
+      id: 'price',
+      header: 'Price (€)',
+      field: 'price',
+      type: 'number',
+      editable: true,
+      minWidth: 6,
+    },
   ];
-  protected readonly personId = (person: Person): number => person.id;
+  protected readonly productId = (product: Product): number => product.id;
 
   /** The grid says what to change. You write it. */
-  protected write({ changes }: WjGridCellsChange<Person>): void {
-    this.people.update((people) => withValues(people, changes));
+  protected write({ changes }: WjGridCellsChange<Product>): void {
+    this.products.update((products) => withValues(products, changes));
   }
 }

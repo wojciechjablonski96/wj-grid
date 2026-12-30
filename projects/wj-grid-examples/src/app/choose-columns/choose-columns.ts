@@ -7,7 +7,6 @@ import { FULL_TIME_HOURS, PEOPLE, Person } from '../data/people';
   selector: 'example-choose-columns',
   imports: [WjGrid],
   templateUrl: './choose-columns.html',
-  styleUrl: './choose-columns.scss',
 })
 export class ChooseColumns {
   protected readonly people = PEOPLE;

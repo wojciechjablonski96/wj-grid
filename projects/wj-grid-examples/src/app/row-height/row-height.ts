@@ -7,7 +7,6 @@ import { Task, TASKS } from '../data/tasks';
   selector: 'example-row-height',
   imports: [WjGrid],
   templateUrl: './row-height.html',
-  styleUrl: './row-height.scss',
 })
 export class RowHeight {
   protected readonly tasks = TASKS;

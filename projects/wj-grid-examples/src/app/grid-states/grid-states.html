@@ -1,4 +1,4 @@
-<fieldset>
+<fieldset class="example-bar">
   <legend>Show</legend>
   @for (option of states; track option) {
     <label>
@@ -25,6 +25,6 @@
   <p wjGridEmpty>Nobody works here yet.</p>
   <p wjGridError>
     The people did not come.
-    <button type="button" (click)="state.set('Rows')">Try again</button>
+    <button type="button" class="example-button" (click)="state.set('Rows')">Try again</button>
   </p>
 </wj-grid>

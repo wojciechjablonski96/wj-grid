@@ -30,7 +30,7 @@ describe('PrintRows', () => {
 
   const failure = (): string => example.querySelector('[role=status]')!.textContent.trim();
 
-  it('prints the groups with their people', async () => {
+  it('prints the groups with their products', async () => {
     const rows = await print((view) => {
       view.dispatchEvent(new Event('beforeprint'));
       view.dispatchEvent(new Event('afterprint'));

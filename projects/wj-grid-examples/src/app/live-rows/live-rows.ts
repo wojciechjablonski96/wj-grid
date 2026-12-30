@@ -22,7 +22,7 @@ export class LiveRows {
     },
     { id: 'city', header: 'City', field: 'city', sortable: true, minWidth: 7 },
     { id: 'placed', header: 'Placed', field: 'placed', type: 'date', sortable: true, minWidth: 8 },
-    { id: 'items', header: 'Items', field: 'items', type: 'number', sortable: true, minWidth: 6 },
+    { id: 'items', header: 'Items', field: 'items', type: 'number', sortable: true, minWidth: 7 },
   ];
   protected readonly orderId = (order: Order): number => order.id;
 

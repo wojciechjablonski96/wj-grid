@@ -7,7 +7,7 @@ describe('SelectRows', () => {
     const fixture = TestBed.createComponent(SelectRows);
     await fixture.whenStable();
     const example = fixture.nativeElement as HTMLElement;
-    const button = example.querySelector<HTMLButtonElement>('p button')!;
+    const button = example.querySelector<HTMLButtonElement>('.example-bar button')!;
     expect(example.textContent).toContain('Selected: 2');
 
     button.click();

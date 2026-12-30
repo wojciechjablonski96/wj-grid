@@ -10,7 +10,7 @@ import { Order, ordersOf } from '../data/orders';
 })
 export class Pages {
   protected readonly orders = ordersOf(312);
-  // As narrow as their headers allow, so they fit a phone.
+  // As narrow as their headers allow, for a phone.
   protected readonly columns: readonly WjGridColumn<Order>[] = [
     {
       id: 'customer',
@@ -18,9 +18,9 @@ export class Pages {
       field: 'customer',
       rowHeader: true,
       sortable: true,
-      minWidth: 8.4,
+      minWidth: 8.7,
     },
-    { id: 'city', header: 'City', field: 'city', sortable: true, minWidth: 6.1 },
+    { id: 'city', header: 'City', field: 'city', sortable: true, minWidth: 6.2 },
     { id: 'items', header: 'Items', field: 'items', type: 'number', sortable: true, minWidth: 6.8 },
   ];
   protected readonly orderId = (order: Order): number => order.id;

@@ -9,6 +9,10 @@ example at a time, for a page of the site to frame. Design:
 ## Interface
 
 - One route per example, after the `#`: `#/first-grid`, `#/sort`… (`src/app/routes.ts`).
+- `src/styles.scss` is the look around the grids, for every example. All its classes begin with `example-`, so
+  that none reaches inside a grid: `example-bar` for buttons and fields over it, `example-note` for a line of text,
+  `example-button` for a button in a cell, and `example-badge`, `example-initials` and `example-share` for what a
+  cell shows. The site shows the file beside the examples whose template has such a class (#861).
 - `data-theme` (`light`, `dark`) on the document chooses the colours; without it they follow the
   system.
 
@@ -16,12 +20,15 @@ example at a time, for a page of the site to frame. Design:
 
 1. A folder in `src/app/` with a component of the same name, and its route in `routes.ts`.
 2. One feature, in at most 80 lines without the spec: readers see these files as they are.
-3. Plain HTML and Angular, only with what Angular 21 has too (#842), and the grid through `@wojciechjablonski/grid-angular`. People and shifts are
-   invented (`src/app/data/`).
+3. Plain HTML and Angular, only with what Angular 21 has too (#842), and the grid through `@wojciechjablonski/grid-angular`.
+   The data is invented and in `src/app/data/`: people, products, orders, sellers, shifts, tasks. Take what fits the
+   feature: prices are edited, not people.
 4. Files that it loads, such as the icons of a menu, are in `public/`; their address starts from the page:
    `icons/remove.svg`.
-5. `examples.spec.ts` opens every route: it shows rows, logs no error, and axe finds nothing. Add a
-   spec to the folder only for what the example does itself.
+5. `examples.spec.ts` opens every route: it shows rows, logs no error, and axe finds nothing, light and
+   dark. No button looks as the browser draws it. At the width of a phone nothing is wider than the page and no
+   header breaks inside a word, and nothing in a cell is cut at its top or bottom. Add a spec to the folder only for
+   what the example does itself.
 
 ## Verification
 

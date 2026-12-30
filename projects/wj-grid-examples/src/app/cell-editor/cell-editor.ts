@@ -6,7 +6,7 @@ import {
   WjGridEditorContext,
 } from '@wojciechjablonski/grid-angular';
 
-import { PEOPLE, Person } from '../data/people';
+import { Product, PRODUCTS } from '../data/products';
 import { withValues } from '../data/with-values';
 
 @Component({
@@ -16,26 +16,26 @@ import { withValues } from '../data/with-values';
   styleUrl: './cell-editor.scss',
 })
 export class CellEditor {
-  protected readonly people = signal(PEOPLE);
+  protected readonly products = signal(PRODUCTS);
 
-  private readonly slider = viewChild.required<TemplateRef<WjGridEditorContext<Person>>>('slider');
+  private readonly slider = viewChild.required<TemplateRef<WjGridEditorContext<Product>>>('slider');
 
-  protected readonly columns = computed<readonly WjGridColumn<Person>[]>(() => [
+  protected readonly columns = computed<readonly WjGridColumn<Product>[]>(() => [
     { id: 'name', header: 'Name', field: 'name', rowHeader: true, minWidth: 9 },
     {
-      id: 'hours',
-      header: 'Hours',
-      field: 'hours',
+      id: 'stock',
+      header: 'Stock',
+      field: 'stock',
       type: 'number',
       editable: true,
       editor: this.slider(),
       minWidth: 9,
     },
   ]);
-  protected readonly personId = (person: Person): number => person.id;
+  protected readonly productId = (product: Product): number => product.id;
 
   /** The grid says what to change. You write it. */
-  protected write({ changes }: WjGridCellsChange<Person>): void {
-    this.people.update((people) => withValues(people, changes));
+  protected write({ changes }: WjGridCellsChange<Product>): void {
+    this.products.update((products) => withValues(products, changes));
   }
 }

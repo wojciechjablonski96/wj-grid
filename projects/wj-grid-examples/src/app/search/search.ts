@@ -7,7 +7,6 @@ import { FULL_TIME_HOURS, PEOPLE, Person } from '../data/people';
   selector: 'example-search',
   imports: [WjGrid, WjGridQuickFilter],
   templateUrl: './search.html',
-  styleUrl: './search.scss',
 })
 export class Search {
   protected readonly people = PEOPLE;

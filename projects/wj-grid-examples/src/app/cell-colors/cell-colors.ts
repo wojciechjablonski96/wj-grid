@@ -1,7 +1,7 @@
 import { Component, ViewEncapsulation } from '@angular/core';
 import { WjGrid, WjGridClass, WjGridColumn } from '@wojciechjablonski/grid-angular';
 
-import { FULL_TIME_HOURS, PEOPLE, Person } from '../data/people';
+import { LOW_STOCK, Product, PRODUCTS } from '../data/products';
 
 @Component({
   selector: 'example-cell-colors',
@@ -11,20 +11,20 @@ import { FULL_TIME_HOURS, PEOPLE, Person } from '../data/people';
   encapsulation: ViewEncapsulation.None,
 })
 export class CellColors {
-  protected readonly people = PEOPLE;
-  protected readonly columns: readonly WjGridColumn<Person>[] = [
+  protected readonly products = PRODUCTS;
+  protected readonly columns: readonly WjGridColumn<Product>[] = [
     { id: 'name', header: 'Name', field: 'name', rowHeader: true, minWidth: 9 },
-    { id: 'role', header: 'Role', field: 'role', minWidth: 6 },
-    { id: 'hours', header: 'Hours', field: 'hours', type: 'number', minWidth: 5 },
+    { id: 'category', header: 'Category', field: 'category', minWidth: 6 },
+    { id: 'stock', header: 'Stock', field: 'stock', type: 'number', minWidth: 5 },
   ];
-  protected readonly personId = (person: Person): number => person.id;
+  protected readonly productId = (product: Product): number => product.id;
 
-  protected readonly rowClass = (person: Person): WjGridClass =>
-    person.role === 'Lead' ? 'lead' : null;
+  protected readonly rowClass = (product: Product): WjGridClass =>
+    product.stock === 0 ? 'sold-out' : null;
 
   protected readonly cellClass = (
     value: unknown,
-    _person: Person,
-    column: WjGridColumn<Person>,
-  ): WjGridClass => (column.id === 'hours' && Number(value) < FULL_TIME_HOURS ? 'part-time' : null);
+    _product: Product,
+    column: WjGridColumn<Product>,
+  ): WjGridClass => (column.id === 'stock' && Number(value) < LOW_STOCK ? 'low-stock' : null);
 }

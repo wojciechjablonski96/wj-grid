@@ -7,7 +7,6 @@ import { PEOPLE, Person } from '../data/people';
   selector: 'example-move-columns',
   imports: [WjGrid],
   templateUrl: './move-columns.html',
-  styleUrl: './move-columns.scss',
 })
 export class MoveColumns {
   protected readonly people = PEOPLE;

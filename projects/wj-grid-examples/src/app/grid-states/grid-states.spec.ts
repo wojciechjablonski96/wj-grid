@@ -1,5 +1,6 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { bareButtons } from '../testing/bare-buttons';
 import { GridStates } from './grid-states';
 
 describe('GridStates', () => {
@@ -34,6 +35,7 @@ describe('GridStates', () => {
     const retry = [...example.querySelectorAll('button')].find((button) =>
       button.textContent.includes('Try again'),
     )!;
+    expect(bareButtons(example)).toEqual([]);
     retry.click();
     await fixture.whenStable();
     expect(example.textContent).toContain('Amara Osei');

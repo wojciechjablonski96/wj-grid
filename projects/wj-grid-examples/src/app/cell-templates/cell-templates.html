@@ -4,6 +4,7 @@
 <ng-template #actions let-person="row">
   <button
     type="button"
+    class="example-button"
     [attr.aria-label]="`Greet ${person.name}`"
     (click)="greeted.set(person.name)"
   >
@@ -12,4 +13,4 @@
 </ng-template>
 
 <wj-grid growWithRows ariaLabel="People" [columns]="columns()" [rows]="people" [rowId]="personId" />
-<p role="status">Greeted: {{ greeted() }}</p>
+<p class="example-note" role="status">Greeted: {{ greeted() }}</p>

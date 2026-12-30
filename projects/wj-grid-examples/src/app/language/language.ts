@@ -19,7 +19,6 @@ const HEADERS = {
   selector: 'example-language',
   imports: [WjGrid],
   templateUrl: './language.html',
-  styleUrl: './language.scss',
 })
 export class Language {
   private readonly intl = inject(WjGridIntl);
