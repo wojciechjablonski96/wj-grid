@@ -1,4 +1,4 @@
-import { quickTest, searchTexts, wordsOf } from './quick-filter';
+import { quickTest, searchTexts, shownText, wordsOf } from './quick-filter';
 import { textFold } from './text-fold';
 
 interface Row {
@@ -14,8 +14,10 @@ const COLUMNS = [
   { value: (row: Row) => row.shift, text: (row: Row) => String(row.shift) },
 ];
 
+const shown = (row: Row): string => shownText(row, COLUMNS);
+
 function finds(quickFilter: string, row: Row): boolean {
-  return quickTest(wordsOf(quickFilter, fold), searchTexts([ROSSI, CITTA], COLUMNS, fold))(row);
+  return quickTest(wordsOf(quickFilter, fold), searchTexts([ROSSI, CITTA], shown, fold))(row);
 }
 
 describe('quick filter (#274, D1 and D2)', () => {
@@ -49,9 +51,9 @@ describe('searchTexts', () => {
       return fold(text);
     };
     const row = { ...ROSSI };
-    const first = searchTexts([row, CITTA], COLUMNS, counting);
+    const first = searchTexts([row, CITTA], shown, counting);
     count = 0;
-    const next = searchTexts([CITTA, { ...ROSSI }], COLUMNS, counting, first);
+    const next = searchTexts([CITTA, { ...ROSSI }], shown, counting, first);
     expect(count).toBe(1);
     expect([...next.values()]).toEqual([first.get(CITTA), first.get(row)]);
   });

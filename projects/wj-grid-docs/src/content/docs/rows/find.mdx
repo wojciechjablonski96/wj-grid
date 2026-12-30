@@ -1,0 +1,69 @@
+---
+title: Find
+description: Mark a text wherever it is, and go from one match to the next.
+---
+
+import Example from '../../../components/Example.astro';
+
+A search leaves out the other rows. Find keeps them all: it marks the text in the cells, says how often it is there, and goes from match to match, on other pages too.
+
+<Example name="find" title="312 orders on pages, with a field that finds" height={44} />
+
+## Turn it on
+
+- `WjGridFind` in the `imports` of your component.
+- `wj-grid-find` next to the grid, with `[for]`.
+
+What people type is one phrase, whatever the case and the accents: "zoe b" finds Zoë Brandt. The number counts cells. A cell with the text twice is one match.
+
+## Keyboard
+
+| Key, in the field | What it does                                           |
+| :---------------- | :----------------------------------------------------- |
+| Enter             | goes to the next match; after the last comes the first |
+| Shift+Enter       | goes to the one before                                 |
+
+The focus stays in the field, so Enter goes on. Tab into the grid then arrives at the match.
+
+Ctrl+F stays the browser's. To give the field a key of your own, call its `focus()`.
+
+## Where it looks
+
+- **Every page,** and the [pinned rows](../../rows/pin/).
+- **Closed groups and rows of a [tree](../../rows/tree/).** Going to a match opens what it is in.
+- **The columns in view.** One that is hidden, by people or for want of room, is not looked in.
+- **[Cards](../../rows/cards/).** With your own template the whole card is one match, and is marked as one.
+- **With a [server](../../data/server/), only the rows it sent.** The number then says "in the loaded rows". To find in all of them, use a [search](../../rows/search/).
+
+It does not look in headers, in the labels and totals of groups, in [full-width rows](../../rows/full-width/) or in [what is under a row](../../rows/details/).
+
+## Cells with a template
+
+Find reads the text that `format` gives, and marks it in what your [template](../../cells/template/) shows. Where the template shows something else, as an icon, the whole cell is marked. Give the column a `format` with the words people would look for.
+
+## From your code
+
+`[(text)]` is the text to find. What you write there marks the matches and goes to none. It is not in the [state of the grid](../../out/state/).
+
+## Many rows
+
+- The first letter reads every cell of every row, and the next ones do not. A search field on the same grid keeps the texts once more.
+- With `growWithRows` or `mode="loadMore"`, going to the last match draws all the rows before it. Use [pages](../../data/pages/) for a long list.
+- With `growWithRows` the page scrolls, and the field with it. Keep it in view with `position: sticky`.
+
+## Colours
+
+Three [properties](../../start/theme/#cells) have the colours of the marks: `--wj-grid-find-background`, `--wj-grid-find-color` and `--wj-grid-find-current-border-color`.
+
+## Limits
+
+- One for each grid. A second one does nothing.
+- Browsers older than Chrome and Edge 105, Safari 17.2 and Firefox 140 mark the whole cell and not the text in it.
+
+## Two grids on a page
+
+Give each field its `label`, so people can tell which grid it looks in.
+
+## Reference
+
+- [`WjGridFind`](../../reference/components/wjgridfind/)

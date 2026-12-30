@@ -153,6 +153,7 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
       if (this.mode() === 'pages') this.pageIndex.set(0);
     },
     showFirst: () => this.pageIndex.set(0),
+    showRow: (index) => this.showRow(index),
   };
 
   /** Binds when `for` changes; warns of an invalid `pageSize`. */
@@ -215,6 +216,14 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
     const index = pageIndexAfterSizeChange(this.range().start, size);
     this.pageSize.set(size);
     this.show(index);
+  }
+
+  /** In `loadMore` mode a row out of the range is after its end: batches are only added. */
+  private showRow(index: number): void {
+    const { start, end } = this.range();
+    if (index < start || index >= end) {
+      this.pageIndex.set(pageIndexAfterSizeChange(index, this.size()));
+    }
   }
 
   /** Binds to the grid's port, unbinding the previous grid (§ 1). */

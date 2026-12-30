@@ -1,4 +1,5 @@
 import type { CombinedFilterPort } from '../contracts/combined-filter-port';
+import type { FindPort } from '../contracts/find-port';
 import type { PanelPort } from '../contracts/panel-port';
 import type { PagerPort } from '../contracts/pager-port';
 import type { QuickFilterPort } from '../contracts/quick-filter-port';
@@ -15,6 +16,8 @@ export interface GridPorts {
   readonly quickFilter: QuickFilterPort;
   /** For `wj-grid-combined-filter` (#787). */
   readonly combinedFilter: CombinedFilterPort;
+  /** For `wj-grid-find` (#882). */
+  readonly find: FindPort;
   /** For `wj-grid-status-bar` (#292). */
   readonly status: StatusPort;
   /** For `wj-grid-side-panel` (#292). */

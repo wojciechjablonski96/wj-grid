@@ -7,6 +7,7 @@
   // The components an app places next to the grid are its siblings, so they need the tokens too.
   wj-grid,
   wj-grid-combined-filter,
+  wj-grid-find,
   wj-grid-paginator,
   wj-grid-quick-filter,
   wj-grid-side-panel,
@@ -39,6 +40,9 @@
     --wj-grid-cell-error-color: var(--mat-sys-error);
     --wj-grid-cell-changed-color: var(--mat-sys-tertiary);
     --wj-grid-cell-flash-background: var(--mat-sys-tertiary-container);
+    --wj-grid-find-background: var(--mat-sys-tertiary-container);
+    --wj-grid-find-color: var(--mat-sys-on-tertiary-container);
+    --wj-grid-find-current-border-color: var(--mat-sys-tertiary);
     --wj-grid-cell-range-border-color: var(--mat-sys-primary);
     --wj-grid-font: var(--mat-sys-body-medium);
     --wj-grid-line-height: var(--mat-sys-body-medium-line-height);

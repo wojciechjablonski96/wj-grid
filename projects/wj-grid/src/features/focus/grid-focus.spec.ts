@@ -68,6 +68,8 @@ function setUp() {
     headerCellOf: () => null,
     groupCellAt: () => null,
     filterCellOf: () => null,
+    valueElement: (row: number, columnId: string) =>
+      cells.get(`${row},0`)!.querySelector<HTMLElement>(`[data-value="${columnId}"]`),
     openDetails: signal(new Set()),
     hasOpenDetail: () => false,
     ownCell: (target: EventTarget | null) =>
@@ -554,6 +556,24 @@ describe('GridFocus: cards (#328, D8 to D10)', () => {
     }
     t.focus.sync();
   }
+
+  it('reveals one value of a card taller than the grid (#882, D7)', () => {
+    const card = t.cell(1, 0);
+    card.innerHTML = '<div style="height: 500px"></div><div data-value="role">Nurse</div>';
+    t.host.style.cssText = 'height: 100px; overflow: auto';
+    const value = card.querySelector('[data-value]')!;
+
+    t.focus.activate({ row: 1, column: 1 }, { reveal: 'nearest', revealedColumn: 'role' });
+    t.focus.sync();
+    const shown = value.getBoundingClientRect();
+    expect(shown.bottom).toBeLessThanOrEqual(t.host.getBoundingClientRect().bottom + 1);
+
+    // The next key shows the card again.
+    t.focus.activate({ row: 1, column: 1 }, { reveal: 'nearest' });
+    t.host.scrollTop = 0;
+    t.focus.sync();
+    expect(t.host.scrollTop).toBe(0);
+  });
 
   it('starts on the first card, on the column that titles it', () => {
     expect(t.focus.active()).toMatchObject({ row: 1, column: 1, columnId: 'role' });

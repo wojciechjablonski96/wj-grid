@@ -7,6 +7,7 @@ import {
   WjGridCombinedFilterBar,
   type WjGridDensity,
   type WjGridFilters,
+  WjGridFind,
   WjGridPaginator,
   WjGridQuickFilter,
   WjGridSidePanel,
@@ -24,6 +25,7 @@ import { finishTransitions } from './transitions';
   imports: [
     WjGrid,
     WjGridCombinedFilterBar,
+    WjGridFind,
     WjGridPaginator,
     WjGridQuickFilter,
     WjGridSidePanel,
@@ -33,6 +35,7 @@ import { finishTransitions } from './transitions';
   template: `
     <div id="outside">Outside</div>
     <wj-grid-quick-filter [for]="grid" />
+    <wj-grid-find [for]="grid" />
     <wj-grid-sort-control [for]="grid" />
     <wj-grid-combined-filter [for]="grid" />
     <wj-grid

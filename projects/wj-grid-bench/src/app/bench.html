@@ -52,6 +52,9 @@
     }
   </div>
 </header>
+@if (hasFind()) {
+  <wj-grid-find [for]="grid" [(text)]="findText" />
+}
 <wj-grid
   #grid
   class="grid"

@@ -1,0 +1,44 @@
+@use '../core/styles/a11y';
+@use '../core/styles/tokens';
+
+// The matches of `wj-grid-find` (#882, D9, D10): the painter says which ranges and which values.
+@layer wj-grid {
+  // In the templates of the app too.
+  // stylelint-disable-next-line selector-pseudo-element-no-unknown -- Angular's, not a browser's
+  :host ::ng-deep ::highlight(wj-grid-find) {
+    color: tokens.$find-color;
+    background-color: tokens.$find-background;
+
+    @include a11y.forced-colors {
+      color: MarkText;
+      background-color: Mark;
+    }
+  }
+
+  // A match with no text to paint. The colour is a layer over that of the row, which a stuck cell
+  // needs; the attribute is there twice to win over the backgrounds of the cells in any order.
+  [data-wj-grid-find][data-wj-grid-find~='whole']:is(.cell, .card, [data-wj-grid-value]) {
+    color: tokens.$find-color;
+    background-image: linear-gradient(tokens.$find-background, tokens.$find-background);
+
+    @include a11y.forced-colors {
+      color: MarkText;
+      background: Mark;
+    }
+  }
+
+  // The current match, where the ring of the focus wins once the user goes into the grid.
+  :where([data-wj-grid-find~='current']) {
+    outline: 0.125rem solid tokens.$find-current-border-color;
+    outline-offset: -0.125rem;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
+  }
+
+  // It shows its value in a joined cell too, as the cell with the focus.
+  .cell[data-wj-grid-find~='current'] > .run-value {
+    opacity: 1;
+  }
+}

@@ -78,6 +78,7 @@ function registerPager(grid: object, pager: PagerPort): void {
     sort: {} as never,
     quickFilter: {} as never,
     combinedFilter: {} as never,
+    find: {} as never,
     status: {} as never,
     panel: {} as never,
   });
@@ -186,6 +187,20 @@ describe('WjGridPaginator (#269)', () => {
       await fixture.whenStable();
 
       expect(host.pageIndex()).toBe(0);
+    });
+
+    it('turns to the page of a row, silently, and stays where the row is shown (#882)', async () => {
+      await setUp(312, (h) => h.pageIndex.set(3));
+
+      port.bound!.showRow(99);
+      expect(host.pageIndex()).toBe(3);
+      port.bound!.showRow(100);
+      expect(host.pageIndex()).toBe(4);
+      port.bound!.showRow(24);
+      expect(host.pageIndex()).toBe(0);
+
+      expect(port.starts).toBe(0);
+      expect(port.announced).toHaveLength(0);
     });
   });
 
@@ -361,6 +376,17 @@ describe('WjGridPaginator (#269), loadMore mode', () => {
     await fixture.whenStable();
 
     expect(host.pageIndex()).toBe(3);
+  });
+
+  it('adds the batches up to a row, never fewer than there are (#882)', async () => {
+    await loadMore(312, (h) => h.pageIndex.set(1));
+
+    port.bound!.showRow(3);
+    expect(host.pageIndex()).toBe(1);
+    port.bound!.showRow(110);
+    expect(host.pageIndex()).toBe(4);
+    expect(port.bound!.range()).toEqual({ start: 0, end: 125 });
+    expect(port.announced).toHaveLength(0);
   });
 
   it('shows every row when the rows shrink, keeping the requested index (D5)', async () => {

@@ -7,6 +7,7 @@ import { EN_TREE_TEXTS, IT_TREE_TEXTS } from './tree-texts';
 import type { WjGridColumnType } from '../model/wj-grid-column-base';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
 import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
+import { EN_FIND_TEXTS, IT_FIND_TEXTS } from './find-texts';
 import { EN_SELECTION_TEXTS, IT_SELECTION_TEXTS } from './selection-texts';
 
 /** One key of the sort as the announcement names it. */
@@ -407,6 +408,23 @@ export interface WjGridTexts {
   readonly quickFilterClear: string;
   /** Announced when the quick filter is emptied, before the number of rows. */
   readonly quickFilterRemoved: string;
+  /** The label of the field of `wj-grid-find` (#882). */
+  readonly find: string;
+  /** The button that empties it. */
+  readonly findClear: string;
+  /** The button that goes back to the match before the current one. */
+  readonly findPrevious: string;
+  /** The button that goes to the match after the current one. */
+  readonly findNext: string;
+  /** How many cells have the text: "12 matches", "No matches"; also announced. */
+  readonly findCount: (count: number) => string;
+  /** Instead of `findCount` once the user went to a match, 1-based: "3 of 12". */
+  readonly findPlace: (place: number, count: number) => string;
+  /**
+   * Either of them when some rows are not here, on a server or under a row of a tree still to load:
+   * "3 of 12 in the loaded rows".
+   */
+  readonly findInLoadedRows: (text: string) => string;
   /** Announced when the column filters are removed and the filter across columns stays. */
   readonly columnFiltersRemoved: string;
   /** The name of the filter across columns, of the button that opens it and of its dialog. */
@@ -802,6 +820,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     ...EN_TREE_TEXTS,
     ...EN_MOVING_TEXTS,
     ...EN_FILTER_TEXTS,
+    ...EN_FIND_TEXTS,
     ...EN_SELECTION_TEXTS,
     ...EN_COMPANION_TEXTS,
     pagination: 'Pagination',
@@ -946,6 +965,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     ...IT_TREE_TEXTS,
     ...IT_MOVING_TEXTS,
     ...IT_FILTER_TEXTS,
+    ...IT_FIND_TEXTS,
     ...IT_SELECTION_TEXTS,
     ...IT_COMPANION_TEXTS,
     pagination: 'Paginazione',

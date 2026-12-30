@@ -88,7 +88,7 @@ describe('Bench', () => {
         o.textContent?.trim(),
       ),
     ).toEqual(['Fixed widths', 'Flexible widths', 'Wrapped text', '100 columns', 'Phone width']);
-    expect(page.querySelectorAll('button').length).toBe(13);
+    expect(page.querySelectorAll('button').length).toBe(14);
     expect(page.querySelector('wj-grid')).not.toBeNull();
   });
 
@@ -132,6 +132,15 @@ describe('Bench', () => {
     );
     expect(page.querySelector('dialog')).toBeNull();
     expect(page.querySelector('[role=grid]')?.getAttribute('aria-rowcount')).toBe('21');
+  });
+
+  it('measures finding and leaves no mark', async () => {
+    const result = await measure('Measure finding', 'find');
+    expect(result).toMatch(
+      /first letter [\d.]+ ms · one more [\d.]+ ms · one less [\d.]+ ms · scrolling the marks: /,
+    );
+    expect(page.querySelector('wj-grid-find, [data-wj-grid-find]')).toBeNull();
+    expect(CSS.highlights.size).toBe(0);
   });
 
   it('measures groups and leaves the rows without', async () => {

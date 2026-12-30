@@ -34,6 +34,8 @@ export interface FocusPort<T> {
   stateCell(): HTMLElement | null;
   /** The element of a group cell: the fragment of `groupId` over `originColumnId`. */
   groupCellAt(groupId: string, originColumnId: string): HTMLElement | null;
+  /** The element of a drawn value: its cell, or its line in a card; else null (#882). */
+  valueElement(row: number, columnId: string): HTMLElement | null;
   /** Whether the filter row is drawn (#273). */
   readonly filterRow: Signal<boolean>;
   /** The cell of a column in the filter row; null without the row. */

@@ -3,6 +3,7 @@ import type { LoadPhase, RowLoad } from '../core/logic/row-load';
 import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
 import {
   type RowTree,
+  type ShownTree,
   type TreePlace,
   type TreeRow,
   closedAround,
@@ -76,16 +77,26 @@ export class TreeRows<T> {
   /** While the user filters, every row is open until closed, so no match is hidden. */
   readonly isFiltering = computed(() => this.inputs.userFilters() !== null);
 
-  private readonly shown = computed(() =>
-    shownTree(
-      this.keptOf(this.tree().roots),
-      (node) => this.childrenOf(node),
-      (node) => this.isOpen(node.key),
-    ),
-  );
+  private readonly shown = computed(() => this.walk((node) => this.isOpen(node.key)));
 
   /** The rows shown, on every page. */
   readonly items = computed(() => this.shown().rows);
+
+  /**
+   * The rows to look for something in (#882, D3): as if every row were open, but for those that
+   * have still to load theirs, under which there may be only a part.
+   */
+  readonly rowsToFind = computed(
+    () => this.walk((node) => !this.isUnread(node) || this.isOpen(node.key)).rows,
+  );
+
+  /** Whether some rows are not here yet: a load not asked for, going on or failed (#882, D3). */
+  readonly hasRowsToLoad = computed(
+    () =>
+      this.isOn() &&
+      this.inputs.lazyChildren() !== undefined &&
+      this.inOrder().some((node) => this.isToLoad(node) && this.loadOf(node) !== 'loaded'),
+  );
 
   /** Every row, a parent before those under it. */
   private readonly inOrder = computed(() => withDescendants(this.tree().roots));
@@ -118,6 +129,15 @@ export class TreeRows<T> {
       () => true,
     );
     return all.nodes;
+  }
+
+  /** All the rows that the filters leave, as if every one were open. */
+  allOpen(): ShownTree<T> {
+    return this.walk(() => true);
+  }
+
+  private walk(isOpen: (node: TreeRow<T>) => boolean): ShownTree<T> {
+    return shownTree(this.siblingsUnder(null), (node) => this.childrenOf(node), isOpen);
   }
 
   /** A shown row, by its place on all pages; `null` after the last. */

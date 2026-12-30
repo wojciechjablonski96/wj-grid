@@ -28,6 +28,11 @@ export interface BoundPager {
   viewChangedByUser(): void;
   /** Goes back to the first page: a server is asked something else (#283). */
   showFirst(): void;
+  /**
+   * Has the view row at `index` in its range: turns to its page, or adds the batches up to it.
+   * Nothing when it is there; it neither scrolls nor announces (#882, D7).
+   */
+  showRow(index: number): void;
 }
 
 /** What a grid gives the pager bound to it (ADR-0007, #269). */

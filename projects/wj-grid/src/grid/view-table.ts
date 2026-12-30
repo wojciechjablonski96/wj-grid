@@ -5,7 +5,6 @@ import { GroupEnd } from '../core/logic/group-end';
 import { GroupFooter } from '../core/logic/group-footer';
 import { type DataItem, isAppRow } from '../core/logic/group-rows';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
-import type { TreeRow } from '../core/logic/row-tree';
 import type {
   WjGridTable,
   WjGridTableColumn,
@@ -35,12 +34,6 @@ export interface ViewTableInputs<T> extends TableCellsInputs<T> {
 
 /** Where a row is in a table, and what it is. */
 type RowPlace = Pick<WjGridTableRow, 'kind' | 'level' | 'isOpen'>;
-
-/** A row of a tree, and how many it is under. */
-interface NodePlace<T> {
-  readonly node: TreeRow<T>;
-  readonly level: number;
-}
 
 const IN_LIST: RowPlace = { kind: 'row', level: 0, isOpen: true };
 const PINNED: RowPlace = { kind: 'pinned', level: 0, isOpen: true };
@@ -98,9 +91,10 @@ export class ViewTable<T> {
   private selectedRows(): readonly T[] {
     const { rowModel, isSelected, rowKey } = this.inputs;
     const rows = rowModel.treeRows.isOn()
-      ? this.treePlaces()
-          .filter(({ node }) => !rowModel.treeRows.isContext(node.key))
-          .map(({ node }) => node.row)
+      ? rowModel.treeRows
+          .allOpen()
+          .nodes.filter(({ key }) => !rowModel.treeRows.isContext(key))
+          .map(({ row }) => row)
       : rowModel.rowGroups.allItems().filter((item) => isAppRow(item));
     return rows.filter((row) => isSelected(rowKey(row)));
   }
@@ -151,25 +145,12 @@ export class ViewTable<T> {
 
   private treeRows(cells: TableCells<T>): readonly WjGridTableRow[] {
     const { treeRows } = this.inputs.rowModel;
-    return this.treePlaces().map(({ node, level }) => {
+    const { nodes, places } = treeRows.allOpen();
+    return nodes.map((node, index) => {
       const isOpen = treeRows.childrenOf(node).length === 0 || treeRows.isOpen(node.key);
       const kind = treeRows.isContext(node.key) ? 'context' : 'row';
-      return { kind, level, isOpen, cells: cells.of(node.row) };
+      return { kind, level: places[index].level - 1, isOpen, cells: cells.of(node.row) };
     });
-  }
-
-  /** Each row of the tree before those under it; no call in a call, as a tree may be deep. */
-  private treePlaces(): readonly NodePlace<T>[] {
-    const { treeRows } = this.inputs.rowModel;
-    const places: NodePlace<T>[] = [];
-    const left = lastFirst(treeRows.siblingsUnder(null), 0);
-    while (left.length > 0) {
-      const place = left.pop()!;
-      places.push(place);
-      const under = lastFirst(treeRows.childrenOf(place.node), place.level + 1);
-      under.forEach((below) => left.push(below));
-    }
-    return places;
   }
 
   private rowsOf(
@@ -181,11 +162,6 @@ export class ViewTable<T> {
       .filter((row) => this.inputs.hasCells(row))
       .map((row) => ({ ...place, cells: cells.of(row) }));
   }
-}
-
-/** The end of a list is where one takes from. */
-function lastFirst<T>(nodes: readonly TreeRow<T>[], level: number): NodePlace<T>[] {
-  return nodes.map((node) => ({ node, level })).reverse();
 }
 
 /** Whether a column has something to write: not one of buttons, nor of the grid's own controls. */

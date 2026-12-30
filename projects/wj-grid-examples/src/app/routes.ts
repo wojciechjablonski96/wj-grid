@@ -40,6 +40,7 @@ export const routes: Routes = [
     path: 'combined-filter',
     loadComponent: () => import('./combined-filter/combined-filter').then((m) => m.CombinedFilter),
   },
+  { path: 'find', loadComponent: () => import('./find/find').then((m) => m.Find) },
   { path: 'search', loadComponent: () => import('./search/search').then((m) => m.Search) },
   {
     path: 'select-rows',

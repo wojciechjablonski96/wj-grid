@@ -1,0 +1,125 @@
+@use '../../core/styles/direction';
+@use '../../core/styles/a11y';
+@use '../../core/styles/button';
+@use '../../core/styles/field';
+@use '../../core/styles/tokens';
+
+// Large enough for a finger on a touch screen.
+@mixin size($size) {
+  inline-size: $size;
+  block-size: $size;
+
+  @media (pointer: coarse) {
+    inline-size: 3rem;
+    block-size: 3rem;
+  }
+}
+
+@layer wj-grid {
+  // No least width, so it also shrinks where the app lays the host out as a flex box.
+  :host {
+    display: block;
+    min-inline-size: 0;
+    color: tokens.$color;
+    font: tokens.$font;
+  }
+
+  // The buttons and the count go under the field when they do not fit.
+  .control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  // As wide with the button that clears the field as without, so nothing beside it moves.
+  .query {
+    display: flex;
+    flex: 0 1 25rem;
+    min-inline-size: 0;
+    align-items: end;
+  }
+
+  // The label goes above the field when both do not fit.
+  .label {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .search {
+    flex: 1 1 10rem;
+    min-inline-size: 0;
+    max-inline-size: 20rem;
+
+    @include field.search;
+  }
+
+  .field {
+    @include field.frame;
+    @include direction.field;
+
+    min-inline-size: 0;
+
+    // The control has its own, large enough for a finger and in the Tab order.
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  .moves {
+    display: flex;
+    align-items: center;
+  }
+
+  .count {
+    padding-inline: 0.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: inherit;
+    background: none;
+    cursor: pointer;
+
+    @include button.feedback;
+
+    &:focus-visible {
+      outline: 0.125rem solid tokens.$focus-ring-color;
+
+      @include a11y.forced-colors {
+        outline-color: Highlight;
+      }
+    }
+
+    // Focusable, so the focus stays on it when the matches are gone (#882, D13).
+    &[aria-disabled='true'] {
+      cursor: default;
+      opacity: tokens.$disabled-opacity;
+
+      @include a11y.forced-colors {
+        color: GrayText;
+        opacity: 1;
+      }
+    }
+  }
+
+  .clear {
+    @include size(2.25rem);
+  }
+
+  .move {
+    @include size(2.5rem);
+  }
+}

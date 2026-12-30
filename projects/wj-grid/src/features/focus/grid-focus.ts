@@ -55,6 +55,12 @@ import { scrollToNearest } from '../../core/logic/scroll-to-nearest';
 import { focusedFrom } from '../../core/logic/shadow-root';
 import { wrapIndex } from '../../core/logic/wrap-index';
 
+/** How the next render scrolls the active cell into view, or one value of a card (#882, D7). */
+interface PendingReveal {
+  readonly to: Reveal;
+  readonly columnId: string | null;
+}
+
 /**
  * The active cell (the single Tab stop) and DOM focus inside the grid: which cell is active and in
  * which mode, whether the grid holds focus, the open cell of interaction mode and its widgets, and
@@ -72,7 +78,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   private stateHadFocus = false;
 
   /** How `sync()` must reveal the active cell after it moved. */
-  private revealPending: Reveal | null = null;
+  private revealPending: PendingReveal | null = null;
 
   /** The cell whose widgets are back in the Tab order (interaction mode). */
   private openCell: HTMLElement | null = null;
@@ -158,7 +164,8 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
       this.moved = true;
     }
     if (options.reveal !== undefined) {
-      this.revealPending = options.reveal;
+      const { reveal, revealedColumn = null } = options;
+      this.revealPending = reveal && { to: reveal, columnId: revealedColumn };
     }
   }
 
@@ -738,12 +745,16 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
     this.revealPending = null;
     this.cameFromStuckRow = false;
     if (reveal) {
-      this.revealCell(target, reveal, row);
+      this.revealCell(this.revealedValue(row, reveal) ?? target, reveal.to, row);
     } else if (cameFromStuckRow) {
       // A detail may be taller than the grid: what got the focus in it, not its start.
       const focused = this.lastFocused;
       this.revealCell(focused && target.contains(focused) ? focused : target, 'nearest', row);
     }
+  }
+
+  private revealedValue(row: number, { columnId }: PendingReveal): HTMLElement | null {
+    return columnId === null ? null : this.port.valueElement(row, columnId);
   }
 
   /**
@@ -765,7 +776,7 @@ export class GridFocus<T> implements KeyHandler, FocusCommands {
   /** The rows are back: the scroll went to the top with the state cell, so the cell is shown. */
   private returnFromStateCell(): void {
     if (this.stateHadFocus && this.hasFocus) {
-      this.revealPending ??= 'nearest';
+      this.revealPending ??= { to: 'nearest', columnId: null };
     }
     this.stateHadFocus = false;
   }

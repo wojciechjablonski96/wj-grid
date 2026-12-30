@@ -6,10 +6,11 @@ import {
   type WjGridColumn,
   type WjGridColumnGroup,
   type WjGridFilters,
-  type WjGridSortKey,
+  WjGridFind,
   WjGridPaginator,
   WjGridQuickFilter,
   WjGridRowDetail,
+  type WjGridSortKey,
 } from '@wojciechjablonski/grid-angular';
 import { server, userEvent } from 'vitest/browser';
 import { WjGridLoadStrip } from '../features/pagination/wj-grid-load-strip';
@@ -53,12 +54,14 @@ const UNITS: readonly Unit[] = [
     WjGridGroupGap,
     WjGridLoadStrip,
     WjGridPaginator,
+    WjGridFind,
     WjGridQuickFilter,
     WjGridRowDetail,
   ],
   template: `
     <div id="outside">Outside</div>
     <wj-grid-quick-filter [for]="grid" />
+    <wj-grid-find text="i" [for]="grid" />
     <wj-grid
       #grid
       ariaLabel="Units"
@@ -194,6 +197,14 @@ const CASES: readonly Case[] = [
     name: 'the button that empties the search',
     prepare: (host) => host.search.set('i'),
     button: (root) => find(root, 'wj-grid-quick-filter button'),
+  },
+  {
+    name: 'the button that empties the text to find',
+    button: (root) => find(root, 'wj-grid-find .clear'),
+  },
+  {
+    name: 'the button of the next match',
+    button: (root) => find(root, 'wj-grid-find .move:last-of-type'),
   },
   {
     name: 'a page button',

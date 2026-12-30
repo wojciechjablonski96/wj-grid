@@ -16,6 +16,7 @@ import {
   type WjGridApi,
   WjGridColumn,
   WjGridFilters,
+  WjGridFind,
   WjGridSortKey,
   WjGridRowDetail,
   wjGridChangeRows,
@@ -55,6 +56,7 @@ type Measurement =
   | 'sort'
   | 'changes'
   | 'filter'
+  | 'find'
   | 'groups'
   | 'tree'
   | 'details'
@@ -90,7 +92,7 @@ function frameText(stats: FrameStats): string {
  */
 @Component({
   selector: 'bench-root',
-  imports: [WjGrid, WjGridRowDetail],
+  imports: [WjGrid, WjGridFind, WjGridRowDetail],
   templateUrl: './bench.html',
   styleUrl: './bench.scss',
 })
@@ -118,6 +120,7 @@ export class Bench {
     { id: 'sort', label: 'Measure sorting' },
     { id: 'changes', label: 'Measure changed rows' },
     { id: 'filter', label: 'Measure filtering' },
+    { id: 'find', label: 'Measure finding' },
     { id: 'groups', label: 'Measure groups' },
     { id: 'tree', label: 'Measure a tree' },
     { id: 'details', label: 'Measure row details' },
@@ -153,6 +156,9 @@ export class Bench {
   protected readonly sort = signal<readonly WjGridSortKey[]>([]);
   protected readonly filters = signal<WjGridFilters>({});
   protected readonly quickFilter = signal('');
+  /** There only while its own time is taken, so the other numbers stay comparable (#882). */
+  protected readonly hasFind = signal(false);
+  protected readonly findText = signal('');
   protected readonly groupBy = signal<readonly string[]>([]);
   protected readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
   protected readonly parentId = signal<((row: MeasureRow) => number | null) | undefined>(undefined);
@@ -180,6 +186,7 @@ export class Bench {
     sort: () => this.measureSort(),
     changes: () => this.measureChanges(),
     filter: () => this.measureFilter(),
+    find: () => this.measureFind(),
     groups: () => this.measureGroups(),
     tree: () => this.measureTree(),
     details: () => this.measureDetails(),
@@ -402,6 +409,40 @@ export class Bench {
   }
 
   /**
+   * Finding (#882): the first letter, which reads the texts of all the rows, then a longer text and one
+   * in nearly every row, and a scroll with the marks of that one. Targets for 100,000 rows of 8 columns:
+   * 1 s and 200 ms (docs/designs/wj-grid-882-find.md).
+   */
+  private async measureFind(): Promise<string> {
+    await this.showData();
+    this.hasFind.set(true);
+    await this.rendered();
+    const target = { rows: this.rows, text: this.findText };
+    const first = await this.medianTime(
+      () => this.findText.set('1'),
+      () => forgetSearchedTexts(target, '1', () => this.rendered()),
+    );
+    this.findText.set('1');
+    const longer = await this.medianTime(
+      () => this.findText.set('12'),
+      () => this.findText.set('1'),
+    );
+    const shorter = await this.medianTime(
+      () => this.findText.set('1'),
+      () => this.findText.set('12'),
+    );
+    const grid = this.gridElement();
+    grid.scrollTop = 0;
+    const stats = this.measure.frameStats(await this.measure.scrollFrames(grid));
+    this.findText.set('');
+    this.hasFind.set(false);
+    return (
+      `Find to next frame (median of 5): first letter ${first} ms · one more ${longer} ms · ` +
+      `one less ${shorter} ms · scrolling the marks: ${frameText(stats)}`
+    );
+  }
+
+  /**
    * Grouping by a column of 500 values with a total (#285), closing one group and opening them all.
    * Targets: that of a sort, under 300 ms (docs/designs/wj-grid-285-row-grouping.md).
    */
@@ -539,7 +580,7 @@ export class Bench {
     const first = await this.medianTime(
       () => this.quickFilter.set('1'),
       () =>
-        forgetSearchedTexts({ rows: this.rows, quickFilter: this.quickFilter }, '1', () =>
+        forgetSearchedTexts({ rows: this.rows, text: this.quickFilter }, '1', () =>
           this.rendered(),
         ),
     );

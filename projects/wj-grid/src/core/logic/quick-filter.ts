@@ -18,7 +18,7 @@ export function wordsOf(quickFilter: string, fold: (text: string) => string): re
     .filter((word) => word !== '');
 }
 
-/** What the quick filter searches in a row. */
+/** What is searched in a row. */
 export interface SearchText {
   /** The texts as they are shown. */
   readonly shown: string;
@@ -26,26 +26,27 @@ export interface SearchText {
 }
 
 /**
- * The texts of each row in one, by the row itself (#274, D4). All are read each time, as a
- * `format` may read signals; a text that is the same as in `previous`, made with the same `fold`,
- * is not folded again (#282, D3).
+ * The texts of each row in one, as `textOf` gives it, by the row itself (#274, D4). All are read
+ * each time, as a `format` may read signals; a text that is the same as in `previous`, made with
+ * the same `fold`, is not folded again (#282, D3).
  */
 export function searchTexts<T>(
   rows: readonly T[],
-  columns: readonly SearchedColumn<T>[],
+  textOf: (row: T) => string,
   fold: (text: string) => string,
   previous?: ReadonlyMap<T, SearchText>,
 ): ReadonlyMap<T, SearchText> {
   return new Map(
     rows.map((row) => {
-      const shown = shownText(row, columns);
+      const shown = textOf(row);
       const before = previous?.get(row);
       return [row, before?.shown === shown ? before : { shown, folded: fold(shown) }];
     }),
   );
 }
 
-function shownText<T>(row: T, columns: readonly SearchedColumn<T>[]): string {
+/** The text of a row for the quick filter: those of its values that are not blank. */
+export function shownText<T>(row: T, columns: readonly SearchedColumn<T>[]): string {
   return columns
     .filter((column) => !isBlank(column.value(row)))
     .map((column) => column.text(row))

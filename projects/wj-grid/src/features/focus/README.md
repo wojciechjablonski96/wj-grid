@@ -41,7 +41,8 @@ commands. Terms are defined in the [src glossary](../../README.md#glossary).
     `closeStaleOpenCell` (the open cell is no longer the active one), `restoreFocus` (a
     re-render took focus from a grid that held it) and `revealCell` (scrolls the cell
     `activate` asked to reveal; on a stuck row, the header, top or bottom rows, only sideways,
-    as `inStuckRow` of the port says, #270);
+    as `inStuckRow` of the port says, #270; with `revealedColumn`, the line of that value in a
+    card, which may be taller than the grid, #882);
   - `observeWidgets`, after the first render;
   - `openCellAt` and `closeCell`.
 - A widget in a stuck row is focused with `preventScroll`, then revealed sideways by

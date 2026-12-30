@@ -2,6 +2,7 @@ import type { WritableSignal } from '@angular/core';
 import type { CollapsingPort } from '../core/contracts/collapsing-port';
 import type { ColumnChooserPort } from '../core/contracts/column-chooser-port';
 import type { ColumnDragPort } from '../core/contracts/column-drag-port';
+import type { FindPort } from '../core/contracts/find-port';
 import type { FocusCommands } from '../core/contracts/focus-commands';
 import type { FocusPort } from '../core/contracts/focus-port';
 import type { HeaderMenuPort } from '../core/contracts/header-menu-port';
@@ -94,6 +95,10 @@ describe('ports (ADR-0007: only the owner writes its state)', () => {
 
   it('SortControlPort holds no writable signal', () => {
     expectTypeOf<SortControlPort>().toExtend<NoWritable<SortControlPort>>();
+  });
+
+  it('FindPort holds no writable signal', () => {
+    expectTypeOf<FindPort>().toExtend<NoWritable<FindPort>>();
   });
 
   it('PagerPort and BoundPager hold no writable signal', () => {

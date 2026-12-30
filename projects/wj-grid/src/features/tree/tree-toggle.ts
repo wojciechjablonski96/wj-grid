@@ -121,6 +121,30 @@ export class TreeToggle<T> implements KeyHandler {
     this.models.openRows.set(open);
   }
 
+  /** Opens the closed rows around one, silently, for one who goes to it (#882, D7). */
+  openAround(key: unknown): void {
+    const { rows } = this.port;
+    // Without a tree there is nothing to open, and asking for a node would make one.
+    if (!rows.isOn()) {
+      return;
+    }
+    const closed: unknown[] = [];
+    for (let node = rows.nodeWith(key)?.parent; node; node = node.parent) {
+      if (!rows.isOpen(node.key)) {
+        closed.push(node.key);
+      }
+    }
+    if (closed.length === 0) {
+      return;
+    }
+    if (rows.isFiltering()) {
+      this.models.closedInFilter.update((before) => without(before, closed));
+      return;
+    }
+    const open = Object.fromEntries(closed.map((above) => [String(above), true]));
+    this.models.openRows.update((before) => ({ ...before, ...open }));
+  }
+
   private onEnter(event: KeyboardEvent, node: TreeRow<T>): boolean {
     if (!this.hasToggle(node)) {
       return false;
@@ -237,6 +261,10 @@ export class TreeToggle<T> implements KeyHandler {
   private nodeAt(index: number): TreeRow<T> | null {
     return this.port.rows.isOn() ? this.port.rows.nodeWith(this.port.keys()[index]) : null;
   }
+}
+
+function without(keys: ReadonlySet<unknown>, left: readonly unknown[]): ReadonlySet<unknown> {
+  return new Set([...keys].filter((key) => !left.includes(key)));
 }
 
 function isOnToggle(target: EventTarget | null): boolean {

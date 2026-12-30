@@ -11,7 +11,7 @@ tree itself is made in `core/logic/row-tree.ts` and held by `grid/tree-rows.ts`.
 - Reads `TreeTogglePort`: the tree and what is open, the active cell, the name of a row and the texts.
 - Implements `KeyHandler`, before editing: Enter, Left and Right on the label cell of a row, or on its card.
 - `onMouseDown`, `onClick`: the button of a row. `expanded`, `labelOf`: what the template draws of it. `setAllOpen`: for
-  the grid's API.
+  the grid's API. `openAround`: opens the closed rows above one, silently, for the find (#882, D7).
 
 - `ChildLoads.start(node)`: asks the app; `follow()`, in an effect: rows that come and go; `stop()`: with the grid. It
   writes what came of each load, which `grid/tree-rows.ts` holds, and tells `TreeToggle` to close a row.

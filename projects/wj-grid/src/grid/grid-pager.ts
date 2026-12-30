@@ -86,6 +86,13 @@ export class GridPager implements PagerPort {
     untracked(this.boundPager)?.showFirst();
   }
 
+  /** Has the bound pager show a view row; a server's rows are those of the page (#882, D7). */
+  showRow(index: number): void {
+    if (!this.inputs.isRemote()) {
+      untracked(this.boundPager)?.showRow(index);
+    }
+  }
+
   askAgain(): void {
     this.inputs.askAgain();
   }
