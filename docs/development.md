@@ -1,7 +1,7 @@
 # Developing wj-grid
 
 How to set up this repository, what is in it, and where it comes from. To use the grid, start with the
-[README](../README.md).
+[README](../README.md); to propose a change, read [Contributing](../CONTRIBUTING.md).
 
 ## Projects
 

@@ -442,7 +442,7 @@ it were already outside this repository.
   contain code or text from another grid.
 - **Package.** The grid is a project of its own in the workspace (`projects/wj-grid`,
   built with ng-packagr), so it has its own releases, issues and extraction.
-- **Project hygiene** (what is missing is in #298). README with a five-minute start, API documentation generated from TSDoc, a
+- **Project hygiene** (done but for the code of conduct, which needs a contact: #298). README with a five-minute start, API documentation generated from TSDoc, a
   demonstration site, `CONTRIBUTING`, code of conduct, issue and PR templates, a security contact,
   CI on every PR (lint, specs, accessibility checks, bundle size; the benchmark on PRs that change
   the grid) and a supported

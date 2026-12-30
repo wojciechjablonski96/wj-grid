@@ -1,0 +1,30 @@
+name: An idea
+description: Something the grid cannot do, or could do better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Pivot tables, charts, formulas and PDF export are out of scope, on purpose.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need to do
+      description: The task of the person in front of the grid, more than the option you would add.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today
+      description: The way around it that you use, and why it is not enough.
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How it could work
+      description: In your own words, without code or text from another grid. Think of the keyboard too.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Your help
+      options:
+        - label: I would like to write it, once we agree on how.
