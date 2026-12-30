@@ -1,7 +1,7 @@
 # wj-grid #883: a column with the numbers of the rows
 
 - **Author:** Wojciech Jablonski
-- **Status:** Reviewed (egm)
+- **Status:** Implemented
 - **Date:** 2026-12-30
 - **Issue:** [#883](https://github.com/wojciechjablonski96/wj-grid/issues/883)
 - **Builds on:** [#275 row selection](./wj-grid-275-row-selection.md) (D6: a column of controls),
@@ -142,6 +142,10 @@ columns = [
   - The limit is 1 kB: `fesm2022/*.mjs` minified with esbuild, then `gzip -9`, against `main` before the change,
     as in #430. The number goes in the PR.
   - Above it, the first things to give up are the menu of D8 and the line in the cards.
+  - **Measured: +1,575 bytes, above the limit** (+1,426 of JavaScript in a built app, the bench: 233.2 to
+    234.6 kB). The menu and the line weigh about 290 together, so giving them up does not meet the limit,
+    and takes from a finger its only way to mark several whole rows. Both stay, and the limit is exceeded on
+    purpose.
 
 ## Alternatives
 
@@ -178,9 +182,9 @@ One PR.
 | `core/model/wj-grid-column-base.ts`, `core/logic/control-columns.ts`                                 | `rowNumber` (D1)                                           |
 | `core/logic/row-numbers.ts`                                                                          | pure: the numbers and the width (D2, D4, D10)              |
 | `grid/row-numbers.ts`, `grid/row-model.ts`                                                           | the numbers on the grid (D3, D10)                          |
-| `grid/column-model.ts`                                                                               | the width in the layout, `cardsHaveNumber` (D4, D5)        |
+| `grid/column-model.ts`                                                                               | the width in the layout, `numberOfCards` (D4, D5)          |
 | `grid/wj-grid.{html,ts}`, `grid/wj-grid-row-numbers.scss`, `core/styles/_tokens.scss`                | cells, cards, look (D5)                                    |
-| `features/cell-selection/{cell-selection,cell-commands}.ts`                                          | marking a row, "Select up to here" (D7, D8)                |
+| `features/cell-selection/{row-marks,cell-selection,cell-commands}.ts`                                | marking a row, "Select up to here" (D7, D8)                |
 | `features/menu/cell-menu-state.ts`, the contracts of the menu and the selection                      | the menu on a number (D8)                                  |
 | `grid/dev-warnings.ts`                                                                               | `spanRows` and `spanColumns` are ignored, as on checkboxes |
 | READMEs, API report, roadmap                                                                         | documentation                                              |

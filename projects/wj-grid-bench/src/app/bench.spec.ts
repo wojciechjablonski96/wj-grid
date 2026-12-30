@@ -145,7 +145,9 @@ describe('Bench', () => {
 
   it('measures groups and leaves the rows without', async () => {
     const result = await measure('Measure groups', 'groups');
-    expect(result).toMatch(/group [\d.]+ ms · close one [\d.]+ ms · open all [\d.]+ ms$/);
+    expect(result).toMatch(
+      /group [\d.]+ ms · close one [\d.]+ ms · open all [\d.]+ ms · with row numbers: close one [\d.]+ ms · open all [\d.]+ ms$/,
+    );
     expect(page.querySelector('[role=treegrid]')).toBeNull();
   });
 

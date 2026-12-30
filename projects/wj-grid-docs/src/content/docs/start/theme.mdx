@@ -67,8 +67,8 @@ The styles of the grid are in a cascade layer called `wj-grid`. Whatever you wri
 The classes you give with [`rowClass`, `cellClass`](../../cells/color/) and `headerCellClass` go on elements that have classes of the grid too. Do not use these names for yours:
 
 - On rows: `row`, `odd`, `row-group`, `pinned-row`, `context`, `moving`, `detached`.
-- On cells: `cell`, `stuck`, `pin-edge`, `handle`, `selector`, `plain-text`, `wrap`, `invalid`, `error-at-start`, `in-run`, `run-goes-on`, `in-group`, `in-tree`, `editing`.
-- On headers: `cell`, `group-cell`, `header`, `stuck`, `pin-edge`, `moving`, `resizable`, `resizing`, `has-menu`, `sortable`, `handle`, `selector`.
+- On cells: `cell`, `stuck`, `pin-edge`, `handle`, `selector`, `row-number`, `plain-text`, `wrap`, `invalid`, `error-at-start`, `in-run`, `run-goes-on`, `in-group`, `in-tree`, `editing`.
+- On headers: `cell`, `group-cell`, `header`, `stuck`, `pin-edge`, `moving`, `resizable`, `resizing`, `has-menu`, `sortable`, `handle`, `selector`, `row-number`.
 
 The styles of the grid have other short names too, such as `state` and `select`. The safe way is to begin your names with a prefix of your own, such as `app-late`.
 
@@ -118,19 +118,20 @@ A class that a later version adds there begins with `wj-grid-`. Do not style the
 
 ### Rows
 
-| Property                              | What                                        |
-| ------------------------------------- | ------------------------------------------- |
-| `--wj-grid-row-stripe-background`     | Every other row, with `striped`             |
-| `--wj-grid-row-hover-background`      | The row under the pointer                   |
-| `--wj-grid-row-selected-background`   | A selected row                              |
-| `--wj-grid-row-selected-marker-color` | The bar at the start of a selected row      |
-| `--wj-grid-row-group-background`      | A group row                                 |
-| `--wj-grid-row-group-font-weight`     | The weight of its text                      |
-| `--wj-grid-row-group-indent`          | How far in each level of groups starts      |
-| `--wj-grid-row-context-color`         | A tree row shown only for the rows under it |
-| `--wj-grid-pinned-row-background`     | A pinned row; keep it opaque                |
-| `--wj-grid-pinned-row-border-color`   | The line between pinned rows and the others |
-| `--wj-grid-pinned-border-color`       | The line beside pinned columns              |
+| Property                              | What                                           |
+| ------------------------------------- | ---------------------------------------------- |
+| `--wj-grid-row-stripe-background`     | Every other row, with `striped`                |
+| `--wj-grid-row-hover-background`      | The row under the pointer                      |
+| `--wj-grid-row-selected-background`   | A selected row                                 |
+| `--wj-grid-row-selected-marker-color` | The bar at the start of a selected row         |
+| `--wj-grid-row-group-background`      | A group row                                    |
+| `--wj-grid-row-group-font-weight`     | The weight of its text                         |
+| `--wj-grid-row-group-indent`          | How far in each level of groups starts         |
+| `--wj-grid-row-context-color`         | A tree row shown only for the rows under it    |
+| `--wj-grid-row-number-color`          | The [numbers of the rows](../../rows/numbers/) |
+| `--wj-grid-pinned-row-background`     | A pinned row; keep it opaque                   |
+| `--wj-grid-pinned-row-border-color`   | The line between pinned rows and the others    |
+| `--wj-grid-pinned-border-color`       | The line beside pinned columns                 |
 
 ### Cells
 

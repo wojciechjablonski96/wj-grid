@@ -41,6 +41,8 @@ export interface KeyRouterDeps {
   readonly cellClear: KeyHandler;
   /** A held Ctrl+V (#277). */
   readonly clipboard: KeyHandler;
+  /** Enter on the number of a row (#883); after `rowGrouping`, which opens a group with it. */
+  readonly rowMarks: KeyHandler;
   /** Shift with the keys that move, Ctrl+A and Escape (#276); it leaves the rows' keys to them. */
   readonly cellSelection: KeyHandler;
   /** Escape on a changed row (#281); after the marked cells, whose range Escape ends first. */
@@ -75,6 +77,7 @@ export class KeyRouter {
       deps.cellFill,
       deps.cellClear,
       deps.clipboard,
+      deps.rowMarks,
       deps.cellSelection,
       deps.rowEditing,
       deps.selection,

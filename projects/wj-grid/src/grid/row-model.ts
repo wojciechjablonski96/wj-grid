@@ -398,15 +398,21 @@ export class RowModel<T> {
     if (this.hasServerGroups()) {
       return this.countOf(this.rowGroups.groups().length);
     }
-    return this.hasLevels() ? this.levels().items().length : this.rowCount();
+    return this.hasLevels() ? this.shownItems().length : this.rowCount();
   });
+
+  /** The rows shown on all the pages, group rows among them; of a server those of its page. */
+  readonly shownItems = computed<readonly DataItem<T>[]>(() => this.levels().items());
+
+  /** How many of them are before the first one displayed; none with a server. */
+  readonly firstIndex = computed(() => this.range()?.start ?? 0);
 
   /**
    * The rows in displayed order, group rows among them (#285): the pager's range of what is shown,
    * else all of it (#269).
    */
   readonly items = computed<readonly DataItem<T>[]>(() => {
-    const rows = this.levels().items();
+    const rows = this.shownItems();
     const range = this.range();
     return range ? rows.slice(range.start, range.end) : rows;
   });
@@ -464,26 +470,24 @@ export class RowModel<T> {
    * not. Of a server it knows those of the page.
    */
   shownIndexOf(key: unknown): number {
-    return this.levels()
-      .items()
-      .findIndex((item) => (isAppRow(item) ? this.inputs.rowKey(item) : item.key) === key);
+    return this.shownItems().findIndex(
+      (item) => (isAppRow(item) ? this.inputs.rowKey(item) : item.key) === key,
+    );
   }
 
   /** The rows displayed from an index on, those of the next pages too. */
   itemsFrom(index: number): readonly DataItem<T>[] {
-    return this.levels()
-      .items()
-      .slice((this.range()?.start ?? 0) + index);
+    return this.shownItems().slice(this.firstIndex() + index);
   }
 
   /** Whether the first row shown is the first of all the pages. */
   startsAtFirstRow(): boolean {
-    return (this.range()?.start ?? 0) === 0;
+    return this.firstIndex() === 0;
   }
 
   /** Where a data row is among those with it in a group or under a row; `null` without levels. */
   placeInLevel(index: number): TreePlace | null {
-    return this.levels().placeAt((this.range()?.start ?? 0) + index);
+    return this.levels().placeAt(this.firstIndex() + index);
   }
 
   /** The rows of a section, group rows among the data rows. */

@@ -1,0 +1,14 @@
+@use '../core/styles/tokens';
+
+// The numbers of the rows (#883): digits of one width, so they stand one below the other.
+@layer wj-grid {
+  .cell.row-number,
+  .card-number {
+    color: tokens.$row-number-color;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-number {
+    font-size: 0.8125em;
+  }
+}

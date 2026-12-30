@@ -142,6 +142,13 @@ describe('the columns to look in (#882, D3, D4)', () => {
     expect(find.columns()[0].text(patients(1)[0])).toBe('P0');
   });
 
+  it('are without the numbers of the rows (#883)', async () => {
+    const { find } = await showPatients((h) => {
+      h.columns.update((columns) => [{ id: 'number', header: 'Row', rowNumber: true }, ...columns]);
+    });
+    expect(columnIds(find)).toEqual(['ward', 'name', 'notes']);
+  });
+
   it('of a card start with its title', async () => {
     const { find } = await showPatients((h) => h.cards.set(true));
     expect(columnIds(find)).toEqual(['name', 'ward', 'notes']);

@@ -64,6 +64,7 @@
           [attr.data-wj-grid-problem]="problem ?? (node && treeToggle.failureOf(node))"
           [class.handle]="column.source.rowHandle"
           [class.selector]="column.source.rowSelector"
+          [class.row-number]="column.source.rowNumber"
           [class.in-group]="isLabel"
           [class.in-tree]="labelId"
           [class.editing]="section === 'data' && editing.isEditing(rowKey(row), column.id)"
@@ -95,6 +96,10 @@
           } @else if (column.source.rowHandle) {
             @if (section === 'data') {
               <ng-container *ngTemplateOutlet="rowHandle; context: { $implicit: row }" />
+            }
+          } @else if (column.source.rowNumber) {
+            @if (section === 'data') {
+              {{ rowNumberAt(logicalRow) }}
             }
           } @else if (labelId) {
             @if (node) {
@@ -226,6 +231,7 @@
           [tabindex]="tabIndexOf(logicalRow, slot.position)"
           [class.handle]="column.source.rowHandle"
           [class.selector]="column.source.rowSelector"
+          [class.row-number]="column.source.rowNumber"
           [class.in-group]="isLabel"
           [class.stuck]="layout.pin !== null"
           [class.pin-edge]="layout.pinEdge"
@@ -511,6 +517,13 @@
       }
       <!-- What names the card: not its button. -->
       <div [attr.id]="labelId">
+        @if (section === 'data' && columnModel.numberOfCards(); as column) {
+          @if (rowNumberAt(logicalRow); as number) {
+            <div class="card-number" data-wj-grid-added>
+              <span class="visually-hidden">{{ column.header }} </span>{{ number }}
+            </div>
+          }
+        }
         @if (cardTemplate(); as custom) {
           <ng-container
             [ngTemplateOutlet]="custom.template"
@@ -747,6 +760,7 @@
               [class.has-menu]="header.menu"
               [class.handle]="column.source.rowHandle"
               [class.selector]="column.source.rowSelector"
+              [class.row-number]="column.source.rowNumber"
               [class.resizing]="resizingColumn() === column.id"
               [class.moving]="columnModel.movingIds().has(column.id)"
               [attr.aria-sort]="header.ariaSort"
@@ -770,7 +784,7 @@
                     />
                   </span>
                 }
-              } @else if (!column.source.rowHandle) {
+              } @else if (!isControlColumn(column.source)) {
                 @if (column.source.shortHeader === undefined) {
                   <span class="header-text">{{ column.header }}</span>
                 } @else {

@@ -1,0 +1,68 @@
+---
+title: Number the rows
+description: A column with the number of each row, so people can say "look at row 40".
+---
+
+import Example from '../../../components/Example.astro';
+
+Each row shows its place in the list: after a sort, a filter or a change of page too.
+
+<Example name="row-numbers" title="Sellers in teams, one of them closed" height={44} />
+
+## Turn it on
+
+Add a column with `rowNumber`:
+
+```ts
+{ id: 'number', header: 'Row number', rowNumber: true, pinned: 'start' }
+```
+
+`header` names it for screen readers and in the column chooser. It is not drawn.
+
+The column is as wide as the largest number. Give it a `width` when the font of your cells is much wider than the usual one.
+
+## What is counted
+
+- **The rows that pass the filters, on every page.** The second page of 25 begins with 26.
+- **Rows in closed groups and under closed rows of a [tree](../../rows/tree/).** In the example a team is closed, and the numbers go from 12 to 19. So a row has the same number whatever is open.
+- **Not** group rows, totals or [pinned rows](../../rows/pin/): they have no number.
+- **Not** the rows of a filtered tree that are there only for a row under them, nor the row that stands for rows a server has not sent yet.
+
+It is a place, not a name: another sort gives the row another number. For a number that stays with its row, use one of your data.
+
+## Mark a row
+
+With [`cellSelection`](../../cells/select/), a click on a number marks the cells of the row, and Shift with a click those of all the rows between. Then Ctrl+C copies them, without the numbers.
+
+With [`cellMenu`](../../cells/menu/), the menu on a number is about the whole row. On a phone, tap a number, hold another one and choose Select up to here.
+
+The focus goes to the first cell of the row. In a grid that scrolls sideways, pin the column that names the row too, so the next key does not scroll back.
+
+### Keyboard
+
+| Key, on a number | What it does                                           |
+| :--------------- | :----------------------------------------------------- |
+| Enter            | marks the row                                          |
+| Ctrl+A           | marks the whole page, unless `rowSelection="multiple"` |
+
+Then Shift with Up and Down marks more rows.
+
+## With a server
+
+The [server](../../data/server/) has to do nothing: the numbers come from the page and its size.
+
+[Groups of a server](../../data/server-groups/) have numbers on the first page only: nobody says how many rows the pages before had. Use one page, or a list that grows.
+
+## Limits
+
+- Files, print, copies and [find](../../rows/find/) are without the numbers.
+- A [full-width row](../../rows/full-width/) counts, but has no place to show its number.
+- In [cards](../../rows/cards/) the number is a line above the content, and does not mark the row.
+
+## Colours
+
+`--wj-grid-row-number-color`.
+
+## Reference
+
+- [`rowNumber`](../../reference/types/wjgridcolumn/#rownumber) of a column

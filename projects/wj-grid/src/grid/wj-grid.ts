@@ -74,6 +74,7 @@ import { CellClear } from '../features/cell-selection/cell-clear';
 import { CellFill } from '../features/cell-selection/cell-fill';
 import { PointerCells } from '../features/cell-selection/pointer-cells';
 import { RangeDrag } from '../features/cell-selection/range-drag';
+import { RowMarks } from '../features/cell-selection/row-marks';
 import type {
   WjGridRowSelection,
   WjGridSelectAllRows,
@@ -102,6 +103,7 @@ import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
 import { GridState } from './grid-state';
 import { RowModel } from './row-model';
+import { RowNumbers } from './row-numbers';
 import { ViewTable } from './view-table';
 import { GridPager } from './grid-pager';
 import { GroupQueue } from './group-queue';
@@ -274,6 +276,7 @@ let nextGridId = 0;
     './wj-grid-row-runs.scss',
     './wj-grid-full-width-row.scss',
     './wj-grid-row-moving.scss',
+    './wj-grid-row-numbers.scss',
     './wj-grid-cell-range.scss',
     './wj-grid-cell-error.scss',
     './wj-grid-cell-changed.scss',
@@ -937,7 +940,7 @@ export class WjGrid<T = unknown> implements OnInit {
    *
    * @internal
    */
-  protected readonly columnModel = new ColumnModel<T>(
+  protected readonly columnModel: ColumnModel<T> = new ColumnModel<T>(
     {
       columns: this.gridColumns,
       columnGroups: this.columnGroups,
@@ -947,6 +950,7 @@ export class WjGrid<T = unknown> implements OnInit {
       contentWidth: this.contentWidth,
       rootFontSize: this.rootFontSize,
       intl: this.intl,
+      rowNumberWidth: computed(() => this.rowNumbers.width()),
     },
     {
       order: this.order,
@@ -1072,6 +1076,14 @@ export class WjGrid<T = unknown> implements OnInit {
     },
     this.gridId,
   );
+
+  /** The numbers of the rows (#883). @internal */
+  protected readonly rowNumbers = new RowNumbers<T>({
+    rowModel: this.rowModel,
+    rowKey: (row) => this.rowKey(row),
+    remote: this.remotePort,
+    intl: this.intl,
+  });
 
   /** The rows that are one cell as wide as the grid (#288). @internal */
   protected readonly fullWidthRows = new FullWidthRows<T>({
@@ -1559,6 +1571,14 @@ export class WjGrid<T = unknown> implements OnInit {
     keys: this.rowModel.keys,
     pageTarget: (row, direction) => this.viewMetrics.get().pageTarget(row, direction),
     rangeNote: () => this.status.sumText(),
+  });
+  /** Whole rows, marked from their numbers (#883). */
+  private readonly rowMarks = new RowMarks<T>({
+    columnModel: this.columnModel,
+    counts: this.rowModel.counts,
+    focus: this.focus,
+    isOn: this.marksCells,
+    selection: this.marking,
   });
   /** What `wj-grid-status-bar` shows (#292). */
   private readonly status: GridStatus<T> = new GridStatus<T>({
@@ -2246,6 +2266,7 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly cellCommands = new CellCommands<T>(
     this.intl,
     this.marking,
+    this.rowMarks,
     this.fill,
     this.clipboard,
   );
@@ -2259,6 +2280,7 @@ export class WjGrid<T = unknown> implements OnInit {
     cellTooltip: this.cellTooltip,
     focus: this.focus,
     selection: this.marking,
+    rowMarks: this.rowMarks,
     commands: [this.editing, this.cellCommands, this.rowMoving],
     rowCommands: this.rowMoving,
     isHandle: (column) => this.columnModel.resolved()[column]?.source.rowHandle === true,
@@ -2309,6 +2331,7 @@ export class WjGrid<T = unknown> implements OnInit {
     cellFill: this.fill,
     cellClear: this.clearing,
     clipboard: this.clipboard,
+    rowMarks: this.rowMarks,
     cellSelection: this.marking,
     rowEditing: this.changedRows,
     selection: this.selection,
@@ -3057,7 +3080,16 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** How a data cell that shares its value with the rows beside it is drawn (#288). @internal */
   protected runOf(column: WjGridResolvedColumn<T>, logicalRow: number): RunCell | null {
-    return this.rowRuns.cellAt(column, logicalRow - rowOf('data', 0, this.rowModel.counts()));
+    return this.rowRuns.cellAt(column, this.dataIndexAt(logicalRow));
+  }
+
+  /** The number of a data row, `''` without one (#883). @internal */
+  protected rowNumberAt(logicalRow: number): string {
+    return this.rowNumbers.textAt(this.dataIndexAt(logicalRow));
+  }
+
+  private dataIndexAt(logicalRow: number): number {
+    return logicalRow - rowOf('data', 0, this.rowModel.counts());
   }
 
   /** 0 for the active detail, -1 for the others (#287). @internal */
@@ -3222,6 +3254,7 @@ export class WjGrid<T = unknown> implements OnInit {
     this.treeToggle.onMouseDown(event, cell);
     this.rowDetailToggle.onMouseDown(event, cell);
     this.marking.onMouseDown(event, cell);
+    this.rowMarks.onMouseDown(event, cell);
     this.selection.onMouseDown(event, cell);
   }
 

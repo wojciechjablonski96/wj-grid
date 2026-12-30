@@ -257,8 +257,10 @@ Internal pure helpers:
   `focusOnFragment`, `fragmentKeyOf`; types `GroupPosition`, `PlacedFragment`.
 - `core/logic/filter-navigation.ts` (#273): `nextFilterCell`, `recoverFilterFocus`,
   `filterFocusAt`; type `FilterPosition`.
-- `core/logic/control-columns.ts` (#275, #289): `isControlColumn`, a column without data, and `withControlColumns`,
-  what the grid reads of a `rowSelector` or `rowHandle` column. Every part of the grid gets the columns after it, the development warnings the input.
+- `core/logic/control-columns.ts` (#275, #289, #883): `isControlColumn`, a column without data, and `withControlColumns`,
+  what the grid reads of a `rowSelector`, `rowHandle` or `rowNumber` column. Every part of the grid gets the columns after it, the development warnings the input.
+- `core/logic/row-numbers.ts` (#883): the number of each shown row, closed groups and trees counted, and the
+  width of their column.
 - `core/logic/cell-range.ts` (#276): `rectBetween`, `isOneCell`, `edgesAt`, `dataColumnNear`.
 - `core/logic/clipboard-table.ts` (#277): `writeText`, `writeHtml`, `readTable`.
 - `core/logic/parse-text.ts` (#277): `textReader`, how a column takes a pasted text; `isSameText`.
@@ -503,6 +505,7 @@ The grid is in one mode at a time. What a key does in each mode:
   - with `cellSelection` (#276), on a data cell of a table outside a column of checkboxes: Shift with the
     arrows, Home, End, Page Up and Page Down, and Ctrl+Shift+Home and End (Cmd) move the active cell and the
     range with it; Escape ends a range; Ctrl+A marks the page, unless rows are selected with `'multiple'`;
+    Enter on the number of a row marks its cells, and Ctrl+A there the page (#883);
     Ctrl+D (Cmd+D) repeats the first row of the range where a column is `editable`; Ctrl+C (the browser's `copy`)
     copies the marked cells or the active one, and Ctrl+V (`paste`) writes on the `editable` ones (#277);
   - with `rowSelection` (#275), on a data row: Space selects it or unselects it, Shift+Space a range,

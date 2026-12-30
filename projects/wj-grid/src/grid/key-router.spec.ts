@@ -31,6 +31,7 @@ function setUp(
         | 'sorting'
         | 'fill'
         | 'clipboard'
+        | 'rowMarks'
         | 'cells'
         | 'selection'
         | 'focus',
@@ -92,6 +93,7 @@ function setUp(
     cellClear: handler('clear', calls),
     cellFill: handler('fill', calls, options.outcomes?.fill),
     clipboard: handler('clipboard', calls, options.outcomes?.clipboard),
+    rowMarks: handler('rowMarks', calls, options.outcomes?.rowMarks),
     cellSelection: handler('cells', calls, options.outcomes?.cells),
     selection: handler('selection', calls, options.outcomes?.selection),
   });
@@ -200,6 +202,7 @@ describe('KeyRouter', () => {
       'fill',
       'clear',
       'clipboard',
+      'rowMarks',
       'cells',
       'rowEditing',
       'selection',

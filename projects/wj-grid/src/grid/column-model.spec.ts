@@ -34,6 +34,7 @@ function setUp(columns: WjGridColumn<Row>[] = [NAME, CITY, NOTE]) {
       contentWidth,
       rootFontSize: signal(16),
       intl: TestBed.inject(WjGridIntl),
+      rowNumberWidth: signal(4),
     },
     { order, visibility, pinning, widths, openColumnGroups },
   );

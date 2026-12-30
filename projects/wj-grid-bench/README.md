@@ -40,6 +40,8 @@ From the root:
     taking a row out of a range of every cell (#276);
   - **Measure finding** (#882): time from the first letter of a find, one more and one less to the settled
     render, median of 5, and the frames while scrolling down with the marks;
+  - **Measure groups** (#285): time to the settled render after grouping the rows, closing one group and opening
+    all, median of 5; the last two again with a column of row numbers (#883);
   - **Measure dragging**: the frames while dragging a column's resize handle;
   - **Measure move and hide**: time to the settled render after moving and hiding a column, through
     `columns` and through `order` and `visibility`, median of 5;

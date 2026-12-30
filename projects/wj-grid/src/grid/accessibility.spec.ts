@@ -94,13 +94,14 @@ const COLUMNS: readonly WjGridColumn<Person>[] = [
   { id: 'city', header: 'City', field: 'city', filterable: true, groupable: true, hideable: true },
 ];
 
-/** The columns after the handles and the checkboxes of the rows. */
+/** The columns between the handles and the checkboxes of the rows, and their numbers. */
 const withControls = (
   columns: readonly WjGridColumn<Person>[],
 ): readonly WjGridColumn<Person>[] => [
   { id: 'move', header: 'Move', rowHandle: true },
   { id: 'select', header: 'Selected', rowSelector: true },
   ...columns,
+  { id: 'number', header: 'Row number', rowNumber: true },
 ];
 
 /** What the scenes share: a few people and their columns. */

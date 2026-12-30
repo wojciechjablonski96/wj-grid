@@ -58,6 +58,8 @@ export interface ColumnModelInputs<T> {
   readonly contentWidth: Signal<number>;
   readonly rootFontSize: Signal<number>;
   readonly intl: WjGridIntl;
+  /** The width of a `rowNumber` column that has none of its own, in rem (#883, D4). */
+  readonly rowNumberWidth: Signal<number>;
 }
 
 /**
@@ -240,6 +242,11 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
     this.columnsOfCards().some((column) => column.source.rowHandle),
   );
 
+  /** The column whose number is on each card: one the user did not hide (#883, D5). */
+  readonly numberOfCards = computed(() =>
+    this.columnsOfCards().find((column) => column.source.rowNumber),
+  );
+
   /** The text that names a row: its row header's, `''` without one. */
   readonly rowName = computed(() => {
     const named = this.columnsOfCards().find((column) => column.rowHeader);
@@ -419,11 +426,16 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
    */
   pinnedWidth(column: WjGridResolvedColumn<T>): number {
     return (
-      this.resizedWidth(column) ??
-      column.source.width ??
-      column.source.minWidth ??
-      DEFAULT_MIN_WIDTH
+      this.givenWidth(column) ?? column.source.width ?? column.source.minWidth ?? DEFAULT_MIN_WIDTH
     );
+  }
+
+  /** The width that is not the column's own: the user's, or that of the numbers of the rows. */
+  private givenWidth(column: WjGridResolvedColumn<T>): number | null {
+    const { rowNumber, width } = column.source;
+    return rowNumber && width === undefined
+      ? this.inputs.rowNumberWidth()
+      : this.resizedWidth(column);
   }
 
   /** The declared columns that are not `hidden`, in display order, grouped by side. */
@@ -459,10 +471,10 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /**
    * The width `column` is fixed at, in rem: its pinned width when stuck, so the sticky insets
-   * are sums in rem, else its resized width; null when neither.
+   * are sums in rem, else the one it is given; null when neither.
    */
   private fixedWidth(column: WjGridResolvedColumn<T>, isStuck: boolean): number | null {
-    return isStuck ? this.pinnedWidth(column) : this.resizedWidth(column);
+    return isStuck ? this.pinnedWidth(column) : this.givenWidth(column);
   }
 
   /** The CSS sizing of `column`: fixed at `width`, else its own (`width` null). */

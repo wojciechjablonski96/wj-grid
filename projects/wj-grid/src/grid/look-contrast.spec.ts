@@ -40,6 +40,17 @@ describe.each(['light', 'dark'])('WjGrid, contrasts of the default look, %s (#85
     expect(textContrast(await hovered(cell(2, 1)))).toBeGreaterThanOrEqual(TEXT);
   });
 
+  it('numbers of the rows: plain, hovered, selected (#883, D5)', async () => {
+    await showLook(scheme);
+    const quiet = getComputedStyle(cell(2, 3)).color;
+    expect(quiet).not.toBe(getComputedStyle(cell(2, 1)).color);
+
+    expect(textContrast(cell(2, 3))).toBeGreaterThanOrEqual(TEXT);
+    expect(textContrast(cell(SELECTED_ROW, 3))).toBeGreaterThanOrEqual(TEXT);
+    expect(textContrast(await hovered(cell(2, 3)))).toBeGreaterThanOrEqual(TEXT);
+    expect(textContrast(await hovered(cell(SELECTED_ROW, 3)))).toBeGreaterThanOrEqual(TEXT);
+  });
+
   it('texts of marked cells, in a selected row too, and the line around them', async () => {
     await showLook(scheme);
     await markCells();

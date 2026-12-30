@@ -74,23 +74,26 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
 
   /**
    * Opens the menu of a data cell at `point`, or under the cell; `false` when it has none. The cell
-   * becomes the active one, but in a range, which stays as it is with its active cell.
+   * becomes the active one, but in a range, which stays as it is with its active cell. The number of
+   * a row opens that of the row, marked (#883, D8).
    */
   openAt(cell: HTMLElement, point: Box | null): boolean {
-    const place = this.placeOfCell(cell);
-    if (place === null) {
+    const pressed = this.placeOfCell(cell);
+    if (pressed === null) {
       return false;
     }
-    const isOfRow = this.isOnlyOfRow(place.column);
+    const isOfRow = this.isOnlyOfRow(pressed.column);
     if (!isOfRow && this.port.cellMenu() === false) {
       return false;
     }
+    const place = this.port.rowMarks.cellForMenu(pressed);
     // By key it is that of the range, which may end on a cell that is not marked (#288, D7).
     const isOnRange = !isOfRow && (this.isMarked(place) || (point === null && this.hasRange()));
     const appItems = isOfRow ? [] : this.appItemsFor(place, isOnRange);
     const subject = {
       cell: place,
       source: (isOnRange && this.port.selection.rect()) || rectBetween(place, place),
+      isWholeRow: this.port.rowMarks.isNumber(pressed.column),
       isByPress: point !== null,
     };
     const items = [
