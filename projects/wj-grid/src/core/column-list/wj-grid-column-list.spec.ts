@@ -528,6 +528,15 @@ describe('WjGridColumnList: the handles (#858)', () => {
     expect(handle.closest('label')).toBeNull();
   });
 
+  it('take the width of their dots, without the empty sides of the icon (#856, D2)', async () => {
+    await setUp();
+    const { width, marginLeft, marginRight } = getComputedStyle(
+      handleOf('A').querySelector('wj-grid-icon')!,
+    );
+    const sizes = [width, marginLeft, marginRight].map((size) => Number.parseFloat(size));
+    expect(sizes).toEqual([16, -3, -3]);
+  });
+
   it('are larger on touch, and the row stays as high', async () => {
     await setUp();
     const sizeOf = (): number[] => {

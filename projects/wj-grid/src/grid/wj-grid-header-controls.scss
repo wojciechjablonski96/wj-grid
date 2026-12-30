@@ -25,7 +25,7 @@
       color: CanvasText;
     }
 
-    // A faint line on the edge at rest, as the faint sort arrow.
+    // A faint line on the edge at rest, as the faint sign of a header not sorted.
     &::after {
       content: '';
       position: absolute;

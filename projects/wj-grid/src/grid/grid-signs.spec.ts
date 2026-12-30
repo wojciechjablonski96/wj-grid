@@ -200,7 +200,7 @@ describe('the chevrons (#856, D4)', () => {
 });
 
 describe('the handle of a row (#856, D2)', () => {
-  it('has the dots of the set, in the width they had', async () => {
+  it('has the dots of the set, in its middle', async () => {
     await showSigns((h) => h.show.set('tree'));
     const handle = find('.row-handle');
     expect(iconIn(handle)).toBe('grip');
