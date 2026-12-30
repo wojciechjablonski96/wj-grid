@@ -299,7 +299,7 @@ Done.
 Each one starts from a design, adds to the API without breaking it, and costs nothing to an app that does
 not use it. The library still has no dependency but Angular.
 
-- Find with the matches marked (#882), and row numbers (#883).
+- Find with the matches marked ([#882](../designs/wj-grid-882-find.md)), and row numbers (#883).
 - A column filtered by conditions and by values together (#884).
 - A tree whose rows come from a server (#885).
 - Columns that people calculate (#886), then formulas in cells (#887).
