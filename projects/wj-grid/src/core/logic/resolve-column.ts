@@ -64,7 +64,7 @@ export function resolveColumn<T, Column extends WjGridColumnBase<T> = WjGridColu
   return {
     id: column.id,
     header: column.header,
-    align: column.align ?? (type === 'number' ? 'end' : 'start'),
+    align: column.align ?? (type === 'number' || column.rowNumber ? 'end' : 'start'),
     flex: fixed ? `0 0 ${column.width}rem` : `${column.flex ?? 1} 1 0`,
     grow: fixed ? 0 : (column.flex ?? 1),
     basis: column.width ?? 0,

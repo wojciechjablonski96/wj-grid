@@ -546,6 +546,7 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
     readonly resizable?: boolean;
     readonly rowHandle?: boolean;
     readonly rowHeader?: boolean;
+    readonly rowNumber?: boolean;
     readonly rowSelector?: boolean;
     readonly shortHeader?: string;
     readonly showWhen?: WjGridShowWhen;

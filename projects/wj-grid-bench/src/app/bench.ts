@@ -448,19 +448,31 @@ export class Bench {
    */
   private async measureGroups(): Promise<string> {
     const data = await this.showData();
-    this.columns.set(
-      data.columns.map((column) => {
-        if (column.id === 'c0') {
-          return { ...column, groupable: true, value: (row) => `Group ${row.id % GROUPS}` };
-        }
-        return column.id === 'c1' ? { ...column, aggregate: 'sum' } : column;
-      }),
-    );
+    const columns = data.columns.map((column): WjGridColumn<MeasureRow> => {
+      if (column.id === 'c0') {
+        return { ...column, groupable: true, value: (row) => `Group ${row.id % GROUPS}` };
+      }
+      return column.id === 'c1' ? { ...column, aggregate: 'sum' } : column;
+    });
+    this.columns.set(columns);
     const group = await this.medianTime(
       () => this.groupBy.set(['c0']),
       () => this.groupBy.set([]),
     );
     this.groupBy.set(['c0']);
+    const plain = await this.timeOpenings();
+    this.columns.set([{ id: 'number', header: 'Row number', rowNumber: true }, ...columns]);
+    const numbered = await this.timeOpenings();
+    this.groupBy.set([]);
+    this.columns.set(data.columns);
+    return (
+      `Groups to next frame (median of 5): group ${group} ms · ${plain} · ` +
+      `with row numbers: ${numbered}`
+    );
+  }
+
+  /** Closes one group, and opens them all (#285); with the numbers of the rows too (#883). */
+  private async timeOpenings(): Promise<string> {
     this.api.closeAllRowGroups();
     const closed = this.openRowGroups();
     const [first] = Object.keys(closed);
@@ -472,13 +484,8 @@ export class Bench {
       () => this.openRowGroups.set({}),
       () => this.openRowGroups.set(closed),
     );
-    this.groupBy.set([]);
     this.openRowGroups.set({});
-    this.columns.set(data.columns);
-    return (
-      `Groups to next frame (median of 5): group ${group} ms · close one ${one} ms · ` +
-      `open all ${all} ms`
-    );
+    return `close one ${one} ms · open all ${all} ms`;
   }
 
   /**

@@ -47,6 +47,10 @@ export const routes: Routes = [
     loadComponent: () => import('./select-rows/select-rows').then((m) => m.SelectRows),
   },
   {
+    path: 'row-numbers',
+    loadComponent: () => import('./row-numbers/row-numbers').then((m) => m.RowNumbers),
+  },
+  {
     path: 'group-rows',
     loadComponent: () => import('./group-rows/group-rows').then((m) => m.GroupRows),
   },

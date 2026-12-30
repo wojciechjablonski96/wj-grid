@@ -41,7 +41,7 @@ exported from `../../public-api.ts`; it is built by `../../grid/wj-grid.ts` with
     `menuIdentity` (another one per opening), `openAt(cell, point)` (for `MenuPress`), `onKey(event)` (a `KeyHandler` of the key router: the menu key on
     the active header or group cell opens its menu).
 - `CellMenuState<T>` (`cell-menu-state.ts`): the menu of a data cell, built with a `CellMenuPort<T>`. `open()` holds the row key,
-  the column and the items, taken once; `openAt(cell, point)`, `onKey`, `closeMenu()`, `runMenuItem(choice)`; `isStale()` tells an
+  the column and the items, taken once; `openAt(cell, point)` (on the number of a row the menu is that of the whole row, #883), `onKey`, `closeMenu()`, `runMenuItem(choice)`; `isStale()` tells an
   effect of the grid to close it.
 - `MenuPress` (`menu-press.ts`): `onContextMenu(event)` and the finger held 500 ms, whichever comes first; `onPointerDown` and
   `onKeydown` tell it what came before.

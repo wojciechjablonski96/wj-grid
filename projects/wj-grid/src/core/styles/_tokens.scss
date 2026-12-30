@@ -104,6 +104,9 @@ $row-group-indent: var(--wj-grid-row-group-indent, 1.25rem);
 // A row of a tree that shows only for the ones under it (#286).
 $row-context-color: var(--wj-grid-row-context-color, light-dark(#4a5268, #b7bccb));
 
+// The numbers of the rows (#883).
+$row-number-color: var(--wj-grid-row-number-color, light-dark(#4a5268, #b7bccb));
+
 // The marked cells (#276): a tint over that of their row, and the line around them.
 $cell-range-background: var(--wj-grid-cell-range-background, #{accent-tint(14%, 20%)});
 $cell-range-border-color: var(--wj-grid-cell-range-border-color, #{$accent-color});

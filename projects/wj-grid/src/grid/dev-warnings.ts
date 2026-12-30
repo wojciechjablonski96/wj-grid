@@ -142,7 +142,7 @@ export function warnInDevMode<T>(inputs: DevWarningInputs<T>): void {
   warnOfBadCombinedFilter(inputs, warnOnce);
   warnOfUselessFilterRow(inputs, warnOnce);
   warnOfUselessSelector(inputs, warnOnce);
-  warnOfSpanningSelector(inputs, warnOnce);
+  warnOfSpanningControls(inputs, warnOnce);
   warnOfUselessMoving(inputs, warnOnce);
   warnOfTwoMeaningsOfClick(inputs, warnOnce);
   warnOfEditingWithoutRowId(inputs, warnOnce);
@@ -374,18 +374,14 @@ function warnOfUselessMoving<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce)
   });
 }
 
-/** The cells of the selector hold a checkbox each (#288, D12). */
-function warnOfSpanningSelector<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
+/** Each row has its own checkbox (#288, D12), and its own number (#883). */
+function warnOfSpanningControls<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   effect(() => {
-    for (const { id, rowSelector, spanRows, spanColumns } of inputs.columns()) {
-      if (rowSelector && spanRows) {
-        warnOnce('spanRows', `wj-grid: column "${id}" has "rowSelector": "spanRows" is ignored.`);
-      }
-      if (rowSelector && spanColumns) {
-        warnOnce(
-          'spanColumns',
-          `wj-grid: column "${id}" has "rowSelector": "spanColumns" is ignored.`,
-        );
+    for (const column of inputs.columns()) {
+      const flag = (['rowSelector', 'rowNumber'] as const).find((name) => column[name]);
+      const spans = (['spanRows', 'spanColumns'] as const).filter((name) => column[name]);
+      for (const span of flag ? spans : []) {
+        warnOnce(span, `wj-grid: column "${column.id}" has "${flag}": "${span}" is ignored.`);
       }
     }
   });

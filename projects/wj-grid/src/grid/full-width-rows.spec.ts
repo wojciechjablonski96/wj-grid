@@ -363,6 +363,20 @@ describe('isFullWidthRow: marked cells (#288, D10)', () => {
     expect(marked()).toEqual([]);
   });
 
+  it('is marked by no press next to a column of numbers (#883)', async () => {
+    await setUp((h) => {
+      const number: WjGridColumn<Shift> = { id: 'number', header: 'Row number', rowNumber: true };
+      h.columns.update((columns) => [number, ...columns]);
+    });
+    for (const shiftKey of [false, true]) {
+      expect(mouseDown(theNotice(), { shiftKey }).defaultPrevented).toBe(false);
+      release();
+      await settle();
+      expect(marked()).toEqual([]);
+      expect(active()).toBe(theNotice());
+    }
+  });
+
   it('starts no range by a drag', async () => {
     await setUp();
     mouseDown(theNotice());

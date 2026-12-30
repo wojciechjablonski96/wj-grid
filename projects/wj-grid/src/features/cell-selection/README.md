@@ -17,6 +17,8 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
   - `clear()`: ends the range, for a cell that is edited (#279).
   - `dropStale()`: run by an effect of the grid when `isStale()`.
   - `CellRangeCommands`: `preview`, `commit` and `restore`, for a drag.
+- `RowMarks` (`row-marks.ts`, #883): marks whole rows from the column of their numbers, by press, Shift+press and
+  Enter, asked by `KeyRouter` before `CellSelection`. `cellForMenu` and `markFromPress` serve the menu of a number.
 - `CellDrag` (`cell-drag.ts`): what the two drags share: the mouse alone, and the cell under it. The press,
   the threshold, the capture and the frame loop are in `core/services/pointer-drag.ts`, which rows use too (#289).
 - `RangeDrag` (`range-drag.ts`): marks cells. A press becomes a drag only in another cell.
@@ -36,6 +38,8 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
 - **The end of the range is the active cell.** The corners hold only while it is, and while the row keys of
   the page and the shown columns are those they were set for. Corners and active cell are written
   together, before any effect runs.
+- A range of whole rows goes from the last data cell to the first, which is the active one: focus never stays on
+  a pressed number.
 - One cell is no range, but keeps its corners, so a drag may go back over its first cell.
 - While `isPreviewing()` the app gets no event and nothing is announced.
 - The place under a pointer comes from row offsets and column widths: right after a scroll the DOM still
@@ -60,5 +64,5 @@ copies and pastes (#277). Designs: `docs/designs/wj-grid-276-cell-selection.md`,
 
 ## Verification
 
-- `../../core/logic/{cell-range,cell-fill,cell-paste,clipboard-table,parse-text}.spec.ts` and the DOM specs `../../grid/{cell-selection,cell-fill,cell-clipboard}.spec.ts`
+- `../../core/logic/{cell-range,cell-fill,cell-paste,clipboard-table,parse-text}.spec.ts` and the DOM specs `../../grid/{cell-selection,cell-fill,cell-clipboard,row-marks}.spec.ts`
 - Run: `ng test wj-grid --include='**/cell-*.spec.ts'`

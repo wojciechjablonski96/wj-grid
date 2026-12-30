@@ -98,8 +98,8 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     { equal: isSameRange },
   );
 
-  /** Where the last press could mark from. */
-  private noted: { readonly rowKey: unknown; readonly columnId: string } | null = null;
+  /** Where the last press could mark from; without a column when the focus was on a control. */
+  private noted: { readonly rowKey: unknown; readonly columnId: string | null } | null = null;
 
   constructor(private readonly port: CellSelectionPort<T>) {}
 
@@ -195,23 +195,33 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
 
   /** Before a press moves the active cell: where Shift would mark from (#278, D6). */
   notePress(): void {
-    const active = this.port.focus.holds() ? this.activeCell() : null;
-    const start = this.corners()?.anchor ?? active;
-    this.noted = start && {
-      rowKey: this.port.keys()[start.row],
-      columnId: this.columnIds()[start.column],
-    };
+    const row = this.startRow();
+    const cell = this.corners()?.anchor ?? this.activeCell();
+    this.noted =
+      row === null
+        ? null
+        : { rowKey: this.port.keys()[row], columnId: cell && this.columnIds()[cell.column] };
+  }
+
+  /** The row of the page the last press could mark from; `null` when there is none (#883, D8). */
+  pressedRow(): number | null {
+    const row = this.noted === null ? -1 : this.port.keys().indexOf(this.noted.rowKey);
+    return row < 0 ? null : row;
+  }
+
+  /** The row that Shift goes on from: of the corner held, else of the focus (#883, D7). */
+  startRow(): number | null {
+    return this.corners()?.anchor.row ?? (this.port.focus.holds() ? this.activeRow() : null);
   }
 
   /** The cell the last press could mark from up to `end`; `null` when there is no other. */
   pressStart(end: CellPlace): CellPlace | null {
-    if (this.noted === null) {
+    const row = this.pressedRow();
+    const columnId = this.noted?.columnId ?? null;
+    if (row === null || columnId === null) {
       return null;
     }
-    const start = {
-      row: this.port.keys().indexOf(this.noted.rowKey),
-      column: this.columnIds().indexOf(this.noted.columnId),
-    };
+    const start = { row, column: this.columnIds().indexOf(columnId) };
     return this.canMark(start) && !isSamePlace(start, end) ? start : null;
   }
 
@@ -324,18 +334,24 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
 
   /** Every data cell of the page; where there is none, the browser must not mark the page. */
   private onSelectAll(event: KeyboardEvent): KeyOutcome {
-    const active = this.port.focus.active();
-    const isOnSelector = active?.kind === 'cell' && !this.isDataColumn()[active.column];
-    if (this.port.rowSelection() === 'multiple' || isOnSelector) {
+    if (this.port.rowSelection() === 'multiple' || this.isOnRowControl()) {
       return 'pass';
     }
     event.preventDefault();
-    if (this.activePlace() !== null) {
+    if (this.activeRow() !== null) {
       const columns = this.isDataColumn();
       const end = { row: this.port.counts().data - 1, column: columns.lastIndexOf(true) };
       this.mark({ row: 0, column: columns.indexOf(true) }, end, null);
     }
     return 'stop';
+  }
+
+  /** On a checkbox or a handle, whose keys are for the rows; the number of a row has none. */
+  private isOnRowControl(): boolean {
+    const active = this.port.focus.active();
+    const column =
+      active?.kind === 'cell' ? this.port.columnModel.resolved()[active.column] : undefined;
+    return column !== undefined && isControlColumn(column.source) && !column.source.rowNumber;
   }
 
   /** Where the key goes without Shift, kept in the data cells; `null` for a key that stays. */
@@ -368,7 +384,8 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
     this.mark(anchor, end, reveal);
   }
 
-  private mark(anchor: CellPlace, end: CellPlace, reveal: 'nearest' | null): void {
+  /** Marks a range, and tells its size. */
+  mark(anchor: CellPlace, end: CellPlace, reveal: 'nearest' | null): void {
     this.select(anchor, end, reveal);
     this.announceRange();
   }
@@ -418,15 +435,19 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
   /** The place of the focus, when it can be in a range; its column may be a covered one. */
   private activePlace(): CellPlace | null {
     const active = this.port.focus.active();
+    const row = this.activeRow();
+    return row !== null && active?.kind === 'cell' && this.isDataColumn()[active.column]
+      ? { row, column: active.column }
+      : null;
+  }
+
+  /** The row of the page the focus is in, on whatever column. */
+  private activeRow(): number | null {
+    const active = this.port.focus.active();
     if (!this.port.isOn() || !this.port.hasRows() || active?.kind !== 'cell') {
       return null;
     }
-    const isDataCell =
-      active.mode === 'navigation' &&
-      active.place.section === 'data' &&
-      this.isDataColumn()[active.column];
-    return isDataCell && active.place.section === 'data'
-      ? { row: active.place.index, column: active.column }
-      : null;
+    const isDataRow = active.mode === 'navigation' && active.place.section === 'data';
+    return isDataRow && active.place.section === 'data' ? active.place.index : null;
   }
 }

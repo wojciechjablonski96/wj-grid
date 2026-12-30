@@ -71,6 +71,7 @@ export default defineConfig({
             'rows/search',
             'rows/find',
             'rows/select',
+            'rows/numbers',
             'rows/group',
             'rows/tree',
             'rows/details',

@@ -42,24 +42,25 @@ In the [filter row](../../rows/filter/), Enter or F2 goes into a filter, Tab goe
 
 ## On a cell
 
-| Key                           | What it does                                                                       | When                                                     |
-| :---------------------------- | :--------------------------------------------------------------------------------- | :------------------------------------------------------- |
-| Enter, F2                     | go into the cell, to its links and buttons; Tab goes round them, Escape comes back | the cell has some, and cannot be edited                  |
-| Enter, F2 or typing           | edit the cell; if it has links or buttons, Enter goes to them                      | [it can be edited](../../editing/edit/)                  |
-| Delete, Backspace             | empty the cells                                                                    | `cellSelection`, on cells that can be edited and emptied |
-| Ctrl+Z                        | take back a change                                                                 | [`undo`](../../editing/undo/)                            |
-| Ctrl+Y, Ctrl+Shift+Z          | do it again                                                                        | [`undo`](../../editing/undo/)                            |
-| Shift+F10 or the menu key     | open the menu of the cell                                                          | [`cellMenu`](../../cells/menu/)                          |
-| Space                         | select the row                                                                     | [`rowSelection`](../../rows/select/)                     |
-| Shift+Space                   | select the rows up to this one                                                     | `rowSelection="multiple"`                                |
-| Shift with Up and Down        | select the rows on the way                                                         | `rowSelection="multiple"`                                |
-| Shift with the keys that move | mark cells                                                                         | [`cellSelection`](../../cells/select/)                   |
-| Escape                        | mark none                                                                          | `cellSelection`                                          |
-| Escape, on a changed row      | give up its changes                                                                | [`rowEditEnd`](../../editing/save/)                      |
-| Ctrl+A                        | select every row that passes the filters; again, none                              | `rowSelection="multiple"`                                |
-| Ctrl+A                        | mark every cell of the page                                                        | `cellSelection`, without the line above                  |
-| Ctrl+C, Ctrl+V                | copy and paste                                                                     | [`cellSelection`](../../cells/copy/)                     |
-| Ctrl+D                        | repeat the first marked row in those below                                         | `cellSelection`, on cells that can be edited             |
+| Key                           | What it does                                                                       | When                                                             |
+| :---------------------------- | :--------------------------------------------------------------------------------- | :--------------------------------------------------------------- |
+| Enter, F2                     | go into the cell, to its links and buttons; Tab goes round them, Escape comes back | the cell has some, and cannot be edited                          |
+| Enter, F2 or typing           | edit the cell; if it has links or buttons, Enter goes to them                      | [it can be edited](../../editing/edit/)                          |
+| Delete, Backspace             | empty the cells                                                                    | `cellSelection`, on cells that can be edited and emptied         |
+| Ctrl+Z                        | take back a change                                                                 | [`undo`](../../editing/undo/)                                    |
+| Ctrl+Y, Ctrl+Shift+Z          | do it again                                                                        | [`undo`](../../editing/undo/)                                    |
+| Shift+F10 or the menu key     | open the menu of the cell                                                          | [`cellMenu`](../../cells/menu/)                                  |
+| Space                         | select the row                                                                     | [`rowSelection`](../../rows/select/)                             |
+| Shift+Space                   | select the rows up to this one                                                     | `rowSelection="multiple"`                                        |
+| Shift with Up and Down        | select the rows on the way                                                         | `rowSelection="multiple"`                                        |
+| Shift with the keys that move | mark cells                                                                         | [`cellSelection`](../../cells/select/)                           |
+| Escape                        | mark none                                                                          | `cellSelection`                                                  |
+| Escape, on a changed row      | give up its changes                                                                | [`rowEditEnd`](../../editing/save/)                              |
+| Ctrl+A                        | select every row that passes the filters; again, none                              | `rowSelection="multiple"`                                        |
+| Ctrl+A                        | mark every cell of the page                                                        | `cellSelection`, without the line above                          |
+| Enter, on the number of a row | mark the cells of the row                                                          | [`rowNumber`](../../rows/numbers/#keyboard) with `cellSelection` |
+| Ctrl+C, Ctrl+V                | copy and paste                                                                     | [`cellSelection`](../../cells/copy/)                             |
+| Ctrl+D                        | repeat the first marked row in those below                                         | `cellSelection`, on cells that can be edited                     |
 
 With both `rowSelection` and `cellSelection`, Shift with Up and Down marks cells. On the checkboxes the keys are those of the rows.
 

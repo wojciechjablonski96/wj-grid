@@ -76,6 +76,7 @@ export class LookHost {
     },
     { id: 'age', header: 'Age', field: 'age', type: 'number', sortable: true, filterable: true },
     { id: 'city', header: 'City', field: 'city', groupable: true, hideable: true },
+    { id: 'number', header: 'Row number', rowNumber: true },
   ];
 
   /** Asks and never gets an answer. */

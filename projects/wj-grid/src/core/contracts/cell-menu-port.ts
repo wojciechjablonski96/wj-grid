@@ -1,6 +1,6 @@
 import type { ColumnSpan } from '../logic/column-spans';
 import type { ElementRef, Signal } from '@angular/core';
-import type { CellRect } from '../logic/cell-range';
+import type { CellPlace, CellRect } from '../logic/cell-range';
 import type { RowCounts } from '../logic/row-sections';
 import type { WjGridCellMenu } from '../model/wj-grid-menu';
 import type { WjGridCellRange } from '../model/wj-grid-cell-range';
@@ -24,6 +24,12 @@ export interface CellMenuPort<T> {
     readonly range: Signal<WjGridCellRange<T> | null>;
     /** The marked rectangle; `null` for one cell. */
     readonly rect: Signal<CellRect | null>;
+  };
+  /** Whole rows, marked from the column of their numbers (#883, D8). */
+  readonly rowMarks: {
+    isNumber(column: number): boolean;
+    /** The cell a menu opened on `place` is about; the row of a number is marked first. */
+    cellForMenu(place: CellPlace): CellPlace;
   };
   /** The grid's own items, in menu order. */
   readonly commands: readonly CellMenuCommands[];

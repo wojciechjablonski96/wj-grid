@@ -40,8 +40,8 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
    * for it: "T" for "Tuesday", or `''` for nothing over a column of buttons. `header` stays the
    * name of the column for screen readers, in the menus, the column chooser, the messages and
    * what is copied or exported, and the header's tooltip shows it. Let it begin as `header` does,
-   * so who speaks to the computer can say what they see. Not for a `rowSelector` or
-   * `rowHandle` column, whose header is never drawn.
+   * so who speaks to the computer can say what they see. Not for a `rowSelector`,
+   * `rowHandle` or `rowNumber` column, whose header is never drawn.
    */
   readonly shortHeader?: string;
   /**
@@ -139,6 +139,17 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
    * It takes the same few options as a `rowSelector` column. In cards the handle is in each card.
    */
   readonly rowHandle?: boolean;
+  /**
+   * A column with the number of each row: its position among the rows that pass the filters, in the
+   * order of the sort, on every page. Closed groups and closed rows of a tree count as if they were
+   * open, so they leave a jump. Pinned rows, group rows and totals have none, nor do rows of a tree
+   * that the filters keep only for those under them, and groups of a server from its second page on.
+   * `header` names the column for screen readers and in the column chooser, and is not drawn. It
+   * takes the same few options as a `rowSelector` column; without `width` it is as wide as the
+   * largest number. With the grid's `cellSelection` a press on a number marks the cells of its row.
+   * In cards the number is a line above the content. Copies, files and print are without it.
+   */
+  readonly rowNumber?: boolean;
   /**
    * The user may change the cells of this column, or those the function says. The grid changes no
    * row: it emits `cellsChange`, and the app writes. The user edits a cell in place

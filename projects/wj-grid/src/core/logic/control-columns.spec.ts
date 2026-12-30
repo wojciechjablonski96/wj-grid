@@ -57,9 +57,48 @@ describe('withControlColumns (#275, D6; #289, D4)', () => {
     expect(withControlColumns([handle, NAME], { canSelect: true, canMove: false })).toEqual([NAME]);
   });
 
+  it('always keeps a column of numbers, without a width unless the app gives one (#883)', () => {
+    const number: WjGridColumnBase<Row> = {
+      id: 'number',
+      header: 'Row number',
+      rowNumber: true,
+      pinned: 'start',
+      sortable: true,
+      filterable: true,
+      groupable: true,
+      field: 'name',
+    };
+    const controls = { canSelect: false, canMove: false };
+    expect(withControlColumns([number, NAME], controls)).toEqual([
+      { id: 'number', header: 'Row number', rowNumber: true, pinned: 'start' },
+      NAME,
+    ]);
+    expect(withControlColumns([{ ...number, width: 6 }], controls)[0].width).toBe(6);
+  });
+
+  it('takes the first of several flags, also for whether the column is there (#883, D1)', () => {
+    const all: WjGridColumnBase<Row> = {
+      id: 'all',
+      header: 'All',
+      rowNumber: true,
+      rowHandle: true,
+      rowSelector: true,
+    };
+    expect(withControlColumns([all], { canSelect: true, canMove: true })).toEqual([
+      { id: 'all', header: 'All', rowSelector: true, width: 3 },
+    ]);
+    expect(withControlColumns([all], { canSelect: false, canMove: true })).toEqual([]);
+    const handle = { ...all, rowSelector: false };
+    expect(withControlColumns([handle], { canSelect: true, canMove: true })).toEqual([
+      { id: 'all', header: 'All', rowHandle: true, width: 3 },
+    ]);
+    expect(withControlColumns([handle], { canSelect: true, canMove: false })).toEqual([]);
+  });
+
   it('knows the columns without data', () => {
     expect(isControlColumn(NAME)).toBe(false);
     expect(isControlColumn({ ...NAME, rowSelector: true })).toBe(true);
     expect(isControlColumn({ ...NAME, rowHandle: true })).toBe(true);
+    expect(isControlColumn({ ...NAME, rowNumber: true })).toBe(true);
   });
 });

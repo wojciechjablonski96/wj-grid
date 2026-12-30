@@ -6,6 +6,8 @@ export interface CellMenuSubject {
   readonly cell: CellPlace;
   /** The marked cells, when `cell` is one of them or the end of their range, else `cell` alone. */
   readonly source: CellRect;
+  /** `cell` stands for its row: the menu opened on the number of it (#883, D8). */
+  readonly isWholeRow: boolean;
   /** By a click or a finger, not by a key. */
   readonly isByPress: boolean;
 }

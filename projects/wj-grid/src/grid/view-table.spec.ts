@@ -44,6 +44,7 @@ const COLUMNS: readonly WjGridColumn<Visit>[] = [
   { id: 'ward', header: 'Ward', field: 'ward', groupable: true, hideable: true, width: 9 },
   { id: 'minutes', header: 'Minutes', field: 'minutes', type: 'number' },
   { id: 'open', header: 'Open' },
+  { id: 'number', header: 'Number', rowNumber: true },
 ];
 
 @Component({
