@@ -4,7 +4,7 @@ One design per issue: what was decided before the code, and why. A design is not
 one changes it. This page says where its code is, which decisions were amended, and what the names it
 uses are called now. Checked against the code on 2026-12-27.
 
-All the designs are implemented but #796, whose steps are still to be done. The status in a file does
+All the designs are implemented but #796, whose steps are still to be done, and #858. The status in a file does
 not say so: "Reviewed" and "Accepted" are those of the day it was merged. How the code is today is in the [README of the source](../../projects/wj-grid/src/README.md) and in that of each folder.
 
 The package `@wojciechjablonski/grid` of the designs is `@wojciechjablonski/grid-angular` since #804.
@@ -77,6 +77,7 @@ Paths are in `projects/wj-grid/src/` unless they start with `projects/`.
 | [#842](wj-grid-842-angular-versions.md) the current and the previous major version of Angular                            | `tools/angular-21/`, `projects/wj-grid/package.json`, `.github/`         |                                                                                                                                         |
 | [#854](wj-grid-854-default-look.md) a default look with a character of its own                                           | `core/styles/_tokens.scss`, `grid/wj-grid.scss`                          |                                                                                                                                         |
 | [#857](wj-grid-857-drag-follows-pointer.md) a dragged column follows the pointer, and the others make room               | `features/reordering/`                                                   |                                                                                                                                         |
+| [#858](wj-grid-858-drag-in-column-list.md) columns are dragged in the column chooser and the side panel                  | `core/column-list/`                                                      |                                                                                                                                         |
 
 ## Old names
 
