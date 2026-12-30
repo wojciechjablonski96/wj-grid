@@ -10,6 +10,19 @@ const reference = (label, folder) => ({
   items: [{ autogenerate: { directory: `reference/${folder}` } }],
 });
 
+const meta = (property, content) => ({ tag: 'meta', attrs: { property, content } });
+
+/** The picture of a shared link (`npm run build:share-image`). Its address has to be whole. */
+const sharedPicture = [
+  meta('og:image', `${SITE}${BASE}/share.png`),
+  meta('og:image:width', '1200'),
+  meta('og:image:height', '630'),
+  meta(
+    'og:image:alt',
+    'The Angular data grid you can work without a mouse, over a grid of people in groups',
+  ),
+];
+
 export default defineConfig({
   site: SITE,
   base: BASE,
@@ -18,7 +31,13 @@ export default defineConfig({
       title: 'wj-grid',
       description: 'An accessible data grid for Angular.',
       favicon: '/favicon.svg',
-      customCss: ['./src/styles/site.css'],
+      logo: { src: './public/favicon.svg' },
+      social: [
+        { icon: 'github', label: 'GitHub', href: 'https://github.com/wojciechjablonski96/wj-grid' },
+      ],
+      head: sharedPicture,
+      customCss: ['@fontsource-variable/hanken-grotesk', './src/styles/site.css'],
+      components: { Hero: './src/components/Hero.astro' },
       sidebar: [
         {
           label: 'Start',
@@ -32,6 +51,7 @@ export default defineConfig({
         },
         {
           label: 'Columns',
+          collapsed: true,
           items: [
             'columns/define',
             'columns/size',
@@ -43,6 +63,7 @@ export default defineConfig({
         },
         {
           label: 'Rows',
+          collapsed: true,
           items: [
             'rows/sort',
             'rows/filter',
@@ -62,6 +83,7 @@ export default defineConfig({
         },
         {
           label: 'Cells',
+          collapsed: true,
           items: [
             'cells/template',
             'cells/wrap',
@@ -76,6 +98,7 @@ export default defineConfig({
         },
         {
           label: 'Editing',
+          collapsed: true,
           items: [
             'editing/edit',
             'editing/options',
@@ -87,6 +110,7 @@ export default defineConfig({
         },
         {
           label: 'Data',
+          collapsed: true,
           items: [
             'data/states',
             'data/pages',
@@ -99,15 +123,22 @@ export default defineConfig({
         },
         {
           label: 'Beside the grid',
+          collapsed: true,
           items: ['beside/sort-control', 'beside/status-bar', 'beside/side-panel'],
         },
-        { label: 'Out of the grid', items: ['out/files', 'out/print', 'out/state'] },
+        {
+          label: 'Out of the grid',
+          collapsed: true,
+          items: ['out/files', 'out/print', 'out/state'],
+        },
         {
           label: 'Accessibility',
+          collapsed: true,
           items: ['accessibility/keyboard', 'accessibility/right-to-left', 'accessibility/checks'],
         },
         {
           label: 'Reference',
+          collapsed: true,
           items: [
             reference('Components and directives', 'components'),
             reference('Services', 'services'),

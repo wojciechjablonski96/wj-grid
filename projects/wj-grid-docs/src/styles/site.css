@@ -1,21 +1,71 @@
-/* The accent of the site. Starlight derives links, buttons and the current page from it. */
+/* The colours of the grid's default look (#854). The backgrounds, the texts, the edges and the accent
+   are those of projects/wj-grid/src/core/styles/_tokens.scss: when they change there, change them here.
+   The others are steps between them, for the scale of Starlight. */
 :root {
-  --sl-color-accent-low: #17233d;
-  --sl-color-accent: #3f6fd1;
-  --sl-color-accent-high: #bdd0f7;
+  --sl-font: 'Hanken Grotesk Variable';
+
+  /* On each side of a page: the guides, and what is on the page. The rest is for the examples. */
+  --sl-sidebar-width: 15rem;
+  --sl-content-width: 60rem;
 }
 
-:root[data-theme='light'] {
-  --sl-color-accent-low: #d9e4fb;
-  --sl-color-accent: #2b5bb5;
-  --sl-color-accent-high: #17346b;
-}
-
-/* The example of the first page starts within the first screen. */
-@media (min-width: 50rem) {
-  .hero {
-    padding-block: 2.5rem 1rem;
+/* On paper the colours of Starlight stay, which are dark on white whatever the theme is. */
+@media screen {
+  :root {
+    --sl-color-accent-low: #26244f;
+    --sl-color-accent: #6366f1;
+    --sl-color-accent-high: #a5b4fc;
+    --sl-color-white: #ffffff;
+    --sl-color-gray-1: #e6e7ee;
+    --sl-color-gray-2: #b7bccb;
+    --sl-color-gray-3: #8a91a5;
+    --sl-color-gray-4: #555a6b;
+    --sl-color-gray-5: #3a3d49;
+    --sl-color-gray-6: #22242c;
+    --sl-color-black: #1a1b21;
   }
+
+  :root[data-theme='light'] {
+    --sl-color-accent-low: #e0e2fd;
+    --sl-color-accent: #4338ca;
+    --sl-color-accent-high: #2c2590;
+    --sl-color-white: #1b1d28;
+    --sl-color-gray-1: #2b2e3b;
+    --sl-color-gray-2: #3a4052;
+    --sl-color-gray-3: #5a6278;
+    --sl-color-gray-4: #7a849a;
+    --sl-color-gray-5: #cbd2de;
+    --sl-color-gray-6: #e8ebf1;
+    --sl-color-gray-7: #f4f6fa;
+    --sl-color-black: #ffffff;
+  }
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+}
+
+/* Lines of a length that can be read; the examples and the tables take all the room. */
+.sl-markdown-content > :is(p, ul, ol, h2, h3, aside, .sl-heading-wrapper, .sl-steps) {
+  max-width: 44rem;
+}
+
+/* A long name breaks, so the table does not scroll sideways: a table takes no focus to scroll it. */
+@media (max-width: 71.9375rem) {
+  .sl-markdown-content :is(th, td) code {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* The mark is as tall as the name beside it. */
+.site-title {
+  gap: 0.625rem;
+}
+
+.site-title img {
+  height: 1.75rem;
 }
 
 /* The name of a file stays on one line: the row of tabs scrolls. */

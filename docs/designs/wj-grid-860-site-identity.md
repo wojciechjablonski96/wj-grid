@@ -123,8 +123,9 @@ kinds in it: it is looked up by name, and the search finds names.
 `scripts/check-docs.mjs` already checks links. It gets two rules, which turn an invariant of the README and D6 into checks of every build:
 
 - **Nothing comes from another host.** In a page: a `src`, or the `href` of a `<link>`, except `canonical`, `alternate` and `sitemap`, which load
-  nothing. In a stylesheet: a `url(…)` or `@import` that starts with a scheme or `//`; `data:` is free. Links that a reader follows are free too.
-  Only attributes of real tags count, so code shown on a page does not. Message: `<file> loads <address>, from another host`.
+  nothing. In a stylesheet, or in the styles inside a page: a `url(…)` or `@import` that starts with a scheme or `//`; `data:` is free. Links that a reader follows are free too.
+  Only attributes of real tags count, so code shown on a page does not. The page and the stylesheets of the
+  examples are read too. Message: `<file> loads <address>, from another host`.
 - **The picture is there.** When a page has an `og:image`, it is a file of the site, under its public address. Message: `<page> has the picture
   <address>, which is not a file of the site`. A page without one is not a problem of the check: the tag is in the configuration, for all.
 

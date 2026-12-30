@@ -20,7 +20,21 @@ The reference reads the built grid: run `npm run build:grid` first, and again wh
 - `npm run start:docs`: the site on `http://localhost:4321/wj-grid/`, made again on every change of a
   page or an example. The search works only in the built site.
 - `npm run build:docs`: the reference, the examples, the site in `dist/`, and a check of its links
-  (`scripts/check-docs.mjs`).
+  and of what it loads (`scripts/check-docs.mjs`).
+- `npm run build:share-image`: draws `public/share.png`, the picture that a shared link shows, from the
+  built site. Nothing notices an old one: draw it again, and commit it, when the look, the title of the
+  first page or the `overview` example changes.
+
+## The look
+
+Design: [`docs/designs/wj-grid-860-site-identity.md`](../../docs/designs/wj-grid-860-site-identity.md).
+
+- `src/styles/site.css` has the colours and widths. The colours are copies of those of the grid
+  (`projects/wj-grid/src/core/styles/_tokens.scss`): when they change there, change them here.
+- `public/favicon.svg` is the mark, in the header too.
+- The typeface is Hanken Grotesk, from its npm package; its licence is in `public/licenses/`.
+- The first page is `src/content/docs/index.mdx`: `Hero.astro` shows `Home.astro` above it, and a
+  `<Feature>` is a sentence, a link to its guide, and an example of that guide.
 
 ## Writing a page
 
@@ -28,7 +42,8 @@ The reference reads the built grid: run `npm run build:grid` first, and again wh
 2. The parts, in this order: what it is for, the example, how to turn it on, the options that matter,
    keyboard, limits.
 3. `<Example name="sort" title="…" height={25} />` shows an example and its files. `name` is its
-   folder; `title` names the frame for screen readers; `height` is in rem, enough for all of it.
+   folder; `title` names the frame for screen readers; `height` is in rem, enough for all of it. One or
+   two per page: each is a running application. `bare` leaves out its files, for the first page.
 4. Say only what the code does and what was checked.
 
 A link to another page is `../../` and then its address from the root of the site:
@@ -48,7 +63,8 @@ issue or decision in brackets, such as `(#283, D2)`, is left out of the page.
 
 ## Invariants
 
-- Nothing is loaded from another host: no fonts, no analytics, no cookies.
+- Nothing is loaded from another host: no fonts, no analytics, no cookies. `build:docs` checks the pages
+  and the stylesheets.
 - The code on a page is the file that runs: it is never copied into the page.
 
 ## Known

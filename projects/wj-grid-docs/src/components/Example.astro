@@ -8,9 +8,11 @@ interface Props {
   title: string;
   /** In rem, without the edge around it: room for the whole example, so the page does not move. */
   height?: number;
+  /** Only the example, without its files. */
+  bare?: boolean;
 }
 
-const { name, title, height = 27 } = Astro.props;
+const { name, title, height = 27, bare = false } = Astro.props;
 
 /** In rem: the padding that `styles.scss` of the examples gives to the page, above and below. */
 const EDGE = 1;
@@ -50,33 +52,45 @@ const shown = [...files.toSorted(
   ), ...imported];
 // Named, so that the server of Astro finds it too: it does not look for the index of a folder.
 const address = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/examples/index.html#/${name}`;
+const frame = {
+  src: address,
+  title,
+  loading: 'lazy',
+  style: { height: `${height + EDGE}rem` },
+} as const;
 ---
 
-<Tabs>
-  <TabItem label="Example">
-    <iframe
-      class="example"
-      src={address}
-      title={title}
-      loading="lazy"
-      style={{ height: `${height + EDGE}rem` }}></iframe>
-    <p class="alone"><a href={address} target="_blank">Open the example in a new tab</a></p>
-  </TabItem>
-  {
-    shown.map(({ file, language, code }) => (
-      <TabItem label={file}>
-        <Code code={code} lang={language} />
+{
+  bare ? (
+    <iframe class="example" {...frame} />
+  ) : (
+    <Tabs>
+      <TabItem label="Example">
+        <iframe class="example" {...frame} />
+        <p class="alone">
+          <a href={address} target="_blank">
+            Open the example in a new tab
+          </a>
+        </p>
       </TabItem>
-    ))
-  }
-</Tabs>
+      {shown.map(({ file, language, code }) => (
+        <TabItem label={file}>
+          <Code code={code} lang={language} />
+        </TabItem>
+      ))}
+    </Tabs>
+  )
+}
 
 <style>
   .example {
     display: block;
-    width: 100%;
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: 0.25rem;
+
+    /* The page of an example has an edge of its own, which goes outside the text. */
+    width: calc(100% + 1rem);
+    max-width: none;
+    margin-inline: -0.5rem;
+    border: 0;
   }
 
   .alone {

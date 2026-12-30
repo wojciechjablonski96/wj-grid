@@ -107,3 +107,89 @@ test('finds an example outside the path of the site', () => {
     'index.html: /examples/index.html#/sort leads to no page',
   ]);
 });
+
+test('finds what a page loads from another host', () => {
+  page(
+    'index.html',
+    `<link rel="stylesheet" href="https://x.org/a.css"> <link rel="preconnect" href="//x.org">
+     <img alt="a > b" src="https://x.org/a.png"> <script src="http://x.org/a.js"></script>`,
+  );
+
+  assert.deepEqual(problemsIn(site, []), [
+    'index.html loads https://x.org/a.css, from another host',
+    'index.html loads //x.org, from another host',
+    'index.html loads https://x.org/a.png, from another host',
+    'index.html loads http://x.org/a.js, from another host',
+  ]);
+});
+
+test('accepts links that load nothing, and addresses in the code a page shows', () => {
+  page(
+    'index.html',
+    `<link rel="canonical" href="https://x.org/"> <link rel="alternate" href="https://x.org/it/">
+     <img src="data:image/png;base64,AA"> <code>&lt;img src="https://x.org/a.png"&gt;</code>`,
+  );
+
+  assert.deepEqual(problemsIn(site, []), []);
+});
+
+test('finds what a stylesheet loads from another host, those of the examples too', () => {
+  page('a.css', '@import "https://x.org/b.css"; a { src: url(//x.org/c.woff2) }');
+  page('examples/b.css', "a { background: url( 'https://x.org/d.png' ) }");
+  page(
+    'c.css',
+    `@import './d.css'; a { background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'>") }
+     b { background: url(/e.png) }`,
+  );
+
+  assert.deepEqual(
+    problemsIn(site, []).toSorted((a, b) => a.localeCompare(b)),
+    [
+      'a.css loads //x.org/c.woff2, from another host',
+      'a.css loads https://x.org/b.css, from another host',
+      'examples/b.css loads https://x.org/d.png, from another host',
+    ],
+  );
+});
+
+test('the picture of a page is a file of the site, under its public address', () => {
+  const picture = (address) => `<meta property="og:image" content="${address}"/>`;
+  page('share.png', '');
+  page('index.html', picture('https://me.org/grid/share.png'));
+  page('a.html', picture('https://me.org/grid/gone.png'));
+  page('b.html', picture('/grid/share.png'));
+  page('c.html', picture('https://me.org.evil.org/grid/share.png'));
+
+  assert.deepEqual(problemsIn(site, [], '/grid', 'https://me.org'), [
+    'a.html has the picture https://me.org/grid/gone.png, which is not a file of the site',
+    'b.html has the picture /grid/share.png, which is not a file of the site',
+    'c.html has the picture https://me.org.evil.org/grid/share.png, which is not a file of the site',
+  ]);
+});
+
+test('finds a stylesheet that another one loads with url()', () => {
+  page('a.css', '@import url("https://x.org/a.css"); @import url( //x.org/b.css );');
+
+  assert.deepEqual(problemsIn(site, []), [
+    'a.css loads https://x.org/a.css, from another host',
+    'a.css loads //x.org/b.css, from another host',
+  ]);
+});
+
+test('finds what the styles in a page load, and what the page of the examples does', () => {
+  page(
+    'index.html',
+    `<style>a { mask: url("data:image/svg+xml,<svg>"); background: url(https://x.org/a.png) }</style>
+     <p style="background: url(&quot;https://x.org/b.png&quot;)"></p> <code>url(https://x.org/c.png)</code>`,
+  );
+  page('examples/index.html', '<link rel="stylesheet" href="https://x.org/a.css">');
+
+  assert.deepEqual(
+    problemsIn(site, []).toSorted((a, b) => a.localeCompare(b)),
+    [
+      'examples/index.html loads https://x.org/a.css, from another host',
+      'index.html loads https://x.org/a.png, from another host',
+      'index.html loads https://x.org/b.png, from another host',
+    ],
+  );
+});
