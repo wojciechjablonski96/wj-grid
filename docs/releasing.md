@@ -22,8 +22,19 @@ hand. The jobs are `release`, `publish`, `site` and `beta` in [`ci.yml`](../.git
 | `feat!: ...`, or `BREAKING CHANGE:` in the text | major      |
 | `docs`, `test`, `ci`, `chore`, `refactor`       | no release |
 
-To choose the version by hand, as for 1.0, end the text of a pull request that touches `projects/wj-grid`
-with the line `Release-As: 1.0.0`.
+To choose the version by hand, as for 1.0, add this to the text of a **merged** pull request that touches
+`projects/wj-grid`, then run the job `release` of its commit on `main` again:
+
+```text
+BEGIN_COMMIT_OVERRIDE
+feat: the title of the pull request
+
+Release-As: 1.0.0
+END_COMMIT_OVERRIDE
+```
+
+`Release-As` alone at the end of the text is not read: GitHub adds the co-authors after it, and it is no
+longer the footer of the commit.
 
 `main` takes only pull requests with a green `ci-ok`. CI does not start by itself on the release pull
 request, because GitHub starts no workflow for what a workflow opens. Close it and reopen it: CI
