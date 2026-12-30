@@ -6,11 +6,14 @@ interface Props {
   name: string;
   /** Says what the example shows; names its frame. */
   title: string;
-  /** In rem: room for the whole example, so the page does not move when it loads. */
+  /** In rem, without the edge around it: room for the whole example, so the page does not move. */
   height?: number;
 }
 
 const { name, title, height = 27 } = Astro.props;
+
+/** In rem: the padding that `styles.scss` of the examples gives to the page, above and below. */
+const EDGE = 1;
 
 const sources = import.meta.glob<string>(
   [
@@ -56,7 +59,7 @@ const address = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/examples/index.h
       src={address}
       title={title}
       loading="lazy"
-      style={{ height: `${height}rem` }}></iframe>
+      style={{ height: `${height + EDGE}rem` }}></iframe>
     <p class="alone"><a href={address} target="_blank">Open the example in a new tab</a></p>
   </TabItem>
   {

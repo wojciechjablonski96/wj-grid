@@ -131,7 +131,7 @@ The template binds values; the class computes them (#437). Set in `eslint.config
 
 Set in `stylelint.config.js`, checked by `npm run lint`:
 
-- Each `--wj-grid-*` property is read once, in `src/core/styles/_tokens.scss`, with its fallback;
+- A `--wj-grid-*` property is read only in `src/core/styles/_tokens.scss`, always with a fallback;
   the styles use the Sass variables (`tokens.$header-background`), never `var(--wj-grid-…)`.
 - Forced colours: `@include a11y.forced-colors { … }` inside the rule it adjusts, after its
   declarations; hidden text: `@include a11y.visually-hidden` (`src/core/styles/_a11y.scss`, after

@@ -73,6 +73,23 @@ From `1.0.0` an old name works in every later version of the same major version,
 
 ## What to change
 
+### 0.4.0
+
+The grid has a new look. An application that loads `theme/material` keeps its own. One that sets a few [custom properties](../../start/theme/#all-the-properties) checks these:
+
+- **`--wj-grid-accent-color` colours more.** It was for checkboxes and the buttons of dialogs. Now the label of a sorted column, the selected rows and the marked cells follow it too, unless you set their colours. A pale accent, chosen for checkboxes, is hard to read as a label: take a darker one, or set `--wj-grid-header-sorted-color` too.
+- **`--wj-grid-header-background` alone may need a text.** The labels of the header are now a softer grey. On a background of a middle grey, set `--wj-grid-header-color` and `--wj-grid-menu-glyph-color` too.
+- **The grid has a frame with round corners.** If you draw your own box around it, take the frame away:
+
+```css
+wj-grid {
+  --wj-grid-frame: 0;
+  --wj-grid-frame-radius: 0;
+}
+```
+
+- **The frame is inside the size you give.** A grid exactly as high as its rows has 2 pixels less for them, and may show a scroll bar. Make it 2 pixels higher, or let it [grow with its rows](../../reference/components/wjgrid/#growwithrows).
+
 ### 0.3.0
 
 - **`options` of a cell editor is a list or a function.** [`WjGridEditor`](../../reference/types/wjgrideditor/) also takes a function that finds the options on a server. Code that gives the grid a list stays as it is. Code that reads `column.editor.options` back checks `typeof options !== 'function'` first.

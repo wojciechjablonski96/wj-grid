@@ -12,7 +12,7 @@
     min-inline-size: min(16rem, 100%);
     overflow: auto;
     color: tokens.$menu-color;
-    background: tokens.$menu-background;
+    background: tokens.$side-panel-background;
     font: tokens.$font;
 
     @include a11y.forced-colors {

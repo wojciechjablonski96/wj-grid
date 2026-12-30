@@ -22,6 +22,7 @@ import {
   useGrid,
 } from './testing/grid-dom';
 import { mouseDown, release } from './testing/mouse';
+import { finishTransitions } from './testing/transitions';
 
 /* A cell edited by searching options that a function of the app loads (#786). Ada is row 2. */
 
@@ -411,8 +412,10 @@ describe('options that a function loads (#786): failures and words', () => {
     await open();
     await fail();
     await userEvent.hover(field()!); // away from the button, where the test before left the mouse
+    finishTransitions();
     const rest = getComputedStyle(tryAgain()!).backgroundColor;
     await userEvent.hover(tryAgain()!);
+    finishTransitions();
     expect(getComputedStyle(tryAgain()!).backgroundColor).not.toBe(rest);
   });
 

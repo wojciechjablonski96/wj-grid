@@ -6,9 +6,21 @@
 // `$part`: what shows it, when that is not the pressable element itself: a part of it as
 // `'::after'`, or what is in it as `' > .toggle'`.
 
+// What answers to the pointer does so softly; at once for a user who wants less motion, and in forced
+// colours, where the text changes at once and is not readable until its background has (#854, D6).
+@mixin fade {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    transition: background 120ms ease-out;
+  }
+}
+
 // The two backgrounds. No hover where the main pointer is a finger, as it would stay after a tap;
 // none in forced colours, which would hide them.
 @mixin tint($pressed: ':active', $part: '') {
+  &#{$part} {
+    @include fade;
+  }
+
   @media (hover: hover) and (forced-colors: none) {
     &:hover:not(#{$pressed}, [aria-disabled='true'])#{$part} {
       background: tokens.$button-hover-background;

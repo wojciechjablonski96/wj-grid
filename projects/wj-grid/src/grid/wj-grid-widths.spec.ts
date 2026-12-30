@@ -6,7 +6,7 @@ import { settle, gridElement, useGrid } from './testing/grid-dom';
 /*
  * The geometry of the columns (#264, D1): each cell's offset and width, read from the layout, so
  * the specs hold whatever sets the widths, the browser's flex or the solver. The host is short
- * enough in rows to never scroll vertically: its content box is its width.
+ * enough in rows to never scroll vertically, and has no frame: its content box is its width.
  */
 
 interface Item {
@@ -33,6 +33,7 @@ function declaredColumns(): readonly WjGridColumn<Item>[] {
     <div [attr.dir]="dir()">
       <wj-grid
         ariaLabel="Items"
+        style="--wj-grid-frame: 0"
         [style.height.rem]="20"
         [style.width.rem]="width()"
         [columns]="columns()"

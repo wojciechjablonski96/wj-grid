@@ -19,7 +19,7 @@
     padding: 0.25rem 0;
     overflow: auto;
     border: 0;
-    border-radius: 0.25rem;
+    border-radius: tokens.$menu-border-radius;
     color: tokens.$menu-color;
     background: tokens.$menu-background;
     box-shadow: tokens.$menu-shadow;
