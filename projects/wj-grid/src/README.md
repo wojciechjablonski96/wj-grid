@@ -79,7 +79,7 @@ here. What is exported, by area:
 | :------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
 | The grid             | `WjGrid`, `WjGridApi`, `WjGridState`, `WjGridDensity`, `WjGridClass`                                                                                                    | `grid/wj-grid.ts`, `core/angular/`, `core/model/`                                    |
 | Templates            | `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow`, `WjGridRowGroupLabel` and their contexts                                                                         | their folders in `features/`                                                         |
-| Next to the grid     | `WjGridCombinedFilterBar`, `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                            | their folders in `features/`                                                         |
+| Next to the grid     | `WjGridCombinedFilterBar`, `WjGridFind`, `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                              | their folders in `features/`                                                         |
 | Columns              | `WjGridColumn`, `WjGridColumnGroup`, what they are made from (`WjGridColumnBase`, `WjGridColumnGroupBase`) and what their members take                                  | `core/angular/`, `core/model/wj-grid-column-base.ts`, `wj-grid-column-group-base.ts` |
 | Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column, `WjGridCombinedFilter`                                                                                    | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`, `wj-grid-combined-filter.ts`      |
 | Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorBase`, `WjGridEditorOption`, `WjGridEditorOptionsLoad`, `WjGridOptionsRequest`, `WjGridRowEditEnd` | `core/angular/`, `core/model/`                                                       |
@@ -185,6 +185,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   user action; `isSelected`, `onKey`, `notePress`, `onMouseDown`, `onClick`.
 - `QuickFiltering` (`features/filtering/quick-filtering.ts`, #274): the only writer of `quickFilter`
   for a user action, from `WjGridQuickFilter`, the public search field next to the grid.
+- `FindSession` and `FindPainter` (`features/find/`, #882): what is found, the current match and the marks, for
+  `WjGridFind`, the public field next to the grid. They write no state of the grid.
 - `CombinedFiltering` (`features/filtering/combined-filtering.ts`, #787): the only writer of
   `combinedFilter` for a user action, from `WjGridCombinedFilterBar`, the public control next to the grid.
 - `RowGrouping` (`features/row-grouping/`, #285): the only writer of `groupBy` and `openRowGroups` for a
@@ -285,6 +287,8 @@ Internal pure helpers:
   change of the rows keeps in place.
 - `core/logic/quick-filter.ts` (#274): `wordsOf`, `searchTexts`, `quickTest`; type
   `SearchedColumn`.
+- `core/logic/find-matches.ts` (#882): the needle, the matches as numbers in order, the next one from a place,
+  and the occurrences in a text. `core/logic/text-fold.ts`: `textFold`, `foldWithPlaces`.
 - `core/logic/resize-width.ts`: `roundNearest`, `roundUp`, `clampWidth`, `pointerWidth`,
   `applyResizeKey`, `usableWidth`, and `measureFit` (reads the DOM); types `ResizeModeState`,
   `ResizeEffect`, `ResizeKeyResult`.
@@ -338,6 +342,7 @@ FilterFocus`),
 - `core/services/remote-ports.ts` (#283): `registerRemotePort`, `remotePortOf`, how the grid reaches what is behind
   a `wjGridRemoteRows`. `core/services/pointer-drag.ts`: `PointerDrag`, what the drags over cells and
   rows share.
+- `core/contracts/find-port.ts`: `FindPort`, `FindRow`, `FindColumn`, `DrawnValue` (#882).
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
   `core/services/grid-ports.ts`: `registerGridPorts`, `gridPortsOf`.
   `features/pagination/pager-math.ts`: the page arithmetic of the paginator.

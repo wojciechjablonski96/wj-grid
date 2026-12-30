@@ -15,7 +15,7 @@ closes groups and changes what the rows are grouped by. The groups themselves ar
 - Implements `MenuContributor`: "Group by", "Stop grouping by" and "Stop grouping"
   (`group-menu-items.ts`).
 - `onClick`: a click on a label. `setAllOpen`: for the grid's API. `groupOnlyBy`: the select beside the
-  sort control.
+  sort control. `openAround`: opens the closed groups around a row, silently, for the find (#882, D7).
 - `StuckGroups` (`stuck-groups.ts`): the copies of group rows that stay under the header, for the eyes only; the
   positions are computed in `core/logic/stuck-groups.ts`.
 - `GroupLoads` (`group-loads.ts`, #785): asks a server for the content of a group that the user opens,

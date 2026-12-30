@@ -92,12 +92,12 @@ export class ColumnSpans<T> {
     return spanOver(this.of(item, place.section), column);
   }
 
-  /** The ids of the columns without a cell of their own in a data row: under another one, or all. */
-  coveredIn(row: T): ReadonlySet<string> {
-    if (this.inputs.isFullWidth(row)) {
+  /** The ids of the columns without a cell of their own in a row: under another one, or all. */
+  coveredIn(row: T, section: RowSection = 'data'): ReadonlySet<string> {
+    if (section === 'data' && this.inputs.isFullWidth(row)) {
       return this.allIds();
     }
-    const spans = this.of(row, 'data');
+    const spans = this.of(row, section);
     if (spans.length === 0) {
       return NONE_COVERED;
     }

@@ -121,7 +121,8 @@ one match to the next, wherever it is.
 - **D8. The current match is kept as section, key of the row and column.** A pinned row may have the key of
   a data row. After a sort or a change of the data its number is looked up again. When it is no longer a
   match there is none, and D6 starts from the view. A new needle starts without one too. Without `rowId` the
-  key is the row itself, so a row that is replaced ends it.
+  key is the row itself, so a row that is replaced ends it. A card that the app draws has no column: when
+  the grid becomes a table, the current match is the first one of its row, and a current cell becomes its card.
 
 ### Marking
 
@@ -200,8 +201,8 @@ one match to the next, wherever it is.
 
   ```ts
   export interface FindPort {
-    /** Takes the one place there is; `null` when it is taken. */
-    bind(): (() => void) | null;
+    /** Takes the one place there is; `null` when it is taken. `onGone` runs if the grid is destroyed. */
+    bind(onGone: () => void): (() => void) | null;
     /** Every row to look in, in the order of D3: `{ section, key, row }`. */
     readonly rows: Signal<readonly FindRow[]>;
     /**
@@ -215,11 +216,11 @@ one match to the next, wherever it is.
     readonly hasMoreRows: Signal<boolean>;
     /** Whether the text of a cell can be painted (D10). */
     readonly canPaintText: Signal<boolean>;
-    /** Whether a cell is not there: under one that spans columns, or in a full-width row. */
-    isCovered(row: FindRow, columnId: string): boolean;
+    /** Which cells of a row are not there: under one that spans columns, or in a full-width row. */
+    coverOf(row: FindRow): (columnId: string) => boolean;
     /** The place in `rows` where D6 starts. */
     firstInView(): number;
-    /** The values drawn now: `{ row, columnId, element }`, `row` a place in `rows`. */
+    /** The values drawn now: `{ row, columnId, element() }`, `row` a place in `rows`. */
     drawn(): readonly DrawnValue[];
     /** Goes there (D7); `false` when the row is not there. */
     show(row: FindRow, columnId: string | null): boolean;

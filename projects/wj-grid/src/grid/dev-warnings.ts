@@ -162,6 +162,15 @@ export function warnOfSecondPager(): void {
   }
 }
 
+/** A second search bound to one grid: it is ignored (#882, D13). */
+export function warnOfSecondFind(): void {
+  if (isDevMode()) {
+    console.warn(
+      'wj-grid: a second wj-grid-find is bound to this grid and is ignored; bind one per grid.',
+    );
+  }
+}
+
 /** Rows of a server that the grid cannot show as asked (#283); each is said once. */
 export function warnOfRemote(problem: RemoteProblem): void {
   if (isDevMode()) {

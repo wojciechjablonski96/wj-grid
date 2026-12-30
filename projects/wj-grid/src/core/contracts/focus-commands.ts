@@ -11,6 +11,8 @@ export interface ActivateOptions {
    * the end of the data first (Ctrl+Home, Ctrl+End); `null` (the default) leaves the scroll.
    */
   readonly reveal?: Reveal | null;
+  /** With `reveal`: the column whose value is shown, as a card may be taller than the grid (#882). */
+  readonly revealedColumn?: string | null;
   /** The grid takes DOM focus back on the next `sync()`, as when focus was in a menu. */
   readonly claimFocus?: boolean;
   /** The user moved the cell (keys): recovery after a data change follows it. */

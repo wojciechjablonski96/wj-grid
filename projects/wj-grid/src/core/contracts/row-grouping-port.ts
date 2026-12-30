@@ -16,6 +16,8 @@ export interface RowGroupReads<T> {
   /** The outermost groups. */
   readonly groups: Signal<readonly GroupRow<T>[]>;
   isOpen(group: GroupRow<T>): boolean;
+  /** The group a row is in, by its key; `null` without one. */
+  groupOfRow(key: unknown): GroupRow<T> | null;
   /** Calls `visit` for every group, whether shown or in a closed one. */
   eachGroup(visit: (group: GroupRow<T>) => void): void;
   /** The value the rows of a group share, in words. */

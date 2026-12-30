@@ -48,6 +48,7 @@ describe.each(SCHEMES)('WjGrid, the edge of a field and of a box, %s (#859)', (s
   it.each([
     ['in the filter row', '[data-wj-grid-filter=name] .control'],
     ['of the quick filter', 'wj-grid-quick-filter input'],
+    ['of the find', 'wj-grid-find input'],
     ['of the sort control', 'wj-grid-sort-control select'],
     ['of the paginator', 'wj-grid-paginator select'],
   ])('can be seen: %s', async (_name, selector) => {
@@ -107,6 +108,7 @@ describe.each(SCHEMES)('WjGrid, the texts of the fields, %s (#859)', (scheme) =>
     expect(textContrast(part('wj-grid-sort-control select'))).toBeGreaterThanOrEqual(TEXT);
     expect(textContrast(part('wj-grid-paginator select'))).toBeGreaterThanOrEqual(TEXT);
     expect(textContrast(part('wj-grid-quick-filter input'))).toBeGreaterThanOrEqual(TEXT);
+    expect(textContrast(part('wj-grid-find input'))).toBeGreaterThanOrEqual(TEXT);
 
     await openFilter(host, 'name', 1);
     const search = part('wj-grid-filter-values .field');

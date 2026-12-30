@@ -43,6 +43,37 @@ export function textFold(locale: string): (text: string) => string {
     : (text) => foldEach(text.normalize('NFC'));
 }
 
+/** A folded text that knows where each of its characters came from. */
+export interface PlacedText {
+  readonly folded: string;
+  /** Where in the text the letter behind each folded character starts, and where it ends. */
+  readonly starts: readonly number[];
+  readonly ends: readonly number[];
+}
+
+/**
+ * Folds as `fold`, the `textFold` of the same locale, and notes the places (#882, D9). It goes by
+ * grapheme, as a letter and its marks fold together, so only for the short texts that are drawn.
+ */
+export function foldWithPlaces(
+  locale: string,
+  fold: (text: string) => string,
+): (text: string) => PlacedText {
+  const graphemes = new Intl.Segmenter(locale, { granularity: 'grapheme' });
+  return (text) => {
+    let folded = '';
+    const starts: number[] = [];
+    const ends: number[] = [];
+    for (const { segment, index } of graphemes.segment(text)) {
+      const letter = fold(segment);
+      folded += letter;
+      starts.push(...Array<number>(letter.length).fill(index));
+      ends.push(...Array<number>(letter.length).fill(index + segment.length));
+    }
+    return { folded, starts, ends };
+  };
+}
+
 /**
  * Lowers the ASCII of a text at once, many times faster than one character at a time, and folds
  * only the rest (#294). Not for a locale with its own rule for an ASCII letter, as Turkish for "I".

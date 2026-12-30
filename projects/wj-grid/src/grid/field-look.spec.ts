@@ -96,6 +96,7 @@ describe('WjGrid, the sizes of the fields (#859, D2)', () => {
     const { host } = await showFields();
 
     expect(heightOf('wj-grid-quick-filter input')).toBe(2.25 * REM);
+    expect(heightOf('wj-grid-find input')).toBe(2.25 * REM);
     expect(heightOf('wj-grid-paginator select')).toBe(2.25 * REM);
     await openFilter(host, 'name', 0);
     expect(heightOf('wj-grid-filter-dialog select')).toBe(2.25 * REM);
@@ -142,7 +143,13 @@ describe('WjGrid, the sizes of the fields (#859, D2)', () => {
     await showFields();
     const rules = coarseRules();
 
-    for (const field of ['quick-filter input', 'sort-control select', 'paginator select']) {
+    for (const field of [
+      'quick-filter input',
+      'find input',
+      'find .move',
+      'sort-control select',
+      'paginator select',
+    ]) {
       const element = part(`wj-grid-${field}`);
       const heights = rules
         .filter((rule) => element.matches(rule.selectorText))

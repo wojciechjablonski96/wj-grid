@@ -50,7 +50,7 @@ An application that uses Angular Material has its colours in `--mat-sys-` proper
 @use '@wojciechjablonski/grid-angular/theme/material';
 ```
 
-That file sets the properties on `wj-grid` itself, and on the components beside it: `wj-grid-combined-filter`, `wj-grid-paginator`, `wj-grid-quick-filter`, `wj-grid-side-panel`, `wj-grid-sort-control` and `wj-grid-status-bar`. To change one of them, set it on the same elements: a value set around them no longer reaches them.
+That file sets the properties on `wj-grid` itself, and on the components beside it: `wj-grid-combined-filter`, `wj-grid-find`, `wj-grid-paginator`, `wj-grid-quick-filter`, `wj-grid-side-panel`, `wj-grid-sort-control` and `wj-grid-status-bar`. To change one of them, set it on the same elements: a value set around them no longer reaches them.
 
 ## Density
 
@@ -134,13 +134,16 @@ A class that a later version adds there begins with `wj-grid-`. Do not style the
 
 ### Cells
 
-| Property                            | What                               |
-| ----------------------------------- | ---------------------------------- |
-| `--wj-grid-cell-range-background`   | The marked cells                   |
-| `--wj-grid-cell-range-border-color` | The line around them               |
-| `--wj-grid-cell-error-color`        | A cell or a filter with an error   |
-| `--wj-grid-cell-changed-color`      | The corner of a cell not saved yet |
-| `--wj-grid-cell-flash-background`   | A value that just changed          |
+| Property                              | What                                                  |
+| ------------------------------------- | ----------------------------------------------------- |
+| `--wj-grid-cell-range-background`     | The marked cells                                      |
+| `--wj-grid-cell-range-border-color`   | The line around them                                  |
+| `--wj-grid-cell-error-color`          | A cell or a filter with an error                      |
+| `--wj-grid-cell-changed-color`        | The corner of a cell not saved yet                    |
+| `--wj-grid-cell-flash-background`     | A value that just changed                             |
+| `--wj-grid-find-background`           | What [find](../../rows/find/) marks                   |
+| `--wj-grid-find-color`                | The text on it                                        |
+| `--wj-grid-find-current-border-color` | The line in the cell of the match that people went to |
 
 ### Menus, dialogs and tooltip
 

@@ -106,7 +106,7 @@
               <ng-container *ngTemplateOutlet="value; context: { $implicit: row, column }" />
               <ng-container *ngTemplateOutlet="noMatch; context: { $implicit: row }" />
               @if (node && treeToggle.loadNote(node); as note) {
-                <span class="visually-hidden">, {{ note }}</span>
+                <span class="visually-hidden" data-wj-grid-added>, {{ note }}</span>
               }
             </span>
           } @else if (column.source.spanRows) {
@@ -395,7 +395,7 @@
   <!-- What the dimmed text of a row says (#286, D3). -->
   <ng-template #noMatch let-row>
     @if (isContextRow(row)) {
-      <span class="visually-hidden">, {{ texts().rowTreeNoMatch }}</span>
+      <span class="visually-hidden" data-wj-grid-added>, {{ texts().rowTreeNoMatch }}</span>
     }
   </ng-template>
   <!-- What selects a row (#275, D6): the model alone draws the checkbox, so the browser does not
@@ -571,10 +571,10 @@
       >&ngsp;
     }
     @if (isCellChanged()?.(row, column.id)) {
-      <span class="card-changed">{{ texts().cellChanged }}</span>
+      <span class="card-changed" data-wj-grid-added>{{ texts().cellChanged }}</span>
     }
     @if (errorOf(column, row); as problem) {
-      <span class="card-error"
+      <span class="card-error" data-wj-grid-added
         ><span class="cell-error" aria-hidden="true"></span
         ><span class="value-text">{{ problem }}</span></span
       >

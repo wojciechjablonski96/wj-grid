@@ -1,0 +1,53 @@
+@if (texts(); as texts) {
+  <div class="control">
+    <div class="query">
+      <label class="label">
+        <span>{{ label() ?? texts.find }}</span>
+        <!-- Its value is written by hand: a binding would not write the same text again. -->
+        <span class="search">
+          <wj-grid-icon class="magnifier" name="search" />
+          <input
+            #field
+            type="search"
+            form=""
+            class="field"
+            autocomplete="off"
+            (input)="onInput()"
+            (keydown)="onKeydown($event)"
+          />
+        </span>
+      </label>
+      @if (isFilled()) {
+        <button
+          type="button"
+          class="button clear"
+          [attr.aria-label]="texts.findClear"
+          (click)="clear()"
+        >
+          <wj-grid-icon name="close" />
+        </button>
+      }
+    </div>
+    <div class="moves">
+      <button
+        type="button"
+        class="button move"
+        [attr.aria-label]="texts.findPrevious"
+        [attr.aria-disabled]="!canGo()"
+        (click)="previous()"
+      >
+        <wj-grid-icon name="chevron-up" />
+      </button>
+      <button
+        type="button"
+        class="button move"
+        [attr.aria-label]="texts.findNext"
+        [attr.aria-disabled]="!canGo()"
+        (click)="next()"
+      >
+        <wj-grid-icon name="chevron-down" />
+      </button>
+      <span class="count">{{ count() }}</span>
+    </div>
+  </div>
+}

@@ -69,6 +69,7 @@ export default defineConfig({
             'rows/filter',
             'rows/combined-filter',
             'rows/search',
+            'rows/find',
             'rows/select',
             'rows/group',
             'rows/tree',

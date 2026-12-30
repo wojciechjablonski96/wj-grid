@@ -92,6 +92,7 @@ import type { WjGridRowExchange, WjGridRowsReceive } from '../core/model/wj-grid
 import { RowDetailToggle } from '../features/row-detail/row-detail-toggle';
 import { WjGridRowDetail } from '../features/row-detail/wj-grid-row-detail';
 import { WjGridFullWidthRow } from '../features/full-width-row/wj-grid-full-width-row';
+import { FindPlaces } from './find-places';
 import { FullWidthRows } from './full-width-rows';
 import { WjGridMenu } from '../features/menu/wj-grid-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
@@ -120,7 +121,7 @@ import { RowLayout } from './row-layout';
 import { DetailScroll } from './detail-scroll';
 import { RowMeasure } from './row-measure';
 import { warnInDevMode } from './dev-warnings';
-import { shownHeight } from '../core/logic/shown-height';
+import { scrolledSpan, shownHeight } from '../core/logic/shown-height';
 import { LayoutSwitch } from './layout-switch';
 import { RowAnchoring } from './row-anchoring';
 import { GridFocus } from '../features/focus/grid-focus';
@@ -277,6 +278,7 @@ let nextGridId = 0;
     './wj-grid-cell-error.scss',
     './wj-grid-cell-changed.scss',
     './wj-grid-cell-flash.scss',
+    './wj-grid-find-marks.scss',
     './wj-grid-sort.scss',
     './wj-grid-groups.scss',
     './wj-grid-pinned-rows.scss',
@@ -1365,6 +1367,7 @@ export class WjGrid<T = unknown> implements OnInit {
     headerCellOf: (columnId: string) => this.headerCellOf(columnId),
     filterCellOf: (columnId: string) =>
       this.ownElement(`[data-wj-grid-filter="${CSS.escape(columnId)}"]`),
+    valueElement: (row: number, columnId: string) => this.valueElement(row, columnId),
     activeAt: (position: GridPosition) => this.activeAt(position),
   };
   private readonly menuClose = { close: () => this.menuStatus.get().close() };
@@ -2117,19 +2120,55 @@ export class WjGrid<T = unknown> implements OnInit {
       this.rowEditEnd.emit(end);
     },
   });
+  /** The rows with values that are drawn, and the columns: what flashes, and what is found. */
+  private readonly drawnRows = computed(() => this.rowsWithValues());
+  private readonly drawnColumns = computed(() => {
+    const columns = this.columnModel.resolved();
+    return this.layout() === 'cards'
+      ? this.columnModel.cardColumns()
+      : this.columnWindow
+          .columns()
+          .flatMap((item) => (item.kind === 'cell' ? [columns[item.position]] : []));
+  });
+  /** What `wj-grid-find` looks in, and how it goes to a cell (#882). */
+  private readonly find = new FindPlaces<T>({
+    ...this.dom,
+    destroyRef: this.destroyRef,
+    intl: this.intl,
+    announcer: this.announcer,
+    hasRows: computed(() => this.state() === 'rows'),
+    rowModel: this.rowModel,
+    rowKey: (row) => this.rowKey(row),
+    columnModel: this.columnModel,
+    isCards: computed(() => this.layout() === 'cards'),
+    cardColumns: computed(() => {
+      const { title, facts } = this.defaultCard();
+      return title ? [title, ...facts] : facts;
+    }),
+    hasCardTemplate: computed(() => this.cardTemplate() !== undefined),
+    columnSpans: this.columnSpans,
+    isFullWidth: (row) => this.fullWidthRows.isFullWidth(row),
+    isTextLocked: computed(() => {
+      const hasMovableCards = this.layout() === 'cards' && this.columnModel.cardsHaveHandle();
+      return this.touchPointer() && (this.cellMenu() !== false || hasMovableCards);
+    }),
+    drawnRows: this.drawnRows,
+    drawnColumns: this.drawnColumns,
+    isEditing: (key, columnId) => this.editing.isEditing(key, columnId),
+    scrolledPast: () => this.scrolledPast(),
+    indexAt: (distance) => this.rowLayout.indexAt(distance / this.rootFontSize()),
+    rowGrouping: this.rowGrouping,
+    treeToggle: this.treeToggle,
+    pager: this.pager,
+    focus: this.focus,
+    act: (run) => this.actFromOutside(run),
+  });
   /** Shows which values changed (#284). */
   private readonly cellFlash = new CellFlash<T>({
     host: this.host,
     isOn: this.flashChanges,
-    drawnRows: computed(() => this.flashRows()),
-    drawnColumns: computed(() => {
-      const columns = this.columnModel.resolved();
-      return this.layout() === 'cards'
-        ? this.columnModel.cardColumns()
-        : this.columnWindow
-            .columns()
-            .flatMap((item) => (item.kind === 'cell' ? [columns[item.position]] : []));
-    }),
+    drawnRows: this.drawnRows,
+    drawnColumns: this.drawnColumns,
     question: computed(() => this.remotePort()?.answered()),
     rows: this.rowModel.source,
     columns: this.columnModel.allResolved,
@@ -2625,6 +2664,7 @@ export class WjGrid<T = unknown> implements OnInit {
       sort: this.sortControl,
       quickFilter: this.quickFiltering,
       combinedFilter: this.combinedFiltering,
+      find: this.find,
       status: this.status,
       panel: this.panel,
     });
@@ -3341,7 +3381,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return cell?.querySelector(`[data-wj-grid-value="${CSS.escape(columnId)}"]`) ?? null;
   }
 
-  private flashRows(): readonly FlashRow<T>[] {
+  private rowsWithValues(): readonly FlashRow<T>[] {
     const pinned = (section: 'top' | 'bottom', rows: readonly PinnedRowEntry<T>[]): FlashRow<T>[] =>
       rows.map(({ item, key, index, logicalRow }) => ({
         section,
@@ -3360,6 +3400,17 @@ export class WjGrid<T = unknown> implements OnInit {
       ),
       ...pinned('bottom', this.rowModel.bottomRows()),
     ];
+  }
+
+  /**
+   * How far the data rows are scrolled under the top of the view, or under the group rows that
+   * stick there, in px. A pixel more: a row with less than one in view is scrolled past.
+   */
+  private scrolledPast(): number {
+    const past = this.growWithRows()
+      ? scrolledSpan(this.host).top - (this.dataTop() ?? 0)
+      : this.dataScroll.nextTop();
+    return past <= 0 ? 0 : past + 1 + this.stuckGroups.height() * this.rootFontSize();
   }
 
   /** The viewport y the data rows start at, as scrolled now. */

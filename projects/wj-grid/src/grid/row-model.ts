@@ -19,7 +19,13 @@ import { type OrderedRows, orderAfter } from '../core/logic/sort-changes';
 import { type KeyedRows, SortColumn, keyedRows, sortColumn } from '../core/logic/sort-rows';
 import { textFold } from '../core/logic/text-fold';
 import { TextOrder, textOrder } from '../core/logic/text-order';
-import { type SearchText, quickTest, searchTexts, wordsOf } from '../core/logic/quick-filter';
+import {
+  type SearchText,
+  quickTest,
+  searchTexts,
+  shownText,
+  wordsOf,
+} from '../core/logic/quick-filter';
 import { valueKeyOf } from '../core/logic/value-key';
 import { WjGridSortKey, effectiveKeys, limitSortKeys } from '../core/model/wj-grid-sort';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
@@ -285,7 +291,7 @@ export class RowModel<T> {
         .searchedColumns()
         .map((column) => resolveColumn(column, intl.locale(), intl.texts()));
       const kept = previous?.source === fold ? previous.value : undefined;
-      return searchTexts(this.source(), columns, fold, kept);
+      return searchTexts(this.source(), (row) => shownText(row, columns), fold, kept);
     },
   });
 
@@ -451,6 +457,28 @@ export class RowModel<T> {
   rowAt(index: number): T | null {
     const item = this.items()[index];
     return item === undefined || !isAppRow(item) ? null : item;
+  }
+
+  /**
+   * Where an open row is among those shown on all the pages, group rows included; -1 when it is
+   * not. Of a server it knows those of the page.
+   */
+  shownIndexOf(key: unknown): number {
+    return this.levels()
+      .items()
+      .findIndex((item) => (isAppRow(item) ? this.inputs.rowKey(item) : item.key) === key);
+  }
+
+  /** The rows displayed from an index on, those of the next pages too. */
+  itemsFrom(index: number): readonly DataItem<T>[] {
+    return this.levels()
+      .items()
+      .slice((this.range()?.start ?? 0) + index);
+  }
+
+  /** Whether the first row shown is the first of all the pages. */
+  startsAtFirstRow(): boolean {
+    return (this.range()?.start ?? 0) === 0;
   }
 
   /** Where a data row is among those with it in a group or under a row; `null` without levels. */

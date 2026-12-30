@@ -138,6 +138,24 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
     this.port.written();
   }
 
+  /**
+   * Opens the closed groups around a row, for one who goes to it: says nothing, and asks a server
+   * for nothing, as the row is here (#882, D7).
+   */
+  openAround(rowKey: unknown): void {
+    const open: Record<string, boolean> = {};
+    let group = this.port.groups.groupOfRow(rowKey);
+    for (; group !== null; group = group.parent) {
+      if (!this.port.groups.isOpen(group)) {
+        open[group.key.path] = true;
+      }
+    }
+    if (Object.keys(open).length > 0) {
+      this.models.openRowGroups.update((before) => ({ ...before, ...open }));
+      this.port.written();
+    }
+  }
+
   /** Right opens, Left closes or goes to the group around; `false` leaves the key to the focus. */
   private moveIn(group: GroupRow<T>, direction: 'in' | 'out' | null): boolean {
     const isOpen = this.port.groups.isOpen(group);

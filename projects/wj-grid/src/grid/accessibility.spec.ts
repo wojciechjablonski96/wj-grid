@@ -5,6 +5,7 @@ import {
   type WjGridApi,
   type WjGridColumn,
   type WjGridFilters,
+  WjGridFind,
   type WjGridLazyChildren,
   WjGridPaginator,
   WjGridQuickFilter,
@@ -247,9 +248,17 @@ class CardsScene extends Scene {
 }
 
 @Component({
-  imports: [WjGrid, WjGridPaginator, WjGridQuickFilter, WjGridSidePanel, WjGridStatusBar],
+  imports: [
+    WjGrid,
+    WjGridFind,
+    WjGridPaginator,
+    WjGridQuickFilter,
+    WjGridSidePanel,
+    WjGridStatusBar,
+  ],
   template: `
     <wj-grid-quick-filter [for]="grid" />
+    <wj-grid-find text="a" [for]="grid" />
     <wj-grid
       #grid
       ariaLabel="People"
@@ -423,6 +432,7 @@ const PARTS: readonly Part[] = [
     shows: [
       '.filter-mark',
       'wj-grid-quick-filter input',
+      'wj-grid-find button',
       'wj-grid-status-bar',
       'wj-grid-paginator button',
       'wj-grid-side-panel .filters button',

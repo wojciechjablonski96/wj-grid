@@ -2,7 +2,7 @@ import { Injector, WritableSignal } from '@angular/core';
 import { WjGridColumn, WjGridLayout, WjGridSortKey } from '@wojciechjablonski/grid-angular';
 
 import type { BenchApi, ScrollCost } from './bench-api';
-import { SearchTarget, forgetSearchedTexts } from './forget-searched-texts';
+import { forgetSearchedTexts } from './forget-searched-texts';
 import { GridMeasure, MeasureRow, MeasureSizing, afterPaint, collectGarbage } from './grid-measure';
 import { SHUFFLE_SEED, shuffle } from './shuffle';
 import { SwitchTarget, sampleSwitch } from './switch-sample';
@@ -11,7 +11,9 @@ import { SwitchTarget, sampleSwitch } from './switch-sample';
 const DATA_ROW = '.sizer > [role=row]';
 
 /** What the window API drives on the bench page: its grid inputs and the grid element. */
-export interface BenchTarget extends SwitchTarget, SearchTarget {
+export interface BenchTarget extends SwitchTarget {
+  readonly rows: WritableSignal<readonly MeasureRow[]>;
+  readonly quickFilter: WritableSignal<string>;
   readonly columns: WritableSignal<readonly WjGridColumn<MeasureRow>[]>;
   readonly sort: WritableSignal<readonly WjGridSortKey[]>;
   readonly order: WritableSignal<readonly string[]>;
@@ -136,7 +138,11 @@ export class BenchWindowApi implements BenchApi {
 
   quickFilter(word: string): Promise<number> {
     return this.call({ data: true }, async () => {
-      await forgetSearchedTexts(this.target, word, () => this.settle(() => undefined));
+      await forgetSearchedTexts(
+        { rows: this.target.rows, text: this.target.quickFilter },
+        word,
+        () => this.settle(() => undefined),
+      );
       const grid = this.target.grid();
       const all = rowCount(grid);
       try {

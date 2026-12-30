@@ -1,4 +1,4 @@
-import { textFold } from './text-fold';
+import { foldWithPlaces, textFold } from './text-fold';
 
 /* Which letters count as the same, by language (#272, D5). */
 
@@ -65,4 +65,35 @@ describe('textFold', () => {
       }
     },
   );
+});
+
+describe('foldWithPlaces (#882, D9)', () => {
+  it.each(['en', 'it', 'sv', 'tr', 'lt', 'de', 'ar', 'hi', 'vi', 'ko'])(
+    'in %s, folds to the same text as textFold',
+    (locale) => {
+      const fold = textFold(locale);
+      const place = foldWithPlaces(locale, fold);
+      const texts = [
+        'Ada ROSSI 12',
+        'André CITTÀ Ø',
+        'Việt Nam'.normalize('NFD'),
+        'Straße ﬁne I i İ',
+        'مُحَمَّد',
+        'की हिन्दी',
+        '한국어'.normalize('NFD'),
+        '👩‍⚕️ 🇮🇹 Z',
+        'a\r\nb',
+      ];
+      for (const text of texts) {
+        expect(place(text).folded).toBe(fold(text));
+      }
+    },
+  );
+
+  it('tells where each character came from', () => {
+    const { folded, starts, ends } = foldWithPlaces('de', textFold('de'))('Me\u0301ß\u00ad!');
+    expect(folded).toBe('mess!');
+    expect(starts).toEqual([0, 1, 3, 3, 5]);
+    expect(ends).toEqual([1, 3, 4, 4, 6]);
+  });
 });

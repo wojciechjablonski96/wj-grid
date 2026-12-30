@@ -17,8 +17,9 @@ the range of either mode, the next batch and the page after a size change.
   injection, so it works wherever the grid is, before or after it in the template. A sibling is
   the recommended place.
 - `bind(pager)` gives the grid a `BoundPager`: the `range` signal, `requested` (the page asked for, not clamped, as
-  only a server knows how many there are, #283), `viewChangedByUser`, and `showFirst`, for when a server is asked
-  something else. It
+  only a server knows how many there are, #283), `viewChangedByUser`, `showFirst`, for when a server is asked
+  something else, and `showRow`, which brings a row into the range for the find (#882) and neither scrolls nor
+  announces. It
   returns the function that unbinds, or `null` when another paginator is already bound.
 - Reads `rowCount` from the port, and calls `showStart` and `announce` after each user action. With rows of a
   server both wait for the answer, so `announce` takes a function. In a list of a server `listedRows` counts the

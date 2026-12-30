@@ -736,6 +736,39 @@ export interface WjGridFilterValue {
 }
 
 // @public
+export class WjGridFind implements OnChanges, OnDestroy {
+    constructor();
+    focus(): void;
+    readonly for: InputSignal<object>;
+    readonly label: InputSignal<string | undefined>;
+    ngOnChanges(changes: SimpleChanges): void;
+    ngOnDestroy(): void;
+    readonly text: ModelSignal<string>;
+    // (undocumented)
+    static ɵcmp: i0.ɵɵComponentDeclaration<WjGridFind, "wj-grid-find", never, {
+        "for": {
+            "alias": "for";
+            "required": true;
+            "isSignal": true;
+        };
+        "label": {
+            "alias": "label";
+            "required": false;
+            "isSignal": true;
+        };
+        "text": {
+            "alias": "text";
+            "required": false;
+            "isSignal": true;
+        };
+    }, {
+        "text": "textChange";
+    }, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<WjGridFind, never>;
+}
+
+// @public
 export class WjGridFullWidthRow<T> {
     static ngTemplateContextGuard<T>(_: WjGridFullWidthRow<T>, ctx: unknown): ctx is WjGridFullWidthRowContext<T>;
     readonly rows: InputSignal<"" | readonly T[] | Signal<readonly T[]>>;
@@ -1285,6 +1318,13 @@ export interface WjGridTexts {
     readonly filterValues: (count: number) => string;
     readonly filterValuesFound: (count: number) => string;
     readonly filterValuesShown: (shown: number, total: number) => string;
+    readonly find: string;
+    readonly findClear: string;
+    readonly findCount: (count: number) => string;
+    readonly findInLoadedRows: (text: string) => string;
+    readonly findNext: string;
+    readonly findPlace: (place: number, count: number) => string;
+    readonly findPrevious: string;
     readonly firstPage: string;
     readonly groupBy: string;
     readonly groupCollapsed: (header: string, shownCount: number) => string;

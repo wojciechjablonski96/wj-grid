@@ -38,6 +38,8 @@ From the root:
     that column, all different (#273); then the quick filter over all the columns, its first word
     and the next ones (#274), and selecting every row, then one less (#275), and
     taking a row out of a range of every cell (#276);
+  - **Measure finding** (#882): time from the first letter of a find, one more and one less to the settled
+    render, median of 5, and the frames while scrolling down with the marks;
   - **Measure dragging**: the frames while dragging a column's resize handle;
   - **Measure move and hide**: time to the settled render after moving and hiding a column, through
     `columns` and through `order` and `visibility`, median of 5;
