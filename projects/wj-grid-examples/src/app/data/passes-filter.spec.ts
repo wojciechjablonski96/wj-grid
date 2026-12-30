@@ -58,6 +58,17 @@ describe('passesFilter', () => {
     expect(citiesWhere(conditions, 'or')).toEqual(['Bergen', 'Lyon', 'Turin']);
   });
 
+  it('wants a condition and one of the values, when the filter has both', () => {
+    const conditions: readonly WjGridFilterCondition[] = [
+      { operator: 'startsWith', value: 'l' },
+      { operator: 'startsWith', value: 't' },
+    ];
+    const passing = (andValues: readonly string[]): readonly string[] =>
+      CITIES.filter((city) => passesFilter(city, { conditions, join: 'or', andValues }));
+    expect(passing(['Porto', 'Turin'])).toEqual(['Turin']);
+    expect(passing([])).toEqual([]);
+  });
+
   it('takes the values chosen, and all without a filter', () => {
     expect(CITIES.filter((city) => passesFilter(city, { values: ['Lyon'] }))).toEqual(['Lyon']);
     expect(CITIES.filter((city) => passesFilter(city, undefined))).toEqual(CITIES);

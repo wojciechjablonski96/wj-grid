@@ -184,6 +184,48 @@ describe('filterTest', () => {
       expect(matching({}, { values: [] }, ['a', null])).toEqual([]);
     });
   });
+
+  describe('conditions and a set of values (#884, D1 and D2)', () => {
+    const startsWithA: WjGridFilterCondition = { operator: 'startsWith', value: 'a' };
+    const names = ['ada', 'anna', 'bob', null];
+
+    it('keeps the rows that pass both', () => {
+      const both = { conditions: [startsWithA], andValues: ['ada', 'bob'] };
+      expect(matching({}, both, names)).toEqual(['ada']);
+    });
+
+    it('requires the set also when one condition is enough', () => {
+      const conditions: WjGridFilterCondition[] = [startsWithA, { operator: 'blank' }];
+      const either: WjGridColumnFilter = {
+        conditions,
+        join: 'or',
+        andValues: ['anna', 'bob', null],
+      };
+      expect(matching({}, either, names)).toEqual(['anna', null]);
+    });
+
+    it('matches no row with an empty set', () => {
+      expect(matching({}, { conditions: [startsWithA], andValues: [] }, names)).toEqual([]);
+    });
+
+    it('leaves out only the conditions that cannot be applied', () => {
+      const unfinished: WjGridFilterCondition = { operator: 'contains', value: '' };
+      const filter = { conditions: [startsWithA, unfinished], andValues: ['ada'] };
+      expect(effectiveFilter(filter, 'text', textFold('en'))).toEqual({
+        conditions: [startsWithA],
+        andValues: ['ada'],
+      });
+    });
+
+    it('is a filter by values when no condition can be applied', () => {
+      const fold = textFold('en');
+      const andValues = ['1'];
+      const wrong: WjGridColumnFilter = { conditions: [startsWithA], join: 'or', andValues };
+      expect(effectiveFilter(wrong, 'number', fold)).toStrictEqual({ values: andValues });
+      const none: WjGridColumnFilter = { conditions: [], andValues: [] };
+      expect(effectiveFilter(none, 'text', fold)).toStrictEqual({ values: [] });
+    });
+  });
 });
 
 describe('conditionFit', () => {

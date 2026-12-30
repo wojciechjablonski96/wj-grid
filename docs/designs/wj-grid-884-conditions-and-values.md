@@ -87,8 +87,9 @@ filters.set({
 ### The dialog
 
 - **D5. A third choice under "Filter by": "Condition and values".** It shows the conditions, then the list, each in a
-  group named by a heading: "Condition" and "Values", the words of the other two choices. Those two show and apply
-  what they do today, but for what D7 says of a list whose values go and come back.
+  group with a name, not shown: "Condition" and "Values", the words of the other two choices. Those two show and
+  apply what they do today, but for what D7 says of a list whose values go and come back. The names were two
+  headings, given up for the limit of D10.
   - The group "Values" is the whole half, with its search and "Select all". Today it is the list of checkboxes
     alone, which gives up its role and its name, so that the name is said once.
   - The dialog learns whether both can be asked when it opens, as it learns where the values come from
@@ -140,6 +141,8 @@ filters.set({
   as in #883. The number goes in the PR. The rules, the cleaning, the words and the dialog are parts that the grid
   imports by itself, so every app pays, as for the filters of today. Above the limit, the headings of the two groups
   are the first thing to give up, for a name that only a screen reader hears.
+  - **Measured: +1,025 bytes** (+944 of JavaScript in a built app, the bench: 234.6 to 235.6 kB), without the
+    headings. With them it was 1,241 before the code was made simpler, and they weigh about 90.
 
 ## Alternatives
 
@@ -167,7 +170,7 @@ filters.set({
 | The option set on a server that reads one half                                             | the docs of the server have the rule and a tested example                           |
 | Two names unchecked among 5,000 save 4,998 keys, and a name that comes later does not pass | as for a filter by values today; the docs say it                                    |
 | Values checked that no row passing the conditions has: no row                              | the count of the rows is announced, as for any filter                               |
-| "All conditions", or "Select all", read as if it included the other half                   | the headings of the two groups                                                      |
+| "All conditions", or "Select all", read as if it included the other half                   | the names of the two groups, which are not shown (D10)                              |
 | The dialog is longer on a phone                                                            | it scrolls as a whole, and the list has its own height                              |
 
 ## Implementation Plan

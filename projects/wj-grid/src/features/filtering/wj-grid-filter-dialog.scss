@@ -32,8 +32,9 @@
     @include dialog.inset;
   }
 
-  // The conditions, or the values.
-  .panel {
+  .panel,
+  .conditions,
+  .values {
     display: flex;
     flex-direction: column;
     gap: 1rem;

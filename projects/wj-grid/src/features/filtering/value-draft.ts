@@ -1,4 +1,5 @@
 import type { DistinctValue } from '../../core/logic/distinct-values';
+import { allowedKeys } from '../../core/logic/filter-rows';
 import type { WjGridColumnFilter, WjGridValueFilter } from '../../core/model/wj-grid-filter';
 
 /** The keys of the values checked in the filter dialog (#273, D11). */
@@ -7,17 +8,18 @@ export type CheckedKeys = ReadonlySet<string | null>;
 /**
  * What the dialog lists: the values of the current set that no row has any more, then the ones of
  * the rows. The first come first, as a long list is cut and Apply must not keep or drop them unseen.
- * No row gives their text: `textOfKey` does.
+ * No row gives their text: `textOfKey` does; nor how many rows have them, which is `countOfGone`.
  */
 export function choicesOf(
   values: readonly DistinctValue[],
   filter: WjGridColumnFilter | null,
   textOfKey: (key: string) => string,
+  countOfGone: DistinctValue['count'],
 ): readonly DistinctValue[] {
   const keys = new Set(values.map((value) => value.key));
-  const gone = [...new Set(filter?.values)].filter((key) => !keys.has(key));
+  const gone = [...new Set(allowedKeys(filter))].filter((key) => !keys.has(key));
   return [
-    ...gone.map((key) => ({ key, text: key === null ? '' : textOfKey(key), count: 0 })),
+    ...gone.map((key) => ({ key, text: key === null ? '' : textOfKey(key), count: countOfGone })),
     ...values,
   ];
 }
@@ -27,7 +29,7 @@ export function initialKeys(
   choices: readonly DistinctValue[],
   filter: WjGridColumnFilter | null,
 ): CheckedKeys {
-  return new Set(filter?.values ?? choices.map((choice) => choice.key));
+  return new Set(allowedKeys(filter) ?? choices.map((choice) => choice.key));
 }
 
 /** What is checked once more values came: the ones never seen before are too (#747). */

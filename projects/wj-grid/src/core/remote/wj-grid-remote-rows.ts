@@ -87,6 +87,7 @@ class RemoteStore<T, P> implements RemotePort {
   readonly rows: Signal<readonly T[]>;
   readonly params = computed(() => this.options.params?.(), { equal: isSameData });
   readonly maxSortKeys: number;
+  readonly conditionsWithValues: boolean;
   readonly pageSize: number;
   readonly canGroup: boolean;
 
@@ -112,6 +113,7 @@ class RemoteStore<T, P> implements RemotePort {
 
   constructor(private readonly options: WjGridRemoteOptions<T, P>) {
     this.maxSortKeys = options.maxSortKeys ?? Infinity;
+    this.conditionsWithValues = options.conditionsWithValues ?? false;
     this.pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
     this.canGroup = options.loadGroups !== undefined;
     this.reader = new RemoteReader(options);

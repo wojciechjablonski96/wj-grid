@@ -1,4 +1,5 @@
 import type {
+  WjGridFilters,
   WjGridGroupStep,
   WjGridGroupsPage,
   WjGridGroupsRequest,
@@ -9,10 +10,11 @@ import type {
 } from '@wojciechjablonski/grid-angular';
 
 import { Order, ordersOf } from './orders';
+import { passesFilter } from './passes-filter';
 
 const ANSWER_AFTER = 600;
 
-/** Stands for your server. It groups by city and by status, with the sum of the items. */
+/** Stands for your server. It groups by city and by status, with the sum of the items, and filters. */
 export class OrderGroupServer {
   private readonly orders = ordersOf(312);
   /** Whether it fails. */
@@ -20,20 +22,24 @@ export class OrderGroupServer {
 
   /** One page of the orders of a group, or of all when there is none. */
   readRows(
-    { group, pageIndex, pageSize, sort }: WjGridRowsRequest,
+    { group, filters, pageIndex, pageSize, sort }: WjGridRowsRequest,
     abortSignal: AbortSignal,
   ): Promise<WjGridRowsPage<Order>> {
-    const found = sorted(this.ordersIn(group), sort[0], (order, id) => order[id as keyof Order]);
+    const found = sorted(
+      this.ordersIn(group, filters),
+      sort[0],
+      (order, id) => order[id as keyof Order],
+    );
     const rows = found.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
     return this.answer({ rows, total: found.length }, abortSignal);
   }
 
   /** One page of the groups in a group, or of the outermost ones. */
   readGroups(
-    { group, columnId, pageIndex, pageSize, sort }: WjGridGroupsRequest,
+    { group, columnId, filters, pageIndex, pageSize, sort }: WjGridGroupsRequest,
     abortSignal: AbortSignal,
   ): Promise<WjGridGroupsPage> {
-    const orders = this.ordersIn(group);
+    const orders = this.ordersIn(group, filters);
     const keyOf = (order: Order): string => String(order[columnId as keyof Order]);
     const all = [...new Set(orders.map(keyOf))].map((key) =>
       groupOf(
@@ -49,9 +55,13 @@ export class OrderGroupServer {
     return this.answer({ groups, total: found.length, rowCount: orders.length }, abortSignal);
   }
 
-  private ordersIn(group: readonly WjGridGroupStep[]): readonly Order[] {
-    return this.orders.filter((order) =>
-      group.every(({ columnId, key }) => order[columnId as keyof Order] === key),
+  private ordersIn(group: readonly WjGridGroupStep[], filters: WjGridFilters): readonly Order[] {
+    return this.orders.filter(
+      (order) =>
+        group.every(({ columnId, key }) => order[columnId as keyof Order] === key) &&
+        Object.entries(filters).every(([columnId, filter]) =>
+          passesFilter(order[columnId as keyof Order], filter),
+        ),
     );
   }
 

@@ -374,6 +374,8 @@ export interface WjGridTexts {
   readonly filterJoined: (conditions: readonly string[], join: 'and' | 'or') => string;
   /** A set of values in words: "3 values", "no value chosen". */
   readonly filterValues: (count: number) => string;
+  /** Conditions and a set of values, both required: "starts with “A”, and 2 values". */
+  readonly filterBoth: (conditions: string, values: string) => string;
   /** The description of a filtered column: "Filtered: contains “ann”". */
   readonly filtered: (filter: string) => string;
   /** The description of cards that are filtered; each filter is a `filterSet`. */
@@ -460,12 +462,14 @@ export interface WjGridTexts {
   readonly combinedFilterRemoveItem: (position: string) => string;
   /** The accessible name of the button that removes the group at `position`. */
   readonly combinedFilterRemoveGroup: (position: string) => string;
-  /** The label of the choice between `filterByCondition` and `filterByValue`. */
+  /** The label of the choice among `filterByCondition`, `filterByValue` and `filterByBoth`. */
   readonly filterKind: string;
-  /** The choice of one or more conditions. */
+  /** The choice of one or more conditions; also names them. */
   readonly filterByCondition: string;
-  /** The choice among the values of the column; also names their list. */
+  /** The choice among the values of the column; also names them. */
   readonly filterByValue: string;
+  /** The choice of conditions and values together. */
+  readonly filterByBoth: string;
   /** The search among the values of the column. */
   readonly filterSearch: string;
   /** The box that checks or unchecks every value the search finds. */

@@ -5,8 +5,10 @@ import type {
 } from '../model/wj-grid-combined-filter';
 import type {
   WjGridColumnFilter,
+  WjGridConditionFilter,
   WjGridFilterCondition,
   WjGridFilters,
+  WjGridValueFilter,
 } from '../model/wj-grid-filter';
 import { MAX_COMBINED_LEVELS } from './combined-filter';
 import { ORDER_OPERATORS, TEXT_OPERATORS } from './filter-rows';
@@ -15,7 +17,8 @@ import { isPlainObject } from './plain-object';
 /**
  * The filters with the right shape in `raw`, saved data the app does not control; the paths of
  * the rest are added to `dropped` (#272, D10). A wrong condition or key drops only itself, and
- * the whole entry when nothing is left of it; an empty set is right, and matches no row. Whether
+ * the whole entry when nothing is left of it; an empty set is right, and matches no row. A set
+ * beside conditions is dropped alone, and is kept when no condition is right (#884, D3). Whether
  * a condition fits its column is not known here. A condition keeps only the parts its operator has.
  */
 export function sanitizeFilters(
@@ -42,23 +45,53 @@ function filterOf(raw: unknown, path: string, dropped: string[]): WjGridColumnFi
   if (!isPlainObject(raw)) {
     return null;
   }
-  const { conditions, values, join } = raw;
+  const { conditions, values } = raw;
   if (Array.isArray(values) && conditions === undefined) {
-    const keys = rightItems(values, keyOf, (index) => `${path}.values.${index}`, dropped);
-    return keys && { values: keys };
+    return valueFilterOf(raw, values, path, dropped);
   }
-  if (!Array.isArray(conditions) || values !== undefined) {
-    return null;
+  return Array.isArray(conditions) && values === undefined
+    ? conditionFilterOf(raw, conditions, path, dropped)
+    : null;
+}
+
+function valueFilterOf(
+  { andValues }: Readonly<Record<string, unknown>>,
+  values: readonly unknown[],
+  path: string,
+  dropped: string[],
+): WjGridValueFilter | null {
+  const keys = rightItems(values, keyOf, (index) => `${path}.values.${index}`, dropped);
+  if (andValues !== undefined) {
+    dropped.push(`${path}.andValues`);
   }
+  return keys && { values: keys };
+}
+
+function conditionFilterOf(
+  { join, andValues }: Readonly<Record<string, unknown>>,
+  conditions: readonly unknown[],
+  path: string,
+  dropped: string[],
+): WjGridConditionFilter | null {
   const pathOf = (index: number): string => `${path}.conditions.${index}`;
   const kept = rightItems(conditions, conditionOf, pathOf, dropped);
-  if (join === 'and' || join === 'or') {
-    return kept && { conditions: kept, join };
-  }
-  if (join !== undefined) {
+  const isRightJoin = join === 'and' || join === 'or';
+  if (!isRightJoin && join !== undefined) {
     dropped.push(`${path}.join`);
   }
-  return kept && { conditions: kept };
+  const keys = Array.isArray(andValues)
+    ? rightItems(andValues, keyOf, (index) => `${path}.andValues.${index}`, dropped)
+    : null;
+  if (!keys && andValues !== undefined) {
+    dropped.push(`${path}.andValues`);
+  }
+  return kept || keys
+    ? {
+        conditions: kept ?? [],
+        ...(isRightJoin && { join }),
+        ...(keys && { andValues: keys }),
+      }
+    : null;
 }
 
 /**

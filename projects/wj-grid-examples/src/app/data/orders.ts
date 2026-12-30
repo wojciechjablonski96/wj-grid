@@ -11,7 +11,7 @@ export interface Order {
 
 export const CITIES = ['Bergen', 'Lyon', 'Porto', 'Turin'] as const;
 
-const STATUSES = ['New', 'Packed', 'Sent'];
+export const STATUSES = ['New', 'Packed', 'Sent'] as const;
 const CUSTOMERS = ['Alder', 'Birch', 'Cedar', 'Elm', 'Hazel', 'Linden', 'Maple'];
 const FIRST_DAY = Date.UTC(2026, 0, 5);
 const DAY = 24 * 60 * 60 * 1000;

@@ -20,49 +20,33 @@ import type { DistinctValue } from '../../core/logic/distinct-values';
 import type { WjGridColumnFilter } from '../../core/model/wj-grid-filter';
 import { conditionNames } from './condition-names';
 import {
+  type FilterAnswer,
+  type FilterKind,
+  type FilterQuestion,
+  answerOf,
+  kindOf,
+  kindsOf,
+} from './filter-answer';
+import {
   type ConditionDraft,
   type DraftProblem,
   type FilterDraft,
   draftOf,
   emptyRow,
-  isSameDraft,
-  readDraft,
 } from './filter-draft';
 import { keyFormat } from './filter-text';
 import type { FilterSubject } from './filter-dialog-state';
-import {
-  type CheckedKeys,
-  areSameKeys,
-  choicesOf,
-  initialKeys,
-  valueFilterOf,
-  withNewKeys,
-} from './value-draft';
+import { type CheckedKeys, choicesOf, initialKeys, withNewKeys } from './value-draft';
 import { WjGridConditionFields } from './wj-grid-condition-fields';
 import { WjGridFilterValues } from './wj-grid-filter-values';
-
-/** What the dialog edits: conditions, or a set of values; a filter is one or the other. */
-type FilterKind = 'condition' | 'value';
-
-/** What the dialog opens on: the kind of the filter, else the one that suits the type (D10). */
-function kindOf({ filter, type, valuesFrom }: FilterSubject): FilterKind {
-  if (valuesFrom === 'nowhere') {
-    return 'condition';
-  }
-  if (filter) {
-    return filter.values ? 'value' : 'condition';
-  }
-  return type === 'boolean' ? 'value' : 'condition';
-}
 
 /** The conditions a user can write; an app may have set more, all shown (#273, D8). */
 const MOST_CONDITIONS = 2;
 
 /**
- * The filter of one column: a modal dialog with its conditions, or the values to choose
- * from (#273, D6 to D11). The grid renders
- * it only while open and owns the write; the dialog reports the filter to apply. Not part of the
- * public API.
+ * The filter of one column: a modal dialog with its conditions, the values to choose from, or
+ * both (#273, D6 to D11; #884, D5). The grid renders it only while open and owns the write; the
+ * dialog reports the filter to apply. Not part of the public API.
  */
 @Component({
   selector: 'wj-grid-filter-dialog',
@@ -105,10 +89,15 @@ export class WjGridFilterDialog {
   protected readonly canAdd = computed(
     () => this.subject().type !== 'boolean' && this.draft().rows.length < MOST_CONDITIONS,
   );
-  protected readonly kinds = computed<readonly FilterKind[]>(() =>
-    this.subject().valuesFrom === 'nowhere' ? ['condition'] : ['condition', 'value'],
-  );
+  protected readonly kinds = computed<readonly FilterKind[]>(() => kindsOf(this.subject()));
+  protected readonly kindLabels = computed<Readonly<Record<FilterKind, string>>>(() => ({
+    condition: this.texts().filterByCondition,
+    value: this.texts().filterByValue,
+    both: this.texts().filterByBoth,
+  }));
   protected readonly kind = linkedSignal<FilterKind>(() => kindOf(this.subject()));
+  protected readonly hasConditions = computed(() => this.kind() !== 'value');
+  protected readonly hasList = computed(() => this.kind() !== 'condition');
 
   /**
    * The values as they were when first shown (D6): reading them reads every row. Those the app
@@ -117,8 +106,10 @@ export class WjGridFilterDialog {
   protected readonly choices = computed(() => {
     const { filter, type, valuesFrom } = this.subject();
     const read = () => {
+      // Only the rows tell how many have a value.
+      const countOfGone = valuesFrom === 'rows' ? 0 : null;
       const textOfKey = keyFormat(type, this.locale(), this.texts());
-      return choicesOf(this.distinctValues()(), filter, textOfKey);
+      return choicesOf(this.distinctValues()(), filter, textOfKey, countOfGone);
     };
     return valuesFrom === 'given' ? read() : untracked(read);
   });
@@ -146,8 +137,8 @@ export class WjGridFilterDialog {
   constructor() {
     afterNextRender(() => {
       this.dialog().nativeElement.showModal();
-      // The value or the search, else the operator that asks for none, else the kind: no values.
-      this.focusFirst('.panel input', '.panel select', '.radio:checked');
+      // The value, else the operator that asks for none; the search, else the kind: no values.
+      this.focusFirst('.conditions input', '.conditions select', '.values input', '.radio:checked');
     });
   }
 
@@ -164,8 +155,7 @@ export class WjGridFilterDialog {
 
   protected setKind(kind: FilterKind): void {
     this.readFields();
-    this.problem.set(null);
-    this.needsValue.set(false);
+    this.clearMessages();
     this.kind.set(kind);
   }
 
@@ -201,11 +191,9 @@ export class WjGridFilterDialog {
     event.preventDefault();
     // The app may have the grid in a form of its own, which is not submitted.
     event.stopPropagation();
-    if (this.kind() === 'value') {
-      this.applyValues();
-    } else {
-      this.applyConditions();
-    }
+    this.readFields();
+    this.clearMessages();
+    this.follow(answerOf(this.question()));
   }
 
   protected remove(): void {
@@ -220,39 +208,38 @@ export class WjGridFilterDialog {
     }
   }
 
-  /** Applies the checked values; the same as at first is no change, also after a switch of kind. */
-  private applyValues(): void {
-    if (areSameKeys(this.checked(), this.checkedAtFirst())) {
-      this.close();
+  /** What the shown halves hold; the values are read only when they are shown. */
+  private question(): FilterQuestion {
+    const { filter: inForce, type } = this.subject();
+    return {
+      inForce,
+      type,
+      fold: this.fold(),
+      conditions: this.hasConditions() ? { draft: this.draft(), first: this.initial() } : null,
+      list: this.hasList()
+        ? { choices: this.choices(), checked: this.checked(), first: this.seenKeys() }
+        : null,
+    };
+  }
+
+  private follow(answer: FilterAnswer | null): void {
+    if (answer && 'conditionProblem' in answer) {
+      this.showProblem(answer.conditionProblem);
       return;
     }
-    // Only what is listed counts: a checked value may be gone from what the app gives.
-    if (!this.choices().some(({ key }) => this.checked().has(key))) {
-      this.needsValue.set(true);
-      // A search that finds nothing leaves only its own field.
-      this.afterRender(() => this.focusFirst('[aria-invalid=true]', '.panel input'));
+    if (answer && 'needsValue' in answer) {
+      this.showNeedsValue();
       return;
     }
-    this.applied.emit(valueFilterOf(this.choices(), this.checked()));
+    if (answer) {
+      this.applied.emit(answer.filter);
+    }
     this.close();
   }
 
-  private applyConditions(): void {
-    this.readFields();
-    if (isSameDraft(this.draft(), this.initial())) {
-      this.close();
-      return;
-    }
-    const reading = readDraft(this.draft(), this.subject().type, this.fold());
-    if (reading.problem) {
-      this.showProblem(reading.problem);
-      return;
-    }
-    // No condition leaves a set of values as it is: "Remove filter" removes it.
-    if (reading.filter || !this.subject().filter?.values) {
-      this.applied.emit(reading.filter);
-    }
-    this.close();
+  private clearMessages(): void {
+    this.problem.set(null);
+    this.needsValue.set(false);
   }
 
   private readFields(): void {
@@ -271,6 +258,14 @@ export class WjGridFilterDialog {
   private showProblem(problem: DraftProblem): void {
     this.problem.set(problem);
     this.afterRender(() => this.focusFirst('[aria-invalid=true]'));
+  }
+
+  private showNeedsValue(): void {
+    this.needsValue.set(true);
+    // A search that finds nothing leaves only its own field, and values that went not even that.
+    this.afterRender(() =>
+      this.focusFirst('[aria-invalid=true]', '.values input', '.radio:checked'),
+    );
   }
 
   private focusRow(key: number): void {

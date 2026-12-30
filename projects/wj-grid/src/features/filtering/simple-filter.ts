@@ -1,3 +1,4 @@
+import { allowedKeys } from '../../core/logic/filter-rows';
 import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import type { WjGridColumnFilter, WjGridFilterOperator } from '../../core/model/wj-grid-filter';
 import { type DraftOperand, type DraftReading, draftOf, emptyRow, readDraft } from './filter-draft';
@@ -25,7 +26,7 @@ export function simpleTextOf(
   }
   const { rows } = draftOf(filter, type);
   const isSimple =
-    !filter.values && rows.length === 1 && rows[0].operator === simpleOperatorOf(type);
+    !allowedKeys(filter) && rows.length === 1 && rows[0].operator === simpleOperatorOf(type);
   return isSimple ? rows[0].value.text : null;
 }
 

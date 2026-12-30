@@ -630,6 +630,7 @@ export type WjGridCombinedFilterItem = WjGridCombinedFilter | WjGridCombinedCond
 
 // @public
 export interface WjGridConditionFilter {
+    readonly andValues?: readonly (string | null)[];
     readonly conditions: readonly WjGridFilterCondition[];
     readonly join?: 'and' | 'or';
     readonly values?: never;
@@ -944,6 +945,7 @@ export class WjGridQuickFilter {
 
 // @public
 export interface WjGridRemoteOptions<T, P = undefined> {
+    readonly conditionsWithValues?: boolean;
     readonly load: (request: WjGridRowsRequest<P>, abortSignal: AbortSignal) => PromiseLike<WjGridRowsPage<T>> | WjGridSubscribable<WjGridRowsPage<T>>;
     readonly loadGroups?: (request: WjGridGroupsRequest<P>, abortSignal: AbortSignal) => PromiseLike<WjGridGroupsPage> | WjGridSubscribable<WjGridGroupsPage>;
     readonly maxSortKeys?: number;
@@ -1286,6 +1288,8 @@ export interface WjGridTexts {
     readonly filterAnyValue: string;
     readonly filterApply: string;
     readonly filterBlank: string;
+    readonly filterBoth: (conditions: string, values: string) => string;
+    readonly filterByBoth: string;
     readonly filterByCondition: string;
     readonly filterByValue: string;
     readonly filterCancel: string;
@@ -1489,6 +1493,7 @@ export type WjGridTreeSelection = 'descendants' | 'self';
 
 // @public
 export interface WjGridValueFilter {
+    readonly andValues?: never;
     readonly conditions?: never;
     readonly values: readonly (string | null)[];
 }

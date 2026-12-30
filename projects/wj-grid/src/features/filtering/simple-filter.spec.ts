@@ -50,6 +50,8 @@ describe('simple filters (#273, D12)', () => {
     ['boolean', { values: ['maybe'] }],
     ['boolean', { values: [] }],
     ['boolean', { conditions: [{ operator: 'blank' }] }],
+    ['text', { conditions: [{ operator: 'contains', value: 'a' }], andValues: ['a'] }],
+    ['boolean', { conditions: [{ operator: 'notBlank' }], andValues: ['true'] }],
   ])('leaves to the dialog what a %s control cannot show: %j', (type, filter) => {
     expect(simpleTextOf(filter, type)).toBeNull();
   });

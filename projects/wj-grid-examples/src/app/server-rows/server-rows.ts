@@ -23,6 +23,7 @@ export class ServerRows {
   protected readonly server = new OrderServer();
   protected readonly orders = wjGridRemoteRows<Order>({
     maxSortKeys: 1,
+    conditionsWithValues: true,
     load: (request, abortSignal) => this.server.read(request, abortSignal),
   });
   protected readonly columns: readonly WjGridColumn<Order>[] = [
