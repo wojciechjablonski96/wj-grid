@@ -513,7 +513,6 @@ export interface WjGridCalculatedTexts extends WjGridExpressionTexts {
     readonly added: (header: string) => string;
     readonly addTitle: string;
     readonly cancel: string;
-    readonly cannotCalculate: (reason: string) => string;
     readonly changed: (header: string) => string;
     readonly editTitle: string;
     readonly expression: string;
@@ -811,6 +810,7 @@ export type WjGridEditorOptionsLoad = (request: WjGridOptionsRequest, abortSigna
 
 // @public
 export interface WjGridExpressionTexts {
+    readonly cannotCalculate: (reason: string) => string;
     readonly chainedComparison: string;
     readonly circle: string;
     readonly emptyExpression: string;

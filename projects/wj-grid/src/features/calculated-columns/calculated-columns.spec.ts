@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import { WJ_GRID_CALCULATED_EN } from '../../core/i18n/calculated-texts';
 import { WJ_GRID_EN, WJ_GRID_IT } from '../../core/i18n/wj-grid-texts';
+import { resolveColumn } from '../../core/logic/resolve-column';
 import type { WjGridCalculatedColumn } from '../../core/model/wj-grid-calculated-column';
 import { calculatedColumns } from './calculated-columns';
 import { type ChangeColumn, repeatedIds } from './calculation';
@@ -209,6 +210,56 @@ describe('calculatedColumns (#886)', () => {
       expect(one('[price]', { change }).format!(2, LINE)).toBe('€ 2.00');
       expect(one('[price]', { change }).format!(null, LINE)).toBe('');
       expect(one('[cost]', { change }).format).toBeUndefined();
+    });
+  });
+
+  describe('a row with a wrong formula (#887, D13)', () => {
+    const columns: readonly WjGridColumn<Line>[] = [
+      { id: 'price', header: 'Price', field: 'price', type: 'number', formulas: true },
+      { id: 'name', header: 'Name', field: 'name' },
+    ];
+    // Without the component that calculates them, all formulas are wrong (#887, D2).
+    const wrong = { ...LINE, price: '=1 + 2' } as unknown as Line;
+    const cellOf = (column: Column, row: Line) => {
+      const { value, isWrong } = resolveColumn(column, 'en', WJ_GRID_EN.texts);
+      return [value(row), isWrong(row), column.cellError?.(row) ?? null];
+    };
+
+    it('is a blank with the sign of an error, which names the column', () => {
+      const column = one('[price] * 2', { columns });
+      expect(cellOf(column, LINE)).toEqual([2469, false, null]);
+      expect(cellOf(column, wrong)).toEqual([
+        null,
+        true,
+        'Cannot be calculated: “Price” cannot be calculated',
+      ]);
+    });
+
+    it('says it also through another calculated column', () => {
+      const [, twice] = made(
+        [
+          { id: 'c1', header: 'Net', expression: '[price] * 2' },
+          { id: 'c2', header: 'Gross', expression: '[c1] * 2' },
+        ],
+        { columns },
+      );
+      expect(cellOf(twice, wrong)).toEqual([
+        null,
+        true,
+        'Cannot be calculated: “Net” cannot be calculated',
+      ]);
+    });
+
+    it('comes before what the app says, and is not said of a pinned row', () => {
+      const change: ChangeColumn = (column) => ({ ...column, cellError: () => 'Too low' });
+      const column = one('[price] * 2', { columns, change });
+      expect(cellOf(column, LINE)).toEqual([2469, false, 'Too low']);
+      expect(cellOf(column, wrong)[2]).toContain('Price');
+      expect(cellOf(column, PINNED)).toEqual([null, false, 'Too low']);
+    });
+
+    it('is not asked where no formula is named', () => {
+      expect(one('[name] & "!"', { columns }).cellError).toBeUndefined();
     });
   });
 

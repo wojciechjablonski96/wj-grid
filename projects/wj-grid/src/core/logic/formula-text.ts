@@ -6,11 +6,20 @@ import {
   storedTokens,
 } from './expression-notation';
 import type { ExpressionToken } from './expression-tokens';
+import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 
 const SIGN = '=';
 
 /** The most characters of a stored formula, with its sign. */
 export const MOST_FORMULA_CHARACTERS = 2000;
+
+/**
+ * Whether a text of the column that starts with `=` is a formula (#887, D2). Not where a `format`
+ * writes the texts: formulas read a text as it is shown, so a result would be no value of the column.
+ */
+export function hasFormulas<T>({ formulas, type, format }: WjGridColumnBase<T>): boolean {
+  return formulas === true && !((type ?? 'text') === 'text' && format);
+}
 
 /** Whether the value of a cell in a column with formulas is one (#887, D2). */
 export function isFormula(value: unknown): value is string {

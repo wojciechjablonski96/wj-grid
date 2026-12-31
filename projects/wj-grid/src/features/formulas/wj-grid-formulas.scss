@@ -1,0 +1,6 @@
+@layer wj-grid {
+  // No box of its own, which would take a gap where the app lays out its children as a flex box.
+  :host {
+    display: contents;
+  }
+}

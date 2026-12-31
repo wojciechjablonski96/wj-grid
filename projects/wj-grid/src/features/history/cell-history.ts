@@ -86,7 +86,7 @@ export class CellHistory<T> implements KeyHandler {
       this.steps.update((steps) => withStep(steps, step));
     }
     for (const { row, columnId, value } of changes) {
-      const old = this.columnsById().get(columnId)?.value(row);
+      const old = this.columnsById().get(columnId)?.stored(row);
       const values = this.sent.get(columnId) ?? new Map<unknown, SentValue>();
       values.set(this.port.rowKey(row), { sent: value, old });
       this.sent.set(columnId, values);
@@ -104,7 +104,7 @@ export class CellHistory<T> implements KeyHandler {
       const column = this.columnsById().get(columnId);
       for (const [key, { old }] of values) {
         const row = this.rowsByKey().get(key);
-        if (!column || row === undefined || !isSameValue(column.value(row), old)) {
+        if (!column || row === undefined || !isSameValue(column.stored(row), old)) {
           values.delete(key);
         }
       }
@@ -173,9 +173,9 @@ export class CellHistory<T> implements KeyHandler {
     return { rowKey: this.port.rowKey(row), columnId, before, after: value };
   }
 
-  /** The value of a cell, or the one the app was asked to write there and has not yet. */
+  /** What the row holds, or the value the app was asked to write there and has not yet. */
   private valueOf(column: WjGridResolvedColumn<T>, row: T): unknown {
-    const value = column.value(row);
+    const value = column.stored(row);
     const waiting = this.sent.get(column.id)?.get(this.port.rowKey(row));
     return waiting && isSameValue(value, waiting.old) ? waiting.sent : value;
   }

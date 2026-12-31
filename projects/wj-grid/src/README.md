@@ -189,6 +189,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `FindSession` and `FindPainter` (`features/find/`, #882): what is found, the current match and the marks, for
   `WjGridFind`, the public field next to the grid. They write no state of the grid.
 - `WjGridCalculatedColumns` (`features/calculated-columns/`, #886): the columns made from `calculatedColumns`, which the grid puts after those of the app.
+- `WjGridFormulas` (`features/formulas/`, #887, not public yet): the results of the formulas in cells, in columns that take the place of the app's. It writes no state of the grid.
 - `WjGridNotes` (`features/notes/`, #892): the notes of the cells, for the grid to draw, and the dialog that writes them. It writes no state of the grid.
 - `WjGridSparkline` (`features/sparkline/`, #890): a small chart for the template of a cell. It knows nothing of the grid;
   its paths and words are in `core/logic/sparkline.ts` and `sparkline-text.ts`.
@@ -272,6 +273,7 @@ Internal pure helpers:
 - `core/logic/cell-editor.ts` (#279): `cellEditor`, what a cell is edited with; `canEdit`.
 - `core/logic/option-search.ts` (#786): `foldOptions`, `searchOptions`, `activeOption`, `indexOfValue`, `longestLabels`.
 - `core/logic/undo-steps.ts`, `core/logic/cell-clear.ts` (#281): the steps of undo, and what emptying cells changes.
+- `core/logic/cell-change.ts` (#887): `cellChange`, a change with what the row held; `hasFormulaAt`.
 - `core/logic/cell-validation.ts` (#280): `refusalOf`, `errorOf`, `cellName`.
 - `core/logic/cell-paste.ts` (#277): `pasteBlock`.
 - `core/logic/changed-cells.ts` (#284): `changedColumns`, `looksSame`, the cells that flash.
@@ -352,6 +354,7 @@ FilterFocus`),
   rows share.
 - `core/contracts/find-port.ts`: `FindPort`, `FindRow`, `FindColumn`, `DrawnValue` (#882).
 - `core/contracts/calculated-columns-port.ts`: `CalculatedColumnsPort`, `CalculatedColumns` (#886).
+- `core/contracts/cell-formulas-port.ts`: `CellFormulasPort`, `CellFormulas` (#887).
 - `core/contracts/notes-port.ts`: `NotesPort`, `CellNotes` (#892).
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
   `core/services/grid-ports.ts`: `registerGridPorts`, `gridPortsOf`.

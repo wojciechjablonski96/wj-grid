@@ -1,3 +1,5 @@
+import { factsOf } from './cell-facts';
+import { hasFormulas, isFormula } from './formula-text';
 import { ISO_DAY_LENGTH, toDate } from './to-date';
 import type { WjGridAlign, WjGridColumnBase } from '../model/wj-grid-column-base';
 import { WjGridTexts } from '../i18n/wj-grid-texts';
@@ -35,7 +37,12 @@ export interface ResolvedColumn<T, Column extends WjGridColumnBase<T> = WjGridCo
   /** The column's cells are `rowheader`s instead of `gridcell`s. */
   readonly rowHeader: boolean;
   readonly source: Column;
+  /** What the functions of the app get: of a formula, the result, or a blank for a wrong one. */
   value(row: T): unknown;
+  /** What the row holds: of a formula its text, else the value. What writes compares this (#887). */
+  stored(row: T): unknown;
+  /** The cell has a formula without a result, or is calculated from one: no total goes on from it. */
+  isWrong(row: T): boolean;
   text(row: T): string;
   /** The text the row would have with this value. */
   textOf(value: unknown, row: T): string;
@@ -51,12 +58,7 @@ export function resolveColumn<T, Column extends WjGridColumnBase<T> = WjGridColu
   texts: WjGridTexts,
 ): ResolvedColumn<T, Column> {
   const type = column.type ?? 'text';
-  const value = (row: T): unknown => {
-    if (column.value) {
-      return column.value(row);
-    }
-    return column.field ? row[column.field] : undefined;
-  };
+  const cells = readerOf<T>(column);
   const defaultText = defaultFormat(type, locale, texts);
   const textOf = (cellValue: unknown, row: T): string =>
     column.format ? column.format(cellValue, row) : defaultText(cellValue);
@@ -74,9 +76,56 @@ export function resolveColumn<T, Column extends WjGridColumnBase<T> = WjGridColu
     cell: column.cell,
     rowHeader: column.rowHeader ?? false,
     source: column,
-    value,
-    text: (row) => textOf(value(row), row),
+    value: cells.value,
+    stored: cells.stored,
+    isWrong: cells.isWrong,
+    text: (row) => cells.textInstead(row) ?? textOf(cells.value(row), row),
     textOf,
+  };
+}
+
+/** How the cells of a column are read. */
+interface CellReader<T> {
+  readonly value: (row: T) => unknown;
+  readonly stored: (row: T) => unknown;
+  readonly isWrong: (row: T) => boolean;
+  /** A text to show without asking the format; `null` for none. */
+  readonly textInstead: (row: T) => string | null;
+}
+
+function readerOf<T>(column: WjGridColumnBase<T>): CellReader<T> {
+  const value = (row: T): unknown => {
+    if (column.value) {
+      return column.value(row);
+    }
+    return column.field ? row[column.field] : undefined;
+  };
+  const facts = factsOf(column);
+  if (!facts && hasFormulas(column)) {
+    return uncalculated(value);
+  }
+  return {
+    value,
+    stored: facts?.stored ?? value,
+    isWrong: facts?.isWrong ?? (() => false),
+    textInstead: () => null,
+  };
+}
+
+/** Without a component that calculates them, the formulas are shown and nothing gets them (D2). */
+function uncalculated<T>(stored: (row: T) => unknown): CellReader<T> {
+  const formulaOf = (row: T): string | null => {
+    const held = stored(row);
+    return isFormula(held) ? held : null;
+  };
+  return {
+    value: (row) => {
+      const held = stored(row);
+      return isFormula(held) ? null : held;
+    },
+    stored,
+    isWrong: (row) => formulaOf(row) !== null,
+    textInstead: formulaOf,
   };
 }
 

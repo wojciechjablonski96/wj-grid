@@ -33,12 +33,14 @@ here knows about a feature or about `WjGrid`.
   `sheet-rows.ts`) and gives the result of a cell when it is asked for. `formula-reader.ts` understands a text once for all the
   cells that have it, `formula-links.ts` finds the cells and ranges that it names, and `formula-order.ts` says what
   comes first and what is a circle, without recursion. A revision never changes: a change of the rows, or a try,
-  makes another one. `formula-moves.ts` has the references of a formula that is copied. No feature uses them yet.
+  makes another one. `formula-moves.ts` has the references of a formula that is copied; no feature uses it yet.
+  `features/formulas` puts the results in the columns: `cell-facts.ts` carries what a cell holds next to them, and
+  `cell-change.ts` makes every change of a cell, whose `previous` is what the row holds.
 - `icon/`: `WjGridIcon`, which draws the signs of the controls and the icons of the menu items (#856):
   [its README](./icon/README.md).
 - `services/`: `GridAnnouncer`, `returnFocus` (after a dialog closes), the grids that exchange rows (`row-exchanges.ts`, #289), `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
-  from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort`, `CombinedFilterPort`, `FindPort`, `NotesPort`, `CalculatedColumnsPort`, `StatusPort` and `PanelPort`, so the public paginator,
-  sort control, search, filter across columns, find, notes, calculated columns, status bar and side panel find a grid from a template reference without a public method on `WjGrid` and
+  from a `WjGrid` instance to its `PagerPort`, `SortControlPort`, `QuickFilterPort`, `CombinedFilterPort`, `FindPort`, `NotesPort`, `CalculatedColumnsPort`, `CellFormulasPort`, `StatusPort` and `PanelPort`, so the public paginator,
+  sort control, search, filter across columns, find, notes, calculated columns, formulas, status bar and side panel find a grid from a template reference without a public method on `WjGrid` and
   without keeping a destroyed grid alive.
 - `column-list/`: `WjGridColumnList`, the list of every declared column with its boxes and moves, which the column chooser and
   the side panel draw (#292), what it lists (`chooser-item.ts`) and the drag of its rows (#858):

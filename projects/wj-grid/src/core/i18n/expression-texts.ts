@@ -5,6 +5,8 @@ import { EN_NUMBER, EN_PLURAL, IT_NUMBER, IT_PLURAL } from './locale-formats';
  * Why an expression is wrong (#886, D9, #887, D23). `part` is a piece of it, as people read it.
  */
 export interface WjGridExpressionTexts {
+  /** Before one of the texts below, in the place of what is calculated. */
+  readonly cannotCalculate: (reason: string) => string;
   /** Nothing is written. */
   readonly emptyExpression: string;
   /** Something that cannot be where it is. */
@@ -61,6 +63,7 @@ const EN_KINDS: Readonly<Record<WjGridColumnType, string>> = {
 };
 
 export const EXPRESSION_EN: WjGridExpressionTexts = {
+  cannotCalculate: (reason) => `Cannot be calculated: ${startingSmall(reason)}`,
   emptyExpression: 'The expression is empty',
   notExpected: (part) => `“${part}” cannot be here`,
   wordAlone: (word) => `“${word}” is not a function; a column is written as [${word}]`,
@@ -106,6 +109,7 @@ const IT_KINDS: Readonly<Record<WjGridColumnType, string>> = {
 };
 
 export const EXPRESSION_IT: WjGridExpressionTexts = {
+  cannotCalculate: (reason) => `Non si può calcolare: ${startingSmall(reason)}`,
   emptyExpression: 'L’espressione è vuota',
   notExpected: (part) => `“${part}” non può stare qui`,
   wordAlone: (word) => `“${word}” non è una funzione; una colonna si scrive [${word}]`,
@@ -142,6 +146,22 @@ export const EXPRESSION_IT: WjGridExpressionTexts = {
   wrongRange: 'Un intervallo è tra due celle di una sola colonna',
   misplacedRange: 'Un intervallo può stare solo in SUM, AVERAGE, COUNT, MIN e MAX',
 };
+
+/**
+ * The texts of a component, whose own can take the place of the shared ones. Not a spread in a
+ * constant: it would keep that in the bundle of every app.
+ */
+export function withExpressionTexts<Texts extends WjGridExpressionTexts>(
+  shared: WjGridExpressionTexts,
+  own: Omit<Texts, keyof WjGridExpressionTexts> & Partial<WjGridExpressionTexts>,
+): Texts {
+  return { ...shared, ...own } as Texts;
+}
+
+/** A sentence, after a colon. */
+function startingSmall(sentence: string): string {
+  return sentence.charAt(0).toLowerCase() + sentence.slice(1);
+}
 
 /** Made when it is asked: a format made with the file would be in the bundle of every app. */
 function anyOf(locale: string, choices: readonly string[]): string {

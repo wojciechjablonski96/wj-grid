@@ -1,6 +1,7 @@
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
 import { canBeCleared, clearChanges } from './cell-clear';
+import { formulaColumn } from './formula-column.testing';
 import { resolveColumn } from './resolve-column';
 
 interface Row {
@@ -52,7 +53,7 @@ describe('clearChanges (#281, D3)', () => {
     const options = { editor: { options: [] } };
     expect(cleared(true, { type: 'boolean' })).toBe('kept');
     expect(cleared('nurse', options)).toBe('kept');
-    expect(canBeCleared(resolve(options))).toBe(false);
+    expect(canBeCleared(resolve(options), [{ value: 'a' }])).toBe(false);
     expect(cleared('nurse', { ...options, parse: () => null })).toBeNull();
     expect(cleared(5, { parse: (text) => Number(text) })).toBe(0);
     expect(cleared(0, { parse: (text) => Number(text) })).toBe('kept');
@@ -61,5 +62,42 @@ describe('clearChanges (#281, D3)', () => {
   it('counts what `validate` or `parse` refuses', () => {
     expect(cleared('note', { validate: () => 'Required' })).toBe('refused');
     expect(cleared('note', { parse: () => undefined })).toBe('refused');
+  });
+});
+
+describe('clearChanges, with formulas (#887, D10)', () => {
+  const RIGHT = '=1 + 1';
+  const WRONG = '=1 +';
+
+  function clearedIn(value: unknown, extra: Extra = {}): unknown {
+    const column = formulaColumn({ [RIGHT]: 2 }, extra);
+    const { changes, refused } = clearChanges([{ value }], [column]);
+    return changes[0] ?? (refused === 0 ? 'kept' : 'refused');
+  }
+
+  it('empties a formula, right or wrong, and says what it was', () => {
+    expect(clearedIn(RIGHT)).toMatchObject({ value: null, previous: RIGHT });
+    expect(clearedIn(WRONG)).toMatchObject({ value: null, previous: WRONG });
+    expect(clearedIn(RIGHT, { type: 'text' })).toMatchObject({ value: '', previous: RIGHT });
+    expect(clearedIn(RIGHT, { parse: () => 0 })).toMatchObject({ value: 0, previous: RIGHT });
+  });
+
+  it('empties it also where the other cells have no empty value', () => {
+    for (const extra of [{ type: 'boolean' }, { editor: { options: [] } }] as const) {
+      expect(clearedIn(RIGHT, extra)).toMatchObject({ value: null, previous: RIGHT });
+      expect(clearedIn(true, extra)).toBe('kept');
+    }
+  });
+
+  it('has something to do in a column without an empty value only for a formula', () => {
+    const column = formulaColumn({ [RIGHT]: true }, { type: 'boolean' });
+    expect(canBeCleared(column, [{ value: true }, { value: RIGHT }])).toBe(true);
+    expect(canBeCleared(column, [{ value: true }, { value: null }])).toBe(false);
+    expect(canBeCleared(formulaColumn({}), [{ value: null }])).toBe(true);
+  });
+
+  it('leaves it where the cell is locked, or `validate` wants a value', () => {
+    expect(clearedIn(RIGHT, { editable: () => false })).toBe('kept');
+    expect(clearedIn(RIGHT, { validate: () => 'A number is needed' })).toBe('refused');
   });
 });

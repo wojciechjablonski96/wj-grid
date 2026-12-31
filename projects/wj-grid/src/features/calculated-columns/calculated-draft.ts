@@ -1,4 +1,4 @@
-import type { CheckResult } from '../../core/logic/expression-check';
+import type { SetResult } from '../../core/logic/expression-set';
 import {
   nameKey,
   shownTokens,
@@ -28,7 +28,7 @@ export interface RightDraft {
   readonly kind: WjGridColumnType;
   /** The entry for the list, with the text to store. */
   readonly entry: WjGridCalculatedColumn;
-  readonly result: CheckResult<unknown>;
+  readonly result: SetResult<unknown>;
 }
 
 const NUMBER_TOTALS = ['sum', 'average', 'min', 'max', 'count'] as const;

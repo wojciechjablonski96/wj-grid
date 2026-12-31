@@ -81,6 +81,7 @@ function registerPager(grid: object, pager: PagerPort): void {
     find: {} as never,
     notes: {} as never,
     calculatedColumns: {} as never,
+    formulas: {} as never,
     status: {} as never,
     panel: {} as never,
   });

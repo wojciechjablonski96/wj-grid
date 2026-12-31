@@ -72,8 +72,8 @@ columns = [
     blank rather than wrong.
   - A row that the app added to a page moves the numbers of that page only, so its last number is also the
     first of the next page. This is accepted: the server does not know of the row yet.
-- **D4. The width** comes from the characters of the largest number, 0.625 rem each, and 1.5 rem of padding,
-  never under 3 rem. The largest number is the higher of the count of the rows and the last position of the
+- **D4. The width** comes from the characters of the largest number, 0.65 rem each (0.625
+  before #887), and 1.5 rem of padding, never under 3 rem. The largest number is the higher of the count of the rows and the last position of the
   pass of D10, which has the rows of closed groups in it.
   - It changes only with the number of digits. Where the count is known, that is after a filter or new rows.
     Where it is not, with a server that gives no total or a tree that loads its rows, the column widens when
@@ -167,7 +167,7 @@ columns = [
 | Risk                                                           | Mitigation                                               |
 | :------------------------------------------------------------- | :------------------------------------------------------- |
 | 100,000 rows in groups: a pass at each opening                 | one pass without objects; measured on the bench page     |
-| A font wider than 0.625 rem a digit                            | `width`; the docs say so                                 |
+| A font wider than 0.65 rem a digit                             | `width`; the docs say so                                 |
 | Shift+ArrowDown after a press scrolls back to the first column | the docs advise pinning the column that names the row    |
 | The column widens while rows load and the total is not known   | only at a new digit; `width` stops it                    |
 | Jumps in the numbers look like lost rows                       | the docs explain them, with closed groups in the example |

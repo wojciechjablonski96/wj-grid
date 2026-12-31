@@ -333,3 +333,51 @@ describe('expressions that use each other', () => {
     expect(checked.get('c49')).toMatchObject({ problem: { code: 'wrong-column', id: 'c50' } });
   });
 });
+
+describe('a row with a wrong cell (#887, D13)', () => {
+  /** Its `n` and `m` are wrong where the row names them. */
+  const wrongIn = (row: Row, id: string): boolean => String(row['wrong'] ?? '').includes(id);
+  const sheet = new Map(
+    [...columns].map(([id, column]) => [
+      id,
+      id === 't' ? column : { ...column, isWrong: (row: Row) => wrongIn(row, id) },
+    ]),
+  );
+  const expressions = { sum: '[n] + [m]', twice: '[sum] * 2', other: '[t] & "!"' };
+  const results = checkExpressions(
+    Object.entries(expressions).map(([id, text]) => ({ id, tokens: storedTokens(text) })),
+    sheet,
+    functions,
+  );
+  const read = (id: string, row: Row) => {
+    const checked = results.get(id)!;
+    return 'problem' in checked
+      ? checked.problem.code
+      : [checked.value(row), checked.wrongIn?.(row) ?? null];
+  };
+
+  it('is a blank, and names the first wrong column of the text', () => {
+    expect(read('sum', { n: 1, m: 2 })).toEqual([3, null]);
+    expect(read('sum', { n: 1, m: 2, wrong: 'm' })).toEqual([null, 'm']);
+    expect(read('sum', { n: 1, m: 2, wrong: 'mn' })).toEqual([null, 'n']);
+  });
+
+  it('is so in the columns that use the column as well', () => {
+    expect(read('twice', { n: 1, m: 2 })).toEqual([6, null]);
+    expect(read('twice', { n: 1, m: 2, wrong: 'm' })).toEqual([null, 'sum']);
+  });
+
+  it('changes nothing in a column that does not name it', () => {
+    expect(read('other', { t: 'a', wrong: 'nm' })).toEqual(['a!', null]);
+    expect(results.get('other')).toMatchObject({ wrongIn: null });
+  });
+
+  it('is wrong also where the value would not need the cell', () => {
+    const [[, checked]] = checkExpressions(
+      [{ id: 'it', tokens: storedTokens('IF([y], 1, [n])') }],
+      sheet,
+      functions,
+    );
+    expect('value' in checked && checked.value({ y: true, n: 1, wrong: 'n' })).toBeNull();
+  });
+});

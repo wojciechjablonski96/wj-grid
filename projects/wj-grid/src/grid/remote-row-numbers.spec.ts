@@ -121,7 +121,7 @@ describe('the numbers of the rows of a server', () => {
     await settle();
     await serve(host);
     expect(numbers()[0]).toBe('1,101');
-    expect(widthInRem()).toBeCloseTo(4.625, 2);
+    expect(widthInRem()).toBeCloseTo(4.75, 2);
   });
 
   it('are of the rows that a scroll asks for', async () => {
@@ -166,6 +166,6 @@ describe('the numbers of the rows of a server', () => {
       h.server.set(ORDERS.concat(ORDERS.map((order) => ({ ...order, id: order.id + 5000 }))));
     });
     await serve(host);
-    expect(widthInRem()).toBeCloseTo(3.375, 2);
+    expect(widthInRem()).toBeCloseTo(3.45, 2);
   });
 });

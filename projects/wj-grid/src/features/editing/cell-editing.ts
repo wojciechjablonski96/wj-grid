@@ -3,6 +3,7 @@ import type { CellEditingPort } from '../../core/contracts/cell-editing-port';
 import type { CellMenuCommands, CellMenuSubject } from '../../core/contracts/cell-menu-commands';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
+import { cellChange } from '../../core/logic/cell-change';
 import {
   type CellEditor,
   type FieldEditor,
@@ -461,8 +462,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     if (outcome !== 'same') {
       const { value } = outcome;
       this.sent = outcome;
-      const previous = column.value(row);
-      this.port.emit({ source: 'edit', changes: [{ row, columnId: column.id, value, previous }] });
+      this.port.emit({ source: 'edit', changes: [cellChange(column, row, value)] });
       this.port.announcer.announceLater(() => this.changeStillToCome(edited, value));
     }
     return null;

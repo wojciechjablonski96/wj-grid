@@ -99,6 +99,8 @@ import { WjGridFullWidthRow } from '../features/full-width-row/wj-grid-full-widt
 import { FindPlaces } from './find-places';
 import { NotePlaces } from './note-places';
 import { CalculatedPlaces } from './calculated-places';
+import { FormulaPlaces } from './formula-places';
+import { warnWithoutFormulas } from './formula-warnings';
 import { unwrap } from './given-values';
 import { FullWidthRows } from './full-width-rows';
 import { WjGridMenu } from '../features/menu/wj-grid-menu';
@@ -955,13 +957,27 @@ export class WjGrid<T = unknown> implements OnInit {
   /** Apart from them: it stays the same when they change, and with it what a sort depends on. */
   private readonly hasRowsOfEdges = computed(() => this.rowsOfEdges().size > 0);
   private readonly dataRows = computed(() => new Set<unknown>(this.rowModel.source()));
-  /** The columns of `wj-grid-calculated-columns` (#886). */
-  private readonly calculated: CalculatedPlaces = new CalculatedPlaces(this.destroyRef, {
+  private readonly calculatedList = computed(
+    () => sanitizeCalculatedColumns(this.calculatedColumns()) ?? [],
+  );
+  /** The columns of the app, with the results of `wj-grid-formulas` (#887). @internal */
+  protected readonly formulas: FormulaPlaces = new FormulaPlaces(this.destroyRef, {
     // Their rows are `unknown`: a component next to the grid does not know its row type.
     appColumns: this.columns as Signal<readonly unknown[]> as Signal<
       readonly WjGridColumn<unknown>[]
     >,
-    list: computed(() => sanitizeCalculatedColumns(this.calculatedColumns()) ?? []),
+    calculated: this.calculatedList,
+    rows: computed(() => this.rowModel.source()),
+    rowId: computed(
+      () => (this.rowId() as ((row: unknown) => string | number) | undefined) ?? null,
+    ),
+    isRemote: computed(() => this.remotePort() !== null),
+    intl: this.intl,
+  });
+  /** The columns of `wj-grid-calculated-columns` (#886). */
+  private readonly calculated: CalculatedPlaces = new CalculatedPlaces(this.destroyRef, {
+    appColumns: this.formulas.columns,
+    list: this.calculatedList,
     isRemote: computed(() => this.remotePort() !== null),
     // The app may pin one of the data rows, which has its values in both places. They come first:
     // a value of theirs must not depend on the pinned rows, or a change of these sorts them again.
@@ -982,8 +998,9 @@ export class WjGrid<T = unknown> implements OnInit {
   });
   /** The columns of the app, and those that people calculate after them. */
   private readonly dataColumns = computed<readonly WjGridColumn<T>[]>(() => {
+    const appColumns = this.formulas.columns() as readonly WjGridColumn<T>[];
     const calculated = this.calculated.columns() as readonly WjGridColumn<T>[];
-    return calculated.length > 0 ? [...this.columns(), ...calculated] : this.columns();
+    return calculated.length > 0 ? [...appColumns, ...calculated] : appColumns;
   });
 
   /** The columns as every part of the grid reads them (#275, D6); most warnings read the input. */
@@ -1142,6 +1159,7 @@ export class WjGrid<T = unknown> implements OnInit {
     rowModel: this.rowModel,
     rowKey: (row) => this.rowKey(row),
     remote: this.remotePort,
+    sheet: this.formulas,
     intl: this.intl,
   });
 
@@ -2792,6 +2810,7 @@ export class WjGrid<T = unknown> implements OnInit {
         groupRows: this.groupRows,
         host: this.host,
       });
+      warnWithoutFormulas(this.formulas);
     }
   }
 
@@ -2805,6 +2824,7 @@ export class WjGrid<T = unknown> implements OnInit {
       find: this.find,
       notes: this.notes.port,
       calculatedColumns: this.calculated.port,
+      formulas: this.formulas.port,
       status: this.status,
       panel: this.panel,
     });
@@ -3125,6 +3145,17 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.texts().cellNote(this.notes.inOneLine(note));
   }
 
+  /** What assistive technology says of a cell after its value (#883; #887, D21). @internal */
+  protected descriptionOf(
+    column: WjGridResolvedColumn<T>,
+    row: T,
+    note: string | null,
+  ): string | null {
+    const spoken = column.rowHeader && note ? this.spokenNote(note) : null;
+    const formula = this.formulas.descriptionOf(column, row);
+    return spoken && formula ? `${spoken}, ${formula}` : (spoken ?? formula);
+  }
+
   /** The ids of what names a cell with a button: its label and its marks (#293). @internal */
   protected labelsOf(labelId: string): string {
     return [labelId, `${labelId}-error`, `${labelId}-changed`, `${labelId}-note`].join(' ');
@@ -3240,9 +3271,9 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.rowRuns.cellAt(column, this.dataIndexAt(logicalRow));
   }
 
-  /** The number of a data row, `''` without one (#883). @internal */
-  protected rowNumberAt(logicalRow: number): string {
-    return this.rowNumbers.textAt(this.dataIndexAt(logicalRow));
+  /** The number of a row, `''` without one (#883). @internal */
+  protected rowNumberOf(row: T, logicalRow: number, section: RowSection): string {
+    return this.rowNumbers.textOf(row, section === 'data' ? this.dataIndexAt(logicalRow) : null);
   }
 
   private dataIndexAt(logicalRow: number): number {

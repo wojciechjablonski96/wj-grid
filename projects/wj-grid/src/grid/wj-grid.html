@@ -51,7 +51,7 @@
           data-wj-grid-cell
           [attr.aria-expanded]="expandedOf(row, node, opensDetail)"
           [attr.aria-labelledby]="labelId && labelsOf(labelId)"
-          [attr.aria-description]="column.rowHeader && note ? spokenNote(note) : null"
+          [attr.aria-description]="descriptionOf(column, row, note)"
           [attr.role]="column.rowHeader ? 'rowheader' : 'gridcell'"
           [attr.data-row]="logicalRow"
           [attr.data-col]="item.position"
@@ -103,9 +103,7 @@
               <ng-container *ngTemplateOutlet="rowHandle; context: { $implicit: row }" />
             }
           } @else if (column.source.rowNumber) {
-            @if (section === 'data') {
-              {{ rowNumberAt(logicalRow) }}
-            }
+            {{ rowNumberOf(row, logicalRow, section) }}
           } @else if (labelId) {
             @if (node) {
               <ng-container *ngTemplateOutlet="treeButton; context: { $implicit: node }" />
@@ -531,8 +529,8 @@
       }
       <!-- What names the card: not its button. -->
       <div [attr.id]="labelId">
-        @if (section === 'data' && columnModel.numberOfCards(); as column) {
-          @if (rowNumberAt(logicalRow); as number) {
+        @if (columnModel.numberOfCards(); as column) {
+          @if (rowNumberOf(row, logicalRow, section); as number) {
             <div class="card-number" data-wj-grid-added>
               <span class="visually-hidden">{{ column.header }} </span>{{ number }}
             </div>

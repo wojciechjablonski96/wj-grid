@@ -1,6 +1,7 @@
 import { isControlColumn } from './control-columns';
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
 import type { WjGridCellChange } from '../model/wj-grid-cells-change';
+import { cellChange } from './cell-change';
 import { isEditableAt, isSameValue } from './cell-fill';
 import type { CellRect } from './cell-range';
 import { type DataItem, isAppRow } from './group-rows';
@@ -142,10 +143,9 @@ function pasteCell<T>(
   if (!exact && value === undefined) {
     return 'refused';
   }
-  const previous = column.value(row);
-  if (isSameValue(value, previous)) {
+  if (isSameValue(value, column.value(row))) {
     return 'same';
   }
   const isRefused = refusalOf(column, value, row) !== null;
-  return isRefused ? 'refused' : { row, columnId: column.id, value, previous };
+  return isRefused ? 'refused' : cellChange(column, row, value);
 }
