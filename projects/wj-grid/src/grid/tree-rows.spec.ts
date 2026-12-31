@@ -209,6 +209,7 @@ describe('rows in a tree (#286)', () => {
   it('sorts the rows of each parent by themselves', async () => {
     await setUp((h) => h.rowsOpenByDefault.set(true));
     await userEvent.click(cell(1, 1));
+    await settle();
     expect(outline()).toEqual([
       '1 Clinic',
       '2 Ward 3',
@@ -227,6 +228,7 @@ describe('rows in a tree (#286)', () => {
     });
     expect(toggleIn(1)!.getAttribute('aria-label')).toBe('Open Surgery');
     await userEvent.click(toggleIn(1)!);
+    await settle();
     expect(host.open()).toEqual({ 1: true, 2: true });
     expect(outline().slice(1, 4)).toEqual(['2 Surgery', '3 Ward 2', '3 Ward 1']);
     expect(active()).toBe(labelOf(1));
@@ -234,6 +236,7 @@ describe('rows in a tree (#286)', () => {
     expect(host.selected()).toEqual([]);
     expect(toggleIn(1)!.getAttribute('aria-label')).toBe('Close Surgery');
     await userEvent.dblClick(toggleIn(1)!);
+    await settle();
     expect(gridElement().querySelector('wj-grid-cell-editor')).toBeNull();
     expect(outline()).toHaveLength(6);
   });
@@ -351,6 +354,7 @@ describe('rows in a tree (#286)', () => {
     await press('{ArrowLeft}');
     expect(active()).toBe(cell(2, 0));
     await userEvent.click(toggleIn(1)!);
+    await settle();
     expect(outline()).toEqual(['2 Medicine', '1 Clinic']);
     expect(document.querySelector('wj-grid-paginator')!.textContent).toContain('of 5');
   });
@@ -427,6 +431,7 @@ describe('a tree with filters (#286, D3)', () => {
     host.quick.set('ward');
     await settle();
     await userEvent.click(toggleIn(1)!);
+    await settle();
     expect(outline()).toEqual([
       '1 Hospital, not a match',
       '2 Surgery, not a match',
@@ -456,6 +461,7 @@ describe('a tree with filters (#286, D3)', () => {
     });
     expect(outline()).toEqual(['1 Clinic, not a match', '2 Ward 3']);
     await userEvent.click(toggleIn(0)!);
+    await settle();
     expect(outline()).toEqual(['1 Clinic, not a match']);
     host.combinedFilter.set(withBeds(2));
     await settle();
@@ -537,6 +543,7 @@ describe('a tree of cards (#286, D5)', () => {
     });
     expect(outline()).toEqual(['1 Hospital', '2 Surgery', '2 Medicine', '1 Clinic']);
     await userEvent.click(toggleIn(1)!);
+    await settle();
     expect(outline()).toHaveLength(6);
     await press('{ArrowLeft}');
     expect(outline()).toHaveLength(4);

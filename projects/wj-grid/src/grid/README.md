@@ -40,7 +40,7 @@ with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` bu
 `testing/mouse.ts` drags, `testing/real-mouse.ts` is the mouse and the finger of the browser (Chromium only),
 `testing/clipboard.ts` makes the events of copy and paste,
 `testing/column-dragging.ts` is a grid whose columns are dragged, and the mouse that drags them, `testing/list-dragging.ts` drags the rows of a list of columns,
-`testing/cards-host.ts` is a grid of cards, `testing/group-server.ts` is a grid with a server that groups;
+`testing/cards-host.ts` is a grid of cards, `testing/group-server.ts` is a grid with a server that groups, `testing/tree-server.ts` one with a server that sends a tree, and `testing/tree-selecting.ts` selects in it;
 spec-only).
 
 ## Interface

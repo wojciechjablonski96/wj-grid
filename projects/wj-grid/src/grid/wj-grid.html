@@ -43,6 +43,8 @@
         @let opensDetail = isLabel && rowDetails.isOn();
         @let labelId = node || opensDetail ? `${gridId}-tree-${logicalRow}` : null;
         @let run = section === 'data' && !isLabel ? runOf(column, logicalRow) : null;
+        @let isPicker = section === 'data' && column.source.rowSelector;
+        @let noPick = isPicker ? selectorProblem(row) : null;
         <div
           class="cell"
           data-wj-grid-cell
@@ -61,7 +63,7 @@
           [class.run-goes-on]="run?.goesOn"
           [class.error-at-start]="column.align === 'end' && !labelId"
           [attr.aria-invalid]="problem ? 'true' : null"
-          [attr.data-wj-grid-problem]="problem ?? (node && treeToggle.failureOf(node))"
+          [attr.data-wj-grid-problem]="problem ?? (node && treeToggle.failureOf(node)) ?? noPick"
           [class.handle]="column.source.rowHandle"
           [class.selector]="column.source.rowSelector"
           [class.row-number]="column.source.rowNumber"
@@ -225,9 +227,7 @@
           [attr.aria-selected]="marking.isSelected(logicalRow, slot.position)"
           [attr.data-wj-grid-range]="marking.edges(logicalRow, slot.position)"
           [attr.data-wj-grid-fill-target]="fill.targetEdges(logicalRow, slot.position)"
-          [attr.data-wj-grid-problem]="
-            column.source.rowSelector ? groupSelectorProblem(item) : null
-          "
+          [attr.data-wj-grid-problem]="column.source.rowSelector ? selectorProblem(item) : null"
           [tabindex]="tabIndexOf(logicalRow, slot.position)"
           [class.handle]="column.source.rowHandle"
           [class.selector]="column.source.rowSelector"
@@ -308,7 +308,7 @@
           tabindex="-1"
           [checked]="part === 'all'"
           [indeterminate]="part === 'some'"
-          [attr.aria-disabled]="groupSelectorProblem(group) === null ? null : 'true'"
+          [attr.aria-disabled]="selectorProblem(group) === null ? null : 'true'"
           [attr.aria-label]="texts().selectRowGroup(rowModel.rowGroups.texts.labelOf(group))"
           (click)="$event.preventDefault()"
         />
@@ -328,9 +328,7 @@
       data-col="0"
       [attr.data-row]="logicalRow"
       [attr.aria-expanded]="isFooter(item) ? null : rowModel.rowGroups.isOpen(item)"
-      [attr.data-wj-grid-problem]="
-        columnModel.cardsHaveSelector() ? groupSelectorProblem(item) : null
-      "
+      [attr.data-wj-grid-problem]="columnModel.cardsHaveSelector() ? selectorProblem(item) : null"
       [tabindex]="tabIndexOf(logicalRow, 0)"
       [class.selectable]="columnModel.cardsHaveSelector()"
       [class.footer-card]="footer !== null"
@@ -415,6 +413,7 @@
         [checked]="part === 'all'"
         [disabled]="!selection.canPick(rowKey(row))"
         [indeterminate]="part === 'some'"
+        [attr.aria-disabled]="selectorProblem(row) === null ? null : 'true'"
         [attr.aria-label]="texts().selectRow(columnModel.rowName()(row))"
         (click)="$event.preventDefault()"
       />
@@ -499,6 +498,9 @@
       [attr.aria-labelledby]="labelId"
       [attr.data-row]="logicalRow"
       [tabindex]="tabIndexOf(logicalRow, 0)"
+      [attr.data-wj-grid-problem]="
+        section === 'data' && columnModel.cardsHaveSelector() ? selectorProblem(row) : null
+      "
       [attr.aria-haspopup]="hasRowMenu(row, section) ? 'menu' : null"
       [attr.aria-keyshortcuts]="hasRowMenu(row, section) ? 'Shift+F10' : null"
       [class.movable]="section === 'data' && columnModel.cardsHaveHandle()"

@@ -183,16 +183,17 @@ export function warnOfRemote(problem: RemoteProblem): void {
 export type RemoteProblem = keyof typeof REMOTE_PROBLEMS;
 
 const REMOTE_PROBLEMS = {
-  notRemote: '"remote" was not made by wjGridRemoteRows; it is ignored.',
-  shared: 'the "remote" of this grid serves another grid; make one with wjGridRemoteRows for each.',
+  notRemote: '"remote" was not made by wjGridRemoteRows or wjGridRemoteTree; it is ignored.',
+  shared: 'the "remote" of this grid serves another grid; make one for each.',
   rowFilter:
     '"rowFilter" does nothing with "remote", as a server cannot run it; send it as params.',
   groupBy: '"groupBy" with "remote" needs "loadGroups", as the grid has only some of the rows.',
-  parentId: '"parentId" does nothing with "remote", as the grid has only some of the rows.',
+  parentId:
+    '"parentId" does nothing with wjGridRemoteRows; read the rows of a tree with wjGridRemoteTree.',
   treeParents:
-    'the "remote" of a tree needs "rowId" and "parentId"; only the top rows are shown, as a list.',
+    'wjGridRemoteTree needs "rowId" and "parentId"; only the top rows are shown, as a list.',
   lazyChildren:
-    '"lazyChildren" does nothing with "remote"; the "childCount" of its tree says what has rows below.',
+    '"lazyChildren" does nothing with "remote"; use the "childCount" of wjGridRemoteTree.',
   growWithRows:
     'with "remote" and "growWithRows" the grid shows the first rows only; add a wj-grid-paginator.',
   noHeight:

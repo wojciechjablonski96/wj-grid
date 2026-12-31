@@ -24,6 +24,7 @@ type TreeTexts = Pick<
   | 'rowTreeFailed'
   | 'rowTreeEmpty'
   | 'rowTreeNoneMatch'
+  | 'rowTreeNotLoaded'
 >;
 
 export const EN_TREE_TEXTS: TreeTexts = {
@@ -37,6 +38,7 @@ export const EN_TREE_TEXTS: TreeTexts = {
   rowTreeFailed: (name) => `Could not load the rows of ${name}`,
   rowTreeEmpty: (name) => `${name} has no rows`,
   rowTreeNoneMatch: (name, count) => `${name} has ${enRows(count)}, none matches the filters`,
+  rowTreeNotLoaded: 'Not all the rows under this one are loaded',
 };
 
 export const IT_TREE_TEXTS: TreeTexts = {
@@ -50,4 +52,5 @@ export const IT_TREE_TEXTS: TreeTexts = {
   rowTreeFailed: (name) => `Impossibile caricare le righe di ${name}`,
   rowTreeEmpty: (name) => `${name}: nessuna riga`,
   rowTreeNoneMatch: (name, count) => `${name}: ${itRows(count)}, nessuna corrisponde ai filtri`,
+  rowTreeNotLoaded: 'Non tutte le righe sotto questa sono caricate',
 };

@@ -4,9 +4,9 @@ import { SentGroup } from '../logic/place-in-groups';
 import type {
   WjGridGroupStep,
   WjGridRemoteOptions,
+  WjGridRequestBase,
   WjGridServerGroup,
 } from '../model/wj-grid-remote';
-import type { WjGridPageRequest } from '../model/wj-grid-remote-tree';
 import { loadOnce } from './load-once';
 import type { SentBlock } from './loaded-list';
 import { hasList, knownCount } from './remote-answer';
@@ -99,7 +99,7 @@ export class RemoteReader<T, P> implements BlockReader<T, string> {
 }
 
 /** What every request of a page says, whatever the page is of. */
-export function pageRequest<P>({ view, page, size }: BlockRequest): WjGridPageRequest<P> {
+export function pageRequest<P>({ view, page, size }: BlockRequest): WjGridRequestBase<P> {
   const { sort, filters, combinedFilter, quickFilter } = view;
   const params = view.params as P;
   return { pageIndex: page, pageSize: size, sort, filters, combinedFilter, quickFilter, params };

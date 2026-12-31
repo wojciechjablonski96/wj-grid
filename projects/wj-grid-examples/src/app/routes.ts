@@ -158,6 +158,10 @@ export const routes: Routes = [
     loadComponent: () => import('./server-groups/server-groups').then((m) => m.ServerGroups),
   },
   {
+    path: 'server-tree',
+    loadComponent: () => import('./server-tree/server-tree').then((m) => m.ServerTree),
+  },
+  {
     path: 'many-rows',
     loadComponent: () => import('./many-rows/many-rows').then((m) => m.ManyRows),
   },

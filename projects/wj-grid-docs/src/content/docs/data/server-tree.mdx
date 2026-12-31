@@ -1,0 +1,95 @@
+---
+title: Tree of a server
+description: Read the rows of a tree from your server, one folder at a time.
+---
+
+import Example from '../../../components/Example.astro';
+
+The grid asks for the rows at the top, then for those under each row that people open.
+
+<Example name="server-tree" title="Files in folders, read as they are opened" height={35} />
+
+The server here is made up, and takes a moment to answer. Try "Server down", then open a folder, or filter by name.
+
+## Turn it on
+
+```ts
+readonly files = wjGridRemoteTree<FileEntry>({
+  load: ({ parentId, pageIndex, pageSize, sort, filters }, abortSignal) =>
+    this.api.files(
+      { folder: parentId, page: pageIndex, size: pageSize, sort, filters },
+      abortSignal,
+    ),
+  childCount: (file) => file.entryCount,
+  matches: (file) => file.isMatch,
+});
+```
+
+```html
+<wj-grid
+  [rows]="files.rows"
+  [remote]="files"
+  [columns]="columns"
+  [rowId]="fileId"
+  [parentId]="folderOf"
+/>
+```
+
+- Both `[rowId]` and `[parentId]` are needed.
+- `load` gets the id of one parent, `null` for the top, and must answer only with the rows directly under it.
+- `childCount` says which rows have a button: how many rows are under one, `0` or `false` for none, `true` when there are some and your server does not count them.
+- The rest is as for the [rows of a server](../../data/server/): `params`, `maxSortKeys`, `conditionsWithValues`, `reload()` and what the grid shows while it waits.
+
+## What to answer
+
+| Name | What it is |
+| :-- | :-- |
+| `rows` | the rows of the page asked for |
+| `total` | how many rows are directly under that parent, on all the pages |
+| `rowCount` | how many rows of all levels match; the grid reads it for the top only |
+
+Only `rows` is needed. A [paginator](../../data/pages/) needs the `total` of the top: it counts the rows at the top, and an open row is on its page in full.
+
+## Filters
+
+With a filter or a search, `load` must answer with the rows that match **and those with a match somewhere below**, or people cannot reach it. `matches` tells them apart: the others are dimmed, and are not selected.
+
+- Without `matches` every row counts as a match, so people can select, and delete, rows that they did not look for.
+- `childCount` should count with the filters. If it does not, a folder without matches opens empty and then loses its button.
+- Every row is open while people filter. A match five levels down takes one request for each level.
+
+## When rows are asked for
+
+- Opening a row asks for the first rows under it at once: as many as the `pageSize` of `wjGridRemoteTree`. The next come as people near the end of what is there, or press "Show more".
+- Rows that are open from the start, or by `openAllRows()`, are read one at a time, and only near the view. Closing a row gives up what it asked for, and keeps what came.
+- A row whose load fails says so, with "Try again". The others stay as they are.
+- In a grid as tall as its rows all of them are in view, so only the rows that people open, and those above a match, are read by themselves. The others have "Show more".
+
+## Select
+
+With `rowSelection="multiple"`, **a selected row stands for all that is in it**, read or not. Its id in `selectedKeys` is all that you get for the rows that are not here, so read the id of a folder as the whole folder.
+
+- What a filter hides is in it too. When you ask people to confirm, name the folder: "Delete Photos and all that is in it?".
+- Rows that come under a selected one are selected with it.
+- Unselecting one row takes out those above it. The others that are here stay selected; **those that were not read are not selected any more**.
+- A dimmed row selects the matches under it, once all of them are here.
+
+`treeSelection="self"` selects each row alone.
+
+## After a save
+
+- `update()` changes the rows that are here. One with another parent moves under it, after the others. If that parent is not here, the row is not shown.
+- A row that you take out takes those under it with it.
+- `reload()` reads the top again. What is under the other rows stays until people look at it, and is then read again.
+
+## Limits
+
+- `groupBy` and `lazyChildren` do nothing here.
+- Ctrl+A and the checkbox in the header take the rows that came.
+- With pages, [row numbers](../../rows/numbers/) are on the first one only.
+- A [file](../../out/files/) and a [print](../../out/print/) have the rows that came, unless you give them all.
+
+## Reference
+
+- [`wjGridRemoteTree`](../../reference/functions/wjgridremotetree/) and [`WjGridRemoteTreeOptions`](../../reference/types/wjgridremotetreeoptions/)
+- [`WjGridTreeRequest`](../../reference/types/wjgridtreerequest/) and [`WjGridTreePage`](../../reference/types/wjgridtreepage/)

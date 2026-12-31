@@ -6,8 +6,7 @@ import type {
 
 import { Order, ordersOf } from './orders';
 import { passesCombinedFilter, passesFilter } from './passes-filter';
-
-const ANSWER_AFTER = 600;
+import { slowAnswer } from './slow-answer';
 
 /** Stands for your server. It sorts by one column, filters by all and searches customers. */
 export class OrderServer {
@@ -19,16 +18,7 @@ export class OrderServer {
     const { pageIndex, pageSize, sort } = request;
     const found = sorted(this.find(request), sort[0]);
     const rows = found.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        if (this.isDown) {
-          reject(new Error('The server is down'));
-        } else {
-          resolve({ rows, total: found.length });
-        }
-      }, ANSWER_AFTER);
-      abortSignal.addEventListener('abort', () => clearTimeout(timer));
-    });
+    return slowAnswer({ rows, total: found.length }, () => this.isDown, abortSignal);
   }
 
   private find({ quickFilter, filters, combinedFilter }: WjGridRowsRequest): readonly Order[] {

@@ -1,5 +1,6 @@
 import { type Signal, computed, linkedSignal, signal } from '@angular/core';
 import type { RemotePort } from '../core/contracts/remote-port';
+import type { SelectableGroup } from '../core/contracts/row-selection-port';
 import type { LoadPhase, RowLoad } from '../core/logic/row-load';
 import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
 import {
@@ -15,7 +16,7 @@ import {
 } from '../core/logic/row-tree';
 import { TreeGap } from '../core/logic/tree-gap';
 import type { TreePageRow } from '../core/logic/tree-places';
-import { countsUnder, withDescendants } from '../core/logic/tree-selection';
+import { countsUnder, keysUnder, withDescendants } from '../core/logic/tree-selection';
 import { ServerTree } from './server-tree';
 import { TreeContents } from './tree-contents';
 
@@ -290,10 +291,62 @@ export class TreeRows<T> {
       .filter((key) => this.isMatch(key));
   }
 
-  /** The keys of some rows and of all those above them. */
-  withAbove(keys: readonly unknown[]): ReadonlySet<unknown> {
+  /**
+   * The keys of some rows and of all those above them; with a server also those of `selected` that
+   * came under them, here or not (#885, D13).
+   */
+  goingWith(keys: readonly unknown[], selected: readonly unknown[]): ReadonlySet<unknown> {
+    const sent = this.server.sent();
     const nodes = matchesAndAbove(this.tree(), keys);
-    return new Set([...nodes].map(({ key }) => key));
+    const under = sent && keysUnder(selected, new Set(keys), (key) => sent.parentOf(key));
+    return new Set([...[...nodes].map(({ key }) => key), ...(under ?? [])]);
+  }
+
+  /**
+   * Those of the rows that came which are under one of `selected`: the nearest above that matches
+   * decides (#885, D13).
+   */
+  underSelected(came: readonly unknown[], selected: readonly unknown[]): readonly unknown[] {
+    const news = new Set(came);
+    const all = new Set(selected);
+    const found = this.inOrder().filter(({ key, parent }) => {
+      const isFound = news.has(key) && !this.isContext(key) && all.has(this.deciderFrom(parent));
+      if (isFound) {
+        all.add(key);
+      }
+      return isFound;
+    });
+    return found.map(({ key }) => key);
+  }
+
+  /** The key of the first row that matches, from one upwards. */
+  private deciderFrom(node: TreeRow<T> | null): unknown {
+    let above = node;
+    while (above && this.isContext(above.key)) {
+      above = above.parent;
+    }
+    return above?.key;
+  }
+
+  /**
+   * What a row selects. With a server it stands for all that is in it, so no range takes it alone;
+   * one that is there only for others cannot, and one selected before that is only unselected
+   * (#885, D13).
+   */
+  selectableFrom(node: TreeRow<T>, isSelected: boolean): SelectableGroup {
+    const isPlain = this.server.sent() === null;
+    const isContext = this.isContext(node.key);
+    return {
+      keys: () => this.matchesFrom(node),
+      isSpread: this.isOpen(node.key) && (isPlain || isContext),
+      isInTree: true,
+      isComplete: isPlain || !isContext || !(isSelected || this.hasGapFrom(node)),
+    };
+  }
+
+  /** Whether some rows at any depth under one are not here. */
+  private hasGapFrom(node: TreeRow<T>): boolean {
+    return withDescendants([node]).some((one) => this.isPartial(one));
   }
 
   private isMatch(key: unknown): boolean {

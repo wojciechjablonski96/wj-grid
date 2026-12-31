@@ -944,10 +944,14 @@ export class WjGridQuickFilter {
 }
 
 // @public
-export interface WjGridRemoteOptions<T, P = undefined> {
-    readonly conditionsWithValues?: boolean;
+export interface WjGridRemoteOptions<T, P = undefined> extends WjGridRemoteOptionsBase<P> {
     readonly load: (request: WjGridRowsRequest<P>, abortSignal: AbortSignal) => PromiseLike<WjGridRowsPage<T>> | WjGridSubscribable<WjGridRowsPage<T>>;
     readonly loadGroups?: (request: WjGridGroupsRequest<P>, abortSignal: AbortSignal) => PromiseLike<WjGridGroupsPage> | WjGridSubscribable<WjGridGroupsPage>;
+}
+
+// @public
+export interface WjGridRemoteOptionsBase<P = undefined> {
+    readonly conditionsWithValues?: boolean;
     readonly maxSortKeys?: number;
     readonly pageSize?: number;
     readonly params?: () => P;
@@ -969,6 +973,27 @@ export function wjGridRemoteRows<T, P = undefined>(options: WjGridRemoteOptions<
 
 // @public
 export type WjGridRemoteStatus = 'loading' | 'ready' | 'error';
+
+// @public
+export function wjGridRemoteTree<T, P = undefined>(options: WjGridRemoteTreeOptions<T, P>): WjGridRemoteRows<T>;
+
+// @public
+export interface WjGridRemoteTreeOptions<T, P = undefined> extends WjGridRemoteOptionsBase<P> {
+    readonly childCount: (row: T) => number | boolean;
+    readonly load: (request: WjGridTreeRequest<P>, abortSignal: AbortSignal) => PromiseLike<WjGridTreePage<T>> | WjGridSubscribable<WjGridTreePage<T>>;
+    readonly matches?: (row: T) => boolean;
+}
+
+// @public
+export interface WjGridRequestBase<P = undefined> {
+    readonly combinedFilter: WjGridCombinedFilter | null;
+    readonly filters: WjGridFilters;
+    readonly pageIndex: number;
+    readonly pageSize: number;
+    readonly params: P;
+    readonly quickFilter: string;
+    readonly sort: readonly WjGridSortKey[];
+}
 
 // @public
 export interface WjGridRowChanges<T> {
@@ -1061,15 +1086,8 @@ export interface WjGridRowsReceive<T> extends WjGridRowsMove<T> {
 }
 
 // @public
-export interface WjGridRowsRequest<P = undefined> {
-    readonly combinedFilter: WjGridCombinedFilter | null;
-    readonly filters: WjGridFilters;
+export interface WjGridRowsRequest<P = undefined> extends WjGridRequestBase<P> {
     readonly group: readonly WjGridGroupStep[];
-    readonly pageIndex: number;
-    readonly pageSize: number;
-    readonly params: P;
-    readonly quickFilter: string;
-    readonly sort: readonly WjGridSortKey[];
 }
 
 // @public
@@ -1451,6 +1469,7 @@ export interface WjGridTexts {
     readonly rowTreeLoading: (name: string) => string;
     readonly rowTreeNoMatch: string;
     readonly rowTreeNoneMatch: (name: string, count: number) => string;
+    readonly rowTreeNotLoaded: string;
     readonly rowTreeOpen: (name: string) => string;
     readonly rowTreeOpened: (name: string, count: number) => string;
     readonly selectAllRows: string;
@@ -1486,6 +1505,18 @@ export interface WjGridTexts {
 export interface WjGridTextSet {
     readonly locale: string;
     readonly texts: WjGridTexts;
+}
+
+// @public
+export interface WjGridTreePage<T> {
+    readonly rowCount?: number | null;
+    readonly rows: readonly T[];
+    readonly total?: number | null;
+}
+
+// @public
+export interface WjGridTreeRequest<P = undefined> extends WjGridRequestBase<P> {
+    readonly parentId: string | number | null;
 }
 
 // @public

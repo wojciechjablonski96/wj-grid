@@ -11,8 +11,7 @@ import type {
 
 import { Order, ordersOf } from './orders';
 import { passesFilter } from './passes-filter';
-
-const ANSWER_AFTER = 600;
+import { slowAnswer } from './slow-answer';
 
 /** Stands for your server. It groups by city and by status, with the sum of the items, and filters. */
 export class OrderGroupServer {
@@ -31,7 +30,7 @@ export class OrderGroupServer {
       (order, id) => order[id as keyof Order],
     );
     const rows = found.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
-    return this.answer({ rows, total: found.length }, abortSignal);
+    return slowAnswer({ rows, total: found.length }, () => this.isDown, abortSignal);
   }
 
   /** One page of the groups in a group, or of the outermost ones. */
@@ -52,7 +51,11 @@ export class OrderGroupServer {
       id === columnId ? one.key! : (one.totals![id] as number),
     );
     const groups = found.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
-    return this.answer({ groups, total: found.length, rowCount: orders.length }, abortSignal);
+    return slowAnswer(
+      { groups, total: found.length, rowCount: orders.length },
+      () => this.isDown,
+      abortSignal,
+    );
   }
 
   private ordersIn(group: readonly WjGridGroupStep[], filters: WjGridFilters): readonly Order[] {
@@ -63,19 +66,6 @@ export class OrderGroupServer {
           passesFilter(order[columnId as keyof Order], filter),
         ),
     );
-  }
-
-  private answer<A>(page: A, abortSignal: AbortSignal): Promise<A> {
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        if (this.isDown) {
-          reject(new Error('The server is down'));
-        } else {
-          resolve(page);
-        }
-      }, ANSWER_AFTER);
-      abortSignal.addEventListener('abort', () => clearTimeout(timer));
-    });
   }
 }
 
