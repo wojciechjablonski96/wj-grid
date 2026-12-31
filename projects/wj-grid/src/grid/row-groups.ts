@@ -1,8 +1,11 @@
 import { type Signal, computed } from '@angular/core';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import type { LoadedContent } from '../core/contracts/content-loads-port';
+import { type Pivot, PIVOT_ROWS_ID } from '../core/contracts/pivot-port';
 import type { RemotePort } from '../core/contracts/remote-port';
+import type { Total } from '../core/logic/aggregates';
 import { isOrderedNumber } from '../core/logic/blank';
+import { ofFirstRow } from '../core/logic/first-row-order';
 import { GroupEnd } from '../core/logic/group-end';
 import { GroupFooter } from '../core/logic/group-footer';
 import { GroupGap } from '../core/logic/group-gap';
@@ -47,6 +50,14 @@ export interface RowGroupsInputs<T> {
   readonly remote: Signal<Pick<RemotePort, 'groups'> | null>;
   /** Not with a server that does not group (#785, D1), nor in a tree (#286, D4). */
   readonly canGroup: Signal<boolean>;
+  /** The pivot shown, whose cells are the totals; `null` without one (#888). */
+  readonly pivot: Signal<Pivot<T> | null>;
+}
+
+/** What a cell of a group row says: the total of a column over a group. */
+interface TotalPlace<T> {
+  readonly group: GroupRow<T>;
+  readonly column: WjGridResolvedColumn<T>;
 }
 
 /** The groups of the rows, which are open, and their totals (#285). */
@@ -54,7 +65,8 @@ export class RowGroups<T> implements ServerContents {
   /** One key for each path, for the life of the grid: focus and heights follow it. */
   private readonly keys = new Map<string, GroupKey>();
 
-  private readonly resolved = computed(() => {
+  /** Every column by id, for the current language. */
+  readonly resolved = computed(() => {
     const { columns, intl } = this.inputs;
     return new Map(
       columns().map((column) => [column.id, resolveColumn(column, intl.locale(), intl.texts())]),
@@ -125,7 +137,8 @@ export class RowGroups<T> implements ServerContents {
   private readonly footers = computed(() => {
     const footers = new Map<GroupRow<T>, GroupFooter<T>>();
     const hasTotals = this.inputs.columns().some(({ aggregate }) => aggregate !== undefined);
-    if (this.inputs.rowGroupFooters() && hasTotals) {
+    // A pivot has its totals on the group rows, open or closed (#888, D11).
+    if (this.inputs.rowGroupFooters() && hasTotals && !this.isPivoted()) {
       // No path of a group ends like this: they are JSON.
       this.eachGroup((group) =>
         footers.set(group, new GroupFooter(this.keyFor(`${group.key.path}/footer`), group)),
@@ -159,7 +172,7 @@ export class RowGroups<T> implements ServerContents {
           (group) => this.isOpen(group),
           (group) => this.endsOf(group),
         )
-      : this.inputs.viewRows(),
+      : this.ungrouped(),
   );
 
   /** Every row, on every page, as if each group were open (#290). */
@@ -167,10 +180,15 @@ export class RowGroups<T> implements ServerContents {
     return this.isGrouped()
       ? shownItems(
           this.groups(),
-          () => true,
+          (group) => this.canOpen(group),
           (group) => this.endsOf(group),
         )
-      : this.inputs.viewRows();
+      : this.ungrouped();
+  }
+
+  /** The rows of the app, which a pivot never shows (#888, D11). */
+  private ungrouped(): readonly T[] {
+    return this.isPivoted() ? [] : this.inputs.viewRows();
   }
 
   /** What is after the rows of a group while it is open. */
@@ -214,7 +232,19 @@ export class RowGroups<T> implements ServerContents {
     this.server = new ServerGroups({ columns, keyFor, remote, rowKey, viewRows });
   }
 
+  private isPivoted(): boolean {
+    return this.inputs.pivot() !== null;
+  }
+
+  /** Whether a group can open: in a pivot the innermost ones have only rows of the app (#888). */
+  canOpen(group: GroupRow<T>): boolean {
+    return !this.isPivoted() || group.groups.length > 0;
+  }
+
   isOpen(group: GroupRow<T>): boolean {
+    if (!this.canOpen(group)) {
+      return false;
+    }
     const { path } = group.key;
     const open = this.inputs.openRowGroups();
     return Object.hasOwn(open, path) ? open[path] : this.inputs.rowGroupsOpenByDefault();
@@ -362,23 +392,36 @@ export class RowGroups<T> implements ServerContents {
 
   /** The total a row of a group shows: with footers, a group row has them only while closed (D6). */
   shownTotal(item: GroupItem<T>, column: WjGridResolvedColumn<T>): string {
-    if (item instanceof GroupRow) {
-      const isOnFooter = this.footers().has(item) && this.isOpen(item);
-      return isOnFooter ? '' : this.texts.totalText(item, column);
+    const isOnFooter = item instanceof GroupRow && this.footers().has(item) && this.isOpen(item);
+    if (isOnFooter || item instanceof GroupGap) {
+      return '';
     }
-    return item instanceof GroupFooter ? this.texts.totalText(item.group, column) : '';
+    const place = this.totalPlace(item, column);
+    return place ? this.texts.totalText(place.group, place.column) : '';
+  }
+
+  /** Where the total of a cell comes from; `null` for a cell of a pivot without rows (#888, D13). */
+  private totalPlace(item: GroupItem<T>, column: WjGridResolvedColumn<T>): TotalPlace<T> | null {
+    const pivot = this.inputs.pivot();
+    const group = item instanceof GroupRow ? item : item.group;
+    if (!pivot) {
+      return { group, column };
+    }
+    const cellColumn = pivot.cellColumns().get(column.id);
+    const cellGroup = cellColumn ? pivot.cellGroup(group, column.id) : null;
+    return cellColumn && cellGroup ? { group: cellGroup, column: cellColumn } : null;
   }
 
   /**
    * The total for a file (#290, D4, D5): only on the footer when there is one, as a file has it for
    * a closed group too.
    */
-  totalCell(item: GroupRow<T> | GroupFooter<T>, column: WjGridResolvedColumn<T>): WjGridTableCell {
+  totalCell(item: GroupItem<T>, column: WjGridResolvedColumn<T>): WjGridTableCell {
     const isOnFooter = item instanceof GroupRow && this.footers().has(item);
-    if (column.source.aggregate === undefined || isOnFooter) {
-      return { text: '' };
-    }
-    return this.texts.totalCell(item instanceof GroupRow ? item : item.group, column);
+    const place = isOnFooter ? null : this.totalPlace(item, column);
+    return place?.column.source.aggregate === undefined
+      ? { text: '' }
+      : this.texts.totalCell(place.group, place.column);
   }
 
   private keyFor(path: string): GroupKey {
@@ -387,30 +430,45 @@ export class RowGroups<T> implements ServerContents {
     return key;
   }
 
-  private levelOf(column: WjGridResolvedColumn<T>): GroupLevel<T> {
+  /** The groups of a column by their value, whatever the sort: the headers of a pivot (#888, D6). */
+  levelByValue(column: WjGridResolvedColumn<T>): GroupLevel<T> {
     return {
       columnId: column.id,
       keyOf: valueKeyOf(column.source, column.value, column.text),
-      order: this.groupOrder(column),
+      order: [{ column: ofFirstRow(this.texts.orderOf(column)), direction: 'asc' }],
     };
+  }
+
+  private levelOf(column: WjGridResolvedColumn<T>): GroupLevel<T> {
+    return { ...this.levelByValue(column), order: this.groupOrder(column) };
   }
 
   /** By the first sort key that says something of a whole group, then by their value (D2). */
   private groupOrder(column: WjGridResolvedColumn<T>): readonly SortSpec<GroupRow<T>>[] {
     const byValue = ofFirstRow(this.texts.orderOf(column));
+    const pivot = this.inputs.pivot();
+    // The first column of a pivot has the values of every level (#888, D14).
+    const ownId = pivot ? PIVOT_ROWS_ID : column.id;
     const key = this.inputs
       .sortKeys()
-      .find(({ columnId }) => columnId === column.id || this.hasTotal(columnId));
-    if (key?.columnId === column.id) {
+      .find(({ columnId }) => columnId === ownId || pivot !== null || this.hasTotal(columnId));
+    if (key?.columnId === ownId) {
       return [{ column: byValue, direction: key.direction }];
     }
     const last = { column: byValue, direction: 'asc' as const };
-    const sorted = key && this.resolved().get(key.columnId);
+    const sorted = key && (pivot ? pivot.cellColumns() : this.resolved()).get(key.columnId);
     return sorted ? [{ column: this.byTotal(sorted), direction: key.direction }, last] : [last];
   }
 
   private hasTotal(columnId: string): boolean {
     return this.resolved().get(columnId)?.source.aggregate !== undefined;
+  }
+
+  /** The total that the groups sort by; blank for a group that a pivot has no rows of there. */
+  private sortedTotal(group: GroupRow<T>, column: WjGridResolvedColumn<T>): Total<T> {
+    const pivot = this.inputs.pivot();
+    const cellGroup = pivot ? pivot.cellGroup(group, column.id) : group;
+    return cellGroup ? this.texts.totalOf(cellGroup, column) : { value: null };
   }
 
   private byTotal(column: WjGridResolvedColumn<T>): SortColumn<GroupRow<T>> {
@@ -420,19 +478,19 @@ export class RowGroups<T> implements ServerContents {
       const blank = sortColumn<unknown>({ id: '', header: '' }, () => null, String, this.order());
       return {
         keyOf: (group) => {
-          const { row } = this.texts.totalOf(group, column);
+          const { row } = this.sortedTotal(group, column);
           return row === undefined ? blank.keyOf(null) : order.keyOf(row);
         },
         compare: (a, b, groupA, groupB) =>
           order.compare(
             a,
             b,
-            this.texts.totalOf(groupA, column).row!,
-            this.texts.totalOf(groupB, column).row!,
+            this.sortedTotal(groupA, column).row!,
+            this.sortedTotal(groupB, column).row!,
           ),
       };
     }
-    const value = (group: GroupRow<T>): unknown => this.texts.totalOf(group, column).value;
+    const value = (group: GroupRow<T>): unknown => this.sortedTotal(group, column).value;
     const isOwn = typeof aggregate === 'function';
     const total = {
       id: column.id,
@@ -453,12 +511,4 @@ export class RowGroups<T> implements ServerContents {
   private order(): TextOrder {
     return this.inputs.textOrder();
   }
-}
-
-/** Orders groups as their first rows would be: the rows of a group share the value. */
-function ofFirstRow<T>(order: SortColumn<T>): SortColumn<GroupRow<T>> {
-  return {
-    keyOf: ({ rows }) => order.keyOf(rows[0]),
-    compare: (a, b, groupA, groupB) => order.compare(a, b, groupA.rows[0], groupB.rows[0]),
-  };
 }

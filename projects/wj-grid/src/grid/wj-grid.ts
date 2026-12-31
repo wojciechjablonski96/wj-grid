@@ -110,6 +110,8 @@ import { WjGridApi } from '../core/angular/wj-grid-api';
 import { type BodyState, FILTER_ROW_HEIGHT, GridView } from './grid-view';
 import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
+import { GridColumns } from './grid-columns';
+import { PivotPlaces } from './pivot-places';
 import { GridState } from './grid-state';
 import { RowModel } from './row-model';
 import { RowNumbers } from './row-numbers';
@@ -137,7 +139,7 @@ import { LayoutSwitch } from './layout-switch';
 import { RowAnchoring } from './row-anchoring';
 import { GridFocus } from '../features/focus/grid-focus';
 import { CellFlash, type FlashRow } from './cell-flash';
-import type { PinnedRowEntry } from './pinned-row-entry';
+import type { PinnedItem, PinnedRowEntry } from './pinned-row-entry';
 import { ContentLoads } from '../features/content-gap/content-loads';
 import { GapRows } from '../features/content-gap/gap-rows';
 import { RowGrouping } from '../features/row-grouping/row-grouping';
@@ -148,7 +150,10 @@ import { TreeToggle } from '../features/tree/tree-toggle';
 import type { TreeRow } from '../core/logic/row-tree';
 import { WjGridRowGroupLabel } from '../features/row-grouping/wj-grid-row-group-label';
 import type { WjGridRowGroupLabelContext } from '../core/model/wj-grid-row-group-label-context';
+import { GroupEnd } from '../core/logic/group-end';
 import { GroupFooter } from '../core/logic/group-footer';
+import { TotalRow } from '../core/logic/total-row';
+import { sanitizePivot } from '../core/logic/pivot-model';
 import {
   type DataItem,
   type GapItem,
@@ -1000,7 +1005,7 @@ export class WjGrid<T = unknown> implements OnInit {
     act: (run) => this.openFromOutside(run),
     firstRow: () => this.find.firstRowInView(),
     shown: computed(() => this.columnModel.resolved().map(({ id }) => id)),
-    alwaysShown: computed(() => this.columnModel.alwaysShown()),
+    alwaysShown: computed(() => this.columnLists.alwaysShown()),
     focusHeader: (columnId) => this.focusHeaderOf(columnId),
     focusCell: () => this.focus.focusActiveCell(),
     announcer: { announceLater: (text) => this.announcer.announceLater(text) },
@@ -1020,6 +1025,33 @@ export class WjGrid<T = unknown> implements OnInit {
     }),
   );
 
+  /** The pivot of `wj-grid-pivot` (#888). */
+  private readonly pivoting: PivotPlaces<T> = new PivotPlaces<T>(this.destroyRef, {
+    pivot: computed(() => sanitizePivot(this.pivot())),
+    isRefused: computed(() => this.remotePort() !== null || this.rowModel.treeRows.isOn()),
+    columns: computed(() => this.rowModel.rowGroups.resolved()),
+    rowFields: computed(() => this.rowModel.rowGroups.columns()),
+    rows: computed(() => this.rowModel.viewRows()),
+    levelOf: (column) => this.rowModel.rowGroups.levelByValue(column),
+    labelOf: (group) => this.rowModel.rowGroups.texts.labelOf(group),
+    intl: this.intl,
+    announcer: { announceLater: (text) => this.announcer.announceLater(text) },
+  });
+  /** The columns shown, and what the readers of the app's rows need of its own columns (#888). */
+  private readonly columnLists: GridColumns<T> = new GridColumns<T>({
+    columns: this.gridColumns,
+    columnGroups: this.columnGroups,
+    pivot: this.pivoting.shown,
+    visibility: this.visibility,
+    resolved: computed(() => this.rowModel.rowGroups.resolved()),
+    shown: {
+      alwaysShown: computed(() => this.columnModel.alwaysShown()),
+      searched: computed(() => this.columnModel.searched()),
+      allResolved: computed(() => this.columnModel.allResolved()),
+      listed: computed(() => this.chooser.listedColumns()),
+    },
+  });
+
   /**
    * The writer of `order`, `visibility`, `pinning`, `widths` and `openColumnGroups` for user
    * actions; `gridState` writes them only to restore a state.
@@ -1028,8 +1060,8 @@ export class WjGrid<T = unknown> implements OnInit {
    */
   protected readonly columnModel: ColumnModel<T> = new ColumnModel<T>(
     {
-      columns: this.gridColumns,
-      columnGroups: this.columnGroups,
+      columns: this.columnLists.shown,
+      columnGroups: this.columnLists.shownGroups,
       reorderColumns: this.reorderColumns,
       pinColumns: this.pinColumns,
       hostWidth: this.hostWidth,
@@ -1134,7 +1166,7 @@ export class WjGrid<T = unknown> implements OnInit {
    *
    * @internal
    */
-  protected readonly rowModel = new RowModel<T>(
+  protected readonly rowModel: RowModel<T> = new RowModel<T>(
     {
       rows: this.rows,
       pinnedTopRows: this.pinnedTopRows,
@@ -1144,7 +1176,7 @@ export class WjGrid<T = unknown> implements OnInit {
       filters: this.filters,
       combinedFilter: this.combinedFilter,
       quickFilter: this.quickFilter,
-      searchedColumns: this.columnModel.searched,
+      searchedColumns: this.columnLists.searched,
       rowFilter: this.rowFilter,
       columns: this.gridColumns,
       groupBy: this.groupBy,
@@ -1159,6 +1191,7 @@ export class WjGrid<T = unknown> implements OnInit {
       intl: this.intl,
       range: this.pager.range,
       remote: this.remotePort,
+      pivot: this.pivoting.shown,
     },
     this.gridId,
   );
@@ -1285,7 +1318,7 @@ export class WjGrid<T = unknown> implements OnInit {
     if (this.error() || this.remoteLink.failure() === 'view') {
       return 'error';
     }
-    if (this.rowModel.items().length > 0) {
+    if (this.rowModel.hasRows()) {
       return 'rows';
     }
     return this.loading() || this.remoteLink.isFirstLoad() ? 'loading' : 'empty';
@@ -1601,7 +1634,7 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly combinedFiltering = new CombinedFiltering(this.combinedFilter, {
     intl: this.intl,
     announcer: this.answerAnnouncer,
-    columns: computed(() => this.chooser.listedColumns().map(combinedFilterColumn)),
+    columns: computed(() => this.columnLists.listed().map(combinedFilterColumn)),
     filter: this.rowModel.wellFormedCombinedFilter,
     effective: this.rowModel.effectiveCombinedFilter,
     fold: this.rowModel.textFold,
@@ -1706,7 +1739,7 @@ export class WjGrid<T = unknown> implements OnInit {
    * @internal
    */
   protected readonly labelColumn = computed(() =>
-    this.rowModel.hasLevels() || this.rowDetails.isOn()
+    this.rowModel.hasLevels() || this.rowDetails.isOn() || this.pivoting.shown()
       ? this.columnModel.resolved().findIndex((column) => !isControlColumn(column.source))
       : -1,
   );
@@ -1943,7 +1976,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly collapsing = new GroupCollapsing<T>({
     intl: this.intl,
     announcer: this.announcer,
-    columnGroups: this.columnGroups,
+    columnGroups: this.columnLists.shownGroups,
     columnModel: this.columnModel,
     gestures: this.gestures,
     focus: this.focus,
@@ -1954,7 +1987,7 @@ export class WjGrid<T = unknown> implements OnInit {
     injector: this.injector,
     intl: this.intl,
     announcer: this.announcer,
-    columns: this.gridColumns,
+    columns: this.columnLists.shown,
     rootFontSize: this.rootFontSize,
     columnModel: this.columnModel,
     gestures: this.gestures,
@@ -2006,7 +2039,7 @@ export class WjGrid<T = unknown> implements OnInit {
     ...this.dom,
     intl: this.intl,
     announcer: this.announcer,
-    columns: this.gridColumns,
+    columns: this.columnLists.shown,
     layout: this.layout,
     columnModel: this.columnModel,
     canMove: this.reorderColumns,
@@ -2102,7 +2135,7 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly spanOver = spanOver;
   private readonly view = new GridView<T>({
     filterRow: this.hasFilterRow,
-    columns: this.gridColumns,
+    columns: this.columnLists.shown,
     groups: this.columnModel.declaredGroups,
     resolved: this.columnModel.resolved,
     items: this.rowModel.items,
@@ -2229,7 +2262,7 @@ export class WjGrid<T = unknown> implements OnInit {
     columnModel: this.columnModel,
     isOn: this.undo,
     hasKeys: computed(() => this.layout() === 'table'),
-    columns: this.columnModel.allResolved,
+    columns: this.columnLists.allResolved,
     rows: this.rowModel.source,
     counts: this.rowModel.counts,
     items: this.rowModel.items,
@@ -2302,7 +2335,7 @@ export class WjGrid<T = unknown> implements OnInit {
     drawnColumns: this.drawnColumns,
     question: computed(() => this.remotePort()?.answered()),
     rows: this.rowModel.source,
-    columns: this.columnModel.allResolved,
+    columns: this.columnLists.allResolved,
     rowKey: (row) => this.rowKey(row),
     isEditing: (key, columnId) => this.editing.isEditing(key, columnId),
     elementOf: ({ logicalRow }, columnId) => this.valueElement(logicalRow, columnId),
@@ -2331,7 +2364,7 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly cellErrors = new CellErrors<T>({
     intl: this.intl,
     announcer: this.announcer,
-    columns: this.columnModel.allResolved,
+    columns: this.columnLists.allResolved,
     rows: this.rowModel.source,
     isCovered: (row, columnId) => this.columnSpans.coveredIn(row).has(columnId),
     rowKey: (row) => this.rowKey(row),
@@ -2341,7 +2374,7 @@ export class WjGrid<T = unknown> implements OnInit {
     intl: this.intl,
     announcer: this.announcer,
     rowKey: (row: T) => this.rowKey(row),
-    allColumns: this.columnModel.allResolved,
+    allColumns: this.columnLists.allResolved,
     rows: this.rowModel.source,
     isFullWidth: (row: T) => this.fullWidthRows.isFullWidth(row),
     cellAt: (place) => this.dataCellAt(place),
@@ -2804,7 +2837,7 @@ export class WjGrid<T = unknown> implements OnInit {
         rowSelection: this.rowSelection,
         selectOnClick: this.selectOnClick,
         cellSelection: this.cellSelection,
-        columnGroups: this.columnGroups,
+        columnGroups: this.columnLists.shownGroups,
         order: this.order,
         widths: this.widths,
         ariaLabel: this.ariaLabel,
@@ -2840,6 +2873,7 @@ export class WjGrid<T = unknown> implements OnInit {
       formulas: this.formulas.port,
       status: this.status,
       panel: this.panel,
+      pivot: this.pivoting.port,
     });
   }
 
@@ -3069,9 +3103,20 @@ export class WjGrid<T = unknown> implements OnInit {
     return [text, button].filter(Boolean).join(' ');
   }
 
-  /** @internal */
-  protected isFooter(item: GroupItem<T>): item is GroupFooter<T> {
-    return item instanceof GroupFooter;
+  /** A row at the end of a group, or the last one of a pivot; `null` for a group. @internal */
+  protected endOf(item: GroupItem<T>): GroupEnd<T> | null {
+    return item instanceof GroupEnd ? item : null;
+  }
+
+  /** The last row of a pivot, among the pinned rows (#888). @internal */
+  protected isTotalRow(item: PinnedItem<T>): item is TotalRow<T> {
+    return item instanceof TotalRow;
+  }
+
+  /** `aria-expanded` of a group; `null` for what does not open. @internal */
+  protected groupExpanded(item: GroupItem<T>): boolean | null {
+    const { rowGroups } = this.rowModel;
+    return item instanceof GroupRow && rowGroups.canOpen(item) ? rowGroups.isOpen(item) : null;
   }
 
   /** `aria-selected` of a data row: of a group row when all its rows are selected. @internal */
@@ -3097,8 +3142,12 @@ export class WjGrid<T = unknown> implements OnInit {
     return this.texts().rowGroupLabel(value, group.count);
   }
 
-  /** "Total of Ward 3". @internal */
-  protected footerLabel({ group }: Pick<GroupFooter<T>, 'group'>): string {
+  /** "Total of Ward 3", or only "Total" for the last row of a pivot. @internal */
+  protected endLabel(end: GroupEnd<T>): string {
+    if (end instanceof TotalRow) {
+      return end.label;
+    }
+    const { group } = end;
     return this.texts().rowGroupFooter(this.rowModel.rowGroups.texts.labelOf(group));
   }
 
@@ -3106,7 +3155,7 @@ export class WjGrid<T = unknown> implements OnInit {
     if (isGap(item)) {
       return this.gapText(item);
     }
-    return item instanceof GroupRow ? this.groupLabel(item) : this.footerLabel(item);
+    return item instanceof GroupRow ? this.groupLabel(item) : this.endLabel(item);
   }
 
   /** @internal */
@@ -3646,13 +3695,10 @@ export class WjGrid<T = unknown> implements OnInit {
 
   private rowsWithValues(): readonly FlashRow<T>[] {
     const pinned = (section: 'top' | 'bottom', rows: readonly PinnedRowEntry<T>[]): FlashRow<T>[] =>
-      rows.map(({ item, key, index, logicalRow }) => ({
-        section,
+      rows.flatMap(({ item, key, index, logicalRow }) =>
         // Without `rowId` the key is the row itself, so its place tells it.
-        key: this.rowId() ? key : index,
-        row: item,
-        logicalRow,
-      }));
+        isAppRow(item) ? [{ section, key: this.rowId() ? key : index, row: item, logicalRow }] : [],
+      );
     return [
       ...pinned('top', this.rowModel.topRows()),
       // Totals do not flash: an edit of the user would make those of its groups do so.

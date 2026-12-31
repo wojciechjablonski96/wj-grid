@@ -5,6 +5,7 @@ import type { FindPort } from '../contracts/find-port';
 import type { NotesPort } from '../contracts/notes-port';
 import type { PanelPort } from '../contracts/panel-port';
 import type { PagerPort } from '../contracts/pager-port';
+import type { PivotPort } from '../contracts/pivot-port';
 import type { QuickFilterPort } from '../contracts/quick-filter-port';
 import type { SortControlPort } from '../contracts/sort-control-port';
 import type { StatusPort } from '../contracts/status-port';
@@ -27,6 +28,8 @@ export interface GridPorts {
   readonly calculatedColumns: CalculatedColumnsPort;
   /** For `wj-grid-formulas` (#887). */
   readonly formulas: CellFormulasPort;
+  /** For `wj-grid-pivot` (#888). */
+  readonly pivot: PivotPort;
   /** For `wj-grid-status-bar` (#292). */
   readonly status: StatusPort;
   /** For `wj-grid-side-panel` (#292). */

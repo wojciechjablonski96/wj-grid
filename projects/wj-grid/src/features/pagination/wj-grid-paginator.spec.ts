@@ -84,6 +84,7 @@ function registerPager(grid: object, pager: PagerPort): void {
     formulas: {} as never,
     status: {} as never,
     panel: {} as never,
+    pivot: {} as never,
   });
 }
 

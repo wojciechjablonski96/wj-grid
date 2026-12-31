@@ -21,6 +21,11 @@
     );
   }
 
+  // The last row of a pivot is around no group and in none.
+  .pinned-row.row-group {
+    --wj-grid-row-inset-internal: 0rem;
+  }
+
   .row.row-group {
     font-weight: tokens.$row-group-font-weight;
   }

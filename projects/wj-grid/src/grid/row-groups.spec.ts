@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WjGridIntl, type WjGridColumn, type WjGridSortKey } from '@wojciechjablonski/grid-angular';
-import { type GroupRow } from '../core/logic/group-rows';
+import { GroupRow } from '../core/logic/group-rows';
+import { type Pivot, PIVOT_ROWS_ID } from '../core/contracts/pivot-port';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { textOrder } from '../core/logic/text-order';
 import { RowGroups } from './row-groups';
@@ -26,6 +27,7 @@ function setUp(
   const viewRows = signal(rows);
   const canGroup = signal(true);
   const openRowGroups = signal<Readonly<Record<string, boolean>>>({});
+  const pivot = signal<Pivot<Shift> | null>(null);
   const groups = new RowGroups<Shift>({
     viewRows,
     columns: signal(columns),
@@ -39,6 +41,7 @@ function setUp(
     rowKey: (row) => row.id,
     canGroup,
     remote: signal(null),
+    pivot,
   });
   const total = (group: GroupRow<Shift>, id: string): string =>
     groups.texts.totalText(
@@ -50,7 +53,7 @@ function setUp(
       ),
     );
   const labels = (): string[] => groups.groups().map((group) => groups.texts.labelOf(group));
-  return { groups, viewRows, canGroup, openRowGroups, total, labels };
+  return { groups, viewRows, canGroup, openRowGroups, pivot, total, labels };
 }
 
 const WARD: WjGridColumn<Shift> = { id: 'ward', header: 'Ward', field: 'ward', groupable: true };
@@ -190,5 +193,80 @@ describe('RowGroups', () => {
     expect(groups.heirOf(1)).toBe(group.key);
     expect(groups.heirOf(group.key)).toBeNull();
     expect(groups.heirOf(99)).toBeNull();
+  });
+});
+
+describe('RowGroups: in a pivot (#888)', () => {
+  const ROLE: WjGridColumn<Shift> = { id: 'note', header: 'Role', field: 'note' };
+  const SUM: WjGridColumn<Shift> = { ...HOURS, aggregate: 'sum' };
+  const ROWS: readonly Shift[] = [
+    { id: 1, ward: 'A', note: 'x', hours: 9 },
+    { id: 2, ward: 'B', note: 'x', hours: 4 },
+    { id: 3, ward: 'B', note: 'y', hours: 1 },
+    { id: 4, ward: 'C', note: 'y', hours: 7 },
+  ];
+
+  /** The hours of the rows whose role is x, under the id `x`: ward C has none. */
+  function pivotOf(): Pivot<Shift> {
+    const intl = TestBed.inject(WjGridIntl);
+    const made = resolveColumn({ ...SUM, id: 'x' }, intl.locale(), intl.texts());
+    const cells = new Map<GroupRow<Shift>, GroupRow<Shift> | null>();
+    const cellGroup = (group: GroupRow<Shift>): GroupRow<Shift> | null => {
+      const rows = group.rows.filter(({ note }) => note === 'x');
+      const cell = rows.length > 0 ? new GroupRow({ path: 'x' }, 'note', 'x', null, rows) : null;
+      cells.set(group, cells.get(group) ?? cell);
+      return cells.get(group)!;
+    };
+    return { cellColumns: signal(new Map([['x', made]])), cellGroup } as unknown as Pivot<Shift>;
+  }
+
+  function setUpPivot(sort: readonly WjGridSortKey[] = [], groupBy = ['ward', 'note']) {
+    const given = setUp(ROWS, [WARD, { ...ROLE, groupable: true }, SUM], groupBy, sort);
+    given.pivot.set(pivotOf());
+    return given;
+  }
+
+  it('has no row of the app, and its innermost groups never open', () => {
+    const { groups, openRowGroups } = setUpPivot();
+    const [ward] = groups.groups();
+    const inner = ward.groups[0];
+    openRowGroups.set({ [inner.key.path]: true });
+
+    expect(groups.canOpen(ward)).toBe(true);
+    expect(groups.canOpen(inner)).toBe(false);
+    expect(groups.isOpen(inner)).toBe(false);
+    expect(groups.items().every((item) => item instanceof GroupRow)).toBe(true);
+    expect(groups.allItems()).toHaveLength(7);
+  });
+
+  it('shows nothing without a column to group by', () => {
+    const { groups } = setUpPivot([], []);
+    expect(groups.items()).toEqual([]);
+    expect(groups.allItems()).toEqual([]);
+  });
+
+  it('shows the total of the rows of a made column, and nothing where there are none', () => {
+    const { groups, pivot } = setUpPivot();
+    const column = pivot()!.cellColumns().get('x')!;
+    const cells = groups.groups().map((group) => groups.shownTotal(group, column));
+    expect(cells).toEqual(['9', '4', '']);
+    expect(groups.totalCell(groups.groups()[1], column)).toMatchObject({ text: '4', value: 4 });
+    expect(groups.totalCell(groups.groups()[2], column)).toEqual({ text: '' });
+  });
+
+  it('orders the groups by a made column, those without rows last in both directions', () => {
+    const by = (columnId: string, direction: 'asc' | 'desc'): string[] =>
+      setUpPivot([{ columnId, direction }]).labels();
+    expect(by('x', 'asc')).toEqual(['B', 'A', 'C']);
+    expect(by('x', 'desc')).toEqual(['A', 'B', 'C']);
+  });
+
+  it('orders the groups of every level by the first column', () => {
+    const { groups, labels } = setUpPivot([{ columnId: PIVOT_ROWS_ID, direction: 'desc' }]);
+    expect(labels()).toEqual(['C', 'B', 'A']);
+    expect(groups.groups()[1].groups.map((group) => groups.texts.labelOf(group))).toEqual([
+      'y',
+      'x',
+    ]);
   });
 });
