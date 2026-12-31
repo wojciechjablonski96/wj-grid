@@ -93,7 +93,8 @@ function pathsOf(cells: ReadonlyMap<string, PlacedCell>): ReadonlyMap<string, Gr
     const outer = steps.length > 1 ? pathFor(steps.slice(0, -1)) : null;
     const { columnId, key } = steps[steps.length - 1];
     const label = cells.get(path)?.label ?? null;
-    const facts = { count: 0, label, totals: null, isComplete: true };
+    // Totals, though none: without them its rows would say what it is.
+    const facts = { count: 0, label, totals: {}, isComplete: true };
     const made = new GroupRow<unknown>({ path }, columnId, key, outer, [], facts);
     const inner: GroupRow<unknown>[] = [];
     made.groups = inner;

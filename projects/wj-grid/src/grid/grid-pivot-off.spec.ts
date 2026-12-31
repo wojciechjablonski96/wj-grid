@@ -380,7 +380,7 @@ describe('a pivot that cannot be, in development (#888, D2 and D5)', () => {
 
   it('warns of one that the grid refuses', async () => {
     await setUp((h) => h.parentId.set(() => undefined));
-    expect(said()).toContain('wj-grid-pivot: "pivot" does nothing');
+    expect(said()).toContain('wj-grid-pivot: "pivot" needs "wjGridRemotePivot" with "remote"');
   });
 
   it('warns of the id of a column that begins as those of a pivot', async () => {

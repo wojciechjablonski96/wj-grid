@@ -160,14 +160,16 @@ export interface RowModelInputs<T> {
  * filtered and cut: they are shown as they are (#283).
  */
 export class RowModel<T> {
-  /** The rows in input order. */
   /** Every row, on each page and those that filters leave out too. */
   readonly source = computed(() => unwrap(this.inputs.rows()));
+
+  /** How many keys may sort the rows. */
+  private readonly maxRowKeys = computed(() => this.inputs.remote()?.maxSortKeys ?? Infinity);
 
   /** How many keys may take effect. */
   readonly maxSortKeys = computed(() =>
     // The groups of a pivot have one order (#888, D14).
-    this.inputs.pivot() ? 1 : (this.inputs.remote()?.maxSortKeys ?? Infinity),
+    this.inputs.pivot() ? 1 : this.maxRowKeys(),
   );
 
   /**
@@ -176,15 +178,35 @@ export class RowModel<T> {
    */
   readonly sortKeys = computed(
     () => {
+      const pivot = this.inputs.pivot();
+      if (pivot && this.inputs.remote()) {
+        // A key may be of a column that the answer does not have (#889, D4).
+        const key = pivot.sortKey();
+        return key ? [key] : [];
+      }
       const sortable = this.inputs.sortableIds();
-      const isSortable = (id: string): boolean => sortable.has(id);
-      return effectiveKeys(
-        limitSortKeys(this.inputs.sort(), this.maxSortKeys(), isSortable),
-        isSortable,
-      );
+      return this.keysThatSort((id) => sortable.has(id), this.maxSortKeys());
     },
     { equal: (a, b) => sortSignature(a) === sortSignature(b) },
   );
+
+  /**
+   * The keys that a server is asked for without a pivot: of the columns of the app, also while a
+   * pivot is still shown (#889, D5).
+   */
+  readonly askedSortKeys = computed(() =>
+    this.inputs.pivot()
+      ? this.keysThatSort(
+          (id) => !!this.rowGroups.resolved().get(id)?.source.sortable,
+          this.maxRowKeys(),
+        )
+      : this.sortKeys(),
+  );
+
+  /** The keys of `sort` that take effect among the columns that a test lets sort. */
+  private keysThatSort(isSortable: (id: string) => boolean, max: number): readonly WjGridSortKey[] {
+    return effectiveKeys(limitSortKeys(this.inputs.sort(), max, isSortable), isSortable);
+  }
 
   /**
    * The keys that sort the rows. In a pivot none does, and nothing that comes from the columns
@@ -348,7 +370,9 @@ export class RowModel<T> {
   });
 
   /** Whether there is nothing to show; groups of a server may be there without a row (#785). */
-  private readonly isEmpty = computed(() => (this.topCount() ?? this.viewRows().length) === 0);
+  private readonly isEmpty = computed(() =>
+    this.inputs.pivot() ? !this.hasRows() : (this.topCount() ?? this.viewRows().length) === 0,
+  );
 
   /** Whether the rows shown are in the groups of a server (#785). */
   readonly hasServerGroups = computed(() => this.rowGroups.server.sent() !== null);
@@ -376,7 +400,8 @@ export class RowModel<T> {
   /** The number of view rows, before the range applies (#269); what a server says it is (#283). */
   readonly rowCount = computed(() => {
     const loaded = this.viewRows().length;
-    return this.hasTopEntries()
+    // A pivot without row fields has no top entries, and a server says what it counted (#889, D8).
+    return this.hasTopEntries() || this.inputs.pivot()
       ? (this.inputs.remote()?.count()?.rowCount ?? loaded)
       : this.countOf(loaded);
   });
@@ -399,7 +424,8 @@ export class RowModel<T> {
       this.rowGroups.isPartial() ||
       this.treeRows.hasRowsToLoad() ||
       this.hasMoreTopEntries() ||
-      this.rowCount() > this.source().length;
+      // A server never sends the rows that a pivot counts (#889, D9).
+      (!this.inputs.pivot() && this.rowCount() > this.source().length);
     return remote !== null && (remote.hasMore() || hasMore());
   }
 
@@ -529,9 +555,10 @@ export class RowModel<T> {
   );
 
   /** Whether the grid has rows to show; a pivot may have only its last one, which is pinned. */
-  readonly hasRows = computed(() =>
-    this.inputs.pivot() ? this.viewRows().length > 0 : this.items().length > 0,
-  );
+  readonly hasRows = computed(() => {
+    const pivot = this.inputs.pivot();
+    return (pivot ? pivot.total().group.count : this.items().length) > 0;
+  });
 
   /** The rows pinned at the top, none while there are no data rows (#270, D2) and in a pivot. */
   private readonly topItems = computed<readonly T[]>(() =>

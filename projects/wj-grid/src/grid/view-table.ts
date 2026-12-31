@@ -127,9 +127,8 @@ export class ViewTable<T> {
 
   private warnOfMissingRows(): void {
     if (isDevMode() && this.inputs.hasMoreRows()) {
-      console.warn(
-        'wj-grid: getTable() has only the rows loaded from the server; give all of them in "rows".',
-      );
+      const way = this.inputs.isPivoted() ? '' : '; give all of them in "rows"';
+      console.warn(`wj-grid: getTable() has only the rows loaded from the server${way}.`);
     }
   }
 

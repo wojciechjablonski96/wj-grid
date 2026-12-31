@@ -50,8 +50,9 @@ let panels = 0;
  * and the `pivot` of the grid. For a pivot that only the app changes, hide it with `hidden`.
  *
  * While the `pivot` of the grid is `null` it changes nothing. The filters choose the rows that are
- * counted. With rows of a server (`remote`) or in a tree there is no pivot. One for each grid: a
- * second one is refused with a dev warning.
+ * counted. A server makes the pivot of its rows with `wjGridRemotePivot`; with the rows of another
+ * server, or in a tree, there is none. One for each grid: a second one is refused with a dev
+ * warning.
  */
 @Component({
   selector: 'wj-grid-pivot',
@@ -88,7 +89,7 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
   /** How many columns there would be, when they are too many; else 0. */
   private readonly excess = computed(() => {
     const bound = this.bound();
-    return bound?.port.isOn() ? bound.columns.excess() : 0;
+    return bound?.port.isShown() ? bound.columns.excess() : 0;
   });
   /** Why the columns are not there; empty when they are. @internal */
   protected readonly tooMany = computed(() => {
@@ -129,7 +130,7 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
     box.focus();
     if (box.checked) {
       panel.editor.turnOn();
-      panel.port.announcer.announce(this.columnCount(panel));
+      this.sayColumns(panel, '');
     } else {
       panel.editor.turnOff();
     }
@@ -159,7 +160,20 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
   }
 
   private say(panel: BoundPivot, change: string): void {
-    panel.port.announcer.announce(`${change}. ${this.columnCount(panel)}`);
+    if (panel.port.isRemote()) {
+      panel.port.announcer.announce(change);
+    }
+    this.sayColumns(panel, `${change}. `);
+  }
+
+  /** How many columns there are now, or once a server has said it (#889, D7). */
+  private sayColumns(panel: BoundPivot, change: string): void {
+    const { announcer, isRemote } = panel.port;
+    if (isRemote()) {
+      announcer.announceLater(() => this.columnCount(panel));
+    } else {
+      announcer.announce(change + this.columnCount(panel));
+    }
   }
 
   /** Without the column of the labels. */

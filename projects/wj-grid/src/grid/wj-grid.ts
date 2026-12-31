@@ -634,8 +634,8 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /**
    * The rows as a pivot (#888): what is in its columns and in its cells; two-way, `null` without
-   * one. In its rows are the groups of `groupBy`. It needs a `wj-grid-pivot` next to the grid, and
-   * all the rows: with `remote`, or with `parentId`, it does nothing.
+   * one. In its rows are the groups of `groupBy`. It needs a `wj-grid-pivot` next to the grid. With
+   * `remote`, only a `wjGridRemotePivot` makes one (#889); with `parentId`, it does nothing.
    */
   readonly pivot = model<WjGridPivot | null>(null);
 
@@ -1029,23 +1029,36 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly announcer = new GridAnnouncer();
 
   /** The pivot of `wj-grid-pivot` (#888). */
-  private readonly pivoting: PivotPlaces<T> = new PivotPlaces<T>(this.destroyRef, {
-    pivot: computed(() => sanitizePivot(this.pivot())),
-    groupBy: this.groupBy.asReadonly(),
-    isRefused: computed(() => this.remotePort() !== null || this.rowModel.treeRows.isOn()),
-    columns: computed(() => this.rowModel.rowGroups.resolved()),
-    rowFields: computed(() => this.rowModel.rowGroups.columns()),
-    rows: computed(() => this.rowModel.viewRows()),
-    levelOf: (column) => this.rowModel.rowGroups.levelByValue(column),
-    labelOf: (group) => this.rowModel.rowGroups.texts.labelOf(group),
-    intl: this.intl,
-    write: ({ groupBy = this.groupBy(), pivot = this.pivot() }) => {
-      this.groupBy.set(groupBy);
-      this.pivot.set(pivot);
-      this.viewChangedByUser();
+  private readonly pivoting: PivotPlaces<T> = new PivotPlaces<T>(
+    this.destroyRef,
+    {
+      pivot: computed(() => sanitizePivot(this.pivot())),
+      groupBy: this.groupBy.asReadonly(),
+      sort: this.sort.asReadonly(),
+      isRefused: computed(
+        () => this.remotePort()?.canPivot === false || this.rowModel.treeRows.isOn(),
+      ),
+      isRemote: computed(() => this.remotePort() !== null),
+      sent: computed(() => this.remotePort()?.pivot() ?? null),
+      columns: computed(() => this.rowModel.rowGroups.resolved()),
+      rowFields: computed(() => this.rowModel.rowGroups.columns()),
+      rows: computed(() => this.rowModel.viewRows()),
+      levelOf: (column) => this.rowModel.rowGroups.levelByValue(column),
+      labelOf: (group) => this.rowModel.rowGroups.texts.labelOf(group),
+      intl: this.intl,
+      write: ({ groupBy = this.groupBy(), pivot = this.pivot() }) => {
+        this.groupBy.set(groupBy);
+        this.pivot.set(pivot);
+        this.viewChangedByUser();
+      },
+      announcer: {
+        announce: (text) => this.announcer.announce(text),
+        announceLater: (text) => this.answerAnnouncer.announceLater(text),
+        speakThrough: (channel) => this.announcer.speakThrough(channel),
+      },
     },
-    announcer: this.announcer,
-  });
+    computed(() => !!this.remotePort()?.answered()),
+  );
   private readonly isPivoted = computed(() => this.pivoting.shown() !== null);
   /** What people do to the rows and columns of the app: not to those of a pivot (#888, D15). */
   private readonly canReorder = this.unlessPivoted(this.reorderColumns);
@@ -1056,6 +1069,7 @@ export class WjGrid<T = unknown> implements OnInit {
     columns: this.gridColumns,
     columnGroups: this.columnGroups,
     pivot: this.pivoting.shown,
+    isRemote: this.pivoting.port.isRemote,
     visibility: this.visibility,
     order: this.order,
     pinning: this.pinning,
@@ -1572,6 +1586,8 @@ export class WjGrid<T = unknown> implements OnInit {
     port: this.remotePort,
     pager: this.pager,
     rowModel: this.rowModel,
+    pivot: computed(() => this.pivoting.wanted()?.question() ?? null),
+    isPivotLost: this.pivoting.isLost,
     groupBy: this.groupBy,
     parentId: this.parentId,
     lazyChildren: this.lazyChildren,

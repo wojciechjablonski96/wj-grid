@@ -9,12 +9,12 @@
         type="checkbox"
         role="switch"
         class="switch"
-        [checked]="panel.port.isOn()"
+        [checked]="panel.port.isWanted()"
         [id]="`${id}-switch`"
         (change)="toggle(panel, switch)"
       />
     </div>
-    @if (panel.port.isOn()) {
+    @if (panel.port.isWanted()) {
       <div class="lists">
         @for (list of panel.editor.lists(); track list.name) {
           <wj-grid-pivot-list

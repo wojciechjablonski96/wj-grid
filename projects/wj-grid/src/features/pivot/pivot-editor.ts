@@ -23,7 +23,9 @@ type ListEdit = <E>(entries: readonly E[], keyOf: (entry: E) => string) => reado
  */
 export class PivotEditor {
   /** Those of the panel; none without a pivot. */
-  readonly lists = computed(() => (this.port.isOn() ? pivotLists(this.port, this.texts()) : []));
+  readonly lists = computed(() =>
+    this.port.isWanted() ? pivotLists(this.port, this.texts()) : [],
+  );
   /** What the switch turned off, until anything else changes the model. */
   private readonly turnedOff = linkedSignal<WjGridPivot | null, WjGridPivot | null>({
     source: () => this.port.pivot(),

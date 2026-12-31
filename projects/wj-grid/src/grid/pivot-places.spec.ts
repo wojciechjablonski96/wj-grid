@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import type { Pivot, PivotPort } from '../core/contracts/pivot-port';
+import type { SentPivot } from '../core/contracts/remote-port';
 import type { WjGridPivot } from '@wojciechjablonski/grid-angular';
 import { PivotPlaces } from './pivot-places';
 
@@ -20,9 +21,12 @@ describe('PivotPlaces', () => {
     gone.clear();
     const pivot = signal<WjGridPivot | null>(MODEL);
     const isRefused = signal(false);
-    const rest = {} as Omit<PivotPort, 'bind' | 'isOn' | 'pivot' | 'isRefused'>;
-    const places = new PivotPlaces(destroyRef, { ...rest, pivot, isRefused });
-    return { places, port: places.port, pivot, isRefused };
+    const sent = signal<SentPivot | null>(null);
+    const hasAnswer = signal(false);
+    const rest = {} as Omit<PivotPort, 'bind' | 'isWanted' | 'isShown' | keyof typeof inputs>;
+    const inputs = { pivot, isRefused, sent };
+    const places = new PivotPlaces(destroyRef, { ...rest, ...inputs }, hasAnswer);
+    return { places, port: places.port, pivot, isRefused, sent, hasAnswer };
   }
 
   it('shows the pivot of the component that is bound', () => {
@@ -31,11 +35,11 @@ describe('PivotPlaces', () => {
 
     const free = port.bind(PIVOT, () => undefined);
     expect(places.shown()).toBe(PIVOT);
-    expect(port.isOn()).toBe(true);
+    expect([port.isWanted(), port.isShown()]).toEqual([true, true]);
 
     free?.();
     expect(places.shown()).toBeNull();
-    expect(port.isOn()).toBe(false);
+    expect([port.isWanted(), port.isShown()]).toEqual([false, false]);
   });
 
   it('has one place', () => {
@@ -56,6 +60,46 @@ describe('PivotPlaces', () => {
     isRefused.set(false);
     pivot.set(null);
     expect(places.shown()).toBeNull();
+  });
+
+  describe('with a server (#889, D7)', () => {
+    // Only whether there is one is read.
+    const SENT = {} as SentPivot;
+
+    it('shows the pivot that is wanted until the first answer', () => {
+      const { places, port, hasAnswer } = setUp();
+      port.bind(PIVOT, () => undefined);
+      expect(places.shown()).toBe(PIVOT);
+
+      hasAnswer.set(true);
+      expect(places.shown()).toBeNull();
+      expect(places.wanted()).toBe(PIVOT);
+    });
+
+    it('shows the pivot that was sent until rows are', () => {
+      const { places, port, pivot, sent, hasAnswer } = setUp();
+      port.bind(PIVOT, () => undefined);
+      sent.set(SENT);
+      hasAnswer.set(true);
+      pivot.set(null);
+      expect(places.wanted()).toBeNull();
+      expect(places.shown()).toBe(PIVOT);
+
+      sent.set(null);
+      expect(places.shown()).toBeNull();
+    });
+
+    it('has lost a pivot when its component is gone', () => {
+      const { places, port, sent, hasAnswer } = setUp();
+      const free = port.bind(PIVOT, () => undefined);
+      sent.set(SENT);
+      hasAnswer.set(true);
+      expect(places.isLost()).toBe(false);
+
+      free?.();
+      expect(places.isLost()).toBe(true);
+      expect(places.shown()).toBeNull();
+    });
   });
 
   it('tells the component that the grid is gone, and not one that left', () => {

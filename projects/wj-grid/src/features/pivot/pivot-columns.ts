@@ -3,12 +3,16 @@ import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { WjGridColumnGroup } from '../../core/angular/wj-grid-column-group';
 import { PIVOT_ROWS_ID, type Pivot, type PivotPort } from '../../core/contracts/pivot-port';
 import type { WjGridPivotTexts } from '../../core/i18n/pivot-texts';
-import { type GroupKey, GroupRow, groupRows } from '../../core/logic/group-rows';
+import type { GroupKey, GroupRow } from '../../core/logic/group-rows';
 import { isSameData } from '../../core/logic/same-data';
 import { TotalRow } from '../../core/logic/total-row';
-import { PivotCells } from './pivot-cells';
-import { type PivotPath, countColumns, pivotLayout } from './pivot-layout';
+import type { WjGridSortKey } from '../../core/model/wj-grid-sort';
+import { pivotLayout } from './pivot-layout';
+import { PivotOfRows } from './pivot-of-rows';
+import { PivotOfServer } from './pivot-of-server';
 import { pivotPlan } from './pivot-plan';
+import { effectiveSort, pivotQuestion } from './pivot-question';
+import type { PivotSource } from './pivot-source';
 
 /**
  * In rem: a pinned column without a width gets the least one, which cuts the labels. No wider, as a
@@ -21,26 +25,28 @@ const TOTAL_KEY: GroupKey = { path: 'pivot:total' };
 
 /** The columns of a pivot, and the rows of each cell (#888, D5 to D13). */
 export class PivotColumns implements Pivot {
+  /** What the models ask for. */
   private readonly plan = computed(() => pivotPlan(this.port, this.texts()));
 
-  /** The groups of the rows by the column fields: each becomes a header. */
-  private readonly roots = computed<readonly PivotPath[]>(() => {
-    const levels = this.plan().columnFields.map((column) => this.port.levelOf(column));
-    return levels.length === 0 ? [] : groupRows(this.port.rows(), levels, (path) => ({ path }));
-  });
+  private readonly ofRows: PivotSource;
+  private readonly ofServer: PivotSource;
+  private readonly source = computed(() => (this.port.isRemote() ? this.ofServer : this.ofRows));
 
   /** How many columns there would be, when they are more than those allowed; else 0 (D10). */
   readonly excess = computed(() => {
-    const roots = this.roots();
-    const count = countColumns(roots, this.plan().values.length);
-    // Without fields there are only the totals, which are always there.
-    return roots.length > 0 && count > this.maxColumns() ? count : 0;
+    const pathCount = this.source().pathCount();
+    const count = (pathCount + 1) * this.source().content().values.length;
+    // Without paths there are only the totals, which are always there.
+    return pathCount > 0 && count > this.maxColumns() ? count : 0;
   });
 
   private readonly layout = computed(() => {
-    const isTooWide = this.excess() > 0;
-    const plan = isTooWide ? { ...this.plan(), columnFields: [] } : this.plan();
-    return pivotLayout(plan, isTooWide ? [] : this.roots(), {
+    const source = this.source();
+    const roots = this.excess() > 0 ? [] : source.roots();
+    // A server may have left out the paths for a lower limit than that of now.
+    const isTooWide = roots.length === 0 && source.pathCount() > 0;
+    const content = isTooWide ? { ...source.content(), columnIds: [] } : source.content();
+    return pivotLayout(content, roots, {
       labelOf: (path) => this.port.labelOf(path),
       total: this.texts().total,
     });
@@ -58,27 +64,44 @@ export class PivotColumns implements Pivot {
     () => new Map([...this.layout().cells].map(([id, { column }]) => [id, column])),
   );
 
-  readonly total = computed(() => {
-    const rows = new GroupRow<unknown>(TOTAL_KEY, '', null, null, this.port.rows());
-    return new TotalRow(TOTAL_KEY, rows, this.texts().total);
-  });
+  readonly total = computed(
+    () => new TotalRow(TOTAL_KEY, this.source().total(), this.texts().total),
+  );
 
-  private readonly cells = new PivotCells(this.roots);
+  readonly question = computed(() =>
+    pivotQuestion(this.plan(), {
+      maxColumns: this.maxColumns(),
+      sort: this.sortOf(this.port.rowFields()),
+    }),
+  );
+
+  readonly sortKey = computed(() => {
+    const { content, rowFields } = this.source();
+    return effectiveSort(content(), this.sortOf(rowFields()))?.key ?? null;
+  });
 
   constructor(
     private readonly port: PivotPort,
     private readonly texts: Signal<WjGridPivotTexts>,
     private readonly maxColumns: Signal<number>,
-  ) {}
+  ) {
+    this.ofRows = new PivotOfRows(port, this.plan);
+    this.ofServer = new PivotOfServer(port, texts, this.plan);
+  }
 
   cellGroup(group: GroupRow<unknown>, columnId: string): GroupRow<unknown> | null {
     const cell = this.layout().cells.get(columnId);
-    return cell ? this.cells.groupAt(group, cell.path) : null;
+    return cell ? this.source().groupAt(group, cell.path, columnId) : null;
+  }
+
+  /** Without row groups there is nothing to sort. */
+  private sortOf(rowFields: readonly unknown[]): readonly WjGridSortKey[] {
+    return rowFields.length > 0 ? this.port.sort() : [];
   }
 
   /** The column with the labels of the row groups. */
   private labelColumn(): WjGridColumn<unknown> {
-    const fields = this.port.rowFields();
+    const fields = this.source().rowFields();
     const isGrouped = fields.length > 0;
     return {
       id: PIVOT_ROWS_ID,

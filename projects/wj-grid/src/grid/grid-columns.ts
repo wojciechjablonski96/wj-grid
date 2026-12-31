@@ -22,6 +22,8 @@ export interface GridColumnsInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
   readonly pivot: Signal<Pivot<T> | null>;
+  /** Whether the rows come from a server. */
+  readonly isRemote: Signal<boolean>;
   readonly visibility: Signal<Readonly<Record<string, boolean>>>;
   readonly order: Signal<readonly string[]>;
   readonly pinning: Signal<Readonly<Record<string, WjGridPin>>>;
@@ -91,10 +93,13 @@ export class GridColumns<T> {
 
   /** They stay at the start with the labels of the groups. */
   private readonly boxes = computed(() =>
-    this.inputs
-      .columns()
-      .filter((column) => column.rowSelector)
-      .map((column): WjGridColumn<T> => ({ ...column, pinned: 'start' })),
+    // The rows under the groups of a server are not here to be marked (#889, D9).
+    this.inputs.isRemote()
+      ? []
+      : this.inputs
+          .columns()
+          .filter((column) => column.rowSelector)
+          .map((column): WjGridColumn<T> => ({ ...column, pinned: 'start' })),
   );
 
   constructor(private readonly inputs: GridColumnsInputs<T>) {}

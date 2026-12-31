@@ -1156,6 +1156,29 @@ export interface WjGridPivot {
 }
 
 // @public
+export interface WjGridPivotCell {
+    readonly label?: string;
+    readonly path: readonly (string | null)[];
+    readonly totals: readonly unknown[];
+}
+
+// @public
+export interface WjGridPivotGroup {
+    readonly cells?: readonly WjGridPivotCell[];
+    readonly count: number;
+    readonly key: string | null;
+    readonly label?: string;
+    readonly totals: readonly unknown[];
+}
+
+// @public
+export interface WjGridPivotPage {
+    readonly groups: readonly WjGridPivotGroup[];
+    readonly pathCount?: number | null;
+    readonly total?: number | null;
+}
+
+// @public
 export class WjGridPivotPanel implements OnChanges, OnDestroy {
     constructor();
     readonly for: InputSignal<object>;
@@ -1186,6 +1209,40 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
     }, never, never, true, never>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<WjGridPivotPanel, never>;
+}
+
+// @public
+export interface WjGridPivotRequest<P = undefined> {
+    readonly columnId: string | null;
+    readonly combinedFilter: WjGridCombinedFilter | null;
+    readonly filters: WjGridFilters;
+    readonly group: readonly WjGridGroupStep[];
+    readonly maxPaths: number;
+    readonly pageIndex: number;
+    readonly pageSize: number;
+    readonly params: P;
+    readonly pivotColumns: readonly string[];
+    readonly quickFilter: string;
+    readonly sort: WjGridPivotSort | null;
+    readonly values: readonly WjGridPivotRequestValue[];
+}
+
+// @public
+export interface WjGridPivotRequestValue {
+    readonly aggregate: WjGridAggregateName | 'custom';
+    readonly columnId: string | null;
+}
+
+// @public
+export interface WjGridPivotSort {
+    readonly by: WjGridPivotSortCell | null;
+    readonly direction: WjGridSortDirection;
+}
+
+// @public
+export interface WjGridPivotSortCell {
+    readonly path: readonly (string | null)[];
+    readonly value: number;
 }
 
 // @public
@@ -1262,6 +1319,15 @@ export interface WjGridRemoteOptionsBase<P = undefined> {
     readonly maxSortKeys?: number;
     readonly pageSize?: number;
     readonly params?: () => P;
+}
+
+// @public
+export function wjGridRemotePivot<T, P = undefined>(options: WjGridRemotePivotOptions<T, P>): WjGridRemoteRows<T>;
+
+// @public
+export interface WjGridRemotePivotOptions<T, P = undefined> extends WjGridRemoteOptions<T, P> {
+    readonly loadGroups: NonNullable<WjGridRemoteOptions<T, P>['loadGroups']>;
+    readonly loadPivot: (request: WjGridPivotRequest<P>, abortSignal: AbortSignal) => PromiseLike<WjGridPivotPage> | WjGridSubscribable<WjGridPivotPage>;
 }
 
 // @public

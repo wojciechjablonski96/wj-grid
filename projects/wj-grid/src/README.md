@@ -88,7 +88,7 @@ here. What is exported, by area:
 | Menus                | `WjGridCellMenu`, `WjGridHeaderMenu`, `WjGridMenuItem`                                                                                                                                                                       | `core/model/wj-grid-menu.ts`                                                         |
 | Texts                | `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTexts`, `WjGridTextSet`                                                                                                                                                     | `core/angular/`, `core/i18n/`                                                        |
 | Out of the grid      | `WjGridTable`, `wjGridCsv`, `wjGridXlsx`, `wjGridXlsxNotes`, `wjGridPrint`, `wjGridDownload`                                                                                                                                 | `core/model/wj-grid-table.ts`, `core/export/`                                        |
-| Functions of the app | `wjGridRemoteRows` (rows of a server), `wjGridDraft` (changes not saved yet), `wjGridChangeRows`, `wjGridMoveRows` (the new array)                                                                                           | `core/remote/`, `core/draft/`, `core/logic/`, `core/model/`                          |
+| Functions of the app | `wjGridRemoteRows` (rows of a server), `wjGridRemotePivot` (and a pivot of them), `wjGridDraft` (changes not saved yet), `wjGridChangeRows`, `wjGridMoveRows` (the new array)                                                | `core/remote/`, `core/draft/`, `core/logic/`, `core/model/`                          |
 
 Most of these types do not depend on the framework, and a version of the grid for another one would
 have the same (#797). Those that do are Angular's:
@@ -179,8 +179,9 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `RemoteLink` (`grid/`, #283): `remote`. `wjGridRemoteRows` (`core/remote/`): reads the pages of a server.
   With `loadGroups` the server also groups (#785): `GroupContents` (`core/remote/`) keeps what was read of
   each group, `ServerGroups` (`grid/`) makes the group rows of it, `ContentQueue` (`grid/`) asks for those in view.
-  `wjGridRemotePivot` (`core/remote/`, #889, not public yet): the server also makes a pivot; `PivotReader` reads its
-  groups and columns, `PivotAnswers` holds the columns.
+  `wjGridRemotePivot` (`core/remote/`, #889): the server also makes a pivot; `PivotReader` reads its
+  groups and columns, `PivotAnswers` holds the columns. `PivotPlaces` (`grid/`) has the pivot that is asked for and
+  the one that is shown.
 - `RowEditing` (`features/editing/`, #281): `rowEditEnd`. `wjGridDraft` (`core/draft/`): changes not saved yet, for the app; the grid does not use it.
 - `CellHistory` (`features/history/`, #281): undo and redo of cells. `CellClear` (`features/cell-selection/`): Delete.
 - `CellErrors` (`features/validation/`, #280): announces the errors of the cells the user changed.

@@ -61,7 +61,8 @@ export function nameOf(aggregate: WjGridAggregate<unknown>): WjGridAggregateName
   return typeof aggregate === 'function' ? null : aggregate;
 }
 
-function valueOf(
+/** A value of a column that has a total. */
+export function valueOf(
   { columnId, aggregate }: WjGridPivotValue,
   column: Column,
   texts: WjGridPivotTexts,
@@ -93,7 +94,10 @@ function suitsFormat(total: WjGridAggregate<unknown>, own: WjGridAggregate<unkno
 }
 
 /** Without values the cells say how many rows there are, blank or not. */
-function rowsOf({ intl }: PivotPort, { rows: header }: WjGridPivotTexts): PivotValue {
+export function rowsOf(
+  { intl }: Pick<PivotPort, 'intl'>,
+  { rows: header }: WjGridPivotTexts,
+): PivotValue {
   const column: WjGridColumn<unknown> = {
     id: '',
     header,

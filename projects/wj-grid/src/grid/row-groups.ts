@@ -230,9 +230,12 @@ export class RowGroups<T> implements ServerContents {
     return this.inputs.pivot() !== null;
   }
 
-  /** Whether a group can open: in a pivot the innermost ones have only rows of the app (#888). */
+  /**
+   * Whether a group can open: in a pivot the innermost ones have only rows of the app (#888). Those
+   * in the others may not be here yet, with a server (#889, D8).
+   */
   canOpen(group: GroupRow<T>): boolean {
-    return !this.isPivoted() || group.groups.length > 0;
+    return !this.isPivoted() || group.level < this.shownColumnIds().length;
   }
 
   isOpen(group: GroupRow<T>): boolean {
