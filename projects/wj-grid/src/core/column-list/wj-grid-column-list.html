@@ -62,7 +62,7 @@
     } @else {
       @let group = item.row;
       @let groupPath = path + index;
-      @let groupNotesId = group.canToggle ? null : groupReasonId(groupPath);
+      @let groupNotesId = group.reason ? groupReasonId(groupPath) : null;
       <li
         class="group"
         [class.slot]="slotKeys().has(trackItem(item))"
@@ -80,7 +80,7 @@
                 type="checkbox"
                 [checked]="group.state === 'checked'"
                 [indeterminate]="group.state === 'mixed'"
-                [attr.aria-disabled]="group.canToggle ? null : 'true'"
+                [attr.aria-disabled]="group.reason ? 'true' : null"
                 [attr.aria-describedby]="groupNotesId"
                 (click)="onGroupBoxClick($event, group)"
                 (change)="onGroupToggle($event, group)"
@@ -89,7 +89,11 @@
             </label>
           </div>
           @if (groupNotesId) {
-            <span class="reason" [id]="groupNotesId">{{ texts().chooserCannotHide }}</span>
+            <span class="reason" [id]="groupNotesId">{{
+              group.reason === 'collapsed'
+                ? texts().chooserHiddenByCollapse
+                : texts().chooserCannotHide
+            }}</span>
           }
           @if (moves()) {
             <ng-container

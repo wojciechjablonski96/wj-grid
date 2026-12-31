@@ -42,7 +42,7 @@ readonly columns: readonly WjGridColumn<Sale>[] = [
 ```
 
 - When a group closes, what is in the groups inside it goes too. They keep their own state for when it opens again.
-- Without a `showWhen` on any group, each group looks only at its own columns.
+- A group with no `showWhen` in the groups inside it opens and closes by its own columns only.
 
 ## A short header
 

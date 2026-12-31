@@ -433,7 +433,7 @@ describe('WjGridColumnChooser group rows (#450)', () => {
         header,
         depth: 0,
         state: 'checked',
-        canToggle: true,
+        reason: null,
         up: FREE,
         down: FREE,
         ...extra,
@@ -505,7 +505,7 @@ describe('WjGridColumnChooser group rows (#450)', () => {
     await setUp((host) =>
       host.tree.set([
         group('details', 'Details', [column('amount', 'Amount', { boxAction: 'none' })], {
-          canToggle: false,
+          reason: 'cannot-hide',
         }),
       ]),
     );
@@ -518,6 +518,19 @@ describe('WjGridColumnChooser group rows (#450)', () => {
 
     expect(details.checked).toBe(true);
     expect(host.groupToggles).toEqual([]);
+  });
+
+  it('a group hidden by the one around it says so', async () => {
+    await setUp((host) =>
+      host.tree.set([
+        group('details', 'Details', [column('amount', 'Amount', { boxAction: 'reveal' })], {
+          reason: 'collapsed',
+          state: 'unchecked',
+        }),
+      ]),
+    );
+
+    expect(description(groupBox('details:amount'))).toBe("Hidden: depends on its group's state");
   });
 
   function groupMove(key: string, direction: ChooserDirection): HTMLButtonElement {

@@ -30,9 +30,9 @@ export interface WjGridColumnGroupBase<LabelTemplate = unknown> {
   /**
    * What the header means, already translated: shown in the grid's tooltip when the pointer
    * rests on the header or it takes focus, under the full header text when that is cut off or
-   * shortened (`shortHeader`), and read by screen readers as the header's description. Touch has no hover, so it adds to the
-   * header and never replaces it. `''` means none; a description equal to `header` is ignored,
-   * with a warning in development.
+   * shortened (`shortHeader`), and read by screen readers as the header's description. Touch has
+   * no hover, so it adds to the header and never replaces it. `''` means none; a description
+   * equal to `header` is ignored, with a warning in development.
    */
   readonly headerDescription?: string;
   /** A template for the group's header text, for a badge or an icon next to it (#451). */
@@ -53,8 +53,9 @@ export interface WjGridColumnGroupBase<LabelTemplate = unknown> {
   readonly showWhen?: WjGridShowWhen;
   /**
    * Whether the group starts open, before the user toggles it: it matters only to a group with
-   * a column or a child group whose `showWhen` is `'open'` or `'closed'`. The grid's `openColumnGroups` wins over
-   * it, by group id, so a renamed id loses the state the app saved. Default `false`: closed.
+   * a column or a child group whose `showWhen` is `'open'` or `'closed'`. The grid's
+   * `openColumnGroups` wins over it, by group id, so a renamed id loses the state the app saved.
+   * Default `false`: closed.
    */
   readonly openByDefault?: boolean;
   /**

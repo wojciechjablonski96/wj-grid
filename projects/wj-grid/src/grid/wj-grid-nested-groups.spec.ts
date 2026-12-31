@@ -6,12 +6,14 @@ import {
   WjGridApi,
   WjGridColumn,
   WjGridColumnGroup,
+  WjGridPin,
 } from '@wojciechjablonski/grid-angular';
 import { page, userEvent } from 'vitest/browser';
 import {
   active,
   announcement,
   chooserAnnouncement,
+  description,
   gridElement,
   groupCell,
   headerCell,
@@ -48,11 +50,14 @@ function column(id: string, columnGroup?: string): WjGridColumn<Row> {
   template: `
     <wj-grid
       ariaLabel="Sales"
+      pinColumns
       [style.height.rem]="20"
       [style.width.rem]="80"
       [columns]="columns"
       [columnGroups]="groups()"
       [rows]="rows"
+      [cardBelow]="cardBelow()"
+      [pinning]="pinning()"
       [openColumnGroups]="openGroups()"
       (openColumnGroupsChange)="onOpenGroups($event)"
       (apiReady)="api = $event"
@@ -69,6 +74,8 @@ class NestedHost {
   ];
   readonly groups = signal(GROUPS);
   readonly rows: readonly Row[] = [{ id: 0 }];
+  readonly cardBelow = signal<number | undefined>(undefined);
+  readonly pinning = signal<Readonly<Record<string, WjGridPin>>>({});
   readonly openGroups = signal<Readonly<Record<string, boolean>>>({});
   readonly writes: Readonly<Record<string, boolean>>[] = [];
   api: WjGridApi<Row> | undefined;
@@ -92,6 +99,8 @@ describe('WjGrid: groups that close with the one around them (#888, D8)', () => 
 
   /** The columns shown, without the group cells above them. */
   const shownColumns = () => headers().filter((name) => !name.startsWith('2025'));
+
+  const cardText = () => gridElement().querySelector<HTMLElement>('.card')!.innerText;
 
   const chooserBox = (id: string) =>
     gridElement().querySelector<HTMLInputElement>(`[data-row="${id}"] input`)!;
@@ -155,6 +164,77 @@ describe('WjGrid: groups that close with the one around them (#888, D8)', () => 
     expect(shownColumns()).toEqual(['Shop', 'January', 'February']);
     expect(chooserAnnouncement()).toBe(T.chooserShownOpening('January', '2025 and 2025, Q1'));
     gridElement().querySelector('dialog')!.close();
+  });
+
+  it('says that two groups opened, and what closed, for a column of a closed group', async () => {
+    host.openGroups.set({ '2025': false, q1: true });
+    await settle();
+    host.api!.openColumnChooser();
+    await settle();
+
+    await userEvent.click(chooserBox('Quarter'));
+    await settle();
+
+    expect(host.writes).toEqual([{ '2025': true, q1: false }]);
+    expect(chooserAnnouncement()).toBe(
+      `${T.chooserShownOpening('Quarter', '2025')}. ${T.chooserShownClosing('Quarter', '2025, Q1')}`,
+    );
+    gridElement().querySelector('dialog')!.close();
+  });
+
+  it('says in the chooser that a group is hidden by the one around it', async () => {
+    host.openGroups.set({ '2025': false });
+    await settle();
+    host.api!.openColumnChooser();
+    await settle();
+    const box = gridElement().querySelector<HTMLInputElement>('[data-group-id="q1"] input')!;
+
+    expect(box.checked).toBe(false);
+    expect(box.getAttribute('aria-disabled')).toBe('true');
+    expect(description(box)).toBe(T.chooserHiddenByCollapse);
+
+    await userEvent.click(chooserBox('Quarter'));
+    await settle();
+    expect(box.getAttribute('aria-disabled')).toBeNull();
+    expect(box.checked).toBe(true);
+    gridElement().querySelector('dialog')!.close();
+  });
+
+  it('keeps the focus in the grid when a click closes the group around the focused one', async () => {
+    headerCell('Quarter').focus();
+    await settle();
+    await press('{ArrowUp}');
+
+    await userEvent.click(groupCell('2025').querySelector('.group-toggle')!);
+    await settle();
+
+    expect(shownColumns()).toEqual(['Shop', 'Year']);
+    expect(active()).toBe(groupCell('2025'));
+  });
+
+  it('closes every piece of a group that pinning split', async () => {
+    host.openGroups.set({ q1: true });
+    host.pinning.set({ January: 'start' });
+    await settle();
+    expect(shownColumns()).toEqual(['January', 'Shop', 'February']);
+
+    host.openGroups.set({ q1: true, '2025': false });
+    await settle();
+
+    expect(shownColumns()).toEqual(['Shop', 'Year']);
+  });
+
+  it('shows on a card the columns that the open groups show', async () => {
+    host.cardBelow.set(1000);
+    await settle();
+    expect(cardText()).toContain('Quarter');
+    expect(cardText()).not.toContain('Year');
+
+    host.openGroups.set({ '2025': false });
+    await settle();
+
+    expect(cardText()).toContain('Year');
+    expect(cardText()).not.toContain('Quarter');
   });
 
   describe('the short header of a group (D9)', () => {

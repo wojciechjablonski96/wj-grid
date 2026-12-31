@@ -1565,8 +1565,8 @@ export interface WjGridTexts {
     readonly chooserPinnedRight: string;
     readonly chooserPosition: (header: string, position: number, count: number) => string;
     readonly chooserReset: string;
-    readonly chooserShownClosing: (column: string, group: string) => string;
-    readonly chooserShownOpening: (column: string, group: string) => string;
+    readonly chooserShownClosing: (column: string, group: string, count?: number) => string;
+    readonly chooserShownOpening: (column: string, group: string, count?: number) => string;
     readonly chooserTitle: string;
     readonly columnFiltersRemoved: string;
     readonly columnHidden: (header: string) => string;

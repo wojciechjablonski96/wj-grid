@@ -29,6 +29,8 @@ import { ColumnItemId, columnMenuItems, groupColumnMenuItems } from './column-me
  * them shown or that would show.
  */
 interface GroupBox {
+  /** The state of the groups around its columns hides all of them (#888, D8). */
+  readonly isCollapsed: boolean;
   readonly counted: readonly string[];
   readonly checked: readonly string[];
 }
@@ -134,22 +136,24 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     const visibility = this.port.columnModel.visibility();
     const hiding = this.port.columnModel.hidingGroups();
     const chains = this.port.columnModel.moveGroups().chains;
-    const boxes = new Map<string, { counted: string[]; checked: string[] }>();
-    const counted = this.port
-      .columns()
-      .filter((column) => canHide(column, keep) && !hiding.has(column.id));
-    for (const column of counted) {
-      const checked = chosenVisible(column, visibility);
+    const members = new Map<string, WjGridColumn<T>[]>();
+    for (const column of this.port.columns()) {
       for (const groupId of chains.get(column.id) ?? []) {
-        const box = boxes.get(groupId) ?? { counted: [], checked: [] };
-        boxes.set(groupId, box);
-        box.counted.push(column.id);
-        if (checked) {
-          box.checked.push(column.id);
-        }
+        const columns = members.get(groupId) ?? [];
+        members.set(groupId, columns);
+        columns.push(column);
       }
     }
-    return boxes;
+    const boxOf = (columns: readonly WjGridColumn<T>[]): GroupBox => {
+      const left = columns.filter(({ id }) => !hiding.has(id));
+      const counted = left.filter((column) => canHide(column, keep));
+      return {
+        isCollapsed: left.length === 0,
+        counted: counted.map(({ id }) => id),
+        checked: counted.filter((column) => chosenVisible(column, visibility)).map(({ id }) => id),
+      };
+    };
+    return new Map([...members].map(([groupId, columns]) => [groupId, boxOf(columns)]));
   });
 
   /** Reset columns would write something: a model is not empty. */
@@ -207,7 +211,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       header: this.port.columnModel.groupHeaderOf(node.groupId),
       depth: node.depth,
       state: checked === 0 ? 'unchecked' : checked === counted ? 'checked' : 'mixed',
-      canToggle: counted > 0,
+      reason: groupReasonOf(box),
       up: this.moves.stepOf(unit, 'up'),
       down: this.moves.stepOf(unit, 'down'),
     };
@@ -391,17 +395,17 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     const texts = this.port.intl.texts();
     const list = new Intl.ListFormat(this.port.intl.locale(), { type: 'conjunction' });
     const namesOf = (state: WjGridShowWhen) =>
-      list.format(
-        groups
-          .filter(({ showWhen }) => showWhen === state)
-          .map(({ groupId }) => this.port.columnModel.groupHeaderOf(groupId)),
-      );
+      groups
+        .filter(({ showWhen }) => showWhen === state)
+        .map(({ groupId }) => this.port.columnModel.groupHeaderOf(groupId));
     const opened = namesOf('open');
     const closed = namesOf('closed');
     return [
-      ...(opened ? [texts.chooserShownOpening(header, opened)] : []),
-      ...(closed ? [texts.chooserShownClosing(header, closed)] : []),
-    ].join('. ');
+      opened.length > 0 && texts.chooserShownOpening(header, list.format(opened), opened.length),
+      closed.length > 0 && texts.chooserShownClosing(header, list.format(closed), closed.length),
+    ]
+      .filter(Boolean)
+      .join('. ');
   }
 
   /**
@@ -487,6 +491,14 @@ function reasonOf(space: boolean, collapsed: boolean, hideable: boolean): Choose
     return 'collapsed';
   }
   return hideable ? null : 'cannot-hide';
+}
+
+/** Why the box of a group does nothing; `null` when it shows and hides a column. */
+function groupReasonOf(box: GroupBox | undefined): ChooserGroupRow['reason'] {
+  if (box?.isCollapsed) {
+    return 'collapsed';
+  }
+  return box?.counted.length ? null : 'cannot-hide';
 }
 
 /** The physical edge a pinned column sticks to: the start side is the left one in LTR. */

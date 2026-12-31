@@ -104,14 +104,14 @@ export class WjGridColumnList {
 
   protected onGroupToggle(event: Event, row: ChooserGroupRow): void {
     const box = event.target as HTMLInputElement;
-    if (row.canToggle) {
+    if (row.reason === null) {
       this.toggleGroup.emit({ groupId: row.groupId, visible: box.checked });
     }
   }
 
   /** A group with nothing to show or hide keeps its box as it is. */
   protected onGroupBoxClick(event: Event, row: ChooserGroupRow): void {
-    if (!row.canToggle) {
+    if (row.reason !== null) {
       event.preventDefault();
     }
   }

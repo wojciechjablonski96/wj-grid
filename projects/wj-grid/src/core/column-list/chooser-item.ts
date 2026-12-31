@@ -46,8 +46,11 @@ export interface ChooserGroupRow {
   readonly depth: number;
   /** Over the group's counted members, all runs included (D4); the same on each of its rows. */
   readonly state: 'checked' | 'unchecked' | 'mixed';
-  /** The group has a member its box shows and hides (D4). */
-  readonly canToggle: boolean;
+  /**
+   * Why its box shows and hides nothing (D4): the groups around its columns hide all of them
+   * (#888, D8), or none of them can be hidden. `null` when the box does something.
+   */
+  readonly reason: 'cannot-hide' | 'collapsed' | null;
   /** Whether Move up and Move down can move the run one place as a block (D6). */
   readonly up: ChooserStep;
   readonly down: ChooserStep;
