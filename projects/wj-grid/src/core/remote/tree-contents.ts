@@ -1,7 +1,7 @@
 import { computed, signal, untracked } from '@angular/core';
 import type { ContentKey, RemoteOwner, RemoteView } from '../contracts/remote-port';
 import { ContentRequests, type ReadContent } from './content-requests';
-import { ReadTree } from './read-tree';
+import { type LeftRows, ReadTree } from './read-tree';
 import type { ContentsHost, RemoteContents, TopEntries } from './remote-contents';
 import type { BlockReader, RemoteBlock, RemoteEntry } from './remote-reader';
 import type { SentTree, TreeRowFacts } from './sent-tree';
@@ -60,8 +60,9 @@ export class TreeContents<T> implements RemoteContents<T> {
 
   show(view: RemoteView, top: TopEntries<T>): void {
     this.view = view;
-    this.read.show(top);
+    const taken = this.read.show(top);
     this.publish();
+    this.askAgain((key) => taken.has(key));
     this.tellNews();
   }
 
@@ -100,9 +101,7 @@ export class TreeContents<T> implements RemoteContents<T> {
     this.publish();
     this.tellNews();
     // An answer read before the change would undo it.
-    const underWay = this.requests.underWay();
-    this.giveUpAll();
-    underWay.forEach((key) => this.ask(key));
+    this.askAgain(() => true);
     return left;
   }
 
@@ -115,13 +114,26 @@ export class TreeContents<T> implements RemoteContents<T> {
     { total }: RemoteBlock<T>,
     came: readonly RemoteEntry<T>[],
   ): void {
-    const leftTop = this.read.add(key, came as readonly T[], total);
+    const taken = this.read.add(key, came as readonly T[], total);
     this.publish();
-    if (leftTop.size > 0) {
-      this.host.leaveTop(leftTop);
-    }
+    this.readOnWithout(taken);
     this.tellNews();
     this.owner.contentRead(key);
+  }
+
+  /** Rows went to another parent: the blocks after them moved up, also one that is under way. */
+  private readOnWithout(taken: LeftRows): void {
+    const fromTop = taken.get(null);
+    if (fromTop) {
+      this.host.leaveTop(fromTop);
+    }
+    this.askAgain((key) => taken.has(key));
+  }
+
+  private askAgain(isMeant: (key: ContentKey) => boolean): void {
+    const underWay = this.requests.underWay().filter(isMeant);
+    this.requests.giveUp(isMeant);
+    underWay.forEach((key) => this.ask(key));
   }
 
   private onFailed(key: ContentKey, content: ReadContent<T>, reason: unknown): void {

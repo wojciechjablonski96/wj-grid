@@ -115,3 +115,21 @@ function thoseHere<T>(places: Places<T>): Places<T> {
   }
   return new Map([...places].filter(([key]) => isHere.get(key)));
 }
+
+/** The rows of each parent: first those that were under it before, then those that come. */
+export function rowsByParent<T>(
+  rows: ReadonlyMap<unknown, PlacedRow<T>>,
+  before: ReadonlyMap<unknown, PlacedRow<T>>,
+): ReadonlyMap<unknown, readonly T[]> {
+  const isStill = ([key, { parent }]: [unknown, PlacedRow<T>]): boolean =>
+    before.get(key)?.parent === parent;
+  const placed = [...rows];
+  const come = placed.filter((entry) => !isStill(entry));
+  const byParent = new Map<unknown, T[]>();
+  for (const [, { row, parent }] of [...placed.filter(isStill), ...come]) {
+    const siblings = byParent.get(parent) ?? [];
+    siblings.push(row);
+    byParent.set(parent, siblings);
+  }
+  return byParent;
+}

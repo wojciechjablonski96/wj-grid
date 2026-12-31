@@ -4,7 +4,7 @@ import { LoadedList } from './loaded-list';
 import type { TopEntries } from './remote-contents';
 import type { RemoteEntry } from './remote-reader';
 import { SentTree, type TreeRowFacts } from './sent-tree';
-import { type PlacedRow, changedTree } from './tree-change';
+import { type PlacedRow, changedTree, rowsByParent } from './tree-change';
 import type { TreeWarning } from './tree-warnings';
 
 /** What {@link ReadTree} asks of the app's rows, and tells. */
@@ -14,6 +14,9 @@ export interface ReadTreeOwner<T> extends TreeRowFacts<T> {
   parentOf(row: T): unknown;
   warn(about: TreeWarning): void;
 }
+
+/** The keys of the rows that an answer took from other parents, by the parent they had. */
+export type LeftRows = ReadonlyMap<unknown, ReadonlySet<unknown>>;
 
 /**
  * The rows of a tree that came for one question: what was read under each, and which row is where
@@ -30,7 +33,7 @@ export class ReadTree<T> {
   private readonly topIds = new Set<unknown>();
   /** The last parent of each row that ever came (D13). */
   private readonly lastParents = new Map<unknown, unknown>();
-  /** The rows that never came before, or have another parent, since they were last told. */
+  /** The rows that were not here, or have another parent, since they were last told. */
   private news = new Set<unknown>();
   /** The rows that are another object, until their contents were looked at. */
   private replaced = new Set<unknown>();
@@ -46,19 +49,20 @@ export class ReadTree<T> {
   }
 
   /** The top rows are there. Those that are no more go, with all below them. */
-  show({ shown, kept }: TopEntries<T>): void {
+  show({ shown, kept }: TopEntries<T>): LeftRows {
     const rows = shown.entries as readonly T[];
     const top = new Set(this.keysOf(rows));
     const others = (kept as readonly T[]).filter((row) => !top.has(this.owner.keyOf(row)));
     const added = rows.filter((row) => this.rows.get(this.owner.keyOf(row))?.parent !== null);
     const before = [...this.top, ...this.elsewhere];
-    this.place([...rows, ...others], null);
+    const taken = this.place([...rows, ...others], null);
     this.top = [...top];
     this.elsewhere = this.keysOf(others);
     const left = new Set([...this.top, ...this.elsewhere]);
     this.drop(before.filter((key) => !left.has(key)));
     this.renew();
     this.lookAtParents(added);
+    return taken;
   }
 
   /** The pages that are not shown are kept no more. */
@@ -101,14 +105,11 @@ export class ReadTree<T> {
     return above === around;
   }
 
-  /**
-   * Rows came for a parent: they go after those there, or take the place of old ones. Returns the
-   * keys of those that were at the top.
-   */
-  add(key: unknown, sent: readonly T[], total: number | undefined): ReadonlySet<unknown> {
+  /** Rows came for a parent: they go after those there, or take the place of old ones. */
+  add(key: unknown, sent: readonly T[], total: number | undefined): LeftRows {
     const content = this.contentOf(key);
     const own = this.thoseFor(key, sent);
-    const leftTop = this.place(own, key);
+    const taken = this.place(own, key);
     const old = content.isOld ? this.keysOf(content.entries) : [];
     content.entries = content.isOld ? own : [...content.entries, ...own];
     content.total = total;
@@ -118,7 +119,7 @@ export class ReadTree<T> {
     const left = new Set(this.keysOf(own));
     this.drop(old.filter((one) => !left.has(one)));
     this.renew();
-    return leftTop;
+    return taken;
   }
 
   /** The app changed the rows. Returns the top rows that are left. */
@@ -134,8 +135,9 @@ export class ReadTree<T> {
     if (hasLostRows) {
       this.owner.warn('parentNotHere');
     }
-    const shares = this.sharesOf(rows);
+    const shares = rowsByParent(rows, this.rows);
     this.replaceRows(rows);
+    this.noteParents(after);
     shares.forEach((_, parent) => parent !== null && this.contentOf(parent));
     this.contents.forEach((content, key) => changeEntries(content, shares.get(key) ?? []));
     this.renew();
@@ -144,7 +146,7 @@ export class ReadTree<T> {
     return top;
   }
 
-  /** The rows that never came before, or have another parent, since the last call. */
+  /** The rows that were not here, or have another parent, since the last call. */
   takeNews(): readonly unknown[] {
     const news = [...this.news].filter((key) => this.rows.has(key));
     this.news = new Set();
@@ -207,8 +209,8 @@ export class ReadTree<T> {
     return [...byKey].filter(([key]) => !this.isIn(parent, key)).map(([, row]) => row);
   }
 
-  /** Puts rows under a parent, out of where they were. Returns the keys of those from the top. */
-  private place(rows: readonly T[], parent: unknown): ReadonlySet<unknown> {
+  /** Puts rows under a parent, out of where they were. */
+  private place(rows: readonly T[], parent: unknown): LeftRows {
     const leaving = new Map<unknown, Set<unknown>>();
     for (const row of rows) {
       const key = this.owner.keyOf(row);
@@ -219,7 +221,7 @@ export class ReadTree<T> {
       this.put(key, { row, parent });
     }
     leaving.forEach((keys, from) => this.takeOut(keys, from));
-    return leaving.get(null) ?? new Set();
+    return leaving;
   }
 
   private put(key: unknown, placed: PlacedRow<T>): void {
@@ -227,10 +229,10 @@ export class ReadTree<T> {
     if (old && old.row !== placed.row) {
       this.replaced.add(key);
     }
-    if (!this.lastParents.has(key) || this.lastParents.get(key) !== placed.parent) {
+    if (old?.parent !== placed.parent) {
       this.news.add(key);
-      this.lastParents.set(key, placed.parent);
     }
+    this.lastParents.set(key, placed.parent);
     this.rows.set(key, placed);
   }
 
@@ -285,27 +287,21 @@ export class ReadTree<T> {
     }
   }
 
-  /** The rows by parent: first those that were under it already, then those that come. */
-  private sharesOf(rows: ReadonlyMap<unknown, PlacedRow<T>>): ReadonlyMap<unknown, readonly T[]> {
-    const isStill = (key: unknown, parent: unknown): boolean =>
-      this.rows.get(key)?.parent === parent;
-    const placed = [...rows];
-    const stay = placed.filter(([key, { parent }]) => isStill(key, parent));
-    const come = placed.filter(([key, { parent }]) => !isStill(key, parent));
-    const shares = new Map<unknown, T[]>();
-    for (const [, { row, parent }] of [...stay, ...come]) {
-      const share = shares.get(parent) ?? [];
-      share.push(row);
-      shares.set(parent, share);
-    }
-    return shares;
-  }
-
   private replaceRows(rows: ReadonlyMap<unknown, PlacedRow<T>>): void {
     rows.forEach((placed, key) => this.put(key, placed));
     for (const key of [...this.rows.keys()].filter((one) => !rows.has(one))) {
       this.rows.delete(key);
       this.contents.delete(key);
+    }
+  }
+
+  /** Rows that went where nothing is read have a new parent too. */
+  private noteParents(given: readonly T[]): void {
+    for (const row of given) {
+      const key = this.owner.keyOf(row);
+      if (!this.rows.has(key)) {
+        this.lastParents.set(key, this.owner.parentOf(row));
+      }
     }
   }
 }

@@ -44,7 +44,7 @@ export interface RemoteOwner {
   pathOf(row: unknown, columnIds: readonly string[]): string;
   /** The id of the parent that a row names; nothing for one at the top (#885). */
   parentOf(row: unknown): unknown;
-  /** These rows of a tree are new, or have another parent (#885, D13). */
+  /** These rows of a tree were not here, or have another parent (#885, D13). */
   rowsCame(keys: readonly unknown[]): void;
   /** A block of this content is there. */
   contentRead(key: ContentKey): void;

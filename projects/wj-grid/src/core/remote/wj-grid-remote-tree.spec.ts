@@ -52,6 +52,7 @@ let came: unknown[][];
 let read: unknown[];
 let failed: unknown[];
 let warnings: string[];
+let answerNow: ((request: WjGridTreeRequest<unknown>) => readonly Item[]) | null;
 let injector: EnvironmentInjector;
 let remote: WjGridRemoteRows<Item>;
 let port: RemotePort;
@@ -65,7 +66,7 @@ const OWNER: RemoteOwner = {
   contentFailed: (key, reason) => failed.push([key, reason]),
 };
 
-/** Answers at once, so that a test needs no wait. */
+/** Answers when the test says so, without a wait; at once when `answerNow` knows the rows. */
 const load = (request: WjGridTreeRequest<unknown>, abortSignal: AbortSignal) => ({
   subscribe: (observer: {
     next: (page: WjGridTreePage<Item>) => void;
@@ -77,12 +78,16 @@ const load = (request: WjGridTreeRequest<unknown>, abortSignal: AbortSignal) => 
       answer: (rows, page) => observer.next({ rows, ...page }),
       fail: (failure) => observer.error(failure),
     });
+    if (answerNow) {
+      answer(answerNow(request));
+    }
     return { unsubscribe: () => undefined };
   },
 });
 
 beforeEach(() => {
   calls = [];
+  answerNow = null;
   came = [];
   read = [];
   failed = [];
@@ -321,6 +326,58 @@ describe('wjGridRemoteTree: what is under a row', () => {
     expect(outline()).toBe('1 2<1 3 4');
   });
 
+  it('reads them again also from a server that answers at once', () => {
+    port.show(VIEW);
+    answer([item(1), item(2)]);
+    port.show({ ...VIEW, page: 1 });
+    port.ask(1);
+    answerNow = ({ pageIndex }) => (pageIndex === 0 ? [item(1), item(3)] : [item(4)]);
+    calls[2].answer([item(2, 1)]);
+    expect(outline()).toBe('1 2<1 3 4');
+    expect(remote.status()).toBe('ready');
+    expect(read).toEqual([1]);
+  });
+
+  it('reads the next rows again when one of those before leaves for another parent', () => {
+    showTop(item(1), item(2));
+    open(1, [item(3, 1), item(4, 1)], { total: 5 });
+    port.ask(1);
+    const next = calls.at(-1)!;
+    open(2, [item(3, 2)]);
+    expect(next.abortSignal.aborted).toBe(true);
+    // Row 5 moved up into the first block.
+    expect(askedFor().slice(-2)).toEqual(['2:0', '1:0']);
+    answer([item(4, 1), item(5, 1)], { total: 4 });
+    answer([item(6, 1), item(7, 1)], { total: 4 });
+    expect(outline()).toBe('1 4<1 5<1 6<1 7<1 2 3<2');
+  });
+
+  it('reads the next rows again when one of those before comes at the top', () => {
+    port.show(VIEW);
+    answer([item(1), item(2)]);
+    open(1, [item(3, 1), item(4, 1)]);
+    port.ask(1);
+    const next = calls.at(-1)!;
+    port.show({ ...VIEW, page: 1 });
+    answer([item(3)]);
+    expect(next.abortSignal.aborted).toBe(true);
+    expect(askedFor().at(-1)).toBe('1:0');
+  });
+
+  it('asks for nothing more at the top when the answer of a content comes with a top page', () => {
+    port.show(VIEW);
+    answer([item(1), item(2)]);
+    open(1, [item(3, 1), item(4, 1)]);
+    port.ask(1);
+    port.show({ ...VIEW, page: 1 });
+    const top = calls.at(-1)!;
+    answerNow = ({ pageIndex }) => (pageIndex === 0 ? [item(4, 1), item(2, 1)] : []);
+    top.answer([item(3), item(5)]);
+    expect(askedFor().slice(-3)).toEqual(['null:1', '1:0', '1:1']);
+    expect(outline()).toBe('1 4<1 2<1 3 5');
+    expect(remote.status()).toBe('ready');
+  });
+
   it('takes a row out of the content it had when it comes at the top', () => {
     port.show(VIEW);
     answer([item(1), item(2)]);
@@ -361,6 +418,16 @@ describe('wjGridRemoteTree: what is under a row', () => {
     answer([item(1), item(2)]);
     open(1, [item(3, 1), item(4, 1)]);
     expect(came).toEqual([[1, 2], [3], [4]]);
+  });
+
+  it('tells of rows that come again for another question', () => {
+    showTop(item(1), item(2));
+    open(1, [item(3, 1)]);
+    came = [];
+    port.show(SORTED);
+    answer([item(2), item(1)]);
+    open(1, [item(3, 1)]);
+    expect(came).toEqual([[2, 1], [3]]);
   });
 });
 
@@ -439,6 +506,14 @@ describe('wjGridRemoteTree: update', () => {
     remote.update(put(item(3, 50)));
     expect(outline()).toBe('2');
     expect(warnings).toEqual([expect.stringContaining('not here')]);
+  });
+
+  it('knows the new parent of a row that went where nothing is read', () => {
+    showTop(item(1), item(2));
+    open(1, [item(3, 1)]);
+    remote.update(put(item(3, 50)));
+    expect(outline()).toBe('1 2');
+    expect(port.tree()!.parentOf(3)).toBe(50);
   });
 
   it('takes the parent that top rows came with as the top, also of a question before', () => {
