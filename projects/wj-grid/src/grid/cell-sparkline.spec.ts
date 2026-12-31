@@ -99,22 +99,29 @@ describe('small charts in a grid (#890)', () => {
     },
   );
 
-  it('do not narrow a column that is fitted to its content', async () => {
-    await showSparklines((h) => h.sales.set({ resizable: true, width: 12 }));
-    const width = () => cell(2, SALES).getBoundingClientRect().width;
-    const before = width();
+  it.each([
+    { width: 12, header: 'Sales', grows: false },
+    { width: 5, header: 'Sales of each month', grows: true },
+  ])('widen a fitted column for its header only: $header', async ({ width, header, grows }) => {
+    await showSparklines((h) => h.sales.set({ resizable: true, width, header }));
+    const now = () => cell(2, SALES).getBoundingClientRect().width;
+    const before = now();
     cell(1, SALES)
       .querySelector('.resize-handle')!
       .dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     await settle();
-    expect(width()).toBeGreaterThanOrEqual(before);
+    expect(now() > before).toBe(grows);
+    expect(now()).toBeGreaterThanOrEqual(before);
   });
 
   it.each(['light', 'dark'])('stand out on every background of a row, %s', async (scheme) => {
-    await showSparklines((h) => h.type.set('columns'));
+    await showSparklines((h) => {
+      h.type.set('columns');
+      h.pinned.set([{ ...PRODUCTS[0], id: 9 }]);
+    });
     gridElement().style.colorScheme = scheme;
-    // The second row is selected.
-    for (const row of [2, 3]) {
+    // The first row is pinned, the third is selected.
+    for (const row of [2, 3, 4]) {
       const path = drawingIn(row).querySelector('path')!;
       const against = () => contrast(getComputedStyle(path).fill, behind(cell(row, SALES)));
       expect(against()).toBeGreaterThanOrEqual(3);

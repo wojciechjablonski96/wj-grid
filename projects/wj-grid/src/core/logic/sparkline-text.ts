@@ -53,13 +53,20 @@ export function wjGridSparklineText(
   };
 }
 
+/** Three decimals, as by default, or three digits for a small number, which would be 0. */
+const NUMBER_DIGITS = {
+  maximumFractionDigits: 3,
+  maximumSignificantDigits: 3,
+  roundingPriority: 'morePrecision',
+} as const;
+
 let lastFormat: { readonly locale: string; readonly write: (value: number) => string } | null =
   null;
 
 /** The format of the last locale is kept: it is slow to make, and each cell needs it. */
 function numberFormatOf(locale: string): (value: number) => string {
   if (lastFormat?.locale !== locale) {
-    const numbers = new Intl.NumberFormat(locale);
+    const numbers = new Intl.NumberFormat(locale, NUMBER_DIGITS);
     lastFormat = { locale, write: (value) => numbers.format(value) };
   }
   return lastFormat.write;

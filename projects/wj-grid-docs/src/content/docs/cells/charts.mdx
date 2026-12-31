@@ -9,7 +9,7 @@ A small chart shows at a glance how a number went, row by row. It has no axes: t
 
 <Example name="cell-charts" title="Shops, with their sales month by month" height={17} />
 
-**Each row has a scale of its own**, from its lowest number to its highest. So a line says how a row went, not that it is higher than the next. To compare rows, give all of them the same `min` and `max`, as the second column here does.
+**Each row has a scale of its own**, from its lowest number to its highest. So a line says how a row went, not that it is higher than the next. To compare rows, give all of them the same `min` and `max`. The column "Sales by month" here has the same `max` in every row, and columns always start from zero.
 
 ## Turn it on
 
@@ -51,7 +51,7 @@ An area and columns always have zero in their scale, and negative numbers go dow
 People who cannot see the drawing, or want the numbers, get a sentence: "12 values: first 41, last 60, lowest 38, highest 60". It is
 
 - the label of the drawing, for screen readers;
-- the [tooltip](../../cells/tooltip/) of the cell, with the mouse at rest on it or with the focus;
+- the [tooltip](../../cells/tooltip/) of the cell, with the mouse at rest on it or with the focus (cards, details and full-width rows have no tooltip);
 - with `format` on the column, also the text of the cell in [copies](../../cells/copy/), [files](../../out/files/) and [search](../../rows/search/).
 
 `wjGridSparklineText` takes a `format` for one number, such as one with a unit. Give the drawing the same words with `[text]`:
@@ -96,9 +96,20 @@ If you load the rows again and [changed cells flash](../../data/changing/), each
 valueKey: (series) => JSON.stringify(series ?? null),
 ```
 
+## A number beside it
+
+Put the two in a flex box, and the drawing takes the rest of the line. In a [card](../../rows/cards/) or in the [details of a row](../../rows/details/), which have no tooltip, this is how people read the last number:
+
+```html
+<div style="display: flex; gap: 0.5rem">
+  <span>{{ lastOf(value) }}</span>
+  <wj-grid-sparkline [values]="value" />
+</div>
+```
+
 ## Size and colour
 
-It is as wide as its cell and 1.25 rem high, so it fits every [density](../../start/theme/#density). Fitting the column to its content keeps the width, as a drawing has none of its own.
+It is as wide as its cell and 1.25 rem high, so it fits every [density](../../start/theme/#density). For a higher one, such as in a card, set its `min-block-size`. Fitting the column to its content keeps the width, as a drawing has none of its own.
 
 `--wj-grid-sparkline-color` is its colour, by default the accent. You can set it on one drawing too. Then say in the words what the colour means: not everyone sees it.
 

@@ -25,6 +25,13 @@ type Values = readonly (number | null | undefined)[] | null | undefined;
     <div style="display: flex; width: 10rem">
       <span style="width: 3rem">18</span><wj-grid-sparkline class="beside" [values]="values()" />
     </div>
+    <div style="display: flex; flex-direction: column; width: 10rem">
+      <span>Sales</span><wj-grid-sparkline class="under" [values]="values()" />
+    </div>
+    <div style="display: flex; flex-direction: column; height: 10rem">
+      <span>Sales</span><wj-grid-sparkline class="under" [values]="values()" />
+    </div>
+    <wj-grid-sparkline class="taller" style="min-block-size: 3rem" [values]="values()" />
   `,
 })
 class SparklineHost {
@@ -132,6 +139,15 @@ describe('WjGridSparkline (#890)', () => {
   it('takes the rest of a line beside a text', async () => {
     const { page } = await show();
     expect(page.querySelector('.beside')!.getBoundingClientRect().width).toBeCloseTo(7 * 16);
+  });
+
+  it('keeps its height under a text, unless the app says a greater one', async () => {
+    const { page } = await show();
+    const heights = (selector: string) =>
+      [...page.querySelectorAll(selector)].map((box) => box.getBoundingClientRect().height);
+    expect(heights('.under')).toEqual([20, 20]);
+    expect(heights('.under svg')).toEqual([20, 20]);
+    expect(heights('.taller, .taller svg')).toEqual([48, 48]);
   });
 
   it('keeps its line whole at the edges, as thick as said whatever the width', async () => {

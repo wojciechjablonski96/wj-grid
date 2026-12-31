@@ -5,19 +5,25 @@ $block-size: 1.25rem;
 
 @layer wj-grid {
   // In the middle of its line: in rows of a fixed height that of a cell is as high as the row
-  // (#890, D10). Beside a text in a flex box it takes the rest.
+  // (#890, D10). Beside a text in a flex box it takes the rest, but under one it does not grow. An
+  // app sets only `min-block-size` for a higher one, which wins over the other two.
   :host {
+    position: relative;
     display: block;
     flex: 1;
     min-inline-size: 2rem;
+    min-block-size: $block-size;
     block-size: $block-size;
+    max-block-size: $block-size;
     margin-block: max(0rem, (1lh - #{$block-size}) / 2);
   }
 
   // Stretched to its box, whatever it is, so nothing has to be measured. Half of the line is over
-  // the edge at the lowest and at the highest number.
+  // the edge at the lowest and at the highest number. Placed, as the height of a flex item can be one
+  // that a percentage does not see.
   svg {
-    display: block;
+    position: absolute;
+    inset: 0;
     inline-size: 100%;
     block-size: 100%;
     overflow: visible;

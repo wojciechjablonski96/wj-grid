@@ -43,6 +43,13 @@ describe('wjGridSparklineText (#890)', () => {
     expect(english([1234567.5, 1])).toContain('first 1,234,567.5');
   });
 
+  it('writes small numbers with the digits that tell them apart', () => {
+    expect(english([0.0001, 0.00042])).toBe(
+      '2 values: first 0.0001, last 0.00042, lowest 0.0001, highest 0.00042',
+    );
+    expect(english([12.3456])).toBe('12.346');
+  });
+
   it('writes the numbers as the app says', () => {
     const inEuros = wordsIn(WJ_GRID_EN, { format: (value) => `€ ${value}` });
     expect(inEuros([3, 18])).toBe('2 values: first € 3, last € 18, lowest € 3, highest € 18');
