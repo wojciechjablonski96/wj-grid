@@ -1,5 +1,7 @@
 import { signal } from '@angular/core';
 import type { WjGridFormulaTexts } from '../../core/i18n/formula-texts';
+import { shownColumn } from '../../core/logic/expression-notation';
+import { takesReference } from '../../core/logic/formula-insertion';
 import { liftFormula, placeFormula } from '../../core/logic/formula-moves';
 import type { FormulaProblem } from '../../core/logic/formula-problem';
 import { formulaProblemText } from '../../core/logic/formula-problem-text';
@@ -115,6 +117,8 @@ export class FormulaWriting implements FormulaBlocks {
     return {
       shown: shownFormula(stored, sheet.notation),
       read: (text) => this.readDraft({ row, columnId }, text, sheet, known),
+      referenceTo: (place, text, part) =>
+        takesReference(text, part) ? referenceTo(place, row, sheet) : null,
       close: () => this.frozen.set(null),
     };
   }
@@ -219,6 +223,21 @@ export class FormulaWriting implements FormulaBlocks {
   private column(id: string): SourceColumn | undefined {
     return this.results.source().columns.get(id);
   }
+}
+
+/** How a formula of a row names a cell; `null` for one that it cannot. */
+function referenceTo(
+  { row, columnId }: FormulaPlace,
+  own: unknown,
+  { rows, notation: { columns } }: WritingSheet<unknown>,
+): string | null {
+  const address = rows.addressOfSame(row);
+  const isOwnRow = row === own || (address !== null && address === rows.addressOfSame(own));
+  const isKnown = isOwnRow || (address !== null && rows.hasKeys);
+  if (!isKnown || columns.every(({ id }) => id !== columnId)) {
+    return null;
+  }
+  return shownColumn(columnId, columns) + (isOwnRow ? '' : address);
 }
 
 /** What stays of an entry: when its formula is refused, only why. */

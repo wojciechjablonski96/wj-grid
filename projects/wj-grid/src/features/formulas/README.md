@@ -24,7 +24,8 @@ text is.
 - `WrittenCell` (`written-cell.ts`): the `FormulaCell` that the grid edits, over such a draft. `outcome` says what a text puts in the
   cell, a formula or a value (`../../core/logic/written-value.ts`), or why it is refused.
 - `FormulaField` (`formula-field.ts`): the field for a formula. `start` is its first text, `line()` the result or what is wrong, half a
-  second after the last `onInput`; `explain` shows why a text is refused; `end()` silences it.
+  second after the last `onInput`; `explain` shows why a text is refused; `end()` silences it. `takes(place)` and `point(place)` are for a
+  press on a cell (D20): `point` writes the reference at the cursor, or in place of the one that the press before wrote.
 - `WjGridFormulaField` (`wj-grid-formula-field.ts`, not public): draws a `FormulaField`. The template of `WjGridFormulas` has it, and
   the grid puts that template in the cell; the keys are heard by `../editing`.
 - The language and the calculation are in `../../core/logic/formula-*.ts`; `FormulaRevision` is where they start.
@@ -46,6 +47,7 @@ text is.
 - The values of a column are read once for each change of the rows, and only when a formula names the column.
 - A row that is not in `rows` (a pinned one, one from before a change) is calculated with its own cells, each time it
   is asked for, and has no address.
+- The field is under its cell, or above it, never over it: the other cells of the row are there to be pressed (D20).
 - The code of the field is reached only from `WjGridFormulas`: an app without formulas does not have it.
 - With the rows of a server nothing is calculated: formulas are shown as texts, with a dev warning (D18).
 - A column of texts with a `format` has no formulas, with a dev warning (D2).
@@ -59,4 +61,5 @@ text is.
 - `formula-columns.spec.ts`, `formula-field.spec.ts`, `formula-warnings.spec.ts`, `formula-writing.spec.ts`,
   `../../core/logic/written-value.spec.ts`; on a real grid, `../../grid/formulas.spec.ts`,
   `../../grid/formula-parts.spec.ts`, `../../grid/formula-addresses.spec.ts`, `../../grid/formula-copying.spec.ts`,
-  `../../grid/formula-field.spec.ts` and `../../grid/formula-warnings.spec.ts`.
+  `../../grid/formula-field.spec.ts`, `../../grid/formula-pointing.spec.ts` and
+  `../../grid/formula-warnings.spec.ts`; where a press writes, `../../core/logic/formula-insertion.spec.ts`.

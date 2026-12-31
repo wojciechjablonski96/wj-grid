@@ -1,3 +1,4 @@
+import type { TextPart } from './formula-insertion';
 import type { LiftedFormula } from './formula-moves';
 
 /** A cell, for who writes a formula in it. */
@@ -58,6 +59,11 @@ export interface FormulaDraft {
   readonly shown: string;
   /** Reads a text that starts with `=`. */
   read(text: string): FormulaReading;
+  /**
+   * What names a cell in place of a part of the text (D20); `null` when no value can come there, or
+   * no formula can name the cell.
+   */
+  referenceTo(place: FormulaPlace, text: string, part: TextPart): string | null;
   /** The field is gone: the addresses are live again. */
   close(): void;
 }

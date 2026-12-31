@@ -51,6 +51,24 @@ export function showOver(
 ): void {
   const { top, left, right } = host.getBoundingClientRect();
   showAt(panel, { top, bottom: top, left, right }, isRtl);
+  keepFocus(host, control);
+}
+
+/**
+ * Shows a panel with a control under the cell that `host` covers, or above it, so the other cells of
+ * the row can be pressed (#887, D20).
+ */
+export function showUnder(
+  host: HTMLElement,
+  panel: HTMLElement,
+  control: HTMLElement,
+  isRtl: boolean,
+): void {
+  showAt(panel, host.getBoundingClientRect(), isRtl);
+  keepFocus(host, control);
+}
+
+function keepFocus(host: HTMLElement, control: HTMLElement): void {
   // A popover that closes loses the focus.
   const page = host.ownerDocument;
   if (page.activeElement === page.body) {

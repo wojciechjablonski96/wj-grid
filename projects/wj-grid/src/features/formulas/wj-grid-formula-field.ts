@@ -8,7 +8,8 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import { showOver, whenPageMoves } from '../../core/services/editing-popover';
+import type { TextPart } from '../../core/logic/formula-insertion';
+import { showUnder, whenPageMoves } from '../../core/services/editing-popover';
 import type { FormulaControl, FormulaField } from './formula-field';
 
 /**
@@ -55,8 +56,19 @@ export class WjGridFormulaField implements FormulaControl, OnInit {
     this.control().nativeElement.setSelectionRange(start, end);
   }
 
+  selected(): TextPart {
+    const { selectionStart, selectionEnd } = this.control().nativeElement;
+    return { start: selectionStart, end: selectionEnd };
+  }
+
+  replace(piece: string, { start, end }: TextPart): string {
+    const control = this.control().nativeElement;
+    control.setRangeText(piece, start, end, 'end');
+    return control.value;
+  }
+
   private showPanel(): void {
     const panel = this.panel().nativeElement;
-    showOver(this.host, panel, this.control().nativeElement, this.rtl());
+    showUnder(this.host, panel, this.control().nativeElement, this.rtl());
   }
 }

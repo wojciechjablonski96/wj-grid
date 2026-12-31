@@ -1,5 +1,5 @@
 import type { TemplateRef } from '@angular/core';
-import type { FormulaReading } from '../../core/logic/formula-writing';
+import type { FormulaPlace, FormulaReading } from '../../core/logic/formula-writing';
 import { FormulaField, type FormulaFieldParts } from './formula-field';
 
 const TEXTS = { result: (text: string) => `Result: ${text}`, resultBlank: 'No result' };
@@ -18,9 +18,13 @@ function read(text: string): FormulaReading {
   }
 }
 
+/** Names the column, where the text is not wrong. */
+const referenceTo = ({ columnId }: FormulaPlace, text: string): string | null =>
+  text.endsWith(')') ? null : `[${columnId}]`;
+
 function field(shown: string, parts: Partial<FormulaFieldParts> = {}): FormulaField {
   return new FormulaField({
-    draft: { shown, read },
+    draft: { shown, read, referenceTo },
     error: null,
     isTyped: false,
     template: {} as TemplateRef<unknown>,
@@ -86,5 +90,70 @@ describe('the line under a formula (#887, D15)', () => {
     formula.onInput('=0');
     formula.end();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('a press on a cell, while a formula is written (#887, D20)', () => {
+  const at = (columnId: string): FormulaPlace => ({ row: {}, columnId });
+
+  /** A field with its control, whose cursor is at the end. */
+  function written(text: string) {
+    const formula = field('=7');
+    const control = document.createElement('textarea');
+    control.value = text;
+    formula.attach({
+      focus: () => control.focus(),
+      select: (start, end) => control.setSelectionRange(start, end),
+      selected: () => ({ start: control.selectionStart, end: control.selectionEnd }),
+      replace: (piece, { start, end }) => {
+        control.setRangeText(piece, start, end, 'end');
+        return control.value;
+      },
+    });
+    formula.onInput(text);
+    control.setSelectionRange(text.length, text.length);
+    return { formula, control };
+  }
+
+  it('writes the reference at the cursor, and the line follows', () => {
+    const { formula, control } = written('=1+');
+    expect(formula.takes(at('price'))).toBe(true);
+    formula.point(at('price'));
+    expect([formula.text(), control.value]).toEqual(['=1+[price]', '=1+[price]']);
+    expect(control.selectionStart).toBe(10);
+    vi.advanceTimersByTime(500);
+    expect(formula.line().text).toBe('=1+[price] is wrong');
+  });
+
+  it('replaces the reference of the press before', () => {
+    const { formula } = written('=1+');
+    formula.point(at('price'));
+    formula.point(at('id'));
+    formula.point(at('total'));
+    expect(formula.text()).toBe('=1+[total]');
+  });
+
+  it('writes another one after a key', () => {
+    const { formula, control } = written('=');
+    formula.point(at('price'));
+    control.setRangeText('+', 8, 8, 'end');
+    formula.onInput(control.value);
+    formula.point(at('id'));
+    expect(formula.text()).toBe('=[price]+[id]');
+  });
+
+  it('does not replace it when the cursor went elsewhere', () => {
+    const { formula, control } = written('=');
+    formula.point(at('price'));
+    control.setSelectionRange(1, 1);
+    formula.point(at('id'));
+    expect(formula.text()).toBe('=[id][price]');
+  });
+
+  it('takes nothing where no value can come', () => {
+    const { formula } = written('=(1)');
+    expect(formula.takes(at('price'))).toBe(false);
+    formula.point(at('price'));
+    expect(formula.text()).toBe('=(1)');
   });
 });

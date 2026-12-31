@@ -1,5 +1,5 @@
 import type { TemplateRef } from '@angular/core';
-import type { FormulaNote } from '../logic/formula-writing';
+import type { FormulaNote, FormulaPlace } from '../logic/formula-writing';
 import type { EditorField } from './cell-editing-port';
 
 /** Why what the user gave cannot be kept. */
@@ -32,6 +32,10 @@ export interface FormulaEditor extends EditorField {
   readonly template: TemplateRef<unknown>;
   /** Shows why the text is refused; whether the field did not say it already. */
   explain(refusal: string): boolean;
+  /** Whether a press on a cell writes its reference; otherwise it ends the editing (D20). */
+  takes(place: FormulaPlace): boolean;
+  /** Writes the reference of a cell at the cursor, or in place of the one just written. */
+  point(place: FormulaPlace): void;
 }
 
 /** A cell in which a formula can be written; the addresses stay as they are until it is closed. */
