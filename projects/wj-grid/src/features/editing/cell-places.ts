@@ -20,6 +20,11 @@ export type CellPlacesPort<T> = Pick<
   'columnModel' | 'counts' | 'focus' | 'formulas' | 'isOn' | 'keys' | 'rowAt' | 'spanAt'
 >;
 
+/** Whether an element is a cell of one column, not one over the whole row. */
+export function isCellOfColumn({ dataset }: HTMLElement): boolean {
+  return dataset['wjGridCell'] !== undefined && dataset['wjGridFullRow'] === undefined;
+}
+
 /** Where the cells that can be edited are (#279): `CellEditing` asks it, and it changes nothing. */
 export class CellPlaces<T> {
   constructor(private readonly port: CellPlacesPort<T>) {}
@@ -101,10 +106,11 @@ export class CellPlaces<T> {
   }
 
   /** Where the element of a cell is; `null` for one that is not of a row of the app. */
-  ofElement({ dataset }: HTMLElement): CellPlace | null {
-    if (dataset['wjGridCell'] === undefined || dataset['wjGridFullRow'] !== undefined) {
+  ofElement(element: HTMLElement): CellPlace | null {
+    if (!isCellOfColumn(element)) {
       return null;
     }
+    const { dataset } = element;
     const place = placeOf(Number(dataset['row']), this.port.counts());
     return place.section === 'data' ? { row: place.index, column: Number(dataset['col']) } : null;
   }

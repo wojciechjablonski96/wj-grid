@@ -2,7 +2,7 @@ import type { CellEditingPort } from '../../core/contracts/cell-editing-port';
 import type { FormulaEditor } from '../../core/contracts/formula-editor';
 import type { FormulaPlace } from '../../core/logic/formula-writing';
 import { isInWidget } from '../../core/logic/grid-widgets';
-import type { CellIdentity, CellPlaces } from './cell-places';
+import { type CellIdentity, type CellPlaces, isCellOfColumn } from './cell-places';
 
 /** The cell where a formula is written. */
 export interface OpenFormula extends CellIdentity {
@@ -12,7 +12,10 @@ export interface OpenFormula extends CellIdentity {
 /** A press on a cell while a formula is written: it writes the reference of the cell (#887, D20). */
 export class CellPointing<T> {
   constructor(
-    private readonly port: Pick<CellEditingPort<T>, 'columnModel' | 'ownFocusTarget' | 'rowAt'>,
+    private readonly port: Pick<
+      CellEditingPort<T>,
+      'columnModel' | 'ownFocusTarget' | 'rowShownAt'
+    >,
     private readonly places: CellPlaces<T>,
     private readonly opened: () => OpenFormula | null,
   ) {}
@@ -47,9 +50,11 @@ export class CellPointing<T> {
   }
 
   private formulaPlace(cell: HTMLElement): FormulaPlace | null {
-    const place = this.places.ofElement(cell);
-    const column = place && this.port.columnModel.resolved()[place.column];
-    const row = place && this.port.rowAt(place.row);
+    if (!isCellOfColumn(cell)) {
+      return null;
+    }
+    const column = this.port.columnModel.resolved()[Number(cell.dataset['col'])];
+    const row = this.port.rowShownAt(Number(cell.dataset['row']));
     return column && row !== null ? { row, columnId: column.id } : null;
   }
 }

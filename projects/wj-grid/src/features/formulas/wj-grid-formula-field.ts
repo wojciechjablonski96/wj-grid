@@ -63,8 +63,20 @@ export class WjGridFormulaField implements FormulaControl, OnInit {
 
   replace(piece: string, { start, end }: TextPart): string {
     const control = this.control().nativeElement;
-    control.setRangeText(piece, start, end, 'end');
+    control.setSelectionRange(start, end);
+    const isWritten = this.typeIn(control, piece);
+    if (!isWritten) {
+      control.setRangeText(piece, start, end, 'end');
+    }
     return control.value;
+  }
+
+  /**
+   * Writes over what is selected, as typing does: after `setRangeText` Ctrl+Z would do nothing, and
+   * no other call keeps it. It writes where the focus is.
+   */
+  private typeIn(control: HTMLTextAreaElement, piece: string): boolean {
+    return control.matches(':focus') && document.execCommand('insertText', false, piece);
   }
 
   private showPanel(): void {

@@ -86,6 +86,25 @@ describe('a press on a cell writes its reference (#887, D20)', () => {
     expect(field.value).toBe('=[Price] * 2');
   });
 
+  it('of a pinned row that is one of the rows', async () => {
+    await show((created) => created.pinned.set([COSTS[2]]));
+    const field = await writing('=');
+    await click(cellOf('Price', 6));
+    expect(field.value).toBe('=[Price]3');
+  });
+
+  it('and leaves people their Ctrl+Z', async () => {
+    await show();
+    const field = await writing('=', 5);
+    await press('1+');
+    await click(cellOf('Price', 2));
+    expect(field.value).toBe('=1+[Price]1');
+    await press('{Control>}z{/Control}');
+    expect(field.value).toBe('=1+');
+    await click(cellOf('Price', 3));
+    expect(field.value).toBe('=1+[Price]2');
+  });
+
   it('and selects, marks and sorts nothing', async () => {
     await show();
     const field = await writing('=');
@@ -119,6 +138,13 @@ describe('a press ends the editing (#887, D20)', () => {
       expect(area()).toBeNull();
     }
     expect(host.changes).toEqual([]);
+  });
+
+  it('on a pinned row that is none of the rows', async () => {
+    await show((created) => created.pinned.set([{ ...COSTS[2], id: 'all' }]));
+    await writing('=');
+    await click(cellOf('Price', 6));
+    expect(area()).toBeNull();
   });
 
   it('on a header, and on a row of a group', async () => {
@@ -156,6 +182,40 @@ describe('the open field leaves its row free (#887, D20)', () => {
     const row = cellOf('Total', ariaRowIndex).getBoundingClientRect();
     const panel = field.closest('[popover]')!.getBoundingClientRect();
     expect(panel.top >= row.bottom - 1 || panel.bottom <= row.top + 1).toBe(true);
+  });
+});
+
+describe('the open field stays in view while the grid scrolls (#887, D15)', () => {
+  const MANY = Array.from({ length: 100 }, (_, at) => ({ ...COSTS[0], id: `M-${at + 1}` }));
+  const panelOf = (field: Element): DOMRect => field.closest('[popover]')!.getBoundingClientRect();
+
+  async function scrollTo(top: number): Promise<void> {
+    gridElement().scrollTop = top;
+    await settle();
+  }
+
+  it('at the top of the grid, for the end of a range far below', async () => {
+    await show((created) => created.rows.set(MANY));
+    const field = await writing('=SUM(', 5);
+    await click(cellOf('Price', 2));
+    await press(':');
+    await scrollTo(1200);
+    expect(panelOf(field).top).toBeCloseTo(gridElement().getBoundingClientRect().top, 0);
+    await click(cellOf('Price', 34));
+    expect(field.value).toBe('=SUM([Price]1:[Price]33');
+    expect(active()).toBe(field);
+  });
+
+  it('at the bottom of the grid, for the rows above', async () => {
+    await show((created) => created.rows.set(MANY));
+    await scrollTo(1200);
+    const field = await writing('=', 34);
+    await scrollTo(0);
+    const { top, bottom } = panelOf(field);
+    const edge = gridElement().getBoundingClientRect().bottom;
+    expect(Math.min(Math.abs(top - edge), Math.abs(bottom - edge))).toBeLessThan(1);
+    await click(cellOf('Price', 3));
+    expect(field.value).toBe('=[Price]2');
   });
 });
 

@@ -49,6 +49,8 @@ export interface CellEditingPort<T> {
   readonly counts: Signal<RowCounts>;
   /** The app's row at a place of the page; `null` for a group row, or for none. */
   rowAt(index: number): T | null;
+  /** The app's row that a logical row shows, a pinned one too; `null` when it has no cells. */
+  rowShownAt(logicalRow: number): T | null;
   /** The keys of the rows of the page, in display order. */
   readonly keys: Signal<readonly unknown[]>;
   /** The rows are drawn, in a table. */
