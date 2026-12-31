@@ -259,8 +259,8 @@ describe('the column of the numbers', () => {
       h.rows.set(shifts(1000));
       h.paginator.set('pages');
     });
-    expect(widthOf(numberCells()[0])).toBeCloseTo(4.625, 2);
-    expect(widthOf(numberHeader())).toBeCloseTo(4.625, 2);
+    expect(widthOf(numberCells()[0])).toBeCloseTo(4.75, 2);
+    expect(widthOf(numberHeader())).toBeCloseTo(4.75, 2);
 
     host.rows.set(shifts(5));
     await settle();

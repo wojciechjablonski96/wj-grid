@@ -126,18 +126,20 @@ describe('rowNumbers (#883, D2 and D10)', () => {
 });
 
 describe('numberWidth (#883, D4)', () => {
+  const rounded = (largest: string): number => Number(numberWidth(largest).toFixed(3));
+
   const widths = (locale: string): readonly number[] => {
     const { format } = new Intl.NumberFormat(locale);
-    return [0, 9, 99, 999, 1_000_000].map((largest) => numberWidth(format(largest)));
+    return [0, 9, 99, 999, 1_000_000].map((largest) => rounded(format(largest)));
   };
 
   it('has room for the largest number, and never less than a target', () => {
-    expect(widths('en')).toEqual([3, 3, 3, 3.375, 7.125]);
-    expect(widths('it')).toEqual([3, 3, 3, 3.375, 7.125]);
+    expect(widths('en')).toEqual([3, 3, 3, 3.45, 7.35]);
+    expect(widths('it')).toEqual([3, 3, 3, 3.45, 7.35]);
   });
 
   it('has room for the separator too', () => {
-    expect(numberWidth('1000')).toBe(4);
-    expect(numberWidth('1,000')).toBe(4.625);
+    expect(rounded('1000')).toBe(4.1);
+    expect(rounded('1,000')).toBe(4.75);
   });
 });

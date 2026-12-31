@@ -3,8 +3,8 @@ import { type DataItem, GroupRow, isAppRow } from './group-rows';
 /** The narrowest column of numbers, in rem: as wide as one of checkboxes. */
 const MIN_WIDTH = 3;
 
-/** A digit of the grid's font, in rem, with room to spare. */
-const CHARACTER_WIDTH = 0.625;
+/** A digit of the widest font a system gives, in rem, with a little room: DejaVu Sans has 0.636. */
+const CHARACTER_WIDTH = 0.65;
 
 /** The padding of a cell, on both sides, in rem. */
 const PADDING = 1.5;
