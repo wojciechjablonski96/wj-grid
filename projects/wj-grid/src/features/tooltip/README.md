@@ -32,6 +32,8 @@ tooltip popover and its timers.
 - On a cell of the filter row only while its value cannot be read, with the message (#273, D13).
 - On a data cell with an error (#280), from its `data-wj-grid-problem`, also with a template; under the text when that is
   cut off. Never on a cell that is edited.
+- On a data cell with a note (#892), from its `data-wj-grid-note`, also with a template: after the text that is cut off
+  and the error, with its line breaks, and cut after six lines by `grid/wj-grid-cell-note.scss`.
 - Never on a card (`data-wj-grid-card`, #328): its text wraps. But for a group that cannot be selected as its rows are not
   all here (#785): the reason, from its `data-wj-grid-problem`, on the card or on the cell of the checkbox.
 - One popover: at most one tooltip at a time.

@@ -8,6 +8,7 @@ import type { FocusPort } from '../core/contracts/focus-port';
 import type { HeaderMenuPort } from '../core/contracts/header-menu-port';
 import type { BoundPager, PagerPort } from '../core/contracts/pager-port';
 import type { MoveModePort } from '../core/contracts/move-mode-port';
+import type { NotesPort } from '../core/contracts/notes-port';
 import type { PinningPort } from '../core/contracts/pinning-port';
 import type { QuickFilterPort, QuickFilteringPort } from '../core/contracts/quick-filter-port';
 import type { ResizingPort } from '../core/contracts/resizing-port';
@@ -95,6 +96,10 @@ describe('ports (ADR-0007: only the owner writes its state)', () => {
 
   it('SortControlPort holds no writable signal', () => {
     expectTypeOf<SortControlPort>().toExtend<NoWritable<SortControlPort>>();
+  });
+
+  it('NotesPort holds no writable signal', () => {
+    expectTypeOf<NotesPort>().toExtend<NoWritable<NotesPort>>();
   });
 
   it('FindPort holds no writable signal', () => {

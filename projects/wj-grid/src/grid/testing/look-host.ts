@@ -6,6 +6,7 @@ import {
   type WjGridColumn,
   WjGridCombinedFilterBar,
   type WjGridFilters,
+  WjGridNotes,
   WjGridSidePanel,
   type WjGridSortKey,
   wjGridRemoteRows,
@@ -20,7 +21,7 @@ import { type Person, people } from './people';
  */
 
 @Component({
-  imports: [WjGrid, WjGridCombinedFilterBar, WjGridSidePanel],
+  imports: [WjGrid, WjGridCombinedFilterBar, WjGridNotes, WjGridSidePanel],
   // eslint-disable-next-line @angular-eslint/component-max-inline-declarations -- a test host, as in the specs
   template: `
     <div id="outside">Outside</div>
@@ -42,6 +43,7 @@ import { type Person, people } from './people';
       [sort]="sort"
       (apiReady)="api = $event"
     />
+    <wj-grid-notes [for]="grid" [notes]="notes" />
     <wj-grid-side-panel [for]="grid" />
     <wj-grid
       ariaLabel="Slow"
@@ -58,6 +60,7 @@ export class LookHost {
   api!: WjGridApi<Person>;
   readonly isGrouped = signal(false);
   protected readonly SELECTED = 2;
+  protected readonly notes = [0, 2].map((rowKey) => ({ rowKey, columnId: 'city', text: 'Check' }));
   protected readonly rows = people(5);
   protected readonly rowId = (row: Person): number => row.id;
   protected readonly cellClass = (): string => 'app-cell';

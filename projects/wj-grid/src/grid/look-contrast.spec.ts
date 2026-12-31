@@ -71,6 +71,15 @@ describe.each(['light', 'dark'])('WjGrid, contrasts of the default look, %s (#85
     expect(contrast(bar, behind(cell(SELECTED_ROW, 0)))).toBeGreaterThanOrEqual(SHAPE);
   });
 
+  it('the corner of a note, which is a text in a card: plain, hovered, selected (#892)', async () => {
+    await showLook(scheme);
+    for (const of of [cell(2, 2), cell(SELECTED_ROW, 2)]) {
+      const { backgroundColor } = getComputedStyle(of.querySelector('.cell-note')!);
+      expect(contrast(backgroundColor, behind(of))).toBeGreaterThanOrEqual(TEXT);
+      expect(contrast(backgroundColor, behind(await hovered(of)))).toBeGreaterThanOrEqual(TEXT);
+    }
+  });
+
   it('texts of a group row', async () => {
     const { host } = await showLook(scheme);
     host.isGrouped.set(true);

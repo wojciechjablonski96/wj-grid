@@ -94,6 +94,7 @@ import { RowDetailToggle } from '../features/row-detail/row-detail-toggle';
 import { WjGridRowDetail } from '../features/row-detail/wj-grid-row-detail';
 import { WjGridFullWidthRow } from '../features/full-width-row/wj-grid-full-width-row';
 import { FindPlaces } from './find-places';
+import { NotePlaces, noteInOneLine } from './note-places';
 import { FullWidthRows } from './full-width-rows';
 import { WjGridMenu } from '../features/menu/wj-grid-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
@@ -287,6 +288,7 @@ let nextGridId = 0;
     './wj-grid-cell-range.scss',
     './wj-grid-cell-error.scss',
     './wj-grid-cell-changed.scss',
+    './wj-grid-cell-note.scss',
     './wj-grid-cell-flash.scss',
     './wj-grid-find-marks.scss',
     './wj-grid-sort.scss',
@@ -2250,8 +2252,13 @@ export class WjGrid<T = unknown> implements OnInit {
     isCovered: (row, columnId) => this.columnSpans.coveredIn(row).has(columnId),
     rowKey: (row) => this.rowKey(row),
   });
-  /** What is wrong with the active cell. */
-  private readonly activeError = computed(() => {
+  /** The notes of `wj-grid-notes` (#892). @internal */
+  protected readonly notes = new NotePlaces<T>({
+    destroyRef: this.destroyRef,
+    rowKey: (row) => this.rowKey(row),
+  });
+  /** The active cell, when it is one of a row: not of a header, a group or a full-width row. */
+  private readonly activeRowCell = computed(() => {
     const active = this.focus.active();
     if (active?.kind !== 'cell' || active.place.section === 'header') {
       return null;
@@ -2261,7 +2268,17 @@ export class WjGrid<T = unknown> implements OnInit {
     const column = this.columnModel.resolved()[first];
     const row = this.rowModel.itemsOf(section)[index];
     const isRowWithCells = row !== undefined && isAppRow(row) && !this.isFullWidthAt(active.row);
-    return column && isRowWithCells ? errorOf(column, row) : null;
+    return column && isRowWithCells ? { column, row, section } : null;
+  });
+  /** What is wrong with the active cell. */
+  private readonly activeError = computed(() => {
+    const cell = this.activeRowCell();
+    return cell && errorOf(cell.column, cell.row);
+  });
+  /** The note of the active cell. */
+  private readonly activeNote = computed(() => {
+    const cell = this.activeRowCell();
+    return cell && this.notes.noteOf(cell.column, cell.row, cell.section);
   });
   /** What is wrong with a cell (#280). @internal */
   protected readonly errorOf = errorOf;
@@ -2641,10 +2658,11 @@ export class WjGrid<T = unknown> implements OnInit {
 
     effect(() => this.history.forgetWritten());
 
-    // The tooltip of the focused cell follows its error, which the cell has after the render (#280),
-    // and comes back when the cell is no longer edited.
+    // The tooltip of the focused cell follows its error (#280) and its note (#892), which the cell
+    // has after the render, and comes back when the cell is no longer edited.
     afterRenderEffect(() => {
       this.activeError();
+      this.activeNote();
       this.editing.edited();
       untracked(() => this.focus.refreshTooltip());
     });
@@ -2716,6 +2734,7 @@ export class WjGrid<T = unknown> implements OnInit {
       quickFilter: this.quickFiltering,
       combinedFilter: this.combinedFiltering,
       find: this.find,
+      notes: this.notes,
       status: this.status,
       panel: this.panel,
     });
@@ -3009,6 +3028,16 @@ export class WjGrid<T = unknown> implements OnInit {
   /** @internal */
   protected classOfRow(row: DataItem<T>, index: number): WjGridClass {
     return isAppRow(row) ? this.rowClass()?.(row, index) : undefined;
+  }
+
+  /** A note as assistive technology reads it. @internal */
+  protected spokenNote(note: string): string {
+    return this.texts().cellNote(noteInOneLine(note));
+  }
+
+  /** The ids of what names a cell with a button: its label and its marks (#293). @internal */
+  protected labelsOf(labelId: string): string {
+    return [labelId, `${labelId}-error`, `${labelId}-changed`, `${labelId}-note`].join(' ');
   }
 
   /** @internal */

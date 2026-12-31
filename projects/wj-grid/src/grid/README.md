@@ -19,7 +19,9 @@ shown, cut to a bound paginator's range, and the sort state), `GridPager` (`grid
 `sort-control.spec.ts`, #606), `GridPanel` (`grid-panel.ts`: the `PanelPort` the grid registers,
 covered by `side-panel.spec.ts`, #292), `GridStatus` (`grid-status.ts`: the `StatusPort` the grid registers,
 covered by `status-bar.spec.ts`, #292), `FindPlaces` (`find-places.ts`: the `FindPort` the grid registers, tested by
-`find-places.spec.ts`; the marks are in `wj-grid-find-marks.scss`, #882), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
+`find-places.spec.ts`; the marks are in `wj-grid-find-marks.scss`, #882), `NotePlaces`
+(`note-places.ts`: the `NotesPort` the grid registers and which cells can have a note, tested by `cell-notes.spec.ts` and
+`cell-notes-tooltip.spec.ts`; the marks are in `wj-grid-cell-note.scss`, #892), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
 `MeasuredRow` directive in `measured-row.ts`, #268) and `DataScroll` (`data-scroll.ts`: the scroll

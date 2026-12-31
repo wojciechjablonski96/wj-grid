@@ -34,15 +34,13 @@ function isHeaderWhole(cell: HTMLElement, text: TooltipText | null): boolean {
   return !text?.isShortened && !headerTruncated(cell);
 }
 
-function linesIn(lines: readonly string[], document: Document): Node[] {
-  return lines.map((line) => {
-    // A block by itself: the styles of the grid do not reach an element made here.
-    const block = document.createElement('div');
-    block.className = 'tooltip-line';
-    block.dir = 'auto';
-    block.textContent = line;
-    return block;
-  });
+function lineIn(document: Document, className: string, text: string): Node {
+  // A block by itself: the styles of the grid do not reach an element made here.
+  const block = document.createElement('div');
+  block.className = className;
+  block.dir = 'auto';
+  block.textContent = text;
+  return block;
 }
 
 /**
@@ -162,7 +160,7 @@ export class CellTooltip<T> implements TooltipCommands {
       // The line under the field says it (#280, D4).
       return null;
     }
-    return cell.dataset['wjGridProblem'] !== undefined || this.isTextCut(cell) ? cell : null;
+    return hasMoreToSay(cell) || this.isTextCut(cell) ? cell : null;
   }
 
   /** The text of a data cell is cut off; a template takes care of what it cuts. */
@@ -189,7 +187,11 @@ export class CellTooltip<T> implements TooltipCommands {
     const tip = this.port.tooltip().nativeElement;
     const text = isHeader(cell) ? this.port.headerText(cell) : null;
     const lines = text ? headerLines(text, isHeaderWhole(cell, text)) : this.cellLines(cell);
-    tip.replaceChildren(...linesIn(lines, tip.ownerDocument));
+    tip.replaceChildren(...lines.map((line) => lineIn(tip.ownerDocument, 'tooltip-line', line)));
+    const note = cell.dataset['wjGridNote'];
+    if (note !== undefined) {
+      tip.append(lineIn(tip.ownerDocument, 'tooltip-line tooltip-note', note));
+    }
     if (!tip.matches(':popover-open')) {
       tip.showPopover();
     }
@@ -204,15 +206,14 @@ export class CellTooltip<T> implements TooltipCommands {
     listenToScrolls(this.port.host, this.onOuterScroll, this.scrolls.signal);
   }
 
-  /** What a data or filter cell says: its text when it is cut off, then what is wrong with it. */
+  /**
+   * What a data or filter cell says besides its note: its text, unless it can be read and there is
+   * something else to say, then what is wrong with it.
+   */
   private cellLines(cell: HTMLElement): readonly string[] {
-    const problem = cell.dataset['wjGridProblem'];
     const isWhole = cell.dataset['wjGridFilter'] !== undefined || !this.isTextCut(cell);
-    if (problem !== undefined && isWhole) {
-      return [problem];
-    }
-    const text = shownTextOf(cell);
-    return problem === undefined ? [text] : [text, problem];
+    const text = isWhole && hasMoreToSay(cell) ? undefined : shownTextOf(cell);
+    return [text, cell.dataset['wjGridProblem']].filter((line) => line !== undefined);
   }
 
   isOpenElsewhere(cell: HTMLElement): boolean {
@@ -297,6 +298,11 @@ export class CellTooltip<T> implements TooltipCommands {
       rect.left < box.right
     );
   }
+}
+
+/** A cell with a problem or a note (#892), which its text does not say. */
+function hasMoreToSay({ dataset }: HTMLElement): boolean {
+  return dataset['wjGridProblem'] !== undefined || dataset['wjGridNote'] !== undefined;
 }
 
 /** The text of a cell, without what is said to screen readers alone. */

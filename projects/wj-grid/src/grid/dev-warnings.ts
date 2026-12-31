@@ -173,6 +173,15 @@ export function warnOfSecondFind(): void {
   }
 }
 
+/** Second notes bound to one grid: they are ignored (#892, D14). */
+export function warnOfSecondNotes(): void {
+  if (isDevMode()) {
+    console.warn(
+      'wj-grid: a second wj-grid-notes is bound to this grid and is ignored; bind one per grid.',
+    );
+  }
+}
+
 /** Rows of a server that the grid cannot show as asked (#283); each is said once. */
 export function warnOfRemote(problem: RemoteProblem): void {
   if (isDevMode()) {

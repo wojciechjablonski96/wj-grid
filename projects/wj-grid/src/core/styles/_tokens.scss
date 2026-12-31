@@ -117,6 +117,9 @@ $cell-error-color: var(--wj-grid-cell-error-color, light-dark(#b3261e, #f2b8b5))
 // The corner of a cell that is not saved yet (#281).
 $cell-changed-color: var(--wj-grid-cell-changed-color, light-dark(#8a5000, #ffb86f));
 
+// The corner of a cell with a note (#892), and the note in a card.
+$cell-note-color: var(--wj-grid-cell-note-color, light-dark(#7a35b8, #d3a8ff));
+
 // Behind a value that changed (#284): pale, as many may change at once.
 $cell-flash-background: var(--wj-grid-cell-flash-background, light-dark(#ffefb8, #4a3f12));
 

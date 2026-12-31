@@ -38,6 +38,7 @@
         @let span = spanOver(spans, item.position);
         @let layout = columnSpans.layoutOf(span);
         @let problem = errorOf(column, row);
+        @let note = notes.noteOf(column, row, section);
         @let isLabel = section === 'data' && item.position === labelColumn();
         @let node = isLabel ? treeNodeOf(row) : null;
         @let opensDetail = isLabel && rowDetails.isOn();
@@ -49,7 +50,8 @@
           class="cell"
           data-wj-grid-cell
           [attr.aria-expanded]="expandedOf(row, node, opensDetail)"
-          [attr.aria-labelledby]="labelId && `${labelId} ${labelId}-error ${labelId}-changed`"
+          [attr.aria-labelledby]="labelId && labelsOf(labelId)"
+          [attr.aria-description]="column.rowHeader && note ? spokenNote(note) : null"
           [attr.role]="column.rowHeader ? 'rowheader' : 'gridcell'"
           [attr.data-row]="logicalRow"
           [attr.data-col]="item.position"
@@ -64,6 +66,7 @@
           [class.error-at-start]="column.align === 'end' && !labelId"
           [attr.aria-invalid]="problem ? 'true' : null"
           [attr.data-wj-grid-problem]="problem ?? (node && treeToggle.failureOf(node)) ?? noPick"
+          [attr.data-wj-grid-note]="note"
           [class.handle]="column.source.rowHandle"
           [class.selector]="column.source.rowSelector"
           [class.row-number]="column.source.rowNumber"
@@ -148,6 +151,15 @@
               role="img"
               [attr.id]="labelId && `${labelId}-changed`"
               [attr.aria-label]="texts().cellChanged"
+            ></span>
+          }
+          @if (note) {
+            <span
+              class="cell-note"
+              data-wj-grid-overlay
+              role="img"
+              [attr.id]="labelId && `${labelId}-note`"
+              [attr.aria-label]="column.rowHeader ? texts().cellHasNote : spokenNote(note)"
             ></span>
           }
           @let isEdited = section === 'data' && editing.isEditing(rowKey(row), column.id);
@@ -541,7 +553,10 @@
           @if (defaultCard().title; as title) {
             <div class="card-title" [attr.data-wj-grid-value]="title.id">
               <ng-container
-                *ngTemplateOutlet="cardValue; context: { $implicit: title, row: row }"
+                *ngTemplateOutlet="
+                  cardValue;
+                  context: { $implicit: title, row: row, section: section }
+                "
               />
             </div>
           }
@@ -552,7 +567,10 @@
                   <dt>{{ column.header }}</dt>
                   <dd [attr.data-wj-grid-value]="column.id">
                     <ng-container
-                      *ngTemplateOutlet="cardValue; context: { $implicit: column, row: row }"
+                      *ngTemplateOutlet="
+                        cardValue;
+                        context: { $implicit: column, row: row, section: section }
+                      "
                     />
                   </dd>
                 </div>
@@ -570,7 +588,7 @@
     </div>
   </ng-template>
   <!-- A column's value in the default card, as its table cell shows it. -->
-  <ng-template #cardValue let-column let-row="row">
+  <ng-template #cardValue let-column let-row="row" let-section="section">
     @if (column.cell; as template) {
       <ng-container
         [ngTemplateOutlet]="template"
@@ -593,6 +611,9 @@
         ><span class="cell-error" aria-hidden="true"></span
         ><span class="value-text">{{ problem }}</span></span
       >
+    }
+    @if (notes.noteOf(column, row, section); as note) {
+      <span class="card-note" data-wj-grid-added>{{ texts().cellNote(note) }}</span>
     }
   </ng-template>
   <!-- A row that is one cell (#288, D10). It has no data-col: it stands for every column. In cards it

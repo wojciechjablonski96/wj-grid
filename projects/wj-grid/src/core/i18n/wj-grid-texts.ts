@@ -8,6 +8,7 @@ import type { WjGridColumnType } from '../model/wj-grid-column-base';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
 import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
 import { EN_FIND_TEXTS, IT_FIND_TEXTS } from './find-texts';
+import { EN_NOTE_TEXTS, IT_NOTE_TEXTS } from './note-texts';
 import { EN_SELECTION_TEXTS, IT_SELECTION_TEXTS } from './selection-texts';
 
 /** One key of the sort as the announcement names it. */
@@ -114,6 +115,10 @@ export interface WjGridTexts {
   readonly cellsNotValid: (count: number) => string;
   /** An editing ended, and the cell does not show its value yet. */
   readonly cellChanged: string;
+  /** The note of a cell (#892), in a card and to assistive technology: "Note: check with them". */
+  readonly cellNote: (note: string) => string;
+  /** The mark of a row header with a note, whose name is read at each row. */
+  readonly cellHasNote: string;
   /** Items of that menu, on the marked cells. */
   readonly copyCells: string;
   /** The item that pastes from the first marked cell. */
@@ -830,6 +835,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     ...EN_MOVING_TEXTS,
     ...EN_FILTER_TEXTS,
     ...EN_FIND_TEXTS,
+    ...EN_NOTE_TEXTS,
     ...EN_SELECTION_TEXTS,
     ...EN_COMPANION_TEXTS,
     pagination: 'Pagination',
@@ -975,6 +981,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     ...IT_MOVING_TEXTS,
     ...IT_FILTER_TEXTS,
     ...IT_FIND_TEXTS,
+    ...IT_NOTE_TEXTS,
     ...IT_SELECTION_TEXTS,
     ...IT_COMPANION_TEXTS,
     pagination: 'Paginazione',
