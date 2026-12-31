@@ -1,4 +1,4 @@
-import { computed, isDevMode, linkedSignal, signal } from '@angular/core';
+import { computed, isDevMode, signal } from '@angular/core';
 import {
   ChooserAnnouncement,
   ChooserDirection,
@@ -42,13 +42,9 @@ interface GroupBox {
 export class ColumnChooserState<T> implements MenuContributor<T> {
   /**
    * The open chooser, and where focus goes when it closes: the header its menu came from, or the
-   * element that had focus when the app opened it. Null while closed, also once it has nothing left
-   * to offer, as in a pivot (#888, D15).
+   * element that had focus when the app opened it. Null while closed.
    */
-  readonly chooserOpen = linkedSignal<boolean, ReturnTo | null>({
-    source: () => this.port.columnModel.chooserAvailable(),
-    computation: (isAvailable, previous) => (isAvailable && previous?.value) || null,
-  });
+  readonly chooserOpen = signal<ReturnTo | null>(null);
 
   /** The chooser's last announcement: it has its own live region, as the modal makes ours inert. */
   readonly chooserAnnouncement = signal<ChooserAnnouncement | null>(null);

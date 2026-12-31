@@ -10,8 +10,11 @@ import { PivotCells } from './pivot-cells';
 import { type PivotPath, countColumns, pivotLayout } from './pivot-layout';
 import { pivotPlan } from './pivot-plan';
 
-/** In rem: a pinned column without a width gets the least one, which cuts the labels. */
-const LABEL_WIDTH = 12;
+/**
+ * In rem: a pinned column without a width gets the least one, which cuts the labels. No wider, as a
+ * grid as narrow as a phone unpins what takes more than half of it.
+ */
+const LABEL_WIDTH = 8;
 
 /** The one row of all the rows, for the life of the grid: heights follow the key (D12). */
 const TOTAL_KEY: GroupKey = { path: 'pivot:total' };

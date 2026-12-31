@@ -38,7 +38,7 @@ describe('PivotColumns', () => {
 
     it('has room for the labels, as much as the widest column they are of', () => {
       setUp({ columns: [], values: [] }, 'ward', 'day');
-      expect(pivot.columns()[0].width).toBe(12);
+      expect(pivot.columns()[0].width).toBe(8);
 
       stub.columns.update((columns) =>
         columns.map((column) => (column.id === 'day' ? { ...column, width: 18 } : column)),

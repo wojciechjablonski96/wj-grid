@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   afterNextRender,
+  afterRenderEffect,
   computed,
   input,
   output,
@@ -50,6 +51,8 @@ export class WjGridColumnChooser {
   readonly drag = input<ColumnListDrag | null>(null);
   /** Order or visibility differ from the declared ones. */
   readonly canReset = input(false);
+  /** There is something to choose; without it the dialog closes, as in a pivot (#888, D15). */
+  readonly isAvailable = input(true);
   readonly announcement = input<ChooserAnnouncement | null>(null);
   readonly texts = input.required<WjGridTexts>();
   /** The id prefix of the dialog's parts, unique per grid. */
@@ -76,6 +79,12 @@ export class WjGridColumnChooser {
         (control) => control.getAttribute('aria-disabled') !== 'true',
       );
       first?.focus();
+    });
+    // By the dialog itself, so that the focus goes back as after Escape.
+    afterRenderEffect(() => {
+      if (!this.isAvailable()) {
+        this.close();
+      }
     });
   }
 

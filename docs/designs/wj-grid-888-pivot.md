@@ -110,8 +110,9 @@ code that is there.
   with the labels.
   - Each is an ordinary `WjGridColumn`, so header, widths, keys, windowing and cards read it as any other. It has the
     `type` and the alignment of its source column, and `sortable` and `resizable` when that has them. The first has
-    `rowHeader`, and the width of the widest column its labels are of, 12 rem or more. None has a `cell` template,
-    `cellClass`, a span, a note, an editor, a check or a filter: those are for a value of a row.
+    `rowHeader`, and the width of the widest column its labels are of, 8 rem or more: with no wider column it stays
+    pinned on a phone. None has a `cell` template, `cellClass`, a span, a note, an editor, a check or a filter: those
+    are for a value of a row.
   - `aggregateFormat` is used for the column's own total. It is also used for a chosen `sum`, `average`, `min` or
     `max` when the column's own total is one of these four. A `count` is a number in the default text. The text, value
     and type of every cell come from `GroupTexts`, which asks `format` only with a source row.

@@ -82,7 +82,7 @@ export const BY_YEAR: WjGridPivot = { columns: ['year'], values: [{ columnId: 'h
       [rowSelection]="rowSelection()"
       [rows]="remote()?.rows ?? rows()"
       [style.height.rem]="24"
-      [style.width.rem]="60"
+      [style.width.rem]="width()"
       [(filters)]="filters"
       [(openColumnGroups)]="openColumnGroups"
       [(openRowGroups)]="openRowGroups"
@@ -132,6 +132,8 @@ export class PivotHost {
   readonly remote = signal<WjGridRemoteRows<Shift> | undefined>(undefined);
   readonly pageSize = signal<number | undefined>(undefined);
   readonly cardBelow = signal<number | undefined>(undefined);
+  /** The width of the grid, in rem. */
+  readonly width = signal(60);
   readonly hasPivot = signal(true);
   readonly hasSecond = signal(false);
   readonly hasFormulas = signal(false);

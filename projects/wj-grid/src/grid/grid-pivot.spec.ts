@@ -53,6 +53,12 @@ describe('WjGrid: a pivot (#888)', () => {
     ]);
   });
 
+  it('keeps the labels in view on a phone', async () => {
+    await showPivot((host) => host.width.set(22.5));
+    expect(getComputedStyle(headerCell('Ward')).position).toBe('sticky');
+    expect(headerCell('Ward').offsetWidth).toBe(8 * 16);
+  });
+
   it('gives what a sum over the rows gives, in rows and columns of two levels', async () => {
     const rows = await table((host) => {
       host.groupBy.set(['ward', 'role']);

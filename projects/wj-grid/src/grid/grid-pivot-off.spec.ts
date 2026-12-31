@@ -3,6 +3,7 @@ import type { MockInstance } from 'vitest';
 import { menuLabels } from './testing/cell-menu';
 import { clipboardEvent } from './testing/clipboard';
 import {
+  active,
   announcement,
   cell,
   elapse,
@@ -147,6 +148,16 @@ describe('while pivoted: the columns (#888, D15)', () => {
     expect(gridElement().querySelector('dialog')).toBeNull();
     await pivot(false);
     expect(gridElement().querySelector('dialog')).toBeNull();
+  });
+
+  it('gives the focus back to the grid when it closes the chooser', async () => {
+    await setUp((h) => h.pivot.set(null));
+    headerCell('Role').focus();
+    host.api.openColumnChooser();
+    await settle();
+    expect(active().closest('dialog')).not.toBeNull();
+    await pivot(true);
+    expect(gridElement().contains(active())).toBe(true);
   });
 
   it('does not draw the filter row', async () => {
