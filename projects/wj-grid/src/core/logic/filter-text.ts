@@ -1,7 +1,7 @@
-import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
-import { toDate } from '../../core/logic/to-date';
-import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
-import type { WjGridColumnFilter, WjGridFilterCondition } from '../../core/model/wj-grid-filter';
+import type { WjGridTexts } from '../i18n/wj-grid-texts';
+import { toDate } from './to-date';
+import type { WjGridColumnType } from '../model/wj-grid-column-base';
+import type { WjGridColumnFilter, WjGridFilterCondition } from '../model/wj-grid-filter';
 
 /**
  * A filter that takes effect, in words (#273, D3): "contains “ann” or is blank", "3 values", or

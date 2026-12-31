@@ -1,4 +1,4 @@
-import type { WjGridColumnFilter } from '../../core/model/wj-grid-filter';
+import type { WjGridColumnFilter } from '../model/wj-grid-filter';
 
 /** Whether two filters ask the same, however they are written. */
 export function isSameFilter(a: WjGridColumnFilter | null, b: WjGridColumnFilter | null): boolean {
@@ -14,5 +14,7 @@ function asked(filter: WjGridColumnFilter | null): unknown {
     'value' in condition ? condition.value : null,
     'to' in condition ? condition.to : null,
   ]);
-  return { conditions, join: filter.join ?? 'and', andValues: filter.andValues };
+  // One condition has nothing to be joined with.
+  const join = conditions.length > 1 ? (filter.join ?? 'and') : null;
+  return { conditions, join, andValues: filter.andValues };
 }

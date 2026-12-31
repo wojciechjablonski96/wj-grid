@@ -17,6 +17,7 @@ import {
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 import { WjGridIcon } from '../../core/icon/wj-grid-icon';
 import type { DistinctValue } from '../../core/logic/distinct-values';
+import { keyFormat } from '../../core/logic/filter-text';
 import type { WjGridColumnFilter } from '../../core/model/wj-grid-filter';
 import { conditionNames } from './condition-names';
 import {
@@ -34,7 +35,6 @@ import {
   draftOf,
   emptyRow,
 } from './filter-draft';
-import { keyFormat } from './filter-text';
 import type { FilterSubject } from './filter-dialog-state';
 import { type CheckedKeys, choicesOf, initialKeys, withNewKeys } from './value-draft';
 import { WjGridConditionFields } from './wj-grid-condition-fields';

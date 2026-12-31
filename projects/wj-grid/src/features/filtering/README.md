@@ -26,7 +26,7 @@ filter across columns (#787, `docs/designs/wj-grid-787-filter-across-columns.md`
 - `filter-answer.ts` (#884, `docs/designs/wj-grid-884-conditions-and-values.md`), pure: which kinds
   the dialog offers (`kindsOf`), on which it opens (`kindOf`), and what Apply does with what it holds
   (`answerOf`).
-- `filterText` (`filter-text.ts`), `draftOf`, `readDraft`, `isSameDraft`, `operatorsOf`, `endsOf`,
+- `draftOf`, `readDraft`, `isSameDraft`, `operatorsOf`, `endsOf`,
   `emptyRow` (`filter-draft.ts`): pure.
 - `WjGridConditionFields` (`wj-grid-condition-fields.ts`), selector `wj-grid-condition-fields`: the
   operator and the values of one condition, drawn by both dialogs. Inputs `row`, `type`, `texts`,
@@ -43,7 +43,7 @@ filter across columns (#787, `docs/designs/wj-grid-787-filter-across-columns.md`
   - Outputs: `applied` (the filter, or `null`), `opened` (the button asks for the dialog),
     `problemChange` (the message of a value that cannot be read, or `null`).
   - Which filters its control shows and writes is pure, in `simple-filter.ts`. `isSameFilter`
-    (`same-filter.ts`) compares two filters by what they ask.
+    (`../../core/logic/same-filter.ts`) compares two filters by what they ask.
 - `QuickFiltering` (`quick-filtering.ts`, #274), built with the `quickFilter` model and a
   `QuickFilteringPort`: `text` and `apply(text)`, the `QuickFilterPort` the grid registers for the
   control.
@@ -120,7 +120,7 @@ through `GridFiltering`.
 
 ## Verification
 
-- `filter-text.spec.ts`, `filter-answer.spec.ts`, `filter-draft.spec.ts`, `value-draft.spec.ts`, and on a real grid
+- `filter-answer.spec.ts`, `filter-draft.spec.ts`, `value-draft.spec.ts`, and on a real grid
   `../../grid/filter-interface.spec.ts`, `../../grid/filter-both.spec.ts`,
   `../../grid/remote-filter-both.spec.ts` and `../../grid/filter-row.spec.ts`; `simple-filter.spec.ts`;
   `../../grid/quick-filter.spec.ts`.

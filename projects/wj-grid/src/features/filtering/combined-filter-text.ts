@@ -1,12 +1,12 @@
 import type { CombinedFilterColumn } from '../../core/contracts/combined-filter-port';
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 import { columnFilterOf, isCombinedGroup } from '../../core/logic/combined-filter';
+import { filterText, joinedText } from '../../core/logic/filter-text';
 import type {
   WjGridCombinedCondition,
   WjGridCombinedFilter,
   WjGridCombinedFilterItem,
 } from '../../core/model/wj-grid-combined-filter';
-import { filterText, joinedText } from './filter-text';
 
 /**
  * A filter across columns that takes effect, in words (#787, D8). The outermost group is joined as

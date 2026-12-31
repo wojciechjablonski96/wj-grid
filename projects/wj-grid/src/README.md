@@ -20,8 +20,8 @@ any import that breaks this:
 - [grid](./grid/README.md): the component, the models it owns, the key router and the gesture
   list, and the DOM specs. It imports from `core/` and `features/`.
 
-Four folders of `core/` do not depend on Angular, not even through a type: `model/`, `logic/`,
-`export/` and `i18n/` ([core](./core/README.md#without-angular), #797). They are what a grid for another
+Five folders of `core/` do not depend on Angular, not even through a type: `model/`, `logic/`,
+`export/`, `i18n/` and `state-schema/` ([core](./core/README.md#without-angular), #797). They are what a grid for another
 framework can take as it is.
 
 One folder adds a rule inside its own layer: the parts of `features/resizing/` import down only
@@ -35,7 +35,8 @@ The other coding rules, and the size and complexity limits lint checks, are in
 ## Subdirectories & System Boundaries
 
 - [core](./core/README.md): `model/`, `angular/`, `i18n/`, `logic/`, `services/`, `styles/`, `contracts/`, and
-  what more than one part or the app alone uses: `column-list/`, `draft/`, `export/`, `remote/`.
+  what more than one part or the app alone uses: `column-list/`, `draft/`, `export/`, `remote/`,
+  `state-schema/`.
 - [features](./features/README.md):
   - [focus](./features/focus/README.md): the active cell and DOM focus;
   - [tooltip](./features/tooltip/README.md): the truncated-text popover;

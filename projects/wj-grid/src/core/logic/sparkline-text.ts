@@ -1,13 +1,5 @@
-import type { WjGridTexts } from '../i18n/wj-grid-texts';
+import type { WjGridTextSource } from '../i18n/text-source';
 import { isSeriesNumber, spanOf } from './series-numbers';
-
-/** The words and the locale of a series: `WjGridIntl` is one. */
-export interface WjGridSparklineIntl {
-  /** The texts in use. */
-  readonly texts: () => WjGridTexts;
-  /** The locale that writes the numbers. */
-  readonly locale: () => string;
-}
 
 /** Options of {@link wjGridSparklineText}. */
 export interface WjGridSparklineTextOptions {
@@ -28,7 +20,7 @@ export interface WjGridSparklineTextOptions {
  * The text is empty for a series without a number, and for what is no list.
  */
 export function wjGridSparklineText(
-  intl: WjGridSparklineIntl,
+  intl: WjGridTextSource,
   options: WjGridSparklineTextOptions = {},
 ): (values: unknown) => string {
   return (values) => {

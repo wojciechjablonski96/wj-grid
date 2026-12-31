@@ -349,8 +349,9 @@ exact or silent:
   Otherwise the part is `null`.
 
 So `read(write(state), state)` gives the same state and no `changes`, for any state, with a pivot or without; `kept`
-can have words. The filters of a person can be data (a name): the app decides whether to send them, and the docs page
-says so.
+can have words. Both first drop from the state what `setState` would drop (`sanitizeState`, #266): an app may give a
+state from its own storage, and a stored condition can hold properties that `write` must not repeat. The filters of a
+person can be data (a name): the app decides whether to send them, and the docs page says so.
 
 ### Words and going back
 
@@ -380,14 +381,21 @@ that calls `setState(before)`. The docs page has this, and three things an app w
 **D13. Files.** `core/state-schema/`, without Angular, with a README. The ESLint rules for the folders of `core`
 without Angular, and the text in `README.md` that counts them, get it.
 
-| File               | Job                                                                       |
-| ------------------ | ------------------------------------------------------------------------- |
-| `state-schema.ts`  | `wjGridStateSchema`, the public types, which columns are offered (D2, D3) |
-| `json-schema.ts`   | the JSON schema (D4 to D6)                                                |
-| `answer-parts.ts`  | an answer to its parts: JSON, properties, ids, problems (D8)              |
-| `answer-filter.ts` | an item of `filters` to a filter, and back (D5, D10)                      |
-| `answer-state.ts`  | the new state, `write` (D9, D10)                                          |
-| `state-changes.ts` | the words (D11)                                                           |
+| File                 | Job                                                                      |
+| -------------------- | ------------------------------------------------------------------------ |
+| `state-schema.ts`    | `wjGridStateSchema`, `write` (D1, D10)                                   |
+| `state-offer.ts`     | which columns are offered, and for what (D2, D3)                         |
+| `filter-branches.ts` | the ways to filter (D5), which the schema and the reader both follow     |
+| `json-schema.ts`     | the JSON schema (D4 to D6)                                               |
+| `answer-parts.ts`    | an answer to its parts: JSON, properties, ids (D8)                       |
+| `answer-checks.ts`   | the checks of one value, and the problems with their place (D8)          |
+| `answer-filter.ts`   | an item of `filters` to a filter, and back (D5, D10)                     |
+| `state-parts.ts`     | what of a state an answer can say, and when two parts ask the same (D10) |
+| `answer-state.ts`    | the new state (D9)                                                       |
+| `state-changes.ts`   | the words (D11)                                                          |
+| `state-columns.ts`   | the columns the words name, also the calculated and the gone (D11)       |
+
+The public types are in `core/model/wj-grid-state-schema.ts`.
 
 `filter-text.ts` and `same-filter.ts` move from `features/filtering` to `core/logic`, since `core` cannot import a
 feature. Both import only from `core` already.

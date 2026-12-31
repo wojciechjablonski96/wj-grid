@@ -119,13 +119,13 @@ protected readonly salesText = wjGridSparklineText(inject(WjGridIntl));
     options. An app with other words gives the same function to both: `[text]="salesText(product.sales)"`.
   - What counts is the words, those of `text` too. When they are empty the component has no role and no label, and is
     hidden from assistive technology, as an image without a name is an error.
-  - `intl` is a `WjGridSparklineIntl`, `{ texts(): WjGridTexts; locale(): string }`, which `WjGridIntl` is, so the
+  - `intl` is a `WjGridTextSource`, `{ texts(): WjGridTexts; locale(): string }`, which `WjGridIntl` is, so the
     function has no Angular in it.
 
   ```ts
   /** What is no list of numbers, as the blank of a cell, gives an empty text. */
   function wjGridSparklineText(
-    intl: WjGridSparklineIntl,
+    intl: WjGridTextSource,
     options?: WjGridSparklineTextOptions,
   ): (values: unknown) => string;
 

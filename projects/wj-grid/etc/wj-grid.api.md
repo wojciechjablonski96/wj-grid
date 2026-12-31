@@ -1683,12 +1683,6 @@ export class WjGridSparkline {
 }
 
 // @public
-export interface WjGridSparklineIntl {
-    readonly locale: () => string;
-    readonly texts: () => WjGridTexts;
-}
-
-// @public
 export interface WjGridSparklineSummary {
     readonly count: number;
     readonly first: string;
@@ -1699,7 +1693,7 @@ export interface WjGridSparklineSummary {
 }
 
 // @public
-export function wjGridSparklineText(intl: WjGridSparklineIntl, options?: WjGridSparklineTextOptions): (values: unknown) => string;
+export function wjGridSparklineText(intl: WjGridTextSource, options?: WjGridSparklineTextOptions): (values: unknown) => string;
 
 // @public
 export interface WjGridSparklineTextOptions {
@@ -1724,6 +1718,43 @@ export interface WjGridState {
     readonly sort?: readonly WjGridSortKey[];
     readonly visibility?: Readonly<Record<string, boolean>>;
     readonly widths?: Readonly<Record<string, number>>;
+}
+
+// @public
+export type WjGridStateAnswer = {
+    readonly state: WjGridState;
+    readonly changes: readonly string[];
+    readonly kept: readonly string[];
+    readonly cannot: string | null;
+    readonly problems?: never;
+} | {
+    readonly problems: readonly string[];
+    readonly state?: never;
+    readonly changes?: never;
+    readonly kept?: never;
+    readonly cannot?: never;
+};
+
+// @public
+export type WjGridStatePart = 'sort' | 'filters' | 'groupBy' | 'shownColumns';
+
+// @public
+export interface WjGridStateSchema {
+    readonly jsonSchema: Readonly<Record<string, unknown>>;
+    read(answer: unknown, state: WjGridState): WjGridStateAnswer;
+    write(state: WjGridState): Readonly<Record<string, unknown>>;
+}
+
+// @public
+export function wjGridStateSchema<T>(columns: readonly WjGridColumnBase<T>[], intl: WjGridTextSource, options?: WjGridStateSchemaOptions): WjGridStateSchema;
+
+// @public
+export interface WjGridStateSchemaOptions {
+    readonly hints?: Readonly<Record<string, string>>;
+    readonly maxSortKeys?: number;
+    readonly parts?: readonly WjGridStatePart[];
+    readonly values?: Readonly<Record<string, readonly WjGridFilterValue[]>>;
+    readonly without?: readonly string[];
 }
 
 // @public
@@ -2074,6 +2105,12 @@ export interface WjGridTexts {
 export interface WjGridTextSet {
     readonly locale: string;
     readonly texts: WjGridTexts;
+}
+
+// @public
+export interface WjGridTextSource {
+    readonly locale: () => string;
+    readonly texts: () => WjGridTexts;
 }
 
 // @public
