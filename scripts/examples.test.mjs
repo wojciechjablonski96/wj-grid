@@ -10,6 +10,8 @@ const STYLES = new URL('../projects/wj-grid-examples/src/styles.scss', import.me
 const LIBRARY = new URL('../projects/wj-grid/src/', import.meta.url);
 /** The longest an example may be, all its files but the spec (#297, D2). */
 const MOST_LINES = 80;
+/** The one on the first page, whose files nobody is shown, has a limit of its own (#948, D6). */
+const MOST_LINES_OF = { 'full-grid': 550 };
 
 const examples = exampleNames(fileURLToPath(APP));
 
@@ -28,7 +30,8 @@ for (const example of examples) {
       .map(({ name }) => readFileSync(new URL(name, folder), 'utf8').trimEnd().split('\n').length)
       .reduce((sum, count) => sum + count, 0);
 
-    assert.ok(lines <= MOST_LINES, `${lines} lines, at most ${MOST_LINES}`);
+    const most = MOST_LINES_OF[example] ?? MOST_LINES;
+    assert.ok(lines <= most, `${lines} lines, at most ${most}`);
   });
 }
 

@@ -19,9 +19,10 @@ example at a time, for a page of the site to frame. Design:
 ## Adding an example
 
 1. A folder in `src/app/` with a component of the same name, and its route in `routes.ts`.
-2. One feature, in at most 80 lines without the spec: readers see these files as they are.
+2. One feature, in at most 80 lines without the spec: readers see these files as they are. Only `full-grid`, which has
+   them all for the first page of the site, is longer, with a limit of its own (#948, D6).
 3. Plain HTML and Angular, only with what Angular 21 has too (#842), and the grid through `@wojciechjablonski/grid-angular`.
-   The data is invented and in `src/app/data/`: people, products, orders, sellers, shifts, tasks. Take what fits the
+   The data is invented and in `src/app/data/`: people, products, orders, sales, sellers, shifts, tasks. Take what fits the
    feature: prices are edited, not people.
 4. Files that it loads, such as the icons of a menu, are in `public/`; their address starts from the page:
    `icons/remove.svg`.

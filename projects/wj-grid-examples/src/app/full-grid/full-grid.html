@@ -1,0 +1,106 @@
+<ng-template #state let-state>
+  <span class="example-badge" [attr.data-state]="toneOf(state)">{{ state }}</span>
+</ng-template>
+<ng-template #trend let-values>
+  <wj-grid-sparkline [values]="values" />
+</ng-template>
+
+<div class="page">
+  <div class="top">
+    <fieldset class="example-bar">
+      <legend>View</legend>
+      @for (name of views; track name) {
+        <label>
+          <input type="radio" name="view" [checked]="view() === name" (change)="choose(name)" />
+          {{ name }}
+        </label>
+      }
+    </fieldset>
+    <wj-grid-quick-filter [for]="grid" />
+  </div>
+
+  <details class="features" [open]="isWide()">
+    <summary>Features</summary>
+    <div class="example-bar">
+      @for (feature of features; track feature) {
+        <label>
+          <input
+            #box
+            type="checkbox"
+            role="switch"
+            [checked]="feature.isOn()"
+            [disabled]="isOff(feature)"
+            (change)="feature.isOn.set(box.checked)"
+          />
+          {{ feature.label }}
+        </label>
+      }
+      <button type="button" (click)="save('xlsx')">Save for Excel</button>
+      <button type="button" (click)="save('pdf')">Save as PDF</button>
+      <span role="status">{{ failure() }}</span>
+    </div>
+  </details>
+
+  <div class="line">
+    <p class="example-note">{{ line() }}</p>
+    @if (hasCards()) {
+      <wj-grid-sort-control [for]="grid" />
+    }
+  </div>
+
+  <wj-grid
+    #grid
+    cellSelection
+    pinColumns
+    reorderColumns
+    undo
+    ariaLabel="Sales"
+    rowSelection="multiple"
+    [cardBelow]="40"
+    [cellMenu]="true"
+    [columnGroups]="columnGroups"
+    [columns]="columns()"
+    [moveRows]="shows(moves)"
+    [rowGroupsOpenByDefault]="false"
+    [rowId]="saleId"
+    [rows]="sales()"
+    [showFilterRow]="shows(filterRow)"
+    [(groupBy)]="groupBy"
+    [(openRowDetails)]="openDetails"
+    [(openRowGroups)]="openGroups"
+    [(pivot)]="pivot"
+    (apiReady)="api.set($event)"
+    (cellsChange)="write($event)"
+    (rowsMove)="move($event)"
+  >
+    @if (shows(details)) {
+      <ng-template let-sale [wjGridRowDetail]="sales()">
+        <p class="example-note">Units sold in each month of last year</p>
+        <dl class="months">
+          @for (units of sale.trend; track $index) {
+            <div>
+              <dt>{{ months[$index] }}</dt>
+              <dd>{{ units }}</dd>
+            </div>
+          }
+        </dl>
+      </ng-template>
+    }
+  </wj-grid>
+  <wj-grid-status-bar [for]="grid" />
+
+  @if (shows(panel)) {
+    <wj-grid-side-panel [for]="grid" />
+  }
+  <wj-grid-chart
+    fileName="sales"
+    label="Marked cells"
+    [for]="grid"
+    [open]="shows(chart)"
+    (openChange)="chart.isOn.set($event)"
+  />
+</div>
+
+<wj-grid-formulas [for]="grid" />
+<wj-grid-notes editable [for]="grid" [notes]="notes()" (noteChange)="note($event)" />
+<wj-grid-pivot hidden [for]="grid" />

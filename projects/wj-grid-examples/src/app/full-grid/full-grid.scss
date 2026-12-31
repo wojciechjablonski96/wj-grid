@@ -1,0 +1,94 @@
+:host {
+  display: block;
+  block-size: 46rem;
+  overflow: auto;
+
+  // A bar that came and went could turn the table into cards, and back.
+  scrollbar-gutter: stable;
+  container-type: inline-size;
+}
+
+.page {
+  display: grid;
+  grid-template: auto auto auto minmax(16rem, 1fr) auto auto auto / minmax(0, 1fr);
+  block-size: 100%;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+
+  > wj-grid-quick-filter {
+    margin-block-end: 0.75rem;
+  }
+}
+
+.features {
+  margin-block-end: 0.25rem;
+
+  > summary {
+    inline-size: fit-content;
+    margin-block-end: 0.25rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    @media (pointer: coarse) {
+      padding-block: 0.75rem;
+    }
+  }
+}
+
+.line > * {
+  margin: 0 0 0.75rem;
+}
+
+wj-grid-side-panel {
+  block-size: 14rem;
+  margin-block-start: 0.75rem;
+}
+
+wj-grid-chart {
+  // Its lowest drawing, with a title and a legend of one line.
+  block-size: 16rem;
+  margin-block-start: 0.75rem;
+}
+
+.months {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-block: 0.75rem;
+
+  dt {
+    color: var(--example-quiet-color);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+@container (width >= 58rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    > wj-grid,
+    > wj-grid-status-bar {
+      grid-column: 1;
+    }
+
+    > wj-grid-side-panel {
+      grid-area: 4 / 2 / span 2;
+      box-sizing: border-box;
+      inline-size: 16rem;
+      block-size: auto;
+      margin-block-start: 0;
+      margin-inline-start: 0.75rem;
+    }
+  }
+}
