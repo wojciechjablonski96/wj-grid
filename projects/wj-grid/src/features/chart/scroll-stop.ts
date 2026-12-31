@@ -7,6 +7,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { focusedFrom } from '../../core/logic/shadow-root';
 
 /**
  * A box that scrolls is a stop of the keyboard, with a role and a name, and only while it scrolls
@@ -44,8 +45,7 @@ export class ScrollStop {
   protected look(): void {
     const { scrollWidth, clientWidth, scrollHeight, clientHeight } = this.element;
     // Not `:focus`, which matches nothing while the window is not the one in use.
-    const { activeElement } = this.element.getRootNode() as Document | ShadowRoot;
-    const hasFocus = activeElement === this.element;
+    const hasFocus = focusedFrom(this.element) === this.element;
     this.scrolls.set(hasFocus || scrollWidth > clientWidth || scrollHeight > clientHeight);
   }
 }

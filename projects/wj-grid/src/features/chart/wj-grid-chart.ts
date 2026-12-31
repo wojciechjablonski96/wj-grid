@@ -29,6 +29,7 @@ import { type ChartDrawing, type ChartFrame, type ChartMark } from '../../core/l
 import { WJ_GRID_CHART_EN, type WjGridChartTexts } from '../../core/i18n/chart-texts';
 import type { WjGridChartType } from '../../core/model/wj-grid-chart-type';
 import { gridPortsOf } from '../../core/services/grid-ports';
+import { focusedFrom } from '../../core/logic/shadow-root';
 import { type ChartBoxFrame, ChartFrameReader } from './chart-frame';
 import { ChartReader } from './chart-reader';
 import {
@@ -248,8 +249,7 @@ export class WjGridChart implements OnChanges, OnDestroy {
   }
 
   private hasFocus(): boolean {
-    const { activeElement } = this.element.ownerDocument;
-    return !!activeElement && this.element.contains(activeElement);
+    return this.element.contains(focusedFrom(this.element));
   }
 
   private bindTo(grid: object): void {

@@ -19,7 +19,7 @@ import {
   showChart,
   showShops,
 } from './testing/chart-host';
-import { settle } from './testing/grid-dom';
+import { cell, settle } from './testing/grid-dom';
 
 /* What a chart does with less of its cells, and with its box and its page (#891). */
 
@@ -168,6 +168,20 @@ describe('the box of a drawing', () => {
 });
 
 describe('a chart that goes', () => {
+  it('gives the focus back to the cell from a shadow root too', async () => {
+    const { host } = await drawnChart();
+    const element = chart();
+    const root = document.createElement('div');
+    onTestFinished(() => root.remove());
+    document.body.append(root);
+    root.attachShadow({ mode: 'open' }).append(element);
+    element.querySelector<HTMLElement>('[tabindex="-1"]')!.focus();
+    expect(document.activeElement).toBe(root);
+    host.open.set(false);
+    await settle();
+    expect(document.activeElement).toBe(cell(4, COSTS));
+  });
+
   it('closes when its grid is destroyed before it', async () => {
     const { fixture, host } = await showShops();
     await markCells([0, SALES], [2, COSTS]);
