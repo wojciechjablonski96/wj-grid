@@ -108,7 +108,7 @@ describe('GroupContents: blocks', () => {
     setup.contents.ask(countryPath('Italy'));
     expect(setup.calls).toHaveLength(1);
     expect(setup.calls[0]).toMatchObject({
-      group: [{ columnId: 'country', key: 'Italy' }],
+      content: countryPath('Italy'),
       page: 0,
       size: SIZE,
     });
@@ -261,7 +261,7 @@ describe('GroupContents: changes', () => {
     setup.contents.ask(countryPath('France'));
     setup.contents.change((rows) => rows.slice(1));
     expect(setup.calls[2].isGivenUp).toBe(true);
-    expect(setup.calls[3].group).toEqual([{ columnId: 'country', key: 'France' }]);
+    expect(setup.calls[3].content).toBe(countryPath('France'));
   });
 
   it('takes a row that comes for a group out of the one that had it', () => {
@@ -391,7 +391,7 @@ describe('GroupContents: a reload', () => {
 
 describe('GroupContents: pages of groups', () => {
   const [france, italy, spain] = ['France', 'Italy', 'Spain'].map((name) => sentCountry(name, 4));
-  const asked = ({ calls }: Setup): readonly unknown[] => calls.map(({ group }) => group[0].key);
+  const asked = ({ calls }: Setup): readonly unknown[] => calls.map(({ content }) => content);
 
   function showFrance(): Setup {
     const setup = setUp();
@@ -407,7 +407,7 @@ describe('GroupContents: pages of groups', () => {
     expect(idsOf(setup)).toEqual([]);
     setup.contents.show(viewBy('country'), contentOf([france], [italy]));
     expect(idsOf(setup)).toEqual([1, 2]);
-    expect(asked(setup)).toEqual(['France']);
+    expect(asked(setup)).toEqual([france.path]);
   });
 
   it('drops the rows with the page that goes', () => {

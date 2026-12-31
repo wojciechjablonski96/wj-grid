@@ -31,6 +31,9 @@ interface Answer {
   readonly errors: unknown[];
 }
 
+const pathOf = (group: WjGridRowsRequest['group']): string | null =>
+  group.length > 0 ? JSON.stringify(group.map(({ columnId, key }) => [columnId, key])) : null;
+
 async function read(group: WjGridRowsRequest['group'], page: unknown): Promise<Answer> {
   const answer: Answer = { requests: [], blocks: [], errors: [] };
   const reader = new RemoteReader<unknown, unknown>({
@@ -44,7 +47,7 @@ async function read(group: WjGridRowsRequest['group'], page: unknown): Promise<A
     },
   });
   reader.read(
-    { view: VIEW, group, page: 2, size: 10 },
+    { view: VIEW, content: pathOf(group), page: 2, size: 10 },
     { next: (block) => answer.blocks.push(block), error: (reason) => answer.errors.push(reason) },
   );
   await Promise.resolve();

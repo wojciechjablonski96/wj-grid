@@ -22,7 +22,9 @@ const VIEW: RemoteView = {
 /** A grid whose rows are their own keys. */
 const OWNER: RemoteOwner = {
   rowKey: String,
+  parentOf: () => null,
   pathOf: () => '[]',
+  rowsCame: () => undefined,
   contentRead: () => undefined,
   contentFailed: () => undefined,
 };

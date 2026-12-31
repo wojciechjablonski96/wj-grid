@@ -1,5 +1,5 @@
 import type { Signal } from '@angular/core';
-import type { ContentKey, RemotePort, RemoteView } from '../contracts/remote-port';
+import type { ContentKey, RemoteOwner, RemotePort, RemoteView } from '../contracts/remote-port';
 import type { RemoteEntry } from './remote-reader';
 
 /** What the pages of a server are made of: rows, or the outermost groups. */
@@ -15,9 +15,20 @@ export interface TopEntries<T> {
   readonly kept: readonly RemoteEntry<T>[];
 }
 
+/** What the contents need of who holds the top entries. */
+export interface ContentsHost {
+  /** The grid; it changes when another one connects. */
+  readonly owner: () => RemoteOwner;
+  /** How many entries a block has. */
+  readonly pageSize: number;
+  /** An answer put these top rows under others (#885, D4). */
+  readonly leaveTop: (keys: ReadonlySet<unknown>) => void;
+}
+
 /** What is inside the top entries of a server, read block by block (#785, #885). */
 export interface RemoteContents<T> {
   readonly sent: RemotePort['groups'];
+  readonly tree: RemotePort['tree'];
   readonly pending: RemotePort['pending'];
   /** The loaded rows, in their order; `null` while the top entries are all the rows there are. */
   readonly rows: Signal<readonly T[] | null>;

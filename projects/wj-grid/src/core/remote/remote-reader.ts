@@ -1,23 +1,24 @@
-import { isDevMode, untracked } from '@angular/core';
-import type { RemoteView } from '../contracts/remote-port';
+import { untracked } from '@angular/core';
+import type { ContentKey, RemoteView } from '../contracts/remote-port';
 import { SentGroup } from '../logic/place-in-groups';
-import { isPlainObject } from '../logic/plain-object';
 import type {
   WjGridGroupStep,
   WjGridRemoteOptions,
   WjGridServerGroup,
 } from '../model/wj-grid-remote';
+import type { WjGridPageRequest } from '../model/wj-grid-remote-tree';
 import { loadOnce } from './load-once';
 import type { SentBlock } from './loaded-list';
+import { hasList, knownCount } from './remote-answer';
 
 /** What a list of a server has: rows, or groups. */
 export type RemoteEntry<T> = T | SentGroup;
 
-/** Which block is wanted, of which group. */
-export interface BlockRequest {
+/** Which block is wanted, and of what. */
+export interface BlockRequest<K extends ContentKey = ContentKey> {
   readonly view: RemoteView;
-  /** The group, after those around it; empty for the whole grid. */
-  readonly group: readonly WjGridGroupStep[];
+  /** The group or the row whose content is wanted; `null` for the top entries. */
+  readonly content: K | null;
   readonly page: number;
   readonly size: number;
 }
@@ -32,23 +33,34 @@ export interface BlockHandler<T> {
   error(reason: unknown): void;
 }
 
-/** Asks the app's `load` and `loadGroups`, and checks what they answer. */
-export class RemoteReader<T, P> {
+/** Asks the app for blocks, and checks what it answers. */
+export interface BlockReader<T, K extends ContentKey> {
+  /** Reads one block. Returns the call that gives it up. */
+  read(request: BlockRequest<K>, handler: BlockHandler<T>): () => void;
+}
+
+/** A block of rows or groups, of the group whose steps are `group`. */
+interface GroupBlockRequest extends BlockRequest<string> {
+  /** The group, after those around it; empty for the whole grid. */
+  readonly group: readonly WjGridGroupStep[];
+}
+
+/** Reads rows with `load`, and with `loadGroups` the groups that they are in. */
+export class RemoteReader<T, P> implements BlockReader<T, string> {
   constructor(private readonly options: WjGridRemoteOptions<T, P>) {}
 
-  /** Reads one block: groups, or rows where nothing groups them further. Returns the call that gives it up. */
-  read(request: BlockRequest, handler: BlockHandler<T>): () => void {
-    const hasGroups = request.group.length < request.view.groupBy.length;
+  /** Reads groups, or rows where nothing groups them further. */
+  read(request: BlockRequest<string>, handler: BlockHandler<T>): () => void {
+    const group = request.content === null ? [] : stepsOf(request.content);
+    const hasGroups = group.length < request.view.groupBy.length;
+    const wanted = { ...request, group };
     return untracked(() =>
-      hasGroups ? this.readGroups(request, handler) : this.readRows(request, handler),
+      hasGroups ? this.readGroups(wanted, handler) : this.readRows(wanted, handler),
     );
   }
 
-  private readRows({ view, group, page, size }: BlockRequest, handler: BlockHandler<T>) {
-    const { sort, filters, combinedFilter, quickFilter } = view;
-    const params = view.params as P;
-    const question = { sort, filters, combinedFilter, quickFilter, params };
-    const request = { pageIndex: page, pageSize: size, ...question, group };
+  private readRows(wanted: GroupBlockRequest, handler: BlockHandler<T>) {
+    const request = { ...pageRequest<P>(wanted), group: wanted.group };
     return loadOnce((abortSignal) => this.options.load(request, abortSignal), {
       next: (answer) => {
         if (!hasList(answer, 'rows')) {
@@ -61,15 +73,14 @@ export class RemoteReader<T, P> {
     });
   }
 
-  private readGroups({ view, group, page, size }: BlockRequest, handler: BlockHandler<T>) {
-    const { filters, combinedFilter, quickFilter, aggregates } = view;
-    const params = view.params as P;
+  private readGroups(wanted: GroupBlockRequest, handler: BlockHandler<T>) {
+    const { view, group } = wanted;
+    const { aggregates } = view;
     const columnId = view.groupBy[group.length];
     const sort = view.sort.filter(
       (key) => key.columnId === columnId || Object.hasOwn(aggregates, key.columnId),
     );
-    const question = { sort, filters, combinedFilter, quickFilter, params };
-    const request = { pageIndex: page, pageSize: size, ...question, group, columnId, aggregates };
+    const request = { ...pageRequest<P>(wanted), sort, group, columnId, aggregates };
     return loadOnce((abortSignal) => this.options.loadGroups!(request, abortSignal), {
       next: (answer) => {
         if (!hasList(answer, 'groups')) {
@@ -86,9 +97,17 @@ export class RemoteReader<T, P> {
   }
 }
 
-/** Whether the app's function answered as its type says. */
-function hasList(answer: unknown, name: string): boolean {
-  return isPlainObject(answer) && Array.isArray(answer[name]);
+/** What every request of a page says, whatever the page is of. */
+export function pageRequest<P>({ view, page, size }: BlockRequest): WjGridPageRequest<P> {
+  const { sort, filters, combinedFilter, quickFilter } = view;
+  const params = view.params as P;
+  return { pageIndex: page, pageSize: size, sort, filters, combinedFilter, quickFilter, params };
+}
+
+/** The steps to a group, from its path. */
+function stepsOf(path: string): readonly WjGridGroupStep[] {
+  const steps = JSON.parse(path) as readonly [string, string | null][];
+  return steps.map(([columnId, key]) => ({ columnId, key }));
 }
 
 function sentGroup(
@@ -99,17 +118,4 @@ function sentGroup(
   const steps = [...around, { columnId, key: key ?? null }];
   const known = knownCount(count, 'loadGroups', 'count') ?? 0;
   return new SentGroup(steps, known, label ?? null, totals ?? {});
-}
-
-/** A count of the server when it is one; many servers say `null` for "not known". */
-function knownCount(count: unknown, load: string, name: string): number | undefined {
-  if (typeof count === 'number' && Number.isInteger(count) && count >= 0) {
-    return count;
-  }
-  if (isDevMode() && count !== undefined && count !== null) {
-    console.warn(
-      `wj-grid: \`${load}\` answered with the \`${name}\` "${count}", not a count; ignored.`,
-    );
-  }
-  return undefined;
 }
