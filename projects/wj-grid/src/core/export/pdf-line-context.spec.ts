@@ -67,6 +67,7 @@ describe('the lines of a paragraph, each drawn alone', () => {
     ['שלום abc!', '12'],
     ['שלום abc ❤️', '12'],
     ['שלום abc!', '۱۲'],
+    ['שלום abc ٢٠ 12 -', 'def'],
     ['שלום abc!', '٢٠'],
     ['שלום abc!', 'עולם'],
     ['שלום abc', '(!', 'def'],
