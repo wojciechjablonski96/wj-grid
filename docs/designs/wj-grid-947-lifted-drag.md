@@ -101,7 +101,8 @@ run, which their scroll asks for.
 **Cost.** A run reads the headers of the unit, asks for its cells, and writes one style on each: some 40 for a column.
 A custom property on the host would write once, but make the browser compute the style of every cell again. The
 template of the grid is not checked. The bench has no column drag; the frame time is measured by hand on its page of
-100 columns, with one column and with a group, against the 16 ms of a frame.
+100 columns, with one column and with a group, against the 16 ms of a frame. On 2026-12-31, with 364 cells drawn: 5.5 ms
+for each move of the pointer with a column, 10 ms with a group of five, and no frame longer than 17 ms.
 
 Angular never writes `translate` on a cell, and its class bindings add and remove single names, so nothing undoes
 this.
@@ -139,11 +140,12 @@ Escape go through it.
 - Until the render `translate` stays: taken off before, the cells would be seen at home for a frame. After it, one
   step reads the new place, takes the style off and starts the glide.
 - That step always runs. Without a glide, with reduced motion as for a way that is too short, it puts the unit down.
-- `settle` keeps its notes over a `cancel` inside `change`, as `ListGlide.run` does: a drop whose last place was not
-  shown yet cancels the glides of the others. To the notes of a `run` that still waits for its render it adds the
-  unit.
+- `settle` adds the unit to the notes of a `run` that still waits for its render: the others glide with it, by the
+  same step.
 - `Glides.start` takes a `done`, called exactly once: at the end of the glide, or when it is stopped. So nothing stays
   lifted. A new drag stops the glides before it measures.
+- The rows keep the columns of the unit drawn until it is at its place (`liftedIds`): on the way to a place far out of
+  view its cells would go before its header does.
 - The frame and the slot go at once.
 
 ### Rows (PR 2)

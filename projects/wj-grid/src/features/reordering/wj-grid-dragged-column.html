@@ -10,12 +10,10 @@
   ></div>
 }
 <div
-  class="copy"
+  class="held"
   aria-hidden="true"
-  [style.left.rem]="shown.copyLeft"
+  [style.left.rem]="shown.heldLeft"
   [style.top.rem]="shown.top"
-  [style.width.rem]="dragged().width"
-  [style.height.rem]="dragged().height"
->
-  <span class="name">{{ dragged().name }}</span>
-</div>
+  [style.width.rem]="shown.heldWidth"
+  [style.--wj-grid-row-offset-internal.rem]="shown.rowOffset"
+></div>

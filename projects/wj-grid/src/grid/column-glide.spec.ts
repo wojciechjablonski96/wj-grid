@@ -6,7 +6,9 @@ import {
   grab,
   grabGroup,
   keepContact,
+  lifted,
   middle,
+  placeOf,
   quarter,
   release,
 } from './testing/column-dragging';
@@ -25,7 +27,8 @@ import {
 import { Person, people } from './testing/people';
 
 /*
- * The columns that make room for a dragged one glide to their new place (#857, D5). The specs hold
+ * The columns that make room for a dragged one glide to their new place (#857, D5), and so does the
+ * dragged one when it is put down (#947, D4). The specs hold
  * each glide at its start, so what they read does not depend on how fast the browser is.
  */
 
@@ -75,6 +78,13 @@ function gliding(): string[] {
 
 function finishAll(): void {
   glides.forEach(({ animation }) => animation.finish());
+}
+
+/** Nothing of the drag is left on the cells: the header `name` is seen at its place. */
+function expectPutDown(name: string): void {
+  expect(lifted()).toEqual([]);
+  expect(headerCell(name).style.translate).toBe('');
+  expect(leftOf(name)).toBeCloseTo(placeOf(name).left, 0);
 }
 
 describe('WjGrid column drag: the glide (#857, D5)', () => {
@@ -161,26 +171,45 @@ describe('WjGrid column drag: the glide (#857, D5)', () => {
     expect(leftOf('Age')).toBeCloseTo(seen, 0);
   });
 
-  it('goes on after a release at the place shown', async () => {
+  it.each<[string, (cell: HTMLElement, x: number) => void]>([
+    ['the drag is taken away', (cell, x) => pointer(cell, 'pointercancel', x)],
+    ['the grid gets another width', () => host.width.set(40)],
+    [
+      'it is dropped in a grid of another width',
+      (cell, x) => {
+        gridElement().style.width = '40rem';
+        pointer(cell, 'pointerup', x);
+      },
+    ],
+  ])('ends at once when %s', async (_, end) => {
     await setUp();
     const x = quarter('Age', 'right');
     const cell = await grab('Name', x);
+    expect(lifted()).not.toEqual([]);
 
-    await release(cell, x);
-
-    expect(host.order()).toEqual(['age', 'name', 'id', 'city']);
-    expect(gliding()).toContain('Age');
-  });
-
-  it('ends at once when the drag is taken away', async () => {
-    await setUp();
-    const cell = await grab('Name', quarter('Age', 'right'));
-
-    pointer(cell, 'pointercancel', middle('Name'));
+    end(cell, x);
+    await settle();
+    await frames(2);
     await settle();
 
     expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
     expect(gliding()).toEqual([]);
+    expectPutDown('Name');
+  });
+
+  it('ends at once when the dragged column is removed', async () => {
+    await setUp();
+    await grab('Name', quarter('Age', 'right'));
+    const cells = lifted();
+
+    host.columns.update((columns) => columns.filter(({ id }) => id !== 'name'));
+    await settle();
+    await frames(2);
+
+    expect(headers()).toEqual(['Age', 'Id', 'City']);
+    expect(gliding()).toEqual([]);
+    expect(lifted()).toEqual([]);
+    expect(cells.every((cell) => cell.style.translate === '')).toBe(true);
   });
 
   it.each(['prefers-reduced-motion', 'forced-colors'])('there is none with %s', async (wanted) => {
@@ -190,10 +219,116 @@ describe('WjGrid column drag: the glide (#857, D5)', () => {
     );
     await setUp();
 
-    await grab('Name', quarter('City', 'right'));
+    const x = quarter('City', 'right');
+    const cell = await grab('Name', x);
 
     expect(headers()).toEqual(['Age', 'Id', 'City', 'Name']);
+    expect(lifted()).not.toEqual([]);
+
+    await release(cell, x);
     expect(glides).toEqual([]);
+    expectPutDown('Name');
+  });
+});
+
+describe('WjGrid column drag: the unit is put down (#947, D4)', () => {
+  it.each(['release', 'Escape'])('glides from under the pointer on %s', async (end) => {
+    await setUp();
+    focusInPlace(headerCell('Name'));
+    const x = quarter('Age', 'right');
+    const cell = await grab('Name', x);
+    finishAll();
+    const seen = leftOf('Name');
+
+    await (end === 'release' ? release(cell, x) : press('{Escape}'));
+
+    expect(headers()[end === 'release' ? 1 : 0]).toBe('Name');
+    expect(gliding()).toEqual(expect.arrayContaining(['Name', 'P1']));
+    expect(leftOf('Name')).toBeCloseTo(seen, 0);
+    // Still over the others on its way.
+    expect(lifted()).toContain(headerCell('Name'));
+
+    finishAll();
+    await expect.poll(lifted).toEqual([]);
+    expectPutDown('Name');
+  });
+
+  it('glides with the others to a place that was not shown yet', async () => {
+    await setUp();
+    const last = quarter('City', 'right');
+    const cell = await grab('Name', quarter('Age', 'right'));
+    finishAll();
+    const seen = leftOf('Name');
+
+    await release(cell, last);
+
+    expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
+    expect(gliding()).toEqual(expect.arrayContaining(['Name', 'Id', 'City']));
+    expect(gliding()).not.toContain('Age');
+    expect(leftOf('Name')).toBeCloseTo(seen, 0);
+  });
+
+  it('keeps its cells on the way to a place that is far out of view', async () => {
+    const wide = Array.from({ length: 20 }, (_, index) => ({
+      id: `x${index}`,
+      header: `X${index}`,
+      value: (row: Person) => `x${index}-${row.id}`,
+      width: 10,
+      columnGroup: index === 2 || index === 3 ? 'pair' : undefined,
+    }));
+    await setUp((h) => {
+      h.columns.set(wide);
+      h.columnGroups.set([{ id: 'pair', header: 'Pair', keepTogether: true }]);
+    });
+    // It can only go to the other side of X3, which the grid leaves behind.
+    const cell = await grab('X2', middle('X2') + 40);
+    gridElement().scrollLeft = 2000;
+    await frames(3);
+    await settle();
+    const drawn = lifted().length;
+    expect(drawn).toBeGreaterThan(5);
+
+    await release(cell, middle('X2'));
+
+    expect(lifted()).toHaveLength(drawn);
+    finishAll();
+    await expect.poll(lifted).toEqual([]);
+    await settle();
+    const texts = Array.from(
+      gridElement().querySelectorAll('[role=gridcell]'),
+      (c) => c.textContent,
+    );
+    expect(texts.some((text) => text!.includes('x2-'))).toBe(false);
+  });
+
+  it('takes the cell of a dragged group along', async () => {
+    await setUp((h) => {
+      keepContact(h);
+      h.width.set(40);
+    });
+    const x = quarter('City', 'right');
+    const cell = await grabGroup('Contact', x);
+    const seen = groupCell('Contact').getBoundingClientRect().left;
+
+    await release(cell, x);
+
+    expect(gliding()).toEqual(expect.arrayContaining(['Contact', 'Age', 'Id']));
+    expect(groupCell('Contact').getBoundingClientRect().left).toBeCloseTo(seen, 0);
+  });
+
+  it('is at its place at once when another drag starts', async () => {
+    await setUp();
+    const x = quarter('Age', 'right');
+    await release(await grab('Name', x), x);
+    const first = [...glides];
+
+    const place = placeOf('City');
+    await grab('City', middle('City') - 20);
+
+    expect(first.every(({ animation }) => animation.playState === 'idle')).toBe(true);
+    expect(lifted()).toContain(headerCell('City'));
+    expect(lifted()).not.toContain(headerCell('Name'));
+    expect(leftOf('City')).toBeCloseTo(place.left - 20, 0);
   });
 });
 
@@ -201,6 +336,8 @@ describe('WjGrid column drag: the glide (#857, D5)', () => {
   imports: [WjGrid],
   template: `
     <ng-template #city>
+      <span data-col="0">The app's own</span>
+      <span data-col="1">The app's own</span>
       <wj-grid ariaLabel="Inner" [columns]="inner" [rows]="rows" [rowId]="rowId" />
     </ng-template>
     <wj-grid
@@ -228,13 +365,23 @@ class NestedHost {
   ]);
 }
 
-describe('WjGrid column drag: a grid inside a cell', () => {
-  it('goes with its cell: its own cells do not glide', async () => {
+describe('WjGrid column drag: what the app shows in a cell', () => {
+  beforeEach(async () => {
     const nested = TestBed.createComponent(NestedHost);
     useGrid(nested);
     await settle();
     await frames(3);
+  });
 
+  it('goes with its cell, and is not lifted itself', async () => {
+    await grab('City', quarter('Name', 'left'));
+
+    // The header and the one cell of the column.
+    expect(lifted()).toHaveLength(2);
+    expect(lifted().every((cell) => cell.closest('wj-grid') === gridElement())).toBe(true);
+  });
+
+  it('goes with its cell, and does not glide itself', async () => {
     await grab('Name', quarter('City', 'right'));
 
     // The header and the one cell of the column.

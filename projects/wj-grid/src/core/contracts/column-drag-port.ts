@@ -21,8 +21,6 @@ export interface ColumnDragPort<T> {
     | 'chosenSides'
     | 'pinLayout'
     | 'headerPlan'
-    | 'headerOf'
-    | 'groupHeaderOf'
     | 'shownIdsOf'
     | 'legalPlacements'
     | 'orderWith'

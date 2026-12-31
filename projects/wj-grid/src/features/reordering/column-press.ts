@@ -42,8 +42,13 @@ export interface StartedDrag {
   readonly isStuck: boolean;
   /** The header row of the pressed cell: the cell itself may go with a render. */
   readonly row: HTMLElement;
-  /** The width of the copy, in px. */
-  readonly copyWidth: number;
-  /** How far from the left edge of the copy the pointer holds it, in px. */
+  /**
+   * The width of the content, in px. Not read during the drag: after another place is rendered, the
+   * unit is for a moment as far from its new place as it was from the old one, and widens it.
+   */
+  readonly contentWidth: number;
+  /** The width of the unit, in px. */
+  readonly unitWidth: number;
+  /** How far from the left edge of the unit the pointer holds it, in px. */
   readonly grabX: number;
 }

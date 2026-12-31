@@ -64,6 +64,7 @@ function setUp(count = 100) {
     active: signal<ActiveCell | null>(null),
     fitSubject: signal<readonly string[]>([]),
     labelColumn: signal<string | null>(null),
+    liftedIds: signal<ReadonlySet<string>>(new Set()),
   };
   return { inputs, window: new ColumnWindow(inputs) };
 }
@@ -126,6 +127,16 @@ describe('ColumnWindow', () => {
 
     inputs.active.set({ kind: 'group', row: 0, column: 40 } as unknown as ActiveCell);
     expect(cells(window.columns())).not.toContain(40);
+  });
+
+  it('keeps the dragged columns, whose place can be far from the pointer (#947, D1)', () => {
+    const { inputs, window } = setUp();
+    inputs.liftedIds.set(new Set(['c70', 'c71']));
+
+    expect(cells(window.columns()).filter((position) => position > 20)).toEqual([70, 71]);
+
+    inputs.liftedIds.set(new Set());
+    expect(cells(window.columns())).not.toContain(70);
   });
 
   it('keeps columns by id, so a move keeps the same columns (D4)', () => {

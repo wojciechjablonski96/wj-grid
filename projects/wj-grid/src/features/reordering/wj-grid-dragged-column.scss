@@ -1,4 +1,4 @@
-@use '../../core/styles/direction';
+@use '../../core/styles/a11y';
 @use '../../core/styles/drag';
 @use '../../core/styles/tokens';
 
@@ -8,38 +8,31 @@
     display: contents;
   }
 
-  // Above the sticky header; the pointer goes through.
+  // Above the sticky header; the pointer goes through. From the pressed row to the bottom of the
+  // box, exactly: a measured height is rounded and can overflow it by a fraction, and the scrollbar
+  // that brings would cancel the drag (#459).
   .slot,
-  .copy {
+  .held {
     position: absolute;
     z-index: 2;
     box-sizing: border-box;
+    height: calc(100% - var(--wj-grid-row-offset-internal));
     pointer-events: none;
   }
 
-  // From the pressed row to the bottom of the box, exactly: a measured height is rounded and can
-  // overflow it by a fraction, and the scrollbar that brings would cancel the drag (#459).
   .slot {
-    height: calc(100% - var(--wj-grid-row-offset-internal));
     border: 2px solid;
 
     @include drag.slot;
   }
 
   // After the slot in the page, so over it.
-  .copy {
-    padding: 0 tokens.$cell-padding;
-    font-weight: tokens.$header-font-weight;
+  .held {
+    box-shadow: tokens.$menu-shadow;
 
-    @include drag.copy;
-  }
-
-  .name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    @include direction.own-order;
-    @include direction.at-start;
+    // Shadows are dropped there: an edge tells the unit from what is under it.
+    @include a11y.forced-colors {
+      border: 1px solid CanvasText;
+    }
   }
 }

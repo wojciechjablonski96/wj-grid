@@ -133,7 +133,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   group (#447); `unitText`, `confirmMove`; a `GestureOwner`.
 - `ColumnDrag` (`features/reordering/column-drag.ts`): mouse drag of a header or a group cell
   (#447), inside its pin side, with the columns in the order of the drop (#857);
-  `columnDrag` and `picture` signals; a `GestureOwner`. Its press is `ColumnPress`
+  `isDragging`, `unitIds` and `picture` signals; a `GestureOwner`. The cells of the unit follow
+  the pointer (`ColumnLift`, #947). Its press is `ColumnPress`
   (`features/reordering/column-press.ts`), and `WjGridDraggedColumn` draws what is dragged.
 - `GestureList` (`grid/gestures.ts`): the gesture owners; `register`, `current`, `busy`,
   `tooltipSuppressed`, `endGesture`. `ClickGate` (`grid/click-gate.ts`): `press`,

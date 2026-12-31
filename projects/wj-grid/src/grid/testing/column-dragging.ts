@@ -73,17 +73,46 @@ export function slot(): HTMLElement | null {
   return gridElement().querySelector<HTMLElement>('.slot');
 }
 
-/** What follows the pointer. */
-export function copy(): HTMLElement | null {
-  return gridElement().querySelector<HTMLElement>('.copy');
+/** The frame around what follows the pointer. */
+export function held(): HTMLElement | null {
+  return gridElement().querySelector<HTMLElement>('.held');
 }
 
-/** Fails unless the slot lies over the header `name`, or over the headers from `name` to `last`. */
+/** The cells that follow the pointer. */
+export function lifted(): HTMLElement[] {
+  return Array.from(gridElement().querySelectorAll<HTMLElement>('.wj-grid-lifted'));
+}
+
+/** An extent in viewport x. */
+interface Extent {
+  readonly left: number;
+  readonly right: number;
+}
+
+/** Where the headers from `name` to `last` are in the layout, not where a drag shows them. */
+export function placeOf(name: string, last = name): Extent {
+  const places = [headerCell(name), headerCell(last)].map((cell) => {
+    const { left, right } = cell.getBoundingClientRect();
+    const lift = Number.parseFloat(cell.style.translate) || 0;
+    return { left: left - lift, right: right - lift };
+  });
+  return {
+    left: Math.min(...places.map(({ left }) => left)),
+    right: Math.max(...places.map(({ right }) => right)),
+  };
+}
+
+/** Fails unless the slot is what the frame leaves of the place of the header `name`, or to `last`. */
 export function expectSlotOver(name: string, last = name): void {
-  const area = slot()!.getBoundingClientRect();
-  const cells = [headerCell(name), headerCell(last)].map((cell) => cell.getBoundingClientRect());
-  expect(Math.abs(area.left - Math.min(...cells.map(({ left }) => left)))).toBeLessThan(1);
-  expect(Math.abs(area.right - Math.max(...cells.map(({ right }) => right)))).toBeLessThan(1);
+  const place = placeOf(name, last);
+  const frame = held()!.getBoundingClientRect();
+  const covered = Math.min(frame.right, place.right) - Math.max(frame.left, place.left);
+  const area = slot()?.getBoundingClientRect() ?? { left: place.left, right: place.left };
+  expect(area.left).toBeGreaterThan(place.left - 1);
+  expect(area.right).toBeLessThan(place.right + 1);
+  const seen = place.right - place.left - Math.max(0, covered);
+  expect(Math.abs(area.right - area.left - seen)).toBeLessThan(1.5);
+  expect(Math.min(frame.right, area.right) - Math.max(frame.left, area.left)).toBeLessThan(1);
 }
 
 /** The x, now, a quarter of a header's width in from its left or right edge. */
@@ -112,6 +141,12 @@ export async function grab(
   pointer(cell, 'pointermove', x, init);
   await settle();
   return cell;
+}
+
+/** Moves the pressed mouse on to `x`: over the grid when `cell` was replaced during the drag. */
+export async function moveTo(cell: HTMLElement, x: number): Promise<void> {
+  pointer(cell.isConnected ? cell : gridElement(), 'pointermove', x);
+  await settle();
 }
 
 /**

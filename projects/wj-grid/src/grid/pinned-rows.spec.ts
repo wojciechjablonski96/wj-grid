@@ -501,7 +501,8 @@ describe('WjGrid pinned rows: stacking (#270, § 5)', () => {
     await setUp((h) => h.reorder.set(true));
     const name = headerCell('Name');
     const from = rect(name);
-    const to = rect(headerCell('City'));
+    // Not over the last column: there the dragged one would cover its whole place.
+    const to = rect(headerCell('Age'));
     const x = to.right - to.width / 4;
     pointer(name, 'pointerdown', from.left + from.width / 2);
     pointer(name, 'pointermove', from.left + from.width / 2 + 2);

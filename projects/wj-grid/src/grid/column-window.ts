@@ -28,6 +28,8 @@ export interface ColumnWindowInputs<T> {
   readonly fitSubject: Signal<readonly string[]>;
   /** The id of the column with the labels of group rows, `null` without any (#285, D5). */
   readonly labelColumn: Signal<string | null>;
+  /** The ids of the columns seen away from their place, under a mouse or on the way from it (#947). */
+  readonly liftedIds: Signal<ReadonlySet<string>>;
 }
 
 /** The stuck columns at each end and the width left between them. */
@@ -75,7 +77,7 @@ export class ColumnWindow<T> {
     () => {
       const side = this.inputs.pinLayout().side;
       const active = this.inputs.active();
-      const ids = new Set(this.inputs.fitSubject());
+      const ids = new Set([...this.inputs.fitSubject(), ...this.inputs.liftedIds()]);
       const activeColumn = rowOfFocus(active)?.columnId;
       if (activeColumn !== undefined) {
         ids.add(activeColumn);

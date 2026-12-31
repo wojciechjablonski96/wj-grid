@@ -54,8 +54,8 @@
   }
 
   // The label of a scrolling group stays in view, past the stuck start side, while its cell is
-  // partly scrolled away.
-  .group-cell:not(.stuck) > .group-label {
+  // partly scrolled away. Not that of a dragged group: sticky does not know of `translate`.
+  .group-cell:not(.stuck, .wj-grid-lifted) > .group-label {
     position: sticky;
     inset-inline-start: var(--wj-grid-pin-start-internal);
   }

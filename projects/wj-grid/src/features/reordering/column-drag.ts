@@ -11,13 +11,13 @@ import {
 import { MoveUnit, Placement, nearestPlacement, originOf } from '../../core/logic/column-moves';
 import { EDGE_SCROLL_ZONE, edgeScrollStep } from '../../core/logic/column-order';
 import { ColumnGlide } from './column-glide';
+import { ColumnLift } from './column-lift';
 import type { ColumnPress, StartedDrag } from './column-press';
 import { DragConditions, hasSameConditions } from './drag-conditions';
 import { DragGeometry, NO_PICTURE, isSamePicture } from './drag-geometry';
-import type { DraggedColumn } from './wj-grid-dragged-column';
 
-/** The copy of a header is no wider than this, in rem. */
-const WIDEST_COPY = 20;
+/** No drag: one set, so that the signal does not change without one. */
+const NO_COLUMNS: ReadonlySet<string> = new Set();
 
 /**
  * Moving a column by dragging its header with the mouse: the threshold, the preview of its place,
@@ -25,7 +25,7 @@ const WIDEST_COPY = 20;
  * the column's pin side, and the edge scroll starts at the inner edges of the stuck areas.
  */
 export class ColumnDrag<T> extends GestureOwnerBase {
-  private readonly dragged = signal<DraggedColumn | null>(null);
+  private readonly draggedIds = signal(NO_COLUMNS);
   private readonly shownPicture = signal(NO_PICTURE, { equal: isSamePicture });
 
   /** The mouse press on a header under way. Mutated in place, so `placements` is not made again. */
@@ -47,18 +47,37 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   };
 
   private readonly geometry: DragGeometry<T>;
+  private readonly lift: ColumnLift<T>;
   private readonly glide: ColumnGlide<T>;
 
-  /** What a drag under way moves, or null outside a drag. */
-  readonly columnDrag = this.dragged.asReadonly();
+  /** The shown ids that a drag under way moves; empty outside a drag. */
+  readonly unitIds = this.draggedIds.asReadonly();
 
-  /** Where the copy and the slot of the drag are; it changes at each frame. */
+  /** The columns whose cells are seen away from their place, so that the grid draws them (#947). */
+  readonly liftedIds = computed(() =>
+    this.isDragging() ? this.unitIds() : this.glide.settlingIds(),
+  );
+
+  readonly isDragging = computed(() => this.unitIds().size > 0);
+
+  /** Where the unit and the slot of the drag are; it changes at each frame. */
   readonly picture = this.shownPicture.asReadonly();
 
   constructor(private readonly port: ColumnDragPort<T>) {
     super();
     this.geometry = new DragGeometry(port);
-    this.glide = new ColumnGlide(port, this.geometry);
+    this.lift = new ColumnLift(port);
+    this.glide = new ColumnGlide(port, this.geometry, this.lift);
+  }
+
+  /**
+   * After a render: the cells it left in the grid are the ones that follow the pointer (#947, D2).
+   */
+  showLifted(): void {
+    const press = this.press();
+    if (press?.drag) {
+      this.placeLifted(press.drag, press.lastX);
+    }
   }
 
   isActive(): boolean {
@@ -78,7 +97,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     event.preventDefault();
     if (event.key === 'Escape' && press) {
       if (press.drag) {
-        this.glide.run(press.drag, () => this.cancelDrag());
+        this.glide.settle(press.drag, () => this.cancelDrag());
       } else {
         this.endPress();
       }
@@ -110,7 +129,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
 
   /** No tooltip while a column drag is shown. */
   override suppressesTooltip(): boolean {
-    return this.columnDrag() !== null;
+    return this.isDragging();
   }
 
   /**
@@ -234,34 +253,38 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     capturePointer(host, press.pointerId);
     press.detach = followPointer(host, this.follower);
     cellTooltip.hideTooltip();
-    this.dragged.set(this.copyOf(press, drag));
+    this.draggedIds.set(drag.unitIds);
     this.showPlace(press, drag);
     this.requestFrame(press, drag);
   }
 
   /** What the drag keeps of its start; null when the unit left its place during the press. */
   private measure(press: ColumnPress): StartedDrag | null {
-    const { host, columnModel, rootFontSize } = this.port;
+    const { columnModel } = this.port;
     const conditions = this.conditions();
     const placement = conditions.placements.find(({ target }) => target === null);
     const row = press.header.closest<HTMLElement>('.row');
     if (!placement || !row) {
       return null;
     }
-    const cell = press.header.getBoundingClientRect();
-    const copyWidth = Math.min(cell.width, WIDEST_COPY * rootFontSize(), host.clientWidth);
+    const unitIds = columnModel.shownIdsOf(press.unit);
     const isStuck = columnModel.pinLayout().side.has(press.columnId);
+    const bounds = this.geometry.headerBounds(press.columnId, isStuck);
+    const headers = bounds.filter(({ id }) => unitIds.has(id));
+    const left = Math.min(...headers.map((header) => header.left));
+    const right = Math.max(...headers.map((header) => header.right));
     return {
       frame: 0,
       lastTime: performance.now(),
       placement,
       conditions,
-      unitIds: columnModel.shownIdsOf(press.unit),
-      bounds: this.geometry.headerBounds(press.columnId, isStuck),
+      unitIds,
+      bounds,
       isStuck,
       row,
-      copyWidth,
-      grabX: ((press.startX - cell.left) * copyWidth) / cell.width,
+      contentWidth: this.port.host.scrollWidth,
+      unitWidth: right - left,
+      grabX: this.geometry.contentX(press.startX, isStuck) - left,
     };
   }
 
@@ -281,16 +304,6 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       placements: this.placements(),
       columns: new Map(columns),
     };
-  }
-
-  private copyOf({ unit, header }: ColumnPress, { copyWidth }: StartedDrag): DraggedColumn {
-    const { columnModel } = this.port;
-    const rem = this.port.rootFontSize();
-    const name =
-      unit.kind === 'column'
-        ? columnModel.headerOf(unit.id)
-        : columnModel.groupHeaderOf(unit.groupId);
-    return { name, width: copyWidth / rem, height: header.getBoundingClientRect().height / rem };
   }
 
   private requestFrame(press: ColumnPress, drag: StartedDrag): void {
@@ -323,7 +336,13 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     const step = edgeScrollStep(clientX, left, right, zone, elapsed);
     if (step !== 0) {
       this.port.host.scrollLeft += step;
+      // The render that follows the scroll comes after the paint: the unit would trail by a step.
+      this.placeLifted(drag, clientX);
     }
+  }
+
+  private placeLifted(drag: StartedDrag, clientX: number): void {
+    this.lift.place(drag, this.geometry.heldAt(drag, clientX));
   }
 
   /** Shows the unit at the place nearest the pointer; the columns render only when it is new. */
@@ -359,16 +378,19 @@ export class ColumnDrag<T> extends GestureOwnerBase {
       this.cancelDrag();
       return;
     }
-    const placement = this.placeAt(press.lastX, drag);
-    if (placement !== drag.placement) {
-      this.glide.cancel();
-    }
-    this.endPress();
-    if (placement.target) {
-      const { columnModel, announcer, moving } = this.port;
-      columnModel.move([...columnModel.orderWith(unit, placement.target)]);
-      announcer.announce(moving.unitText('moved', unit));
-    }
+    const { target } = this.placeAt(press.lastX, drag);
+    this.glide.settle(drag, () => {
+      this.endPress();
+      if (target) {
+        this.moveTo(unit, target);
+      }
+    });
+  }
+
+  private moveTo(unit: MoveUnit, target: NonNullable<Placement['target']>): void {
+    const { columnModel, announcer, moving } = this.port;
+    columnModel.move([...columnModel.orderWith(unit, target)]);
+    announcer.announce(moving.unitText('moved', unit));
   }
 
   /** Ends a drag without a write and says where the unit stays, if it is still there. */
@@ -393,7 +415,7 @@ export class ColumnDrag<T> extends GestureOwnerBase {
     press.detach();
     if (press.drag) {
       cancelAnimationFrame(press.drag.frame);
-      this.dragged.set(null);
+      this.draggedIds.set(NO_COLUMNS);
       this.port.columnModel.clearPreview();
       releasePointer(this.port.host, press.pointerId);
       this.port.gate.swallowNext();

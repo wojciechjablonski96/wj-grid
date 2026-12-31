@@ -320,7 +320,7 @@ let nextGridId = 0;
     '[class.striped]': 'striped()',
     '[attr.data-wj-grid-no-stop]': "canHaveTabStop() ? null : ''",
     '[class.wj-grid-dragging]': 'columnModel.draft()?.inMode === false',
-    '[class.wj-grid-moving-column]': 'drag.columnDrag() !== null',
+    '[class.wj-grid-moving-column]': 'drag.isDragging()',
     '[class.wj-grid-reorders-columns]': 'canDragColumns()',
     '[class.wj-grid-moving-row]': 'rowDrag.isActive()',
     '[class.wj-grid-takes-rows]': 'rowExchanging.isAimedAt()',
@@ -2153,6 +2153,7 @@ export class WjGrid<T = unknown> implements OnInit {
     active: this.focus.active,
     fitSubject: computed(() => [...this.resizing.fitSubjectIds(), ...this.menu.menuColumnIds()]),
     labelColumn: computed(() => this.columnModel.resolved()[this.labelColumn()]?.id ?? null),
+    liftedIds: this.drag.liftedIds,
   });
   /** The cells that cover the columns after them (#288). @internal */
   protected readonly columnSpans: ColumnSpans<T> = new ColumnSpans<T>({
@@ -2676,17 +2677,9 @@ export class WjGrid<T = unknown> implements OnInit {
     });
     afterRenderEffect(() => this.lookAround());
     afterRenderEffect(() => this.showRowLine());
+    afterRenderEffect(() => this.showLiftedColumns());
 
-    // On destroy: nothing is left running or pending.
-    this.destroyRef.onDestroy(() => {
-      const gestures = [this.rowDrag, this.rowExchanging, this.rangeDrag, this.fill];
-      const parts = [...gestures, this.menuPress, this.editing];
-      parts.forEach((part) => part.destroy());
-      this.destroyed = true;
-      this.cellTooltip.hideTooltip();
-      this.announcer.cancel();
-      this.gestures.endGesture('cancel');
-    });
+    this.destroyRef.onDestroy(() => this.stop());
 
     // A gesture whose column left the shown columns (removed, or hidden by `hideBelow`) ends
     // silently; columns replaced with the same ids leave it running.
@@ -2901,6 +2894,17 @@ export class WjGrid<T = unknown> implements OnInit {
       });
       warnWithoutComponents(this.formulas, this.pivoting);
     }
+  }
+
+  /** The grid is destroyed: nothing is left running or pending. */
+  private stop(): void {
+    const gestures = [this.rowDrag, this.rowExchanging, this.rangeDrag, this.fill];
+    const parts = [...gestures, this.menuPress, this.editing];
+    parts.forEach((part) => part.destroy());
+    this.destroyed = true;
+    this.cellTooltip.hideTooltip();
+    this.announcer.cancel();
+    this.gestures.endGesture('cancel');
   }
 
   /** What the app allows, but not while the grid is pivoted. */
@@ -3335,6 +3339,19 @@ export class WjGrid<T = unknown> implements OnInit {
         this.rowMoving.noteRows();
       });
     });
+  }
+
+  /** The cells of a dragged column follow the pointer, those a render has just drawn too (#947). */
+  private showLiftedColumns(): void {
+    if (this.drag.isDragging()) {
+      this.drag.picture();
+      this.columnModel.resolved();
+      this.columnWindow.columns();
+      this.rendered();
+      this.rowModel.topRows();
+      this.rowModel.bottomRows();
+      untracked(() => this.drag.showLifted());
+    }
   }
 
   /**
