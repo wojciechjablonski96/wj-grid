@@ -54,6 +54,18 @@ export interface RowGroupsInputs<T> {
   readonly pivot: Signal<Pivot<T> | null>;
 }
 
+/** The total of a column in a group, whether the grid shows it or not (#891, D7). */
+export interface GroupTotal {
+  /** `null` without a total there. */
+  readonly value: unknown;
+  /** Whether it is missing because of a formula that is wrong. */
+  readonly isWrong: boolean;
+  text(): string;
+}
+
+/** Of a column that adds nothing up. */
+export const NO_TOTAL: GroupTotal = { value: null, isWrong: false, text: () => '' };
+
 /** The groups of the rows, which are open, and their totals (#285). */
 export class RowGroups<T> implements ServerContents {
   /** One key for each path, for the life of the grid: focus and heights follow it. */
@@ -420,6 +432,17 @@ export class RowGroups<T> implements ServerContents {
     return group && source.source.aggregate !== undefined
       ? this.texts.totalCell(group, source)
       : { text: '' };
+  }
+
+  /** The total of a group wherever it is shown: on its row, on its footer or, open, nowhere. */
+  totalIn(group: GroupRow<T>, column: WjGridResolvedColumn<T>): GroupTotal {
+    const counted = this.groupOfTotal(group, column);
+    const source = this.columnOfTotal(column);
+    if (counted === null || source.source.aggregate === undefined) {
+      return NO_TOTAL;
+    }
+    const { value, isWrong = false } = this.texts.totalOf(counted, source);
+    return { value, isWrong, text: () => this.texts.totalText(counted, source) };
   }
 
   private keyFor(path: string): GroupKey {

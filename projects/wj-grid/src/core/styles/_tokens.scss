@@ -123,6 +123,17 @@ $cell-note-color: var(--wj-grid-cell-note-color, light-dark(#7a35b8, #d3a8ff));
 // A small chart in a cell (#890).
 $sparkline-color: var(--wj-grid-sparkline-color, #{$accent-color});
 
+// The series of a chart (#891, D12): 3:1 on the background, and neighbours apart for the kinds of
+// colour blindness. In this order.
+$chart-colors: (
+  var(--wj-grid-chart-color-1, #{$accent-color}),
+  var(--wj-grid-chart-color-2, light-dark(#dd5a1c, #e76624)),
+  var(--wj-grid-chart-color-3, light-dark(#009079, #00a888)),
+  var(--wj-grid-chart-color-4, light-dark(#b57d00, #d28e05)),
+  var(--wj-grid-chart-color-5, light-dark(#d94f8f, #e24d8b)),
+  var(--wj-grid-chart-color-6, light-dark(#006b14, #0aac23))
+);
+
 // Behind a value that changed (#284): pale, as many may change at once.
 $cell-flash-background: var(--wj-grid-cell-flash-background, light-dark(#ffefb8, #4a3f12));
 

@@ -25,6 +25,8 @@ export interface Pivot<T = unknown> {
   readonly cellColumns: Signal<ReadonlyMap<string, WjGridResolvedColumn<T>>>;
   /** The rows of a group that a made column is of; `null` when there are none. */
   cellGroup(group: GroupRow<T>, columnId: string): GroupRow<T> | null;
+  /** The made columns that one is the total of, other totals too; none for others (#891, D5). */
+  partsOf(columnId: string): ReadonlySet<string>;
   /** The last row, of all the rows (D12). */
   readonly total: Signal<TotalRow<T>>;
   /** What the models ask of a server that makes the pivot (#889, D5). */

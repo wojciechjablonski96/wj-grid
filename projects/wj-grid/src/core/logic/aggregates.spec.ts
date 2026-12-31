@@ -1,6 +1,6 @@
 import type { WjGridAggregate } from '../model/wj-grid-aggregate';
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
-import { totalOf } from './aggregates';
+import { type Total, totalOf } from './aggregates';
 import { formulaColumn } from './formula-column.testing';
 import { sortColumn } from './sort-rows';
 import { textOrder } from './text-order';
@@ -82,5 +82,17 @@ describe('totalOf, with formulas (#887, D13)', () => {
     const all: readonly WjGridAggregate<Row>[] = ['sum', 'average', 'min', 'max', 'count', own];
     expect(all.map((aggregate) => totalWith(aggregate, [3, '=1 +']))).toEqual(all.map(() => null));
     expect(own).not.toHaveBeenCalled();
+  });
+
+  it('says that it is a blank because of a wrong one, not for want of values (#891, D7)', () => {
+    const total = (values: readonly unknown[]): Total<{ value: unknown }> =>
+      totalOf(
+        { aggregate: 'sum', value: column.value, isWrong: column.isWrong, order },
+        values.map((value) => ({ value })),
+      );
+
+    expect(total([3, '=1 +']).isWrong).toBe(true);
+    expect(total([null]).isWrong).toBeFalsy();
+    expect(total([3]).isWrong).toBeFalsy();
   });
 });

@@ -17,16 +17,19 @@ export interface Total<T> {
   readonly value: unknown;
   /** The row that has the value, of `min` and `max`. */
   readonly row?: T;
+  /** Whether the value is missing because of a formula that is wrong (#891, D7). */
+  readonly isWrong?: boolean;
 }
 
 const NOTHING = { value: null };
+const WRONG = { value: null, isWrong: true };
 
 /** The total of the column in these rows (#285, D4). */
 export function totalOf<T>(column: AggregatedColumn<T>, rows: readonly T[]): Total<T> {
   const { aggregate } = column;
   // Without one of its values a total looks right and is not (#887, D13).
   if (rows.some((row) => column.isWrong(row))) {
-    return NOTHING;
+    return WRONG;
   }
   if (aggregate === 'min' || aggregate === 'max') {
     return extremeOf(column, rows, aggregate === 'min' ? -1 : 1);

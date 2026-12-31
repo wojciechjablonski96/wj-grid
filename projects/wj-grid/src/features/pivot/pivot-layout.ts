@@ -14,6 +14,8 @@ export interface PivotCellSource {
   /** `null` for all the rows of a group. */
   readonly path: PivotPath | null;
   readonly column: WjGridResolvedColumn<unknown>;
+  /** What is counted: the columns of one value are parts of its totals. */
+  readonly value: PivotValue;
 }
 
 /** The made columns, without the one of the labels, and their groups (#888, D5 to D9). */
@@ -62,7 +64,7 @@ export function pivotLayout(
     const id = idOf(path, value);
     columns.push({ ...columnOf(value), id, ...header });
     const { column } = value;
-    cells.set(id, { path, column: { ...column, id } });
+    cells.set(id, { path, column: { ...column, id }, value });
   };
 
   const addPlace = (place: Place): void => {

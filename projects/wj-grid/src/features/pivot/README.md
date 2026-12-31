@@ -16,7 +16,7 @@ columns and values (D17); an app with its own controls gives it `hidden`.
 - `PivotColumns` (`pivot-columns.ts`) is that `Pivot`: the columns, their groups, the last row, and for a group of
   rows and a column the group that the cell reads its total from. It reads `pivotPlan` (`pivot-plan.ts`: which fields and values
   the columns of the grid allow), `pivotLayout` (`pivot-layout.ts`: the columns and the groups of them, with their
-  ids and names) and a `PivotSource`.
+  ids and names) and a `PivotSource`. `partsOf` (`pivot-parts.ts`) says which columns a total is of, for the chart (#891).
 - `PivotSource` (`pivot-source.ts`, #889) says where the headers and the totals come from. `PivotOfRows`
   (`pivot-of-rows.ts`) makes them of the rows of the grid, with `PivotCells` (`pivot-cells.ts`: the rows of each
   cell). `PivotOfServer` (`pivot-of-server.ts`) has those that a server sent.
