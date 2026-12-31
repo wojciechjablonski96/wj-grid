@@ -144,6 +144,8 @@ Escape go through it.
   same step.
 - `Glides.start` takes a `done`, called exactly once: at the end of the glide, or when it is stopped. So nothing stays
   lifted. A new drag stops the glides before it measures.
+- The rows keep the columns of the unit drawn until it is at its place (`liftedIds`): on the way to a place far out of
+  view its cells would go before its header does.
 - The frame and the slot go at once.
 
 ### Rows (PR 2)

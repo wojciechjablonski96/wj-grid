@@ -46,8 +46,9 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
     `hideTooltip`, `moving.unitText`, `headerCellOf`, `filterCellOf`, `afterRender` and `isRtl`;
   - a `GestureOwner`: `isActive`, `columnId`, `onKey`, `end` and `suppressesTooltip`;
   - `startColumnPress`, called by the host's `pointerdown`, and `giveUpPress`;
-  - the signals `isDragging`, `unitIds`, the columns that are dragged, which the rows keep drawn,
-    and `picture`, where the unit and the slot are. `picture` changes at each frame, so no template
+  - the signals `isDragging`, `unitIds`, the columns that are dragged, `liftedIds`, those and the
+    ones on their way to their place, which the rows keep drawn, and `picture`, where the unit and
+    the slot are. `picture` changes at each frame, so no template
     of the grid reads it: only `WjGridDraggedColumn` and an effect after the render do;
   - `showLifted`, called by that effect: a render can draw other cells of the unit.
 
@@ -75,7 +76,8 @@ Each owns its gesture. `ColumnModel` owns the move preview and the `order` model
   the legal places, the side and the width of each column. A resize alone does not.
 - The columns render only when the place changes, at most once per frame.
 - The lifted cells are the cells of the grid, not copies of them. A cell over several columns is one
-  of the unit only when all its columns are. However a drag ends, no cell keeps the class or the
+  of the unit only when all its columns are. An element of the app inside a cell is never one, not
+  even with a `data-col` (`COLUMN_CELL`). However a drag ends, no cell keeps the class or the
   `translate`.
 - `movingIds` is only that of move mode: a drag has none of its look.
 - A mouse press on a header or a group cell drags only past `DRAG_THRESHOLD` (4 px); a press

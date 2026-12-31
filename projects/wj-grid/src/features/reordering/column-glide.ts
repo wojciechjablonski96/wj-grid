@@ -1,6 +1,7 @@
+import { signal } from '@angular/core';
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
 import { Glides, SHORTEST, canGlide, waysBetween } from '../../core/logic/glide';
-import { LIFTED, cellsOfUnit, groupCellsOf, ownElements } from './column-cells';
+import { COLUMN_CELL, LIFTED, cellsOfUnit, groupCellsOf, ownElements } from './column-cells';
 import type { ColumnLift } from './column-lift';
 import type { StartedDrag } from './column-press';
 import type { DragGeometry } from './drag-geometry';
@@ -9,7 +10,9 @@ import type { DragGeometry } from './drag-geometry';
  * The cells of one column, its header among them. Not one over several columns (#288), which is at
  * its place at once.
  */
-const COLUMN_CELLS = '[data-col]:not([aria-colspan])';
+const COLUMN_CELLS = `${COLUMN_CELL}:not([aria-colspan])`;
+
+const NO_COLUMNS: ReadonlySet<string> = new Set();
 
 /** The drag whose columns glide: its side and its unit. */
 type GlidingDrag = Pick<StartedDrag, 'bounds' | 'isStuck' | 'unitIds' | 'row'>;
@@ -36,6 +39,10 @@ export class ColumnGlide<T> {
   private from: Departure | null = null;
 
   private readonly glides = new Glides();
+  private readonly unitOnItsWay = signal(NO_COLUMNS);
+
+  /** The columns of a unit that is let go, until it is at its place; empty at any other time. */
+  readonly settlingIds = this.unitOnItsWay.asReadonly();
 
   constructor(
     private readonly port: Pick<
@@ -66,6 +73,7 @@ export class ColumnGlide<T> {
     } else {
       const unit = this.geometry.contentX(seenAt, drag.isStuck);
       this.from = { ...(this.from ?? this.placesOf(drag)), unit };
+      this.unitOnItsWay.set(drag.unitIds);
       this.port.afterRender(() => this.start(drag));
     }
     change();
@@ -76,6 +84,7 @@ export class ColumnGlide<T> {
     this.from = null;
     this.glides.stop();
     this.lift.putDown();
+    this.unitOnItsWay.set(NO_COLUMNS);
   }
 
   /** The render is done: what is seen elsewhere now glides there. */
@@ -90,6 +99,7 @@ export class ColumnGlide<T> {
       this.lift.putDown();
     }
     if (!canGlide()) {
+      this.unitOnItsWay.set(NO_COLUMNS);
       return;
     }
     const now = this.placesOf(drag);
@@ -103,16 +113,17 @@ export class ColumnGlide<T> {
   /** The unit stays above the others on its way (#947, D3). */
   private glideUnit(drag: GlidingDrag, from: number): void {
     const seenAt = this.lift.seenAt(drag);
-    if (seenAt === null) {
-      return;
-    }
-    const x = from - this.geometry.contentX(seenAt, drag.isStuck);
+    const x = seenAt === null ? 0 : from - this.geometry.contentX(seenAt, drag.isStuck);
     if (Math.abs(x) < SHORTEST) {
+      this.unitOnItsWay.set(NO_COLUMNS);
       return;
     }
     for (const cell of cellsOfUnit(this.port, drag.unitIds, drag.row)) {
       cell.classList.add(LIFTED);
-      this.glides.start(cell, { x }, () => cell.classList.remove(LIFTED));
+      this.glides.start(cell, { x }, () => {
+        cell.classList.remove(LIFTED);
+        this.unitOnItsWay.set(NO_COLUMNS);
+      });
     }
   }
 

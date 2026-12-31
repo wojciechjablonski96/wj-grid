@@ -272,6 +272,18 @@ describe('WjGrid column drag: the slot (#857, D4; #947, D3)', () => {
     expect(held()!.getBoundingClientRect().width).toBeCloseTo(width, 0);
   });
 
+  it('is not there when the unit leaves less of it than its border', async () => {
+    await setUp();
+    const own = middle('Name');
+    const cell = await grab('Name', own + 40);
+    expect(slot()).not.toBeNull();
+
+    await moveTo(cell, own + 2);
+    await frames(2);
+
+    expect(slot()).toBeNull();
+  });
+
   it('goes from the header of the column to the bottom of the grid', async () => {
     await setUp();
     await grab('Name', quarter('Id', 'right'));

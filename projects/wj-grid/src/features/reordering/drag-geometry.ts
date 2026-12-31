@@ -18,6 +18,9 @@ export interface DragPicture {
   readonly slotWidth: number;
 }
 
+/** The two borders of the slot, in px: a narrower one would show more than what is free. */
+const NARROWEST_SLOT = 4;
+
 /** Nothing measured yet. */
 export const NO_PICTURE: DragPicture = {
   top: 0,
@@ -112,13 +115,14 @@ export class DragGeometry<T> {
     const heldLeft = host.scrollLeft + this.heldAt(drag, clientX) - this.visibleBox().left;
     const held = { left: heldLeft, right: heldLeft + drag.unitWidth };
     const slot = besides(held, this.slotSeen(drag));
+    const slotWidth = slot.right - slot.left;
     return {
       top: (host.scrollTop + rowOffset) / rem,
       rowOffset: rowOffset / rem,
       heldLeft: heldLeft / rem,
       heldWidth: drag.unitWidth / rem,
       slotLeft: slot.left / rem,
-      slotWidth: Math.max(0, slot.right - slot.left) / rem,
+      slotWidth: slotWidth < NARROWEST_SLOT ? 0 : slotWidth / rem,
     };
   }
 

@@ -3,6 +3,12 @@ import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
 /** On a cell that follows the pointer, and that glides from there to its place (#947, D3). */
 export const LIFTED = 'wj-grid-lifted';
 
+/**
+ * The cells with a column position, those of the group rows that stay in view among them. An element
+ * that the app shows in a cell can have a `data-col` of its own.
+ */
+export const COLUMN_CELL = ':is([data-wj-grid-cell], .stuck-groups > .row > .cell)[data-col]';
+
 type CellsPort<T> = Pick<ColumnDragPort<T>, 'host' | 'columnModel' | 'filterCellOf'>;
 
 /** The cell of a group in the header. */
@@ -66,7 +72,7 @@ function columnCells<T>(
 ): HTMLElement[] {
   const shownIds = columnModel.resolved().map(({ id }) => id);
   const selectors = shownIds.flatMap((id, position) =>
-    isOfUnit([id]) ? [`[data-col="${position}"]`] : [],
+    isOfUnit([id]) ? [`${COLUMN_CELL}[data-col="${position}"]`] : [],
   );
   if (selectors.length === 0) {
     return [];

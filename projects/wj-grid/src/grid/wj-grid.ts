@@ -2153,7 +2153,7 @@ export class WjGrid<T = unknown> implements OnInit {
     active: this.focus.active,
     fitSubject: computed(() => [...this.resizing.fitSubjectIds(), ...this.menu.menuColumnIds()]),
     labelColumn: computed(() => this.columnModel.resolved()[this.labelColumn()]?.id ?? null),
-    draggedIds: this.drag.unitIds,
+    liftedIds: this.drag.liftedIds,
   });
   /** The cells that cover the columns after them (#288). @internal */
   protected readonly columnSpans: ColumnSpans<T> = new ColumnSpans<T>({

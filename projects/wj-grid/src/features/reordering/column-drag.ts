@@ -53,6 +53,11 @@ export class ColumnDrag<T> extends GestureOwnerBase {
   /** The shown ids that a drag under way moves; empty outside a drag. */
   readonly unitIds = this.draggedIds.asReadonly();
 
+  /** The columns whose cells are seen away from their place, so that the grid draws them (#947). */
+  readonly liftedIds = computed(() =>
+    this.isDragging() ? this.unitIds() : this.glide.settlingIds(),
+  );
+
   readonly isDragging = computed(() => this.unitIds().size > 0);
 
   /** Where the unit and the slot of the drag are; it changes at each frame. */

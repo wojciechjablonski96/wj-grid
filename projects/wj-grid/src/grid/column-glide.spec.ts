@@ -171,16 +171,45 @@ describe('WjGrid column drag: the glide (#857, D5)', () => {
     expect(leftOf('Age')).toBeCloseTo(seen, 0);
   });
 
-  it('ends at once when the drag is taken away', async () => {
+  it.each<[string, (cell: HTMLElement, x: number) => void]>([
+    ['the drag is taken away', (cell, x) => pointer(cell, 'pointercancel', x)],
+    ['the grid gets another width', () => host.width.set(40)],
+    [
+      'it is dropped in a grid of another width',
+      (cell, x) => {
+        gridElement().style.width = '40rem';
+        pointer(cell, 'pointerup', x);
+      },
+    ],
+  ])('ends at once when %s', async (_, end) => {
     await setUp();
-    const cell = await grab('Name', quarter('Age', 'right'));
+    const x = quarter('Age', 'right');
+    const cell = await grab('Name', x);
+    expect(lifted()).not.toEqual([]);
 
-    pointer(cell, 'pointercancel', middle('Name'));
+    end(cell, x);
+    await settle();
+    await frames(2);
     await settle();
 
     expect(headers()).toEqual(['Name', 'Age', 'Id', 'City']);
     expect(gliding()).toEqual([]);
     expectPutDown('Name');
+  });
+
+  it('ends at once when the dragged column is removed', async () => {
+    await setUp();
+    await grab('Name', quarter('Age', 'right'));
+    const cells = lifted();
+
+    host.columns.update((columns) => columns.filter(({ id }) => id !== 'name'));
+    await settle();
+    await frames(2);
+
+    expect(headers()).toEqual(['Age', 'Id', 'City']);
+    expect(gliding()).toEqual([]);
+    expect(lifted()).toEqual([]);
+    expect(cells.every((cell) => cell.style.translate === '')).toBe(true);
   });
 
   it.each(['prefers-reduced-motion', 'forced-colors'])('there is none with %s', async (wanted) => {
@@ -239,6 +268,39 @@ describe('WjGrid column drag: the unit is put down (#947, D4)', () => {
     expect(leftOf('Name')).toBeCloseTo(seen, 0);
   });
 
+  it('keeps its cells on the way to a place that is far out of view', async () => {
+    const wide = Array.from({ length: 20 }, (_, index) => ({
+      id: `x${index}`,
+      header: `X${index}`,
+      value: (row: Person) => `x${index}-${row.id}`,
+      width: 10,
+      columnGroup: index === 2 || index === 3 ? 'pair' : undefined,
+    }));
+    await setUp((h) => {
+      h.columns.set(wide);
+      h.columnGroups.set([{ id: 'pair', header: 'Pair', keepTogether: true }]);
+    });
+    // It can only go to the other side of X3, which the grid leaves behind.
+    const cell = await grab('X2', middle('X2') + 40);
+    gridElement().scrollLeft = 2000;
+    await frames(3);
+    await settle();
+    const drawn = lifted().length;
+    expect(drawn).toBeGreaterThan(5);
+
+    await release(cell, middle('X2'));
+
+    expect(lifted()).toHaveLength(drawn);
+    finishAll();
+    await expect.poll(lifted).toEqual([]);
+    await settle();
+    const texts = Array.from(
+      gridElement().querySelectorAll('[role=gridcell]'),
+      (c) => c.textContent,
+    );
+    expect(texts.some((text) => text!.includes('x2-'))).toBe(false);
+  });
+
   it('takes the cell of a dragged group along', async () => {
     await setUp((h) => {
       keepContact(h);
@@ -274,6 +336,8 @@ describe('WjGrid column drag: the unit is put down (#947, D4)', () => {
   imports: [WjGrid],
   template: `
     <ng-template #city>
+      <span data-col="0">The app's own</span>
+      <span data-col="1">The app's own</span>
       <wj-grid ariaLabel="Inner" [columns]="inner" [rows]="rows" [rowId]="rowId" />
     </ng-template>
     <wj-grid
@@ -301,7 +365,7 @@ class NestedHost {
   ]);
 }
 
-describe('WjGrid column drag: a grid inside a cell', () => {
+describe('WjGrid column drag: what the app shows in a cell', () => {
   beforeEach(async () => {
     const nested = TestBed.createComponent(NestedHost);
     useGrid(nested);
@@ -309,7 +373,7 @@ describe('WjGrid column drag: a grid inside a cell', () => {
     await frames(3);
   });
 
-  it('goes with its cell: its own cells are not lifted', async () => {
+  it('goes with its cell, and is not lifted itself', async () => {
     await grab('City', quarter('Name', 'left'));
 
     // The header and the one cell of the column.
@@ -317,7 +381,7 @@ describe('WjGrid column drag: a grid inside a cell', () => {
     expect(lifted().every((cell) => cell.closest('wj-grid') === gridElement())).toBe(true);
   });
 
-  it('goes with its cell: its own cells do not glide', async () => {
+  it('goes with its cell, and does not glide itself', async () => {
     await grab('Name', quarter('City', 'right'));
 
     // The header and the one cell of the column.

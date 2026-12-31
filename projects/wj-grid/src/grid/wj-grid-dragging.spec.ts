@@ -478,6 +478,22 @@ describe('WjGrid mouse drag: edge scroll', () => {
     expect(host.order()).toEqual(['age', 'id', 'city', 'name']);
   });
 
+  it('the column stays under the pointer in each frame that scrolls (#947, D2)', async () => {
+    await setUp(wide);
+    const right = grid.getBoundingClientRect().left + grid.clientLeft + grid.clientWidth - 4;
+    const cell = await grab('Name', right);
+    const seen: number[] = [];
+    const start = grid.scrollLeft;
+    for (let frame = 0; frame < 5; frame++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      seen.push(headerCell('Name').getBoundingClientRect().right);
+    }
+    expect(grid.scrollLeft).toBeGreaterThan(start);
+    // At the inner edge of the grid, 4px past the pointer.
+    seen.forEach((edge) => expect(Math.abs(edge - right - 4)).toBeLessThan(1));
+    await release(cell, right);
+  });
+
   it('near the left edge the grid scrolls back', async () => {
     await setUp(wide);
     grid.scrollLeft = grid.scrollWidth;
