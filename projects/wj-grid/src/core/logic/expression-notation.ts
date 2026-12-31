@@ -42,6 +42,8 @@ const MOST_READ = 100_000;
 /** Without a sign, and as a number is written. */
 const ADDRESS = /^[1-9]\d*$/;
 
+const STARTS_WITH_DIGIT = /^\d/;
+
 /** The pieces of a stored expression, whose columns are named by their ids. */
 export function storedTokens(stored: string, most = MOST_CHARACTERS): readonly ExpressionToken[] {
   return stored.length > most ? tooLong(stored.length) : tokensOf(stored, '.');
@@ -75,7 +77,14 @@ export function shownExpression(stored: string, notation: ExpressionNotation): s
   // The sign shows that it was cut, and is one that no expression has.
   const read = stored.length > MOST_READ ? `${stored.slice(0, MOST_READ)}…` : stored;
   return tokensOf(read, '.')
-    .map((token) => (token.problem ? token.raw : shownPiece(token, pieces)))
+    .map((token, index, all) => {
+      if (token.problem) {
+        return token.raw;
+      }
+      // A digit after an address would make another one of it, so the row keeps its key.
+      const isBeforeDigit = STARTS_WITH_DIGIT.test(all[index + 1]?.raw ?? '');
+      return shownPiece(token, isBeforeDigit ? { ...pieces, rows: undefined } : pieces);
+    })
     .join('');
 }
 

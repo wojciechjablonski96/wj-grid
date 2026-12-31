@@ -1,5 +1,5 @@
 import { type DecimalSign, type RowPart, tokensOf } from './expression-tokens';
-import { type ExpressionNode, columnsIn, parseExpression } from './expression-tree';
+import { type ExpressionNode, ownColumnsIn, parseExpression } from './expression-tree';
 
 /** `1 + [a]` as `(+ 1 [a])`. */
 function written(node: ExpressionNode): string {
@@ -188,14 +188,14 @@ describe('parseExpression', () => {
   });
 });
 
-describe('columnsIn', () => {
+describe('ownColumnsIn', () => {
   it('has each column once', () => {
     const result = parseExpression(tokensOf('[a] + MIN([b], [a])', '.'));
-    expect('tree' in result && [...columnsIn(result.tree)]).toEqual(['a', 'b']);
+    expect('tree' in result && [...ownColumnsIn(result.tree)]).toEqual(['a', 'b']);
   });
 
-  it('has those of a range', () => {
-    const result = parseExpression(tokensOf('SUM([b]1:[b]2) + [a]3', '.'));
-    expect('tree' in result && [...columnsIn(result.tree)]).toEqual(['b', 'a']);
+  it('has no column of other rows', () => {
+    const result = parseExpression(tokensOf('SUM([b]1:[b]2) + [a]3 + [c]', '.'));
+    expect('tree' in result && [...ownColumnsIn(result.tree)]).toEqual(['c']);
   });
 });

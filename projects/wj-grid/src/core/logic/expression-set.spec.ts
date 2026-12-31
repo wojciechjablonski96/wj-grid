@@ -127,6 +127,12 @@ describe('the other rows, in a calculated column (#887, D11)', () => {
   });
 });
 
+it('makes no circle through other rows, which a calculated column cannot read', () => {
+  const checked = checkAll({ a: '[b]1', b: '[a]', c: 'SUM([c]1:[c]2)' });
+  const codes = [...checked.values()].map((one) => 'problem' in one && one.problem.code);
+  expect(codes).toEqual(['other-rows', 'wrong-column', 'other-rows']);
+});
+
 describe('the texts of an expression', () => {
   it.each([
     ['"a" & "b"', 'ab'],

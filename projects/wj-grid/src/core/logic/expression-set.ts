@@ -7,7 +7,7 @@ import {
 } from './expression-check';
 import type { ExpressionFunctions } from './expression-functions';
 import type { ExpressionToken, RowPart } from './expression-tokens';
-import { type ParsedExpression, columnsIn, parseExpression } from './expression-tree';
+import { type ParsedExpression, ownColumnsIn, parseExpression } from './expression-tree';
 
 /** A column of the app, as an expression uses it. */
 export type ExpressionColumn<T> = Pick<CheckedExpression<T>, 'kind' | 'value'>;
@@ -94,7 +94,9 @@ function usedBy(
   expression: ParsedExpression,
   among: ReadonlyMap<string, unknown>,
 ): readonly string[] {
-  return 'tree' in expression ? [...columnsIn(expression.tree)].filter((id) => among.has(id)) : [];
+  return 'tree' in expression
+    ? [...ownColumnsIn(expression.tree)].filter((id) => among.has(id))
+    : [];
 }
 
 /** Whether an expression uses another, itself or through others; an id leads to itself. */

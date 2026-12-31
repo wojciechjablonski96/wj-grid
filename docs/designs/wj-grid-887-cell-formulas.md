@@ -227,7 +227,8 @@ value.
 - **D14. Circles are found from the text,** not while calculating: `=IF([A]1 > 0, [B]1, 0)` reads `[B]1` in any case.
   So whether a formula is right does not change with the values. All the cells of a circle say "This formula reads
   itself, also through others"; the cells that read them name one of them, as in D13. A formula with a missing row
-  still has its other references, so its neighbours do not change what they say because of it.
+  still has its other references, so its neighbours do not change what they say because of it. One that is past a
+  limit of D22 keeps those to single cells, not its ranges.
 
 ### Writing one
 
@@ -304,7 +305,9 @@ value.
     smallest and largest, and its first wrong cell, are kept for the revision. A function gets it as something to
     walk, not as 100,000 arguments.
   - A row object that is not in `rows` is calculated for itself, with its own cells read from the object: a pinned
-    row, or one from before a change that the flash compares.
+    row, or one from before a change that the flash compares. Its ranges are held to the limit of the sheet on top of
+    those of the sheet, but not counted for the other such rows: the order in which they are asked for does not
+    matter.
   - `TODAY()` is one day for the whole revision.
   - Trying a formula, for the line under the field and for `validate`, is a revision with some cells replaced.
   - Limits, for the texts in the data as well: 2,000 characters stored, with the `=`, 100 levels and 1,000 nodes;

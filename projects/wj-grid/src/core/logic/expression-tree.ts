@@ -51,13 +51,13 @@ export function parseExpression(tokens: readonly ExpressionToken[]): ParsedExpre
   }
 }
 
-/** The ids of the columns that an expression names. */
-export function columnsIn(tree: ExpressionNode): ReadonlySet<string> {
+/** The ids of the columns that an expression reads in its own row. */
+export function ownColumnsIn(tree: ExpressionNode): ReadonlySet<string> {
   const ids = new Set<string>();
   const visit = (node: ExpressionNode): void => {
     if (node.kind === 'call') {
       node.args.forEach(visit);
-    } else if ('id' in node) {
+    } else if (node.kind === 'column' && !node.row) {
       ids.add(node.id);
     }
   };

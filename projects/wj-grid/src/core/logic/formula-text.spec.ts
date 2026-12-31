@@ -61,6 +61,11 @@ describe('the text of a formula', () => {
     expect(stored('=[Price]120')).toBe('=[price]120');
   });
 
+  it('does not show another row than the one it is wrong about', () => {
+    expect(shownFormula('=[price]"R-1"0', EN)).toBe('=[Price]"R-1"0');
+    expect(stored('=[Price]"R-1"0')).toBe('=[price]"R-1"0');
+  });
+
   it('has 2,000 characters at most, with its sign', () => {
     const longest = `=${'1'.repeat(1999)}`;
     expect(formulaTokens(longest).some(({ problem }) => problem)).toBe(false);

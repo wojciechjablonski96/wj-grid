@@ -13,7 +13,7 @@ describe('FormulaReader', () => {
 
   it.each([
     ['=', 'empty', 0],
-    ['=1+', 'missing-value', 0],
+    ['=1+', 'missing-value', 3],
     ['=[z]', 'column', 1],
     ['=[t]', 'kind', 1],
     ['=SUM([t]"1":[t]"2")', 'kind', 5],
@@ -22,12 +22,10 @@ describe('FormulaReader', () => {
     ['=SUM([n])', 'arguments', 1],
     ['=SUM([n]"1":[n])', undefined, undefined],
     ['=""', undefined, undefined],
-  ])('%s: %s', (text, code, start) => {
+  ])('%s: %s at %s', (text, code, start) => {
     const { problem } = testReader().read(text, 'number');
     expect(problem?.code).toBe(code);
-    if (start) {
-      expect(problem?.start).toBe(start);
-    }
+    expect(problem?.start).toBe(start);
   });
 
   it('keeps the references of a formula whose kinds are wrong', () => {

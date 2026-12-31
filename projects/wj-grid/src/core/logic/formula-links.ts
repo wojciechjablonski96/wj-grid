@@ -28,7 +28,10 @@ export class FormulaLinks<T> {
     private readonly columnOf: (id: string) => FormulaColumn<T> | null,
   ) {}
 
-  /** The order of the calls is that in which the limit of the sheet counts. */
+  /**
+   * The order of the calls is that in which the limit of the sheet counts. A row outside is not
+   * counted for the others: which of those is asked for first must not matter.
+   */
   link(cell: FormulaCell, own: OwnRow<T>): void {
     const { references } = cell.formula;
     let { problem } = cell.formula;
@@ -40,11 +43,14 @@ export class FormulaLinks<T> {
       return target ?? null;
     });
     const past = this.pastLimit(targets);
-    if (past === null) {
-      cell.link(targets, problem);
-    } else {
+    if (past !== null) {
       const tooMany = problemAt(references[past], { code: 'too-many-cells' });
-      cell.link([], earlier(problem, tooMany));
+      cell.link(targets.map(withoutRange), earlier(problem, tooMany));
+      return;
+    }
+    cell.link(targets, problem);
+    if (own.index !== null) {
+      this.count(targets);
     }
   }
 
@@ -85,7 +91,7 @@ export class FormulaLinks<T> {
     return { code: missing.kind === 'key' ? 'key' : 'row', name: missing.name };
   }
 
-  /** The index of the range with which a formula reads too many cells; the others are counted. */
+  /** The index of the range with which a formula reads too many cells. */
   private pastLimit(targets: readonly FormulaTarget[]): number | null {
     const added = new Set<FormulaRange>();
     let size = 0;
@@ -102,10 +108,22 @@ export class FormulaLinks<T> {
         }
       }
     }
-    added.forEach((range) => (range.isCounted = true));
-    this.counted = counted;
     return null;
   }
+
+  private count(targets: readonly FormulaTarget[]): void {
+    for (const target of targets) {
+      if (target instanceof FormulaRange && !target.isCounted) {
+        target.isCounted = true;
+        this.counted += target.size;
+      }
+    }
+  }
+}
+
+/** The single cells are few, and a circle can go through them. */
+function withoutRange(target: FormulaTarget): FormulaTarget {
+  return target instanceof FormulaRange ? null : target;
 }
 
 function problemAt({ start, end }: FormulaReference, fault: FormulaFault): FormulaProblem {

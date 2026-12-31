@@ -160,6 +160,16 @@ describe('circles', () => {
   });
 });
 
+describe('circles through a formula that reads too many cells', () => {
+  it('are found by the cells that it names', () => {
+    const rows: TestRow[] = Array.from({ length: 50_001 }, () => ({ x: 1 }));
+    const all = '[x]"1":[x]"50001"';
+    rows[0] = { n: `=[n]"2"+SUM(${all}, ${all})` };
+    rows[1] = { n: '=[n]"1"' };
+    expect(results(rows).slice(0, 2)).toEqual(['!too-many-cells', '!circle']);
+  });
+});
+
 describe('rows outside the sheet', () => {
   const rows = [{ x: 1 }, { x: 2 }];
   const outside = { x: 5, n: '=SUM([x]"1":[x]"2")+[m]', m: '=[x]*2', d: '=[d]' };
@@ -240,6 +250,25 @@ describe('the limits', () => {
     const tried = revision.trying([{ row: rows[0], columnId: 'n', cell }]);
     expect(tried.resultOf(rows[0], 'n')?.problem?.code).toBe('too-many-cells');
     expect(tried.resultOf(rows[3160], 'n')?.value).toBe(3161);
+  });
+});
+
+describe('the limits for rows outside the sheet', () => {
+  // The ranges of the sheet have 4,997,541 cells, so 2,459 are left.
+  const rows = Array.from({ length: 3161 }, () => ({ x: 1, n: '=SUM([x]$"1":[x])' }));
+  const pinned = [
+    { n: '=SUM([x]"2":[x]"1501")' },
+    { n: '=SUM([x]"3":[x]"1502")' },
+    { n: '=SUM([x]"2":[x]"2601")' },
+  ];
+
+  it.each([
+    [0, 1, 2],
+    [2, 1, 0],
+  ])('do not depend on which is asked first: %s %s %s', (...order) => {
+    const revision = testRevision(rows);
+    const asked = new Map(order.map((at) => [at, outcome(revision.resultOf(pinned[at], 'n'))]));
+    expect([0, 1, 2].map((at) => asked.get(at))).toEqual([1500, 1500, '!too-many-cells']);
   });
 });
 
