@@ -13,6 +13,15 @@ const SHOWN_WHEN: Record<string, 'open' | 'closed' | 'always'> = {
   hours: 'closed',
 };
 
+/** The groups around each column: Start and End are in a group of their own inside "Shift". */
+const CHAINS = new Map([
+  ['name', []],
+  ['start', ['shift', 'times']],
+  ['end', ['shift', 'times']],
+  ['break', ['shift']],
+  ['hours', ['shift']],
+]);
+
 /** "Shift", closed and collapsible; the active cell on it. */
 function setUp() {
   const open = signal<Readonly<Record<string, boolean>>>({});
@@ -51,6 +60,7 @@ function setUp() {
       collapsibleGroups: computed(
         () => new Map(collapsible() ? [['shift', isOpen()] as const] : []),
       ),
+      moveGroups: signal({ chains: CHAINS, kept: new Set<string>() }),
       resolved,
       setGroupOpen,
     },

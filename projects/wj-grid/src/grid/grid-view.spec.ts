@@ -438,6 +438,17 @@ describe('GridView header height and pageTarget (#268, D11)', () => {
     expect(view.headerBlockHeight()).toBe(ROW + 2.5625);
   });
 
+  it('may have a toggle for a group that closes with the one around it (#888, D8)', () => {
+    const { view, groups } = setUp();
+    const inner: WjGridColumnGroup = { id: 'inner', header: 'Inner', showWhen: 'open' };
+
+    groups.set(new Map([['inner', inner]]));
+    expect(view.anyCollapsible()).toBe(false);
+
+    groups.set(new Map([['inner', { ...inner, parent: 'outer' }]]));
+    expect(view.anyCollapsible()).toBe(true);
+  });
+
   it('raises the header row to 48 px when a group cell may have a toggle (#264)', () => {
     const { view, menuOn, columns } = setUp();
 
@@ -722,9 +733,36 @@ describe('GridView header class and description (#451)', () => {
     const cell = document.createElement('div');
     cell.dataset['wjGridGroup'] = 'person#0';
 
-    expect(view.tooltipTextOf(cell)).toEqual({ header: 'Person', description: 'Who' });
+    expect(view.tooltipTextOf(cell)).toEqual({
+      header: 'Person',
+      description: 'Who',
+      isShortened: false,
+    });
     cell.dataset['wjGridGroup'] = 'gone#0';
     expect(view.tooltipTextOf(cell)).toBeNull();
+  });
+});
+
+describe('GridView: the short header of a group (#888, D9)', () => {
+  function shortened(group: Partial<WjGridColumnGroup>) {
+    const { view, plan, groups } = setUp();
+    groups.set(
+      new Map([['person', { id: 'person', header: 'Person', shortHeader: 'P', ...group }]]),
+    );
+    plan.set(grouped());
+    const cell = document.createElement('div');
+    cell.dataset['wjGridGroup'] = 'person#0';
+    return view.tooltipTextOf(cell);
+  }
+
+  it('is said to the tooltip, which then shows the whole header', () => {
+    expect(shortened({})).toMatchObject({ header: 'Person', isShortened: true });
+  });
+
+  it('gives way to a label template', () => {
+    const label = {} as NonNullable<WjGridColumnGroup['label']>;
+
+    expect(shortened({ label })).toMatchObject({ isShortened: false });
   });
 });
 

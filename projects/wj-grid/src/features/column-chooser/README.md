@@ -24,7 +24,7 @@ its `ColumnChooserPort` (`../../core/contracts/column-chooser-port.ts`).
   `{ kind: 'group', row, children }`, a group row over its run's items.
 - `ChooserGroupRow` (same file): `key` (`<groupId>:<originId>`), `groupId`, `originId` (the run's
   first column), `header`, `depth` (0 outermost), `state` (`'checked' | 'unchecked' | 'mixed'`),
-  `canToggle`, `up`, `down` (`ChooserStep`, as for a column row).
+  `reason`, `up`, `down` (`ChooserStep`, as for a column row).
 - `ChooserRow` (`../../core/column-list/chooser-item.ts`): one declared column: `id`, `header`, `checked`,
   `boxAction` (`'toggle' | 'reveal' | 'none'`), `reason` (`'cannot-hide' | 'space' |
 'collapsed' | null`), `position` (1-based), `count`,
@@ -55,15 +55,19 @@ null`, the physical side of a pinned column), `filter` (its filter in words, or 
   column that cannot be hidden is always `checked`; otherwise `checked` is
   `visibility[id] ?? column.visible ?? true`. `reason` is `'space'` when `hideBelow` hides the
   column now (never the always-shown column, and never in the card layout, #328), else `'cannot-hide'` when not hideable.
-- A collapse-hidden column (its group's open state hides it, not `hideBelow`) is unchecked with
+- A collapse-hidden column (the open state of a group around it hides it, not `hideBelow`) is
+  unchecked with
   `boxAction: 'reveal'`, even when it cannot be hidden. Ticking any column writes `visibility`
-  if needed, then, if its group's state would hide it, the state that shows it (`setGroupOpen`),
-  announced as `chooserShownOpening` or `chooserShownClosing` (#450, D5).
+  if needed, then, for each group whose state would hide it, the state that shows it, in one
+  write (`setGroupsOpen`), announced as `chooserShownOpening` or `chooserShownClosing` (#450, D5;
+  #888, D8).
 - `chooserItems` builds the tree with `chooserTree(ids, chains, sides)`
   (`../../core/logic/chooser-tree.ts`): a group row above each run of adjacent columns of a
   group, on the same pin side; nested groups nest. A group's box counts its members that
-  `canHide` and its state does not hide, in every run (D4): `checked` when all of them are
-  visible, `unchecked` when none, else `mixed`; with none counted, `canToggle` is false.
+  `canHide` and that no group's state hides, in every run (D4): `checked` when all of them are
+  visible, `unchecked` when none, else `mixed`. With none counted its
+  `reason` says why the box does nothing: `'collapsed'` when the groups around its columns hide all of
+  them (#888, D8), else `'cannot-hide'`.
 - `onChooserGroupToggle` writes the counted members whose value differs in one
   `setVisibleMany`, and announces `groupShown` or `groupHidden`; nothing when none differs.
 - Nested lists indent by 1rem for the first two levels and no further.

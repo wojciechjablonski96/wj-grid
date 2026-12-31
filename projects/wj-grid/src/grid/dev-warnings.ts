@@ -3,6 +3,12 @@ import { type DataItem, appRowsOf } from '../core/logic/group-rows';
 import type { RowSection } from '../core/logic/row-sections';
 import { Signal, afterNextRender, afterRenderEffect, effect, isDevMode } from '@angular/core';
 import { PlannedGroup, chainOf } from '../core/logic/column-groups';
+import {
+  closesWithGroup,
+  emptyStates,
+  firstById,
+  showConditions,
+} from '../core/logic/group-collapse';
 import { MoveGroups, isArranged } from '../core/logic/column-moves';
 import { duplicateIds } from '../core/logic/column-order';
 import { MAX_COMBINED_LEVELS, combinedConditions } from '../core/logic/combined-filter';
@@ -628,10 +634,11 @@ function warnOfBadColumnGroups<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
   });
 }
 
-/** A `showWhen` the grid ignores (#264, PR 2): each problem once. */
+/** A `showWhen` the grid ignores (#264, PR 2; #888, D8): each problem once. */
 function warnOfIgnoredShowWhen<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
   afterRenderEffect(() => {
-    for (const problem of showWhenProblems(inputs.dataColumns(), inputs.alwaysShown())) {
+    const columns = inputs.dataColumns();
+    for (const problem of showWhenProblems(columns, inputs.alwaysShown(), inputs.columnGroups())) {
       warnOnce(problem.key, problem.message);
     }
   });
@@ -705,41 +712,31 @@ export function splitKeptGroupProblems<T>(
 }
 
 /**
- * The always-shown column with a `showWhen` (it is never hidden), and a group whose columns all
- * hide in one of its states (collapse does not apply to it).
+ * The always-shown column with a `showWhen` (it is never hidden), a group with one and no parent,
+ * and a group whose columns all hide in one of its states (collapse does not apply to it).
  */
 export function showWhenProblems<T>(
   columns: readonly WjGridColumn<T>[],
   alwaysShown: string | undefined,
+  groups: readonly WjGridColumnGroup[],
 ): readonly Warning[] {
-  const problems: Warning[] = [];
-  const always = columns.find((column) => column.id === alwaysShown);
-  if (always && (always.showWhen ?? 'always') !== 'always') {
-    problems.push({
-      key: `show-when-always-shown:${always.id}`,
-      message: `wj-grid: column "${always.id}" is always shown; its showWhen is ignored.`,
-    });
-  }
-  const groups = new Set(columns.flatMap((column) => column.columnGroup ?? []));
-  for (const group of groups) {
-    const members = columns.filter((column) => column.columnGroup === group);
-    const shows = (when: 'open' | 'closed') =>
-      members.some(
-        (column) => column.id === alwaysShown || (column.showWhen ?? 'always') !== otherOf(when),
-      );
-    const collapsible = members.some((column) => (column.showWhen ?? 'always') !== 'always');
-    if (collapsible && (!shows('open') || !shows('closed'))) {
-      problems.push({
-        key: `show-when-empty:${group}`,
-        message: `wj-grid: column group "${group}" would show no column when ${shows('open') ? 'closed' : 'open'}; it does not collapse.`,
-      });
-    }
-  }
-  return problems;
-}
-
-function otherOf(state: 'open' | 'closed'): 'open' | 'closed' {
-  return state === 'open' ? 'closed' : 'open';
+  const always = columns.filter((column) => column.id === alwaysShown && closesWithGroup(column));
+  const outer = groups.filter((group) => group.parent === undefined && closesWithGroup(group));
+  const conditions = showConditions(columns, firstById(groups));
+  return [
+    ...always.map(({ id }) => ({
+      key: `show-when-always-shown:${id}`,
+      message: `wj-grid: column "${id}" is always shown; its showWhen is ignored.`,
+    })),
+    ...outer.map(({ id }) => ({
+      key: `show-when-no-parent:${id}`,
+      message: `wj-grid: column group "${id}" has a showWhen but no parent; it is always shown.`,
+    })),
+    ...[...emptyStates(columns, alwaysShown, conditions)].map(([group, state]) => ({
+      key: `show-when-empty:${group}`,
+      message: `wj-grid: column group "${group}" would show no column when ${state}; it does not collapse.`,
+    })),
+  ];
 }
 
 /**

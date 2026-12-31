@@ -332,12 +332,14 @@ describe('splitKeptGroupProblems (#447)', () => {
 });
 
 describe('showWhenProblems (#264, PR 2)', () => {
+  const SHIFT: WjGridColumnGroup = { id: 'shift', header: 'Shift' };
+
   function shift(id: string, showWhen?: 'open' | 'closed' | 'always'): WjGridColumn<Row> {
     return { id, header: id, columnGroup: 'shift', showWhen };
   }
 
   function keys(columns: WjGridColumn<Row>[], alwaysShown?: string): string[] {
-    return showWhenProblems(columns, alwaysShown).map((problem) => problem.key);
+    return showWhenProblems(columns, alwaysShown, [SHIFT]).map((problem) => problem.key);
   }
 
   it('finds nothing in a group that shows a column in both states', () => {
@@ -352,7 +354,9 @@ describe('showWhenProblems (#264, PR 2)', () => {
   });
 
   it('warns of a group that would show no column in one state', () => {
-    const problems = showWhenProblems([shift('start', 'open'), shift('end', 'open')], undefined);
+    const problems = showWhenProblems([shift('start', 'open'), shift('end', 'open')], undefined, [
+      SHIFT,
+    ]);
 
     expect(problems.map((problem) => problem.key)).toEqual(['show-when-empty:shift']);
     expect(problems[0].message).toContain('when closed');
@@ -360,6 +364,27 @@ describe('showWhenProblems (#264, PR 2)', () => {
 
   it('counts the always-shown column as shown in both states', () => {
     expect(keys([shift('name'), shift('start', 'open')], 'name')).toEqual([]);
+  });
+
+  it('warns of a group that would show no child group in one state (#888, D8)', () => {
+    const problems = showWhenProblems([shift('start')], undefined, [
+      { id: 'day', header: 'Day' },
+      { ...SHIFT, parent: 'day', showWhen: 'open' },
+    ]);
+
+    expect(problems.map((problem) => problem.key)).toEqual(['show-when-empty:day']);
+    expect(problems[0].message).toContain('when closed');
+  });
+
+  it('warns of a showWhen on a group without a parent (#888, D8)', () => {
+    const groups: WjGridColumnGroup[] = [
+      { ...SHIFT, showWhen: 'open' },
+      { id: 'other', header: 'Other', showWhen: 'always' },
+    ];
+
+    expect(showWhenProblems([shift('start')], undefined, groups).map(({ key }) => key)).toEqual([
+      'show-when-no-parent:shift',
+    ]);
   });
 });
 

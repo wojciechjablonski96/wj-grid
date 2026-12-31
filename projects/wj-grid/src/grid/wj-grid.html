@@ -701,6 +701,10 @@
                           [ngTemplateOutletContext]="item.labelContext"
                         />
                       </span>
+                    } @else if (item.shortHeader !== null) {
+                      <!-- Shown only: the group keeps its name (#888, D9). -->
+                      <span class="visually-hidden">{{ item.header }}</span>
+                      <span class="header-text" aria-hidden="true">{{ item.shortHeader }}</span>
                     } @else {
                       <span class="header-text">{{ item.header }}</span>
                     }

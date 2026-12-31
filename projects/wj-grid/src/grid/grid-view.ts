@@ -7,6 +7,7 @@ import type { ViewMetrics } from '../core/contracts/view-metrics';
 import type { GroupRowItem, HeaderPlan } from '../core/logic/column-groups';
 import { type ActiveCell, rowOfFocus } from '../core/logic/grid-navigation';
 import { domIdPart } from '../core/logic/dom-id';
+import { closesWithGroup } from '../core/logic/group-collapse';
 import { fragmentKeyOf } from '../core/logic/group-navigation';
 import { descriptionOf } from '../core/logic/header-description';
 import type { IconName } from '../core/logic/icon-paths';
@@ -80,6 +81,8 @@ export interface GroupRowCell extends FragmentPin {
   /** The group's id and header; empty for a spacer. */
   readonly groupId: string;
   readonly header: string;
+  /** What is drawn in place of the header (#888, D9), or null: a label template comes first. */
+  readonly shortHeader: string | null;
   /** Its `aria-colindex`: its first column's, from 1. */
   readonly colIndex: number;
   readonly span: number;
@@ -326,17 +329,18 @@ function groupRowCell<T>(item: GroupRowItem, context: GroupRowContext<T>): Group
   };
 }
 
-/** A group cell's `label` template and its context (D9), or none. */
+/** What a group cell draws in place of its header (D9; #888, D9): its template, else its short text. */
 function labelOf(
   declared: WjGridColumnGroup | undefined,
   open: boolean | null,
-): Pick<GroupRowCell, 'label' | 'labelContext'> {
+): Pick<GroupRowCell, 'label' | 'labelContext' | 'shortHeader'> {
   if (!declared?.label) {
-    return { label: null, labelContext: null };
+    return { label: null, labelContext: null, shortHeader: declared?.shortHeader ?? null };
   }
   return {
     label: declared.label,
     labelContext: { $implicit: declared.header, group: declared, isOpen: open },
+    shortHeader: null,
   };
 }
 
@@ -362,11 +366,16 @@ export class GridView<T> implements ViewMetrics {
   );
 
   /**
-   * A column shows only when its group is open or closed (#264, PR 2), so a group cell may carry
-   * a toggle. Declared columns count, so the height stays when the user hides one.
+   * A column or a group shows only when the group it is in is open or closed (#264, PR 2; #888),
+   * so a group cell may carry a toggle. Declared columns count, so the height stays when the user
+   * hides one.
    */
-  readonly anyCollapsible = computed(() =>
-    this.inputs.columns().some((column) => (column.showWhen ?? 'always') !== 'always'),
+  readonly anyCollapsible = computed(
+    () =>
+      this.inputs.columns().some(closesWithGroup) ||
+      [...this.inputs.groups().values()].some(
+        (group) => group.parent !== undefined && closesWithGroup(group),
+      ),
   );
 
   /** The fragment keys of the group cells that have a menu (#449, D4). */
@@ -580,7 +589,13 @@ export class GridView<T> implements ViewMetrics {
       const group = this.groupRows()
         .flat()
         .find((item) => item.key === fragmentKey);
-      return group ? { header: group.header, description: group.description } : null;
+      return group
+        ? {
+            header: group.header,
+            description: group.description,
+            isShortened: group.shortHeader !== null,
+          }
+        : null;
     }
     if (cell.dataset['row'] !== '0') {
       return null;

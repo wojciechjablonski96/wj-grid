@@ -11,7 +11,7 @@ import type { TooltipCommands } from './tooltip-commands';
 
 /** What `ColumnChooserState` reads of the grid and calls on other owners (ADR-0007). */
 export interface ColumnChooserPort<T> {
-  readonly intl: Pick<WjGridIntl, 'texts'>;
+  readonly intl: Pick<WjGridIntl, 'locale' | 'texts'>;
   readonly announcer: Pick<GridAnnouncer, 'announceLater'>;
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
   /** Cards show the columns `hideBelow` hides, and have no header to go back to (#328). */
@@ -25,7 +25,7 @@ export interface ColumnChooserPort<T> {
     | 'visibility'
     | 'pinning'
     | 'openColumnGroups'
-    | 'collapsibleGroups'
+    | 'hidingGroups'
     | 'alwaysShown'
     | 'chooserAvailable'
     | 'widthRem'
@@ -38,7 +38,7 @@ export interface ColumnChooserPort<T> {
   > &
     Pick<
       ColumnCommands,
-      'move' | 'setVisible' | 'setVisibleMany' | 'setGroupOpen' | 'resetColumns'
+      'move' | 'setVisible' | 'setVisibleMany' | 'setGroupsOpen' | 'resetColumns'
     >;
   /** The user moves columns (`reorderColumns`); else no row can. */
   readonly canMove: Signal<boolean>;

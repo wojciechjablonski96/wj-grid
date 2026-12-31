@@ -309,8 +309,9 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
    * When the column is shown, by the state of its group (`columnGroup`): only while the group is
    * open, only while it is closed, or always. A group with such a column can be opened and
    * closed by the user. The state never hides every column of the group: when it would, the
-   * group cannot be toggled and shows its columns as if `'always'`. The always-shown column
-   * ignores it, with a warning in development. Default `'always'`.
+   * group cannot be toggled and shows its columns as if `'always'`. A group around it can still
+   * hide all of them, with the `showWhen` of a group. The always-shown column ignores it, with a
+   * warning in development. Default `'always'`.
    */
   readonly showWhen?: WjGridShowWhen;
 }

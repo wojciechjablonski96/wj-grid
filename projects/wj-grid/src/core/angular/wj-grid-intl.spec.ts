@@ -91,11 +91,18 @@ describe('text sets', () => {
     expect(en.groupShown('Shift')).toBe('Shift shown');
     expect(en.chooserShownOpening('Start', 'Shift')).toBe('Start shown, Shift opened');
     expect(en.chooserShownClosing('Hours', 'Shift')).toBe('Hours shown, Shift closed');
+    expect(en.chooserShownOpening('May', '2025 and Q2', 2)).toBe('May shown, 2025 and Q2 opened');
     expect(italian.menuHideGroup('Turno')).toBe('Nascondi gruppo Turno');
     expect(italian.groupHidden('Turno')).toBe('Turno nascosto');
     expect(italian.groupShown('Turno')).toBe('Turno mostrato');
     expect(italian.chooserShownOpening('Inizio', 'Turno')).toBe('Inizio mostrata, Turno aperto');
     expect(italian.chooserShownClosing('Ore', 'Turno')).toBe('Ore mostrata, Turno chiuso');
+    expect(italian.chooserShownOpening('Maggio', '2025 e T2', 2)).toBe(
+      'Maggio mostrata, 2025 e T2 aperti',
+    );
+    expect(italian.chooserShownClosing('Totale', '2025 e T2', 2)).toBe(
+      'Totale mostrata, 2025 e T2 chiusi',
+    );
   });
 
   it('places a moved group by one column or a range of columns (#447)', () => {

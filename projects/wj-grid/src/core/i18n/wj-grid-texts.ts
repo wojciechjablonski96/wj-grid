@@ -257,10 +257,13 @@ export interface WjGridTexts {
   readonly groupHidden: (header: string) => string;
   /** Announced after the user showed the columns of a group in the column chooser (#450). */
   readonly groupShown: (header: string) => string;
-  /** Announced after the chooser showed a column by opening its group (#450, D5). */
-  readonly chooserShownOpening: (column: string, group: string) => string;
-  /** Announced after the chooser showed a column by closing its group (#450, D5). */
-  readonly chooserShownClosing: (column: string, group: string) => string;
+  /**
+   * Announced after the chooser showed a column by opening its group (#450, D5). Groups in each
+   * other may open together: `group` names all of them and `count` is how many they are (#888).
+   */
+  readonly chooserShownOpening: (column: string, group: string, count?: number) => string;
+  /** The same for a column shown by closing its group (#450, D5). */
+  readonly chooserShownClosing: (column: string, group: string, count?: number) => string;
   /** Announced after Reset columns in the column chooser. */
   readonly columnsReset: string;
   /** Announced after the user opened a group of columns: its header, how many of them show. */
@@ -979,8 +982,10 @@ export const WJ_GRID_IT: WjGridTextSet = {
     columnShown: (header) => `${header} mostrata`,
     groupHidden: (header) => `${header} nascosto`,
     groupShown: (header) => `${header} mostrato`,
-    chooserShownOpening: (column, group) => `${column} mostrata, ${group} aperto`,
-    chooserShownClosing: (column, group) => `${column} mostrata, ${group} chiuso`,
+    chooserShownOpening: (column, group, count = 1) =>
+      `${column} mostrata, ${group} ${count === 1 ? 'aperto' : 'aperti'}`,
+    chooserShownClosing: (column, group, count = 1) =>
+      `${column} mostrata, ${group} ${count === 1 ? 'chiuso' : 'chiusi'}`,
     columnsReset: 'Colonne ripristinate',
     groupExpanded: (header, shownCount) =>
       `${header}: gruppo espanso, ${itColumnsShown(shownCount)}`,

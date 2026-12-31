@@ -29,14 +29,19 @@ import { clampWidth, usableWidth } from '../core/logic/resize-width';
 import { columnWidths, sameWidths, sizingOf } from '../core/logic/column-widths';
 import {
   HiddenReason,
-  collapseStates,
   hiddenReasons,
   sameColumns,
   sameReasons,
   searchedColumns,
-  sameStates,
   shownColumns,
 } from '../core/logic/shown-columns';
+import {
+  collapseStates,
+  firstById,
+  hidingGroups,
+  sameStates,
+  showConditions,
+} from '../core/logic/group-collapse';
 import { DEFAULT_MIN_WIDTH, resolveColumn } from '../core/logic/resolve-column';
 import { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
@@ -146,15 +151,12 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   );
 
   /** The declared groups by id; of repeated ids the first wins. */
-  private readonly declaredGroups = computed(() => {
-    const groups = new Map<string, WjGridColumnGroup>();
-    for (const group of this.inputs.columnGroups()) {
-      if (!groups.has(group.id)) {
-        groups.set(group.id, group);
-      }
-    }
-    return groups;
-  });
+  readonly declaredGroups = computed(() => firstById(this.inputs.columnGroups()));
+
+  /** When each declared column is shown, by the state of the groups around it (#888, D8). */
+  private readonly showConditions = computed(() =>
+    showConditions(this.columns(), this.declaredGroups()),
+  );
 
   /**
    * The groups that collapse applies to, with their open state (#264, Terms): the user's
@@ -169,11 +171,15 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
         this.columns(),
         this.alwaysShown(),
         this.visibility(),
-        new Set(groups.keys()),
+        this.showConditions(),
         (id) => ownValue(open, id) ?? groups.get(id)?.openByDefault ?? false,
       );
     },
     { equal: sameStates },
+  );
+
+  readonly hidingGroups = computed(() =>
+    hidingGroups(this.showConditions(), this.alwaysShown(), this.collapsibleGroups()),
   );
 
   /**
@@ -187,7 +193,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
         this.alwaysShown(),
         this.visibility(),
         this.widthRem(),
-        this.collapsibleGroups(),
+        this.hidingGroups(),
       ),
     { equal: sameReasons },
   );
@@ -265,7 +271,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
           this.alwaysShown(),
           this.visibility(),
           Infinity,
-          this.collapsibleGroups(),
+          this.hidingGroups(),
         ),
       ),
     ),
@@ -563,7 +569,11 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
 
   /** Writes the user's open state for one group; the caller checks that collapse applies. */
   setGroupOpen(groupId: string, open: boolean): void {
-    this.models.openColumnGroups.update((groups) => ({ ...groups, [groupId]: open }));
+    this.setGroupsOpen(new Map([[groupId, open]]));
+  }
+
+  setGroupsOpen(states: ReadonlyMap<string, boolean>): void {
+    this.models.openColumnGroups.update((groups) => ({ ...groups, ...Object.fromEntries(states) }));
     this.models.written?.();
   }
 

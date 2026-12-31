@@ -3,6 +3,7 @@ import type { HeaderPlan } from '../logic/column-groups';
 import type { MoveGroups, MoveUnit, Placement } from '../logic/column-moves';
 import type { MoveDirection, MoveTarget } from '../logic/column-order';
 import type { PinLayout } from '../logic/pin-layout';
+import type { ShowConditions } from '../logic/group-collapse';
 import type { WjGridResolvedColumn } from '../angular/wj-grid-resolved-column';
 import type { WidthDraft } from '../logic/width-draft';
 import type { WjGridColumn } from '../angular/wj-grid-column';
@@ -30,6 +31,8 @@ export interface ColumnReads<T> {
   readonly openColumnGroups: Signal<Readonly<Record<string, boolean>>>;
   /** The groups that collapse applies to, with their open state (#264). */
   readonly collapsibleGroups: Signal<ReadonlyMap<string, boolean>>;
+  /** The columns that the state of the groups around them hides, each with these groups (#888). */
+  readonly hidingGroups: Signal<ShowConditions>;
   readonly draft: Signal<WidthDraft | null>;
   readonly preview: Signal<MovePreview | null>;
   /** The grid's width in rem; unbounded until measured. */
@@ -97,6 +100,8 @@ export interface ColumnCommands {
   resetWidths(columnIds: readonly string[]): void;
   resetAllWidths(): void;
   setGroupOpen(groupId: string, open: boolean): void;
+  /** As `setGroupOpen` for several groups, in one write. */
+  setGroupsOpen(states: ReadonlyMap<string, boolean>): void;
   /** Order `[]`, visibility `{}`, pinning `{}`, open groups `{}`. */
   resetColumns(): void;
   setDraft(draft: WidthDraft): void;

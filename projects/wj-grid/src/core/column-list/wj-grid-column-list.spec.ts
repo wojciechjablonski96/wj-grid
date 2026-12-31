@@ -129,7 +129,7 @@ class ListHost implements ColumnListDrag {
         header: groupId,
         depth,
         state: 'checked',
-        canToggle: true,
+        reason: null,
         up: step,
         down: step,
       },

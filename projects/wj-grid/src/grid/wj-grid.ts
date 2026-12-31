@@ -741,9 +741,9 @@ export class WjGrid<T = unknown> implements OnInit {
   /**
    * The user's open and closed groups, by group id; two-way (`[(openColumnGroups)]`). `{}` means
    * each group's declared `openByDefault`. Read only for a group the user can open and close: one
-   * with a column whose `showWhen` is not `'always'`, and whose either state keeps a column of it
-   * shown. The grid writes it once per toggle, never on load; Reset columns clears it. Entries of
-   * unknown groups are kept and have no effect.
+   * with a column or a child group whose `showWhen` is not `'always'`, and whose either state
+   * keeps one of them shown. The grid writes it once per toggle, never on load; Reset columns
+   * clears it. Entries of unknown groups are kept and have no effect.
    */
   readonly openColumnGroups = model<Readonly<Record<string, boolean>>>({});
 
@@ -2094,7 +2094,7 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly view = new GridView<T>({
     filterRow: this.hasFilterRow,
     columns: this.gridColumns,
-    groups: computed(() => new Map(this.columnGroups().map((group) => [group.id, group]))),
+    groups: this.columnModel.declaredGroups,
     resolved: this.columnModel.resolved,
     items: this.rowModel.items,
     rowLayout: this.rowLayout,
