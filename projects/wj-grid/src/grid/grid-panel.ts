@@ -2,6 +2,7 @@ import { type Signal, computed, isDevMode } from '@angular/core';
 import type { ColumnListDrag } from '../core/column-list/column-list-drag';
 import type { ColumnReads } from '../core/contracts/column-commands';
 import type { PanelColumns, PanelFilter, PanelPort } from '../core/contracts/panel-port';
+import type { WjGridColumn } from '../core/angular/wj-grid-column';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import type { AnnouncerVoice, GridAnnouncer } from '../core/services/grid-announcer';
 import type { ColumnChooserState } from '../features/column-chooser/column-chooser-state';
@@ -14,6 +15,8 @@ export interface GridPanelInputs<T> {
   readonly intl: Pick<WjGridIntl, 'texts'>;
   readonly announcer: Pick<GridAnnouncer, 'speakThrough'>;
   readonly columnModel: Pick<ColumnReads<T>, 'chooserAvailable'>;
+  /** The columns of the app, as people ordered them: those that filter (#888, D15). */
+  readonly listed: Signal<readonly WjGridColumn<T>[]>;
   readonly reorderColumns: Signal<boolean>;
   readonly chooser: ColumnChooserState<T>;
   readonly filtering: Pick<GridFiltering<T>, 'words' | 'applyFilter' | 'clearAll'>;
@@ -36,8 +39,8 @@ export class GridPanel<T> implements PanelPort {
 
   readonly filters = computed<readonly PanelFilter[]>(() => {
     const words = this.inputs.filtering.words();
-    return this.inputs.chooser
-      .listedColumns()
+    return this.inputs
+      .listed()
       .filter((column) => column.filterable)
       .map(({ id, header }) => ({ id, header, words: words.get(id) ?? null }));
   });

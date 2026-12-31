@@ -51,6 +51,8 @@ null`, the physical side of a pinned column), `filter` (its filter in words, or 
   `console.warn`). Before opening it ends any gesture as a release would (a dragged resize commits
   its width, a dragged column drops), confirms resize and move modes, and closes the header menu
   and the cell tooltip.
+- When `chooserAvailable()` turns false while it is open, as in a pivot (#888), the dialog closes
+  itself (its input `isAvailable`), so that the focus goes back as after Escape.
 - `chooserRows` lists every declared column in `effectiveIds()` order, skipping unknown ids. A
   column that cannot be hidden is always `checked`; otherwise `checked` is
   `visibility[id] ?? column.visible ?? true`. `reason` is `'space'` when `hideBelow` hides the

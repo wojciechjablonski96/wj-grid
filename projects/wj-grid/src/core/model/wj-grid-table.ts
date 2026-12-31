@@ -2,12 +2,14 @@
 export interface WjGridTableOptions<T> {
   /**
    * The ids of the columns, in the order of the table, hidden ones too. By default those the user
-   * did not hide, in the order of the screen, without those that have nothing to write.
+   * did not hide, in the order of the screen, without those that have nothing to write. In a pivot
+   * they are the ids of its own columns; with `rows`, those of the columns of the app.
    */
   readonly columnIds?: readonly string[];
   /**
    * `'selected'`: the selected rows that pass the filters. A list: these rows, as they are, such as
-   * all those of a server. Both come without groups, totals or pinned rows.
+   * all those of a server. Both come without groups, totals or pinned rows, and in a pivot with the
+   * columns of the app.
    */
   readonly rows?: 'selected' | readonly T[];
 }
@@ -22,6 +24,11 @@ export interface WjGridTable {
   readonly locale: string;
   /** Whether the grid reads from right to left. */
   readonly isRtl: boolean;
+  /**
+   * Whether the rows are those of a pivot, all of kind `group` and `footer`. Such a table is written
+   * whole, also to a CSV file.
+   */
+  readonly isPivoted?: boolean;
   /** The columns, in the order of the table. */
   readonly columns: readonly WjGridTableColumn[];
   /** The rows, from top to bottom. */
@@ -42,12 +49,13 @@ export interface WjGridTableColumn {
 export interface WjGridTableRow {
   /**
    * `row`: a row of the app. `context`: one of a tree that is shown only for those under it.
-   * `group` and `footer`: the rows of the grid with labels and totals. `pinned`: a pinned row.
+   * `group` and `footer`: the rows of the grid with labels and totals, so all those of a pivot.
+   * `pinned`: a pinned row.
    */
   readonly kind: 'row' | 'context' | 'group' | 'footer' | 'pinned';
   /** How many groups or rows it is in; 0 at the top. */
   readonly level: number;
-  /** `false` only for a group or a row that is closed, with others under it. */
+  /** `false` only for a group or a row that is closed, with others under it to open. */
   readonly isOpen: boolean;
   /** One for each column. */
   readonly cells: readonly WjGridTableCell[];

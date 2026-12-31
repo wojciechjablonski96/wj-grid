@@ -83,13 +83,16 @@ function columnsOf(target: Document, { columns }: WjGridTable): HTMLElement {
 }
 
 function headOf(target: Document, { columns, rows }: WjGridTable): HTMLElement {
+  const data = rows.filter(({ kind }) => kind === 'row' || kind === 'context');
+  // A group may have a count in a column of names. But a pivot has only groups.
+  const typical = data.length > 0 ? data : rows;
   const row = target.createElement('tr');
   row.append(
     ...columns.map(({ header }, column) => {
       const cell = target.createElement('th');
       cell.scope = 'col';
       cell.textContent = header;
-      cell.classList.toggle('number', hasNumbers(rows, column));
+      cell.classList.toggle('number', hasNumbers(typical, column));
       return cell;
     }),
   );
@@ -98,12 +101,11 @@ function headOf(target: Document, { columns, rows }: WjGridTable): HTMLElement {
   return head;
 }
 
-/** By its first value in a data row: a group may have a count in a column of names. */
+/** By its first value. */
 function hasNumbers(rows: readonly WjGridTableRow[], column: number): boolean {
-  const first = rows.find(({ kind, cells }) => {
-    const isData = kind === 'row' || kind === 'context';
-    return isData && cells[column] !== undefined && usableValue(cells[column]) !== undefined;
-  });
+  const first = rows.find(
+    ({ cells }) => cells[column] !== undefined && usableValue(cells[column]) !== undefined,
+  );
   return first !== undefined && isNumber(first.cells[column]);
 }
 
@@ -118,7 +120,7 @@ function bodiesOf(target: Document, { columns, rows }: WjGridTable): readonly HT
   const shown = rows.filter((row) => !outline.placeOf(row).isHidden);
   const bodies = [target.createElement('tbody')];
   shown.forEach((row, index) => {
-    const isAfterGroups = row.kind === 'pinned' && shown[index - 1]?.kind !== 'pinned';
+    const isAfterGroups = isBesideGroups(row) && !isBesideGroups(shown[index - 1]);
     if (isOutermostGroup(row) || isAfterGroups) {
       bodies.push(target.createElement('tbody'));
     }
@@ -127,6 +129,11 @@ function bodiesOf(target: Document, { columns, rows }: WjGridTable): readonly HT
     bodies.at(-1)!.append(element);
   });
   return bodies.filter((body) => body.hasChildNodes());
+}
+
+/** A pinned row, or the total of all the rows: the footer of a group is in it. */
+function isBesideGroups(row: WjGridTableRow | undefined): boolean {
+  return row?.kind === 'pinned' || (row?.kind === 'footer' && row.level === 0);
 }
 
 /** The label of an inner group would be the header of the groups after it too. */

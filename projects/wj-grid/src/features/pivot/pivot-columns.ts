@@ -10,6 +10,12 @@ import { PivotCells } from './pivot-cells';
 import { type PivotPath, countColumns, pivotLayout } from './pivot-layout';
 import { pivotPlan } from './pivot-plan';
 
+/**
+ * In rem: a pinned column without a width gets the least one, which cuts the labels. No wider, as a
+ * grid as narrow as a phone unpins what takes more than half of it.
+ */
+const LABEL_WIDTH = 8;
+
 /** The one row of all the rows, for the life of the grid: heights follow the key (D12). */
 const TOTAL_KEY: GroupKey = { path: 'pivot:total' };
 
@@ -79,6 +85,7 @@ export class PivotColumns implements Pivot {
       header: isGrouped ? fields.map(({ header }) => header).join(', ') : this.texts().total,
       rowHeader: true,
       pinned: 'start',
+      width: Math.max(LABEL_WIDTH, ...fields.map(({ source }) => source.width ?? 0)),
       sortable: isGrouped,
       resizable: true,
     };

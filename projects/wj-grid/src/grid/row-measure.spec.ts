@@ -75,6 +75,7 @@ function setUp(count = 20, content = true, grow = false, bodyStart = 0) {
     pinnedItems: signal([]),
     contentSized,
     layout: layoutInput,
+    isPivoted: signal(false),
     baseRowHeight: signal(ROW),
     rowBase: signal(ROW),
     cardGuess: signal(ROW),

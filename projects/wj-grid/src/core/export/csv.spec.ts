@@ -44,6 +44,11 @@ describe('wjGridCsv (#290, D6)', () => {
     expect(await read(table)).toBe('A\r\nrow\r\n');
   });
 
+  it('has every row of a pivot, which are groups and totals (#888)', async () => {
+    const rows = (['group', 'footer'] as const).map((kind) => rowOf([{ text: kind }], kind));
+    expect(await read({ ...tableOf(rows), isPivoted: true })).toBe('A\r\ngroup\r\nfooter\r\n');
+  });
+
   it.each([
     ['en', '1,2\r\n'],
     ['it', '1;2\r\n'],

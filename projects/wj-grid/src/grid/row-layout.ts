@@ -38,6 +38,8 @@ export interface RowLayoutInputs<T> {
   readonly contentSized: Signal<boolean>;
   /** A table, or cards, which always take the height of their content (#328, D6). */
   readonly layout: Signal<WjGridLayout>;
+  /** Whether each card is one of a group (#888, D16). */
+  readonly isPivoted: Signal<boolean>;
   /** The height of a table row of the density: another density measures every row again. */
   readonly baseRowHeight: Signal<number>;
   /** The base height of a row in this layout: the density's, or the least height of a card. */
@@ -63,6 +65,7 @@ interface MeasureEpoch {
   readonly content: boolean;
   readonly base: number;
   readonly layout: WjGridLayout;
+  readonly isPivoted: boolean;
 }
 
 /** What the measured heights are kept for. */
@@ -269,8 +272,8 @@ export class RowLayout<T> {
     const cache = this.measuredHeights();
     const found = this.takeHeights(heights, cache);
     if (this.isCards() && cache.estimate === null && found.size > 0) {
-      // A group's card is short: it says nothing of the others.
-      const cards = [...found].filter(([index]) => isAppRow(this.inputs.items()[index]));
+      const items = this.inputs.items();
+      const cards = [...found].filter(([index]) => this.isUsualCard(items[index]));
       if (cards.length > 0) {
         cache.estimate = meanOf(cards.map(([, height]) => height));
         this.offsets.set(this.allOffsets());
@@ -341,11 +344,17 @@ export class RowLayout<T> {
     return this.inputs.layout() === 'cards';
   }
 
+  /** A group's card is short, and says nothing of those of rows; a pivot has no other. */
+  private isUsualCard(item: DataItem<T>): boolean {
+    return this.inputs.isPivoted() || isAppRow(item);
+  }
+
   private epochSource(): MeasureEpoch {
     return {
       content: this.mode() === 'content',
       base: this.inputs.baseRowHeight(),
       layout: this.inputs.layout(),
+      isPivoted: this.inputs.isPivoted(),
     };
   }
 
@@ -367,7 +376,7 @@ export class RowLayout<T> {
     const keys = this.inputs.keys();
     const unmeasured = this.unmeasuredHeight(measured);
     const heights = items.map((item, index) => {
-      const guess = isAppRow(item) ? unmeasured : 0;
+      const guess = this.isUsualCard(item) ? unmeasured : 0;
       return Math.max(this.minHeightOf(index), measured.heights.get(keys[index]) ?? guess);
     });
     return runningOffsets(this.withDetails(heights));
@@ -433,7 +442,12 @@ function keptHeights(
 }
 
 function isSameEpoch(a: MeasureEpoch, b: MeasureEpoch): boolean {
-  return a.content === b.content && a.base === b.base && a.layout === b.layout;
+  return (
+    a.content === b.content &&
+    a.base === b.base &&
+    a.layout === b.layout &&
+    a.isPivoted === b.isPivoted
+  );
 }
 
 function meanOf(values: readonly number[]): number {

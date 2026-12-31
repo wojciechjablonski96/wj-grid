@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import type { WjGridColumn } from '../core/angular/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
+import type { WjGridPin } from '../core/model/wj-grid-column-base';
 import type { Pivot } from '../core/contracts/pivot-port';
 import { GridColumns } from './grid-columns';
 
@@ -22,10 +23,9 @@ describe('GridColumns (#888, D19)', () => {
     const pivot = signal<Pivot<object> | null>(null);
     const visibility = signal<Readonly<Record<string, boolean>>>({});
     const resolved = COLUMNS.map((source) => ({ source }) as WjGridResolvedColumn<object>);
-    const shown = {
-      allResolved: signal(resolved),
-      listed: signal([HOURS, NAME]),
-    };
+    const shown = { allResolved: signal(resolved) };
+    const order = signal<readonly string[]>([]);
+    const pinning = signal<Readonly<Record<string, WjGridPin>>>({});
     const columns = signal(COLUMNS);
     const columnGroups = signal(GROUPS);
     const lists = new GridColumns({
@@ -33,6 +33,9 @@ describe('GridColumns (#888, D19)', () => {
       columnGroups,
       pivot,
       visibility,
+      order,
+      pinning,
+      pinColumns: signal(true),
       resolved: signal(new Map(resolved.map((one) => [one.source.id, one]))),
       shown,
     });
@@ -40,7 +43,7 @@ describe('GridColumns (#888, D19)', () => {
       columns: signal(MADE),
       columnGroups: signal(MADE_GROUPS),
     } as Partial<Pivot<object>> as Pivot<object>;
-    return { lists, pivot, visibility, columns, columnGroups, shown, made };
+    return { lists, pivot, visibility, order, pinning, columns, columnGroups, shown, made };
   }
 
   it('has one list without a pivot, of the same objects', () => {
@@ -51,7 +54,24 @@ describe('GridColumns (#888, D19)', () => {
     expect(lists.alwaysShown()).toBe('name');
     expect(lists.searched()).toEqual(COLUMNS);
     expect(lists.allResolved()).toBe(shown.allResolved());
-    expect(lists.listed()).toBe(shown.listed());
+    expect(lists.listed()).toEqual(COLUMNS);
+  });
+
+  it('lists the columns of the app as people ordered and pinned them, in a pivot too', () => {
+    const { lists, pivot, order, pinning, columnGroups, columns, made } = setUp();
+    order.set(['hours', 'gone', 'name']);
+    pinning.set({ name: 'start' });
+
+    expect(lists.sides().get('name')).toBe('start');
+    expect(lists.listed()).toEqual([NAME, HOURS, BOX]);
+    pivot.set(made);
+    expect(lists.listed()).toEqual([NAME, HOURS, BOX]);
+
+    pinning.set({});
+    columnGroups.set([{ id: 'app', header: 'App', keepTogether: true }]);
+    columns.set([{ ...NAME, columnGroup: 'app' }, BOX, { ...HOURS, columnGroup: 'app' }]);
+    order.set(['hours', 'box', 'name']);
+    expect(lists.listed().map(({ id }) => id)).toEqual(['hours', 'name', 'box']);
   });
 
   it('shows the columns of a pivot after the boxes, which stay at the start', () => {
@@ -63,11 +83,11 @@ describe('GridColumns (#888, D19)', () => {
   });
 
   it('gives the columns of the app to what reads its rows, while pivoted', () => {
-    const { lists, pivot, visibility, made, columns } = setUp();
+    const { lists, pivot, visibility, made } = setUp();
     pivot.set(made);
 
     expect(lists.alwaysShown()).toBe('name');
-    expect(lists.listed()).toBe(columns());
+    expect(lists.listed()).toEqual(COLUMNS);
     expect(lists.allResolved().map(({ source }) => source.id)).toEqual(['box', 'name', 'hours']);
     expect(lists.searched()).toContain(HOURS);
 
@@ -81,7 +101,6 @@ describe('GridColumns (#888, D19)', () => {
     const before = [lists.searched(), lists.allResolved(), lists.listed()];
 
     shown.allResolved.set([]);
-    shown.listed.set([]);
     expect([lists.searched(), lists.allResolved(), lists.listed()]).toEqual(before);
   });
 });

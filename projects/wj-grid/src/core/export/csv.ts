@@ -27,8 +27,9 @@ const HARMLESS = /^\s*(?:[+-]\d+(?:\.\d+)?|\+[\d ]+)$/;
  * ```
  *
  * It has a line of headers and one for each row of kind `row`: to write totals too, give them that
- * kind. Numbers have all their digits, days are as `2026-12-26`. Where a spreadsheet could run a text
- * as a formula it gets an apostrophe: at its start, and after a `,`, a `;`, a tab or a line break.
+ * kind. Of a pivot it has every row, all of them groups and totals. Numbers have all their digits,
+ * days are as `2026-12-26`. Where a spreadsheet could run a text as a formula it gets an apostrophe:
+ * at its start, and after a `,`, a `;`, a tab or a line break.
  */
 export function wjGridCsv(table: WjGridTable, options: WjGridCsvOptions = {}): Blob {
   const hasDecimalComma = decimalSignOf(table.locale) === ',';
@@ -38,7 +39,7 @@ export function wjGridCsv(table: WjGridTable, options: WjGridCsvOptions = {}): B
 
   const headers = lineOf(table.columns.map(({ header }) => escaped(header)));
   const lines = table.rows
-    .filter(({ kind }) => kind === 'row')
+    .filter(({ kind }) => table.isPivoted || kind === 'row')
     .map(({ cells }) => lineOf(cells.map((cell) => textOf(cell, hasDecimalComma))));
   return new Blob([BYTE_ORDER_MARK, headers, ...lines], { type: 'text/csv;charset=utf-8' });
 }

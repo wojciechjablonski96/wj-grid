@@ -1519,6 +1519,7 @@ export interface WjGridSubscribable<V> {
 // @public
 export interface WjGridTable {
     readonly columns: readonly WjGridTableColumn[];
+    readonly isPivoted?: boolean;
     readonly isRtl: boolean;
     readonly locale: string;
     readonly rows: readonly WjGridTableRow[];

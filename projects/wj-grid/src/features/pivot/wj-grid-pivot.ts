@@ -16,6 +16,7 @@ import type { PivotPort } from '../../core/contracts/pivot-port';
 import { WJ_GRID_PIVOT_EN, type WjGridPivotTexts } from '../../core/i18n/pivot-texts';
 import { gridPortsOf } from '../../core/services/grid-ports';
 import { PivotColumns } from './pivot-columns';
+import { pivotProblems } from './pivot-problems';
 
 /** The place of a grid that this component has taken. */
 interface BoundPivot {
@@ -71,6 +72,9 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
         untracked(() => this.tellExcess(count));
       }
     });
+    if (isDevMode()) {
+      this.warnOfProblems();
+    }
   }
 
   /** Binds when `for` changes. */
@@ -99,6 +103,20 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
           : 'wj-grid-pivot: `for` is not a wj-grid; bind it with a template reference.',
       );
     }
+  }
+
+  /** Each once, as a problem comes back with each change of what it is read from. */
+  private warnOfProblems(): void {
+    const said = new Set<string>();
+    effect(() => {
+      const port = this.bound()?.port;
+      for (const problem of port ? pivotProblems(port) : []) {
+        if (!said.has(problem)) {
+          said.add(problem);
+          console.warn(`wj-grid-pivot: ${problem}`);
+        }
+      }
+    });
   }
 
   private leave(): void {

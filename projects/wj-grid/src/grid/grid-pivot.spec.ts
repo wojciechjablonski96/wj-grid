@@ -53,6 +53,12 @@ describe('WjGrid: a pivot (#888)', () => {
     ]);
   });
 
+  it('keeps the labels in view on a phone', async () => {
+    await showPivot((host) => host.width.set(22.5));
+    expect(getComputedStyle(headerCell('Ward')).position).toBe('sticky');
+    expect(headerCell('Ward').offsetWidth).toBe(8 * 16);
+  });
+
   it('gives what a sum over the rows gives, in rows and columns of two levels', async () => {
     const rows = await table((host) => {
       host.groupBy.set(['ward', 'role']);
@@ -213,6 +219,7 @@ describe('WjGrid: where a pivot is (#888)', () => {
 
     expect(headers()).toContain('Role');
     expect(pivotTable()).toHaveLength(SHIFTS.length);
+    expect(warn.mock.calls.flat().join()).toContain('"pivot" does nothing');
     warn.mockRestore();
   });
 

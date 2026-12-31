@@ -30,6 +30,20 @@ export interface ColumnArrangementInputs {
   readonly shownIds: Signal<ReadonlySet<string>>;
 }
 
+/** The group chains of the columns, and the kept groups. */
+export function moveGroupsOf(
+  columns: ReturnType<ColumnArrangementInputs['columns']>,
+  groups: ReadonlyMap<string, WjGridColumnGroup>,
+): MoveGroups {
+  const planned = new Map(
+    [...groups].map(([id, group]) => [id, { header: group.header, parent: group.parent }]),
+  );
+  return {
+    chains: new Map(columns.map(({ id, columnGroup }) => [id, chainOf(columnGroup, planned)])),
+    kept: new Set([...groups.values()].filter((group) => group.keepTogether).map(({ id }) => id)),
+  };
+}
+
 const NOTHING_MOVING: ReadonlySet<string> = new Set();
 
 /**
@@ -45,18 +59,7 @@ export class ColumnArrangement {
   readonly preview = this.previewState.asReadonly();
 
   /** The group chains of the declared columns and the kept groups. */
-  readonly moveGroups = computed<MoveGroups>(() => {
-    const groups = this.inputs.groups();
-    const planned = new Map(
-      [...groups].map(([id, group]) => [id, { header: group.header, parent: group.parent }]),
-    );
-    return {
-      chains: new Map(
-        this.inputs.columns().map((column) => [column.id, chainOf(column.columnGroup, planned)]),
-      ),
-      kept: new Set([...groups.values()].filter((group) => group.keepTogether).map((g) => g.id)),
-    };
-  });
+  readonly moveGroups = computed(() => moveGroupsOf(this.inputs.columns(), this.inputs.groups()));
 
   /**
    * The arranged order (D2): every declared column and every unknown id of `order`, in their

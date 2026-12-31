@@ -1249,6 +1249,7 @@
     [moves]="reorderColumns()"
     [drag]="chooser.moves"
     [canReset]="chooser.chooserCanReset()"
+    [isAvailable]="columnModel.chooserAvailable()"
     [announcement]="chooser.chooserAnnouncement()"
     [texts]="texts()"
     [idPrefix]="gridId"

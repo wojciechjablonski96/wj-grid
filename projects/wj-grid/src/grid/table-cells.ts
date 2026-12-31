@@ -1,17 +1,19 @@
 import type { Signal } from '@angular/core';
 import { spansIn } from '../core/logic/column-spans';
 import { isControlColumn } from '../core/logic/control-columns';
-import type { GroupFooter } from '../core/logic/group-footer';
-import type { GroupItem, GroupRow } from '../core/logic/group-rows';
+import type { GroupItem } from '../core/logic/group-rows';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import { tableCell } from '../core/logic/table-cell';
 import type { WjGridTableCell } from '../core/model/wj-grid-table';
 import type { ColumnModel } from './column-model';
+import type { GridColumns } from './grid-columns';
 import type { RowModel } from './row-model';
 
 /** What {@link TableCells} reads. */
 export interface TableCellsInputs<T> {
-  readonly columnModel: Pick<ColumnModel<T>, 'cardColumns' | 'chosenSides'>;
+  readonly columnModel: Pick<ColumnModel<T>, 'cardColumns'>;
+  /** Rows of the app are under its columns, which are not those shown in a pivot (#888). */
+  readonly appColumns: Pick<GridColumns<T>, 'sides'>;
   readonly rowModel: Pick<RowModel<T>, 'rowGroups'>;
   /** Whether the first column on the screen has labels or toggles, so none of its cells covers others (#288). */
   readonly hasLabels: Signal<boolean>;
@@ -46,8 +48,8 @@ export class TableCells<T> {
     return this.cellsOf(row, this.spanning);
   }
 
-  /** Of a group or its footer: the label in the first column, and the totals (D4). */
-  ofGroup(item: GroupRow<T> | GroupFooter<T>): readonly WjGridTableCell[] {
+  /** Of a group, its footer or the last row of a pivot: the label in the first column, and the totals (D4). */
+  ofGroup(item: GroupItem<T>): readonly WjGridTableCell[] {
     const { labelOf, rowModel } = this.inputs;
     return this.columns.map((column, place) => {
       const total = rowModel.rowGroups.totalCell(item, column);
@@ -68,7 +70,7 @@ export class TableCells<T> {
     if (spanning.length === 0) {
       return cells;
     }
-    const sides = this.inputs.columnModel.chosenSides();
+    const sides = this.inputs.appColumns.sides();
     const sideOf = (place: number): 'start' | 'end' | undefined => {
       const side = sides.get(this.columns[place].id);
       return side === 'none' ? undefined : side;

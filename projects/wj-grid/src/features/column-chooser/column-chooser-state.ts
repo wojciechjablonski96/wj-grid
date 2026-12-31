@@ -187,7 +187,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     if (!this.port.columnModel.chooserAvailable()) {
       if (isDevMode()) {
         console.warn(
-          'wj-grid: openColumnChooser() needs a hideable column or reorderColumns; ignored.',
+          'wj-grid: openColumnChooser() needs a hideable column or reorderColumns, and no pivot; ignored.',
         );
       }
       return;

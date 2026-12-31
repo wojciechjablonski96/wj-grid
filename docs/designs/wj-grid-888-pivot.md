@@ -43,7 +43,8 @@ code that is there.
 - 100,000 rows with 12 × 4 made columns: under 500 ms from the choice to the paint on the bench machine, and a budget
   in the bench. An open or a scroll costs what it costs with groups.
 - An app without the component pays at most 2 kB gzip, for the port and what is off (D15), measured on a built app.
-  The way back to the first choice of the app is one switch.
+  Measured after PR 3: 1.6 kB, and 0.6 kB for groups of columns that close with the one around them, which any app can
+  use. The way back to the first choice of the app is one switch.
 
 ## Non-Goals
 
@@ -109,8 +110,9 @@ code that is there.
   with the labels.
   - Each is an ordinary `WjGridColumn`, so header, widths, keys, windowing and cards read it as any other. It has the
     `type` and the alignment of its source column, and `sortable` and `resizable` when that has them. The first has
-    `rowHeader`. None has a `cell` template, `cellClass`, a span, a note, an editor, a check or a filter: those are
-    for a value of a row.
+    `rowHeader`, and the width of the widest column its labels are of, 8 rem or more: with no wider column it stays
+    pinned on a phone. None has a `cell` template, `cellClass`, a span, a note, an editor, a check or a filter: those
+    are for a value of a row.
   - `aggregateFormat` is used for the column's own total. It is also used for a chosen `sum`, `average`, `min` or
     `max` when the column's own total is one of these four. A `count` is a number in the default text. The text, value
     and type of every cell come from `GroupTexts`, which asks `format` only with a source row.
@@ -241,16 +243,17 @@ code that is there.
   the row fields.
   - `order`, `visibility` and `pinning` are kept, untouched, for when the pivot is off. So are `widths`: each made
     column has its own.
-  - The side panel (#292) shows its filters, for the source columns, and not the list of the columns.
-    `openColumnChooser()` does nothing, and development says so. The filter row is not drawn, as no made column has a
-    filter.
+  - The side panel (#292) shows its filters, for the source columns in the order of people, and not the list of the
+    columns. An open column chooser closes, `openColumnChooser()` does nothing, and development says so. The filter
+    row is not drawn, as no made column has a filter.
   - The selection of rows stays, by the boxes of the groups. The selection of cells and copy work on the totals. The
     status bar shows the number of rows; marked totals are not added up, as with groups today.
   - Undo and redo do nothing, and their steps are kept. Rows dropped from another grid are not accepted.
   - `getTable({ rows })` with rows of the app, or `'selected'`, gives those rows under the source columns: those of
     `columnIds`, else all that have data and that people did not hide, in the order in which the app declares them.
     `'selected'` reads the source rows, not the items of the groups. Without `rows` it gives the pivot, and
-    `columnIds` are of made columns.
+    `columnIds` are of made columns, and the table says `isPivoted`: a CSV file, which has only rows of the app
+    otherwise, then has every row.
   - Find looks in the cells of rows, and there are none. The quick filter does. It counts nothing in "Total".
 
 - **D16. Cards.** A group is a card with its totals, as today, each with the whole name of D9; blank ones are left
@@ -396,7 +399,7 @@ filters, sort, state and restore before the first render, a view without the fie
 pointer and keys; a page of groups; the functions that throw; the limit; `remote` and a tree; the component that goes,
 comes late or is there twice.
 
-**3. What else reads the columns** (D15, D16), and the bench.
+**3. What else reads the columns** (D15, D16).
 
 | File                                                                      | Change                                                                                                                         |
 | :------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------- |
@@ -404,18 +407,19 @@ comes late or is there twice.
 | `grid/grid-panel.ts`, `grid/grid-sort-control.ts`, `grid/dev-warnings.ts` | the filters of the source columns, no list of columns, no grouping in cards, warnings                                          |
 | `features/history/cell-history.ts`, `features/row-moving/row-exchange.ts` | off while pivoted                                                                                                              |
 | `grid/row-layout.ts`                                                      | the estimate of the cards                                                                                                      |
-| `wj-grid-bench`                                                           | the pivot of the goals, with a budget                                                                                          |
 
 Specs: each line of D15 on a pivoted grid, and again after the pivot is off; copy, CSV, XLSX and print; cards, with a
 card template of the app too; selection of groups, with a range by Shift.
 
-**4. The panel** (D17), the exports, the page "Pivot" of the site and the example `pivot`.
+**4. The panel** (D17), the exports, the bench, which can import the component only now, the page "Pivot" of the site
+and the example `pivot`.
 
 | File                                                                         | Change                        |
 | :--------------------------------------------------------------------------- | :---------------------------- |
 | `features/pivot/wj-grid-pivot.{html,scss}`, `features/pivot/pivot-fields.ts` | the lists and what they write |
 | `theme/material.scss`                                                        | the component                 |
 | `wj-grid-docs`, `wj-grid-examples`                                           | the page and the example      |
+| `wj-grid-bench`                                                              | the pivot of the goals        |
 
 Specs: each control by pointer and keys, the focus after each, what is announced, what each list offers, the switch
 and what it brings back, `hidden`, accessibility.
