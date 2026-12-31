@@ -59,6 +59,7 @@ export const AMOUNT: WjGridCalculatedColumn = {
       [groupBy]="groupBy()"
       [initialState]="initialState()"
       [pinnedBottomRows]="pinned()"
+      [rowEditing]="rowEditing()"
       [rowId]="rowId"
       [rows]="rows()"
       [showFilterRow]="showFilterRow()"
@@ -68,6 +69,7 @@ export const AMOUNT: WjGridCalculatedColumn = {
       [(filters)]="filters"
       [(sort)]="sort"
       (apiReady)="api = $event"
+      (rowEditEnd)="ended.push($event.row.id)"
       (stateChange)="states.push($event)"
     />
     @if (hasOther()) {
@@ -80,10 +82,15 @@ export const AMOUNT: WjGridCalculatedColumn = {
       />
     }
     @if (place() === 'after') {
-      <wj-grid-calculated-columns [column]="change()" [for]="target() ?? grid" [texts]="texts()" />
+      <wj-grid-calculated-columns
+        [column]="change()"
+        [editable]="editable()"
+        [for]="target() ?? grid"
+        [texts]="texts()"
+      />
     }
     @if (hasSecond()) {
-      <wj-grid-calculated-columns [for]="grid" />
+      <wj-grid-calculated-columns #second [for]="grid" />
     }
   `,
 })
@@ -91,6 +98,9 @@ export class CalculatedHost {
   api!: WjGridApi<Order>;
   readonly grid = viewChild.required<WjGrid<Order>>('grid');
   readonly other = viewChild<WjGrid<Order>>('other');
+  readonly component = viewChild.required(WjGridCalculatedColumns);
+  readonly second = viewChild('second', { read: WjGridCalculatedColumns });
+  readonly editable = signal(true);
   readonly calculated = signal<readonly WjGridCalculatedColumn[]>([AMOUNT]);
   readonly columns = signal(ORDER_COLUMNS);
   readonly columnGroups = signal<readonly WjGridColumnGroup[]>([]);
@@ -102,6 +112,7 @@ export class CalculatedHost {
   readonly initialState = signal<WjGridState | undefined>(undefined);
   readonly showFilterRow = signal(false);
   readonly cards = signal(false);
+  readonly rowEditing = signal(false);
   readonly place = signal<'before' | 'after' | 'none'>('after');
   readonly target = signal<object | undefined>(undefined);
   readonly hasOther = signal(false);
@@ -111,6 +122,8 @@ export class CalculatedHost {
   >((column) => column);
   readonly texts = signal<WjGridCalculatedTexts>(WJ_GRID_CALCULATED_EN);
   readonly states: WjGridState[] = [];
+  /** The ids of the rows that people were done with. */
+  readonly ended: number[] = [];
 
   readonly rowId = (row: Order): number => row.id;
 }

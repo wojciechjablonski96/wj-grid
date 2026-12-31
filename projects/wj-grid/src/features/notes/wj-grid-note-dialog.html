@@ -3,9 +3,9 @@
   class="dialog"
   tabindex="-1"
   [attr.aria-labelledby]="`${id}-title`"
-  (cancel)="onCancel($event)"
+  (cancel)="form.onCancel($event)"
   (close)="onClose()"
-  (keydown)="onKeydown($event)"
+  (keydown)="form.onKeydown($event)"
 >
   <form class="form" novalidate (submit)="onSubmit($event)">
     <h2 class="title" [id]="`${id}-title`">{{ note().name }}</h2>
@@ -19,13 +19,13 @@
         [attr.aria-describedby]="note().byline ? `${id}-byline` : null"
         [readOnly]="!note().canEdit"
         [value]="note().text ?? ''"
-        (input)="isWarned.set(false)"
+        (input)="form.isWarned.set(false)"
         (keydown)="onFieldKeydown($event)"
       ></textarea>
       @if (note().byline) {
         <p class="byline" [id]="`${id}-byline`">{{ note().byline }}</p>
       }
-      <p #status class="status" role="status">{{ isWarned() ? texts().noteNotSaved : '' }}</p>
+      <p #status class="status" role="status">{{ form.isWarned() ? texts().noteNotSaved : '' }}</p>
     </div>
     <div class="actions">
       @if (note().canEdit) {

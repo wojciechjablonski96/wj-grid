@@ -1,21 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
-  Injector,
   afterNextRender,
   computed,
-  inject,
   input,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 import type { NotesPort } from '../../core/contracts/notes-port';
 import { isComposingKey, isCtrlOrMeta } from '../../core/logic/key-modifiers';
-import { focusedFrom } from '../../core/logic/shadow-root';
 import type { WjGridNotePlace } from '../../core/model/wj-grid-note';
+import { FormDialog } from '../../core/services/form-dialog';
 
 /** A note that is read or written, as it was when the dialog opened. */
 export interface OpenNote {
@@ -53,21 +49,21 @@ export class WjGridNoteDialog {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly field = viewChild.required<ElementRef<HTMLTextAreaElement>>('field');
   private readonly status = viewChild.required<ElementRef<HTMLElement>>('status');
-  private readonly injector = inject(Injector);
 
   protected readonly id = `wj-grid-note-${nextDialogId++}`;
   protected readonly texts = computed(() => this.port().intl.texts());
-  /** Escape was pressed on a text that is not saved: the next one discards it. */
-  protected readonly isWarned = signal(false);
+  protected readonly form = new FormDialog({
+    dialog: () => this.dialog().nativeElement,
+    status: () => this.status().nativeElement,
+    isChanged: () => this.written() !== this.textAtStart,
+    focusCell: () => this.port().focusCell(),
+  });
 
   /** What the field had at the start: the browser writes line breaks its own way. */
   private textAtStart = '';
-  /** What had the focus before the dialog, until it has it again. */
-  private focusedBefore: HTMLElement | null = null;
 
   constructor() {
     afterNextRender(() => this.show());
-    inject(DestroyRef).onDestroy(() => this.leave());
   }
 
   protected onFieldKeydown(event: KeyboardEvent): void {
@@ -75,24 +71,6 @@ export class WjGridNoteDialog {
     if (isSave && this.note().canEdit) {
       event.preventDefault();
       this.save();
-    }
-  }
-
-  /** Escape is for the dialog, natively; kept from an app's own Escape around the grid. */
-  protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-    }
-  }
-
-  /** Escape, or the Back gesture of a phone. */
-  protected onCancel(event: Event): void {
-    if (this.written() !== this.textAtStart && !this.isWarned()) {
-      event.preventDefault();
-      this.isWarned.set(true);
-      // With large text on a phone it is below what is seen.
-      const showStatus = () => this.status().nativeElement.scrollIntoView({ block: 'nearest' });
-      afterNextRender(showStatus, { injector: this.injector });
     }
   }
 
@@ -104,18 +82,18 @@ export class WjGridNoteDialog {
   }
 
   protected delete(): void {
-    this.close();
+    this.form.close();
     this.saved.emit(null);
   }
 
   protected cancel(): void {
-    this.close();
+    this.form.close();
     this.closed.emit();
   }
 
   /** The browser closed the dialog. */
   protected onClose(): void {
-    this.giveFocusBack();
+    this.form.giveFocusBack();
     this.closed.emit();
   }
 
@@ -125,43 +103,19 @@ export class WjGridNoteDialog {
       this.cancel();
       return;
     }
-    this.close();
+    this.form.close();
     this.saved.emit(text === '' ? null : text);
   }
 
   private show(): void {
     const field = this.field().nativeElement;
-    this.focusedBefore = focusedFrom(field) as HTMLElement | null;
-    this.dialog().nativeElement.showModal();
+    this.form.show();
     this.textAtStart = this.written();
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
   }
 
-  /** The dialog goes while it is open: nothing around it takes the focus before it is closed. */
-  private leave(): void {
-    if (this.focusedBefore) {
-      this.close();
-    }
-  }
-
   private written(): string {
     return this.field().nativeElement.value.trim();
-  }
-
-  private close(): void {
-    this.dialog().nativeElement.close();
-    this.giveFocusBack();
-  }
-
-  /** The browser does it too, but not to an element that is gone, nor for a removed dialog. */
-  private giveFocusBack(): void {
-    const before = this.focusedBefore;
-    this.focusedBefore = null;
-    if (before?.isConnected) {
-      before.focus({ preventScroll: true });
-    } else if (before) {
-      this.port().focusCell();
-    }
   }
 }

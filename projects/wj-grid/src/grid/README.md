@@ -22,8 +22,8 @@ covered by `status-bar.spec.ts`, #292), `FindPlaces` (`find-places.ts`: the `Fin
 `find-places.spec.ts`; the marks are in `wj-grid-find-marks.scss`, #882), `NotePlaces`
 (`note-places.ts`: the `NotesPort` the grid registers, and the menu of a cell and Shift+F2 passed on to the component
 that took it, tested by `note-places.spec.ts` and the four `cell-notes*.spec.ts`; the look of the marks is that component's, #892), `CalculatedPlaces`
-(`calculated-places.ts`: the `CalculatedColumnsPort` the grid registers, and the columns the component made, tested by
-`calculated-places.spec.ts` and `calculated-columns.spec.ts`, #886), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
+(`calculated-places.ts`: the `CalculatedColumnsPort` the grid registers, the columns the component made, and its items in the menu of a header,
+tested by `calculated-places.spec.ts`, `calculated-columns.spec.ts` and `calculated-writing.spec.ts`, #886), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
 `MeasuredRow` directive in `measured-row.ts`, #268) and `DataScroll` (`data-scroll.ts`: the scroll

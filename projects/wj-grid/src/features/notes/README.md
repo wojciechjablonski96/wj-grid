@@ -19,6 +19,7 @@ line in the default card. It also opens them in a dialog, to be read or written,
 - `note-cells.ts`: which cells can have a note and what they are called, from the columns and rows of the port.
 - `WjGridNoteDialog` (`wj-grid-note-dialog.ts`, not public): one for each note that is opened, with the note as it
   was then. `saved` gives the new text, `null` to delete it, and `closed` says that nothing changes.
+  Its keys and its focus are those of `FormDialog` (`../../core/services/form-dialog.ts`), shared with #886.
 - `noteIndexOf(notes)` (`note-index.ts`): the notes that count, by row key and column id.
 
 ## Invariants

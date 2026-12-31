@@ -6,6 +6,8 @@ import {
   groupColumnMenuItems,
   columnMenuItems,
 } from '../features/column-chooser/column-menu-items';
+import { WJ_GRID_CALCULATED_EN } from '../core/i18n/calculated-texts';
+import { calculatedMenuItems } from '../features/calculated-columns/calculated-menu-items';
 import { filterMenuItems } from '../features/filtering/filter-menu-items';
 import { type PinMenuState, pinMenuItems } from '../features/pinning/pin-menu-items';
 import { moveMenuItems } from '../features/reordering/move-menu-items';
@@ -53,6 +55,15 @@ describe('the icons of the header menu (#856, D6)', () => {
       'sort-desc': 'arrow-down',
       'sort-remove': 'unsorted',
       'sort-add': 'plus',
+    });
+  });
+
+  it('calculated columns (#886)', () => {
+    const list = [{ id: 'a', header: 'A', expression: '1' }];
+    expect(iconsOf(calculatedMenuItems('a', list, list.length, WJ_GRID_CALCULATED_EN))).toEqual({
+      'add-calculated': 'calculate',
+      'edit-calculated': 'edit',
+      'remove-calculated': 'close',
     });
   });
 

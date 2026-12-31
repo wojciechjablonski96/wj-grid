@@ -1,5 +1,5 @@
 import type { WjGridCalculatedTexts } from '../../core/i18n/calculated-texts';
-import { type ExpressionNotation, shownExpression } from '../../core/logic/expression-notation';
+import type { NamedColumn } from '../../core/logic/expression-notation';
 import { MOST_EXPRESSIONS } from '../../core/logic/expression-set';
 import type { ExpressionFault, ExpressionProblem } from '../../core/logic/expression-tokens';
 
@@ -13,11 +13,18 @@ type FaultWords = {
   ) => string;
 };
 
+/** An expression as it was read, stored or as people see it. */
+export interface ReadExpression {
+  readonly text: string;
+  readonly columns: readonly NamedColumn[];
+  /** A piece of the text, with the headers people know. */
+  readonly shown: (piece: string) => string;
+}
+
 interface WordContext {
   /** The wrong piece. */
   readonly part: string;
-  /** A piece of the stored text, with the headers people know. */
-  readonly shown: (stored: string) => string;
+  readonly shown: ReadExpression['shown'];
   readonly headerOf: (id: string) => string;
 }
 
@@ -47,14 +54,12 @@ const WORDS: FaultWords = {
   'too-many': (_, texts) => texts.tooMany(MOST_EXPRESSIONS),
 };
 
-/** Why a stored expression is wrong, in the words of the component (#886, D9). */
+/** Why an expression is wrong, in the words of the component (#886, D9). */
 export function problemText(
   problem: ExpressionProblem,
-  stored: string,
-  notation: ExpressionNotation,
+  { text, columns, shown }: ReadExpression,
   texts: WjGridCalculatedTexts,
 ): string {
-  const shown = (piece: string): string => shownExpression(piece, notation);
   // TypeScript does not see that the code and the text of a fault go together.
   const words = WORDS[problem.code] as (
     fault: ExpressionFault,
@@ -62,8 +67,8 @@ export function problemText(
     context: WordContext,
   ) => string;
   return words(problem, texts, {
-    part: shown(stored.slice(problem.start, problem.end)),
+    part: shown(text.slice(problem.start, problem.end)),
     shown,
-    headerOf: (id) => notation.columns.find((column) => column.id === id)?.header ?? id,
+    headerOf: (id) => columns.find((column) => column.id === id)?.header ?? id,
   });
 }

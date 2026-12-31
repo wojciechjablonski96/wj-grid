@@ -42,8 +42,9 @@ saves them too.
 - While people write, the dialog says what is wrong, and shows the result for a row.
 - It works under a Content Security Policy without `unsafe-eval`. An expression from a shared view can neither run
   code nor stop the page.
-- An app without the component pays at most 0.8 kB gzip, measured on a built app: a model, its cleaning and a port.
-  Each PR says the size before and after.
+- An app without the component pays at most 1 kB gzip, measured on a built app: a model, its cleaning, a port and its
+  place in the header menu. The three PRs came to 0.91 kB, above the 0.8 kB first set here: the port for writing needs
+  the menu, the focus and the first row in view, which only the grid has. Each PR says the size before and after.
 
 ## Non-Goals
 
@@ -214,7 +215,8 @@ saves them too.
   ```
 
   `id`, `value` and `type` stay those of the grid, and so does what would make it a column to edit, or one of the
-  grid's own.
+  grid's own. Its `minWidth` is 8 rem and not the 5 of the others: people write the header, and nobody chooses a
+  width for it.
 
 - **D11. In the menu of the headers.** "Add calculated column…" comes after "Columns…", in the menu of each header
   that has one, and gives a menu to the column that always stays. A calculated column has a menu in any case, with
@@ -315,9 +317,14 @@ saves them too.
 
   ```ts
   /** What `wj-grid-calculated-columns` gives the grid. */
-  export interface CalculatedColumns extends MenuContributor<unknown> {
+  export interface CalculatedColumns extends Pick<
+    MenuContributor<unknown>,
+    'offersItems' | 'menuItems' | 'runMenuItem'
+  > {
     /** The columns it made, in the order of the list. */
     readonly columns: Signal<readonly WjGridColumn<unknown>[]>;
+    /** The dialog is open: a row that is edited does not end. */
+    isOpen(): boolean;
   }
 
   /** What a grid gives `wj-grid-calculated-columns` next to it. */
@@ -345,6 +352,8 @@ saves them too.
     readonly alwaysShown: Signal<string | undefined>;
     /** Focus on the header of a column once it is drawn, or on the active cell when it has none. */
     focusHeader(columnId: string): void;
+    /** Focus on the active cell, when what had it before the dialog is gone. */
+    focusCell(): void;
     readonly announcer: Pick<GridAnnouncer, 'announceLater'>;
   }
   ```

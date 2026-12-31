@@ -3,7 +3,8 @@ import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import { WJ_GRID_CALCULATED_EN } from '../../core/i18n/calculated-texts';
 import { WJ_GRID_EN, WJ_GRID_IT } from '../../core/i18n/wj-grid-texts';
 import type { WjGridCalculatedColumn } from '../../core/model/wj-grid-calculated-column';
-import { type ChangeColumn, calculatedColumns, repeatedIds } from './calculated-columns';
+import { calculatedColumns } from './calculated-columns';
+import { type ChangeColumn, repeatedIds } from './calculation';
 
 /* The columns made from the list (#886, D2, D5, D9, D10, D15); on a grid: grid/calculated-columns.spec.ts. */
 
@@ -63,6 +64,16 @@ describe('calculatedColumns (#886)', () => {
   it('reads a text as it is shown, and another column by its value (D5)', () => {
     expect(one('[name] & "!"').value!(LINE)).toBe('<Lamp>!');
     expect(one('[name] & [price]', { set: WJ_GRID_IT }).value!(LINE)).toBe('<Lamp>1234,5');
+  });
+
+  it('has room for its header, unless the app says another width (D10)', () => {
+    expect(one('1').minWidth).toBe(8);
+    const leastWith = (change: Partial<WjGridColumn<unknown>>) =>
+      one('1', { change: (column) => ({ ...column, ...change }) }).minWidth;
+    expect(leastWith({ minWidth: 5 })).toBe(5);
+    expect(leastWith({ width: 6 })).toBe(6);
+    expect(leastWith({ maxWidth: 7 })).toBe(7);
+    expect(leastWith({ width: 12, maxWidth: 20 })).toBe(8);
   });
 
   it('calculates nothing for a pinned row (D2)', () => {

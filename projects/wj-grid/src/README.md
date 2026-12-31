@@ -317,7 +317,7 @@ FilterFocus`),
 - `core/logic/focus-target.ts`: `findFocused`, `focusAfterInput` (the focus given after a render, with its
   ring after a key), `isDateField`. `core/logic/scroll-to-nearest.ts`: `scrollToNearest`, for every
   scroll of the grid to a data cell (#789). `core/services/return-focus.ts`: `returnFocus`, after a dialog
-  closes. `core/logic/shadow-root.ts`: `focusedFrom`, `isFrom`, `listenToScrolls`, `topmostAt`,
+  closes; `core/services/form-dialog.ts`: `FormDialog`, a modal dialog with a form that people may leave unsaved. `core/logic/shadow-root.ts`: `focusedFrom`, `isFrom`, `listenToScrolls`, `topmostAt`,
   `parentAcrossRoots`: use them in place of what stops at a shadow root, as
   `document.activeElement` does.
 - `core/logic/grid-layout.ts`: `layoutFor`, table or cards by the grid's width (#328).

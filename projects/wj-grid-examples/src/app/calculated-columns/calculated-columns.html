@@ -1,0 +1,10 @@
+<wj-grid
+  #grid
+  growWithRows
+  ariaLabel="Products"
+  [columns]="columns"
+  [rows]="products"
+  [rowId]="productId"
+  [(calculatedColumns)]="calculated"
+/>
+<wj-grid-calculated-columns [for]="grid" />
