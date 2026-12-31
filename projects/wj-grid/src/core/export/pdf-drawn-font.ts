@@ -1,6 +1,7 @@
 import type { Pause } from './pause';
 import { hexUnits, type PdfFile, ref } from './pdf-file';
 import { GLYPH_SIZE, GlyphCanvas, type GlyphPicture } from './pdf-glyph-canvas';
+import { MOST_UNITS } from './pdf-line-kinds';
 import type { PdfLine } from './pdf-lines';
 import { onScreen } from './pdf-screen-order';
 
@@ -13,8 +14,6 @@ const GLYPHS_OF_FONT = 255;
 const LETTER_M = { name: 'm', width: 0.6 * GLYPH_SIZE };
 /** The most that a list of a `ToUnicode` may have. */
 const TEXTS_OF_LIST = 100;
-/** The most that `ToUnicode` may have for a glyph. */
-const MOST_UNITS = 256;
 /** For readers: the font has signs of its own. */
 const SYMBOLIC = 4;
 

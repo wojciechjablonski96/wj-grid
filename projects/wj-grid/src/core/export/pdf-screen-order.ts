@@ -1,4 +1,4 @@
-import { RIGHT_TO_LEFT_RANGES } from './pdf-lines';
+import { RIGHT_TO_LEFT_RANGES } from './pdf-direction';
 
 const MARKS_OF_DIRECTION = /[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g;
 const LETTER = String.raw`(?=\p{L})[${RIGHT_TO_LEFT_RANGES}]`;

@@ -30,6 +30,19 @@ describe('the glyphs of a drawn line', () => {
     expect(cut('Łódź हिन्दी').texts).toEqual(['Łódź', ' ', 'हिन्दी']);
   });
 
+  it('are found at once, also after many digits and signs', () => {
+    const start = performance.now();
+    expect(cut(`${'1 - '.repeat(500)}हिन्दी`).texts).toHaveLength(2001);
+    expect(performance.now() - start).toBeLessThan(100);
+  });
+
+  it('are one, where a word has more characters than a glyph may stand for', () => {
+    const khmer = 'ស្ត្រី'.repeat(50);
+    expect(cut(`${khmer} a`)).toEqual(whole(`${khmer} a`));
+    expect(cut('م'.repeat(257))).toEqual(whole('م'.repeat(257)));
+    expect(cut('م'.repeat(256)).isWhole).toBe(false);
+  });
+
   it('go from the right where all letters do', () => {
     expect(cut('שלום עולם').texts).toEqual([...'םלוע םולש']);
     expect(cut('שָׁלוֹם').texts).toEqual(['ם', 'וֹ', 'ל', 'שָׁ']);

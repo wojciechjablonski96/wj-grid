@@ -36,6 +36,17 @@ describe('a font that the browser draws', () => {
     expect(font.show(texts.slice(253), false, 9)).toBe('/B0 9 Tf <fdfe> Tj /B1 9 Tf <0001> Tj');
   });
 
+  it('writes each of its fonts, with the glyphs that are left in the last', async () => {
+    const text = String.fromCharCode(...Array.from({ length: 300 }, (_, index) => 0x4e00 + index));
+    const columns = [{ id: 'a', header: 'A', width: 30 }];
+    const file = await wjGridPdf(tableOf([rowOf([{ text }])], { columns }));
+    const objects = [...(await objectsOf(file)).texts.values()];
+    expect(objects.some((object) => /\/R0 \d+ 0 R\/R1 \d+ 0 R/.test(object))).toBe(true);
+    const lastCodes = objects.map((object) => /\/Type3.*\/LastChar (\d+)/.exec(object)?.[1]);
+    expect(lastCodes.filter(Boolean)).toEqual(['255', '45']);
+    expect((await readBack([text], { columns })).join('')).toBe(text);
+  });
+
   it('draws only what is on a sheet, and once', async () => {
     const draw = vi.spyOn(CanvasRenderingContext2D.prototype, 'fillText');
     const font = new DrawnFont('R', false);
@@ -102,6 +113,15 @@ describe('a font that the browser draws', () => {
     // The emoji is of two units, of which only one would fit.
     const listed = /<00> <((?:[\da-f]{4})+)>\n/.exec(all)![1];
     expect(listed.length / 4).toBe(255);
+  });
+
+  it('loses nothing of a long text without spaces', async () => {
+    const text = 'ស្ត្រី'.repeat(50);
+    const columns = [{ id: 'a', header: 'A', width: 600 }];
+    const paper = { width: 1500, height: 200 };
+    const file = await wjGridPdf(tableOf([rowOf([{ text }])], { columns }), { paper });
+    const streams = [...(await objectsOf(file)).streams.values()].join('\n');
+    expect(streams).toContain(`/Span<</ActualText${hexText(text)}>>BDC`);
   });
 
   it('has the letter from which some programs take the size of a font', async () => {

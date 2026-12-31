@@ -1,4 +1,5 @@
-import { type PdfLine, RIGHT_TO_LEFT_RANGES } from './pdf-lines';
+import { RIGHT_TO_LEFT_RANGES } from './pdf-direction';
+import type { PdfLine } from './pdf-lines';
 
 /** How a line is drawn that Helvetica cannot write (#893, D5). */
 export interface LineGlyphs {
@@ -30,10 +31,8 @@ const LETTERS_THAT_STAND_ALONE = [
   'Common',
   'Inherited',
 ].map((script) => String.raw`\p{Script=${script}}`);
-const STANDS_ALONE = new RegExp(
-  String.raw`^(?:[${LETTERS_THAT_STAND_ALONE.join('')}]|[^\p{L}\p{M}])*$`,
-  'u',
-);
+/** Asked for this one, and not for all the others, as that takes for ever after many digits. */
+const JOINS = new RegExp(String.raw`(?![${LETTERS_THAT_STAND_ALONE.join('')}])[\p{L}\p{M}]`, 'u');
 
 /** Marks of a letter, also those that join or part two of them; and spaces. */
 const MARKS_AND_SPACES = String.raw`\u200d\u200c\p{M} \u00a0\u202f\u2007`;
@@ -52,26 +51,40 @@ const ARABIC_DIGIT = /[\u0660-\u0669]/;
 /** With any other sign browsers may swap the numbers at its sides. */
 const ONE_ARABIC_NUMBER = /^[\u0660-\u0669]+(?:[.,:/\u066b\u066c][\u0660-\u0669]+)*$/;
 
+/** The most characters, in units of UTF-16, that a file may say a glyph stands for. */
+export const MOST_UNITS = 256;
+
 /** Cuts a line in glyphs that can be drawn one by one, so that many lines share them. */
 export class LineCutter {
   private readonly graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-  glyphsOf({ text, isRtl }: PdfLine): LineGlyphs {
+  glyphsOf(line: PdfLine): LineGlyphs {
+    const glyphs = this.cut(line);
+    // As in Khmer, which has no spaces. Only a glyph that is the line comes with its whole text.
+    return glyphs.texts.some((text) => text.length > MOST_UNITS) ? wholeLine(line) : glyphs;
+  }
+
+  private cut(line: PdfLine): LineGlyphs {
+    const { text, isRtl } = line;
     if (ONLY_RIGHT_TO_LEFT.test(text)) {
       const texts = ONLY_HEBREW.test(text) ? this.lettersOf(text) : wordsOf(text);
       return { texts: [...texts].reverse(), isRtl: true, isWhole: false };
     }
     if (isRtl || isOrderedByBrowser(text)) {
-      return { texts: [text], isRtl, isWhole: true };
+      return wholeLine(line);
     }
     const shown = withoutLeftToRightMarks(text);
-    const texts = STANDS_ALONE.test(shown) ? this.lettersOf(shown) : wordsOf(shown);
+    const texts = JOINS.test(shown) ? wordsOf(shown) : this.lettersOf(shown);
     return { texts, isRtl: false, isWhole: false };
   }
 
   private lettersOf(text: string): readonly string[] {
     return Array.from(this.graphemes.segment(text), ({ segment }) => segment);
   }
+}
+
+function wholeLine({ text, isRtl }: PdfLine): LineGlyphs {
+  return { texts: [text], isRtl, isWhole: true };
 }
 
 /** Its spaces are glyphs too. */

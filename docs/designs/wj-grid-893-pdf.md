@@ -101,9 +101,9 @@ footer and the page numbers are those of the browser.
 
 - **D3. Widths.** All is measured at full size, where text is 9 pt and 1 rem of `width` is 10 pt. Only rows that are
   written count, bold ones in bold. The **natural width** of a column is the largest of its `width`, its longest
-  number with the spaces at the sides, and 30 pt; in the first column the last two have also the deepest indent in use.
-  A number here is any cell whose value is one. A `width` that is not above 0 counts as 0. **Inner width** is what the
-  sheet has between its margins.
+  number with the spaces at the sides, and 30 pt; in the first column the last two have also the deepest indent in
+  use. A number here is any cell whose value is one. A `width` that is not above 0 counts as 0. **Inner width** is
+  what the sheet has between its margins.
 
   1. If all natural widths fit the inner width, they grow in proportion, as in the print.
   2. If they fit when drawn at two thirds of the size or more, all of the table is drawn smaller: text, widths, spaces
@@ -176,8 +176,16 @@ footer and the page numbers are those of the browser.
   - Arabic digits (`U+0660` to `U+0669`) with anything but `. , : / ٫ ٬` between or beside them: browsers swap the two
     years of "٢٠٢٥ - ٢٠٢٦".
 
-  The browser alone puts such a line in order, so it is right by construction. `U+200C` and `U+200D`, which everyday
-  Persian has, count as marks of a letter. `U+200E` is dropped in kinds 1 to 3.
+  A word of kinds 3 and 4 with more than 256 units, as in Khmer, which has no spaces, also puts its line there: D6
+  says why. `U+200C` and `U+200D`, which everyday Persian has, count as marks of a letter. `U+200E` is dropped in
+  kinds 1 to 3.
+
+  The browser alone puts such a line in order, so it is right by construction. But in a paragraph it also looks at the
+  lines around it: in "الفترة من 10-20" the Arabic letters turn the two numbers, also on the next line. So a line that
+  starts or ends with digits or signs gets a mark for the letters around it, where these change its order (`U+200E`,
+  `U+200F` or `U+061C`), and keeps it when it is copied. Two cases are left out, and may have a sign or a number on
+  the wrong side of the line: a paragraph with embeddings or isolates that is broken in lines, and one where an Arabic
+  digit after a word of another direction is next to the break.
 
   In Helvetica the narrow no-break space of French numbers is written as a no-break one. The minus sign of Swedish
   ones (`U+2212`) gets a code of its own: WinAnsi has none for it, but every reader has the glyph.
@@ -211,10 +219,10 @@ footer and the page numbers are those of the browser.
 
 - **D8. PDF 1.7**, with a writer of our own. Each sheet is a stream of drawing commands. Each glyph is a picture of
   one bit for each point (`ImageMask`), an object of its own that the resources of its font name. A drawn font has at
-  most 255 glyphs, and a `FontDescriptor`, which tags ask for. It also has an empty "m", from whose width Poppler
-  and Xpdf take the size of such a font: without it they take a whole line for a letter, and mix the lines. All other objects, one or more for each cell because of
-  the tags, are packed by 500 in object streams. Texts are written as hexadecimal codes, so nothing in a cell can be
-  read as a command.
+  most 255 glyphs, and a `FontDescriptor`, which tags ask for. It also has an empty "m", from whose width Poppler and
+  Xpdf take the size of such a font: without it they take a whole line for a letter, and mix the lines. All other
+  objects, one or more for each cell because of the tags, are packed by 500 in object streams. Texts are written as
+  hexadecimal codes, so nothing in a cell can be read as a command.
 
   The browser compresses the streams with `CompressionStream('deflate')`, written and read directly. `zip.ts` goes
   through a `Response`, which is right for a few large parts, but in WebKit takes 15 ms for each: 4.6 s for 300
@@ -288,6 +296,8 @@ footer and the page numbers are those of the browser.
   | `pdf-page.ts`         | the drawing commands of a sheet (D10, D11)                      |
   | `pdf-tags.ts`         | the tree of the tags (D9)                                       |
   | `pdf-fonts.ts`        | the widths of Helvetica, and which font a line gets (D5)        |
+  | `pdf-direction.ts`    | which characters go from right to left (D5)                     |
+  | `pdf-line-context.ts` | the marks of a line for the letters around it (D5)              |
   | `pdf-line-kinds.ts`   | how a line that Helvetica cannot write is cut in glyphs (D5)    |
   | `pdf-drawn-font.ts`   | the fonts of the glyphs drawn by the browser (D6)               |
   | `pdf-glyph-canvas.ts` | the canvas that measures and draws them, and its check (D6, D7) |
@@ -383,8 +393,8 @@ The code of the library was tried once more (2026-12-31), also with Poppler:
 - A page with a strict policy writes a file with Polish and Arabic: no violation and no request.
 - The CI runs the specs in Firefox, WebKit and with Angular 21 too, so pdf.js goes also in
   `tools/angular-21/package.json`.
-- The size of the library alone and with `wjGridPdf`, in the PR. It adds 10.5 kB compressed to an app that imports
-  it, more than the 9 kB first aimed at, mostly for the order of the characters (D6), and nothing to any other app.
+- The size of the library alone and with `wjGridPdf`, in the PR. It adds 10.9 kB compressed to an app that imports it,
+  more than the 9 kB first aimed at, mostly for the order of the characters (D5, D6), and nothing to any other app.
 - By eye, drawn by pdf.js, PDFium and MuPDF: the example, 25 columns, right to left, all kinds of lines.
 
 ## Implementation Plan
