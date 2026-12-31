@@ -27,12 +27,12 @@ export function wjGridRemoteTree<T, P = undefined>(
   options: WjGridRemoteTreeOptions<T, P>,
 ): WjGridRemoteRows<T> {
   const reader = new TreeReader(options.load);
-  const { childCount, matches = () => true } = options;
   return remoteRowsOf(
     new RemoteStore<T, P>(options, {
       reader,
-      contents: (host) => new TreeContents<T>(reader, host, { childCount, matches }),
+      contents: (host) => new TreeContents<T>(reader, host, options),
       canGroup: false,
+      isTree: true,
     }),
   );
 }

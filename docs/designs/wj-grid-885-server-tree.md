@@ -183,9 +183,9 @@ the filters and the search of the user, which the server applies.
 - **D11. The gap row** is that of #785, D5: its look, texts and keys, and focus that goes to the first row that came.
   It is one level deeper than its parent, and Left on it goes to the parent. How many are left comes from `total`,
   else from `childCount`; when they leave nothing, it says "Show more".
-  - Opening a row says `rowTreeOpened(name, count)` when the number is known, else after the first block. Rows that a
-    key or a click asked for are announced with `rowsLoaded`, an empty content with `rowTreeEmpty`, and focus goes to
-    its row.
+  - Opening a row says `rowTreeOpened(name, count)` when the number is known, else `rowsLoaded` after the first block.
+    Rows that a key or a click asked for are announced with `rowsLoaded`, an empty content with `rowTreeEmpty`, and
+    focus goes to its row.
 - **D12. ARIA** as #785, D11. `aria-setsize` is the number of rows of a content that has ended, else `total`, else
   `childCount`, and `-1` when neither is known or the rows here have reached it. `aria-rowcount` is `-1` while a gap
   row is shown or the top rows go on.
@@ -246,26 +246,27 @@ the filters and the search of the user, which the server applies.
   }
   ```
 
-  | Module                                         | What it does                                                                                                                   |
-  | :--------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
-  | `core/remote/remote-store.ts`                  | the store, out of `wj-grid-remote-rows.ts`; it adjusts `total` and `rowCount` after `change`                                   |
-  | `core/remote/content-requests.ts`              | out of `group-contents.ts`: requests, blocks, failures and giving up, by key `K`                                               |
-  | `core/remote/remote-reader.ts`                 | what is asked for is given to it, rather than `group` chosen in it                                                             |
-  | `core/remote/tree-contents.ts`, `read-tree.ts` | D4 to D6: which rows are where, and the links that the grid reads                                                              |
-  | `core/remote/wj-grid-remote-tree.ts`           | the public function; its types in `core/model/wj-grid-remote-tree.ts`                                                          |
-  | `core/contracts/remote-port.ts`                | below                                                                                                                          |
-  | `core/logic/row-tree.ts`, `tree-places.ts`     | a tree from given links; `shownTree` enters an open row that has a gap, and gives the gap as an entry with a place and no node |
-  | `core/logic/tree-gap.ts`                       | `TreeGap`: key, parent, level                                                                                                  |
-  | `grid/tree-rows.ts`, `grid/server-tree.ts`     | the tree from the port, its gaps, `toRead` for the queue                                                                       |
-  | `grid/content-queue.ts`                        | `group-queue.ts` for both: it reads `{ key, first, last, waitsForButton }`                                                     |
-  | `features/content-gap/`                        | `GroupLoads` and the component of the gap row, for both, from `features/row-grouping/`                                         |
-  | `features/tree/`, `features/row-grouping/`     | the keys and clicks of their own gap rows                                                                                      |
+  | Module                                                              | What it does                                                                                                                   |
+  | :------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------- |
+  | `core/remote/remote-store.ts`                                       | the store, out of `wj-grid-remote-rows.ts`; it adjusts `total` and `rowCount` after `change`                                   |
+  | `core/remote/content-requests.ts`                                   | out of `group-contents.ts`: requests, blocks, failures and giving up, by key `K`                                               |
+  | `core/remote/remote-reader.ts`                                      | what is asked for is given to it, rather than `group` chosen in it                                                             |
+  | `core/remote/tree-contents.ts`, `read-tree.ts`                      | D4 to D6: which rows are where, and the links that the grid reads                                                              |
+  | `core/remote/wj-grid-remote-tree.ts`                                | the public function; its types in `core/model/wj-grid-remote-tree.ts`                                                          |
+  | `core/contracts/remote-port.ts`                                     | below                                                                                                                          |
+  | `core/logic/row-tree.ts`, `tree-places.ts`                          | a tree from given links; `shownTree` enters an open row that has a gap, and gives the gap as an entry with a place and no node |
+  | `core/logic/tree-gap.ts`                                            | `TreeGap`: key and parent; a gap of a group or of a tree has `contentKey` and `parentKey`                                      |
+  | `grid/tree-rows.ts`, `grid/server-tree.ts`, `grid/tree-contents.ts` | the tree from the port, its gaps, what the queue reads (`ServerContents`)                                                      |
+  | `grid/content-queue.ts`                                             | `group-queue.ts` for both: it reads `{ key, first, last, waitsForButton }`                                                     |
+  | `features/content-gap/`                                             | `GroupLoads` and the component of the gap row, for both, from `features/row-grouping/`                                         |
+  | `features/content-gap/gap-rows.ts`                                  | `GapRows`: the keys and the click of the gap rows of both                                                                      |
   - **The port** gets `tree: RemoteTree | null` beside `groups`; `RemoteTree` has `links`, `childCount(row)`,
-    `matches(row)` and `contentOf(key)` with the number read, whether it has ended or is old, and `total`. `ask`,
-    `giveUp` and `pending` take a `ContentKey`, which is `string | number`: a path or the id of a row. `parentOf(key)`
-    of `RemoteTree` is the last known parent (D13). The top is never asked for by key, so `null` keeps its meaning in
-    the queue. `RemoteOwner` gets `parentOf(row)`, and `rowsCame(keys)`, called after an answer and after `update()`
-    with the rows that are new or have another parent. `grid/server-tree.ts` then selects what D13 says, by
+    `matches(row)` and `contentOf(key)` with the rows and blocks read, whether it has ended or is old, and `total`.
+    The port says `isTree` before anything came, so the grid is a `treegrid` from the start. `ask`, `giveUp` and
+    `pending` take a `ContentKey`, which is `string | number`: a path or the id of a row. `parentOf(key)` of
+    `RemoteTree` is the last known parent (D13). The top is never asked for by key, so `null` keeps its meaning in the
+    queue. `RemoteOwner` gets `parentOf(row)`, and `rowsCame(keys)`, called after an answer and after `update()` with
+    the rows that are new or have another parent. `grid/server-tree.ts` then selects what D13 says, by
     `RowSelection.addSilently`, as `ChildLoads` does.
   - **An answer can take a row out of the top** (D4), which groups never do. The contents get a callback for it,
     `leaveTop(keys)`; the store takes them out of the list and of the pages it keeps.
@@ -288,7 +289,7 @@ the filters and the search of the user, which the server applies.
     | `TreeRows.isOn`, `matching`, `kept`, `isFiltering`, `closedInFilter`, `hasRowsToLoad`                 | on; from `matches`; every row; the answered filters, for the two; a gap anywhere |
     | `MovableTree.page`, `TreeRows.shownAt`                                                                | pass over gaps                                                                   |
     | `TreeToggle.hasToggle`, `setAllOpen`, the spoken count                                                | D2; every row with a button; D11                                                 |
-    | `isRemoteTree` in `wj-grid.ts`                                                                        | goes                                                                             |
+    | `isRemoteTree` in `wj-grid.ts`                                                                        | only for the rows of `wjGridRemoteRows`, whose `parentId` is lost                |
 
   - **Size.** The reading (`core/remote/tree-*`) is imported by its public function only. The rest is part of the
     grid: at most 2 kB more, gzip, for an app without a tree. The PRs write the numbers.
@@ -324,8 +325,8 @@ the filters and the search of the user, which the server applies.
 
 ## Implementation Plan
 
-1. **PR 1, `refactor`:** `remote-store.ts`, `content-requests.ts`, `ContentQueue`, `features/content-gap/`.
-   No change for users or in the API report.
+1. **PR 1, `refactor`:** `remote-store.ts`, `content-requests.ts`, `ContentQueue`, `features/content-gap/`. No change
+   for users or in the API report.
 2. **PR 2, `refactor`:** `core/remote/tree-*` and the port: D1, D2, D4 to D6, D9, with specs of the logic. Not
    exported.
 3. **PR 3, `refactor`:** the grid with it: D3, D7, D8, D10 to D12, D14, without the warnings that name the function;

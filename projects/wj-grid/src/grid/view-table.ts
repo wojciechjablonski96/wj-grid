@@ -1,9 +1,8 @@
 import { isDevMode } from '@angular/core';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import { isControlColumn } from '../core/logic/control-columns';
-import { GroupEnd } from '../core/logic/group-end';
 import { GroupFooter } from '../core/logic/group-footer';
-import { type DataItem, isAppRow } from '../core/logic/group-rows';
+import { type DataItem, GroupRow, isAppRow } from '../core/logic/group-rows';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import type {
   WjGridTable,
@@ -134,7 +133,7 @@ export class ViewTable<T> {
         const place = { kind: 'footer', level: item.group.level, isOpen: true } as const;
         return [{ ...place, cells: cells.ofGroup(item) }];
       }
-      if (item instanceof GroupEnd) {
+      if (!(item instanceof GroupRow)) {
         return [];
       }
       level = item.level;

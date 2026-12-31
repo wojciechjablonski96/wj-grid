@@ -594,12 +594,12 @@
     }
   </ng-template>
   <!-- A row that is one cell (#288, D10). It has no data-col: it stands for every column. In cards it
-       is a card with the same content (D11). The row for what is not loaded of a group is one too
-       (#785, D5). -->
+       is a card with the same content (D11). The row for what is not loaded of a group,
+       or under a row, is one too (#785, D5; #885, D11). -->
   <ng-template #fullWidthCell let-row let-isTall="isTall" let-logicalRow="logicalRow">
     @let isCard = layout() === 'cards';
     @let gap = gapOf(row);
-    @let face = gap && contentLoads.faceOf(gap.group.key.path);
+    @let face = gap && contentLoads.faceOf(gap.contentKey);
     <div
       data-wj-grid-cell
       data-wj-grid-full-row
@@ -612,7 +612,7 @@
       [class.card]="isCard"
       [class.full-width-cell]="!isCard"
       [class.tall]="isTall"
-      [class.group-gap]="face !== null"
+      [class.content-gap]="face !== null"
       [class.pressable]="face?.button"
       [style.--wj-grid-detail-width-internal.rem]="detailWidth()"
       [tabindex]="tabIndexOf(logicalRow, 0, columnModel.resolved().length - 1)"

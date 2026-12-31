@@ -12,16 +12,19 @@ export class MovableTree<T> implements MoveScope<T> {
   readonly byKey = computed<ReadonlyMap<unknown, T>>(
     () =>
       new Map(
-        this.page()
+        this.rowsOfPage()
           .flatMap(({ node }) => [node, ...this.hiddenUnder(node)])
           .map(({ key, row }) => [key, row]),
       ),
   );
 
-  private readonly page = computed<readonly TreePageRow<T>[]>(() => {
+  /** The displayed rows; `null` for one that stands for rows of a server not here yet (#885). */
+  private readonly page = computed<readonly (TreePageRow<T> | null)[]>(() => {
     const before = this.port.rowsBefore();
-    return this.port.keys().map((_, index) => this.port.tree.shownAt(before + index)!);
+    return this.port.keys().map((_, index) => this.port.tree.shownAt(before + index));
   });
+
+  private readonly rowsOfPage = computed(() => this.page().filter((row) => row !== null));
 
   constructor(private readonly port: MovableTreePort<T>) {}
 
@@ -52,17 +55,18 @@ export class MovableTree<T> implements MoveScope<T> {
     while (node !== null && !moved.has(node.key)) {
       node = node.parent;
     }
-    const isOnPage = node !== null && this.page().some((row) => row.node === node);
+    const isOnPage = node !== null && this.rowsOfPage().some((row) => row.node === node);
     if (node === null || !isOnPage) {
       return null;
     }
-    return treePlaces({
-      rows: this.page(),
+    const places = treePlaces({
+      rows: this.rowsOfPage(),
       moved,
       held: node,
       siblings: tree.siblingsUnder(node.parent),
       next: this.nextAfterPage(moved),
     });
+    return places && placesOnPage(places, this.page());
   }
 
   /** Also what a filter hides or another page has: else they would be left without a parent. */
@@ -87,7 +91,7 @@ export class MovableTree<T> implements MoveScope<T> {
     const before = keys.slice(0, next).filter((key) => !moved.has(key)).length;
     return {
       position: (place.kind === 'inside' ? staying.length : before) + 1,
-      total: parent !== null && tree.isToLoad(parent) ? null : staying.length + 1,
+      total: tree.isPartial(parent) ? null : staying.length + 1,
       label: parent && this.port.nameOf(parent.row),
     };
   }
@@ -125,4 +129,23 @@ export class MovableTree<T> implements MoveScope<T> {
     }
     return next;
   }
+}
+
+/**
+ * The places by displayed row, given by row of the app. What is dropped on a row for missing ones goes
+ * where it would under the row above it.
+ */
+function placesOnPage(places: RowPlaces, page: readonly unknown[]): RowPlaces {
+  const upper: number[] = [];
+  const inside: number[] = [];
+  const lower: number[] = [];
+  let next = 0;
+  for (const row of page) {
+    const isGap = row === null;
+    const at = isGap ? next - 1 : next++;
+    upper.push(isGap ? places.lower[at] : places.upper[at]);
+    inside.push(isGap ? -1 : places.inside[at]);
+    lower.push(places.lower[at]);
+  }
+  return { places: places.places, start: places.start, home: places.home, upper, inside, lower };
 }

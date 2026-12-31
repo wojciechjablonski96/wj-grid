@@ -1,11 +1,13 @@
 import { computed, signal, untracked } from '@angular/core';
-import type { ContentKey, RemoteOwner, RemoteView } from '../contracts/remote-port';
+import type { RemoteOwner, RemoteView } from '../contracts/remote-port';
+import { isFiltered } from '../logic/is-filtered';
 import { ContentRequests, type ReadContent } from './content-requests';
 import { type LeftRows, ReadTree } from './read-tree';
 import type { ContentsHost, RemoteContents, TopEntries } from './remote-contents';
 import type { BlockReader, RemoteBlock, RemoteEntry } from './remote-reader';
 import type { SentTree, TreeRowFacts } from './sent-tree';
 import { TreeWarnings } from './tree-warnings';
+import type { ContentKey } from '../logic/content-key';
 
 /** Reads the rows under the rows that a server sent, block by block (#885). */
 export class TreeContents<T> implements RemoteContents<T> {
@@ -17,22 +19,25 @@ export class TreeContents<T> implements RemoteContents<T> {
 
   /** What the rows answer. */
   private view: RemoteView | null = null;
+  private readonly warnings = new TreeWarnings();
+  /** Whether the app says which rows match. */
+  private readonly saysMatches: boolean;
   private readonly read: ReadTree<T>;
   private readonly requests: ContentRequests<T, ContentKey>;
 
   constructor(
     reader: BlockReader<T, ContentKey>,
     private readonly host: ContentsHost,
-    { childCount, matches }: TreeRowFacts<T>,
+    { childCount, matches }: Pick<TreeRowFacts<T>, 'childCount'> & Partial<TreeRowFacts<T>>,
   ) {
-    const warnings = new TreeWarnings();
+    this.saysMatches = matches !== undefined;
     const size = host.pageSize;
     this.read = new ReadTree<T>({
       keyOf: (row) => this.owner.rowKey(row),
       parentOf: (row) => this.owner.parentOf(row) ?? null,
       childCount,
-      matches,
-      warn: (about) => warnings.warn(about),
+      matches: matches ?? (() => true),
+      warn: (about) => this.warnings.warn(about),
     });
     this.requests = new ContentRequests<T, ContentKey>(size, {
       read: (key, page, handler) =>
@@ -60,6 +65,9 @@ export class TreeContents<T> implements RemoteContents<T> {
 
   show(view: RemoteView, top: TopEntries<T>): void {
     this.view = view;
+    if (!this.saysMatches && isFiltered(view)) {
+      this.warnings.warn('noMatches');
+    }
     const taken = this.read.show(top);
     this.publish();
     this.askAgain((key) => taken.has(key));

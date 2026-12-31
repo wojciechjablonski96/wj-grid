@@ -22,6 +22,8 @@ tree itself is made in `core/logic/row-tree.ts` and held by `grid/tree-rows.ts`.
 - One load at a time for a row. It is over at the first answer; what comes later does nothing.
 - Only writer of `openRows`, and of what is closed while the user filters (`closedInFilter`), which never reaches
   `openRows`.
+- In a tree that a server sends (#885), a row opens at once, and [content-gap](../content-gap/README.md) asks for what
+  is under it. `openedByUser` keeps what the user opened: in a grid as tall as its rows only those are asked for.
 - The button is no widget of its cell: a press on it leaves the focus on the cell, and starts no range, selection or
   edit.
 - A key does what it does in other cells when there is nothing to open, close or go up to.
@@ -32,5 +34,6 @@ tree itself is made in `core/logic/row-tree.ts` and held by `grid/tree-rows.ts`.
 
 ## Verification
 
-- `../../grid/tree-rows.spec.ts`, `../../grid/tree-loads.spec.ts`, `../../core/logic/row-tree.spec.ts`
+- `../../grid/tree-rows.spec.ts`, `../../grid/tree-loads.spec.ts`, `../../core/logic/row-tree.spec.ts`,
+  `../../grid/remote-tree.spec.ts`, `../../grid/remote-tree-view.spec.ts`, `../../grid/remote-tree-rows.spec.ts`
 - Run: `ng test wj-grid --include='**/*tree*.spec.ts'`

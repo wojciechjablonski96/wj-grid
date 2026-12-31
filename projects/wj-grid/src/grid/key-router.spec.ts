@@ -26,6 +26,7 @@ function setUp(
         | 'rowMoving'
         | 'treeToggle'
         | 'resizing'
+        | 'gapRows'
         | 'rowGrouping'
         | 'collapsing'
         | 'sorting'
@@ -85,6 +86,7 @@ function setUp(
       onFieldKey: () => calls.push('field'),
     },
     resizing: handler('resizing', calls, options.outcomes?.resizing),
+    gapRows: handler('gapRows', calls, options.outcomes?.gapRows),
     rowGrouping: handler('rowGrouping', calls, options.outcomes?.rowGrouping),
     collapsing: handler('collapsing', calls, options.outcomes?.collapsing),
     sorting: handler('sorting', calls, options.outcomes?.sorting),
@@ -195,6 +197,7 @@ describe('KeyRouter', () => {
       'rowDetail',
       'editing',
       'resizing',
+      'gapRows',
       'rowGrouping',
       'collapsing',
       'sorting',

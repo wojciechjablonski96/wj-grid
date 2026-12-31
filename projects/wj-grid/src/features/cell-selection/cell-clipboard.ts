@@ -5,9 +5,8 @@ import { mayBeEditable } from '../../core/logic/cell-fill';
 import { type CopiedCells, type ExactValue, pasteBlock } from '../../core/logic/cell-paste';
 import { type CellRect, isSameRect } from '../../core/logic/cell-range';
 import { type HtmlCell, readTable, writeHtml, writeText } from '../../core/logic/clipboard-table';
-import { GroupGap } from '../../core/logic/group-gap';
 import { isPaste } from '../../core/logic/key-modifiers';
-import { type DataItem, isAppRow } from '../../core/logic/group-rows';
+import { type DataItem, isAppRow, isGap } from '../../core/logic/group-rows';
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { isSameText } from '../../core/logic/parse-text';
 import { focusedFrom } from '../../core/logic/shadow-root';
@@ -151,7 +150,7 @@ export class CellClipboard<T> implements KeyHandler {
     row: DataItem<T>,
     columns: readonly WjGridResolvedColumn<T>[],
   ): readonly CopiedCell[] {
-    if (row instanceof GroupGap) {
+    if (isGap(row)) {
       // An empty line, so that a paste over the same rows still meets each of them.
       return columns.map(() => ({ text: '', exact: null }));
     }

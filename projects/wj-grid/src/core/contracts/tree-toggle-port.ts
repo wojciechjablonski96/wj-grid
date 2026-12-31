@@ -7,6 +7,7 @@ import type { WjGridLayout } from '../model/wj-grid-layout';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { FocusCommands } from './focus-commands';
 import type { GestureCommands } from './gesture-commands';
+import type { ContentKey } from '../logic/content-key';
 
 /** The tree of the rows, as `TreeToggle` reads it. */
 export interface TreeReads<T> {
@@ -17,9 +18,11 @@ export interface TreeReads<T> {
   nodeWith(key: unknown): TreeRow<T> | null;
   /** The rows directly under a row that the filters leave. */
   childrenOf(node: TreeRow<T>): readonly TreeRow<T>[];
+  /** How many there are, here or not; `null` when nobody knows (#885). */
+  sizeUnder(node: TreeRow<T>): number | null;
   isOpen(key: unknown): boolean;
-  /** Whether a row has others that are not there yet (D6). */
-  isToLoad(node: TreeRow<T>): boolean;
+  /** Whether a row has others that are not there yet (D6; #885, D2). */
+  isPartial(node: TreeRow<T>): boolean;
   /** Whether the user, to open a row, has to load what is under it. */
   needsLoad(node: TreeRow<T>): boolean;
   /** What came of the last load of a row; `null` without one that still counts. */
@@ -44,4 +47,10 @@ export interface TreeTogglePort<T> {
   isRtl(): boolean;
   /** Loads what is under a row, which is open by then. */
   load(node: TreeRow<T>): void;
+  /** Asks a server for what is under a row that the user opened, if it has some (#885, D7). */
+  readonly contents: {
+    open(key: ContentKey): void;
+    /** The same, and says how many rows came. */
+    more(key: ContentKey): void;
+  };
 }

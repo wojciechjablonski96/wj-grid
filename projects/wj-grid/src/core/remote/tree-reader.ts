@@ -1,5 +1,4 @@
 import { untracked } from '@angular/core';
-import type { ContentKey } from '../contracts/remote-port';
 import type { WjGridRemoteTreeOptions } from '../model/wj-grid-remote-tree';
 import { loadOnce } from './load-once';
 import { hasList, knownCount } from './remote-answer';
@@ -9,6 +8,7 @@ import {
   type BlockRequest,
   pageRequest,
 } from './remote-reader';
+import type { ContentKey } from '../logic/content-key';
 
 /** Asks the app's `load` for the rows directly under a parent (#885, D1). */
 export class TreeReader<T, P> implements BlockReader<T, ContentKey> {

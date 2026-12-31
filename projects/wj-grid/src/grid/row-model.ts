@@ -9,9 +9,11 @@ import {
   withoutAndValues,
 } from '../core/logic/filter-rows';
 import { combinedTest, effectiveCombinedFilter } from '../core/logic/combined-filter';
-import { type DataItem, isAppRow } from '../core/logic/group-rows';
+import { type DataItem, isAppRow, isGap } from '../core/logic/group-rows';
+import type { ServerContents } from './content-queue';
 import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
 import type { RowKeys } from '../core/logic/grid-navigation';
+import { isFiltered } from '../core/logic/is-filtered';
 import { resolveColumn } from '../core/logic/resolve-column';
 import { type RowCounts, type RowSection, rowOf } from '../core/logic/row-sections';
 import { isSameData } from '../core/logic/same-data';
@@ -141,7 +143,9 @@ export interface RowModelInputs<T> {
     | 'count'
     | 'groups'
     | 'hasMore'
+    | 'isTree'
     | 'maxSortKeys'
+    | 'tree'
   > | null>;
 }
 
@@ -332,22 +336,40 @@ export class RowModel<T> {
   });
 
   /** Whether there is nothing to show; groups of a server may be there without a row (#785). */
-  private readonly isEmpty = computed(() =>
-    this.hasServerGroups() ? this.rowGroups.groups().length === 0 : this.viewRows().length === 0,
-  );
+  private readonly isEmpty = computed(() => (this.topCount() ?? this.viewRows().length) === 0);
 
   /** Whether the rows shown are in the groups of a server (#785). */
   readonly hasServerGroups = computed(() => this.rowGroups.server.sent() !== null);
 
+  /**
+   * How many of what a server reads and pages are here when they have others in them: its outermost
+   * groups (#785), or the top rows of its tree (#885). `null` when its rows are a list, and without
+   * a server.
+   */
+  readonly topCount = computed<number | null>(() => {
+    if (this.hasServerGroups()) {
+      return this.rowGroups.groups().length;
+    }
+    return this.hasServerTree() ? this.treeRows.siblingsUnder(null).length : null;
+  });
+
+  /** Whether a server reads and pages what other rows are in: see {@link topCount}. */
+  readonly hasTopEntries = computed(() => this.topCount() !== null);
+
+  /** Whether the rows shown are the tree of a server (#885). */
+  private readonly hasServerTree = computed(
+    () => this.treeRows.isOn() && this.treeRows.server.sent() !== null,
+  );
+
   /** The number of view rows, before the range applies (#269); what a server says it is (#283). */
   readonly rowCount = computed(() => {
     const loaded = this.viewRows().length;
-    return this.hasServerGroups()
+    return this.hasTopEntries()
       ? (this.inputs.remote()?.count()?.rowCount ?? loaded)
       : this.countOf(loaded);
   });
 
-  /** How many rows, or outermost groups, there are when so many of them are loaded. */
+  /** How many rows, or outermost groups or rows, there are when so many of them are loaded. */
   private countOf(loaded: number): number {
     const remote = this.inputs.remote();
     // A list that ended has what it has: rows that came twice were left out of it.
@@ -362,13 +384,17 @@ export class RowModel<T> {
   hasMoreRows(): boolean {
     const remote = this.inputs.remote();
     const hasMore = (): boolean =>
-      this.rowGroups.isPartial() || this.hasMoreGroups() || this.rowCount() > this.source().length;
+      this.rowGroups.isPartial() ||
+      this.treeRows.hasRowsToLoad() ||
+      this.hasMoreTopEntries() ||
+      this.rowCount() > this.source().length;
     return remote !== null && (remote.hasMore() || hasMore());
   }
 
-  /** Whether other pages have groups: a server may not say how many rows are in them. */
-  private hasMoreGroups(): boolean {
-    return this.hasServerGroups() && this.shownCount() > this.rowGroups.groups().length;
+  /** Whether other pages have groups or top rows: a server may not say how many rows are in them. */
+  private hasMoreTopEntries(): boolean {
+    const here = this.topCount();
+    return here !== null && this.shownCount() > here;
   }
 
   /** The number of rows given, before the filters; a server says only what is left (#283). */
@@ -390,6 +416,19 @@ export class RowModel<T> {
   /** Whether some rows are in others: in groups or in a tree. */
   readonly hasLevels = computed(() => this.treeRows.isOn() || this.rowGroups.isGrouped());
 
+  /** What a server gives block by block, in the groups or under the rows shown (#785, #885). */
+  readonly contents = computed<ServerContents>(() =>
+    this.treeRows.isOn() ? this.treeRows.contents : this.rowGroups,
+  );
+
+  /** Whether a row stands for what a server has more of among those shown. */
+  readonly hasGap = computed(() => this.shownItems().some(isGap));
+
+  /** Which of the {@link topCount} the row shown at `index` is, or is in; -1 without levels. */
+  topIndexAt(index: number): number {
+    return this.levels().outermostIndexAt(index);
+  }
+
   /** What puts the rows in others; without levels its items are the view rows. */
   private readonly levels = computed<TreeRows<T> | RowGroups<T>>(() =>
     this.treeRows.isOn() ? this.treeRows : this.rowGroups,
@@ -404,13 +443,28 @@ export class RowModel<T> {
     return isFiltered ? { filters, combined, words } : null;
   });
 
+  /** Those that the server answered with; `null` without any. The user may have set others since. */
+  private readonly answeredFilters = computed(
+    () => {
+      const view = this.inputs.remote()?.answered();
+      if (!view) {
+        return null;
+      }
+      const { filters, combinedFilter, quickFilter } = view;
+      return isFiltered(view) ? { filters, combinedFilter, quickFilter } : null;
+    },
+    { equal: isSameData },
+  );
+
   /**
    * The number of rows shown on all the pages: groups count, what is in closed ones or under closed
-   * rows does not. The pages of a server are of its outermost groups, whatever is open (#785).
+   * rows does not. The pages of a server are of its outermost groups or rows, whatever is open
+   * (#785, #885).
    */
   readonly shownCount = computed(() => {
-    if (this.hasServerGroups()) {
-      return this.countOf(this.rowGroups.groups().length);
+    const topCount = this.topCount();
+    if (topCount !== null) {
+      return this.countOf(topCount);
     }
     return this.hasLevels() ? this.shownItems().length : this.rowCount();
   });
@@ -447,7 +501,9 @@ export class RowModel<T> {
     const rows = this.hasServerGroups()
       ? this.rowGroups.groups().flatMap((group) => group.rows)
       : this.viewRows();
-    return rows.map((row) => this.inputs.rowKey(row));
+    const keys = rows.map((row) => this.inputs.rowKey(row));
+    // A server sends the rows that are there only for those under them too.
+    return this.hasServerTree() ? keys.filter((key) => !this.treeRows.isContext(key)) : keys;
   });
 
   /**
@@ -575,8 +631,10 @@ export class RowModel<T> {
       source: this.source,
       sortedRows: this.sortedRows,
       viewRows: this.viewRows,
-      userFilters: this.userFilters,
-      isRemote: computed(() => inputs.remote() !== null),
+      userFilters: computed(() =>
+        inputs.remote() === null ? this.userFilters() : this.answeredFilters(),
+      ),
+      topCountOf: (loaded) => this.countOf(loaded),
     });
   }
 

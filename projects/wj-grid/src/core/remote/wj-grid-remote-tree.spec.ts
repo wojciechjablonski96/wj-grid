@@ -2,6 +2,7 @@ import { EnvironmentInjector, createEnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { WjGridRemoteRows } from '../angular/wj-grid-remote-rows';
 import type { RemoteOwner, RemotePort, RemoteView } from '../contracts/remote-port';
+import type { WjGridFilters } from '../model/wj-grid-filter';
 import type { WjGridTreePage, WjGridTreeRequest } from '../model/wj-grid-remote-tree';
 import { remotePortOf } from '../services/remote-ports';
 import { wjGridRemoteTree } from './wj-grid-remote-tree';
@@ -264,7 +265,13 @@ describe('wjGridRemoteTree: what is under a row', () => {
   it('goes on until a block that is not full, or `total`', () => {
     showTop(item(1), item(2));
     open(1, [item(3, 1), item(4, 1)]);
-    expect(contentOf(1)).toEqual({ loaded: 2, hasEnded: false, isOld: false, total: undefined });
+    expect(contentOf(1)).toEqual({
+      loaded: 2,
+      blocks: 1,
+      hasEnded: false,
+      isOld: false,
+      total: undefined,
+    });
     open(1, [item(5, 1)]);
     open(2, [item(6, 2), item(7, 2)], { total: 2 });
     expect(askedFor()).toEqual(['null:0', '1:0', '1:1', '2:0']);
@@ -418,6 +425,23 @@ describe('wjGridRemoteTree: what is under a row', () => {
     showTop(item(1, 77), item(2, 77));
     expect(outline()).toBe('1 2');
     expect(warnings).toEqual([]);
+  });
+
+  it('warns once of filters when the app does not say which rows match', () => {
+    const answerTo = (tree: WjGridRemoteRows<Item>, filters: WjGridFilters): void => {
+      const shown = remotePortOf(tree)!;
+      shown.connect(OWNER);
+      shown.show({ ...VIEW, filters });
+      answer([item(1)]);
+    };
+    const withoutMatches = (): WjGridRemoteRows<Item> =>
+      injector.runInContext(() => wjGridRemoteTree<Item>({ load, childCount: () => 0 }));
+    const filters = { name: { conditions: [{ operator: 'contains', value: 'a' }] } } as const;
+    answerTo(remote, filters);
+    answerTo(withoutMatches(), {});
+    expect(warnings).toEqual([]);
+    answerTo(withoutMatches(), filters);
+    expect(warnings).toEqual([expect.stringContaining('`matches`')]);
   });
 
   it('warns of a top row whose parent is there too', () => {

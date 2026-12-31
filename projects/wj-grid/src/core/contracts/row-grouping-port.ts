@@ -36,8 +36,6 @@ export interface RowGroupingPort<T> {
   readonly loads: {
     /** The user opened the group with this path. */
     open(path: string): void;
-    /** The user asks for the rest of it; nothing while it is on its way. */
-    more(path: string): void;
   };
   /** The place of the shown column that has the labels; -1 without one. */
   readonly labelColumn: Signal<number>;

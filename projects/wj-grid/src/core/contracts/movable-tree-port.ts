@@ -13,9 +13,9 @@ export interface MovableTreePort<T> {
     /** All the rows under one that the filters leave, whether open or not, as displayed. */
     allUnder(node: TreeRow<T>): readonly TreeRow<T>[];
     isOpen(key: unknown): boolean;
-    /** Whether a row has some that did not load yet. */
-    isToLoad(node: TreeRow<T>): boolean;
-    /** A shown row by its place on all pages; `null` after the last. */
+    /** Whether some rows under one, or at the top, are not here yet. */
+    isPartial(parent: TreeRow<T> | null): boolean;
+    /** A shown row by its place on all pages; `null` after the last, and for missing rows. */
     shownAt(index: number): TreePageRow<T> | null;
   };
   /** How many rows are on the pages before. */

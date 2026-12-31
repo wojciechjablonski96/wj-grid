@@ -6,7 +6,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import type { ContentKey, RemotePort } from '../core/contracts/remote-port';
+import type { LoadedContent } from '../core/contracts/content-loads-port';
+import type { RemotePort } from '../core/contracts/remote-port';
+import type { ContentKey } from '../core/logic/content-key';
 
 /** A content that a server has more of, or has newer, and the data rows that show it. */
 export interface ContentToRead {
@@ -18,6 +20,14 @@ export interface ContentToRead {
    * taller, and all of it is in view.
    */
   readonly waitsForButton: boolean;
+}
+
+/** What a server gives block by block: what is in its groups, or under the rows of its tree. */
+export interface ServerContents {
+  /** Those in open ones that are not all here, or old, the topmost first. */
+  readonly toRead: Signal<readonly ContentToRead[]>;
+  /** What is known of one; `null` when what it is inside of is not here. */
+  contentAt(key: ContentKey): LoadedContent | null;
 }
 
 /** What {@link ContentQueue} reads. */

@@ -19,8 +19,7 @@ import {
 import { clamp } from '../../core/logic/clamp';
 import { nextCellOver } from '../../core/logic/column-spans';
 import { RESERVED } from '../../core/logic/grid-navigation';
-import { GroupGap } from '../../core/logic/group-gap';
-import { type DataItem, isAppRow } from '../../core/logic/group-rows';
+import { type DataItem, isAppRow, isGap } from '../../core/logic/group-rows';
 import { isInFullWidthRow, isInWidget } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, isSelectAll } from '../../core/logic/key-modifiers';
 import { lastRow, placeOf, rowOf } from '../../core/logic/row-sections';
@@ -258,7 +257,7 @@ export class CellSelection<T> implements KeyHandler, CellRangeCommands {
 
   private isFullWidthAt(row: number): boolean {
     const item = this.port.items()[row];
-    return item !== undefined && (item instanceof GroupGap || this.isWithoutCells(item));
+    return item !== undefined && (isGap(item) || this.isWithoutCells(item));
   }
 
   private isWithoutCells(item: DataItem<T>): boolean {

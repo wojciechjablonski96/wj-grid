@@ -1,7 +1,8 @@
 import { type Signal, signal, untracked } from '@angular/core';
-import type { ContentKey, PendingContent } from '../contracts/remote-port';
+import type { PendingContent } from '../contracts/remote-port';
 import type { ListPart, LoadedList } from './loaded-list';
 import type { BlockHandler, RemoteBlock, RemoteEntry } from './remote-reader';
+import type { ContentKey } from '../logic/content-key';
 
 /** What was read of a content. */
 export interface ReadContent<T> {

@@ -3,8 +3,10 @@ import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { TreeTogglePort } from '../../core/contracts/tree-toggle-port';
 import { arrowDirection } from '../../core/logic/arrow-direction';
 import { hasAnyModifier } from '../../core/logic/key-modifiers';
-import { placeOf, rowOf } from '../../core/logic/row-sections';
+import { placeOf } from '../../core/logic/row-sections';
 import type { TreeRow } from '../../core/logic/row-tree';
+import { goToRow } from '../../core/services/go-to-row';
+import type { ContentKey } from '../../core/logic/content-key';
 
 /** The button that opens and closes a row. */
 const TOGGLE = '[data-wj-grid-tree-toggle]';
@@ -14,6 +16,8 @@ export interface TreeToggleModels {
   readonly openRows: WritableSignal<Readonly<Record<string, boolean>>>;
   /** What the user closed while a filter takes effect. */
   readonly closedInFilter: WritableSignal<ReadonlySet<unknown>>;
+  /** The rows that the user opened, one by one, until they are closed (#885, D7). */
+  readonly openedByUser: WritableSignal<ReadonlySet<unknown>>;
 }
 
 /**
@@ -67,7 +71,7 @@ export class TreeToggle<T> implements KeyHandler {
   /** Whether there is something under a row to show, or to load. */
   hasToggle(node: TreeRow<T>): boolean {
     const { rows } = this.port;
-    return rows.childrenOf(node).length > 0 || rows.isToLoad(node) || this.isLoading(node);
+    return rows.childrenOf(node).length > 0 || rows.isPartial(node) || this.isLoading(node);
   }
 
   isLoading(node: TreeRow<T>): boolean {
@@ -105,14 +109,17 @@ export class TreeToggle<T> implements KeyHandler {
 
   /** Opens or closes every row that has others under it, for the app's own buttons. */
   setAllOpen(isOpen: boolean): void {
-    const { isOn, isFiltering, tree } = this.port.rows;
-    if (!isOn()) {
+    const { rows } = this.port;
+    if (!rows.isOn()) {
       return;
     }
-    const parents = [...tree().byKey.values()].filter(
-      (node) => node.children.length > 0 || this.isLoading(node),
+    const parents = [...rows.tree().byKey.values()].filter(
+      (node) => node.children.length > 0 || (this.hasToggle(node) && !rows.needsLoad(node)),
     );
-    if (isFiltering()) {
+    if (!isOpen) {
+      this.models.openedByUser.set(new Set());
+    }
+    if (rows.isFiltering()) {
       this.models.closedInFilter.set(new Set(isOpen ? [] : parents.map(({ key }) => key)));
       return;
     }
@@ -170,7 +177,7 @@ export class TreeToggle<T> implements KeyHandler {
     if (direction !== 'out' || node.parent === null) {
       return false;
     }
-    this.goTo(node.parent);
+    goToRow(this.port, node.parent.key);
     return true;
   }
 
@@ -205,11 +212,31 @@ export class TreeToggle<T> implements KeyHandler {
       return;
     }
     this.setOpen(node.key, isOpen);
-    this.port.announcer.announce(isOpen ? this.openedText(node) : this.closedText(node));
+    this.models.openedByUser.update((opened) =>
+      isOpen ? new Set([...opened, node.key]) : without(opened, [node.key]),
+    );
+    if (isOpen) {
+      this.sayOpened(node);
+    } else {
+      this.port.announcer.announce(this.closedText(node));
+    }
   }
 
-  private openedText(node: TreeRow<T>): string {
-    const count = this.port.rows.childrenOf(node).length;
+  /** Says how many rows are under one, or, when nobody knows yet, has it said as they come. */
+  private sayOpened(node: TreeRow<T>): void {
+    const { contents, rows } = this.port;
+    // The id of a row is a string or a number.
+    const key = node.key as ContentKey;
+    const count = rows.sizeUnder(node) ?? rows.childrenOf(node).length;
+    if (count === 0 && rows.isPartial(node)) {
+      contents.more(key);
+      return;
+    }
+    this.port.announcer.announce(this.openedText(node, count));
+    contents.open(key);
+  }
+
+  private openedText(node: TreeRow<T>, count: number): string {
     const name = this.port.nameOf(node.row);
     return this.loadNote(node) ?? this.port.intl.texts().rowTreeOpened(name, count);
   }
@@ -236,16 +263,6 @@ export class TreeToggle<T> implements KeyHandler {
       }
       return next;
     });
-  }
-
-  /** Focuses a row; on another page there is nowhere to go. */
-  private goTo({ key }: TreeRow<T>): void {
-    const index = this.port.keys().indexOf(key);
-    const active = this.port.focus.active();
-    if (index >= 0 && active?.kind === 'cell') {
-      const row = rowOf('data', index, this.port.counts());
-      this.port.focus.activate({ row, column: active.column }, { reveal: 'nearest', moved: true });
-    }
   }
 
   /** The row whose label cell, or card, is active. */

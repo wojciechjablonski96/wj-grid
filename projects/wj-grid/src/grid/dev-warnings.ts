@@ -189,6 +189,10 @@ const REMOTE_PROBLEMS = {
     '"rowFilter" does nothing with "remote", as a server cannot run it; send it as params.',
   groupBy: '"groupBy" with "remote" needs "loadGroups", as the grid has only some of the rows.',
   parentId: '"parentId" does nothing with "remote", as the grid has only some of the rows.',
+  treeParents:
+    'the "remote" of a tree needs "rowId" and "parentId"; only the top rows are shown, as a list.',
+  lazyChildren:
+    '"lazyChildren" does nothing with "remote"; the "childCount" of its tree says what has rows below.',
   growWithRows:
     'with "remote" and "growWithRows" the grid shows the first rows only; add a wj-grid-paginator.',
   noHeight:

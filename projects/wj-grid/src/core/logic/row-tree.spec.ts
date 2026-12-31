@@ -95,6 +95,38 @@ describe('shownTree', () => {
       { level: 1, position: 2, count: 2 },
     ]);
   });
+
+  it('has a row for what is not here at the end of an open one, also of one with nothing', () => {
+    const { roots } = treeOf(UNITS);
+    const { rows, nodes, places } = shownTree(
+      roots,
+      (node) => node.children,
+      ({ key }) => key !== 2,
+      {
+        gapOf: ({ key }) => (key === 3 ? null : `rest of ${key}`),
+        sizeOf: (parent) => (parent === null ? 9 : null),
+      },
+    );
+    const rest = (key: number): string => `rest of ${key}`;
+    expect(rows.map((row) => (typeof row === 'string' ? row : row.id))).toEqual([
+      ...[1, 2, 5, rest(5), rest(1)],
+      ...[3, 6, rest(6)],
+    ]);
+    expect(nodes.map((node) => (typeof node === 'string' ? node : node.key))).toEqual([
+      ...[1, 2, 5, rest(5), rest(1)],
+      ...[3, 6, rest(6)],
+    ]);
+    expect(places.map(({ level, position, count }) => [level, position, count])).toEqual([
+      [1, 1, 9],
+      [2, 1, null],
+      [2, 2, null],
+      [3, 1, null],
+      [2, 3, null],
+      [1, 2, 9],
+      [2, 1, null],
+      [3, 1, null],
+    ]);
+  });
 });
 
 describe('matchesAndAbove', () => {

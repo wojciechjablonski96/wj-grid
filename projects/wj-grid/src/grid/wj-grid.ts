@@ -130,6 +130,7 @@ import { GridFocus } from '../features/focus/grid-focus';
 import { CellFlash, type FlashRow } from './cell-flash';
 import type { PinnedRowEntry } from './pinned-row-entry';
 import { ContentLoads } from '../features/content-gap/content-loads';
+import { GapRows } from '../features/content-gap/gap-rows';
 import { RowGrouping } from '../features/row-grouping/row-grouping';
 import { WjGridContentGap } from '../features/content-gap/wj-grid-content-gap';
 import { StuckGroups } from '../features/row-grouping/stuck-groups';
@@ -139,8 +140,14 @@ import type { TreeRow } from '../core/logic/row-tree';
 import { WjGridRowGroupLabel } from '../features/row-grouping/wj-grid-row-group-label';
 import type { WjGridRowGroupLabelContext } from '../core/model/wj-grid-row-group-label-context';
 import { GroupFooter } from '../core/logic/group-footer';
-import { GroupGap } from '../core/logic/group-gap';
-import { type DataItem, type GroupItem, GroupRow, isAppRow } from '../core/logic/group-rows';
+import {
+  type DataItem,
+  type GapItem,
+  type GroupItem,
+  GroupRow,
+  isAppRow,
+  isGap,
+} from '../core/logic/group-rows';
 import { ClickGate } from './click-gate';
 import { GestureList } from './gestures';
 import { KeyRouter } from './key-router';
@@ -918,12 +925,12 @@ export class WjGrid<T = unknown> implements OnInit {
     () =>
       (this.moveRows() !== false || this.rowExchange() !== undefined) &&
       this.rowId() !== undefined &&
-      !this.isRemoteTree(),
+      !this.hasLostParents(),
   );
 
-  /** The rows of a server are in no tree, even with `parentId` (#286): a move would lose it. */
-  private readonly isRemoteTree = computed(
-    () => this.parentId() !== undefined && this.remotePort() !== null,
+  /** Rows of a server that name a parent and are in no tree (#286): a move would lose it. */
+  private readonly hasLostParents = computed(
+    () => this.parentId() !== undefined && this.remotePort()?.isTree === false,
   );
 
   /** The columns as every part of the grid reads them (#275, D6); the warnings read the input. */
@@ -1419,7 +1426,7 @@ export class WjGrid<T = unknown> implements OnInit {
   /** Asks a server for the contents in view (#785). */
   private readonly contentQueue: ContentQueue = new ContentQueue({
     port: computed(() => this.remoteLink.connected()),
-    toRead: () => this.rowModel.rowGroups.toRead(),
+    toRead: () => this.rowModel.contents().toRead(),
     isInReach: (first, last) => this.isInReach(first, last),
     isAsTallAsRows: () => this.growWithRows() || this.isAsTallAsRows(),
   });
@@ -1441,6 +1448,8 @@ export class WjGrid<T = unknown> implements OnInit {
     rowModel: this.rowModel,
     groupBy: this.groupBy,
     parentId: this.parentId,
+    lazyChildren: this.lazyChildren,
+    isTree: this.rowModel.treeRows.isOn,
     rowFilter: this.rowFilter,
     isReadingContent: this.contentQueue.isBusy,
     owner: {
@@ -1550,6 +1559,7 @@ export class WjGrid<T = unknown> implements OnInit {
         rowGroups.isEnd(key) ||
         rowGroups.groupWith(key) !== null ||
         treeRows.isContext(key) ||
+        treeRows.server.parentOfGap(key) !== undefined ||
         this.fullWidthRows.hasKey(key)
       );
     },
@@ -1648,8 +1658,18 @@ export class WjGrid<T = unknown> implements OnInit {
     announcer: this.announcer,
     errorHandler: inject(ErrorHandler),
     remote: this.remoteLink.connected,
-    contentAt: (path: string) => this.rowModel.rowGroups.contentAt(path),
+    contentAt: (key) => this.rowModel.contents().contentAt(key),
+    emptyTextOf: (key) => this.emptyTextOf(key),
     afterRender: (run) => afterNextRender(run, { injector: this.injector }),
+  });
+  /** The rows that stand for what a server has more of (#785, #885). */
+  private readonly gapRows = new GapRows<T>({
+    loads: this.contentLoads,
+    focus: this.focus,
+    counts: this.rowModel.counts,
+    items: this.rowModel.items,
+    keys: this.rowModel.keys,
+    isRtl: () => this.isRtl(),
   });
   /** Rows in groups (#285). @internal */
   protected readonly rowGrouping = new RowGrouping<T>(
@@ -1674,7 +1694,11 @@ export class WjGrid<T = unknown> implements OnInit {
   );
   /** Rows in a tree (#286). @internal */
   protected readonly treeToggle = new TreeToggle<T>(
-    { openRows: this.openRows, closedInFilter: this.rowModel.treeRows.closedInFilter },
+    {
+      openRows: this.openRows,
+      closedInFilter: this.rowModel.treeRows.closedInFilter,
+      openedByUser: this.rowModel.treeRows.contents.openedByUser,
+    },
     {
       intl: this.intl,
       announcer: this.announcer,
@@ -1688,6 +1712,7 @@ export class WjGrid<T = unknown> implements OnInit {
       nameOf: (row) => this.rowLabel(row),
       isRtl: () => this.isRtl(),
       load: (node) => this.childLoads.start(node),
+      contents: this.contentLoads,
     },
   );
   /** Rows that show more under them (#287). @internal */
@@ -2322,6 +2347,7 @@ export class WjGrid<T = unknown> implements OnInit {
     cellMenu: this.cellMenuState,
     editing: this.editing,
     resizing: this.resizing,
+    gapRows: this.gapRows,
     rowGrouping: this.rowGrouping,
     rowMoving: this.rowMoving,
     treeToggle: this.treeToggle,
@@ -2829,6 +2855,13 @@ export class WjGrid<T = unknown> implements OnInit {
     return treeRows.isOn() && isAppRow(item) && treeRows.isContext(this.rowKey(item));
   }
 
+  /** What is said of a row of a server's tree with nothing under it; `null` of a group (#885). */
+  private emptyTextOf(key: unknown): string | null {
+    const { treeRows } = this.rowModel;
+    const node = treeRows.isOn() ? treeRows.nodeWith(key) : null;
+    return node && this.texts().rowTreeEmpty(this.rowLabel(node.row));
+  }
+
   /** What names a row for its toggle: its header cell, else what is beside the toggle. @internal */
   protected rowLabel(row: T): string {
     return this.columnModel.rowName()(row) || (this.nameColumn()?.text(row) ?? '');
@@ -2877,17 +2910,17 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** @internal */
   protected isFullWidthItem(item: DataItem<T>): boolean {
-    return item instanceof GroupGap || (isAppRow(item) && this.fullWidthRows.isFullWidth(item));
+    return isGap(item) || (isAppRow(item) && this.fullWidthRows.isFullWidth(item));
   }
 
-  /** The row for what is not loaded of a group (#785). @internal */
-  protected gapOf(item: DataItem<T>): GroupGap<T> | null {
-    return item instanceof GroupGap ? item : null;
+  /** The row for what is not loaded of a group or under a row (#785, #885). @internal */
+  protected gapOf(item: DataItem<T>): GapItem<T> | null {
+    return isGap(item) ? item : null;
   }
 
   /** What is in the one cell of that row. */
-  private gapText({ group }: GroupGap<T>): string {
-    const { text, button } = this.contentLoads.faceOf(group.key.path);
+  private gapText({ contentKey }: GapItem<T>): string {
+    const { text, button } = this.contentLoads.faceOf(contentKey);
     return [text, button].filter(Boolean).join(' ');
   }
 
@@ -2925,7 +2958,7 @@ export class WjGrid<T = unknown> implements OnInit {
   }
 
   private itemLabel(item: GroupItem<T>): string {
-    if (item instanceof GroupGap) {
+    if (isGap(item)) {
       return this.gapText(item);
     }
     return item instanceof GroupRow ? this.groupLabel(item) : this.footerLabel(item);
@@ -3285,7 +3318,9 @@ export class WjGrid<T = unknown> implements OnInit {
       this.rowMoving.onClick(event, cell) ||
       this.treeToggle.onClick(event, cell) ||
       this.rowDetailToggle.onClick(event, cell);
-    if (isOnToggle || this.rowGrouping.onClick(event, cell, pressed)) {
+    const isOnButtonRow = (): boolean =>
+      this.gapRows.onClick(event, cell, pressed) || this.rowGrouping.onClick(event, cell, pressed);
+    if (isOnToggle || isOnButtonRow()) {
       return;
     }
     this.selection.onClick(event, cell, pressed);
