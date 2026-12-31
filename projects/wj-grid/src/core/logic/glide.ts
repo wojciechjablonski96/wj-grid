@@ -12,11 +12,11 @@ export function canGlide(): boolean {
 }
 
 /** How far each place is from the one it was, in px, for those that are elsewhere. */
-export function waysBetween(
-  from: ReadonlyMap<string, number>,
-  now: ReadonlyMap<string, number>,
-): ReadonlyMap<string, number> {
-  const ways = new Map<string, number>();
+export function waysBetween<K>(
+  from: ReadonlyMap<K, number>,
+  now: ReadonlyMap<K, number>,
+): ReadonlyMap<K, number> {
+  const ways = new Map<K, number>();
   now.forEach((place, key) => {
     const way = (from.get(key) ?? place) - place;
     if (Math.abs(way) >= SHORTEST) {

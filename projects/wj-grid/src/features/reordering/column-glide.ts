@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
 import { Glides, SHORTEST, canGlide, waysBetween } from '../../core/logic/glide';
-import { COLUMN_CELL, LIFTED, cellsOfUnit, groupCellsOf, ownElements } from './column-cells';
+import { LIFTED } from '../../core/logic/lifted';
+import { COLUMN_CELL, cellsOfUnit, groupCellsOf, ownElements } from './column-cells';
 import type { ColumnLift } from './column-lift';
 import type { StartedDrag } from './column-press';
 import type { DragGeometry } from './drag-geometry';

@@ -245,6 +245,33 @@ describe('moveRows in groups (#289, D9)', () => {
     expect(host.moves).toEqual([]);
   });
 
+  it('is seen through over a closed group, which has its outline (#947, D6)', async () => {
+    await setUp((h) => h.open.set(closed('Y')));
+    const box = groupRow('Y').getBoundingClientRect();
+    mouseDown(handleOf('b'));
+    await moveTo({ clientX: box.left + 100, clientY: box.top + box.height / 2 });
+    expect(line()!.classList).toContain('inside');
+    expect(rowOf('b').classList).toContain('wj-grid-lifted');
+    expect(getComputedStyle(rowOf('b')).opacity).toBe('0.6');
+    await release();
+    expect(host.moves).toEqual(['b after d b.team=Y']);
+  });
+
+  it('keeps the held row under the group row that stays at the top (#947, D6)', async () => {
+    await setUp((h) => h.rows.set(Array.from({ length: 40 }, (_, i) => task(`t${i}`, 'X'))));
+    gridElement().scrollTop = 200;
+    await settle();
+    await frames(2);
+    await settle();
+    const stuck = gridElement().querySelector('.stuck-groups')!;
+    mouseDown(handleOf('t12'));
+    const { left } = gridElement().getBoundingClientRect();
+    const { bottom } = stuck.getBoundingClientRect();
+    await moveTo({ clientX: left + 100, clientY: bottom + 1 });
+    expect(rowOf('t12').getBoundingClientRect().top).toBeCloseTo(bottom, 0);
+    await release();
+  });
+
   it('does not take up a row that has nowhere to go', async () => {
     fakeDelays();
     await setUp((h) => h.setColumn('team', { editable: false }));

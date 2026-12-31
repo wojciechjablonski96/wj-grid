@@ -18,8 +18,8 @@ here knows about a feature or about `WjGrid`.
   and the keys on a group cell, resize maths, navigation, sorting, filtering, visible range,
   dates, placement, `clamp`, `wrapIndex`, widget parking), the key-modifier predicates every
   key handler reads modifiers through (`key-modifiers.ts`), the key rules resize and move mode
-  share (`mode-keys.ts`), `capturePointer` with `followPointer`, what the drags of columns and of the list of
-  columns share (`glide.ts`: elements that glide to a new place; `swallow-click.ts`: the click after a drag,
+  share (`mode-keys.ts`), `capturePointer` with `followPointer`, what drags
+  share (`glide.ts`: elements that glide to a new place; `lifted.ts`: elements drawn under the pointer, #947; `swallow-click.ts`: the click after a drag,
   #858) and what is in view (`shown-height.ts`: how much of a grid the page shows, #268, and what a drag in a
   list scrolls, #858). A chart of the marked cells (`chart-*.ts`, #891) is read in three steps: `planChart`
   says which cells are places, series and names, `readChart` reads their numbers, and `drawColumns`,

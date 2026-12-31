@@ -175,6 +175,7 @@ import { ColumnResizing } from '../features/resizing/column-resizing';
 import { MoveMode } from '../features/reordering/move-mode';
 import { ColumnDrag } from '../features/reordering/column-drag';
 import { WjGridDraggedColumn } from '../features/reordering/wj-grid-dragged-column';
+import { WjGridDragLabel } from '../features/row-moving/wj-grid-drag-label';
 import { CellErrors } from '../features/validation/cell-errors';
 import { errorOf } from '../core/logic/cell-validation';
 import { isDateField } from '../core/logic/focus-target';
@@ -287,6 +288,7 @@ let nextGridId = 0;
     WjGridIcon,
     WjGridLoadStrip,
     WjGridDraggedColumn,
+    WjGridDragLabel,
     WjGridMenu,
   ],
   templateUrl: './wj-grid.html',
@@ -2256,11 +2258,18 @@ export class WjGrid<T = unknown> implements OnInit {
       busy: computed(() => this.gestures.busy() && !this.rowMoving.isActive()),
     },
     rows: this.pointerCells,
+    drawnRows: {
+      bounds: () => this.pointerCells.scrollingBox(),
+      dataTop: () => this.dataTop(),
+      placeOf: (key) => this.placeOfRow(key),
+      drawn: (part) => this.rowMeasure.drawn(part),
+    },
     moving: this.rowMoving,
     keyAt: (row) => this.rowModel.keys()[row],
     heightOf: (row) => this.rowLayout.heightOf(row),
     isRtl: () => this.isRtl(),
     rootFontSize: this.rootFontSize,
+    afterRender: (run) => afterNextRender(run, { injector: this.injector }),
   });
   /** Repeats values over the rows below (#276). @internal */
   protected readonly fill = new CellFill<T>({
@@ -2678,6 +2687,7 @@ export class WjGrid<T = unknown> implements OnInit {
     afterRenderEffect(() => this.lookAround());
     afterRenderEffect(() => this.showRowLine());
     afterRenderEffect(() => this.showLiftedColumns());
+    afterRenderEffect(() => this.showLiftedRow());
 
     this.destroyRef.onDestroy(() => this.stop());
 
@@ -3354,6 +3364,14 @@ export class WjGrid<T = unknown> implements OnInit {
     }
   }
 
+  /** So does a dragged row, at the place a render has just given it (#947). */
+  private showLiftedRow(): void {
+    if (this.rowDrag.isActive()) {
+      this.rendered();
+      untracked(() => this.rowDrag.showLifted());
+    }
+  }
+
   /**
    * Scrolls to the place the user chose for rows, up or down only: the line is as wide as the rows.
    * Not when the line moves by itself: the user may have scrolled on to the next place.
@@ -3798,6 +3816,14 @@ export class WjGrid<T = unknown> implements OnInit {
       ? scrolledSpan(this.host).top - (this.dataTop() ?? 0)
       : this.dataScroll.nextTop();
     return past <= 0 ? 0 : past + 1 + this.stuckGroups.height() * this.rootFontSize();
+  }
+
+  /** Where a data row is, with its open detail, in rem from the first; `null` when not shown. */
+  private placeOfRow(key: unknown): { top: number; height: number } | null {
+    const row = this.rowModel.keys().indexOf(key);
+    return row < 0
+      ? null
+      : { top: this.rowLayout.offsetOf(row), height: this.rowLayout.extentOf(row) };
   }
 
   /** The viewport y the data rows start at, as scrolled now. */

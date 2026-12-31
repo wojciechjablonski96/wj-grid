@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { DRAG_THRESHOLD, GestureOwnerBase } from '../contracts/gesture-owner';
 import type { KeyOutcome } from '../contracts/key-handler';
 import type { PointerDragPort } from '../contracts/pointer-drag-port';
+import type { ViewportPoint } from '../contracts/row-drag-port';
 import { capturePointer, releasePointer } from '../logic/capture-pointer';
 
 /** The same for a finger or a pen, which wobble in a tap: as far as a held one may move (#278). */
@@ -50,8 +51,8 @@ export abstract class PointerDrag<Target, P extends PointerDragPort> extends Ges
   /** The drag starts. */
   protected abstract begin(): void;
 
-  /** The pointer is on `target`; called once per frame. */
-  protected abstract follow(target: Target): void;
+  /** The pointer is on `target`, at a point of the viewport; called once per frame. */
+  protected abstract follow(target: Target, point: ViewportPoint): void;
 
   /** The drag is over, and no longer active. */
   protected abstract finish(how: 'commit' | 'cancel'): void;
@@ -215,7 +216,7 @@ export abstract class PointerDrag<Target, P extends PointerDragPort> extends Ges
   private followPointer(press: Press): void {
     const target = this.targetAt(press.x, press.y);
     if (target !== null) {
-      this.follow(target);
+      this.follow(target, press);
     }
   }
 

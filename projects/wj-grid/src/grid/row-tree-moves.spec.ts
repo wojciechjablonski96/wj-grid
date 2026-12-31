@@ -22,6 +22,7 @@ import {
   useGrid,
 } from './testing/grid-dom';
 import { middle, mouseDown, moveTo, release } from './testing/mouse';
+import { finishGlides } from './testing/transitions';
 
 /* Rows moved in a tree, with all that is under them (#289, D10), on a real grid. */
 
@@ -162,6 +163,7 @@ async function hold(id: string): Promise<void> {
 
 /** Drags a row onto a part of another, and so many levels to the end of the line. */
 async function drag(id: string, onto: string, part: number, levels = 0): Promise<void> {
+  finishGlides();
   const handle = rowOf(id).querySelector<HTMLElement>('[data-wj-grid-row-handle]')!;
   const from = handle.getBoundingClientRect();
   const to = rowOf(onto).getBoundingClientRect();
@@ -355,6 +357,26 @@ describe('moveRows in a tree (#289, D10): the pointer', () => {
     expect(host.moves).toEqual(['c before a1 in a', 'c after undefined in b1']);
   });
 
+  it('makes room once for each row it passes, those it could go into too (#947, D5)', async () => {
+    await setUp((h) => h.rows.set(units('a b c')));
+    const places = ['a', 'b', 'c'].map((id) => rowOf(id).getBoundingClientRect());
+    const shiftOf = (id: string): string => rowOf(id).style.translate;
+    const at = async (part: number): Promise<string[]> => {
+      const { top, height } = places[1];
+      await moveTo({ clientX: middle(rowOf('a')).clientX, clientY: top + height * part });
+      return [shiftOf('b'), shiftOf('c')];
+    };
+    mouseDown(rowOf('a').querySelector<HTMLElement>('[data-wj-grid-row-handle]')!);
+    expect(await at(0.1)).toEqual(['', '']);
+    expect(await at(0.5)).toEqual(['', '']);
+    expect(line()!.classList).toContain('inside');
+    expect(getComputedStyle(rowOf('a')).opacity).toBe('0.6');
+    const [passed, next] = await at(0.95);
+    expect([Number.parseFloat(passed.split(' ')[1]) < 0, next]).toEqual([true, '']);
+    expect(getComputedStyle(rowOf('a')).opacity).toBe('1');
+    await release();
+  });
+
   it('moves nothing when the row has no place, and another is in move mode', async () => {
     await setUp((h) => {
       h.rows.set(units('a a1 a2 a3'));
@@ -430,12 +452,13 @@ describe('moveRows in a tree (#289, D10): the pointer', () => {
     const toggleLeft = (id: string): number =>
       rowElement(id).querySelector<HTMLElement>('.tree-toggle')!.getBoundingClientRect().left;
     const handle = rowElement('c').querySelector<HTMLElement>('[data-wj-grid-row-handle]')!;
+    const { top } = rowElement('a1').getBoundingClientRect(); // before it makes room
     mouseDown(handle);
     await at('a');
     const outer = line()!.getBoundingClientRect().left;
     await moveTo({
       clientX: middle(handle).clientX + 1.5 * REM,
-      clientY: rowElement('a1').getBoundingClientRect().top + 2,
+      clientY: top + 2,
     });
     const inner = line()!.getBoundingClientRect().left;
     expect(inner - outer).toBeCloseTo(toggleLeft('a1') - toggleLeft('a'), 0);
@@ -448,9 +471,10 @@ describe('moveRows in a tree (#289, D10): the pointer', () => {
       const cell = rowOf(id).querySelector<HTMLElement>('[data-col="1"]')!;
       return cell.getBoundingClientRect().left;
     };
+    const { top } = rowOf('a1').getBoundingClientRect(); // before it makes room
     await drag('c', 'a', 0.1);
     expect(line()!.getBoundingClientRect().left).toBeCloseTo(startOf('a'), 0);
-    await moveTo({ clientX: 60, clientY: rowOf('a1').getBoundingClientRect().top + 2 });
+    await moveTo({ clientX: 60, clientY: top + 2 });
     expect(line()!.getBoundingClientRect().left).toBeCloseTo(startOf('a1') + 1.25 * REM, 0);
     await release();
   });

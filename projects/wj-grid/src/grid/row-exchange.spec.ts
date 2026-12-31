@@ -13,6 +13,7 @@ import {
 import { elapse, fakeDelays, liveRegionText, press, settle, useGrid } from './testing/grid-dom';
 import { iconIn } from './testing/icons';
 import { mouseDown, moveTo, release } from './testing/mouse';
+import { finishGlides, finishTransitions } from './testing/transitions';
 
 /* Rows the user gives from one grid to another (#289, D11 and D12), on real grids. */
 
@@ -139,6 +140,7 @@ const menuLabels = (): string[] =>
 
 /** Drags a row of the first grid over a part of an element. */
 async function drag(id: string, onto: HTMLElement, part = 0.5): Promise<void> {
+  finishGlides();
   mouseDown(handleOf(id));
   const box = onto.getBoundingClientRect();
   await moveTo({ clientX: box.left + box.width / 2, clientY: box.top + box.height * part });
@@ -155,6 +157,37 @@ async function choose(label: string): Promise<void> {
     .click();
   await settle();
 }
+
+describe('rowExchange: the held row (#947)', () => {
+  it('puts the held row back and names it while it is over another grid (#947, D6)', async () => {
+    await setUp((h) => h.one.moveRows.set(true));
+    const [one, two] = grids();
+    const held = rowOf('a', one);
+    const tops = (): number[] =>
+      ['a', 'b', 'c'].map((id) => rowOf(id, one).getBoundingClientRect().top);
+    const places = tops();
+    const lower = rowOf('b', one).getBoundingClientRect();
+    await drag('a', rowOf('b', one), 0.8);
+    expect(held.classList).toContain('wj-grid-lifted');
+    expect(document.querySelector('.drag-label')).toBeNull();
+
+    const other = rowOf('d', two).getBoundingClientRect();
+    await moveTo({ clientX: other.left + 100, clientY: other.top + 5 });
+    finishGlides();
+    finishTransitions();
+    await settle();
+    expect(held.classList).not.toContain('wj-grid-lifted');
+    expect(held.classList).toContain('moving');
+    expect(tops()).toEqual(places);
+    expect(document.querySelector('.drag-label')!.textContent).toBe('a');
+
+    await moveTo({ clientX: lower.left + 100, clientY: lower.top + lower.height * 0.8 });
+    expect(held.classList).toContain('wj-grid-lifted');
+    expect(document.querySelector('.drag-label')).toBeNull();
+    await release();
+    expect(host.events).toEqual(['moved a']);
+  });
+});
 
 describe('rowExchange: dragging (#289, D11)', () => {
   it('gives a row to a place of another grid, whose app is asked', async () => {
@@ -187,8 +220,11 @@ describe('rowExchange: dragging (#289, D11)', () => {
   it('has no places of its own without moveRows, and has them with it', async () => {
     fakeDelays();
     await setUp();
+    const start = rowOf('a', grids()[0]).getBoundingClientRect().top;
     await drag('a', rowOf('c', grids()[0]), 0.8);
-    expect(lineIn(grids()[0])).toBeNull();
+    // Only the place it comes from, where a release puts it back (#947, D5).
+    expect(lineIn(grids()[0])!.classList).toContain('slot');
+    expect(lineIn(grids()[0])!.getBoundingClientRect().top).toBeCloseTo(start, 0);
     await release();
     await elapse();
     expect(liveRegionText()).toContain('a not moved');

@@ -1,8 +1,5 @@
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
 
-/** On a cell that follows the pointer, and that glides from there to its place (#947, D3). */
-export const LIFTED = 'wj-grid-lifted';
-
 /**
  * The cells with a column position, those of the group rows that stay in view among them. An element
  * that the app shows in a cell can have a `data-col` of its own.
