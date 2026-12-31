@@ -101,8 +101,8 @@ footer and the page numbers are those of the browser.
 
 - **D3. Widths.** All is measured at full size, where text is 9 pt and 1 rem of `width` is 10 pt. Only rows that are
   written count, bold ones in bold. The **natural width** of a column is the largest of its `width`, its longest
-  number and 30 pt, the last two with the spaces at the sides and, in the first column, the deepest indent in use. A
-  number here is any cell whose value is one. A `width` that is not above 0 counts as 0. **Inner width** is what the
+  number with the spaces at the sides, and 30 pt; in the first column the last two have also the deepest indent in use.
+  A number here is any cell whose value is one. A `width` that is not above 0 counts as 0. **Inner width** is what the
   sheet has between its margins.
 
   1. If all natural widths fit the inner width, they grow in proportion, as in the print.

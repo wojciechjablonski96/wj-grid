@@ -10,6 +10,7 @@ export interface ReadText {
   readonly y: number;
   readonly width: number;
   readonly size: number;
+  readonly isBold: boolean;
 }
 
 export interface ReadPage {
@@ -51,6 +52,7 @@ async function readPage(page: PdfPage): Promise<ReadPage> {
   const [left, bottom, right, top] = page.view;
   const content = await page.getTextContent({ includeMarkedContent: true });
   const marked = textsByMark(content);
+  const boldFonts = await boldFontsOf(page, content);
   const texts = content.items.flatMap((item) =>
     'str' in item && item.str.trim()
       ? [
@@ -60,6 +62,7 @@ async function readPage(page: PdfPage): Promise<ReadPage> {
             y: item.transform[5],
             width: item.width,
             size: item.height,
+            isBold: boldFonts.has(item.fontName),
           },
         ]
       : [],
@@ -72,6 +75,18 @@ async function readPage(page: PdfPage): Promise<ReadPage> {
     tags: tree ? linesOfTag(tree, marked, 0).slice(1) : [],
     artifacts: marked.get('') ?? [],
   };
+}
+
+/** The names of the fonts of a sheet that are bold: only what draws a sheet loads them. */
+async function boldFontsOf(page: PdfPage, { styles }: Content): Promise<ReadonlySet<string>> {
+  await page.getOperatorList();
+  const fonts = Object.keys(styles).map(
+    (name) =>
+      new Promise<string>((resolve) => {
+        page.commonObjs.get(name, ({ bold }: { bold: boolean }) => resolve(bold ? name : ''));
+      }),
+  );
+  return new Set(await Promise.all(fonts));
 }
 
 /** The texts of each mark; those of artifacts are under an empty name. */

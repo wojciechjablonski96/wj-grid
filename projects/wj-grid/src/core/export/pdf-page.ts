@@ -1,4 +1,5 @@
-import { indentOf, type PdfColumns, SIDE_SPACE } from './pdf-columns';
+import { SIDE_SPACE } from './outline';
+import { indentOf, type PdfColumns } from './pdf-columns';
 import { type PdfFonts, TEXT_SIZE } from './pdf-fonts';
 import type { PdfLine } from './pdf-lines';
 import type { PdfPaper } from './pdf-paper';
@@ -30,7 +31,7 @@ const HEADER_RULE = '.6 .6 .6';
 const ROW_RULE = '.816 .816 .816';
 
 /** What is the same on all sheets. */
-interface PageLook {
+interface SheetLook {
   readonly paper: PdfPaper;
   readonly columns: PdfColumns;
   /** All lines of the title. */
@@ -48,7 +49,7 @@ interface Box {
 /** Draws the sheets: a PDF counts from the lower left corner (#893, D10). */
 export class PdfPainter {
   constructor(
-    private readonly look: PageLook,
+    private readonly look: SheetLook,
     private readonly fonts: PdfFonts,
     private readonly tags: PdfTags,
   ) {}

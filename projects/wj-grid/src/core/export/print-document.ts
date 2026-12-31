@@ -1,12 +1,17 @@
 import type { WjGridTable, WjGridTableRow } from '../model/wj-grid-table';
-import { DEEPEST_INDENT, holdsNext, isOutermostGroup, isSummary, Outline } from './outline';
+import {
+  DEEPEST_INDENT,
+  holdsNext,
+  isOutermostGroup,
+  isSummary,
+  LEVEL_SPACE,
+  Outline,
+  SIDE_SPACE,
+} from './outline';
 import type { WjGridPrintOptions } from './print';
 import { isNumber, numberColumns } from './usable-value';
 
 const TITLE_ID = 'title';
-/** In pt: the space at the sides of a cell, and that of a level. */
-const CELL_SPACE = 4;
-const LEVEL_SPACE = 8;
 
 /** The look of the paper (#291, D4); it sets no margin, where browsers write their page numbers. */
 const LOOK = `
@@ -17,7 +22,7 @@ const LOOK = `
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   th, td {
-    padding: 2pt ${CELL_SPACE}pt; border: 0.5pt solid #999; vertical-align: top;
+    padding: 2pt ${SIDE_SPACE}pt; border: 0.5pt solid #999; vertical-align: top;
     font-weight: normal; overflow-wrap: anywhere; white-space: pre-line;
   }
   h1, th, td { unicode-bidi: plaintext; text-align: left; }
@@ -64,7 +69,7 @@ function styleSheetOf(
     ({ width }, index) => `col:nth-child(${index + 1}) { width: ${(width / whole) * 100}%; }`,
   );
   const indents = Array.from({ length: DEEPEST_INDENT }, (_, index) => {
-    const space = CELL_SPACE + (index + 1) * LEVEL_SPACE;
+    const space = SIDE_SPACE + (index + 1) * LEVEL_SPACE;
     return `.level-${index + 1} > :first-child { padding-inline-start: ${space}pt; }`;
   });
   const page = landscape ? '@page { size: landscape; }' : '';

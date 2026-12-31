@@ -35,6 +35,11 @@ describe('the fonts of a PDF', () => {
     expect(fonts.show(line('−1\u202f0\u00a0€'), false, 9)).toBe('/F0 9 Tf <8131a030a080> Tj');
   });
 
+  it('leaves out the mark that some dates and prices start with', () => {
+    expect(fonts.show(line('\u200e12'), false, 9)).toBe('/F0 9 Tf <3132> Tj');
+    expect(fonts.widthOf(line('\u200e12'), false)).toBe(fonts.widthOf(line('12'), false));
+  });
+
   it('cannot write other texts yet', () => {
     expect(() => fonts.widthOf(line('Łódź'), false)).toThrow('wj-grid: ');
     expect(() => fonts.widthOf({ text: '12', isRtl: true }, false)).toThrow('wj-grid: ');

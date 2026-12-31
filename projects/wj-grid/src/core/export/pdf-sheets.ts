@@ -60,7 +60,7 @@ export function sheetsOf<R extends SheetRow>(content: PdfContent<R>): readonly P
   // A high header on every sheet would leave no space for the rows.
   const isRepeated = heightOf(header, header.lineCount) * scale <= room / 2 + TOLERANCE;
   const sheets = new SheetFiller(room, scale, isRepeated ? header : undefined);
-  sheets.addTitle(titleLines);
+  sheets.startWithTitle(titleLines);
   for (const block of blocksOf(isRepeated ? rows : [header, ...rows])) {
     sheets.addBlock(block);
   }
@@ -98,7 +98,7 @@ class SheetFiller<R extends SheetRow> {
   }
 
   /** Opens the first sheet, also without a title. */
-  addTitle(lineCount: number): void {
+  startWithTitle(lineCount: number): void {
     const most = Math.max(1, Math.floor((this.height + TOLERANCE) / TITLE_LINE_HEIGHT));
     let from = 0;
     do {
@@ -142,8 +142,9 @@ class SheetFiller<R extends SheetRow> {
   /** Between two lines, the same in all cells: the row is higher than a sheet. */
   private cut(row: R): void {
     const { title, parts } = this.sheets.at(-1)!;
-    const isUnderTitle = parts.length === 0 && title.to > title.from;
-    if (parts.length > 0 || (isUnderTitle && this.linesLeftFor(row) < 1)) {
+    const isEmpty = parts.length === 0 && title.to === title.from;
+    const hasRows = parts.some((part) => part.row.kind !== 'header');
+    if (hasRows || (!isEmpty && this.linesLeftFor(row) < 1)) {
       this.open();
     }
     for (let from = 0; from < row.lineCount;) {

@@ -15,6 +15,8 @@ const PACK = 500;
 /** Where an object is, as the table of places says it: a type and two numbers. */
 type Place = readonly [type: number, first: number, second: number];
 const NOWHERE: Place = [0, 0, 0];
+/** What the format wants in the place of an object 0, which there is not. */
+const NO_OBJECT: Place = [0, 0, 0xffff];
 const IN_FILE = 1;
 const IN_PACK = 2;
 /** The bytes of each of the three. */
@@ -28,8 +30,8 @@ const PLACE_LENGTH = 7;
 export class PdfFile {
   private readonly content: BlobPart[] = [START];
   private size = START.length;
-  /** By the number of the object; there is none 0. */
-  private readonly places: Place[] = [NOWHERE];
+  /** By the number of the object. */
+  private readonly places: Place[] = [NO_OBJECT];
   private pack: { readonly id: number; readonly text: string }[] = [];
 
   /** The number of an object whose content comes later. */

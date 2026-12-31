@@ -1,3 +1,4 @@
+import { LEVEL_SPACE, SIDE_SPACE } from './outline';
 import { type LineWidth, paragraphsOf, TOLERANCE } from './pdf-lines';
 import type { PdfRow } from './pdf-rows';
 
@@ -11,11 +12,7 @@ export interface PdfColumns {
   readonly bands: readonly (readonly number[])[];
 }
 
-/** The space at each side of a text. */
-export const SIDE_SPACE = 4;
-
 const POINTS_IN_REM = 10;
-const LEVEL_SPACE = 8;
 /** What the indent leaves for the text at least. */
 const LEAST_TEXT = 22;
 /** A text of 9 points becomes one of 6. */

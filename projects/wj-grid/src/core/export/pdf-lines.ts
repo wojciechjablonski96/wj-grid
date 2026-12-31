@@ -29,6 +29,10 @@ const END_OF_ISOLATE = '\u2069';
 
 /** Signs after which a line may end though no space follows, as in Chinese. */
 const CLOSING = /^[、。，．：；！？）］｝」』】〕〉》〗]/;
+/** What closes a bracket or a quotation. */
+const END_OF_QUOTATION = /^[\p{Pe}\p{Pf}]/u;
+/** What a line cannot start with: a space, also one that does not break. */
+const SPACE = /^[ \u00a0\u202f\u2007]/;
 
 /** The paragraphs of a text, without what cannot be seen: one at least (#893, D5). */
 export function paragraphsOf(text: string): readonly PdfLine[] {
@@ -94,7 +98,8 @@ export class LineBreaker {
         lines.push(line);
       }
       const parts = this.cut(piece, fits);
-      lines.push(...parts.slice(0, -1));
+      // One by one: a call takes only so many arguments.
+      parts.slice(0, -1).forEach((part) => lines.push(part));
       line = parts.at(-1)!;
     }
     return [...lines, line].map(withoutSpace);
@@ -106,9 +111,11 @@ export class LineBreaker {
     let isAfterWord = false;
     let isAfterClosing = false;
     for (const { segment, isWordLike = false } of this.words.segment(text)) {
-      const isClosing = CLOSING.test(segment);
+      const isClosing: boolean =
+        CLOSING.test(segment) || (isAfterClosing && END_OF_QUOTATION.test(segment));
       const isNewWord = isWordLike && isAfterWord;
-      if (piece.endsWith(' ') || isNewWord || (isAfterClosing && !isClosing && segment !== ' ')) {
+      const isNewPhrase = isAfterClosing && !isClosing && !SPACE.test(segment);
+      if (piece.endsWith(' ') || isNewWord || isNewPhrase) {
         yield piece;
         piece = '';
       }

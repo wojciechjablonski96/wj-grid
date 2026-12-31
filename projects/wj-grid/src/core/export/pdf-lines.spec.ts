@@ -124,6 +124,15 @@ describe('the lines of a text', () => {
     expect(linesOf('你好。', 2, 'zh')).toEqual(['你好', '。']);
   });
 
+  it('do not start with what closes a quotation, or with a space', () => {
+    expect(linesOf('他说“好。”然后', 6, 'zh')).toEqual(['他说“好。”', '然后']);
+    expect(linesOf('one two。\u00a0go', 8)).toEqual(['one', 'two。\u00a0go']);
+  });
+
+  it('may be more than a call takes arguments', () => {
+    expect(linesOf('x'.repeat(200_000), 1).length).toBe(200_000);
+  });
+
   it('are never wider than a canvas can be', () => {
     expect(linesOf('x'.repeat(4000), 9000).map((line) => line.length)).toEqual([3800, 200]);
   });

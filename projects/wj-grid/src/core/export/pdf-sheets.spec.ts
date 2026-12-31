@@ -109,6 +109,20 @@ describe('the sheets of a PDF', () => {
         ['head 6-9', 'a'],
       ]);
     });
+
+    it('start a row that is higher than a sheet under one that is there once', () => {
+      expect(sheets([rowOf('a', 14)], room, { header: headerOf(4) })).toEqual([
+        ['head', 'a 0-2'],
+        ['a 2-8'],
+        ['a 8-14'],
+      ]);
+      // Under this one there is no space for a line.
+      expect(sheets([rowOf('a', 7)], room, { header: headerOf(6) })).toEqual([
+        ['head'],
+        ['a 0-6'],
+        ['a 6-7'],
+      ]);
+    });
   });
 
   describe('with groups', () => {

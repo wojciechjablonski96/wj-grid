@@ -64,6 +64,8 @@ export async function objectsOf(file: Blob): Promise<PdfObjects> {
   expect(numbersOf(table.dictionary, 'W')).toEqual([1, 4, 2]);
   const view = new DataView(table.bytes.buffer);
   expect(view.byteLength).toBe(numbersOf(table.dictionary, 'Size')[0] * 7);
+  // The first place is the head of the list of free objects, always with these numbers.
+  expect([...table.bytes.subarray(0, 7)]).toEqual([0, 0, 0, 0, 0, 0xff, 0xff]);
   const texts = new Map<number, string>();
   const streams = new Map<number, string>();
   const packs = new Map<number, readonly (readonly [number, string])[]>();

@@ -40,6 +40,9 @@ const BOLD = [
   611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556,
 ];
 
+/** It has done its work once the direction is known; no font has a glyph for it. */
+const LEFT_TO_RIGHT_MARK = '\u200e';
+
 /** Which font a line gets, how wide it is there, and what shows it (#893, D5). */
 export class PdfFonts {
   private readonly codes = codesOfHelvetica();
@@ -68,7 +71,8 @@ export class PdfFonts {
   }
 
   private codesOf(text: string, isRtl: boolean): readonly number[] {
-    const codes = Array.from(text, (character) => this.codes.get(character) ?? 0);
+    const shown = text.replaceAll(LEFT_TO_RIGHT_MARK, '');
+    const codes = Array.from(shown, (character) => this.codes.get(character) ?? 0);
     if (isRtl || codes.includes(0)) {
       throw new Error('wj-grid: a PDF cannot have this text yet.');
     }

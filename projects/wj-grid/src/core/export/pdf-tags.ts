@@ -64,8 +64,9 @@ export class PdfTags {
   startRow(kind: PdfRow['kind']): (isEmpty: boolean) => string {
     const row = this.addToSheet(this.sectionFor(kind === 'header' ? 'THead' : 'TBody'), 'TR');
     return (isEmpty) => {
-      const isLabel = kind === 'label' && row.children.length === 0;
-      const { tag, scope } = CELLS[kind === 'label' && !isLabel ? 'row' : kind];
+      // The label is the first cell; those after it are as in any row.
+      const isAfterLabel = kind === 'label' && row.children.length > 0;
+      const { tag, scope } = CELLS[isAfterLabel ? 'row' : kind];
       const cell = this.childOf(row, tag);
       if (isEmpty) {
         this.write(cell, scope);

@@ -1,4 +1,5 @@
 import type { WjGridTable } from '../model/wj-grid-table';
+import { Pause } from './pause';
 import { wjGridPdf, type WjGridPdfOptions } from './pdf';
 import { objectsOf } from './pdf-files.testing';
 import { type ReadPage, readPdf, type ReadPdf } from './pdf-pages.testing';
@@ -21,9 +22,10 @@ describe('a PDF of the grid', () => {
   it('has the title, the header and the rows, with what each is', async () => {
     const table = tableOf([order('Bolts (M8) \\ zinc', 3.5), order('Nuts', 12)], {
       columns: NAMES,
+      locale: 'de',
     });
     const { title, language, pages } = await read(table, { title: 'Orders of May' });
-    expect({ title, language }).toEqual({ title: 'Orders of May', language: 'en' });
+    expect({ title, language }).toEqual({ title: 'Orders of May', language: 'de' });
     expect(pages.length).toBe(1);
     expect(pages[0].tags).toEqual([
       'Document',
@@ -147,23 +149,18 @@ describe('a PDF of the grid', () => {
     expect(pages.flatMap(textsOf).filter((text) => text.startsWith('line'))).toEqual(lines);
   });
 
-  it('has numbers at the end of their column, and rows of groups further in', async () => {
-    const table = tableOf(
-      [
-        rowOf([{ text: 'Italy' }, NONE], { kind: 'group' }),
-        rowOf([{ text: 'Rome' }, { text: '1', value: 1 }], { level: 1 }),
-        rowOf([{ text: 'Milan' }, { text: '1000', value: 1000 }], { level: 1 }),
-      ],
-      { columns: NAMES },
-    );
-    const { texts } = (await read(table)).pages[0];
-    const find = (text: string) => texts.find((item) => item.text === text)!;
-    const end = (text: string): number => find(text).x + find(text).width;
-    expect(end('1')).toBeCloseTo(end('1000'), 0);
-    expect(end('Price')).toBeCloseTo(end('1000'), 0);
-    expect(find('Rome').x - find('Italy').x).toBeCloseTo(8, 1);
-    expect(find('Name').y).toBeGreaterThan(find('Italy').y);
-    expect(find('Rome').size).toBeCloseTo(9);
+  it('waits for the page after each row and each sheet', async () => {
+    let isWaiting = false;
+    const ifDue = vi.spyOn(Pause.prototype, 'ifDue').mockImplementation(async () => {
+      expect(isWaiting).toBe(false);
+      isWaiting = true;
+      await new Promise((resolve) => setTimeout(resolve));
+      isWaiting = false;
+    });
+    await wjGridPdf(tableOf([order('Nuts', 12), order('Bolts', 3)], { columns: NAMES }));
+    // Each row is measured and then parted in lines.
+    expect(ifDue).toHaveBeenCalledTimes(2 + 2 + 1);
+    ifDue.mockRestore();
   });
 
   it('leaves out what is in a closed group', async () => {
@@ -189,5 +186,59 @@ describe('a PDF of the grid', () => {
     await expect(wjGridPdf(tableOf([]), { margin: 200 })).rejects.toThrow(RangeError);
     await expect(wjGridPdf(tableOf([], { isRtl: true }))).rejects.toThrow('wj-grid: ');
     await expect(wjGridPdf(tableOf([rowOf([{ text: 'Łódź' }])]))).rejects.toThrow('wj-grid: ');
+  });
+});
+
+describe('the look of a PDF of the grid', () => {
+  it('has numbers at the end of their column, and rows of groups further in', async () => {
+    const table = tableOf(
+      [
+        rowOf([{ text: 'Italy' }, NONE], { kind: 'group' }),
+        rowOf([{ text: 'Rome' }, { text: '1', value: 1 }], { level: 1 }),
+        rowOf([{ text: 'Milan' }, { text: '1000', value: 1000 }], { level: 1 }),
+      ],
+      { columns: NAMES },
+    );
+    const { texts } = (await read(table)).pages[0];
+    const find = (text: string) => texts.find((item) => item.text === text)!;
+    const end = (text: string): number => find(text).x + find(text).width;
+    expect(end('1')).toBeCloseTo(end('1000'), 0);
+    expect(end('Price')).toBeCloseTo(end('1000'), 0);
+    expect(find('Rome').x - find('Italy').x).toBeCloseTo(8, 1);
+    expect(find('Name').y).toBeGreaterThan(find('Italy').y);
+    expect(find('Rome').size).toBeCloseTo(9);
+  });
+
+  it('draws all of the table smaller when that makes the columns fit', async () => {
+    const columns = [...'ABCDEF'].map((id) => ({ id, header: `Column ${id}`, width: 12 }));
+    const row = rowOf(columns.map(({ id }) => ({ text: `the value of ${id}` })));
+    const { width, texts } = (await read(tableOf([row, row], { columns }))).pages[0];
+    const margin = (12 / 25.4) * 72;
+    const scale = (width - 2 * margin) / 720;
+    const [first, second] = texts.filter(
+      ({ text }) => text.endsWith('F') && text.startsWith('the'),
+    );
+    expect(first.size).toBeCloseTo(9 * scale, 1);
+    expect(first.x).toBeCloseTo(margin + (5 * 120 + 4) * scale, 1);
+    expect(first.y - second.y).toBeCloseTo(16.2 * scale, 1);
+  });
+
+  it('has a grey header and a line under each row, with black texts', async () => {
+    const file = await wjGridPdf(
+      tableOf([order('Nuts', 12), order('Bolts', 3)], { columns: NAMES }),
+    );
+    const [content] = [...(await objectsOf(file)).streams.values()].filter((stream) =>
+      stream.includes(' re f'),
+    );
+    const shapes = [...content.matchAll(/(\S+) \S+ \S+ rg 0 (\S+) (\S+) (\S+) re f/g)];
+    expect(shapes.map((shape) => shape.slice(1).map(Number))).toEqual([
+      [0.941, -16.5, 527.24, 16.5],
+      [0.6, -16.5, 527.24, 0.8],
+      [0.816, -32.7, 527.24, 0.5],
+      [0.816, -48.9, 527.24, 0.5],
+    ]);
+    const black = content.indexOf('\n0 g\n');
+    expect(black).toBeGreaterThan(content.lastIndexOf(' rg '));
+    expect(black).toBeLessThan(content.indexOf('BT '));
   });
 });

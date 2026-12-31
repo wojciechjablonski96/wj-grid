@@ -30,7 +30,10 @@ export function paperOf(
   isLandscape: boolean,
   margin: number,
 ): PdfPaper {
-  const sides = typeof paper === 'string' ? PAPERS[paper] : paper;
+  const sides: WjGridPaper | undefined = typeof paper === 'string' ? PAPERS[paper] : paper;
+  if (!sides) {
+    throw new RangeError(`wj-grid: there is no paper "${String(paper)}": give its size in mm.`);
+  }
   const width = isLandscape ? Math.max(sides.width, sides.height) : sides.width;
   const height = isLandscape ? Math.min(sides.width, sides.height) : sides.height;
   check(width, height, margin);

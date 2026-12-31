@@ -22,6 +22,10 @@ describe('the paper of a PDF', () => {
     expect(inMm(paperOf({ width: 60, height: 60 }, false, 5))).toEqual([60, 60, 5]);
   });
 
+  it('refuses a name that it does not know, from an app without types', () => {
+    expect(() => paperOf('a3' as 'a4', false, 12)).toThrow('wj-grid: there is no paper "a3"');
+  });
+
   it.each([
     ['no number', { width: NaN, height: 100 }, 5, 'sizes in mm'],
     ['no end', { width: 100, height: Infinity }, 5, 'sizes in mm'],

@@ -114,7 +114,7 @@ function nameOf(title: string): string {
 }
 
 /** A sheet of the file: some rows, and some of their columns. */
-interface PdfPage {
+interface DrawnSheet {
   readonly sheet: PdfSheet<LaidRow>;
   readonly band: readonly number[];
 }
@@ -124,18 +124,19 @@ async function write(document: PdfDocument, fonts: PdfFonts, pause: Pause): Prom
   const file = new PdfFile();
   const tags = new PdfTags(file);
   const painter = new PdfPainter({ paper, columns, title }, fonts, tags);
-  const pages = sheets.flatMap((sheet) => pagesOf(sheet, columns));
+  const drawnSheets = sheets.flatMap((sheet) => inBands(sheet, columns));
   const numbers = new Intl.NumberFormat(locale, { useGrouping: false });
-  const last = numbers.format(pages.length);
+  const last = numbers.format(drawnSheets.length);
 
   const parent = file.reserve();
   const resources = file.reserve();
   const ids: number[] = [];
-  for (const { sheet, band } of pages) {
+  for (const { sheet, band } of drawnSheets) {
     const id = file.reserve();
+    ids.push(id);
     const content = file.reserve();
     const marks = tags.startSheet(id);
-    const foot = { text: `${numbers.format(ids.push(id))} / ${last}`, isRtl: false };
+    const foot = { text: `${numbers.format(ids.length)} / ${last}`, isRtl: false };
     await file.setStream(content, painter.draw(sheet, band, foot));
     tags.endSheet();
     file.set(id, `<</Type/Page/Parent ${ref(parent)}/Contents ${ref(content)}${marks}>>`);
@@ -144,17 +145,17 @@ async function write(document: PdfDocument, fonts: PdfFonts, pause: Pause): Prom
   }
   tags.end();
   fonts.write(file, resources);
-  const size = `/MediaBox[0 0 ${paper.width.toFixed(2)} ${paper.height.toFixed(2)}]`;
+  const mediaBox = `/MediaBox[0 0 ${paper.width.toFixed(2)} ${paper.height.toFixed(2)}]`;
   file.set(
     parent,
-    `<</Type/Pages/Count ${ids.length}${size}/Resources ${ref(resources)}` +
+    `<</Type/Pages/Count ${ids.length}${mediaBox}/Resources ${ref(resources)}` +
       `/Kids[${ids.map(ref).join(' ')}]>>`,
   );
   return file.end(entriesOf(file, document, parent, tags.root));
 }
 
 /** A sheet once for each band of columns; the title is only on the first one. */
-function pagesOf(sheet: PdfSheet<LaidRow>, { bands }: PdfColumns): readonly PdfPage[] {
+function inBands(sheet: PdfSheet<LaidRow>, { bands }: PdfColumns): readonly DrawnSheet[] {
   const [first, ...others] = bands;
   const { parts } = sheet;
   // A title alone has no columns.

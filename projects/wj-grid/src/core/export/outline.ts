@@ -2,6 +2,10 @@ import type { WjGridTableRow } from '../model/wj-grid-table';
 
 /** On paper deeper rows are no further in, or the first column would have no room for its text. */
 export const DEEPEST_INDENT = 10;
+/** On paper, in points: how much further in a level is. */
+export const LEVEL_SPACE = 8;
+/** On paper, in points: the space at each side of a text. */
+export const SIDE_SPACE = 4;
 
 /** Where a row is among those that open and close. */
 export interface OutlinePlace {
