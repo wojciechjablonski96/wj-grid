@@ -251,7 +251,9 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
   - The drawing has `role="img"` and a label: "Columns: Sales, Costs. 12 places, from Bergen to Porto. The table has
     the values." Its texts are not read one by one.
   - The empty message and the reasons without a pie are in a `role="status"` that is there while the chart is open.
-    It describes the chart too, so it is read when the chart opens with nothing in it. The counts are plain text: they change with the size of the window and with edits, and would be read each time.
+    It describes the chart too, so it is read when the focus enters the chart; an app that opens an empty chart
+    with a button of its own keeps the focus, and nothing is said. The counts are plain text: they change with the
+    size of the window and with edits, and would be read each time.
 
 - **D18. The picture is what is on the screen.** "Save as picture" gives `<fileName>.png` with the title, the names of
   the legend, the percentages of a pie, and the drawing without the band of the place that is pointed at, in their

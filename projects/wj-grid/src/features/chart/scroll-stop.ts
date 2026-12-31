@@ -43,7 +43,9 @@ export class ScrollStop {
 
   protected look(): void {
     const { scrollWidth, clientWidth, scrollHeight, clientHeight } = this.element;
-    const hasFocus = this.element.matches(':focus');
+    // Not `:focus`, which matches nothing while the window is not the one in use.
+    const { activeElement } = this.element.getRootNode() as Document | ShadowRoot;
+    const hasFocus = activeElement === this.element;
     this.scrolls.set(hasFocus || scrollWidth > clientWidth || scrollHeight > clientHeight);
   }
 }

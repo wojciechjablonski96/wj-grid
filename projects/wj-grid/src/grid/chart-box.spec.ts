@@ -1,3 +1,4 @@
+import { ErrorHandler } from '@angular/core';
 import {
   COSTS,
   SALES,
@@ -106,6 +107,53 @@ describe('the box of a drawing', () => {
     document.documentElement.dir = 'rtl';
     await frames();
     expect(placesAcross()).toEqual(['Oslo', 'Porto', 'Bergen']);
+  });
+
+  it('is a stop still when the window is left and it has the focus there', async () => {
+    const { host } = await showChart((one) => {
+      one.rows.set(shops(40));
+      one.type.set('bars');
+    });
+    await markCells([0, SALES], [39, SALES]);
+    host.open.set(true);
+    await frames();
+    const box = chart().querySelector<HTMLElement>('[tabindex="0"]')!;
+    box.focus();
+    host.rows.set(shops(3));
+    await vi.waitFor(() => expect(sentences()).toHaveLength(1));
+    // What a browser does: the element is still the active one, and does not match any more.
+    vi.spyOn(box, 'matches').mockReturnValue(false);
+    box.dispatchEvent(new FocusEvent('blur'));
+    await settle();
+    expect(box.hasAttribute('tabindex')).toBe(true);
+  });
+
+  it('is not drawn again for a change of the page that is none for it', async () => {
+    onTestFinished(() => document.documentElement.removeAttribute('style'));
+    await drawnChart();
+    await frames();
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype, 'getContext');
+    onTestFinished(() => canvas.mockRestore());
+    document.documentElement.style.setProperty('--app-scroll', '1');
+    await frames();
+    expect(canvas).not.toHaveBeenCalled();
+    document.documentElement.style.fontSize = '20px';
+    await frames();
+    expect(canvas).toHaveBeenCalled();
+  });
+
+  it('is drawn where the page tells nothing of its fonts', async () => {
+    Object.defineProperty(document, 'fonts', { value: undefined, configurable: true });
+    onTestFinished(() => {
+      Reflect.deleteProperty(document, 'fonts');
+    });
+    const { fixture } = await showChart();
+    const error = vi.spyOn(fixture.debugElement.injector.get(ErrorHandler), 'handleError');
+    await markCells([0, SALES], [2, COSTS]);
+    fixture.componentInstance.open.set(true);
+    await frames();
+    expect(drawingLabel()).not.toBeNull();
+    expect(error).not.toHaveBeenCalled();
   });
 
   it('is drawn again when a font arrives', async () => {
