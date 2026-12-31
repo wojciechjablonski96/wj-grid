@@ -279,7 +279,9 @@ footer and the page numbers are those of the browser.
   | File                | What it has                                              |
   | :------------------ | :------------------------------------------------------- |
   | `pdf.ts`            | the public function, its options, the order of the steps |
-  | `pdf-columns.ts`    | paper, natural widths, scale, bands (D3)                 |
+  | `pdf-paper.ts`      | the paper in points, and its errors (D12)                |
+  | `pdf-rows.ts`       | the rows as copied at the call, without closed groups    |
+  | `pdf-columns.ts`    | natural widths, scale, bands (D3)                        |
   | `pdf-lines.ts`      | paragraphs, their direction, wrapping (D5)               |
   | `pdf-sheets.ts`     | which rows, or lines of a row, are on which sheet (D4)   |
   | `pdf-page.ts`       | the drawing commands of a sheet (D10, D11)               |
@@ -287,6 +289,7 @@ footer and the page numbers are those of the browser.
   | `pdf-fonts.ts`      | the widths of Helvetica, and which font a line gets (D5) |
   | `pdf-drawn-font.ts` | glyphs drawn by the browser (D6, D7)                     |
   | `pdf-file.ts`       | objects, streams and the table of their places (D8)      |
+  | `pause.ts`          | when the page gets its turn (D13)                        |
 
   Three meet in every sheet:
 
