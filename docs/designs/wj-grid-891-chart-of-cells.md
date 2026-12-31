@@ -115,7 +115,8 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
 - **D5. What the chart is made of is decided once, when it takes its cells:** which rows, columns and names it uses,
   which way round, and the colour of each series. After that only the values and the texts change, those of the names
   too. Else an edit to "n/a" would throw out a column, and a deleted row would turn the axes round and give other
-  colours to the rest. A value that is no number any more is a blank. The steps, in this order:
+  colours to the rest. A value that is no number any more is a blank. Of more than six series the first six are
+  drawn; once all of them have left the grid, the next six that has one left. The steps, in this order:
   1. **The rows.** Of the marked rows, those of the app and the groups. The footer of a group is that group. Gaps and
      rows drawn whole are left out by the grid: they have no key.
   2. **Nothing counts twice.** A group is left out when one of its rows, or of the groups in it, is among the marked
@@ -224,8 +225,10 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
 
 - **D15. The size is of the app.** The chart is a block as wide as its box. The drawing is 20 rem high, unless the app
   sets a `block-size` on the component; then it takes what is left. Bars may need more, and then the box scrolls. It
-  is a stop of the keyboard only then, with a role and a name, so that the keys scroll it. Under 12 rem of width the
-  axis of the numbers goes.
+  is a stop of the keyboard only then, with a role and a name, so that the keys scroll it; one with the focus stays a
+  stop until the focus leaves. Under 12 rem of width the axis of the numbers goes. It is drawn again when a font
+  arrives, and when `dir`, `class` or `style` of the `html` element change. A `dir` set on another element while the
+  chart is open is seen when the size changes.
 
 ### Around the drawing
 
@@ -247,8 +250,8 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
   - It has 1,000 places and 100 series at most, as it is on the page whole; a sentence tells how many there are.
   - The drawing has `role="img"` and a label: "Columns: Sales, Costs. 12 places, from Bergen to Porto. The table has
     the values." Its texts are not read one by one.
-  - The empty message and the reasons without a pie are in a `role="status"` that is always there. The counts are
-    plain text: they change with the size of the window and with edits, and would be read each time.
+  - The empty message and the reasons without a pie are in a `role="status"` that is there while the chart is open.
+    It describes the chart too, so it is read when the chart opens with nothing in it. The counts are plain text: they change with the size of the window and with edits, and would be read each time.
 
 - **D18. The picture is what is on the screen.** "Save as picture" gives `<fileName>.png` with the title, the names of
   the legend, the percentages of a pie, and the drawing without the band of the place that is pointed at, in their

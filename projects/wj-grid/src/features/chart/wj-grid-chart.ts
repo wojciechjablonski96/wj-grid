@@ -91,6 +91,7 @@ export class WjGridChart implements OnChanges, OnDestroy {
   private readonly frame = signal<ChartBoxFrame | null>(null);
 
   protected readonly titleId = `wj-grid-chart-${++charts}`;
+  protected readonly statusId = `${this.titleId}-status`;
   protected readonly types = TYPES;
   /** What there is to draw; `null` when nothing is. @internal */
   protected readonly data = computed(() => {
@@ -105,7 +106,7 @@ export class WjGridChart implements OnChanges, OnDestroy {
     if (!data) {
       return null;
     }
-    const series = drawnSeries(data).map(({ index, name }) => ({ index, words: inWords(name) }));
+    const series = drawnSeries(data).map(({ color, name }) => ({ color, words: inWords(name) }));
     return { shared: inWords(data.shared), series };
   });
   /** @internal */
@@ -137,8 +138,7 @@ export class WjGridChart implements OnChanges, OnDestroy {
   protected readonly sentences = computed(() => {
     const data = this.data();
     const plan = this.reader.plan();
-    const shown = data && this.shownParts(data);
-    return data && plan && shown ? sentencesOf(data, shown, plan, this.texts()) : [];
+    return data && plan ? sentencesOf(data, this.shownParts(data), plan, this.texts()) : [];
   });
 
   private readonly group = viewChild<ElementRef<HTMLElement>>('group');

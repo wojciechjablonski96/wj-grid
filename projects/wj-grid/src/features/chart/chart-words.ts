@@ -52,17 +52,17 @@ export function labelOf(
   return data.shared.length > 0 ? `${inWords(data.shared)}. ${label}` : label;
 }
 
-/** What is not on the page, and why. */
+/** What is not on the page, and why; `null` when there is no room for a drawing. */
 export function sentencesOf(
   data: ChartData,
-  shown: ShownParts,
+  shown: ShownParts | null,
   taken: Pick<ChartPlan, 'rowKeys' | 'columnIds' | 'hasLeftOut'>,
   texts: WjGridChartTexts,
 ): string[] {
   const { placeCount, series, goneRows, goneColumns } = data;
   const sentences = [
-    shown.series < series.length && texts.seriesShown(shown.series, series.length),
-    shown.places < placeCount && texts.placesShown(shown.places, placeCount),
+    !!shown && shown.series < series.length && texts.seriesShown(shown.series, series.length),
+    !!shown && shown.places < placeCount && texts.placesShown(shown.places, placeCount),
     taken.hasLeftOut && texts.totalsLeftOut,
     goneRows > 0 && texts.goneRows(goneRows, taken.rowKeys.length),
     goneColumns > 0 && texts.goneColumns(goneColumns, taken.columnIds.length),

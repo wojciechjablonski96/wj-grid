@@ -21,7 +21,7 @@ export interface ChartData {
 }
 
 export interface ChartSeries {
-  /** Its place among those that were taken, which gives its colour. */
+  /** Its place among those that were taken. */
   readonly index: number;
   readonly name: ChartName;
   /** One for each place; `null` for a blank. */
@@ -53,9 +53,21 @@ export function readChart(plan: ChartPlan, source: ChartSource): ChartData {
   };
 }
 
-/** The series that have a colour. One that is gone leaves its colour free. */
-export function drawnSeries({ series }: ChartData): readonly ChartSeries[] {
-  return series.filter(({ index }) => index < MAX_SERIES);
+/** A series on the page, with its colour. */
+export interface DrawnSeries extends ChartSeries {
+  readonly color: number;
+}
+
+/**
+ * The first six that were taken, or, once all of them are gone, the next six that has one left. One
+ * that is gone leaves its colour free, so that no other changes its own.
+ */
+export function drawnSeries({ series }: ChartData): readonly DrawnSeries[] {
+  const first = series.at(0)?.index ?? 0;
+  const from = first - (first % MAX_SERIES);
+  return series
+    .filter(({ index }) => index < from + MAX_SERIES)
+    .map((one) => ({ ...one, color: one.index - from }));
 }
 
 /** A row or a column that the grid still has, with its place among those that were taken. */

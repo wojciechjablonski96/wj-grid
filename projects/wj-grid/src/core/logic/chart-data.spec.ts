@@ -196,5 +196,16 @@ describe('drawnSeries (#891)', () => {
   it('are fewer when one of them is gone: no other gets its colour', () => {
     const data = readChart(plan, chartSource(ids.slice(1), rows));
     expect(drawnSeries(data).map(({ name }) => name[0])).toEqual(ids.slice(1, 6));
+    expect(drawnSeries(data).map(({ color }) => color)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('are the next ones when the first six are all gone', () => {
+    const data = readChart(plan, chartSource(ids.slice(6), rows));
+    expect(drawnSeries(data).map(({ name }) => name[0])).toEqual(['s6', 's7']);
+    expect(drawnSeries(data).map(({ color }) => color)).toEqual([0, 1]);
+  });
+
+  it('are none without any', () => {
+    expect(drawnSeries(readChart(plan, chartSource([], rows)))).toEqual([]);
   });
 });

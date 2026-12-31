@@ -24,8 +24,8 @@ cells, which follows them, and a table of the same values. It is not in the publ
   grid. Rows and columns that come and go make no other plan.
 - Values are read 100 ms after the first change, and at most twice a second. An app's signal that a `value`
   reads counts as a change.
-- Six series are drawn (D9). The table has them all (D17), up to 1,000 places and 100 series; a sentence tells what
-  is left out.
+- Six series are drawn (D9); once all six have left the grid, the next six. The table has them all (D17), up
+  to 1,000 places and 100 series; a sentence tells what is left out.
 - One chart for each grid: a second one stays empty.
 - It writes nothing of the grid.
 
@@ -33,7 +33,7 @@ cells, which follows them, and a table of the same values. It is not in the publ
 
 - Adds "Chart of these cells" to the menu of the cells while it is bound.
 - Takes the focus when it is opened from that menu, and gives it back to the cell when it closes.
-- Timers and a `ResizeObserver`, cleared with the chart.
+- Timers, observers of its box and of the `html` element, and a listener for fonts, cleared with the chart.
 - A warning in development when `for` is not a grid, and for a second chart.
 
 ## Verification

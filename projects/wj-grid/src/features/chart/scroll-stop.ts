@@ -10,7 +10,7 @@ import {
 
 /**
  * A box that scrolls is a stop of the keyboard, with a role and a name, and only while it scrolls
- * (#891, D15). What it has in it is in one element.
+ * (#891, D15), or while it has the focus, which would be lost. What it has in it is in one element.
  */
 @Directive({
   selector: '[wjScrollStop]',
@@ -18,6 +18,7 @@ import {
     '[attr.tabindex]': 'scrolls() ? 0 : null',
     '[attr.role]': 'scrolls() ? "group" : null',
     '[attr.aria-label]': 'scrolls() ? wjScrollStop() : null',
+    '(blur)': 'look()',
   },
 })
 export class ScrollStop {
@@ -40,8 +41,9 @@ export class ScrollStop {
     });
   }
 
-  private look(): void {
+  protected look(): void {
     const { scrollWidth, clientWidth, scrollHeight, clientHeight } = this.element;
-    this.scrolls.set(scrollWidth > clientWidth || scrollHeight > clientHeight);
+    const hasFocus = this.element.matches(':focus');
+    this.scrolls.set(hasFocus || scrollWidth > clientWidth || scrollHeight > clientHeight);
   }
 }

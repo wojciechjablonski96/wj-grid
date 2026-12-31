@@ -125,6 +125,15 @@ describe('the columns of a chart', () => {
     expect(columns.every(({ parts }) => parts.size === 0)).toBe(true);
   });
 
+  it('come as they are displayed, so the first row header is the one of the grid', async () => {
+    const { host } = await showShops((shops) => {
+      shops.columns.set(SHOP_COLUMNS.map((one, at) => ({ ...one, rowHeader: at < 2 })));
+      shops.order.set(['country', 'city', 'sales', 'costs']);
+    });
+    const { columns } = chartPort(host.grid()).source();
+    expect(columns.map(({ id }) => id)).toEqual(['country', 'city', 'sales', 'costs']);
+  });
+
   it('are there when they are hidden, and say so', async () => {
     const { host } = await showShops((shops) => {
       shops.columns.set(SHOP_COLUMNS.map((one) => ({ ...one, hideable: true })));

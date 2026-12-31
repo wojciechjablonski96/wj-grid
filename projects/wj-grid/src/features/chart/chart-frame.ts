@@ -7,7 +7,8 @@ export type ChartBoxFrame = Omit<ChartFrame, 'locale'>;
 
 /**
  * Gives the size and the font of the box of a drawing, once it is rendered and each time its size
- * changes (#891, D15). Nothing on a server, so nothing is drawn there.
+ * changes (#891, D15), or the page: its direction, its theme, a font that arrives. Nothing on a
+ * server, so nothing is drawn there.
  */
 @Directive({ selector: '[wjChartFrame]' })
 export class ChartFrameReader {
@@ -21,9 +22,18 @@ export class ChartFrameReader {
       if (typeof ResizeObserver === 'undefined') {
         return;
       }
-      const observer = new ResizeObserver(() => this.wjChartFrame.emit(this.read()));
-      observer.observe(this.element);
-      destroyRef.onDestroy(() => observer.disconnect());
+      const tell = (): void => this.wjChartFrame.emit(this.read());
+      const { documentElement, fonts } = this.element.ownerDocument;
+      const size = new ResizeObserver(tell);
+      const page = new MutationObserver(tell);
+      size.observe(this.element);
+      page.observe(documentElement, { attributeFilter: ['class', 'dir', 'style'] });
+      fonts.addEventListener('loadingdone', tell);
+      destroyRef.onDestroy(() => {
+        size.disconnect();
+        page.disconnect();
+        fonts.removeEventListener('loadingdone', tell);
+      });
     });
   }
 

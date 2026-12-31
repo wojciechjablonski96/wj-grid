@@ -44,6 +44,17 @@ export const SHOPS: readonly Shop[] = [
   { id: 4, city: 'Faro', country: 'Portugal', sales: 10, costs: 15 },
 ];
 
+/** So many, called "City 1", "City 2"… */
+export function shops(count: number): Shop[] {
+  return Array.from({ length: count }, (_, at) => ({
+    id: at + 1,
+    city: `City ${at + 1}`,
+    country: 'Norway',
+    sales: at + 1,
+    costs: 1,
+  }));
+}
+
 export const CITY = 0;
 export const COUNTRY = 1;
 export const SALES = 2;
@@ -77,6 +88,7 @@ export const SHOP_COLUMNS: readonly WjGridColumn<Shop>[] = [
       [style.height.rem]="24"
       [style.width.rem]="50"
       [(openRowGroups)]="openRowGroups"
+      [(order)]="order"
       [(sort)]="sort"
       [(visibility)]="visibility"
       (apiReady)="api = $event"
@@ -112,6 +124,7 @@ export class ChartHost {
   readonly footers = signal(false);
   readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
   readonly visibility = signal<Readonly<Record<string, boolean>>>({});
+  readonly order = signal<readonly string[]>([]);
   readonly quickFilter = signal('');
   readonly sort = signal<readonly WjGridSortKey[]>([]);
   readonly cellMenu = signal<WjGridCellMenu<Shop> | boolean>(true);

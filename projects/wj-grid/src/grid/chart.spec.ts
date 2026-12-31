@@ -8,7 +8,6 @@ import {
   SALES,
   SHOPS,
   SHOP_COLUMNS,
-  type Shop,
   chart,
   chartButton,
   chartGroup,
@@ -22,6 +21,7 @@ import {
   pass,
   sentences,
   showChart,
+  shops,
 } from './testing/chart-host';
 import { active, cell, item, press, settle } from './testing/grid-dom';
 
@@ -29,16 +29,6 @@ import { active, cell, item, press, settle } from './testing/grid-dom';
 
 const ITEM = 'Chart of these cells';
 const EMPTY = 'Mark cells with numbers to see them here.';
-
-function shops(count: number): readonly Shop[] {
-  return Array.from({ length: count }, (_, at) => ({
-    id: at + 1,
-    city: `City ${at + 1}`,
-    country: 'Norway',
-    sales: at + 1,
-    costs: 1,
-  }));
-}
 
 describe('the item of a chart in the menu of cells (#891, D3)', () => {
   it('is there with two cells or more', async () => {

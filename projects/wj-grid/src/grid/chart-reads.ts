@@ -47,10 +47,12 @@ export class ChartReads<T> {
     };
   });
 
-  /** Those with data, the hidden ones too; of a pivot, the made ones. */
-  private readonly dataColumns = computed(() =>
-    this.inputs.columnModel.allResolved().filter(({ source }) => !isControlColumn(source)),
-  );
+  /** Those with data, as displayed, and after them the hidden ones; of a pivot, the made ones. */
+  private readonly dataColumns = computed(() => {
+    const { allResolved, resolved } = this.inputs.columnModel;
+    const hidden = allResolved().filter(({ id }) => !this.shownIds().has(id));
+    return [...resolved(), ...hidden].filter(({ source }) => !isControlColumn(source));
+  });
 
   private readonly columnsById = computed(
     () => new Map(this.dataColumns().map((column) => [column.id, column])),
