@@ -1,3 +1,4 @@
+import { EN_NUMBER, IT_NUMBER } from './locale-formats';
 import type { WjGridTexts } from './wj-grid-texts';
 
 /* The texts of `wj-grid-find` (#882), spread into the sets of wj-grid-texts.ts. */
@@ -12,9 +13,6 @@ type FindTexts = Pick<
   | 'findPlace'
   | 'findInLoadedRows'
 >;
-
-const EN_NUMBER = new Intl.NumberFormat('en');
-const IT_NUMBER = new Intl.NumberFormat('it');
 
 export const EN_FIND_TEXTS: FindTexts = {
   find: 'Find',

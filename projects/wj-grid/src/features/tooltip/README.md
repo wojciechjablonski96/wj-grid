@@ -32,6 +32,8 @@ tooltip popover and its timers.
 - On a cell of the filter row only while its value cannot be read, with the message (#273, D13).
 - On a data cell with an error (#280), from its `data-wj-grid-problem`, also with a template; under the text when that is
   cut off. Never on a cell that is edited.
+- On a cell with a `wj-grid-sparkline` (#890): its words, from the `aria-label` of the first one that has them, in the
+  place of the text, before the error and the note.
 - On a data cell with a note (#892), from its `data-wj-grid-note`, also with a template: after the text that is cut off
   and the error, with its line breaks, and cut after six lines by `features/notes/wj-grid-notes.scss`.
 - Never on a card (`data-wj-grid-card`, #328): its text wraps. But for a group that cannot be selected as its rows are not
@@ -57,6 +59,7 @@ tooltip popover and its timers.
 
 ## Verification
 
-- `cell-tooltip.spec.ts`
+- `cell-tooltip.spec.ts`; with a note `../../grid/cell-notes-tooltip.spec.ts`, with a small chart
+  `../../grid/cell-sparkline.spec.ts`
 - The "truncated text" block of `../../grid/wj-grid-focus.spec.ts`
 - Run: `ng test wj-grid --include='**/features/tooltip/**/*.spec.ts'`

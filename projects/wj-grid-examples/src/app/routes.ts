@@ -119,6 +119,10 @@ export const routes: Routes = [
     path: 'cell-notes',
     loadComponent: () => import('./cell-notes/cell-notes').then((m) => m.CellNotes),
   },
+  {
+    path: 'cell-charts',
+    loadComponent: () => import('./cell-charts/cell-charts').then((m) => m.CellCharts),
+  },
   { path: 'tooltips', loadComponent: () => import('./tooltips/tooltips').then((m) => m.Tooltips) },
   {
     path: 'edit-cells',

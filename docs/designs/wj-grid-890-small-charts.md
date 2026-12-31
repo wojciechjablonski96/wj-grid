@@ -170,8 +170,9 @@ protected readonly salesText = wjGridSparklineText(inject(WjGridIntl));
   - The Material theme sets its variables also on a `wj-grid-sparkline` that is not in a grid.
 - **D10. It is a block, as wide as its box and 1.25 rem high,** which fits every density, and in the middle of the
   line of its cell: `margin-block: max(0px, (1lh - 1.25rem) / 2)`, as in rows of fixed height the line of a cell is as
-  high as its row. Elsewhere the margin is 0. Beside a text in a flex box it takes the rest (`flex: 1`). It is at
-  least 2 rem wide, what the narrowest column has left beside the icon of a problem.
+  high as its row. Elsewhere the margin is 0. Beside a text in a flex box it takes the rest (`flex: 1`), and under one
+  it keeps its height, unless the app sets a greater `min-block-size`. It is at least 2 rem wide, what the narrowest
+  column has left beside the icon of a problem.
   - "Fit to content" keeps the width of such a column, or widens it for the header: a drawing has no width of its own.
     An app that wants one sets `inline-size` on the component.
 - **D11. Sorting, filters and totals are the app's.** A series has no order of its own. The docs give:

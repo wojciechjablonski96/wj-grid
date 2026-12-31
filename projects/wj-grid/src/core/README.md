@@ -13,7 +13,7 @@ here knows about a feature or about `WjGrid`.
 - `angular/`: the public types that need Angular, for a template or a signal (`WjGridColumn`,
   `WjGridColumnGroup`, `WjGridEditor`, `WjGridApi`, `WjGridRemoteRows`), `WjGridIntl`, and
   `WjGridResolvedColumn`, the column that `features/` and `grid/` work with.
-- `i18n/`: the text sets.
+- `i18n/`: the text sets. Their files share the formats of numbers and plurals (`locale-formats.ts`).
 - `logic/`: pure functions (order, column widths, pin layout, the header plan of column groups
   and the keys on a group cell, resize maths, navigation, sorting, filtering, visible range,
   dates, placement, `clamp`, `wrapIndex`, widget parking), the key-modifier predicates every

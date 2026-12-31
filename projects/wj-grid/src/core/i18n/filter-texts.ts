@@ -1,15 +1,11 @@
 import type { WjGridColumnType } from '../model/wj-grid-column-base';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
+import { EN_NUMBER, EN_PLURAL, IT_NUMBER, IT_PLURAL } from './locale-formats';
 import type { WjGridTexts } from './wj-grid-texts';
 
 /* The texts of the filters (#273), spread into the sets of wj-grid-texts.ts. */
 
 type OperatorNames = Readonly<Record<WjGridFilterOperator, string>>;
-
-const EN_PLURAL = new Intl.PluralRules('en');
-const IT_PLURAL = new Intl.PluralRules('it');
-const EN_NUMBER = new Intl.NumberFormat('en');
-const IT_NUMBER = new Intl.NumberFormat('it');
 
 const EN_OPERATORS: OperatorNames = {
   contains: 'contains',

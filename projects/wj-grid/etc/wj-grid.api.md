@@ -1209,6 +1209,72 @@ export interface WjGridSortKey {
 }
 
 // @public
+export class WjGridSparkline {
+    readonly max: InputSignal<number | undefined>;
+    readonly min: InputSignal<number | undefined>;
+    readonly text: InputSignal<string | undefined>;
+    readonly type: InputSignal<WjGridSparklineType>;
+    readonly values: InputSignal<readonly (number | null | undefined)[] | null | undefined>;
+    // (undocumented)
+    static ɵcmp: i0.ɵɵComponentDeclaration<WjGridSparkline, "wj-grid-sparkline", never, {
+        "values": {
+            "alias": "values";
+            "required": true;
+            "isSignal": true;
+        };
+        "type": {
+            "alias": "type";
+            "required": false;
+            "isSignal": true;
+        };
+        "min": {
+            "alias": "min";
+            "required": false;
+            "isSignal": true;
+        };
+        "max": {
+            "alias": "max";
+            "required": false;
+            "isSignal": true;
+        };
+        "text": {
+            "alias": "text";
+            "required": false;
+            "isSignal": true;
+        };
+    }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<WjGridSparkline, never>;
+}
+
+// @public
+export interface WjGridSparklineIntl {
+    readonly locale: () => string;
+    readonly texts: () => WjGridTexts;
+}
+
+// @public
+export interface WjGridSparklineSummary {
+    readonly count: number;
+    readonly first: string;
+    readonly highest: string;
+    readonly last: string;
+    readonly lowest: string;
+    readonly places: number;
+}
+
+// @public
+export function wjGridSparklineText(intl: WjGridSparklineIntl, options?: WjGridSparklineTextOptions): (values: unknown) => string;
+
+// @public
+export interface WjGridSparklineTextOptions {
+    readonly format?: (value: number) => string;
+}
+
+// @public
+export type WjGridSparklineType = 'line' | 'area' | 'columns';
+
+// @public
 export interface WjGridState {
     readonly combinedFilter?: WjGridCombinedFilter | null;
     readonly filters?: WjGridFilters;
@@ -1549,6 +1615,7 @@ export interface WjGridTexts {
     readonly sortHint: string;
     readonly sortKey: (position: number, direction: string) => string;
     readonly sortOption: (header: string, direction: string) => string;
+    readonly sparkline: (series: WjGridSparklineSummary) => string;
     readonly statusAverage: (average: string) => string;
     readonly statusBar: string;
     readonly statusCount: (count: string) => string;

@@ -1,11 +1,7 @@
+import { EN_NUMBER, EN_PLURAL, IT_NUMBER, IT_PLURAL } from './locale-formats';
 import type { WjGridTexts } from './wj-grid-texts';
 
 /* The texts of a cell edited by searching a list (#786), spread into the sets of wj-grid-texts.ts. */
-
-const EN_PLURAL = new Intl.PluralRules('en');
-const IT_PLURAL = new Intl.PluralRules('it');
-const EN_NUMBER = new Intl.NumberFormat('en');
-const IT_NUMBER = new Intl.NumberFormat('it');
 
 type EditorTexts = Pick<
   WjGridTexts,

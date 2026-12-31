@@ -13,6 +13,8 @@
   wj-grid-quick-filter,
   wj-grid-side-panel,
   wj-grid-sort-control,
+  // One in a grid has what the app sets on that grid (#890).
+  wj-grid-sparkline:not(wj-grid *),
   wj-grid-status-bar {
     --wj-grid-color: var(--mat-sys-on-surface);
     --wj-grid-background: var(--mat-sys-surface);
