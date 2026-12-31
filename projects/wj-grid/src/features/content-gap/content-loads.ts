@@ -1,6 +1,6 @@
 import { untracked } from '@angular/core';
 import type { ContentLoadsPort, LoadedContent } from '../../core/contracts/content-loads-port';
-import type { ContentKey } from '../../core/contracts/remote-port';
+import type { ContentKey } from '../../core/logic/content-key';
 
 /** A load is announced only when it takes longer than this, in ms. */
 const LOADING_ANNOUNCE_DELAY = 500;
@@ -31,8 +31,17 @@ export class ContentLoads {
 
   /** The user opened a content: its first rows are asked for at once, those that are old again. */
   open(key: ContentKey): void {
-    if (this.hasFailed(key) || !this.port.contentAt(key)?.isRead) {
+    if (this.hasToRead(key)) {
       this.ask(key, false);
+    }
+  }
+
+  /** The same when nobody knows how many it has: says how many are here, now or as they come. */
+  openUncounted(key: ContentKey): void {
+    if (this.hasToRead(key)) {
+      this.ask(key, true);
+    } else {
+      this.sayLoaded(key);
     }
   }
 
@@ -59,7 +68,9 @@ export class ContentLoads {
 
   /** A block of a content came. */
   onRead(key: ContentKey): void {
-    if (this.forget(key)?.saysLoaded) {
+    const load = this.forget(key);
+    // Its row says that something was in it, so that nothing is there is always news.
+    if (load && (load.saysLoaded || this.emptyText(key) !== null)) {
       this.port.afterRender(() => this.sayLoaded(key));
     }
   }
@@ -93,6 +104,10 @@ export class ContentLoads {
     [...this.awaited.keys()].forEach((key) => this.forget(key));
   }
 
+  private hasToRead(key: ContentKey): boolean {
+    return this.hasFailed(key) || !this.port.contentAt(key)?.isRead;
+  }
+
   private ask(key: ContentKey, saysLoaded: boolean): void {
     const remote = this.port.remote();
     if (remote === null || this.isUnderWay(key)) {
@@ -116,6 +131,13 @@ export class ContentLoads {
 
   private isClosed(key: ContentKey): boolean {
     return this.port.contentAt(key)?.isShownOpen === false;
+  }
+
+  /** What is said when nothing came; `null` when something did, or in a group. */
+  private emptyText(key: ContentKey): string | null {
+    const content = this.port.contentAt(key);
+    const isEmpty = content?.size === 0 && content.loaded === 0;
+    return isEmpty ? this.port.emptyTextOf(key) : null;
   }
 
   private forget(key: ContentKey): AwaitedLoad | undefined {
@@ -149,6 +171,11 @@ export class ContentLoads {
   private sayLoaded(key: ContentKey): void {
     const content = this.port.contentAt(key);
     if (!content?.isShownOpen) {
+      return;
+    }
+    const emptyText = this.emptyText(key);
+    if (emptyText !== null) {
+      this.port.announcer.announce(emptyText);
       return;
     }
     const { groupsLoaded, rowsLoaded } = this.port.intl.texts();

@@ -2,11 +2,17 @@ import {
   type GroupKey,
   type GroupLevel,
   GroupRow,
+  appRowsOf,
   groupRows,
   isAppRow,
+  isGap,
   shownItems,
 } from './group-rows';
+import { GroupFooter } from './group-footer';
+import { GroupGap } from './group-gap';
+import { rowTree } from './row-tree';
 import type { SortSpec } from './sort-rows';
+import { TreeGap } from './tree-gap';
 
 interface Shift {
   readonly id: number;
@@ -59,6 +65,25 @@ const shown = (
   isOpen: (group: GroupRow<Shift>) => boolean = () => true,
 ): readonly (string | number)[] =>
   shownItems(groups, isOpen).map((item) => (isAppRow(item) ? item.id : item.key.path));
+
+describe('the displayed rows', () => {
+  const row = shift(1, 'A');
+  const [ward] = group([row], WARD);
+  const links = { parents: new Map([[1, null]]), circular: [] };
+  const [node] = rowTree([row], ({ id }) => id, links).roots;
+  const treeGap = new TreeGap(keyFor('rest'), node);
+  const groupGap = new GroupGap(keyFor('gap'), ward);
+  const end = new GroupFooter(keyFor('end'), ward);
+
+  it('are of the app but for groups and what stands for missing rows', () => {
+    expect(appRowsOf([ward, row, groupGap, end, treeGap])).toEqual([row]);
+  });
+
+  it('know what stands for missing rows', () => {
+    const items = [ward, row, groupGap, end, treeGap, undefined];
+    expect(items.filter((item) => isGap(item))).toEqual([groupGap, treeGap]);
+  });
+});
 
 describe('groupRows', () => {
   const ROWS = [

@@ -9,8 +9,7 @@ import {
   spansIn,
   widthOf,
 } from '../core/logic/column-spans';
-import { GroupGap } from '../core/logic/group-gap';
-import { type DataItem, isAppRow } from '../core/logic/group-rows';
+import { type DataItem, isAppRow, isGap } from '../core/logic/group-rows';
 import { type PinLayout, fragmentPin } from '../core/logic/pin-layout';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import { type RowCounts, type RowSection, placeOf } from '../core/logic/row-sections';
@@ -80,7 +79,7 @@ export class ColumnSpans<T> {
       return { first: column, last: column };
     }
     const item = this.inputs.itemsOf(place.section)[place.index];
-    if (item instanceof GroupGap) {
+    if (isGap(item)) {
       return { first: 0, last: this.ids().length - 1 };
     }
     if (item === undefined || !isAppRow(item)) {

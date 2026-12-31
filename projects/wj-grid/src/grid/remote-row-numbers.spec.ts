@@ -149,7 +149,7 @@ describe('the numbers of the rows of a server', () => {
       h.openRowGroups.set({ '[["country","France"]]': true });
     });
     await serve(host);
-    const gap = gridElement().querySelector<HTMLElement>('.group-gap')!;
+    const gap = gridElement().querySelector<HTMLElement>('.content-gap')!;
     for (const shiftKey of [false, true]) {
       expect(mouseDown(gap, { shiftKey }).defaultPrevented).toBe(false);
       await release();

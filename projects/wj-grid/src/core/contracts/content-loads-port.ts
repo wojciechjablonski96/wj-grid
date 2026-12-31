@@ -1,7 +1,8 @@
 import type { ErrorHandler, Signal } from '@angular/core';
 import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { GridAnnouncer } from '../services/grid-announcer';
-import type { ContentKey, RemotePort } from './remote-port';
+import type { RemotePort } from './remote-port';
+import type { ContentKey } from '../logic/content-key';
 
 /** What is known of a content that a server gives block by block. */
 export interface LoadedContent {
@@ -29,6 +30,8 @@ export interface ContentLoadsPort {
   > | null>;
   /** The content with this key; `null` when what it is inside of is not there. */
   contentAt(key: ContentKey): LoadedContent | null;
+  /** What is said of a content that came empty; `null` for one that never does (#885, D11). */
+  emptyTextOf(key: ContentKey): string | null;
   /** Runs once the grid has rendered the rows that came. */
   afterRender(run: () => void): void;
 }

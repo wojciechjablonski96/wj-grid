@@ -163,10 +163,11 @@ export class ReadTree<T> {
       const placed = this.rows.get(key);
       if (placed && !rows.has(key)) {
         const content = this.contents.get(key) ?? this.emptyContent();
-        const { entries, total, isOld } = content;
+        const { entries, list, total, isOld } = content;
         const hasEnded = this.hasEnded(placed.row, content);
         rows.set(key, placed);
-        contents.set(key, { loaded: entries.length, total, hasEnded, isOld });
+        const loaded = entries.length;
+        contents.set(key, { loaded, blocks: list.pages, total, hasEnded, isOld });
         this.keysOf(entries)
           .reverse()
           .forEach((child) => next.push(child));

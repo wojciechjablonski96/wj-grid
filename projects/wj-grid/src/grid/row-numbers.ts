@@ -8,13 +8,7 @@ import type { RowModel } from './row-model';
 export interface RowNumbersInputs<T> {
   readonly rowModel: Pick<
     RowModel<T>,
-    | 'firstIndex'
-    | 'hasLevels'
-    | 'hasServerGroups'
-    | 'items'
-    | 'rowCount'
-    | 'shownItems'
-    | 'treeRows'
+    'firstIndex' | 'hasLevels' | 'hasTopEntries' | 'items' | 'rowCount' | 'shownItems' | 'treeRows'
   >;
   readonly rowKey: (row: T) => unknown;
   readonly remote: Signal<Pick<RemotePort, 'answered'> | null>;
@@ -85,8 +79,8 @@ export class RowNumbers<T> {
     if (inLevels === null) {
       return this.before() + index + 1;
     }
-    // How many rows the groups of the pages before have, a server does not say.
-    const isUnknown = rowModel.hasServerGroups() && this.before() > 0;
+    // How many rows are in the groups, or under the rows, of the pages before a server does not say.
+    const isUnknown = rowModel.hasTopEntries() && this.before() > 0;
     return isUnknown ? null : (inLevels.numbers[rowModel.firstIndex() + index] ?? null);
   }
 }

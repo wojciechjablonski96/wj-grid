@@ -1,6 +1,7 @@
 import type { Signal } from '@angular/core';
-import type { ContentKey, RemoteOwner, RemotePort, RemoteView } from '../contracts/remote-port';
+import type { RemoteOwner, RemotePort, RemoteView } from '../contracts/remote-port';
 import type { RemoteEntry } from './remote-reader';
+import type { ContentKey } from '../logic/content-key';
 
 /** What the pages of a server are made of: rows, or the outermost groups. */
 export interface TopEntries<T> {

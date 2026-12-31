@@ -1,6 +1,5 @@
 import { type Signal, computed, signal, untracked } from '@angular/core';
 import type {
-  ContentKey,
   RemoteCount,
   RemoteFailure,
   RemoteOwner,
@@ -14,6 +13,7 @@ import { KeptPages, isSameView } from './kept-pages';
 import { type ListPart, LoadedList } from './loaded-list';
 import type { ContentsHost, RemoteContents } from './remote-contents';
 import type { BlockReader, RemoteBlock, RemoteEntry } from './remote-reader';
+import type { ContentKey } from '../logic/content-key';
 
 const DEFAULT_PAGE_SIZE = 50;
 
@@ -40,6 +40,7 @@ export interface RemoteStoreParts<T> {
   /** Makes what holds the content of the top entries. */
   readonly contents: (host: ContentsHost) => RemoteContents<T>;
   readonly canGroup: boolean;
+  readonly isTree: boolean;
 }
 
 /**
@@ -68,6 +69,7 @@ export class RemoteStore<T, P> implements RemotePort {
   readonly conditionsWithValues: boolean;
   readonly pageSize: number;
   readonly canGroup: boolean;
+  readonly isTree: boolean;
 
   /** What the pages are made of: rows; while they are grouped, the outermost groups. */
   private readonly entries = signal<readonly RemoteEntry<T>[]>([]);
@@ -96,6 +98,7 @@ export class RemoteStore<T, P> implements RemotePort {
     this.conditionsWithValues = options.conditionsWithValues ?? false;
     this.pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
     this.canGroup = parts.canGroup;
+    this.isTree = parts.isTree;
     this.contents = parts.contents({
       owner: () => this.owner,
       pageSize: this.pageSize,

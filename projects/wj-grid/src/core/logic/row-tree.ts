@@ -36,11 +36,22 @@ export interface RowTree<T> {
   readonly byKey: ReadonlyMap<unknown, TreeRow<T>>;
 }
 
-/** The rows shown, and for each its place and what is under it. */
-export interface ShownTree<T> {
-  readonly rows: readonly T[];
-  readonly nodes: readonly TreeRow<T>[];
+/**
+ * The rows shown, and for each its place and what is under it. `G` is what stands for rows that are
+ * not here: it is among the rows and among the nodes.
+ */
+export interface ShownTree<T, G = never> {
+  readonly rows: readonly (T | G)[];
+  readonly nodes: readonly (TreeRow<T> | G)[];
   readonly places: readonly TreePlace[];
+}
+
+/** What is not here of a tree whose rows a server gives (#885). */
+export interface TreeRest<T, G> {
+  /** What stands for the missing rows under one, after those that are here; `null` for none. */
+  gapOf(node: TreeRow<T>): G | null;
+  /** How many rows are under one, or at the top for `null`; `null` when that is not known. */
+  sizeOf(parent: TreeRow<T> | null): number | null;
 }
 
 /**
@@ -140,33 +151,54 @@ export function matchesAndAbove<T>(
   return kept;
 }
 
-/** The rows shown: each, and when it is open those under it. */
-export function shownTree<T>(
+/** The rows with one parent, while they are walked. */
+interface Siblings<T, G> {
+  readonly nodes: readonly TreeRow<T>[];
+  readonly gap: G | null;
+  readonly count: number | null;
+  next: number;
+}
+
+/** The rows shown: each, and when it is open those under it. Without `rest` all of them are here. */
+export function shownTree<T, G = never>(
   roots: readonly TreeRow<T>[],
   childrenOf: (node: TreeRow<T>) => readonly TreeRow<T>[],
   isOpen: (node: TreeRow<T>) => boolean,
-): ShownTree<T> {
-  const nodes: TreeRow<T>[] = [];
+  rest?: TreeRest<T, G>,
+): ShownTree<T, G> {
+  const rows: (T | G)[] = [];
+  const nodes: (TreeRow<T> | G)[] = [];
   const places: TreePlace[] = [];
-  /** The rows being walked, and the next one of each. */
-  const around = [{ siblings: roots, next: 0 }];
+  const countOf = (parent: TreeRow<T> | null, under: readonly TreeRow<T>[]): number | null =>
+    rest ? rest.sizeOf(parent) : under.length;
+  /** The rows being walked, the outermost first. */
+  const around: Siblings<T, G>[] = [
+    { nodes: roots, gap: null, count: countOf(null, roots), next: 0 },
+  ];
   while (around.length > 0) {
     const level = around.length;
-    const { siblings, next } = around[level - 1];
-    if (next === siblings.length) {
+    const siblings = around[level - 1];
+    const node = siblings.nodes[siblings.next++];
+    const place = { level, position: siblings.next, count: siblings.count };
+    if (node === undefined) {
       around.pop();
+      if (siblings.gap !== null) {
+        rows.push(siblings.gap);
+        nodes.push(siblings.gap);
+        places.push(place);
+      }
       continue;
     }
-    const node = siblings[next];
-    around[level - 1].next = next + 1;
+    rows.push(node.row);
     nodes.push(node);
-    places.push({ level, position: next + 1, count: siblings.length });
-    const children = childrenOf(node);
-    if (children.length > 0 && isOpen(node)) {
-      around.push({ siblings: children, next: 0 });
+    places.push(place);
+    const under = childrenOf(node);
+    const gap = rest?.gapOf(node) ?? null;
+    if ((under.length > 0 || gap !== null) && isOpen(node)) {
+      around.push({ nodes: under, gap, count: countOf(node, under), next: 0 });
     }
   }
-  return { rows: nodes.map(({ row }) => row), nodes, places };
+  return { rows, nodes, places };
 }
 
 /** Of the closed rows around `node`, the outermost; `null` when all are open. */

@@ -1,6 +1,8 @@
 import type { WjGridGroupStep } from '../model/wj-grid-remote';
 import { GroupEnd } from './group-end';
+import { GroupGap } from './group-gap';
 import { type SortSpec, sortRows } from './sort-rows';
+import { TreeGap } from './tree-gap';
 
 /** What tells a group from the others: one object for each path, so it never equals a `rowId`. */
 export interface GroupKey {
@@ -80,12 +82,19 @@ function factsOf(rows: readonly unknown[]): GroupFacts {
 /** A row the grid adds for a group. */
 export type GroupItem<T> = GroupRow<T> | GroupEnd<T>;
 
-/** A row as displayed: one of the app, or one of a group. */
-export type DataItem<T> = T | GroupItem<T>;
+/** A row as displayed: one of the app, one of a group, or one for missing rows of a tree. */
+export type DataItem<T> = T | GroupItem<T> | TreeGap<T>;
 
 /** Whether a displayed row is one of the app. */
 export function isAppRow<T>(item: DataItem<T>): item is T {
-  return !(item instanceof GroupRow || item instanceof GroupEnd);
+  return !(item instanceof GroupRow || item instanceof GroupEnd || item instanceof TreeGap);
+}
+
+/** A displayed row that stands for rows that a server has still to send. */
+export type GapItem<T> = GroupGap<T> | TreeGap<T>;
+
+export function isGap<T>(item: DataItem<T> | undefined): item is GapItem<T> {
+  return item instanceof GroupGap || item instanceof TreeGap;
 }
 
 /** The app's rows among the displayed ones: those of closed groups are not there. */

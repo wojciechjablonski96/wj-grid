@@ -1,5 +1,6 @@
 import { computed } from '@angular/core';
 import type { MovableRowsPort } from '../../core/contracts/movable-rows-port';
+import { GroupEnd } from '../../core/logic/group-end';
 import { GroupEntry } from '../../core/logic/group-moves';
 import { GroupRow, type DataItem, isAppRow } from '../../core/logic/group-rows';
 import {
@@ -154,7 +155,9 @@ export class MovableRows<T> implements MoveScope<T> {
         level: item.level,
       };
     }
-    return { key: item.key, kind: 'footer', group: item.group, level: item.group.level };
+    // The rows of a tree have places of their own, in `MovableTree`.
+    const group = item instanceof GroupEnd ? item.group : null;
+    return { key: item.key, kind: 'footer', group, level: group?.level ?? 0 };
   }
 
   private isClosed(item: DataItem<T>): item is GroupRow<T> {

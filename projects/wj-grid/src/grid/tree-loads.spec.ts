@@ -192,6 +192,16 @@ describe('rows that load when their parent opens (#286, D6)', () => {
     await answer(0, done);
   });
 
+  it('says at once that it still loads when it is opened again meanwhile', async () => {
+    await setUp();
+    await click('Hospital');
+    await click('Hospital');
+    await click('Hospital');
+    expect(host.requests).toHaveLength(1);
+    await expect.poll(liveRegionText, { timeout: 400 }).toContain('Loading the rows of Hospital');
+    await answer(0, done);
+  });
+
   it('never loads for `openRows`, `rowsOpenByDefault` or the API, and shows the row closed', async () => {
     await setUp((h) => {
       h.open.set({ 1: true });

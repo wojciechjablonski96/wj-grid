@@ -7,6 +7,7 @@ import type { WjGridFilters } from '../model/wj-grid-filter';
 import type { WjGridRemoteStatus } from '../model/wj-grid-remote';
 import type { WjGridSortKey } from '../model/wj-grid-sort';
 import type { PageRequest } from './pager-port';
+import type { ContentKey } from '../logic/content-key';
 
 /** What the grid shows and a server answers: the question, and the page of it (#283). */
 export interface RemoteView extends PageRequest {
@@ -85,6 +86,8 @@ export interface RemotePort {
   readonly conditionsWithValues: boolean;
   /** Whether the server can group the rows: the app gave `loadGroups`. */
   readonly canGroup: boolean;
+  /** Whether the server reads the rows as a tree, known before anything came (#885). */
+  readonly isTree: boolean;
   /** The groups that `answered` has; `null` when its rows are not grouped. */
   readonly groups: Signal<SentGroups | null>;
   /** The rows of `answered` as a tree; `null` when the server does not read them as one. */
@@ -120,17 +123,13 @@ export interface RemoteTree {
 /** What is read of the rows directly under a row. */
 export interface TreeContent {
   readonly loaded: number;
+  /** How many blocks they came in; none for rows that only the app put there. */
+  readonly blocks: number;
   /** Whether nothing comes after them. */
   readonly hasEnded: boolean;
   /** They are from before a reload. */
   readonly isOld: boolean;
   readonly total: number | undefined;
 }
-
-/**
- * What a content that is read block by block is inside of: the path of a group, or the id of a row
- * of a tree (#885).
- */
-export type ContentKey = string | number;
 
 export type PendingContent = 'loading' | 'failed';

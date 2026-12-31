@@ -8,14 +8,16 @@ export interface MovableTreePort<T> {
     readonly isOn: Signal<boolean>;
     /** A row, whether shown or not. */
     nodeWith(key: unknown): TreeRow<T> | null;
+    /** The row that the row for missing ones is under; `null` for another key (#885). */
+    rowOfGap(key: unknown): TreeRow<T> | null;
     /** The rows with a parent, or at the top, that the filters leave. */
     siblingsUnder(parent: TreeRow<T> | null): readonly TreeRow<T>[];
     /** All the rows under one that the filters leave, whether open or not, as displayed. */
     allUnder(node: TreeRow<T>): readonly TreeRow<T>[];
     isOpen(key: unknown): boolean;
-    /** Whether a row has some that did not load yet. */
-    isToLoad(node: TreeRow<T>): boolean;
-    /** A shown row by its place on all pages; `null` after the last. */
+    /** Whether some rows under one, or at the top, are not here yet. */
+    isPartial(parent: TreeRow<T> | null): boolean;
+    /** A shown row by its place on all pages; `null` after the last, and for missing rows. */
     shownAt(index: number): TreePageRow<T> | null;
   };
   /** How many rows are on the pages before. */

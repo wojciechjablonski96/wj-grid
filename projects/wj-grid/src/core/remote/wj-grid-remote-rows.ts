@@ -35,6 +35,7 @@ export function wjGridRemoteRows<T, P = undefined>(
       reader,
       contents: ({ owner, pageSize }) => new GroupContents<T>(reader, pageSize, owner),
       canGroup: options.loadGroups !== undefined,
+      isTree: false,
     }),
   );
 }

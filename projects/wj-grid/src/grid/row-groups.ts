@@ -25,9 +25,10 @@ import type { WjGridColumn } from '../core/angular/wj-grid-column';
 import type { WjGridAggregateName } from '../core/model/wj-grid-aggregate';
 import type { WjGridTableCell } from '../core/model/wj-grid-table';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
-import type { ContentToRead } from './content-queue';
+import type { ContentToRead, ServerContents } from './content-queue';
 import { GroupTexts } from './group-texts';
 import { ServerGroups } from './server-groups';
+import type { ContentKey } from '../core/logic/content-key';
 
 /** What {@link RowGroups} reads. */
 export interface RowGroupsInputs<T> {
@@ -49,7 +50,7 @@ export interface RowGroupsInputs<T> {
 }
 
 /** The groups of the rows, which are open, and their totals (#285). */
-export class RowGroups<T> {
+export class RowGroups<T> implements ServerContents {
   /** One key for each path, for the life of the grid: focus and heights follow it. */
   private readonly keys = new Map<string, GroupKey>();
 
@@ -249,8 +250,8 @@ export class RowGroups<T> {
   }
 
   /** What a server gave of the group with this path; `null` when the group is not there. */
-  contentAt(path: string): LoadedContent | null {
-    const group = this.groupWith(this.keys.get(path));
+  contentAt(path: ContentKey): LoadedContent | null {
+    const group = this.groupWith(this.keys.get(String(path)));
     return (
       group && {
         hasGroups: this.server.hasGroups(group),
@@ -266,9 +267,6 @@ export class RowGroups<T> {
   groupOfRow(key: unknown): GroupRow<T> | null {
     return this.isGrouped() ? (this.groupsByRow().get(key) ?? null) : null;
   }
-
-  /** Whether a row for what is not loaded is shown. */
-  readonly hasGap = computed(() => this.items().some((item) => item instanceof GroupGap));
 
   /** The open groups that a server has more of, or has newer, the topmost first (#785, D4). */
   readonly toRead = computed<readonly ContentToRead[]>(() =>

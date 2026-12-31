@@ -38,8 +38,12 @@ export interface RemoteLinkInputs<T> {
     | 'quickWords'
     | 'counts'
     | 'shownCount'
-    | 'rowGroups'
+    | 'hasGap'
     | 'hasServerGroups'
+    | 'hasTopEntries'
+    | 'rowGroups'
+    | 'topCount'
+    | 'topIndexAt'
   >;
   /** What the port asks of the grid, and tells it. */
   readonly owner: RemoteOwner;
@@ -58,6 +62,10 @@ export interface RemoteLinkInputs<T> {
   readonly groupBy: Signal<readonly string[]>;
   /** The `parentId` input, which would need every row too (#286). */
   readonly parentId: Signal<unknown>;
+  /** The `lazyChildren` input, which is for rows that the app loads. */
+  readonly lazyChildren: Signal<unknown>;
+  /** Whether the rows can be shown as a tree: there are `rowId` and `parentId`. */
+  readonly isTree: Signal<boolean>;
   /** The `rowFilter` input, which a server cannot run. */
   readonly rowFilter: Signal<unknown>;
   readonly focus: Pick<FocusCommands, 'activate'> & {
@@ -110,12 +118,12 @@ export class RemoteLink<T> {
   });
 
   /**
-   * How many rows of a list are on the server only, as far as is known; none with groups, whose
-   * rows are counted by {@link isOpenEnded}.
+   * How many rows of a list are on the server only, as far as is known; none with groups or a tree,
+   * whose rows are counted by {@link isOpenEnded}.
    */
   readonly rowsNotHere = computed(() => {
     const { port, rowModel } = this.inputs;
-    if (rowModel.hasServerGroups() || !port()?.hasMore() || !this.isList()) {
+    if (rowModel.hasTopEntries() || !port()?.hasMore() || !this.isList()) {
       return 0;
     }
     return Math.max((port()?.count()?.total ?? 0) - rowModel.counts().data, 0);
@@ -125,9 +133,10 @@ export class RemoteLink<T> {
   readonly isOpenEnded = computed(() => {
     const { port, rowModel } = this.inputs;
     const goesOn = this.isList() && !!port()?.hasMore();
-    // How many rows the groups that come will show is not known, whatever their number (#785, D11).
-    return rowModel.hasServerGroups()
-      ? goesOn || rowModel.rowGroups.hasGap()
+    // How many rows the groups that come will show is not known, whatever their number (#785, D11),
+    // nor how many those of a tree will (#885, D12).
+    return rowModel.hasTopEntries()
+      ? goesOn || rowModel.hasGap()
       : goesOn && port()?.count()?.total === undefined;
   });
 
@@ -136,20 +145,20 @@ export class RemoteLink<T> {
     const { port: remote, rowModel } = this.inputs;
     const port = remote();
     const isWithoutCount = port !== null && port.count()?.rowCount === undefined;
-    const canBeOther = !!port?.hasMore() || !this.isList() || rowModel.hasServerGroups();
+    const canBeOther = !!port?.hasMore() || !this.isList() || rowModel.hasTopEntries();
     return isWithoutCount && canBeOther;
   });
 
-  /** How many rows, or outermost groups, a list with a paginator has; else `null`. */
+  /** How many rows, or outermost groups or rows, a list with a paginator has; else `null`. */
   readonly listedRows = computed(() => {
     const { port, pager } = this.inputs;
     return port() !== null && pager.requested()?.isList ? this.loaded() : null;
   });
 
-  /** How many of what the pages are made of are here: the outermost groups, or the rows. */
+  /** How many of what the pages are made of are here: the outermost groups or rows, or all. */
   private readonly loaded = computed(() => {
     const { rowModel } = this.inputs;
-    return rowModel.hasServerGroups() ? rowModel.rowGroups.groups().length : rowModel.counts().data;
+    return rowModel.topCount() ?? rowModel.counts().data;
   });
 
   /** What was asked for is not there: it is on its way, or it failed. */
@@ -337,9 +346,7 @@ export class RemoteLink<T> {
       return false;
     }
     const lastRows = this.loaded() - (port()?.pageSize ?? 0);
-    const index = rowModel.hasServerGroups()
-      ? rowModel.rowGroups.outermostIndexAt(place.index)
-      : place.index;
+    const index = rowModel.hasTopEntries() ? rowModel.topIndexAt(place.index) : place.index;
     // After a click the user scrolls, whatever cell has the focus.
     const isByKeyboard = focus.holds() && this.inputs.isLastInputKey();
     return isByKeyboard && index >= lastRows;
@@ -433,9 +440,7 @@ export class RemoteLink<T> {
       if (this.inputs.groupBy().length > 0 && !port.canGroup) {
         this.warnOnce('groupBy');
       }
-      if (this.inputs.parentId()) {
-        this.warnOnce('parentId');
-      }
+      this.warnOfTree(port);
       const count = port.count();
       if (this.inputs.pager.requested() === null) {
         if (this.inputs.growWithRows()) {
@@ -445,6 +450,18 @@ export class RemoteLink<T> {
         this.warnOnce('noTotal');
       }
     });
+  }
+
+  private warnOfTree(port: RemotePort): void {
+    if (port.isTree && !this.inputs.isTree()) {
+      this.warnOnce('treeParents');
+    }
+    if (this.inputs.parentId() && !port.isTree) {
+      this.warnOnce('parentId');
+    }
+    if (this.inputs.lazyChildren()) {
+      this.warnOnce('lazyChildren');
+    }
   }
 }
 

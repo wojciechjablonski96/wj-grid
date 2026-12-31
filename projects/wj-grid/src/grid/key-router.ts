@@ -30,6 +30,8 @@ export interface KeyRouterDeps {
   readonly resizing: KeyHandler;
   /** Enter, Left and Right on a group row (#285); after editing, which passes on them. */
   readonly rowGrouping: KeyHandler;
+  /** Enter and Left on the row for what is not loaded (#785, #885), which is no row of a group. */
+  readonly gapRows: KeyHandler;
   /** Enter on a group cell (#264); before sorting, which takes Enter on a leaf header. */
   readonly collapsing: KeyHandler;
   readonly sorting: KeyHandler;
@@ -70,6 +72,7 @@ export class KeyRouter {
       deps.rowDetailToggle,
       deps.editing,
       deps.resizing,
+      deps.gapRows,
       deps.rowGrouping,
       deps.collapsing,
       deps.sorting,

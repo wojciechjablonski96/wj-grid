@@ -1,5 +1,5 @@
 import { untracked } from '@angular/core';
-import type { ContentKey, RemoteView } from '../contracts/remote-port';
+import type { RemoteView } from '../contracts/remote-port';
 import { SentGroup } from '../logic/place-in-groups';
 import type {
   WjGridGroupStep,
@@ -10,6 +10,7 @@ import type { WjGridPageRequest } from '../model/wj-grid-remote-tree';
 import { loadOnce } from './load-once';
 import type { SentBlock } from './loaded-list';
 import { hasList, knownCount } from './remote-answer';
+import type { ContentKey } from '../logic/content-key';
 
 /** What a list of a server has: rows, or groups. */
 export type RemoteEntry<T> = T | SentGroup;
