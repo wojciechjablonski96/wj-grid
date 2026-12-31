@@ -113,6 +113,17 @@ export type {
   WjGridTreePage,
   WjGridTreeRequest,
 } from './core/model/wj-grid-remote-tree';
+export { wjGridRemotePivot } from './core/remote/wj-grid-remote-pivot';
+export type {
+  WjGridPivotCell,
+  WjGridPivotGroup,
+  WjGridPivotPage,
+  WjGridPivotRequest,
+  WjGridPivotRequestValue,
+  WjGridPivotSort,
+  WjGridPivotSortCell,
+  WjGridRemotePivotOptions,
+} from './core/model/wj-grid-remote-pivot';
 export type { WjGridRemoteRows } from './core/angular/wj-grid-remote-rows';
 export { wjGridChangeRows, type WjGridRowChanges } from './core/logic/row-changes';
 export type { WjGridRowEditEnd } from './core/model/wj-grid-row-edit-end';

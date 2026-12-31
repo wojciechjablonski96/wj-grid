@@ -56,8 +56,12 @@ export class GroupTexts<T> {
     if (group.label !== null) {
       return group.label;
     }
-    if (group.valueKey === null || !column) {
+    if (group.valueKey === null) {
       return texts.rowGroupBlank;
+    }
+    if (!column) {
+      // A server has not answered yet to what is asked without the column (#889, D7).
+      return group.valueKey;
     }
     return group.totals === null
       ? this.labelOfRows(group, group.valueKey, column)

@@ -6,7 +6,9 @@ import type { WjGridResolvedColumn } from '../angular/wj-grid-resolved-column';
 import type { GroupLevel, GroupRow } from '../logic/group-rows';
 import type { TotalRow } from '../logic/total-row';
 import type { WjGridPivot } from '../model/wj-grid-pivot';
+import type { WjGridSortKey } from '../model/wj-grid-sort';
 import type { GridAnnouncer } from '../services/grid-announcer';
+import type { PivotQuestion, SentPivot } from './remote-port';
 
 /** The id of the made column with the labels of the row groups (#888, D5). */
 export const PIVOT_ROWS_ID = 'pivot:rows';
@@ -25,6 +27,10 @@ export interface Pivot<T = unknown> {
   cellGroup(group: GroupRow<T>, columnId: string): GroupRow<T> | null;
   /** The last row, of all the rows (D12). */
   readonly total: Signal<TotalRow<T>>;
+  /** What the models ask of a server that makes the pivot (#889, D5). */
+  readonly question: Signal<PivotQuestion>;
+  /** The key of the sort that counts in the pivot of a server; `null` for none (#889, D4). */
+  readonly sortKey: Signal<WjGridSortKey | null>;
 }
 
 /** What people change of a pivot in its panel; what is not here stays. */
@@ -35,17 +41,26 @@ export interface PivotChange {
 
 /**
  * What a grid gives `wj-grid-pivot` next to it (#888, D19). The made columns come from these alone:
- * they are the columns shown, so what comes from those, such as the sort, would be a circle.
+ * they are the columns shown, so what comes from those, such as the sort in effect, would be a
+ * circle.
  */
 export interface PivotPort<T = unknown> {
   /** Takes the one place there is; `null` when it is taken. `onGone` runs if the grid is destroyed. */
   bind(pivot: Pivot, onGone: () => void): (() => void) | null;
-  /** Whether a server or a tree has the rows: there is no pivot of them. */
+  /** Whether a tree has the rows, or a server that makes no pivot: there is none of them. */
   readonly isRefused: Signal<boolean>;
-  /** Whether the grid is pivoted: a `pivot`, a component, no server and no tree (D2). */
-  readonly isOn: Signal<boolean>;
+  /** Whether the models ask for a pivot: a `pivot`, a component and rows that can have one (D2). */
+  readonly isWanted: Signal<boolean>;
+  /** Whether the grid is pivoted: with a server, whether what it sent last is (#889, D7). */
+  readonly isShown: Signal<boolean>;
+  /** Whether a server makes the pivot. The `rows` are then none of its rows. */
+  readonly isRemote: Signal<boolean>;
+  /** The pivot that the server sent; `null` before that, and without a server that makes one. */
+  readonly sent: Signal<SentPivot | null>;
   /** The model, cleaned; `null` for no pivot. */
   readonly pivot: Signal<WjGridPivot | null>;
+  /** The model of the sort, with the keys without effect. */
+  readonly sort: Signal<readonly WjGridSortKey[]>;
   /** The ids that the rows are grouped by, those without effect too. */
   readonly groupBy: Signal<readonly string[]>;
   /** The columns of the grid, by id, the hidden ones too. */
@@ -60,5 +75,6 @@ export interface PivotPort<T = unknown> {
   readonly intl: Pick<WjGridIntl, 'locale' | 'texts'>;
   /** Writes the models as the person's doing, with one `stateChange`. */
   write(change: PivotChange): void;
+  /** Its `announceLater` waits for the answer of the server too. */
   readonly announcer: Pick<GridAnnouncer, 'announce' | 'announceLater' | 'speakThrough'>;
 }

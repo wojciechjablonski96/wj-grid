@@ -19,7 +19,7 @@ import { RemoteStore } from './remote-store';
  * ```
  * ```html
  * <wj-grid #grid [rows]="shifts.rows" [remote]="shifts" [(groupBy)]="groupBy" [(pivot)]="pivot" … />
- * <wj-grid-pivot-panel [for]="grid" />
+ * <wj-grid-pivot [for]="grid" />
  * ```
  *
  * With `columnId: null` it is asked for all the rows as one group: the cells of the answer are the

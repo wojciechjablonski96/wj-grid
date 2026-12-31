@@ -203,7 +203,7 @@ export function warnOfRemote(problem: RemoteProblem): void {
 export type RemoteProblem = keyof typeof REMOTE_PROBLEMS;
 
 const REMOTE_PROBLEMS = {
-  notRemote: '"remote" was not made by wjGridRemoteRows or wjGridRemoteTree; it is ignored.',
+  notRemote: '"remote" was not made by a function such as wjGridRemoteRows; it is ignored.',
   shared: 'the "remote" of this grid serves another grid; make one for each.',
   rowFilter:
     '"rowFilter" does nothing with "remote", as a server cannot run it; send it as params.',

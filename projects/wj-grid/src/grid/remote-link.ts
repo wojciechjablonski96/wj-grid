@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import type { FocusCommands } from '../core/contracts/focus-commands';
 import type {
+  PivotQuestion,
   RemoteFailure,
   RemoteOwner,
   RemotePort,
@@ -31,7 +32,7 @@ export interface RemoteLinkInputs<T> {
   readonly pager: Pick<GridPager, 'requested' | 'showFirst'>;
   readonly rowModel: Pick<
     RowModel<T>,
-    | 'sortKeys'
+    | 'askedSortKeys'
     | 'effectiveFilters'
     | 'effectiveCombinedFilter'
     | 'quickText'
@@ -45,6 +46,10 @@ export interface RemoteLinkInputs<T> {
     | 'topCount'
     | 'topIndexAt'
   >;
+  /** What a server is asked for a pivot; `null` for its rows (#889, D5). */
+  readonly pivot: Signal<PivotQuestion | null>;
+  /** The answer is of a pivot, and nothing is there to show it (#889, D7). */
+  readonly isPivotLost: Signal<boolean>;
   /** What the port asks of the grid, and tells it. */
   readonly owner: RemoteOwner;
   /** A content is on its way because it is in view: more top entries wait for it (#785). */
@@ -177,15 +182,17 @@ export class RemoteLink<T> {
     () => {
       const { rowModel, port } = this.inputs;
       const hasWords = rowModel.quickWords().length > 0;
+      const pivot = this.inputs.pivot();
       return {
-        sort: rowModel.sortKeys(),
+        // A pivot has a sort and totals of its own.
+        sort: pivot ? [] : rowModel.askedSortKeys(),
         filters: Object.fromEntries(rowModel.effectiveFilters()),
         combinedFilter: rowModel.effectiveCombinedFilter(),
         quickFilter: hasWords ? rowModel.quickText().trim() : '',
         params: port()?.params(),
         groupBy: rowModel.rowGroups.columns().map(({ id }) => id),
-        aggregates: rowModel.rowGroups.aggregates(),
-        pivot: null,
+        aggregates: pivot ? {} : rowModel.rowGroups.aggregates(),
+        pivot,
       };
     },
     { equal: isSameData },
@@ -271,10 +278,16 @@ export class RemoteLink<T> {
   private connect(): void {
     effect((onCleanup) => {
       const port = this.inputs.port();
+      // Then all starts again, with nothing answered.
+      this.inputs.isPivotLost();
       const disconnect = untracked(() => port?.connect(this.inputs.owner)) ?? null;
       if (disconnect) {
         this.connected.set(port);
-        onCleanup(disconnect);
+        onCleanup(() => {
+          disconnect();
+          // The same port is another connection, which has to be asked.
+          this.connected.set(null);
+        });
         return;
       }
       this.connected.set(null);
@@ -447,7 +460,7 @@ export class RemoteLink<T> {
         if (this.inputs.growWithRows()) {
           this.warnOnce('growWithRows');
         }
-      } else if (count !== null && count.total === undefined) {
+      } else if (count !== null && count.total === undefined && !isOnlyTotals(count.view)) {
         this.warnOnce('noTotal');
       }
     });
@@ -464,6 +477,11 @@ export class RemoteLink<T> {
       this.warnOnce('lazyChildren');
     }
   }
+}
+
+/** Whether a pivot has no groups, so no pages either. */
+function isOnlyTotals({ pivot, groupBy }: RemoteView): boolean {
+  return pivot !== null && groupBy.length === 0;
 }
 
 /** The last page there is, `Infinity` until an answer to the same question said it. */

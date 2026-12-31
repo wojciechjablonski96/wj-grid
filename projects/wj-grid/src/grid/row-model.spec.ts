@@ -315,23 +315,25 @@ describe('RowModel', () => {
 
 describe('RowModel: in a pivot (#888)', () => {
   function setUpPivot() {
-    const group = new GroupRow<Row>({ path: '' }, '', '', null, ROWS);
-    const total = new TotalRow({ path: 'total' }, group, 'Total');
+    const totalOf = (rows: readonly Row[]) =>
+      new TotalRow({ path: 'total' }, new GroupRow<Row>({ path: '' }, '', '', null, rows), 'Total');
+    const total = totalOf(ROWS);
+    const last = signal(total);
     const given = setUp();
     given.top.set([ROWS[0]]);
     given.bottom.set([ROWS[1]]);
-    given.pivot.set({ total: signal(total) } as unknown as Pivot<Row>);
-    return { ...given, total };
+    given.pivot.set({ total: last } as unknown as Pivot<Row>);
+    return { ...given, total, clear: () => last.set(totalOf([])) };
   }
 
   it('has its own last row in place of the pinned rows of the app', () => {
-    const { model, total, rowFilter } = setUpPivot();
+    const { model, total, clear } = setUpPivot();
     expect(model.topRows()).toEqual([]);
     expect(model.bottomRows().map(({ item, key }) => [item, key])).toEqual([[total, total.key]]);
     expect(model.pinnedItems()).toEqual([]);
     expect(model.pinnedAt('bottom', 0)).toBeNull();
 
-    rowFilter.set(() => false);
+    clear();
     expect(model.hasRows()).toBe(false);
     expect(model.bottomRows()).toEqual([]);
   });

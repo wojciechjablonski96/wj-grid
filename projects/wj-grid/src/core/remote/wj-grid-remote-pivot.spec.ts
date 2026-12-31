@@ -267,11 +267,23 @@ describe('wjGridRemotePivot', () => {
     expect(port.pivot()).toBeNull();
   });
 
-  it('forgets the columns with the grid', async () => {
+  it('is in its first load again when the grid goes while more groups are read', async () => {
+    port.show(LIST);
+    await answer();
+    port.show({ ...LIST, page: 1 });
+    expect(port.isAdding()).toBe(true);
+    disconnect();
+    expect(port.isAdding()).toBe(false);
+    expect(port.hasMore()).toBe(false);
+  });
+
+  it('forgets the columns and the groups with the grid', async () => {
     port.show(LIST);
     await answer();
     disconnect();
     expect(port.pivot()).toBeNull();
+    expect(port.groups()).toBeNull();
+    expect(port.status()).toBe('loading');
     port.connect(OWNER);
     port.show(LIST);
     expect(asked()).toEqual(['columns', 0]);

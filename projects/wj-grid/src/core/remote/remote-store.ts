@@ -138,8 +138,21 @@ export class RemoteStore<T, P> implements RemotePort {
       this.asked = null;
       this.answered.set(null);
       this.kept.clear();
-      this.parts.pivot?.forget();
+      this.dropPivot();
     };
+  }
+
+  /** The groups of a pivot mean nothing without its columns, so the next answer is a first one. */
+  private dropPivot(): void {
+    if (untracked(this.pivot) !== null) {
+      this.entries.set([]);
+      this.contents.clear();
+      this.hasMore.set(false);
+      this.isAdding.set(false);
+      this.failed.set(null);
+      this.status.set('loading');
+    }
+    this.parts.pivot?.forget();
   }
 
   show(view: RemoteView): void {

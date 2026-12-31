@@ -2,6 +2,7 @@ import { type WritableSignal, computed, signal } from '@angular/core';
 import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import type { PivotPort } from '../../core/contracts/pivot-port';
+import type { SentPivot } from '../../core/contracts/remote-port';
 import { WJ_GRID_EN } from '../../core/i18n/wj-grid-texts';
 import { ofFirstRow } from '../../core/logic/first-row-order';
 import { resolveColumn } from '../../core/logic/resolve-column';
@@ -9,6 +10,7 @@ import { sortColumn } from '../../core/logic/sort-rows';
 import { textOrder } from '../../core/logic/text-order';
 import { valueKeyOf } from '../../core/logic/value-key';
 import type { WjGridPivot } from '../../core/model/wj-grid-pivot';
+import type { WjGridSortKey } from '../../core/model/wj-grid-sort';
 
 /** A shift of the ward. */
 export interface Shift {
@@ -55,6 +57,9 @@ export interface PivotPortStub {
   readonly columns: WritableSignal<readonly WjGridColumn<Shift>[]>;
   readonly rowFields: WritableSignal<readonly string[]>;
   readonly rows: WritableSignal<readonly Shift[]>;
+  readonly isRemote: WritableSignal<boolean>;
+  readonly sent: WritableSignal<SentPivot | null>;
+  readonly sort: WritableSignal<readonly WjGridSortKey[]>;
   readonly announced: string[];
   /** How many times something was written. */
   readonly writes: () => number;
@@ -65,6 +70,9 @@ export function pivotPort(pivot: WjGridPivot): PivotPortStub {
   const columns = signal(COLUMNS);
   const rowFields = signal<readonly string[]>([]);
   const rows = signal(SHIFTS);
+  const isRemote = signal(false);
+  const sent = signal<SentPivot | null>(null);
+  const sort = signal<readonly WjGridSortKey[]>([]);
   const announced: string[] = [];
   let writes = 0;
   const byId = computed(
@@ -83,7 +91,11 @@ export function pivotPort(pivot: WjGridPivot): PivotPortStub {
   const port: PivotPort = {
     bind: () => () => undefined,
     isRefused: signal(false),
-    isOn: computed(() => model() !== null),
+    isWanted: computed(() => model() !== null),
+    isShown: computed(() => model() !== null),
+    isRemote,
+    sent,
+    sort,
     pivot: model,
     groupBy: rowFields,
     columns: byId,
@@ -113,5 +125,16 @@ export function pivotPort(pivot: WjGridPivot): PivotPortStub {
       speakThrough: () => () => undefined,
     },
   };
-  return { port, pivot: model, columns, rowFields, rows, announced, writes: () => writes };
+  return {
+    port,
+    pivot: model,
+    columns,
+    rowFields,
+    rows,
+    isRemote,
+    sent,
+    sort,
+    announced,
+    writes: () => writes,
+  };
 }

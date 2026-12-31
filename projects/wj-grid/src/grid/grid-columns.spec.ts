@@ -32,6 +32,7 @@ describe('GridColumns (#888, D19)', () => {
       columns,
       columnGroups,
       pivot,
+      isRemote: signal(false),
       visibility,
       order,
       pinning,

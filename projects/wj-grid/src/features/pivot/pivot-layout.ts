@@ -3,7 +3,7 @@ import type { WjGridColumnGroup } from '../../core/angular/wj-grid-column-group'
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import type { GroupRow } from '../../core/logic/group-rows';
 import { pivotColumnId, pivotGroupId } from '../../core/logic/pivot-ids';
-import type { PivotPlan, PivotValue } from './pivot-plan';
+import type { PivotValue } from './pivot-plan';
 
 /** The values of the column fields that the rows of a made column share, as a group of rows. */
 export type PivotPath = GroupRow<unknown>;
@@ -21,6 +21,13 @@ export interface PivotLayout {
   readonly columnGroups: readonly WjGridColumnGroup[];
   /** By the id of the column. */
   readonly cells: ReadonlyMap<string, PivotCellSource>;
+}
+
+/** What is shown of a pivot: of the models, or of the answer of a server (#889, D11). */
+export interface PivotContent {
+  /** The columns whose values are headers, the outermost first. */
+  readonly columnIds: readonly string[];
+  readonly values: readonly PivotValue[];
 }
 
 /** The words of the headers. */
@@ -42,7 +49,7 @@ interface Place {
  * them and its total, then the totals of the rows.
  */
 export function pivotLayout(
-  { columnFields, values }: PivotPlan,
+  { columnIds, values }: PivotContent,
   roots: readonly PivotPath[],
   names: PivotNames,
 ): PivotLayout {
@@ -102,7 +109,7 @@ export function pivotLayout(
   };
 
   roots.forEach((path) => addPath(path, []));
-  if (columnFields.length > 0) {
+  if (columnIds.length > 0) {
     addPlace({ path: null, names: [names.total], isTotal: true });
   } else {
     // Nothing else is beside them: "Total" over each would say nothing.
@@ -111,11 +118,9 @@ export function pivotLayout(
   return { columns, columnGroups, cells };
 }
 
-/** How many columns the paths make, open or closed, with the totals (D10). */
-export function countColumns(roots: readonly PivotPath[], values: number): number {
-  const countIn = (paths: readonly PivotPath[]): number =>
-    paths.reduce((sum, { groups }) => sum + 1 + countIn(groups), 0);
-  return (countIn(roots) + 1) * values;
+/** How many paths there are, of every length. */
+export function countPaths(roots: readonly PivotPath[]): number {
+  return roots.reduce((sum, { groups }) => sum + 1 + countPaths(groups), 0);
 }
 
 type ColumnHeader = Pick<

@@ -219,7 +219,7 @@ describe('WjGrid: where a pivot is (#888)', () => {
 
     expect(headers()).toContain('Role');
     expect(pivotTable()).toHaveLength(SHIFTS.length);
-    expect(warn.mock.calls.flat().join()).toContain('"pivot" does nothing');
+    expect(warn.mock.calls.flat().join()).toContain('wjGridRemotePivot');
     warn.mockRestore();
   });
 

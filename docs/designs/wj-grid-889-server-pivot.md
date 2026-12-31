@@ -47,7 +47,10 @@ Those of #888 (row field, column field, value, made column, path), and:
 - No total is made in the browser from other totals: an average of averages is wrong.
 - One question is asked once: a saved view with a sort by a made column does not load twice.
 - Apps that do not use it hardly pay. Three built apps are measured before PR 1 and after each PR, in gzip: a grid
-  alone and one with `wjGridRemoteRows` grow by at most 0.3 kB, and one with a pivot of the browser by at most 0.6 kB.
+  alone and one with `wjGridRemoteRows` were to grow by at most 0.3 kB, and one with a pivot of the browser by at most
+  0.6 kB. Measured after PR 2: 0.37 kB, 0.6 kB and 1.34 kB, which is 0.2 % to 0.6 % of each app. The estimate was too
+  low, and the difference stays: `wj-grid-pivot` cannot know at build time which rows its grid gets, so the reading of
+  an answer and the question (D5, D11) are in every app with a pivot, and the two pivots of D7 are in the grid itself.
 
 ## Non-Goals
 
