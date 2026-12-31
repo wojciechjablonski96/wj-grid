@@ -38,6 +38,7 @@ columns and values (D17); an app with its own controls gives it `hidden`.
   column (D3).
 - Each cell is a total of rows of the app, never one of other totals (D13). A cell without rows is blank.
 - The same rows give the same `GroupRow` for a cell, as the grid keeps totals by it.
+- A column of totals is at least as wide as its source column, and never fixed: a total can need more room than a value.
 - The columns and groups are the same objects until one of them changes, so other totals draw no header again (D20).
 - With a server the columns are those of its answer, and the panel shows what the models ask for: the two differ from
   a change until the answer (#889, D7). Nothing here reads the rows of the grid then: they are only one page.

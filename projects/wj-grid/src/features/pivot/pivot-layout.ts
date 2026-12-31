@@ -3,6 +3,7 @@ import type { WjGridColumnGroup } from '../../core/angular/wj-grid-column-group'
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import type { GroupRow } from '../../core/logic/group-rows';
 import { pivotColumnId, pivotGroupId } from '../../core/logic/pivot-ids';
+import { DEFAULT_MIN_WIDTH } from '../../core/logic/resolve-column';
 import type { PivotValue } from './pivot-plan';
 
 /** The values of the column fields that the rows of a made column share, as a group of rows. */
@@ -131,9 +132,19 @@ type ColumnHeader = Pick<
 /** What a made column has of its source. */
 function columnOf({
   column,
-}: PivotValue): Pick<WjGridColumn<unknown>, 'type' | 'align' | 'sortable' | 'resizable'> {
-  const { type, sortable, resizable } = column.source;
-  return { type, align: column.align, sortable, resizable };
+}: PivotValue): Pick<
+  WjGridColumn<unknown>,
+  'type' | 'align' | 'minWidth' | 'sortable' | 'resizable'
+> {
+  const { type, width = 0, minWidth = 0, sortable, resizable } = column.source;
+  return {
+    type,
+    align: column.align,
+    // No fixed width: a total can need more room than a value, and few columns fill the grid.
+    minWidth: Math.max(DEFAULT_MIN_WIDTH, width, minWidth),
+    sortable,
+    resizable,
+  };
 }
 
 function nameOf(names: readonly string[]): string {
