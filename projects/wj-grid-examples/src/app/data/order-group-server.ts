@@ -13,7 +13,10 @@ import { Order } from './orders';
 import { passesFilter } from './passes-filter';
 import { slowAnswer } from './slow-answer';
 
-/** Stands for your server. It groups by city and by status, with the sum of the items, and filters. */
+/**
+ * Stands for your server. It groups by city and by status, with the sum of the items, and filters
+ * by the columns: a grid with a quick filter or a combined one needs those here too.
+ */
 export class OrderGroupServer<O extends Order> {
   /** Whether it fails. */
   isDown = false;

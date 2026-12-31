@@ -46,7 +46,7 @@ The grid asks two things of `loadPivot`, and tells them apart by `columnId`:
 
 | `columnId` | What is wanted | When |
 | :-- | :-- | :-- |
-| `null` | all the rows as one group. Its cells say which columns there are | first, and when the filters, the columns or the values change |
+| `null` | all the rows as one group. Its cells say which columns there are | first, after `reload()`, and when a filter, `params`, `pivotColumns`, `values` or `maxPaths` changes |
 | the id of a column | one page of the groups by that column, inside `group` | for each page of groups, and for a group that opens |
 
 Both have:
@@ -56,7 +56,7 @@ Both have:
 | `pivotColumns` | the columns whose values become headers, the outermost first |
 | `values` | what each cell shows: a `columnId` with its `aggregate`, or `null` with `'count'` for the number of rows |
 | `sort` | the cell that orders the groups, or `null` for their own values |
-| `maxPaths` | how many columns the grid can show for each value |
+| `maxPaths` | how many different paths the grid can show, those of every length together |
 | `filters`, `combinedFilter`, `quickFilter`, `params`, `pageIndex`, `pageSize` | as for the [rows](../../data/server/#what-the-server-is-asked) |
 
 ## What to answer
@@ -100,6 +100,7 @@ For orders by city, with a column for each quarter, the two answers are:
 - `totals` are in the order of `values`. Those of the group are of all its rows.
 - For a column whose `aggregate` is a function, the grid asks for `'custom'`: your server has to know that total.
 - `path` has a key for each of `pivotColumns`. With two of them, send the cells of the first one alone too, such as `['Q1']` next to `['Q1', 'New']`: the grid shows it as the total of Q1.
+- The key of a blank value is `null`, in `key` and in `path`.
 - Leave out a cell without rows. The grid shows it blank.
 - The columns come in the order of the cells of all the rows, so months are where you put them.
 - `label`, on a group or on a cell, is what people read. Without it the grid makes a text from the [key](../../data/server-groups/#keys).
@@ -120,9 +121,28 @@ ORDER BY city, quarter;
 
 - Rows with `is_total = 1` are the `totals` and the `count` of a city, and the others are its `cells`.
 - For all the rows, leave out `city`: `GROUPING SETS ((), (quarter))`.
-- With two columns there is one more set: `((city), (city, quarter), (city, quarter, status))`.
+- For blank quarters `quarter` is `NULL` with `is_total = 0`: their `path` is `[null]`.
 - `pageIndex` and `pageSize` count cities, not the rows of this query: choose the cities of the page first.
 - Names of columns come from the request. Look them up in a list of your own, and never write them into the query as they came.
+
+With two columns there is one more set, and one more flag to tell its rows from those of the quarter alone:
+
+```sql
+SELECT city, quarter, status,
+  GROUPING(quarter) AS is_total, GROUPING(status) AS is_quarter,
+  COUNT(*) AS count, SUM(items) AS items
+FROM orders
+GROUP BY GROUPING SETS ((city), (city, quarter), (city, quarter, status))
+ORDER BY city, is_total DESC, is_quarter DESC, quarter, status;
+```
+
+| `is_total` | `is_quarter` | What the row is |
+| :-- | :-- | :-- |
+| 1 | 1 | the `totals` and the `count` of the city |
+| 0 | 1 | the cell with the path `[quarter]` |
+| 0 | 0 | the cell with the path `[quarter, status]` |
+
+For all the rows, leave out `city` here too: `((), (quarter), (quarter, status))`.
 
 ## Sort
 
@@ -134,7 +154,7 @@ ORDER BY city, quarter;
 | `{ path: [], value: 0 }` | their total of the first of `values` |
 | `{ path: ['Q1'], value: 0 }` | their cell under Q1 |
 
-Put blank cells last in both directions. Order equal groups by their own values, or pages may overlap.
+Put blank cells last in both directions. Order equal groups by their own values, ascending in both directions, or pages may overlap.
 
 ## Too many columns
 

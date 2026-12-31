@@ -27,7 +27,10 @@ const TOTALS = {
   count: (items: readonly number[]) => items.length,
 };
 
-/** Stands for your server. It makes a pivot of the orders, next to their groups. */
+/**
+ * Stands for your server. It makes a pivot of the orders, next to their groups. No value of these
+ * orders is blank: for one that is, the key is `null`, in a group and in a path.
+ */
 export class OrderPivotServer extends OrderGroupServer<QuarterOrder> {
   constructor() {
     super(ordersOf(312).map((order) => ({ ...order, quarter: quarterOf(order.placed) })));
@@ -101,16 +104,16 @@ function cellsOf(
   });
 }
 
-/** The only column with a total is that of the items. Without a column the orders are counted. */
+/** Of the items, the only column with a total. One of your own would be made here: it is blank. */
 const totalsOf = (
   orders: readonly QuarterOrder[],
   values: readonly WjGridPivotRequestValue[],
-): readonly number[] => {
+): readonly (number | null)[] => {
   const items = orders.map((order) => order.items);
-  return values.map(({ aggregate }) => (aggregate === 'custom' ? 0 : TOTALS[aggregate](items)));
+  return values.map(({ aggregate }) => (aggregate === 'custom' ? null : TOTALS[aggregate](items)));
 };
 
-/** Blank cells come last in both directions, and equal ones go by the value of the group. */
+/** Blank cells come last in both directions, and equal ones go by the value of the group, ascending. */
 function compare(
   one: WjGridPivotGroup,
   other: WjGridPivotGroup,
@@ -122,23 +125,23 @@ function compare(
     return sign * byKey;
   }
   const [a, b] = [totalAt(one, sort.by), totalAt(other, sort.by)];
-  if (a === undefined || b === undefined) {
-    return Number(a === undefined) - Number(b === undefined) || byKey;
+  if (a === null || b === null) {
+    return Number(a === null) - Number(b === null) || byKey;
   }
   return sign * (a - b) || byKey;
 }
 
-/** `undefined` for a blank cell. */
+/** `null` for a blank cell. */
 function totalAt(
   { totals, cells }: WjGridPivotGroup,
   { path, value }: NonNullable<WjGridPivotSort['by']>,
-): number | undefined {
+): number | null {
   const wanted = JSON.stringify(path);
   const found =
     path.length === 0
       ? totals
       : cells?.find((cell) => JSON.stringify(cell.path) === wanted)?.totals;
-  return found?.[value] as number | undefined;
+  return (found?.[value] ?? null) as number | null;
 }
 
 function grouped(

@@ -79,7 +79,39 @@ describe('OrderPivotServer', () => {
   });
 
   it('leaves blank cells last in both directions', async () => {
-    const by = { path: ['Q9'], value: 0 };
-    expect(keys(await ask({ sort: { by, direction: 'desc' } }))[0]).toBe('Bergen');
+    // Lyon has 8 items in Q1 and Porto 15; the only order of Bergen is in Q2.
+    const filters = { customer: { values: ['Birch 1', 'Cedar 2', 'Cedar 100'] } };
+    const by = { path: ['Q1'], value: 0 };
+
+    const ascending = await ask({ filters, sort: { by, direction: 'asc' } });
+    expect(keys(ascending)).toEqual(['Lyon', 'Porto', 'Bergen']);
+    const descending = await ask({ filters, sort: { by, direction: 'desc' } });
+    expect(keys(descending)).toEqual(['Porto', 'Lyon', 'Bergen']);
+  });
+
+  it('orders equal groups by their own values, ascending in both directions', async () => {
+    const values = [{ columnId: null, aggregate: 'count' as const }];
+    const sort = { by: { path: [], value: 0 }, direction: 'desc' as const };
+    expect(keys(await ask({ values, sort }))).toEqual(['Bergen', 'Lyon', 'Porto', 'Turin']);
+  });
+
+  it('gives the page that is asked, and how many groups there are', async () => {
+    const page = await ask({ pageIndex: 1, pageSize: 3 });
+    expect(keys(page)).toEqual(['Turin']);
+    expect(page.total).toBe(4);
+  });
+
+  it('groups only the orders of the group that is opened', async () => {
+    const page = await ask({ group: [{ columnId: 'city', key: 'Bergen' }], columnId: 'status' });
+    expect(page.groups.map(({ key, count }) => [key, count])).toEqual([
+      ['New', 26],
+      ['Packed', 26],
+      ['Sent', 26],
+    ]);
+  });
+
+  it('leaves a total that it does not know blank', async () => {
+    const { groups } = await ask({ values: [{ columnId: 'items', aggregate: 'custom' }] });
+    expect(groups[0].totals).toEqual([null]);
   });
 });
