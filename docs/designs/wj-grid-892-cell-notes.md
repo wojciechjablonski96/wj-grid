@@ -121,7 +121,6 @@ them. Who may do it writes, changes and deletes a note, and the app receives the
   | no note  | yes        | an empty field          | "Add note"                 |
   | a note   | yes        | the note, to be changed | "Edit note", "Delete note" |
   | a note   | no         | the note, to be read    | "Show note"                |
-
   - `editable` is a boolean or a function of a `WjGridNotePlace`, and `false` by default. The function is for "only
     who wrote a note may change it". It is apart from the `editable` of the column: people write notes on values they
     cannot change.
