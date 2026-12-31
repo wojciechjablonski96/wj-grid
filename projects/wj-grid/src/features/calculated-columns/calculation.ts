@@ -1,12 +1,15 @@
 import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { CalculatedColumnsPort } from '../../core/contracts/calculated-columns-port';
 import type { WjGridCalculatedTexts } from '../../core/i18n/calculated-texts';
-import { isControlColumn } from '../../core/logic/control-columns';
+import { hasData } from '../../core/logic/control-columns';
 import { decimalSignOf } from '../../core/logic/decimal-sign';
-import type { CheckResult } from '../../core/logic/expression-check';
 import { expressionFunctions } from '../../core/logic/expression-functions';
 import type { ExpressionNotation } from '../../core/logic/expression-notation';
-import { type ExpressionColumn, checkExpressions } from '../../core/logic/expression-set';
+import {
+  type ExpressionColumn,
+  type SetResult,
+  checkExpressions,
+} from '../../core/logic/expression-set';
 import type { ExpressionToken } from '../../core/logic/expression-tokens';
 import { cellReader } from '../../core/logic/expression-values';
 import { resolveColumn } from '../../core/logic/resolve-column';
@@ -52,7 +55,7 @@ export function calculationOf(port: GridSide, options: CalculationOptions): Calc
   const appColumns = port.appColumns();
   const repeated = repeatedIds(appColumns, port.list());
   const list = port.list().filter(({ id }) => !repeated.includes(id));
-  const usable = appColumns.filter(isUsable);
+  const usable = appColumns.filter((column) => hasData(column));
   return {
     port,
     options,
@@ -76,24 +79,19 @@ export function repeatedIds(
 export function checkAll(
   { port: { intl }, usable }: Calculation,
   entries: readonly { readonly id: string; readonly tokens: readonly ExpressionToken[] }[],
-): ReadonlyMap<string, CheckResult<unknown>> {
+): ReadonlyMap<string, SetResult<unknown>> {
   const locale = intl.locale();
   const texts = intl.texts();
   const expressionColumn = (column: Column): ExpressionColumn<unknown> => {
     const kind = column.type ?? 'text';
-    const { value, text } = resolveColumn(column, locale, texts);
-    return { kind, value: cellReader(kind, value, text) };
+    const { value, text, isWrong } = resolveColumn(column, locale, texts);
+    return { kind, value: cellReader(kind, value, text), ...(column.formulas && { isWrong }) };
   };
   return checkExpressions(
     entries,
     new Map(usable.map((column) => [column.id, expressionColumn(column)])),
     expressionFunctions({ locale, yes: texts.yes, no: texts.no, today: dayOf(new Date()) }),
   );
-}
-
-/** Whether a column has something to calculate with. */
-function isUsable(column: Column): boolean {
-  return !isControlColumn(column) && (column.value ?? column.field) !== undefined;
 }
 
 function abilitiesOf(appColumns: readonly Column[], isRemote: boolean): Partial<Column> {

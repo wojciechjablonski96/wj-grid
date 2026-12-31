@@ -1,6 +1,7 @@
 import type { WjGridColumn } from '../../core/angular/wj-grid-column';
-import type { CheckResult } from '../../core/logic/expression-check';
+import { withFacts } from '../../core/logic/cell-facts';
 import { shownExpression, storedTokens } from '../../core/logic/expression-notation';
+import type { SetResult } from '../../core/logic/expression-set';
 import { parseExpression } from '../../core/logic/expression-tree';
 import type { WjGridCalculatedColumn } from '../../core/model/wj-grid-calculated-column';
 import {
@@ -27,6 +28,7 @@ const MOST_DESCRIBED = 200;
 const NEVER_CALCULATED = {
   field: undefined,
   editable: undefined,
+  formulas: undefined,
   editor: undefined,
   parse: undefined,
   validate: undefined,
@@ -53,7 +55,7 @@ export function calculatedColumns(port: GridSide, options: CalculationOptions): 
 /** One column, as the grid shows it. */
 export function calculatedColumn(
   calculated: WjGridCalculatedColumn,
-  result: CheckResult<unknown>,
+  result: SetResult<unknown>,
   calculation: Calculation,
 ): Column {
   const column = {
@@ -62,12 +64,15 @@ export function calculatedColumn(
     headerDescription: descriptionOf(calculated, result, calculation),
   };
   const given = calculation.options.change(column, calculated);
-  return ownedByGrid(given, column, 'problem' in result);
+  const owned = ownedByGrid(given, column, 'problem' in result);
+  return 'wrongIn' in result && result.wrongIn
+    ? withWrongRows(owned, result.wrongIn, calculation)
+    : owned;
 }
 
 function columnOf(
   { id, header, expression, aggregate }: WjGridCalculatedColumn,
-  result: CheckResult<unknown>,
+  result: SetResult<unknown>,
   port: GridSide,
 ): Column {
   if ('problem' in result) {
@@ -97,7 +102,7 @@ function yearWriter(locale: string): (value: unknown) => string {
 /** The expression as people read it, or why there is nothing in the cells (D9). */
 function descriptionOf(
   { expression }: WjGridCalculatedColumn,
-  result: CheckResult<unknown>,
+  result: SetResult<unknown>,
   { notation, options: { texts } }: Calculation,
 ): string {
   if ('problem' in result) {
@@ -123,6 +128,26 @@ function ownedByGrid(given: Column, { id, type, value }: Column, isWrong: boolea
       { format: format && ((cell, row) => (cell === null ? '' : format(cell, row))) };
   const minWidth = leastWidthOf(given);
   return { ...given, ...NEVER_CALCULATED, ...written, minWidth, id, type, value };
+}
+
+/** With the sign of an error in the rows whose formulas are wrong (#887, D13). */
+function withWrongRows(
+  column: Column,
+  wrongIn: (row: unknown) => string | null,
+  { port, notation, options: { texts } }: Calculation,
+): Column {
+  const wrongColumnIn = (row: unknown) => (port.isPinnedRow(row) ? null : wrongIn(row));
+  const headerOf = (id: string) => notation.columns.find((it) => it.id === id)?.header ?? id;
+  const cellError = (row: unknown): string | null => {
+    const id = wrongColumnIn(row);
+    return id === null
+      ? (column.cellError?.(row) ?? null)
+      : texts.cannotCalculate(texts.wrongColumn(headerOf(id)));
+  };
+  return withFacts<unknown, Column>(
+    { ...column, cellError },
+    { isWrong: (row) => wrongColumnIn(row) !== null },
+  );
 }
 
 /** A narrower column is one that the app wants. */

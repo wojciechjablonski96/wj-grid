@@ -1,3 +1,4 @@
+import { type CellFacts, withFacts } from './cell-facts';
 import { resolveColumn } from './resolve-column';
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { WJ_GRID_EN, WJ_GRID_IT, WjGridTexts } from '../i18n/wj-grid-texts';
@@ -142,6 +143,80 @@ describe('resolveColumn', () => {
     expect(custom.flex).toBe('2 1 0');
     expect(custom.minWidth).toBe(3);
     expect(custom.maxWidth).toBe(12);
+  });
+
+  describe('what a cell holds', () => {
+    interface Line {
+      price: number | string | null;
+    }
+    const typed: Line = { price: 3 };
+    const written: Line = { price: '=1 + 2' };
+    const format = vi.fn((value: unknown) => (value as number).toFixed(2));
+
+    beforeEach(() => {
+      format.mockClear();
+    });
+
+    const line = (column: Partial<WjGridColumnBase<Line>>, facts?: CellFacts<Line>) => {
+      const given: WjGridColumnBase<Line> = {
+        id: 'price',
+        header: 'Price',
+        field: 'price',
+        type: 'number',
+        ...column,
+      };
+      return resolveColumn<Line>(
+        facts ? withFacts(given, facts) : given,
+        'en-US',
+        WJ_GRID_EN.texts,
+      );
+    };
+
+    it('is its value in a column without formulas, also a text like one', () => {
+      const column = line({});
+      expect([column.stored(written), column.value(written)]).toEqual(['=1 + 2', '=1 + 2']);
+      expect(column.isWrong(written)).toBe(false);
+      expect(column.text(written)).toBe('=1 + 2');
+    });
+
+    it('is a formula that nobody calculates: a wrong cell, with its text and no value', () => {
+      const column = line({ formulas: true, format });
+      expect(column.stored(written)).toBe('=1 + 2');
+      expect(column.value(written)).toBeNull();
+      expect(column.isWrong(written)).toBe(true);
+      expect(column.text(written)).toBe('=1 + 2');
+      expect(format).not.toHaveBeenCalled();
+    });
+
+    it('is a value like any other beside the formulas of its column', () => {
+      const column = line({ formulas: true, format });
+      expect([column.stored(typed), column.value(typed), column.isWrong(typed)]).toEqual([
+        3,
+        3,
+        false,
+      ]);
+      expect(column.text(typed)).toBe('3.00');
+    });
+
+    it('is never a formula in a column of texts with a format', () => {
+      const column = line({ type: 'text', formulas: true, format: (value) => `<${value}>` });
+      expect(column.isWrong(written)).toBe(false);
+      expect(column.text(written)).toBe('<=1 + 2>');
+    });
+
+    it('is what the column says of itself, when it does', () => {
+      const facts = { stored: (row: Line) => row.price, isWrong: (row: Line) => row === written };
+      const column = line({ formulas: true, value: () => 7 }, facts);
+      expect([column.stored(written), column.value(written)]).toEqual(['=1 + 2', 7]);
+      expect([column.isWrong(written), column.isWrong(typed)]).toEqual([true, false]);
+      expect(column.text(written)).toBe('7');
+    });
+
+    it('is still said by a copy of the column, and is its value where only the rest is said', () => {
+      const wrong = withFacts<Line>({ id: 'c', header: 'C' }, { isWrong: () => true });
+      const column = resolveColumn<Line>({ ...wrong, value: () => 7 }, 'en-US', WJ_GRID_EN.texts);
+      expect([column.stored(typed), column.isWrong(typed)]).toEqual([7, true]);
+    });
   });
 
   describe('bounds of a resize', () => {

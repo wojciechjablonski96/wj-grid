@@ -1,8 +1,9 @@
 import { isControlColumn } from './control-columns';
 import { isSameValue } from './cell-fill';
+import { hasFormulas, isFormula } from './formula-text';
 import type { ResolvedColumn } from './resolve-column';
 
-/** A value of a cell, and the row it is, or would be, in. */
+/** What a cell holds, a formula too, and the row it is, or would be, in. */
 export interface CellValue<T> {
   readonly value: unknown;
   readonly row: T;
@@ -22,14 +23,18 @@ export function changedColumns<T>(
       !isControlColumn(column.source) &&
       !looksSame(
         column,
-        { value: column.value(before), row: before },
-        { value: column.value(now), row: now },
+        { value: column.stored(before), row: before },
+        { value: column.stored(now), row: now },
       ),
   );
 }
 
 /** Whether a cell looks the same with both values. */
 export function looksSame<T>(column: ResolvedColumn<T>, a: CellValue<T>, b: CellValue<T>): boolean {
+  // Not the results: a row of before is not in the sheet any more (#887, D23).
+  if (hasFormulas(column.source) && (isFormula(a.value) || isFormula(b.value))) {
+    return a.value === b.value;
+  }
   const isSameText = column.textOf(a.value, a.row) === column.textOf(b.value, b.row);
   // A template may show more than the text, so its value counts too.
   return (

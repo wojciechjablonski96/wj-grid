@@ -1,5 +1,6 @@
 import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
+import { cellChange } from './cell-change';
 import { refusalOf } from './cell-validation';
 import type { ResolvedColumn } from './resolve-column';
 
@@ -53,12 +54,7 @@ export function fillChanges<T>(
   });
   const changes = cells
     .filter(({ row, column, value }) => refusalOf(column, value, row) === null)
-    .map(({ row, column, value }) => ({
-      row,
-      columnId: column.id,
-      value,
-      previous: column.value(row),
-    }));
+    .map(({ row, column, value }) => cellChange(column, row, value));
   return { changes, refused: cells.length - changes.length };
 }
 

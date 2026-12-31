@@ -187,6 +187,12 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
    */
   readonly cellError?: (row: T) => string | null;
   /**
+   * A text that starts with `=` in this column is a formula, and `wj-grid-formulas` next to the grid
+   * calculates it. Not public until formulas can be written and copied (#887).
+   * @internal
+   */
+  readonly formulas?: boolean;
+  /**
    * Shows a value once for the rows below that repeat it, as one cell over them (#288). `true` joins
    * a row to the one above when their `valueKey` is the same, blanks never; a function decides
    * itself, for a run that must end with that of another column. It is only how the cells look: each

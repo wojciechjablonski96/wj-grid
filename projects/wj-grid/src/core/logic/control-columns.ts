@@ -34,6 +34,11 @@ export function isControlColumn(column: ControlFlags): boolean {
   return column.rowSelector === true || column.rowHandle === true || column.rowNumber === true;
 }
 
+/** Whether a column has something in its cells to calculate with. */
+export function hasData<T>(column: WjGridColumnBase<T>): boolean {
+  return !isControlColumn(column) && (column.value ?? column.field) !== undefined;
+}
+
 /**
  * The columns as the grid reads them (#275, D6; #289, D4; #883, D1). A control column keeps only
  * what makes sense without data, so a default the app gives every column (`sortable`, `resizable`)

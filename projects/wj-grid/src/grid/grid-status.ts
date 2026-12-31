@@ -1,7 +1,7 @@
 import { type Signal, computed } from '@angular/core';
 import type { MarkedCells, StatusPort } from '../core/contracts/status-port';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
-import { markedTotals } from '../core/logic/marked-totals';
+import { type MarkedCell, markedTotals } from '../core/logic/marked-totals';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import type { WjGridCellRange } from '../core/model/wj-grid-cell-range';
 import type { RowModel } from './row-model';
@@ -29,7 +29,7 @@ export class GridStatus<T> implements StatusPort {
 
   readonly markedCells = computed<MarkedCells | null>(() => {
     const range = this.inputs.markedRange();
-    return range && { totals: computed(() => markedTotals(this.valuesIn(range))) };
+    return range && { totals: computed(() => markedTotals(this.cellsIn(range))) };
   });
 
   private boundBars = 0;
@@ -65,13 +65,15 @@ export class GridStatus<T> implements StatusPort {
       : texts.filteredRows(rowModel.rowCount(), rowModel.totalCount());
   }
 
-  /** The values of the cells that are there, as a copy takes them (#277). */
-  private valuesIn({ rows, columnIds }: WjGridCellRange<T>): readonly unknown[] {
+  /** The cells that are there, as a copy takes them (#277). */
+  private cellsIn({ rows, columnIds }: WjGridCellRange<T>): readonly MarkedCell[] {
     const marked = new Set(columnIds);
     const columns = this.inputs.resolved().filter(({ id }) => marked.has(id));
     return rows.flatMap((row) => {
       const covered = this.inputs.coveredIn(row);
-      return columns.filter(({ id }) => !covered.has(id)).map((column) => column.value(row));
+      return columns
+        .filter(({ id }) => !covered.has(id))
+        .map((column) => ({ value: column.value(row), isWrong: column.isWrong(row) }));
     });
   }
 }

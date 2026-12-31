@@ -141,6 +141,7 @@ export class GroupTexts<T> {
         {
           aggregate: column.source.aggregate!,
           value: (row) => column.value(row),
+          isWrong: (row) => column.isWrong(row),
           order: this.orderOf(column),
         },
         group.rows,

@@ -1,5 +1,10 @@
 import type { WjGridAggregateName } from '../model/wj-grid-aggregate';
-import { EXPRESSION_EN, EXPRESSION_IT, type WjGridExpressionTexts } from './expression-texts';
+import {
+  EXPRESSION_EN,
+  EXPRESSION_IT,
+  type WjGridExpressionTexts,
+  withExpressionTexts,
+} from './expression-texts';
 
 /** The functions that an expression can call. */
 export type WjGridCalculatedFunctionName =
@@ -34,9 +39,6 @@ export interface WjGridCalculatedFunctionText {
  * those of the grid, which every app has.
  */
 export interface WjGridCalculatedTexts extends WjGridExpressionTexts {
-  /** The description of the header of a column that is wrong; `reason` says why. */
-  readonly cannotCalculate: (reason: string) => string;
-
   /** In the menu of a header, for a new column. */
   readonly menuAdd: string;
   /** In the menu of a calculated column. */
@@ -95,10 +97,9 @@ export interface WjGridCalculatedTexts extends WjGridExpressionTexts {
 }
 
 /** The words of calculated columns in English. */
-export const WJ_GRID_CALCULATED_EN: WjGridCalculatedTexts = /* @__PURE__ */ withFaults(
+export const WJ_GRID_CALCULATED_EN: WjGridCalculatedTexts = /* @__PURE__ */ withExpressionTexts(
   EXPRESSION_EN,
   {
-    cannotCalculate: (reason) => `Cannot be calculated: ${startingSmall(reason)}`,
     menuAdd: 'Add calculated column…',
     menuEdit: 'Edit calculation…',
     menuRemove: 'Remove column',
@@ -163,10 +164,9 @@ export const WJ_GRID_CALCULATED_EN: WjGridCalculatedTexts = /* @__PURE__ */ with
 );
 
 /** The words of calculated columns in Italian. */
-export const WJ_GRID_CALCULATED_IT: WjGridCalculatedTexts = /* @__PURE__ */ withFaults(
+export const WJ_GRID_CALCULATED_IT: WjGridCalculatedTexts = /* @__PURE__ */ withExpressionTexts(
   EXPRESSION_IT,
   {
-    cannotCalculate: (reason) => `Non si può calcolare: ${startingSmall(reason)}`,
     menuAdd: 'Aggiungi colonna calcolata…',
     menuEdit: 'Modifica calcolo…',
     menuRemove: 'Rimuovi colonna',
@@ -229,20 +229,7 @@ export const WJ_GRID_CALCULATED_IT: WjGridCalculatedTexts = /* @__PURE__ */ with
   },
 );
 
-/** Not a spread in the constants: it would keep them in the bundle of every app. */
-function withFaults(
-  faults: WjGridExpressionTexts,
-  own: Omit<WjGridCalculatedTexts, keyof WjGridExpressionTexts>,
-): WjGridCalculatedTexts {
-  return { ...faults, ...own };
-}
-
 /** Made when it is asked: a format made with the file would be in the bundle of every app. */
 function allOf(locale: string, names: readonly string[]): string {
   return new Intl.ListFormat(locale, { type: 'conjunction' }).format(names);
-}
-
-/** A sentence, after a colon. */
-function startingSmall(sentence: string): string {
-  return sentence.charAt(0).toLowerCase() + sentence.slice(1);
 }

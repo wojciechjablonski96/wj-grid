@@ -2,6 +2,7 @@ import { type Signal, computed } from '@angular/core';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
 import type { RemotePort } from '../core/contracts/remote-port';
 import { type NumberedTree, numberWidth, rowNumbers } from '../core/logic/row-numbers';
+import type { FormulaPlaces } from './formula-places';
 import type { RowModel } from './row-model';
 
 /** What {@link RowNumbers} reads of the grid. */
@@ -12,6 +13,8 @@ export interface RowNumbersInputs<T> {
   >;
   readonly rowKey: (row: T) => unknown;
   readonly remote: Signal<Pick<RemotePort, 'answered'> | null>;
+  /** Where formulas name the rows by their numbers (#887, D5). */
+  readonly sheet: Pick<FormulaPlaces, 'addressOf' | 'hasAddresses' | 'lastAddress'>;
   readonly intl: Pick<WjGridIntl, 'locale'>;
 }
 
@@ -20,12 +23,17 @@ const NO_TREE: NumberedTree<unknown> = { isContext: () => false, countUnder: () 
 
 /**
  * The numbers of the rows (#883), for the columns with `rowNumber`: without one nothing here is
- * read, so nothing is computed.
+ * read, so nothing is computed. With formulas they are the addresses of the sheet, which stay with
+ * their rows; written as in a formula, without a sign for thousands.
  */
 export class RowNumbers<T> {
   /** The width of a column of numbers, in rem: that of the largest, whatever page is shown. */
   readonly width = computed(() =>
-    numberWidth(this.format().format(Math.max(this.inputs.rowModel.rowCount(), this.last()))),
+    numberWidth(
+      this.inputs.sheet.hasAddresses()
+        ? String(this.inputs.sheet.lastAddress())
+        : this.format().format(Math.max(this.inputs.rowModel.rowCount(), this.last())),
+    ),
   );
 
   private readonly format = computed(() => new Intl.NumberFormat(this.inputs.intl.locale()));
@@ -67,9 +75,15 @@ export class RowNumbers<T> {
 
   constructor(private readonly inputs: RowNumbersInputs<T>) {}
 
-  /** The number of the data row at `index`, as the grid's language writes it; `''` without one. */
-  textAt(index: number): string {
-    const number = this.numberAt(index);
+  /**
+   * The number of a row, as the grid's language writes it; `''` without one. `index` is its place
+   * among the data rows, `null` for a pinned one, which has only an address.
+   */
+  textOf(row: T, index: number | null): string {
+    if (this.inputs.sheet.hasAddresses()) {
+      return String(this.inputs.sheet.addressOf(row) ?? '');
+    }
+    const number = index === null ? null : this.numberAt(index);
     return number === null ? '' : this.format().format(number);
   }
 

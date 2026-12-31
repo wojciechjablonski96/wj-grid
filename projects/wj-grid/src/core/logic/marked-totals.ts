@@ -1,6 +1,13 @@
 import { sumOf } from './aggregates';
 import { isBlank } from './blank';
 
+/** A marked cell, as its column reads it. */
+export interface MarkedCell {
+  readonly value: unknown;
+  /** The value is missing because of a formula that is wrong (#887). */
+  readonly isWrong: boolean;
+}
+
 /** What the marked cells add up to (#292). */
 export interface MarkedTotals {
   /** The cells that are not blank. */
@@ -16,11 +23,15 @@ export interface NumberTotals {
   readonly max: number | bigint;
 }
 
-/** The totals of the values of cells, whatever their columns; `null` for less than two cells. */
-export function markedTotals(values: readonly unknown[]): MarkedTotals | null {
-  if (values.length < 2) {
+/**
+ * The totals of cells, whatever their columns; `null` for less than two cells, and with a wrong one,
+ * as they would look right and not be (#887, D13).
+ */
+export function markedTotals(cells: readonly MarkedCell[]): MarkedTotals | null {
+  if (cells.length < 2 || cells.some(({ isWrong }) => isWrong)) {
     return null;
   }
+  const values = cells.map(({ value }) => value);
   return {
     count: values.filter((value) => !isBlank(value)).length,
     numbers: numberTotals(values.filter(isUsableNumber)),

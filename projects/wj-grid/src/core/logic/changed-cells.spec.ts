@@ -1,6 +1,7 @@
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { changedColumns } from './changed-cells';
+import { formulaColumn } from './formula-column.testing';
 import { resolveColumn } from './resolve-column';
 
 interface Shift {
@@ -62,5 +63,19 @@ describe('changedColumns', () => {
   it('leaves out the column of checkboxes', () => {
     const selector: WjGridColumnBase<Shift> = { ...name, rowSelector: true };
     expect(changed({ ...SHIFT, name: 'Alan' }, selector)).toEqual([]);
+  });
+});
+
+describe('changedColumns, with formulas (#887, D23)', () => {
+  const column = formulaColumn({ '=1 + 1': 2 });
+  const hasChanged = (before: unknown, now: unknown): boolean =>
+    changedColumns([column], { value: before }, { value: now }).length > 0;
+
+  it('compares the formulas, not what they give', () => {
+    expect(hasChanged('=1 + 1', '=1 + 1')).toBe(false);
+    expect(hasChanged('=1 + 1', '=1 +')).toBe(true);
+    expect(hasChanged('=1 + 1', 2)).toBe(true);
+    expect(hasChanged(2, '=1 + 1')).toBe(true);
+    expect(hasChanged(2, 2)).toBe(false);
   });
 });

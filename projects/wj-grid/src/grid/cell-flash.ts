@@ -83,7 +83,7 @@ export class CellFlash<T> {
       const cells = this.sent.get(columnId) ?? new Map<unknown, SentCell<T>>();
       const key = this.inputs.rowKey(row);
       const wanted = [...(cells.get(key)?.wanted ?? []), value];
-      const current = { value: this.columnsById().get(columnId)?.value(row), row };
+      const current = { value: this.columnsById().get(columnId)?.stored(row), row };
       cells.set(key, { current, wanted, askedAt });
       this.sent.set(columnId, cells);
     }
@@ -211,7 +211,7 @@ function answerTo<T>(
   column: WjGridResolvedColumn<T>,
   row: T,
 ): (SentCell<T> & { readonly isWanted: boolean }) | null {
-  const now = { value: column.value(row), row };
+  const now = { value: column.stored(row), row };
   if (looksSame(column, now, current)) {
     return null;
   }

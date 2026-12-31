@@ -6,6 +6,8 @@ import { type SortColumn, isEmptyKey } from './sort-rows';
 export interface AggregatedColumn<T> {
   readonly aggregate: WjGridAggregate<T>;
   value(row: T): unknown;
+  /** Whether the value is missing because of a formula that is wrong (#887). */
+  isWrong(row: T): boolean;
   /** How the column sorts, for `min` and `max`. */
   readonly order: SortColumn<T>;
 }
@@ -22,6 +24,10 @@ const NOTHING = { value: null };
 /** The total of the column in these rows (#285, D4). */
 export function totalOf<T>(column: AggregatedColumn<T>, rows: readonly T[]): Total<T> {
   const { aggregate } = column;
+  // Without one of its values a total looks right and is not (#887, D13).
+  if (rows.some((row) => column.isWrong(row))) {
+    return NOTHING;
+  }
   if (aggregate === 'min' || aggregate === 'max') {
     return extremeOf(column, rows, aggregate === 'min' ? -1 : 1);
   }

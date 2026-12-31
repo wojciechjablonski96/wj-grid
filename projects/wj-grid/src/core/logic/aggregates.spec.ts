@@ -1,6 +1,7 @@
 import type { WjGridAggregate } from '../model/wj-grid-aggregate';
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { totalOf } from './aggregates';
+import { formulaColumn } from './formula-column.testing';
 import { sortColumn } from './sort-rows';
 import { textOrder } from './text-order';
 
@@ -17,7 +18,7 @@ function total(
   const declared = { id: 'value', header: 'Value', ...column };
   const order = sortColumn(declared, value, (row) => String(row.value), textOrder('en'));
   return totalOf(
-    { aggregate, value, order },
+    { aggregate, value, isWrong: () => false, order },
     values.map((one) => ({ value: one })),
   );
 }
@@ -59,5 +60,27 @@ describe('totalOf', () => {
     const share = (values: readonly unknown[], rows: readonly Row[]): string =>
       `${values.length}/${rows.length}`;
     expect(total(share, [1, null, 2]).value).toBe('2/3');
+  });
+});
+
+describe('totalOf, with formulas (#887, D13)', () => {
+  const column = formulaColumn({ '=1 + 1': 2 });
+  const order = sortColumn(column.source, column.value, column.text, textOrder('en'));
+  const totalWith = (aggregate: WjGridAggregate<Row>, values: readonly unknown[]): unknown =>
+    totalOf(
+      { aggregate, value: column.value, isWrong: column.isWrong, order },
+      values.map((value) => ({ value })),
+    ).value;
+
+  it('counts the results', () => {
+    expect(totalWith('sum', [3, '=1 + 1'])).toBe(5);
+    expect(totalWith('min', [3, '=1 + 1'])).toBe(2);
+  });
+
+  it('is a blank with a wrong one, and does not ask the app', () => {
+    const own = vi.fn(() => 7);
+    const all: readonly WjGridAggregate<Row>[] = ['sum', 'average', 'min', 'max', 'count', own];
+    expect(all.map((aggregate) => totalWith(aggregate, [3, '=1 +']))).toEqual(all.map(() => null));
+    expect(own).not.toHaveBeenCalled();
   });
 });

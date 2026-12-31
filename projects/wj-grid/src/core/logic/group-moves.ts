@@ -1,5 +1,6 @@
 import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import { isBlank } from './blank';
+import { cellChange, hasFormulaAt } from './cell-change';
 import { isEditableAt } from './cell-fill';
 import { refusalOf } from './cell-validation';
 import type { ResolvedColumn } from './resolve-column';
@@ -34,7 +35,13 @@ export class GroupEntry<T> {
         column,
         keyOf,
         keys: rows.map(keyOf),
-        writable: rows.map((row) => isEditableAt(column.source, row) && mayWrite(row, column.id)),
+        writable: rows.map(
+          (row) =>
+            isEditableAt(column.source, row) &&
+            // The value of a group is no formula, and would replace this one (#887, D10).
+            !hasFormulaAt(column, row) &&
+            mayWrite(row, column.id),
+        ),
         accepted: new Map(),
       };
     });
@@ -61,7 +68,7 @@ export class GroupEntry<T> {
       const value = column.value(anchor);
       return this.rows
         .filter((_, index) => keys[index] !== key)
-        .map((row) => ({ row, columnId: column.id, value, previous: column.value(row) }));
+        .map((row) => cellChange(column, row, value));
     });
   }
 

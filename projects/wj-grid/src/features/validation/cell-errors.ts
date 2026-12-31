@@ -67,7 +67,7 @@ export class CellErrors<T> {
     this.watchedChanges();
     this.forgetGone();
     for (const { cell, column, row, message } of this.placed()) {
-      const isAnswer = message !== cell.message || isSameValue(column.value(row), cell.sent);
+      const isAnswer = message !== cell.message || isSameValue(column.stored(row), cell.sent);
       cell.isNew = message !== null && (cell.isNew || isAnswer);
       cell.message = message;
       if (cell.isNew) {
