@@ -11,7 +11,7 @@ export interface CollapsingPort<T> {
   readonly intl: Pick<WjGridIntl, 'texts'>;
   readonly announcer: Pick<GridAnnouncer, 'announce'>;
   readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
-  readonly columnModel: Pick<ColumnReads<T>, 'collapsibleGroups' | 'resolved'> &
+  readonly columnModel: Pick<ColumnReads<T>, 'collapsibleGroups' | 'moveGroups' | 'resolved'> &
     Pick<ColumnCommands, 'setGroupOpen'>;
   readonly gestures: Pick<GestureCommands, 'busy'>;
   readonly focus: { readonly active: Signal<ActiveCell | null> };

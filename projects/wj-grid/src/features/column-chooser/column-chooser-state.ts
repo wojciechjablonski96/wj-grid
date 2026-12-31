@@ -17,9 +17,9 @@ import type { MoveUnit } from '../../core/logic/column-moves';
 import { ownValue } from '../../core/logic/own-value';
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { type ReturnTo, returnFocus } from '../../core/services/return-focus';
-import { isCollapsedAway } from '../../core/logic/shown-columns';
+import type { ShowCondition } from '../../core/logic/group-collapse';
 import type { WjGridColumn } from '../../core/angular/wj-grid-column';
-import type { WjGridPin } from '../../core/model/wj-grid-column-base';
+import type { WjGridPin, WjGridShowWhen } from '../../core/model/wj-grid-column-base';
 import type { ColumnChooserPort } from '../../core/contracts/column-chooser-port';
 import { ColumnChooserMoves } from './column-chooser-moves';
 import { ColumnItemId, columnMenuItems, groupColumnMenuItems } from './column-menu-items';
@@ -77,7 +77,7 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   readonly chooserRows = computed<ChooserRow[]>(() => {
     const keep = this.port.columnModel.alwaysShown();
     const visibility = this.port.columnModel.visibility();
-    const collapse = this.port.columnModel.collapsibleGroups();
+    const hiding = this.port.columnModel.hidingGroups();
     const sides = this.port.columnModel.chosenSides();
     const declared = this.listedColumns();
     const rtl = this.port.isRtl();
@@ -87,8 +87,8 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
       const hideable = canHide(column, keep);
       const side = sides.get(column.id);
       const space = hiddenForSpace.has(column.id);
-      const collapsed = column.id !== keep && isCollapsedAway(column, collapse);
-      // A column its group's state hides reads unchecked; its box shows it (#450, D5).
+      const collapsed = hiding.has(column.id);
+      // A column the state of a group hides reads unchecked; its box shows it (#450, D5).
       const reveal = collapsed && !space;
       return {
         id: column.id,
@@ -126,18 +126,18 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
   });
 
   /**
-   * Each group's box (#450, D4): the members the user can hide and that the group's state does
-   * not hide, in every run, inner groups included.
+   * Each group's box (#450, D4): the members the user can hide and that the state of no group
+   * hides, in every run, inner groups included.
    */
   private readonly groupBoxes = computed<ReadonlyMap<string, GroupBox>>(() => {
     const keep = this.port.columnModel.alwaysShown();
     const visibility = this.port.columnModel.visibility();
-    const collapse = this.port.columnModel.collapsibleGroups();
+    const hiding = this.port.columnModel.hidingGroups();
     const chains = this.port.columnModel.moveGroups().chains;
     const boxes = new Map<string, { counted: string[]; checked: string[] }>();
     const counted = this.port
       .columns()
-      .filter((column) => canHide(column, keep) && !isCollapsedAway(column, collapse));
+      .filter((column) => canHide(column, keep) && !hiding.has(column.id));
     for (const column of counted) {
       const checked = chosenVisible(column, visibility);
       for (const groupId of chains.get(column.id) ?? []) {
@@ -364,37 +364,44 @@ export class ColumnChooserState<T> implements MenuContributor<T> {
     const written = this.setVisible(id, visible);
     const texts = this.port.intl.texts();
     const header = this.port.columnModel.headerOf(id);
-    const group = visible ? this.openGroupShowing(id) : null;
-    if (group) {
-      this.chooserSay(
-        group.open
-          ? texts.chooserShownOpening(header, group.header)
-          : texts.chooserShownClosing(header, group.header),
-      );
+    const groups = visible ? this.setGroupsShowing(id) : [];
+    if (groups.length > 0) {
+      this.chooserSay(this.shownWith(header, groups));
     } else if (written) {
       this.chooserSay(visible ? texts.columnShown(header) : texts.columnHidden(header));
     }
   }
 
   /**
-   * Shown by the user, a column its group's state hides gets the state that shows it (#450, D5);
-   * also when the user had hidden it, as the group was not collapsible then. Returns the group
-   * written, or null.
+   * Shown by the user, a column that groups around it hide gives each of them the state that
+   * shows it, in one write (#450, D5; #888, D8); also when the user had hidden it, as the groups
+   * could not close then. Returns the groups written, from the outermost.
    */
-  private openGroupShowing(id: string): { open: boolean; header: string } | null {
-    const column = this.port.columns().find((candidate) => candidate.id === id);
-    const groupId = column?.columnGroup;
-    if (
-      !column ||
-      groupId === undefined ||
-      column.id === this.port.columnModel.alwaysShown() ||
-      !isCollapsedAway(column, this.port.columnModel.collapsibleGroups())
-    ) {
-      return null;
+  private setGroupsShowing(id: string): readonly ShowCondition[] {
+    const groups = [...(this.port.columnModel.hidingGroups().get(id) ?? [])].reverse();
+    if (groups.length > 0) {
+      const states = groups.map(({ groupId, showWhen }) => [groupId, showWhen === 'open'] as const);
+      this.port.columnModel.setGroupsOpen(new Map(states));
     }
-    const open = column.showWhen === 'open';
-    this.port.columnModel.setGroupOpen(groupId, open);
-    return { open, header: this.port.columnModel.groupHeaderOf(groupId) };
+    return groups;
+  }
+
+  /** "March shown, 2025 and Q1 opened": the groups opened, then those closed. */
+  private shownWith(header: string, groups: readonly ShowCondition[]): string {
+    const texts = this.port.intl.texts();
+    const list = new Intl.ListFormat(this.port.intl.locale(), { type: 'conjunction' });
+    const namesOf = (state: WjGridShowWhen) =>
+      list.format(
+        groups
+          .filter(({ showWhen }) => showWhen === state)
+          .map(({ groupId }) => this.port.columnModel.groupHeaderOf(groupId)),
+      );
+    const opened = namesOf('open');
+    const closed = namesOf('closed');
+    return [
+      ...(opened ? [texts.chooserShownOpening(header, opened)] : []),
+      ...(closed ? [texts.chooserShownClosing(header, closed)] : []),
+    ].join('. ');
   }
 
   /**

@@ -245,6 +245,8 @@ Internal pure helpers:
 - `core/logic/header-target.ts`: `sameTarget`, `identityOf`; type `HeaderTarget`, the column or the fragment of a
   group that a resize or a menu belongs to. `core/logic/header-description.ts`: `descriptionOf`,
   `repeatsHeader`.
+- `core/logic/group-collapse.ts`: which groups can close, one inside the other too
+  (`collapseStates`), and the columns their state hides (`hidingGroups`) (#264; #888, D8).
 - `core/logic/shown-columns.ts`: `hiddenReasons`, `sameReasons`, `shownColumns`; type
   `HiddenReason`.
 - `core/logic/column-order.ts`: `effectiveOrder`, `move`, `duplicateIds`, `applyMoveKey`,

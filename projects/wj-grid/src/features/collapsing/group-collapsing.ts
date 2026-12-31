@@ -60,10 +60,11 @@ export class GroupCollapsing<T> implements KeyHandler {
     return this.port.columnGroups().find((group) => group.id === groupId)?.header ?? groupId;
   }
 
-  /** The group's member columns shown now: those whose innermost group it is. */
+  /** The columns shown now that are in the group, or in a group inside it (#888, D8). */
   private shownCount(groupId: string): number {
+    const { chains } = this.port.columnModel.moveGroups();
     return this.port.columnModel
       .resolved()
-      .filter((column) => column.source.columnGroup === groupId).length;
+      .filter((column) => chains.get(column.id)?.includes(groupId)).length;
   }
 }

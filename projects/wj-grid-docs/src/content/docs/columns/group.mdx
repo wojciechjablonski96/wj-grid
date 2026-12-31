@@ -20,8 +20,33 @@ Say with `showWhen` when a column of the group shows: `'open'`, `'closed'` or `'
 
 - A group starts closed; `openByDefault: true` opens it.
 - Some column has to show in both states. A group that would vanish has no button, and shows all its columns.
-- `showWhen` looks only at the innermost group of the column.
+- `showWhen` of a column looks only at its innermost group.
 - Bind `[(openColumnGroups)]` to save which are open.
+
+### Groups that close together
+
+A group in another one can have a `showWhen` too, about its `parent`. Here the year closes with its quarters, and shows its total in their place:
+
+```ts
+readonly groups: readonly WjGridColumnGroup[] = [
+  { id: '2025', header: '2025' },
+  { id: '2025-q1', header: '2025, Q1', shortHeader: 'Q1', parent: '2025', showWhen: 'open' },
+  { id: '2025-q2', header: '2025, Q2', shortHeader: 'Q2', parent: '2025', showWhen: 'open' },
+];
+
+readonly columns: readonly WjGridColumn<Sale>[] = [
+  { id: 'january', header: 'January', field: 'january', columnGroup: '2025-q1' },
+  // The other months.
+  { id: 'year', header: 'Total', field: 'year', columnGroup: '2025', showWhen: 'closed' },
+];
+```
+
+- When a group closes, what is in the groups inside it goes too. They keep their own state for when it opens again.
+- Without a `showWhen` on any group, each group looks only at its own columns.
+
+## A short header
+
+`shortHeader` is what the header of the group shows in place of `header`, as "Q1" above, where the group over it already says the year. Screen readers, the menus and the list of the columns still say the whole `header`, and the tooltip shows it.
 
 ## A label of your own
 

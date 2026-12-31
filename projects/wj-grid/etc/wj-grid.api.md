@@ -685,6 +685,8 @@ export interface WjGridColumnGroupBase<LabelTemplate = unknown> {
     readonly label?: LabelTemplate;
     readonly openByDefault?: boolean;
     readonly parent?: string;
+    readonly shortHeader?: string;
+    readonly showWhen?: WjGridShowWhen;
 }
 
 // @public

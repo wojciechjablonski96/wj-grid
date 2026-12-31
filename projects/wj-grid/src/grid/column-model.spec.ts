@@ -305,6 +305,43 @@ describe('ColumnModel: collapsible groups (#264, PR 2)', () => {
     expect(shownIds()).toEqual(['name', 'start', 'end', 'break']);
   });
 
+  it('setGroupsOpen writes the states of several groups at once (#888, D8)', () => {
+    const { model, openColumnGroups } = shift();
+    openColumnGroups.set({ kept: true });
+
+    model.setGroupsOpen(
+      new Map([
+        ['shift', true],
+        ['day', false],
+      ]),
+    );
+
+    expect(openColumnGroups()).toEqual({ kept: true, shift: true, day: false });
+  });
+
+  it('says which groups hide a column, the innermost first (#888, D8)', () => {
+    const { model, columnGroups, shownIds, openColumnGroups } = setUp([
+      NAME,
+      { id: 'start', header: 'Start', columnGroup: 'shift', showWhen: 'open' },
+      { id: 'hours', header: 'Hours', columnGroup: 'shift', showWhen: 'closed' },
+      { id: 'total', header: 'Total', columnGroup: 'day', showWhen: 'closed' },
+    ]);
+    columnGroups.set([
+      { id: 'day', header: 'Day' },
+      { id: 'shift', header: 'Shift', parent: 'day', showWhen: 'open' },
+    ]);
+
+    expect(shownIds()).toEqual(['name', 'total']);
+    expect(model.hidingGroups().get('start')).toEqual([
+      { groupId: 'shift', showWhen: 'open' },
+      { groupId: 'day', showWhen: 'open' },
+    ]);
+
+    openColumnGroups.set({ day: true });
+
+    expect(shownIds()).toEqual(['name', 'hours']);
+  });
+
   it('marks the group cell with its state in the header plan', () => {
     const { model, contentWidth } = shift();
     contentWidth.set(1600);
