@@ -30,7 +30,7 @@ const MIME_TYPES = {
 };
 
 const ROWS = 50_000;
-/** The rows of the `wide` group, with 100 columns (#294). */
+/** The rows of the `wide` group, with 100 columns (#294), and of the pivot (#888). */
 const WIDE_ROWS = 100_000;
 const SAMPLES = 5;
 const SCROLL_STEPS = 240;
@@ -163,6 +163,7 @@ const GROUPS = [
       timedProbe('switch.toTable', 'switchLayout', ['table']),
     ],
   },
+  { load: [WIDE_ROWS, 8, 'fixed'], probes: [timedProbe('pivot.on', 'pivot')] },
   {
     load: [WIDE_ROWS, 100, 'wide'],
     probes: [

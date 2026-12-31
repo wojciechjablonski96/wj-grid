@@ -1,0 +1,127 @@
+@use '../../core/styles/a11y';
+@use '../../core/styles/on-accent';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  // It scrolls inside itself when the app gives it a height.
+  :host {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    min-inline-size: min(16rem, 100%);
+    overflow: auto;
+    container-type: inline-size;
+    color: tokens.$menu-color;
+    background: tokens.$side-panel-background;
+    font: tokens.$font;
+
+    @include a11y.forced-colors {
+      color: CanvasText;
+      background: Canvas;
+    }
+  }
+
+  // Put away by the app, which still has its pivot; or no grid that could have one.
+  :host([hidden]),
+  :host(:empty) {
+    display: none;
+  }
+
+  .panel {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .head {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 1.125em;
+    font-weight: 500;
+    line-height: 1.5;
+
+    > label {
+      cursor: pointer;
+    }
+  }
+
+  // A track with a thumb, whose side says the state without its colour.
+  .switch {
+    flex: none;
+    margin: 0;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 0.125rem solid tokens.$focus-ring-color;
+      outline-offset: 0.125rem;
+
+      @include a11y.forced-colors {
+        outline-color: Highlight;
+      }
+    }
+
+    // In forced colours the system draws its checkbox, with its mark.
+    @media (forced-colors: none) {
+      display: grid;
+      align-items: center;
+      box-sizing: border-box;
+      inline-size: 2.5rem;
+      block-size: 1.5rem;
+      padding-inline: 0.1875rem;
+      border: 1px solid tokens.$field-border-color;
+      border-radius: 0.75rem;
+      background-color: tokens.$background;
+      appearance: none;
+      print-color-adjust: exact;
+
+      &::before {
+        content: '';
+        inline-size: 1rem;
+        block-size: 1rem;
+        border-radius: 50%;
+        background: tokens.$field-border-color;
+      }
+
+      &:checked {
+        border-color: tokens.$accent-color;
+        background-color: tokens.$accent-color;
+      }
+
+      &:checked::before {
+        @include on-accent.color;
+
+        margin-inline-start: auto;
+        background: currentcolor;
+      }
+    }
+  }
+
+  // A finger needs 48 px of target (WCAG 2.5.5): the name is part of it.
+  @media (pointer: coarse) {
+    .title > label {
+      display: inline-block;
+      padding-block: 0.75rem;
+    }
+  }
+
+  .lists {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem 1.5rem;
+  }
+
+  @container (width >= 45em) {
+    .lists {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .live {
+    @include a11y.visually-hidden;
+  }
+}

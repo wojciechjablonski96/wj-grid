@@ -1,0 +1,75 @@
+<h3 class="title" [id]="titleId">{{ title() }}</h3>
+@if (list().fields.length > 0) {
+  <ul class="fields">
+    @for (field of list().fields; track field.track; let index = $index) {
+      <li class="field">
+        <span class="name">{{ field.header }}</span>
+        @if (field.totals.length > 0) {
+          <select
+            #totals
+            class="select total"
+            [attr.aria-label]="texts().totalOf(field.header)"
+            (change)="total(field, totals)"
+          >
+            @for (total of field.totals; track total.name) {
+              <option [disabled]="total.isTaken" [selected]="total.isChosen" [value]="total.name">
+                {{ total.label }}
+              </option>
+            }
+          </select>
+        }
+        <span class="buttons">
+          <button
+            type="button"
+            class="button"
+            [attr.aria-disabled]="$first ? 'true' : null"
+            [attr.aria-label]="texts().moveUp(field.name)"
+            [attr.data-move]="index"
+            (click)="move(index, -1, $event)"
+          >
+            <wj-grid-icon name="chevron-up" />
+          </button>
+          <button
+            type="button"
+            class="button"
+            [attr.aria-disabled]="$last ? 'true' : null"
+            [attr.aria-label]="texts().moveDown(field.name)"
+            [attr.data-move]="index"
+            (click)="move(index, 1, $event)"
+          >
+            <wj-grid-icon name="chevron-down" />
+          </button>
+          <button
+            type="button"
+            class="button"
+            data-remove
+            [attr.aria-label]="texts().remove(field.name)"
+            (click)="remove(index, $event)"
+          >
+            <wj-grid-icon name="close" />
+          </button>
+        </span>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="empty">{{ texts().emptyLists[list().name] }}</p>
+}
+<div class="adding">
+  <select #offers class="select offers" [attr.aria-label]="texts().fieldsFor(title())">
+    @for (column of list().offers; track column.id) {
+      <option [value]="column.id">{{ column.header }}</option>
+    } @empty {
+      <option value="">{{ texts().noFields }}</option>
+    }
+  </select>
+  <button
+    type="button"
+    class="add"
+    [attr.aria-disabled]="list().offers.length > 0 ? null : 'true'"
+    [attr.aria-label]="texts().addTo(title())"
+    (click)="add(offers)"
+  >
+    {{ texts().add }}
+  </button>
+</div>

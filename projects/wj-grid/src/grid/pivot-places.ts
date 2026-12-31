@@ -16,20 +16,18 @@ export class PivotPlaces<T> {
 
   constructor(
     private readonly destroyRef: Pick<DestroyRef, 'onDestroy'>,
-    grid: Omit<PivotPort<T>, 'bind' | 'isOn'> & {
-      /** A server or a tree has the rows: there is no pivot of them. */
-      readonly isRefused: Signal<boolean>;
-    },
+    grid: Omit<PivotPort<T>, 'bind' | 'isOn'>,
   ) {
-    const { isRefused, ...given } = grid;
     this.isMissing = computed(() => grid.pivot() !== null && this.bound() === null);
     // It reads no rows and no columns: both are made from it.
-    const shown = computed(() => (grid.pivot() !== null && !isRefused() ? this.bound() : null));
+    const shown = computed(() =>
+      grid.pivot() !== null && !grid.isRefused() ? this.bound() : null,
+    );
     // The rows it was made of are those of this grid.
     this.shown = shown as Signal<Pivot<T> | null>;
     // And a component next to the grid does not know the type of its rows.
     this.port = {
-      ...(given as unknown as Omit<PivotPort, 'bind' | 'isOn'>),
+      ...(grid as unknown as Omit<PivotPort, 'bind' | 'isOn'>),
       isOn: computed(() => shown() !== null),
       bind: (pivot, onGone) => this.bind(pivot, onGone),
     };

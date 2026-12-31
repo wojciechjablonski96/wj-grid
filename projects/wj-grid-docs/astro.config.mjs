@@ -74,6 +74,7 @@ export default defineConfig({
             'rows/select',
             'rows/numbers',
             'rows/group',
+            'rows/pivot',
             'rows/tree',
             'rows/details',
             'rows/full-width',

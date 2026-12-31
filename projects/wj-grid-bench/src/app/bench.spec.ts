@@ -88,7 +88,7 @@ describe('Bench', () => {
         o.textContent?.trim(),
       ),
     ).toEqual(['Fixed widths', 'Flexible widths', 'Wrapped text', '100 columns', 'Phone width']);
-    expect(page.querySelectorAll('button').length).toBe(16);
+    expect(page.querySelectorAll('button').length).toBe(17);
     expect(page.querySelector('wj-grid')).not.toBeNull();
   });
 
@@ -157,6 +157,15 @@ describe('Bench', () => {
     );
     expect(page.querySelector('wj-grid-find, [data-wj-grid-find]')).toBeNull();
     expect(CSS.highlights.size).toBe(0);
+  });
+
+  it('measures a pivot and takes it away', async () => {
+    await measure('Measure sorting', 'sort');
+    const shown = [rows()[0].textContent, rows()[1].textContent];
+    const result = await measure('Measure a pivot', 'pivot');
+    expect(result).toMatch(/pivot [\d.]+ ms · sort by a column of it [\d.]+ ms$/);
+    expect(page.querySelector('wj-grid-pivot, [aria-sort="ascending"]')).toBeNull();
+    expect([rows()[0].textContent, rows()[1].textContent]).toEqual(shown);
   });
 
   it('measures groups and leaves the rows without', async () => {
@@ -281,6 +290,7 @@ describe('Bench window API (#271)', () => {
     await expect(api().scroll('block', 1)).rejects.toThrow('no data loaded');
     await expect(api().switchLayout('cards')).rejects.toThrow('no data loaded');
     await expect(api().quickFilter('alpha')).rejects.toThrow('no data loaded');
+    await expect(api().pivot()).rejects.toThrow('no data loaded');
   });
 
   it('runs one call at a time', async () => {
@@ -349,6 +359,21 @@ describe('Bench window API (#271)', () => {
     await api().sort({ columnId: 'c0', direction: 'desc' });
     await api().quickFilter('alpha');
     expect(rows().map((row) => row.textContent)).toEqual(before);
+  });
+
+  it('times a pivot, the same each time, and leaves the rows without', async () => {
+    await api().load(200, 8, 'fixed');
+    const before = rows().map((row) => row.textContent);
+    expect(await api().pivot()).toBeGreaterThanOrEqual(0);
+    expect(await api().pivot()).toBeGreaterThanOrEqual(0);
+    expect(rows().map((row) => row.textContent)).toEqual(before);
+    expect(page.querySelector('wj-grid-pivot')).toBeNull();
+  });
+
+  it('refuses a pivot of rows that do not have all its columns', async () => {
+    await api().load(6, 8, 'fixed');
+    await expect(api().pivot()).rejects.toThrow('wjGridBench: no work measured');
+    expect(page.querySelector('wj-grid-pivot')).toBeNull();
   });
 
   it('scrolls only right after a prepare, from the start', async () => {

@@ -4,9 +4,9 @@ import {
   WjGrid,
   WjGridCard,
   type WjGridColumn,
+  WjGridPivotPanel,
   WjGridRowGroupLabel,
 } from '@wojciechjablonski/grid-angular';
-import { WjGridPivotPanel } from '../features/pivot/wj-grid-pivot';
 import { rightClick } from './testing/cell-menu';
 import {
   active,

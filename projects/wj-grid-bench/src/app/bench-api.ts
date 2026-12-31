@@ -21,6 +21,11 @@ export interface BenchApi {
    */
   quickFilter(word: string): Promise<number>;
   /**
+   * One sample of a pivot (#888), 12 values with four totals each: ms from the choice to the settled
+   * end point.
+   */
+  pivot(): Promise<number>;
+  /**
    * The untimed start of a scroll sample (D4): reset, settle, `gc()`, one rAF and message. Cards
    * lose their measured heights, so the scroll measures them again (#328).
    */

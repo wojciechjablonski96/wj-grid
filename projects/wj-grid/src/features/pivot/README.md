@@ -4,7 +4,8 @@
 
 `WjGridPivotPanel` (`wj-grid-pivot.ts`, #888) is a sibling of the grid that makes the columns of a pivot: one for
 each value of the columns in the model `pivot`, with a total where they meet the groups of rows. The rows stay the
-groups of `groupBy`, which the grid makes. It is not public yet, and draws nothing.
+groups of `groupBy`, which the grid makes. It is also the panel where people turn the pivot on and choose its rows,
+columns and values (D17); an app with its own controls gives it `hidden`.
 
 ## Interface
 
@@ -16,14 +17,20 @@ groups of `groupBy`, which the grid makes. It is not public yet, and draws nothi
   rows and a column the rows that the cell counts. It reads `pivotPlan` (`pivot-plan.ts`: which fields and values
   the columns of the grid allow), `pivotLayout` (`pivot-layout.ts`: the columns and the groups of them, with their
   ids and names) and `PivotCells` (`pivot-cells.ts`: the rows of each cell).
+- `PivotEditor` (`pivot-editor.ts`) is what the panel does to `groupBy` and `pivot`: `turnOn`, `turnOff`, `add`,
+  `remove`, `swap`, and the total of a value. `lists()` has what the three lists show, made by `pivot-fields.ts`.
+- `WjGridPivotList` (`wj-grid-pivot-list.ts`), internal, draws one list and keeps the focus in it after a change. It
+  tells the panel what was asked, and writes nothing.
+- The words are in `../../core/i18n/pivot-texts.ts`.
 
 ## Invariants
 
 - One for each grid: a second one is refused with a dev warning.
 - While the grid is pivoted, what changes the columns or the rows of the app is off: moving, pinning, hiding and
   grouping by a header, moving rows, undo (D15). `isPivoted` of `WjGrid` decides it, and nothing here does.
-- The model is never written: what it names and the columns do not allow is left out, and is back with its column
-  (D3).
+- The models are written only when a person changes something in the panel, once for each change, with one
+  `stateChange`. What they name and the columns do not allow is left out of what is shown, and is back with its
+  column (D3).
 - Each cell is a total of rows of the app, never one of other totals (D13). A cell without rows is blank.
 - The same rows give the same `GroupRow` for a cell, as the grid keeps totals by it.
 - The columns and groups are the same objects until one of them changes, so other totals draw no header again (D20).
@@ -31,6 +38,9 @@ groups of `groupBy`, which the grid makes. It is not public yet, and draws nothi
 
 ## Side Effects
 
+- Announces what people changed, with the number of columns: in its own live region while the focus is in the panel
+  (`speakThrough`), as that of the grid is silent behind a modal dialog. A change of total is not announced, as the
+  `<select>` says it.
 - Says through the grid, once for each count, that the columns are too many, and warns in dev mode.
 - Warns in dev mode of what `pivotProblems` (`pivot-problems.ts`) finds: a pivot that the grid refuses, and a column
   of the app with an id kept for a pivot.
@@ -38,6 +48,7 @@ groups of `groupBy`, which the grid makes. It is not public yet, and draws nothi
 
 ## Verification
 
-- `pivot-plan.spec.ts`, `pivot-columns.spec.ts`; on a real grid `../../grid/grid-pivot.spec.ts`,
+- `pivot-plan.spec.ts`, `pivot-columns.spec.ts`, `pivot-fields.spec.ts`, `pivot-editor.spec.ts`; the panel in
+  `../../grid/pivot-panel.spec.ts`; on a real grid `../../grid/grid-pivot.spec.ts`,
   `grid-pivot-rows.spec.ts` and `grid-pivot-values.spec.ts`, whose totals are also added up by hand; with the rest of
   the grid, `grid-pivot-off.spec.ts`, `grid-pivot-files.spec.ts` and `grid-pivot-cards.spec.ts`.

@@ -6,7 +6,6 @@ import {
   storedTokens,
 } from '../../core/logic/expression-notation';
 import { resolveColumn } from '../../core/logic/resolve-column';
-import type { WjGridAggregateName } from '../../core/model/wj-grid-aggregate';
 import type { WjGridCalculatedColumn } from '../../core/model/wj-grid-calculated-column';
 import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import { calculatedColumn } from './calculated-columns';
@@ -30,10 +29,6 @@ export interface RightDraft {
   readonly entry: WjGridCalculatedColumn;
   readonly result: SetResult<unknown>;
 }
-
-const NUMBER_TOTALS = ['sum', 'average', 'min', 'max', 'count'] as const;
-const DATE_TOTALS = ['min', 'max', 'count'] as const;
-const OTHER_TOTALS = ['count'] as const;
 
 /** Checks what is written, among the other expressions of the list (#886, D13). */
 export function checkDraft(
@@ -93,19 +88,6 @@ export function nameProblem(
   const others = [...port.appColumns(), ...list.filter((entry) => entry.id !== id)];
   const isTaken = others.some((column) => nameKey(column.header) === nameKey(name));
   return isTaken ? texts.nameTaken(name) : '';
-}
-
-/** The totals that a column of this kind can have; all while the kind is not known. */
-export function totalsOf(kind: WjGridColumnType | null): readonly WjGridAggregateName[] {
-  switch (kind) {
-    case 'number':
-    case null:
-      return NUMBER_TOTALS;
-    case 'date':
-      return DATE_TOTALS;
-    default:
-      return OTHER_TOTALS;
-  }
 }
 
 /** An id that no column has. */

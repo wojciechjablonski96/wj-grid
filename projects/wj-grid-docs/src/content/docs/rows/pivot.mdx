@@ -1,0 +1,77 @@
+---
+title: Pivot
+description: Let people turn the values of a column into columns, with a total where rows and columns meet.
+---
+
+import Example from '../../../components/Example.astro';
+
+How many items does each city order in each quarter? A pivot answers in one table: a row for each city, a column for each quarter, and a total where they meet.
+
+<Example name="pivot" title="Items ordered, by city and quarter" height={37} />
+
+People choose the rows, the columns and the values in the panel. With the switch off they see the rows as they are.
+
+## Turn it on
+
+- `WjGridPivotPanel` in the `imports` of your component.
+- `wj-grid-pivot` next to the grid, with `[for]`.
+- `[(groupBy)]` on the grid: the ids of the columns that make the rows, the outermost first.
+- `[(pivot)]` on the grid: the columns and the values, or `null` for no pivot.
+
+```ts
+readonly groupBy = signal<readonly string[]>(['city']);
+readonly pivot = signal<WjGridPivot | null>({
+  columns: ['quarter'],
+  values: [{ columnId: 'items', aggregate: 'sum' }],
+});
+```
+
+No new option of a column is needed:
+
+| In the panel | Which columns are offered |
+| :-- | :-- |
+| Rows and Columns | those with `groupable: true` |
+| Values | those with an `aggregate`: people choose that total or another one that suits the type |
+
+Without a value, the cells say how many rows there are.
+
+To pivot dates by month or by quarter, add a column whose `value` gives it, as the example does.
+
+## Totals
+
+- Each total is calculated from the rows, never from other totals. So an average is right in the last row too.
+- A cell without rows is blank.
+- The [filters](../../rows/filter/) and the [search](../../rows/search/) choose which rows count.
+- A press on a header sorts by its total, and the groups inside the others follow.
+
+## Without the panel
+
+If your app has its own controls, write `groupBy` and `pivot`, and hide the panel. Keep it on the page: it makes the columns.
+
+```html
+<wj-grid-pivot [for]="grid" hidden />
+```
+
+`pivot` is in the [state of the grid](../../out/state/), to save with a view.
+
+## Too many columns
+
+A column with a different value in each row, such as a name, would make thousands of columns. Beyond 200, only the totals of the rows are there, and the panel says why. `[maxColumns]` changes the limit, and `(tooManyColumns)` gives your app the number there would be.
+
+## While the pivot is on
+
+- The columns cannot be moved, pinned or hidden, and cells cannot be edited. What people had chosen for your columns is back with the switch off.
+- [Files, print](../../out/files/) and copy give the pivot. With `rows: 'selected'`, a file has the rows of your app instead.
+- A function of yours that gets a column, such as `headerMenu`, gets the columns of the pivot too. Their ids begin with `pivot:`, so do not start yours that way.
+
+## Limits
+
+- With the [rows of a server](../../data/server/) there is no pivot, as the grid has only some of the rows.
+- Nor is there one in a [tree](../../rows/tree/).
+
+## Reference
+
+- [`wj-grid-pivot`](../../reference/components/wjgridpivotpanel/)
+- [`pivot`](../../reference/components/wjgrid/#pivot) and [`groupBy`](../../reference/components/wjgrid/#groupby) of the grid
+- [`WjGridPivot`](../../reference/types/wjgridpivot/)
+- [`groupable`](../../reference/types/wjgridcolumn/#groupable) and [`aggregate`](../../reference/types/wjgridcolumn/#aggregate) of a column

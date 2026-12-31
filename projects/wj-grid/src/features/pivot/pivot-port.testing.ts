@@ -56,6 +56,8 @@ export interface PivotPortStub {
   readonly rowFields: WritableSignal<readonly string[]>;
   readonly rows: WritableSignal<readonly Shift[]>;
   readonly announced: string[];
+  /** How many times something was written. */
+  readonly writes: () => number;
 }
 
 export function pivotPort(pivot: WjGridPivot): PivotPortStub {
@@ -64,6 +66,7 @@ export function pivotPort(pivot: WjGridPivot): PivotPortStub {
   const rowFields = signal<readonly string[]>([]);
   const rows = signal(SHIFTS);
   const announced: string[] = [];
+  let writes = 0;
   const byId = computed(
     () =>
       new Map(
@@ -79,10 +82,16 @@ export function pivotPort(pivot: WjGridPivot): PivotPortStub {
   );
   const port: PivotPort = {
     bind: () => () => undefined,
-    isOn: signal(true),
+    isRefused: signal(false),
+    isOn: computed(() => model() !== null),
     pivot: model,
+    groupBy: rowFields,
     columns: byId,
-    rowFields: computed(() => rowFields().map((id) => byId().get(id)!)),
+    rowFields: computed(() =>
+      rowFields()
+        .map((id) => byId().get(id)!)
+        .filter((column) => column?.source.groupable),
+    ),
     rows,
     levelOf: ({ id, source, value, text }) => ({
       columnId: id,
@@ -93,7 +102,16 @@ export function pivotPort(pivot: WjGridPivot): PivotPortStub {
     }),
     labelOf: ({ valueKey }) => valueKey ?? '(Blank)',
     intl: { locale: signal('en'), texts: signal(WJ_GRID_EN.texts) },
-    announcer: { announceLater: (text) => announced.push(text()) },
+    write: (change) => {
+      writes++;
+      rowFields.update((ids) => change.groupBy ?? ids);
+      model.update((before) => (change.pivot === undefined ? before : change.pivot));
+    },
+    announcer: {
+      announce: (text) => announced.push(text),
+      announceLater: (text) => announced.push(text()),
+      speakThrough: () => () => undefined,
+    },
   };
-  return { port, pivot: model, columns, rowFields, rows, announced };
+  return { port, pivot: model, columns, rowFields, rows, announced, writes: () => writes };
 }

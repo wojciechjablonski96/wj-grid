@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import type { Pivot, PivotPort } from '../core/contracts/pivot-port';
-import type { WjGridPivot } from '../core/model/wj-grid-pivot';
+import type { WjGridPivot } from '@wojciechjablonski/grid-angular';
 import { PivotPlaces } from './pivot-places';
 
 describe('PivotPlaces', () => {
@@ -20,7 +20,7 @@ describe('PivotPlaces', () => {
     gone.clear();
     const pivot = signal<WjGridPivot | null>(MODEL);
     const isRefused = signal(false);
-    const rest = {} as Omit<PivotPort, 'bind' | 'isOn' | 'pivot'>;
+    const rest = {} as Omit<PivotPort, 'bind' | 'isOn' | 'pivot' | 'isRefused'>;
     const places = new PivotPlaces(destroyRef, { ...rest, pivot, isRefused });
     return { places, port: places.port, pivot, isRefused };
   }

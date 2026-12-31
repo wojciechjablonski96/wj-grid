@@ -27,6 +27,12 @@ export interface Pivot<T = unknown> {
   readonly total: Signal<TotalRow<T>>;
 }
 
+/** What people change of a pivot in its panel; what is not here stays. */
+export interface PivotChange {
+  readonly groupBy?: readonly string[];
+  readonly pivot?: WjGridPivot | null;
+}
+
 /**
  * What a grid gives `wj-grid-pivot` next to it (#888, D19). The made columns come from these alone:
  * they are the columns shown, so what comes from those, such as the sort, would be a circle.
@@ -34,10 +40,14 @@ export interface Pivot<T = unknown> {
 export interface PivotPort<T = unknown> {
   /** Takes the one place there is; `null` when it is taken. `onGone` runs if the grid is destroyed. */
   bind(pivot: Pivot, onGone: () => void): (() => void) | null;
+  /** Whether a server or a tree has the rows: there is no pivot of them. */
+  readonly isRefused: Signal<boolean>;
   /** Whether the grid is pivoted: a `pivot`, a component, no server and no tree (D2). */
   readonly isOn: Signal<boolean>;
   /** The model, cleaned; `null` for no pivot. */
   readonly pivot: Signal<WjGridPivot | null>;
+  /** The ids that the rows are grouped by, those without effect too. */
+  readonly groupBy: Signal<readonly string[]>;
   /** The columns of the grid, by id, the hidden ones too. */
   readonly columns: Signal<ReadonlyMap<string, WjGridResolvedColumn<T>>>;
   /** The columns that the rows are grouped by, the outermost first. */
@@ -48,5 +58,7 @@ export interface PivotPort<T = unknown> {
   levelOf(column: WjGridResolvedColumn<T>): GroupLevel<T>;
   labelOf(group: GroupRow<T>): string;
   readonly intl: Pick<WjGridIntl, 'locale' | 'texts'>;
-  readonly announcer: Pick<GridAnnouncer, 'announceLater'>;
+  /** Writes the models as the person's doing, with one `stateChange`. */
+  write(change: PivotChange): void;
+  readonly announcer: Pick<GridAnnouncer, 'announce' | 'announceLater' | 'speakThrough'>;
 }

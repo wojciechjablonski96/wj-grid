@@ -41,7 +41,7 @@ code that is there.
 - Totals of rows and of columns, each calculated from the source rows: an average is never one of averages.
 - Sort by any made column, export, print, copy and the state work with the code that does them today.
 - 100,000 rows with 12 × 4 made columns: under 500 ms from the choice to the paint on the bench machine, and a budget
-  in the bench. An open or a scroll costs what it costs with groups.
+  in the bench. An open or a scroll costs what it costs with groups. Measured: about 120 ms.
 - An app without the component pays at most 2 kB gzip, for the port and what is off (D15), measured on a built app.
   Measured after PR 3: 1.6 kB, and 0.6 kB for groups of columns that close with the one around them, which any app can
   use. The way back to the first choice of the app is one switch.
@@ -273,7 +273,10 @@ code that is there.
     goes to the other one at the end of the list. After "Add" it goes to the `<select>`.
   - What changed is announced, with the number of columns, in a live region of its own by `speakThrough`, as in the
     side panel: that of the grid is silent behind a modal dialog.
-  - It writes `groupBy` and `pivot` as the person's doing, with one `stateChange`.
+  - A new total announces nothing, as the native control says it. Switched on, only the number of columns is
+    announced, and switched off nothing.
+  - It writes `groupBy` and `pivot` as the person's doing, with one `stateChange`. "Remove" in "Rows" also takes the
+    id out of `pivot.columns`, in the same write: else the field would come back in "Columns".
   - Switched on for the first time it writes `{ columns: [], values: [] }`: the groups there are, and how many rows
     each has. Later it brings back what the switch itself turned off, and forgets it when anything else writes
     `pivot`.

@@ -4,6 +4,7 @@ import { WjGridColumn, WjGridLayout, WjGridSortKey } from '@wojciechjablonski/gr
 import type { BenchApi, ScrollCost } from './bench-api';
 import { forgetSearchedTexts } from './forget-searched-texts';
 import { GridMeasure, MeasureRow, MeasureSizing, afterPaint, collectGarbage } from './grid-measure';
+import { PivotTarget, samplePivot } from './pivot-sample';
 import { SHUFFLE_SEED, shuffle } from './shuffle';
 import { SwitchTarget, sampleSwitch } from './switch-sample';
 
@@ -11,7 +12,7 @@ import { SwitchTarget, sampleSwitch } from './switch-sample';
 const DATA_ROW = '.sizer > [role=row]';
 
 /** What the window API drives on the bench page: its grid inputs and the grid element. */
-export interface BenchTarget extends SwitchTarget {
+export interface BenchTarget extends SwitchTarget, PivotTarget {
   readonly rows: WritableSignal<readonly MeasureRow[]>;
   readonly quickFilter: WritableSignal<string>;
   readonly columns: WritableSignal<readonly WjGridColumn<MeasureRow>[]>;
@@ -156,6 +157,10 @@ export class BenchWindowApi implements BenchApi {
         await this.settle(() => this.target.quickFilter.set(''));
       }
     });
+  }
+
+  pivot(): Promise<number> {
+    return this.call({ data: true }, () => samplePivot(this.target, this.measure, this.injector));
   }
 
   prepareScroll(): Promise<void> {

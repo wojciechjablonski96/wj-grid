@@ -46,6 +46,9 @@ From the root:
     render, median of 5, and the frames while scrolling down with the marks;
   - **Measure groups** (#285): time to the settled render after grouping the rows, closing one group and opening
     all, median of 5; the last two again with a column of row numbers (#883);
+  - **Measure a pivot** (#888): time to the settled render after making 48 columns, 12 values with four totals
+    each, next to 500 groups of rows, and after sorting by one of them, median of 5. Target of the first, for
+    100,000 rows: 500 ms;
   - **Measure dragging**: the frames while dragging a column's resize handle;
   - **Measure move and hide**: time to the settled render after moving and hiding a column, through
     `columns` and through `order` and `visibility`, median of 5;
@@ -59,8 +62,9 @@ From the root:
   changes them to 100,000, the size of #294.
 - `window.wjGridBench` (`BenchApi` in `src/app/bench-api.ts`, implemented by
   `BenchWindowApi`): what the driver calls, one call at a time: `load`, `firstPaint`, `sort`,
-  `switchLayout`, `quickFilter`, `prepareScroll`, `scroll`. `sampleSwitch`
+  `switchLayout`, `quickFilter`, `pivot`, `prepareScroll`, `scroll`. `sampleSwitch`
   (`src/app/switch-sample.ts`) is the switch sample both it and the page take;
+  `src/app/pivot-sample.ts` has the pivot of both;
   `forgetSearchedTexts` (`src/app/forget-searched-texts.ts`) is what both do before the first word
   of a quick filter, or the grid would reuse the texts it folded for the last one (#294).
 - `budgets.json`: the bar and the budget of each measurement the driver checks; a `null` budget

@@ -11,6 +11,8 @@ import {
   type WjGridLazyChildren,
   WjGridNotes,
   WjGridPaginator,
+  type WjGridPivot,
+  WjGridPivotPanel,
   WjGridQuickFilter,
   WjGridRowDetail,
   WjGridSidePanel,
@@ -285,6 +287,26 @@ class CompanionsScene extends Scene {
 }
 
 @Component({
+  imports: [WjGrid, WjGridPivotPanel],
+  template: `
+    <wj-grid
+      #grid
+      ariaLabel="People"
+      style="width: 40rem; height: 32rem"
+      [columns]="columns"
+      [groupBy]="['name']"
+      [rowId]="rowId"
+      [rows]="rows"
+      [(pivot)]="pivot"
+    />
+    <wj-grid-pivot [for]="grid" />
+  `,
+})
+class PivotScene extends Scene {
+  readonly pivot = signal<WjGridPivot | null>({ columns: [], values: [{ columnId: 'age' }] });
+}
+
+@Component({
   imports: [WjGrid],
   template: `
     <wj-grid
@@ -535,6 +557,18 @@ const PARTS: readonly Part[] = [
       'wj-grid-status-bar',
       'wj-grid-paginator button',
       'wj-grid-side-panel .filters button',
+    ],
+  },
+  {
+    name: 'a pivot',
+    scene: PivotScene,
+    shows: [
+      'wj-grid-pivot [role=switch]:checked',
+      'wj-grid-pivot .total',
+      'wj-grid-pivot [data-move][aria-disabled]',
+      'wj-grid-pivot .empty',
+      'wj-grid-pivot .offers',
+      'wj-grid-pivot .add',
     ],
   },
   {

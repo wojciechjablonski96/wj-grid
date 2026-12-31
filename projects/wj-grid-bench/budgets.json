@@ -74,6 +74,10 @@
       "bar": 200,
       "budget": 60
     },
+    "pivot.on": {
+      "bar": 500,
+      "budget": null
+    },
     "wide.firstPaint": {
       "bar": 200,
       "budget": null
