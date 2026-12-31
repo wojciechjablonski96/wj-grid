@@ -43,8 +43,8 @@ export interface RemoteLinkInputs<T> {
   >;
   /** What the port asks of the grid, and tells it. */
   readonly owner: RemoteOwner;
-  /** The content of a group is on its way because it is in view: more groups wait for it (#785). */
-  readonly isReadingGroup: Signal<boolean>;
+  /** A content is on its way because it is in view: more top entries wait for it (#785). */
+  readonly isReadingContent: Signal<boolean>;
   /** Whether the user last pressed a key in the grid, not a pointer. */
   readonly isLastInputKey: () => boolean;
   /** Scrolls to the first data row, and reads the scroll position again. */
@@ -302,10 +302,10 @@ export class RemoteLink<T> {
   /** Without a paginator the next rows come as the user nears the end; checked after each answer. */
   private addRowsNearEnd(): void {
     afterRenderEffect(() => {
-      const { pager, isNearEnd, growWithRows, isReadingGroup } = this.inputs;
+      const { pager, isNearEnd, growWithRows, isReadingContent } = this.inputs;
       const port = this.connected();
       const isFree = port?.status() === 'ready' && port.hasMore() && this.isList();
-      const isWanted = isNearEnd() && !growWithRows() && !isReadingGroup();
+      const isWanted = isNearEnd() && !growWithRows() && !isReadingContent();
       if (isFree && pager.requested() === null && isWanted) {
         untracked(() => this.addRows());
       }

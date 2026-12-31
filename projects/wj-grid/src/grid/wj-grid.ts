@@ -106,7 +106,7 @@ import { RowModel } from './row-model';
 import { RowNumbers } from './row-numbers';
 import { ViewTable } from './view-table';
 import { GridPager } from './grid-pager';
-import { GroupQueue } from './group-queue';
+import { ContentQueue } from './content-queue';
 import { RemoteLink } from './remote-link';
 import { remotePortOf } from '../core/services/remote-ports';
 import type { WjGridRemoteRows } from '../core/angular/wj-grid-remote-rows';
@@ -129,9 +129,9 @@ import { RowAnchoring } from './row-anchoring';
 import { GridFocus } from '../features/focus/grid-focus';
 import { CellFlash, type FlashRow } from './cell-flash';
 import type { PinnedRowEntry } from './pinned-row-entry';
-import { GroupLoads } from '../features/row-grouping/group-loads';
+import { ContentLoads } from '../features/content-gap/content-loads';
 import { RowGrouping } from '../features/row-grouping/row-grouping';
-import { WjGridGroupGap } from '../features/row-grouping/wj-grid-group-gap';
+import { WjGridContentGap } from '../features/content-gap/wj-grid-content-gap';
 import { StuckGroups } from '../features/row-grouping/stuck-groups';
 import { ChildLoads } from '../features/tree/child-loads';
 import { TreeToggle } from '../features/tree/tree-toggle';
@@ -259,7 +259,7 @@ let nextGridId = 0;
     WjGridCellEditor,
     WjGridOptionSearch,
     WjGridCellMessage,
-    WjGridGroupGap,
+    WjGridContentGap,
     WjGridIcon,
     WjGridLoadStrip,
     WjGridDraggedColumn,
@@ -1416,10 +1416,10 @@ export class WjGrid<T = unknown> implements OnInit {
     inStuckRow: (row) => this.viewMetrics.get().inStuckRow(row),
     isLastInputKey: () => this.isLastInputKey(),
   });
-  /** Asks a server for the groups in view (#785). */
-  private readonly groupQueue: GroupQueue<T> = new GroupQueue<T>({
+  /** Asks a server for the contents in view (#785). */
+  private readonly contentQueue: ContentQueue = new ContentQueue({
     port: computed(() => this.remoteLink.connected()),
-    rowGroups: this.rowModel.rowGroups,
+    toRead: () => this.rowModel.rowGroups.toRead(),
     isInReach: (first, last) => this.isInReach(first, last),
     isAsTallAsRows: () => this.growWithRows() || this.isAsTallAsRows(),
   });
@@ -1442,17 +1442,17 @@ export class WjGrid<T = unknown> implements OnInit {
     groupBy: this.groupBy,
     parentId: this.parentId,
     rowFilter: this.rowFilter,
-    isReadingGroup: this.groupQueue.isBusy,
+    isReadingContent: this.contentQueue.isBusy,
     owner: {
       rowKey: (row) => this.rowKey(row as T),
       pathOf: (row, columnIds) => this.rowModel.rowGroups.server.pathOf(row as T, columnIds),
-      contentRead: (path) => {
-        this.groupQueue.resume();
-        this.groupLoads.onRead(path);
+      contentRead: (key) => {
+        this.contentQueue.resume();
+        this.contentLoads.onRead(key);
       },
-      contentFailed: (path, reason) => {
-        this.groupQueue.pause();
-        this.groupLoads.onFailed(path, reason);
+      contentFailed: (key, reason) => {
+        this.contentQueue.pause();
+        this.contentLoads.onFailed(key, reason);
       },
     },
     growWithRows: this.growWithRows,
@@ -1640,15 +1640,13 @@ export class WjGrid<T = unknown> implements OnInit {
   );
   /** Where that column starts now, in rem from the start of the row; 0 in cards. @internal */
   protected readonly labelStart = computed(() => this.startOfLabel());
-  /** The content of the groups that the user opens, from a server (#785). @internal */
-  protected readonly groupLoads = new GroupLoads<T>({
+  /** The contents that the user opens, from a server (#785). @internal */
+  protected readonly contentLoads = new ContentLoads({
     intl: this.intl,
     announcer: this.announcer,
     errorHandler: inject(ErrorHandler),
     remote: this.remoteLink.connected,
-    groups: this.rowModel.rowGroups.server,
-    groupAt: (path) => this.rowModel.rowGroups.groupAt(path),
-    isShownOpen: (group) => this.rowModel.rowGroups.isShownOpen(group),
+    contentAt: (path: string) => this.rowModel.rowGroups.contentAt(path),
     afterRender: (run) => afterNextRender(run, { injector: this.injector }),
   });
   /** Rows in groups (#285). @internal */
@@ -1661,7 +1659,7 @@ export class WjGrid<T = unknown> implements OnInit {
       gestures: this.gestures,
       layout: this.layout,
       groups: this.rowModel.rowGroups,
-      loads: this.groupLoads,
+      loads: this.contentLoads,
       labelColumn: this.labelColumn,
       counts: this.rowModel.counts,
       items: this.rowModel.items,
@@ -2594,7 +2592,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
     // Rows of a server: asked for after the render, when a paginator is bound.
     // First what is missing among the rows, then more of them.
-    this.groupQueue.start();
+    this.contentQueue.start();
     this.remoteLink.start();
 
     // Focus follows the active cell after each render that changes the DOM under it.
@@ -2699,8 +2697,8 @@ export class WjGrid<T = unknown> implements OnInit {
   private followLoads(): void {
     effect(() => this.childLoads.follow());
     this.destroyRef.onDestroy(() => this.childLoads.stop());
-    effect(() => this.groupLoads.follow());
-    this.destroyRef.onDestroy(() => this.groupLoads.stop());
+    effect(() => this.contentLoads.follow());
+    this.destroyRef.onDestroy(() => this.contentLoads.stop());
   }
 
   /** Inputs are set, nothing is rendered yet: the saved state is shown on the first render. */
@@ -2887,7 +2885,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** What is in the one cell of that row. */
   private gapText({ group }: GroupGap<T>): string {
-    const { text, button } = this.groupLoads.faceOf(group);
+    const { text, button } = this.contentLoads.faceOf(group.key.path);
     return [text, button].filter(Boolean).join(' ');
   }
 

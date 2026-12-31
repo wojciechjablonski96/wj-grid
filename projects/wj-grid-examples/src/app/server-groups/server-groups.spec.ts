@@ -50,7 +50,7 @@ describe('ServerGroups', () => {
     await open('Bergen');
     expect(rowSaying('Packed')).toBeUndefined();
     down.click();
-    rowSaying('Try again')!.querySelector<HTMLElement>('wj-grid-group-gap')!.click();
+    rowSaying('Try again')!.querySelector<HTMLElement>('wj-grid-content-gap')!.click();
     await serverAnswers();
     expect(rowSaying('Packed')).toBeDefined();
   });

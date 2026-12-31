@@ -5,27 +5,11 @@ import {
   type SentGroups,
   pathsAround,
 } from '../logic/place-in-groups';
+import type { ReadContent } from './content-requests';
 import { LoadedList } from './loaded-list';
+import type { TopEntries } from './remote-contents';
 import type { RemoteEntry } from './remote-reader';
 import { RowPlaces } from './row-places';
-
-/** What was read of a group. */
-export interface ReadContent<T> {
-  readonly list: LoadedList<RemoteEntry<T>>;
-  /** Of a group with groups in it those, else rows. */
-  entries: readonly RemoteEntry<T>[];
-  total: number | undefined;
-  hasEnded: boolean;
-  /** It is from before a reload: it is shown until it is read again (#785, D8). */
-  isOld: boolean;
-}
-
-/** The outermost groups there are. */
-export interface OutermostGroups {
-  readonly shown: Omit<GroupContent, 'isOld'>;
-  /** Those of every page that is kept, whose content is too. */
-  readonly kept: readonly SentGroup[];
-}
 
 /** The groups that answer one question, with what was read of each and the rows' places (#785). */
 export class ReadGroups<T> {
@@ -52,14 +36,17 @@ export class ReadGroups<T> {
   }
 
   /** The outermost groups are there. The content of those that are no more goes with them. */
-  show({ shown, kept }: OutermostGroups): void {
-    const paths = new Set(shown.groups.map(({ path }) => path));
-    const elsewhere = new Set(kept.map(({ path }) => path).filter((path) => !paths.has(path)));
+  show({ shown, kept }: TopEntries<T>): void {
+    const { entries, ...block } = shown;
+    const groups = groupsAmong(entries);
+    const paths = new Set(groups.map(({ path }) => path));
+    const keptPaths = groupsAmong(kept).map(({ path }) => path);
+    const elsewhere = new Set(keptPaths.filter((path) => !paths.has(path)));
     const before = [...this.outermost.groups.map(({ path }) => path), ...this.elsewhere];
     this.drop(before.filter((path) => !paths.has(path) && !elsewhere.has(path)));
-    this.outermost = { ...shown, isOld: false };
+    this.outermost = { ...block, groups, isOld: false };
     this.elsewhere = elsewhere;
-    this.places.addGroups(shown.groups);
+    this.places.addGroups(groups);
   }
 
   /** The pages that are not shown are kept no more. */
@@ -150,8 +137,10 @@ export class ReadGroups<T> {
         [...this.contents]
           .filter(isHere)
           .map(([path, { list, entries, total, hasEnded, isOld }]) => {
-            const groups = entries.filter((entry) => entry instanceof SentGroup);
-            return [path, { groups, blocks: list.pages, total, hasEnded, isOld }];
+            return [
+              path,
+              { groups: groupsAmong(entries), blocks: list.pages, total, hasEnded, isOld },
+            ];
           }),
       ),
       counts: new Map([...this.places.counts].filter(isHere)),
@@ -293,6 +282,10 @@ export class ReadGroups<T> {
   private pathOf(row: T): string {
     return this.owner().pathOf(row, this.groupBy);
   }
+}
+
+function groupsAmong<T>(entries: readonly RemoteEntry<T>[]): readonly SentGroup[] {
+  return entries.filter((entry) => entry instanceof SentGroup);
 }
 
 function pathsGone(before: readonly SentGroup[], after: readonly SentGroup[]): readonly string[] {

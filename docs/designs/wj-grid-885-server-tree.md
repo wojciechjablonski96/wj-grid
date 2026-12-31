@@ -227,18 +227,22 @@ the filters and the search of the user, which the server applies.
   is inside them is behind an interface that `GroupContents` nearly has:
 
   ```ts
-  interface RemoteContents<T, K> {
-    readonly rows: Signal<readonly T[]>;
-    readonly pending: Signal<ReadonlyMap<K, PendingContent>>;
+  interface RemoteContents<T> {
+    readonly sent: RemotePort['groups'];
+    /** `null` while the top entries are all the rows there are. */
+    readonly rows: Signal<readonly T[] | null>;
+    readonly pending: Signal<ReadonlyMap<ContentKey, PendingContent>>;
+    isFor(view: RemoteView): boolean;
     start(view: RemoteView, top: TopEntries<T>): void;
     startAgain(view: RemoteView, top: TopEntries<T>): void;
     show(view: RemoteView, top: TopEntries<T>): void;
     clear(): void;
     forgetElsewhere(): void;
-    ask(key: K): void;
-    giveUp(key: K): void;
+    ask(key: ContentKey): void;
+    giveUp(key: ContentKey): void;
     giveUpAll(): void;
-    change(change: (rows: readonly T[]) => readonly T[]): readonly T[] | null;
+    /** The top entries that are left; `null` when nothing changed. */
+    change(change: (rows: readonly T[]) => readonly T[]): readonly RemoteEntry<T>[] | null;
   }
   ```
 
@@ -253,7 +257,7 @@ the filters and the search of the user, which the server applies.
   | `core/logic/row-tree.ts`, `tree-places.ts`     | a tree from given links; `shownTree` enters an open row that has a gap, and gives the gap as an entry with a place and no node |
   | `core/logic/tree-gap.ts`                       | `TreeGap`: key, parent, level                                                                                                  |
   | `grid/tree-rows.ts`, `grid/server-tree.ts`     | the tree from the port, its gaps, `toRead` for the queue                                                                       |
-  | `grid/content-queue.ts`                        | `group-queue.ts` for both: it reads `{ key, first, last, isRead, isAskedFor }`                                                 |
+  | `grid/content-queue.ts`                        | `group-queue.ts` for both: it reads `{ key, first, last, waitsForButton }`                                                     |
   | `features/content-gap/`                        | `GroupLoads` and the component of the gap row, for both, from `features/row-grouping/`                                         |
   | `features/tree/`, `features/row-grouping/`     | the keys and clicks of their own gap rows                                                                                      |
   - **The port** gets `tree: RemoteTree | null` beside `groups`; `RemoteTree` has `links`, `childCount(row)`,
@@ -267,7 +271,7 @@ the filters and the search of the user, which the server applies.
     `leaveTop(keys)`; the store takes them out of the list and of the pages it keeps.
   - **`TreeGap` is not a `GroupEnd`,** which holds a group row that many read. `DataItem` gets it as one more kind,
     and `isAppRow` leaves it out. A check with `instanceof` would still compile and be wrong, so every reader of
-    `GroupGap` and `GroupEnd` is looked at in PR 1, and those that mean "a gap" ask `isGap(item)`:
+    `GroupGap` and `GroupEnd` is looked at in PR 3, and those that mean "a gap" ask `isGap(item)`:
     `cell-selection.ts`, `cell-clipboard.ts`, `column-spans.ts`, `view-table.ts`, and the full-width rows in
     `wj-grid.ts`.
   - **Pages of top entries.** `RowModel.hasServerGroups` is asked in many places where the question is whether the
@@ -320,12 +324,13 @@ the filters and the search of the user, which the server applies.
 
 ## Implementation Plan
 
-1. **PR 1, `refactor`:** `remote-store.ts`, `content-requests.ts`, `ContentQueue`, `features/content-gap/`,
-   `hasTopEntries`. No change for users or in the API report.
+1. **PR 1, `refactor`:** `remote-store.ts`, `content-requests.ts`, `ContentQueue`, `features/content-gap/`.
+   No change for users or in the API report.
 2. **PR 2, `refactor`:** `core/remote/tree-*` and the port: D1, D2, D4 to D6, D9, with specs of the logic. Not
    exported.
-3. **PR 3, `refactor`:** the grid with it: D3, D7, D8, D10 to D12, D14, without the warnings that name the function.
-   Not exported; specs import it from its file.
+3. **PR 3, `refactor`:** the grid with it: D3, D7, D8, D10 to D12, D14, without the warnings that name the function;
+   `hasTopEntries`, `topCount` and `isGap`, which with groups alone would only be other names. Not exported; specs
+   import it from its file.
 4. **PR 4, `feat`:** D13, those warnings, and `wjGridRemoteTree` in `public-api.ts` with the API report; a page of the
    guide and a live example, a file system whose server is slow and can fail; the limits in `rows/tree.mdx` and
    `data/server.mdx`; the roadmap. `Closes #885`.

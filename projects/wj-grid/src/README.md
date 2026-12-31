@@ -177,7 +177,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   questions to the app's function that finds them, and what draws it.
 - `RemoteLink` (`grid/`, #283): `remote`. `wjGridRemoteRows` (`core/remote/`): reads the pages of a server.
   With `loadGroups` the server also groups (#785): `GroupContents` (`core/remote/`) keeps what was read of
-  each group, `ServerGroups` (`grid/`) makes the group rows of it, `GroupQueue` (`grid/`) asks for those in view.
+  each group, `ServerGroups` (`grid/`) makes the group rows of it, `ContentQueue` (`grid/`) asks for those in view.
 - `RowEditing` (`features/editing/`, #281): `rowEditEnd`. `wjGridDraft` (`core/draft/`): changes not saved yet, for the app; the grid does not use it.
 - `CellHistory` (`features/history/`, #281): undo and redo of cells. `CellClear` (`features/cell-selection/`): Delete.
 - `CellErrors` (`features/validation/`, #280): announces the errors of the cells the user changed.
@@ -190,8 +190,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `CombinedFiltering` (`features/filtering/combined-filtering.ts`, #787): the only writer of
   `combinedFilter` for a user action, from `WjGridCombinedFilterBar`, the public control next to the grid.
 - `RowGrouping` (`features/row-grouping/`, #285): the only writer of `groupBy` and `openRowGroups` for a
-  user action: Enter and the arrows on a group row, its click, and items of the header menu. `GroupLoads`
-  asks a server for the content of a group for the user (#785).
+  user action: Enter and the arrows on a group row, its click, and items of the header menu.
+- `ContentLoads` (`features/content-gap/`, #785): asks a server for the rest of a content for the user.
 - `TreeToggle` (`features/tree/`, #286): the only writer of `openRows`. `ChildLoads` loads the rows under
   a row the user opens, and is the only writer of what came of each load.
 - `RowDetailToggle` (`features/row-detail/`, #287): the only writer of `openRowDetails`.

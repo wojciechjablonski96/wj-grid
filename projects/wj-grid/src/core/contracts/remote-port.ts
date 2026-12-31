@@ -41,10 +41,10 @@ export interface RemoteOwner {
   rowKey(row: unknown): unknown;
   /** The path of the innermost group that the values of a row give, by these columns (#785, D3). */
   pathOf(row: unknown, columnIds: readonly string[]): string;
-  /** A block of the group with this path is there. */
-  contentRead(path: string): void;
-  /** What `load` or `loadGroups` failed with for a group; once for each failure. */
-  contentFailed(path: string, reason: unknown): void;
+  /** A block of this content is there. */
+  contentRead(key: ContentKey): void;
+  /** What the app's function failed with for a content; once for each failure. */
+  contentFailed(key: ContentKey, reason: unknown): void;
 }
 
 /** What remote rows give the grid they are bound to (#283, D12). */
@@ -82,15 +82,21 @@ export interface RemotePort {
   readonly canGroup: boolean;
   /** The groups that `answered` has; `null` when its rows are not grouped. */
   readonly groups: Signal<SentGroups | null>;
-  /** The groups, by path, whose next block is under way or failed. */
-  readonly pending: Signal<ReadonlyMap<string, PendingContent>>;
+  /** The contents whose next block is under way or failed. */
+  readonly pending: Signal<ReadonlyMap<ContentKey, PendingContent>>;
   /**
-   * Asks for the next block of a group, unless it is under way or there is none. Nothing while the
-   * groups shown are about to be replaced.
+   * Asks for the next block of a content, unless it is under way or there is none. Nothing while
+   * the rows shown are about to be replaced.
    */
-  ask(path: string): void;
-  /** Gives up what is under way for a group and for those in it. What came of them stays. */
-  giveUp(path: string): void;
+  ask(key: ContentKey): void;
+  /** Gives up what is under way for a content and for those in it. What came of them stays. */
+  giveUp(key: ContentKey): void;
 }
+
+/**
+ * What a content that is read block by block is inside of: the path of a group, or the id of a row
+ * of a tree (#885).
+ */
+export type ContentKey = string | number;
 
 export type PendingContent = 'loading' | 'failed';

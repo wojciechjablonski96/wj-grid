@@ -6,14 +6,26 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import type { RemotePort } from '../core/contracts/remote-port';
-import type { GroupToRead, RowGroups } from './row-groups';
+import type { ContentKey, RemotePort } from '../core/contracts/remote-port';
 
-/** What {@link GroupQueue} reads. */
-export interface GroupQueueInputs<T> {
+/** A content that a server has more of, or has newer, and the data rows that show it. */
+export interface ContentToRead {
+  readonly key: ContentKey;
+  readonly first: number;
+  readonly last: number;
+  /**
+   * In a grid as tall as its rows it is asked for with its button only: every block makes the grid
+   * taller, and all of it is in view.
+   */
+  readonly waitsForButton: boolean;
+}
+
+/** What {@link ContentQueue} reads. */
+export interface ContentQueueInputs {
   /** The port that serves the grid; `null` without one. */
   readonly port: Signal<Pick<RemotePort, 'answered' | 'ask' | 'pending' | 'status'> | null>;
-  readonly rowGroups: Pick<RowGroups<T>, 'server' | 'toRead'>;
+  /** What to read, the topmost first. */
+  readonly toRead: () => readonly ContentToRead[];
   /** Whether one of these data rows is in view, or less than one height of the grid below. */
   readonly isInReach: (first: number, last: number) => boolean;
   /** The grid is as tall as its rows, so all of them are in view, whatever comes. */
@@ -21,17 +33,17 @@ export interface GroupQueueInputs<T> {
 }
 
 /**
- * Asks a server for the groups in view that are open and not all here, or old (#785, D4, D8), one
+ * Asks a server for the contents in view that are open and not all here, or old (#785, D4, D8), one
  * request at a time, the topmost first.
  */
-export class GroupQueue<T> {
-  /** The path of the group asked for last. */
-  private readonly asked = signal<string | null>(null);
+export class ContentQueue {
+  /** The content asked for last. */
+  private readonly asked = signal<ContentKey | null>(null);
 
   /** A request of this queue is on its way. */
   readonly isBusy = computed(() => {
-    const path = this.asked();
-    return path !== null && this.inputs.port()?.pending().get(path) === 'loading';
+    const key = this.asked();
+    return key !== null && this.inputs.port()?.pending().get(key) === 'loading';
   });
 
   /** A request failed and none came through since: a server that is down is asked once only. */
@@ -43,20 +55,20 @@ export class GroupQueue<T> {
     computation: () => false,
   });
 
-  /** What to read, the topmost first. */
-  private readonly wanted = computed<readonly GroupToRead<T>[]>(() => {
+  /** What to read now, the topmost first. */
+  private readonly wanted = computed<readonly ContentToRead[]>(() => {
     const port = this.inputs.port();
     if (port?.status() !== 'ready' || this.isPaused() || this.isBusy()) {
       return [];
     }
     const pending = port.pending();
-    return this.inputs.rowGroups
+    return this.inputs
       .toRead()
-      .filter(({ group }) => !pending.has(group.key.path))
+      .filter(({ key }) => !pending.has(key))
       .filter(({ first, last }) => this.inputs.isInReach(first, last));
   });
 
-  constructor(private readonly inputs: GroupQueueInputs<T>) {}
+  constructor(private readonly inputs: ContentQueueInputs) {}
 
   /** Registers the effect; called once, in the constructor of the grid. */
   start(): void {
@@ -64,12 +76,12 @@ export class GroupQueue<T> {
     afterRenderEffect(() => {
       const next = this.next();
       if (next) {
-        untracked(() => this.ask(next.group.key.path));
+        untracked(() => this.ask(next.key));
       }
     });
   }
 
-  /** The server answered for some group, whoever asked. */
+  /** The server answered for some content, whoever asked. */
   resume(): void {
     this.isPaused.set(false);
   }
@@ -78,18 +90,16 @@ export class GroupQueue<T> {
     this.isPaused.set(true);
   }
 
-  private next(): GroupToRead<T> | undefined {
+  private next(): ContentToRead | undefined {
     const wanted = this.wanted();
     if (wanted.length === 0 || !this.inputs.isAsTallAsRows()) {
       return wanted[0];
     }
-    // Every block makes the grid taller, so the rest of a group waits for its button.
-    const { server } = this.inputs.rowGroups;
-    return wanted.find(({ group }) => !server.isRead(group));
+    return wanted.find(({ waitsForButton }) => !waitsForButton);
   }
 
-  private ask(path: string): void {
-    this.asked.set(path);
-    this.inputs.port()?.ask(path);
+  private ask(key: ContentKey): void {
+    this.asked.set(key);
+    this.inputs.port()?.ask(key);
   }
 }
