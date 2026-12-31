@@ -1,0 +1,14 @@
+<div class="example-bar">
+  <button type="button" (click)="save()">Save as PDF</button>
+  <span role="status">{{ failure() }}</span>
+</div>
+
+<wj-grid
+  growWithRows
+  ariaLabel="Products by category"
+  [columns]="columns"
+  [rows]="products"
+  [rowId]="productId"
+  [(groupBy)]="groupBy"
+  (apiReady)="api.set($event)"
+/>

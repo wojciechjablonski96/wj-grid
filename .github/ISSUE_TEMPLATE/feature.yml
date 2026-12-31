@@ -4,7 +4,7 @@ labels: [enhancement]
 body:
   - type: markdown
     attributes:
-      value: Pivot tables, charts, formulas and PDF export are planned, and have an issue each. Add what you need there.
+      value: What is planned has an issue already. If you find yours there, add what you need to it.
   - type: textarea
     id: need
     attributes:

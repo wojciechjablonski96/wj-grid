@@ -12,7 +12,7 @@ Source in `src/`, entry point `src/public-api.ts`, which exports:
 - a small chart for its cells, `WjGridSparkline`, with `wjGridSparklineText` for its words;
 - the texts: `WjGridIntl`, `WJ_GRID_EN` and `WJ_GRID_IT`;
 - functions for the app: `wjGridRemoteRows`, `wjGridDraft`, `wjGridChangeRows`, `wjGridMoveRows`,
-  `wjGridCsv`, `wjGridXlsx`, `wjGridPrint` and `wjGridDownload`;
+  `wjGridCsv`, `wjGridXlsx`, `wjGridPdf`, `wjGridPrint` and `wjGridDownload`;
 - the public types.
 
 ng-packagr builds it into `dist/wj-grid` (`ng-package.json`);
@@ -62,8 +62,8 @@ export class People {
 - Cells: templates, long texts, cells over rows and columns, marking, copying, colours, menus and
   tooltips are in [`cells/`]. How to edit, check, undo and save is in [`editing/`].
 - Data: loading, pages, rows that change, rows of a server, many rows and the API are in [`data/`].
-  The sort control, the status bar and the side panel are in [`beside/`]; Excel, CSV, print and the
-  saved state are in [`out/`].
+  The sort control, the status bar and the side panel are in [`beside/`]; Excel, CSV, PDF, print and
+  the saved state are in [`out/`].
 - Texts: English by default. `inject(WjGridIntl).use(WJ_GRID_IT)` switches them at runtime, and
   `use(WJ_GRID_EN, overrides)` replaces some of them. A text set written in full needs every text
   of `WjGridTexts`, so also those a new version adds; one that begins with `...WJ_GRID_EN.texts`
