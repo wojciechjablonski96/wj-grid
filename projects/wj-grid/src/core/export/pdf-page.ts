@@ -36,6 +36,8 @@ interface SheetLook {
   readonly columns: PdfColumns;
   /** All lines of the title. */
   readonly title: readonly PdfLine[];
+  /** Whether the first column is at the right (#893, D11). */
+  readonly isRtl: boolean;
 }
 
 /** A place on the sheet, in the points of the table. */
@@ -69,20 +71,29 @@ export class PdfPainter {
     if (from === to) {
       return '';
     }
-    const { paper, title } = this.look;
+    const { paper, title, isRtl } = this.look;
+    const end = paper.width - paper.margin;
     const lines = title.slice(from, to).map((line, index) => {
+      const x = isRtl ? end - this.widthOfTitle(line) : paper.margin;
       const y = top - (index + BASELINE) * TITLE_LINE_HEIGHT;
-      return this.textAt(paper.margin, y, line, true, TITLE_SIZE);
+      return this.textAt(x, y, line, true, TITLE_SIZE);
     });
     return this.tags.startTitle() + lines.join('') + END_OF_MARK;
   }
 
-  /** Drawn from its own upper corner, at its own scale. */
+  private widthOfTitle(line: PdfLine): number {
+    return (this.fonts.widthOf(line, true) * TITLE_SIZE) / TEXT_SIZE;
+  }
+
+  /** Drawn from its own upper left corner, at its own scale. */
   private tableOf(parts: readonly PdfPart<LaidRow>[], band: readonly number[], y: number): string {
     if (parts.length === 0) {
       return '';
     }
-    const { paper, columns } = this.look;
+    const { paper, columns, isRtl } = this.look;
+    const x = isRtl
+      ? paper.width - paper.margin - this.widthOfBand(band) * columns.scale
+      : paper.margin;
     const scale = columns.scale.toFixed(5);
     const shapes: string[] = [];
     const texts: string[] = [];
@@ -93,13 +104,17 @@ export class PdfPainter {
       texts.push(this.rowOf(part, band, top));
       top += height;
     }
-    const start = `q ${scale} 0 0 ${scale} ${point(paper.margin)} ${point(y)} cm\n`;
+    const start = `q ${scale} 0 0 ${scale} ${point(x)} ${point(y)} cm\n`;
     return `${start}${ARTIFACT}${shapes.join('')}0 g\n${END_OF_MARK}${texts.join('')}Q\n`;
+  }
+
+  private widthOfBand(band: readonly number[]): number {
+    return band.reduce((sum, column) => sum + this.look.columns.widths[column], 0);
   }
 
   /** The grey under the header, and the line under each row. */
   private shapesOf(row: LaidRow, band: readonly number[], top: number, height: number): string {
-    const width = band.reduce((sum, column) => sum + this.look.columns.widths[column], 0);
+    const width = this.widthOfBand(band);
     const rule = ruleOf(row);
     const isHeader = row.kind === 'header';
     const line = fill(isHeader ? HEADER_RULE : ROW_RULE, width, -top - height, rule);
@@ -108,11 +123,13 @@ export class PdfPainter {
 
   private rowOf(part: PdfPart<LaidRow>, band: readonly number[], top: number): string {
     const startCell = this.tags.startRow(part.row.kind);
-    let x = 0;
+    const { columns, isRtl } = this.look;
+    let x = isRtl ? this.widthOfBand(band) : 0;
     const cells = band.map((column) => {
-      const width = this.look.columns.widths[column];
+      const width = columns.widths[column];
+      x -= isRtl ? width : 0;
       const text = this.cellOf(part, column, { x, width, top: top + ROW_SPACE });
-      x += width;
+      x += isRtl ? 0 : width;
       const mark = startCell(text === '');
       return text && mark + text + END_OF_MARK;
     });
@@ -120,14 +137,16 @@ export class PdfPainter {
   }
 
   private cellOf({ row, from, to }: PdfPart<LaidRow>, column: number, box: Box): string {
-    const start = box.x + SIDE_SPACE + (column === 0 ? indentOf(row.level, box.width) : 0);
-    const end = box.x + box.width - SIDE_SPACE;
+    const { isRtl } = this.look;
+    const indent = column === 0 ? indentOf(row.level, box.width) : 0;
+    const left = box.x + SIDE_SPACE + (isRtl ? 0 : indent);
+    const right = box.x + box.width - SIDE_SPACE - (isRtl ? indent : 0);
+    const isAtRight = row.cells[column].isNumber !== isRtl;
     const lines = row.lines[column].slice(from, to).map((line, index) => {
       if (line.text === '') {
         return '';
       }
-      const isAtEnd = row.cells[column].isNumber;
-      const x = isAtEnd ? end - this.fonts.widthOf(line, row.isBold) : start;
+      const x = isAtRight ? right - this.fonts.widthOf(line, row.isBold) : left;
       const y = -box.top - (index + BASELINE) * LINE_HEIGHT;
       return this.textAt(x, y, line, row.isBold, TEXT_SIZE);
     });

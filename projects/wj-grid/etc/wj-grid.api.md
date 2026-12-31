@@ -1243,6 +1243,23 @@ export class WjGridPaginator implements OnChanges, OnDestroy {
 export type WjGridPaginatorMode = 'pages' | 'loadMore';
 
 // @public
+export interface WjGridPaper {
+    readonly height: number;
+    readonly width: number;
+}
+
+// @public
+export function wjGridPdf(table: WjGridTable, options?: WjGridPdfOptions): Promise<Blob>;
+
+// @public
+export interface WjGridPdfOptions {
+    readonly landscape?: boolean;
+    readonly margin?: number;
+    readonly paper?: 'a4' | 'letter' | WjGridPaper;
+    readonly title?: string;
+}
+
+// @public
 export type WjGridPin = 'start' | 'end' | 'none';
 
 // @public

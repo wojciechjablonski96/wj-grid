@@ -22,8 +22,9 @@ const SPACES = /[^\S\u00a0\u202f\u2007]+/g;
 
 /** A letter, or a mark of direction. */
 const STRONG = /[\p{L}\u200e\u200f\u061c]/u;
-const RIGHT_TO_LEFT =
-  /[\u0590-\u08ff\u200f\ufb1d-\ufdff\ufe70-\ufefe\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
+/** For a class of a regular expression: the blocks whose letters go from right to left. */
+export const RIGHT_TO_LEFT_RANGES = String.raw`\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefe\u{10800}-\u{10fff}\u{1e800}-\u{1efff}`;
+const RIGHT_TO_LEFT = new RegExp(String.raw`[${RIGHT_TO_LEFT_RANGES}\u200f]`, 'u');
 const ISOLATE = /[\u2066-\u2068]/;
 const END_OF_ISOLATE = '\u2069';
 

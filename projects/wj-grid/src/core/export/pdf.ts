@@ -31,6 +31,7 @@ interface PdfDocument {
   readonly title: readonly PdfLine[];
   readonly sheets: readonly PdfSheet<LaidRow>[];
   readonly locale: string;
+  readonly isRtl: boolean;
 }
 
 /**
@@ -38,7 +39,7 @@ interface PdfDocument {
  * (#893). Columns that do not fit side by side go on the next sheet, with the first column again.
  *
  * ```ts
- * const file = await wjGridPdf(grid.api.getTable(), { title: 'Orders', landscape: true });
+ * const file = await wjGridPdf(gridApi.getTable(), { title: 'Orders', landscape: true });
  * wjGridDownload(file, 'orders.pdf');
  * ```
  */
@@ -47,9 +48,6 @@ export async function wjGridPdf(table: WjGridTable, options: WjGridPdfOptions = 
   const sheet = paperOf(paper, landscape, margin);
   if (table.columns.length === 0) {
     throw new Error('wj-grid: a PDF needs a column at least.');
-  }
-  if (table.isRtl) {
-    throw new Error('wj-grid: a PDF cannot be from right to left yet.');
   }
   const fonts = new PdfFonts();
   const pause = new Pause();
@@ -66,7 +64,7 @@ async function layOut(
   pause: Pause,
 ): Promise<PdfDocument> {
   // Read before the first pause: the app may change its table while the file is written.
-  const { locale } = table;
+  const { locale, isRtl } = table;
   const header = headerOf(table);
   const rows = rowsOf(table);
   const gridWidths = table.columns.map(({ width }) => width);
@@ -97,7 +95,7 @@ async function layOut(
     room: paper.height - 2 * paper.margin - FOOT_HEIGHT,
     scale: columns.scale,
   });
-  return { paper, columns, name, title: titleLines, sheets, locale };
+  return { paper, columns, name, title: titleLines, sheets, locale, isRtl };
 }
 
 function layRow(row: PdfRow, columns: PdfColumns, breaker: LineBreaker): LaidRow {
@@ -120,10 +118,10 @@ interface DrawnSheet {
 }
 
 async function write(document: PdfDocument, fonts: PdfFonts, pause: Pause): Promise<Blob> {
-  const { paper, columns, title, sheets, locale } = document;
+  const { paper, columns, title, sheets, locale, isRtl } = document;
   const file = new PdfFile();
   const tags = new PdfTags(file);
-  const painter = new PdfPainter({ paper, columns, title }, fonts, tags);
+  const painter = new PdfPainter({ paper, columns, title, isRtl }, fonts, tags);
   const drawnSheets = sheets.flatMap((sheet) => inBands(sheet, columns));
   const numbers = new Intl.NumberFormat(locale, { useGrouping: false });
   const last = numbers.format(drawnSheets.length);
@@ -144,7 +142,7 @@ async function write(document: PdfDocument, fonts: PdfFonts, pause: Pause): Prom
     await pause.ifDue();
   }
   tags.end();
-  fonts.write(file, resources);
+  await fonts.write(file, resources, pause);
   const mediaBox = `/MediaBox[0 0 ${paper.width.toFixed(2)} ${paper.height.toFixed(2)}]`;
   file.set(
     parent,
@@ -169,15 +167,17 @@ function inBands(sheet: PdfSheet<LaidRow>, { bands }: PdfColumns): readonly Draw
 /** What the end of the file names: the document, and its title for the programs that list files. */
 function entriesOf(
   file: PdfFile,
-  { name, locale }: PdfDocument,
+  { name, locale, isRtl }: PdfDocument,
   pages: number,
   tags: number,
 ): string {
   // Without a title the window of the reader has the name of the file.
-  const shown = name && '/ViewerPreferences<</DisplayDocTitle true>>';
+  const titleBar = name && '/DisplayDocTitle true';
+  const direction = isRtl ? '/Direction/R2L' : '';
+  const preferences = `/ViewerPreferences<<${titleBar}${direction}>>`;
   const language = `/Lang${hexText(locale)}/MarkInfo<</Marked true>>`;
   const root = file.add(
-    `<</Type/Catalog/Pages ${ref(pages)}/StructTreeRoot ${ref(tags)}${language}${shown}>>`,
+    `<</Type/Catalog/Pages ${ref(pages)}/StructTreeRoot ${ref(tags)}${language}${preferences}>>`,
   );
   const info = name && `/Info ${ref(file.add(`<</Title${hexText(name)}>>`))}`;
   return `/Root ${ref(root)}${info}`;

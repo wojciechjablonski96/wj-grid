@@ -135,8 +135,13 @@ export function ref(id: number): string {
 
 /** A text for the reader of the file, such as its title, in codes: it cannot end the text itself. */
 export function hexText(text: string): string {
+  return `<FEFF${hexUnits(text)}>`;
+}
+
+/** The units of UTF-16 in four digits each. */
+export function hexUnits(text: string): string {
   const units = Array.from({ length: text.length }, (_, index) => text.charCodeAt(index));
-  return `<FEFF${units.map((unit) => unit.toString(16).padStart(4, '0')).join('')}>`;
+  return units.map((unit) => unit.toString(16).padStart(4, '0')).join('');
 }
 
 /** Read directly: through a `Response` WebKit takes 15 ms for each stream, however small. */

@@ -94,6 +94,8 @@ export { wjGridXlsx, type WjGridXlsxOptions } from './core/export/xlsx';
 export { wjGridXlsxNotes } from './core/export/xlsx-notes';
 export type { WjGridXlsxNoteParts, WjGridXlsxNotesWriter } from './core/export/xlsx-notes';
 export { wjGridPrint, type WjGridPrintOptions } from './core/export/print';
+export { wjGridPdf, type WjGridPdfOptions } from './core/export/pdf';
+export type { WjGridPaper } from './core/export/pdf-paper';
 export { wjGridDownload } from './core/export/download';
 export { wjGridDraft } from './core/draft/wj-grid-draft';
 export type { WjGridDraft, WjGridDraftOptions } from './core/draft/wj-grid-draft';
