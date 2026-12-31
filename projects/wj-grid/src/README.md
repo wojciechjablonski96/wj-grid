@@ -75,19 +75,19 @@ The other coding rules, and the size and complexity limits lint checks, are in
 is in its TSDoc, which the reference of the documentation is built from. They are not listed again
 here. What is exported, by area:
 
-| Area                 | Exports                                                                                                                                                                 | Files                                                                                |
-| :------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
-| The grid             | `WjGrid`, `WjGridApi`, `WjGridState`, `WjGridDensity`, `WjGridClass`                                                                                                    | `grid/wj-grid.ts`, `core/angular/`, `core/model/`                                    |
-| Templates            | `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow`, `WjGridRowGroupLabel` and their contexts                                                                         | their folders in `features/`                                                         |
-| Next to the grid     | `WjGridCombinedFilterBar`, `WjGridFind`, `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                              | their folders in `features/`                                                         |
-| Columns              | `WjGridColumn`, `WjGridColumnGroup`, what they are made from (`WjGridColumnBase`, `WjGridColumnGroupBase`) and what their members take                                  | `core/angular/`, `core/model/wj-grid-column-base.ts`, `wj-grid-column-group-base.ts` |
-| Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column, `WjGridCombinedFilter`                                                                                    | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`, `wj-grid-combined-filter.ts`      |
-| Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorBase`, `WjGridEditorOption`, `WjGridEditorOptionsLoad`, `WjGridOptionsRequest`, `WjGridRowEditEnd` | `core/angular/`, `core/model/`                                                       |
-| Rows                 | `WjGridRowSelection`, `WjGridSelectAllRows`, `WjGridTreeSelection`, `WjGridAggregate`, `WjGridLazyChildren`, `WjGridRowsMove`, `WjGridRowExchange`, `WjGridRowsReceive` | `core/model/`                                                                        |
-| Menus                | `WjGridCellMenu`, `WjGridHeaderMenu`, `WjGridMenuItem`                                                                                                                  | `core/model/wj-grid-menu.ts`                                                         |
-| Texts                | `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTexts`, `WjGridTextSet`                                                                                                | `core/angular/`, `core/i18n/`                                                        |
-| Out of the grid      | `WjGridTable`, `wjGridCsv`, `wjGridXlsx`, `wjGridPrint`, `wjGridDownload`                                                                                               | `core/model/wj-grid-table.ts`, `core/export/`                                        |
-| Functions of the app | `wjGridRemoteRows` (rows of a server), `wjGridDraft` (changes not saved yet), `wjGridChangeRows`, `wjGridMoveRows` (the new array)                                      | `core/remote/`, `core/draft/`, `core/logic/`, `core/model/`                          |
+| Area                 | Exports                                                                                                                                                                                                  | Files                                                                                |
+| :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+| The grid             | `WjGrid`, `WjGridApi`, `WjGridState`, `WjGridDensity`, `WjGridClass`                                                                                                                                     | `grid/wj-grid.ts`, `core/angular/`, `core/model/`                                    |
+| Templates            | `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow`, `WjGridRowGroupLabel` and their contexts                                                                                                          | their folders in `features/`                                                         |
+| Next to the grid     | `WjGridCombinedFilterBar`, `WjGridFind`, `WjGridNotes`, `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                                | their folders in `features/`                                                         |
+| Columns              | `WjGridColumn`, `WjGridColumnGroup`, what they are made from (`WjGridColumnBase`, `WjGridColumnGroupBase`) and what their members take                                                                   | `core/angular/`, `core/model/wj-grid-column-base.ts`, `wj-grid-column-group-base.ts` |
+| Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column, `WjGridCombinedFilter`                                                                                                                     | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`, `wj-grid-combined-filter.ts`      |
+| Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorBase`, `WjGridEditorOption`, `WjGridEditorOptionsLoad`, `WjGridOptionsRequest`, `WjGridRowEditEnd`, `WjGridNote`, `WjGridNotePlace` | `core/angular/`, `core/model/`                                                       |
+| Rows                 | `WjGridRowSelection`, `WjGridSelectAllRows`, `WjGridTreeSelection`, `WjGridAggregate`, `WjGridLazyChildren`, `WjGridRowsMove`, `WjGridRowExchange`, `WjGridRowsReceive`                                  | `core/model/`                                                                        |
+| Menus                | `WjGridCellMenu`, `WjGridHeaderMenu`, `WjGridMenuItem`                                                                                                                                                   | `core/model/wj-grid-menu.ts`                                                         |
+| Texts                | `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTexts`, `WjGridTextSet`                                                                                                                                 | `core/angular/`, `core/i18n/`                                                        |
+| Out of the grid      | `WjGridTable`, `wjGridCsv`, `wjGridXlsx`, `wjGridPrint`, `wjGridDownload`                                                                                                                                | `core/model/wj-grid-table.ts`, `core/export/`                                        |
+| Functions of the app | `wjGridRemoteRows` (rows of a server), `wjGridDraft` (changes not saved yet), `wjGridChangeRows`, `wjGridMoveRows` (the new array)                                                                       | `core/remote/`, `core/draft/`, `core/logic/`, `core/model/`                          |
 
 Most of these types do not depend on the framework, and a version of the grid for another one would
 have the same (#797). Those that do are Angular's:
@@ -187,6 +187,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   for a user action, from `WjGridQuickFilter`, the public search field next to the grid.
 - `FindSession` and `FindPainter` (`features/find/`, #882): what is found, the current match and the marks, for
   `WjGridFind`, the public field next to the grid. They write no state of the grid.
+- `WjGridNotes` (`features/notes/`, #892): the notes of the cells, for the grid to draw. It writes no state of the grid.
 - `CombinedFiltering` (`features/filtering/combined-filtering.ts`, #787): the only writer of
   `combinedFilter` for a user action, from `WjGridCombinedFilterBar`, the public control next to the grid.
 - `RowGrouping` (`features/row-grouping/`, #285): the only writer of `groupBy` and `openRowGroups` for a
@@ -346,6 +347,7 @@ FilterFocus`),
   a `wjGridRemoteRows`. `core/services/pointer-drag.ts`: `PointerDrag`, what the drags over cells and
   rows share.
 - `core/contracts/find-port.ts`: `FindPort`, `FindRow`, `FindColumn`, `DrawnValue` (#882).
+- `core/contracts/notes-port.ts`: `NotesPort`, `CellNotes` (#892).
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
   `core/services/grid-ports.ts`: `registerGridPorts`, `gridPortsOf`.
   `features/pagination/pager-math.ts`: the page arithmetic of the paginator.

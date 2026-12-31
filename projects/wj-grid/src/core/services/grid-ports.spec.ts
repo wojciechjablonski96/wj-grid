@@ -7,6 +7,7 @@ function portsStub(): GridPorts {
     quickFilter: {} as GridPorts['quickFilter'],
     combinedFilter: {} as GridPorts['combinedFilter'],
     find: {} as GridPorts['find'],
+    notes: {} as GridPorts['notes'],
     status: {} as GridPorts['status'],
     panel: {} as GridPorts['panel'],
   };

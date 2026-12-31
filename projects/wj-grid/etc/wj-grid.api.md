@@ -855,6 +855,41 @@ export interface WjGridMenuItem {
 export function wjGridMoveRows<T>(rows: readonly T[], move: WjGridRowsMove<T> | WjGridRowsReceive<T>): readonly T[];
 
 // @public
+export interface WjGridNote extends WjGridNotePlace {
+    readonly byline?: string;
+    readonly text: string;
+}
+
+// @public
+export interface WjGridNotePlace {
+    readonly columnId: string;
+    readonly rowKey: unknown;
+}
+
+// @public
+export class WjGridNotes implements OnChanges, OnDestroy {
+    readonly for: InputSignal<object>;
+    ngOnChanges(changes: SimpleChanges): void;
+    ngOnDestroy(): void;
+    readonly notes: InputSignal<readonly WjGridNote[]>;
+    // (undocumented)
+    static ɵcmp: i0.ɵɵComponentDeclaration<WjGridNotes, "wj-grid-notes", never, {
+        "for": {
+            "alias": "for";
+            "required": true;
+            "isSignal": true;
+        };
+        "notes": {
+            "alias": "notes";
+            "required": true;
+            "isSignal": true;
+        };
+    }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<WjGridNotes, never>;
+}
+
+// @public
 export interface WjGridOptionsRequest {
     readonly search: string;
 }
@@ -1248,8 +1283,10 @@ export interface WjGridTexts {
     readonly allGroupsShown: string;
     readonly allRowsShown: string;
     readonly cellChanged: string;
+    readonly cellHasNote: string;
     readonly cellMenuLabel: string;
     readonly cellNotChanged: (reason: string | null) => string;
+    readonly cellNote: (note: string) => string;
     readonly cellNotValid: (cell: string, message: string) => string;
     readonly cellsCleared: string;
     readonly cellsCopied: (rows: number, columns: number) => string;

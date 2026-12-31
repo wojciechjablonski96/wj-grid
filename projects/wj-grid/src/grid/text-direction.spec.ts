@@ -7,6 +7,7 @@ import {
   WjGridPaginator,
   WjGridSidePanel,
 } from '@wojciechjablonski/grid-angular';
+import { boxOf, isLeftOf } from './testing/drawn-text';
 import { cell, gridElement, press, settle, useGrid } from './testing/grid-dom';
 
 /* The order and the side of texts in both directions of the page (#293, D1 and D1b). */
@@ -95,26 +96,6 @@ describe('WjGrid, the direction of texts', () => {
   async function goTo(row: number, column: number): Promise<void> {
     cell(row, column).focus();
     await settle();
-  }
-
-  /** The box of the text `part` where it is drawn. */
-  function boxOf(element: Element, part: string): DOMRect {
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) {
-      const start = walker.currentNode.textContent!.indexOf(part);
-      if (start >= 0) {
-        const range = document.createRange();
-        range.setStart(walker.currentNode, start);
-        range.setEnd(walker.currentNode, start + part.length);
-        return range.getBoundingClientRect();
-      }
-    }
-    throw new Error(`No "${part}" in "${element.textContent}"`);
-  }
-
-  /** `first` is drawn at the left of `second`. */
-  function isLeftOf(element: Element, first: string, second: string): boolean {
-    return boxOf(element, first).left < boxOf(element, second).left;
   }
 
   /** The first letters of a text are drawn inside `element`, but for a rounding. */
