@@ -6,10 +6,12 @@ import { EN_MOVING_TEXTS, IT_MOVING_TEXTS } from './moving-texts';
 import { EN_TREE_TEXTS, IT_TREE_TEXTS } from './tree-texts';
 import type { WjGridColumnType } from '../model/wj-grid-column-base';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
+import type { WjGridSparklineSummary } from '../model/wj-grid-sparkline';
 import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
 import { EN_FIND_TEXTS, IT_FIND_TEXTS } from './find-texts';
 import { EN_NOTE_TEXTS, IT_NOTE_TEXTS } from './note-texts';
 import { EN_SELECTION_TEXTS, IT_SELECTION_TEXTS } from './selection-texts';
+import { EN_SPARKLINE_TEXTS, IT_SPARKLINE_TEXTS } from './sparkline-texts';
 
 /** One key of the sort as the announcement names it. */
 export interface WjGridSortedKey {
@@ -139,6 +141,11 @@ export interface WjGridTexts {
   readonly noteNotSaved: string;
   /** Announced when a note was written or deleted: the app has still to show it. */
   readonly noteSent: string;
+  /**
+   * A series of numbers in words (#890): "12 values: first 3, last 18, lowest 2, highest 20".
+   * Never asked for a series without a number, nor for one of a single place, which is its number.
+   */
+  readonly sparkline: (series: WjGridSparklineSummary) => string;
   /** Items of that menu, on the marked cells. */
   readonly copyCells: string;
   /** The item that pastes from the first marked cell. */
@@ -856,6 +863,7 @@ export const WJ_GRID_EN: WjGridTextSet = {
     ...EN_FILTER_TEXTS,
     ...EN_FIND_TEXTS,
     ...EN_NOTE_TEXTS,
+    ...EN_SPARKLINE_TEXTS,
     ...EN_SELECTION_TEXTS,
     ...EN_COMPANION_TEXTS,
     pagination: 'Pagination',
@@ -1002,6 +1010,7 @@ export const WJ_GRID_IT: WjGridTextSet = {
     ...IT_FILTER_TEXTS,
     ...IT_FIND_TEXTS,
     ...IT_NOTE_TEXTS,
+    ...IT_SPARKLINE_TEXTS,
     ...IT_SELECTION_TEXTS,
     ...IT_COMPANION_TEXTS,
     pagination: 'Paginazione',

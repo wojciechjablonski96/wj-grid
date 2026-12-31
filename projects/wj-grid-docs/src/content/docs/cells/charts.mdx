@@ -1,0 +1,117 @@
+---
+title: Small charts
+description: Draw a series of numbers in its cell, as a line, an area or columns.
+---
+
+import Example from '../../../components/Example.astro';
+
+A small chart shows at a glance how a number went, row by row. It has no axes: the exact numbers are in its words.
+
+<Example name="cell-charts" title="Shops, with their sales month by month" height={17} />
+
+**Each row has a scale of its own**, from its lowest number to its highest. So a line says how a row went, not that it is higher than the next. To compare rows, give all of them the same `min` and `max`, as the second column here does.
+
+## Turn it on
+
+- `WjGridSparkline` in the `imports` of your component.
+- `wj-grid-sparkline` in the [template](../../cells/template/) of the column, with `[values]`: the numbers, in the order of time.
+- `format` on the column, with `wjGridSparklineText`, for the words.
+
+```ts
+private readonly trend = viewChild<TemplateRef<WjGridCellContext<Shop>>>('trend');
+private readonly seriesText = wjGridSparklineText(inject(WjGridIntl));
+
+protected readonly columns = computed<readonly WjGridColumn<Shop>[]>(() => [
+  { id: 'sales', header: 'Sales', field: 'sales', cell: this.trend(), format: this.seriesText },
+]);
+```
+
+```html
+<ng-template #trend let-value>
+  <wj-grid-sparkline [values]="value" />
+</ng-template>
+```
+
+A `null` keeps its place and leaves a gap. It is never drawn as zero.
+
+When the numbers change, give a new list. A number added to the same list is not seen.
+
+## The type
+
+| `type` | Good for |
+| :-- | :-- |
+| `line`, the default | how something went: a price, a temperature |
+| `area` | an amount over time |
+| `columns` | separate amounts: the sales of each month |
+
+An area and columns always have zero in their scale, and negative numbers go down from it.
+
+## The words
+
+People who cannot see the drawing, or want the numbers, get a sentence: "12 values: first 41, last 60, lowest 38, highest 60". It is
+
+- the label of the drawing, for screen readers;
+- the [tooltip](../../cells/tooltip/) of the cell, with the mouse at rest on it or with the focus;
+- with `format` on the column, also the text of the cell in [copies](../../cells/copy/), [files](../../out/files/) and [search](../../rows/search/).
+
+`wjGridSparklineText` takes a `format` for one number, such as one with a unit. Give the drawing the same words with `[text]`:
+
+```ts
+protected readonly seriesText = wjGridSparklineText(inject(WjGridIntl), {
+  format: (value) => `${value} °C`,
+});
+```
+
+```html
+<wj-grid-sparkline [values]="value" [text]="seriesText(value)" />
+```
+
+An empty `text` makes it decoration: do it only when the cell says the same beside it.
+
+## Sort, search and totals
+
+A series has no order of its own, so tell the column what to do with it:
+
+```ts
+{
+  id: 'sales',
+  header: 'Sales',
+  // Rows without a number go last.
+  value: (shop) => (shop.sales?.some((month) => month !== null) ? shop.sales : null),
+  sortable: true,
+  compare: (a, b) => lastOf(a) - lastOf(b),
+  // Or a search for "12" finds every row with 12 values.
+  quickFilter: false,
+  // The total of a group, which is shown as text.
+  aggregate: (series) => sumOf(series),
+  aggregateFormat: (total) => `${total} in all`,
+}
+```
+
+`lastOf` and `sumOf` are functions of yours.
+
+If you load the rows again and [changed cells flash](../../data/changing/), each new list counts as a change. With `valueKey` only new numbers do:
+
+```ts
+valueKey: (series) => JSON.stringify(series ?? null),
+```
+
+## Size and colour
+
+It is as wide as its cell and 1.25 rem high, so it fits every [density](../../start/theme/#density). Fitting the column to its content keeps the width, as a drawing has none of its own.
+
+`--wj-grid-sparkline-color` is its colour, by default the accent. You can set it on one drawing too. Then say in the words what the colour means: not everyone sees it.
+
+## Outside a grid
+
+It needs no grid: use it in a [card](../../rows/cards/), in the [details of a row](../../rows/details/) or beside a title.
+
+## Limits
+
+- One series for each drawing, and no axes, legend or numbers on it.
+- [Files](../../out/files/) have the words, not the drawing.
+
+## Reference
+
+- [`WjGridSparkline`](../../reference/components/wjgridsparkline/)
+- [`wjGridSparklineText`](../../reference/functions/wjgridsparklinetext/)

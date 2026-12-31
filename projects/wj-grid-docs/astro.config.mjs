@@ -88,6 +88,7 @@ export default defineConfig({
           collapsed: true,
           items: [
             'cells/template',
+            'cells/charts',
             'cells/wrap',
             'cells/span-rows',
             'cells/span-columns',

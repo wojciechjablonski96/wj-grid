@@ -1,0 +1,54 @@
+@use '../../core/styles/a11y';
+@use '../../core/styles/tokens';
+
+$block-size: 1.25rem;
+
+@layer wj-grid {
+  // In the middle of its line: in rows of a fixed height that of a cell is as high as the row
+  // (#890, D10). Beside a text in a flex box it takes the rest.
+  :host {
+    display: block;
+    flex: 1;
+    min-inline-size: 2rem;
+    block-size: $block-size;
+    margin-block: max(0rem, (1lh - #{$block-size}) / 2);
+  }
+
+  // Stretched to its box, whatever it is, so nothing has to be measured. Half of the line is over
+  // the edge at the lowest and at the highest number.
+  svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+
+  // Time goes with the writing (D8).
+  svg:dir(rtl) {
+    scale: -1 1;
+  }
+
+  .fill {
+    fill: tokens.$sparkline-color;
+
+    @include a11y.forced-colors {
+      fill: CanvasText;
+    }
+  }
+
+  .wash {
+    fill-opacity: 0.15;
+  }
+
+  .stroke {
+    fill: none;
+    stroke: tokens.$sparkline-color;
+    stroke-width: calc(1.5rem / 16);
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+
+    @include a11y.forced-colors {
+      stroke: CanvasText;
+    }
+  }
+}

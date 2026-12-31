@@ -9,7 +9,7 @@ and DOM focus), `tooltip/`, `resizing/`, `reordering/` (move mode and mouse drag
 group), `pinning/` (the pin items of the header menu), `menu/` (the menus of headers and of cells, #265 and #278), `column-chooser/`,
 `pagination/` (`WjGridPaginator`, the public sibling component that pages the rows, #269), `side-panel/` (`WjGridSidePanel`, the columns and the filters in view, #292), `status-bar/` (`WjGridStatusBar`, another
 sibling, #292), `find/` (`WjGridFind`, another sibling, which marks a text and goes to its matches, #882), `notes/`
-(`WjGridNotes`, another sibling, which shows notes on the cells and writes them, #892) and
+(`WjGridNotes`, another sibling, which shows notes on the cells and writes them, #892), `sparkline/` (`WjGridSparkline`, a small chart for a cell or a page, #890) and
 `cards/` (the template of the card layout, #328). Each holds the class that owns that interaction
 and, when it has one, its Angular component.
 
@@ -20,7 +20,7 @@ and, when it has one, its Angular component.
   [cell-selection](./cell-selection/README.md), [editing](./editing/README.md), [validation](./validation/README.md), [history](./history/README.md), [filtering](./filtering/README.md), [selection](./selection/README.md),
   [row-grouping](./row-grouping/README.md), [content-gap](./content-gap/README.md), [row-moving](./row-moving/README.md), [tree](./tree/README.md), [row-detail](./row-detail/README.md), [full-width-row](./full-width-row/README.md), [collapsing](./collapsing/README.md), [resizing](./resizing/README.md), [reordering](./reordering/README.md),
   [pinning](./pinning/README.md), [menu](./menu/README.md),
-  [column-chooser](./column-chooser/README.md), [pagination](./pagination/README.md), [status-bar](./status-bar/README.md), [find](./find/README.md), [notes](./notes/README.md), [side-panel](./side-panel/README.md),
+  [column-chooser](./column-chooser/README.md), [pagination](./pagination/README.md), [status-bar](./status-bar/README.md), [find](./find/README.md), [notes](./notes/README.md), [sparkline](./sparkline/README.md), [side-panel](./side-panel/README.md),
   [cards](./cards/README.md).
 
 ## Invariants

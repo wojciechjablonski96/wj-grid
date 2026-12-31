@@ -120,6 +120,9 @@ $cell-changed-color: var(--wj-grid-cell-changed-color, light-dark(#8a5000, #ffb8
 // The corner of a cell with a note (#892), and the note in a card.
 $cell-note-color: var(--wj-grid-cell-note-color, light-dark(#7a35b8, #d3a8ff));
 
+// A small chart in a cell (#890).
+$sparkline-color: var(--wj-grid-sparkline-color, #{$accent-color});
+
 // Behind a value that changed (#284): pale, as many may change at once.
 $cell-flash-background: var(--wj-grid-cell-flash-background, light-dark(#ffefb8, #4a3f12));
 

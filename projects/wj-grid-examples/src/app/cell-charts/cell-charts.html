@@ -1,0 +1,8 @@
+<ng-template #trend let-value>
+  <wj-grid-sparkline [values]="value" />
+</ng-template>
+<ng-template #months let-value>
+  <wj-grid-sparkline type="columns" [values]="value" [max]="highest" />
+</ng-template>
+
+<wj-grid growWithRows ariaLabel="Shops" [columns]="columns()" [rows]="shops" [rowId]="shopId" />

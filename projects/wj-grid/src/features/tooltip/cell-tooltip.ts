@@ -137,9 +137,9 @@ export class CellTooltip<T> implements TooltipCommands {
   }
 
   /**
-   * A text cell (no template), a header or a group header of this grid whose text is cut off or
-   * shortened (#296), or a header or group header with a description (#451, D5) or a filter (#273);
-   * else null. Never a card, but that of a group that cannot be selected (#785, D9): its text wraps,
+   * A cell with a small chart (#890), a text cell (no template), a header or a group header of this
+   * grid whose text is cut off or shortened (#296), or a header or group header with a description
+   * (#451, D5) or a filter (#273); else null. Never a card, but that of a group that cannot be selected (#785, D9): its text wraps,
    * or its template takes care of what it cuts (#328, D11); nor a detail (#287) or a full-width row
    * (#288). A filter cell only while its value cannot be read.
    */
@@ -160,7 +160,8 @@ export class CellTooltip<T> implements TooltipCommands {
       // The line under the field says it (#280, D4).
       return null;
     }
-    return hasMoreToSay(cell) || this.isTextCut(cell) ? cell : null;
+    const isSaid = hasMoreToSay(cell) || wordsOfDrawing(cell) !== undefined;
+    return isSaid || this.isTextCut(cell) ? cell : null;
   }
 
   /** The text of a data cell is cut off; a template takes care of what it cuts. */
@@ -208,12 +209,15 @@ export class CellTooltip<T> implements TooltipCommands {
 
   /**
    * What a data or filter cell says besides its note: its text, unless it can be read and there is
-   * something else to say, then what is wrong with it.
+   * something else to say, then what is wrong with it. The words of a small chart stand for the text
+   * (#890, D6): who sees the drawing cannot read its numbers.
    */
   private cellLines(cell: HTMLElement): readonly string[] {
     const isWhole = cell.dataset['wjGridFilter'] !== undefined || !this.isTextCut(cell);
     const text = isWhole && hasMoreToSay(cell) ? undefined : shownTextOf(cell);
-    return [text, cell.dataset['wjGridProblem']].filter((line) => line !== undefined);
+    return [wordsOfDrawing(cell) ?? text, cell.dataset['wjGridProblem']].filter(
+      (line) => line !== undefined,
+    );
   }
 
   isOpenElsewhere(cell: HTMLElement): boolean {
@@ -303,6 +307,12 @@ export class CellTooltip<T> implements TooltipCommands {
 /** A cell with a problem or a note (#892), which its text does not say. */
 function hasMoreToSay({ dataset }: HTMLElement): boolean {
   return dataset['wjGridProblem'] !== undefined || dataset['wjGridNote'] !== undefined;
+}
+
+/** The words of the first small chart of a cell; `undefined` without one that has words. */
+function wordsOfDrawing(cell: HTMLElement): string | undefined {
+  const drawing = cell.querySelector('wj-grid-sparkline[aria-label]');
+  return drawing?.getAttribute('aria-label') ?? undefined;
 }
 
 /** The text of a cell, without what is said to screen readers alone. */

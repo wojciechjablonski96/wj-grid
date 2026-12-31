@@ -14,8 +14,19 @@ function publicElements() {
     .map(([, selector]) => selector);
 }
 
-test('the Material theme reaches every component an app places next to the grid', () => {
-  const [, list] = /^((?: {2}wj-grid[\w-]*,?\s+)+)\{/m.exec(readFileSync(THEME, 'utf8'));
+/** What the theme sets its properties on. */
+function themedSelectors() {
+  const theme = readFileSync(THEME, 'utf8').replaceAll(/\/\/.*/g, '');
+  const [, list] = /@layer wj-grid \{([^{]*)\{/.exec(theme);
+  return list.split(',').map((selector) => selector.trim());
+}
 
-  assert.deepEqual(list.trim().split(/,\s*/).toSorted(), [...new Set(publicElements())].toSorted());
+test('the Material theme reaches every component an app places next to the grid', () => {
+  const elements = themedSelectors().map((selector) => selector.replace(/:not\(.*\)$/, ''));
+
+  assert.deepEqual(elements.toSorted(), [...new Set(publicElements())].toSorted());
+});
+
+test('a small chart in a grid keeps what the app sets on that grid (#890)', () => {
+  assert.ok(themedSelectors().includes('wj-grid-sparkline:not(wj-grid *)'));
 });
