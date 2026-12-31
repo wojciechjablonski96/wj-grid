@@ -105,6 +105,37 @@ describe('a press on a cell writes its reference (#887, D20)', () => {
     expect(field.value).toBe('=1+[Price]2');
   });
 
+  it('with the commands of its own document, when the grid is in another one', async () => {
+    await show();
+    const grid = gridElement();
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    try {
+      const page = frame.contentDocument!;
+      page.body.append(grid);
+      const cellAt = (row: number, column: number): HTMLElement =>
+        grid.querySelector(`[aria-rowindex="${row}"] [data-col="${column}"]`)!;
+      cellAt(5, 5).focus();
+      cellAt(5, 5).dispatchEvent(
+        new KeyboardEvent('keydown', { key: '=', bubbles: true, cancelable: true }),
+      );
+      await settle();
+      const field = grid.querySelector('textarea')!;
+      field.focus();
+      expect(field.matches(':focus')).toBe(true);
+      field.value = '=1+';
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      const ofMainPage = vi.spyOn(document, 'execCommand');
+      mouseDown(cellAt(2, 3));
+      expect(field.value).toBe('=1+[Price]1');
+      expect(ofMainPage).not.toHaveBeenCalled();
+      page.execCommand('undo');
+      expect(field.value).toBe('=1+');
+    } finally {
+      frame.remove();
+    }
+  });
+
   it('and selects, marks and sorts nothing', async () => {
     await show();
     const field = await writing('=');

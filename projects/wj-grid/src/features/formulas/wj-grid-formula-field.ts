@@ -76,7 +76,9 @@ export class WjGridFormulaField implements FormulaControl, OnInit {
    * no other call keeps it. It writes where the focus is.
    */
   private typeIn(control: HTMLTextAreaElement, piece: string): boolean {
-    return control.matches(':focus') && document.execCommand('insertText', false, piece);
+    return (
+      control.matches(':focus') && control.ownerDocument.execCommand('insertText', false, piece)
+    );
   }
 
   private showPanel(): void {

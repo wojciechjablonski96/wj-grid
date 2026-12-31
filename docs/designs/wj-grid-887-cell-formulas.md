@@ -289,9 +289,9 @@ value.
     part that is wrong (D15), if a value can be there.
   - The field keeps the focus. A cell that cannot be named (D4, D5) ends the editing, and so does a press on what is
     in a cell, such as the button that opens a row: it does what it always does.
-  - The field covers about three rows next to the cell, over its own width. People write the names of those cells, or
-    scroll: when the cell of the field is out of view, the field stays at the edge of the grid, over the header or
-    under the last row. So the end of a long range can be pressed too.
+  - The field covers about three rows next to the cell, over its own width. People write the names of those cells: a
+    scroll moves them with the field. When the cell of the field is out of view, the field stays at the edge of the
+    grid, over the header or under the last row, so the end of a long range can be pressed.
   - A press leaves people their Ctrl+Z: the reference goes in as if it were typed.
   - With the keyboard people write the header and the number: both are on the screen.
 - **D21. A cell with a formula says so to a screen reader,** with `aria-description="Formula"`, after the note of the
