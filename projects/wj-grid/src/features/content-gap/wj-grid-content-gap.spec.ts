@@ -1,15 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { WjGridGroupGap } from './wj-grid-group-gap';
+import { WjGridContentGap } from './wj-grid-content-gap';
 
 function show(text: string | null, button: string | null): HTMLElement {
-  const fixture = TestBed.createComponent(WjGridGroupGap);
+  const fixture = TestBed.createComponent(WjGridContentGap);
   fixture.componentRef.setInput('text', text);
   fixture.componentRef.setInput('button', button);
   fixture.detectChanges();
   return fixture.nativeElement;
 }
 
-describe('WjGridGroupGap', () => {
+describe('WjGridContentGap', () => {
   it('shows a text alone while rows are loading', () => {
     const gap = show('Loading more rows', null);
     expect(gap.textContent.trim()).toBe('Loading more rows');

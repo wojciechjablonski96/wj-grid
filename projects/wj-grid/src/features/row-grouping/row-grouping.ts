@@ -51,7 +51,7 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
     if (item instanceof GroupGap && event.key === 'Enter') {
       event.preventDefault();
       if (!event.repeat) {
-        this.port.loads.more(item.group);
+        this.port.loads.more(item.group.key.path);
       }
       return 'stop';
     }
@@ -100,7 +100,7 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
     const place = placeOf(Number(cell.dataset['row']), this.port.counts());
     const item = place.section === 'data' ? this.port.items()[place.index] : undefined;
     if (item instanceof GroupGap) {
-      this.port.loads.more(item.group);
+      this.port.loads.more(item.group.key.path);
       return true;
     }
     if (!(item instanceof GroupRow) || !isPlainLabelClick(event, cell)) {
@@ -123,7 +123,7 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
       isOpen ? texts.rowGroupOpened(label, group.count) : texts.rowGroupClosed(label),
     );
     if (isOpen) {
-      this.port.loads.open(group);
+      this.port.loads.open(group.key.path);
     }
   }
 

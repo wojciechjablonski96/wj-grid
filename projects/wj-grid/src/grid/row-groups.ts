@@ -1,5 +1,6 @@
 import { type Signal, computed } from '@angular/core';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
+import type { LoadedContent } from '../core/contracts/content-loads-port';
 import type { RemotePort } from '../core/contracts/remote-port';
 import { isOrderedNumber } from '../core/logic/blank';
 import { GroupEnd } from '../core/logic/group-end';
@@ -24,15 +25,9 @@ import type { WjGridColumn } from '../core/angular/wj-grid-column';
 import type { WjGridAggregateName } from '../core/model/wj-grid-aggregate';
 import type { WjGridTableCell } from '../core/model/wj-grid-table';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
+import type { ContentToRead } from './content-queue';
 import { GroupTexts } from './group-texts';
 import { ServerGroups } from './server-groups';
-
-/** An open group to read from a server, and where it is among the items shown. */
-export interface GroupToRead<T> {
-  readonly group: GroupRow<T>;
-  readonly first: number;
-  readonly last: number;
-}
 
 /** What {@link RowGroups} reads. */
 export interface RowGroupsInputs<T> {
@@ -248,14 +243,23 @@ export class RowGroups<T> {
     return this.groupsByKey().get(key) ?? null;
   }
 
-  /** The group with this path; `null` when it is not there. */
-  groupAt(path: string): GroupRow<T> | null {
-    return this.groupWith(this.keys.get(path));
-  }
-
   /** Whether a group is open, and so is every group around it. */
   isShownOpen(group: GroupRow<T>): boolean {
     return this.isOpen(group) && (group.parent === null || this.isShownOpen(group.parent));
+  }
+
+  /** What a server gave of the group with this path; `null` when the group is not there. */
+  contentAt(path: string): LoadedContent | null {
+    const group = this.groupWith(this.keys.get(path));
+    return (
+      group && {
+        hasGroups: this.server.hasGroups(group),
+        isRead: this.server.isRead(group),
+        isShownOpen: this.isShownOpen(group),
+        loaded: this.server.loadedIn(group),
+        size: this.server.sizeOf(group),
+      }
+    );
   }
 
   /** The innermost group of a row; `null` when it is in none. */
@@ -267,15 +271,20 @@ export class RowGroups<T> {
   readonly hasGap = computed(() => this.items().some((item) => item instanceof GroupGap));
 
   /** The open groups that a server has more of, or has newer, the topmost first (#785, D4). */
-  readonly toRead = computed<readonly GroupToRead<T>[]>(() =>
+  readonly toRead = computed<readonly ContentToRead[]>(() =>
     this.items().flatMap((item, index) => {
       if (item instanceof GroupRow && this.isOpen(item) && this.server.isOld(item)) {
-        return [{ group: item, first: index + 1, last: this.lastIndexIn(item, index) }];
+        return [this.toReadAt(item, index + 1, this.lastIndexIn(item, index))];
       }
       const isRest = item instanceof GroupGap && !this.server.isOld(item.group);
-      return isRest ? [{ group: item.group, first: index, last: index }] : [];
+      return isRest ? [this.toReadAt(item.group, index, index)] : [];
     }),
   );
+
+  private toReadAt(group: GroupRow<T>, first: number, last: number): ContentToRead {
+    // The first block of a group, or what takes the place of old rows, comes by itself.
+    return { key: group.key.path, first, last, waitsForButton: this.server.isRead(group) };
+  }
 
   /** Where the last row shown of a group is, whose own row is at `index`. */
   private lastIndexIn(group: GroupRow<T>, index: number): number {

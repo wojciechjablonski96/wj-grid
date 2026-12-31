@@ -1,7 +1,7 @@
 import type { RemoteOwner, RemoteView } from '../contracts/remote-port';
 import { SentGroup } from '../logic/place-in-groups';
 import { GroupContents } from './group-contents';
-import type { OutermostGroups } from './read-groups';
+import type { TopEntries } from './remote-contents';
 import type { BlockHandler, BlockRequest, RemoteBlock } from './remote-reader';
 
 /* What was read of the groups of a server (#785, D4). */
@@ -36,8 +36,8 @@ const order = (id: number, country: string, status?: string): Order => ({ id, co
 const contentOf = (
   groups: readonly SentGroup[],
   kept: readonly SentGroup[] = [],
-): OutermostGroups => ({
-  shown: { groups, blocks: 1, total: groups.length, hasEnded: true },
+): TopEntries<Order> => ({
+  shown: { entries: groups, blocks: 1, total: groups.length, hasEnded: true },
   kept: [...groups, ...kept],
 });
 
@@ -93,7 +93,7 @@ const blockOf = (block: Partial<RemoteBlock<Order>>): RemoteBlock<Order> => ({
 const answer = ({ handler }: Call, entries: readonly (Order | SentGroup)[], total?: number): void =>
   handler.next(blockOf({ entries, total }));
 
-const idsOf = ({ contents }: Setup): readonly number[] => contents.rows().map(({ id }) => id);
+const idsOf = ({ contents }: Setup): readonly number[] => contents.rows()!.map(({ id }) => id);
 
 function showCountries(setup: Setup): void {
   const groups = [sentCountry('France', 4), sentCountry('Italy', 3)];

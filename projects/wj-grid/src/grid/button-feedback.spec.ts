@@ -14,7 +14,7 @@ import {
 } from '@wojciechjablonski/grid-angular';
 import { server, userEvent } from 'vitest/browser';
 import { WjGridLoadStrip } from '../features/pagination/wj-grid-load-strip';
-import { WjGridGroupGap } from '../features/row-grouping/wj-grid-group-gap';
+import { WjGridContentGap } from '../features/content-gap/wj-grid-content-gap';
 import { contrast, layered } from './testing/contrast';
 import { forceColors } from './testing/forced-colors';
 import {
@@ -51,7 +51,7 @@ const UNITS: readonly Unit[] = [
 @Component({
   imports: [
     WjGrid,
-    WjGridGroupGap,
+    WjGridContentGap,
     WjGridLoadStrip,
     WjGridPaginator,
     WjGridFind,
@@ -87,7 +87,7 @@ const UNITS: readonly Unit[] = [
     </wj-grid>
     <wj-grid-paginator [for]="grid" [pageSize]="2" />
     <wj-grid-load-strip button="Try again" [text]="null" />
-    <div data-wj-grid-cell><wj-grid-group-gap button="Show more" [text]="null" /></div>
+    <div data-wj-grid-cell><wj-grid-content-gap button="Show more" [text]="null" /></div>
   `,
 })
 class UnitsHost {
@@ -216,7 +216,7 @@ const CASES: readonly Case[] = [
   },
   {
     name: 'the button for the rest of a group',
-    button: (root) => find(root, 'wj-grid-group-gap .button'),
+    button: (root) => find(root, 'wj-grid-content-gap .button'),
   },
 ];
 

@@ -34,10 +34,10 @@ export interface RowGroupingPort<T> {
   readonly groups: RowGroupReads<T>;
   /** The content of the groups of a server (#785). */
   readonly loads: {
-    /** The user opened a group. */
-    open(group: GroupRow<T>): void;
-    /** The user asks for the rest of a group; nothing while it is on its way. */
-    more(group: GroupRow<T>): void;
+    /** The user opened the group with this path. */
+    open(path: string): void;
+    /** The user asks for the rest of it; nothing while it is on its way. */
+    more(path: string): void;
   };
   /** The place of the shown column that has the labels; -1 without one. */
   readonly labelColumn: Signal<number>;

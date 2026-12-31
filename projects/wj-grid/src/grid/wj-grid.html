@@ -599,7 +599,7 @@
   <ng-template #fullWidthCell let-row let-isTall="isTall" let-logicalRow="logicalRow">
     @let isCard = layout() === 'cards';
     @let gap = gapOf(row);
-    @let face = gap && groupLoads.faceOf(gap.group);
+    @let face = gap && contentLoads.faceOf(gap.group.key.path);
     <div
       data-wj-grid-cell
       data-wj-grid-full-row
@@ -618,7 +618,7 @@
       [tabindex]="tabIndexOf(logicalRow, 0, columnModel.resolved().length - 1)"
     >
       @if (face) {
-        <wj-grid-group-gap [text]="face.text" [button]="face.button" />
+        <wj-grid-content-gap [text]="face.text" [button]="face.button" />
       } @else {
         <ng-container
           [ngTemplateOutlet]="fullWidthTemplate()!.template"

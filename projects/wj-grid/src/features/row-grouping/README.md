@@ -18,9 +18,8 @@ closes groups and changes what the rows are grouped by. The groups themselves ar
   sort control. `openAround`: opens the closed groups around a row, silently, for the find (#882, D7).
 - `StuckGroups` (`stuck-groups.ts`): the copies of group rows that stay under the header, for the eyes only; the
   positions are computed in `core/logic/stuck-groups.ts`.
-- `GroupLoads` (`group-loads.ts`, #785): asks a server for the content of a group that the user opens,
-  or for more of it, and announces what comes of it; `WjGridGroupGap` is the row for the rest of a
-  group, with its button.
+- What a server has of a group that the user opens, or more of it, is asked for by
+  [content-gap](../content-gap/README.md) (#785).
 - `WjGridRowGroupLabel`: the public directive of the template of a label.
 
 ## Invariants
@@ -30,7 +29,6 @@ closes groups and changes what the rows are grouped by. The groups themselves ar
 - The footer of a group (`GroupFooter`) opens and closes nothing: Left on its label goes to the group.
 - The row for the rest of a group (`GroupGap`) opens and closes nothing either: Enter and a click ask
   for more, Left goes to the group.
-- Rows that come because of scrolling are not announced, only those the user asked for.
 - Left and Right do what they do in other cells when there is nothing to open, close or go up to.
 - Entries of `groupBy` without effect are kept.
 
@@ -43,6 +41,6 @@ closes groups and changes what the rows are grouped by. The groups themselves ar
 - `../../grid/row-grouping.spec.ts`, `../../grid/stuck-groups.spec.ts`, `../../grid/row-groups.spec.ts`,
   `../../grid/remote-row-groups.spec.ts`, `../../grid/remote-group-gap.spec.ts`,
   `../../grid/remote-group-reload.spec.ts`, `../../grid/remote-group-rows.spec.ts`,
-  `wj-grid-group-gap.spec.ts` and
+  `../content-gap/wj-grid-content-gap.spec.ts` and
   `../../core/logic/group-rows.spec.ts`
 - Run: `ng test wj-grid --include='**/row-group*.spec.ts'`
