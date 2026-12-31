@@ -1,4 +1,4 @@
-import { type Signal, computed, signal } from '@angular/core';
+import { type Signal, type WritableSignal, computed, linkedSignal } from '@angular/core';
 import type { ChartData } from '../../core/logic/chart-data';
 import type { ChartPlan } from '../../core/logic/chart-plan';
 import type { ChartDrawing } from '../../core/logic/chart-shapes';
@@ -15,10 +15,15 @@ interface PlaceOfPlan {
  */
 export class PointedPlace {
   /** Among the places that are drawn; `null` when none is pointed at. */
-  readonly place = computed(() => this.whereIs(this.over()) ?? this.whereIs(this.kept()));
+  readonly place = computed(() => {
+    // Both are read each time: one that is not would miss that its place has gone.
+    const over = this.whereIs(this.over());
+    const kept = this.whereIs(this.kept());
+    return over ?? kept;
+  });
 
-  private readonly over = signal<PlaceOfPlan | null>(null);
-  private readonly kept = signal<PlaceOfPlan | null>(null);
+  private readonly over = this.untilGone();
+  private readonly kept = this.untilGone();
 
   constructor(
     private readonly plan: Signal<ChartPlan | null>,
@@ -39,20 +44,39 @@ export class PointedPlace {
     this.over.set(null);
   }
 
+  /** Forgets its place once other cells are drawn, or the data has it no more. */
+  private untilGone(): WritableSignal<PlaceOfPlan | null> {
+    return linkedSignal<ChartData | null, PlaceOfPlan | null>({
+      source: () => this.data(),
+      computation: (data, last) => {
+        const pointed = last?.value ?? null;
+        return pointed?.plan === this.plan() && placeIn(data, pointed) !== null ? pointed : null;
+      },
+    });
+  }
+
+  /** `null` for a band of a drawing that had more places than there are now. */
   private ofPlan(place: number): PlaceOfPlan | null {
     const plan = this.plan();
     const data = this.data();
-    return plan && data && { plan, index: data.placeIndex(place) };
+    return plan && data && place < data.placeCount ? { plan, index: data.placeIndex(place) } : null;
   }
 
-  /** `null` once other cells are drawn, or it is not drawn any more. */
+  /** `null` when it is not drawn. */
   private whereIs(pointed: PlaceOfPlan | null): number | null {
-    const data = this.data();
-    if (!pointed || !data || pointed.plan !== this.plan()) {
-      return null;
-    }
-    const bands = this.drawing()?.bands ?? [];
-    const place = bands.findIndex((_, index) => data.placeIndex(index) === pointed.index);
-    return place < 0 ? null : place;
+    const place = placeIn(this.data(), pointed);
+    return place !== null && this.drawing()?.bands[place] ? place : null;
   }
+}
+
+function placeIn(data: ChartData | null, pointed: PlaceOfPlan | null): number | null {
+  if (!data || !pointed) {
+    return null;
+  }
+  for (let place = 0; place < data.placeCount; place++) {
+    if (data.placeIndex(place) === pointed.index) {
+      return place;
+    }
+  }
+  return null;
 }

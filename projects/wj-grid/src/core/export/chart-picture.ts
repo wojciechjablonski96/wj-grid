@@ -1,5 +1,5 @@
 import { LEGEND_MARK_SIZE } from '../logic/chart-legend';
-import type { PictureLayout, PictureText } from '../logic/chart-picture-layout';
+import type { PictureLayout, PictureTextKind } from '../logic/chart-picture-layout';
 import type { ChartDrawing, ChartMark, ChartText } from '../logic/chart-shapes';
 
 /** Sharp on the screens with two pixels for each px of the page. */
@@ -15,20 +15,26 @@ export interface PicturePaint {
   readonly width: number;
 }
 
+/** How a text is written. */
+export interface PictureWriting {
+  readonly font: string;
+  readonly color: string;
+}
+
 /** The drawing, and how it looks on the page. */
 export interface PictureLook {
   /** The page of the chart. */
   readonly document: Document;
   readonly drawing: ChartDrawing;
   readonly background: string;
-  /** The colour of the texts. */
-  readonly color: string;
-  readonly font: string;
-  readonly titleFont: string;
+  /** That of the texts of the drawing. */
+  readonly writing: PictureWriting;
   readonly grid: PicturePaint;
   readonly zeroLine: PicturePaint;
   /** That of a mark, of the legend too. */
   paintOf(mark: Pick<ChartMark, 'paint' | 'color'>): PicturePaint;
+  /** That of the texts around the drawing. */
+  writingOf(kind: PictureTextKind): PictureWriting;
 }
 
 /** A PNG of a chart (#891, D18). `null` when the browser has no room for it. */
@@ -57,8 +63,7 @@ function paintWords(
   { texts, marks }: PictureLayout,
   look: PictureLook,
 ): void {
-  const fontOf = ({ isTitle }: PictureText): string => (isTitle ? look.titleFont : look.font);
-  texts.forEach((text) => paintText(context, text, fontOf(text), look.color));
+  texts.forEach((text) => paintText(context, text, look.writingOf(text.kind)));
   marks.forEach(({ path, color, x, y, size }) => {
     context.save();
     context.translate(x, y);
@@ -74,7 +79,7 @@ function paintDrawing(context: CanvasRenderingContext2D, look: PictureLook): voi
   paintPath(context, grid, look.grid);
   marks.forEach((mark) => paintPath(context, mark.path, look.paintOf(mark)));
   paintPath(context, zeroLine, look.zeroLine);
-  texts.forEach((text) => paintText(context, text, look.font, look.color));
+  texts.forEach((text) => paintText(context, text, look.writing));
 }
 
 function paintPath(
@@ -98,8 +103,7 @@ function paintPath(
 function paintText(
   context: CanvasRenderingContext2D,
   { text, x, y, anchor }: ChartText,
-  font: string,
-  color: string,
+  { font, color }: PictureWriting,
 ): void {
   context.font = font;
   context.fillStyle = color;

@@ -148,11 +148,10 @@ export class WjGridChart implements OnChanges, OnDestroy {
     const data = this.data();
     return data && this.isTable() ? tableOf(data) : null;
   });
+  /** Another one each time that other cells are shown, or in another way. */
+  private readonly view = computed(() => [this.type(), this.isTable(), this.reader.plan()]);
   /** The last picture could not be made, and nothing has changed since. */
-  private readonly hasFailed = linkedSignal({
-    source: () => [this.type(), this.isTable(), this.reader.plan()],
-    computation: () => false,
-  });
+  private readonly hasFailed = linkedSignal({ source: this.view, computation: () => false });
   /** Why there is no drawing, or no picture of it. @internal */
   protected readonly status = computed(() => {
     const texts = this.texts();
@@ -222,12 +221,13 @@ export class WjGridChart implements OnChanges, OnDestroy {
     if (!drawing || !frame || !legend || !chart) {
       return;
     }
+    const view = this.view();
     this.hasFailed.set(false);
     const title = this.label() ?? this.texts().title;
     const file = await pictureOf(chart, { title, legend, drawing, frame });
     if (file) {
       wjGridDownload(file, `${this.fileName()}.png`);
-    } else {
+    } else if (view === this.view()) {
       this.hasFailed.set(true);
     }
   }

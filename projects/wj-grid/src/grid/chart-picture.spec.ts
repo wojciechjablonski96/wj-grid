@@ -7,6 +7,7 @@ import {
   chartGroup,
   chartStatus,
   drawnChart,
+  legendHeading,
   markCells,
   pointAt,
   showChart,
@@ -44,24 +45,51 @@ async function save(saved: readonly Saved[]): Promise<Saved> {
   return saved.at(-1)!;
 }
 
-/** The colours of a picture, each as "r,g,b". */
-async function pixelsOf(file: Blob): Promise<{ colours: Set<string>; bitmap: ImageBitmap }> {
+interface Pixels {
+  readonly bitmap: ImageBitmap;
+  /** Each as "r,g,b": those of the title and the legend, and those of the drawing under them. */
+  readonly ofWords: ReadonlySet<string>;
+  readonly ofDrawing: ReadonlySet<string>;
+}
+
+async function pixelsOf(file: Blob): Promise<Pixels> {
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement('canvas');
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
   const context = canvas.getContext('2d')!;
   context.drawImage(bitmap, 0, 0);
-  const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+  // The drawing is the last part, with 1 rem under it.
+  const drawingTop = Math.round(bitmap.height - 2 * (drawingSize().height + 16));
+  return {
+    bitmap,
+    ofWords: coloursOf(context.getImageData(0, 0, bitmap.width, drawingTop)),
+    ofDrawing: coloursOf(
+      context.getImageData(0, drawingTop, bitmap.width, bitmap.height - drawingTop),
+    ),
+  };
+}
+
+function coloursOf({ data }: ImageData): ReadonlySet<string> {
   const colours = new Set<string>();
   for (let at = 0; at < data.length; at += 4) {
     colours.add(data.slice(at, at + 3).join());
   }
-  return { colours, bitmap };
+  return colours;
 }
 
-const colourOf = (selector: string, property: 'fill' | 'stroke'): string =>
-  getComputedStyle(chart().querySelector(selector)!)[property].replace(/[^\d,]/g, '');
+const colourOf = (selector: string, property: 'fill' | 'stroke' | 'color'): string =>
+  paintedAs(getComputedStyle(chart().querySelector(selector)!)[property]);
+
+/** As a canvas paints it on the white of the chart: some colours let it through. */
+function paintedAs(color: string): string {
+  const context = document.createElement('canvas').getContext('2d')!;
+  context.fillStyle = 'white';
+  context.fillRect(0, 0, 1, 1);
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  return context.getImageData(0, 0, 1, 1).data.slice(0, 3).join();
+}
 
 const drawingSize = (): DOMRect => chart().querySelector('svg.drawing')!.getBoundingClientRect();
 
@@ -74,15 +102,18 @@ describe('the picture of a chart (#891, D18)', () => {
     const { name, file } = await save(saved);
     expect(name).toBe('chart.png');
     expect(file.type).toBe('image/png');
-    const { colours, bitmap } = await pixelsOf(file);
+    const { ofWords, ofDrawing, bitmap } = await pixelsOf(file);
     const { width, height } = drawingSize();
     // 1 rem at each side.
     expect(bitmap.width).toBe(2 * (width + 32));
     expect(bitmap.height).toBeGreaterThan(2 * height);
-    expect(colours).toContain('255,255,255');
-    expect(colours).toContain(colourOf('.legend .color-0', 'fill'));
-    expect(colours).toContain(colourOf('.legend .color-1', 'fill'));
-    expect(colours).toContain(colourOf('.grid', 'stroke'));
+    for (const colours of [ofWords, ofDrawing]) {
+      expect(colours).toContain('255,255,255');
+      expect(colours).toContain(colourOf('.legend .color-0', 'fill'));
+      expect(colours).toContain(colourOf('.legend .color-1', 'fill'));
+      expect(colours).toContain(colourOf('.name', 'color'));
+    }
+    expect(ofDrawing).toContain(colourOf('.grid', 'stroke'));
     expect(chartStatus()).toBe('');
   });
 
@@ -98,8 +129,19 @@ describe('the picture of a chart (#891, D18)', () => {
     await markCells([0, SALES], [3, type === 'pie' ? SALES : COSTS]);
     host.open.set(true);
     await settle();
-    const { colours } = await pixelsOf((await save(saved)).file);
-    expect(colours).toContain(colourOf('.legend .color-1', 'fill'));
+    const { ofWords, ofDrawing } = await pixelsOf((await save(saved)).file);
+    expect(ofWords).toContain(colourOf('.legend .color-1', 'fill'));
+    expect(ofDrawing).toContain(colourOf('.legend .color-1', 'fill'));
+  });
+
+  it('has the values of a pie in their own colour', async () => {
+    const saved = savedFiles();
+    const { host } = await showChart((one) => one.type.set('pie'));
+    await markCells([0, SALES], [3, SALES]);
+    host.open.set(true);
+    await settle();
+    const { ofWords } = await pixelsOf((await save(saved)).file);
+    expect(ofWords).toContain(colourOf('.value', 'color'));
   });
 
   it('is without the place that is pointed at', async () => {
@@ -107,8 +149,10 @@ describe('the picture of a chart (#891, D18)', () => {
     await drawnChart();
     const before = await pixelsOf((await save(saved)).file);
     await pointAt(0.2);
+    expect(legendHeading()).toBe('Bergen');
     const pointed = await pixelsOf((await save(saved)).file);
-    expect(pointed.colours).toEqual(before.colours);
+    expect(pointed.ofWords).toEqual(before.ofWords);
+    expect(pointed.ofDrawing).toEqual(before.ofDrawing);
     expect(pointed.bitmap.height).toBe(before.bitmap.height);
   });
 
@@ -135,6 +179,30 @@ describe('the picture of a chart (#891, D18)', () => {
     await vi.waitFor(() => expect(chartStatus()).toBe('The picture could not be made.'));
     expect(saved).toEqual([]);
     host.type.set('bars');
+    await settle();
+    expect(chartStatus()).toBe('');
+  });
+
+  it('says so too when the browser refuses', async () => {
+    await drawnChart();
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(() => {
+      throw new DOMException('no', 'SecurityError');
+    });
+    await userEvent.click(chartButton('Save as picture')!);
+    await vi.waitFor(() => expect(chartStatus()).toBe('The picture could not be made.'));
+  });
+
+  it('says nothing of a picture that failed once another kind is there', async () => {
+    const { host } = await drawnChart();
+    const answers: BlobCallback[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((give) => {
+      answers.push(give);
+    });
+    await userEvent.click(chartButton('Save as picture')!);
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    host.type.set('bars');
+    await settle();
+    answers[0](null);
     await settle();
     expect(chartStatus()).toBe('');
   });

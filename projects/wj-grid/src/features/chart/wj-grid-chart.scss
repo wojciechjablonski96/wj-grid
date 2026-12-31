@@ -137,10 +137,13 @@
     color: tokens.$placeholder-color;
   }
 
-  // These lines are there while they are empty too: nothing moves when a place is pointed at.
+  // One line each, while they are empty too: nothing moves when a place is pointed at.
   .heading,
   .value {
     min-block-size: 1lh;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .heading {
@@ -174,11 +177,8 @@
   }
 
   .value {
-    overflow: hidden;
     color: tokens.$placeholder-color;
     font-variant-numeric: tabular-nums;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .swatch {

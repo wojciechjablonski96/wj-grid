@@ -54,13 +54,17 @@ describe('the values of a chart (#891, D13)', () => {
     expect(band()).toBeNull();
   });
 
-  it('move nothing on the page', async () => {
-    await drawnChart();
-    const top = (): number => chart().querySelector('svg.drawing')!.getBoundingClientRect().top;
-    const before = top();
-    await pointAt(0.2);
-    expect(top()).toBe(before);
-  });
+  it.each(['Bergen', 'The shop of the old harbour '.repeat(8)])(
+    'move nothing: %s',
+    async (city) => {
+      await drawnChart((one) => one.rows.set([{ ...SHOPS[0], city }, ...SHOPS.slice(1)]));
+      const top = (): number => chart().querySelector('svg.drawing')!.getBoundingClientRect().top;
+      const before = top();
+      await pointAt(0.2);
+      expect(legendHeading()).toBe(city.trim());
+      expect(top()).toBe(before);
+    },
+  );
 
   it('stay after a tap, until another', async () => {
     await drawnChart();

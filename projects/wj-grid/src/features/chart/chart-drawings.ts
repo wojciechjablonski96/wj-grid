@@ -1,6 +1,6 @@
 import { drawBars } from '../../core/logic/chart-bars';
 import { drawColumns } from '../../core/logic/chart-columns';
-import type { ChartData } from '../../core/logic/chart-data';
+import { type ChartData, drawnSeries } from '../../core/logic/chart-data';
 import { type ChartLegend, legendOfPie, legendOfSeries } from '../../core/logic/chart-legend';
 import { drawLines } from '../../core/logic/chart-lines';
 import { drawPie } from '../../core/logic/chart-pie';
@@ -26,6 +26,6 @@ export function legendOf(type: WjGridChartType, data: ChartData, look: LegendLoo
   if (type === 'pie') {
     return legendOfPie(data, look);
   }
-  const hasMarkers = type === 'lines' && data.series.length > 1;
+  const hasMarkers = type === 'lines' && drawnSeries(data).length > 1;
   return legendOfSeries(data, { place: look.place, hasMarkers });
 }

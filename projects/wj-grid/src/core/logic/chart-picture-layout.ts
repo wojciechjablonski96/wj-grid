@@ -21,18 +21,24 @@ export interface PictureWords {
   readonly legend: ChartLegend;
 }
 
+/** What a text around the drawing is: the name and the value are those of the legend. */
+export type PictureTextKind = 'title' | 'heading' | 'name' | 'value';
+
 export interface PictureFrame {
   readonly rem: number;
   readonly fontSize: number;
   readonly isRtl: boolean;
-  /** How wide a text is. */
-  measure(text: string): number;
-  /** The same for the title, which has a font of its own. */
-  measureTitle(text: string): number;
+  /** How wide a text is: each kind has a font of its own. */
+  measure(text: string, kind: PictureTextKind): number;
 }
 
 export interface PictureText extends ChartText {
-  readonly isTitle: boolean;
+  readonly kind: PictureTextKind;
+}
+
+interface Line {
+  readonly text: string;
+  readonly kind: PictureTextKind;
 }
 
 /** A mark of the legend, in a square. */
@@ -61,34 +67,30 @@ export function layOutPicture(
   drawing: DrawingSize,
   frame: PictureFrame,
 ): PictureLayout {
-  const { rem, measure, measureTitle } = frame;
+  const { rem } = frame;
   const margin = MARGIN_REM * rem;
   const line = LINE_HEIGHT * frame.fontSize;
   const width = drawing.width + 2 * margin;
-  const titleLines = wrapText(title, drawing.width, measureTitle);
-  const headingLines = wrapText(legend.heading, drawing.width, measure);
+  const titleLines = linesOf(title, 'title', drawing.width, frame);
+  const headingLines = linesOf(legend.heading, 'heading', drawing.width, frame);
   const headingTop = margin + heightOf(titleLines, line, GAP_REM * rem);
   const legendTop = headingTop + heightOf(headingLines, line, GAP_REM * rem);
   const items = layOutItems(legend.items, legendTop, drawing.width, frame);
   const anchor = frame.isRtl ? 'right' : 'left';
-  const linesAt = (lines: readonly string[], left: number, top: number): readonly ChartText[] =>
-    lines.map((text, index) => {
+  const written = (lines: readonly Line[], left: number, top: number): readonly PictureText[] =>
+    lines.map(({ text, kind }, index) => {
       const x = frame.isRtl ? width - margin - left : margin + left;
-      return { text, x, y: top + (index + 0.5) * line, anchor };
+      return { text, kind, x, y: top + (index + 0.5) * line, anchor };
     });
-  const written = (texts: readonly ChartText[], isTitle: boolean): readonly PictureText[] =>
-    texts.map((text) => ({ ...text, isTitle }));
   const markSize = MARK_REM * rem;
   const drawingTop = items.bottom + GAP_REM * rem;
   return {
     width,
     height: drawingTop + drawing.height + margin,
     texts: [
-      ...written(linesAt(titleLines, 0, margin), true),
-      ...written(linesAt(headingLines, 0, headingTop), false),
-      ...items.placed.flatMap(({ lines, left, top }) =>
-        written(linesAt(lines, left + textStart(rem), top), false),
-      ),
+      ...written(titleLines, 0, margin),
+      ...written(headingLines, 0, headingTop),
+      ...items.placed.flatMap(({ lines, left, top }) => written(lines, left + textStart(rem), top)),
     ],
     marks: items.placed.map(({ item: { mark, color }, left, top }) => ({
       path: mark,
@@ -103,7 +105,7 @@ export function layOutPicture(
 
 interface PlacedItem {
   readonly item: ChartLegendItem;
-  readonly lines: readonly string[];
+  readonly lines: readonly Line[];
   /** Counted from the side where one starts to read. */
   readonly left: number;
   readonly top: number;
@@ -114,18 +116,22 @@ function layOutItems(
   items: readonly ChartLegendItem[],
   top: number,
   room: number,
-  { rem, fontSize, measure }: PictureFrame,
+  frame: PictureFrame,
 ): { readonly placed: readonly PlacedItem[]; readonly bottom: number } {
+  const { rem, fontSize } = frame;
   const gap = COLUMN_GAP_REM * rem;
   const columns = Math.max(1, Math.floor((room + gap) / (LEAST_COLUMN_REM * rem + gap)));
   const width = (room + gap) / columns - gap;
+  const textRoom = width - textStart(rem);
   const placed: PlacedItem[] = [];
   let bottom = top;
   for (let first = 0; first < items.length; first += columns) {
     const rowTop = first === 0 ? top : bottom + ROW_GAP_REM * rem;
     const row = items.slice(first, first + columns).map((item, column) => {
-      const names = wrapText(item.words, width - textStart(rem), measure);
-      const lines = item.value ? [...names, item.value] : names;
+      const lines = [
+        ...linesOf(item.words, 'name', textRoom, frame),
+        ...linesOf(item.value, 'value', textRoom, frame),
+      ];
       return { item, lines, left: column * (width + gap), top: rowTop };
     });
     placed.push(...row);
@@ -135,12 +141,22 @@ function layOutItems(
   return { placed, bottom };
 }
 
+function linesOf(
+  text: string,
+  kind: PictureTextKind,
+  room: number,
+  frame: PictureFrame,
+): readonly Line[] {
+  const measure = (part: string): number => frame.measure(part, kind);
+  return wrapText(text, room, measure).map((line) => ({ text: line, kind }));
+}
+
 /** Where the texts of an item start, after its mark. */
 function textStart(rem: number): number {
   return (MARK_REM + MARK_GAP_REM) * rem;
 }
 
 /** Of a paragraph, with the gap after it; nothing without lines. */
-function heightOf(lines: readonly string[], line: number, gap: number): number {
+function heightOf(lines: readonly Line[], line: number, gap: number): number {
   return lines.length > 0 ? lines.length * line + gap : 0;
 }
