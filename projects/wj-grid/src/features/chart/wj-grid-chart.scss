@@ -148,6 +148,10 @@
   .value {
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .own,
+  .value {
     white-space: nowrap;
   }
 
