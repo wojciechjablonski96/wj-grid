@@ -9,7 +9,7 @@ and DOM focus), `tooltip/`, `resizing/`, `reordering/` (move mode and mouse drag
 group), `pinning/` (the pin items of the header menu), `menu/` (the menus of headers and of cells, #265 and #278), `column-chooser/`,
 `pagination/` (`WjGridPaginator`, the public sibling component that pages the rows, #269), `side-panel/` (`WjGridSidePanel`, the columns and the filters in view, #292), `status-bar/` (`WjGridStatusBar`, another
 sibling, #292), `find/` (`WjGridFind`, another sibling, which marks a text and goes to its matches, #882), `notes/`
-(`WjGridNotes`, another sibling, which shows notes on the cells, #892) and
+(`WjGridNotes`, another sibling, which shows notes on the cells and writes them, #892) and
 `cards/` (the template of the card layout, #328). Each holds the class that owns that interaction
 and, when it has one, its Angular component.
 

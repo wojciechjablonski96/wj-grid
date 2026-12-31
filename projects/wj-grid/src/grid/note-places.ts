@@ -1,45 +1,66 @@
-import { type DestroyRef, signal, untracked } from '@angular/core';
-import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
-import type { CellNotes, NotesPort } from '../core/contracts/notes-port';
+import { type DestroyRef, computed, signal, untracked } from '@angular/core';
+import type { CellMenuCommands, CellMenuSubject } from '../core/contracts/cell-menu-commands';
+import type { KeyHandler, KeyOutcome } from '../core/contracts/key-handler';
+import type { MenuItem } from '../core/contracts/menu-contributor';
+import type { CellNotes, NoteCell, NotesPort } from '../core/contracts/notes-port';
+import type { CellPlace } from '../core/logic/cell-range';
 import { isControlColumn } from '../core/logic/control-columns';
-import type { RowSection } from '../core/logic/row-sections';
 import { warnOfSecondNotes } from './dev-warnings';
 
-/** What {@link NotePlaces} reads in the grid. */
-export interface NotePlacesInputs<T> {
-  readonly destroyRef: Pick<DestroyRef, 'onDestroy'>;
-  readonly rowKey: (row: T) => unknown;
-}
-
 /**
- * The grid's side of `wj-grid-notes` (#892, D14): which cells can have a note, and the one place
- * for the component that has them. Without it a cell reads one signal.
+ * The grid's side of `wj-grid-notes` (#892, D14): the one place for it, and what the grid asks it.
+ * What the menu, the key and the dialog do is in the component, which most grids do not have.
  */
-export class NotePlaces<T> implements NotesPort {
+export class NotePlaces implements CellMenuCommands, KeyHandler {
   private readonly bound = signal<CellNotes | null>(null);
+  /** The component is there. */
+  readonly isOn = computed(() => this.bound() !== null);
+  /** What the component gets. */
+  readonly port: NotesPort;
 
-  constructor(private readonly inputs: NotePlacesInputs<T>) {}
+  constructor(
+    private readonly destroyRef: Pick<DestroyRef, 'onDestroy'>,
+    grid: Omit<NotesPort, 'bind'>,
+  ) {
+    this.port = { ...grid, bind: (notes, onGone) => this.bind(notes, onGone) };
+  }
 
-  bind(notes: CellNotes, onGone: () => void): (() => void) | null {
+  /** The note of a cell. A pinned row may have the key of a data row, and has no notes (D3). */
+  noteOf(column: NoteCell['column'], row: unknown, section: NoteCell['section']): string | null {
+    const notes = this.bound();
+    return notes && section === 'data' && !isControlColumn(column.source)
+      ? notes.noteAt(this.port.rowKey(row), column.id)
+      : null;
+  }
+
+  menuItems(subject: CellMenuSubject): readonly MenuItem[] {
+    return this.bound()?.menuItems(subject) ?? [];
+  }
+
+  runMenuItem(id: string, cell: CellPlace): void {
+    this.bound()?.runMenuItem(id, cell);
+  }
+
+  onKey(event: KeyboardEvent): KeyOutcome {
+    return this.bound()?.onKey(event) ?? 'pass';
+  }
+
+  /** The user is in the dialog of a note. */
+  isOpen(): boolean {
+    return this.bound()?.isOpen() ?? false;
+  }
+
+  private bind(notes: CellNotes, onGone: () => void): (() => void) | null {
     if (untracked(this.bound)) {
       warnOfSecondNotes();
       return null;
     }
     this.bound.set(notes);
-    const forget = this.inputs.destroyRef.onDestroy(onGone);
+    const forget = this.destroyRef.onDestroy(onGone);
     return () => {
       forget();
       this.bound.set(null);
     };
-  }
-
-  /** The note of a cell; a pinned row may have the key of a data row, and has none (D3). */
-  noteOf(column: WjGridResolvedColumn<T>, row: T, section: RowSection): string | null {
-    const notes = this.bound();
-    if (!notes || section !== 'data' || isControlColumn(column.source)) {
-      return null;
-    }
-    return notes.noteAt(this.inputs.rowKey(row), column.id);
   }
 }
 

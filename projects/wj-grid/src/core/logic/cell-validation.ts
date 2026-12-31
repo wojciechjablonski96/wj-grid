@@ -11,10 +11,12 @@ export function errorOf<T>(column: ResolvedColumn<T>, row: T): string | null {
   return column.source.cellError?.(row) || null;
 }
 
+type NamingColumn<T> = Pick<ResolvedColumn<T>, 'header' | 'rowHeader' | 'text'>;
+
 /** The name of a cell outside its row: the header, and the text that names the row. */
 export function cellName<T>(
-  columns: readonly ResolvedColumn<T>[],
-  column: ResolvedColumn<T>,
+  columns: readonly NamingColumn<T>[],
+  column: NamingColumn<T>,
   row: T,
 ): string {
   const naming = columns.find(({ rowHeader }) => rowHeader);

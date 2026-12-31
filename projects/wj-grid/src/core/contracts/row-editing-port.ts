@@ -8,7 +8,7 @@ export interface RowEditingPort<T> {
   /** The `rowEditing` input. */
   readonly isOn: Signal<boolean>;
   readonly focus: Pick<FocusCommands, 'active' | 'holds'>;
-  /** The app's control is open, maybe with a panel drawn elsewhere. */
+  /** The app's control is open, maybe with a panel drawn elsewhere, or the dialog of a note. */
   staysOpen(): boolean;
   /** Every row of the app, those not shown now too. */
   readonly rows: Signal<readonly T[]>;

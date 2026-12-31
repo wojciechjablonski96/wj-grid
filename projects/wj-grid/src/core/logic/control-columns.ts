@@ -26,8 +26,11 @@ type ControlColumn = Pick<
   | 'showWhen'
 >;
 
+/** What makes a column one of controls. */
+export type ControlFlags = Pick<WjGridColumnBase<never>, 'rowSelector' | 'rowHandle' | 'rowNumber'>;
+
 /** Whether a column has no data: a control or the number of each row. */
-export function isControlColumn<T>(column: WjGridColumnBase<T>): boolean {
+export function isControlColumn(column: ControlFlags): boolean {
   return column.rowSelector === true || column.rowHandle === true || column.rowNumber === true;
 }
 

@@ -82,7 +82,7 @@ here. What is exported, by area:
 | Next to the grid     | `WjGridCombinedFilterBar`, `WjGridFind`, `WjGridNotes`, `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                                | their folders in `features/`                                                         |
 | Columns              | `WjGridColumn`, `WjGridColumnGroup`, what they are made from (`WjGridColumnBase`, `WjGridColumnGroupBase`) and what their members take                                                                   | `core/angular/`, `core/model/wj-grid-column-base.ts`, `wj-grid-column-group-base.ts` |
 | Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column, `WjGridCombinedFilter`                                                                                                                     | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`, `wj-grid-combined-filter.ts`      |
-| Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorBase`, `WjGridEditorOption`, `WjGridEditorOptionsLoad`, `WjGridOptionsRequest`, `WjGridRowEditEnd`, `WjGridNote`, `WjGridNotePlace` | `core/angular/`, `core/model/`                                                       |
+| Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorBase`, `WjGridEditorOption`, `WjGridEditorOptionsLoad`, `WjGridOptionsRequest`, `WjGridRowEditEnd`, `WjGridNote`, `WjGridNoteChange`, `WjGridNotePlace` | `core/angular/`, `core/model/`                                                       |
 | Rows                 | `WjGridRowSelection`, `WjGridSelectAllRows`, `WjGridTreeSelection`, `WjGridAggregate`, `WjGridLazyChildren`, `WjGridRowsMove`, `WjGridRowExchange`, `WjGridRowsReceive`                                  | `core/model/`                                                                        |
 | Menus                | `WjGridCellMenu`, `WjGridHeaderMenu`, `WjGridMenuItem`                                                                                                                                                   | `core/model/wj-grid-menu.ts`                                                         |
 | Texts                | `WjGridIntl`, `WJ_GRID_EN`, `WJ_GRID_IT`, `WjGridTexts`, `WjGridTextSet`                                                                                                                                 | `core/angular/`, `core/i18n/`                                                        |
@@ -187,7 +187,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   for a user action, from `WjGridQuickFilter`, the public search field next to the grid.
 - `FindSession` and `FindPainter` (`features/find/`, #882): what is found, the current match and the marks, for
   `WjGridFind`, the public field next to the grid. They write no state of the grid.
-- `WjGridNotes` (`features/notes/`, #892): the notes of the cells, for the grid to draw. It writes no state of the grid.
+- `WjGridNotes` (`features/notes/`, #892): the notes of the cells, for the grid to draw, and the dialog that writes them. It writes no state of the grid.
 - `CombinedFiltering` (`features/filtering/combined-filtering.ts`, #787): the only writer of
   `combinedFilter` for a user action, from `WjGridCombinedFilterBar`, the public control next to the grid.
 - `RowGrouping` (`features/row-grouping/`, #285): the only writer of `groupBy` and `openRowGroups` for a

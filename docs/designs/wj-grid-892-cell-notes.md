@@ -106,8 +106,8 @@ them. Who may do it writes, changes and deletes a note, and the app receives the
     no change: a tooltip closed with Escape stays closed when the app loads its notes again.
   - A long note is cut after six lines, with an ellipsis, so that the end of the tooltip is on the screen of a phone
     with large text. The cut is of the note only: the text of the cell and the problem are whole. Its block is made in
-    code, so its style is under `:host ::ng-deep`, as the marks of find. The dialog of D7 shows all of it, by key and
-    by touch.
+    code, so its style is without encapsulation, with that of the marks (D14). The dialog of D7 shows all of it, by
+    key and by touch.
 - **D6. In cards** the default card writes the note under its value, with the byline, as it writes a problem. A card
   with the template of the app draws what the app wants: the app has the notes.
 
@@ -136,7 +136,9 @@ them. Who may do it writes, changes and deletes a note, and the app receives the
     has none.
   - The key is for the navigation of the grid. While a cell is edited it does nothing. In a cell opened for its
     widgets it goes back to the cell, as F2 does. On a place under a joined cell it is about the cell that is drawn
-    there (#288, D7).
+    there (#288, D7). On a card it does nothing (D9).
+  - The dialog is part of the grid for the focus: with `rowEditing` (#281, D6) a note on a changed row does not end
+    the row.
   - The component has the same as a method, `open(place): boolean`, for a button of the app: in a template of a card,
     or in a list of notes. It works for every data row that the grid was given or has loaded, and every column, shown
     or not: a list of notes has those of rows that are filtered out or on another page. It is `false` for the other
@@ -219,23 +221,29 @@ them. Who may do it writes, changes and deletes a note, and the app receives the
   dialog and its styles are in `features/notes/`, which only the component imports.
 
   ```ts
-  /** What `wj-grid-notes` gives the grid. The grid asks for cells of D3 only. */
-  export interface CellNotes {
+  /** What `wj-grid-notes` gives the grid. The grid asks `noteAt` for cells of D3 only. */
+  export interface CellNotes extends CellMenuCommands {
     /** The note as one text, the byline as its last line; `null` without one. It reads signals. */
     noteAt(rowKey: unknown, columnId: string): string | null;
-    /** The items of the menu for a cell (D7). */
-    menuItems(place: WjGridNotePlace): readonly MenuItem[];
-    runMenuItem(id: string, place: WjGridNotePlace): void;
-    /** Shift+F2; `false` when there is nothing to open. */
-    open(place: WjGridNotePlace): boolean;
+    /** Shift+F2 (D7). */
+    onKey(event: KeyboardEvent): KeyOutcome;
+    /** A note is open in its dialog. It reads signals. */
+    isOpen(): boolean;
   }
 
   /** What a grid gives `wj-grid-notes` next to it. */
   export interface NotesPort {
     /** Takes the one place there is; `null` when it is taken. `onGone` runs if the grid is destroyed. */
     bind(notes: CellNotes, onGone: () => void): (() => void) | null;
-    /** The name of a cell, for the title of the dialog; `null` when the grid does not have it. */
-    nameOf(place: WjGridNotePlace): string | null;
+    /** The columns, hidden ones too, and every row that was given or loaded. */
+    readonly allColumns: Signal<readonly NoteColumn[]>;
+    readonly rows: Signal<readonly unknown[]>;
+    rowKey(row: unknown): unknown;
+    isFullWidth(row: unknown): boolean;
+    /** The cell at a place of the page; `null` for one of no row. */
+    cellAt(place: CellPlace): NoteCell | null;
+    /** The active cell; `null` for one of no row, and in cards. */
+    activeCell(): NoteCell | null;
     /** Gives the focus to the active cell, or to what stands for it. */
     focusCell(): void;
     readonly intl: Pick<WjGridIntl, 'texts'>;
@@ -246,8 +254,12 @@ them. Who may do it writes, changes and deletes a note, and the app receives the
   - The component keeps the text that a note had when `menuItems` was asked: it is the `previous` of "Delete note".
   - One text for a note, joined by the component, is what the mark, the tooltip, the card and the table all need. A
     text that is equal is no change for a signal (D5), and a drawn cell makes no object to ask for it.
-  - `grid/note-places.ts` implements the port, and is one of the `CellMenuCommands` and of the handlers of keys. It
-    knows which cell is one of D3, and has one signal, the `CellNotes` that is bound.
+  - `grid/note-places.ts` has the port, and is one of the `CellMenuCommands` and of the handlers of keys, which it
+    passes on to the `CellNotes` that is bound: its one signal. Which cell is one of D3, for the menu, the key and the
+    title, is in `features/notes/note-cells.ts`. With that in the grid, and with the styles of the marks there, an app
+    without the component paid 1.3 kB.
+  - The styles of the marks, of the line in a card and of the note in the tooltip are of the component too, without
+    encapsulation: the grid draws those elements only when the component is there.
   - The cell has its note in `data-wj-grid-note`, which the tooltip reads as it reads `data-wj-grid-problem`. The
     effect that refreshes the tooltip also reads the note of the active cell.
   - Shift+F2 comes before `editing` in the order of the keys, where the other keys for one cell are.
@@ -291,24 +303,24 @@ Three PRs, which go out in the same release.
 
 **1. Reading** (D1 to D6, D14).
 
-| File                                                                           | Change                                                                         |
-| :----------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| `core/model/wj-grid-note.ts`, `public-api.ts`                                  | the types of D1                                                                |
-| `core/contracts/notes-port.ts`, `core/services/grid-ports.ts`                  | the port, without what is for writing                                          |
-| `features/notes/note-index.ts`                                                 | pure: the map of D2 and the joined text                                        |
-| `features/notes/wj-grid-notes.ts`                                              | the component, with `for` and `notes`                                          |
-| `grid/note-places.ts`, `grid/wj-grid.ts`, `grid/dev-warnings.ts`               | which cells (D3), the port, the warnings                                       |
-| `grid/wj-grid.html`, `grid/wj-grid-cell-note.scss`, `core/styles/_tokens.scss` | the mark; the note in a card, whose `cardValue` also gets the section (D4, D6) |
-| `features/tooltip/cell-tooltip.ts`, `grid/wj-grid.scss`                        | the note in the tooltip, its line breaks and its cut (D5)                      |
-| `core/i18n/note-texts.ts`, `core/i18n/wj-grid-texts.ts`                        | the texts in English and Italian                                               |
-| `projects/wj-grid/theme/material.scss`                                         | the colour                                                                     |
+| File                                                                                 | Change                                                                         |
+| :----------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| `core/model/wj-grid-note.ts`, `public-api.ts`                                        | the types of D1                                                                |
+| `core/contracts/notes-port.ts`, `core/services/grid-ports.ts`                        | the port, without what is for writing                                          |
+| `features/notes/note-index.ts`                                                       | pure: the map of D2 and the joined text                                        |
+| `features/notes/wj-grid-notes.ts`                                                    | the component, with `for` and `notes`                                          |
+| `grid/note-places.ts`, `grid/wj-grid.ts`, `grid/dev-warnings.ts`                     | which cells (D3), the port, the warnings                                       |
+| `grid/wj-grid.html`, `features/notes/wj-grid-notes.scss`, `core/styles/_tokens.scss` | the mark; the note in a card, whose `cardValue` also gets the section (D4, D6) |
+| `features/tooltip/cell-tooltip.ts`, `grid/wj-grid.scss`                              | the note in the tooltip, its line breaks and its cut (D5)                      |
+| `core/i18n/note-texts.ts`, `core/i18n/wj-grid-texts.ts`                              | the texts in English and Italian                                               |
+| `projects/wj-grid/theme/material.scss`                                               | the colour                                                                     |
 
 **2. Writing** (D7 to D11).
 
 | File                                                                      | Change                                                |
 | :------------------------------------------------------------------------ | :---------------------------------------------------- |
 | `core/model/wj-grid-note.ts`, `public-api.ts`                             | the type of D10                                       |
-| `features/notes/wj-grid-notes.{ts,html}`                                  | `editable`, `noteChange`, `open`, the items (D7, D10) |
+| `features/notes/wj-grid-notes.{ts,html}`, `features/notes/note-cells.ts`  | `editable`, `noteChange`, `open`, the items (D7, D10) |
 | `features/notes/wj-grid-note-dialog.{ts,html,scss}`                       | the dialog (D8)                                       |
 | `grid/note-places.ts`, `grid/key-router.ts`, `grid/wj-grid.ts`            | the key and the menu                                  |
 | `features/menu/cell-menu-state.ts`, `core/logic/icon-paths.ts`            | the menu without `cellMenu`; the icon                 |

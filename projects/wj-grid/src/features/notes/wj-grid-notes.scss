@@ -1,6 +1,62 @@
+@use '../../core/styles/a11y';
+@use '../../core/styles/direction';
+@use '../../core/styles/tokens';
+
+// What the grid draws for a note (#892). It has the elements, and this component their look, so that
+// a grid without notes does not carry it; that is why these styles are not of one component only.
 @layer wj-grid {
   // No box of its own, which would take a gap where the app lays out its children as a flex box.
-  :host {
+  wj-grid-notes {
     display: contents;
+  }
+
+  // The mark (D4): a corner at the top, where the row ends; the other one is that of a changed cell.
+  // Large enough to show beside the focus ring.
+  wj-grid .cell:has(> .cell-note):not(.stuck) {
+    position: relative;
+  }
+
+  wj-grid .cell-note {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    background: tokens.$cell-note-color;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+
+    &:dir(rtl) {
+      clip-path: polygon(0 0, 100% 0, 0 100%);
+    }
+
+    @include a11y.forced-colors {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+
+  // The mark in a card is the words themselves.
+  wj-grid .card-note {
+    @include direction.own-order;
+    @include direction.at-start;
+
+    display: block;
+    color: tokens.$cell-note-color;
+    font-weight: normal;
+    white-space: pre-line;
+  }
+
+  // The note in the tooltip. A long one is cut, so that its end is on the screen of a phone with
+  // large text (D5).
+  wj-grid .tooltip-note {
+    // Each line by its own order: a byline may be in another language than the note.
+    @include direction.own-order;
+
+    display: -webkit-box;
+    overflow: hidden;
+    white-space: pre-line;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
   }
 }

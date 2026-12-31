@@ -96,6 +96,7 @@ export default defineConfig({
             'cells/color',
             'cells/menu',
             'cells/tooltip',
+            'cells/notes',
           ],
         },
         {

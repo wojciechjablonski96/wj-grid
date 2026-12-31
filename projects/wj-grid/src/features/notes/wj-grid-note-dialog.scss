@@ -1,0 +1,84 @@
+@use '../../core/styles/dialog';
+@use '../../core/styles/direction';
+@use '../../core/styles/field';
+
+@layer wj-grid {
+  :host {
+    display: contents;
+  }
+
+  .dialog {
+    @include dialog.frame;
+  }
+
+  .title {
+    @include dialog.title;
+
+    overflow-wrap: anywhere;
+  }
+
+  // All of it scrolls, the title and the buttons too: with large text on a phone they would leave
+  // no room for the field.
+  .form {
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-block: 0.25rem 1rem;
+
+    @include dialog.inset;
+  }
+
+  .field {
+    @include field.frame;
+    @include direction.own-order;
+    @include direction.at-start;
+
+    padding-block: 0.5rem;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .byline,
+  .status {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .byline {
+    font-size: 0.875em;
+
+    @include direction.own-order;
+    @include direction.at-start;
+  }
+
+  .status {
+    @include dialog.problem;
+
+    // It is there before its text, to be read, and leaves no room.
+    &:empty {
+      margin-block-start: -0.5rem;
+    }
+  }
+
+  .actions {
+    @include dialog.actions;
+  }
+
+  .action {
+    @include dialog.button;
+    @include dialog.action;
+  }
+
+  .action.main {
+    @include dialog.main;
+  }
+
+  .delete {
+    margin-inline-end: auto;
+  }
+}

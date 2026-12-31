@@ -1,5 +1,6 @@
 import { isInSpan } from '../../core/logic/column-spans';
 import { computed, signal } from '@angular/core';
+import type { CellMenuCommands } from '../../core/contracts/cell-menu-commands';
 import type { CellMenuPort } from '../../core/contracts/cell-menu-port';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
@@ -83,7 +84,9 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
       return false;
     }
     const isOfRow = this.isOnlyOfRow(pressed.column);
-    if (!isOfRow && this.port.cellMenu() === false) {
+    const isNumber = this.port.rowMarks.isNumber(pressed.column);
+    // It would have nothing, and a press that opens nothing must not mark the row.
+    if (isNumber && !isOfRow && this.port.cellMenu() === false) {
       return false;
     }
     const place = this.port.rowMarks.cellForMenu(pressed);
@@ -93,14 +96,14 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
     const subject = {
       cell: place,
       source: (isOnRange && this.port.selection.rect()) || rectBetween(place, place),
-      isWholeRow: this.port.rowMarks.isNumber(pressed.column),
+      isWholeRow: isNumber,
       isByPress: point !== null,
     };
     const items = [
       appMenuItems(appItems),
       // An empty list for those left out: an item is found by the place of its list.
       ...this.port.commands.map((commands) =>
-        isOfRow && commands !== this.port.rowCommands ? [] : commands.menuItems(subject),
+        this.offers(commands, isOfRow) ? commands.menuItems(subject) : [],
       ),
     ];
     if (items.every((part) => part.length === 0)) {
@@ -186,6 +189,14 @@ export class CellMenuState<T> implements KeyHandler, MenuStatus {
     return place.section === 'data'
       ? { row: place.index, column: Number(cell.dataset['col']) }
       : null;
+  }
+
+  /** Without `cellMenu` a cell has only what is about its note. */
+  private offers(commands: CellMenuCommands, isOfRow: boolean): boolean {
+    if (isOfRow) {
+      return commands === this.port.rowCommands;
+    }
+    return this.port.cellMenu() !== false || commands === this.port.noteCommands;
   }
 
   /** In a card, and on a handle without a menu of the cells, the items are those of the row. */

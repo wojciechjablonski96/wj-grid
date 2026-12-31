@@ -1,0 +1,88 @@
+---
+title: Notes on cells
+description: Show what people have to say about a cell, and let them write it.
+---
+
+import Example from '../../../components/Example.astro';
+
+A note is a text about one cell, as "Asked for 32 hours". It is no part of the value: it is not sorted, filtered or copied. A mark at the corner of the cell says that it has one.
+
+<Example name="cell-notes" title="People, with notes that you can change" height={29} />
+
+## Turn it on
+
+- `WjGridNotes` in the `imports` of your component.
+- `wj-grid-notes` next to the grid, with `[for]` and `[notes]`.
+- [`rowId`](../../reference/components/wjgrid/#rowid) on the grid, so that a note stays with its row when you load the rows again.
+
+Each note has the `rowKey` that `rowId` gives, the `columnId`, the `text` and, if you like, a `byline`: a line under it, such as who wrote it and when. A cell has one note. For a conversation, open one of your own from the [menu of the cell](../../cells/menu/).
+
+The text shows in the [tooltip](../../cells/tooltip/) of the cell, with the mouse at rest on it or with the focus. A long one is cut there, and is read whole in the dialog.
+
+## Let people write
+
+Add `editable`, and take `(noteChange)`. It gives the `rowKey`, the `columnId` and the new `text`, which is `null` when the note was deleted. Put it in your `notes`: until then the grid shows the old one.
+
+`previous` is the text that the note had when it was opened. If yours is another by now, somebody else has changed it.
+
+To let people change only some of the notes, give `editable` a function. It gets the `rowKey` and the `columnId`:
+
+```ts
+protected readonly canWrite = ({ rowKey, columnId }: WjGridNotePlace): boolean =>
+  this.authorOf(rowKey, columnId) === this.me;
+```
+
+The others can still be read.
+
+## How a note opens
+
+| With | What to do |
+| :-- | :-- |
+| the keyboard | Shift+F2 on the cell |
+| the mouse | right click, then Add note, Edit note or Show note |
+| a finger | hold it on the cell, then the same |
+
+The menu has these items without [`cellMenu`](../../cells/menu/) too. It takes the place of the browser's menu on the cells where it has something to offer: with `editable`, on every cell that can have a note. On touch, a finger held on a cell then opens the menu and does not select its text.
+
+In the dialog Enter is a new line, and Ctrl+Enter or Cmd+Enter saves. Escape closes it. If the text has changed, it asks for a second Escape.
+
+## From your code
+
+`open()` of the component opens the note of a cell, for a list of notes or a button of yours. It is `false` when nothing opens: the cell is not there, or it has no note and cannot have one. The row may be on another page or filtered out, and the column hidden.
+
+```html
+<wj-grid-notes #notes editable [for]="grid" [notes]="all()" (noteChange)="write($event)" />
+<button type="button" (click)="notes.open({ rowKey: 3, columnId: 'hours' })">Hours of Chloé</button>
+```
+
+## Cards
+
+A [card](../../rows/cards/) shows its notes under the values. With a template of your own, show them yourself.
+
+A card has no menu for its cells, so nobody can write a note there. A phone, or a large text, can turn the table into cards: put a button in the template.
+
+```html
+<ng-template [wjGridCard]="people" let-person>
+  <p>{{ person.name }}, {{ person.hours }} hours</p>
+  <button type="button" (click)="notes.open({ rowKey: person.id, columnId: 'hours' })">
+    Note on the hours
+  </button>
+</ng-template>
+```
+
+## Limits
+
+- One `wj-grid-notes` for each grid. A second one does nothing.
+- Only cells of the data have notes: no headers, groups, totals, [pinned rows](../../rows/pin/) or [full-width rows](../../rows/full-width/).
+- The text is plain, never HTML. Its line breaks are kept.
+- [Undo](../../editing/undo/) takes back changes of values, not of notes.
+- Notes are not in the [files](../../out/files/) yet, nor on [paper](../../out/print/).
+
+## Colour
+
+`--wj-grid-cell-note-color` is the colour of the mark. See the [theme](../../start/theme/#cells).
+
+## Reference
+
+- [`WjGridNotes`](../../reference/components/wjgridnotes/)
+- [`WjGridNote`](../../reference/types/wjgridnote/), [`WjGridNoteChange`](../../reference/types/wjgridnotechange/) and [`WjGridNotePlace`](../../reference/types/wjgridnoteplace/)

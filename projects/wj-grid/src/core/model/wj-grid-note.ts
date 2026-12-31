@@ -13,3 +13,14 @@ export interface WjGridNote extends WjGridNotePlace {
   /** A line under the text, such as who wrote it and when, in the words of the app. */
   readonly byline?: string;
 }
+
+/** What the user did to the note of a cell; the app writes it in its `notes`. */
+export interface WjGridNoteChange extends WjGridNotePlace {
+  /** The new text; `null` when the note is deleted. */
+  readonly text: string | null;
+  /**
+   * The text as the app gave it when the dialog or the menu opened, `null` without a note. If the
+   * app has another one now, someone else wrote.
+   */
+  readonly previous: string | null;
+}
