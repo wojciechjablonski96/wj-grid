@@ -196,8 +196,6 @@ describe('a PDF of the grid', () => {
   it('refuses what it cannot write', async () => {
     await expect(wjGridPdf(tableOf([], { columns: [] }))).rejects.toThrow('wj-grid: ');
     await expect(wjGridPdf(tableOf([]), { margin: 200 })).rejects.toThrow(RangeError);
-    await expect(wjGridPdf(tableOf([], { isRtl: true }))).rejects.toThrow('wj-grid: ');
-    await expect(wjGridPdf(tableOf([rowOf([{ text: 'Łódź' }])]))).rejects.toThrow('wj-grid: ');
   });
 });
 

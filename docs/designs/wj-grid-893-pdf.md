@@ -101,9 +101,9 @@ footer and the page numbers are those of the browser.
 
 - **D3. Widths.** All is measured at full size, where text is 9 pt and 1 rem of `width` is 10 pt. Only rows that are
   written count, bold ones in bold. The **natural width** of a column is the largest of its `width`, its longest
-  number with the spaces at the sides, and 30 pt; in the first column the last two have also the deepest indent in use.
-  A number here is any cell whose value is one. A `width` that is not above 0 counts as 0. **Inner width** is what the
-  sheet has between its margins.
+  number with the spaces at the sides, and 30 pt; in the first column the last two have also the deepest indent in
+  use. A number here is any cell whose value is one. A `width` that is not above 0 counts as 0. **Inner width** is
+  what the sheet has between its margins.
 
   1. If all natural widths fit the inner width, they grow in proportion, as in the print.
   2. If they fit when drawn at two thirds of the size or more, all of the table is drawn smaller: text, widths, spaces
@@ -176,8 +176,16 @@ footer and the page numbers are those of the browser.
   - Arabic digits (`U+0660` to `U+0669`) with anything but `. , : / ٫ ٬` between or beside them: browsers swap the two
     years of "٢٠٢٥ - ٢٠٢٦".
 
-  The browser alone puts such a line in order, so it is right by construction. `U+200C` and `U+200D`, which everyday
-  Persian has, count as marks of a letter. `U+200E` is dropped in kinds 1 to 3.
+  A word of kinds 3 and 4 with more than 256 units, as in Khmer, which has no spaces, also puts its line there: D6
+  says why. `U+200C` and `U+200D`, which everyday Persian has, count as marks of a letter. `U+200E` is dropped in
+  kinds 1 to 3.
+
+  The browser alone puts such a line in order, so it is right by construction. But in a paragraph it also looks at the
+  lines around it: in "الفترة من 10-20" the Arabic letters turn the two numbers, also on the next line. So a line that
+  starts or ends with digits or signs gets a mark for the letters around it, where these change its order (`U+200E`,
+  `U+200F` or `U+061C`), and keeps it when it is copied. Three cases are left out, and may have a sign on the wrong side
+  of the line: a broken paragraph with embeddings or isolates, a line that starts with a sign after one that ends with
+  Arabic digits, and a pair of brackets that opens on one line and closes on another.
 
   In Helvetica the narrow no-break space of French numbers is written as a no-break one. The minus sign of Swedish
   ones (`U+2212`) gets a code of its own: WinAnsi has none for it, but every reader has the glyph.
@@ -211,9 +219,10 @@ footer and the page numbers are those of the browser.
 
 - **D8. PDF 1.7**, with a writer of our own. Each sheet is a stream of drawing commands. Each glyph is a picture of
   one bit for each point (`ImageMask`), an object of its own that the resources of its font name. A drawn font has at
-  most 256 glyphs, and a `FontDescriptor`, which tags ask for. All other objects, one or more for each cell because of
-  the tags, are packed by 500 in object streams. Texts are written as hexadecimal codes, so nothing in a cell can be
-  read as a command.
+  most 255 glyphs, and a `FontDescriptor`, which tags ask for. It also has an empty "m", from whose width Poppler and
+  Xpdf take the size of such a font: without it they take a whole line for a letter, and mix the lines. All other
+  objects, one or more for each cell because of the tags, are packed by 500 in object streams. Texts are written as
+  hexadecimal codes, so nothing in a cell can be read as a command.
 
   The browser compresses the streams with `CompressionStream('deflate')`, written and read directly. `zip.ts` goes
   through a `Response`, which is right for a few large parts, but in WebKit takes 15 ms for each: 4.6 s for 300
@@ -276,20 +285,25 @@ footer and the page numbers are those of the browser.
 
 - **D14.** All in `core/export/`, without Angular. The grid imports none of it.
 
-  | File                | What it has                                              |
-  | :------------------ | :------------------------------------------------------- |
-  | `pdf.ts`            | the public function, its options, the order of the steps |
-  | `pdf-paper.ts`      | the paper in points, and its errors (D12)                |
-  | `pdf-rows.ts`       | the rows as copied at the call, without closed groups    |
-  | `pdf-columns.ts`    | natural widths, scale, bands (D3)                        |
-  | `pdf-lines.ts`      | paragraphs, their direction, wrapping (D5)               |
-  | `pdf-sheets.ts`     | which rows, or lines of a row, are on which sheet (D4)   |
-  | `pdf-page.ts`       | the drawing commands of a sheet (D10, D11)               |
-  | `pdf-tags.ts`       | the tree of the tags (D9)                                |
-  | `pdf-fonts.ts`      | the widths of Helvetica, and which font a line gets (D5) |
-  | `pdf-drawn-font.ts` | glyphs drawn by the browser (D6, D7)                     |
-  | `pdf-file.ts`       | objects, streams and the table of their places (D8)      |
-  | `pause.ts`          | when the page gets its turn (D13)                        |
+  | File                  | What it has                                                     |
+  | :-------------------- | :-------------------------------------------------------------- |
+  | `pdf.ts`              | the public function, its options, the order of the steps        |
+  | `pdf-paper.ts`        | the paper in points, and its errors (D12)                       |
+  | `pdf-rows.ts`         | the rows as copied at the call, without closed groups           |
+  | `pdf-columns.ts`      | natural widths, scale, bands (D3)                               |
+  | `pdf-lines.ts`        | paragraphs, their direction, wrapping (D5)                      |
+  | `pdf-sheets.ts`       | which rows, or lines of a row, are on which sheet (D4)          |
+  | `pdf-page.ts`         | the drawing commands of a sheet (D10, D11)                      |
+  | `pdf-tags.ts`         | the tree of the tags (D9)                                       |
+  | `pdf-fonts.ts`        | the widths of Helvetica, and which font a line gets (D5)        |
+  | `pdf-direction.ts`    | which characters go from right to left (D5)                     |
+  | `pdf-line-context.ts` | the marks of a line for the letters around it (D5)              |
+  | `pdf-line-kinds.ts`   | how a line that Helvetica cannot write is cut in glyphs (D5)    |
+  | `pdf-drawn-font.ts`   | the fonts of the glyphs drawn by the browser (D6)               |
+  | `pdf-glyph-canvas.ts` | the canvas that measures and draws them, and its check (D6, D7) |
+  | `pdf-screen-order.ts` | the characters of a glyph as they are seen (D6)                 |
+  | `pdf-file.ts`         | objects, streams and the table of their places (D8)             |
+  | `pause.ts`            | when the page gets its turn (D13)                               |
 
   Three meet in every sheet:
 
@@ -325,6 +339,13 @@ Chromium (PDFium), MuPDF and Xpdf.
   order did not help it, and lost the spaces in pdf.js.
 - For lines that are one glyph PDFium and MuPDF give the text back as it was. pdf.js does not read `ActualText`, and
   may give the parts in the order of the screen. Xpdf keeps at most 8 characters of a glyph without it.
+
+The code of the library was tried once more (2026-12-31), also with Poppler:
+
+- pdf.js, PDFium and MuPDF read all kinds of lines as above. Poppler and Xpdf keep the rows and the order of the
+  words, but turn the letters from right to left of a line of kind 5, and Xpdf with `-layout` those of an Arabic word.
+- 5 000 rows of 10 columns take 0.2 s in Chromium and 0.3 s in Firefox and WebKit. With two Polish, Arabic or Hindi
+  words in 6 columns, of 1 000 different ones, 0.5 to 1.0 s, and 1.8 MB or 2.3 MB.
 
 ## Alternatives
 
@@ -372,8 +393,8 @@ Chromium (PDFium), MuPDF and Xpdf.
 - A page with a strict policy writes a file with Polish and Arabic: no violation and no request.
 - The CI runs the specs in Firefox, WebKit and with Angular 21 too, so pdf.js goes also in
   `tools/angular-21/package.json`.
-- The size of the library alone and with `wjGridPdf`, in the PR. It should add 9 kB compressed at most, and nothing to
-  an app that does not import it.
+- The size of the library alone and with `wjGridPdf`, in the PR. It adds 10.9 kB compressed to an app that imports it,
+  more than the 9 kB first aimed at, mostly for the order of the characters (D5, D6), and nothing to any other app.
 - By eye, drawn by pdf.js, PDFium and MuPDF: the example, 25 columns, right to left, all kinds of lines.
 
 ## Implementation Plan

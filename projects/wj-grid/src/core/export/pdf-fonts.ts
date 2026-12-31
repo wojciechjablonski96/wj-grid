@@ -1,5 +1,7 @@
-import type { PdfFile } from './pdf-file';
-import { ref } from './pdf-file';
+import type { Pause } from './pause';
+import { DrawnFont } from './pdf-drawn-font';
+import { hexText, type PdfFile, ref } from './pdf-file';
+import { LineCutter, withoutLeftToRightMarks } from './pdf-line-kinds';
 import type { PdfLine } from './pdf-lines';
 
 /** The size of the texts of the table, in points; the title is larger. */
@@ -40,51 +42,71 @@ const BOLD = [
   611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556,
 ];
 
-/** It has done its work once the direction is known; no font has a glyph for it. */
-const LEFT_TO_RIGHT_MARK = '\u200e';
-
 /** Which font a line gets, how wide it is there, and what shows it (#893, D5). */
 export class PdfFonts {
   private readonly codes = codesOfHelvetica();
+  private readonly cutter = new LineCutter();
+  private readonly drawnRegular = new DrawnFont('R', false);
+  private readonly drawnBold = new DrawnFont('B', true);
 
   /** In points, at the size of the table. */
-  widthOf({ text, isRtl }: PdfLine, isBold: boolean): number {
+  widthOf(line: PdfLine, isBold: boolean): number {
+    const codes = this.codesOf(line);
+    if (!codes) {
+      const { texts, isRtl } = this.cutter.glyphsOf(line);
+      return this.drawn(isBold).widthOf(texts, isRtl) * TEXT_SIZE;
+    }
     const widths = isBold ? BOLD : REGULAR;
-    const total = this.codesOf(text, isRtl).reduce((sum, code) => sum + widths[code - FIRST], 0);
+    const total = codes.reduce((sum, code) => sum + widths[code - FIRST], 0);
     return (total * TEXT_SIZE) / 1000;
   }
 
   /** The commands that show a line from a place on the sheet. */
-  show({ text, isRtl }: PdfLine, isBold: boolean, size: number): string {
-    const codes = this.codesOf(text, isRtl).map((code) => code.toString(16));
-    return `/${isBold ? 'F1' : 'F0'} ${size} Tf <${codes.join('')}> Tj`;
+  show(line: PdfLine, isBold: boolean, size: number): string {
+    const codes = this.codesOf(line)?.map((code) => code.toString(16));
+    return codes
+      ? `/${isBold ? 'F1' : 'F0'} ${size} Tf <${codes.join('')}> Tj`
+      : this.showDrawn(line, isBold, size);
   }
 
   /** The dictionary with which the sheets find the fonts. */
-  write(file: PdfFile, resources: number): void {
+  async write(file: PdfFile, resources: number, pause: Pause): Promise<void> {
     const fonts = ['Helvetica', 'Helvetica-Bold'].map((name, index) => {
       const encoding = `<</BaseEncoding/WinAnsiEncoding/Differences[${MINUS_CODE}/minus]>>`;
       const font = file.add(`<</Type/Font/Subtype/Type1/BaseFont/${name}/Encoding${encoding}>>`);
       return `/F${index} ${ref(font)}`;
     });
-    file.set(resources, `<</Font<<${fonts.join('')}>>>>`);
+    const drawnFonts =
+      (await this.drawnRegular.write(file, pause)) + (await this.drawnBold.write(file, pause));
+    file.set(resources, `<</Font<<${fonts.join('')}${drawnFonts}>>>>`);
   }
 
-  private codesOf(text: string, isRtl: boolean): readonly number[] {
-    const codes = Array.from(withoutMarks(text), (character) => this.codes.get(character) ?? 0);
-    if (isRtl || codes.includes(0)) {
-      throw new Error('wj-grid: a PDF cannot have this text yet.');
+  private drawn(isBold: boolean): DrawnFont {
+    return isBold ? this.drawnBold : this.drawnRegular;
+  }
+
+  private showDrawn(line: PdfLine, isBold: boolean, size: number): string {
+    const { texts, isRtl, isWhole } = this.cutter.glyphsOf(line);
+    const commands = this.drawn(isBold).show(texts, isRtl, size);
+    // Its glyph says its characters in the order of the screen, and not all of a long line.
+    return isWhole ? `/Span<</ActualText${hexText(line.text)}>>BDC ${commands} EMC` : commands;
+  }
+
+  /** None if Helvetica cannot write the line, or not in its order. */
+  private codesOf({ text, isRtl }: PdfLine): readonly number[] | undefined {
+    if (isRtl) {
+      return undefined;
+    }
+    const codes: number[] = [];
+    for (const character of withoutLeftToRightMarks(text)) {
+      const code = this.codes.get(character);
+      if (code === undefined) {
+        return undefined;
+      }
+      codes.push(code);
     }
     return codes;
   }
-}
-
-/** Also without the spaces that are too many once a mark is not between them. */
-function withoutMarks(text: string): string {
-  if (!text.includes(LEFT_TO_RIGHT_MARK)) {
-    return text;
-  }
-  return text.replaceAll(LEFT_TO_RIGHT_MARK, '').replace(/ {2,}/g, ' ').replace(/^ | $/g, '');
 }
 
 /** The code of each character: WinAnsi is what the browser calls `windows-1252`. */

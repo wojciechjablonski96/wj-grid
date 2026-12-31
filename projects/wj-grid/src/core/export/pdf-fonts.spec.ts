@@ -44,8 +44,15 @@ describe('the fonts of a PDF', () => {
     );
   });
 
-  it('cannot write other texts yet', () => {
-    expect(() => fonts.widthOf(line('Łódź'), false)).toThrow('wj-grid: ');
-    expect(() => fonts.widthOf({ text: '12', isRtl: true }, false)).toThrow('wj-grid: ');
+  it('gives other letters to a font that the browser draws', () => {
+    expect(fonts.show(line('ŁódŁ'), false, 9)).toBe('/R0 9 Tf <00010200> Tj');
+    expect(fonts.show(line('Ł'), true, 14)).toBe('/B0 14 Tf <00> Tj');
+    expect(fonts.widthOf(line('ŁŁ'), false)).toBeCloseTo(2 * fonts.widthOf(line('Ł'), false));
+  });
+
+  it('gives the exact text of a line that only the browser can order', () => {
+    expect(fonts.show({ text: 'א1', isRtl: true }, false, 9)).toBe(
+      '/Span<</ActualText<FEFF05d00031>>>BDC /R0 9 Tf <03> Tj EMC',
+    );
   });
 });

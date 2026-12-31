@@ -1,3 +1,6 @@
+import { hasRightToLeft, STRONG } from './pdf-direction';
+import { inTheirParagraph } from './pdf-line-context';
+
 /** A line of a text, or all of it when it is only measured. */
 export interface PdfLine {
   readonly text: string;
@@ -20,10 +23,7 @@ const HALF_CHARACTERS = /\p{Cs}/gu;
 /** All but the no-break ones. */
 const SPACES = /[^\S\u00a0\u202f\u2007]+/g;
 
-/** A letter, or a mark of direction. */
-const STRONG = /[\p{L}\u200e\u200f\u061c]/u;
-const RIGHT_TO_LEFT =
-  /[\u0590-\u08ff\u200f\ufb1d-\ufdff\ufe70-\ufefe\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
+const LETTER = new RegExp(`[${STRONG}]`, 'u');
 const ISOLATE = /[\u2066-\u2068]/;
 const END_OF_ISOLATE = '\u2069';
 
@@ -54,8 +54,8 @@ function isRightToLeft(text: string): boolean {
       depth++;
     } else if (character === END_OF_ISOLATE) {
       depth = Math.max(0, depth - 1);
-    } else if (depth === 0 && STRONG.test(character)) {
-      return RIGHT_TO_LEFT.test(character);
+    } else if (depth === 0 && LETTER.test(character)) {
+      return hasRightToLeft(character);
     }
   }
   return false;
@@ -79,7 +79,8 @@ export class LineBreaker {
     const most = Math.min(width, WIDEST) + TOLERANCE;
     return paragraphsOf(text).flatMap(({ text: paragraph, isRtl }) => {
       const fits = (part: string): boolean => this.widthOf({ text: part, isRtl }, isBold) <= most;
-      return this.wrap(paragraph, fits).map((line) => ({ text: line, isRtl }));
+      const lines = inTheirParagraph(this.wrap(paragraph, fits), isRtl);
+      return lines.map((line) => ({ text: line, isRtl }));
     });
   }
 
