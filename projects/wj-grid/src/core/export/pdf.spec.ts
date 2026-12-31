@@ -19,6 +19,10 @@ const read = async (table: WjGridTable, options?: WjGridPdfOptions): Promise<Rea
 const textsOf = ({ texts }: ReadPage): readonly string[] => texts.map(({ text }) => text);
 
 describe('a PDF of the grid', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('has the title, the header and the rows, with what each is', async () => {
     const table = tableOf([order('Bolts (M8) \\ zinc', 3.5), order('Nuts', 12)], {
       columns: NAMES,
@@ -150,17 +154,25 @@ describe('a PDF of the grid', () => {
   });
 
   it('waits for the page after each row and each sheet', async () => {
-    let isWaiting = false;
+    let waiting = 0;
+    let mostWaiting = 0;
     const ifDue = vi.spyOn(Pause.prototype, 'ifDue').mockImplementation(async () => {
-      expect(isWaiting).toBe(false);
-      isWaiting = true;
-      await new Promise((resolve) => setTimeout(resolve));
-      isWaiting = false;
+      waiting++;
+      mostWaiting = Math.max(mostWaiting, waiting);
+      // Longer than a sheet takes, so that one which does not wait is seen.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      waiting--;
     });
-    await wjGridPdf(tableOf([order('Nuts', 12), order('Bolts', 3)], { columns: NAMES }));
+    const table = tableOf(
+      Array.from({ length: 20 }, (_, index) => order('Nuts', index)),
+      { columns: NAMES },
+    );
+    const options = { paper: { width: 60, height: 60 }, margin: 5 };
+    const { pages } = await read(table, options);
+    expect(pages.length).toBeGreaterThan(1);
+    expect({ waiting, mostWaiting }).toEqual({ waiting: 0, mostWaiting: 1 });
     // Each row is measured and then parted in lines.
-    expect(ifDue).toHaveBeenCalledTimes(2 + 2 + 1);
-    ifDue.mockRestore();
+    expect(ifDue).toHaveBeenCalledTimes(20 + 20 + pages.length);
   });
 
   it('leaves out what is in a closed group', async () => {

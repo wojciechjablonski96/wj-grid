@@ -71,13 +71,20 @@ export class PdfFonts {
   }
 
   private codesOf(text: string, isRtl: boolean): readonly number[] {
-    const shown = text.replaceAll(LEFT_TO_RIGHT_MARK, '');
-    const codes = Array.from(shown, (character) => this.codes.get(character) ?? 0);
+    const codes = Array.from(withoutMarks(text), (character) => this.codes.get(character) ?? 0);
     if (isRtl || codes.includes(0)) {
       throw new Error('wj-grid: a PDF cannot have this text yet.');
     }
     return codes;
   }
+}
+
+/** Also without the spaces that are too many once a mark is not between them. */
+function withoutMarks(text: string): string {
+  if (!text.includes(LEFT_TO_RIGHT_MARK)) {
+    return text;
+  }
+  return text.replaceAll(LEFT_TO_RIGHT_MARK, '').replace(/ {2,}/g, ' ').replace(/^ | $/g, '');
 }
 
 /** The code of each character: WinAnsi is what the browser calls `windows-1252`. */

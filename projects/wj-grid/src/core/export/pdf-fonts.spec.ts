@@ -38,6 +38,10 @@ describe('the fonts of a PDF', () => {
   it('leaves out the mark that some dates and prices start with', () => {
     expect(fonts.show(line('\u200e12'), false, 9)).toBe('/F0 9 Tf <3132> Tj');
     expect(fonts.widthOf(line('\u200e12'), false)).toBe(fonts.widthOf(line('12'), false));
+    // One space where it was between two, none at the ends; a no-break one stays.
+    expect(fonts.show(line('\u200e 1 \u200e 2\u00a0 \u200e'), false, 9)).toBe(
+      '/F0 9 Tf <312032a0> Tj',
+    );
   });
 
   it('cannot write other texts yet', () => {
