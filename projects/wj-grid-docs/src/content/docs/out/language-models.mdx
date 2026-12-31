@@ -1,0 +1,106 @@
+---
+title: Language models
+description: People ask in their own words, and the grid sorts, filters and groups.
+---
+
+import Example from '../../../components/Example.astro';
+
+People write "lights, the cheapest first", and the grid shows them. Your app asks a language model of your choice. The grid gives you what goes around that call, and sends nothing anywhere itself.
+
+<Example name="model-state" title="Products, by question" height={33} />
+
+In this example the answers are written by hand. The last one is wrong on purpose.
+
+## Turn it on
+
+`wjGridStateSchema` takes the columns and the texts of the grid:
+
+```ts
+private readonly schema = wjGridStateSchema(this.columns, inject(WjGridIntl));
+```
+
+1. Send the question to your server, with `jsonSchema` and what the table shows now.
+2. Your server asks the model for an answer in that schema. Most services can do this, often under the name of structured outputs. The key of the service stays on your server.
+3. Give the answer to `read`. It takes only what your columns allow.
+
+```ts
+protected async ask(question: string): Promise<void> {
+  const now = this.schema.write(this.api()!.getState());
+  const today = new Date().toLocaleDateString('sv'); // YYYY-MM-DD
+  const schema = this.schema.jsonSchema;
+  try {
+    this.show(await this.assistant.ask({ question, today, now, schema }));
+  } catch (error) {
+    console.error(error);
+    this.words.set('That did not work: nothing changed.');
+  }
+}
+
+private show(answer: unknown): void {
+  const before = this.api()!.getState();
+  const { state, changes, kept, cannot, problems } = this.schema.read(answer, before);
+  if (problems) {
+    throw new Error(problems.join(' '));
+  }
+  if (changes.length > 0) {
+    this.api()!.setState(state);
+    this.before.set(before);
+  }
+  const words = [...changes, ...kept, ...(cannot ? [cannot] : [])];
+  this.words.set(words.join('. ') || 'The table shows that already.');
+}
+```
+
+`assistant` is the service of your app that calls your server; `words` and `before` are signals.
+
+Put the question, `now` and the date of today in the prompt. Without `now` the model cannot add to what is there ("only those of March too"), and without the date it does not know what "last month" is.
+
+## What it can change
+
+- An answer has four parts: the sort, the filters, the groups and which columns are shown. A column is offered for what people can do with it: `sortable`, `filterable`, `groupable`, `hideable`.
+- A part that is `null` in the answer stays as it is, and a list replaces the whole part: with one filter in it, the other filters go. That is why the model needs `now`.
+- Filters that cannot be said in an answer stay, such as the search, unless the list is empty. So do the widths, the order and the pinned columns.
+- An answer with a mistake is refused whole, and `problems` says what is wrong. The sentences are in English, for you or for a second try of the model. To people say only that it did not work.
+
+## Tell people what happened
+
+`setState` announces nothing, so show the words that `read` gives, in an element with `role="status"`:
+
+- `changes` is what is different now, in the language of the grid. It is empty when nothing is.
+- `kept` is the filters that stay beside those of the answer, such as the search. Without them people do not know why some rows are missing.
+- `cannot` is what the model says it could not do, or `null`.
+
+If something changed, put a button beside them that goes back: keep the state from before, and give it to `setState`. Take the button away at the next `(stateChange)`, as here, or it would also undo what people did by hand since.
+
+`setState` does not make `(stateChange)` run. If you [keep the state](../../out/state/), save it here too. With pages, go to the first one.
+
+## Options
+
+- `values` names the values of a column, so that the model picks from them: `{ category: [{ key: 'Light', label: 'Lights' }] }`. The key is what `valueKey` of the column gives, or its value as text. Keep the lists short: services limit the size of a schema.
+- `hints` says what the header does not: `{ discount: 'A fraction: 0.25 is 25 %' }`. Give one where a number is shown in another form than it is stored.
+- `without` names columns that the model must not know.
+- `parts` limits what can change, as `['sort', 'filters']` for a server that does not group.
+- `maxSortKeys` is for a server that sorts by few columns.
+
+When your columns change, call `wjGridStateSchema` again, in a `computed`.
+
+## What leaves the browser
+
+- `jsonSchema` has the ids, headers and descriptions of the columns, your `hints` and your `values`. It has no rows.
+- `write` has the filters of now. They can have names of people in them. Leave such columns out with `without`: a filter on them then stays beside those of an answer, and `kept` has it. Only an empty list, as for "show everything", removes it too. You can also send no `now`, but then an answer with filters takes away those of before without the model knowing.
+
+An answer can only sort, filter, group and choose columns, whatever a text in the prompt says. Still, `cannot`, `changes` and `problems` can have words of the model in them. Show them as text, as `{{ }}` does, never as HTML. And trust what `write` gives no more than the question: a filter can hold any text.
+
+## Limits
+
+- A column has one filter. "Contains A but not B" and "Anna's, or above 1,000" cannot be said, and a good model says so in `cannot`.
+- The search, the [combined filter](../../rows/combined-filter/), the order of the columns and a [pivot](../../rows/pivot/) are not offered. While a pivot is on, only the filters can change.
+- "Show everything" removes all the filters, with the search and the combined filter.
+- A model can misunderstand, and give a right answer to another question. That is what the words and the way back are for.
+- The call can fail or take long. Say so, and leave the table as it is.
+
+## Reference
+
+- [`wjGridStateSchema`](../../reference/functions/wjgridstateschema/) and its [options](../../reference/types/wjgridstateschemaoptions/)
+- [What it gives](../../reference/types/wjgridstateschema/), and [what `read` gives](../../reference/types/wjgridstateanswer/)
+- [`getState`](../../reference/types/wjgridapi/#getstate) and [`setState`](../../reference/types/wjgridapi/#setstate)

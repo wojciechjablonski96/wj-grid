@@ -311,7 +311,7 @@ not use it. The library still has no dependency but Angular.
 - A chart of the marked cells. Done ([#891](../designs/wj-grid-891-chart-of-cells.md)).
 - Notes on cells. Done ([#892](../designs/wj-grid-892-cell-notes.md)).
 - A PDF of the grid. Done ([#893](../designs/wj-grid-893-pdf.md)).
-- A language model of the app that drives the grid
+- A language model of the app that drives the grid. Done
   ([#894](../designs/wj-grid-894-model-state.md)).
 
 ## Decisions to take
