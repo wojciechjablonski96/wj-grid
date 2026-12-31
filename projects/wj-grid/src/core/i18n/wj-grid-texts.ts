@@ -7,6 +7,7 @@ import { EN_TREE_TEXTS, IT_TREE_TEXTS } from './tree-texts';
 import type { WjGridColumnType } from '../model/wj-grid-column-base';
 import type { WjGridFilterOperator } from '../model/wj-grid-filter';
 import type { WjGridSparklineSummary } from '../model/wj-grid-sparkline';
+import { EN_NUMBER, EN_PLURAL, IT_NUMBER, IT_PLURAL } from './locale-formats';
 import { EN_FILTER_TEXTS, IT_FILTER_TEXTS } from './filter-texts';
 import { EN_FIND_TEXTS, IT_FIND_TEXTS } from './find-texts';
 import { EN_NOTE_TEXTS, IT_NOTE_TEXTS } from './note-texts';
@@ -644,10 +645,6 @@ export interface WjGridTextSet {
 
 const EN_PERCENT = new Intl.NumberFormat('en', { style: 'percent' });
 const IT_PERCENT = new Intl.NumberFormat('it', { style: 'percent' });
-const EN_PLURAL = new Intl.PluralRules('en');
-const IT_PLURAL = new Intl.PluralRules('it');
-const EN_NUMBER = new Intl.NumberFormat('en');
-const IT_NUMBER = new Intl.NumberFormat('it');
 
 /** "26–50 of 312", "26 of 26", "0 of 0": the paginator's range (#269). */
 function enPageRange(first: number, last: number, total: number): string {

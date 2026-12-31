@@ -139,9 +139,9 @@ export class CellTooltip<T> implements TooltipCommands {
   /**
    * A cell with a small chart (#890), a text cell (no template), a header or a group header of this
    * grid whose text is cut off or shortened (#296), or a header or group header with a description
-   * (#451, D5) or a filter (#273); else null. Never a card, but that of a group that cannot be selected (#785, D9): its text wraps,
-   * or its template takes care of what it cuts (#328, D11); nor a detail (#287) or a full-width row
-   * (#288). A filter cell only while its value cannot be read.
+   * (#451, D5) or a filter (#273); else null. Never a card, but that of a group that cannot be
+   * selected (#785, D9): its text wraps, or its template takes care of what it cuts (#328, D11); nor
+   * a detail (#287) or a full-width row (#288). A filter cell only while its value cannot be read.
    */
   tooltipTarget(target: EventTarget | null): HTMLElement | null {
     const cell = this.port.ownFocusTarget(target);
@@ -160,8 +160,7 @@ export class CellTooltip<T> implements TooltipCommands {
       // The line under the field says it (#280, D4).
       return null;
     }
-    const isSaid = hasMoreToSay(cell) || wordsOfDrawing(cell) !== undefined;
-    return isSaid || this.isTextCut(cell) ? cell : null;
+    return hasMoreToSay(cell) || wordsOfDrawing(cell) || this.isTextCut(cell) ? cell : null;
   }
 
   /** The text of a data cell is cut off; a template takes care of what it cuts. */
@@ -309,10 +308,9 @@ function hasMoreToSay({ dataset }: HTMLElement): boolean {
   return dataset['wjGridProblem'] !== undefined || dataset['wjGridNote'] !== undefined;
 }
 
-/** The words of the first small chart of a cell; `undefined` without one that has words. */
-function wordsOfDrawing(cell: HTMLElement): string | undefined {
-  const drawing = cell.querySelector('wj-grid-sparkline[aria-label]');
-  return drawing?.getAttribute('aria-label') ?? undefined;
+/** The words of the first small chart of a cell that has some. */
+function wordsOfDrawing(cell: HTMLElement): string | null | undefined {
+  return cell.querySelector('wj-grid-sparkline[aria-label]')?.ariaLabel;
 }
 
 /** The text of a cell, without what is said to screen readers alone. */
