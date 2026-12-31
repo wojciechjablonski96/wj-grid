@@ -81,8 +81,7 @@ export class ContentRequests<T, K extends ContentKey> {
 
   /** Gives up everything, and forgets what failed: it is worth another try. */
   forgetAll(): void {
-    this.giveUp(() => true);
-    this.states.set(new Map());
+    this.forget(() => true);
   }
 
   /** Reads until `part` can be shown; its first `before` entries were there. */

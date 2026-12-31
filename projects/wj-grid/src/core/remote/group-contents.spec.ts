@@ -371,6 +371,13 @@ describe('GroupContents: a reload', () => {
     expect(setup.calls[1].page).toBe(0);
   });
 
+  it('says nothing of what is pending when there was nothing', () => {
+    const { contents } = setUp();
+    const before = contents.pending();
+    contents.clear();
+    expect(contents.pending()).toBe(before);
+  });
+
   it('forgets a failure of before', () => {
     const setup = setUp();
     showCountries(setup);

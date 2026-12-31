@@ -1442,7 +1442,7 @@ export class WjGrid<T = unknown> implements OnInit {
     groupBy: this.groupBy,
     parentId: this.parentId,
     rowFilter: this.rowFilter,
-    isReadingGroup: this.contentQueue.isBusy,
+    isReadingContent: this.contentQueue.isBusy,
     owner: {
       rowKey: (row) => this.rowKey(row as T),
       pathOf: (row, columnIds) => this.rowModel.rowGroups.server.pathOf(row as T, columnIds),
