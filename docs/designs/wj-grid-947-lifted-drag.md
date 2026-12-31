@@ -80,7 +80,7 @@ The real width is used: the limit of 20 rem of the copy goes.
 
 **All its cells are drawn.** The grid draws the cells of the columns near the view, by their place in the layout.
 During a drag the ids of the unit are in `kept` of `ColumnWindow` too, else a unit whose place is far from the pointer
-would be headers over nothing.
+would be headers over nothing. `ColumnDrag` gives them as a signal, `unitIds`, empty without a drag.
 
 #### D2. When it is written
 
@@ -133,13 +133,17 @@ Escape go through it.
 
 | End                                                                | Glide                  | The unit is put down                                       |
 | :----------------------------------------------------------------- | :--------------------- | :--------------------------------------------------------- |
-| release, Escape                                                    | yes, when `canGlide()` | `translate` goes as the glide starts, the class at its end |
+| release, `end('commit')`, Escape                                   | yes, when `canGlide()` | `translate` goes as the glide starts, the class at its end |
 | lost pointer, changed columns, `end('cancel')`, the grid goes away | no                     | at once                                                    |
 
 - Until the render `translate` stays: taken off before, the cells would be seen at home for a frame. After it, one
   step reads the new place, takes the style off and starts the glide.
-- `Glides.start` takes a `done`, called exactly once: at the end, when the glide is stopped, and at once when the way
-  is too short. So nothing stays lifted. A new drag stops the glides before it measures.
+- That step always runs. Without a glide, with reduced motion as for a way that is too short, it puts the unit down.
+- `settle` keeps its notes over a `cancel` inside `change`, as `ListGlide.run` does: a drop whose last place was not
+  shown yet cancels the glides of the others. To the notes of a `run` that still waits for its render it adds the
+  unit.
+- `Glides.start` takes a `done`, called exactly once: at the end of the glide, or when it is stopped. So nothing stays
+  lifted. A new drag stops the glides before it measures.
 - The frame and the slot go at once.
 
 ### Rows (PR 2)
@@ -154,15 +158,18 @@ first line that holds counts:
 
 | Place                                             | Rows that move                                        | Slot                                 |
 | :------------------------------------------------ | :---------------------------------------------------- | :----------------------------------- |
-| the start place, or no place in this grid         | none                                                  | at the held row                      |
+| none to go to: see below                          | none                                                  | at the held row                      |
 | inside a row or a closed group below the held row | from `held` + 1 to the one before it: up by `height`  | none, the outline of today           |
 | inside one above it                               | from the one after it to `held` − 1: down by `height` | none, the outline of today           |
 | `at` ≤ `held`                                     | from `at` to `held` − 1: down by `height`             | at the offset of `at`                |
 | `at` > `held`                                     | from `held` + 1 to `at` − 1: up by `height`           | at the offset of `at`, less `height` |
 
-- **The start place comes first**, as it can be told in many ways: after a selected row above, before the next row at
-  the same level of a tree, inside the only parent. Nothing may jump before the user has gone anywhere. Selected rows
-  that are apart come together at a release there too, as today; the label with their number (D9) is the sign of it.
+- **None to go to** comes first: the start place, no place in this grid, and a place with nothing between it and the
+  held row but rows that go along. The last is the gap of the held row told in another way: after a selected row
+  above, or before the next row at a level of a tree, below the open rows of the held one. Nothing may jump before the
+  user has gone anywhere, so `roomFor` is told which rows go along. An "inside" there keeps its outline and shows no
+  slot. Selected rows that are apart come together at a release there too, as today; the label with their number (D9)
+  is the sign of it.
 - **Inside** has the room of the place on the held row's side of it. So the row it means is where the pointer is, and
   a pointer that crosses the rows of a tree moves each of them once, not twice.
 - **No place in this grid** is a sorted grid, or one without `moveRows`, that can still give rows to another (#289,
@@ -206,17 +213,17 @@ rows that come above, or are measured, move its place in the layout.
   makes its cell the active one for every pointer, so it stays drawn when it is scrolled away (#289, D6). When it is
   not drawn, nothing is written.
 - **Outside.** Where the pointer is on no grid, or on another one, and rows can go to another, the held row glides
-  home and is dimmed as today, and the rows close the room. When it comes back, the row is under the pointer again. A
-  pointer that trembles at the edge does no harm: each way starts from where the row is seen. Where rows can go to no
-  other grid the row stays lifted at the edge of its own, as the place does today.
+  home and is dimmed as today, the rows close the room, and there is no slot. When it comes back, the glide is stopped
+  first, and then the row is lifted again: a glide that runs is stronger than the style, and its `done` takes the
+  class off. Where rows can go to no other grid the row stays lifted at the edge of its own, as the place does today.
 
 #### D7. The slot of a row
 
 The element `.row-line` stays, with three looks, told by a new `kind` of `RowLine`: `'line'` in move mode and in the
 grid that gets rows, `'outline'` around a row, a closed group or a whole grid, and `'slot'`, new, during a drag in its
-own grid. The slot is as high as the held row and has the look of the slot of a column (`_drag.scss`). In a tree it
-starts at the level, as the line does. It does not glide: it is where the release leaves the row, at once. It is there
-from the first frame, at the start place too.
+own grid. The outline of a whole grid stays on the host. The slot is as high as the held row and has the look of the
+slot of a column (`_drag.scss`). In a tree it starts at the level, as the line does. It does not glide: it is where
+the release leaves the row, at once. It is there from the first frame, at the start place too.
 
 `height` stays, for the outline and the slot. `lineAt` stays for the line and the outline, which `RowExchange` shares;
 `RowMoving.line` takes the slot from `roomFor`.
@@ -225,7 +232,8 @@ from the first frame, at the start place too.
 
 The class `RowGlide` (`features/row-moving/row-glide.ts`), made as `core/column-list/list-glide.ts` is, notes where
 **all** the drawn rows are seen, from the top of `.sizer` so that a scroll does not count, and after the render glides
-those that are elsewhere. The class of the drag, the shifts and the slot go in that same render.
+those that are elsewhere. A row and its open detail are noted apart, and `waysBetween` takes keys of any type, as
+those of rows are. The class of the drag, the shifts and the slot go in that same render.
 
 - One row and an app that writes the new order at once: only the held row is elsewhere, and glides from under the
   pointer to its place.
@@ -247,8 +255,9 @@ announcements use, so there are no new texts.
 - It is a component of its own, `wj-grid-drag-label` (`features/row-moving/`), a `div` with `popover="manual"` as the
   tooltip is, so no box cuts it and nothing is above it. It has the look of `drag.copy`, at most 20 rem, and is
   `aria-hidden`: the name is announced as today.
-- `placeTooltip` places it from the pointer, 0.75 rem below, or above it without room below. The place is written as a
-  style in `follow`, not bound, so no template is checked. It closes at every end of D8.
+- `placeTooltip` places it from the pointer, 0.75 rem below, or above it without room below. `RowDrag` gives the point
+  as a signal that only the label reads, as `WjGridDraggedColumn` reads the picture, so the template of the grid is
+  not checked. It closes at every end of D8.
 - PR 2 has it for both cases. PR 3 is what another grid shows (D10).
 
 ### Between two grids (PR 3)
@@ -256,24 +265,25 @@ announcements use, so there are no new texts.
 #### D10. The grid that gets the rows
 
 It shows the line or the outline it shows today; how high the rows will be there is not known. New is the way of its
-rows: they do not make room, but the line glides from place to place, in the 150 ms of the others and under the same
-conditions. The guide and the example `exchange-rows` say and show what is held.
+rows: they do not make room, but the line glides from place to place, by a transition of `translate` in place of its
+`top`, in the 150 ms of the others and under the same conditions. The guide and the example `exchange-rows` say and
+show what is held.
 
 ## Ports
 
-What the classes need beyond the ports of today (`core/contracts/row-drag-port.ts`, `column-drag-port.ts`):
+What the classes need beyond the ports of today (`core/contracts/row-drag-port.ts`):
 
-| Port             | New                                         | From                                       |
-| :--------------- | :------------------------------------------ | :----------------------------------------- |
-| `RowDragPort`    | the drawn row and its detail by key         | `grid/row-measure.ts`                      |
-|                  | the visible box of the rows                 | `PointerCells.scrollingBox`, private today |
-|                  | the place of a row in the layout            | `dataTop()`, `offsetOf`                    |
-|                  | `afterRender`                               | as in `ColumnDragPort`                     |
-|                  | the name of what is held, and how many rows | `RowMoving`                                |
-| `ColumnDragPort` | the ids to keep drawn                       | `ColumnWindow.kept`                        |
+| Port          | New                                         | From                                       |
+| :------------ | :------------------------------------------ | :----------------------------------------- |
+| `RowDragPort` | the drawn row and its detail by key         | `grid/row-measure.ts`                      |
+|               | the visible box of the rows                 | `PointerCells.scrollingBox`, private today |
+|               | the place of a row in the layout            | `dataTop()`, `offsetOf`                    |
+|               | `afterRender`                               | as in `ColumnDragPort`                     |
+|               | the name of what is held, and how many rows | `RowMoving`                                |
 
-`PointerDrag` passes the point of the pointer to `follow` beside the target, and `RowDrag.pressed` keeps the distance
-from the top of the row to the press.
+`ColumnWindow` gets `ColumnDrag.unitIds` as an input of its `kept`; the port of the drag stays as it is. `PointerDrag`
+passes the point of the pointer to `follow` beside the target, and `RowDrag.pressed` keeps the distance from the top
+of the row to the press.
 
 ## Alternatives
 
@@ -303,8 +313,8 @@ The slot and the frames have 3:1 against the background, as `--wj-grid-focus-rin
 ## Tests
 
 - **Pure:** `row-room.spec.ts`: up, down, inside above and below, an open detail, the first and the last place; the
-  start place with a selected row above, with an open parent before a next row, as the only child, and at another
-  level.
+  start place and the other places of the same gap, with a selected row above, with an open parent before a next row,
+  as the only child, and at another level.
 - **Columns** (`grid/wj-grid-dragging.spec.ts`, `grid/wj-grid-dragged-column.spec.ts`, `grid/column-glide.spec.ts`):
   the header, filter, body, pinned and group cells and those of the group rows at the top are under the pointer,
   within 1 px, after each move and after a change of place; a dragged group, in right to left too, with all its cells
@@ -331,6 +341,8 @@ The slot and the frames have 3:1 against the background, as `--wj-grid-focus-rin
   works.
 - **Group rows that stay at the top** are chosen from the offsets, without the shifts. At that edge a group row can be
   missing or seen twice by up to one held row, during the drag only.
+- **Leaves of a tree** can take rows inside, so a pointer that crosses them changes between slot and outline, and the
+  held row between opaque and see-through, at each. Accepted: the rows move once each, and this is what says "inside".
 - **The first row of a run** (#288) that is lifted leaves rows behind that hide the value it said. Accepted during the
   drag: the lifted row says it.
 
@@ -342,5 +354,5 @@ The slot and the frames have 3:1 against the background, as `--wj-grid-focus-rin
 2. **Rows:** `roomFor`, `shiftOf`, `RowLift`, `RowGlide`, the slot, the label; the ports; README of
    `features/row-moving`; the guide `rows/move.mdx`. `feat: a dragged row follows the pointer and the others make
 room`.
-3. **Between two grids:** the line that glides; the guide `rows/exchange.mdx`; closes #947. `feat: rows on the way to
-another grid are seen under the pointer`.
+3. **Between two grids:** the line that glides; the guide `rows/exchange.mdx`; closes #947. `feat: the line glides in
+the grid that gets the rows`.
