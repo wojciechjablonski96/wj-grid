@@ -1,0 +1,103 @@
+import {
+  type CheckResult,
+  type CheckedExpression,
+  type ColumnOf,
+  checkExpression,
+} from './expression-check';
+import type { ExpressionFunctions } from './expression-functions';
+import type { ExpressionToken } from './expression-tokens';
+import { type ParsedExpression, columnsIn, parseExpression } from './expression-tree';
+
+/** A column of the app, as an expression uses it. */
+export type ExpressionColumn<T> = Pick<CheckedExpression<T>, 'kind' | 'value'>;
+
+/** An expression, by the id of its column. */
+export interface ExpressionEntry {
+  readonly id: string;
+  readonly tokens: readonly ExpressionToken[];
+}
+
+/** The most calculated columns of a grid. */
+export const MOST_EXPRESSIONS = 50;
+
+const TOO_MANY: ParsedExpression = { problem: { code: 'too-many', start: 0, end: 0 } };
+
+/**
+ * Checks expressions that can use each other, in the order of their use, and gives a result for
+ * each id. One that leads back to itself is wrong, and so is one that uses a wrong one.
+ */
+export function checkExpressions<T>(
+  entries: readonly ExpressionEntry[],
+  columns: ReadonlyMap<string, ExpressionColumn<T>>,
+  functions: ExpressionFunctions,
+): ReadonlyMap<string, CheckResult<T>> {
+  const parsed = new Map(
+    entries.map(({ id, tokens }, index) => [
+      id,
+      index < MOST_EXPRESSIONS ? parseExpression(tokens) : TOO_MANY,
+    ]),
+  );
+  const uses = new Map([...parsed].map(([id, expression]) => [id, usedBy(expression, parsed)]));
+  const results = new Map<string, CheckResult<T>>();
+
+  const columnOf =
+    (from: string): ColumnOf<T> =>
+    (id) => {
+      const column = columns.get(id);
+      if (column) {
+        return { ...column, work: 0 };
+      }
+      if (!parsed.has(id)) {
+        return { code: 'column', name: id };
+      }
+      if (leadsTo(id, from, uses)) {
+        return { code: 'circle' };
+      }
+      const result = resultOf(id);
+      return 'problem' in result ? { code: 'wrong-column', id } : result;
+    };
+  const resultOf = (id: string): CheckResult<T> => {
+    let result = results.get(id);
+    if (!result) {
+      // Before the expression itself: from inside it they would add up on the stack.
+      for (const used of uses.get(id)!) {
+        if (!leadsTo(used, id, uses)) {
+          resultOf(used);
+        }
+      }
+      const expression = parsed.get(id)!;
+      result =
+        'problem' in expression
+          ? expression
+          : checkExpression(expression.tree, functions, columnOf(id));
+      results.set(id, result);
+    }
+    return result;
+  };
+
+  return new Map(entries.map(({ id }) => [id, resultOf(id)]));
+}
+
+function usedBy(
+  expression: ParsedExpression,
+  among: ReadonlyMap<string, unknown>,
+): readonly string[] {
+  return 'tree' in expression ? [...columnsIn(expression.tree)].filter((id) => among.has(id)) : [];
+}
+
+/** Whether an expression uses another, itself or through others; an id leads to itself. */
+function leadsTo(
+  from: string,
+  target: string,
+  uses: ReadonlyMap<string, readonly string[]>,
+): boolean {
+  const seen = new Set([from]);
+  // A set goes on to what is added while it is read.
+  for (const id of seen) {
+    if (id === target) {
+      return true;
+    }
+    uses.get(id)?.forEach((used) => seen.add(used));
+  }
+  return false;
+}
