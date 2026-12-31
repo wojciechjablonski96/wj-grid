@@ -95,5 +95,9 @@ function wholeWhenNear(value: number): number {
 
 /** The digits of a whole number without the zeros at its end. */
 function digitsOf(whole: number): number {
-  return Math.max(1, `${Math.abs(whole)}`.replace(/0+$/, '').length);
+  let digits = Math.abs(whole);
+  while (digits > 0 && digits % 10 === 0) {
+    digits /= 10;
+  }
+  return `${digits}`.length;
 }

@@ -21,7 +21,7 @@ export function chartData(...lists: readonly (readonly (number | null)[])[]): Ch
   return {
     placeCount: lists[0]?.length ?? 0,
     placeName: (place) => [`p${place + 1}`],
-    series: lists.map(seriesOf),
+    series: lists.map((numbers, index) => seriesOf(numbers, index)),
     shared: [],
     goneRows: 0,
     goneColumns: 0,
