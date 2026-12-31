@@ -1,0 +1,135 @@
+---
+title: Formulas
+description: Let people write formulas in the cells, which read other cells and other rows.
+---
+
+import Example from '../../../components/Example.astro';
+
+People write a formula in a cell, as in a spreadsheet: `=[Quantity] * [Price]`, or `=SUM([Total]1:[Total]4)`. The row keeps the formula, and the grid shows, sorts, filters, adds up, copies and exports its result.
+
+<Example name="cell-formulas" title="A budget, with formulas in its totals" height={22} />
+
+Press `=` on a number, then press the cells that you need.
+
+When every row has the same calculation, a [calculated column](../../columns/calculate/) is simpler: it is written once.
+
+## Turn it on
+
+- `WjGridFormulas` in the `imports` of your component, and `wj-grid-formulas` next to the grid, with `[for]`.
+- `formulas: true` on the columns, with a `type`. Add [`editable`](../../editing/edit/) if people can write there.
+- `[rowId]`. Without it a formula can read only its own row.
+- A column of [row numbers](../../rows/numbers/), so people see how to name a row.
+
+:::caution[Before you turn it on]
+**The formula is the value of the cell.** Your row holds the text `'=[price] * 2'` where it held a number. Declare the field as `number | string`, and check that your server accepts both.
+
+Formulas are saved, so these have to last:
+
+- **The ids of the columns and the keys of the rows.** A key is not used again for another row. If your server replaces a key, replace it in the formulas too.
+- **The rows and their order.** `rows` is the whole sheet, and a range is what is between two of its rows. If you filter or page `rows` yourself, a sum has only what you give.
+:::
+
+In a column with `formulas` every text that starts with `=` is a formula, also one that comes from your data. In the other columns it is a text.
+
+## How to name a cell
+
+| Written | The cell or cells |
+| :-- | :-- |
+| `[Price]` | of the same row |
+| `[Price]12` | of row 12 |
+| `[Price]$12` | of row 12, also after a copy |
+| `[Price]2:[Price]5` | from row 2 to row 5 |
+| `[Price]$1:[Price]` | from row 1 to the row of the formula |
+| `[Price]"R-12"` | of the row with the key `R-12`; shown when that row is not there |
+
+- The name is the header of the column. There are no letters such as `B12`: people move and hide columns.
+- The number is the place of the row in your `rows`, and stays with it in a sorted or filtered view.
+- A range is in one column, and goes in `SUM`, `AVERAGE`, `COUNT`, `MIN` or `MAX`.
+- A formula cannot name a [calculated column](../../columns/calculate/).
+
+The signs and the functions are [those of the calculated columns](../../columns/calculate/#what-people-can-write), with the same rules for blanks, decimals and dates.
+
+## Write one
+
+| To | Do |
+| :-- | :-- |
+| start | press `=` on the cell; with [`cellMenu`](../../cells/menu/), choose “Write formula…” |
+| change a formula | Enter, F2 or a double click |
+| name a cell | press it, or write its header and number |
+| name a range | press the first cell, write `:` and press the last one |
+| keep, give up | Enter or Tab, Escape |
+
+Under the field people read the result, or what is wrong. A formula that is wrong is not kept: the field stays open, with the wrong part selected. Without the `=`, what they write is a value.
+
+A press names a cell only where a value can come, such as after `+` or `(`. Elsewhere it ends the editing. The field covers the cells under it: write the names of those, or scroll.
+
+A formula has to give the `type` of its column, or a blank. [`validate`](../../editing/check/) gets the result, once, when the formula is written.
+
+## Copy and fill
+
+With [`cellSelection`](../../cells/select/) a [fill](../../cells/copy/) repeats the formula, and moves the rows that it names: from row 4 to row 6, `[Price]3` becomes `[Price]5`. `[Price]$3` and `[Price]` stay as they are. Copy and paste do the same.
+
+**The columns do not move.** `[Price]3`, copied two columns to the right, is still a price. In a spreadsheet it would be another column.
+
+Other programs get the results, as do the [files](../../out/files/).
+
+## When a formula goes wrong
+
+A row that it names can be removed later, or a paste can make a circle. Then the cell is blank, with the sign of an error and the reason, such as “This formula reads itself, also through others”. Formulas, calculated columns and totals that read this cell are blank too, so no total is shown without one of its parts.
+
+## Results in your code
+
+In your row there is the formula. These have the result:
+
+- `format`, `cellClass`, `aggregate`, `compare` and the `cell` template, in the value that they get;
+- `resultOf(row, columnId)` of the component, in a template or a `computed`;
+- [`getTable()`](../../data/api/), as people see it.
+
+```html
+<wj-grid-formulas #formulas [for]="grid" />
+<p>To pay: {{ formulas.resultOf(lastLine(), 'total') }}</p>
+```
+
+Never call `resultOf` in `rows` or in the `value` of a column: the grid would wait for itself.
+
+A result that is a day is a text, `YYYY-MM-DD`. If your cells have a `Date`, let `format` and `compare` take both.
+
+## Change stored formulas
+
+A formula is stored with the ids of the columns and the keys of the rows, a point for decimals and a comma between values: `=SUM([price]"R-2":[price]"R-5") * 1.5`. So you can rename a header, sort your rows or change the language.
+
+It follows the [grammar of the calculated columns](../../columns/calculate/#what-a-server-has-to-follow), after the `=`, with this for the cells:
+
+```txt
+column = "[" id "]" [ [ "$" ] key ]
+key    = '"' { any character but '"' | '""' } '"'
+range  = column ":" column
+```
+
+## In another language
+
+```ts
+protected readonly italian = WJ_GRID_FORMULAS_IT;
+```
+
+```html
+<wj-grid-formulas [for]="grid" [texts]="italian" />
+```
+
+The names of the functions are in English everywhere.
+
+## Limits
+
+- One `wj-grid-formulas` for each grid. A second one does nothing.
+- With the [rows of a server](../../data/server/) nothing is calculated: the cells show the formulas as texts. Send the results instead.
+- A column of texts with a `format` has no formulas.
+- What a field of your own gives, and the value of an [option](../../editing/options/), are stored unchecked.
+- A formula has at most 2,000 characters and reads at most 100,000 cells in ranges. All ranges together have at most 5 million.
+- For a total that runs down the rows, add to the one above, `=[Total]3 + [Amount]4`. Ranges that grow, `=SUM([Amount]$1:[Amount])`, reach the limit at about 3,000 rows.
+- A row added after the end of a range is not in it. For the total of all rows, use the [totals of the groups](../../rows/group/) or a [pinned row](../../rows/pin/) that your app works out.
+
+## Reference
+
+- [`WjGridFormulas`](../../reference/components/wjgridformulas/) and [`WjGridFormulaTexts`](../../reference/types/wjgridformulatexts/)
+- [`formulas`](../../reference/types/wjgridcolumn/#formulas) of a column
+- [`resultOf`](../../reference/components/wjgridformulas/#resultof) of the component

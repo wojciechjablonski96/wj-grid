@@ -109,6 +109,7 @@ export default defineConfig({
             'editing/options',
             'editing/editor',
             'editing/check',
+            'editing/formulas',
             'editing/undo',
             'editing/save',
           ],

@@ -23,6 +23,8 @@ The `type` of the column chooses it: a text, a number as the language of the gri
 - `'largeText'` for several lines.
 - A [template](../../editing/editor/) for a control of your own.
 
+In a column with [`formulas`](../../editing/formulas/), the key `=` opens a field for a formula.
+
 People edit the value, not the text that `format` gives. With `parse` they edit the text they see, and `parse` reads it: `undefined` says that it cannot be read, and the field stays open. A date still has its own field, and `parse` gets `YYYY-MM-DD` from it. A checkbox does not use `parse`.
 
 ## Keyboard

@@ -112,6 +112,10 @@ export const routes: Routes = [
     loadComponent: () => import('./cell-colors/cell-colors').then((m) => m.CellColors),
   },
   {
+    path: 'cell-formulas',
+    loadComponent: () => import('./cell-formulas/cell-formulas').then((m) => m.CellFormulas),
+  },
+  {
     path: 'cell-menu',
     loadComponent: () => import('./cell-menu/cell-menu').then((m) => m.CellMenu),
   },
