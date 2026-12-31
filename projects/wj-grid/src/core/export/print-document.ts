@@ -1,14 +1,17 @@
-import type { WjGridTable, WjGridTableCell, WjGridTableRow } from '../model/wj-grid-table';
-import { isSummary, Outline } from './outline';
+import type { WjGridTable, WjGridTableRow } from '../model/wj-grid-table';
+import {
+  DEEPEST_INDENT,
+  holdsNext,
+  isOutermostGroup,
+  isSummary,
+  LEVEL_SPACE,
+  Outline,
+  SIDE_SPACE,
+} from './outline';
 import type { WjGridPrintOptions } from './print';
-import { usableValue } from './usable-value';
+import { isNumber, numberColumns } from './usable-value';
 
 const TITLE_ID = 'title';
-/** Deeper rows are no further in, or the first column would have no room for its text. */
-const DEEPEST_INDENT = 10;
-/** In pt: the space at the sides of a cell, and that of a level. */
-const CELL_SPACE = 4;
-const LEVEL_SPACE = 8;
 
 /** The look of the paper (#291, D4); it sets no margin, where browsers write their page numbers. */
 const LOOK = `
@@ -19,7 +22,7 @@ const LOOK = `
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
   th, td {
-    padding: 2pt ${CELL_SPACE}pt; border: 0.5pt solid #999; vertical-align: top;
+    padding: 2pt ${SIDE_SPACE}pt; border: 0.5pt solid #999; vertical-align: top;
     font-weight: normal; overflow-wrap: anywhere; white-space: pre-line;
   }
   h1, th, td { unicode-bidi: plaintext; text-align: left; }
@@ -66,7 +69,7 @@ function styleSheetOf(
     ({ width }, index) => `col:nth-child(${index + 1}) { width: ${(width / whole) * 100}%; }`,
   );
   const indents = Array.from({ length: DEEPEST_INDENT }, (_, index) => {
-    const space = CELL_SPACE + (index + 1) * LEVEL_SPACE;
+    const space = SIDE_SPACE + (index + 1) * LEVEL_SPACE;
     return `.level-${index + 1} > :first-child { padding-inline-start: ${space}pt; }`;
   });
   const page = landscape ? '@page { size: landscape; }' : '';
@@ -82,36 +85,21 @@ function columnsOf(target: Document, { columns }: WjGridTable): HTMLElement {
   return group;
 }
 
-function headOf(target: Document, { columns, rows }: WjGridTable): HTMLElement {
-  const data = rows.filter(({ kind }) => kind === 'row' || kind === 'context');
-  // A group may have a count in a column of names. But a pivot has only groups.
-  const typical = data.length > 0 ? data : rows;
+function headOf(target: Document, table: WjGridTable): HTMLElement {
+  const isOfNumbers = numberColumns(table);
   const row = target.createElement('tr');
   row.append(
-    ...columns.map(({ header }, column) => {
+    ...table.columns.map(({ header }, column) => {
       const cell = target.createElement('th');
       cell.scope = 'col';
       cell.textContent = header;
-      cell.classList.toggle('number', hasNumbers(typical, column));
+      cell.classList.toggle('number', isOfNumbers[column]);
       return cell;
     }),
   );
   const head = target.createElement('thead');
   head.append(row);
   return head;
-}
-
-/** By its first value. */
-function hasNumbers(rows: readonly WjGridTableRow[], column: number): boolean {
-  const first = rows.find(
-    ({ cells }) => cells[column] !== undefined && usableValue(cells[column]) !== undefined,
-  );
-  return first !== undefined && isNumber(first.cells[column]);
-}
-
-function isNumber(cell: WjGridTableCell | undefined): boolean {
-  const value = cell && usableValue(cell);
-  return value !== undefined && !(value instanceof Date);
 }
 
 /** A body for each outermost group, whose label is its header, and one for what comes after. */
@@ -134,16 +122,6 @@ function bodiesOf(target: Document, { columns, rows }: WjGridTable): readonly HT
 /** A pinned row, or the total of all the rows: the footer of a group is in it. */
 function isBesideGroups(row: WjGridTableRow | undefined): boolean {
   return row?.kind === 'pinned' || (row?.kind === 'footer' && row.level === 0);
-}
-
-/** The label of an inner group would be the header of the groups after it too. */
-function isOutermostGroup({ kind, level }: WjGridTableRow): boolean {
-  return kind === 'group' && level === 0;
-}
-
-/** A label alone at the end of a sheet says nothing. */
-function holdsNext(row: WjGridTableRow, next: WjGridTableRow | undefined): boolean {
-  return row.kind === 'group' && next !== undefined && next.level > row.level;
 }
 
 function rowOf(target: Document, row: WjGridTableRow, columnCount: number): HTMLElement {

@@ -50,9 +50,14 @@ here knows about a feature or about `WjGrid`.
   the side panel draw (#292), what it lists (`chooser-item.ts`) and the drag of its rows (#858):
   [its README](./column-list/README.md).
 - `export/`: what writes a `WjGridTable` as a file (#290) or prints it (#291: `wjGridPrint` in `print.ts`, with the
-  document in `print-document.ts`). `outline.ts` tells which rows are in closed ones. The files: `wjGridCsv` (`csv.ts`), `wjGridXlsx`
-  (`xlsx.ts`, with the sheet in `xlsx-sheet.ts`, the notes, only for an app that passes `wjGridXlsxNotes`, in `xlsx-notes.ts`, and the package in `zip.ts`) and `wjGridDownload` (`download.ts`). `paintPicture` (`chart-picture.ts`, #891) paints a chart as a PNG. They know nothing of the grid, which imports none of them: an app that does not use them
-  does not have them.
+  document in `print-document.ts`). `outline.ts` tells which rows are in closed ones. The files: `wjGridCsv`
+  (`csv.ts`), `wjGridXlsx` (`xlsx.ts`, with the sheet in `xlsx-sheet.ts`, the notes, only for an app that passes
+  `wjGridXlsxNotes`, in `xlsx-notes.ts`, and the package in `zip.ts`) and `wjGridDownload` (`download.ts`).
+  `paintPicture` (`chart-picture.ts`, #891) paints a chart as a PNG. `wjGridPdf` (`pdf.ts`, #893, not public yet)
+  writes a PDF from rows (`pdf-rows.ts`) whose columns (`pdf-columns.ts`), lines (`pdf-lines.ts`) and sheets
+  (`pdf-sheets.ts`) it finds by itself: a file has no browser that lays it out. [Its
+  design](../../../../docs/designs/wj-grid-893-pdf.md) says what each `pdf-*.ts` has (D14). They know nothing of the
+  grid, which imports none of them: an app that does not use them does not have them.
 - `remote/`: `wjGridRemoteRows` (`wj-grid-remote-rows.ts`, #283): the rows of a server. The store of the top entries
   (`remote-store.ts`) with what is inside them (`remote-contents.ts`, an interface, #885), the request under way
   (`load-once.ts`), the pages kept (`kept-pages.ts`) and a list that grows by blocks

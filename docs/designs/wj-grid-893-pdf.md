@@ -101,8 +101,8 @@ footer and the page numbers are those of the browser.
 
 - **D3. Widths.** All is measured at full size, where text is 9 pt and 1 rem of `width` is 10 pt. Only rows that are
   written count, bold ones in bold. The **natural width** of a column is the largest of its `width`, its longest
-  number and 30 pt, the last two with the spaces at the sides and, in the first column, the deepest indent in use. A
-  number here is any cell whose value is one. A `width` that is not above 0 counts as 0. **Inner width** is what the
+  number with the spaces at the sides, and 30 pt; in the first column the last two have also the deepest indent in use.
+  A number here is any cell whose value is one. A `width` that is not above 0 counts as 0. **Inner width** is what the
   sheet has between its margins.
 
   1. If all natural widths fit the inner width, they grow in proportion, as in the print.
@@ -279,7 +279,9 @@ footer and the page numbers are those of the browser.
   | File                | What it has                                              |
   | :------------------ | :------------------------------------------------------- |
   | `pdf.ts`            | the public function, its options, the order of the steps |
-  | `pdf-columns.ts`    | paper, natural widths, scale, bands (D3)                 |
+  | `pdf-paper.ts`      | the paper in points, and its errors (D12)                |
+  | `pdf-rows.ts`       | the rows as copied at the call, without closed groups    |
+  | `pdf-columns.ts`    | natural widths, scale, bands (D3)                        |
   | `pdf-lines.ts`      | paragraphs, their direction, wrapping (D5)               |
   | `pdf-sheets.ts`     | which rows, or lines of a row, are on which sheet (D4)   |
   | `pdf-page.ts`       | the drawing commands of a sheet (D10, D11)               |
@@ -287,6 +289,7 @@ footer and the page numbers are those of the browser.
   | `pdf-fonts.ts`      | the widths of Helvetica, and which font a line gets (D5) |
   | `pdf-drawn-font.ts` | glyphs drawn by the browser (D6, D7)                     |
   | `pdf-file.ts`       | objects, streams and the table of their places (D8)      |
+  | `pause.ts`          | when the page gets its turn (D13)                        |
 
   Three meet in every sheet:
 

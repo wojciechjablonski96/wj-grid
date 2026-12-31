@@ -1,5 +1,12 @@
 import type { WjGridTableRow } from '../model/wj-grid-table';
 
+/** On paper deeper rows are no further in, or the first column would have no room for its text. */
+export const DEEPEST_INDENT = 10;
+/** On paper, in points: how much further in a level is. */
+export const LEVEL_SPACE = 8;
+/** On paper, in points: the space at each side of a text. */
+export const SIDE_SPACE = 4;
+
 /** Where a row is among those that open and close. */
 export interface OutlinePlace {
   readonly level: number;
@@ -35,4 +42,14 @@ export class Outline {
 /** A row about others, or beside them, written in bold. */
 export function isSummary({ kind }: WjGridTableRow): boolean {
   return kind === 'group' || kind === 'footer' || kind === 'pinned';
+}
+
+/** Its label is a header; that of an inner group would be one for the groups after it too. */
+export function isOutermostGroup({ kind, level }: WjGridTableRow): boolean {
+  return kind === 'group' && level === 0;
+}
+
+/** A label alone at the end of a sheet says nothing. */
+export function holdsNext(row: WjGridTableRow, next: WjGridTableRow | undefined): boolean {
+  return row.kind === 'group' && next !== undefined && next.level > row.level;
 }
