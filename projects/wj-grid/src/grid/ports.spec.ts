@@ -9,6 +9,7 @@ import type { HeaderMenuPort } from '../core/contracts/header-menu-port';
 import type { BoundPager, PagerPort } from '../core/contracts/pager-port';
 import type { MoveModePort } from '../core/contracts/move-mode-port';
 import type { CalculatedColumnsPort } from '../core/contracts/calculated-columns-port';
+import type { ChartPort } from '../core/contracts/chart-port';
 import type { NotesPort } from '../core/contracts/notes-port';
 import type { PinningPort } from '../core/contracts/pinning-port';
 import type { PivotPort } from '../core/contracts/pivot-port';
@@ -102,6 +103,10 @@ describe('ports (ADR-0007: only the owner writes its state)', () => {
 
   it('CalculatedColumnsPort holds no writable signal', () => {
     expectTypeOf<CalculatedColumnsPort>().toExtend<NoWritable<CalculatedColumnsPort>>();
+  });
+
+  it('ChartPort holds no writable signal', () => {
+    expectTypeOf<ChartPort>().toExtend<NoWritable<ChartPort>>();
   });
 
   it('NotesPort holds no writable signal', () => {

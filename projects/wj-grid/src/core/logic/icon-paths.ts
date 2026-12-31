@@ -36,6 +36,7 @@ export const ICON_PATHS = {
   columns: 'M2.5 3h11v10h-11zM6.25 3v10M9.75 3v10',
   edit: 'M3 13l.75-3L10.5 3.25l2.25 2.25L6 12.25zM9 4.75 11.25 7',
   note: 'M3 3h10v7l-3 3H3zM13 10h-3v3M5.5 6h5M5.5 8.5h2.5',
+  chart: 'M2.5 2.5v11h11M5.5 11V8M8.5 11V4.5M11.5 11V6.5',
   copy: 'M5.75 5.75h7.5v7.5h-7.5zM10.25 5.75v-3h-7.5v7.5h3',
   paste: 'M6 3.5H3.5v10h9v-10H10M6 2.5h4v2H6zM6 8h4M6 10.5h4',
   'fill-down': 'M8 2.5v7M5 6.5l3 3 3-3M3 13h10',

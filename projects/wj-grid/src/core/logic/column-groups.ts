@@ -86,7 +86,7 @@ export function headerPlan(input: HeaderPlanInput): HeaderPlan {
 /** The ids of the chain of `groupId`, outermost first. */
 export function chainOf(
   groupId: string | undefined,
-  groups: ReadonlyMap<string, PlannedGroup>,
+  groups: ReadonlyMap<string, { readonly parent?: string | undefined }>,
 ): readonly string[] {
   const chain: string[] = [];
   let id = groupId;

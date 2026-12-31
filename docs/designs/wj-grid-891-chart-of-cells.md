@@ -37,7 +37,8 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
 - The same data as a table, for who cannot see the chart or wants the numbers.
 - A picture of it, as a PNG file.
 - It works on a pivot and on closed groups, where a chart is wanted most.
-- An app without the component pays at most 1 kB gzip: the menu item, the texts and the port. The PR measures it.
+- An app without the component pays little: about 1.2 kB gzip, measured, for the port and the reading of the cells.
+  The goal was 1 kB. The texts and the warnings are with the component for that reason.
 
 ## Non-Goals
 
@@ -114,7 +115,8 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
 - **D5. What the chart is made of is decided once, when it takes its cells:** which rows, columns and names it uses,
   which way round, and the colour of each series. After that only the values and the texts change, those of the names
   too. Else an edit to "n/a" would throw out a column, and a deleted row would turn the axes round and give other
-  colours to the rest. A value that is no number any more is a blank. The steps, in this order:
+  colours to the rest. A value that is no number any more is a blank. Of more than six series the first six are
+  drawn; once all of them have left the grid, the next six that has one left. The steps, in this order:
   1. **The rows.** Of the marked rows, those of the app and the groups. The footer of a group is that group. Gaps and
      rows drawn whole are left out by the grid: they have no key.
   2. **Nothing counts twice.** A group is left out when one of its rows, or of the groups in it, is among the marked
@@ -223,8 +225,10 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
 
 - **D15. The size is of the app.** The chart is a block as wide as its box. The drawing is 20 rem high, unless the app
   sets a `block-size` on the component; then it takes what is left. Bars may need more, and then the box scrolls. It
-  is a stop of the keyboard only then, with a role and a name, so that the keys scroll it. Under 12 rem of width the
-  axis of the numbers goes.
+  is a stop of the keyboard only then, with a role and a name, so that the keys scroll it; one with the focus stays a
+  stop until the focus leaves. Under 12 rem of width the axis of the numbers goes. It is drawn again when a font
+  arrives, and when `dir`, `class` or `style` of the `html` element change. A `dir` set on another element while the
+  chart is open is seen when the size changes.
 
 ### Around the drawing
 
@@ -243,10 +247,13 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
 - **D17. The table is the other way to read it, and it is for everybody.** It takes the place of the legend and the
   drawing: names in the first column, a column for each series, the texts as the cells have them. It has every series
   that was taken, not only six. It scrolls in its box, as D15 says of bars.
+  - It has 1,000 places and 100 series at most, as it is on the page whole; a sentence tells how many there are.
   - The drawing has `role="img"` and a label: "Columns: Sales, Costs. 12 places, from Bergen to Porto. The table has
     the values." Its texts are not read one by one.
-  - The empty message and the reasons without a pie are in a `role="status"` that is always there. The counts are
-    plain text: they change with the size of the window and with edits, and would be read each time.
+  - The empty message and the reasons without a pie are in a `role="status"` that is there while the chart is open.
+    It describes the chart too, so it is read when the focus enters the chart; an app that opens an empty chart
+    with a button of its own keeps the focus, and nothing is said. The counts are plain text: they change with the
+    size of the window and with edits, and would be read each time.
 
 - **D18. The picture is what is on the screen.** "Save as picture" gives `<fileName>.png` with the title, the names of
   the legend, the percentages of a pie, and the drawing without the band of the place that is pointed at, in their
@@ -258,6 +265,9 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
     browser still gives none, nothing is saved, and the status says "The picture could not be made."
 
 ### Texts
+
+They are a set of their own, `WjGridChartTexts`, as those of the pivot are: only an app with a chart has them in its
+bundle. The input `texts` takes them, `WJ_GRID_CHART_EN` by default; `WJ_GRID_CHART_IT` has the Italian ones.
 
 |         | English                                                                           | Italian                                                                                |
 | :------ | :-------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- |
@@ -344,7 +354,7 @@ export interface ChartSource {
 
 /** What a grid gives `wj-grid-chart` next to it. */
 export interface ChartPort {
-  readonly intl: Pick<WjGridIntl, 'texts' | 'locale'>;
+  readonly intl: Pick<WjGridIntl, 'locale'>;
   /** The marked cells, two at least; `null` without any. The same object while they are the same. */
   readonly marked: Signal<ChartCells | null>;
   /** Another object once the rows, the groups or the columns change. Cheap: it reads no value. */
@@ -381,14 +391,14 @@ export interface ChartPort {
 | `core/logic/aggregates.ts`, `grid/group-texts.ts`                      | a total says that a formula in its group is wrong, and is not only blank                                                        |
 | `core/logic/icon-paths.ts`                                             | the icon `chart`                                                                                                                |
 | `core/contracts/chart-port.ts`, `core/services/grid-ports.ts`          | new; the port is registered                                                                                                     |
-| `core/i18n/chart-texts.ts`, `wj-grid-texts.ts`                         | new; the texts                                                                                                                  |
+| `core/i18n/chart-texts.ts`                                             | new; the texts                                                                                                                  |
 | `core/model/wj-grid-chart-type.ts`                                     | new                                                                                                                             |
 | `core/export/chart-picture.ts`                                         | new                                                                                                                             |
 | `features/chart/wj-grid-chart.{ts,html,scss}`, `README.md`             | new                                                                                                                             |
 | `features/pivot/pivot-layout.ts`                                       | says which columns a total is of                                                                                                |
 | `grid/grid-chart.ts`                                                   | new                                                                                                                             |
 | `grid/row-groups.ts`                                                   | the total of a group with its value, wherever it is shown                                                                       |
-| `grid/wj-grid.ts`, `grid/dev-warnings.ts`                              | the port, the commands of the menu, the warnings                                                                                |
+| `grid/wj-grid.ts`                                                      | the port, the commands of the menu                                                                                              |
 | `_tokens.scss`, `theme/material.scss`, `public-api.ts`, the API report | the variables, the component, the exports                                                                                       |
 
 ## Alternatives

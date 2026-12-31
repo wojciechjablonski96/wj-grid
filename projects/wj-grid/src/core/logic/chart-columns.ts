@@ -24,13 +24,13 @@ export function drawColumns(data: ChartData, frame: ChartFrame): ChartDrawing {
   const parts = partsOfBand(band, series.length, frame);
   const base = yOf(0);
   const pointAt = (y: number, start: number) => point(fromStart(frame, start), y);
-  const marks = series.map(({ numbers, index }, at): ChartMark => {
+  const marks = series.map(({ numbers, color }, at): ChartMark => {
     const columns = numbers.slice(0, axes.shownPlaces).map((number, place) => {
       const start = startOf(place) + parts.startOf(at);
       const column = { base, tip: yOf(number ?? 0), start, thickness: parts.thickness };
       return number ? barPath(column, pointAt) : '';
     });
-    return { path: columns.join(''), paint: 'fill', color: index };
+    return { path: columns.join(''), paint: 'fill', color };
   });
   return { ...axes, marks };
 }

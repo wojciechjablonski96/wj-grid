@@ -533,13 +533,16 @@ export class RowModel<T> {
   /** The key of each displayed row, in displayed order. */
   readonly keys = computed(() => this.items().map((item) => this.keyOf(item)));
 
+  /** The view rows, but for those that are in no group of the server, which are not shown. */
+  readonly rowsInView = computed(() =>
+    this.hasServerGroups()
+      ? this.rowGroups.groups().flatMap((group) => group.rows)
+      : this.viewRows(),
+  );
+
   /** The keys of the view rows, on every page, for the selection (#275); read only on demand. */
   readonly viewKeys = computed(() => {
-    // A row that is in no group of the server is not shown.
-    const rows = this.hasServerGroups()
-      ? this.rowGroups.groups().flatMap((group) => group.rows)
-      : this.viewRows();
-    const keys = rows.map((row) => this.inputs.rowKey(row));
+    const keys = this.rowsInView().map((row) => this.inputs.rowKey(row));
     // A server sends the rows that are there only for those under them too.
     return this.hasServerTree() ? keys.filter((key) => !this.treeRows.isContext(key)) : keys;
   });

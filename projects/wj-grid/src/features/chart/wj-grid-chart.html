@@ -1,0 +1,109 @@
+@if (shownFor()) {
+  @let words = texts();
+  <div
+    #group
+    role="group"
+    class="chart"
+    tabindex="-1"
+    [attr.aria-describedby]="statusId"
+    [attr.aria-labelledby]="titleId"
+    (keydown.escape)="onEscape($event)"
+  >
+    <div class="head">
+      <div class="tools">
+        <p class="title" [id]="titleId">{{ label() ?? words.title }}</p>
+        @if (data()) {
+          @if (!isTable()) {
+            <label class="kind">
+              <span>{{ words.kind }}</span>
+              <select #kind form="" class="select" (change)="onKind(kind)">
+                @for (one of types; track one) {
+                  <option [selected]="one === type()">{{ words.kinds[one] }}</option>
+                }
+              </select>
+            </label>
+          }
+          <button type="button" class="button" (click)="swap()">{{ words.swap }}</button>
+          <button
+            type="button"
+            class="button"
+            [attr.aria-pressed]="isTable()"
+            (click)="isTable.set(!isTable())"
+          >
+            {{ words.table }}
+          </button>
+        }
+      </div>
+      <button type="button" class="close" [attr.aria-label]="words.close" (click)="open.set(false)">
+        <wj-grid-icon name="close" />
+      </button>
+    </div>
+
+    <p role="status" class="empty" [id]="statusId">{{ data() ? '' : words.empty }}</p>
+
+    @if (table(); as table) {
+      <div class="box" [wjScrollStop]="words.values">
+        <table class="table" [attr.aria-label]="words.values">
+          <thead>
+            <tr>
+              <th scope="col">{{ words.name }}</th>
+              @for (header of table.headers; track $index) {
+                <th scope="col">{{ header }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of table.rows; track row.place) {
+              <tr>
+                <th scope="row">{{ row.name }}</th>
+                @for (text of row.texts; track $index) {
+                  <td>{{ text }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (legend(); as legend) {
+      @if (legend.shared) {
+        <p class="shared">{{ legend.shared }}</p>
+      }
+      <ul role="list" class="legend">
+        @for (series of legend.series; track series.color) {
+          <li class="series">
+            <span [class]="`swatch color-${series.color}`"></span>
+            <span class="name">{{ series.words }}</span>
+          </li>
+        }
+      </ul>
+      <div class="box" [wjScrollStop]="words.drawing" (wjChartFrame)="onFrame($event)">
+        <div>
+          @if (drawing(); as drawing) {
+            <svg
+              role="img"
+              class="drawing"
+              [attr.aria-label]="drawingLabel()"
+              [attr.height]="drawing.height"
+              [attr.width]="drawing.width"
+            >
+              <path class="grid" [attr.d]="drawing.grid" />
+              @for (mark of drawing.marks; track $index) {
+                <path [attr.class]="classOf(mark)" [attr.d]="mark.path" />
+              }
+              <path class="zero" [attr.d]="drawing.zeroLine" />
+              @for (text of drawing.texts; track $index) {
+                <text [attr.class]="text.anchor" [attr.x]="text.x" [attr.y]="text.y">
+                  {{ text.text }}
+                </text>
+              }
+            </svg>
+          }
+        </div>
+      </div>
+    }
+
+    @for (sentence of sentences(); track $index) {
+      <p class="sentence">{{ sentence }}</p>
+    }
+  </div>
+}

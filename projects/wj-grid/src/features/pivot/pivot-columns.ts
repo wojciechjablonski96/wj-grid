@@ -8,6 +8,7 @@ import { isSameData } from '../../core/logic/same-data';
 import { TotalRow } from '../../core/logic/total-row';
 import type { WjGridSortKey } from '../../core/model/wj-grid-sort';
 import { pivotLayout } from './pivot-layout';
+import { partsOf } from './pivot-parts';
 import { PivotOfRows } from './pivot-of-rows';
 import { PivotOfServer } from './pivot-of-server';
 import { pivotPlan } from './pivot-plan';
@@ -92,6 +93,10 @@ export class PivotColumns implements Pivot {
   cellGroup(group: GroupRow<unknown>, columnId: string): GroupRow<unknown> | null {
     const cell = this.layout().cells.get(columnId);
     return cell ? this.source().groupAt(group, cell.path, columnId) : null;
+  }
+
+  partsOf(columnId: string): ReadonlySet<string> {
+    return partsOf(this.layout().cells, columnId);
   }
 
   /** Without row groups there is nothing to sort. */

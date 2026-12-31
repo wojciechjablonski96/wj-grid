@@ -1,5 +1,5 @@
 import { type UprightPlot, uprightPlot } from './chart-axis';
-import { type ChartData, type ChartSeries, drawnSeries } from './chart-data';
+import { type ChartData, type ChartSeries, type DrawnSeries, drawnSeries } from './chart-data';
 import { MARKER_REACH, markerPath } from './chart-markers';
 import { spanOfLines } from './chart-scale';
 import {
@@ -55,7 +55,7 @@ function pointsOf(
 }
 
 function marksOf(
-  { index }: ChartSeries,
+  { color }: DrawnSeries,
   runs: readonly (readonly LinePoint[])[],
   every: number | null,
 ): readonly ChartMark[] {
@@ -66,11 +66,11 @@ function marksOf(
   const markers = runs
     // A number alone has no line, only its marker.
     .flatMap((run) => (run.length === 1 ? run : pointsWithMarker(run, every)))
-    .map(({ x, y }) => markerPath(index, x, y, MARKER_RADIUS))
+    .map(({ x, y }) => markerPath(color, x, y, MARKER_RADIUS))
     .join('');
   const marks: readonly ChartMark[] = [
-    { path: line, paint: 'line', color: index },
-    { path: markers, paint: 'fill', color: index },
+    { path: line, paint: 'line', color },
+    { path: markers, paint: 'fill', color },
   ];
   return marks.filter(({ path }) => path);
 }

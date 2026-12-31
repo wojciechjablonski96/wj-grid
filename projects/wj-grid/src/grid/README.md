@@ -26,7 +26,8 @@ that took it, tested by `note-places.spec.ts` and the four `cell-notes*.spec.ts`
 tested by `calculated-places.spec.ts`, `calculated-columns.spec.ts` and `calculated-writing.spec.ts`, #886), `FormulaPlaces`
 (`formula-places.ts`: the `CellFormulasPort` the grid registers, the columns with results and the addresses that the row numbers show,
 tested by `formulas.spec.ts`, `formula-parts.spec.ts`, `formula-addresses.spec.ts`, `formula-copying.spec.ts` and `formula-field.spec.ts`; `component-warnings.ts` says in dev mode that this component, or the one of a pivot, is missing, #887), `PivotPlaces`
-(`pivot-places.ts`: the `PivotPort` the grid registers, and the pivot that is shown, tested by `pivot-places.spec.ts` and the `grid-pivot*.spec.ts`: `-off` what a pivot turns off, `-files` what is copied, written and printed, `-cards` its cards, #888), `GridColumns`
+(`pivot-places.ts`: the `PivotPort` the grid registers, and the pivot that is shown, tested by `pivot-places.spec.ts` and the `grid-pivot*.spec.ts`: `-off` what a pivot turns off, `-files` what is copied, written and printed, `-cards` its cards, #888), `GridChart`
+(`grid-chart.ts`: the `ChartPort` the grid registers, with `chart-reads.ts`, what a chart reads of the rows and columns, tested by `grid-chart.spec.ts`, #891), `GridColumns`
 (`grid-columns.ts`: the columns of the app and those shown, which differ in a pivot, #888; what is about the rows of the app, such as the filters, the quick filter and the file of the selected rows, reads those of the app), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the

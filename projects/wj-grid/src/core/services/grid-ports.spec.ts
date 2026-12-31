@@ -13,6 +13,7 @@ function portsStub(): GridPorts {
     status: {} as GridPorts['status'],
     panel: {} as GridPorts['panel'],
     pivot: {} as GridPorts['pivot'],
+    chart: {} as GridPorts['chart'],
   };
 }
 

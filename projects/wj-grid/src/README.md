@@ -356,7 +356,7 @@ FilterFocus`),
 - `core/contracts/panel-port.ts`: `PanelPort`, `PanelColumns`, `PanelFilter`. `core/column-list/`: `WjGridColumnList`,
   `ChooserItem` and its parts (#292); `ColumnListDrag` and `ListPlace`, how its rows are dragged (#858).
 - `core/contracts/status-port.ts`: `StatusPort`, `MarkedCells`. `core/logic/marked-totals.ts`: `markedTotals` (#292).
-- The chart of the marked cells (#891), not shown by a component yet. `core/logic/chart-cells.ts`: types
+- The chart of the marked cells (#891). `core/contracts/chart-port.ts`: `ChartPort`. `core/logic/chart-cells.ts`: types
   `ChartCells`, `ChartSource`, what the grid gives. `core/logic/chart-plan.ts`: `planChart`, `swapChart`.
   `core/logic/chart-data.ts`: `readChart`, `drawnSeries`. `core/logic/chart-names.ts`: what the names share.
   `core/logic/chart-scale.ts`: `chartScale`, `tickLabels`. `core/logic/chart-text.ts`: `fitName`.

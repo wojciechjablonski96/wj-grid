@@ -1,5 +1,6 @@
 import type { CalculatedColumnsPort } from '../contracts/calculated-columns-port';
 import type { CellFormulasPort } from '../contracts/cell-formulas-port';
+import type { ChartPort } from '../contracts/chart-port';
 import type { CombinedFilterPort } from '../contracts/combined-filter-port';
 import type { FindPort } from '../contracts/find-port';
 import type { NotesPort } from '../contracts/notes-port';
@@ -30,6 +31,8 @@ export interface GridPorts {
   readonly formulas: CellFormulasPort;
   /** For `wj-grid-pivot` (#888). */
   readonly pivot: PivotPort;
+  /** For `wj-grid-chart` (#891). */
+  readonly chart: ChartPort;
   /** For `wj-grid-status-bar` (#292). */
   readonly status: StatusPort;
   /** For `wj-grid-side-panel` (#292). */

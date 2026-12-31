@@ -4,8 +4,9 @@ import { WjGridIntl, type WjGridColumn, type WjGridSortKey } from '@wojciechjabl
 import { GroupRow } from '../core/logic/group-rows';
 import { type Pivot, PIVOT_ROWS_ID } from '../core/contracts/pivot-port';
 import { resolveColumn } from '../core/logic/resolve-column';
+import { withFacts } from '../core/logic/cell-facts';
 import { textOrder } from '../core/logic/text-order';
-import { RowGroups } from './row-groups';
+import { type GroupTotal, RowGroups } from './row-groups';
 
 /* The groups of the rows, their labels and their totals (#285, D2, D4, D5), without a grid. */
 
@@ -193,6 +194,47 @@ describe('RowGroups', () => {
     expect(groups.heirOf(1)).toBe(group.key);
     expect(groups.heirOf(group.key)).toBeNull();
     expect(groups.heirOf(99)).toBeNull();
+  });
+});
+
+describe('RowGroups: the total of a group wherever it is shown (#891, D7)', () => {
+  const [A, B] = ['A', 'B'];
+  const rows = [
+    { id: 1, ward: A, hours: 3 },
+    { id: 2, ward: A, hours: 4 },
+    { id: 3, ward: B, hours: null },
+  ];
+
+  function totalOf(column: WjGridColumn<Shift>, given: readonly Shift[], at = 0): GroupTotal {
+    const { groups } = setUp(given, [WARD, column]);
+    const intl = TestBed.inject(WjGridIntl);
+    return groups.totalIn(groups.groups()[at], resolveColumn(column, intl.locale(), intl.texts()));
+  }
+
+  it('has the value and the text, of an open group too', () => {
+    const total = totalOf({ ...HOURS, aggregate: 'sum' }, rows);
+
+    expect(total.value).toBe(7);
+    expect(total.isWrong).toBe(false);
+    expect(total.text()).toBe('7');
+  });
+
+  it('is a blank without values, and without an `aggregate`', () => {
+    const none = totalOf({ ...HOURS, aggregate: 'sum' }, rows, 1);
+    expect([none.value, none.isWrong, none.text()]).toEqual([null, false, '']);
+
+    const own = totalOf(HOURS, rows);
+    expect([own.value, own.isWrong, own.text()]).toEqual([null, false, '']);
+  });
+
+  it('says that a formula in the group is wrong', () => {
+    const wrong = withFacts<Shift, WjGridColumn<Shift>>(
+      { ...HOURS, aggregate: 'sum' },
+      { stored: () => '=1 +', isWrong: ({ id }) => id === 2 },
+    );
+    const total = totalOf(wrong, rows);
+
+    expect([total.value, total.isWrong]).toEqual([null, true]);
   });
 });
 

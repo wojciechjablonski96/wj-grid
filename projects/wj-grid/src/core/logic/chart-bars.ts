@@ -1,6 +1,6 @@
 import { hasNumberAxis, hasZero, spanOfPlaces, stepsIn, textGap, textsAlong } from './chart-axis';
 import { barPath, leastBand, partsOfBand } from './chart-bands';
-import { type ChartData, type ChartSeries, drawnSeries } from './chart-data';
+import { type ChartData, type ChartSeries, type DrawnSeries, drawnSeries } from './chart-data';
 import { type ChartScale, chartScale, shareOf, spanWithZero, tickLabels } from './chart-scale';
 import {
   type ChartDrawing,
@@ -98,20 +98,20 @@ interface BarPlaces {
 }
 
 function marksOf(
-  series: readonly ChartSeries[],
+  series: readonly DrawnSeries[],
   { axis, band, topOf, shownPlaces }: BarPlaces,
   frame: ChartFrame,
 ): readonly ChartMark[] {
   const parts = partsOfBand(band, series.length, frame);
   const base = axis.at(0);
   const pointAt = (start: number, y: number) => point(fromStart(frame, start), y);
-  return series.map(({ numbers, index }, at) => {
+  return series.map(({ numbers, color }, at) => {
     const bars = numbers.slice(0, shownPlaces).map((number, place) => {
       const start = topOf(place) + parts.startOf(at);
       const bar = { base, tip: axis.at(number ?? 0), start, thickness: parts.thickness };
       return number ? barPath(bar, pointAt) : '';
     });
-    return { path: bars.join(''), paint: 'fill', color: index };
+    return { path: bars.join(''), paint: 'fill', color };
   });
 }
 

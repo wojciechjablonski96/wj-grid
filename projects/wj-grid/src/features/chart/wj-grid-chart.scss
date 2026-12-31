@@ -1,0 +1,261 @@
+@use 'sass:list';
+@use '../../core/styles/a11y';
+@use '../../core/styles/button';
+@use '../../core/styles/direction';
+@use '../../core/styles/field';
+@use '../../core/styles/tokens';
+
+@mixin ring($offset: 0) {
+  &:focus-visible {
+    outline: 0.125rem solid tokens.$focus-ring-color;
+    outline-offset: $offset;
+
+    @include a11y.forced-colors {
+      outline-color: Highlight;
+    }
+  }
+}
+
+@layer wj-grid {
+  // The drawing takes what the head and the legend leave of the height, when the app gives one.
+  :host {
+    display: none;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    color: tokens.$color;
+    font: tokens.$font;
+  }
+
+  // Not when the app puts it away with `hidden`.
+  :host(.open:not([hidden])) {
+    display: flex;
+  }
+
+  .chart {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-block-size: 0;
+    padding: 0.5rem;
+
+    @include ring(-0.125rem);
+  }
+
+  // ----- Head -----
+
+  // The close button stays in its corner when the others wrap.
+  .head {
+    display: flex;
+    gap: 0.5rem;
+    align-items: start;
+  }
+
+  .tools {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    min-inline-size: 0;
+    min-block-size: 2.25rem;
+  }
+
+  .title {
+    flex: 1 1 12rem;
+    min-inline-size: 0;
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .kind {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  .select {
+    @include field.frame;
+    @include field.arrow;
+    @include direction.field;
+  }
+
+  .button,
+  .close {
+    border: 1px solid tokens.$field-border-color;
+    border-radius: tokens.$control-radius;
+    color: inherit;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+
+    @include button.feedback(':active, [aria-pressed="true"]');
+    @include ring;
+  }
+
+  .button {
+    min-block-size: 2.25rem;
+    padding: 0 0.75rem;
+
+    @include a11y.finger;
+  }
+
+  .close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    padding: 0;
+    border-color: transparent;
+
+    @media (pointer: coarse) {
+      inline-size: 3rem;
+      block-size: 3rem;
+    }
+  }
+
+  // ----- Words -----
+
+  .empty,
+  .shared,
+  .sentence {
+    margin: 0;
+  }
+
+  // Always there, for screen readers: only its text comes and goes, and without it no gap is seen.
+  .empty:empty {
+    margin-block-start: -0.5rem;
+  }
+
+  .empty,
+  .sentence {
+    color: tokens.$placeholder-color;
+  }
+
+  .shared {
+    font-weight: 500;
+  }
+
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr));
+    gap: 0.25rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .series {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+
+  .name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .swatch {
+    flex: none;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: 0.125rem;
+    background: var(--color);
+
+    // The system would paint over the colour, which is the one of the drawing.
+    @include a11y.forced-colors {
+      border: 1px solid CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+
+  // ----- Drawing -----
+
+  .box {
+    flex: 1 1 20rem;
+    min-block-size: 8rem;
+    overflow: auto;
+
+    @include ring(-0.125rem);
+  }
+
+  .drawing {
+    display: block;
+  }
+
+  .grid,
+  .zero {
+    fill: none;
+    stroke: tokens.$border-color;
+  }
+
+  .zero {
+    stroke: tokens.$placeholder-color;
+  }
+
+  .mark {
+    @include a11y.forced-colors {
+      stroke: CanvasText;
+    }
+  }
+
+  .fill {
+    fill: var(--color);
+  }
+
+  @each $color in tokens.$chart-colors {
+    .color-#{list.index(tokens.$chart-colors, $color) - 1} {
+      --color: #{$color};
+    }
+  }
+
+  // The places of the texts are from the left, whichever way they are written.
+  text {
+    direction: ltr;
+    unicode-bidi: plaintext;
+    dominant-baseline: central;
+    fill: currentcolor;
+  }
+
+  .middle {
+    text-anchor: middle;
+  }
+
+  .right {
+    text-anchor: end;
+  }
+
+  // ----- Table -----
+
+  .table {
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 0.25rem 0.75rem;
+    border-block-end: 1px solid tokens.$border-color;
+    text-align: end;
+    vertical-align: baseline;
+  }
+
+  th {
+    font-weight: 500;
+  }
+
+  tr > :first-child {
+    text-align: start;
+  }
+
+  thead th {
+    position: sticky;
+    inset-block-start: 0;
+    background: tokens.$background;
+  }
+}

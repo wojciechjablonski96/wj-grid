@@ -27,6 +27,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import type { ChartPort } from '../core/contracts/chart-port';
 import type { SelectableGroup } from '../core/contracts/row-selection-port';
 import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
 import type { MenuContributor } from '../core/contracts/menu-contributor';
@@ -98,6 +99,8 @@ import { RowDetailToggle } from '../features/row-detail/row-detail-toggle';
 import { WjGridRowDetail } from '../features/row-detail/wj-grid-row-detail';
 import { WjGridFullWidthRow } from '../features/full-width-row/wj-grid-full-width-row';
 import { FindPlaces } from './find-places';
+import { ChartReads } from './chart-reads';
+import { GridChart } from './grid-chart';
 import { NotePlaces } from './note-places';
 import { CalculatedPlaces } from './calculated-places';
 import { FormulaPlaces } from './formula-places';
@@ -2414,6 +2417,12 @@ export class WjGrid<T = unknown> implements OnInit {
     activeCell: () => (this.layout() === 'table' ? this.activeRowCell() : null),
     focusCell: () => this.focus.focusActiveCell(),
   });
+  /** What `wj-grid-chart` draws of the grid (#891). */
+  private readonly chart = new GridChart(this.destroyRef, {
+    ...this.chartReads(),
+    intl: this.intl,
+    focusCell: () => this.focus.focusActiveCell(),
+  });
   /** A cell may have a menu, by the app or for its note (#278, #892). @internal */
   protected readonly hasMenuOfCells = computed(
     () => this.cellMenu() !== false || this.notes.isOn(),
@@ -2487,7 +2496,7 @@ export class WjGrid<T = unknown> implements OnInit {
     focus: this.focus,
     selection: this.marking,
     rowMarks: this.rowMarks,
-    commands: [this.editing, this.notes, this.cellCommands, this.rowMoving],
+    commands: [this.editing, this.notes, this.cellCommands, this.chart, this.rowMoving],
     rowCommands: this.rowMoving,
     noteCommands: this.notes,
     isHandle: (column) => this.columnModel.resolved()[column]?.source.rowHandle === true,
@@ -2899,6 +2908,20 @@ export class WjGrid<T = unknown> implements OnInit {
     return computed(() => isOn() && !this.isPivoted());
   }
 
+  /** The marked cells, and the rows and the columns as a chart needs them (#891). */
+  private chartReads(): Pick<ChartPort, 'marked' | 'source'> {
+    const { marked, source } = new ChartReads<T>({
+      columnModel: this.columnModel,
+      rowModel: this.rowModel,
+      selection: this.marking,
+      fullWidthRows: this.fullWidthRows,
+      pivot: this.pivoting.shown,
+      rowKey: (row) => this.rowKey(row),
+      coveredIn: (row) => this.columnSpans.coveredIn(row),
+    });
+    return { marked, source };
+  }
+
   /** Gives the components next to the grid what each needs of it. */
   private registerPorts(): void {
     registerGridPorts(this, {
@@ -2908,6 +2931,7 @@ export class WjGrid<T = unknown> implements OnInit {
       combinedFilter: this.combinedFiltering,
       find: this.find,
       notes: this.notes.port,
+      chart: this.chart.port,
       calculatedColumns: this.calculated.port,
       formulas: this.formulas.port,
       status: this.status,
