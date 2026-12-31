@@ -1,0 +1,20 @@
+<div class="example-bar" role="group" aria-label="Questions">
+  @for (question of questions; track question) {
+    <button type="button" (click)="ask(question)">{{ question }}</button>
+  }
+</div>
+<div class="example-bar">
+  <span #status role="status" tabindex="-1">{{ words() }}</span>
+  @if (before()) {
+    <button type="button" (click)="undo(); status.focus()">Undo</button>
+  }
+</div>
+
+<wj-grid
+  growWithRows
+  ariaLabel="Products"
+  [columns]="columns"
+  [rows]="products"
+  (apiReady)="api.set($event)"
+  (stateChange)="before.set(null)"
+/>

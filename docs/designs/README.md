@@ -4,7 +4,7 @@ One design per issue: what was decided before the code, and why. A design is not
 one changes it. This page says where its code is, which decisions were amended, and what the names it
 uses are called now. Checked against the code on 2026-12-27.
 
-All the designs are implemented but #796 and #894, whose steps are still to be done. The status in a file does not say
+All the designs are implemented but #796, whose steps are still to be done. The status in a file does not say
 so: "Reviewed" and "Accepted" are those of the day it was merged. How the code is today is in the [README of the source](../../projects/wj-grid/src/README.md) and in that of each folder.
 
 The package `@wojciechjablonski/grid` of the designs is `@wojciechjablonski/grid-angular` since #804.
@@ -94,7 +94,7 @@ Paths are in `projects/wj-grid/src/` unless they start with `projects/`.
 | [#891](wj-grid-891-chart-of-cells.md) a chart of the marked cells                                                        | `features/chart/`, `core/logic/chart-*.ts`                               |                                                                                                                                                                                          |
 | [#892](wj-grid-892-cell-notes.md) notes on cells                                                                         | `features/notes/`, `grid/note-places.ts`                                 |                                                                                                                                                                                          |
 | [#893](wj-grid-893-pdf.md) a PDF of the grid                                                                             | `core/export/pdf*.ts`                                                    |                                                                                                                                                                                          |
-| [#894](wj-grid-894-model-state.md) a language model of the app drives the grid                                           | not built yet                                                            |                                                                                                                                                                                          |
+| [#894](wj-grid-894-model-state.md) a language model of the app drives the grid                                           | `core/state-schema/`                                                     |                                                                                                                                                                                          |
 
 ## Old names
 

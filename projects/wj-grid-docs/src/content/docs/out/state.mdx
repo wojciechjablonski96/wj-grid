@@ -28,6 +28,7 @@ The selection, open rows of a tree and open details are not in it. Bind their mo
 
 - `setState(state)` of the [API](../../data/api/) shows another state, such as a view that people saved with a name. What the state leaves out is emptied: `setState({ sort })` also takes away filters, groups and widths. `setState({})` empties all, also a sort or groups that your app set at the start. Only the calculated columns stay, as people wrote them: `calculatedColumns: []` takes them away.
 - `getState()` gives the one of now.
+- A [language model](../../out/language-models/) can make a state from what people ask in their words.
 - Neither `[initialState]` nor `setState` makes `(stateChange)` run.
 
 ## When your columns change
