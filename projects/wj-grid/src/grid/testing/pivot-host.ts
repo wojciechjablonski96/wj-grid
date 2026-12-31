@@ -1,6 +1,7 @@
 import { Component, signal, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import {
+  WJ_GRID_PIVOT_EN,
   WjGrid,
   type WjGridApi,
   type WjGridCalculatedColumn,
@@ -10,12 +11,12 @@ import {
   type WjGridFilters,
   WjGridFormulas,
   WjGridPaginator,
+  type WjGridPivot,
+  WjGridPivotPanel,
   type WjGridRemoteRows,
   type WjGridSortKey,
   type WjGridState,
 } from '@wojciechjablonski/grid-angular';
-import type { WjGridPivot } from '../../core/model/wj-grid-pivot';
-import { WjGridPivotPanel } from '../../features/pivot/wj-grid-pivot';
 import { gridElement, settle, useGrid } from './grid-dom';
 
 /* A grid that is pivoted (#888). */
@@ -94,6 +95,9 @@ export const BY_YEAR: WjGridPivot = { columns: ['year'], values: [{ columnId: 'h
     @if (hasPivot()) {
       <wj-grid-pivot
         [for]="target() ?? grid"
+        [hidden]="isPanelHidden()"
+        [style.width.rem]="panelWidth()"
+        [texts]="texts()"
         [maxColumns]="maxColumns()"
         (tooManyColumns)="excess.push($event)"
       />
@@ -139,6 +143,10 @@ export class PivotHost {
   readonly hasFormulas = signal(false);
   readonly target = signal<object | undefined>(undefined);
   readonly maxColumns = signal(200);
+  readonly texts = signal(WJ_GRID_PIVOT_EN);
+  readonly isPanelHidden = signal(false);
+  /** In rem; as wide as the page when it is not set. */
+  readonly panelWidth = signal<number | undefined>(undefined);
   /** What `tooManyColumns` gave. */
   readonly excess: number[] = [];
   readonly states: WjGridState[] = [];

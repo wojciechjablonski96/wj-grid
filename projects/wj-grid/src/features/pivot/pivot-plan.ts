@@ -43,15 +43,21 @@ export function pivotPlan(port: PivotPort, texts: WjGridPivotTexts): PivotPlan {
     const column = byId.get(value.columnId);
     const own = column?.source.aggregate;
     // The app decides what may be added up.
-    const meaning = own && JSON.stringify([value.columnId, value.aggregate ?? nameOf(own)]);
-    if (column && meaning && !shown.has(meaning)) {
-      shown.set(meaning, valueOf(value, column, texts));
+    const key = own && valueKey(value.columnId, value.aggregate ?? own);
+    if (column && key && !shown.has(key)) {
+      shown.set(key, valueOf(value, column, texts));
     }
   }
   return { columnFields, values: shown.size > 0 ? [...shown.values()] : [rowsOf(port, texts)] };
 }
 
-function nameOf(aggregate: WjGridAggregate<unknown>): WjGridAggregateName | null {
+/** What tells a value from another: its column and its total. */
+export function valueKey(columnId: string, total?: WjGridAggregate<unknown>): string {
+  return JSON.stringify([columnId, total ? nameOf(total) : null]);
+}
+
+/** The name of a total; `null` for one that the app calculates. */
+export function nameOf(aggregate: WjGridAggregate<unknown>): WjGridAggregateName | null {
   return typeof aggregate === 'function' ? null : aggregate;
 }
 

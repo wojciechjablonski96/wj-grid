@@ -11,14 +11,14 @@ import {
   type WjGridFilters,
   WjGridFind,
   type WjGridPin,
+  type WjGridPivot,
+  WjGridPivotPanel,
   type WjGridRowsReceive,
   WjGridSidePanel,
   WjGridSortControl,
   type WjGridSortKey,
   WjGridStatusBar,
 } from '@wojciechjablonski/grid-angular';
-import type { WjGridPivot } from '../../core/model/wj-grid-pivot';
-import { WjGridPivotPanel } from '../../features/pivot/wj-grid-pivot';
 import { settle, useGrid } from './grid-dom';
 import { BY_YEAR, SHIFTS, SHIFT_COLUMNS, type Shift } from './pivot-host';
 

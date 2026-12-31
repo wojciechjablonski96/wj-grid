@@ -1025,9 +1025,13 @@ export class WjGrid<T = unknown> implements OnInit {
     }),
   );
 
+  /** The grid's live region: sorts, resizes, moves and a paginator's actions. @internal */
+  protected readonly announcer = new GridAnnouncer();
+
   /** The pivot of `wj-grid-pivot` (#888). */
   private readonly pivoting: PivotPlaces<T> = new PivotPlaces<T>(this.destroyRef, {
     pivot: computed(() => sanitizePivot(this.pivot())),
+    groupBy: this.groupBy.asReadonly(),
     isRefused: computed(() => this.remotePort() !== null || this.rowModel.treeRows.isOn()),
     columns: computed(() => this.rowModel.rowGroups.resolved()),
     rowFields: computed(() => this.rowModel.rowGroups.columns()),
@@ -1035,7 +1039,12 @@ export class WjGrid<T = unknown> implements OnInit {
     levelOf: (column) => this.rowModel.rowGroups.levelByValue(column),
     labelOf: (group) => this.rowModel.rowGroups.texts.labelOf(group),
     intl: this.intl,
-    announcer: { announceLater: (text) => this.announcer.announceLater(text) },
+    write: ({ groupBy = this.groupBy(), pivot = this.pivot() }) => {
+      this.groupBy.set(groupBy);
+      this.pivot.set(pivot);
+      this.viewChangedByUser();
+    },
+    announcer: this.announcer,
   });
   private readonly isPivoted = computed(() => this.pivoting.shown() !== null);
   /** What people do to the rows and columns of the app: not to those of a pivot (#888, D15). */
@@ -1130,9 +1139,6 @@ export class WjGrid<T = unknown> implements OnInit {
     },
     { equal: (a, b) => a?.column === b?.column && a?.columnId === b?.columnId },
   );
-
-  /** The grid's live region: sorts, resizes, moves and a paginator's actions. @internal */
-  protected readonly announcer = new GridAnnouncer();
 
   /** The server the rows come from, `null` when the app gives all of them (#283). */
   private readonly remotePort = computed(() => {

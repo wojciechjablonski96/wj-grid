@@ -1,0 +1,97 @@
+@use '../../core/styles/dialog';
+@use '../../core/styles/direction';
+@use '../../core/styles/field';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  :host {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-inline-size: 0;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .fields {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // The controls go below a name that leaves them no room, as with large text.
+  .field {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    align-items: center;
+  }
+
+  .name {
+    flex: 1 1 5rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+
+    @include direction.own-order;
+    @include direction.at-start;
+  }
+
+  .buttons {
+    display: flex;
+    flex: none;
+    margin-inline-start: auto;
+  }
+
+  .button {
+    @include dialog.button;
+    @include dialog.round;
+  }
+
+  // The buttons are narrower than those of a dialog, so three of them leave room for the name.
+  @media (pointer: fine) {
+    .button {
+      min-inline-size: 2rem;
+      min-block-size: 2rem;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .button {
+      min-inline-size: 3rem;
+      min-block-size: 3rem;
+    }
+  }
+
+  .select {
+    @include dialog.control;
+  }
+
+  .empty {
+    margin: 0;
+    padding-block: 0.25rem;
+    color: tokens.$placeholder-color;
+  }
+
+  // At the bottom of the lists side by side, so the three are in line.
+  .adding {
+    display: flex;
+    gap: 0.5rem;
+    margin-block-start: auto;
+  }
+
+  .offers {
+    flex: 1;
+  }
+
+  .add {
+    @include dialog.button;
+    @include dialog.action;
+
+    flex: none;
+  }
+}

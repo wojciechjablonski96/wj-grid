@@ -1,11 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   type OnChanges,
   type OnDestroy,
   type SimpleChanges,
   computed,
   effect,
+  inject,
   input,
   isDevMode,
   output,
@@ -14,17 +16,25 @@ import {
 } from '@angular/core';
 import type { PivotPort } from '../../core/contracts/pivot-port';
 import { WJ_GRID_PIVOT_EN, type WjGridPivotTexts } from '../../core/i18n/pivot-texts';
+import { focusedFrom } from '../../core/logic/shadow-root';
 import { gridPortsOf } from '../../core/services/grid-ports';
 import { PivotColumns } from './pivot-columns';
+import { PivotEditor } from './pivot-editor';
+import type { PivotField, PivotList } from './pivot-fields';
 import { pivotProblems } from './pivot-problems';
+import { type PivotFieldMove, WjGridPivotList } from './wj-grid-pivot-list';
 
 /** The place of a grid that this component has taken. */
 interface BoundPivot {
   readonly port: PivotPort;
   readonly columns: PivotColumns;
+  readonly editor: PivotEditor;
   /** Leaves the place free. */
   readonly unbind: () => void;
 }
+
+/** For the ids of the title and of the switch. */
+let panels = 0;
 
 /**
  * Shows the rows of a `wj-grid` as a pivot (#888): a row for each value of the columns in `groupBy`,
@@ -36,13 +46,18 @@ interface BoundPivot {
  * <wj-grid-pivot [for]="grid" />
  * ```
  *
+ * In it people turn the pivot on, and choose its rows, columns and values: it writes the `groupBy`
+ * and the `pivot` of the grid. For a pivot that only the app changes, hide it with `hidden`.
+ *
  * While the `pivot` of the grid is `null` it changes nothing. The filters choose the rows that are
  * counted. With rows of a server (`remote`) or in a tree there is no pivot. One for each grid: a
  * second one is refused with a dev warning.
  */
 @Component({
   selector: 'wj-grid-pivot',
+  imports: [WjGridPivotList],
   templateUrl: './wj-grid-pivot.html',
+  styleUrl: './wj-grid-pivot.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WjGridPivotPanel implements OnChanges, OnDestroy {
@@ -58,11 +73,27 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
   /** There would be this many columns, more than `maxColumns`. */
   readonly tooManyColumns = output<number>();
 
+  /** @internal */
+  protected readonly id = `wj-grid-pivot-${++panels}`;
+  /** @internal */
+  protected readonly announcement = signal('');
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly bound = signal<BoundPivot | null>(null);
+  /** What the panel is about; `null` when the grid can have no pivot. @internal */
+  protected readonly shown = computed(() => {
+    const bound = this.bound();
+    return bound && !bound.port.isRefused() ? bound : null;
+  });
   /** How many columns there would be, when they are too many; else 0. */
   private readonly excess = computed(() => {
     const bound = this.bound();
     return bound?.port.isOn() ? bound.columns.excess() : 0;
+  });
+  /** Why the columns are not there; empty when they are. @internal */
+  protected readonly tooMany = computed(() => {
+    const count = this.excess();
+    return count > 0 ? this.texts().tooManyColumns(count, this.maxColumns()) : '';
   });
 
   constructor() {
@@ -90,12 +121,66 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
     this.leave();
   }
 
+  /**
+   * Safari does not focus a box that is clicked, and the focus decides where a change is said.
+   * @internal
+   */
+  protected toggle(panel: BoundPivot, box: HTMLInputElement): void {
+    box.focus();
+    if (box.checked) {
+      panel.editor.turnOn();
+      panel.port.announcer.announce(this.columnCount(panel));
+    } else {
+      panel.editor.turnOff();
+    }
+  }
+
+  /** @internal */
+  protected add(panel: BoundPivot, { name }: PivotList, columnId: string): void {
+    panel.editor.add(name, columnId);
+    const added = panel.editor
+      .lists()
+      .find((list) => list.name === name)
+      ?.fields.at(-1);
+    this.say(panel, this.texts().added(added?.name ?? '', this.texts().listNames[name]));
+  }
+
+  /** @internal */
+  protected remove(panel: BoundPivot, { name }: PivotList, field: PivotField): void {
+    panel.editor.remove(name, field.key);
+    this.say(panel, this.texts().removed(field.name, this.texts().listNames[name]));
+  }
+
+  /** @internal */
+  protected move(panel: BoundPivot, { name, fields }: PivotList, move: PivotFieldMove): void {
+    const { field, to } = move;
+    panel.editor.swap(name, field.key, fields[to].key);
+    this.say(panel, this.texts().moved(field.name, to + 1, fields.length));
+  }
+
+  private say(panel: BoundPivot, change: string): void {
+    panel.port.announcer.announce(`${change}. ${this.columnCount(panel)}`);
+  }
+
+  /** Without the column of the labels. */
+  private columnCount({ columns }: BoundPivot): string {
+    return this.texts().columnCount(columns.columns().length - 1);
+  }
+
   private bindTo(grid: object): void {
     const port = gridPortsOf(grid)?.pivot;
     const columns = port && new PivotColumns(port, this.texts, this.maxColumns);
-    const unbind = columns && port.bind(columns, () => this.leave());
-    if (unbind) {
-      this.bound.set({ port, columns, unbind });
+    const free = columns && port.bind(columns, () => this.leave());
+    if (free) {
+      const hush = port.announcer.speakThrough({
+        announcement: this.announcement,
+        hasFocus: () => this.host.contains(focusedFrom(this.host)),
+      });
+      const unbind = (): void => {
+        hush();
+        free();
+      };
+      this.bound.set({ port, columns, editor: new PivotEditor(port, this.texts), unbind });
     } else if (isDevMode()) {
       console.warn(
         port
@@ -125,7 +210,7 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
   }
 
   private tellExcess(count: number): void {
-    const text = this.texts().tooManyColumns(count, this.maxColumns());
+    const text = this.tooMany();
     this.tooManyColumns.emit(count);
     this.bound()?.port.announcer.announceLater(() => text);
     if (isDevMode()) {

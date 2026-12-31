@@ -61,6 +61,9 @@
 @if (hasFormulas()) {
   <wj-grid-formulas [for]="grid" />
 }
+@if (hasPivot()) {
+  <wj-grid-pivot hidden [for]="grid" />
+}
 <wj-grid
   #grid
   class="grid"
@@ -83,6 +86,7 @@
   [(selectedKeys)]="selectedKeys"
   [(groupBy)]="groupBy"
   [(openRowGroups)]="openRowGroups"
+  [(pivot)]="pivot"
   [(openRows)]="openRows"
   [(order)]="order"
   [(visibility)]="visibility"

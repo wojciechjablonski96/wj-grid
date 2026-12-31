@@ -85,7 +85,10 @@ export class PivotColumns implements Pivot {
       header: isGrouped ? fields.map(({ header }) => header).join(', ') : this.texts().total,
       rowHeader: true,
       pinned: 'start',
-      width: Math.max(LABEL_WIDTH, ...fields.map(({ source }) => source.width ?? 0)),
+      width: Math.max(
+        LABEL_WIDTH,
+        ...fields.flatMap(({ source: { width = 0, minWidth = 0 } }) => [width, minWidth]),
+      ),
       sortable: isGrouped,
       resizable: true,
     };

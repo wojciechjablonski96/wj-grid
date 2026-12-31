@@ -1,1 +1,36 @@
-<!-- Nothing yet: the grid draws the columns. -->
+@if (shown(); as panel) {
+  <section class="panel" [attr.aria-labelledby]="`${id}-title`">
+    <div class="head">
+      <h2 class="title" [id]="`${id}-title`">
+        <label [for]="`${id}-switch`">{{ texts().pivot }}</label>
+      </h2>
+      <input
+        #switch
+        type="checkbox"
+        role="switch"
+        class="switch"
+        [checked]="panel.port.isOn()"
+        [id]="`${id}-switch`"
+        (change)="toggle(panel, switch)"
+      />
+    </div>
+    @if (panel.port.isOn()) {
+      <div class="lists">
+        @for (list of panel.editor.lists(); track list.name) {
+          <wj-grid-pivot-list
+            [list]="list"
+            [texts]="texts()"
+            (addField)="add(panel, list, $event)"
+            (chooseTotal)="panel.editor.chooseTotal($event.field.key, $event.total)"
+            (moveField)="move(panel, list, $event)"
+            (removeField)="remove(panel, list, $event)"
+          />
+        }
+      </div>
+    }
+    @if (tooMany(); as reason) {
+      <p class="excess">{{ reason }}</p>
+    }
+    <div class="live" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
+  </section>
+}

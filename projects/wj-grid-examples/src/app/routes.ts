@@ -55,6 +55,10 @@ export const routes: Routes = [
     loadComponent: () => import('./group-rows/group-rows').then((m) => m.GroupRows),
   },
   {
+    path: 'pivot',
+    loadComponent: () => import('./pivot/pivot').then((m) => m.Pivot),
+  },
+  {
     path: 'tree-rows',
     loadComponent: () => import('./tree-rows/tree-rows').then((m) => m.TreeRows),
   },

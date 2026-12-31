@@ -35,6 +35,12 @@ export const WJ_GRID_FORMULAS_IT: WjGridFormulaTexts;
 export const WJ_GRID_IT: WjGridTextSet;
 
 // @public
+export const WJ_GRID_PIVOT_EN: WjGridPivotTexts;
+
+// @public
+export const WJ_GRID_PIVOT_IT: WjGridPivotTexts;
+
+// @public
 export class WjGrid<T = unknown> implements OnInit {
     constructor();
     readonly apiReady: OutputEmitterRef<WjGridApi<T>>;
@@ -1147,6 +1153,64 @@ export type WjGridPin = 'start' | 'end' | 'none';
 export interface WjGridPivot {
     readonly columns: readonly string[];
     readonly values: readonly WjGridPivotValue[];
+}
+
+// @public
+export class WjGridPivotPanel implements OnChanges, OnDestroy {
+    constructor();
+    readonly for: InputSignal<object>;
+    readonly maxColumns: InputSignal<number>;
+    ngOnChanges(changes: SimpleChanges): void;
+    ngOnDestroy(): void;
+    readonly texts: InputSignal<WjGridPivotTexts>;
+    readonly tooManyColumns: OutputEmitterRef<number>;
+    // (undocumented)
+    static ɵcmp: i0.ɵɵComponentDeclaration<WjGridPivotPanel, "wj-grid-pivot", never, {
+        "for": {
+            "alias": "for";
+            "required": true;
+            "isSignal": true;
+        };
+        "texts": {
+            "alias": "texts";
+            "required": false;
+            "isSignal": true;
+        };
+        "maxColumns": {
+            "alias": "maxColumns";
+            "required": false;
+            "isSignal": true;
+        };
+    }, {
+        "tooManyColumns": "tooManyColumns";
+    }, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<WjGridPivotPanel, never>;
+}
+
+// @public
+export interface WjGridPivotTexts {
+    readonly add: string;
+    readonly added: (field: string, list: string) => string;
+    readonly addTo: (list: string) => string;
+    readonly columnCount: (count: number) => string;
+    readonly customTotal: string;
+    readonly emptyLists: Readonly<Record<'rows' | 'columns' | 'values', string>>;
+    readonly fieldsFor: (list: string) => string;
+    readonly listNames: Readonly<Record<'rows' | 'columns' | 'values', string>>;
+    readonly moved: (field: string, position: number, count: number) => string;
+    readonly moveDown: (field: string) => string;
+    readonly moveUp: (field: string) => string;
+    readonly noFields: string;
+    readonly pivot: string;
+    readonly remove: (field: string) => string;
+    readonly removed: (field: string, list: string) => string;
+    readonly rows: string;
+    readonly tooManyColumns: (count: number, most: number) => string;
+    readonly total: string;
+    readonly totalOf: (header: string) => string;
+    readonly totals: Readonly<Record<WjGridAggregateName, string>>;
+    readonly valueOf: (aggregate: WjGridAggregateName, header: string) => string;
 }
 
 // @public

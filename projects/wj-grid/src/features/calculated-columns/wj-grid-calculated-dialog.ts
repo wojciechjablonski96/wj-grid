@@ -13,20 +13,14 @@ import {
   viewChild,
 } from '@angular/core';
 import type { CalculatedColumnsPort } from '../../core/contracts/calculated-columns-port';
+import { totalsOf } from '../../core/logic/aggregate-names';
 import { shownExpression } from '../../core/logic/expression-notation';
 import { isComposingKey, isCtrlOrMeta } from '../../core/logic/key-modifiers';
 import type { WjGridAggregateName } from '../../core/model/wj-grid-aggregate';
 import type { WjGridCalculatedColumn } from '../../core/model/wj-grid-calculated-column';
 import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import { FormDialog } from '../../core/services/form-dialog';
-import {
-  type CalculatedDraft,
-  checkDraft,
-  nameProblem,
-  newId,
-  rowLine,
-  totalsOf,
-} from './calculated-draft';
+import { type CalculatedDraft, checkDraft, nameProblem, newId, rowLine } from './calculated-draft';
 import { columnInsertions, functionInsertions } from './calculated-insertions';
 import { type CalculationOptions, calculationOf } from './calculation';
 

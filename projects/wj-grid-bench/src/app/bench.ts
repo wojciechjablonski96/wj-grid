@@ -20,6 +20,8 @@ import {
   WjGridFilters,
   WjGridFind,
   WjGridFormulas,
+  type WjGridPivot,
+  WjGridPivotPanel,
   WjGridSortKey,
   WjGridRowDetail,
   wjGridChangeRows,
@@ -28,6 +30,14 @@ import {
 import { BenchWindowApi } from './bench-window-api';
 import { forgetSearchedTexts } from './forget-searched-texts';
 import { FrameStats, GridMeasure, MeasureRow, MeasureSizing } from './grid-measure';
+import {
+  MADE_COLUMN,
+  PivotTarget,
+  preparePivot,
+  removePivot,
+  turnPivotOff,
+  turnPivotOn,
+} from './pivot-sample';
 import { SHUFFLE_SEED, shuffle } from './shuffle';
 import { sampleSwitch } from './switch-sample';
 
@@ -69,6 +79,7 @@ type Measurement =
   | 'filter'
   | 'find'
   | 'groups'
+  | 'pivot'
   | 'tree'
   | 'details'
   | 'runs'
@@ -103,7 +114,14 @@ function frameText(stats: FrameStats): string {
  */
 @Component({
   selector: 'bench-root',
-  imports: [WjGrid, WjGridCalculatedColumns, WjGridFind, WjGridFormulas, WjGridRowDetail],
+  imports: [
+    WjGrid,
+    WjGridCalculatedColumns,
+    WjGridFind,
+    WjGridFormulas,
+    WjGridPivotPanel,
+    WjGridRowDetail,
+  ],
   templateUrl: './bench.html',
   styleUrl: './bench.scss',
 })
@@ -135,6 +153,7 @@ export class Bench {
     { id: 'filter', label: 'Measure filtering' },
     { id: 'find', label: 'Measure finding' },
     { id: 'groups', label: 'Measure groups' },
+    { id: 'pivot', label: 'Measure a pivot' },
     { id: 'tree', label: 'Measure a tree' },
     { id: 'details', label: 'Measure row details' },
     { id: 'runs', label: 'Measure repeated values', tableOnly: true },
@@ -175,6 +194,9 @@ export class Bench {
   protected readonly hasFind = signal(false);
   /** Their component is there only while their time is taken (#887). */
   protected readonly hasFormulas = signal(false);
+  protected readonly pivot = signal<WjGridPivot | null>(null);
+  /** Its component is there only while its time is taken (#888). */
+  protected readonly hasPivot = signal(false);
   protected readonly findText = signal('');
   protected readonly groupBy = signal<readonly string[]>([]);
   protected readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
@@ -207,6 +229,7 @@ export class Bench {
     filter: () => this.measureFilter(),
     find: () => this.measureFind(),
     groups: () => this.measureGroups(),
+    pivot: () => this.measurePivot(),
     tree: () => this.measureTree(),
     details: () => this.measureDetails(),
     runs: () => this.measureRuns(),
@@ -235,6 +258,9 @@ export class Bench {
         tallRows: this.tallRows,
         cards: this.cards,
         phone: this.phone,
+        groupBy: this.groupBy,
+        pivot: this.pivot,
+        hasPivot: this.hasPivot,
         grid: () => this.gridElement(),
       },
       this.measure,
@@ -566,6 +592,34 @@ export class Bench {
     );
     this.openRowGroups.set({});
     return `close one ${one} ms · open all ${all} ms`;
+  }
+
+  /**
+   * A pivot (#888) of 12 values with four totals each, next to 500 groups of rows, and a sort of the
+   * groups by one of its columns. Target of the first, for 100,000 rows: under 500 ms
+   * (docs/designs/wj-grid-888-pivot.md).
+   */
+  private async measurePivot(): Promise<string> {
+    const { columns } = await this.showData();
+    const target: PivotTarget = {
+      columns: this.columns,
+      groupBy: this.groupBy,
+      pivot: this.pivot,
+      hasPivot: this.hasPivot,
+      grid: () => this.gridElement(),
+    };
+    preparePivot(target);
+    const pivot = await this.medianTime(
+      () => turnPivotOn(target),
+      () => turnPivotOff(target),
+    );
+    const sort = await this.sortTime(MADE_COLUMN);
+    if (!this.gridElement().querySelector('[aria-sort="descending"]')) {
+      throw new Error('No column of the pivot was sorted');
+    }
+    this.sort.set([]);
+    removePivot(target, columns);
+    return `Pivot to next frame (median of 5): pivot ${pivot} ms · sort by a column of it ${sort} ms`;
   }
 
   /**

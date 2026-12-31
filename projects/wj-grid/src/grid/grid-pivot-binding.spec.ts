@@ -1,8 +1,13 @@
 import { Component, signal, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { WjGrid, type WjGridState } from '@wojciechjablonski/grid-angular';
-import { WJ_GRID_PIVOT_EN, WJ_GRID_PIVOT_IT } from '../core/i18n/pivot-texts';
-import { WjGridPivotPanel } from '../features/pivot/wj-grid-pivot';
+import {
+  WJ_GRID_PIVOT_EN,
+  WJ_GRID_PIVOT_IT,
+  WjGrid,
+  WjGridPivotPanel,
+  type WjGridState,
+} from '@wojciechjablonski/grid-angular';
+
 import { settle, useGrid } from './testing/grid-dom';
 import { BY_YEAR, SHIFTS, SHIFT_COLUMNS, type Shift } from './testing/pivot-host';
 

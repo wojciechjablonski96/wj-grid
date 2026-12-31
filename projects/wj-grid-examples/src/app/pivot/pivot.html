@@ -1,0 +1,11 @@
+<wj-grid-pivot [for]="grid" />
+<wj-grid
+  #grid
+  growWithRows
+  ariaLabel="Items ordered, by city and quarter"
+  [columns]="columns"
+  [rows]="orders"
+  [rowId]="orderId"
+  [(groupBy)]="groupBy"
+  [(pivot)]="pivot"
+/>

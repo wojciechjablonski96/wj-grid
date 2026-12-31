@@ -3,14 +3,7 @@ import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import { WJ_GRID_CALCULATED_EN } from '../../core/i18n/calculated-texts';
 import { WJ_GRID_EN, WJ_GRID_IT } from '../../core/i18n/wj-grid-texts';
 import type { WjGridCalculatedColumn } from '../../core/model/wj-grid-calculated-column';
-import {
-  type CalculatedDraft,
-  checkDraft,
-  nameProblem,
-  newId,
-  rowLine,
-  totalsOf,
-} from './calculated-draft';
+import { type CalculatedDraft, checkDraft, nameProblem, newId, rowLine } from './calculated-draft';
 import { type Calculation, type ChangeColumn, calculationOf } from './calculation';
 
 /* What is written in the dialog, checked (#886, D12, D13). */
@@ -126,16 +119,6 @@ describe('nameProblem (#886, D12)', () => {
     const list = [{ ...DOUBLE, header: 'Price' }];
     expect(problem('Price', 'double', { list })).toBe('');
     expect(problem('double', 'double')).toBe('');
-  });
-});
-
-describe('totalsOf (#886, D12)', () => {
-  it('has those that suit the kind', () => {
-    expect(totalsOf('number')).toEqual(['sum', 'average', 'min', 'max', 'count']);
-    expect(totalsOf('date')).toEqual(['min', 'max', 'count']);
-    expect(totalsOf('text')).toEqual(['count']);
-    expect(totalsOf('boolean')).toEqual(['count']);
-    expect(totalsOf(null)).toEqual(totalsOf('number'));
   });
 });
 
