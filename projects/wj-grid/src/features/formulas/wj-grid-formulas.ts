@@ -5,6 +5,7 @@ import {
   type OnDestroy,
   type SimpleChanges,
   computed,
+  effect,
   input,
   isDevMode,
   signal,
@@ -15,6 +16,7 @@ import { WJ_GRID_FORMULAS_EN, type WjGridFormulaTexts } from '../../core/i18n/fo
 import { resolveColumn } from '../../core/logic/resolve-column';
 import { gridPortsOf } from '../../core/services/grid-ports';
 import { formulaColumns } from './formula-columns';
+import { formulaProblems } from './formula-warnings';
 import { SheetResults } from './sheet-results';
 
 const NO_COLUMNS: readonly WjGridColumn<unknown>[] = [];
@@ -76,6 +78,12 @@ export class WjGridFormulas implements OnChanges, OnDestroy {
   /** Leaves the place of the grid free; `null` while there is none. */
   private unbind: (() => void) | null = null;
 
+  constructor() {
+    if (isDevMode()) {
+      this.warnOfColumns();
+    }
+  }
+
   /** Binds when `for` changes. */
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['for']) {
@@ -96,6 +104,19 @@ export class WjGridFormulas implements OnChanges, OnDestroy {
    */
   resultOf(row: unknown, columnId: string): unknown {
     return this.values().get(columnId)?.(row);
+  }
+
+  /** Says each problem of the columns once. */
+  private warnOfColumns(): void {
+    const said = new Set<string>();
+    effect(() => {
+      const port = this.port();
+      const problems = port ? formulaProblems(port.appColumns(), port.isRemote()) : [];
+      for (const problem of problems.filter((text) => !said.has(text))) {
+        said.add(problem);
+        console.warn(`wj-grid-formulas: ${problem}`);
+      }
+    });
   }
 
   private bindTo(grid: object): void {

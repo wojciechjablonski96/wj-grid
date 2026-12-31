@@ -11,17 +11,17 @@ import { hasFormulas } from '../core/logic/formula-text';
 export class FormulaPlaces {
   private readonly bound = signal<CellFormulas | null>(null);
   readonly columns = computed(() => this.bound()?.columns() ?? this.port.appColumns());
-  /** Why formulas are not calculated: with the rows of a server they never are (D18). */
-  readonly notCalculated = computed(() => {
-    if (this.port.isRemote()) {
-      return 'remote';
-    }
-    return this.bound() === null ? 'component' : null;
-  });
-  /** Whether the numbers of the rows are addresses, which formulas name (D5). */
+  private readonly hasColumns = computed(() =>
+    this.port.appColumns().some((column) => hasFormulas(column)),
+  );
+  /** Whether there are formulas, and nothing to calculate them. */
+  readonly isMissing = computed(() => this.hasColumns() && this.bound() === null);
+  /**
+   * Whether the numbers of the rows are addresses, which formulas name (D5). The formulas of a server
+   * are never calculated (D18).
+   */
   readonly hasAddresses = computed(
-    () =>
-      this.notCalculated() === null && this.port.appColumns().some((column) => hasFormulas(column)),
+    () => this.hasColumns() && this.bound() !== null && !this.port.isRemote(),
   );
   /** The largest address. */
   readonly lastAddress = computed(() => this.port.rows().length);

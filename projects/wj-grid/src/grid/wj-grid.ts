@@ -100,7 +100,7 @@ import { FindPlaces } from './find-places';
 import { NotePlaces } from './note-places';
 import { CalculatedPlaces } from './calculated-places';
 import { FormulaPlaces } from './formula-places';
-import { warnOfFormulas } from './formula-warnings';
+import { warnWithoutFormulas } from './formula-warnings';
 import { unwrap } from './given-values';
 import { FullWidthRows } from './full-width-rows';
 import { WjGridMenu } from '../features/menu/wj-grid-menu';
@@ -2810,7 +2810,7 @@ export class WjGrid<T = unknown> implements OnInit {
         groupRows: this.groupRows,
         host: this.host,
       });
-      warnOfFormulas(this.formulas);
+      warnWithoutFormulas(this.formulas);
     }
   }
 
