@@ -1,14 +1,17 @@
 <div class="example-bar">
   <button type="button" (click)="save()">Save as PDF</button>
-  <span role="status">{{ failure() }}</span>
+  <label>
+    <input #side type="checkbox" (change)="landscape.set(side.checked)" />
+    Landscape
+  </label>
+  <span role="status">{{ hasFailed() ? 'The file could not be made.' : '' }}</span>
 </div>
 
 <wj-grid
   growWithRows
-  ariaLabel="Products by category"
+  ariaLabel="Price list"
   [columns]="columns"
   [rows]="products"
-  [rowId]="productId"
-  [(groupBy)]="groupBy"
+  [(sort)]="sort"
   (apiReady)="api.set($event)"
 />

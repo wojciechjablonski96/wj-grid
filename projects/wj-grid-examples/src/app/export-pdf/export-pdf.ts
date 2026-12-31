@@ -3,10 +3,12 @@ import {
   WjGrid,
   WjGridApi,
   WjGridColumn,
+  WjGridSortKey,
   wjGridDownload,
   wjGridPdf,
 } from '@wojciechjablonski/grid-angular';
 
+import { amount } from '../data/amount';
 import { Product, PRODUCTS } from '../data/products';
 
 @Component({
@@ -17,23 +19,35 @@ import { Product, PRODUCTS } from '../data/products';
 export class ExportPdf {
   protected readonly products = PRODUCTS;
   protected readonly columns: readonly WjGridColumn<Product>[] = [
-    { id: 'name', header: 'Name', field: 'name', rowHeader: true, minWidth: 9 },
-    { id: 'category', header: 'Category', field: 'category', groupable: true, minWidth: 8.5 },
-    { id: 'added', header: 'Added', field: 'added', type: 'date', minWidth: 8 },
-    { id: 'stock', header: 'Stock', field: 'stock', type: 'number', aggregate: 'sum', minWidth: 6 },
+    { id: 'name', header: 'Product', field: 'name', sortable: true, minWidth: 9 },
+    { id: 'added', header: 'Since', field: 'added', type: 'date', sortable: true, minWidth: 8.5 },
+    // The file has the text of the cell: the price with its currency.
+    {
+      id: 'price',
+      header: 'Price',
+      field: 'price',
+      type: 'number',
+      format: amount,
+      sortable: true,
+      minWidth: 7,
+    },
   ];
-  protected readonly productId = (product: Product): number => product.id;
-  protected readonly groupBy = signal<readonly string[]>(['category']);
+  /** The file has the rows in this order. */
+  protected readonly sort = signal<readonly WjGridSortKey[]>([
+    { columnId: 'price', direction: 'desc' },
+  ]);
   protected readonly api = signal<WjGridApi<Product> | null>(null);
-  protected readonly failure = signal('');
+  protected readonly landscape = signal(false);
+  protected readonly hasFailed = signal(false);
 
   protected async save(): Promise<void> {
-    this.failure.set('');
+    this.hasFailed.set(false);
+    const options = { title: 'Price list', landscape: this.landscape() };
     try {
-      const file = await wjGridPdf(this.api()!.getTable(), { title: 'Products by category' });
-      wjGridDownload(file, 'products.pdf');
+      const file = await wjGridPdf(this.api()!.getTable(), options);
+      wjGridDownload(file, 'price-list.pdf');
     } catch {
-      this.failure.set('The file could not be made.');
+      this.hasFailed.set(true);
     }
   }
 }

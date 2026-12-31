@@ -7,15 +7,15 @@ import Example from '../../../components/Example.astro';
 
 People get a file that looks the same everywhere, without the print dialog of the browser.
 
-<Example name="export-pdf" title="Products by category, to save as a PDF" height={36.5} />
+<Example name="export-pdf" title="A price list, to save as a PDF" height={27.5} />
 
 ## Turn it on
 
 Give `wjGridPdf` the table of `getTable()`, and save what it makes:
 
 ```ts
-const file = await wjGridPdf(this.api()!.getTable(), { title: 'Products by category' });
-wjGridDownload(file, 'products.pdf');
+const file = await wjGridPdf(this.api()!.getTable(), { title: 'Price list' });
+wjGridDownload(file, 'price-list.pdf');
 ```
 
 The headers are on each sheet, and so is its number. The text can be selected and searched, and the table is tagged for screen readers.
@@ -48,7 +48,7 @@ const file = await wjGridPdf({ ...table, rows });
 You do not have to give a font. Every alphabet that the browser can draw is in the file, and a grid from right to left is so on paper too.
 
 - Characters outside the western alphabets are drawn with the fonts of the device, so the file can look a little different when it is made on another one.
-- Where a line has words in both directions, some readers select or copy them in another order. The reader of Chromium does so also where a line runs against the grid, as an Arabic name in a grid from left to right. They look right on the sheet.
+- Where a line has words in both directions, some readers select or copy them in another order. The reader of Chromium does so also where a line in another alphabet runs against the grid, as an Arabic name in a grid from left to right. They look right on the sheet.
 
 ## Limits
 
