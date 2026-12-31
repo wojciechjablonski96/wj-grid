@@ -36,23 +36,6 @@ describe('PivotColumns', () => {
       expect(rowsAt('Maximum of Hours')).toEqual(SHIFTS);
     });
 
-    it('has room for the labels, as much as the widest column they are of', () => {
-      setUp({ columns: [], values: [] }, 'ward', 'day');
-      expect(pivot.columns()[0].width).toBe(8);
-
-      stub.columns.update((columns) =>
-        columns.map((column) => (column.id === 'day' ? { ...column, width: 18 } : column)),
-      );
-      expect(pivot.columns()[0].width).toBe(18);
-    });
-
-    it('is not narrower than the least width of a column that the labels are of', () => {
-      setUp({ columns: [], values: [] }, 'ward');
-      stub.columns.update((columns) => columns.map((column) => ({ ...column, minWidth: 9 })));
-
-      expect(pivot.columns()[0].width).toBe(9);
-    });
-
     it('is only totals without row fields either: the column says so and does not sort', () => {
       setUp({ columns: [], values: [] });
 

@@ -109,7 +109,8 @@ code that is there.
   row groups, those of the paths, then the totals of the rows. The boxes of the selection stay before them, pinned
   with the labels.
   - Each is an ordinary `WjGridColumn`, so header, widths, keys, windowing and cards read it as any other. It has the
-    `type` and the alignment of its source column, and `sortable` and `resizable` when that has them. The first has
+    `type` and the alignment of its source column, and `sortable` and `resizable` when that has them. It is
+    as wide as the source column or wider: the larger of its `width` and `minWidth` is the least width. The first has
     `rowHeader`, and the width of the widest column its labels are of, `width` or `minWidth`, 8 rem or more: with no wider column it stays
     pinned on a phone. None has a `cell` template, `cellClass`, a span, a note, an editor, a check or a filter: those
     are for a value of a row.
