@@ -23,6 +23,11 @@ here knows about a feature or about `WjGrid`.
   #858) and what is in view (`shown-height.ts`: how much of a grid the page shows, #268, and what a drag in a
   list scrolls, #858).
   `icon-paths.ts` has the drawings of the icons (#856).
+  The language of the calculated columns (#886) is in `expression-*.ts`: `expression-notation.ts` turns the text a
+  person sees into pieces with ids and back, `expression-tree.ts` reads the pieces, `expression-check.ts` checks
+  the kinds and makes the function of a row from those of `expression-functions.ts`, and `expression-set.ts` does it
+  for expressions that use each other. What is wrong is a code with a place, never an exception. A cell is read by
+  `cellReader` (`expression-values.ts`), and the only blank is `null`.
 - `icon/`: `WjGridIcon`, which draws the signs of the controls and the icons of the menu items (#856):
   [its README](./icon/README.md).
 - `services/`: `GridAnnouncer`, `returnFocus` (after a dialog closes), the grids that exchange rows (`row-exchanges.ts`, #289), `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`
