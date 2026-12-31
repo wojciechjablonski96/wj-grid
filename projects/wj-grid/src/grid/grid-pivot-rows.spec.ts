@@ -7,7 +7,17 @@ import {
   WjGridRowGroupLabel,
 } from '@wojciechjablonski/grid-angular';
 import { WjGridPivotPanel } from '../features/pivot/wj-grid-pivot';
-import { active, cell, gridElement, press, settle, useGrid } from './testing/grid-dom';
+import { rightClick } from './testing/cell-menu';
+import {
+  active,
+  cell,
+  elapse,
+  fakeDelays,
+  gridElement,
+  press,
+  settle,
+  useGrid,
+} from './testing/grid-dom';
 import { mouseDown, release } from './testing/mouse';
 import {
   BY_YEAR,
@@ -140,6 +150,7 @@ describe('WjGrid: the rows of a pivot (#888)', () => {
   });
 
   it('asks the app nothing about its rows', async () => {
+    fakeDelays();
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const fixture = TestBed.createComponent(RefusingHost);
     useGrid(fixture);
@@ -150,6 +161,17 @@ describe('WjGrid: the rows of a pivot (#888)', () => {
       'C! | 7 | · | 7',
       'Total | 17 | 10 | 27',
     ]);
+
+    const total = Array.from(gridElement().querySelectorAll<HTMLElement>('[role=gridcell]')).at(
+      -1,
+    )!;
+    expect(total.textContent.trim()).toBe('27');
+    mouseDown(total);
+    release();
+    total.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await elapse();
+    await rightClick(total);
+    expect(document.querySelector('[role=menu]')).toBeNull();
 
     fixture.componentInstance.cardBelow.set(100);
     await settle();
@@ -197,6 +219,20 @@ describe('WjGrid: the rows of a pivot (#888)', () => {
     expect(cards[2]).toContain('C');
     expect(cards[2]).not.toContain('2026');
     expect(cards[3]).toMatch(/^Total.*27$/);
+  });
+
+  it('makes no room for a box in the card of the totals', async () => {
+    await showPivot((host) => {
+      host.cardBelow.set(100);
+      host.rowSelection.set('multiple');
+      host.columns.set([{ id: 'box', header: 'Choose', rowSelector: true }, ...SHIFT_COLUMNS]);
+    });
+    const cards = Array.from(gridElement().querySelectorAll('.card'));
+
+    expect(cards.map((card) => card.classList.contains('selectable'))).toEqual([
+      ...[true, true, true],
+      false,
+    ]);
   });
 
   it('is saved and restored with the state', async () => {

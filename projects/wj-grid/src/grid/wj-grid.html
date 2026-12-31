@@ -351,7 +351,7 @@
       [attr.aria-expanded]="groupExpanded(item)"
       [attr.data-wj-grid-problem]="columnModel.cardsHaveSelector() ? selectorProblem(item) : null"
       [tabindex]="tabIndexOf(logicalRow, 0)"
-      [class.selectable]="columnModel.cardsHaveSelector()"
+      [class.selectable]="columnModel.cardsHaveSelector() && section === 'data'"
       [class.footer-card]="end !== null && section === 'data'"
     >
       @if (columnModel.cardsHaveSelector() && !end) {

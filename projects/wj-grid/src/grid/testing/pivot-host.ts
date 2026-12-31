@@ -6,6 +6,7 @@ import {
   type WjGridCalculatedColumn,
   WjGridCalculatedColumns,
   type WjGridColumn,
+  type WjGridColumnGroup,
   type WjGridFilters,
   WjGridFormulas,
   WjGridPaginator,
@@ -70,6 +71,7 @@ export const BY_YEAR: WjGridPivot = { columns: ['year'], values: [{ columnId: 'h
       cellSelection
       [calculatedColumns]="calculated()"
       [cardBelow]="cardBelow()"
+      [columnGroups]="columnGroups()"
       [columns]="columns()"
       [groupBy]="groupBy()"
       [parentId]="parentId()"
@@ -114,6 +116,7 @@ export class PivotHost {
   api!: WjGridApi<Shift>;
   readonly grid = viewChild.required<WjGrid<Shift>>('grid');
   readonly columns = signal(SHIFT_COLUMNS);
+  readonly columnGroups = signal<readonly WjGridColumnGroup[]>([]);
   readonly calculated = signal<readonly WjGridCalculatedColumn[]>([]);
   readonly rows = signal(SHIFTS);
   readonly pinned = signal<readonly Shift[]>([]);

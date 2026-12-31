@@ -1,5 +1,5 @@
 import type { WjGridColumn } from '@wojciechjablonski/grid-angular';
-import { headers, settle } from './testing/grid-dom';
+import { headerCell, headers, settle } from './testing/grid-dom';
 import { SHIFTS, SHIFT_COLUMNS, type Shift, pivotTable, showPivot } from './testing/pivot-host';
 
 /** The columns of the shifts, with `changes` in that of the hours. */
@@ -27,6 +27,16 @@ describe('WjGrid: the values of a pivot (#888)', () => {
     });
 
     expect(pivotTable().at(-1)).toBe('Total | 2 h | 4 h | 2 h');
+  });
+
+  it('orders the groups by the smallest value of a column, blank last', async () => {
+    await showPivot((host) => host.columns.set(withHours({ aggregate: 'min' })));
+    headerCell('2026, Minimum of Hours').click();
+    await settle();
+    headerCell('2026, Minimum of Hours').click();
+    await settle();
+
+    expect(pivotTable().map((row) => row[0])).toEqual(['B', 'A', 'C', 'T']);
   });
 
   it('writes the total of the column with its own format, and a count as a number', async () => {

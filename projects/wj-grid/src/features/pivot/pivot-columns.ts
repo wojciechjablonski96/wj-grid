@@ -25,8 +25,10 @@ export class PivotColumns implements Pivot {
 
   /** How many columns there would be, when they are more than those allowed; else 0 (D10). */
   readonly excess = computed(() => {
-    const count = countColumns(this.roots(), this.plan().values.length);
-    return count > this.maxColumns() ? count : 0;
+    const roots = this.roots();
+    const count = countColumns(roots, this.plan().values.length);
+    // Without fields there are only the totals, which are always there.
+    return roots.length > 0 && count > this.maxColumns() ? count : 0;
   });
 
   private readonly layout = computed(() => {

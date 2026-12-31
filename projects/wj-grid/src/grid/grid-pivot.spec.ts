@@ -141,11 +141,13 @@ describe('WjGrid: a pivot (#888)', () => {
 
   it('orders the groups by the total of a column, blank last', async () => {
     const { host } = await showPivot();
+    headerCell('2025, Sum of Hours').click();
+    await settle();
+    expect(pivotTable().map((row) => row[0])).toEqual(['B', 'C', 'A', 'T']);
+    expect(headerCell('2025, Sum of Hours').getAttribute('aria-sort')).toBe('ascending');
+
     headerCell('2026, Sum of Hours').click();
     await settle();
-    expect(pivotTable().map((row) => row[0])).toEqual(['A', 'B', 'C', 'T']);
-    expect(headerCell('2026, Sum of Hours').getAttribute('aria-sort')).toBe('ascending');
-
     headerCell('2026, Sum of Hours').click();
     await settle();
     expect(pivotTable().map((row) => row[0])).toEqual(['B', 'A', 'C', 'T']);
@@ -153,6 +155,21 @@ describe('WjGrid: a pivot (#888)', () => {
     host.sort.set([{ columnId: 'pivot:rows', direction: 'desc' }]);
     await settle();
     expect(pivotTable().map((row) => row[0])).toEqual(['C', 'B', 'A', 'T']);
+  });
+
+  it('orders the groups of every level', async () => {
+    await showPivot((host) => host.groupBy.set(['ward', 'role']));
+    headerCell('2026, Sum of Hours').click();
+    await settle();
+    headerCell('2026, Sum of Hours').click();
+    await settle();
+
+    expect(pivotTable().map((row) => row.split(' (')[0])).toEqual([
+      ...['B', 'Blank', 'Doctor', 'Nurse'],
+      ...['A', 'Doctor', 'Nurse'],
+      ...['C', 'Nurse'],
+      'Total | 17 | 10 | 27',
+    ]);
   });
 
   it('shows its own columns again without a pivot, and with a component that goes', async () => {
@@ -269,6 +286,34 @@ describe('WjGrid: where a pivot is (#888)', () => {
       expect(headers()).toContain('Role');
       warn.mockRestore();
     });
+  });
+
+  it('has not too many columns when there are only totals', async () => {
+    const { host } = await showPivot((host) => {
+      host.maxColumns.set(1);
+      host.pivot.set({
+        columns: [],
+        values: [{ columnId: 'hours' }, { columnId: 'hours', aggregate: 'count' }],
+      });
+    });
+
+    expect(headers()).toEqual(['Ward', 'Sum of Hours', 'Count of Hours']);
+    expect(host.excess).toEqual([]);
+  });
+
+  it('knows the groups of columns of the app, and warns of none', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await showPivot((host) => {
+      host.columnGroups.set([{ id: 'who', header: 'Who' }]);
+      host.columns.update(([ward, role, ...others]) => [
+        { ...ward, columnGroup: 'who' },
+        { ...role, columnGroup: 'who' },
+        ...others,
+      ]);
+    });
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('makes no columns when they are too many, and tells the app and people', async () => {

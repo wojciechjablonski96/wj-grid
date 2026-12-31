@@ -14,10 +14,8 @@ export interface GridColumnsInputs<T> {
   readonly visibility: Signal<Readonly<Record<string, boolean>>>;
   /** All of `columns` by id, for the current language. */
   readonly resolved: Signal<ReadonlyMap<string, WjGridResolvedColumn<T>>>;
-  /** The same things of the columns shown, which are those of the app without a pivot. */
+  /** Of the columns shown, which are those of the app without a pivot. */
   readonly shown: {
-    readonly alwaysShown: Signal<string | undefined>;
-    readonly searched: Signal<readonly WjGridColumn<T>[]>;
     readonly allResolved: Signal<readonly WjGridResolvedColumn<T>[]>;
     /** In the order people gave them. */
     readonly listed: Signal<readonly WjGridColumn<T>[]>;
@@ -42,16 +40,11 @@ export class GridColumns<T> {
   );
 
   /** The column of the app that never hides. */
-  readonly alwaysShown = computed(() =>
-    this.inputs.pivot() ? alwaysShownId(this.inputs.columns()) : this.inputs.shown.alwaysShown(),
-  );
+  readonly alwaysShown = computed(() => alwaysShownId(this.inputs.columns()));
 
-  /** The columns of the app that the quick filter reads. */
+  /** The columns of the app that the quick filter reads, whatever the grid's width (#274, D3). */
   readonly searched = computed(
-    () =>
-      this.inputs.pivot()
-        ? searchedColumns(this.inputs.columns(), this.alwaysShown(), this.inputs.visibility())
-        : this.inputs.shown.searched(),
+    () => searchedColumns(this.inputs.columns(), this.alwaysShown(), this.inputs.visibility()),
     { equal: sameColumns },
   );
 

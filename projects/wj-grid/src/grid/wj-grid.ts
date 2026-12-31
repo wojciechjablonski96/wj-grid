@@ -152,7 +152,7 @@ import { WjGridRowGroupLabel } from '../features/row-grouping/wj-grid-row-group-
 import type { WjGridRowGroupLabelContext } from '../core/model/wj-grid-row-group-label-context';
 import { GroupEnd } from '../core/logic/group-end';
 import { GroupFooter } from '../core/logic/group-footer';
-import { TotalRow } from '../core/logic/total-row';
+import type { TotalRow } from '../core/logic/total-row';
 import { sanitizePivot } from '../core/logic/pivot-model';
 import {
   type DataItem,
@@ -1045,8 +1045,6 @@ export class WjGrid<T = unknown> implements OnInit {
     visibility: this.visibility,
     resolved: computed(() => this.rowModel.rowGroups.resolved()),
     shown: {
-      alwaysShown: computed(() => this.columnModel.alwaysShown()),
-      searched: computed(() => this.columnModel.searched()),
       allResolved: computed(() => this.columnModel.allResolved()),
       listed: computed(() => this.chooser.listedColumns()),
     },
@@ -2837,7 +2835,8 @@ export class WjGrid<T = unknown> implements OnInit {
         rowSelection: this.rowSelection,
         selectOnClick: this.selectOnClick,
         cellSelection: this.cellSelection,
-        columnGroups: this.columnLists.shownGroups,
+        // Those of the app, as the columns that are checked with them.
+        columnGroups: this.columnGroups,
         order: this.order,
         widths: this.widths,
         ariaLabel: this.ariaLabel,
@@ -3110,7 +3109,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** The last row of a pivot, among the pinned rows (#888). @internal */
   protected isTotalRow(item: PinnedItem<T>): item is TotalRow<T> {
-    return item instanceof TotalRow;
+    return item instanceof GroupEnd;
   }
 
   /** `aria-expanded` of a group; `null` for what does not open. @internal */
@@ -3144,11 +3143,9 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** "Total of Ward 3", or only "Total" for the last row of a pivot. @internal */
   protected endLabel(end: GroupEnd<T>): string {
-    if (end instanceof TotalRow) {
-      return end.label;
-    }
-    const { group } = end;
-    return this.texts().rowGroupFooter(this.rowModel.rowGroups.texts.labelOf(group));
+    return end.kind === 'total'
+      ? (end as TotalRow<T>).label
+      : this.texts().rowGroupFooter(this.rowModel.rowGroups.texts.labelOf(end.group));
   }
 
   private itemLabel(item: GroupItem<T>): string {

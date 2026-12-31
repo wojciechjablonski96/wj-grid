@@ -23,8 +23,6 @@ describe('GridColumns (#888, D19)', () => {
     const visibility = signal<Readonly<Record<string, boolean>>>({});
     const resolved = COLUMNS.map((source) => ({ source }) as WjGridResolvedColumn<object>);
     const shown = {
-      alwaysShown: signal('name'),
-      searched: signal([NAME]),
       allResolved: signal(resolved),
       listed: signal([HOURS, NAME]),
     };
@@ -51,7 +49,7 @@ describe('GridColumns (#888, D19)', () => {
     expect(lists.shown()).toBe(columns());
     expect(lists.shownGroups()).toBe(columnGroups());
     expect(lists.alwaysShown()).toBe('name');
-    expect(lists.searched()).toBe(shown.searched());
+    expect(lists.searched()).toEqual(COLUMNS);
     expect(lists.allResolved()).toBe(shown.allResolved());
     expect(lists.listed()).toBe(shown.listed());
   });
@@ -82,11 +80,8 @@ describe('GridColumns (#888, D19)', () => {
     pivot.set(made);
     const before = [lists.searched(), lists.allResolved(), lists.listed()];
 
-    shown.alwaysShown.set('hours');
-    shown.searched.set([]);
     shown.allResolved.set([]);
     shown.listed.set([]);
-    expect(lists.alwaysShown()).toBe('name');
     expect([lists.searched(), lists.allResolved(), lists.listed()]).toEqual(before);
   });
 });

@@ -54,12 +54,6 @@ export interface RowGroupsInputs<T> {
   readonly pivot: Signal<Pivot<T> | null>;
 }
 
-/** What a cell of a group row says: the total of a column over a group. */
-interface TotalPlace<T> {
-  readonly group: GroupRow<T>;
-  readonly column: WjGridResolvedColumn<T>;
-}
-
 /** The groups of the rows, which are open, and their totals (#285). */
 export class RowGroups<T> implements ServerContents {
   /** One key for each path, for the life of the grid: focus and heights follow it. */
@@ -396,20 +390,20 @@ export class RowGroups<T> implements ServerContents {
     if (isOnFooter || item instanceof GroupGap) {
       return '';
     }
-    const place = this.totalPlace(item, column);
-    return place ? this.texts.totalText(place.group, place.column) : '';
+    const group = this.groupOfTotal(item, column);
+    return group ? this.texts.totalText(group, this.columnOfTotal(column)) : '';
   }
 
-  /** Where the total of a cell comes from; `null` for a cell of a pivot without rows (#888, D13). */
-  private totalPlace(item: GroupItem<T>, column: WjGridResolvedColumn<T>): TotalPlace<T> | null {
+  /** The rows that a total counts; `null` for a cell of a pivot without rows (#888, D13). */
+  private groupOfTotal(item: GroupItem<T>, column: WjGridResolvedColumn<T>): GroupRow<T> | null {
     const pivot = this.inputs.pivot();
     const group = item instanceof GroupRow ? item : item.group;
-    if (!pivot) {
-      return { group, column };
-    }
-    const cellColumn = pivot.cellColumns().get(column.id);
-    const cellGroup = cellColumn ? pivot.cellGroup(group, column.id) : null;
-    return cellColumn && cellGroup ? { group: cellGroup, column: cellColumn } : null;
+    return pivot ? pivot.cellGroup(group, column.id) : group;
+  }
+
+  /** The column that says how the total is made: of a pivot, that with the total chosen. */
+  private columnOfTotal(column: WjGridResolvedColumn<T>): WjGridResolvedColumn<T> {
+    return this.inputs.pivot()?.cellColumns().get(column.id) ?? column;
   }
 
   /**
@@ -418,10 +412,11 @@ export class RowGroups<T> implements ServerContents {
    */
   totalCell(item: GroupItem<T>, column: WjGridResolvedColumn<T>): WjGridTableCell {
     const isOnFooter = item instanceof GroupRow && this.footers().has(item);
-    const place = isOnFooter ? null : this.totalPlace(item, column);
-    return place?.column.source.aggregate === undefined
-      ? { text: '' }
-      : this.texts.totalCell(place.group, place.column);
+    const group = isOnFooter ? null : this.groupOfTotal(item, column);
+    const source = this.columnOfTotal(column);
+    return group && source.source.aggregate !== undefined
+      ? this.texts.totalCell(group, source)
+      : { text: '' };
   }
 
   private keyFor(path: string): GroupKey {
@@ -466,9 +461,8 @@ export class RowGroups<T> implements ServerContents {
 
   /** The total that the groups sort by; blank for a group that a pivot has no rows of there. */
   private sortedTotal(group: GroupRow<T>, column: WjGridResolvedColumn<T>): Total<T> {
-    const pivot = this.inputs.pivot();
-    const cellGroup = pivot ? pivot.cellGroup(group, column.id) : group;
-    return cellGroup ? this.texts.totalOf(cellGroup, column) : { value: null };
+    const counted = this.groupOfTotal(group, column);
+    return counted ? this.texts.totalOf(counted, column) : { value: null };
   }
 
   private byTotal(column: WjGridResolvedColumn<T>): SortColumn<GroupRow<T>> {
