@@ -15,6 +15,7 @@ export type {
   WjGridCalculatedFunctionText,
   WjGridCalculatedTexts,
 } from './core/i18n/calculated-texts';
+export type { WjGridExpressionTexts } from './core/i18n/expression-texts';
 export { WjGridSparkline } from './features/sparkline/wj-grid-sparkline';
 export type { WjGridSparklineSummary, WjGridSparklineType } from './core/model/wj-grid-sparkline';
 export { wjGridSparklineText } from './core/logic/sparkline-text';

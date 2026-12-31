@@ -191,6 +191,8 @@ value.
   - Each takes two or more values, or at least one range, with or without values beside it. A single value is wrong,
     as in #886 for `MIN`: `MIN(1,5)` in Italian is one number, and must not pass in silence.
   - In a calculated column a name with a row, and a range, are wrong: "Other rows can be used only in a cell".
+  - There a text directly after a column, as in `[Name]" kg"`, stays what it was, a sign that is missing: no key is
+    meant, so other rows would explain nothing.
 
 - **D12. The rest is that of #886:** blanks (D6 there), the kinds, equal numbers, days, texts. A division by zero is a
   blank. A formula that is only `""` is a blank of any kind; in a calculated column it stays a text.
@@ -225,7 +227,8 @@ value.
 - **D14. Circles are found from the text,** not while calculating: `=IF([A]1 > 0, [B]1, 0)` reads `[B]1` in any case.
   So whether a formula is right does not change with the values. All the cells of a circle say "This formula reads
   itself, also through others"; the cells that read them name one of them, as in D13. A formula with a missing row
-  still has its other references, so its neighbours do not change what they say because of it.
+  still has its other references, so its neighbours do not change what they say because of it. One that is past a
+  limit of D22 keeps those to single cells, not its ranges.
 
 ### Writing one
 
@@ -302,7 +305,9 @@ value.
     smallest and largest, and its first wrong cell, are kept for the revision. A function gets it as something to
     walk, not as 100,000 arguments.
   - A row object that is not in `rows` is calculated for itself, with its own cells read from the object: a pinned
-    row, or one from before a change that the flash compares.
+    row, or one from before a change that the flash compares. Its ranges are held to the limit of the sheet on top of
+    those of the sheet, but not counted for the other such rows: the order in which they are asked for does not
+    matter.
   - `TODAY()` is one day for the whole revision.
   - Trying a formula, for the line under the field and for `validate`, is a revision with some cells replaced.
   - Limits, for the texts in the data as well: 2,000 characters stored, with the `=`, 100 levels and 1,000 nodes;
@@ -459,14 +464,17 @@ references: a formula copied without that would be saved wrong for good.
 **1. The language and the engine** (D3, D4, D6, D7, D11, D12, D14, D22). Only calculated columns change: three
 functions.
 
-| File                                                                                 | Change                                            |
-| :----------------------------------------------------------------------------------- | :------------------------------------------------ |
-| `core/logic/expression-{tokens,tree,check,functions,notation,values,set}.ts`         | rows, `$`, `:`, ranges, `SUM`, `AVERAGE`, `COUNT` |
-| `core/logic/formula-sheet.ts`                                                        | a revision: addresses, keys, values, ranges       |
-| `core/logic/formula-order.ts`                                                        | what to calculate first, circles                  |
-| `core/logic/formula-engine.ts`                                                       | results, problems, limits, a try                  |
-| `core/logic/formula-moves.ts`                                                        | references as distances and back                  |
-| `core/i18n/expression-texts.ts`, `calculated-texts.ts`, `core/logic/problem-text.ts` | the shared words, with the new ones               |
+| File                                                                                 | Change                                                |
+| :----------------------------------------------------------------------------------- | :---------------------------------------------------- |
+| `core/logic/expression-{tokens,tree,check,functions,gathering,notation,set}.ts`      | rows, `$`, `:`, ranges, `SUM`, `AVERAGE`, `COUNT`     |
+| `core/logic/formula-text.ts`, `formula-problem.ts`                                   | a formula stored and shown; what can be wrong in it   |
+| `core/logic/sheet-rows.ts`, `formula-sheet.ts`                                       | addresses and keys; the values; a try                 |
+| `core/logic/formula-reader.ts`                                                       | texts that are understood, kept while a cell has them |
+| `core/logic/formula-{node,cell,range,column,links}.ts`                               | the cells and ranges of a revision, and the limits    |
+| `core/logic/formula-order.ts`                                                        | what to calculate first, circles                      |
+| `core/logic/formula-revision.ts`                                                     | results and problems                                  |
+| `core/logic/formula-moves.ts`                                                        | references as distances and back                      |
+| `core/i18n/expression-texts.ts`, `calculated-texts.ts`, `core/logic/problem-text.ts` | the shared words, with the new ones                   |
 
 Specs: each row of the tables of D4 and D11, in English and Italian; stored to shown to stored, with keys that have
 quotes, and without a row; results compared with those of a plain recursive calculation over random sheets; a chain of

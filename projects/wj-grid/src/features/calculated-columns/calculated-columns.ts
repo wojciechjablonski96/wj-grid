@@ -10,7 +10,7 @@ import {
   calculationOf,
   checkAll,
 } from './calculation';
-import { problemText } from './problem-text';
+import { problemText } from '../../core/logic/problem-text';
 
 type Column = WjGridColumn<unknown>;
 

@@ -1,14 +1,14 @@
-import type { WjGridCalculatedTexts } from '../../core/i18n/calculated-texts';
-import type { NamedColumn } from '../../core/logic/expression-notation';
-import { MOST_EXPRESSIONS } from '../../core/logic/expression-set';
-import type { ExpressionFault, ExpressionProblem } from '../../core/logic/expression-tokens';
+import type { WjGridExpressionTexts } from '../i18n/expression-texts';
+import type { NamedColumn } from './expression-notation';
+import { MOST_EXPRESSIONS } from './expression-set';
+import type { ExpressionFault, ExpressionProblem } from './expression-tokens';
 
 type FaultCode = ExpressionFault['code'];
 /** A text for each thing that can be wrong. */
 type FaultWords = {
   readonly [Code in FaultCode]: (
     fault: Extract<ExpressionFault, { readonly code: Code }>,
-    texts: WjGridCalculatedTexts,
+    texts: WjGridExpressionTexts,
     context: WordContext,
   ) => string;
 };
@@ -52,18 +52,21 @@ const WORDS: FaultWords = {
   kind: ({ found, expected }, texts, { part }) => texts.wrongKind(part, found, expected),
   'too-long': (_, texts) => texts.tooLong,
   'too-many': (_, texts) => texts.tooMany(MOST_EXPRESSIONS),
+  'other-rows': (_, texts) => texts.otherRows,
+  range: (_, texts) => texts.wrongRange,
+  'range-use': (_, texts) => texts.misplacedRange,
 };
 
-/** Why an expression is wrong, in the words of the component (#886, D9). */
+/** Why an expression is wrong, in the words of a component (#886, D9). */
 export function problemText(
   problem: ExpressionProblem,
   { text, columns, shown }: ReadExpression,
-  texts: WjGridCalculatedTexts,
+  texts: WjGridExpressionTexts,
 ): string {
   // TypeScript does not see that the code and the text of a fault go together.
   const words = WORDS[problem.code] as (
     fault: ExpressionFault,
-    texts: WjGridCalculatedTexts,
+    texts: WjGridExpressionTexts,
     context: WordContext,
   ) => string;
   return words(problem, texts, {

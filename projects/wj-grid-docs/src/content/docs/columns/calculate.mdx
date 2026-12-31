@@ -34,7 +34,7 @@ A column without a `type` is text for the grid, and cannot be in a sum. If peopl
 | to join texts | `&` |
 | to compare | `=` `<>` `<` `<=` `>` `>=` |
 | conditions | `IF`, `AND`, `OR`, `NOT`, `ISBLANK` |
-| numbers | `MIN`, `MAX`, `ROUND`, `ABS` |
+| numbers | `SUM`, `AVERAGE`, `COUNT`, `MIN`, `MAX`, `ROUND`, `ABS` |
 | dates | `TODAY()`, `DATE`, `YEAR`, `MONTH`, `DAY` |
 
 The dialog has the list of the columns and of the functions, with what each one takes. While they write, it shows the result for the first row, or what is wrong.
@@ -44,13 +44,14 @@ Some examples:
 | To know | Expression |
 | :-- | :-- |
 | the margin, in percent | `ROUND(([Price] - [Cost]) / [Price] * 100, 1)` |
+| what three months make, also when one is empty | `SUM([Jan], [Feb], [Mar])` |
 | the days until a delivery | `[Delivery] - TODAY()` |
 | what is late | `IF(AND([Due] < TODAY(), [Status] <> "Paid"), "Late")` |
 | a full name | `[First name] & " " & [Last name]` |
 
 Good to know:
 
-- A blank gives a blank: without a price there is no margin, and no wrong average. Where a blank is a zero, write `IF(ISBLANK([Bonus]), 0, [Bonus])`.
+- A blank gives a blank: without a price there is no margin, and no wrong average. `SUM`, `AVERAGE`, `MIN` and `MAX` leave the blanks out instead, and `COUNT` says how many are not blank. Where a blank is a zero, write `IF(ISBLANK([Bonus]), 0, [Bonus])`.
 - A division by zero gives a blank too.
 - A column of text gives what its cells show, with their `format`. The other columns give their value.
 - The decimal sign is that of the [language](../../start/language/) of the grid. Where it is the comma, a `;` goes between the values of a function. The names of the functions are in English everywhere.
@@ -147,6 +148,7 @@ Each value has a kind, that of the `type` of its column:
 - `&` takes all kinds and gives a text.
 - `=` and `<>` compare two values of one kind. The other comparisons do not take yes or no.
 - `IF` takes a condition and one or two values of one kind. `MIN` and `MAX` take two or more numbers, or dates.
+- `SUM` and `AVERAGE` take two or more numbers. `COUNT` takes two or more values, of any kinds.
 - A blank written as `""` fits any kind.
 
 And a blank, which is `null` or an empty text, goes so:
@@ -155,7 +157,8 @@ And a blank, which is `null` or an empty text, goes so:
 | :-- | :-- |
 | `+` `-` `*` `/` `%`, `ROUND`, `ABS`, `DATE`, `YEAR`, `MONTH`, `DAY` | blank |
 | `&` | the blank is an empty text |
-| `MIN`, `MAX` | the blanks are left out; blank if all are |
+| `SUM`, `AVERAGE`, `MIN`, `MAX` | the blanks are left out; blank if all are |
+| `COUNT` | the blanks are left out; 0 if all are |
 | `=` | yes if both are blank |
 | `<>` | the contrary of `=` |
 | `<` `<=` `>` `>=` | no |

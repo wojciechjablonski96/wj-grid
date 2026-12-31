@@ -3,7 +3,7 @@ import type { ExpressionKind } from './expression-values';
 /** The decimal sign of a text; where it is a comma, arguments have a semicolon between them. */
 export type DecimalSign = '.' | ',';
 
-/** What is wrong, without words: `wj-grid-calculated-columns` makes them. */
+/** What is wrong, without words: `problemText` makes them. */
 export type ExpressionFault =
   | {
       readonly code:
@@ -17,7 +17,13 @@ export type ExpressionFault =
         | 'chained'
         | 'circle'
         | 'too-long'
-        | 'too-many';
+        | 'too-many'
+        /** The expression of a column names a row. */
+        | 'other-rows'
+        /** What is around a `:` is not two cells of one column. */
+        | 'range'
+        /** A range that is not between the brackets of a function that takes one. */
+        | 'range-use';
     }
   /** `after` is what is before the missing value, or empty at the start. */
   | { readonly code: 'missing-value'; readonly after: string }
@@ -46,6 +52,15 @@ export interface ExpressionPlace {
 
 export type ExpressionProblem = ExpressionFault & ExpressionPlace;
 
+/** The row that a column is followed by, as in `[price]$12` or `[price]"R-12"` (#887, D4). */
+export interface RowPart extends ExpressionPlace {
+  /** A `$` is before it: a copy of the formula names the same row. */
+  readonly isFixed: boolean;
+  /** `address` is a place in the rows of the app, as people read it; `key` the `rowId`, as stored. */
+  readonly kind: 'address' | 'key';
+  readonly name: string;
+}
+
 export type TokenKind = 'number' | 'text' | 'column' | 'name' | 'symbol' | 'separator' | 'space';
 
 /** A piece of the text of an expression. */
@@ -55,15 +70,20 @@ export interface ExpressionToken extends ExpressionPlace {
   readonly raw: string;
   /** What it stands for: the text without its quotes, the id of a column, a number with a point. */
   readonly value: string;
+  /** Only of a column. */
+  readonly row?: RowPart;
   /** Why it cannot be read; the rest of the text still can. */
   readonly problem?: ExpressionProblem;
 }
 
-type Piece = Pick<ExpressionToken, 'kind' | 'value'> & { readonly fault?: ExpressionFault };
+type Piece = Pick<ExpressionToken, 'kind' | 'value' | 'row'> & { readonly fault?: ExpressionFault };
 
-/** One alternative for each kind of piece; the last one takes any character. */
+/**
+ * One alternative for each kind of piece; the last one takes any character. The row of a column is
+ * a part of its piece: in `[a]1,5` the comma is between arguments, also where it is the decimal sign.
+ */
 const PIECE =
-  /(\s+)|(\d+(?:[.,]\d+)*)|("(?:[^"]|"")*"?)|(\[(?:[^\]]|\]\])*\]?)|([\p{L}_][\p{L}\p{N}_]*)|(<>|<=|>=|[-+*/&=<>%()])|([,;])|./gsu;
+  /(\s+)|(\d+(?:[.,]\d+)*)|("(?:[^"]|"")*"?)|(\[(?:[^\]]|\]\])*\]?)(\$?(?:\d+|"(?:[^"]|"")*"?))?|([\p{L}_][\p{L}\p{N}_]*)|(<>|<=|>=|[-+*/&=<>%():])|([,;])|./gsu;
 /** The same, where a comma is always between arguments. */
 const POINT_PIECE = new RegExp(PIECE.source.replace('[.,]', String.raw`\.`), PIECE.flags);
 
@@ -79,7 +99,7 @@ export function tokensOf(text: string, decimal: DecimalSign): readonly Expressio
 }
 
 function pieceOf(match: RegExpExecArray, decimal: DecimalSign): Piece {
-  const [raw, space, number, text, column, name, symbol, separator] = match;
+  const [raw, space, number, text, column, row, name, symbol, separator] = match;
   if (number) {
     return numberPiece(raw, decimal);
   }
@@ -87,7 +107,8 @@ function pieceOf(match: RegExpExecArray, decimal: DecimalSign): Piece {
     return enclosed('text', raw, '"', 'open-text');
   }
   if (column) {
-    return enclosed('column', raw, ']', 'open-column');
+    const piece = enclosed('column', column, ']', 'open-column');
+    return row ? withRow(piece, row, match.index + column.length) : piece;
   }
   if (name) {
     return { kind: 'name', value: raw.toUpperCase() };
@@ -106,6 +127,17 @@ function numberPiece(raw: string, decimal: DecimalSign): Piece {
   return isNumber
     ? { kind: 'number', value: raw.replace(decimal, '.') }
     : { kind: 'number', value: raw, fault: { code: 'decimal-sign' } };
+}
+
+function withRow(column: Piece, raw: string, start: number): Piece {
+  const isFixed = raw.startsWith('$');
+  const place = { isFixed, start, end: start + raw.length };
+  const written = isFixed ? raw.slice(1) : raw;
+  if (!written.startsWith('"')) {
+    return { ...column, row: { ...place, kind: 'address', name: written } };
+  }
+  const { value, fault } = enclosed('text', written, '"', 'open-text');
+  return { ...column, row: { ...place, kind: 'key', name: value }, ...(fault && { fault }) };
 }
 
 /** A text or a name between two signs, where the closing one is written twice to be part of it. */

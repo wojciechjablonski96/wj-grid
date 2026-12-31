@@ -3,6 +3,7 @@ import type {
   ExpressionPlace,
   ExpressionProblem,
   ExpressionToken,
+  RowPart,
 } from './expression-tokens';
 import { WrongExpression } from './wrong-expression';
 
@@ -11,10 +12,22 @@ export type ExpressionNode = ExpressionPlace &
   (
     | { readonly kind: 'number'; readonly value: number }
     | { readonly kind: 'text'; readonly value: string }
-    | { readonly kind: 'column'; readonly id: string }
+    /** Without `row` it is the cell of the own row. */
+    | { readonly kind: 'column'; readonly id: string; readonly row?: RowPart }
+    /** The cells between two of a column, in either order (#887, D4). */
+    | {
+        readonly kind: 'range';
+        readonly id: string;
+        readonly from?: RowPart;
+        readonly to?: RowPart;
+      }
     /** An operator is a call too, by its sign; `negate` is the sign before a value. */
     | { readonly kind: 'call'; readonly name: string; readonly args: readonly ExpressionNode[] }
   );
+
+/** A cell that an expression names. */
+export type CellNode = Extract<ExpressionNode, { readonly kind: 'column' }>;
+export type RangeNode = Extract<ExpressionNode, { readonly kind: 'range' }>;
 
 export type ParsedExpression =
   { readonly tree: ExpressionNode } | { readonly problem: ExpressionProblem };
@@ -38,14 +51,14 @@ export function parseExpression(tokens: readonly ExpressionToken[]): ParsedExpre
   }
 }
 
-/** The ids of the columns that an expression names. */
-export function columnsIn(tree: ExpressionNode): ReadonlySet<string> {
+/** The ids of the columns that an expression reads in its own row. */
+export function ownColumnsIn(tree: ExpressionNode): ReadonlySet<string> {
   const ids = new Set<string>();
   const visit = (node: ExpressionNode): void => {
-    if (node.kind === 'column') {
-      ids.add(node.id);
-    } else if (node.kind === 'call') {
+    if (node.kind === 'call') {
       node.args.forEach(visit);
+    } else if (node.kind === 'column' && !node.row) {
+      ids.add(node.id);
     }
   };
   visit(tree);
@@ -124,12 +137,35 @@ class ExpressionParser {
       case 'text':
         return { kind: 'text', value, start, end };
       case 'column':
-        return { kind: 'column', id: value, start, end };
+        return this.cells(token);
       case 'name':
         return this.functionCall(token);
       default:
         return this.brackets(token);
     }
+  }
+
+  /** A cell, or those from it to another one. */
+  private cells({ value: id, row, start, end }: ExpressionToken): ExpressionNode {
+    if (!this.isSymbol(':')) {
+      return { kind: 'column', id, ...(row && { row }), start, end };
+    }
+    const colon = this.take();
+    const other = this.peek();
+    if (other?.kind !== 'column') {
+      return this.fail(colon, { code: 'range' });
+    }
+    this.take();
+    const place = { start, end: other.end };
+    return other.value === id
+      ? {
+          kind: 'range',
+          id,
+          ...(row && { from: row }),
+          ...(other.row && { to: other.row }),
+          ...place,
+        }
+      : this.fail(place, { code: 'range' });
   }
 
   private brackets(open: ExpressionToken): ExpressionNode {
