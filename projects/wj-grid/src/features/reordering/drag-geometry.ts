@@ -5,15 +5,16 @@ import type { HeaderBounds } from '../../core/logic/column-order';
 import { pinSideOf } from '../../core/logic/pin-layout';
 import type { StartedDrag } from './column-press';
 
-/** Where the copy and the slot of a drag are, in rem from the top left corner of the content. */
+/** Where the dragged unit and the slot are, in rem from the top left corner of the content. */
 export interface DragPicture {
   /** The top of the pressed row, where both begin. */
   readonly top: number;
   /** How far the pressed row is from the top of the visible box. */
   readonly rowOffset: number;
-  readonly copyLeft: number;
+  readonly heldLeft: number;
+  readonly heldWidth: number;
   readonly slotLeft: number;
-  /** 0 when nothing of the slot is in view. */
+  /** 0 when nothing of the slot is in view, or the unit covers it. */
   readonly slotWidth: number;
 }
 
@@ -21,7 +22,8 @@ export interface DragPicture {
 export const NO_PICTURE: DragPicture = {
   top: 0,
   rowOffset: 0,
-  copyLeft: 0,
+  heldLeft: 0,
+  heldWidth: 0,
   slotLeft: 0,
   slotWidth: 0,
 };
@@ -30,7 +32,8 @@ export function isSamePicture(a: DragPicture, b: DragPicture): boolean {
   return (
     a.top === b.top &&
     a.rowOffset === b.rowOffset &&
-    a.copyLeft === b.copyLeft &&
+    a.heldLeft === b.heldLeft &&
+    a.heldWidth === b.heldWidth &&
     a.slotLeft === b.slotLeft &&
     a.slotWidth === b.slotWidth
   );
@@ -83,19 +86,37 @@ export class DragGeometry<T> {
     return { left: left + start, right: right - end };
   }
 
-  /** The copy under a pointer at viewport x `clientX`, and the slot, both in the visible box. */
+  /**
+   * The viewport x of the left edge of the unit under a pointer at `clientX`. It stays in the visible
+   * box, or in the content when it is wider than the box: past it the grid would get more to scroll.
+   */
+  heldAt(drag: StartedDrag, clientX: number): number {
+    const { scrollLeft, clientWidth } = this.port.host;
+    const box = this.visibleBox();
+    const underPointer = clientX - drag.grabX;
+    if (drag.unitWidth <= clientWidth) {
+      return clamp(underPointer, box.left, box.right - drag.unitWidth);
+    }
+    // In RTL the content begins at the right edge of the box, and `scrollLeft` is negative past it.
+    const start = this.port.isRtl() ? clientWidth - drag.contentWidth : 0;
+    const contentLeft = box.left + start - scrollLeft;
+    return clamp(underPointer, contentLeft, contentLeft + drag.contentWidth - drag.unitWidth);
+  }
+
+  /** The unit under a pointer at viewport x `clientX`, and what it leaves of the slot. */
   pictureOf(drag: StartedDrag, clientX: number): DragPicture {
     const { host } = this.port;
     const rem = this.port.rootFontSize();
     const rowOffset =
       drag.row.getBoundingClientRect().top - host.getBoundingClientRect().top - host.clientTop;
-    const underPointer = clientX - this.visibleBox().left - drag.grabX;
-    const copyLeft = clamp(underPointer, 0, Math.max(0, host.clientWidth - drag.copyWidth));
-    const slot = this.slotSeen(drag);
+    const heldLeft = host.scrollLeft + this.heldAt(drag, clientX) - this.visibleBox().left;
+    const held = { left: heldLeft, right: heldLeft + drag.unitWidth };
+    const slot = besides(held, this.slotSeen(drag));
     return {
       top: (host.scrollTop + rowOffset) / rem,
       rowOffset: rowOffset / rem,
-      copyLeft: (host.scrollLeft + copyLeft) / rem,
+      heldLeft: heldLeft / rem,
+      heldWidth: drag.unitWidth / rem,
       slotLeft: slot.left / rem,
       slotWidth: Math.max(0, slot.right - slot.left) / rem,
     };
@@ -135,4 +156,11 @@ export class DragGeometry<T> {
       : [layout.start, layout.end];
     return [left * rem, right * rem];
   }
+}
+
+/** What `held` does not cover of `slot`: one piece, as they are of the same width. */
+function besides(held: Span, slot: Span): Span {
+  return held.left <= slot.left
+    ? { left: Math.max(slot.left, held.right), right: slot.right }
+    : { left: slot.left, right: Math.min(slot.right, held.left) };
 }

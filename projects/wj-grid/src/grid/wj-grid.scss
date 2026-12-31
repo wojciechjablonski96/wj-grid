@@ -347,12 +347,24 @@
 
   // ----- Pinned columns -----
 
-  // A stuck cell is opaque, so the cells scrolling under it do not show through, and above them
-  // inside its row. A body cell paints its row's tint over the grid's background, or over the
-  // pinned rows' (#270).
+  // Above the scrolling cells of its row.
   .cell.stuck {
     position: sticky;
     z-index: 1;
+  }
+
+  // The cells of a dragged column are above the stuck ones too (#947, D3).
+  .cell.wj-grid-lifted {
+    z-index: 2;
+
+    &:not(.stuck) {
+      position: relative;
+    }
+  }
+
+  // Opaque, so the cells under it do not show through. A body cell paints its row's tint over the
+  // grid's background, or over the pinned rows' (#270).
+  .cell:is(.stuck, .wj-grid-lifted) {
     background:
       linear-gradient(var(--wj-grid-row-tint-internal), var(--wj-grid-row-tint-internal)),
       var(--wj-grid-row-base-internal);
@@ -363,7 +375,7 @@
   }
 
   // Its row's background: the header's, or the group header's in a group row.
-  .header .cell.stuck {
+  .header .cell:is(.stuck, .wj-grid-lifted) {
     background: inherit;
 
     @include a11y.forced-colors {

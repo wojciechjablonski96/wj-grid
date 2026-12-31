@@ -1,16 +1,18 @@
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
-import { Glides, canGlide, waysBetween } from '../../core/logic/glide';
+import { Glides, SHORTEST, canGlide, waysBetween } from '../../core/logic/glide';
+import { LIFTED, cellsOfUnit, groupCellsOf, ownElements } from './column-cells';
+import type { ColumnLift } from './column-lift';
 import type { StartedDrag } from './column-press';
 import type { DragGeometry } from './drag-geometry';
 
 /**
- * The cells of one column, its header among them. Not one over several columns (#288), nor those of
- * the group rows that stay at the top (#285): they are at their place at once.
+ * The cells of one column, its header among them. Not one over several columns (#288), which is at
+ * its place at once.
  */
-const COLUMN_CELLS = '[data-wj-grid-cell][data-col]:not([aria-colspan], .stuck-groups *)';
+const COLUMN_CELLS = '[data-col]:not([aria-colspan])';
 
-/** The drag whose columns glide: its side, and the unit, which does not. */
-type GlidingDrag = Pick<StartedDrag, 'bounds' | 'isStuck' | 'unitIds'>;
+/** The drag whose columns glide: its side and its unit. */
+type GlidingDrag = Pick<StartedDrag, 'bounds' | 'isStuck' | 'unitIds' | 'row'>;
 
 /** Where the columns and the group cells of a side are seen, in content x. */
 interface Places {
@@ -19,13 +21,19 @@ interface Places {
   readonly groups: ReadonlyMap<string, number>;
 }
 
+/** What glides after the next render. */
+interface Departure extends Places {
+  /** Where the unit was let go, or null while it is dragged: it is then under the pointer. */
+  readonly unit: number | null;
+}
+
 /**
  * The columns that make room for a dragged one glide from where they were seen to their new place
- * (#857, D5).
+ * (#857, D5), and so does that one when it is put down (#947, D4).
  */
 export class ColumnGlide<T> {
   /** Where the columns were before a change that waits for its render, or null. */
-  private from: Places | null = null;
+  private from: Departure | null = null;
 
   private readonly glides = new Glides();
 
@@ -35,21 +43,39 @@ export class ColumnGlide<T> {
       'host' | 'columnModel' | 'headerCellOf' | 'filterCellOf' | 'afterRender'
     >,
     private readonly geometry: Pick<DragGeometry<T>, 'contentX'>,
+    private readonly lift: Pick<ColumnLift<T>, 'seenAt' | 'putDown'>,
   ) {}
 
   /** Runs `change`, which gives the columns other places, and lets them glide there. */
   run(drag: GlidingDrag, change: () => void): void {
     if (this.from === null && canGlide()) {
-      this.from = this.placesOf(drag);
+      this.from = { ...this.placesOf(drag), unit: null };
       this.port.afterRender(() => this.start(drag));
     }
     change();
   }
 
-  /** The columns are at their places at once: those they glide from no longer hold. */
+  /**
+   * Runs `change`, which ends the drag, and lets the unit glide to its place with the others. It
+   * stays under the pointer until the render: put down before, it would be seen at its old place.
+   */
+  settle(drag: GlidingDrag, change: () => void): void {
+    const seenAt = this.lift.seenAt(drag);
+    if (seenAt === null) {
+      this.cancel();
+    } else {
+      const unit = this.geometry.contentX(seenAt, drag.isStuck);
+      this.from = { ...(this.from ?? this.placesOf(drag)), unit };
+      this.port.afterRender(() => this.start(drag));
+    }
+    change();
+  }
+
+  /** The columns and the unit are at their places at once: those they glide from no longer hold. */
   cancel(): void {
     this.from = null;
     this.glides.stop();
+    this.lift.putDown();
   }
 
   /** The render is done: what is seen elsewhere now glides there. */
@@ -60,9 +86,34 @@ export class ColumnGlide<T> {
     }
     this.from = null;
     this.glides.stop();
+    if (from.unit !== null) {
+      this.lift.putDown();
+    }
+    if (!canGlide()) {
+      return;
+    }
     const now = this.placesOf(drag);
     this.glideGroups(drag, waysBetween(from.groups, now.groups));
     this.glideColumns(waysBetween(from.columns, now.columns));
+    if (from.unit !== null) {
+      this.glideUnit(drag, from.unit);
+    }
+  }
+
+  /** The unit stays above the others on its way (#947, D3). */
+  private glideUnit(drag: GlidingDrag, from: number): void {
+    const seenAt = this.lift.seenAt(drag);
+    if (seenAt === null) {
+      return;
+    }
+    const x = from - this.geometry.contentX(seenAt, drag.isStuck);
+    if (Math.abs(x) < SHORTEST) {
+      return;
+    }
+    for (const cell of cellsOfUnit(this.port, drag.unitIds, drag.row)) {
+      cell.classList.add(LIFTED);
+      this.glides.start(cell, { x }, () => cell.classList.remove(LIFTED));
+    }
   }
 
   private glideGroups(drag: GlidingDrag, ways: ReadonlyMap<string, number>): void {
@@ -113,32 +164,16 @@ export class ColumnGlide<T> {
    * cell that is split or joined covers others, so it is not taken for the one it was.
    */
   private groupCells(drag: GlidingDrag): ReadonlyMap<string, HTMLElement> {
-    const { host, columnModel } = this.port;
-    const elements = new Map(
-      ownElements(host, '[data-wj-grid-group]').map((cell) => [cell.dataset['wjGridGroup'], cell]),
-    );
     const sideIds = new Set(drag.bounds.map(({ id }) => id));
-    const shownIds = columnModel.resolved().map(({ id }) => id);
     const cells = new Map<string, HTMLElement>();
-    columnModel.headerPlan().groupRows.forEach((row, rowIndex) => {
-      for (const item of row) {
-        const element = item.kind === 'group' ? elements.get(item.key) : undefined;
-        const ids = shownIds.slice(item.firstColumn, item.firstColumn + item.span);
-        const isOfSide = ids.every((id) => sideIds.has(id));
-        const isOfUnit = ids.every((id) => drag.unitIds.has(id));
-        if (element && isOfSide && !isOfUnit) {
-          const sortedIds = ids.sort((a, b) => a.localeCompare(b));
-          cells.set(JSON.stringify([rowIndex, ...sortedIds]), element);
-        }
+    for (const { element, row, columnIds } of groupCellsOf(this.port)) {
+      const isOfSide = columnIds.every((id) => sideIds.has(id));
+      const isOfUnit = columnIds.every((id) => drag.unitIds.has(id));
+      if (isOfSide && !isOfUnit) {
+        const sortedIds = [...columnIds].sort((a, b) => a.localeCompare(b));
+        cells.set(JSON.stringify([row, ...sortedIds]), element);
       }
-    });
+    }
     return cells;
   }
-}
-
-/** The elements of this grid, without those of a grid inside it. */
-function ownElements(host: HTMLElement, selector: string): HTMLElement[] {
-  return Array.from(host.querySelectorAll<HTMLElement>(selector)).filter(
-    (element) => element.closest('wj-grid') === host,
-  );
 }

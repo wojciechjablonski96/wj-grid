@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { WjGrid, type WjGridColumn, type WjGridPin } from '@wojciechjablonski/grid-angular';
 import { server, userEvent } from 'vitest/browser';
+import { expectSlotOver } from './testing/column-dragging';
 import { forceColors } from './testing/forced-colors';
 import {
   active,
@@ -189,11 +190,7 @@ describe.each(['ltr', 'rtl'] as const)('WjGrid, inside the frame, %s (#854, D4)'
     pointer(from, 'pointermove', x);
     await settle();
 
-    const slot = gridElement().querySelector('.slot')!.getBoundingClientRect();
-    // Its header now, before the target; the grid may have scrolled near its edge.
-    const header = headerCell('Name').getBoundingClientRect();
-    expectNear(slot.left, header.left);
-    expectNear(slot.right, header.right);
+    expectSlotOver('Name');
     pointer(from, 'pointercancel', x);
     await settle();
   });

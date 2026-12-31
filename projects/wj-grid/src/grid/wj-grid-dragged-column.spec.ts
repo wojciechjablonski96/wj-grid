@@ -17,14 +17,16 @@ import {
   DraggingHost,
   bodyCell,
   box,
-  copy,
   drag,
   dragging,
   expectSlotOver,
   grab,
   grabGroup,
+  held,
   keepContact,
+  lifted,
   middle,
+  moveTo,
   quarter,
   release,
   slot,
@@ -50,8 +52,8 @@ import { Person, people } from './testing/people';
 
 /*
  * What a column drag shows (#857), in a real browser: the columns in the order of the drop, the
- * slot of the column, the copy of its header under the pointer, and the cursors. When a drag starts
- * and how it ends is in wj-grid-dragging.spec.ts, how the columns glide in column-glide.spec.ts.
+ * slot of the column, its cells under the pointer (#947), and the cursors. When a drag starts and
+ * how it ends is in wj-grid-dragging.spec.ts, how the columns glide in column-glide.spec.ts.
  */
 
 let fixture: ComponentFixture<DraggingHost>;
@@ -91,11 +93,6 @@ async function startMove(name: string): Promise<void> {
   focusInPlace(headerCell(name));
   await press('{Alt>}{ArrowDown}{/Alt}');
   await userEvent.click(item(WJ_GRID_EN.texts.menuMove));
-  await settle();
-}
-
-async function moveTo(cell: HTMLElement, x: number): Promise<void> {
-  pointer(cell.isConnected ? cell : grid, 'pointermove', x);
   await settle();
 }
 
@@ -257,17 +254,27 @@ describe('WjGrid column drag: the columns make room (#857, D1)', () => {
   });
 });
 
-describe('WjGrid column drag: the slot (#857, D4)', () => {
-  it('is there from the start, at the place of the column', async () => {
+describe('WjGrid column drag: the slot (#857, D4; #947, D3)', () => {
+  it('is what the unit leaves of its place, on either side', async () => {
     await setUp();
-    await grab('Age', middle('Age') + 6);
-
+    const own = middle('Age');
+    const { width } = headerCell('Age').getBoundingClientRect();
+    const cell = await grab('Age', own + 6);
+    expect(slot()!.getBoundingClientRect().width).toBeCloseTo(6, 0);
     expectSlotOver('Age');
+
+    await moveTo(cell, own - 10);
+    expect(slot()!.getBoundingClientRect().width).toBeCloseTo(10, 0);
+    expectSlotOver('Age');
+
+    await moveTo(cell, own);
+    expect(slot()).toBeNull();
+    expect(held()!.getBoundingClientRect().width).toBeCloseTo(width, 0);
   });
 
   it('goes from the header of the column to the bottom of the grid', async () => {
     await setUp();
-    await grab('Name', quarter('City', 'right'));
+    await grab('Name', quarter('Id', 'right'));
 
     const area = slot()!.getBoundingClientRect();
     const inside = grid.getBoundingClientRect().top + grid.clientTop;
@@ -282,12 +289,14 @@ describe('WjGrid column drag: the slot (#857, D4)', () => {
       h.rows.set(people(2));
       h.height.set(27.4875);
     });
-    await grab('Name', quarter('City', 'right'));
+    await grab('Name', quarter('Id', 'right'));
 
     const inside =
       grid.getBoundingClientRect().bottom -
       Number.parseFloat(getComputedStyle(grid).borderBottomWidth);
-    expect(Math.abs(slot()!.getBoundingClientRect().bottom - inside)).toBeLessThan(0.05);
+    for (const element of [slot()!, held()!]) {
+      expect(Math.abs(element.getBoundingClientRect().bottom - inside)).toBeLessThan(0.05);
+    }
   });
 
   it.each(['ltr', 'rtl'] as const)('lies over the column at its new place, in %s', async (dir) => {
@@ -297,6 +306,7 @@ describe('WjGrid column drag: the slot (#857, D4)', () => {
     expect(headers()).toEqual(['Age', 'Id', 'City', 'Name']);
     expectSlotOver('Name');
     await release(cell, middle('Name'));
+    await Promise.all(grid.getAnimations({ subtree: true }).map(({ finished }) => finished));
 
     await grab('City', quarter('Age', dir === 'ltr' ? 'left' : 'right'));
     expect(headers()[0]).toBe('City');
@@ -312,11 +322,15 @@ describe('WjGrid column drag: the slot (#857, D4)', () => {
   });
 
   it('is as wide as a whole group, from the row of its cell', async () => {
-    await setUp(keepContact);
+    await setUp((h) => {
+      keepContact(h);
+      h.width.set(40);
+    });
     await grabGroup('Contact', quarter('City', 'right'));
 
     expectSlotOver('Age', 'Id');
     const { top } = groupCell('Contact').getBoundingClientRect();
+    expect(held()!.getBoundingClientRect().top).toBeCloseTo(top, 0);
     expect(slot()!.getBoundingClientRect().top).toBeCloseTo(top, 0);
   });
 
@@ -331,19 +345,27 @@ describe('WjGrid column drag: the slot (#857, D4)', () => {
   });
 });
 
-describe('WjGrid column drag: the copy (#857, D3)', () => {
-  it('has the name and the size of the header, for the eye only', async () => {
-    await setUp();
-    const header = headerCell('Name').getBoundingClientRect();
-    await grab('Name', middle('Age'));
+describe('WjGrid column drag: the unit under the pointer (#947, D1)', () => {
+  const leftOf = (element: Element): number => element.getBoundingClientRect().left;
 
-    const area = copy()!.getBoundingClientRect();
-    expect(copy()!.textContent!.trim()).toBe('Name');
-    expect(copy()!.closest('[aria-hidden=true]')).not.toBeNull();
-    expect(slot()!.closest('[aria-hidden=true]')).not.toBeNull();
-    expect(area.width).toBeCloseTo(header.width, 0);
-    expect(area.height).toBeCloseTo(header.height, 0);
-    expect(area.top).toBeCloseTo(header.top, 0);
+  /** The cells of the column at `position`, its header and its filter among them. */
+  function columnCells(position: number): HTMLElement[] {
+    const filters = grid.querySelectorAll<HTMLElement>('.filter-row [data-wj-grid-filter]');
+    return [
+      ...grid.querySelectorAll<HTMLElement>(`[data-col="${position}"]`),
+      ...Array.from(filters).slice(position, position + 1),
+    ];
+  }
+
+  it('is the header, the filter and every cell of the column, and no other cell', async () => {
+    await setUp(showFilters);
+    await grab('Name', quarter('City', 'right'));
+
+    const cells = columnCells(3);
+    expect(cells.length).toBeGreaterThan(5);
+    expect(new Set(lifted())).toEqual(new Set(cells));
+    const [left] = cells.map(leftOf);
+    cells.forEach((cell) => expect(leftOf(cell)).toBeCloseTo(left, 0));
   });
 
   it('stays under the point it was grabbed by, sideways only', async () => {
@@ -351,50 +373,120 @@ describe('WjGrid column drag: the copy (#857, D3)', () => {
     const { left, top } = headerCell('Name').getBoundingClientRect();
     const start = middle('Name');
     const cell = await grab('Name', start + 60);
-    expect(copy()!.getBoundingClientRect().left).toBeCloseTo(left + 60, 0);
+    expect(leftOf(headerCell('Name'))).toBeCloseTo(left + 60, 0);
 
     pointer(cell, 'pointermove', start + 90, { clientY: top + 200 });
     await settle();
-    expect(copy()!.getBoundingClientRect().left).toBeCloseTo(left + 90, 0);
-    expect(copy()!.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    expect(leftOf(headerCell('Name'))).toBeCloseTo(left + 90, 0);
+    expect(headerCell('Name').getBoundingClientRect().top).toBeCloseTo(top, 0);
+  });
+
+  it('has a frame of its width, from its header to the bottom of the grid', async () => {
+    await setUp();
+    await grab('Name', middle('Age'));
+
+    const header = headerCell('Name').getBoundingClientRect();
+    const frame = held()!.getBoundingClientRect();
+    expect(frame.left).toBeCloseTo(header.left, 0);
+    expect(frame.right).toBeCloseTo(header.right, 0);
+    expect(frame.top).toBeCloseTo(header.top, 0);
+    const inside = grid.getBoundingClientRect().top + grid.clientTop;
+    expect(frame.bottom).toBeCloseTo(inside + grid.clientHeight, 0);
+    expect(held()!.getAttribute('aria-hidden')).toBe('true');
+    expect(slot()!.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('stays inside the grid at both edges, and does not make it scroll further', async () => {
     await setUp();
     const size = [grid.scrollWidth, grid.scrollHeight];
     const cell = await grab('Age', box().left - 300);
-    expect(copy()!.getBoundingClientRect().left).toBeCloseTo(box().left, 0);
+    expect(leftOf(headerCell('Age'))).toBeCloseTo(box().left, 0);
 
     await moveTo(cell, box().right + 300);
-    expect(copy()!.getBoundingClientRect().right).toBeCloseTo(box().right, 0);
+    expect(headerCell('Age').getBoundingClientRect().right).toBeCloseTo(box().right, 0);
     expect([grid.scrollWidth, grid.scrollHeight]).toEqual(size);
   });
 
-  it('is at most 20 rem wide, and still under the pointer', async () => {
-    await setUp();
-    setWidths({ name: 30, age: 5, id: 5, city: 5 });
-    await settle();
-    const x = quarter('Name', 'right');
-    await grab('Name', x);
+  it.each(['ltr', 'rtl'] as const)(
+    'stays inside the content when it is wider than the grid, in %s',
+    async (dir) => {
+      await setUp((h) => {
+        h.dir.set(dir);
+        h.width.set(20);
+      });
+      setWidths({ name: 30, age: 10, id: 10, city: 10 });
+      await settle();
+      const size = grid.scrollWidth;
+      const cell = await grab('Name', box().left + 160);
 
-    const area = copy()!.getBoundingClientRect();
-    expect(area.width).toBeCloseTo(320, 0);
-    expect(area.left).toBeLessThan(x);
-    expect(area.right).toBeGreaterThan(x);
+      for (const x of [box().left - 900, box().right + 900]) {
+        await moveTo(cell, x);
+        await frames(3);
+        await settle();
+        expect(grid.scrollWidth).toBe(size);
+        expect(held()!.getBoundingClientRect().width).toBeCloseTo(480, 0);
+        expect(leftOf(held()!)).toBeCloseTo(leftOf(headerCell('Name')), 0);
+      }
+    },
+  );
+
+  it.each(['ltr', 'rtl'] as const)('is a whole group with its cell, in %s', async (dir) => {
+    await setUp((h) => {
+      keepContact(h);
+      h.dir.set(dir);
+    });
+    const start = groupCell('Contact').getBoundingClientRect();
+    const by = dir === 'ltr' ? 20 : -20;
+    await grabGroup('Contact', start.left + start.width / 2 + by);
+
+    expect(leftOf(groupCell('Contact'))).toBeCloseTo(start.left + by, 0);
+    expect(new Set(lifted())).toEqual(
+      new Set([groupCell('Contact'), ...columnCells(1), ...columnCells(2)]),
+    );
+    const frame = held()!.getBoundingClientRect();
+    expect(frame.left).toBeCloseTo(start.left + by, 0);
+    expect(frame.width).toBeCloseTo(start.width, 0);
   });
 
-  it('has the name of a group', async () => {
-    await setUp(keepContact);
-    await grabGroup('Contact', quarter('City', 'right'));
+  it('is a column without the cell of its group above it', async () => {
+    await setUp((h) => {
+      keepContact(h);
+      h.columns.update((columns) =>
+        columns.map((column) =>
+          column.id === 'id' ? { ...column, columnGroup: undefined } : column,
+        ),
+      );
+    });
+    await grab('Age', middle('Age') + 20);
 
-    expect(copy()!.textContent!.trim()).toBe('Contact');
+    expect(new Set(lifted())).toEqual(new Set(columnCells(1)));
+  });
+
+  it('is opaque and above the stuck columns', async () => {
+    await setUp((h) => {
+      h.pinning.set({ id: 'start' });
+    });
+    await grab('Name', middle('Name') - 40);
+
+    for (const cell of lifted()) {
+      const { backgroundColor, backgroundImage, zIndex } = getComputedStyle(cell);
+      expect(backgroundColor).not.toMatch(/, 0\)$|transparent/);
+      expect(Number(zIndex), backgroundImage).toBeGreaterThan(1);
+    }
+    const { left, top, height } = bodyCell(0)
+      .parentElement!.querySelector('.wj-grid-lifted')!
+      .getBoundingClientRect();
+    const under = document
+      .elementsFromPoint(left + 4, top + height / 2)
+      .find((element) => element.closest('[data-wj-grid-cell]'));
+    expect(under!.closest('.wj-grid-lifted')).not.toBeNull();
   });
 
   it('goes with the drag', async () => {
     await setUp();
     await drag('Name', quarter('City', 'right'));
 
-    expect(copy()).toBeNull();
+    expect(held()).toBeNull();
     expect(slot()).toBeNull();
   });
 });
@@ -500,12 +592,12 @@ describe('WjGrid column drag: what a frame costs (#857, D1)', () => {
     const x = quarter('Age', 'right');
     const cell = await grab('Name', x);
     const before = templates.componentInstance.checks;
-    const { left } = copy()!.getBoundingClientRect();
+    const { left } = headerCell('Name').getBoundingClientRect();
 
     pointer(cell, 'pointermove', x + 10);
     await settle();
 
-    expect(copy()!.getBoundingClientRect().left).toBeCloseTo(left + 10, 0);
+    expect(headerCell('Name').getBoundingClientRect().left).toBeCloseTo(left + 10, 0);
     expect(templates.componentInstance.checks).toBe(before);
   });
 });

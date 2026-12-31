@@ -27,8 +27,10 @@ import {
   keepContact,
   middle,
   narrow,
+  placeOf,
   quarter,
   release,
+  held,
   slot,
   stuck,
   wide,
@@ -80,7 +82,7 @@ describe('WjGrid mouse drag: move a column with the mouse', () => {
     const x = quarter('City', 'right');
     const cell = await grab('Name', x);
     expect(dragging()).toBe(true);
-    expect(slot()).not.toBeNull();
+    expect(held()).not.toBeNull();
     expect(host.writes).toEqual([]);
 
     await release(cell, x);
@@ -642,8 +644,9 @@ describe('WjGrid mouse drag: with pinned columns', () => {
     await expect.poll(() => grid.scrollLeft).toBe(0);
     await settle();
     expect(grid.scrollLeft).toBeLessThan(start);
-    const area = slot()!.getBoundingClientRect();
-    expect(area.left).toBeGreaterThanOrEqual(headerCell('Age').getBoundingClientRect().right - 1);
+    // Drawn whole, the slot would lie over the stuck columns too, or under the unit.
+    expect(placeOf('City').left).toBeCloseTo(headerCell('Age').getBoundingClientRect().right, 0);
+    expectSlotOver('City');
     await release(cell, x);
     expect(headers()).toEqual(['Name', 'Age', 'City', 'Id']);
   });

@@ -139,9 +139,8 @@ Escape go through it.
 - Until the render `translate` stays: taken off before, the cells would be seen at home for a frame. After it, one
   step reads the new place, takes the style off and starts the glide.
 - That step always runs. Without a glide, with reduced motion as for a way that is too short, it puts the unit down.
-- `settle` keeps its notes over a `cancel` inside `change`, as `ListGlide.run` does: a drop whose last place was not
-  shown yet cancels the glides of the others. To the notes of a `run` that still waits for its render it adds the
-  unit.
+- `settle` adds the unit to the notes of a `run` that still waits for its render: the others glide with it, by the
+  same step.
 - `Glides.start` takes a `done`, called exactly once: at the end of the glide, or when it is stopped. So nothing stays
   lifted. A new drag stops the glides before it measures.
 - The frame and the slot go at once.
