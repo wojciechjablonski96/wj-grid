@@ -1445,7 +1445,9 @@ export class WjGrid<T = unknown> implements OnInit {
     isReadingContent: this.contentQueue.isBusy,
     owner: {
       rowKey: (row) => this.rowKey(row as T),
+      parentOf: (row) => this.parentId()?.(row as T),
       pathOf: (row, columnIds) => this.rowModel.rowGroups.server.pathOf(row as T, columnIds),
+      rowsCame: () => undefined,
       contentRead: (key) => {
         this.contentQueue.resume();
         this.contentLoads.onRead(key);

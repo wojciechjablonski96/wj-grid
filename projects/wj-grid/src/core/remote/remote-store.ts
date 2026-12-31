@@ -12,15 +12,17 @@ import { SentGroup } from '../logic/place-in-groups';
 import { isSameData } from '../logic/same-data';
 import { KeptPages, isSameView } from './kept-pages';
 import { type ListPart, LoadedList } from './loaded-list';
-import type { RemoteContents } from './remote-contents';
-import type { RemoteBlock, RemoteEntry, RemoteReader } from './remote-reader';
+import type { ContentsHost, RemoteContents } from './remote-contents';
+import type { BlockReader, RemoteBlock, RemoteEntry } from './remote-reader';
 
 const DEFAULT_PAGE_SIZE = 50;
 
 /** Before a grid is there: each row is its own, and nothing groups them. */
 const NO_OWNER: RemoteOwner = {
   rowKey: (row) => row,
+  parentOf: () => null,
   pathOf: () => '[]',
+  rowsCame: () => undefined,
   contentRead: () => undefined,
   contentFailed: () => undefined,
 };
@@ -34,9 +36,9 @@ type StoreOptions<T, P> = Pick<
 /** What differs from one kind of remote rows to another. */
 export interface RemoteStoreParts<T> {
   /** Reads the top entries. */
-  readonly reader: Pick<RemoteReader<T, unknown>, 'read'>;
-  /** Makes what holds the content of the top entries, read in blocks of `pageSize`. */
-  readonly contents: (owner: () => RemoteOwner, pageSize: number) => RemoteContents<T>;
+  readonly reader: BlockReader<T, never>;
+  /** Makes what holds the content of the top entries. */
+  readonly contents: (host: ContentsHost) => RemoteContents<T>;
   readonly canGroup: boolean;
 }
 
@@ -57,6 +59,7 @@ export class RemoteStore<T, P> implements RemotePort {
   readonly isAdding = signal(false);
   readonly hasMore = signal(false);
   readonly groups: RemotePort['groups'];
+  readonly tree: RemotePort['tree'];
   readonly pending: RemotePort['pending'];
   /** The rows of the page or of the list, or those loaded in the contents. */
   readonly rows: Signal<readonly T[]>;
@@ -93,8 +96,13 @@ export class RemoteStore<T, P> implements RemotePort {
     this.conditionsWithValues = options.conditionsWithValues ?? false;
     this.pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
     this.canGroup = parts.canGroup;
-    this.contents = parts.contents(() => this.owner, this.pageSize);
+    this.contents = parts.contents({
+      owner: () => this.owner,
+      pageSize: this.pageSize,
+      leaveTop: (keys) => this.leaveTop(keys),
+    });
     this.groups = this.contents.sent;
+    this.tree = this.contents.tree;
     this.pending = this.contents.pending;
     this.rows = computed(() => this.contents.rows() ?? (this.entries() as readonly T[]));
   }
@@ -181,6 +189,20 @@ export class RemoteStore<T, P> implements RemotePort {
     this.isDestroyed = true;
     this.giveUpLast();
     this.contents.giveUpAll();
+  }
+
+  /** Rows that were at the top are under others now, also those of pages that are kept. */
+  private leaveTop(keys: ReadonlySet<unknown>): void {
+    const isGone = (entry: RemoteEntry<T>): boolean => keys.has(this.owner.rowKey(entry));
+    const entries = untracked(this.entries);
+    const left = entries.filter((entry) => !isGone(entry));
+    this.list.change(entries, left);
+    this.entries.set(left);
+    this.kept.takeOut(isGone);
+    if (untracked(this.isAdding) && untracked(this.status) === 'loading') {
+      // The page under way would come after the rows that were there.
+      this.askAgain();
+    }
   }
 
   /** Whether another question, or the same one again, waits for its answer. */
@@ -283,7 +305,7 @@ export class RemoteStore<T, P> implements RemotePort {
   private request(view: RemoteView, page: number, next: (block: RemoteBlock<T>) => void): void {
     const id = ++this.lastRequest;
     const giveUp = this.parts.reader.read(
-      { view, group: [], page, size: view.size },
+      { view, content: null, page, size: view.size },
       { next, error: (reason) => this.onFailure(view, reason) },
     );
     // A `load` with the rows at hand answered already, and the next page may be under way.

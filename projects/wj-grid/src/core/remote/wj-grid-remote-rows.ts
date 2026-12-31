@@ -1,9 +1,8 @@
-import { DestroyRef, inject } from '@angular/core';
 import type { WjGridRemoteRows } from '../angular/wj-grid-remote-rows';
 import type { WjGridRemoteOptions } from '../model/wj-grid-remote';
-import { registerRemotePort } from '../services/remote-ports';
 import { GroupContents } from './group-contents';
 import { RemoteReader } from './remote-reader';
+import { remoteRowsOf } from './remote-rows';
 import { RemoteStore } from './remote-store';
 
 /**
@@ -31,21 +30,11 @@ export function wjGridRemoteRows<T, P = undefined>(
   options: WjGridRemoteOptions<T, P>,
 ): WjGridRemoteRows<T> {
   const reader = new RemoteReader(options);
-  const store = new RemoteStore<T, P>(options, {
-    reader,
-    contents: (owner, pageSize) => new GroupContents<T>(reader, pageSize, owner),
-    canGroup: options.loadGroups !== undefined,
-  });
-  inject(DestroyRef).onDestroy(() => store.destroy());
-  const remote: WjGridRemoteRows<T> = {
-    rows: store.rows,
-    total: store.total,
-    status: store.status.asReadonly(),
-    error: store.error,
-    retry: () => store.retry(),
-    reload: () => store.reload(),
-    update: (change) => store.update(change),
-  };
-  registerRemotePort(remote, store);
-  return remote;
+  return remoteRowsOf(
+    new RemoteStore<T, P>(options, {
+      reader,
+      contents: ({ owner, pageSize }) => new GroupContents<T>(reader, pageSize, owner),
+      canGroup: options.loadGroups !== undefined,
+    }),
+  );
 }

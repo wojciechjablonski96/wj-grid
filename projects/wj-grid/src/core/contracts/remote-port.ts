@@ -1,5 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { SentGroups } from '../logic/place-in-groups';
+import type { TreeLinks } from '../logic/row-tree';
 import type { WjGridAggregateName } from '../model/wj-grid-aggregate';
 import type { WjGridCombinedFilter } from '../model/wj-grid-combined-filter';
 import type { WjGridFilters } from '../model/wj-grid-filter';
@@ -41,6 +42,10 @@ export interface RemoteOwner {
   rowKey(row: unknown): unknown;
   /** The path of the innermost group that the values of a row give, by these columns (#785, D3). */
   pathOf(row: unknown, columnIds: readonly string[]): string;
+  /** The id of the parent that a row names; nothing for one at the top (#885). */
+  parentOf(row: unknown): unknown;
+  /** These rows of a tree are new, or have another parent (#885, D13). */
+  rowsCame(keys: readonly unknown[]): void;
   /** A block of this content is there. */
   contentRead(key: ContentKey): void;
   /** What the app's function failed with for a content; once for each failure. */
@@ -82,6 +87,8 @@ export interface RemotePort {
   readonly canGroup: boolean;
   /** The groups that `answered` has; `null` when its rows are not grouped. */
   readonly groups: Signal<SentGroups | null>;
+  /** The rows of `answered` as a tree; `null` when the server does not read them as one. */
+  readonly tree: Signal<RemoteTree | null>;
   /** The contents whose next block is under way or failed. */
   readonly pending: Signal<ReadonlyMap<ContentKey, PendingContent>>;
   /**
@@ -91,6 +98,33 @@ export interface RemotePort {
   ask(key: ContentKey): void;
   /** Gives up what is under way for a content and for those in it. What came of them stays. */
   giveUp(key: ContentKey): void;
+}
+
+/**
+ * The rows of a tree that a server sends parent by parent, as far as they are here (#885). Another
+ * object after each change.
+ */
+export interface RemoteTree {
+  /** The parent of each row of `rows`; a server decides it, so none is circular. */
+  readonly links: TreeLinks;
+  /** What the app says of the rows under a row: how many, or whether there are any. */
+  childCount(row: unknown): number | boolean;
+  /** Whether a row matches the filters; else it is there for one below it (D8). */
+  matches(row: unknown): boolean;
+  /** What is read of the rows under a row; `null` for one that is not here. */
+  contentOf(key: unknown): TreeContent | null;
+  /** The last known parent of a row, also of one that is not here any more (D13). */
+  parentOf(key: unknown): unknown;
+}
+
+/** What is read of the rows directly under a row. */
+export interface TreeContent {
+  readonly loaded: number;
+  /** Whether nothing comes after them. */
+  readonly hasEnded: boolean;
+  /** They are from before a reload. */
+  readonly isOld: boolean;
+  readonly total: number | undefined;
 }
 
 /**

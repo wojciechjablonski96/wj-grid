@@ -46,6 +46,16 @@ export class KeptPages<T> {
     return [...this.pages.values()].flat();
   }
 
+  /** Takes out what is in another place now. */
+  takeOut(isGone: (entry: T) => boolean): void {
+    this.pages.forEach((rows, page) => {
+      this.pages.set(
+        page,
+        rows.filter((entry) => !isGone(entry)),
+      );
+    });
+  }
+
   clear(): void {
     this.pages.clear();
   }

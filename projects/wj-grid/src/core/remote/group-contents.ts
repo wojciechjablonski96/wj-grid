@@ -1,16 +1,17 @@
 import { isDevMode, signal, untracked } from '@angular/core';
 import type { RemoteOwner, RemoteView } from '../contracts/remote-port';
 import { type SentGroup, type SentGroups, pathsAround } from '../logic/place-in-groups';
-import type { WjGridGroupStep } from '../model/wj-grid-remote';
 import { ContentRequests, type ReadContent } from './content-requests';
 import { ReadGroups } from './read-groups';
 import type { RemoteContents, TopEntries } from './remote-contents';
-import type { RemoteBlock, RemoteEntry, RemoteReader } from './remote-reader';
+import type { BlockReader, RemoteBlock, RemoteEntry } from './remote-reader';
 
 /** Reads the content of the groups that a server sent, block by block (#785, D4). */
 export class GroupContents<T> implements RemoteContents<T> {
   /** The groups with what was read of them; `null` while the rows shown are not grouped. */
   readonly sent = signal<SentGroups | null>(null);
+  /** Rows in groups are in no tree. */
+  readonly tree = signal(null).asReadonly();
   /** The loaded rows of the groups shown, in their order; `null` while they are not grouped. */
   readonly rows = signal<readonly T[] | null>(null);
 
@@ -22,14 +23,14 @@ export class GroupContents<T> implements RemoteContents<T> {
   private hasWarned = false;
 
   constructor(
-    reader: Pick<RemoteReader<T, unknown>, 'read'>,
+    reader: BlockReader<T, string>,
     /** How many entries a block has. */
     size: number,
     private readonly owner: () => RemoteOwner,
   ) {
     this.requests = new ContentRequests<T, string>(size, {
       read: (path, page, handler) =>
-        reader.read({ view: this.view!, group: stepsOf(path), page, size }, handler),
+        reader.read({ view: this.view!, content: path, page, size }, handler),
       onRead: (path, last, came) => this.onRead(path, last, came),
       onFailed: (path, content, reason) => this.onFailed(path, content, reason),
     });
@@ -156,9 +157,4 @@ export class GroupContents<T> implements RemoteContents<T> {
   private noGroups(groupBy: readonly string[]): ReadGroups<T> {
     return new ReadGroups<T>(groupBy, () => this.owner());
   }
-}
-
-function stepsOf(path: string): readonly WjGridGroupStep[] {
-  const steps = JSON.parse(path) as readonly [string, string | null][];
-  return steps.map(([columnId, key]) => ({ columnId, key }));
 }
