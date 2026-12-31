@@ -116,7 +116,7 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
   too. Else an edit to "n/a" would throw out a column, and a deleted row would turn the axes round and give other
   colours to the rest. A value that is no number any more is a blank. The steps, in this order:
   1. **The rows.** Of the marked rows, those of the app and the groups. The footer of a group is that group. Gaps and
-     rows drawn whole are left out.
+     rows drawn whole are left out by the grid: they have no key.
   2. **Nothing counts twice.** A group is left out when one of its rows, or of the groups in it, is among the marked
      ones. So an open group gives its rows and the closed one next to it gives its total. In the same way, a column of
      a pivot that is the total of others, or of other totals, is left out when one of those is marked. "Totals are
@@ -130,7 +130,7 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
 
 - **D6. Names are those that the grid draws.**
   - A row has the text of the first shown `rowHeader` column, marked or not. Without one, that of the first marked
-    column that has no numbers. Without that, "1", "2", "3". A blank name is its number too.
+    column that has texts and no numbers. Without that, "1", "2", "3". A blank name is its number too.
   - A group has its value, and a column its header, with the names of the groups around it before them: "2025, Q1".
     The parts at the front that all these names share are left out, but never the last part. So the quarters of one
     year are "Q1", "Q2", and those of two years have the year, and so does the total of a closed year beside them.
@@ -164,7 +164,7 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
   - **A pie** has the parts of one series, from the top, clockwise, in the order of the places. It shows all of them
     up to six; of more, the five largest and the sum of the others as "Other". A blank is no part. It is drawn of all
     the places that the grid has now, never only of the first that fit, or not at all. The reason is then in its
-    place, and the first of these that is true: more than one series was taken; a wrong formula; a negative number;
+    place, and the first of these that is true: more than one series is there; a wrong formula; a negative number;
     nothing over zero.
 
 - **D10. The scale is of what is drawn, and one for all the series.** Its ends are round numbers: steps of 1, 2 or 5
@@ -290,8 +290,8 @@ Four steps. The first three are pure functions with specs of their own; only the
 2. **Read,** at each change: from the plan to the numbers and the texts of now. `core/logic/chart-data.ts`.
 3. **Lay out:** from the data, the kind, a size in px, the size of the font, the direction and a function that
    measures a text, to a list of shapes: rectangles, paths, lines, markers and texts, each with the number of its
-   colour. `core/logic/chart-scale.ts` (the round numbers), `chart-columns.ts` (columns and bars), `chart-lines.ts`,
-   `chart-pie.ts`, `chart-axis.ts`.
+   colour. `core/logic/chart-scale.ts` (the round numbers), `chart-columns.ts`, `chart-bars.ts`, `chart-lines.ts`,
+   `chart-pie.ts`, and what they share: `chart-shapes.ts`, `chart-axis.ts`, `chart-bands.ts`.
 4. **Draw:** the template writes the shapes as SVG; `core/export/chart-picture.ts` writes them on a canvas (D18).
 
 ```ts
@@ -322,12 +322,13 @@ export interface ChartRow {
   /** Of a group: the values of the groups around it and its own; `null` for a row of the app. */
   readonly names: readonly string[] | null;
   cell(columnId: string): ChartCell;
+  /** The text of a cell, apart from its value: only the table and the names need it. */
+  text(columnId: string): string;
 }
 
 export interface ChartCell {
   /** `null` when it is covered, wrong, or a group has no total there. */
   readonly value: unknown;
-  readonly text: string;
   readonly isWrong: boolean;
 }
 
@@ -373,22 +374,22 @@ export interface ChartPort {
 - The size comes from a `ResizeObserver` on the box of the drawing, and the font from its computed style. The first
   drawing is after the first measure, so nothing is drawn on a server.
 
-| File                                                                   |                                                                          |
-| :--------------------------------------------------------------------- | :----------------------------------------------------------------------- |
-| `core/logic/chart-{cells,plan,data,scale,axis,columns,lines,pie}.ts`   | new                                                                      |
-| `core/logic/marked-totals.ts`                                          | `isUsableNumber`, which knows `bigint`, is exported                      |
-| `core/logic/aggregates.ts`, `grid/group-texts.ts`                      | a total says that a formula in its group is wrong, and is not only blank |
-| `core/logic/icon-paths.ts`                                             | the icon `chart`                                                         |
-| `core/contracts/chart-port.ts`, `core/services/grid-ports.ts`          | new; the port is registered                                              |
-| `core/i18n/chart-texts.ts`, `wj-grid-texts.ts`                         | new; the texts                                                           |
-| `core/model/wj-grid-chart-type.ts`                                     | new                                                                      |
-| `core/export/chart-picture.ts`                                         | new                                                                      |
-| `features/chart/wj-grid-chart.{ts,html,scss}`, `README.md`             | new                                                                      |
-| `features/pivot/pivot-layout.ts`                                       | says which columns a total is of                                         |
-| `grid/grid-chart.ts`                                                   | new                                                                      |
-| `grid/row-groups.ts`                                                   | the total of a group with its value, wherever it is shown                |
-| `grid/wj-grid.ts`, `grid/dev-warnings.ts`                              | the port, the commands of the menu, the warnings                         |
-| `_tokens.scss`, `theme/material.scss`, `public-api.ts`, the API report | the variables, the component, the exports                                |
+| File                                                                   |                                                                                                                                 |
+| :--------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| `core/logic/chart-*.ts`                                                | new: `cells`, `plan`, `names`, `data`; `scale`, `text`, `shapes`, `axis`, `bands`, `markers`; `columns`, `bars`, `lines`, `pie` |
+| `core/logic/marked-totals.ts`                                          | `isUsableNumber`, which knows `bigint`, is exported                                                                             |
+| `core/logic/aggregates.ts`, `grid/group-texts.ts`                      | a total says that a formula in its group is wrong, and is not only blank                                                        |
+| `core/logic/icon-paths.ts`                                             | the icon `chart`                                                                                                                |
+| `core/contracts/chart-port.ts`, `core/services/grid-ports.ts`          | new; the port is registered                                                                                                     |
+| `core/i18n/chart-texts.ts`, `wj-grid-texts.ts`                         | new; the texts                                                                                                                  |
+| `core/model/wj-grid-chart-type.ts`                                     | new                                                                                                                             |
+| `core/export/chart-picture.ts`                                         | new                                                                                                                             |
+| `features/chart/wj-grid-chart.{ts,html,scss}`, `README.md`             | new                                                                                                                             |
+| `features/pivot/pivot-layout.ts`                                       | says which columns a total is of                                                                                                |
+| `grid/grid-chart.ts`                                                   | new                                                                                                                             |
+| `grid/row-groups.ts`                                                   | the total of a group with its value, wherever it is shown                                                                       |
+| `grid/wj-grid.ts`, `grid/dev-warnings.ts`                              | the port, the commands of the menu, the warnings                                                                                |
+| `_tokens.scss`, `theme/material.scss`, `public-api.ts`, the API report | the variables, the component, the exports                                                                                       |
 
 ## Alternatives
 
