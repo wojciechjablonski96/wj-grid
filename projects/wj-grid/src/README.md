@@ -274,6 +274,7 @@ Internal pure helpers:
 - `core/logic/option-search.ts` (#786): `foldOptions`, `searchOptions`, `activeOption`, `indexOfValue`, `longestLabels`.
 - `core/logic/undo-steps.ts`, `core/logic/cell-clear.ts` (#281): the steps of undo, and what emptying cells changes.
 - `core/logic/cell-change.ts` (#887): `cellChange`, a change with what the row held; `hasFormulaAt`.
+- `core/logic/formula-insertion.ts` (#887): `takesReference`, where a press writes a reference in a formula.
 - `core/logic/cell-validation.ts` (#280): `refusalOf`, `errorOf`, `cellName`.
 - `core/logic/cell-paste.ts` (#277): `pasteBlock`.
 - `core/logic/changed-cells.ts` (#284): `changedColumns`, `looksSame`, the cells that flash.
@@ -355,8 +356,8 @@ FilterFocus`),
 - `core/contracts/find-port.ts`: `FindPort`, `FindRow`, `FindColumn`, `DrawnValue` (#882).
 - `core/contracts/calculated-columns-port.ts`: `CalculatedColumnsPort`, `CalculatedColumns` (#886).
 - `core/contracts/cell-formulas-port.ts`: `CellFormulasPort`, `CellFormulas`; `core/contracts/formula-editor.ts`:
-  `FormulaCell`, `FormulaEditor` (#887). `core/services/editing-popover.ts`: `showAt`, `showOver`, `whenPageMoves`, what shows over a
-  cell while it is edited.
+  `FormulaCell`, `FormulaEditor` (#887). `core/services/editing-popover.ts`: `showAt`, `showOver`, `showUnder`, `whenPageMoves`, what shows over or
+  under a cell while it is edited.
 - `core/contracts/notes-port.ts`: `NotesPort`, `CellNotes` (#892).
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
   `core/services/grid-ports.ts`: `registerGridPorts`, `gridPortsOf`.

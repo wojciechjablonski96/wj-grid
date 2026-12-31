@@ -19,6 +19,8 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
   - `dropStale()`: run by an effect of the grid when `isStale()`.
   - `onChosen()`: an option of the list was pressed. `onMouseDown`, before every press on the grid: tells the double click that
     chose an option from the next one.
+- `CellPointing` (`cell-pointing.ts`, #887, D20), as `CellEditing.pointing`: a press on a cell while a formula is written. `takes(event)` is asked
+  by the grid before a press starts anything else; `onMouseDown` writes the reference, or gives `false`.
 - `CellPlaces` (`cell-places.ts`): where the cells that can be edited are by now, by row and column or by element. It changes nothing.
 - `WjGridCellEditor` (`wj-grid-cell-editor.ts`): the built-in controls. An
   `EditorField`: `focus` and `text()`, what the control has now.
@@ -52,6 +54,7 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
 - A text that starts with `=` is a formula in every field of a column with `formulas`; any other one is a value, read as the column's own
   field reads it (`core/logic/written-value.ts`). `validate` is asked about the result.
 - While a field in which a formula can be written is open, its `FormulaCell` keeps the numbers of the rows; it is closed with the field, however that ends.
+- A press that writes a reference selects, drags and sorts nothing, and the field keeps the focus. One on a button in a cell is the button's.
 - Where formulas are not calculated, a cell with one is not opened; it can be cleared (#887, D2).
 - The app's own control stays open while focus is outside the grid; every other one ends.
 
@@ -65,7 +68,7 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
 ## Verification
 
 - `../../core/logic/cell-editor.spec.ts` and the DOM spec `../../grid/cell-editing.spec.ts`
-- Formulas: the DOM spec `../../grid/formula-field.spec.ts`
+- Formulas: the DOM specs `../../grid/formula-field.spec.ts` and `../../grid/formula-pointing.spec.ts`
 - The list: `../../core/logic/option-search.spec.ts`, `option-list.spec.ts`, `option-loads.spec.ts` and the DOM specs
   `../../grid/option-{search,loading,paste}.spec.ts`
-- Run: `ng test wj-grid --include='**/{cell-edit*,formula-field,option-*}.spec.ts'`
+- Run: `ng test wj-grid --include='**/{cell-edit*,formula-field,formula-pointing,option-*}.spec.ts'`

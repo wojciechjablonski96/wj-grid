@@ -245,6 +245,8 @@ value.
   - It looks like the panel for long texts: several lines, a font of one width, left to right in every language,
     without corrections by a phone. The stored text has at most 2,000 characters; #886 has 1,000, but a key can be
     long.
+  - It is under the cell, or above it where there is no room, and not over it as the panel for long texts: a formula
+    most often names cells of its own row, which must stay free for a press (D20).
   - Under the text is a line with the result, "Result: 42.00" or "Result: blank", or with what is wrong. It describes
     the field, and is a `role="status"` that changes half a second after the last key, as in the dialog of #886.
   - Enter and Tab keep, Escape cancels, as in the fields of one line. A long formula goes on in the next line by
@@ -283,8 +285,14 @@ value.
   ends the editing, as today.
   - A cell of the same row gives `[Price]`, another one `[Price]12`. A range is a press, `:` and a press, also with a
     finger. Dragging over rows 7, 2 and 12 of a sorted view could not say which rows are meant.
-  - Directly after a press, another press replaces that reference.
-  - The field keeps the focus. A cell that cannot be named (D4, D5) ends the editing.
+  - Directly after a press, another press replaces that reference. A press replaces what is selected too, such as the
+    part that is wrong (D15), if a value can be there.
+  - The field keeps the focus. A cell that cannot be named (D4, D5) ends the editing, and so does a press on what is
+    in a cell, such as the button that opens a row: it does what it always does.
+  - The field covers about three rows next to the cell, over its own width. People write the names of those cells: a
+    scroll moves them with the field. When the cell of the field is out of view, the field stays at the edge of the
+    grid, over the header or under the last row, so the end of a long range can be pressed.
+  - A press leaves people their Ctrl+Z: the reference goes in as if it were typed.
   - With the keyboard people write the header and the number: both are on the screen.
 - **D21. A cell with a formula says so to a screen reader,** with `aria-description="Formula"`, after the note of the
   row (#883) where the cell has one. There is no mark: a column of formulas would be a column of marks.
@@ -411,8 +419,8 @@ value.
       /** The text as people read it; empty in a cell without a formula. */
       readonly shown: string;
       read(text: string): FormulaReading;
-      /** What a press on a cell writes at the cursor; `null` when the press ends the editing. */
-      referenceTo(place: FormulaPlace, text: string, cursor: number): string | null;
+      /** What a press on a cell writes in place of a part of the text; `null` when it ends the editing. */
+      referenceTo(place: FormulaPlace, text: string, part: TextPart): string | null;
       /** The field is gone: kept, cancelled or destroyed. The addresses are live again. */
       close(): void;
     }
@@ -433,6 +441,9 @@ value.
       readonly template: TemplateRef<unknown>;
       /** Shows why the text is refused; whether the field did not say it already. */
       explain(refusal: string): boolean;
+      /** Whether a press on a cell writes its reference (D20). */
+      takes(place: FormulaPlace): boolean;
+      point(place: FormulaPlace): void;
     }
 
     /** What a grid gives `wj-grid-formulas`. */
@@ -456,8 +467,8 @@ value.
   - The field of D15 is drawn by the component: the grid puts the template of a `FormulaEditor` in the cell, and hears
     its keys as those of any other field. So only the apps that use formulas have its code. `FormulaDraft` stays
     behind it, in `features/formulas/`.
-  - `EditorField` (`core/contracts/cell-editing-port.ts`) gets the selection of the text, to select what is wrong and
-    to write at the cursor.
+  - The selection of the text, to select what is wrong and to write at the cursor, stays between `FormulaField` and
+    the component that draws it: the grid needs only `takes` and `point`.
   - `storedExpression` leaves out the `=` and has a fixed limit: the code of formulas puts the `=` back, and gives its
     own limit.
   - **The texts.** The words for what is wrong are needed by both components. They go to a set of their own,
@@ -549,7 +560,9 @@ that comes late, goes, or is a second one; rows of a server.
 
 | File                                                                   | Change                                  |
 | :--------------------------------------------------------------------- | :-------------------------------------- |
-| `core/logic/formula-insertion.ts`, `features/formulas/`                | the press that writes a reference       |
+| `core/logic/formula-insertion.ts`, `features/formulas/`                | where a press writes, and what          |
+| `features/editing/cell-pointing.ts`, `grid/wj-grid.ts`                 | which presses are for the formula       |
+| `core/services/editing-popover.ts`                                     | the field under its cell                |
 | `wj-grid-docs`: a page "Formulas"; `wj-grid-examples`: `cell-formulas` | docs, with the table of D4; the example |
 | `docs/designs/README.md`, `docs/analysis/10-wj-grid.md`                | the entry, the roadmap                  |
 

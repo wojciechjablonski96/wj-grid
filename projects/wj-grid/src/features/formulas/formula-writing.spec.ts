@@ -242,3 +242,61 @@ describe('FormulaWriting, for a field', () => {
     expect(writing.open(at(0, 'name')).read('="a" & "b"').result).toBe('ab');
   });
 });
+
+describe('FormulaWriting, for a press on a cell (#887, D20)', () => {
+  const LINES = [line(1, 10, 'Lamp'), line(2, 20), line(3, '=[amount]"1" * 2')];
+  const AT_SIGN = { start: 1, end: 1 };
+
+  it('names a cell of the same row by its column, and another one by its number too', () => {
+    const { writing, at } = writingOf(LINES);
+    const draft = writing.open(at(1));
+    expect(draft.referenceTo(at(1, 'name'), '=', AT_SIGN)).toBe('[Name]');
+    expect(draft.referenceTo(at(0, 'name'), '=', AT_SIGN)).toBe('[Name]1');
+    expect(draft.referenceTo(at(2), '=', AT_SIGN)).toBe('[Amount]3');
+  });
+
+  it('writes what the formula understands', () => {
+    const { writing, at } = writingOf(LINES);
+    const draft = writing.open(at(1));
+    expect(draft.read(`=${draft.referenceTo(at(0), '=', AT_SIGN)}`)).toEqual(
+      right('=[amount]"1"', 10),
+    );
+  });
+
+  it('names nothing where no value can come', () => {
+    const { writing, at } = writingOf(LINES);
+    const draft = writing.open(at(1));
+    expect(draft.referenceTo(at(0), '=1', { start: 2, end: 2 })).toBeNull();
+  });
+
+  it('names no cell of a column without values, or of a row that is not in the sheet', () => {
+    const { writing, at } = writingOf(LINES);
+    const draft = writing.open(at(1));
+    expect(draft.referenceTo(at(0, 'number'), '=', AT_SIGN)).toBeNull();
+    const other = { row: line(9, 1), columnId: 'amount' };
+    expect(draft.referenceTo(other, '=', AT_SIGN)).toBeNull();
+  });
+
+  it('names no other row without `rowId`', () => {
+    const { writing, at } = writingOf([line(1, 10), line(2, 20)], { hasRowId: false });
+    const draft = writing.open(at(1));
+    expect(draft.referenceTo(at(0), '=', AT_SIGN)).toBeNull();
+    expect(draft.referenceTo(at(1, 'name'), '=', AT_SIGN)).toBe('[Name]');
+  });
+
+  it('names the cells of a row outside the sheet only for that row', () => {
+    const { writing } = writingOf(LINES);
+    const row = line(9, 1);
+    const draft = writing.open({ row, columnId: 'amount' });
+    expect(draft.referenceTo({ row, columnId: 'name' }, '=', AT_SIGN)).toBe('[Name]');
+  });
+
+  it('keeps the numbers of the moment the field opened, and finds the rows by their keys', () => {
+    const { rows, writing, at } = writingOf(LINES);
+    const draft = writing.open(at(1));
+    rows.set([line(9, 1), ...LINES.map((given) => ({ ...given }))]);
+    expect(draft.referenceTo(at(3), '=', AT_SIGN)).toBe('[Amount]3');
+    expect(draft.referenceTo(at(2, 'name'), '=', AT_SIGN)).toBe('[Name]');
+    expect(draft.referenceTo(at(0), '=', AT_SIGN)).toBeNull();
+  });
+});

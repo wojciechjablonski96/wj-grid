@@ -529,6 +529,12 @@ export class RowModel<T> {
   /** Every pinned row, top then bottom: the rows `RowLayout` gives their least height. */
   readonly pinnedItems = computed(() => [...this.topItems(), ...this.bottomItems()]);
 
+  /** The row pinned at a place. */
+  pinnedAt(section: 'top' | 'bottom', index: number): T | null {
+    const items = section === 'top' ? this.topItems() : this.bottomItems();
+    return items[index] ?? null;
+  }
+
   /** The app's row at an index of the data rows; `null` for a group row, or for none. */
   rowAt(index: number): T | null {
     const item = this.items()[index];

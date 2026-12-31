@@ -2,8 +2,9 @@ import { type Signal, type TemplateRef, signal } from '@angular/core';
 import type { EditorField } from '../../core/contracts/cell-editing-port';
 import type { FormulaEditor, FormulaFieldStart } from '../../core/contracts/formula-editor';
 import type { WjGridFormulaTexts } from '../../core/i18n/formula-texts';
+import type { TextPart } from '../../core/logic/formula-insertion';
 import { isFormula } from '../../core/logic/formula-text';
-import type { FormulaDraft } from '../../core/logic/formula-writing';
+import type { FormulaDraft, FormulaPlace } from '../../core/logic/formula-writing';
 
 /** How long after the last key the line under the field follows. */
 const CHECK_DELAY = 500;
@@ -20,11 +21,16 @@ export interface FormulaLine {
 const NO_LINE: FormulaLine = { text: '', isWrong: false };
 
 /** What is drawn for the field. */
-export type FormulaControl = Pick<EditorField, 'focus' | 'select'>;
+export interface FormulaControl extends Pick<EditorField, 'focus' | 'select'> {
+  /** What is selected; empty at the cursor. */
+  selected(): TextPart;
+  /** Puts a piece in place of a part, with the cursor after it, and gives the whole text. */
+  replace(piece: string, part: TextPart): string;
+}
 
 /** What a field for formulas is made of. */
 export interface FormulaFieldParts extends FormulaFieldStart {
-  readonly draft: Pick<FormulaDraft, 'shown' | 'read'>;
+  readonly draft: Pick<FormulaDraft, 'shown' | 'read' | 'referenceTo'>;
   readonly template: TemplateRef<unknown>;
   readonly texts: Pick<WjGridFormulaTexts, 'result' | 'resultBlank'>;
   /** A result as the cell would show it. */
@@ -44,6 +50,8 @@ export class FormulaField implements FormulaEditor {
   private control: FormulaControl | null = null;
   /** `undefined` while typing opened the field and nothing is written yet. */
   private written: string | undefined;
+  /** The reference that the last press wrote, until something else is written. */
+  private pointed: TextPart | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly parts: FormulaFieldParts) {
@@ -78,6 +86,7 @@ export class FormulaField implements FormulaEditor {
 
   /** The text changed: the line follows when the user pauses. */
   onInput(text: string): void {
+    this.pointed = null;
     // A cancelled composition leaves nothing.
     if (text !== '' || this.written !== undefined) {
       // A formula has one line. One space for each break: the places of its parts stay.
@@ -92,6 +101,34 @@ export class FormulaField implements FormulaEditor {
     const { text, isWrong } = this.shownLine();
     this.shownLine.set({ text: refusal, isWrong: true });
     return !isWrong || text !== refusal;
+  }
+
+  takes(place: FormulaPlace): boolean {
+    return this.referenceTo(place) !== null;
+  }
+
+  point(place: FormulaPlace): void {
+    const reference = this.referenceTo(place);
+    if (this.control && reference !== null) {
+      const part = this.part(this.control);
+      this.onInput(this.control.replace(reference, part));
+      this.pointed = { start: part.start, end: part.start + reference.length };
+    }
+  }
+
+  private referenceTo(place: FormulaPlace): string | null {
+    const { control, written } = this;
+    return control && written !== undefined
+      ? this.parts.draft.referenceTo(place, written, this.part(control))
+      : null;
+  }
+
+  /** Where a reference goes: another press right after one takes its place. */
+  private part(control: FormulaControl): TextPart {
+    const { pointed } = this;
+    const selected = control.selected();
+    const isAfterPress = selected.start === selected.end && selected.end === pointed?.end;
+    return pointed && isAfterPress ? pointed : selected;
   }
 
   end(): void {

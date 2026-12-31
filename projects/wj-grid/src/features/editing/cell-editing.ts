@@ -23,6 +23,7 @@ import { rowOf } from '../../core/logic/row-sections';
 import { focusedFrom } from '../../core/logic/shadow-root';
 import type { WjGridEditorContext } from '../../core/angular/wj-grid-editor';
 import { type CellIdentity, CellPlaces } from './cell-places';
+import { CellPointing, type OpenFormula } from './cell-pointing';
 import { type Outcome, fieldOutcome, givenValue } from './field-outcome';
 import { type OptionChoice, OptionList } from './option-list';
 
@@ -94,10 +95,14 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   /** The last press chose an option of a list, which is gone since. */
   private hasChosenByPress = false;
 
+  /** The presses that write in an open formula (#887, D20). */
+  readonly pointing: CellPointing<T>;
+
   private readonly places: CellPlaces<T>;
 
   constructor(private readonly port: CellEditingPort<T>) {
     this.places = new CellPlaces(port);
+    this.pointing = new CellPointing(port, this.places, () => this.openFormula());
   }
 
   isEditing(rowKey: unknown, columnId: string): boolean {
@@ -147,6 +152,11 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       ? this.places.canWriteFormulaAt(place)
       : this.places.canEditAt(place);
     return canStart && this.start(place, { isTyped: true, isFormula });
+  }
+
+  private openFormula(): OpenFormula | null {
+    const edited = this.edited();
+    return edited?.editor.kind === 'formula' ? { ...edited, editor: edited.editor } : null;
   }
 
   /** A press anywhere in the grid. */

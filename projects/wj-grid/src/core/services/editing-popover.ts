@@ -1,4 +1,4 @@
-import { type Box, placeTooltip } from '../logic/placement';
+import { type Box, boxInside, placeTooltip } from '../logic/placement';
 import { isFrom, listenToScrolls } from '../logic/shadow-root';
 import { DestroyRef, afterNextRender, inject } from '@angular/core';
 
@@ -51,6 +51,33 @@ export function showOver(
 ): void {
   const { top, left, right } = host.getBoundingClientRect();
   showAt(panel, { top, bottom: top, left, right }, isRtl);
+  keepFocus(host, control);
+}
+
+/**
+ * Shows a panel with a control under the cell that `host` covers, or above it, so the other cells of
+ * the row can be pressed (#887, D20). When the cell is scrolled out of view, the panel stays at the
+ * edge of the grid.
+ */
+export function showUnder(
+  host: HTMLElement,
+  panel: HTMLElement,
+  control: HTMLElement,
+  isRtl: boolean,
+): void {
+  showAt(panel, seenBox(host), isRtl);
+  keepFocus(host, control);
+}
+
+/** The box of what is in a grid; the nearest edge of the grid, or of the window, when it is out of it. */
+function seenBox(element: HTMLElement): Box {
+  const { clientWidth, clientHeight } = element.ownerDocument.documentElement;
+  const page = { top: 0, bottom: clientHeight, left: 0, right: clientWidth };
+  const grid = element.closest('wj-grid')!.getBoundingClientRect();
+  return boxInside(boxInside(element.getBoundingClientRect(), grid), page);
+}
+
+function keepFocus(host: HTMLElement, control: HTMLElement): void {
   // A popover that closes loses the focus.
   const page = host.ownerDocument;
   if (page.activeElement === page.body) {

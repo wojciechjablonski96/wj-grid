@@ -8,7 +8,8 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import { showOver, whenPageMoves } from '../../core/services/editing-popover';
+import type { TextPart } from '../../core/logic/formula-insertion';
+import { showUnder, whenPageMoves } from '../../core/services/editing-popover';
 import type { FormulaControl, FormulaField } from './formula-field';
 
 /**
@@ -55,8 +56,33 @@ export class WjGridFormulaField implements FormulaControl, OnInit {
     this.control().nativeElement.setSelectionRange(start, end);
   }
 
+  selected(): TextPart {
+    const { selectionStart, selectionEnd } = this.control().nativeElement;
+    return { start: selectionStart, end: selectionEnd };
+  }
+
+  replace(piece: string, { start, end }: TextPart): string {
+    const control = this.control().nativeElement;
+    control.setSelectionRange(start, end);
+    const isWritten = this.typeIn(control, piece);
+    if (!isWritten) {
+      control.setRangeText(piece, start, end, 'end');
+    }
+    return control.value;
+  }
+
+  /**
+   * Writes over what is selected, as typing does: after `setRangeText` Ctrl+Z would do nothing, and
+   * no other call keeps it. It writes where the focus is.
+   */
+  private typeIn(control: HTMLTextAreaElement, piece: string): boolean {
+    return (
+      control.matches(':focus') && control.ownerDocument.execCommand('insertText', false, piece)
+    );
+  }
+
   private showPanel(): void {
     const panel = this.panel().nativeElement;
-    showOver(this.host, panel, this.control().nativeElement, this.rtl());
+    showUnder(this.host, panel, this.control().nativeElement, this.rtl());
   }
 }

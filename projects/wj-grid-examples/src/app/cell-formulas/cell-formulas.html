@@ -1,0 +1,11 @@
+<wj-grid
+  #grid
+  growWithRows
+  cellSelection
+  ariaLabel="Budget of the event"
+  [columns]="columns"
+  [rows]="lines()"
+  [rowId]="lineId"
+  (cellsChange)="save($event)"
+/>
+<wj-grid-formulas [for]="grid" />

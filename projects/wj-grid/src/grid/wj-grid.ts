@@ -2380,6 +2380,7 @@ export class WjGrid<T = unknown> implements OnInit {
     columnModel: this.columnModel,
     counts: this.rowModel.counts,
     rowAt: (index) => this.rowWithCellsAt(index),
+    rowShownAt: (logicalRow) => this.rowShownAt(logicalRow),
     keys: this.rowModel.keys,
     isOn: computed(() => this.layout() === 'table' && this.state() === 'rows'),
     cellSelection: this.marksCells,
@@ -3368,6 +3369,9 @@ export class WjGrid<T = unknown> implements OnInit {
     if (pressStarted) {
       return;
     }
+    if (this.editing.pointing.takes(event)) {
+      return;
+    }
     this.rowDrag.onPointerDown(event, cell);
     const owner = this.gestures.current();
     if (!owner) {
@@ -3434,6 +3438,10 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** @internal */
   protected onMouseDown(event: MouseEvent): void {
+    if (this.editing.pointing.onMouseDown(event)) {
+      this.gate.swallowNext();
+      return;
+    }
     this.focus.onMouseDown(event);
     this.editing.onMouseDown(event);
     if (isOnFillHandle(event.target, this.host)) {
@@ -3589,6 +3597,19 @@ export class WjGrid<T = unknown> implements OnInit {
   private rowWithCellsAt(index: number): T | null {
     const row = this.rowModel.rowAt(index);
     return row !== null && this.fullWidthRows.isFullWidth(row) ? null : row;
+  }
+
+  /** The app's row that a logical row shows, a pinned one too, when it has cells. */
+  private rowShownAt(logicalRow: number): T | null {
+    const place = placeOf(logicalRow, this.rowModel.counts());
+    switch (place.section) {
+      case 'header':
+        return null;
+      case 'data':
+        return this.rowWithCellsAt(place.index);
+      default:
+        return this.rowModel.pinnedAt(place.section, place.index);
+    }
   }
 
   /** A card is the one cell of its row, whatever the column; a covered place has that over it. */
