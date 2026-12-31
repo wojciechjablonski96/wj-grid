@@ -244,6 +244,22 @@ describe('wjGridRemoteTree: questions', () => {
   });
 });
 
+describe('wjGridRemoteTree: a function of the app that throws', () => {
+  it('leaves no rows of the question before', () => {
+    port.show(PAGED);
+    answer([item(1), item(2)], { total: 2 });
+    port.show({ ...SORTED, isList: false });
+    const broken = Object.defineProperty(item(3), 'id', {
+      get: () => {
+        throw new Error('no id');
+      },
+    });
+    answer([broken], { total: 1 });
+    expect(remote.status()).toBe('error');
+    expect(remote.rows()).toEqual([]);
+  });
+});
+
 describe('wjGridRemoteTree: what is under a row', () => {
   it('goes on until a block that is not full, or `total`', () => {
     showTop(item(1), item(2));

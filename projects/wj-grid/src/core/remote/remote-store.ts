@@ -42,9 +42,6 @@ export interface RemoteStoreParts<T> {
   readonly canGroup: boolean;
 }
 
-/** How the contents take new top entries. */
-type ContentsStep = 'start' | 'startAgain' | 'show';
-
 /**
  * The top entries, which are the rows or the outermost groups, with the request under way and the
  * pages kept; for the grid, a {@link RemotePort}. What is inside them is in {@link RemoteContents}.
@@ -342,32 +339,19 @@ export class RemoteStore<T, P> implements RemotePort {
   }
 
   private place(view: RemoteView, entries: readonly RemoteEntry<T>[]): void {
-    const step = this.contentsStep(view);
     this.entries.set(entries);
     this.failed.set(null);
     this.isAdding.set(false);
-    this.isReloadDue = false;
     this.status.set('ready');
+    // Contents may ask for more at once, and an answer to that must find nothing under way here.
+    this.placeContents(view, entries);
+    this.isReloadDue = false;
     if (!this.isShown(view)) {
       this.answered.set(shownAs(view));
     }
-    // Last: contents may ask for more at once, and find the top entries there.
-    this.placeContents(view, entries, step);
   }
 
-  /** What the answer to `view` is to the contents that are there. */
-  private contentsStep(view: RemoteView): ContentsStep {
-    if (!isSameQuestion(untracked(this.answered), view)) {
-      return 'start';
-    }
-    return this.isReloadDue ? 'startAgain' : 'show';
-  }
-
-  private placeContents(
-    view: RemoteView,
-    entries: readonly RemoteEntry<T>[],
-    step: ContentsStep,
-  ): void {
+  private placeContents(view: RemoteView, entries: readonly RemoteEntry<T>[]): void {
     if (!this.contents.isFor(view)) {
       this.contents.clear();
       return;
@@ -378,7 +362,14 @@ export class RemoteStore<T, P> implements RemotePort {
       total: untracked(this.count)?.total,
       hasEnded: !(view.isList && untracked(this.hasMore)),
     };
-    this.contents[step](view, { shown, kept: this.kept.all() });
+    const top = { shown, kept: this.kept.all() };
+    if (!isSameQuestion(untracked(this.answered), view)) {
+      this.contents.start(view, top);
+    } else if (this.isReloadDue) {
+      this.contents.startAgain(view, top);
+    } else {
+      this.contents.show(view, top);
+    }
   }
 
   private onFailure(view: RemoteView, failure: unknown): void {
