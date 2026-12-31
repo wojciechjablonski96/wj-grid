@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { WjGrid, WjGridColumn, wjGridRemoteRows } from '@wojciechjablonski/grid-angular';
 
 import { OrderGroupServer } from '../data/order-group-server';
-import { Order, STATUSES } from '../data/orders';
+import { Order, ordersOf, STATUSES } from '../data/orders';
 
 const STATUS_VALUES = STATUSES.map((status) => ({ key: status, label: status }));
 
@@ -13,7 +13,7 @@ const STATUS_VALUES = STATUSES.map((status) => ({ key: status, label: status }))
   styleUrl: './server-groups.scss',
 })
 export class ServerGroups {
-  protected readonly server = new OrderGroupServer();
+  protected readonly server = new OrderGroupServer(ordersOf(312));
   protected readonly orders = wjGridRemoteRows<Order>({
     maxSortKeys: 1,
     conditionsWithValues: true,

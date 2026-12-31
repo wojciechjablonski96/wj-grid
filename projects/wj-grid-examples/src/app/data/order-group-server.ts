@@ -9,21 +9,25 @@ import type {
   WjGridSortKey,
 } from '@wojciechjablonski/grid-angular';
 
-import { Order, ordersOf } from './orders';
+import { Order } from './orders';
 import { passesFilter } from './passes-filter';
 import { slowAnswer } from './slow-answer';
 
-/** Stands for your server. It groups by city and by status, with the sum of the items, and filters. */
-export class OrderGroupServer {
-  private readonly orders = ordersOf(312);
+/**
+ * Stands for your server. It groups by city and by status, with the sum of the items, and filters
+ * by the columns: a grid with a quick filter or a combined one needs those here too.
+ */
+export class OrderGroupServer<O extends Order> {
   /** Whether it fails. */
   isDown = false;
+
+  constructor(private readonly orders: readonly O[]) {}
 
   /** One page of the orders of a group, or of all when there is none. */
   readRows(
     { group, filters, pageIndex, pageSize, sort }: WjGridRowsRequest,
     abortSignal: AbortSignal,
-  ): Promise<WjGridRowsPage<Order>> {
+  ): Promise<WjGridRowsPage<O>> {
     const found = sorted(
       this.ordersIn(group, filters),
       sort[0],
@@ -58,7 +62,7 @@ export class OrderGroupServer {
     );
   }
 
-  private ordersIn(group: readonly WjGridGroupStep[], filters: WjGridFilters): readonly Order[] {
+  protected ordersIn(group: readonly WjGridGroupStep[], filters: WjGridFilters): readonly O[] {
     return this.orders.filter(
       (order) =>
         group.every(({ columnId, key }) => order[columnId as keyof Order] === key) &&

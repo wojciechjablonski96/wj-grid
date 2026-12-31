@@ -1,0 +1,16 @@
+<wj-grid-pivot [for]="grid" />
+<!-- Closed at first: the groups of a city are read when it opens. -->
+<wj-grid
+  #grid
+  ariaLabel="Items ordered, by city, status and quarter"
+  [columns]="columns"
+  [remote]="orders"
+  [rowGroupsOpenByDefault]="false"
+  [rowId]="orderId"
+  [rows]="orders.rows"
+  [(groupBy)]="groupBy"
+  [(pivot)]="pivot"
+>
+  <p wjGridLoading>Reading the orders…</p>
+  <p wjGridError>The orders did not come.</p>
+</wj-grid>
