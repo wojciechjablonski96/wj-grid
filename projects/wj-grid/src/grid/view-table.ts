@@ -19,12 +19,9 @@ import type { RowModel } from './row-model';
 /** What {@link ViewTable} reads. */
 export interface ViewTableInputs<T> extends TableCellsInputs<T> {
   readonly intl: Pick<WjGridIntl, 'locale'>;
-  readonly columnModel: Pick<
-    ColumnModel<T>,
-    'allResolved' | 'cardColumns' | 'chosenSides' | 'pinnedWidth'
-  >;
+  readonly columnModel: Pick<ColumnModel<T>, 'allResolved' | 'cardColumns' | 'pinnedWidth'>;
   /** The columns of the app, which are not those shown while the grid is pivoted (#888, D15). */
-  readonly appColumns: Pick<GridColumns<T>, 'allResolved' | 'notHidden'>;
+  readonly appColumns: Pick<GridColumns<T>, 'allResolved' | 'notHidden' | 'sides'>;
   readonly isPivoted: Signal<boolean>;
   readonly rowModel: Pick<RowModel<T>, 'itemsOf' | 'rowGroups' | 'treeRows' | 'viewRows'>;
   /** A server has rows that are not here. */
@@ -50,10 +47,11 @@ export class ViewTable<T> {
 
   read(options: WjGridTableOptions<T>): WjGridTable {
     const columns = this.columnsFor(options);
-    const { columnModel, intl, isRtl } = this.inputs;
+    const { columnModel, intl, isPivoted, isRtl } = this.inputs;
     return {
       locale: intl.locale(),
       isRtl: isRtl(),
+      ...(isPivoted() && options.rows === undefined ? { isPivoted: true } : {}),
       columns: columns.map((column): WjGridTableColumn => ({
         id: column.id,
         header: column.header,

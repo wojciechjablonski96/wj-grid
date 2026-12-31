@@ -24,6 +24,11 @@ export interface WjGridTable {
   readonly locale: string;
   /** Whether the grid reads from right to left. */
   readonly isRtl: boolean;
+  /**
+   * Whether the rows are those of a pivot, all of kind `group` and `footer`. Such a table is written
+   * whole, also to a CSV file.
+   */
+  readonly isPivoted?: boolean;
   /** The columns, in the order of the table. */
   readonly columns: readonly WjGridTableColumn[];
   /** The rows, from top to bottom. */

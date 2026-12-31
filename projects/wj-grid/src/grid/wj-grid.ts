@@ -1048,11 +1048,11 @@ export class WjGrid<T = unknown> implements OnInit {
     columnGroups: this.columnGroups,
     pivot: this.pivoting.shown,
     visibility: this.visibility,
+    order: this.order,
+    pinning: this.pinning,
+    pinColumns: this.pinColumns,
     resolved: computed(() => this.rowModel.rowGroups.resolved()),
-    shown: {
-      allResolved: computed(() => this.columnModel.allResolved()),
-      listed: computed(() => this.chooser.listedColumns()),
-    },
+    shown: { allResolved: computed(() => this.columnModel.allResolved()) },
   });
 
   /**

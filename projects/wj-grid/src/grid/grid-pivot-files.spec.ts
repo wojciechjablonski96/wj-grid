@@ -1,5 +1,6 @@
 import type { WjGridTable, WjGridTableOptions } from '../core/model/wj-grid-table';
 import { wjGridCsv } from '../core/export/csv';
+import { fillPrintDocument } from '../core/export/print-document';
 import { wjGridXlsx } from '../core/export/xlsx';
 import { filesOf, parsed } from '../core/export/xlsx-files.testing';
 import { settle } from './testing/grid-dom';
@@ -81,14 +82,29 @@ describe('getTable() of a pivot (#888, D15)', () => {
     warn.mockRestore();
   });
 
-  it('is written to a file with its totals when they are made rows', async () => {
+  it('is written to a CSV file with its groups and "Total"', async () => {
     await setUp();
-    const view = table();
-    const rows = view.rows.map((row) => ({ ...row, kind: 'row' }) as const);
-    const text = await wjGridCsv({ ...view, rows }).text();
-    expect(text).toContain('Ward');
-    expect(text).toContain('A (3)');
-    expect(text.trim().split(/\r?\n/)).toHaveLength(5);
+    const text = await wjGridCsv(table(), { separator: ',' }).text();
+    expect(text.replace('\uFEFF', '').trim().split('\r\n')).toEqual([
+      'Ward,"2025, Sum of Hours","2026, Sum of Hours","Total, Sum of Hours"',
+      'A (3),8,4,12',
+      'B (3),2,6,8',
+      'C (1),7,,7',
+      'Total,17,10,27',
+    ]);
+  });
+
+  it('is printed with its groups, and "Total" in a body of its own', async () => {
+    await setUp();
+    // The sheet of a document without a window cannot be made.
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const page = frame.contentDocument!;
+    fillPrintDocument(page, table(), {});
+    const bodies = [...page.querySelectorAll('tbody')];
+    expect(bodies.at(-1)!.textContent).toMatch(/^\s*Total\s*17\s*10\s*27\s*$/);
+    expect(page.querySelectorAll('tbody tr')).toHaveLength(4);
+    frame.remove();
   });
 
   it('is written to an Excel file as it is, with "Total" in no group', async () => {
@@ -115,6 +131,29 @@ describe('getTable({ rows }) while pivoted (#888, D15)', () => {
     expect(names({ rows })).toEqual(['Ward', 'Year', 'Quarter', 'Hours']);
     expect(lines({ rows })).toEqual(['row 0: C | 2025 | Q2 | 7', 'row 0: B | 2025 | Q1 | 2']);
     expect(names({ rows, columnIds: ['role', 'hours'] })).toEqual(['Role', 'Hours']);
+  });
+
+  it('lets a cell cover others only on its own side, pinned by people', async () => {
+    await setUp((h) => {
+      h.pinning.set({ year: 'start' });
+      h.columns.update((columns) =>
+        columns.map((column) =>
+          column.id === 'year' ? { ...column, spanColumns: () => ['quarter'] } : column,
+        ),
+      );
+    });
+    const options = { rows: [SHIFTS[0]], columnIds: ['year', 'quarter'] };
+    expect(lines(options)).toEqual(['row 0: 2025 | Q1']);
+    host.pinning.set({});
+    await settle();
+    expect(lines(options)).toEqual(['row 0: 2025 | ·']);
+  });
+
+  it('is written to a CSV file as rows', async () => {
+    await setUp();
+    const view = table({ rows: [SHIFTS[0]], columnIds: ['ward', 'hours'] });
+    expect(view.isPivoted).toBeFalsy();
+    expect(await wjGridCsv(view, { separator: ',' }).text()).toContain('B,2');
   });
 
   it('gives the selected rows that pass the filters, not their groups', async () => {

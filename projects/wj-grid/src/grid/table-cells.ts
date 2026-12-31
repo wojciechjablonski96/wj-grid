@@ -6,11 +6,14 @@ import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-colu
 import { tableCell } from '../core/logic/table-cell';
 import type { WjGridTableCell } from '../core/model/wj-grid-table';
 import type { ColumnModel } from './column-model';
+import type { GridColumns } from './grid-columns';
 import type { RowModel } from './row-model';
 
 /** What {@link TableCells} reads. */
 export interface TableCellsInputs<T> {
-  readonly columnModel: Pick<ColumnModel<T>, 'cardColumns' | 'chosenSides'>;
+  readonly columnModel: Pick<ColumnModel<T>, 'cardColumns'>;
+  /** Rows of the app are under its columns, which are not those shown in a pivot (#888). */
+  readonly appColumns: Pick<GridColumns<T>, 'sides'>;
   readonly rowModel: Pick<RowModel<T>, 'rowGroups'>;
   /** Whether the first column on the screen has labels or toggles, so none of its cells covers others (#288). */
   readonly hasLabels: Signal<boolean>;
@@ -67,7 +70,7 @@ export class TableCells<T> {
     if (spanning.length === 0) {
       return cells;
     }
-    const sides = this.inputs.columnModel.chosenSides();
+    const sides = this.inputs.appColumns.sides();
     const sideOf = (place: number): 'start' | 'end' | undefined => {
       const side = sides.get(this.columns[place].id);
       return side === 'none' ? undefined : side;

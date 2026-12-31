@@ -79,6 +79,21 @@ describe('while pivoted: the columns (#888, D15)', () => {
     expect(own.length).toBeGreaterThan(made.length + 3);
   });
 
+  it('has only the widths in the menu of a group of its columns', async () => {
+    await setUp((h) => {
+      withTools(h);
+      const values = (['sum', 'count'] as const).map((aggregate) => ({
+        columnId: 'hours',
+        aggregate,
+      }));
+      h.pivot.set({ columns: ['year'], values });
+    });
+    gridElement().querySelector<HTMLElement>('[data-wj-grid-group]')!.focus();
+    await press('{Alt>}{ArrowDown}{/Alt}');
+    expect(menuLabels()).toEqual(['Resize', 'Fit to content', 'Reset widths', 'Reset all widths']);
+    await press('{Escape}');
+  });
+
   it('does not move a column with the keys or the mouse', async () => {
     await setUp();
     mouseDown(headerCell('2025, Sum of Hours'));
@@ -115,12 +130,23 @@ describe('while pivoted: the columns (#888, D15)', () => {
     host.api.openColumnChooser();
     await settle();
     expect(gridElement().querySelector('dialog[open]')).toBeNull();
-    expect(warn.mock.calls.flat().join()).toContain('openColumnChooser()');
+    expect(warn.mock.calls.flat().join()).toMatch(/openColumnChooser\(\).*pivot/);
     await pivot(false);
     host.api.openColumnChooser();
     await settle();
     expect(gridElement().querySelector('dialog[open]')).not.toBeNull();
     warn.mockRestore();
+  });
+
+  it('closes a column chooser that is open', async () => {
+    await setUp((h) => h.pivot.set(null));
+    host.api.openColumnChooser();
+    await settle();
+    expect(gridElement().querySelector('dialog[open]')).not.toBeNull();
+    await pivot(true);
+    expect(gridElement().querySelector('dialog')).toBeNull();
+    await pivot(false);
+    expect(gridElement().querySelector('dialog')).toBeNull();
   });
 
   it('does not draw the filter row', async () => {
@@ -161,6 +187,19 @@ describe('while pivoted: what stands beside the grid (#888, D15)', () => {
     part('wj-grid-side-panel .remove')!.click();
     await settle();
     expect(host.filters()).toEqual({});
+  });
+
+  it('keeps the filters in the order that people gave the columns', async () => {
+    await setUp((h) => {
+      withTools(h);
+      h.order.set(['hours', 'quarter', 'ward']);
+      h.pinning.set({ year: 'start' });
+    });
+    const ids = () => filters().map(({ dataset }) => dataset['filter']);
+    const pivoted = ids();
+    expect(pivoted.indexOf('hours')).toBeLessThan(pivoted.indexOf('ward'));
+    await pivot(false);
+    expect(ids()).toEqual(pivoted);
   });
 
   it('has nothing to group by in the sort control', async () => {
@@ -225,7 +264,13 @@ describe('while pivoted: the rows (#888, D15)', () => {
     expect(host.api.canUndo()).toBe(true);
     host.api.undo();
     await settle();
-    expect(host.rows()).not.toBe(written);
+    const undone = host.rows();
+    expect(undone).not.toBe(written);
+    await pivot(true);
+    expect(host.api.canRedo()).toBe(false);
+    host.api.redo();
+    await settle();
+    expect(host.rows()).toBe(undone);
   });
 
   it('takes no row from another grid', async () => {
@@ -241,6 +286,23 @@ describe('while pivoted: the rows (#888, D15)', () => {
     await pivot(false);
     await drop();
     expect(host.received).toHaveLength(1);
+  });
+
+  it('takes none that was over it when the pivot was turned on', async () => {
+    await setUp((h) => {
+      h.hasSecond.set(true);
+      h.groupBy.set([]);
+      h.pivot.set(null);
+      // Sorted only once it is a pivot: a sorted grid takes rows as a whole, wherever they are.
+      h.sort.set([{ columnId: 'pivot:rows', direction: 'desc' }]);
+    });
+    mouseDown(beside(fixture, '.second [data-wj-grid-row-handle]')!);
+    await moveTo(middle(cell(4, 1)));
+    // Let go before the next frame, which would find that the grid takes no rows any more.
+    host.pivot.set(BY_YEAR);
+    fixture.detectChanges();
+    await release();
+    expect(host.received).toEqual([]);
   });
 
   it('is not among the grids a row can go to', async () => {
