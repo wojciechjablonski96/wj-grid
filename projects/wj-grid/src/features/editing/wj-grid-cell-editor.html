@@ -45,6 +45,32 @@
       ></textarea>
     </div>
   }
+  @case ('formula') {
+    @let line = field.line();
+    <div #panel class="panel formula" popover="manual">
+      <textarea
+        #control
+        class="control"
+        autocapitalize="off"
+        autocomplete="off"
+        autocorrect="off"
+        dir="ltr"
+        spellcheck="false"
+        [value]="start()"
+        [attr.aria-label]="label()"
+        [attr.aria-invalid]="line.isWrong ? 'true' : null"
+        [attr.aria-describedby]="errorId()"
+        (input)="onInput()"
+      ></textarea>
+      <p
+        class="line"
+        role="status"
+        [id]="errorId()"
+        [class.problem]="line.isWrong"
+        [textContent]="line.text"
+      ></p>
+    </div>
+  }
   @default {
     <input
       #control

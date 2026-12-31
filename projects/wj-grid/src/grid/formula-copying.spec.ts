@@ -92,6 +92,18 @@ describe('a fill repeats a formula (#887, D7)', () => {
     await vi.waitFor(() => expect(announcement()).toMatch(/^2 cells filled.*1/));
   });
 
+  it('over the rows that are shown, moved also by those that are not', async () => {
+    // R-2 and R-4
+    await show((created) => {
+      created.quickFilter.set('Chair');
+    });
+    await mark('Total', 2, 3);
+    await fillDown();
+    expect(host.changes[0].changes.map(({ row, value }) => [row.id, value])).toEqual([
+      ['R-4', '=[total]"R-3" + 1'],
+    ]);
+  });
+
   it('and nothing where it is not calculated', async () => {
     await show((created) => {
       created.hasFormulas.set(false);

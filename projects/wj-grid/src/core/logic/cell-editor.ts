@@ -154,13 +154,20 @@ function ownText(
     case 'number':
       return { start, read: numberParser(locale) };
     case 'date':
-      return {
-        start,
-        read: fullYears((day) => (value instanceof Date ? onDay(value, day) : day || null)),
-      };
+      return { start, read: dayReader(value) };
     case 'boolean':
       return { start, read: (text) => text === 'true' };
   }
+}
+
+/** Reads a day as the type that the cell has: a `Date` keeps its time. */
+export function dayReader(value: unknown): (day: string) => unknown {
+  return fullYears((day) => (value instanceof Date ? onDay(value, day) : day || null));
+}
+
+/** Whether the text is a day that exists, as `YYYY-MM-DD`. */
+export function isDay(text: string): boolean {
+  return ISO_DAY.test(text) && isoDay(text) === text;
 }
 
 /** The year 20 is 2026 half typed, which a date field takes for a date. */

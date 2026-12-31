@@ -1,6 +1,6 @@
 import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import { cellChange } from './cell-change';
-import { refusalOf } from './cell-validation';
+import { refusalOfWritten } from './cell-validation';
 import type { FormulaBlocks, FormulaContent } from './formula-writing';
 import type { ResolvedColumn } from './resolve-column';
 import { isSameValue } from './same-value';
@@ -38,17 +38,15 @@ export function blockOutcomes<T>(
   });
 }
 
-/** `judged` is what the app is asked about: the result of a formula, which it is not if blank. */
 function outcomeOf<T>(
   column: ResolvedColumn<T>,
   row: T,
   written: unknown,
-  judged: unknown,
+  result: unknown,
 ): CellOutcome<T> {
   if (isSameValue(written, column.stored(row))) {
     return 'same';
   }
-  const isBlankResult = judged === null && written !== null;
-  const isRefused = !isBlankResult && refusalOf(column, judged, row) !== null;
+  const isRefused = refusalOfWritten(column, written, result, row) !== null;
   return isRefused ? 'refused' : cellChange(column, row, written);
 }

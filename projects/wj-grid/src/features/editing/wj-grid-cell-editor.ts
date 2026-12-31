@@ -12,6 +12,7 @@ import {
 import type { EditorField } from '../../core/contracts/cell-editing-port';
 import { FIRST_DAY, type FieldEditor } from '../../core/logic/cell-editor';
 import { showAt, whenPageMoves } from './editing-popover';
+import type { FormulaField } from './formula-field';
 import { WjGridCellMessage } from './wj-grid-cell-message';
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -29,7 +30,7 @@ type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WjGridCellEditor implements EditorField {
-  readonly editor = input.required<FieldEditor>();
+  readonly editor = input.required<FieldEditor | FormulaField>();
   /** The accessible name. */
   readonly label = input.required<string>();
   /** The text of the cell, for a value that no option has. */
@@ -80,7 +81,18 @@ export class WjGridCellEditor implements EditorField {
     if (this.isTyped() && !this.isWritten) {
       return undefined;
     }
-    return control.validity.badInput ? null : control.value;
+    if (control.validity.badInput) {
+      return null;
+    }
+    // A formula has one line. One space for each break: the places of its parts stay.
+    return this.editor().kind === 'formula' ? control.value.replaceAll('\n', ' ') : control.value;
+  }
+
+  select(start: number, end: number): void {
+    const control = this.control().nativeElement;
+    if ('setSelectionRange' in control) {
+      control.setSelectionRange(start, end);
+    }
   }
 
   protected onInput(): void {

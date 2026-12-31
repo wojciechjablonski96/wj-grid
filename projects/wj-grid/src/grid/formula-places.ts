@@ -1,10 +1,12 @@
 import { type DestroyRef, computed, signal, untracked } from '@angular/core';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
+import type { CellFormulaWriter } from '../core/contracts/cell-editing-port';
 import type { CellFormulas, CellFormulasPort } from '../core/contracts/cell-formulas-port';
 import { hasFormulaAt } from '../core/logic/cell-change';
 import { hasFormulas } from '../core/logic/formula-text';
 import {
   type FormulaBlocks,
+  type FormulaDraft,
   type FormulaEntry,
   type FormulaPlace,
   type FormulaReading,
@@ -16,7 +18,7 @@ import {
  * The grid's side of `wj-grid-formulas` (#887, D23): the one place for it, and what the grid shows of
  * it. Without the component there is no formula: the columns are those of the app.
  */
-export class FormulaPlaces implements FormulaBlocks {
+export class FormulaPlaces implements FormulaBlocks, CellFormulaWriter {
   private readonly bound = signal<CellFormulas | null>(null);
   readonly columns = computed(() => this.bound()?.columns() ?? this.port.appColumns());
   private readonly hasColumns = computed(() =>
@@ -31,6 +33,8 @@ export class FormulaPlaces implements FormulaBlocks {
   readonly hasAddresses = computed(
     () => this.hasColumns() && this.bound() !== null && !this.port.isRemote(),
   );
+  /** The words for who writes a formula; `null` where none can be (D2). */
+  readonly texts = computed(() => (this.hasAddresses() ? this.bound()!.texts() : null));
   /** The largest address. */
   readonly lastAddress = computed(() => this.port.rows().length);
   /** What the component gets. */
@@ -45,6 +49,10 @@ export class FormulaPlaces implements FormulaBlocks {
 
   addressOf(row: unknown): number | null {
     return this.bound()?.addressOf(row) ?? null;
+  }
+
+  open(place: FormulaPlace): FormulaDraft | null {
+    return this.bound()?.open(place) ?? null;
   }
 
   lift(place: FormulaPlace): LiftedContent {

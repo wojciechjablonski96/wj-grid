@@ -143,6 +143,13 @@ describe('Bench', () => {
     expect(page.textContent).not.toContain('Gross');
   });
 
+  it('measures formulas and takes them away', async () => {
+    const result = await measure('Measure formulas', 'formulas');
+    expect(result).toMatch(/one changed number [\d.]+ ms · sort by the total [\d.]+ ms$/);
+    expect(page.querySelector('wj-grid-formulas, [aria-sort="ascending"]')).toBeNull();
+    expect(page.textContent).not.toContain('Running');
+  });
+
   it('measures finding and leaves no mark', async () => {
     const result = await measure('Measure finding', 'find');
     expect(result).toMatch(

@@ -16,6 +16,9 @@ export type {
   WjGridCalculatedTexts,
 } from './core/i18n/calculated-texts';
 export type { WjGridExpressionTexts } from './core/i18n/expression-texts';
+export { WjGridFormulas } from './features/formulas/wj-grid-formulas';
+export { WJ_GRID_FORMULAS_EN, WJ_GRID_FORMULAS_IT } from './core/i18n/formula-texts';
+export type { WjGridFormulaTexts } from './core/i18n/formula-texts';
 export { WjGridSparkline } from './features/sparkline/wj-grid-sparkline';
 export type { WjGridSparklineSummary, WjGridSparklineType } from './core/model/wj-grid-sparkline';
 export { wjGridSparklineText } from './core/logic/sparkline-text';

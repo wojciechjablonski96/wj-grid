@@ -58,6 +58,9 @@
 @if (calculated().length > 0) {
   <wj-grid-calculated-columns [for]="grid" />
 }
+@if (hasFormulas()) {
+  <wj-grid-formulas [for]="grid" />
+}
 <wj-grid
   #grid
   class="grid"

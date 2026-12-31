@@ -12,6 +12,12 @@ import {
 export interface WjGridFormulaTexts extends WjGridExpressionTexts {
   /** What a screen reader says of a cell with a formula, after its value. */
   readonly formula: string;
+  /** The item of the menu of a cell that opens the field of formulas. */
+  readonly writeFormula: string;
+  /** Under the field: what the formula gives, as the cell would show it. */
+  readonly result: (value: string) => string;
+  /** Under the field: the formula gives nothing. */
+  readonly resultBlank: string;
   /** No row has this number. */
   readonly noRow: (address: string) => string;
   /** No row has this key: it was removed, or its key is another one now. */
@@ -36,6 +42,9 @@ export const WJ_GRID_FORMULAS_EN: WjGridFormulaTexts = /* @__PURE__ */ withExpre
     tooLong: 'The formula is too long',
     circle: 'This formula reads itself, also through others',
     formula: 'Formula',
+    writeFormula: 'Write formula…',
+    result: (value) => `Result: ${value}`,
+    resultBlank: 'Result: blank',
     noRow: (address) => `There is no row ${address}`,
     noRowKey: (key) => `There is no row “${key}”`,
     noRowIds: 'Other rows can be used only in a grid with a “rowId”',
@@ -54,6 +63,9 @@ export const WJ_GRID_FORMULAS_IT: WjGridFormulaTexts = /* @__PURE__ */ withExpre
     tooLong: 'La formula è troppo lunga',
     circle: 'Questa formula legge sé stessa, anche attraverso altre',
     formula: 'Formula',
+    writeFormula: 'Scrivi formula…',
+    result: (value) => `Risultato: ${value}`,
+    resultBlank: 'Risultato: vuoto',
     noRow: (address) => `Non c’è una riga ${address}`,
     noRowKey: (key) => `Non c’è una riga “${key}”`,
     noRowIds: 'Le altre righe si possono usare solo in una griglia con un “rowId”',

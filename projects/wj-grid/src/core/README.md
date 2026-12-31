@@ -33,7 +33,7 @@ here knows about a feature or about `WjGrid`.
   `sheet-rows.ts`) and gives the result of a cell when it is asked for. `formula-reader.ts` understands a text once for all the
   cells that have it, `formula-links.ts` finds the cells and ranges that it names, and `formula-order.ts` says what
   comes first and what is a circle, without recursion. A revision never changes: a change of the rows, or a try,
-  makes another one. `formula-moves.ts` has the references of a formula that is copied; no feature uses it yet.
+  makes another one. `formula-moves.ts` has the references of a formula that is copied, and `formula-writing.ts` what is asked to write one: `cell-block.ts` asks it for a fill or a paste, and `features/editing` for a field.
   `features/formulas` puts the results in the columns: `cell-facts.ts` carries what a cell holds next to them, and
   `cell-change.ts` makes every change of a cell, whose `previous` is what the row holds.
 - `icon/`: `WjGridIcon`, which draws the signs of the controls and the icons of the menu items (#856):

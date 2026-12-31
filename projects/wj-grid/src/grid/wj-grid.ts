@@ -2384,6 +2384,7 @@ export class WjGrid<T = unknown> implements OnInit {
     isOn: computed(() => this.layout() === 'table' && this.state() === 'rows'),
     cellSelection: this.marksCells,
     errorId: `${this.gridId}-edit-error`,
+    formulas: this.formulas,
     field: this.cellEditor,
     optionField: this.optionSearch,
     errorHandler: inject(ErrorHandler),

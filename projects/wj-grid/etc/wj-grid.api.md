@@ -26,6 +26,12 @@ export const WJ_GRID_CALCULATED_IT: WjGridCalculatedTexts;
 export const WJ_GRID_EN: WjGridTextSet;
 
 // @public
+export const WJ_GRID_FORMULAS_EN: WjGridFormulaTexts;
+
+// @public
+export const WJ_GRID_FORMULAS_IT: WjGridFormulaTexts;
+
+// @public
 export const WJ_GRID_IT: WjGridTextSet;
 
 // @public
@@ -629,6 +635,7 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
     readonly filterValues?: readonly WjGridFilterValue[] | (() => readonly WjGridFilterValue[]);
     readonly flex?: number;
     readonly format?: (value: unknown, row: T) => string;
+    readonly formulas?: boolean;
     readonly groupable?: boolean;
     readonly header: string;
     readonly headerCellClass?: WjGridClass;
@@ -892,6 +899,46 @@ export class WjGridFind implements OnChanges, OnDestroy {
     }, never, never, true, never>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<WjGridFind, never>;
+}
+
+// @public
+export class WjGridFormulas implements OnChanges, OnDestroy {
+    constructor();
+    readonly for: InputSignal<object>;
+    ngOnChanges(changes: SimpleChanges): void;
+    ngOnDestroy(): void;
+    resultOf(row: unknown, columnId: string): unknown;
+    readonly texts: InputSignal<WjGridFormulaTexts>;
+    // (undocumented)
+    static ɵcmp: i0.ɵɵComponentDeclaration<WjGridFormulas, "wj-grid-formulas", never, {
+        "for": {
+            "alias": "for";
+            "required": true;
+            "isSignal": true;
+        };
+        "texts": {
+            "alias": "texts";
+            "required": false;
+            "isSignal": true;
+        };
+    }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<WjGridFormulas, never>;
+}
+
+// @public
+export interface WjGridFormulaTexts extends WjGridExpressionTexts {
+    readonly calculatedColumn: (header: string) => string;
+    readonly formula: string;
+    readonly noAddress: string;
+    readonly noRow: (address: string) => string;
+    readonly noRowIds: string;
+    readonly noRowKey: (key: string) => string;
+    readonly result: (value: string) => string;
+    readonly resultBlank: string;
+    readonly tooManyCells: string;
+    readonly writeFormula: string;
+    readonly wrongCell: (cell: string) => string;
 }
 
 // @public

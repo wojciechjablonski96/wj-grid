@@ -3,27 +3,34 @@ import type { CellEditingPort } from '../../core/contracts/cell-editing-port';
 import type { CellMenuCommands, CellMenuSubject } from '../../core/contracts/cell-menu-commands';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
-import { cellChange } from '../../core/logic/cell-change';
+import { cellChange, hasFormulaAt } from '../../core/logic/cell-change';
 import {
   type CellEditor,
-  type FieldEditor,
   type SearchEditor,
-  canEdit,
   cellEditor,
   takesTyping,
 } from '../../core/logic/cell-editor';
 import { isEditableAt } from '../../core/logic/cell-fill';
 import { isSameValue } from '../../core/logic/same-value';
-import { cellName, errorOf, refusalOf } from '../../core/logic/cell-validation';
+import { cellName, errorOf, refusalOfWritten } from '../../core/logic/cell-validation';
 import { type CellPlace, edgesAt } from '../../core/logic/cell-range';
 import { findFocused } from '../../core/logic/focus-target';
 import { firstEditorControl, isInWidget, widgetsOf } from '../../core/logic/grid-widgets';
 import { hasAnyModifier, hasCtrlMetaOrAlt, isCtrlOrMeta } from '../../core/logic/key-modifiers';
+import type { FormulaDraft } from '../../core/logic/formula-writing';
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import { rowOf } from '../../core/logic/row-sections';
 import { focusedFrom } from '../../core/logic/shadow-root';
 import type { WjGridEditorContext } from '../../core/angular/wj-grid-editor';
 import { type CellIdentity, CellPlaces } from './cell-places';
+import {
+  type Outcome,
+  type Refusal,
+  type WrittenField,
+  fieldOutcome,
+  givenValue,
+} from './field-outcome';
+import { FormulaField } from './formula-field';
 import { type OptionChoice, OptionList } from './option-list';
 
 /** What can edit the cells of a column: a field of the grid, or the template of the column. */
@@ -36,11 +43,26 @@ interface OpenSearch {
 }
 
 /** What edits the cell. */
-type OpenEditor<T> = Exclude<ColumnEditor<T>, SearchEditor> | OpenSearch;
+type OpenEditor<T> = Exclude<ColumnEditor<T>, SearchEditor> | OpenSearch | FormulaField;
+
+/** The same, before it is open. */
+type FoundEditor<T> = ColumnEditor<T> | { readonly kind: 'formula' };
+
+/** How an editing starts. */
+interface Opening {
+  /** What is typed takes the place of the value. */
+  readonly isTyped: boolean;
+  /** The field for formulas is asked for (#887, D15); a cell with a formula has no other. */
+  readonly isFormula: boolean;
+}
+
+const EDIT: Opening = { isTyped: false, isFormula: false };
 
 /** The cell that is edited; what it has stays as it was at the start. */
 export interface EditedCell<T> extends CellIdentity {
   readonly editor: OpenEditor<T>;
+  /** Reads the formulas written in the field; `null` where none can be. */
+  readonly formula: FormulaDraft | null;
   /** The accessible name of the control. */
   readonly label: string;
   /** The text the cell shows, for a value that is not among its options. */
@@ -56,9 +78,6 @@ type OpenedCell<T> = Pick<EditedCell<T>, 'rowKey' | 'columnId' | 'shown' | 'isTy
 
 /** How an editing ends: by a key or a click, or since focus left. A list keeps less then (#786, D6). */
 type ListEnd = 'chosen' | 'left';
-
-/** What the user made of a cell: nothing new, a value, or one that cannot be kept, and why. */
-type Outcome = 'same' | { readonly value: unknown } | { readonly refusal: string };
 
 /** Editing one cell (#279): how it starts, how it ends, and what the app is told. */
 export class CellEditing<T> implements KeyHandler, CellMenuCommands {
@@ -97,7 +116,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   isReadonly(column: WjGridResolvedColumn<T>, row: T): false | null {
     const canChange = this.port.cellSelection()
       ? isEditableAt(column.source, row)
-      : canEdit(column, row);
+      : this.places.canEdit(column, row) || this.places.canWriteFormula(column, row);
     return canChange ? false : null;
   }
 
@@ -106,27 +125,35 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   /** Enter, F2 or a character on the active cell. */
   onKey(event: KeyboardEvent, cell: HTMLElement): KeyOutcome {
     const place = this.places.active();
-    if (
-      place === null ||
-      !(isEditKey(event) || isCharacter(event)) ||
-      !this.places.canEditAt(place)
-    ) {
+    if (place === null) {
       return 'pass';
     }
     if (isEditKey(event)) {
-      // A held key does nothing: it may be the one that ended the last editing.
-      const isForWidgets = event.key === 'Enter' && widgetsOf(cell).length > 0;
-      if (isForWidgets && !event.repeat) {
-        return 'pass';
-      }
-      event.preventDefault();
-      if (!event.repeat) {
-        this.start(place, false);
-      }
-      return 'stop';
+      return this.places.canEditAt(place) ? this.onEditKey(event, cell, place) : 'pass';
     }
     // Not prevented: the browser writes the character in the field that is there by then.
-    return this.start(place, true) ? 'stop' : 'pass';
+    return isCharacter(event) && this.startTyping(place, event.key) ? 'stop' : 'pass';
+  }
+
+  private onEditKey(event: KeyboardEvent, cell: HTMLElement, place: CellPlace): KeyOutcome {
+    // A held key does nothing: it may be the one that ended the last editing.
+    const isForWidgets = event.key === 'Enter' && widgetsOf(cell).length > 0;
+    if (isForWidgets && !event.repeat) {
+      return 'pass';
+    }
+    event.preventDefault();
+    if (!event.repeat) {
+      this.start(place, EDIT);
+    }
+    return 'stop';
+  }
+
+  private startTyping(place: CellPlace, key: string): boolean {
+    const isFormula = key === '=' && this.places.takesFormulasAt(place);
+    const canStart = isFormula
+      ? this.places.canWriteFormulaAt(place)
+      : this.places.canEditAt(place);
+    return canStart && this.start(place, { isTyped: true, isFormula });
   }
 
   /** A press anywhere in the grid. */
@@ -146,32 +173,44 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     const place = cell && this.places.ofElement(cell);
     const isOnWidget = cell !== null && isInWidget(event.target as Element, cell);
     if (place && !isOnWidget && this.edited() === null && this.places.canEditAt(place)) {
-      this.start(place, false);
+      this.start(place, EDIT);
     }
   }
 
   menuItems({ cell, source }: CellMenuSubject): readonly MenuItem[] {
-    const label = this.port.intl.texts().editCell;
     // A range may end on a cell that is not marked (#288, D8).
-    const isMarked = edgesAt(source, cell.row, cell.column) !== null;
-    return isMarked && this.places.canEditAt(cell)
-      ? [{ id: 'edit', label, kind: 'command', group: 'cells', icon: 'edit' }]
-      : [];
+    if (edgesAt(source, cell.row, cell.column) === null) {
+      return [];
+    }
+    const items: MenuItem[] = [];
+    if (this.places.canEditAt(cell)) {
+      const label = this.port.intl.texts().editCell;
+      items.push({ id: 'edit', label, kind: 'command', group: 'cells', icon: 'edit' });
+    }
+    const label = this.port.formulas.texts()?.writeFormula;
+    if (label !== undefined && this.canStartFormula(cell)) {
+      items.push({ id: 'formula', label, kind: 'command', group: 'cells', icon: 'calculate' });
+    }
+    return items;
   }
 
-  runMenuItem(_: string, cell: CellPlace): void {
-    this.start(cell, false);
+  /** In a cell with a formula, "Edit" opens the same field. */
+  private canStartFormula(place: CellPlace): boolean {
+    const column = this.port.columnModel.resolved()[place.column];
+    return (
+      this.places.canWriteFormulaAt(place) && !hasFormulaAt(column, this.port.rowAt(place.row)!)
+    );
   }
 
-  private start(place: CellPlace, isTyped: boolean): boolean {
+  runMenuItem(id: string, cell: CellPlace): void {
+    this.start(cell, { isTyped: false, isFormula: id === 'formula' });
+  }
+
+  private start(place: CellPlace, opening: Opening): boolean {
     const column = this.port.columnModel.resolved()[place.column];
     const row = this.port.rowAt(place.row);
-    if (row === null) {
-      return false;
-    }
-    const editor = cellEditor(column, row, this.port.intl.locale());
-    const isTakenByTyping = !isTyped || (editor !== null && takesTyping(editor.kind));
-    if (editor === null || !isTakenByTyping || this.port.gestures.busy()) {
+    const editor = row === null ? null : this.editorFor(column, row, opening);
+    if (row === null || editor === null || this.port.gestures.busy()) {
       return false;
     }
     const position = {
@@ -181,7 +220,39 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     this.port.focus.activate(position, { reveal: 'nearest', moved: true });
     this.port.marks.clear();
     this.port.cellTooltip.hideTooltip();
+    // First, as an open formula keeps the addresses as they were.
     this.close();
+    const edited = this.open(place, editor, column, opening.isTyped);
+    this.edited.set(edited);
+    const isFormula = edited.editor.kind === 'formula';
+    // The field for formulas has a line of its own.
+    this.error.set(isFormula ? null : errorOf(column, row));
+    this.port.render();
+    // Typing goes on after the sign, where there is no formula yet.
+    this.focusField(!opening.isTyped && !(isFormula && edited.formula?.shown === ''));
+    return true;
+  }
+
+  /** What would edit a cell; `null` when nothing does, or not in this way. */
+  private editorFor(
+    column: WjGridResolvedColumn<T>,
+    row: T,
+    { isTyped, isFormula }: Opening,
+  ): FoundEditor<T> | null {
+    if (isFormula || hasFormulaAt(column, row)) {
+      return this.places.canWriteFormula(column, row) ? { kind: 'formula' } : null;
+    }
+    const editor = cellEditor(column, row, this.port.intl.locale());
+    return editor && (!isTyped || takesTyping(editor.kind)) ? editor : null;
+  }
+
+  private open(
+    place: CellPlace,
+    editor: FoundEditor<T>,
+    column: WjGridResolvedColumn<T>,
+    isTyped: boolean,
+  ): EditedCell<T> {
+    const row = this.port.rowAt(place.row)!;
     const label = cellName(this.port.columnModel.resolved(), column, row);
     // The app's control may answer late, when another cell is edited.
     const whileOpen = (act: () => void): void => {
@@ -189,15 +260,15 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
         act();
       }
     };
-    const opened = {
+    const cell = {
       rowKey: this.port.keys()[place.row],
       columnId: column.id,
       shown: column.text(row),
       isTyped,
     };
     const edited: EditedCell<T> = {
-      ...opened,
-      editor: editor.kind === 'search' ? this.openSearch(editor, opened) : editor,
+      ...cell,
+      ...this.openEditor(editor, cell, column, row),
       label,
       context: {
         $implicit: column.value(row),
@@ -211,11 +282,31 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
         cancel: () => whileOpen(() => this.endWith('drop')),
       },
     };
-    this.edited.set(edited);
-    this.error.set(errorOf(column, row));
-    this.port.render();
-    this.focusField(!isTyped);
-    return true;
+    return edited;
+  }
+
+  private openEditor(
+    editor: FoundEditor<T>,
+    cell: OpenedCell<T>,
+    column: WjGridResolvedColumn<T>,
+    row: T,
+  ): Pick<EditedCell<T>, 'editor' | 'formula'> {
+    if (editor.kind === 'search') {
+      return { editor: this.openSearch(editor, cell), formula: null };
+    }
+    const canWrite = takesText(editor.kind) && this.places.canWriteFormula(column, row);
+    const formula = canWrite ? this.port.formulas.open({ row, columnId: column.id }) : null;
+    if (editor.kind !== 'formula') {
+      return { editor, formula };
+    }
+    const field = new FormulaField({
+      draft: formula!,
+      error: errorOf(column, row),
+      isTyped: cell.isTyped,
+      texts: this.port.formulas.texts()!,
+      textOf: (result) => column.textOf(result, row),
+    });
+    return { editor: field, formula };
   }
 
   private openSearch({ options }: SearchEditor, cell: OpenedCell<T>): OpenSearch {
@@ -247,6 +338,10 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   /** The user goes on typing after what could not be read. */
   onInput(): void {
     this.error.set(null);
+    const editor = this.edited()?.editor;
+    if (editor?.kind === 'formula') {
+      editor.onInput(this.port.field()?.text() ?? '');
+    }
   }
 
   /** A click chose an option of the list. */
@@ -378,7 +473,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     const refusal = this.keep(this.sent === null ? 'left' : 'chosen');
     this.close();
     if (refusal !== null) {
-      this.port.announcer.announce(this.port.intl.texts().cellNotChanged(refusal));
+      this.port.announcer.announce(this.port.intl.texts().cellNotChanged(refusal.refusal));
     }
   }
 
@@ -401,29 +496,32 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     // The app may have changed the rows and the columns by now.
     const nextPlace = next === undefined ? null : this.places.find({ ...edited, columnId: next });
     this.close();
-    if (nextPlace === null || !this.start(nextPlace, false)) {
+    if (nextPlace === null || !this.start(nextPlace, EDIT)) {
       this.port.focus.focusTarget()?.focus({ preventScroll: true });
     }
   }
 
   private close(): void {
-    this.endList();
+    this.endEditor();
     this.edited.set(null);
     this.error.set(null);
     this.draft = null;
     this.sent = null;
   }
 
-  private endList(): void {
-    const editor = this.edited()?.editor;
-    if (editor?.kind === 'search') {
-      editor.list.end();
+  private endEditor(): void {
+    const edited = this.edited();
+    if (edited?.editor.kind === 'search') {
+      edited.editor.list.end();
+    } else if (edited?.editor.kind === 'formula') {
+      edited.editor.end();
     }
+    edited?.formula?.close();
   }
 
   /** The grid goes: nothing more is asked for the open list, and nothing is sent or said. */
   destroy(): void {
-    this.endList();
+    this.endEditor();
   }
 
   /** Sends what is new, or shows and says why not. */
@@ -435,9 +533,27 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     return refusal === null;
   }
 
-  private explain(refusal: string): void {
-    this.port.announcer.announce(refusal);
+  private explain({ refusal, wrongPart }: Refusal): void {
     const editor = this.edited()?.editor;
+    if (editor?.kind === 'formula') {
+      this.explainInLine(editor, refusal);
+    } else {
+      this.port.announcer.announce(refusal);
+      this.showRefusal(editor, refusal);
+    }
+    if (wrongPart) {
+      this.port.field()?.select(wrongPart.start, wrongPart.end);
+    }
+  }
+
+  private explainInLine(field: FormulaField, refusal: string): void {
+    // The line is a status, which says only what is new in it.
+    if (!field.explain(refusal)) {
+      this.port.announcer.announce(refusal);
+    }
+  }
+
+  private showRefusal(editor: OpenEditor<T> | undefined, refusal: string): void {
     if (editor?.kind === 'search' && editor.list.status() !== 'here') {
       // The line in place of the options says it already.
       editor.list.hurry();
@@ -447,7 +563,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   }
 
   /** Sends what is new. Why it cannot be kept, or `null` when nothing is left to send. */
-  private keep(end: ListEnd): string | null {
+  private keep(end: ListEnd): Refusal | null {
     const edited = this.edited();
     const place = edited && this.places.find(edited);
     if (!edited || !place) {
@@ -455,9 +571,9 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     }
     const column = this.port.columnModel.resolved()[place.column];
     const row = this.port.rowAt(place.row)!;
-    const outcome = this.outcome(this.given(edited.editor, column, end), column, row);
+    const outcome = this.outcome(this.given(edited, column, row, end), column, row);
     if (outcome !== 'same' && 'refusal' in outcome) {
-      return outcome.refusal;
+      return outcome;
     }
     this.draft = null;
     if (outcome !== 'same') {
@@ -470,15 +586,28 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   }
 
   /** What the user gave, before it is checked. */
-  private given(editor: OpenEditor<T>, column: WjGridResolvedColumn<T>, end: ListEnd): Outcome {
+  private given(
+    { editor, formula }: EditedCell<T>,
+    column: WjGridResolvedColumn<T>,
+    row: T,
+    end: ListEnd,
+  ): Outcome {
     switch (editor.kind) {
       case 'template':
-        return this.draft ?? 'same';
+        return this.draft ? givenValue(this.draft.value) : 'same';
       case 'search':
         return this.optionOf(editor.list.choice(end));
       default:
-        return this.fieldValue(editor, column);
+        return this.hasUnsent(editor)
+          ? this.fieldOutcome({ editor, formula, column, row })
+          : 'same';
     }
+  }
+
+  private fieldOutcome(field: WrittenField<T>): Outcome {
+    const { locale, texts } = this.port.intl;
+    const text = this.port.field()?.text() ?? null;
+    return fieldOutcome(field, text, { locale: locale(), texts: texts() });
   }
 
   private optionOf(choice: OptionChoice | undefined): Outcome {
@@ -486,21 +615,11 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       return 'same';
     }
     if (!('missing' in choice)) {
-      return choice;
+      return givenValue(choice.value);
     }
     const { notAnOption, optionsLoading, optionsFailed } = this.port.intl.texts();
     const refusals = { none: notAnOption, loading: optionsLoading, failed: optionsFailed };
     return { refusal: refusals[choice.missing] };
-  }
-
-  private fieldValue(editor: FieldEditor, column: WjGridResolvedColumn<T>): Outcome {
-    if (!this.hasUnsent(editor)) {
-      return 'same';
-    }
-    const value = this.readField(editor);
-    // The value of an option may be `undefined`.
-    const isRead = value !== undefined || editor.kind === 'options';
-    return isRead ? { value } : { refusal: this.whyUnread(editor, column) };
   }
 
   /** What becomes of what the user gave. */
@@ -508,11 +627,11 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     if (given === 'same' || 'refusal' in given) {
       return given;
     }
-    const { value } = given;
-    if (isSameValue(value, this.sent === null ? column.value(row) : this.sent.value)) {
+    const { value, result } = given;
+    if (isSameValue(value, this.sent === null ? column.stored(row) : this.sent.value)) {
       return 'same';
     }
-    const refusal = refusalOf(column, value, row);
+    const refusal = refusalOfWritten(column, value, result, row);
     return refusal === null ? given : { refusal };
   }
 
@@ -528,26 +647,18 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     return text !== undefined && text !== editor.start;
   }
 
-  private readField(editor: FieldEditor): unknown {
-    const text = this.port.field()?.text() ?? null;
-    return text === null ? undefined : editor.read(text);
-  }
-
   /** Said when the cell does not show the new value, which focus on it would read. */
   private changeStillToCome(edited: EditedCell<T>, value: unknown): string {
     const place = this.places.find(edited);
     const column = place && this.port.columnModel.resolved()[place.column];
-    const isShown = column && isSameValue(column.value(this.port.rowAt(place.row)!), value);
+    const isShown = column && isSameValue(column.stored(this.port.rowAt(place.row)!), value);
     return isShown ? '' : this.port.intl.texts().cellChanged;
   }
+}
 
-  private whyUnread({ kind }: FieldEditor, column: WjGridResolvedColumn<T>): string {
-    const texts = this.port.intl.texts();
-    if (kind === 'date') {
-      return texts.notADate;
-    }
-    return kind === 'number' && !column.source.parse ? texts.notANumber : texts.notReadable;
-  }
+/** Whether what is typed in an editor is a text, which may be a formula. */
+function takesText(kind: FoundEditor<unknown>['kind']): boolean {
+  return kind === 'text' || kind === 'number' || kind === 'largeText' || kind === 'formula';
 }
 
 function isEditKey(event: KeyboardEvent): boolean {

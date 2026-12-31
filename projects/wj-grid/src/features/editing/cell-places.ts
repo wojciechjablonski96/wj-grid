@@ -1,8 +1,11 @@
 import { type Signal, linkedSignal } from '@angular/core';
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import type { CellEditingPort } from '../../core/contracts/cell-editing-port';
+import { hasFormulaAt } from '../../core/logic/cell-change';
 import { canEdit } from '../../core/logic/cell-editor';
+import { isEditableAt } from '../../core/logic/cell-fill';
 import { type CellPlace, isSamePlace } from '../../core/logic/cell-range';
+import { hasFormulas } from '../../core/logic/formula-text';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
 
 /** A cell by its row and its column, wherever they are by now. */
@@ -14,18 +17,46 @@ export interface CellIdentity {
 /** What the places of the cells are read from. */
 export type CellPlacesPort<T> = Pick<
   CellEditingPort<T>,
-  'columnModel' | 'counts' | 'focus' | 'isOn' | 'keys' | 'rowAt' | 'spanAt'
+  'columnModel' | 'counts' | 'focus' | 'formulas' | 'isOn' | 'keys' | 'rowAt' | 'spanAt'
 >;
 
 /** Where the cells that can be edited are (#279): `CellEditing` asks it, and it changes nothing. */
 export class CellPlaces<T> {
   constructor(private readonly port: CellPlacesPort<T>) {}
 
-  canEditAt({ row, column }: CellPlace): boolean {
+  /** Whether a field opens for what the cell has: its own, or the one for formulas (#887, D15). */
+  canEdit(column: WjGridResolvedColumn<T>, row: T): boolean {
+    return hasFormulaAt(column, row) ? this.canWriteFormula(column, row) : canEdit(column, row);
+  }
+
+  /** Whether the cell may get a formula, whatever it has. */
+  canWriteFormula({ source }: WjGridResolvedColumn<T>, row: T): boolean {
+    return this.port.formulas.texts() !== null && hasFormulas(source) && isEditableAt(source, row);
+  }
+
+  canEditAt(place: CellPlace): boolean {
+    return this.isCellThat(place, (column, row) => this.canEdit(column, row));
+  }
+
+  canWriteFormulaAt(place: CellPlace): boolean {
+    return this.isCellThat(place, (column, row) => this.canWriteFormula(column, row));
+  }
+
+  /** Whether the column of a cell takes formulas, also where they are not calculated. */
+  takesFormulasAt({ column }: CellPlace): boolean {
+    const resolved = this.columnAt(column);
+    return resolved !== undefined && hasFormulas(resolved.source);
+  }
+
+  /** Whether there is a cell of the app at a place, drawn there, of which `test` is true. */
+  private isCellThat(
+    { row, column }: CellPlace,
+    test: (column: WjGridResolvedColumn<T>, row: T) => boolean,
+  ): boolean {
     const resolved = this.columnAt(column);
     const item = this.port.rowAt(row);
     const isCell = this.port.isOn() && !!resolved && item !== null;
-    return isCell && this.drawnColumn(row, column) === column && canEdit(resolved, item);
+    return isCell && this.drawnColumn(row, column) === column && test(resolved, item);
   }
 
   private columnAt(column: number): WjGridResolvedColumn<T> | undefined {
@@ -43,7 +74,8 @@ export class CellPlaces<T> {
       row: this.port.keys().indexOf(rowKey),
       column: this.port.columnModel.resolved().findIndex(({ id }) => id === columnId),
     };
-    return this.canEditAt(place) ? place : null;
+    // The field for formulas opens also where the own one could not carry the value.
+    return this.canEditAt(place) || this.canWriteFormulaAt(place) ? place : null;
   }
 
   /** The value a cell has now; the last one it had once it is gone. */

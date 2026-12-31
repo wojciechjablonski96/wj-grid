@@ -2,6 +2,7 @@ import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { type CopiedCells, pasteBlock } from './cell-paste';
 import type { CellRect } from './cell-range';
+import { formulaColumn } from './formula-column.testing';
 import { NO_FORMULAS } from './formula-writing';
 import { resolveColumn } from './resolve-column';
 
@@ -108,5 +109,36 @@ describe('exact values (#277, D5)', () => {
     expect(paste([['same']], rect(1, 0), same, [day]).cells).toBe('1a=5');
     expect(paste([['same']], rect(1, 0), null, [day])).toMatchObject({ cells: '', pasted: 1 });
     expect(paste([['other']], rect(1, 0), null, [day])).toMatchObject({ pasted: 0, refused: 1 });
+  });
+});
+
+describe('formulas (#887, D9)', () => {
+  const FORMULAS = formulaColumn({ '=1+1': 2 });
+
+  function pasteText(text: string, value: unknown, copied: CopiedCells | null = null) {
+    const { changes, pasted, refused } = pasteBlock({
+      block: [[text]],
+      marked: rect(0, 0),
+      copied,
+      rows: [{ value }],
+      columns: [FORMULAS],
+      locale: 'en',
+      texts: WJ_GRID_EN.texts,
+      formulas: NO_FORMULAS,
+    });
+    return { values: changes.map((change) => change.value), pasted, refused };
+  }
+
+  it('are refused where none is calculated, copied ones too', () => {
+    const none = { values: [], pasted: 0, refused: 1 };
+    const formula = { lifted: null };
+    const copied = { text: '2', columnIds: ['value'], values: [[{ value: 2, formula }]] };
+    expect(pasteText('=1+1', 5)).toEqual(none);
+    expect(pasteText('2', 5, copied)).toEqual(none);
+  });
+
+  it('give way to a value that is the same as their result', () => {
+    expect(pasteText('2', '=1+1')).toEqual({ values: [2], pasted: 1, refused: 0 });
+    expect(pasteText('2', 2)).toEqual({ values: [], pasted: 1, refused: 0 });
   });
 });

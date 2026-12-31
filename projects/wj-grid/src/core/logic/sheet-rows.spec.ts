@@ -22,11 +22,18 @@ describe('SheetRows', () => {
     expect(rows.addressOfRow({ key: 'a' })).toBeNull();
   });
 
+  it('has the address of an object that takes the place of a row, by its key', () => {
+    expect(rows.addressOfSame(third)).toBe(3);
+    expect(rows.addressOfSame({ key: 12 })).toBe(2);
+    expect(rows.addressOfSame({ key: 'b' })).toBeNull();
+  });
+
   it('has no keys without a `rowId`', () => {
     const plain = new SheetRows([first], null);
     expect(plain.hasKeys).toBe(false);
     expect(plain.keyAt(1)).toBeNull();
     expect(plain.addressOf('a')).toBeNull();
     expect(plain.addressOfRow(first)).toBe(1);
+    expect(plain.addressOfSame({ key: 'a' })).toBeNull();
   });
 });

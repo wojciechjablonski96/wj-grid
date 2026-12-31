@@ -253,7 +253,8 @@ value.
     paste cannot read days. An empty text clears the cell.
   - A number or text field in which people typed `=…` by another way, such as F2 and Home, is read as a formula too.
   - The menu of the cell (`cellMenu`), where the app has it, has "Write formula…" beside "Edit". It is the way for a
-    finger, which has no key `=` before a field is open.
+    finger, which has no key `=` before a field is open. A cell with a formula has only "Edit", which opens the
+    same field.
   - **Addresses stay as they were when the field opened,** for what is read and for a press on a cell. Otherwise a row
     that comes above meanwhile would turn the `[Price]12` on the screen into another cell. The column of row numbers
     shows those addresses too, for as long as the field is open; a row that came later has no number until then.
@@ -361,30 +362,33 @@ value.
       readonly columns: Signal<readonly WjGridColumn<unknown>[]>;
       /** The number of a row in the sheet, or in the open draft (D15); `null` without one. */
       addressOf(row: unknown): number | null;
-      /** Starts a text in a cell, with the addresses as they are now. */
-      open(cell: FormulaCell): FormulaDraft;
-      /** Takes a formula from its cell, with its references as distances; `null` without one. */
-      lift(cell: FormulaCell): LiftedFormula | null;
+      /** Starts a text in a cell, with the addresses as they are now; `null` when nothing is calculated (D2). */
+      open(place: FormulaPlace): FormulaDraft | null;
+      /** Takes the formula of a cell, with its references as distances. */
+      lift(place: FormulaPlace): LiftedContent;
       /** Reads what a block writes, with all of it in place. */
-      readBlock(cells: readonly FormulaEntry[]): readonly FormulaReading[];
+      readBlock(entries: readonly FormulaEntry[]): readonly FormulaReading[];
       readonly texts: Signal<WjGridFormulaTexts>;
     }
 
-    export interface FormulaCell {
+    export interface FormulaPlace {
       readonly row: unknown;
       readonly columnId: string;
     }
 
+    /** A formula that moves; `null` where formulas are not calculated: it can be placed nowhere (D2). */
+    export interface LiftedContent {
+      readonly lifted: LiftedFormula | null;
+    }
+
     /** What a block puts in a cell: a formula that moves, a text to read, or a value. */
-    export interface FormulaEntry extends FormulaCell {
-      readonly content: LiftedFormula | { readonly text: string } | { readonly value: unknown };
+    export interface FormulaEntry extends FormulaPlace {
+      readonly content: LiftedContent | { readonly text: string } | { readonly value: unknown };
     }
 
     /** What a text is, read as a formula of a cell. */
     export interface FormulaReading {
-      /** Whether the cell may get it: not the same for what is typed and what a block writes (D9, D13). */
-      readonly isAccepted: boolean;
-      /** `null` when it cannot be written: wrong by its form, its names or its kinds. */
+      /** `null` when the cell may not get it: not the same for what is typed and what a block writes (D9, D13). */
       readonly stored: string | null;
       readonly result: unknown;
       /** Also for one that is accepted: a circle in a block, a wrong cell that it reads. */
@@ -401,7 +405,7 @@ value.
       readonly shown: string;
       read(text: string): FormulaReading;
       /** What a press on a cell writes at the cursor; `null` when the press ends the editing. */
-      referenceTo(cell: FormulaCell, text: string, cursor: number): string | null;
+      referenceTo(place: FormulaPlace, text: string, cursor: number): string | null;
       /** The field is gone: kept, cancelled or destroyed. The addresses are live again. */
       close(): void;
     }
@@ -411,6 +415,8 @@ value.
       bind(formulas: CellFormulas, onGone: () => void): (() => void) | null;
       /** The input, as the app gave it. */
       readonly appColumns: Signal<readonly WjGridColumn<unknown>[]>;
+      /** The columns that people calculate, which formulas cannot name (D4). */
+      readonly calculated: Signal<readonly NamedColumn[]>;
       /** All the rows of the app, in its order. */
       readonly rows: Signal<readonly unknown[]>;
       /** `null` without a `rowId`. */

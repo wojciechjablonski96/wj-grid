@@ -189,7 +189,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `FindSession` and `FindPainter` (`features/find/`, #882): what is found, the current match and the marks, for
   `WjGridFind`, the public field next to the grid. They write no state of the grid.
 - `WjGridCalculatedColumns` (`features/calculated-columns/`, #886): the columns made from `calculatedColumns`, which the grid puts after those of the app.
-- `WjGridFormulas` (`features/formulas/`, #887, not public yet): the results of the formulas in cells, in columns that take the place of the app's. It writes no state of the grid.
+- `WjGridFormulas` (`features/formulas/`, #887): the results of the formulas in cells, in columns that take the place of the app's, and what a text is as a formula, for the parts that write cells. It writes no state of the grid.
 - `WjGridNotes` (`features/notes/`, #892): the notes of the cells, for the grid to draw, and the dialog that writes them. It writes no state of the grid.
 - `WjGridSparkline` (`features/sparkline/`, #890): a small chart for the template of a cell. It knows nothing of the grid;
   its paths and words are in `core/logic/sparkline.ts` and `sparkline-text.ts`.

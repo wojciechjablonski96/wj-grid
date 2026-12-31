@@ -7,6 +7,7 @@ import {
   type WjGridColumn,
   type WjGridFilters,
   WjGridFind,
+  WjGridFormulas,
   type WjGridLazyChildren,
   WjGridNotes,
   WjGridPaginator,
@@ -378,6 +379,39 @@ const writeWrongly = (name: string) => async (scene: Scene) => {
   await settle();
 };
 
+@Component({
+  imports: [WjGrid, WjGridFormulas],
+  template: `
+    <wj-grid
+      #grid
+      ariaLabel="People"
+      style="width: 40rem; height: 32rem"
+      [columns]="columns"
+      [rowId]="rowId"
+      [rows]="written"
+    />
+    <wj-grid-formulas [for]="grid" />
+  `,
+})
+class FormulasScene extends Scene {
+  override readonly columns = COLUMNS.map((column) =>
+    column.id === 'age' ? { ...column, formulas: true, cellError: undefined } : column,
+  );
+  readonly written = this.rows.map((row, index) => ({
+    ...row,
+    age: ['=[age]"3" * 2', '=[age]"99"'][index] ?? row.age,
+  })) as unknown as readonly Person[];
+}
+
+/** The field of the first formula, with this text after its `=`. */
+const writeFormula = (text: string) => async (): Promise<void> => {
+  gridElement().querySelector<HTMLElement>('.sizer .row [data-col="1"]')!.focus();
+  await press(`=${text}`);
+  await vi.waitFor(() =>
+    expect(gridElement().querySelector('.formula .line')!.textContent).not.toBe(''),
+  );
+};
+
 /** The cell of the first row of data in the column of ages. */
 const firstAge = (): HTMLElement =>
   gridElement().querySelector<HTMLElement>('.sizer .row [data-col="3"]')!;
@@ -520,6 +554,18 @@ const PARTS: readonly Part[] = [
     scene: CalculatedScene,
     prepare: writeWrongly('Pay twice'),
     shows: ['dialog[open] textarea[aria-invalid]', 'dialog[open] .line.problem'],
+  },
+  {
+    name: 'a formula and its result',
+    scene: FormulasScene,
+    prepare: writeFormula('6*7'),
+    shows: ['.formula textarea', '.formula .line'],
+  },
+  {
+    name: 'a wrong formula',
+    scene: FormulasScene,
+    prepare: writeFormula('[[Pay]*2'),
+    shows: ['.formula textarea[aria-invalid=true]', '.cell-error'],
   },
   { name: 'no rows', scene: StateScene, shows: ['.state [wjGridEmpty]'], hasTargets: false },
   {

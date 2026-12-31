@@ -1,6 +1,6 @@
 import { WJ_GRID_FORMULAS_EN, WJ_GRID_FORMULAS_IT } from '../i18n/formula-texts';
 import type { FormulaFault } from './formula-problem';
-import { formulaProblemText } from './formula-problem-text';
+import { formulaProblemText, writtenProblemText } from './formula-problem-text';
 
 const COLUMNS = [
   { id: 'price', header: 'Price' },
@@ -63,5 +63,26 @@ describe('formulaProblemText (#887, D13)', () => {
     expect(said({ code: 'row', name: '7' }, undefined, WJ_GRID_FORMULAS_IT)).toBe(
       'Non c’è una riga 7',
     );
+  });
+});
+
+describe('writtenProblemText (#887, D15)', () => {
+  const TEXT = '=[Price]4 * [margin]';
+
+  function saidOf(fault: FormulaFault, place = { start: 0, end: 0 }) {
+    const written = { text: TEXT, columns: COLUMNS, calculated: [{ id: 'c1', header: 'Margin' }] };
+    return writtenProblemText({ ...fault, ...place }, written, WJ_GRID_FORMULAS_EN);
+  }
+
+  it('says that a calculated column cannot be used, by the name a person writes', () => {
+    expect(saidOf({ code: 'column', name: 'margin' })).toBe(
+      '“Margin” is a calculated column, which formulas cannot use',
+    );
+    expect(saidOf({ code: 'column', name: 'cost' })).toBe('There is no column “cost”');
+  });
+
+  it('shows a piece as it is written', () => {
+    const fault: FormulaFault = { code: 'kind', found: 'number', expected: ['text'] };
+    expect(saidOf(fault, { start: 1, end: 9 })).toBe('“[Price]4” is a number, not text');
   });
 });
