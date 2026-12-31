@@ -2198,6 +2198,7 @@ export class WjGrid<T = unknown> implements OnInit {
     rowsWithCells: (items) => this.fullWidthRows.rowsWithCells(items),
     mayWrite: (row, columnId) => this.mayWrite(row, columnId),
     isCovered: (row, columnId) => this.columnSpans.coveredIn(row).has(columnId),
+    formulas: this.formulas,
     emit: (change) => this.changeCells(change),
   });
   /** Delete empties the marked cells (#281). */
@@ -2314,6 +2315,7 @@ export class WjGrid<T = unknown> implements OnInit {
     keys: this.rowModel.keys,
     groupText: (group, column) => this.groupText(group, column),
     isOn: this.marksCells,
+    formulas: this.formulas,
     emit: (change) => this.changeCells(change),
   });
   /** Says the errors that come to the cells the user changed (#280). */

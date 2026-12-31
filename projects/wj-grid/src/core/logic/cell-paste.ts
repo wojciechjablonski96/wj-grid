@@ -1,12 +1,14 @@
 import { isControlColumn } from './control-columns';
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
 import type { WjGridCellChange } from '../model/wj-grid-cells-change';
-import { cellChange } from './cell-change';
-import { isEditableAt, isSameValue } from './cell-fill';
+import { type BlockCell, type CellOutcome, blockOutcomes } from './cell-block';
+import { hasFormulaAt } from './cell-change';
+import { isEditableAt } from './cell-fill';
 import type { CellRect } from './cell-range';
 import { type DataItem, isAppRow } from './group-rows';
 import type { TextTable } from './clipboard-table';
-import { refusalOf } from './cell-validation';
+import { hasFormulas, isFormula } from './formula-text';
+import type { FormulaBlocks, LiftedContent } from './formula-writing';
 import { type TextReader, textReader } from './parse-text';
 import type { ResolvedColumn } from './resolve-column';
 
@@ -33,6 +35,7 @@ export interface PasteInput<T> {
   readonly columns: readonly ResolvedColumn<T>[];
   readonly locale: string;
   readonly texts: Pick<WjGridTexts, 'yes' | 'no'>;
+  readonly formulas: FormulaBlocks;
 }
 
 export interface PasteResult<T> {
@@ -53,13 +56,14 @@ interface PasteColumn<T> {
   readonly reader: TextReader<T>;
 }
 
-/** A value in a box, as it may be `undefined`. */
+/** A value in a box, as it may be `undefined`; of a formula it is the result. */
 export interface ExactValue {
   readonly value: unknown;
+  readonly formula?: LiftedContent;
 }
 
-/** The change of a cell; `same` when it has the value already. */
-type Outcome<T> = WjGridCellChange<T> | 'same' | 'refused' | 'missing';
+/** What to do with a cell; `missing` when the block has nothing for it. */
+type Plan<T> = BlockCell<T> | Exclude<CellOutcome<T>, object> | 'missing';
 
 /** What pasting a block on the marked cells changes (#277, D4 to D8). */
 export function pasteBlock<T>(input: PasteInput<T>): PasteResult<T> {
@@ -74,8 +78,8 @@ export function pasteBlock<T>(input: PasteInput<T>): PasteResult<T> {
   const targetRows = rows.slice(marked.firstRow, marked.firstRow + height);
   const targetColumns = columns.slice(0, width);
   const mayWrite = (row: T, columnId: string): boolean => input.mayWrite?.(row, columnId) ?? true;
-  const outcomes = targetRows.flatMap((row, down) =>
-    targetColumns.map((target, across) => {
+  const plans = targetRows.flatMap((row, down) =>
+    targetColumns.map((target, across): Plan<T> => {
       const from = { line: down % block.length, column: across % blockWidth };
       const text = block[from.line][from.column];
       // A short row changes nothing where its cells are missing.
@@ -83,16 +87,20 @@ export function pasteBlock<T>(input: PasteInput<T>): PasteResult<T> {
         return 'missing';
       }
       return isAppRow(row) && mayWrite(row, target.column.id)
-        ? pasteCell(target, row, text, exactValue(input.copied, target.column.id, from))
+        ? pasteCell(target, row, text, exactValue(input.copied, target.column, from))
         : 'refused';
     }),
   );
-  const refused = outcomes.filter((outcome) => outcome === 'refused').length;
-  const inside = outcomes.filter((outcome) => outcome !== 'missing').length;
+  const written = blockOutcomes(
+    plans.filter((plan) => typeof plan === 'object'),
+    input.formulas,
+  );
+  const refused = [...plans, ...written].filter((outcome) => outcome === 'refused').length;
+  const inside = plans.filter((plan) => plan !== 'missing').length;
   const repeats = (height / block.length) * (width / blockWidth);
   const covered = repeats * block.reduce((count, texts) => count + texts.length, 0);
   return {
-    changes: outcomes.filter((outcome) => typeof outcome === 'object'),
+    changes: written.filter((outcome) => typeof outcome === 'object'),
     pasted: inside - refused,
     refused: refused + covered - inside,
     target: {
@@ -116,14 +124,21 @@ function coveredLength(marked: number, block: number): number {
   return marked % block === 0 ? marked : block;
 }
 
-/** The copied value; `null` when the text must be read. */
-function exactValue(
+/**
+ * What is behind the copied text; `null` when the text must be read. A value goes back to its own
+ * column, and a formula to each one that can have formulas (#887, D9).
+ */
+function exactValue<T>(
   copied: CopiedCells | null,
-  columnId: string,
+  { id, source }: ResolvedColumn<T>,
   from: { readonly line: number; readonly column: number },
 ): ExactValue | null {
-  const isSameColumn = copied?.columnIds[from.column] === columnId;
-  return isSameColumn ? copied.values[from.line][from.column] : null;
+  const exact = copied?.values[from.line][from.column];
+  if (!exact) {
+    return null;
+  }
+  const isFitting = exact.formula ? hasFormulas(source) : copied.columnIds[from.column] === id;
+  return isFitting ? exact : null;
 }
 
 /** What one cell of the target gets: the first rule of D4 that applies decides. */
@@ -132,20 +147,21 @@ function pasteCell<T>(
   row: T,
   text: string,
   exact: ExactValue | null,
-): Outcome<T> {
+): Plan<T> {
   if (!isEditableAt(column.source, row)) {
     return 'refused';
   }
-  if (!exact && reader.isShown(text, row)) {
+  if (exact) {
+    return { row, column, content: exact.formula ?? { value: exact.value } };
+  }
+  if (hasFormulas(column.source) && isFormula(text)) {
+    return { row, column, content: { text } };
+  }
+  const value = reader.read(text, row);
+  // A value takes the place of a formula that gives the same.
+  const isReplacing = value !== undefined && hasFormulaAt(column, row);
+  if (!isReplacing && reader.isShown(text, row)) {
     return 'same';
   }
-  const value = exact ? exact.value : reader.read(text, row);
-  if (!exact && value === undefined) {
-    return 'refused';
-  }
-  if (isSameValue(value, column.value(row))) {
-    return 'same';
-  }
-  const isRefused = refusalOf(column, value, row) !== null;
-  return isRefused ? 'refused' : cellChange(column, row, value);
+  return value === undefined ? 'refused' : { row, column, content: { value } };
 }

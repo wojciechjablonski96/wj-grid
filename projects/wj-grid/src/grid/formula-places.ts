@@ -3,12 +3,20 @@ import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-colu
 import type { CellFormulas, CellFormulasPort } from '../core/contracts/cell-formulas-port';
 import { hasFormulaAt } from '../core/logic/cell-change';
 import { hasFormulas } from '../core/logic/formula-text';
+import {
+  type FormulaBlocks,
+  type FormulaEntry,
+  type FormulaPlace,
+  type FormulaReading,
+  type LiftedContent,
+  NO_FORMULAS,
+} from '../core/logic/formula-writing';
 
 /**
  * The grid's side of `wj-grid-formulas` (#887, D23): the one place for it, and what the grid shows of
  * it. Without the component there is no formula: the columns are those of the app.
  */
-export class FormulaPlaces {
+export class FormulaPlaces implements FormulaBlocks {
   private readonly bound = signal<CellFormulas | null>(null);
   readonly columns = computed(() => this.bound()?.columns() ?? this.port.appColumns());
   private readonly hasColumns = computed(() =>
@@ -37,6 +45,14 @@ export class FormulaPlaces {
 
   addressOf(row: unknown): number | null {
     return this.bound()?.addressOf(row) ?? null;
+  }
+
+  lift(place: FormulaPlace): LiftedContent {
+    return (this.bound() ?? NO_FORMULAS).lift(place);
+  }
+
+  readBlock(entries: readonly FormulaEntry[]): readonly FormulaReading[] {
+    return (this.bound() ?? NO_FORMULAS).readBlock(entries);
   }
 
   /** What a screen reader says after the value of a cell with a formula; `null` for the others. */

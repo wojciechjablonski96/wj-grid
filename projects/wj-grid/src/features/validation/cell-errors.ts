@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
 import type { CellErrorsPort } from '../../core/contracts/cell-errors-port';
-import { isSameValue } from '../../core/logic/cell-fill';
+import { isSameValue } from '../../core/logic/same-value';
 import { cellName, errorOf } from '../../core/logic/cell-validation';
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import type { WjGridCellChange } from '../../core/model/wj-grid-cells-change';

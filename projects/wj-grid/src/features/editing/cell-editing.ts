@@ -12,7 +12,8 @@ import {
   cellEditor,
   takesTyping,
 } from '../../core/logic/cell-editor';
-import { isEditableAt, isSameValue } from '../../core/logic/cell-fill';
+import { isEditableAt } from '../../core/logic/cell-fill';
+import { isSameValue } from '../../core/logic/same-value';
 import { cellName, errorOf, refusalOf } from '../../core/logic/cell-validation';
 import { type CellPlace, edgesAt } from '../../core/logic/cell-range';
 import { findFocused } from '../../core/logic/focus-target';

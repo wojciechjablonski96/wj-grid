@@ -1,6 +1,7 @@
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import type { WjGridEditorOption, WjGridEditorOptionsLoad } from '../model/wj-grid-editor-base';
-import { isEditableAt, isSameValue } from './cell-fill';
+import { isEditableAt } from './cell-fill';
+import { isSameValue } from './same-value';
 import { hasOptions } from './has-options';
 import { numberParser } from './parse-text';
 import type { ResolvedColumn } from './resolve-column';

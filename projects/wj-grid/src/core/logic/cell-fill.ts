@@ -1,7 +1,8 @@
 import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
-import { cellChange } from './cell-change';
-import { refusalOf } from './cell-validation';
+import { blockOutcomes } from './cell-block';
+import { hasFormulaAt } from './cell-change';
+import { type FormulaBlocks, type FormulaContent, NO_FORMULAS } from './formula-writing';
 import type { ResolvedColumn } from './resolve-column';
 
 /** Whether some cell of the column may be changed; a function is asked only per row. */
@@ -20,7 +21,7 @@ export function isEditableAt<T>(column: WjGridColumnBase<T>, row: T): boolean {
 
 export interface FillResult<T> {
   readonly changes: readonly WjGridCellChange<T>[];
-  /** How many cells the app refused with `validate` (#280). */
+  /** How many cells the app refused with `validate` (#280), or a formula could not go to (#887). */
   readonly refused: number;
 }
 
@@ -36,29 +37,31 @@ const NO_LIMITS: FillLimits<unknown> = { mayRead: () => true, mayWrite: () => tr
 /**
  * What the targets get when the source rows are repeated over them (#276, D10): target `i` the values
  * of source row `i mod n`. Cells outside the limits, not editable, or with the value already, are
- * left out.
+ * left out. A formula is repeated with its references moved (#887, D7).
  */
 export function fillChanges<T>(
   sources: readonly T[],
   targets: readonly T[],
   columns: readonly ResolvedColumn<T>[],
   limits: FillLimits<T> = NO_LIMITS,
+  formulas: FormulaBlocks = NO_FORMULAS,
 ): FillResult<T> {
   const cells = targets.flatMap((row, index) => {
     const source = sources[index % sources.length];
     return columns
       .filter(({ id }) => limits.mayRead(source, id) && limits.mayWrite(row, id))
       .filter((column) => isEditableAt(column.source, row))
-      .map((column) => ({ row, column, value: column.value(source) }))
-      .filter(({ column, value }) => !isSameValue(value, column.value(row)));
+      .map((column) => ({ row, column, content: contentOf(column, source, formulas) }));
   });
-  const changes = cells
-    .filter(({ row, column, value }) => refusalOf(column, value, row) === null)
-    .map(({ row, column, value }) => cellChange(column, row, value));
-  return { changes, refused: cells.length - changes.length };
+  const outcomes = blockOutcomes(cells, formulas);
+  return {
+    changes: outcomes.filter((outcome) => typeof outcome === 'object'),
+    refused: outcomes.filter((outcome) => outcome === 'refused').length,
+  };
 }
 
-/** The same value, or two dates of the same time. */
-export function isSameValue(a: unknown, b: unknown): boolean {
-  return a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : Object.is(a, b);
+function contentOf<T>(column: ResolvedColumn<T>, row: T, formulas: FormulaBlocks): FormulaContent {
+  return hasFormulaAt(column, row)
+    ? formulas.lift({ row, columnId: column.id })
+    : { value: column.value(row) };
 }

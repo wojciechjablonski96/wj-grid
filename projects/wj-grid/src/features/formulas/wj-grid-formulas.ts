@@ -13,10 +13,12 @@ import {
 import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { CellFormulas, CellFormulasPort } from '../../core/contracts/cell-formulas-port';
 import { WJ_GRID_FORMULAS_EN, type WjGridFormulaTexts } from '../../core/i18n/formula-texts';
+import { NO_FORMULAS } from '../../core/logic/formula-writing';
 import { resolveColumn } from '../../core/logic/resolve-column';
 import { gridPortsOf } from '../../core/services/grid-ports';
 import { formulaColumns } from './formula-columns';
 import { formulaProblems } from './formula-warnings';
+import { FormulaWriting } from './formula-writing';
 import { SheetResults } from './sheet-results';
 
 const NO_COLUMNS: readonly WjGridColumn<unknown>[] = [];
@@ -54,6 +56,11 @@ export class WjGridFormulas implements OnChanges, OnDestroy {
     const port = this.port();
     return port && !port.isRemote() ? new SheetResults(port) : null;
   });
+  /** `null` when nothing is calculated. */
+  private readonly writing = computed(() => {
+    const results = this.results();
+    return results && new FormulaWriting(results, this.texts);
+  });
   private readonly columns = computed(() => {
     const appColumns = this.port()?.appColumns() ?? NO_COLUMNS;
     const results = this.results();
@@ -72,7 +79,10 @@ export class WjGridFormulas implements OnChanges, OnDestroy {
   /** What the grid asks. */
   private readonly formulas: CellFormulas = {
     columns: this.columns,
-    addressOf: (row) => this.results()?.addressOf(row) ?? null,
+    addressOf: (row) => this.writing()?.addressOf(row) ?? null,
+    lift: (place) => (this.writing() ?? NO_FORMULAS).lift(place),
+    readBlock: (entries) => (this.writing() ?? NO_FORMULAS).readBlock(entries),
+    open: (place) => this.writing()?.open(place) ?? null,
     texts: this.texts,
   };
   /** Leaves the place of the grid free; `null` while there is none. */

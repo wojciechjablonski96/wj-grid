@@ -25,6 +25,8 @@ export interface SourceColumn extends NamedColumn {
   /** What the row holds: a formula too. */
   readonly stored: (row: unknown) => unknown;
   readonly cell: (row: unknown) => SheetCell;
+  /** What the cell would be with this in place of what the row holds. */
+  readonly cellOf: (held: unknown, row: unknown) => SheetCell;
   /** Those of all the rows of the sheet. */
   readonly cells: Signal<readonly SheetCell[]>;
 }
@@ -55,13 +57,21 @@ function sourceColumn(
   texts: WjGridTexts,
 ): SourceColumn {
   const kind = column.type ?? 'text';
-  const { stored, text } = resolveColumn(column, locale, texts);
+  const { stored, text, textOf } = resolveColumn(column, locale, texts);
   const valueCell = cellReader(kind, stored, text);
   const isFormulaColumn = hasFormulas(column);
   const cell = (row: unknown): SheetCell => {
     const held = isFormulaColumn ? stored(row) : null;
     return isFormula(held) ? { formula: held } : valueCell(row);
   };
+  const cellOf = (held: unknown, row: unknown): SheetCell =>
+    isFormulaColumn && isFormula(held)
+      ? { formula: held }
+      : cellReader(
+          kind,
+          () => held,
+          () => textOf(held, row),
+        )(row);
   return {
     id: column.id,
     header: column.header,
@@ -69,6 +79,7 @@ function sourceColumn(
     hasFormulas: isFormulaColumn,
     stored,
     cell,
+    cellOf,
     cells: computed(() => rows().map((row) => cell(row))),
   };
 }

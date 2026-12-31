@@ -1,0 +1,197 @@
+import { signal } from '@angular/core';
+import type { WjGridFormulaTexts } from '../../core/i18n/formula-texts';
+import { liftFormula, placeFormula } from '../../core/logic/formula-moves';
+import type { FormulaProblem } from '../../core/logic/formula-problem';
+import { formulaProblemText } from '../../core/logic/formula-problem-text';
+import type { FormulaRevision } from '../../core/logic/formula-revision';
+import type { TriedCell } from '../../core/logic/formula-sheet';
+import { formulaTokens, isFormula, shownFormula } from '../../core/logic/formula-text';
+import type {
+  FormulaBlocks,
+  FormulaDraft,
+  FormulaEntry,
+  FormulaNote,
+  FormulaPlace,
+  FormulaReading,
+  LiftedContent,
+} from '../../core/logic/formula-writing';
+import type { SheetRows } from '../../core/logic/sheet-rows';
+import {
+  type WritingSheet,
+  type WrittenFormula,
+  keysIn,
+  readWritten,
+  writtenPlace,
+} from '../../core/logic/written-formula';
+import type { SheetResults } from './sheet-results';
+import type { SourceColumn } from './sheet-source';
+
+/** What an entry would put in its cell; `null` is a formula that names a row outside the sheet. */
+type EntryContent = WrittenFormula | { readonly problem: FormulaNote } | HeldValue | null;
+
+interface HeldValue {
+  readonly value: unknown;
+}
+
+type StayingCodes = ReadonlySet<FormulaProblem['code']>;
+
+/** A cell that it reads can be repaired next, and a missing key that is new was found before. */
+const STAY_IN_DRAFT: StayingCodes = new Set(['key', 'wrong-cell']);
+/** Whether there is a circle is known only when all the cells of a block are in. */
+const STAY_IN_BLOCK: StayingCodes = new Set(['key', 'wrong-cell', 'circle']);
+
+const NO_KEYS: ReadonlySet<string> = new Set();
+
+/** Reads the formulas that people copy, paste, fill and write, before they are saved (#887, D23). */
+export class FormulaWriting implements FormulaBlocks {
+  /** The rows as they were when a field was opened; `null` while none is open (D15). */
+  private readonly frozen = signal<SheetRows<unknown> | null>(null);
+
+  constructor(
+    private readonly results: SheetResults,
+    private readonly texts: () => WjGridFormulaTexts,
+  ) {}
+
+  /** The number of a row, as the open field reads it. */
+  addressOf(row: unknown): number | null {
+    const frozen = this.frozen();
+    // Without keys no other row can be named, so there is nothing to keep in place.
+    return frozen?.hasKeys ? frozen.addressOfSame(row) : this.results.addressOf(row);
+  }
+
+  lift({ row, columnId }: FormulaPlace): LiftedContent {
+    const stored = this.formulaIn(row, columnId);
+    return {
+      lifted:
+        stored === null ? null : liftFormula(stored, this.addressIn(row), this.results.rows()),
+    };
+  }
+
+  readBlock(entries: readonly FormulaEntry[]): readonly FormulaReading[] {
+    const contents = entries.map((entry) => this.contentOf(entry));
+    const tried = entries.flatMap((entry, index) => this.triedCell(entry, contents[index]) ?? []);
+    const revision = this.results.trying(tried);
+    const sheet = this.results.writing();
+    return entries.map((entry, index) => {
+      const content = contents[index];
+      if (content && 'stored' in content) {
+        return this.readingOf(entry, content, { revision, sheet, staying: STAY_IN_BLOCK });
+      }
+      const isValue = content !== null && 'value' in content;
+      return {
+        stored: null,
+        result: isValue ? content.value : null,
+        problem: isValue ? null : (content?.problem ?? null),
+      };
+    });
+  }
+
+  open({ row, columnId }: FormulaPlace): FormulaDraft {
+    const sheet = this.results.writing();
+    const stored = this.formulaIn(row, columnId) ?? '';
+    const known = keysIn(stored);
+    this.frozen.set(sheet.rows);
+    return {
+      shown: shownFormula(stored, sheet.notation),
+      read: (text) => this.readDraft({ row, columnId }, text, sheet, known),
+      close: () => this.frozen.set(null),
+    };
+  }
+
+  private readDraft(
+    { row, columnId }: FormulaPlace,
+    text: string,
+    sheet: WritingSheet<unknown>,
+    known: ReadonlySet<string>,
+  ): FormulaReading {
+    const written = readWritten(text, sheet, known, this.texts());
+    if ('problem' in written) {
+      return { stored: null, result: null, problem: written.problem };
+    }
+    // The object of the row may be another one since the field was opened.
+    const rows = this.results.rows();
+    const address = rows.addressOfSame(row);
+    const place = { row: address === null ? row : rows.all[address - 1], columnId };
+    const revision = this.results.trying([{ ...place, cell: { formula: written.stored } }]);
+    return this.readingOf(place, written, { revision, sheet, staying: STAY_IN_DRAFT });
+  }
+
+  private readingOf(
+    { row, columnId }: FormulaPlace,
+    written: WrittenFormula,
+    { revision, sheet, staying }: Trial,
+  ): FormulaReading {
+    const { value, problem } = revision.resultOf(row, columnId)!;
+    if (!problem) {
+      return { stored: written.stored, result: value, problem: null };
+    }
+    const { stored } = written;
+    const said = this.withAddressIn(sheet.rows, problem);
+    const text = formulaProblemText(said, { ...sheet, stored }, this.texts());
+    return {
+      stored: staying.has(problem.code) ? stored : null,
+      result: null,
+      problem: { text, ...writtenPlace(problem, written) },
+    };
+  }
+
+  /** The wrong cell that it reads is named by the numbers on the screen. */
+  private withAddressIn(shown: SheetRows<unknown>, problem: FormulaProblem): FormulaProblem {
+    const rows = this.results.rows();
+    if (problem.code !== 'wrong-cell' || problem.address === null || rows === shown) {
+      return problem;
+    }
+    const key = rows.keyAt(problem.address);
+    return { ...problem, address: key === null ? problem.address : shown.addressOf(key) };
+  }
+
+  private contentOf({ row, columnId, content }: FormulaEntry): EntryContent {
+    if ('value' in content) {
+      return content;
+    }
+    if (!this.column(columnId)?.hasFormulas) {
+      return null;
+    }
+    if ('text' in content) {
+      return readWritten(content.text, this.results.writing(), NO_KEYS, this.texts());
+    }
+    const { lifted } = content;
+    const stored = lifted && placeFormula(lifted, this.addressIn(row), this.results.rows());
+    return stored === null ? null : { stored, tokens: formulaTokens(stored) };
+  }
+
+  private triedCell(
+    { row, columnId }: FormulaPlace,
+    content: EntryContent,
+  ): TriedCell<unknown> | null {
+    const column = this.column(columnId);
+    if (!column || !content || 'problem' in content) {
+      return null;
+    }
+    const cell =
+      'stored' in content ? { formula: content.stored } : column.cellOf(content.value, row);
+    return { row, columnId, cell };
+  }
+
+  private formulaIn(row: unknown, columnId: string): string | null {
+    const column = this.column(columnId);
+    const held = column?.hasFormulas ? column.stored(row) : null;
+    return isFormula(held) ? held : null;
+  }
+
+  private addressIn(row: unknown): number | null {
+    return this.results.addressOf(row);
+  }
+
+  private column(id: string): SourceColumn | undefined {
+    return this.results.source().columns.get(id);
+  }
+}
+
+/** A revision with what is written in place, and how it is told to people. */
+interface Trial {
+  readonly revision: FormulaRevision<unknown>;
+  readonly sheet: WritingSheet<unknown>;
+  /** The codes of what may be saved although it is wrong. */
+  readonly staying: StayingCodes;
+}

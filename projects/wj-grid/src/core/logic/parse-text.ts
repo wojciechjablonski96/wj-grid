@@ -1,6 +1,6 @@
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
 import type { WjGridEditorOption, WjGridEditorOptionsLoad } from '../model/wj-grid-editor-base';
-import { isSameValue } from './cell-fill';
+import { isSameValue } from './same-value';
 import { hasOptions } from './has-options';
 import type { ResolvedColumn } from './resolve-column';
 

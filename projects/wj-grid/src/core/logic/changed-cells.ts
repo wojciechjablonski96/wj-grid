@@ -1,5 +1,5 @@
 import { isControlColumn } from './control-columns';
-import { isSameValue } from './cell-fill';
+import { isSameValue } from './same-value';
 import { hasFormulas, isFormula } from './formula-text';
 import type { ResolvedColumn } from './resolve-column';
 

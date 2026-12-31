@@ -164,10 +164,17 @@ export class CellFill<T> extends CellDrag<CellFillPort<T>> {
   }
 
   private fill(sources: readonly T[], targets: readonly T[], rect: CellRect): void {
-    const { changes, refused } = fillChanges(sources, targets, this.editableColumns(rect), {
-      mayRead: (row, columnId) => !this.port.isCovered(row, columnId),
-      mayWrite: (row, columnId) => this.port.mayWrite(row, columnId),
-    });
+    const limits = {
+      mayRead: (row: T, columnId: string) => !this.port.isCovered(row, columnId),
+      mayWrite: (row: T, columnId: string) => this.port.mayWrite(row, columnId),
+    };
+    const { changes, refused } = fillChanges(
+      sources,
+      targets,
+      this.editableColumns(rect),
+      limits,
+      this.port.formulas,
+    );
     if (changes.length > 0) {
       this.port.emit({ source: 'fill', changes });
     }

@@ -2,6 +2,7 @@ import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { type CopiedCells, pasteBlock } from './cell-paste';
 import type { CellRect } from './cell-range';
+import { NO_FORMULAS } from './formula-writing';
 import { resolveColumn } from './resolve-column';
 
 interface Row {
@@ -36,6 +37,7 @@ function paste(
     columns: columns.map((column) => resolveColumn(column, 'en', WJ_GRID_EN.texts)),
     locale: 'en',
     texts: WJ_GRID_EN.texts,
+    formulas: NO_FORMULAS,
   });
   const cells = changes.map((change) => `${change.row.id}${change.columnId}=${change.value}`);
   return { cells: cells.join(' '), ...rest };
