@@ -42,6 +42,7 @@ function inputsWith(
 ): DevWarningInputs<Row> {
   return {
     columns: signal([NAME]),
+    dataColumns: signal([NAME]),
     columnGroups: signal([]),
     filters: signal({}),
     canAskBoth: signal(true),
@@ -134,8 +135,9 @@ describe('warnInDevMode showFilterRow (#273, D12)', () => {
     ]);
 
     warn.mockClear();
-    const columns = signal([{ ...NAME, filterable: true }]);
-    TestBed.runInInjectionContext(() => warnInDevMode({ ...inputs, columns }));
+    // A calculated one counts too (#886).
+    const dataColumns = signal([NAME, { ...NAME, id: 'total', filterable: true }]);
+    TestBed.runInInjectionContext(() => warnInDevMode({ ...inputs, dataColumns }));
     TestBed.tick();
     expect(warn).not.toHaveBeenCalled();
     vi.restoreAllMocks();

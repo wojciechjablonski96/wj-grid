@@ -12,6 +12,7 @@ export interface StateModels extends Omit<ColumnModels, 'written'> {
   readonly quickFilter: WritableSignal<string>;
   readonly groupBy: WritableSignal<NonNullable<WjGridState['groupBy']>>;
   readonly openRowGroups: WritableSignal<NonNullable<WjGridState['openRowGroups']>>;
+  readonly calculatedColumns: WritableSignal<NonNullable<WjGridState['calculatedColumns']>>;
 }
 
 type Field = keyof StateModels;
@@ -28,6 +29,7 @@ const FIELDS: readonly Field[] = [
   'openColumnGroups',
   'groupBy',
   'openRowGroups',
+  'calculatedColumns',
 ];
 
 /**
@@ -58,14 +60,20 @@ export class GridState {
       openColumnGroups: this.models.openColumnGroups(),
       groupBy: this.models.groupBy(),
       openRowGroups: this.models.openRowGroups(),
+      calculatedColumns: this.models.calculatedColumns(),
     };
   }
 
-  /** `setState`: the whole view from `value`, absent fields empty (D3, D6). */
+  /**
+   * `setState`: the whole view from `value`, absent fields empty (D3, D6). Only the calculated
+   * columns stay when they are absent: they are made by the user, not a view of columns (#886, D1).
+   */
   restore(value: unknown): void {
     const state = this.sanitized(value, 'setState');
     for (const field of FIELDS) {
-      this.write(field, state[field] ?? emptyOf(field));
+      if (field !== 'calculatedColumns' || state[field]) {
+        this.write(field, state[field] ?? emptyOf(field));
+      }
     }
   }
 

@@ -14,6 +14,8 @@ import {
 import {
   WjGrid,
   type WjGridApi,
+  type WjGridCalculatedColumn,
+  WjGridCalculatedColumns,
   WjGridColumn,
   WjGridFilters,
   WjGridFind,
@@ -39,6 +41,12 @@ const COLUMN_COUNTS: Partial<Record<MeasureSizing, number>> = { flexible: 8, wid
 /** A `cardBelow` above any window, in rem: the grid always shows cards. */
 const ALWAYS_CARDS = 1000;
 
+/** A number of another column, and one that reads the first (#886). */
+const CALCULATED: readonly WjGridCalculatedColumn[] = [
+  { id: 'gross', header: 'Gross', expression: 'ROUND([c1] * 1.22, 2)' },
+  { id: 'band', header: 'Band', expression: 'IF([gross] > 500, "High", "Low") & [gross]' },
+];
+
 /** The rows that change at once (#282). */
 const CHANGED_ROWS = 100;
 
@@ -54,6 +62,7 @@ const MEDIAN_RUNS = 6;
 type Measurement =
   | 'scroll'
   | 'sort'
+  | 'calculated'
   | 'changes'
   | 'filter'
   | 'find'
@@ -92,7 +101,7 @@ function frameText(stats: FrameStats): string {
  */
 @Component({
   selector: 'bench-root',
-  imports: [WjGrid, WjGridFind, WjGridRowDetail],
+  imports: [WjGrid, WjGridCalculatedColumns, WjGridFind, WjGridRowDetail],
   templateUrl: './bench.html',
   styleUrl: './bench.scss',
 })
@@ -118,6 +127,7 @@ export class Bench {
   }[] = [
     { id: 'scroll', label: 'Measure' },
     { id: 'sort', label: 'Measure sorting' },
+    { id: 'calculated', label: 'Measure calculated columns' },
     { id: 'changes', label: 'Measure changed rows' },
     { id: 'filter', label: 'Measure filtering' },
     { id: 'find', label: 'Measure finding' },
@@ -156,6 +166,8 @@ export class Bench {
   protected readonly sort = signal<readonly WjGridSortKey[]>([]);
   protected readonly filters = signal<WjGridFilters>({});
   protected readonly quickFilter = signal('');
+  /** Their component is there only while their time is taken (#886). */
+  protected readonly calculated = signal<readonly WjGridCalculatedColumn[]>([]);
   /** There only while its own time is taken, so the other numbers stay comparable (#882). */
   protected readonly hasFind = signal(false);
   protected readonly findText = signal('');
@@ -184,6 +196,7 @@ export class Bench {
   private readonly runs: Record<Measurement, () => Promise<string>> = {
     scroll: () => this.measureScroll(),
     sort: () => this.measureSort(),
+    calculated: () => this.measureCalculated(),
     changes: () => this.measureChanges(),
     filter: () => this.measureFilter(),
     find: () => this.measureFind(),
@@ -343,6 +356,25 @@ export class Bench {
     return (
       `Sort to next frame (median of 5): text ${text} ms · number ${number} ms · ` +
       `accented text ${accent} ms`
+    );
+  }
+
+  /**
+   * Calculated columns (#886): from setting the sort to the next frame, by one that reads a number
+   * and by one that joins texts and reads the first. Next to it, the number they read.
+   */
+  private async measureCalculated(): Promise<string> {
+    await this.showData();
+    this.calculated.set(CALCULATED);
+    await this.rendered();
+    const read = await this.sortTime('c1');
+    const number = await this.sortTime('gross');
+    const text = await this.sortTime('band');
+    this.sort.set([]);
+    this.calculated.set([]);
+    return (
+      `Sort to next frame (median of 5): the number they read ${read} ms · ` +
+      `calculated number ${number} ms · calculated text ${text} ms`
     );
   }
 

@@ -115,8 +115,11 @@ function idsByName(columns: readonly NamedColumn[]): ReadonlyMap<string, readonl
   const ids = new Map<string, string[]>();
   for (const { id, header } of columns) {
     const name = nameKey(header);
-    if (name) {
-      ids.set(name, [...(ids.get(name) ?? []), id]);
+    const same = ids.get(name);
+    if (same) {
+      same.push(id);
+    } else if (name) {
+      ids.set(name, [id]);
     }
   }
   return ids;

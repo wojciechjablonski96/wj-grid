@@ -45,6 +45,11 @@ export const MAX_ROWS_HEIGHT = 17_895_697;
 /** The inputs and computeds the dev-mode checks read. */
 export interface DevWarningInputs<T> {
   readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  /**
+   * `columns` and the calculated ones (#886). Their component may come after the grid, so what
+   * misses a column looks for it after a render.
+   */
+  readonly dataColumns: Signal<readonly WjGridColumn<T>[]>;
   /** The `selectOnClick` and `cellSelection` inputs (#276, D5). */
   readonly selectOnClick: Signal<boolean>;
   readonly cellSelection: Signal<boolean>;
@@ -336,8 +341,8 @@ function warnOfBadCombinedFilter<T>(inputs: DevWarningInputs<T>, warnOnce: WarnO
 
 /** A filter row with nothing to filter is not drawn (#273, D12). */
 function warnOfUselessFilterRow<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
-  effect(() => {
-    const columns = inputs.columns();
+  afterRenderEffect(() => {
+    const columns = inputs.dataColumns();
     if (
       inputs.showFilterRow() &&
       columns.length > 0 &&
@@ -616,8 +621,8 @@ function warnOfUnhideableHiddenColumn<T>(inputs: DevWarningInputs<T>, warnOnce: 
 
 /** Groups the header cannot draw as declared (#264): each problem once. */
 function warnOfBadColumnGroups<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
-  effect(() => {
-    for (const problem of columnGroupProblems(inputs.columns(), inputs.columnGroups())) {
+  afterRenderEffect(() => {
+    for (const problem of columnGroupProblems(inputs.dataColumns(), inputs.columnGroups())) {
       warnOnce(problem.key, problem.message);
     }
   });
@@ -625,8 +630,8 @@ function warnOfBadColumnGroups<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnc
 
 /** A `showWhen` the grid ignores (#264, PR 2): each problem once. */
 function warnOfIgnoredShowWhen<T>(inputs: DevWarningInputs<T>, warnOnce: WarnOnce): void {
-  effect(() => {
-    for (const problem of showWhenProblems(inputs.columns(), inputs.alwaysShown())) {
+  afterRenderEffect(() => {
+    for (const problem of showWhenProblems(inputs.dataColumns(), inputs.alwaysShown())) {
       warnOnce(problem.key, problem.message);
     }
   });

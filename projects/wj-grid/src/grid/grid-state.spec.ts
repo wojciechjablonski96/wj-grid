@@ -17,6 +17,7 @@ function models(): StateModels {
     openColumnGroups: signal({}),
     groupBy: signal([]),
     openRowGroups: signal({}),
+    calculatedColumns: signal([]),
   };
 }
 
@@ -53,7 +54,40 @@ describe('GridState', () => {
       openColumnGroups: {},
       groupBy: [],
       openRowGroups: {},
+      calculatedColumns: [],
     });
+  });
+
+  it('restores the calculated columns, and keeps them when the state has none (#886, D1)', () => {
+    const total = { id: 'c1', header: 'Total', expression: '[a] * 2' };
+    state.restore({ calculatedColumns: [total] });
+    expect(m.calculatedColumns()).toEqual([total]);
+    state.restore({});
+    expect(m.calculatedColumns()).toEqual([total]);
+    state.restore({ calculatedColumns: [] });
+    expect(m.calculatedColumns()).toEqual([]);
+  });
+
+  it('keeps the calculated columns for a field it cannot read, and says so (#886, D1)', () => {
+    const total = { id: 'c1', header: 'Total', expression: '[a] * 2' };
+    m.calculatedColumns.set([total]);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    state.restore({ calculatedColumns: 'x' });
+    expect(m.calculatedColumns()).toEqual([total]);
+    expect(String(warn.mock.calls[0][0])).toContain('calculatedColumns');
+    state.restore({ calculatedColumns: [total, { id: 'c2' }] });
+    expect(String(warn.mock.calls[1][0])).toContain('calculatedColumns.1');
+    warn.mockRestore();
+  });
+
+  it('an initial list replaces a bound one, with a warning (#886, D1)', () => {
+    const total = { id: 'c1', header: 'Total', expression: '[a] * 2' };
+    m.calculatedColumns.set([{ ...total, id: 'c0' }]);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    state.restoreInitial({ calculatedColumns: [total] });
+    expect(m.calculatedColumns()).toEqual([total]);
+    expect(String(warn.mock.calls[0][0])).toContain('replaced the bound calculatedColumns');
+    warn.mockRestore();
   });
 
   it('restore replaces the whole view: absent fields become empty (D3)', () => {

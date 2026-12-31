@@ -6,7 +6,7 @@ The top layer of `@wojciechjablonski/grid-angular` (ADR-0007): the `WjGrid` comp
 `.html`, `.scss`), which builds every owner in dependency order and hands each feature its
 port, `GridView` (`grid-view.ts`: what the template renders, and `pageTarget`), `LateBound`
 (`late-bound.ts`: the holders of `MenuStatus`, `ViewMetrics` and `HeaderTexts`, built after their readers),
-`GridState` (`grid-state.ts`: the eleven models as one `WjGridState`, restored and emitted, #266),
+`GridState` (`grid-state.ts`: the twelve models as one `WjGridState`, restored and emitted, #266),
 `ClickGate`
 (`click-gate.ts`: whether the click that ends a press may sort), `GestureList` (`gestures.ts`:
 which gesture owner runs, and the one exit), `KeyRouter` (`key-router.ts`: where a key goes),
@@ -21,7 +21,9 @@ covered by `side-panel.spec.ts`, #292), `GridStatus` (`grid-status.ts`: the `Sta
 covered by `status-bar.spec.ts`, #292), `FindPlaces` (`find-places.ts`: the `FindPort` the grid registers, tested by
 `find-places.spec.ts`; the marks are in `wj-grid-find-marks.scss`, #882), `NotePlaces`
 (`note-places.ts`: the `NotesPort` the grid registers, and the menu of a cell and Shift+F2 passed on to the component
-that took it, tested by `note-places.spec.ts` and the four `cell-notes*.spec.ts`; the look of the marks is that component's, #892), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
+that took it, tested by `note-places.spec.ts` and the four `cell-notes*.spec.ts`; the look of the marks is that component's, #892), `CalculatedPlaces`
+(`calculated-places.ts`: the `CalculatedColumnsPort` the grid registers, and the columns the component made, tested by
+`calculated-places.spec.ts` and `calculated-columns.spec.ts`, #886), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
 `MeasuredRow` directive in `measured-row.ts`, #268) and `DataScroll` (`data-scroll.ts`: the scroll

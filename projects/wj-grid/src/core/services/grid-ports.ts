@@ -1,3 +1,4 @@
+import type { CalculatedColumnsPort } from '../contracts/calculated-columns-port';
 import type { CombinedFilterPort } from '../contracts/combined-filter-port';
 import type { FindPort } from '../contracts/find-port';
 import type { NotesPort } from '../contracts/notes-port';
@@ -21,6 +22,8 @@ export interface GridPorts {
   readonly find: FindPort;
   /** For `wj-grid-notes` (#892). */
   readonly notes: NotesPort;
+  /** For `wj-grid-calculated-columns` (#886). */
+  readonly calculatedColumns: CalculatedColumnsPort;
   /** For `wj-grid-status-bar` (#292). */
   readonly status: StatusPort;
   /** For `wj-grid-side-panel` (#292). */

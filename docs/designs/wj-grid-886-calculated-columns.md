@@ -89,7 +89,8 @@ saves them too.
     before it, wherever that was moved. "Reset columns" keeps the calculated columns and puts them back there.
   - A calculated column whose id is that of an app column is left out, with a warning in development.
   - In the pinned rows its cells are blank. Such rows are mostly totals that the app made, and the total price times
-    the total quantity is a wrong figure in a place that people trust.
+    the total quantity is a wrong figure in a place that people trust. A pinned row that is also a data row, the same
+    object, is still calculated: its figures are those of its row.
 
 ### The language
 
@@ -296,7 +297,9 @@ saves them too.
   - Expressions that use each other are checked in the order of their use, which finds the circles.
   - Limits, for the restored texts as well: 1,000 characters, 100 levels of brackets and calls, 50 columns, and 1,000
     nodes for a row, those of the used columns counted each time. Twenty columns, each with the one before it twice,
-    would be a million nodes. Past a limit the expression is wrong, "too long".
+    would be a million nodes. Past a limit the expression is wrong, "too long". Entries of the list past the fiftieth
+    are left out, by the cleaning of D1: each would be a column of the grid, and a shared view with thousands of them
+    would stop the page.
   - `TODAY()` is the day on which the expression was checked, one for all the rows. A page left open overnight has the
     new one when the columns or the list change.
 - **D17. The texts come with the component.** Those of the grid are in the bundle of every app, and this feature has
