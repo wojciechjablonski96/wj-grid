@@ -1,0 +1,11 @@
+<wj-grid
+  #grid
+  cellSelection
+  growWithRows
+  ariaLabel="Sales of six months, in thousands of euro"
+  [cellMenu]="true"
+  [columns]="columns"
+  [rows]="sales"
+  [rowId]="cityOf"
+/>
+<wj-grid-chart fileName="sales" label="Sales, in thousands of euro" [for]="grid" [open]="true" />

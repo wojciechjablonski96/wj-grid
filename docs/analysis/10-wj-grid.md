@@ -308,7 +308,7 @@ not use it. The library still has no dependency but Angular.
 - Pivot. Done ([#888](../designs/wj-grid-888-pivot.md)), also calculated by a server
   ([#889](../designs/wj-grid-889-server-pivot.md)).
 - Small charts in cells. Done ([#890](../designs/wj-grid-890-small-charts.md)).
-- A chart of the marked cells (#891).
+- A chart of the marked cells. Done ([#891](../designs/wj-grid-891-chart-of-cells.md)).
 - Notes on cells. Done ([#892](../designs/wj-grid-892-cell-notes.md)).
 - A PDF of the grid (#893), and a language model of the app that drives the grid (#894).
 

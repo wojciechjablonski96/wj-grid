@@ -1,0 +1,81 @@
+---
+title: Chart of cells
+description: Let people draw the cells they mark, as columns, bars, lines or a pie.
+---
+
+import Example from '../../../components/Example.astro';
+
+People mark some numbers, and see them as a chart. It stays while they mark other cells, and follows them.
+
+<Example name="cell-chart" title="Sales of six months, and a chart of the marked cells" height={45} />
+
+Drag over some months, or press Shift and the arrow keys. Point at the chart to read the values of a month. Close it, and it is back from the menu of the marked cells: a right click, or Shift+F10.
+
+## Turn it on
+
+- `WjGridChart` in the `imports` of your component.
+- `wj-grid-chart` where the chart should be, with `[for]`.
+- `cellSelection` on the grid, to [mark cells](../../cells/select/), and [`cellMenu`](../../cells/menu/), for the item "Chart of these cells".
+- `[rowId]`: without it the chart loses a row when you replace it.
+
+```html
+<wj-grid #grid cellSelection [cellMenu]="true" [columns]="columns" [rows]="rows" [rowId]="rowId" />
+<wj-grid-chart [for]="grid" />
+```
+
+It takes no room until it is open. To open it from a button of yours, or from the start as here, bind `[(open)]`. `[(type)]` is the kind: `columns`, `bars`, `lines` or `pie`.
+
+## What is drawn
+
+| In the grid | In the chart |
+| :-- | :-- |
+| The column with `rowHeader`, marked or not | the names of the rows |
+| A marked column of numbers | drawn |
+| A marked column with texts or dates | left out |
+| A blank cell | a gap, never a zero |
+
+The longer side is on the axis: here the months, as they are more than the cities. "Swap rows and columns" turns it round.
+
+A column of numbers that are no amounts, such as years or codes, would be drawn too. Make it the `rowHeader`, or give it a `value` that is a text.
+
+All the series share one scale. So mark prices or pieces, not both.
+
+## When the grid changes
+
+- An edit, or a new value, is in the chart at once or half a second later.
+- A row that is deleted or filtered out leaves the chart, which says how many are gone. It is back when the filter goes.
+- A sort does not move what is drawn. Mark the cells again for the new order.
+- What is only out of sight stays: a row on another page or in a closed group, a hidden column.
+
+## Groups and pivots
+
+The rows of [groups](../../rows/group/) and of a [pivot](../../rows/pivot/) can be marked too, and give their totals. When the parts of a total are marked with it, only the parts are drawn, so nothing counts twice. In a [tree](../../rows/tree/) parents and children are all drawn.
+
+## A pie
+
+A pie has the parts of one series: the five largest and the others together, when there are more than six. It is not drawn when it would be wrong, and the chart says why: with two series or more, a negative number, a formula without a value, or nothing over zero.
+
+## The values
+
+"Table" shows the numbers in place of the drawing, as their cells write them. It is the way to read them by keyboard and with a screen reader. "Save as picture" makes a PNG file with the title and the legend; `fileName` is its name.
+
+## Size, colours and words
+
+- It is as wide as its box, and its drawing 20 rem high. Set a `block-size` on `wj-grid-chart` for another height.
+- The colours are [six properties of the theme](../../start/theme/#chart). The first is the accent.
+- `label` is its title, and its name for screen readers. On a page with two charts give each its own.
+- `[texts]` has its words: `WJ_GRID_CHART_IT` for Italian.
+
+## Limits
+
+- Six series are drawn at most, and as many places as there is room for. The chart says how many are missing. The table has up to 1,000 places and 100 series.
+- Each grid has one chart.
+- The chart is not in the [saved state](../../out/state/), nor in [files](../../out/files/).
+- A pivot without fields in "Rows" is one line of totals, which cannot be marked.
+- For a chart of another library use [`(cellRangeChange)`](../../cells/select/), which says which cells are marked. It does not say it of groups.
+
+## Reference
+
+- [`wj-grid-chart`](../../reference/components/wjgridchart/)
+- [`WjGridChartType`](../../reference/types/wjgridcharttype/) and [`WjGridChartTexts`](../../reference/types/wjgridcharttexts/)
+- [`cellSelection`](../../reference/components/wjgrid/#cellselection) and [`cellMenu`](../../reference/components/wjgrid/#cellmenu) of the grid
