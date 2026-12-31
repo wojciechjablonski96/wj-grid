@@ -17,6 +17,9 @@ export interface PdfSlice {
   readonly to: number;
 }
 
+/** What a sheet after the title has of it. */
+export const NO_TITLE: PdfSlice = { from: 0, to: 0 };
+
 /** A row on a sheet, or the lines of it that are there. */
 export interface PdfPart<R> extends PdfSlice {
   readonly row: R;
@@ -162,7 +165,7 @@ class SheetFiller<R extends SheetRow> {
     return Math.floor((this.left + TOLERANCE - heightOf(row, 0)) / LINE_HEIGHT);
   }
 
-  private open(title: PdfSlice = { from: 0, to: 0 }): void {
+  private open(title = NO_TITLE): void {
     this.sheets.push({ title, parts: [] });
     this.left = this.empty - titleHeightOf(title) / this.scale;
   }

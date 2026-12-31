@@ -7,7 +7,7 @@ import { LineBreaker, type LineWidth, type PdfLine, paragraphsOf } from './pdf-l
 import { FOOT_HEIGHT, PdfPainter, TITLE_SIZE } from './pdf-page';
 import { paperOf, type PdfPaper, type WjGridPaper } from './pdf-paper';
 import { headerOf, type LaidRow, type PdfRow, rowsOf } from './pdf-rows';
-import { type PdfSheet, sheetsOf } from './pdf-sheets';
+import { NO_TITLE, type PdfSheet, sheetsOf } from './pdf-sheets';
 import { PdfTags } from './pdf-tags';
 
 /** How {@link wjGridPdf} writes the file. */
@@ -162,7 +162,7 @@ function inBands(sheet: PdfSheet<LaidRow>, { bands }: PdfColumns): readonly Draw
   const next = parts.length === 0 ? [] : others;
   return [
     { sheet, band: first },
-    ...next.map((band) => ({ sheet: { title: { from: 0, to: 0 }, parts }, band })),
+    ...next.map((band) => ({ sheet: { title: NO_TITLE, parts }, band })),
   ];
 }
 
