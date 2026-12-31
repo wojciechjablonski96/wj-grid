@@ -2,9 +2,9 @@ import {
   WJ_GRID_CALCULATED_EN,
   WJ_GRID_CALCULATED_IT,
   type WjGridCalculatedTexts,
-} from '../../core/i18n/calculated-texts';
-import { type ExpressionNotation, shownExpression } from '../../core/logic/expression-notation';
-import type { ExpressionFault } from '../../core/logic/expression-tokens';
+} from '../i18n/calculated-texts';
+import { type ExpressionNotation, shownExpression } from './expression-notation';
+import type { ExpressionFault } from './expression-tokens';
 import { problemText } from './problem-text';
 
 /* Why an expression is wrong, in words (#886, D9, D17). */
@@ -69,6 +69,13 @@ describe('problemText (#886, D9)', () => {
     ],
     [{ code: 'too-long' }, '', 'The expression is too long'],
     [{ code: 'too-many' }, '', 'There can be 50 calculated columns at most'],
+    [{ code: 'other-rows' }, '[price]12', 'Other rows can be used only in a cell'],
+    [{ code: 'range' }, '[price]1:', 'A range is between two cells of one column'],
+    [
+      { code: 'range-use' },
+      '[price]1:[price]2',
+      'A range can be only in SUM, AVERAGE, COUNT, MIN and MAX',
+    ],
   ])('%o', (fault, part, text) => {
     expect(textOf(fault, part)).toBe(text);
   });

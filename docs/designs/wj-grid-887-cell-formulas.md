@@ -191,6 +191,8 @@ value.
   - Each takes two or more values, or at least one range, with or without values beside it. A single value is wrong,
     as in #886 for `MIN`: `MIN(1,5)` in Italian is one number, and must not pass in silence.
   - In a calculated column a name with a row, and a range, are wrong: "Other rows can be used only in a cell".
+  - There a text directly after a column, as in `[Name]" kg"`, stays what it was, a sign that is missing: no key is
+    meant, so other rows would explain nothing.
 
 - **D12. The rest is that of #886:** blanks (D6 there), the kinds, equal numbers, days, texts. A division by zero is a
   blank. A formula that is only `""` is a blank of any kind; in a calculated column it stays a text.
@@ -459,14 +461,17 @@ references: a formula copied without that would be saved wrong for good.
 **1. The language and the engine** (D3, D4, D6, D7, D11, D12, D14, D22). Only calculated columns change: three
 functions.
 
-| File                                                                                 | Change                                            |
-| :----------------------------------------------------------------------------------- | :------------------------------------------------ |
-| `core/logic/expression-{tokens,tree,check,functions,notation,values,set}.ts`         | rows, `$`, `:`, ranges, `SUM`, `AVERAGE`, `COUNT` |
-| `core/logic/formula-sheet.ts`                                                        | a revision: addresses, keys, values, ranges       |
-| `core/logic/formula-order.ts`                                                        | what to calculate first, circles                  |
-| `core/logic/formula-engine.ts`                                                       | results, problems, limits, a try                  |
-| `core/logic/formula-moves.ts`                                                        | references as distances and back                  |
-| `core/i18n/expression-texts.ts`, `calculated-texts.ts`, `core/logic/problem-text.ts` | the shared words, with the new ones               |
+| File                                                                                 | Change                                                |
+| :----------------------------------------------------------------------------------- | :---------------------------------------------------- |
+| `core/logic/expression-{tokens,tree,check,functions,gathering,notation,set}.ts`      | rows, `$`, `:`, ranges, `SUM`, `AVERAGE`, `COUNT`     |
+| `core/logic/formula-text.ts`, `formula-problem.ts`                                   | a formula stored and shown; what can be wrong in it   |
+| `core/logic/sheet-rows.ts`, `formula-sheet.ts`                                       | addresses and keys; the values; a try                 |
+| `core/logic/formula-reader.ts`                                                       | texts that are understood, kept while a cell has them |
+| `core/logic/formula-{node,cell,range,column,links}.ts`                               | the cells and ranges of a revision, and the limits    |
+| `core/logic/formula-order.ts`                                                        | what to calculate first, circles                      |
+| `core/logic/formula-revision.ts`                                                     | results and problems                                  |
+| `core/logic/formula-moves.ts`                                                        | references as distances and back                      |
+| `core/i18n/expression-texts.ts`, `calculated-texts.ts`, `core/logic/problem-text.ts` | the shared words, with the new ones                   |
 
 Specs: each row of the tables of D4 and D11, in English and Italian; stored to shown to stored, with keys that have
 quotes, and without a row; results compared with those of a plain recursive calculation over random sheets; a chain of

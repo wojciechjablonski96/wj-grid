@@ -1,11 +1,12 @@
 import {
+  type CellFault,
+  type CellsOf,
   type CheckResult,
   type CheckedExpression,
-  type ColumnOf,
   checkExpression,
 } from './expression-check';
 import type { ExpressionFunctions } from './expression-functions';
-import type { ExpressionToken } from './expression-tokens';
+import type { ExpressionToken, RowPart } from './expression-tokens';
 import { type ParsedExpression, columnsIn, parseExpression } from './expression-tree';
 
 /** A column of the app, as an expression uses it. */
@@ -40,21 +41,27 @@ export function checkExpressions<T>(
   const uses = new Map([...parsed].map(([id, expression]) => [id, usedBy(expression, parsed)]));
   const results = new Map<string, CheckResult<T>>();
 
-  const columnOf =
-    (from: string): ColumnOf<T> =>
-    (id) => {
-      const column = columns.get(id);
-      if (column) {
-        return { ...column, work: 0 };
+  const columnOf = (id: string, from: string): CheckedExpression<T> | CellFault => {
+    const column = columns.get(id);
+    if (column) {
+      return { ...column, work: 0 };
+    }
+    if (!parsed.has(id)) {
+      return { code: 'column', name: id };
+    }
+    if (leadsTo(id, from, uses)) {
+      return { code: 'circle' };
+    }
+    const result = resultOf(id);
+    return 'problem' in result ? { code: 'wrong-column', id } : result;
+  };
+  const cellsFor =
+    (from: string): CellsOf<T> =>
+    (node) => {
+      if (node.kind === 'range') {
+        return { code: 'other-rows' };
       }
-      if (!parsed.has(id)) {
-        return { code: 'column', name: id };
-      }
-      if (leadsTo(id, from, uses)) {
-        return { code: 'circle' };
-      }
-      const result = resultOf(id);
-      return 'problem' in result ? { code: 'wrong-column', id } : result;
+      return node.row ? otherRow(node.row) : columnOf(node.id, from);
     };
   const resultOf = (id: string): CheckResult<T> => {
     let result = results.get(id);
@@ -69,13 +76,18 @@ export function checkExpressions<T>(
       result =
         'problem' in expression
           ? expression
-          : checkExpression(expression.tree, functions, columnOf(id));
+          : checkExpression(expression.tree, functions, cellsFor(id));
       results.set(id, result);
     }
     return result;
   };
 
   return new Map(entries.map(({ id }) => [id, resultOf(id)]));
+}
+
+/** A text that follows a column directly is most likely one that lacks its `&`. */
+function otherRow({ kind, isFixed, start, end }: RowPart): CellFault {
+  return kind === 'key' && !isFixed ? { code: 'unexpected', start, end } : { code: 'other-rows' };
 }
 
 function usedBy(

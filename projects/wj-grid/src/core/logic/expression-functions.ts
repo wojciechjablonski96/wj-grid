@@ -1,4 +1,5 @@
 import { type Comparison, comparisonsByKind } from './expression-comparisons';
+import { Gathering } from './expression-gathering';
 import { EXACT_DIGITS, round } from './expression-numbers';
 import type { ExpressionKind, ExpressionValue } from './expression-values';
 import { dayAt, dayFrom, dayNumber, finite } from './expression-values';
@@ -22,11 +23,14 @@ export interface Signature {
   /** `blank` is what a `""` gives: it fits any kind. */
   readonly gives: ExpressionKind | 'blank';
   readonly run: Run;
+  /** The same as `run`, for a function that takes ranges as well as values. */
+  readonly gather?: (values: Gathering) => ExpressionValue;
   /** The arguments come as texts, whatever their kind. */
   readonly asTexts?: boolean;
 }
 
 export interface ExpressionFunction {
+  /** A range is enough on its own. */
   readonly atLeast: number;
   readonly atMost: number;
   readonly signatures: readonly Signature[];
@@ -130,8 +134,17 @@ const CALCULATIONS: readonly (readonly [string, ExpressionFunction])[] = [
   ],
   ['ABS', fixed(1, oneNumber(Math.abs))],
   ['ROUND', { atLeast: 1, atMost: 2, signatures: [ROUNDED] }],
-  ['MIN', atLeast(2, extreme('number', -1), extreme('date', -1))],
-  ['MAX', atLeast(2, extreme('number', 1), extreme('date', 1))],
+  ['SUM', ofMany(['number'], (values) => values.sum())],
+  ['AVERAGE', ofMany(['number'], (values) => values.average())],
+  ['MIN', ofMany(['number', 'date'], (values) => values.smallest())],
+  ['MAX', ofMany(['number', 'date'], (values) => values.largest())],
+  [
+    'COUNT',
+    atLeast(
+      2,
+      gathered('any', 'number', (values) => values.counted()),
+    ),
+  ],
   [
     '&',
     fixed(2, { takes: ['any'], gives: 'text', asTexts: true, run: (a, b) => `${a}${b}` || null }),
@@ -230,19 +243,20 @@ function textWriter({ locale, yes, no }: ExpressionContext): ExpressionFunctions
   return (kind) => (value) => (value === null ? '' : writers[kind](value));
 }
 
-/** The first or the last of some values, without the blanks. */
-function extreme(kind: 'number' | 'date', sign: 1 | -1): Signature {
-  return {
-    takes: [kind],
-    gives: kind,
-    run: (...values) =>
-      values.reduce((best, value) => {
-        if (best === null || value === null) {
-          return best ?? value;
-        }
-        return (sign === 1 ? value > best : value < best) ? value : best;
-      }),
-  };
+/** Two values or more: `MIN(1,5)` is one number in Italian, and must not pass in silence. */
+function ofMany(
+  kinds: readonly ExpressionKind[],
+  gather: (values: Gathering) => ExpressionValue,
+): ExpressionFunction {
+  return atLeast(2, ...kinds.map((kind) => gathered(kind, kind, gather)));
+}
+
+function gathered(
+  takes: ExpressionKind | 'any',
+  gives: ExpressionKind,
+  gather: (values: Gathering) => ExpressionValue,
+): Signature {
+  return { takes: [takes], gives, gather, run: (...values) => gather(Gathering.of(values)) };
 }
 
 function partOfDay(start: number, end: number): Signature {

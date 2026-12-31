@@ -11,7 +11,7 @@ import type { WjGridCalculatedColumn } from '../../core/model/wj-grid-calculated
 import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import { calculatedColumn } from './calculated-columns';
 import { type Calculation, checkAll } from './calculation';
-import { problemText } from './problem-text';
+import { problemText } from '../../core/logic/problem-text';
 
 /** What is in the fields of the dialog: an entry whose expression is as people read it. */
 export type CalculatedDraft = WjGridCalculatedColumn;

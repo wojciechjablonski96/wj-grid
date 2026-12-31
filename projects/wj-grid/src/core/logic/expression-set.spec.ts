@@ -81,6 +81,52 @@ describe('the numbers of an expression', () => {
   });
 });
 
+describe('the functions that take many values (#887, D11)', () => {
+  it.each([
+    ['SUM(1, 2, 3.5)', 6.5],
+    ['SUM(1, "", 2)', 3],
+    ['SUM("", "")', null],
+    ['SUM(1, 1 / 0)', 1],
+    ['AVERAGE(1, 2, "", 6)', 3],
+    ['AVERAGE("", "")', null],
+    ['COUNT(1, "", "a", 1 = 1, TODAY())', 4],
+    ['COUNT("", "")', 0],
+    ['MIN(3, "", 2)', 2],
+    ['MAX("", "")', null],
+    ['MAX(-3, -2)', -2],
+    ['MIN(DATE(2026, 2, 1), DATE(2026, 1, 1))', '2026-01-01'],
+    [`SUM(${'9'.repeat(308)}, ${'9'.repeat(308)})`, null],
+  ])('%s', (text, value) => {
+    expect(result(text)).toBe(value);
+  });
+
+  it.each([
+    ['SUM(1)', 'wrong: arguments'],
+    ['AVERAGE(1)', 'wrong: arguments'],
+    ['COUNT("a")', 'wrong: arguments'],
+    ['SUM(1, "a")', 'wrong: kind'],
+    ['AVERAGE(TODAY(), TODAY())', 'wrong: kind'],
+    ['MAX(1, TODAY())', 'wrong: kind'],
+  ])('%s is wrong', (text, value) => {
+    expect(result(text)).toBe(value);
+  });
+});
+
+describe('the other rows, in a calculated column (#887, D11)', () => {
+  it.each([
+    ['[n]12', 'other-rows', 0, 5],
+    ['1 + [n]$12', 'other-rows', 4, 10],
+    ['[n]$"k"', 'other-rows', 0, 7],
+    ['SUM([n]1:[n]5)', 'other-rows', 4, 13],
+    ['SUM([n]:[n])', 'other-rows', 4, 11],
+    ['[n]1:[m]2', 'range', 0, 9],
+    // Most likely a forgotten `&`, so it says that the text cannot be there.
+    ['[t]" kg"', 'unexpected', 3, 8],
+  ])('%s is wrong', (text, code, start, end) => {
+    expect(checkAll({ it: text }).get('it')).toEqual({ problem: { code, start, end } });
+  });
+});
+
 describe('the texts of an expression', () => {
   it.each([
     ['"a" & "b"', 'ab'],
@@ -203,7 +249,7 @@ describe('the kinds of an expression', () => {
     ['MIN(1, [d])', 'wrong: kind'],
     ['MIN(1)', 'wrong: arguments'],
     ['TODAY(1)', 'wrong: arguments'],
-    ['SUM(1, 2)', 'wrong: function'],
+    ['TOTAL(1, 2)', 'wrong: function'],
     ['constructor(1)', 'wrong: function'],
     ['[x]', 'wrong: column'],
     ['1 +', 'wrong: missing-value'],

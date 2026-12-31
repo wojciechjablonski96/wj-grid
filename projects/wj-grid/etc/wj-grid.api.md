@@ -500,7 +500,7 @@ export class WjGridCalculatedColumns implements OnChanges, OnDestroy {
 }
 
 // @public
-export type WjGridCalculatedFunctionName = 'IF' | 'AND' | 'OR' | 'NOT' | 'ISBLANK' | 'ROUND' | 'ABS' | 'MIN' | 'MAX' | 'TODAY' | 'DATE' | 'YEAR' | 'MONTH' | 'DAY';
+export type WjGridCalculatedFunctionName = 'IF' | 'AND' | 'OR' | 'NOT' | 'ISBLANK' | 'ROUND' | 'ABS' | 'SUM' | 'AVERAGE' | 'COUNT' | 'MIN' | 'MAX' | 'TODAY' | 'DATE' | 'YEAR' | 'MONTH' | 'DAY';
 
 // @public
 export interface WjGridCalculatedFunctionText {
@@ -509,16 +509,13 @@ export interface WjGridCalculatedFunctionText {
 }
 
 // @public
-export interface WjGridCalculatedTexts {
+export interface WjGridCalculatedTexts extends WjGridExpressionTexts {
     readonly added: (header: string) => string;
     readonly addTitle: string;
     readonly cancel: string;
     readonly cannotCalculate: (reason: string) => string;
-    readonly chainedComparison: string;
     readonly changed: (header: string) => string;
-    readonly circle: string;
     readonly editTitle: string;
-    readonly emptyExpression: string;
     readonly expression: string;
     readonly firstRow: (value: string) => string;
     readonly firstRowBlank: string;
@@ -530,31 +527,16 @@ export interface WjGridCalculatedTexts {
     readonly menuAdd: string;
     readonly menuEdit: string;
     readonly menuRemove: string;
-    readonly missingBracket: string;
-    readonly missingValue: (after: string) => string;
     readonly name: string;
     readonly nameMissing: string;
     readonly nameTaken: (name: string) => string;
-    readonly noColumn: (name: string) => string;
-    readonly noFunction: (name: string) => string;
-    readonly notExpected: (part: string) => string;
     readonly noTotal: string;
     readonly notSaved: string;
-    readonly openColumn: string;
-    readonly openText: string;
     readonly removed: (header: string) => string;
     readonly save: string;
-    readonly severalColumns: (name: string, choices: readonly string[]) => string;
-    readonly tooLong: string;
-    readonly tooMany: (most: number) => string;
     readonly total: string;
     readonly totals: Readonly<Record<WjGridAggregateName, string>>;
     readonly usedBy: (headers: readonly string[]) => string;
-    readonly wordAlone: (word: string) => string;
-    readonly wrongColumn: (header: string) => string;
-    readonly wrongCount: (name: string, atLeast: number, atMost: number) => string;
-    readonly wrongDecimalSign: (part: string) => string;
-    readonly wrongKind: (part: string, found: WjGridColumnType, expected: readonly WjGridColumnType[]) => string;
 }
 
 // @public
@@ -826,6 +808,31 @@ export interface WjGridEditorOption {
 
 // @public
 export type WjGridEditorOptionsLoad = (request: WjGridOptionsRequest, abortSignal: AbortSignal) => PromiseLike<readonly WjGridEditorOption[]> | WjGridSubscribable<readonly WjGridEditorOption[]>;
+
+// @public
+export interface WjGridExpressionTexts {
+    readonly chainedComparison: string;
+    readonly circle: string;
+    readonly emptyExpression: string;
+    readonly misplacedRange: string;
+    readonly missingBracket: string;
+    readonly missingValue: (after: string) => string;
+    readonly noColumn: (name: string) => string;
+    readonly noFunction: (name: string) => string;
+    readonly notExpected: (part: string) => string;
+    readonly openColumn: string;
+    readonly openText: string;
+    readonly otherRows: string;
+    readonly severalColumns: (name: string, choices: readonly string[]) => string;
+    readonly tooLong: string;
+    readonly tooMany: (most: number) => string;
+    readonly wordAlone: (word: string) => string;
+    readonly wrongColumn: (header: string) => string;
+    readonly wrongCount: (name: string, atLeast: number, atMost: number) => string;
+    readonly wrongDecimalSign: (part: string) => string;
+    readonly wrongKind: (part: string, found: WjGridColumnType, expected: readonly WjGridColumnType[]) => string;
+    readonly wrongRange: string;
+}
 
 // @public
 export type WjGridFilterCondition = {

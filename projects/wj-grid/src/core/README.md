@@ -26,8 +26,14 @@ here knows about a feature or about `WjGrid`.
   The language of the calculated columns (#886) is in `expression-*.ts`: `expression-notation.ts` turns the text a
   person sees into pieces with ids and back, `expression-tree.ts` reads the pieces, `expression-check.ts` checks
   the kinds and makes the function of a row from those of `expression-functions.ts`, and `expression-set.ts` does it
-  for expressions that use each other. What is wrong is a code with a place, never an exception. A cell is read by
-  `cellReader` (`expression-values.ts`), and the only blank is `null`.
+  for expressions that use each other. What is wrong is a code with a place, never an exception, and `problem-text.ts`
+  has its words. A cell is read by `cellReader` (`expression-values.ts`), and the only blank is `null`.
+  The same language is that of the formulas in cells (#887), which name other rows too. `FormulaRevision`
+  (`formula-revision.ts`) is where their calculation starts: it takes the values of a sheet (`formula-sheet.ts`,
+  `sheet-rows.ts`) and gives the result of a cell when it is asked for. `formula-reader.ts` understands a text once for all the
+  cells that have it, `formula-links.ts` finds the cells and ranges that it names, and `formula-order.ts` says what
+  comes first and what is a circle, without recursion. A revision never changes: a change of the rows, or a try,
+  makes another one. `formula-moves.ts` has the references of a formula that is copied. No feature uses them yet.
 - `icon/`: `WjGridIcon`, which draws the signs of the controls and the icons of the menu items (#856):
   [its README](./icon/README.md).
 - `services/`: `GridAnnouncer`, `returnFocus` (after a dialog closes), the grids that exchange rows (`row-exchanges.ts`, #289), `PointerDrag` (what the drags over cells and rows share, #289), and the grid's ports (`grid-ports.ts`, #269, #606, #292): a `WeakMap`

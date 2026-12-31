@@ -4,8 +4,9 @@ import type {
   Run,
   Signature,
 } from './expression-functions';
+import { Gathering } from './expression-gathering';
 import type { ExpressionFault, ExpressionPlace, ExpressionProblem } from './expression-tokens';
-import type { ExpressionNode } from './expression-tree';
+import type { CellNode, ExpressionNode, RangeNode } from './expression-tree';
 import { type ExpressionKind, type ExpressionValue, finite } from './expression-values';
 
 /** A part that can be calculated for a row. */
@@ -18,12 +19,30 @@ export interface CheckedExpression<T> {
 
 export type CheckResult<T> = CheckedExpression<T> | { readonly problem: ExpressionProblem };
 
-/** The column of an id, or why there is none. */
-export type ColumnOf<T> = (id: string) => CheckedExpression<T> | ExpressionFault;
+/** What is between two cells. */
+export interface CheckedRange<T> {
+  readonly kind: ExpressionKind;
+  readonly gathered: (row: T) => Gathering;
+  readonly work: number;
+}
+
+/** Why there is no such cell; with a place when only a part of it is wrong. */
+export type CellFault = ExpressionFault & Partial<ExpressionPlace>;
+
+/** Finds what an expression names: a cell, or a range where it has one. */
+export type CellsOf<T> = (
+  node: CellNode | RangeNode,
+) => CheckedExpression<T> | CheckedRange<T> | CellFault;
 
 /** A `""` fits any kind. */
-interface CheckedPart<T> extends Omit<CheckedExpression<T>, 'kind'> {
+interface CheckedValue<T> extends Omit<CheckedExpression<T>, 'kind'> {
   readonly kind: Signature['gives'];
+}
+
+type CheckedPart<T> = CheckedValue<T> | CheckedRange<T>;
+
+interface Wrong {
+  readonly problem: ExpressionProblem;
 }
 
 /** The most work for a row: columns that use each other twice would double it each time. */
@@ -36,56 +55,89 @@ const MOST_WORK = 1000;
 export function checkExpression<T>(
   tree: ExpressionNode,
   functions: ExpressionFunctions,
-  columnOf: ColumnOf<T>,
+  cellsOf: CellsOf<T>,
 ): CheckResult<T> {
-  const checked = checkPart(tree, functions, columnOf);
+  const checked = checkWhole(tree, functions, cellsOf);
   if ('problem' in checked) {
     return checked;
   }
-  if (checked.work > MOST_WORK) {
+  return { ...checked, kind: checked.kind === 'blank' ? 'text' : checked.kind };
+}
+
+/** The same for a formula, which gives the kind of its cell or a blank (#887, D3). */
+export function checkFormula<T>(
+  tree: ExpressionNode,
+  kind: ExpressionKind,
+  functions: ExpressionFunctions,
+  cellsOf: CellsOf<T>,
+): CheckResult<T> {
+  const checked = checkWhole(tree, functions, cellsOf);
+  if ('problem' in checked) {
+    return checked;
+  }
+  return checked.kind === kind || checked.kind === 'blank'
+    ? { ...checked, kind }
+    : wrong(tree, { code: 'kind', expected: [kind], found: checked.kind });
+}
+
+function checkWhole<T>(
+  tree: ExpressionNode,
+  functions: ExpressionFunctions,
+  cellsOf: CellsOf<T>,
+): CheckedValue<T> | Wrong {
+  const checked = checkPart(tree, functions, cellsOf);
+  if ('gathered' in checked) {
+    return wrong(tree, { code: 'range-use' });
+  }
+  if ('work' in checked && checked.work > MOST_WORK) {
     return wrong(tree, { code: 'too-long' });
   }
-  return { ...checked, kind: checked.kind === 'blank' ? 'text' : checked.kind };
+  return checked;
 }
 
 function checkPart<T>(
   node: ExpressionNode,
   functions: ExpressionFunctions,
-  columnOf: ColumnOf<T>,
-): CheckedPart<T> | { readonly problem: ExpressionProblem } {
+  cellsOf: CellsOf<T>,
+): CheckedPart<T> | Wrong {
   switch (node.kind) {
     case 'number':
       return constant('number', finite(node.value));
     case 'text':
       return node.value === '' ? constant('blank', null) : constant('text', node.value);
-    case 'column': {
-      const column = columnOf(node.id);
-      return 'code' in column ? wrong(node, column) : { ...column, work: column.work + 1 };
+    case 'column':
+    case 'range': {
+      const cells = cellsOf(node);
+      return 'code' in cells ? wrong(node, cells) : { ...cells, work: cells.work + 1 };
     }
     default:
-      return checkCall(node, functions, columnOf);
+      return checkCall(node, functions, cellsOf);
   }
 }
 
 function checkCall<T>(
   node: ExpressionNode & { readonly kind: 'call' },
   functions: ExpressionFunctions,
-  columnOf: ColumnOf<T>,
-): CheckedPart<T> | { readonly problem: ExpressionProblem } {
+  cellsOf: CellsOf<T>,
+): CheckedValue<T> | Wrong {
   const { name, args } = node;
   const called = functions.byName.get(name);
   if (!called) {
     return wrong(node, { code: 'function', name });
   }
-  if (args.length < called.atLeast || args.length > called.atMost) {
+  const hasRange = args.some(({ kind }) => kind === 'range');
+  if ((args.length < called.atLeast && !hasRange) || args.length > called.atMost) {
     const { atLeast, atMost } = called;
     return wrong(node, { code: 'arguments', name, atLeast, atMost });
   }
   const parts: CheckedPart<T>[] = [];
   for (const arg of args) {
-    const part = checkPart(arg, functions, columnOf);
+    const part = checkPart(arg, functions, cellsOf);
     if ('problem' in part) {
       return part;
+    }
+    if ('gathered' in part && !called.signatures[0].gather) {
+      return wrong(arg, { code: 'range-use' });
     }
     parts.push(part);
   }
@@ -98,7 +150,7 @@ function signatureFor<T>(
   called: ExpressionFunction,
   parts: readonly CheckedPart<T>[],
   args: readonly ExpressionNode[],
-): Signature | { readonly problem: ExpressionProblem } {
+): Signature | Wrong {
   let fitting = called.signatures;
   for (const [index, { kind }] of parts.entries()) {
     const before = fitting;
@@ -126,17 +178,48 @@ function applied<T>(
   signature: Signature,
   parts: readonly CheckedPart<T>[],
   functions: ExpressionFunctions,
-): CheckedPart<T> {
-  const values = signature.asTexts
-    ? parts.map(({ kind, value }) => {
-        const write = functions.textOf(kind === 'blank' ? 'text' : kind);
-        return (row: T) => write(value(row));
-      })
-    : parts.map(({ value }) => value);
+): CheckedValue<T> {
+  const values = parts.filter((part) => 'value' in part);
+  const { gives: kind, gather, run } = signature;
   return {
-    kind: signature.gives,
-    value: calling(signature.run, values),
+    kind,
+    value:
+      gather && values.length < parts.length
+        ? gathering(gather, parts)
+        : calling(run, signature.asTexts ? textsOf(values, functions) : values.map(valueOf)),
     work: parts.reduce((sum, { work }) => sum + work, 1),
+  };
+}
+
+function valueOf<T>({ value }: CheckedValue<T>): CheckedValue<T>['value'] {
+  return value;
+}
+
+function textsOf<T>(
+  values: readonly CheckedValue<T>[],
+  functions: ExpressionFunctions,
+): readonly ((row: T) => string)[] {
+  return values.map(({ kind, value }) => {
+    const write = functions.textOf(kind === 'blank' ? 'text' : kind);
+    return (row) => write(value(row));
+  });
+}
+
+/** For a function with a range among its arguments. */
+function gathering<T>(
+  gather: NonNullable<Signature['gather']>,
+  parts: readonly CheckedPart<T>[],
+): (row: T) => ExpressionValue {
+  return (row) => {
+    const all = new Gathering();
+    for (const part of parts) {
+      if ('gathered' in part) {
+        all.addAll(part.gathered(row));
+      } else {
+        all.add(part.value(row));
+      }
+    }
+    return gather(all);
   };
 }
 
@@ -156,13 +239,10 @@ function calling<T>(
   }
 }
 
-function constant<T>(kind: CheckedPart<T>['kind'], value: ExpressionValue): CheckedPart<T> {
+function constant<T>(kind: CheckedValue<T>['kind'], value: ExpressionValue): CheckedValue<T> {
   return { kind, value: () => value, work: 1 };
 }
 
-function wrong(
-  { start, end }: ExpressionPlace,
-  fault: ExpressionFault,
-): { readonly problem: ExpressionProblem } {
-  return { problem: { ...fault, start, end } };
+function wrong({ start, end }: ExpressionPlace, fault: CellFault): Wrong {
+  return { problem: { start, end, ...fault } };
 }

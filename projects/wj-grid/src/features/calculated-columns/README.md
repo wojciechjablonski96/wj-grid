@@ -24,8 +24,8 @@ grid it is a column like the others, so sort, filters, groups, totals, find, cop
 - `WjGridCalculatedDialog` (`wj-grid-calculated-dialog.ts`, not public): one for each column that is written. `saved`
   gives the entry with its stored text, and `closed` says that nothing changes. `calculated-draft.ts` checks what is
   in its fields, `calculated-insertions.ts` has the list of what can be put in the expression.
-- `problemText(problem, read, texts)` (`problem-text.ts`): why an expression is wrong, in words.
-- The language is in `../../core/logic/expression-*.ts`; `checkExpressions` is where it starts.
+- The language is in `../../core/logic/expression-*.ts`; `checkExpressions` is where it starts, and `problemText`
+  (`../../core/logic/problem-text.ts`) says in words why an expression is wrong.
 
 ## Invariants
 
@@ -55,6 +55,6 @@ grid it is a column like the others, so sort, filters, groups, totals, find, cop
 
 ## Verification
 
-- `calculated-columns.spec.ts`, `problem-text.spec.ts`, `calculated-draft.spec.ts`, `calculated-insertions.spec.ts`,
+- `calculated-columns.spec.ts`, `calculated-draft.spec.ts`, `calculated-insertions.spec.ts`,
   `calculated-menu-items.spec.ts`, `wj-grid-calculated-dialog.spec.ts`; on a real grid,
   `../../grid/calculated-columns.spec.ts` and `../../grid/calculated-writing.spec.ts`; the place, `../../grid/calculated-places.spec.ts`; the state, `../../grid/grid-state.spec.ts`.

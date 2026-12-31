@@ -1,4 +1,4 @@
-import { type DecimalSign, tokensOf } from './expression-tokens';
+import { type DecimalSign, type RowPart, tokensOf } from './expression-tokens';
 import { type ExpressionNode, columnsIn, parseExpression } from './expression-tree';
 
 /** `1 + [a]` as `(+ 1 [a])`. */
@@ -9,10 +9,16 @@ function written(node: ExpressionNode): string {
     case 'text':
       return JSON.stringify(node.value);
     case 'column':
-      return `[${node.id}]`;
+      return `[${node.id}]${rowOf(node.row)}`;
+    case 'range':
+      return [node.from, node.to].map((row) => `[${node.id}]${rowOf(row)}`).join(':');
     default:
       return `(${[node.name, ...node.args.map(written)].join(' ')})`;
   }
+}
+
+function rowOf(row?: RowPart): string {
+  return row ? `${row.isFixed ? '$' : ''}${row.kind} ${row.name}` : '';
 }
 
 function parsed(text: string, decimal: DecimalSign = '.'): string {
@@ -92,6 +98,41 @@ describe('parseExpression', () => {
     expect(parsed(text)).toBe(problem);
   });
 
+  it.each([
+    ['[a]12', '[a]address 12'],
+    ['[a]$12', '[a]$address 12'],
+    ['[a]012', '[a]address 012'],
+    ['[a]"R-12"', '[a]key R-12'],
+    ['[a]$"R-12"', '[a]$key R-12'],
+    ['[a]"say ""hi"""', '[a]key say "hi"'],
+    ['[a ]] 2]3', '[a ] 2]address 3'],
+    ['[a]3%', '(% [a]address 3)'],
+    ['[a]2:[a]5', '[a]address 2:[a]address 5'],
+    ['[a]$1:[a]', '[a]$address 1:[a]'],
+    ['[a]1 : [a]2 * 3', '(* [a]address 1:[a]address 2 3)'],
+  ])('reads the rows of %s', (text, tree) => {
+    expect(parsed(text)).toBe(tree);
+    expect(parsed(text, ',')).toBe(tree);
+  });
+
+  it.each<[string, DecimalSign, string]>([
+    ['MIN([a]1,5)', '.', '(MIN [a]address 1 5)'],
+    ['MIN([a]1,5)', ',', '(MIN [a]address 1 5)'],
+    ['[a]1.5', '.', 'character 4-5'],
+    ['[a] 12', '.', 'unexpected 4-6'],
+    ['[a] "R-12"', '.', 'unexpected 4-10'],
+    ['[a]$', '.', 'character 3-4'],
+    ['[a]"R-12', '.', 'open-text 0-8'],
+    ['[a]1:5', '.', 'range 4-5'],
+    ['[a]1:', '.', 'range 4-5'],
+    ['[a]1:[b]2', '.', 'range 0-9'],
+    ['1:[a]5', '.', 'unexpected 1-2'],
+    ['[a]1:[a]2:[a]3', '.', 'unexpected 9-10'],
+    ['[a]1:([a]2)', '.', 'range 4-5'],
+  ])('reads %s with a decimal %s', (text, decimal, tree) => {
+    expect(parsed(text, decimal)).toBe(tree);
+  });
+
   it('says after what a value is missing', () => {
     const result = parseExpression(tokensOf('2 * ', '.'));
     expect(result).toEqual({ problem: { code: 'missing-value', after: '*', start: 3, end: 3 } });
@@ -133,6 +174,10 @@ describe('parseExpression', () => {
       '<',
       '=',
       ' ',
+      '$',
+      ':',
+      '12',
+      '"k"',
     ];
     let seed = 7;
     const next = (): string => pieces[(seed = (seed * 48271) % 2147483647) % pieces.length];
@@ -147,5 +192,10 @@ describe('columnsIn', () => {
   it('has each column once', () => {
     const result = parseExpression(tokensOf('[a] + MIN([b], [a])', '.'));
     expect('tree' in result && [...columnsIn(result.tree)]).toEqual(['a', 'b']);
+  });
+
+  it('has those of a range', () => {
+    const result = parseExpression(tokensOf('SUM([b]1:[b]2) + [a]3', '.'));
+    expect('tree' in result && [...columnsIn(result.tree)]).toEqual(['b', 'a']);
   });
 });
