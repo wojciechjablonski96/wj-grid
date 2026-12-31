@@ -33,7 +33,12 @@ import { BY_YEAR, SHIFTS, SHIFT_COLUMNS, type Shift } from './testing/pivot-host
       [style.width.rem]="60"
     />
     @if (target(); as grid) {
-      <wj-grid-pivot [for]="grid" [texts]="texts()" />
+      <wj-grid-pivot
+        [for]="grid"
+        [maxColumns]="maxColumns()"
+        [texts]="texts()"
+        (tooManyColumns)="excess.push($event)"
+      />
     }
   `,
 })
@@ -43,6 +48,8 @@ class TwoGrids {
   readonly hasFirst = signal(true);
   readonly target = signal<object | undefined>(undefined);
   readonly texts = signal(WJ_GRID_PIVOT_EN);
+  readonly maxColumns = signal(200);
+  readonly excess: number[] = [];
   readonly rows = SHIFTS;
   readonly columns = SHIFT_COLUMNS;
   readonly state: WjGridState = { groupBy: ['ward'], pivot: BY_YEAR };
@@ -80,8 +87,11 @@ describe('WjGrid: a pivot bound to it (#888)', () => {
     const { componentInstance: host } = await setUp();
     host.hasFirst.set(false);
     await settle();
-    expect(lastHeader('Second')).toBe('Hours');
+    host.maxColumns.set(1);
+    await settle();
+    expect(host.excess).toEqual([]);
 
+    host.maxColumns.set(200);
     host.target.set(host.second());
     await settle();
     expect(lastHeader('Second')).toBe('Total, Sum of Hours');

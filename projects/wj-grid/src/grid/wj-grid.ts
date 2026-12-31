@@ -2850,7 +2850,7 @@ export class WjGrid<T = unknown> implements OnInit {
         growWithRows: this.growWithRows,
         rowsHeight: computed(() => this.rowLayout.total() * this.rootFontSize()),
         resolved: this.columnModel.resolved,
-        alwaysShown: this.columnModel.alwaysShown,
+        alwaysShown: this.columnLists.alwaysShown,
         hasRowId: computed(() => this.rowId() !== undefined),
         groupRows: this.groupRows,
         host: this.host,
