@@ -1456,7 +1456,7 @@ export class WjGrid<T = unknown> implements OnInit {
       rowKey: (row) => this.rowKey(row as T),
       parentOf: (row) => this.parentId()?.(row as T),
       pathOf: (row, columnIds) => this.rowModel.rowGroups.server.pathOf(row as T, columnIds),
-      rowsCame: () => undefined,
+      rowsCame: (keys) => untracked(() => this.selectUnderSelected(keys)),
       contentRead: (key) => {
         this.contentQueue.resume();
         this.contentLoads.onRead(key);
@@ -2872,8 +2872,7 @@ export class WjGrid<T = unknown> implements OnInit {
     const tree = this.selectableTree();
     const node = tree?.nodeWith(key);
     if (tree && node) {
-      const keys = (): readonly unknown[] => tree.matchesFrom(node);
-      return { keys, isOpen: tree.isOpen(key), isInTree: true, isComplete: true };
+      return tree.selectableFrom(node, this.selection.isSelected(key) === true);
     }
     const { rowGroups } = this.rowModel;
     const selectsGroups = this.rowSelection() === 'multiple' && this.rowGroupSelection();
@@ -2888,14 +2887,18 @@ export class WjGrid<T = unknown> implements OnInit {
     }
     const keys = (): readonly unknown[] =>
       this.fullWidthRows.rowsWithCells(group.rows).map((row) => this.rowKey(row));
-    return { keys, isOpen: rowGroups.isOpen(group), isInTree: false, isComplete };
+    return { keys, isSpread: rowGroups.isOpen(group), isInTree: false, isComplete };
   }
 
-  /** Why the checkbox of a group does nothing; `null` when it does (#785, D9). @internal */
-  protected groupSelectorProblem(item: DataItem<T>): string | null {
-    const isPartial = item instanceof GroupRow && !item.isComplete;
-    const isBlocked = isPartial && this.selection.groupPart(item.key) === 'none';
-    return isBlocked ? this.texts().rowGroupNotLoaded : null;
+  /** Rows that came under a selected one of a server's tree are selected too (#885, D13). */
+  private selectUnderSelected(came: readonly unknown[]): void {
+    const tree = this.selectableTree();
+    this.selection.addSilently(tree?.underSelected(came, this.selectedKeys()) ?? []);
+  }
+
+  /** Why the checkbox of a group, or of a row of a tree, does nothing; `null` when it does (#785, D9). @internal */
+  protected selectorProblem(item: DataItem<T>): string | null {
+    return this.selection.problemOf(this.itemKey(item));
   }
 
   /** The key of a displayed row, a group's too (#285). @internal */

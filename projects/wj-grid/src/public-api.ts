@@ -76,12 +76,20 @@ export type {
   WjGridGroupsPage,
   WjGridGroupsRequest,
   WjGridRemoteOptions,
+  WjGridRemoteOptionsBase,
   WjGridRemoteStatus,
+  WjGridRequestBase,
   WjGridRowsPage,
   WjGridRowsRequest,
   WjGridServerGroup,
   WjGridSubscribable,
 } from './core/model/wj-grid-remote';
+export { wjGridRemoteTree } from './core/remote/wj-grid-remote-tree';
+export type {
+  WjGridRemoteTreeOptions,
+  WjGridTreePage,
+  WjGridTreeRequest,
+} from './core/model/wj-grid-remote-tree';
 export type { WjGridRemoteRows } from './core/angular/wj-grid-remote-rows';
 export { wjGridChangeRows, type WjGridRowChanges } from './core/logic/row-changes';
 export type { WjGridRowEditEnd } from './core/model/wj-grid-row-edit-end';

@@ -11,11 +11,13 @@ import {
   type WjGridRowSelection,
   type WjGridRowsMove,
   type WjGridSortKey,
+  type WjGridTreeSelection,
   WjGridStatusBar,
+  type WjGridTreePage,
+  type WjGridTreeRequest,
   wjGridMoveRows,
+  wjGridRemoteTree,
 } from '@wojciechjablonski/grid-angular';
-import { wjGridRemoteTree } from '../../core/remote/wj-grid-remote-tree';
-import type { WjGridTreePage, WjGridTreeRequest } from '../../core/model/wj-grid-remote-tree';
 import { gridElement, settle, useGrid } from './grid-dom';
 
 /*
@@ -82,6 +84,7 @@ export interface TreeCall {
       [cardBelow]="cardBelow()"
       [cellSelection]="hasCellSelection()"
       [columns]="columns()"
+      [groupBy]="groupBy()"
       [growWithRows]="growWithRows()"
       [moveRows]="movesRows()"
       [lazyChildren]="lazyChildren()"
@@ -91,6 +94,7 @@ export interface TreeCall {
       [rowSelection]="rowSelection()"
       [rowsOpenByDefault]="areOpen()"
       [rows]="remote.rows"
+      [treeSelection]="treeSelection()"
       [style.height]="height()"
       [(filters)]="filters"
       [(openRows)]="openRows"
@@ -126,9 +130,11 @@ export class TreeServerHost {
     { id: 'id', header: 'Number', field: 'id', type: 'number' },
   ]);
   readonly height = signal<string | null>('20rem');
+  readonly groupBy = signal<readonly string[]>([]);
   readonly growWithRows = signal(false);
   readonly hasCellSelection = signal(false);
   readonly rowSelection = signal<WjGridRowSelection | undefined>(undefined);
+  readonly treeSelection = signal<WjGridTreeSelection>('descendants');
   readonly selectedKeys = signal<readonly unknown[]>([]);
   readonly cardBelow = signal<number | undefined>(undefined);
   readonly movesRows = signal(false);

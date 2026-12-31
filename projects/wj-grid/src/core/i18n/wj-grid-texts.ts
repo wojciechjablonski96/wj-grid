@@ -317,6 +317,11 @@ export interface WjGridTexts {
   readonly rowTreeEmpty: (name: string) => string;
   /** Announced after a load that brought `count` rows, none of which passes the filters. */
   readonly rowTreeNoneMatch: (name: string, count: number) => string;
+  /**
+   * Why a row that is there only for the ones under it cannot select them: the tooltip of its
+   * checkbox, announced when it is pressed. A server has some that are not here (#885).
+   */
+  readonly rowTreeNotLoaded: string;
   /** Names the detail of a row, and the button that opens it (#287). */
   readonly rowDetail: (name: string) => string;
   /** Announced after the user opened it. */

@@ -47,6 +47,8 @@ protected readonly lazy: WjGridLazyChildren<Unit> = {
 
 Such a row is closed until people open it: your code never starts a load. When it fails the row closes, the grid says so, and the error goes to the `ErrorHandler` of Angular. Opening it asks again. Rows that come under a selected one are selected too, unless `treeSelection` is `"self"`.
 
+When your server has too many rows for that, or must sort and filter them, let it [send the tree](../../data/server-tree/).
+
 ## Keyboard
 
 | Key, in the column with the buttons | What it does |
@@ -62,7 +64,7 @@ The buttons are in the first column that has data, so not in that of the checkbo
 
 - Open rows are not in the state that `getState()` gives: save them with your data.
 - Pages count the rows shown.
-- `groupBy` does nothing in a tree. `parentId` does nothing without `rowId`, nor with the rows of a server.
+- `groupBy` does nothing in a tree. `parentId` does nothing without `rowId`, nor with `wjGridRemoteRows`: a server sends a tree with [`wjGridRemoteTree`](../../data/server-tree/).
 
 ## Reference
 

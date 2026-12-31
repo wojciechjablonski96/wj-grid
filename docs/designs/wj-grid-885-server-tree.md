@@ -91,7 +91,8 @@ the filters and the search of the user, which the server applies.
 
   - `WjGridTreeRequest` has what `WjGridRowsRequest` has, with `parentId: string | number | null` in the place of
     `group`: the id of the row whose rows are wanted, `null` for the top rows. The fields that both have are in one
-    base interface.
+    base interface, `WjGridRequestBase`, and the options that both have in `WjGridRemoteOptionsBase`. Both are exported,
+    as the reference of the site shows inherited fields only from exported interfaces.
   - `total` is the number of rows directly under that parent, on every page. Without it a content ends as a list does:
     with a block that has fewer rows than asked for (#785, D4).
   - `rowCount` is the number of rows of all levels that match. It is read from answers for the top only. It is what
@@ -210,6 +211,8 @@ the filters and the search of the user, which the server applies.
     is read in part keeps the others that are here. That is a limit, and the guide says it.
   - Ctrl+A, the checkbox of the header and `selectAll()` select the matching rows here, by these same rules, and say
     how many.
+  - A range that passes an open row takes all that is under it, as the key of that row would mean that anyway. In the
+    browser an open row adds only itself. Only an open context row is passed row by row: it is not selected.
 - **D14. The rest.**
   - **Marked cells, copy, fill, spans** pass over a gap row, as with groups.
   - **Export and print** give the rows here as if every row were open, with the warning of #785, D10 when some are
@@ -292,7 +295,8 @@ the filters and the search of the user, which the server applies.
     | `isRemoteTree` in `wj-grid.ts`                                                                        | only for the rows of `wjGridRemoteRows`, whose `parentId` is lost                |
 
   - **Size.** The reading (`core/remote/tree-*`) is imported by its public function only. The rest is part of the
-    grid: at most 2 kB more, gzip, for an app without a tree. The PRs write the numbers.
+    grid: at most 2 kB more, gzip, for an app without a tree. The PRs write the numbers. (It became 2.35 kB, 1%:
+    about 1.1 kB is in `ServerTree` and `TreeContents`, which only a tree of a server uses.)
 
 ## Alternatives
 

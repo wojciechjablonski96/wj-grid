@@ -146,11 +146,27 @@ export class ReadTree<T> {
     return top;
   }
 
-  /** The rows that were not here, or have another parent, since the last call. */
+  /**
+   * The rows shown that were not here, or have another parent, since they were last told. Those of
+   * a page that is not shown are told once it is.
+   */
   takeNews(): readonly unknown[] {
+    const top = new Set(this.top);
     const news = [...this.news].filter((key) => this.rows.has(key));
-    this.news = new Set();
-    return news;
+    const shown = news.filter((key) => top.has(this.outermostOf(key)));
+    this.news = new Set(news);
+    shown.forEach((key) => this.news.delete(key));
+    return shown;
+  }
+
+  private outermostOf(key: unknown): unknown {
+    let outermost = key;
+    let above = this.rows.get(key)?.parent ?? null;
+    while (above !== null) {
+      outermost = above;
+      above = this.rows.get(above)?.parent ?? null;
+    }
+    return outermost;
   }
 
   /** The rows shown, each before those below it, with what was read of them. */

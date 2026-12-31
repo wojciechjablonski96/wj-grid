@@ -437,7 +437,7 @@ export class RemoteLink<T> {
       if (this.inputs.rowFilter()) {
         this.warnOnce('rowFilter');
       }
-      if (this.inputs.groupBy().length > 0 && !port.canGroup) {
+      if (this.inputs.groupBy().length > 0 && !port.canGroup && !port.isTree) {
         this.warnOnce('groupBy');
       }
       this.warnOfTree(port);

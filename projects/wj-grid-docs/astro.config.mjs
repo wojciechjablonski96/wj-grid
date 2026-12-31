@@ -119,6 +119,7 @@ export default defineConfig({
             'data/changing',
             'data/server',
             'data/server-groups',
+            'data/server-tree',
             'data/many',
             'data/api',
           ],

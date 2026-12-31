@@ -11,8 +11,8 @@ export interface WjGridGroupStep {
   readonly key: string | null;
 }
 
-/** What `load` is asked for: one page of rows, in an order, with filters (#283). */
-export interface WjGridRowsRequest<P = undefined> {
+/** What a request for a page of rows says, wherever they are (#885). */
+export interface WjGridRequestBase<P = undefined> {
   /** The page, from 0. */
   readonly pageIndex: number;
   /** The rows of a page. */
@@ -32,6 +32,10 @@ export interface WjGridRowsRequest<P = undefined> {
   readonly quickFilter: string;
   /** What `params` returned. */
   readonly params: P;
+}
+
+/** What `load` is asked for: one page of rows, in an order, with filters (#283). */
+export interface WjGridRowsRequest<P = undefined> extends WjGridRequestBase<P> {
   /**
    * The group whose rows are wanted, after those around it, the outermost first; empty when the
    * rows are not grouped (#785).
@@ -114,8 +118,27 @@ export interface WjGridSubscribable<V> {
   }): { unsubscribe(): void };
 }
 
+/** What a server is asked besides, and what it can do, whatever its rows are (#885). */
+export interface WjGridRemoteOptionsBase<P = undefined> {
+  /**
+   * What else the server is asked, as plain data, such as the unit whose rows are shown. When a
+   * signal it reads makes it another value, the grid shows the first page for it.
+   */
+  readonly params?: () => P;
+  /** The rows, or the groups, read at a time without a paginator; 50 by default. */
+  readonly pageSize?: number;
+  /** How many keys the server sorts by; any number by default. */
+  readonly maxSortKeys?: number;
+  /**
+   * Whether the server reads `andValues`, the values beside the conditions of a filter, in all that
+   * it is asked. `false` by default: users are not offered both, and `andValues` set by the app has
+   * no effect.
+   */
+  readonly conditionsWithValues?: boolean;
+}
+
 /** How `wjGridRemoteRows` reads rows. */
-export interface WjGridRemoteOptions<T, P = undefined> {
+export interface WjGridRemoteOptions<T, P = undefined> extends WjGridRemoteOptionsBase<P> {
   /**
    * Reads one page. When the grid no longer needs the answer it unsubscribes and aborts
    * `abortSignal`. Signals read in it are not followed: give them as `params`.
@@ -132,21 +155,6 @@ export interface WjGridRemoteOptions<T, P = undefined> {
     request: WjGridGroupsRequest<P>,
     abortSignal: AbortSignal,
   ) => PromiseLike<WjGridGroupsPage> | WjGridSubscribable<WjGridGroupsPage>;
-  /**
-   * What else the server is asked, as plain data, such as the unit whose rows are shown. When a
-   * signal it reads makes it another value, the grid shows the first page for it.
-   */
-  readonly params?: () => P;
-  /** The rows, or the groups, read at a time without a paginator; 50 by default. */
-  readonly pageSize?: number;
-  /** How many keys the server sorts by; any number by default. */
-  readonly maxSortKeys?: number;
-  /**
-   * Whether the server reads `andValues`, the values beside the conditions of a filter, in `load`
-   * and in `loadGroups`. `false` by default: users are not offered both, and `andValues` set by the
-   * app has no effect.
-   */
-  readonly conditionsWithValues?: boolean;
 }
 
 /** Whether rows are on their way, there, or could not be read. */

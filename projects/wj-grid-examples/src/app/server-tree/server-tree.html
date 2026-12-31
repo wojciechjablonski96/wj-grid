@@ -1,0 +1,21 @@
+<div class="example-bar">
+  <label>
+    <input #down type="checkbox" (change)="server.isDown = down.checked" />
+    Server down
+  </label>
+  <button type="button" (click)="files.reload()">Read again</button>
+</div>
+
+<wj-grid
+  ariaLabel="Files"
+  rowSelection="multiple"
+  [columns]="columns"
+  [parentId]="folderOf"
+  [remote]="files"
+  [rowId]="fileId"
+  [rows]="files.rows"
+  [(selectedKeys)]="selected"
+>
+  <p wjGridLoading>Reading the files…</p>
+  <p wjGridError>The files did not come.</p>
+</wj-grid>

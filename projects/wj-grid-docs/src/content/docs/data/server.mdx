@@ -109,6 +109,7 @@ When rows come or go on the server, the pages of a list shift. A row that comes 
   - how deep the groups of `combinedFilter` are, and how many conditions they have.
 - Filters are not access control: the server decides which rows a person may see.
 - People can group the rows only with [`loadGroups`](../../data/server-groups/).
+- `parentId` does nothing: a [tree of a server](../../data/server-tree/) has a function of its own.
 - Ctrl+A and the checkbox in the header select the rows of the page. `selectedKeys` may hold keys of other pages.
 - Undo works on the rows of the page. Call `clearHistory()` when the page changes if you would rather not have it.
 - A [file](../../out/files/) and a [print](../../out/print/) have only the rows that came, unless you give them all.

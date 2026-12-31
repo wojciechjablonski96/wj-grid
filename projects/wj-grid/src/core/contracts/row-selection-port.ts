@@ -9,10 +9,11 @@ import type { FocusCommands } from './focus-commands';
 export interface SelectableGroup {
   /** The keys it selects: of its rows that pass the filters; made at each call. */
   keys(): readonly unknown[];
-  readonly isOpen: boolean;
+  /** A range takes them one by one, as they are shown too: the row adds only itself. */
+  readonly isSpread: boolean;
   /** A row of the app in a tree (#286, D9), which is among what it selects if it passes too. */
   readonly isInTree: boolean;
-  /** Whether all its rows are here; a server has the others (#785, D9). */
+  /** Whether it can select them, and not only unselect: a server may have others (#785, D9). */
   readonly isComplete: boolean;
 }
 
@@ -22,8 +23,8 @@ export interface SelectableTree {
   readonly countsUnder: Signal<ReadonlyMap<unknown, number>>;
   /** The same for some of the rows only. */
   countsUnderOf(keys: ReadonlySet<unknown>): ReadonlyMap<unknown, number>;
-  /** Some rows and all those above them. */
-  withAbove(keys: readonly unknown[]): ReadonlySet<unknown>;
+  /** Some rows, all those above them, and those of `selected` that are under them (#885, D13). */
+  goingWith(keys: readonly unknown[], selected: readonly unknown[]): ReadonlySet<unknown>;
 }
 
 /** How many of some rows are selected. */

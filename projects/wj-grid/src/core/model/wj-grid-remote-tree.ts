@@ -1,10 +1,11 @@
-import type { WjGridRemoteOptions, WjGridRowsRequest, WjGridSubscribable } from './wj-grid-remote';
-
-/** What a request for rows says besides whose rows they are. */
-export type WjGridPageRequest<P = undefined> = Omit<WjGridRowsRequest<P>, 'group'>;
+import type {
+  WjGridRemoteOptionsBase,
+  WjGridRequestBase,
+  WjGridSubscribable,
+} from './wj-grid-remote';
 
 /** What `load` of a tree is asked for: one page of the rows directly under a parent (#885). */
-export interface WjGridTreeRequest<P = undefined> extends WjGridPageRequest<P> {
+export interface WjGridTreeRequest<P = undefined> extends WjGridRequestBase<P> {
   /** The id of the row whose rows are wanted; `null` for the rows at the top. */
   readonly parentId: string | number | null;
 }
@@ -26,10 +27,7 @@ export interface WjGridTreePage<T> {
 }
 
 /** How `wjGridRemoteTree` reads rows. */
-export interface WjGridRemoteTreeOptions<T, P = undefined> extends Pick<
-  WjGridRemoteOptions<T, P>,
-  'conditionsWithValues' | 'maxSortKeys' | 'pageSize' | 'params'
-> {
+export interface WjGridRemoteTreeOptions<T, P = undefined> extends WjGridRemoteOptionsBase<P> {
   /**
    * Reads one page of the rows under one parent. When the grid no longer needs the answer it
    * unsubscribes and aborts `abortSignal`. Signals read in it are not followed: give them as

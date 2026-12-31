@@ -20,6 +20,26 @@ export function withDescendants<T>(rows: readonly TreeRow<T>[]): readonly TreeRo
 }
 
 /**
+ * Those of `keys` that are among `rows`, or under one by the parents that are known. These may go
+ * round in a circle, as each is from when its row last came.
+ */
+export function keysUnder(
+  keys: readonly unknown[],
+  rows: ReadonlySet<unknown>,
+  parentOf: (key: unknown) => unknown,
+): readonly unknown[] {
+  return keys.filter((key) => {
+    const passed = new Set<unknown>();
+    let at = key;
+    while (at !== undefined && !rows.has(at) && !passed.has(at)) {
+      passed.add(at);
+      at = parentOf(at);
+    }
+    return rows.has(at);
+  });
+}
+
+/**
  * How many rows at any depth under each row are counted, by its key; a row without any is left
  * out. One pass over `rows`, where a parent comes before its children.
  */

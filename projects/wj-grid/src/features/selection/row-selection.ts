@@ -225,7 +225,7 @@ export class RowSelection implements KeyHandler {
     const key = this.port.keys()[index];
     const group = this.port.groupOf(key);
     if (group) {
-      this.pickGroup(key, group, this.toggled(group.keys()));
+      this.pickGroup(key, group, this.toggled(group.keys(), key));
       return;
     }
     if (this.port.selectsNothing(key)) {
@@ -254,26 +254,44 @@ export class RowSelection implements KeyHandler {
    * unselected: "Italy (1,200)" is never ticked for the 50 rows that are here (#785, D9).
    */
   private pickGroup(key: unknown, group: SelectableGroup, keys: readonly unknown[]): void {
+    if (this.problemOf(key) !== null) {
+      this.sayProblemOf(key);
+      return;
+    }
     if (group.isComplete) {
       this.write(keys);
-    } else if (this.groupPart(key) === 'none') {
-      this.sayNotLoaded();
-      return;
     } else {
-      const unselected = new Set(group.keys());
+      const unselected = this.goingWith([key, ...group.keys()]);
       this.write(this.selectedKeys().filter((other) => !unselected.has(other)));
     }
     this.startAtGroup(key, group);
   }
 
-  private sayNotLoaded(): void {
-    this.port.announcer.announceLater(() => this.port.intl.texts().rowGroupNotLoaded);
+  /** Why a row that selects others cannot do it; `null` when it can, or unselects some. */
+  problemOf(key: unknown): string | null {
+    const group = this.port.groupOf(key);
+    if (group === null || group.isComplete) {
+      return null;
+    }
+    const { rowGroupNotLoaded, rowTreeNotLoaded } = this.port.intl.texts();
+    if (group.isInTree) {
+      return this.rowPart(key) === 'none' ? rowTreeNotLoaded : null;
+    }
+    return this.groupPart(key) === 'none' ? rowGroupNotLoaded : null;
   }
 
-  /** The selection with all of `keys`, or without any when it has them all. */
-  private toggled(keys: readonly unknown[]): readonly unknown[] {
-    const tree = this.port.tree();
-    return toggleAll(this.selectedKeys(), keys, tree ? (all) => tree.withAbove(all) : undefined);
+  private sayProblemOf(key: unknown): void {
+    this.port.announcer.announceLater(() => this.problemOf(key) ?? '');
+  }
+
+  /** The selection with all of `keys`, or without any, nor the row pressed, when it has them all. */
+  private toggled(keys: readonly unknown[], ...pressed: readonly unknown[]): readonly unknown[] {
+    return toggleAll(this.selectedKeys(), keys, (all) => this.goingWith([...pressed, ...all]));
+  }
+
+  /** What is not selected any more with some rows. */
+  private goingWith(keys: readonly unknown[]): ReadonlySet<unknown> {
+    return this.port.tree()?.goingWith(keys, this.selectedKeys()) ?? new Set(keys);
   }
 
   /** Every row besides those selected, for the app's own button (D7). */
@@ -285,7 +303,11 @@ export class RowSelection implements KeyHandler {
 
   /** Selects rows that no key and no click picked: nothing is announced (#286, D9). */
   addSilently(keys: readonly unknown[]): void {
-    this.selectedKeys.set(withRange(this.selectedKeys(), keys));
+    const selected = withRange(this.selectedKeys(), keys);
+    // Rows that are read again are selected already, and the app is not told of nothing.
+    if (!areSameKeys(selected, this.selectedKeys())) {
+      this.selectedKeys.set(selected);
+    }
   }
 
   /** Every row, or none when all of them are selected (D5). */
@@ -334,9 +356,9 @@ export class RowSelection implements KeyHandler {
       range.flatMap((key) => this.keysIn(key, isWhole(key))),
     );
     const group = this.port.groupOf(target);
-    const isLeftOut = group !== null && !group.isOpen && !group.isComplete;
+    const isLeftOut = group !== null && !group.isSpread && !group.isComplete;
     if (isLeftOut && areSameKeys(keys, this.selectedKeys())) {
-      this.sayNotLoaded();
+      this.sayProblemOf(target);
     }
     this.write(keys);
     this.keepStart({ ...start, target });
@@ -349,7 +371,7 @@ export class RowSelection implements KeyHandler {
    */
   private keysIn(key: unknown, isWhole: boolean): readonly unknown[] {
     const group = this.port.groupOf(key);
-    if (group && (isWhole || !group.isOpen)) {
+    if (group && (isWhole || !group.isSpread)) {
       return group.isComplete ? group.keys() : [];
     }
     return this.port.selectsNothing(key) ? [] : [key];
