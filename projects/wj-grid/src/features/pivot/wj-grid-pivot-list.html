@@ -8,7 +8,7 @@
           <select
             #totals
             class="select total"
-            [attr.aria-label]="texts().totalOf(field.header)"
+            [attr.aria-label]="texts().totalOf(field.totalled)"
             (change)="total(field, totals)"
           >
             @for (total of field.totals; track total.name) {

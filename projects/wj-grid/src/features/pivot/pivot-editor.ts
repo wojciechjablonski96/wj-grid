@@ -24,7 +24,7 @@ type ListEdit = <E>(entries: readonly E[], keyOf: (entry: E) => string) => reado
 export class PivotEditor {
   /** Those of the panel; none without a pivot. */
   readonly lists = computed(() => (this.port.isOn() ? pivotLists(this.port, this.texts()) : []));
-  /** What the switch turned off, until anything else writes the model. */
+  /** What the switch turned off, until anything else changes the model. */
   private readonly turnedOff = linkedSignal<WjGridPivot | null, WjGridPivot | null>({
     source: () => this.port.pivot(),
     computation: () => null,
@@ -87,15 +87,19 @@ export class PivotEditor {
     });
   }
 
-  /** Totals a value in another way. */
+  /** Totals a value in another way. The same value again, without effect until now, goes. */
   chooseTotal(key: string, total: PivotTotalName): void {
     const { columns, values } = this.pivot();
-    const changed = values.map((value) =>
-      this.keyOf(value) === key
-        ? valueWith(this.port.columns().get(value.columnId)!, total)
-        : value,
-    );
-    this.port.write({ pivot: { columns, values: changed } });
+    const place = values.findIndex((value) => this.keyOf(value) === key);
+    const changed = valueWith(this.port.columns().get(values[place].columnId)!, total);
+    this.port.write({
+      pivot: {
+        columns,
+        values: values
+          .map((value, index) => (index === place ? changed : value))
+          .filter((value, index) => index === place || this.keyOf(value) !== key),
+      },
+    });
   }
 
   private edit(name: PivotListName, change: ListEdit): void {

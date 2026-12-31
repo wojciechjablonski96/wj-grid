@@ -118,6 +118,14 @@ describe('PivotEditor (#888, D17)', () => {
     expect(pivot()?.values).toEqual([{ columnId: 'hours', aggregate: 'min' }, LONGEST]);
   });
 
+  it('leaves once a value that is there twice, when its total changes', () => {
+    const again = { columnId: 'hours', aggregate: 'sum' } as const;
+    const { editor, key, pivot } = setUp({ values: [HOURS, LONGEST, again] });
+
+    editor.chooseTotal(key('values', 0), 'min');
+    expect(pivot()?.values).toEqual([{ columnId: 'hours', aggregate: 'min' }, LONGEST]);
+  });
+
   it('leaves to the column a total that is its own', () => {
     const { editor, key, pivot } = setUp({ values: [LONGEST] });
 

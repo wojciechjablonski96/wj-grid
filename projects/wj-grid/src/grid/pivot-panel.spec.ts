@@ -304,4 +304,25 @@ describe('the panel of a pivot', () => {
     await vi.waitFor(() => expect(said()).toMatch(/^\d+ columns are too many/));
     expect(host.excess).toHaveLength(1);
   });
+
+  it('shows that the columns are too many for as long as they are', async () => {
+    const shown = (): string | undefined => panel().querySelector('.excess')?.textContent.trim();
+    await setUp((h) => h.maxColumns.set(4));
+    expect(shown()).toBeUndefined();
+
+    await click(button('Add to Columns'));
+    expect(shown()).toMatch(/^\d+ columns are too many: at most 4 are shown/);
+    host.maxColumns.set(200);
+    await settle();
+    expect(shown()).toBeUndefined();
+  });
+
+  it('tells apart the totals of a column that is there twice', async () => {
+    await setUp((h) => h.pivot.set(BOTH));
+
+    const names = [...listOf('Values').querySelectorAll('li select')].map((select) =>
+      select.getAttribute('aria-label'),
+    );
+    expect(names).toEqual(['Total of Hours', 'Total of Hours (2)']);
+  });
 });

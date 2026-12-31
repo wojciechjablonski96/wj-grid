@@ -37,7 +37,7 @@ export class Pivot {
 
   /** The rows of the pivot. */
   protected readonly groupBy = signal<readonly string[]>(['city']);
-  /** Its columns, and what the cells show; `null` for the rows as they are. */
+  /** Its columns, and what the cells show; `null` for the orders, grouped by city. */
   protected readonly pivot = signal<WjGridPivot | null>({
     columns: ['quarter'],
     values: [{ columnId: 'items' }],

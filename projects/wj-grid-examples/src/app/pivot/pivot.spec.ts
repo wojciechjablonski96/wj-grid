@@ -22,7 +22,7 @@ describe('Pivot', () => {
     expect(example.querySelector('wj-grid')!.textContent).toMatch(/Bergen.*Lyon.*Porto.*Turin/);
   });
 
-  it('shows the orders as they are with the switch off', async () => {
+  it('shows the columns of the orders with the switch off', async () => {
     example.querySelector<HTMLInputElement>('[role=switch]')!.click();
     await fixture.whenStable();
     expect(headers()).toContain('Customer');

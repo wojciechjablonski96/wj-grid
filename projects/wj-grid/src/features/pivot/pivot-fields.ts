@@ -32,6 +32,8 @@ export interface PivotField {
   readonly header: string;
   /** How its buttons call it: "Sum of Hours", as a column can be there with two totals. */
   readonly name: string;
+  /** What its total is of: its header, with a number from the second total of a column on. */
+  readonly totalled: string;
   /** The ways to total it; none but for a value. */
   readonly totals: readonly PivotTotal[];
 }
@@ -97,7 +99,7 @@ function takenTotals(port: PivotPort, column: Column): ReadonlySet<PivotTotalNam
 }
 
 function groupField({ id, header }: Column): PivotField {
-  return { key: id, track: id, header, name: header, totals: [] };
+  return { key: id, track: id, header, name: header, totalled: header, totals: [] };
 }
 
 function valueField(
@@ -115,6 +117,7 @@ function valueField(
     track: JSON.stringify([columnId, nth]),
     header: column.header,
     name,
+    totalled: nth === 0 ? column.header : `${column.header} (${nth + 1})`,
     totals: totalChoices(column, chosen, takenTotals(port, column), texts),
   };
 }

@@ -41,7 +41,7 @@ columns and values (D17); an app with its own controls gives it `hidden`.
 - Announces what people changed, with the number of columns: in its own live region while the focus is in the panel
   (`speakThrough`), as that of the grid is silent behind a modal dialog. A change of total is not announced, as the
   `<select>` says it.
-- Says through the grid, once for each count, that the columns are too many, and warns in dev mode.
+- Shows that the columns are too many for as long as they are. Says it through the grid too, once for each count, and warns in dev mode.
 - Warns in dev mode of what `pivotProblems` (`pivot-problems.ts`) finds: a pivot that the grid refuses, and a column
   of the app with an id kept for a pivot.
 - The grid shows its own columns again when the component goes, or gets another grid in `for`.

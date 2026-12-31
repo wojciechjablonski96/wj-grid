@@ -90,6 +90,11 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
     const bound = this.bound();
     return bound?.port.isOn() ? bound.columns.excess() : 0;
   });
+  /** Why the columns are not there; empty when they are. @internal */
+  protected readonly tooMany = computed(() => {
+    const count = this.excess();
+    return count > 0 ? this.texts().tooManyColumns(count, this.maxColumns()) : '';
+  });
 
   constructor() {
     effect(() => {
@@ -205,7 +210,7 @@ export class WjGridPivotPanel implements OnChanges, OnDestroy {
   }
 
   private tellExcess(count: number): void {
-    const text = this.texts().tooManyColumns(count, this.maxColumns());
+    const text = this.tooMany();
     this.tooManyColumns.emit(count);
     this.bound()?.port.announcer.announceLater(() => text);
     if (isDevMode()) {

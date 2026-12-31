@@ -121,6 +121,11 @@
     }
   }
 
+  .excess {
+    margin: 0;
+    font-weight: 500;
+  }
+
   .live {
     @include a11y.visually-hidden;
   }

@@ -278,8 +278,8 @@ code that is there.
   - It writes `groupBy` and `pivot` as the person's doing, with one `stateChange`. "Remove" in "Rows" also takes the
     id out of `pivot.columns`, in the same write: else the field would come back in "Columns".
   - Switched on for the first time it writes `{ columns: [], values: [] }`: the groups there are, and how many rows
-    each has. Later it brings back what the switch itself turned off, and forgets it when anything else writes
-    `pivot`.
+    each has. Later it brings back what the switch itself turned off, and forgets it when anything else changes
+    `pivot`. A saved view without a pivot, loaded while it is off, changes nothing.
   - With the switch off the lists are not shown.
   - The app puts it where it likes: over the grid, beside it, or in a dialog that hides it and does not destroy it,
     since a pivot is on as long as its component is (D2). It is one column when narrow, and three when it has the

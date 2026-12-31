@@ -28,6 +28,9 @@
         }
       </div>
     }
+    @if (tooMany(); as reason) {
+      <p class="excess">{{ reason }}</p>
+    }
     <div class="live" aria-live="polite" aria-atomic="true">{{ announcement() }}</div>
   </section>
 }

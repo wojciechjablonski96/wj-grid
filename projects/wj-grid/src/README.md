@@ -196,8 +196,8 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   its paths and words are in `core/logic/sparkline.ts` and `sparkline-text.ts`.
 - `CombinedFiltering` (`features/filtering/combined-filtering.ts`, #787): the only writer of
   `combinedFilter` for a user action, from `WjGridCombinedFilterBar`, the public control next to the grid.
-- `RowGrouping` (`features/row-grouping/`, #285): with the panel of a pivot, the only writer of `groupBy`,
-  and the only one of `openRowGroups`, for a user action: Enter and the arrows on a group row, its click, and items of the header menu.
+- `RowGrouping` (`features/row-grouping/`, #285): the only writer of `openRowGroups` for a user action, and of `groupBy` with the
+  panel of a pivot: Enter and the arrows on a group row, its click, and items of the header menu.
 - `ContentLoads` (`features/content-gap/`, #785): asks a server for the rest of a content for the user.
 - `TreeToggle` (`features/tree/`, #286): the only writer of `openRows`. `ChildLoads` loads the rows under
   a row the user opens, and is the only writer of what came of each load.

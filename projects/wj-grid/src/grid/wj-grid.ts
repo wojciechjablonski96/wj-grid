@@ -1031,7 +1031,7 @@ export class WjGrid<T = unknown> implements OnInit {
   /** The pivot of `wj-grid-pivot` (#888). */
   private readonly pivoting: PivotPlaces<T> = new PivotPlaces<T>(this.destroyRef, {
     pivot: computed(() => sanitizePivot(this.pivot())),
-    groupBy: this.groupBy,
+    groupBy: this.groupBy.asReadonly(),
     isRefused: computed(() => this.remotePort() !== null || this.rowModel.treeRows.isOn()),
     columns: computed(() => this.rowModel.rowGroups.resolved()),
     rowFields: computed(() => this.rowModel.rowGroups.columns()),

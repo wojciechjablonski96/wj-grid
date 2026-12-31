@@ -11,6 +11,7 @@ import type { MoveModePort } from '../core/contracts/move-mode-port';
 import type { CalculatedColumnsPort } from '../core/contracts/calculated-columns-port';
 import type { NotesPort } from '../core/contracts/notes-port';
 import type { PinningPort } from '../core/contracts/pinning-port';
+import type { PivotPort } from '../core/contracts/pivot-port';
 import type { QuickFilterPort, QuickFilteringPort } from '../core/contracts/quick-filter-port';
 import type { ResizingPort } from '../core/contracts/resizing-port';
 import type { RowSelectionPort } from '../core/contracts/row-selection-port';
@@ -109,6 +110,10 @@ describe('ports (ADR-0007: only the owner writes its state)', () => {
 
   it('FindPort holds no writable signal', () => {
     expectTypeOf<FindPort>().toExtend<NoWritable<FindPort>>();
+  });
+
+  it('PivotPort holds no writable signal', () => {
+    expectTypeOf<PivotPort>().toExtend<NoWritable<PivotPort>>();
   });
 
   it('PagerPort and BoundPager hold no writable signal', () => {
