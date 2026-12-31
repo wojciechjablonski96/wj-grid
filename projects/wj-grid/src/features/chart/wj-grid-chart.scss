@@ -148,6 +148,11 @@
   .value {
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Keeps the space at its end, before the name of the place.
+  .shared {
     white-space: pre;
   }
 

@@ -108,6 +108,18 @@ describe('the values of a chart (#891, D13)', () => {
     expect(legendHeading()).toBe('');
   });
 
+  it('leave the drawing where it is when a name has a line break', async () => {
+    const { host } = await drawnChart();
+    host.rows.set(SHOPS.map((shop) => ({ ...shop, city: `${shop.city}\nTown` })));
+    const topOf = () => chart().querySelector('[role=img]')!.getBoundingClientRect().top;
+    const before = topOf();
+    await vi.waitFor(async () => {
+      await pointAt(0.2);
+      expect(legendHeading()).toContain('Town');
+    });
+    expect(topOf()).toBe(before);
+  });
+
   it('have the name of their place in sight after a long one that all share', async () => {
     const header = 'The shops of the old harbour '.repeat(6).trim();
     await drawnChart((host) => {
