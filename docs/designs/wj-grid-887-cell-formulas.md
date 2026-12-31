@@ -176,9 +176,7 @@ value.
   - A formula that is wrong by its form, names or kinds is refused and counted. One that makes a circle is written and
     shows its error (D13): in a block, whether there is a circle is known only when all the cells are in. So is one
     that is right and reads a wrong cell.
-  - A formula that is refused leaves its cell as it was, so the rest of the block is read again with that. After ten
-    readings with something new to refuse, what still reads a wrong cell or itself is refused too: each reading takes
-    the time of a new sheet.
+  - A formula that is refused leaves its cell as it was, so the rest of the block is read again with that.
 
 - **D10. A formula is a value like the others for what writes.**
   - Delete clears a cell with a formula, right or wrong, if the cell can be edited. In a column whose own cells cannot
@@ -260,7 +258,7 @@ value.
   - What an editor of the app gives (`editor` with a template) and the value of an option are data of the app: a text
     with `=` among them is stored as it is, unchecked, like a formula in its rows.
   - The field closes when nothing calculates any longer, as when `wj-grid-formulas` goes. What was typed is not saved,
-    and that is announced.
+    and that is announced. A field of the grid stays, and takes no formula from then on.
   - The menu of the cell (`cellMenu`), where the app has it, has "Write formula…" beside "Edit". It is the way for a
     finger, which has no key `=` before a field is open. A cell with a formula has only "Edit", which opens the
     same field.

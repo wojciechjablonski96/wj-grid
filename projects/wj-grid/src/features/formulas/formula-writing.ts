@@ -40,10 +40,6 @@ type StayingCodes = ReadonlySet<FormulaProblem['code']>;
 const STAY_IN_DRAFT: StayingCodes = new Set(['key', 'wrong-cell']);
 /** Whether there is a circle is known only when all the cells of a block are in. */
 const STAY_IN_BLOCK: StayingCodes = new Set(['key', 'wrong-cell', 'circle']);
-/** What is wrong whatever the other cells have. */
-const STAY_AT_LAST: StayingCodes = new Set(['key']);
-/** Each formula can be wrong only without the one before it, and a block can have thousands. */
-const MOST_READINGS = 10;
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 
@@ -72,25 +68,27 @@ export class FormulaWriting implements FormulaBlocks {
     };
   }
 
-  /** A refused formula is not in its cell, so what reads that cell is read again without it. */
   readBlock(entries: readonly FormulaEntry[]): readonly FormulaReading[] {
-    let contents = entries.map((entry) => this.contentOf(entry));
-    for (let left = MOST_READINGS - 1; left > 0; left--) {
-      const readings = this.readTogether(entries, contents, STAY_IN_BLOCK);
-      const kept = contents.map((content, index) => keptOf(content, readings[index]));
-      if (kept.every((content, index) => content === contents[index])) {
-        return readings;
-      }
-      contents = kept;
-    }
-    // Only what reads no wrong cell stays, so nothing depends on what is refused now.
-    return this.readTogether(entries, contents, STAY_AT_LAST);
+    return this.readContents(
+      entries,
+      entries.map((entry) => this.contentOf(entry)),
+    );
+  }
+
+  /** A refused formula is not in its cell, so what reads that cell is read again without it. */
+  private readContents(
+    entries: readonly FormulaEntry[],
+    contents: readonly EntryContent[],
+  ): readonly FormulaReading[] {
+    const readings = this.readTogether(entries, contents);
+    const kept = contents.map((content, index) => keptOf(content, readings[index]));
+    const isRefusedNow = kept.some((content, index) => content !== contents[index]);
+    return isRefusedNow ? this.readContents(entries, kept) : readings;
   }
 
   private readTogether(
     entries: readonly FormulaEntry[],
     contents: readonly EntryContent[],
-    staying: StayingCodes,
   ): readonly FormulaReading[] {
     const tried = entries.flatMap((entry, index) => this.triedCell(entry, contents[index]) ?? []);
     const revision = this.results.trying(tried);
@@ -98,7 +96,7 @@ export class FormulaWriting implements FormulaBlocks {
     return entries.map((entry, index) => {
       const content = contents[index];
       if (content && 'stored' in content) {
-        return this.readingOf(entry, content, { revision, sheet, staying });
+        return this.readingOf(entry, content, { revision, sheet, staying: STAY_IN_BLOCK });
       }
       const isValue = content !== null && 'value' in content;
       return {

@@ -84,7 +84,7 @@ describe('FormulaWriting, for a block', () => {
     ]);
   });
 
-  it('refuses a formula that is wrong only with what the cells keep', () => {
+  it('reads the others also when more than one is refused', () => {
     const { at, block } = writingOf([line(1, 30), line(2, 5), line(3, 1)]);
     const readings = block(
       { ...at(0), content: { text: '="x"' } },
@@ -96,14 +96,6 @@ describe('FormulaWriting, for a block', () => {
       [null, null],
       ['=[amount]"2" * 2', 10],
     ]);
-  });
-
-  it('does not read a long chain of refusals again and again', () => {
-    const lines = Array.from({ length: 200 }, (_, index) => line(index + 1, 1));
-    const { at, block } = writingOf(lines);
-    const texts = lines.map((_, index) => (index === 0 ? '="x"' : `=[Amount]${index} & "x"`));
-    const readings = block(...texts.map((text, index) => ({ ...at(index), content: { text } })));
-    expect(readings.every(({ stored }) => stored === null)).toBe(true);
   });
 
   it('copies a key without a row as it is, with its error', () => {

@@ -385,6 +385,18 @@ describe('the addresses while the field is open (#887, D15)', () => {
     expect(host.changes).toEqual([]);
   });
 
+  it('leave a field of the grid, which takes no formula then', async () => {
+    await show();
+    await on('Price', 2, '{F2}');
+    host.hasFormulas.set(false);
+    await settle();
+    await press('{Control>}a{/Control}=[[Quantity] * 2{Enter}');
+    expect(host.changes).toEqual([]);
+    expect(announcement()).toBe(TEXTS.notReadable);
+    await press('{Control>}a{/Control}7{Enter}');
+    expect(host.changes).toMatchObject([{ changes: [{ value: 7 }] }]);
+  });
+
   it('are live again when the row goes away', async () => {
     await show();
     await on('Price', 2, '=5');

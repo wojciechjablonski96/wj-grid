@@ -550,7 +550,9 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
     }
     const column = this.port.columnModel.resolved()[place.column];
     const row = this.port.rowAt(place.row)!;
-    const outcome = this.outcome(this.given(edited, column, end), column, row);
+    // What calculates can go while a field of the grid is open.
+    const formula = this.places.canWriteFormulaAt(place) ? edited.formula : null;
+    const outcome = this.outcome(this.given({ ...edited, formula }, column, end), column, row);
     if (outcome !== 'same' && 'refusal' in outcome) {
       return outcome;
     }
