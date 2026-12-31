@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { type WjGridRemoteRows, wjGridRemoteRows } from '@wojciechjablonski/grid-angular';
 import {
   announcement,
   cell,
@@ -21,6 +22,15 @@ import {
 function hoursOf(isIn: (shift: Shift) => boolean): string {
   const hours = SHIFTS.filter((shift) => isIn(shift) && shift.hours !== null);
   return hours.length === 0 ? '·' : String(hours.reduce((sum, shift) => sum + shift.hours!, 0));
+}
+
+/** The shifts, from a server that has them all. */
+function remoteShifts(): WjGridRemoteRows<Shift> {
+  return TestBed.runInInjectionContext(() =>
+    wjGridRemoteRows<Shift>({
+      load: () => Promise.resolve({ rows: SHIFTS, total: SHIFTS.length }),
+    }),
+  );
 }
 
 const table = (configure: (host: PivotHost) => void) => showPivot(configure).then(pivotTable);
@@ -109,7 +119,7 @@ describe('WjGrid: a pivot (#888)', () => {
 
   it('counts the rows that pass the filters, on the columns that are not shown', async () => {
     const { host } = await showPivot((host) => {
-      host.sort.set([{ columnId: 'pivot:[["2026"],"hours",null]', direction: 'desc' }]);
+      host.sort.set([{ columnId: 'hours', direction: 'desc' }]);
       host.filters.set({ role: { conditions: [{ operator: 'equals', value: 'Nurse' }] } });
     });
     expect(pivotTable()).toEqual([
@@ -161,6 +171,32 @@ describe('WjGrid: a pivot (#888)', () => {
     host.hasPivot.set(true);
     await settle();
     expect(pivotTable()).toHaveLength(1);
+  });
+
+  it('closes a group of columns to its total', async () => {
+    const { host } = await showPivot((host) => {
+      host.pivot.set({ columns: ['year', 'quarter'], values: [{ columnId: 'hours' }] });
+    });
+    expect(pivotTable().at(-1)).toBe('Total | 5 | 12 | 17 | 10 | · | 10 | 27');
+
+    host.openColumnGroups.set({ 'pivot:[["year","2025"]]': false });
+    await settle();
+    expect(headers()).not.toContain('2025, Q1, Sum of Hours');
+    expect(pivotTable().at(-1)).toBe('Total | 17 | 10 | · | 10 | 27');
+  });
+});
+
+describe('WjGrid: where a pivot is (#888)', () => {
+  it('is not pivoted when a server has the rows', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await showPivot((host) => {
+      host.groupBy.set([]);
+      host.remote.set(remoteShifts());
+    });
+
+    expect(headers()).toContain('Role');
+    expect(pivotTable()).toHaveLength(SHIFTS.length);
+    warn.mockRestore();
   });
 
   it('is not pivoted in a tree', async () => {

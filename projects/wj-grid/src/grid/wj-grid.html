@@ -242,8 +242,12 @@
           [attr.aria-selected]="
             section === 'data' ? marking.isSelected(logicalRow, slot.position) : null
           "
-          [attr.data-wj-grid-range]="marking.edges(logicalRow, slot.position)"
-          [attr.data-wj-grid-fill-target]="fill.targetEdges(logicalRow, slot.position)"
+          [attr.data-wj-grid-range]="
+            section === 'data' ? marking.edges(logicalRow, slot.position) : null
+          "
+          [attr.data-wj-grid-fill-target]="
+            section === 'data' ? fill.targetEdges(logicalRow, slot.position) : null
+          "
           [attr.data-wj-grid-problem]="column.source.rowSelector ? selectorProblem(item) : null"
           [tabindex]="tabIndexOf(logicalRow, slot.position)"
           [class.handle]="column.source.rowHandle"

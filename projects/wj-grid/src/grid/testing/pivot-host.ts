@@ -2,8 +2,12 @@ import { Component, signal, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   WjGrid,
+  type WjGridApi,
+  type WjGridCalculatedColumn,
+  WjGridCalculatedColumns,
   type WjGridColumn,
   type WjGridFilters,
+  WjGridFormulas,
   WjGridPaginator,
   type WjGridRemoteRows,
   type WjGridSortKey,
@@ -57,13 +61,14 @@ export const SHIFT_COLUMNS: readonly WjGridColumn<Shift>[] = [
 export const BY_YEAR: WjGridPivot = { columns: ['year'], values: [{ columnId: 'hours' }] };
 
 @Component({
-  imports: [WjGrid, WjGridPaginator, WjGridPivotPanel],
+  imports: [WjGrid, WjGridCalculatedColumns, WjGridFormulas, WjGridPaginator, WjGridPivotPanel],
   // eslint-disable-next-line @angular-eslint/component-max-inline-declarations -- a test host, as in the specs
   template: `
     <wj-grid
       #grid
       ariaLabel="Shifts"
       cellSelection
+      [calculatedColumns]="calculated()"
       [cardBelow]="cardBelow()"
       [columns]="columns()"
       [groupBy]="groupBy()"
@@ -81,6 +86,7 @@ export const BY_YEAR: WjGridPivot = { columns: ['year'], values: [{ columnId: 'h
       [(openRowGroups)]="openRowGroups"
       [(pivot)]="pivot"
       [(sort)]="sort"
+      (apiReady)="api = $event"
       (stateChange)="states.push($event)"
     />
     @if (hasPivot()) {
@@ -89,6 +95,12 @@ export const BY_YEAR: WjGridPivot = { columns: ['year'], values: [{ columnId: 'h
         [maxColumns]="maxColumns()"
         (tooManyColumns)="excess.push($event)"
       />
+    }
+    @if (calculated().length > 0) {
+      <wj-grid-calculated-columns [for]="grid" />
+    }
+    @if (hasFormulas()) {
+      <wj-grid-formulas [for]="grid" />
     }
     @if (pageSize(); as size) {
       <wj-grid-paginator [for]="grid" [pageSize]="size" />
@@ -99,8 +111,10 @@ export const BY_YEAR: WjGridPivot = { columns: ['year'], values: [{ columnId: 'h
   `,
 })
 export class PivotHost {
+  api!: WjGridApi<Shift>;
   readonly grid = viewChild.required<WjGrid<Shift>>('grid');
   readonly columns = signal(SHIFT_COLUMNS);
+  readonly calculated = signal<readonly WjGridCalculatedColumn[]>([]);
   readonly rows = signal(SHIFTS);
   readonly pinned = signal<readonly Shift[]>([]);
   readonly groupBy = signal<readonly string[]>(['ward']);
@@ -117,6 +131,7 @@ export class PivotHost {
   readonly cardBelow = signal<number | undefined>(undefined);
   readonly hasPivot = signal(true);
   readonly hasSecond = signal(false);
+  readonly hasFormulas = signal(false);
   readonly target = signal<object | undefined>(undefined);
   readonly maxColumns = signal(200);
   /** What `tooManyColumns` gave. */

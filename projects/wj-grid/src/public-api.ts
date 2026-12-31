@@ -131,4 +131,5 @@ export type {
   WjGridSelectAllRows,
   WjGridTreeSelection,
 } from './core/model/wj-grid-row-selection';
+export type { WjGridPivot, WjGridPivotValue } from './core/model/wj-grid-pivot';
 export type { WjGridState } from './core/model/wj-grid-state';

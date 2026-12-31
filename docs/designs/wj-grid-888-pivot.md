@@ -324,7 +324,7 @@ code that is there.
 | `wj-grid`           | the model `pivot`                                                                             |
 | `WjGridState`       | `pivot`                                                                                       |
 | `WjGridColumnGroup` | `showWhen`, `shortHeader`                                                                     |
-| `wj-grid-pivot`     | `for`, `maxColumns`, `texts`, the output `tooManyColumns`                                     |
+| `wj-grid-pivot`     | `WjGridPivotPanel`: `for`, `maxColumns`, `texts`, the output `tooManyColumns`                 |
 | types               | `WjGridPivot`, `WjGridPivotValue`, `WjGridPivotTexts`, `WJ_GRID_PIVOT_EN`, `WJ_GRID_PIVOT_IT` |
 
 ## Alternatives

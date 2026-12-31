@@ -25,7 +25,9 @@ that took it, tested by `note-places.spec.ts` and the four `cell-notes*.spec.ts`
 (`calculated-places.ts`: the `CalculatedColumnsPort` the grid registers, the columns the component made, and its items in the menu of a header,
 tested by `calculated-places.spec.ts`, `calculated-columns.spec.ts` and `calculated-writing.spec.ts`, #886), `FormulaPlaces`
 (`formula-places.ts`: the `CellFormulasPort` the grid registers, the columns with results and the addresses that the row numbers show,
-tested by `formulas.spec.ts`, `formula-parts.spec.ts`, `formula-addresses.spec.ts`, `formula-copying.spec.ts` and `formula-field.spec.ts`; `formula-warnings.ts` says in dev mode that the component is missing, #887), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
+tested by `formulas.spec.ts`, `formula-parts.spec.ts`, `formula-addresses.spec.ts`, `formula-copying.spec.ts` and `formula-field.spec.ts`; `formula-warnings.ts` says in dev mode that the component is missing, #887), `PivotPlaces`
+(`pivot-places.ts`: the `PivotPort` the grid registers, and the pivot that is shown, tested by `pivot-places.spec.ts` and the three `grid-pivot*.spec.ts`, #888), `GridColumns`
+(`grid-columns.ts`: the columns of the app and those shown, which differ in a pivot, #888), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
 `MeasuredRow` directive in `measured-row.ts`, #268) and `DataScroll` (`data-scroll.ts`: the scroll
@@ -46,7 +48,7 @@ with their helpers (`testing/grid-dom.ts` reads the grid, `testing/people.ts` bu
 `testing/mouse.ts` drags, `testing/real-mouse.ts` is the mouse and the finger of the browser (Chromium only),
 `testing/clipboard.ts` makes the events of copy and paste,
 `testing/column-dragging.ts` is a grid whose columns are dragged, and the mouse that drags them, `testing/list-dragging.ts` drags the rows of a list of columns,
-`testing/cards-host.ts` is a grid of cards, `testing/group-server.ts` is a grid with a server that groups, `testing/tree-server.ts` one with a server that sends a tree, and `testing/tree-selecting.ts` selects in it;
+`testing/cards-host.ts` is a grid of cards, `testing/pivot-host.ts` is a pivoted one, `testing/group-server.ts` is a grid with a server that groups, `testing/tree-server.ts` one with a server that sends a tree, and `testing/tree-selecting.ts` selects in it;
 spec-only).
 
 ## Interface

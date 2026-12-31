@@ -77,6 +77,7 @@ export class WjGrid<T = unknown> implements OnInit {
     readonly pinnedBottomRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
     readonly pinnedTopRows: InputSignal<readonly T[] | Signal<readonly T[]>>;
     readonly pinning: ModelSignal<Readonly<Record<string, WjGridPin>>>;
+    readonly pivot: ModelSignal<WjGridPivot | null>;
     readonly quickFilter: ModelSignal<string>;
     readonly remote: InputSignal<WjGridRemoteRows<T> | undefined>;
     readonly reorderColumns: InputSignalWithTransform<boolean, unknown>;
@@ -273,6 +274,11 @@ export class WjGrid<T = unknown> implements OnInit {
             "required": false;
             "isSignal": true;
         };
+        "pivot": {
+            "alias": "pivot";
+            "required": false;
+            "isSignal": true;
+        };
         "rowGroupsOpenByDefault": {
             "alias": "rowGroupsOpenByDefault";
             "required": false;
@@ -415,6 +421,7 @@ export class WjGrid<T = unknown> implements OnInit {
         "groupBy": "groupByChange";
         "openRowGroups": "openRowGroupsChange";
         "calculatedColumns": "calculatedColumnsChange";
+        "pivot": "pivotChange";
         "openRows": "openRowsChange";
         "openRowDetails": "openRowDetailsChange";
         "widths": "widthsChange";
@@ -1137,6 +1144,18 @@ export type WjGridPaginatorMode = 'pages' | 'loadMore';
 export type WjGridPin = 'start' | 'end' | 'none';
 
 // @public
+export interface WjGridPivot {
+    readonly columns: readonly string[];
+    readonly values: readonly WjGridPivotValue[];
+}
+
+// @public
+export interface WjGridPivotValue {
+    readonly aggregate?: WjGridAggregateName;
+    readonly columnId: string;
+}
+
+// @public
 export function wjGridPrint(table: WjGridTable, options?: WjGridPrintOptions): Promise<void>;
 
 // @public
@@ -1457,6 +1476,7 @@ export interface WjGridState {
     readonly openRowGroups?: Readonly<Record<string, boolean>>;
     readonly order?: readonly string[];
     readonly pinning?: Readonly<Record<string, WjGridPin>>;
+    readonly pivot?: WjGridPivot | null;
     readonly quickFilter?: string;
     readonly sort?: readonly WjGridSortKey[];
     readonly visibility?: Readonly<Record<string, boolean>>;
