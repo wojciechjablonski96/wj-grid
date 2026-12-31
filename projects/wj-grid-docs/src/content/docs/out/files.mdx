@@ -28,17 +28,21 @@ For a person prefer the Excel file: its numbers, days and texts mean the same in
 
 What a `cell` template draws is not in it. Give the column a `format` too.
 
+With a `wj-grid-notes`, a cell with a note has it as `note`. If you send the table somewhere, as JSON for example, you send the notes too.
+
 ## The Excel file
 
 - Groups and rows of a tree open and close as in the grid, down to seven levels. Totals are in bold.
 - No text runs as a formula.
 - Whole numbers of 16 digits or more, and days before March 1900, are written as text, as Excel would change them.
+- [Notes](../../cells/notes/) are in it only if you ask, as they may be for colleagues only: `wjGridXlsx(table, { notes: wjGridXlsxNotes })`. They are the notes of Excel, without an author: the byline is the last line of the text.
 - A table with more rows or columns than a sheet can have is refused with a `RangeError`.
 
 ## The CSV
 
 - It has a line for each row, without groups, totals, pinned rows, and the parents that a filtered tree shows only for their children. The table has them, by their `kind`: change it before you write the file.
 - Numbers and days are written as a spreadsheet in the language of the grid expects them.
+- It has no notes.
 - A text that a spreadsheet would run as a formula gets an apostrophe, as others may have typed it. A negative number does not, nor a phone number of only digits and spaces.
 
 ## Limits
@@ -49,4 +53,4 @@ What a `cell` template draws is not in it. Give the column a `format` too.
 ## Reference
 
 - [`getTable`](../../reference/types/wjgridapi/#gettable), its [options](../../reference/types/wjgridtableoptions/) and [what it gives](../../reference/types/wjgridtable/)
-- [`wjGridXlsx`](../../reference/functions/wjgridxlsx/), [`wjGridCsv`](../../reference/functions/wjgridcsv/) and [`wjGridDownload`](../../reference/functions/wjgriddownload/)
+- [`wjGridXlsx`](../../reference/functions/wjgridxlsx/), [`wjGridXlsxNotes`](../../reference/functions/wjgridxlsxnotes/), [`wjGridCsv`](../../reference/functions/wjgridcsv/) and [`wjGridDownload`](../../reference/functions/wjgriddownload/)

@@ -18,3 +18,9 @@ export function wholeTextOf({ text, byline }: WjGridNote): string {
   // From JSON, a note without a byline may have it `null`.
   return `${text.trim()}\n${(byline ?? '').trim()}`.trim();
 }
+
+/** A note as part of a sentence: a comma for each line break. */
+export function inOneLine(note: string): string {
+  const lines = note.split('\n').map((line) => line.trim());
+  return lines.filter((line) => line !== '').join(', ');
+}

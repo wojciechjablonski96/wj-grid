@@ -12,6 +12,8 @@ import type { KeyOutcome } from './key-handler';
 export interface CellNotes extends CellMenuCommands {
   /** The note as one text, the byline as its last line; `null` without one. It reads signals. */
   noteAt(rowKey: unknown, columnId: string): string | null;
+  /** A note as part of a sentence: a comma for each line break. */
+  inOneLine(note: string): string;
   /** Shift+F2 on a cell (D7). */
   onKey(event: KeyboardEvent): KeyOutcome;
   /** A note is open in its dialog, which is part of the grid for the focus. It reads signals. */

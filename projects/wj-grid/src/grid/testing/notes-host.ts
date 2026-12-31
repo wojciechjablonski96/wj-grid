@@ -2,6 +2,7 @@ import { Component, type TemplateRef, computed, signal, viewChild } from '@angul
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   WjGrid,
+  type WjGridApi,
   WjGridCard,
   type WjGridCellContext,
   type WjGridColumn,
@@ -105,6 +106,7 @@ export function marks(): number {
       [style.height.rem]="24"
       [visibility]="visibility()"
       [style.width.rem]="50"
+      (apiReady)="api = $event"
       (rowEditEnd)="ended.push($event.row.id)"
     >
       @if (hasOwnCard()) {
@@ -115,6 +117,7 @@ export function marks(): number {
   `,
 })
 export class NotesHost {
+  api!: WjGridApi<Person>;
   readonly grid = viewChild.required<WjGrid<Person>>(WjGrid);
   readonly writer = viewChild.required('writer', { read: WjGridNotes });
   readonly notes = signal<readonly WjGridNote[]>([]);

@@ -62,4 +62,9 @@ export interface WjGridTableCell {
    * `format` too: take it away to write the text, as for minutes shown as "1:30".
    */
   readonly value?: number | bigint | Date;
+  /**
+   * Its note, with the byline as the last line, when the grid has a `wj-grid-notes`. An Excel file
+   * has it only with `wjGridXlsxNotes`.
+   */
+  readonly note?: string;
 }

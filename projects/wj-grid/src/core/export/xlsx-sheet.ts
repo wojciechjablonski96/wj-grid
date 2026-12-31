@@ -33,11 +33,19 @@ type CellStyle = 'plain' | 'bold';
 const TEXT_STYLES: Readonly<Record<CellStyle, number>> = { plain: 0, bold: 1 };
 const DAY_STYLES: Readonly<Record<CellStyle, number>> = { plain: 2, bold: 3 };
 
+/** What the file adds to the sheet, for its other parts. */
+export interface SheetFrame {
+  /** The attributes of the sheet: its namespaces. */
+  readonly attributes: string;
+  /** The elements after the rows. */
+  readonly end: string;
+}
+
 /** The XML of the sheet, about a million characters at a time (#290, D9 and D10). */
-export function* sheetTexts(table: WjGridTable, namespace: string): Iterable<string> {
+export function* sheetTexts(table: WjGridTable, { attributes, end }: SheetFrame): Iterable<string> {
   const names = table.columns.map((_, index) => columnName(index));
   yield (
-    `<worksheet xmlns="${namespace}">` +
+    `<worksheet ${attributes}>` +
     '<sheetPr><outlinePr summaryBelow="0"/></sheetPr>' +
     `<sheetViews><sheetView workbookViewId="0"${table.isRtl ? ' rightToLeft="1"' : ''}>` +
     '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' +
@@ -66,7 +74,7 @@ export function* sheetTexts(table: WjGridTable, namespace: string): Iterable<str
     }
   }
   yield text;
-  yield '</sheetData></worksheet>';
+  yield `</sheetData>${end}</worksheet>`;
 }
 
 function outlineXml({ level, isHidden, isClosed }: OutlinePlace): string {
@@ -160,7 +168,7 @@ function dayNumber(date: Date): number | null {
 }
 
 /** A, B, … Z, AA, AB, … */
-function columnName(index: number): string {
+export function columnName(index: number): string {
   let name = '';
   for (let left = index + 1; left > 0; left = Math.floor((left - 1) / 26)) {
     name = String.fromCharCode(65 + ((left - 1) % 26)) + name;

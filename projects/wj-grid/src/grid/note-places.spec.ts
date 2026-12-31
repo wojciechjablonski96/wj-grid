@@ -29,6 +29,7 @@ function setUp() {
 
 const NOTES: CellNotes = {
   noteAt: () => 'Check',
+  inOneLine: (note) => note,
   menuItems: () => [],
   runMenuItem: () => undefined,
   onKey: () => 'stop',

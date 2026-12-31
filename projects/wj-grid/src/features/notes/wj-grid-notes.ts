@@ -22,7 +22,7 @@ import type { CellPlace } from '../../core/logic/cell-range';
 import type { WjGridNote, WjGridNoteChange, WjGridNotePlace } from '../../core/model/wj-grid-note';
 import { gridPortsOf } from '../../core/services/grid-ports';
 import { isNoteKey, nameOf, placeOf, placeOfMenu } from './note-cells';
-import { noteIndexOf, wholeTextOf } from './note-index';
+import { inOneLine, noteIndexOf, wholeTextOf } from './note-index';
 import { type OpenNote, WjGridNoteDialog } from './wj-grid-note-dialog';
 
 const DELETE = 'delete-note';
@@ -84,6 +84,7 @@ export class WjGridNotes implements OnChanges, OnDestroy {
       const note = this.noteOf({ rowKey, columnId });
       return note && wholeTextOf(note);
     },
+    inOneLine,
     menuItems: (subject) => this.menuItems(subject),
     runMenuItem: (id, cell) => this.runMenuItem(id, cell),
     onKey: (event) => this.onKey(event),
