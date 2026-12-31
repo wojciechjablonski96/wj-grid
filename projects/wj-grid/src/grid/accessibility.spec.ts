@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   WjGrid,
   type WjGridApi,
+  WjGridCalculatedColumns,
   type WjGridColumn,
   type WjGridFilters,
   WjGridFind,
@@ -347,6 +348,36 @@ async function openNote(scene: Scene): Promise<void> {
   await press('x{Escape}');
 }
 
+@Component({
+  imports: [WjGrid, WjGridCalculatedColumns],
+  template: `
+    <wj-grid
+      #grid
+      ariaLabel="People"
+      style="width: 40rem; height: 32rem"
+      [calculatedColumns]="calculated"
+      [columns]="columns"
+      [rowId]="rowId"
+      [rows]="rows"
+    />
+    <wj-grid-calculated-columns #writer [for]="grid" />
+  `,
+})
+class CalculatedScene extends Scene {
+  readonly writer = viewChild.required('writer', { read: WjGridCalculatedColumns });
+  readonly calculated = [{ id: 'double', header: 'Double', expression: '[age] * 2' }];
+}
+
+/** The dialog of a new column with this name, after a save that names a column that is not there. */
+const writeWrongly = (name: string) => async (scene: Scene) => {
+  (scene as CalculatedScene).writer().add();
+  await settle();
+  document.querySelector<HTMLInputElement>('dialog[open] input')!.value = name;
+  document.querySelector<HTMLTextAreaElement>('dialog[open] textarea')!.value = '[Pay] * 2';
+  document.querySelector<HTMLElement>('dialog[open] [type=submit]')!.click();
+  await settle();
+};
+
 /** The cell of the first row of data in the column of ages. */
 const firstAge = (): HTMLElement =>
   gridElement().querySelector<HTMLElement>('.sizer .row [data-col="3"]')!;
@@ -477,6 +508,18 @@ const PARTS: readonly Part[] = [
     scene: NotesScene,
     prepare: openNote,
     shows: ['dialog[open] textarea', 'dialog[open] .byline', 'dialog[open] .status:not(:empty)'],
+  },
+  {
+    name: 'a calculated column without a name',
+    scene: CalculatedScene,
+    prepare: writeWrongly(''),
+    shows: ['dialog[open] input[aria-invalid]', 'dialog[open] .problem', 'dialog[open] select'],
+  },
+  {
+    name: 'a wrong expression',
+    scene: CalculatedScene,
+    prepare: writeWrongly('Pay twice'),
+    shows: ['dialog[open] textarea[aria-invalid]', 'dialog[open] .line.problem'],
   },
   { name: 'no rows', scene: StateScene, shows: ['.state [wjGridEmpty]'], hasTargets: false },
   {

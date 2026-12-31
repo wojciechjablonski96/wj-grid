@@ -116,6 +116,11 @@ export const routes: Routes = [
     loadComponent: () => import('./cell-menu/cell-menu').then((m) => m.CellMenu),
   },
   {
+    path: 'calculated-columns',
+    loadComponent: () =>
+      import('./calculated-columns/calculated-columns').then((m) => m.CalculatedColumns),
+  },
+  {
     path: 'cell-notes',
     loadComponent: () => import('./cell-notes/cell-notes').then((m) => m.CellNotes),
   },

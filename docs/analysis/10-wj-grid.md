@@ -303,7 +303,8 @@ not use it. The library still has no dependency but Angular.
 - A column with the numbers of the rows. Done ([#883](../designs/wj-grid-883-row-numbers.md)).
 - A column filtered by conditions and by values together. Done ([#884](../designs/wj-grid-884-conditions-and-values.md)).
 - A tree whose rows come from a server. Done ([#885](../designs/wj-grid-885-server-tree.md)).
-- Columns that people calculate (#886), then formulas in cells (#887).
+- Columns that people calculate. Done ([#886](../designs/wj-grid-886-calculated-columns.md)).
+- Formulas in cells (#887).
 - Pivot (#888), then a pivot calculated by a server (#889).
 - Small charts in cells. Done ([#890](../designs/wj-grid-890-small-charts.md)).
 - A chart of the marked cells (#891).

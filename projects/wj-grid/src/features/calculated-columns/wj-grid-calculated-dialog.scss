@@ -1,0 +1,112 @@
+@use '../../core/styles/dialog';
+@use '../../core/styles/direction';
+@use '../../core/styles/field';
+
+@layer wj-grid {
+  :host {
+    display: contents;
+  }
+
+  .dialog {
+    @include dialog.frame;
+
+    // Taller than the others: the buttons are seen on a small laptop too.
+    max-block-size: calc(100dvh - 2rem);
+  }
+
+  .title {
+    @include dialog.title;
+  }
+
+  // All of it scrolls, the title and the buttons too: with large text on a phone they would leave
+  // no room for the fields.
+  .form {
+    min-block-size: 0;
+    overflow: auto;
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-block: 0.25rem 1rem;
+
+    @include dialog.inset;
+  }
+
+  .part {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-inline-size: 0;
+  }
+
+  .control {
+    @include dialog.control;
+  }
+
+  .expression {
+    @include field.frame;
+
+    padding-block: 0.5rem;
+    font-family: ui-monospace, monospace;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .insert {
+    display: flex;
+    gap: 0.5rem;
+
+    > .control {
+      flex: 1;
+    }
+
+    > .action {
+      flex: none;
+    }
+  }
+
+  .line,
+  .help,
+  .problem,
+  .status {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .line,
+  .help {
+    font-size: 0.875em;
+
+    @include direction.own-order;
+    @include direction.at-start;
+  }
+
+  .problem,
+  .status {
+    @include dialog.problem;
+  }
+
+  // They are there before their text, to be read, and leave no room.
+  .line:empty {
+    margin-block-start: -0.5rem;
+  }
+
+  .status:empty {
+    margin-block-start: -1rem;
+  }
+
+  .actions {
+    @include dialog.actions;
+  }
+
+  .action {
+    @include dialog.button;
+    @include dialog.action;
+  }
+
+  .action.main {
+    @include dialog.main;
+  }
+}

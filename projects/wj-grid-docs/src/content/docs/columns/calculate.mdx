@@ -1,0 +1,185 @@
+---
+title: Calculated columns
+description: Let people add columns that are calculated from the others.
+---
+
+import Example from '../../../components/Example.astro';
+
+People often miss one column: the value of the stock, the days left, the margin. They can write it themselves, as in a spreadsheet: `[Price] * [Stock]`. It is then a column like the others, to sort, filter, group, copy and export.
+
+<Example name="calculated-columns" title="Products, with two calculated columns" height={29} />
+
+## Turn it on
+
+- `WjGridCalculatedColumns` in the `imports` of your component.
+- `wj-grid-calculated-columns` next to the grid, with `[for]`.
+- `[(calculatedColumns)]` on the grid, which has the list. It is in the [state of the grid](../../out/state/) too, to save with a view.
+
+People add a column from the menu of a header. To change or remove one, they open its own menu. With cards there are no headers: put a button of yours, and call `add()` or `edit(id)` of the component. They give `false` when nothing can open.
+
+With `[editable]="false"` the columns are there, and nobody can change them.
+
+:::caution
+A column without a `type` is text for the grid, and cannot be in a sum. If people read that a price “is text, not a number”, add `type: 'number'` to the column.
+:::
+
+## What people can write
+
+| Part | How |
+| :-- | :-- |
+| a column | `[Price]`, with the header; a `]` in it is written `]]` |
+| a number | `12`, `0.5`, `22%` |
+| a text | `"paid"`; a `"` in it is written `""` |
+| to calculate | `+` `-` `*` `/` and round brackets |
+| to join texts | `&` |
+| to compare | `=` `<>` `<` `<=` `>` `>=` |
+| conditions | `IF`, `AND`, `OR`, `NOT`, `ISBLANK` |
+| numbers | `MIN`, `MAX`, `ROUND`, `ABS` |
+| dates | `TODAY()`, `DATE`, `YEAR`, `MONTH`, `DAY` |
+
+The dialog has the list of the columns and of the functions, with what each one takes. While they write, it shows the result for the first row, or what is wrong.
+
+Some examples:
+
+| To know | Expression |
+| :-- | :-- |
+| the margin, in percent | `ROUND(([Price] - [Cost]) / [Price] * 100, 1)` |
+| the days until a delivery | `[Delivery] - TODAY()` |
+| what is late | `IF(AND([Due] < TODAY(), [Status] <> "Paid"), "Late")` |
+| a full name | `[First name] & " " & [Last name]` |
+
+Good to know:
+
+- A blank gives a blank: without a price there is no margin, and no wrong average. Where a blank is a zero, write `IF(ISBLANK([Bonus]), 0, [Bonus])`.
+- A division by zero gives a blank too.
+- A column of text gives what its cells show, with their `format`. The other columns give their value.
+- The decimal sign is that of the [language](../../start/language/) of the grid. Where it is the comma, a `;` goes between the values of a function. The names of the functions are in English everywhere.
+- A calculated column can use another one, but not itself.
+- Texts made from a date, from yes or no, or by a `format` follow the language. A comparison with them, or a saved filter on them, stops working in another language.
+
+## What you save
+
+Each entry has an `id`, a `header`, the `expression` and, if you like, the `aggregate` for the [totals of the groups](../../rows/group/).
+
+The expression is stored with the ids of the columns, a point for decimals and a comma between values: `IF([stock] < 1.5, [price], 0)`. So you can rename or translate a header, and people with other languages can share a view.
+
+When a column goes away, those calculated from it stay, with blank cells. Their header says why. They work again when it comes back.
+
+## Change how a column looks
+
+By default a calculated column can be sorted, filtered, grouped, resized or hidden if at least one of yours can, and is at least 8 rem wide. `column` has the last word:
+
+```ts
+protected readonly inEuro = (
+  column: WjGridColumn<unknown>,
+  { id }: WjGridCalculatedColumn,
+): WjGridColumn<unknown> => (id === 'value' ? { ...column, format: euro } : column);
+```
+
+```html
+<wj-grid-calculated-columns [for]="grid" [column]="inEuro" />
+```
+
+Its `id`, `type` and `value` stay as they are, and nobody can type in its cells.
+
+## In another language
+
+The words are not among those of the grid, as most apps do not need them. Give them to the component, next to the [texts of the grid](../../start/language/):
+
+```ts
+protected readonly italian = WJ_GRID_CALCULATED_IT;
+```
+
+```html
+<wj-grid-calculated-columns [for]="grid" [texts]="italian" />
+```
+
+## Rows of a server
+
+With the [rows of a server](../../data/server/) the browser calculates the rows that it has, so each page is right. But only the server can sort and filter all of them, and it does not know the column. So the column is only shown.
+
+If your server can do it, send the expressions with `params`, and turn on the rest with `column`:
+
+```ts
+protected readonly calculated = signal<readonly WjGridCalculatedColumn[]>([]);
+protected readonly rows = wjGridRemoteRows({
+  params: () => ({
+    calculated: this.calculated().map(({ id, expression }) => ({ id, expression })),
+  }),
+  load: (request, signal) => this.api.load(request, signal),
+});
+protected readonly sortable = (column: WjGridColumn<unknown>): WjGridColumn<unknown> => ({
+  ...column,
+  sortable: true,
+  filterable: true,
+});
+```
+
+Send only what the server uses, as here: a change of `params` loads the rows again, and a new `header` should not.
+
+:::danger[The expression is written by people]
+Parse it, and check each column and each function against your own lists. Never put an expression, or a name in it, in a query as it is.
+:::
+
+### What a server has to follow
+
+This is the stored text:
+
+```txt
+expression = joined [ ("=" | "<>" | "<" | "<=" | ">" | ">=") joined ]
+joined     = sum { "&" sum }
+sum        = product { ("+" | "-") product }
+product    = signed { ("*" | "/") signed }
+signed     = { "-" } percent
+percent    = value { "%" }
+value      = number | text | column | call | "(" expression ")"
+call       = name "(" [ expression { "," expression } ] ")"
+number     = digits [ "." digits ]
+text       = '"' { any character but '"' | '""' } '"'
+column     = "[" { any character but "]" | "]]" } "]"
+```
+
+Between brackets is the `id` of a column. Those of the same strength go from left to right, and names of functions are the same in capitals or not.
+
+Each value has a kind, that of the `type` of its column:
+
+- `+` `-` `*` `/` `%` take numbers. A date plus or minus a number is a date, and a date minus a date is a number of days.
+- `&` takes all kinds and gives a text.
+- `=` and `<>` compare two values of one kind. The other comparisons do not take yes or no.
+- `IF` takes a condition and one or two values of one kind. `MIN` and `MAX` take two or more numbers, or dates.
+- A blank written as `""` fits any kind.
+
+And a blank, which is `null` or an empty text, goes so:
+
+| With a blank | Result |
+| :-- | :-- |
+| `+` `-` `*` `/` `%`, `ROUND`, `ABS`, `DATE`, `YEAR`, `MONTH`, `DAY` | blank |
+| `&` | the blank is an empty text |
+| `MIN`, `MAX` | the blanks are left out; blank if all are |
+| `=` | yes if both are blank |
+| `<>` | the contrary of `=` |
+| `<` `<=` `>` `>=` | no |
+| a condition | it counts as no |
+
+A division by zero, a number that is too large and a date out of the years 1 to 9999 are blank too.
+
+To have the same rows as the browser, look at these as well:
+
+- Two numbers are equal when their first 15 digits are. `ROUND` starts from the same digits, and rounds a half away from zero.
+- Two texts are equal whatever the case and the accents.
+- A date is a day, without hours and time zone. `DATE(2026, 13, 1)` is the first of January 2027.
+- `TODAY()` in the browser is the day of the person, not that of the server.
+
+## Limits
+
+- One `wj-grid-calculated-columns` for each grid. A second one does nothing.
+- At most 50 calculated columns, with 1,000 characters each.
+- An expression reads the cells of its own row, not those of other rows.
+- In [pinned rows](../../rows/pin/) the calculated cells are blank, unless the row is also one of the data.
+- `TODAY()` does not change at midnight on a page that stays open.
+- [Undo](../../editing/undo/) takes back changes of values, not of columns.
+
+## Reference
+
+- [`WjGridCalculatedColumns`](../../reference/components/wjgridcalculatedcolumns/)
+- [`WjGridCalculatedColumn`](../../reference/types/wjgridcalculatedcolumn/) and [`WjGridCalculatedTexts`](../../reference/types/wjgridcalculatedtexts/)

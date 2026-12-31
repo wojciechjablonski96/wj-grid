@@ -20,13 +20,13 @@ The state is plain data, so `JSON.stringify` is enough. Keep it where you like: 
 
 ## What is in it
 
-`sort`, `filters`, `combinedFilter`, `quickFilter`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`, `groupBy` and `openRowGroups`. All are optional: leave out what you do not want to keep.
+`sort`, `filters`, `combinedFilter`, `quickFilter`, `widths`, `order`, `visibility`, `pinning`, `openColumnGroups`, `groupBy`, `openRowGroups` and [`calculatedColumns`](../../columns/calculate/). All are optional: leave out what you do not want to keep.
 
 The selection, open rows of a tree and open details are not in it. Bind their models if you want to keep them.
 
 ## Later on
 
-- `setState(state)` of the [API](../../data/api/) shows another state, such as a view that people saved with a name. What the state leaves out is emptied: `setState({ sort })` also takes away filters, groups and widths. `setState({})` empties all, also a sort or groups that your app set at the start.
+- `setState(state)` of the [API](../../data/api/) shows another state, such as a view that people saved with a name. What the state leaves out is emptied: `setState({ sort })` also takes away filters, groups and widths. `setState({})` empties all, also a sort or groups that your app set at the start. Only the calculated columns stay, as people wrote them: `calculatedColumns: []` takes them away.
 - `getState()` gives the one of now.
 - Neither `[initialState]` nor `setState` makes `(stateChange)` run.
 

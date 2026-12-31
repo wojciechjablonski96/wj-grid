@@ -10,7 +10,11 @@ export type { WjGridNote, WjGridNoteChange, WjGridNotePlace } from './core/model
 export { WjGridCalculatedColumns } from './features/calculated-columns/wj-grid-calculated-columns';
 export type { WjGridCalculatedColumn } from './core/model/wj-grid-calculated-column';
 export { WJ_GRID_CALCULATED_EN, WJ_GRID_CALCULATED_IT } from './core/i18n/calculated-texts';
-export type { WjGridCalculatedTexts } from './core/i18n/calculated-texts';
+export type {
+  WjGridCalculatedFunctionName,
+  WjGridCalculatedFunctionText,
+  WjGridCalculatedTexts,
+} from './core/i18n/calculated-texts';
 export { WjGridSparkline } from './features/sparkline/wj-grid-sparkline';
 export type { WjGridSparklineSummary, WjGridSparklineType } from './core/model/wj-grid-sparkline';
 export { wjGridSparklineText } from './core/logic/sparkline-text';

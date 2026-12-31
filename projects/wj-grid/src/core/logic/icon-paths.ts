@@ -19,6 +19,8 @@ export const ICON_PATHS = {
   close: 'M4 4l8 8M12 4l-8 8',
   check: 'M3 8.5 6.5 12 13 4.5',
   plus: 'M8 3v10M3 8h10',
+  calculate:
+    'M4 2.5h8v11H4zM6.25 5.25h3.5M6.25 8.25h.01M9.75 8.25h.01M6.25 10.75h.01M9.75 10.75h.01',
   group: 'M2.5 3.5h11M6 8h7.5M6 12.5h7.5',
   'group-off': 'M2.5 3.5h11M6 8h1.5M6 12.5h1.5M10 8.5l3.5 3.5M13.5 8.5 10 12',
   width: 'M2 8h12M5 5 2 8l3 3M11 5l3 3-3 3',

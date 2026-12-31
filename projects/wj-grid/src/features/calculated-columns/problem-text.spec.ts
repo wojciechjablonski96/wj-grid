@@ -3,7 +3,7 @@ import {
   WJ_GRID_CALCULATED_IT,
   type WjGridCalculatedTexts,
 } from '../../core/i18n/calculated-texts';
-import type { ExpressionNotation } from '../../core/logic/expression-notation';
+import { type ExpressionNotation, shownExpression } from '../../core/logic/expression-notation';
 import type { ExpressionFault } from '../../core/logic/expression-tokens';
 import { problemText } from './problem-text';
 
@@ -19,7 +19,12 @@ const NOTATION: ExpressionNotation = {
 
 function textOf(fault: ExpressionFault, part: string, texts?: WjGridCalculatedTexts): string {
   const problem = { ...fault, start: 4, end: 4 + part.length };
-  return problemText(problem, `1 + ${part}`, NOTATION, texts ?? WJ_GRID_CALCULATED_EN);
+  const read = {
+    text: `1 + ${part}`,
+    columns: NOTATION.columns,
+    shown: (piece: string) => shownExpression(piece, NOTATION),
+  };
+  return problemText(problem, read, texts ?? WJ_GRID_CALCULATED_EN);
 }
 
 describe('problemText (#886, D9)', () => {

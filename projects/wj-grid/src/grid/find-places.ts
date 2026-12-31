@@ -144,12 +144,10 @@ export class FindPlaces<T> implements FindPort {
   }
 
   firstInView(): number {
-    const { rowModel, scrolledPast, indexAt } = this.inputs;
-    const past = scrolledPast();
-    if (past <= 0 && rowModel.startsAtFirstRow()) {
+    if (this.inputs.scrolledPast() <= 0 && this.inputs.rowModel.startsAtFirstRow()) {
       return 0;
     }
-    for (const item of rowModel.itemsFrom(indexAt(Math.max(0, past)))) {
+    for (const item of this.itemsInView()) {
       const row = firstRowIn(item);
       const place = row === null ? undefined : this.dataPlaces().get(this.inputs.rowKey(row));
       if (place !== undefined) {
@@ -157,6 +155,17 @@ export class FindPlaces<T> implements FindPort {
       }
     }
     return this.startOf('bottom');
+  }
+
+  /** The first data row in view, or the first one of the group there; `null` without rows. */
+  firstRowInView(): T | null {
+    for (const item of this.itemsInView()) {
+      const row = firstRowIn(item);
+      if (row !== null) {
+        return row;
+      }
+    }
+    return null;
   }
 
   drawn(): readonly DrawnValue[] {
@@ -265,6 +274,12 @@ export class FindPlaces<T> implements FindPort {
     }
     const firstRow = rowOf(section, 0, this.inputs.rowModel.counts());
     return this.startOf(section) + logicalRow - firstRow;
+  }
+
+  /** The lines from the first one in view on. */
+  private itemsInView(): readonly DataItem<T>[] {
+    const { rowModel, scrolledPast, indexAt } = this.inputs;
+    return rowModel.itemsFrom(indexAt(Math.max(0, scrolledPast())));
   }
 
   /** The place of the first pinned row of a side. */

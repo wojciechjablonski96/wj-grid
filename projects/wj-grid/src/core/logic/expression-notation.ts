@@ -144,7 +144,7 @@ function withId(
 }
 
 /** What two spellings of a header have in common. */
-function nameKey(header: string): string {
+export function nameKey(header: string): string {
   return header.trim().normalize().toLowerCase();
 }
 

@@ -1,0 +1,109 @@
+<dialog
+  #dialog
+  class="dialog"
+  tabindex="-1"
+  [attr.aria-labelledby]="`${id}-title`"
+  (cancel)="form.onCancel($event)"
+  (close)="onClose()"
+  (keydown)="form.onKeydown($event)"
+>
+  <form class="form" novalidate (keydown)="onFormKeydown($event)" (submit)="onSubmit($event)">
+    <h2 class="title" [id]="`${id}-title`">{{ entry() ? texts().editTitle : texts().addTitle }}</h2>
+    <div class="body">
+      <div class="part">
+        <label [attr.for]="`${id}-name`">{{ texts().name }}</label>
+        <input
+          #name
+          autocomplete="off"
+          class="control"
+          required
+          type="text"
+          [attr.aria-describedby]="nameProblem() ? `${id}-name-problem` : null"
+          [attr.aria-invalid]="nameProblem() ? true : null"
+          [id]="`${id}-name`"
+          [value]="entry()?.header ?? ''"
+          (input)="onNameInput()"
+        />
+        @if (nameProblem()) {
+          <p class="problem" role="alert" [id]="`${id}-name-problem`">{{ nameProblem() }}</p>
+        }
+      </div>
+      <div class="part">
+        <label [attr.for]="`${id}-field`">{{ texts().expression }}</label>
+        <textarea
+          #field
+          autocapitalize="off"
+          autocomplete="off"
+          autocorrect="off"
+          class="expression"
+          dir="ltr"
+          required
+          rows="4"
+          spellcheck="false"
+          [attr.aria-describedby]="`${id}-line`"
+          [attr.aria-invalid]="isWrong() ? true : null"
+          [id]="`${id}-field`"
+          [value]="shownAtStart()"
+          (input)="onExpressionInput()"
+        ></textarea>
+        <p
+          class="line"
+          role="status"
+          [class.problem]="isWrong()"
+          [id]="`${id}-line`"
+          [textContent]="line()"
+        ></p>
+      </div>
+      <div class="part">
+        <label [attr.for]="`${id}-insert`">{{ texts().insertList }}</label>
+        <div class="insert">
+          <select
+            class="control"
+            [attr.aria-describedby]="chosen().help ? `${id}-help` : null"
+            [id]="`${id}-insert`"
+            (change)="onChoice($event)"
+          >
+            @if (columns().length > 0) {
+              <optgroup [label]="texts().insertColumns">
+                @for (column of columns(); track column.key) {
+                  <option [selected]="column.key === chosen().key" [value]="column.key">
+                    {{ column.label }}
+                  </option>
+                }
+              </optgroup>
+            }
+            <optgroup [label]="texts().insertFunctions">
+              @for (function of functions(); track function.key) {
+                <option [selected]="function.key === chosen().key" [value]="function.key">
+                  {{ function.label }}
+                </option>
+              }
+            </optgroup>
+          </select>
+          <button type="button" class="action" (click)="insert()">{{ texts().insert }}</button>
+        </div>
+        @if (chosen().help) {
+          <p class="help" [id]="`${id}-help`">{{ chosen().help }}</p>
+        }
+      </div>
+      @if (hasTotal()) {
+        <div class="part">
+          <label [attr.for]="`${id}-total`">{{ texts().total }}</label>
+          <select class="control" [id]="`${id}-total`" (change)="onTotalChange($event)">
+            <option value="" [selected]="total() === ''">{{ texts().noTotal }}</option>
+            @for (name of totals(); track name) {
+              <option [selected]="total() === name" [value]="name">
+                {{ texts().totals[name] }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+      <p #status class="status" role="status">{{ form.isWarned() ? texts().notSaved : '' }}</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="action" (click)="cancel()">{{ texts().cancel }}</button>
+      <button type="submit" class="action main">{{ texts().save }}</button>
+    </div>
+  </form>
+</dialog>

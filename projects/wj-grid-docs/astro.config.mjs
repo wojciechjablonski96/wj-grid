@@ -59,6 +59,7 @@ export default defineConfig({
             'columns/move',
             'columns/group',
             'columns/choose',
+            'columns/calculate',
           ],
         },
         {

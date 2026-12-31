@@ -464,7 +464,10 @@ export interface WjGridCalculatedColumn {
 // @public
 export class WjGridCalculatedColumns implements OnChanges, OnDestroy {
     constructor();
+    add(): boolean;
     readonly column: InputSignal<(column: WjGridColumn<unknown>, calculated: WjGridCalculatedColumn) => WjGridColumn<unknown>>;
+    edit(id: string): boolean;
+    readonly editable: InputSignalWithTransform<boolean, unknown>;
     readonly for: InputSignal<object>;
     ngOnChanges(changes: SimpleChanges): void;
     ngOnDestroy(): void;
@@ -486,27 +489,67 @@ export class WjGridCalculatedColumns implements OnChanges, OnDestroy {
             "required": false;
             "isSignal": true;
         };
+        "editable": {
+            "alias": "editable";
+            "required": false;
+            "isSignal": true;
+        };
     }, {}, never, never, true, never>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<WjGridCalculatedColumns, never>;
 }
 
 // @public
+export type WjGridCalculatedFunctionName = 'IF' | 'AND' | 'OR' | 'NOT' | 'ISBLANK' | 'ROUND' | 'ABS' | 'MIN' | 'MAX' | 'TODAY' | 'DATE' | 'YEAR' | 'MONTH' | 'DAY';
+
+// @public
+export interface WjGridCalculatedFunctionText {
+    readonly gives: string;
+    readonly values: readonly string[];
+}
+
+// @public
 export interface WjGridCalculatedTexts {
+    readonly added: (header: string) => string;
+    readonly addTitle: string;
+    readonly cancel: string;
     readonly cannotCalculate: (reason: string) => string;
     readonly chainedComparison: string;
+    readonly changed: (header: string) => string;
     readonly circle: string;
+    readonly editTitle: string;
     readonly emptyExpression: string;
+    readonly expression: string;
+    readonly firstRow: (value: string) => string;
+    readonly firstRowBlank: string;
+    readonly functions: Readonly<Record<WjGridCalculatedFunctionName, WjGridCalculatedFunctionText>>;
+    readonly insert: string;
+    readonly insertColumns: string;
+    readonly insertFunctions: string;
+    readonly insertList: string;
+    readonly menuAdd: string;
+    readonly menuEdit: string;
+    readonly menuRemove: string;
     readonly missingBracket: string;
     readonly missingValue: (after: string) => string;
+    readonly name: string;
+    readonly nameMissing: string;
+    readonly nameTaken: (name: string) => string;
     readonly noColumn: (name: string) => string;
     readonly noFunction: (name: string) => string;
     readonly notExpected: (part: string) => string;
+    readonly noTotal: string;
+    readonly notSaved: string;
     readonly openColumn: string;
     readonly openText: string;
+    readonly removed: (header: string) => string;
+    readonly save: string;
     readonly severalColumns: (name: string, choices: readonly string[]) => string;
     readonly tooLong: string;
     readonly tooMany: (most: number) => string;
+    readonly total: string;
+    readonly totals: Readonly<Record<WjGridAggregateName, string>>;
+    readonly usedBy: (headers: readonly string[]) => string;
     readonly wordAlone: (word: string) => string;
     readonly wrongColumn: (header: string) => string;
     readonly wrongCount: (name: string, atLeast: number, atMost: number) => string;

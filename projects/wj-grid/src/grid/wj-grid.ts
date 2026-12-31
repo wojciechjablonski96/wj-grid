@@ -29,6 +29,7 @@ import {
 } from '@angular/core';
 import type { SelectableGroup } from '../core/contracts/row-selection-port';
 import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
+import type { MenuContributor } from '../core/contracts/menu-contributor';
 import type { MenuStatus } from '../core/contracts/menu-status';
 import type { ViewMetrics } from '../core/contracts/view-metrics';
 import { layoutFor } from '../core/logic/grid-layout';
@@ -967,6 +968,17 @@ export class WjGrid<T = unknown> implements OnInit {
     isPinnedRow: (row) =>
       this.hasRowsOfEdges() && !this.dataRows().has(row) && this.rowsOfEdges().has(row),
     intl: this.intl,
+    write: (list) => {
+      this.calculatedColumns.set(list);
+      this.gridState.written();
+    },
+    act: (run) => this.openFromOutside(run),
+    firstRow: () => this.find.firstRowInView(),
+    shown: computed(() => this.columnModel.resolved().map(({ id }) => id)),
+    alwaysShown: computed(() => this.columnModel.alwaysShown()),
+    focusHeader: (columnId) => this.focusHeaderOf(columnId),
+    focusCell: () => this.focus.focusActiveCell(),
+    announcer: { announceLater: (text) => this.announcer.announceLater(text) },
   });
   /** The columns of the app, and those that people calculate after them. */
   private readonly dataColumns = computed<readonly WjGridColumn<T>[]>(() => {
@@ -2001,7 +2013,8 @@ export class WjGrid<T = unknown> implements OnInit {
     () => this.chooser.chooserOpen() !== null || this.filterDialog.subject() !== null,
   );
   /**
-   * The menu's contributors, in menu order: sort, filter, rows, width, pin, then Move, Hide and Columns…, the app's.
+   * The menu's contributors, in menu order: sort, filter, rows, width, pin, then Move, Hide and
+   * Columns…, those for calculated columns, the app's.
    *
    * @internal
    */
@@ -2025,6 +2038,8 @@ export class WjGrid<T = unknown> implements OnInit {
       this.pinningFeature,
       this.moving,
       this.chooser,
+      // It has no row type: it reads the rows of any grid.
+      this.calculated as unknown as MenuContributor<T>,
       new AppHeaderItems<T>(this.headerMenu),
     ],
   );
@@ -2198,7 +2213,7 @@ export class WjGrid<T = unknown> implements OnInit {
     host: this.host,
     isOn: this.rowEditing,
     focus: this.focus,
-    staysOpen: () => this.editing.staysOpen() || this.notes.isOpen(),
+    staysOpen: () => this.editing.staysOpen() || this.notes.isOpen() || this.calculated.isOpen(),
     rows: this.rowModel.source,
     rowKey: (row) => this.rowKey(row),
     emit: (end) => {
@@ -2813,6 +2828,26 @@ export class WjGrid<T = unknown> implements OnInit {
   private viewChangedByUser(): void {
     this.gridState.written();
     this.pager.viewChanged();
+  }
+
+  /** Opens a dialog of a component next to the grid; `false` with one open. */
+  private openFromOutside(run: () => void): boolean {
+    const isOpen = this.isDialogOpen() || this.notes.isOpen() || this.calculated.isOpen();
+    if (isOpen || this.destroyed) {
+      return false;
+    }
+    this.actFromOutside(run);
+    return true;
+  }
+
+  /** Focus on a header, which scrolls into view once it is drawn; cards have none. */
+  private focusHeaderOf(columnId: string): void {
+    const column = this.columnModel.resolved().findIndex(({ id }) => id === columnId);
+    // Into the grid first: it never takes the focus from what is outside, as a button of the app.
+    this.focus.focusActiveCell();
+    if (this.layout() !== 'cards' && column >= 0) {
+      this.focus.activate({ row: 0, column }, { claimFocus: true, reveal: 'nearest' });
+    }
   }
 
   /** What has focus now: where it goes back when a dialog the app opened closes. */

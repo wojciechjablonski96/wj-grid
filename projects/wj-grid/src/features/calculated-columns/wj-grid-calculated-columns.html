@@ -1,0 +1,10 @@
+<!-- The grid draws the columns. A list, for one opened by `calculatedColumnsChange` to have a dialog of its own. -->
+@for (dialog of opened(); track dialog) {
+  <wj-grid-calculated-dialog
+    [entry]="dialog.entry"
+    [options]="options()"
+    [port]="dialog.port"
+    (closed)="drop(dialog)"
+    (saved)="onSaved(dialog, $event)"
+  />
+}
