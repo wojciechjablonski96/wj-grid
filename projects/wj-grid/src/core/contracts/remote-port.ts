@@ -1,10 +1,12 @@
 import type { Signal } from '@angular/core';
+import type { GroupRow } from '../logic/group-rows';
 import type { SentGroups } from '../logic/place-in-groups';
 import type { TreeLinks } from '../logic/row-tree';
 import type { WjGridAggregateName } from '../model/wj-grid-aggregate';
 import type { WjGridCombinedFilter } from '../model/wj-grid-combined-filter';
 import type { WjGridFilters } from '../model/wj-grid-filter';
 import type { WjGridRemoteStatus } from '../model/wj-grid-remote';
+import type { WjGridPivotRequestValue, WjGridPivotSort } from '../model/wj-grid-remote-pivot';
 import type { WjGridSortKey } from '../model/wj-grid-sort';
 import type { PageRequest } from './pager-port';
 import type { ContentKey } from '../logic/content-key';
@@ -20,6 +22,37 @@ export interface RemoteView extends PageRequest {
   readonly groupBy: readonly string[];
   /** The totals that the groups have, by column id; nothing without groups. */
   readonly aggregates: Readonly<Record<string, WjGridAggregateName | 'custom'>>;
+  /** The pivot that the server makes; `null` for none (#889). */
+  readonly pivot: PivotQuestion | null;
+}
+
+/** What is asked of a pivot, besides the row fields in `groupBy` (#889, D12). */
+export interface PivotQuestion {
+  /** The columns whose values become headers, the outermost first. */
+  readonly columns: readonly string[];
+  /** At least one. */
+  readonly values: readonly PivotQuestionValue[];
+  readonly sort: WjGridPivotSort | null;
+  /** How many paths can be shown. */
+  readonly maxPaths: number;
+}
+
+/** A value of a pivot: `aggregate` is what the server is asked for. */
+export interface PivotQuestionValue extends WjGridPivotRequestValue {
+  /** The total as people chose it, which is in the ids; `null` for that of the column. */
+  readonly chosen: WjGridAggregateName | null;
+}
+
+/** What a server said of the columns of a pivot, with the question that it answers (#889, D12). */
+export interface SentPivot {
+  readonly question: PivotQuestion;
+  readonly groupBy: readonly string[];
+  /** The outermost paths, with the others in them; none when they are too many. */
+  readonly roots: readonly GroupRow<unknown>[];
+  /** How many paths there are, of every length. */
+  readonly pathCount: number;
+  /** All the rows, with the totals of every column. */
+  readonly total: GroupRow<unknown>;
 }
 
 /** What an answer said there is on all the pages; `undefined` for what it did not say. */
@@ -86,12 +119,16 @@ export interface RemotePort {
   readonly conditionsWithValues: boolean;
   /** Whether the server can group the rows: the app gave `loadGroups`. */
   readonly canGroup: boolean;
+  /** Whether the server can make a pivot, known before anything came (#889). */
+  readonly canPivot: boolean;
   /** Whether the server reads the rows as a tree, known before anything came (#885). */
   readonly isTree: boolean;
   /** The groups that `answered` has; `null` when its rows are not grouped. */
   readonly groups: Signal<SentGroups | null>;
   /** The rows of `answered` as a tree; `null` when the server does not read them as one. */
   readonly tree: Signal<RemoteTree | null>;
+  /** The columns of the pivot that `answered` has; `null` when it is of none (#889). */
+  readonly pivot: Signal<SentPivot | null>;
   /** The contents whose next block is under way or failed. */
   readonly pending: Signal<ReadonlyMap<ContentKey, PendingContent>>;
   /**

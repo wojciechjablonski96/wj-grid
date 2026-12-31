@@ -17,7 +17,7 @@ export class GroupContents<T> implements RemoteContents<T> {
 
   /** What the groups answer. */
   private view: RemoteView | null = null;
-  private groups = this.noGroups([]);
+  private groups = this.noGroups(null);
   private readonly requests: ContentRequests<T, string>;
   readonly pending: ContentRequests<T, string>['pending'];
   private hasWarned = false;
@@ -43,7 +43,7 @@ export class GroupContents<T> implements RemoteContents<T> {
 
   start(view: RemoteView, top: TopEntries<T>): void {
     this.drop();
-    this.groups = this.noGroups(view.groupBy);
+    this.groups = this.noGroups(view);
     this.show(view, top);
   }
 
@@ -71,7 +71,7 @@ export class GroupContents<T> implements RemoteContents<T> {
   }
 
   ask(path: string): void {
-    if (this.view !== null) {
+    if (this.view !== null && !this.groups.isWhole(path)) {
       this.requests.ask(path, this.groups.contentOf(path));
     }
   }
@@ -139,7 +139,7 @@ export class GroupContents<T> implements RemoteContents<T> {
 
   private drop(): void {
     this.requests.forgetAll();
-    this.groups = this.noGroups([]);
+    this.groups = this.noGroups(null);
     this.view = null;
   }
 
@@ -154,7 +154,8 @@ export class GroupContents<T> implements RemoteContents<T> {
     this.requests.forget((path) => !this.groups.has(path));
   }
 
-  private noGroups(groupBy: readonly string[]): ReadGroups<T> {
-    return new ReadGroups<T>(groupBy, () => this.owner());
+  private noGroups(view: RemoteView | null): ReadGroups<T> {
+    const isPivot = view !== null && view.pivot !== null;
+    return new ReadGroups<T>(view?.groupBy ?? [], () => this.owner(), isPivot);
   }
 }

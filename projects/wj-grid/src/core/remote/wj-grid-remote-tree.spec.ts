@@ -27,6 +27,7 @@ const VIEW: RemoteView = {
   params: undefined,
   groupBy: [],
   aggregates: {},
+  pivot: null,
   isList: true,
 };
 

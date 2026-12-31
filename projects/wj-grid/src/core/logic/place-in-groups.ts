@@ -45,6 +45,8 @@ export interface RowPlace {
 export interface SentGroups {
   /** The columns they are grouped by, the outermost first. */
   readonly columnIds: readonly string[];
+  /** Whether they are of a pivot: the innermost ones are whole, and have no rows (#889, D8). */
+  readonly isPivot: boolean;
   readonly outermost: GroupContent;
   /** What was read of each group, by path; nothing for one that nothing was read of. */
   readonly contents: ReadonlyMap<string, GroupContent>;
@@ -90,6 +92,10 @@ export function placeInGroups<T>(
     }
     seen.add(group.path);
     const isInnermost = group.steps.length === sent.columnIds.length;
+    if (isInnermost && sent.isPivot) {
+      const count = sent.counts.get(group.path) ?? 0;
+      return { group, inner: [], rows: [], count, isOld: false, isComplete: true };
+    }
     const content = sent.contents.get(group.path);
     const inner = isInnermost ? [] : gatherAll(content?.groups ?? []);
     const own = isInnermost

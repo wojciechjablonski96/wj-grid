@@ -42,7 +42,7 @@ const contentOf = (
 });
 
 function viewBy(...groupBy: readonly string[]): RemoteView {
-  return { groupBy, page: 0, size: SIZE } as Partial<RemoteView> as RemoteView;
+  return { groupBy, pivot: null, page: 0, size: SIZE } as Partial<RemoteView> as RemoteView;
 }
 
 interface Call extends BlockRequest {
@@ -433,5 +433,27 @@ describe('GroupContents: pages of groups', () => {
     const isUnderWay = setup.contents.pending().size > 0;
     setup.contents.forgetElsewhere();
     expect([isUnderWay, setup.contents.pending().size]).toEqual([true, 0]);
+  });
+});
+
+describe('GroupContents: a pivot', () => {
+  it('says that it is one, and asks for groups but for nothing in the innermost', () => {
+    const setup = setUp();
+    const view = { ...viewBy('country', 'status'), pivot: {} } as RemoteView;
+    const [italy, open] = [countryPath('Italy'), pathOf(['country', 'Italy'], ['status', 'open'])];
+    setup.contents.start(view, contentOf([sentCountry('Italy', 3)]));
+    setup.contents.ask(italy);
+    answer(setup.calls[0], [sentStatus('Italy', 'open', 3)]);
+    setup.contents.ask(open);
+    expect(setup.calls).toHaveLength(1);
+    expect(setup.contents.pending().size).toBe(0);
+    expect(setup.contents.sent()).toMatchObject({ isPivot: true });
+    expect(setup.contents.sent()!.contents.has(open)).toBe(false);
+  });
+
+  it('is none without the question of a pivot', () => {
+    const setup = setUp();
+    showCountries(setup);
+    expect(setup.contents.sent()!.isPivot).toBe(false);
   });
 });
