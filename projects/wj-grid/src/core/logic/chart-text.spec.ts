@@ -25,6 +25,12 @@ describe('wrapText (#891)', () => {
     ['is one line when it fits', 'Sales here', 10, ['Sales here']],
     ['goes on in a new line at a space', 'Sales of the shops', 9, ['Sales of', 'the shops']],
     ['breaks a word that is too long', 'December 2025', 5, ['Decem', 'ber', '2025']],
+    [
+      'keeps the spaces inside a number',
+      '1\u00a0234\u202f567\u00a0€ (25%)',
+      12,
+      ['1\u00a0234\u202f567\u00a0€', '(25%)'],
+    ],
     ['has a letter in each line at least', 'ab', 0, ['a', 'b']],
     ['has no line when it is empty', ' ', 5, []],
   ])('a text %s', (_, text, letters, expected) => {

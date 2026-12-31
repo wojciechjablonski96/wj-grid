@@ -69,7 +69,10 @@
         </table>
       </div>
     } @else if (legend(); as legend) {
-      <p class="heading">{{ legend.heading }}</p>
+      <p class="heading">
+        <span class="shared">{{ legend.heading.shared }}</span>
+        <span class="own">{{ legend.heading.own }}</span>
+      </p>
       <ul role="list" class="legend">
         @for (item of legend.items; track item.color) {
           <li class="item">

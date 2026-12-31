@@ -49,4 +49,4 @@ cells, which follows them, and a table of the same values.
 ## Verification
 
 - `src/grid/chart.spec.ts` (the chart) and `src/grid/chart-follows.spec.ts` (what changes in the grid),
-  `chart-kinds.spec.ts`, `chart-values.spec.ts` and `chart-picture.spec.ts` beside them, on a real grid; `src/grid/grid-chart.spec.ts` for the port; `src/core/logic/chart-*.spec.ts` for the drawings.
+  `chart-kinds.spec.ts`, `chart-values.spec.ts` and `chart-picture.spec.ts` beside them, on a real grid; `src/grid/grid-chart.spec.ts` for the port; `chart-drawings.spec.ts` and `pointed-place.spec.ts` here; `src/core/logic/chart-*.spec.ts` for the drawings.

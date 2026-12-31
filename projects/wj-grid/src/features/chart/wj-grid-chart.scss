@@ -141,12 +141,24 @@
   .heading,
   .value {
     min-block-size: 1lh;
+  }
+
+  .shared,
+  .own,
+  .value {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: pre;
+  }
+
+  // The name of the place is whole as long as there is room: what is shared is cut before it.
+  .own {
+    flex: none;
+    max-inline-size: 100%;
   }
 
   .heading {
+    display: flex;
     font-weight: 500;
   }
 

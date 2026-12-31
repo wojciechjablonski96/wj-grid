@@ -11,13 +11,16 @@ export function fitName(name: ChartName, room: number, measure: (text: string) =
   );
 }
 
+/** Not those that a number has inside, as `1 234` in French: they never part a line. */
+const SPACES = /[^\S\u00a0\u202f]+/;
+
 /** The text in lines that fit. Only a word that is longer than a line is broken. */
 export function wrapText(
   text: string,
   room: number,
   measure: (text: string) => number,
 ): readonly string[] {
-  const words = text.split(/\s+/).filter((word) => word);
+  const words = text.split(SPACES).filter((word) => word);
   const lines: string[] = [];
   for (const part of words.flatMap((word) => breakWord(word, room, measure))) {
     const longer = `${lines.at(-1)} ${part}`;

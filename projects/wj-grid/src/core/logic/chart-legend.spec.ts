@@ -9,7 +9,7 @@ describe('legendOfSeries (#891, D13)', () => {
 
   it('has each series, without a value until a place is pointed at', () => {
     expect(legend(null)).toMatchObject({
-      heading: '',
+      heading: { shared: '', own: '' },
       items: [
         { color: 0, words: 's1', value: '' },
         { color: 1, words: 's2', value: '' },
@@ -18,14 +18,16 @@ describe('legendOfSeries (#891, D13)', () => {
   });
 
   it('has the name of the place that is pointed at, and the texts of its cells', () => {
-    expect(legend(1).heading).toBe('p2');
+    expect(legend(1).heading).toEqual({ shared: '', own: 'p2' });
     expect(legend(1).items.map(({ value }) => value)).toEqual(['', '40']);
   });
 
   it('starts with what the names share', () => {
     const shared = { ...DATA, shared: ['2025'] };
-    expect(legendOfSeries(shared, { place: null, hasMarkers: false }).heading).toBe('2025');
-    expect(legendOfSeries(shared, { place: 0, hasMarkers: false }).heading).toBe('2025, p1');
+    const headingAt = (place: number | null) =>
+      legendOfSeries(shared, { place, hasMarkers: false }).heading;
+    expect(headingAt(null)).toEqual({ shared: '2025', own: '' });
+    expect(headingAt(0)).toEqual({ shared: '2025, ', own: 'p1' });
   });
 
   it('has the markers of the lines, each of its own shape, or else one shape for all', () => {
@@ -41,7 +43,7 @@ describe('legendOfPie (#891, D13)', () => {
 
   it('has the parts, always with their values and percentages', () => {
     const { heading, items } = legendOfPie(chartData([1, null, 3]), words);
-    expect(heading).toBe('s1');
+    expect(heading).toEqual({ shared: '', own: 's1' });
     expect(items).toMatchObject([
       { color: 0, words: 'p1', value: '1 (25%)' },
       { color: 1, words: 'p3', value: '3 (75%)' },

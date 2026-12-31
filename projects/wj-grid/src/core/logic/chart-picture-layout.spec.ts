@@ -16,6 +16,8 @@ function frame(change: Partial<PictureFrame> = {}): PictureFrame {
   };
 }
 
+const headingOf = (own: string): ChartLegend['heading'] => ({ shared: '', own });
+
 function legendOf(count: number, change: Partial<ChartLegend['items'][number]> = {}): ChartLegend {
   const items = Array.from({ length: count }, (_, color) => ({
     color,
@@ -24,7 +26,7 @@ function legendOf(count: number, change: Partial<ChartLegend['items'][number]> =
     value: '',
     ...change,
   }));
-  return { heading: '', items };
+  return { heading: headingOf(''), items };
 }
 
 describe('layOutPicture (#891, D18)', () => {
@@ -32,8 +34,11 @@ describe('layOutPicture (#891, D18)', () => {
     layOutPicture({ title, legend }, DRAWING, frame(change));
 
   it('has the title, the heading, the legend and the drawing, one under the other', () => {
-    const { texts, marks, drawing, width, height } = layOut({ ...legendOf(1), heading: '2025' });
-    expect(texts.map(({ text }) => text)).toEqual(['Shops', '2025', 's0']);
+    const { texts, marks, drawing, width, height } = layOut({
+      ...legendOf(1),
+      heading: { shared: '2025, ', own: 'Q1' },
+    });
+    expect(texts.map(({ text }) => text)).toEqual(['Shops', '2025, Q1', 's0']);
     expect(texts.map(({ kind }) => kind)).toEqual(['title', 'heading', 'name']);
     const heights = texts.map(({ y }) => y);
     expect(heights).toEqual([...heights].sort((a, b) => a - b));
@@ -71,7 +76,7 @@ describe('layOutPicture (#891, D18)', () => {
 
   it('writes a long title and a long heading in more lines, each by its own font', () => {
     const long = 'The sales of all the shops of the north in 2025';
-    const { texts } = layOut({ ...legendOf(1), heading: long }, {}, long);
+    const { texts } = layOut({ ...legendOf(1), heading: headingOf(long) }, {}, long);
     const linesOf = (kind: PictureTextKind) =>
       texts.filter((text) => text.kind === kind).map(({ text }) => text);
     expect(linesOf('title')).toEqual(['The sales of all the shops of the', 'north in 2025']);

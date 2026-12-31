@@ -1,6 +1,6 @@
 import { type ChartData, drawnSeries } from './chart-data';
 import { markerPath } from './chart-markers';
-import { inWords } from './chart-names';
+import { type ChartName, inWords } from './chart-names';
 import { percentLabels, piePartsOf } from './chart-pie';
 import type { ChartColor } from './chart-shapes';
 
@@ -21,9 +21,16 @@ export interface ChartLegendItem {
   readonly value: string;
 }
 
+/** What all of the legend is of, in two parts to write one after the other. */
+export interface ChartHeading {
+  /** The names that are shared, with what parts them from `own`. */
+  readonly shared: string;
+  /** The place that is pointed at, or the series of a pie. */
+  readonly own: string;
+}
+
 export interface ChartLegend {
-  /** What all of the legend is of: the names that are shared, and the place or the series. */
-  readonly heading: string;
+  readonly heading: ChartHeading;
   readonly items: readonly ChartLegendItem[];
 }
 
@@ -37,7 +44,7 @@ export interface SeriesLook {
 export function legendOfSeries(data: ChartData, { place, hasMarkers }: SeriesLook): ChartLegend {
   const name = place === null ? [] : data.placeName(place);
   return {
-    heading: inWords([...data.shared, ...name]),
+    heading: headingOf(data, name),
     items: drawnSeries(data).map((series) => ({
       color: series.color,
       mark: hasMarkers ? markerOf(series.color) : SQUARE,
@@ -58,7 +65,7 @@ export function legendOfPie(
   // The others together have no cell with their sum.
   const sum = new Intl.NumberFormat(locale);
   return {
-    heading: inWords([...data.shared, ...series.name]),
+    heading: headingOf(data, series.name),
     items: parts.map(({ name, place, value, color }, index) => {
       const text = place === null ? sum.format(value) : series.textAt(place);
       return {
@@ -69,6 +76,11 @@ export function legendOfPie(
       };
     }),
   };
+}
+
+function headingOf({ shared }: ChartData, own: ChartName): ChartHeading {
+  const hasBoth = shared.length > 0 && own.length > 0;
+  return { shared: inWords(shared) + (hasBoth ? ', ' : ''), own: inWords(own) };
 }
 
 function markerOf(shape: number): string {

@@ -1,6 +1,7 @@
 import { userEvent } from 'vitest/browser';
 import {
   SHOPS,
+  SHOP_COLUMNS,
   chart,
   chartButton,
   chartGroup,
@@ -89,6 +90,41 @@ describe('the values of a chart (#891, D13)', () => {
     expect(legendHeading()).toBe('Oslo');
     host.rows.set(SHOPS.slice(0, 2));
     await vi.waitFor(() => expect(legendHeading()).toBe(''));
+  });
+
+  it('are not back with a place that was gone while the table was there', async () => {
+    const { host } = await drawnChart();
+    await tap(0.9);
+    await leave();
+    const table = chartButton('Table')!;
+    await userEvent.click(table);
+    host.rows.set(SHOPS.slice(0, 2));
+    await vi.waitFor(() => expect(chart().querySelectorAll('tbody tr')).toHaveLength(2));
+    host.rows.set(SHOPS);
+    await vi.waitFor(() => expect(chart().querySelectorAll('tbody tr')).toHaveLength(3));
+    await userEvent.click(table);
+    await settle();
+    expect(legend()).toEqual(['Sales', 'Costs']);
+    expect(legendHeading()).toBe('');
+  });
+
+  it('have the name of their place in sight after a long one that all share', async () => {
+    const header = 'The shops of the old harbour '.repeat(6).trim();
+    await drawnChart((host) => {
+      host.columnGroups.set([{ id: 'all', header }]);
+      host.columns.set(
+        SHOP_COLUMNS.map((column) =>
+          column.type === 'number' ? { ...column, columnGroup: 'all' } : column,
+        ),
+      );
+    });
+    expect(legendHeading()).toBe(header);
+    await pointAt(0.2);
+    expect(legendHeading()).toBe(`${header}, Bergen`);
+    const heading = chart().querySelector('.heading')!.getBoundingClientRect();
+    const name = chart().querySelector('.heading .own')!.getBoundingClientRect();
+    expect(name.width).toBeGreaterThan(0);
+    expect(name.right).toBeLessThanOrEqual(heading.right + 0.5);
   });
 
   it('are of the rows too when these are the series', async () => {

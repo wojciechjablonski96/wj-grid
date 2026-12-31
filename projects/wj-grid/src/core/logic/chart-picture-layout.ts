@@ -72,7 +72,8 @@ export function layOutPicture(
   const line = LINE_HEIGHT * frame.fontSize;
   const width = drawing.width + 2 * margin;
   const titleLines = linesOf(title, 'title', drawing.width, frame);
-  const headingLines = linesOf(legend.heading, 'heading', drawing.width, frame);
+  const heading = legend.heading.shared + legend.heading.own;
+  const headingLines = linesOf(heading, 'heading', drawing.width, frame);
   const headingTop = margin + heightOf(titleLines, line, GAP_REM * rem);
   const legendTop = headingTop + heightOf(headingLines, line, GAP_REM * rem);
   const items = layOutItems(legend.items, legendTop, drawing.width, frame);

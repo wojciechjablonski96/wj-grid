@@ -176,6 +176,8 @@ export class WjGridChart implements OnChanges, OnDestroy {
 
   constructor() {
     effect(() => this.keepFocus());
+    // The table does not read it, and a place that goes meanwhile must be forgotten.
+    effect(() => void this.pointed.place());
   }
 
   /** Binds when `for` changes. */
