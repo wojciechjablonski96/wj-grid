@@ -52,5 +52,7 @@ function compare(one: FileEntry, other: FileEntry, key: WjGridSortKey | undefine
   const foldersFirst = Number(one.size !== null) - Number(other.size !== null);
   const sign = key?.direction === 'desc' ? -1 : 1;
   const bySize = key?.columnId === 'size' ? (one.size ?? 0) - (other.size ?? 0) : 0;
-  return foldersFirst || sign * (bySize || one.name.localeCompare(other.name, 'en'));
+  return (
+    foldersFirst || sign * (bySize || one.name.localeCompare(other.name, 'en', { numeric: true }))
+  );
 }
