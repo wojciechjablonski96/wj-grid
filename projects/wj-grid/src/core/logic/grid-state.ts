@@ -3,6 +3,7 @@ import type { WjGridFilters } from '../model/wj-grid-filter';
 import type { WjGridSortKey } from '../model/wj-grid-sort';
 import type { WjGridState } from '../model/wj-grid-state';
 import { isPlainObject } from './plain-object';
+import { sanitizeCalculatedColumns } from './sanitize-calculated-columns';
 import { sanitizeCombinedFilter, sanitizeFilters } from './sanitize-filters';
 
 /** A state with what had the right shape, and the paths of what was dropped. */
@@ -53,6 +54,7 @@ export function sanitizeState(value: unknown): SanitizedState {
   keep('openColumnGroups', (raw, path) => recordOf(raw, path, dropped, isBoolean));
   keep('groupBy', (raw, path) => uniqueStrings(raw, path, dropped));
   keep('openRowGroups', (raw, path) => recordOf(raw, path, dropped, isBoolean));
+  keep('calculatedColumns', (raw, path) => sanitizeCalculatedColumns(raw, path, dropped));
   return { state: state as WjGridState, dropped };
 }
 

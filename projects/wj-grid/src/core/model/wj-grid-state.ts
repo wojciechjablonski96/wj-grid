@@ -1,3 +1,4 @@
+import type { WjGridCalculatedColumn } from './wj-grid-calculated-column';
 import type { WjGridPin } from './wj-grid-column-base';
 import type { WjGridCombinedFilter } from './wj-grid-combined-filter';
 import type { WjGridFilters } from './wj-grid-filter';
@@ -56,4 +57,9 @@ export interface WjGridState {
   readonly groupBy?: readonly string[];
   /** The grid's `openRowGroups`. */
   readonly openRowGroups?: Readonly<Record<string, boolean>>;
+  /**
+   * The grid's `calculatedColumns`. `setState` without this field leaves them as they are, so a view
+   * saved before the field existed does not delete what the user made; `[]` removes them.
+   */
+  readonly calculatedColumns?: readonly WjGridCalculatedColumn[];
 }

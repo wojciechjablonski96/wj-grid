@@ -128,6 +128,7 @@ describe('WjGrid state: stateChange', () => {
       openColumnGroups: {},
       groupBy: [],
       openRowGroups: {},
+      calculatedColumns: [],
     });
   });
 
@@ -167,6 +168,7 @@ describe('WjGrid state: getState and setState (CUJ 2)', () => {
       openColumnGroups: {},
       groupBy: [],
       openRowGroups: {},
+      calculatedColumns: [],
     });
   });
 

@@ -55,6 +55,9 @@
 @if (hasFind()) {
   <wj-grid-find [for]="grid" [(text)]="findText" />
 }
+@if (calculated().length > 0) {
+  <wj-grid-calculated-columns [for]="grid" />
+}
 <wj-grid
   #grid
   class="grid"
@@ -63,6 +66,7 @@
   [class.phone]="phone()"
   [cardBelow]="cardBelow()"
   [ariaLabel]="title()"
+  [calculatedColumns]="calculated()"
   [columns]="columns()"
   [rows]="rows()"
   [pinnedTopRows]="topRows()"

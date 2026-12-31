@@ -8,7 +8,7 @@ Source in `src/`, entry point `src/public-api.ts`, which exports:
 - the grid, `WjGrid`, and its templates: `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow` and
   `WjGridRowGroupLabel`;
 - the components beside it: `WjGridPaginator`, `WjGridQuickFilter`, `WjGridFind`, `WjGridNotes`,
-  `WjGridCombinedFilterBar`, `WjGridSortControl`, `WjGridStatusBar` and `WjGridSidePanel`;
+  `WjGridCalculatedColumns`, `WjGridCombinedFilterBar`, `WjGridSortControl`, `WjGridStatusBar` and `WjGridSidePanel`;
 - a small chart for its cells, `WjGridSparkline`, with `wjGridSparklineText` for its words;
 - the texts: `WjGridIntl`, `WJ_GRID_EN` and `WJ_GRID_IT`;
 - functions for the app: `wjGridRemoteRows`, `wjGridDraft`, `wjGridChangeRows`, `wjGridMoveRows`,

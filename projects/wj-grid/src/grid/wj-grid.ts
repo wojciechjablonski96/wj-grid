@@ -1,4 +1,5 @@
 import { isControlColumn, withControlColumns } from '../core/logic/control-columns';
+import { sanitizeCalculatedColumns } from '../core/logic/sanitize-calculated-columns';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -53,6 +54,7 @@ import { WjGridColumn } from '../core/angular/wj-grid-column';
 import { WjGridPin } from '../core/model/wj-grid-column-base';
 import { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter';
+import type { WjGridCalculatedColumn } from '../core/model/wj-grid-calculated-column';
 import type { WjGridColumnFilter } from '../core/model/wj-grid-filter';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/angular/wj-grid-intl';
@@ -95,6 +97,8 @@ import { WjGridRowDetail } from '../features/row-detail/wj-grid-row-detail';
 import { WjGridFullWidthRow } from '../features/full-width-row/wj-grid-full-width-row';
 import { FindPlaces } from './find-places';
 import { NotePlaces } from './note-places';
+import { CalculatedPlaces } from './calculated-places';
+import { unwrap } from './given-values';
 import { FullWidthRows } from './full-width-rows';
 import { WjGridMenu } from '../features/menu/wj-grid-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
@@ -611,6 +615,14 @@ export class WjGrid<T = unknown> implements OnInit {
    */
   readonly openRowGroups = model<Readonly<Record<string, boolean>>>({});
 
+  /**
+   * The columns that people calculate from the others, after those of `columns`; two-way
+   * (#886). They are there with a `wj-grid-calculated-columns` next to the grid, which calculates
+   * them. An entry without its three texts, or with the `id` of one before it, is left out, and so
+   * are those after the first 50.
+   */
+  readonly calculatedColumns = model<readonly WjGridCalculatedColumn[]>([]);
+
   /** Whether groups of rows are open until the user closes them. */
   readonly rowGroupsOpenByDefault = input(true, { transform: booleanAttribute });
 
@@ -898,7 +910,7 @@ export class WjGrid<T = unknown> implements OnInit {
    */
   protected readonly baseRowHeight = computed(() => ROW_HEIGHT[this.density()]);
 
-  /** The ten models as one state (#266): read, restored, and `stateChange` after user writes. */
+  /** The models of the view as one state (#266): read, restored, and `stateChange` after user writes. */
   private readonly gridState = new GridState(
     {
       sort: this.sort,
@@ -912,6 +924,7 @@ export class WjGrid<T = unknown> implements OnInit {
       openColumnGroups: this.openColumnGroups,
       groupBy: this.groupBy,
       openRowGroups: this.openRowGroups,
+      calculatedColumns: this.calculatedColumns,
     },
     (state) => this.stateChange.emit(state),
     () => this.destroyed,
@@ -934,9 +947,36 @@ export class WjGrid<T = unknown> implements OnInit {
     () => this.parentId() !== undefined && this.remotePort()?.isTree === false,
   );
 
-  /** The columns as every part of the grid reads them (#275, D6); the warnings read the input. */
+  /** The rows of the app at both edges, which no calculated column reads (#886, D2). */
+  private readonly rowsOfEdges = computed(
+    () => new Set<unknown>([...unwrap(this.pinnedTopRows()), ...unwrap(this.pinnedBottomRows())]),
+  );
+  /** Apart from them: it stays the same when they change, and with it what a sort depends on. */
+  private readonly hasRowsOfEdges = computed(() => this.rowsOfEdges().size > 0);
+  private readonly dataRows = computed(() => new Set<unknown>(this.rowModel.source()));
+  /** The columns of `wj-grid-calculated-columns` (#886). */
+  private readonly calculated: CalculatedPlaces = new CalculatedPlaces(this.destroyRef, {
+    // Their rows are `unknown`: a component next to the grid does not know its row type.
+    appColumns: this.columns as Signal<readonly unknown[]> as Signal<
+      readonly WjGridColumn<unknown>[]
+    >,
+    list: computed(() => sanitizeCalculatedColumns(this.calculatedColumns()) ?? []),
+    isRemote: computed(() => this.remotePort() !== null),
+    // The app may pin one of the data rows, which has its values in both places. They come first:
+    // a value of theirs must not depend on the pinned rows, or a change of these sorts them again.
+    isPinnedRow: (row) =>
+      this.hasRowsOfEdges() && !this.dataRows().has(row) && this.rowsOfEdges().has(row),
+    intl: this.intl,
+  });
+  /** The columns of the app, and those that people calculate after them. */
+  private readonly dataColumns = computed<readonly WjGridColumn<T>[]>(() => {
+    const calculated = this.calculated.columns() as readonly WjGridColumn<T>[];
+    return calculated.length > 0 ? [...this.columns(), ...calculated] : this.columns();
+  });
+
+  /** The columns as every part of the grid reads them (#275, D6); most warnings read the input. */
   private readonly gridColumns = computed<readonly WjGridColumn<T>[]>(() =>
-    withControlColumns(this.columns(), {
+    withControlColumns(this.dataColumns(), {
       canSelect: this.rowSelection() !== undefined,
       canMove: this.offersMoving(),
     }),
@@ -2700,6 +2740,7 @@ export class WjGrid<T = unknown> implements OnInit {
         canAskBoth: this.rowModel.canAskBoth,
         combinedFilter: this.combinedFilter,
         columns: this.columns,
+        dataColumns: this.dataColumns,
         flashChanges: this.flashChanges,
         parentId: this.parentId,
         lazyChildren: this.lazyChildren,
@@ -2748,6 +2789,7 @@ export class WjGrid<T = unknown> implements OnInit {
       combinedFilter: this.combinedFiltering,
       find: this.find,
       notes: this.notes.port,
+      calculatedColumns: this.calculated.port,
       status: this.status,
       panel: this.panel,
     });

@@ -1,3 +1,4 @@
+import { decimalSignOf } from '../logic/decimal-sign';
 import { FORMULA_SIGN } from '../logic/formula-sign';
 import { dayOf } from '../logic/value-key';
 import type { WjGridTable, WjGridTableCell } from '../model/wj-grid-table';
@@ -40,11 +41,6 @@ export function wjGridCsv(table: WjGridTable, options: WjGridCsvOptions = {}): B
     .filter(({ kind }) => kind === 'row')
     .map(({ cells }) => lineOf(cells.map((cell) => textOf(cell, hasDecimalComma))));
   return new Blob([BYTE_ORDER_MARK, headers, ...lines], { type: 'text/csv;charset=utf-8' });
-}
-
-function decimalSignOf(locale: string): string | undefined {
-  const parts = new Intl.NumberFormat(locale).formatToParts(1.5);
-  return parts.find(({ type }) => type === 'decimal')?.value;
 }
 
 function textOf(cell: WjGridTableCell, hasDecimalComma: boolean): string {

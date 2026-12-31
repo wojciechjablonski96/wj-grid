@@ -17,6 +17,12 @@ import { SimpleChanges } from '@angular/core';
 import { TemplateRef } from '@angular/core';
 
 // @public
+export const WJ_GRID_CALCULATED_EN: WjGridCalculatedTexts;
+
+// @public
+export const WJ_GRID_CALCULATED_IT: WjGridCalculatedTexts;
+
+// @public
 export const WJ_GRID_EN: WjGridTextSet;
 
 // @public
@@ -28,6 +34,7 @@ export class WjGrid<T = unknown> implements OnInit {
     readonly apiReady: OutputEmitterRef<WjGridApi<T>>;
     readonly ariaLabel: InputSignal<string | undefined>;
     readonly ariaLabelledby: InputSignal<string | undefined>;
+    readonly calculatedColumns: ModelSignal<readonly WjGridCalculatedColumn[]>;
     readonly cardBelow: InputSignal<number | undefined>;
     readonly cellClass: InputSignal<((value: unknown, row: T, column: WjGridColumn<T>) => WjGridClass) | undefined>;
     readonly cellMenu: InputSignal<boolean | WjGridCellMenu<T>>;
@@ -255,6 +262,11 @@ export class WjGrid<T = unknown> implements OnInit {
             "required": false;
             "isSignal": true;
         };
+        "calculatedColumns": {
+            "alias": "calculatedColumns";
+            "required": false;
+            "isSignal": true;
+        };
         "rowGroupsOpenByDefault": {
             "alias": "rowGroupsOpenByDefault";
             "required": false;
@@ -396,6 +408,7 @@ export class WjGrid<T = unknown> implements OnInit {
         "rowEditEnd": "rowEditEnd";
         "groupBy": "groupByChange";
         "openRowGroups": "openRowGroupsChange";
+        "calculatedColumns": "calculatedColumnsChange";
         "openRows": "openRowsChange";
         "openRowDetails": "openRowDetailsChange";
         "widths": "widthsChange";
@@ -438,6 +451,67 @@ export interface WjGridApi<T> {
     selectAll(): void;
     setState(state: WjGridState): void;
     undo(): void;
+}
+
+// @public
+export interface WjGridCalculatedColumn {
+    readonly aggregate?: WjGridAggregateName;
+    readonly expression: string;
+    readonly header: string;
+    readonly id: string;
+}
+
+// @public
+export class WjGridCalculatedColumns implements OnChanges, OnDestroy {
+    constructor();
+    readonly column: InputSignal<(column: WjGridColumn<unknown>, calculated: WjGridCalculatedColumn) => WjGridColumn<unknown>>;
+    readonly for: InputSignal<object>;
+    ngOnChanges(changes: SimpleChanges): void;
+    ngOnDestroy(): void;
+    readonly texts: InputSignal<WjGridCalculatedTexts>;
+    // (undocumented)
+    static ɵcmp: i0.ɵɵComponentDeclaration<WjGridCalculatedColumns, "wj-grid-calculated-columns", never, {
+        "for": {
+            "alias": "for";
+            "required": true;
+            "isSignal": true;
+        };
+        "column": {
+            "alias": "column";
+            "required": false;
+            "isSignal": true;
+        };
+        "texts": {
+            "alias": "texts";
+            "required": false;
+            "isSignal": true;
+        };
+    }, {}, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<WjGridCalculatedColumns, never>;
+}
+
+// @public
+export interface WjGridCalculatedTexts {
+    readonly cannotCalculate: (reason: string) => string;
+    readonly chainedComparison: string;
+    readonly circle: string;
+    readonly emptyExpression: string;
+    readonly missingBracket: string;
+    readonly missingValue: (after: string) => string;
+    readonly noColumn: (name: string) => string;
+    readonly noFunction: (name: string) => string;
+    readonly notExpected: (part: string) => string;
+    readonly openColumn: string;
+    readonly openText: string;
+    readonly severalColumns: (name: string, choices: readonly string[]) => string;
+    readonly tooLong: string;
+    readonly tooMany: (most: number) => string;
+    readonly wordAlone: (word: string) => string;
+    readonly wrongColumn: (header: string) => string;
+    readonly wrongCount: (name: string, atLeast: number, atMost: number) => string;
+    readonly wrongDecimalSign: (part: string) => string;
+    readonly wrongKind: (part: string, found: WjGridColumnType, expected: readonly WjGridColumnType[]) => string;
 }
 
 // @public
@@ -1276,6 +1350,7 @@ export type WjGridSparklineType = 'line' | 'area' | 'columns';
 
 // @public
 export interface WjGridState {
+    readonly calculatedColumns?: readonly WjGridCalculatedColumn[];
     readonly combinedFilter?: WjGridCombinedFilter | null;
     readonly filters?: WjGridFilters;
     readonly groupBy?: readonly string[];

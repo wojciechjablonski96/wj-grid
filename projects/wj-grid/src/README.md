@@ -80,7 +80,7 @@ here. What is exported, by area:
 | The grid             | `WjGrid`, `WjGridApi`, `WjGridState`, `WjGridDensity`, `WjGridClass`                                                                                                                                                         | `grid/wj-grid.ts`, `core/angular/`, `core/model/`                                    |
 | In a cell or a page  | `WjGridSparkline`, `wjGridSparklineText` and their types                                                                                                                                                                     | `features/sparkline/`, `core/logic/sparkline-text.ts`                                |
 | Templates            | `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow`, `WjGridRowGroupLabel` and their contexts                                                                                                                              | their folders in `features/`                                                         |
-| Next to the grid     | `WjGridCombinedFilterBar`, `WjGridFind`, `WjGridNotes`, `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                                                    | their folders in `features/`                                                         |
+| Next to the grid     | `WjGridCalculatedColumns`, `WjGridCombinedFilterBar`, `WjGridFind`, `WjGridNotes`, `WjGridPaginator`, `WjGridQuickFilter`, `WjGridSidePanel`, `WjGridSortControl`, `WjGridStatusBar`                                         | their folders in `features/`                                                         |
 | Columns              | `WjGridColumn`, `WjGridColumnGroup`, what they are made from (`WjGridColumnBase`, `WjGridColumnGroupBase`) and what their members take                                                                                       | `core/angular/`, `core/model/wj-grid-column-base.ts`, `wj-grid-column-group-base.ts` |
 | Sort and filters     | `WjGridSortKey`, `WjGridFilters` and the filters of a column, `WjGridCombinedFilter`                                                                                                                                         | `core/model/wj-grid-sort.ts`, `wj-grid-filter.ts`, `wj-grid-combined-filter.ts`      |
 | Cells                | `WjGridCellRange`, `WjGridCellsChange`, `WjGridEditor`, `WjGridEditorBase`, `WjGridEditorOption`, `WjGridEditorOptionsLoad`, `WjGridOptionsRequest`, `WjGridRowEditEnd`, `WjGridNote`, `WjGridNoteChange`, `WjGridNotePlace` | `core/angular/`, `core/model/`                                                       |
@@ -188,6 +188,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   for a user action, from `WjGridQuickFilter`, the public search field next to the grid.
 - `FindSession` and `FindPainter` (`features/find/`, #882): what is found, the current match and the marks, for
   `WjGridFind`, the public field next to the grid. They write no state of the grid.
+- `WjGridCalculatedColumns` (`features/calculated-columns/`, #886): the columns made from `calculatedColumns`, which the grid puts after those of the app.
 - `WjGridNotes` (`features/notes/`, #892): the notes of the cells, for the grid to draw, and the dialog that writes them. It writes no state of the grid.
 - `WjGridSparkline` (`features/sparkline/`, #890): a small chart for the template of a cell. It knows nothing of the grid;
   its paths and words are in `core/logic/sparkline.ts` and `sparkline-text.ts`.
@@ -350,6 +351,7 @@ FilterFocus`),
   a `wjGridRemoteRows`. `core/services/pointer-drag.ts`: `PointerDrag`, what the drags over cells and
   rows share.
 - `core/contracts/find-port.ts`: `FindPort`, `FindRow`, `FindColumn`, `DrawnValue` (#882).
+- `core/contracts/calculated-columns-port.ts`: `CalculatedColumnsPort`, `CalculatedColumns` (#886).
 - `core/contracts/notes-port.ts`: `NotesPort`, `CellNotes` (#892).
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
   `core/services/grid-ports.ts`: `registerGridPorts`, `gridPortsOf`.
@@ -380,7 +382,7 @@ their port, or change it by calling one of the owner's commands. No port holds a
 | the edited cell                                                                          | `CellEditing`        | its keys and clicks; `dropStale`                                                                         |
 | the steps of undo and redo                                                               | `CellHistory`        | the changes of cells the grid asks for; `undo`, `redo`, `clearHistory`                                   |
 | row move mode, and where the rows would land                                             | `RowMoving`          | its handlers; `RowDrag` while the pointer drags                                                          |
-| the eleven models of `WjGridState`, only to restore a state; the pending `stateChange`   | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit                     |
+| the twelve models of `WjGridState`, only to restore a state; the pending `stateChange`   | `GridState`          | `restore` (`setState`), `restoreInitial` (`initialState`); `written` queues the emit                     |
 | the rows as shown, their keys, the sort state                                            | `RowModel`           | nothing: all `computed`, from `rows`, `sort`, `filters`, `combinedFilter`, `quickFilter` and `rowFilter` |
 | the offset and height of each row, the rendered range, the measured heights              | `RowLayout`          | `measured`; the rest `computed`, from the rows, `rowMinHeight`, `wrap`, the density and the scroll       |
 | the row observer, the scroll position pending after a measure                            | `RowMeasure`         | `register`, `unregister`, its observer callback                                                          |
