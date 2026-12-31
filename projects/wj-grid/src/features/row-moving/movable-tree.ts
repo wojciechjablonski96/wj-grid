@@ -38,7 +38,8 @@ export class MovableTree<T> implements MoveScope<T> {
     const known = new Map<unknown, boolean>();
     return (key) => {
       const passed: unknown[] = [];
-      let node = this.port.tree.nodeWith(key);
+      const { tree } = this.port;
+      let node = tree.nodeWith(key) ?? tree.rowOfGap(key);
       while (node !== null && !moved.has(node.key) && !known.has(node.key)) {
         passed.push(node.key);
         node = node.parent;

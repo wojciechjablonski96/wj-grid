@@ -159,6 +159,11 @@ export class TreeRows<T> {
     return this.tree().byKey.get(key) ?? null;
   }
 
+  /** The row that the row for missing ones is or was under; `null` for another key (#885). */
+  rowOfGap(key: unknown): TreeRow<T> | null {
+    return this.nodeWith(this.server.parentOfGap(key));
+  }
+
   /** The rows directly under a row that the filters leave. */
   childrenOf(node: TreeRow<T>): readonly TreeRow<T>[] {
     return this.keptOf(node.children);
@@ -317,7 +322,7 @@ export class TreeRows<T> {
 
   /** The same for a row that stood for missing ones; `null` when others came in its place. */
   private heirOfGap(key: unknown): unknown {
-    const parent = this.nodeWith(this.server.parentOfGap(key));
+    const parent = this.rowOfGap(key);
     if (parent === null) {
       return null;
     }

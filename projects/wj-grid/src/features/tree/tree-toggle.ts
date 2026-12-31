@@ -227,9 +227,9 @@ export class TreeToggle<T> implements KeyHandler {
     const { contents, rows } = this.port;
     // The id of a row is a string or a number.
     const key = node.key as ContentKey;
-    const count = rows.sizeUnder(node) ?? rows.childrenOf(node).length;
-    if (count === 0 && rows.isPartial(node)) {
-      contents.more(key);
+    const count = rows.sizeUnder(node);
+    if (count === null) {
+      contents.openUncounted(key);
       return;
     }
     this.port.announcer.announce(this.openedText(node, count));

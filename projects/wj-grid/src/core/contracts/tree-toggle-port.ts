@@ -50,7 +50,7 @@ export interface TreeTogglePort<T> {
   /** Asks a server for what is under a row that the user opened, if it has some (#885, D7). */
   readonly contents: {
     open(key: ContentKey): void;
-    /** The same, and says how many rows came. */
-    more(key: ContentKey): void;
+    /** The same when nobody knows how many it has: says how many are here, now or as they come. */
+    openUncounted(key: ContentKey): void;
   };
 }

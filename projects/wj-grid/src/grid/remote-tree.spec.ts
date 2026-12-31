@@ -102,6 +102,21 @@ describe('remote tree: opening rows', () => {
     expect(shownRows().filter((name) => name.startsWith('file'))).toEqual(names(100, 25));
   });
 
+  it('works with a row whose id is 0', async () => {
+    const { host } = await showTree((one) => {
+      growing(one);
+      one.server.set([folder(0, 'Zero'), ...files(0, 12, 500)]);
+    });
+    await toggle('Zero');
+    await serve(host);
+    expect(shownRows()).toEqual(['Zero', ...names(500, 10), 'Show 2 more']);
+    cellSaying('Show 2 more').click();
+    await settle();
+    await serve(host);
+    expect(shownRows()).toEqual(['Zero', ...names(500, 12)]);
+    expect(host.asked()).toEqual([null, 0, 0]);
+  });
+
   it('has no button once a content came empty', async () => {
     const { host } = await showTree((one) => one.hasCounts.set(false));
     expect(toggleOf('Nothing')).not.toBeNull();
@@ -202,6 +217,21 @@ describe('remote tree: what is announced', () => {
     await toggle('Media');
     await serve(host);
     expect(announcement()).toBe('3 of 3 rows loaded');
+  });
+
+  it('says how many are here when a row is opened again and nobody knows how many it has', async () => {
+    const { host } = await showTree((one) => {
+      growing(one);
+      one.hasCounts.set(false);
+      one.hasTotals.set(false);
+    });
+    await toggle('Docs');
+    await serve(host);
+    await toggle('Docs');
+    expect(announcement()).toBe('Docs closed');
+    await toggle('Docs');
+    expect(announcement()).toBe('10 rows loaded');
+    expect(host.asked()).toEqual([null, 1]);
   });
 
   it('says that a row has nothing under it, and focus goes to that row', async () => {

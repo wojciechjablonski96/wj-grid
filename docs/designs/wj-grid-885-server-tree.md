@@ -183,9 +183,9 @@ the filters and the search of the user, which the server applies.
 - **D11. The gap row** is that of #785, D5: its look, texts and keys, and focus that goes to the first row that came.
   It is one level deeper than its parent, and Left on it goes to the parent. How many are left comes from `total`,
   else from `childCount`; when they leave nothing, it says "Show more".
-  - Opening a row says `rowTreeOpened(name, count)` when the number is known, else `rowsLoaded` after the first block.
-    Rows that a key or a click asked for are announced with `rowsLoaded`, an empty content with `rowTreeEmpty`, and
-    focus goes to its row.
+  - Opening a row says `rowTreeOpened(name, count)` when the number is known, else `rowsLoaded` after the first block,
+    or at once when some are here. Rows that a key or a click asked for are announced with `rowsLoaded`, an empty
+    content with `rowTreeEmpty`, and focus goes to its row.
 - **D12. ARIA** as #785, D11. `aria-setsize` is the number of rows of a content that has ended, else `total`, else
   `childCount`, and `-1` when neither is known or the rows here have reached it. `aria-rowcount` is `-1` while a gap
   row is shown or the top rows go on.

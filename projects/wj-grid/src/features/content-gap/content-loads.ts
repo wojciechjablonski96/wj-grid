@@ -31,8 +31,17 @@ export class ContentLoads {
 
   /** The user opened a content: its first rows are asked for at once, those that are old again. */
   open(key: ContentKey): void {
-    if (this.hasFailed(key) || !this.port.contentAt(key)?.isRead) {
+    if (this.hasToRead(key)) {
       this.ask(key, false);
+    }
+  }
+
+  /** The same when nobody knows how many it has: says how many are here, now or as they come. */
+  openUncounted(key: ContentKey): void {
+    if (this.hasToRead(key)) {
+      this.ask(key, true);
+    } else {
+      this.sayLoaded(key);
     }
   }
 
@@ -93,6 +102,10 @@ export class ContentLoads {
   /** The grid goes. */
   stop(): void {
     [...this.awaited.keys()].forEach((key) => this.forget(key));
+  }
+
+  private hasToRead(key: ContentKey): boolean {
+    return this.hasFailed(key) || !this.port.contentAt(key)?.isRead;
   }
 
   private ask(key: ContentKey, saysLoaded: boolean): void {

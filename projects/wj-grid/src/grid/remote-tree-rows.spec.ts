@@ -98,6 +98,18 @@ describe('remote tree: rows that move', () => {
     expect(shownRows().slice(1, 3)).toEqual(['file 101', 'file 100']);
   });
 
+  it('shows the row for what is not here as moving with its row', async () => {
+    await showDocs(movable);
+    await hold('Docs');
+    const isMoving = (name: string): boolean => rowSaying(name).classList.contains('moving');
+    expect(['Docs', 'file 100', T.showMore(10), 'Media'].map(isMoving)).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
   it('says no number of rows under a parent that is not all here', async () => {
     fakeDelays();
     await showDocs(movable);

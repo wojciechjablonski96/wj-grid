@@ -8,6 +8,8 @@ export interface MovableTreePort<T> {
     readonly isOn: Signal<boolean>;
     /** A row, whether shown or not. */
     nodeWith(key: unknown): TreeRow<T> | null;
+    /** The row that the row for missing ones is under; `null` for another key (#885). */
+    rowOfGap(key: unknown): TreeRow<T> | null;
     /** The rows with a parent, or at the top, that the filters leave. */
     siblingsUnder(parent: TreeRow<T> | null): readonly TreeRow<T>[];
     /** All the rows under one that the filters leave, whether open or not, as displayed. */
