@@ -1,5 +1,5 @@
 import type { WjGridNote } from '../../core/model/wj-grid-note';
-import { noteIndexOf, wholeTextOf } from './note-index';
+import { inOneLine, noteIndexOf, wholeTextOf } from './note-index';
 
 function noteIn(notes: readonly WjGridNote[], rowKey: unknown, columnId = 'name'): string | null {
   const note = noteIndexOf(notes).get(rowKey)?.get(columnId);
@@ -70,5 +70,13 @@ describe('noteIndexOf (#892, D2)', () => {
     expect(noteIn(notes, '1')).toBe('Text');
     expect(noteIn(notes, row)).toBe('Object');
     expect(noteIn(notes, { id: 1 })).toBeNull();
+  });
+});
+
+describe('inOneLine (#892, D4)', () => {
+  it('has a comma for each line break, also after a space and for an empty line', () => {
+    expect(inOneLine('Check with them \r\nby Friday\n \nAnna')).toBe(
+      'Check with them, by Friday, Anna',
+    );
   });
 });

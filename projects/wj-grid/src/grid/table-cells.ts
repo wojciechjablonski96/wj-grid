@@ -15,6 +15,8 @@ export interface TableCellsInputs<T> {
   readonly rowModel: Pick<RowModel<T>, 'rowGroups'>;
   /** Whether the first column on the screen has labels or toggles, so none of its cells covers others (#288). */
   readonly hasLabels: Signal<boolean>;
+  /** The note of a cell of a data row, if any (#892). */
+  readonly noteOf: (column: WjGridResolvedColumn<T>, row: T) => string | null;
   readonly labelOf: (item: GroupItem<T>) => string;
 }
 
@@ -37,7 +39,7 @@ export class TableCells<T> {
   }
 
   of(row: T): readonly WjGridTableCell[] {
-    return this.cellsOf(row, this.spanningInData);
+    return this.cellsOf(row, this.spanningInData, this.inputs.noteOf);
   }
 
   ofPinned(row: T): readonly WjGridTableCell[] {
@@ -53,8 +55,16 @@ export class TableCells<T> {
     });
   }
 
-  private cellsOf(row: T, spanning: readonly number[]): readonly WjGridTableCell[] {
-    const cells = this.columns.map((column) => cellOf(row, column));
+  private cellsOf(
+    row: T,
+    spanning: readonly number[],
+    noteOf?: TableCellsInputs<T>['noteOf'],
+  ): readonly WjGridTableCell[] {
+    const cells = this.columns.map((column) => {
+      const cell = cellOf(row, column);
+      const note = noteOf?.(column, row);
+      return note ? { ...cell, note } : cell;
+    });
     if (spanning.length === 0) {
       return cells;
     }

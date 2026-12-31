@@ -45,6 +45,11 @@ export class NotePlaces implements CellMenuCommands, KeyHandler {
     return this.bound()?.onKey(event) ?? 'pass';
   }
 
+  /** A note as part of a sentence. */
+  inOneLine(note: string): string {
+    return this.bound()?.inOneLine(note) ?? note;
+  }
+
   /** The user is in the dialog of a note. */
   isOpen(): boolean {
     return this.bound()?.isOpen() ?? false;
@@ -62,10 +67,4 @@ export class NotePlaces implements CellMenuCommands, KeyHandler {
       this.bound.set(null);
     };
   }
-}
-
-/** A note as part of a sentence: a comma for each line break. */
-export function noteInOneLine(note: string): string {
-  const lines = note.split('\n').map((line) => line.trim());
-  return lines.filter((line) => line !== '').join(', ');
 }

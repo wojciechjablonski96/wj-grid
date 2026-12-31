@@ -34,7 +34,7 @@ here knows about a feature or about `WjGrid`.
   [its README](./column-list/README.md).
 - `export/`: what writes a `WjGridTable` as a file (#290) or prints it (#291: `wjGridPrint` in `print.ts`, with the
   document in `print-document.ts`). `outline.ts` tells which rows are in closed ones. The files: `wjGridCsv` (`csv.ts`), `wjGridXlsx`
-  (`xlsx.ts`, with the sheet in `xlsx-sheet.ts` and the package in `zip.ts`) and `wjGridDownload` (`download.ts`). They know nothing of the grid, which imports none of them: an app that does not use them
+  (`xlsx.ts`, with the sheet in `xlsx-sheet.ts`, the notes, only for an app that passes `wjGridXlsxNotes`, in `xlsx-notes.ts`, and the package in `zip.ts`) and `wjGridDownload` (`download.ts`). They know nothing of the grid, which imports none of them: an app that does not use them
   does not have them.
 - `remote/`: `wjGridRemoteRows` (`wj-grid-remote-rows.ts`, #283): the rows of a server. The store of the top entries
   (`remote-store.ts`) with what is inside them (`remote-contents.ts`, an interface, #885), the request under way

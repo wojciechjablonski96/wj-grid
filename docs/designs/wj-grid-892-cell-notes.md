@@ -211,7 +211,8 @@ them. Who may do it writes, changes and deletes a note, and the app receives the
   - `comments` is `xl/comments1.xml`, with the texts, and `drawing` is `xl/drawings/vmlDrawing1.vml`, with a hidden
     box for each. Excel needs both. The writer of the file adds what joins them: two content types, `sheet1.xml.rels`,
     `<legacyDrawing>` after the rows of the sheet, and the namespace `r` that it needs. Every box has the same size,
-    15 by 6 rem: Excel shows the rest of a longer text when the box is made larger.
+    15 by 6 rem: Excel shows the rest of a longer text when the box is made larger. It is about at the right of its
+    cell, from the widths in the table: LibreOffice shows a box without a place in the corner of the sheet.
   - The text is cut at 32,767 characters, what a cell can have. The author is empty.
   - Without notes in the table, or without the option, the file is the one of today, byte for byte.
 
@@ -225,6 +226,8 @@ them. Who may do it writes, changes and deletes a note, and the app receives the
   export interface CellNotes extends CellMenuCommands {
     /** The note as one text, the byline as its last line; `null` without one. It reads signals. */
     noteAt(rowKey: unknown, columnId: string): string | null;
+    /** A note as part of a sentence: a comma for each line break. */
+    inOneLine(note: string): string;
     /** Shift+F2 (D7). */
     onKey(event: KeyboardEvent): KeyOutcome;
     /** A note is open in its dialog. It reads signals. */

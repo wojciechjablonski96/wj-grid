@@ -70,13 +70,26 @@ A card has no menu for its cells, so nobody can write a note there. A phone, or 
 </ng-template>
 ```
 
+## In an Excel file
+
+People may write notes for colleagues only, so a file has them only if you ask:
+
+```ts
+import { wjGridDownload, wjGridXlsx, wjGridXlsxNotes } from '@wojciechjablonski/grid-angular';
+
+const file = await wjGridXlsx(api.getTable(), { notes: wjGridXlsxNotes });
+wjGridDownload(file, 'people.xlsx');
+```
+
+See [Excel and CSV](../../out/files/).
+
 ## Limits
 
 - One `wj-grid-notes` for each grid. A second one does nothing.
 - Only cells of the data have notes: no headers, groups, totals, [pinned rows](../../rows/pin/) or [full-width rows](../../rows/full-width/).
 - The text is plain, never HTML. Its line breaks are kept.
 - [Undo](../../editing/undo/) takes back changes of values, not of notes.
-- Notes are not in the [files](../../out/files/) yet, nor on [paper](../../out/print/).
+- Notes are not in a [CSV](../../out/files/#the-csv), nor on [paper](../../out/print/).
 
 ## Colour
 

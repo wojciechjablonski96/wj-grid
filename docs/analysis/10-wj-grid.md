@@ -306,8 +306,8 @@ not use it. The library still has no dependency but Angular.
 - Columns that people calculate (#886), then formulas in cells (#887).
 - Pivot (#888), then a pivot calculated by a server (#889).
 - Small charts in cells (#890), then a chart of the marked cells (#891).
-- Notes on cells (#892), a PDF of the grid (#893), and a language model of the app that drives the
-  grid (#894).
+- Notes on cells. Done ([#892](../designs/wj-grid-892-cell-notes.md)).
+- A PDF of the grid (#893), and a language model of the app that drives the grid (#894).
 
 ## Decisions to take
 

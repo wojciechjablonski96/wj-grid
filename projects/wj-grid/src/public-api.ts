@@ -68,6 +68,8 @@ export type {
 } from './core/model/wj-grid-table';
 export { wjGridCsv, type WjGridCsvOptions } from './core/export/csv';
 export { wjGridXlsx, type WjGridXlsxOptions } from './core/export/xlsx';
+export { wjGridXlsxNotes } from './core/export/xlsx-notes';
+export type { WjGridXlsxNoteParts, WjGridXlsxNotesWriter } from './core/export/xlsx-notes';
 export { wjGridPrint, type WjGridPrintOptions } from './core/export/print';
 export { wjGridDownload } from './core/export/download';
 export { wjGridDraft } from './core/draft/wj-grid-draft';

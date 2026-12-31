@@ -94,7 +94,7 @@ import { RowDetailToggle } from '../features/row-detail/row-detail-toggle';
 import { WjGridRowDetail } from '../features/row-detail/wj-grid-row-detail';
 import { WjGridFullWidthRow } from '../features/full-width-row/wj-grid-full-width-row';
 import { FindPlaces } from './find-places';
-import { NotePlaces, noteInOneLine } from './note-places';
+import { NotePlaces } from './note-places';
 import { FullWidthRows } from './full-width-rows';
 import { WjGridMenu } from '../features/menu/wj-grid-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
@@ -1305,6 +1305,7 @@ export class WjGrid<T = unknown> implements OnInit {
     hasCells: (row) => this.fullWidthRows.hasCells(row),
     rowKey: (row) => this.rowKey(row),
     isSelected: (key) => this.selection.isSelected(key) === true,
+    noteOf: (column, row) => this.notes.noteOf(column, row, 'data'),
     labelOf: (item) => this.itemLabel(item),
     isRtl: () => this.isRtl(),
   });
@@ -3044,7 +3045,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** A note as assistive technology reads it. @internal */
   protected spokenNote(note: string): string {
-    return this.texts().cellNote(noteInOneLine(note));
+    return this.texts().cellNote(this.notes.inOneLine(note));
   }
 
   /** The ids of what names a cell with a button: its label and its marks (#293). @internal */

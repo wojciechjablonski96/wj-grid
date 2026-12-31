@@ -1,5 +1,6 @@
 import type { WjGridTable } from '../model/wj-grid-table';
-import { MAX_COLUMNS, MAX_LINES, sheetTexts } from './xlsx-sheet';
+import type { WjGridXlsxNoteParts, WjGridXlsxNotesWriter } from './xlsx-notes';
+import { MAX_COLUMNS, MAX_LINES, type SheetFrame, sheetTexts } from './xlsx-sheet';
 import { escapedXml } from './xlsx-text';
 import { type ZipPart, zip } from './zip';
 
@@ -9,6 +10,8 @@ export interface WjGridXlsxOptions {
    * `Sheet1` by default. It is cut at 31 characters, and those Excel refuses become `_`.
    */
   readonly sheetName?: string;
+  /** `wjGridXlsxNotes`, to write the notes of the cells. Without it the file has none. */
+  readonly notes?: WjGridXlsxNotesWriter;
 }
 
 const FILE_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -46,8 +49,10 @@ export async function wjGridXlsx(
   }
   // It is written later: the app may change its table meanwhile.
   const kept = { ...table, rows: [...table.rows], columns: [...table.columns] };
+  const notes = options.notes?.(kept) ?? null;
+  const sheet = sheetTexts(kept, notes ? NOTED_SHEET : PLAIN_SHEET);
   const parts = [
-    part('[Content_Types].xml', CONTENT_TYPES),
+    part('[Content_Types].xml', contentTypes(notes ? NOTE_TYPES : '')),
     part('_rels/.rels', linksTo([['officeDocument', 'xl/workbook.xml']])),
     part('xl/workbook.xml', workbook(sheetNameOf(options.sheetName))),
     part(
@@ -58,9 +63,26 @@ export async function wjGridXlsx(
       ]),
     ),
     part('xl/styles.xml', STYLES),
-    { name: 'xl/worksheets/sheet1.xml', texts: withDeclaration(sheetTexts(kept, MAIN)) },
+    { name: 'xl/worksheets/sheet1.xml', texts: withDeclaration(sheet) },
+    ...(notes ? noteParts(notes) : []),
   ];
   return zip(parts, FILE_TYPE);
+}
+
+/** Excel finds them from the sheet: the texts by their type, the boxes by the id in the sheet. */
+function noteParts({ comments, drawing }: WjGridXlsxNoteParts): readonly ZipPart[] {
+  return [
+    part(
+      'xl/worksheets/_rels/sheet1.xml.rels',
+      linksTo([
+        ['vmlDrawing', '../drawings/vmlDrawing1.vml'],
+        ['comments', '../comments1.xml'],
+      ]),
+    ),
+    part('xl/comments1.xml', comments),
+    // Not XML of today: Excel writes it without a declaration.
+    { name: 'xl/drawings/vmlDrawing1.vml', texts: [drawing] },
+  ];
 }
 
 function part(name: string, xml: string): ZipPart {
@@ -72,6 +94,18 @@ function* withDeclaration(texts: Iterable<string>): Iterable<string> {
   yield* texts;
 }
 
+const PLAIN_SHEET: SheetFrame = { attributes: `xmlns="${MAIN}"`, end: '' };
+const NOTED_SHEET: SheetFrame = {
+  attributes: `${PLAIN_SHEET.attributes} xmlns:r="${LINKS}"`,
+  end: '<legacyDrawing r:id="rId1"/>',
+};
+
+const NOTE_TYPES = [
+  '<Default Extension="vml" ',
+  'ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>',
+  `<Override PartName="/xl/comments1.xml" ContentType="${CONTENT}.comments+xml"/>`,
+].join('');
+
 const CONTENT_TYPES = [
   `<Types xmlns="${PACKAGE}/content-types">`,
   '<Default Extension="rels" ',
@@ -80,8 +114,11 @@ const CONTENT_TYPES = [
   `<Override PartName="/xl/workbook.xml" ContentType="${CONTENT}.sheet.main+xml"/>`,
   `<Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CONTENT}.worksheet+xml"/>`,
   `<Override PartName="/xl/styles.xml" ContentType="${CONTENT}.styles+xml"/>`,
-  '</Types>',
 ].join('');
+
+function contentTypes(more: string): string {
+  return `${CONTENT_TYPES}${more}</Types>`;
+}
 
 /** The styles of cells, by the place of their `xf`: see `CellStyle`. */
 const STYLES = [

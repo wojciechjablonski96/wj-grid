@@ -1266,6 +1266,7 @@ export interface WjGridTable {
 
 // @public
 export interface WjGridTableCell {
+    readonly note?: string;
     readonly text: string;
     readonly value?: number | bigint | Date;
 }
@@ -1596,7 +1597,20 @@ export interface WjGridValueFilter {
 export function wjGridXlsx(table: WjGridTable, options?: WjGridXlsxOptions): Promise<Blob>;
 
 // @public
+export interface WjGridXlsxNoteParts {
+    readonly comments: string;
+    readonly drawing: string;
+}
+
+// @public
+export function wjGridXlsxNotes(table: WjGridTable): WjGridXlsxNoteParts | null;
+
+// @public
+export type WjGridXlsxNotesWriter = (table: WjGridTable) => WjGridXlsxNoteParts | null;
+
+// @public
 export interface WjGridXlsxOptions {
+    readonly notes?: WjGridXlsxNotesWriter;
     readonly sheetName?: string;
 }
 
