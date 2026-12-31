@@ -1,6 +1,7 @@
 import type { WjGridGroupsRequest } from '@wojciechjablonski/grid-angular';
 
 import { OrderGroupServer } from './order-group-server';
+import { ordersOf } from './orders';
 
 describe('OrderGroupServer', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -21,7 +22,10 @@ describe('OrderGroupServer', () => {
   });
 
   it('gives the cities by name, with every order counted', async () => {
-    const answer = new OrderGroupServer().readGroups(request({}), new AbortController().signal);
+    const answer = new OrderGroupServer(ordersOf(312)).readGroups(
+      request({}),
+      new AbortController().signal,
+    );
     vi.runAllTimers();
     const { groups, total, rowCount } = await answer;
 
@@ -31,7 +35,7 @@ describe('OrderGroupServer', () => {
   });
 
   it('gives the groups in a group, by their total', async () => {
-    const answer = new OrderGroupServer().readGroups(
+    const answer = new OrderGroupServer(ordersOf(312)).readGroups(
       request({
         group: [{ columnId: 'city', key: 'Lyon' }],
         columnId: 'status',
@@ -51,7 +55,7 @@ describe('OrderGroupServer', () => {
     const filters = {
       status: { conditions: [{ operator: 'contains', value: 'e' }], andValues: ['Sent'] },
     } as const;
-    const server = new OrderGroupServer();
+    const server = new OrderGroupServer(ordersOf(312));
     const { signal } = new AbortController();
     const [groups, rows] = [
       server.readGroups(request({ columnId: 'status', filters }), signal),
@@ -65,7 +69,7 @@ describe('OrderGroupServer', () => {
 
   it('does no more work for an answer nobody waits for', () => {
     const question = new AbortController();
-    void new OrderGroupServer().readGroups(request({}), question.signal);
+    void new OrderGroupServer(ordersOf(312)).readGroups(request({}), question.signal);
     question.abort();
     expect(vi.getTimerCount()).toBe(0);
   });

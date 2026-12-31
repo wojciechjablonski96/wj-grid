@@ -43,6 +43,8 @@ To pivot dates by month or by quarter, add a column whose `value` gives it, as t
 - A cell without rows is blank.
 - The [filters](../../rows/filter/) and the [search](../../rows/search/) choose which rows count.
 - A press on a header sorts by its total, and the groups inside the others follow.
+- A column of the pivot is at least as wide as the column it adds up: give that one a `minWidth` with room for the
+  totals and for the headers.
 
 ## Without the panel
 
@@ -66,8 +68,8 @@ A column with a different value in each row, such as a name, would make thousand
 
 ## Limits
 
-- With the [rows of a server](../../data/server/) there is no pivot, as the grid has only some of the rows.
-- Nor is there one in a [tree](../../rows/tree/).
+- With the [rows of a server](../../data/server/) the grid has only some of them, so [the server makes the pivot](../../data/server-pivot/). Without `loadPivot` there is none.
+- There is no pivot in a [tree](../../rows/tree/).
 
 ## Reference
 
