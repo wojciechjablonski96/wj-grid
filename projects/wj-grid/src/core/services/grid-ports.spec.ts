@@ -12,6 +12,7 @@ function portsStub(): GridPorts {
     formulas: {} as GridPorts['formulas'],
     status: {} as GridPorts['status'],
     panel: {} as GridPorts['panel'],
+    pivot: {} as GridPorts['pivot'],
   };
 }
 

@@ -1,4 +1,5 @@
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
+import { isControlColumn } from './control-columns';
 import { ownValue } from './own-value';
 
 /**
@@ -56,6 +57,12 @@ export function isHiddenByUser<T>(
     column.hideable === true &&
     (ownValue(visibility, column.id) ?? column.visible ?? true) === false
   );
+}
+
+/** The column that never hides: the row header, else the first declared one that has data. */
+export function alwaysShownId(columns: readonly WjGridColumnBase<never>[]): string | undefined {
+  const named = columns.find((column) => column.rowHeader);
+  return (named ?? columns.find((column) => !isControlColumn(column)) ?? columns[0])?.id;
 }
 
 /**

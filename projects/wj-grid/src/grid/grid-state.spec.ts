@@ -18,6 +18,7 @@ function models(): StateModels {
     groupBy: signal([]),
     openRowGroups: signal({}),
     calculatedColumns: signal([]),
+    pivot: signal(null),
   };
 }
 
@@ -55,7 +56,18 @@ describe('GridState', () => {
       groupBy: [],
       openRowGroups: {},
       calculatedColumns: [],
+      pivot: null,
     });
+  });
+
+  it('restores the pivot, and removes it when the state has none (#888, D1)', () => {
+    const pivot = { columns: ['year'], values: [] };
+    state.restore({ pivot });
+    expect(m.pivot()).toEqual(pivot);
+    state.restore({});
+    expect(m.pivot()).toBeNull();
+    m.pivot.set(undefined as never);
+    expect(state.read().pivot).toBeNull();
   });
 
   it('restores the calculated columns, and keeps them when the state has none (#886, D1)', () => {

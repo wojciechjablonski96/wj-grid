@@ -1,0 +1,52 @@
+import type { Signal } from '@angular/core';
+import type { WjGridColumn } from '../angular/wj-grid-column';
+import type { WjGridColumnGroup } from '../angular/wj-grid-column-group';
+import type { WjGridIntl } from '../angular/wj-grid-intl';
+import type { WjGridResolvedColumn } from '../angular/wj-grid-resolved-column';
+import type { GroupLevel, GroupRow } from '../logic/group-rows';
+import type { TotalRow } from '../logic/total-row';
+import type { WjGridPivot } from '../model/wj-grid-pivot';
+import type { GridAnnouncer } from '../services/grid-announcer';
+
+/** The id of the made column with the labels of the row groups (#888, D5). */
+export const PIVOT_ROWS_ID = 'pivot:rows';
+
+/** What `wj-grid-pivot` gives the grid (#888, D19), read only while the grid is pivoted. */
+export interface Pivot<T = unknown> {
+  /** The made columns, in place of those of the app. */
+  readonly columns: Signal<readonly WjGridColumn<T>[]>;
+  readonly columnGroups: Signal<readonly WjGridColumnGroup[]>;
+  /**
+   * What each made column shows, by its id: its source column with the total chosen, under the id of
+   * the made one, as totals are kept by group and id (D13). The column of the labels is not there.
+   */
+  readonly cellColumns: Signal<ReadonlyMap<string, WjGridResolvedColumn<T>>>;
+  /** The rows of a group that a made column is of; `null` when there are none. */
+  cellGroup(group: GroupRow<T>, columnId: string): GroupRow<T> | null;
+  /** The last row, of all the rows (D12). */
+  readonly total: Signal<TotalRow<T>>;
+}
+
+/**
+ * What a grid gives `wj-grid-pivot` next to it (#888, D19). The made columns come from these alone:
+ * they are the columns shown, so what comes from those, such as the sort, would be a circle.
+ */
+export interface PivotPort<T = unknown> {
+  /** Takes the one place there is; `null` when it is taken. `onGone` runs if the grid is destroyed. */
+  bind(pivot: Pivot, onGone: () => void): (() => void) | null;
+  /** Whether the grid is pivoted: a `pivot`, a component, no server and no tree (D2). */
+  readonly isOn: Signal<boolean>;
+  /** The model, cleaned; `null` for no pivot. */
+  readonly pivot: Signal<WjGridPivot | null>;
+  /** The columns of the grid, by id, the hidden ones too. */
+  readonly columns: Signal<ReadonlyMap<string, WjGridResolvedColumn<T>>>;
+  /** The columns that the rows are grouped by, the outermost first. */
+  readonly rowFields: Signal<readonly WjGridResolvedColumn<T>[]>;
+  /** The rows that pass the filters. */
+  readonly rows: Signal<readonly T[]>;
+  /** The groups of a column by their value, ascending, whatever the sort. */
+  levelOf(column: WjGridResolvedColumn<T>): GroupLevel<T>;
+  labelOf(group: GroupRow<T>): string;
+  readonly intl: Pick<WjGridIntl, 'locale' | 'texts'>;
+  readonly announcer: Pick<GridAnnouncer, 'announceLater'>;
+}

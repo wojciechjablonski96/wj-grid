@@ -1,0 +1,87 @@
+import { signal } from '@angular/core';
+import type { WjGridColumn } from '../core/angular/wj-grid-column';
+import type { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
+import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
+import type { Pivot } from '../core/contracts/pivot-port';
+import { GridColumns } from './grid-columns';
+
+type Column = WjGridColumn<object>;
+
+const column = (id: string, extra: Partial<Column> = {}): Column => ({ id, header: id, ...extra });
+
+const BOX = column('box', { rowSelector: true });
+const NAME = column('name');
+const HOURS = column('hours', { hideable: true });
+const COLUMNS = [BOX, NAME, HOURS];
+const GROUPS: readonly WjGridColumnGroup[] = [{ id: 'app', header: 'App' }];
+const MADE = [column('pivot:rows'), column('pivot:[]')];
+const MADE_GROUPS: readonly WjGridColumnGroup[] = [{ id: 'pivot:["2025"]', header: '2025' }];
+
+describe('GridColumns (#888, D19)', () => {
+  function setUp() {
+    const pivot = signal<Pivot<object> | null>(null);
+    const visibility = signal<Readonly<Record<string, boolean>>>({});
+    const resolved = COLUMNS.map((source) => ({ source }) as WjGridResolvedColumn<object>);
+    const shown = {
+      allResolved: signal(resolved),
+      listed: signal([HOURS, NAME]),
+    };
+    const columns = signal(COLUMNS);
+    const columnGroups = signal(GROUPS);
+    const lists = new GridColumns({
+      columns,
+      columnGroups,
+      pivot,
+      visibility,
+      resolved: signal(new Map(resolved.map((one) => [one.source.id, one]))),
+      shown,
+    });
+    const made = {
+      columns: signal(MADE),
+      columnGroups: signal(MADE_GROUPS),
+    } as Partial<Pivot<object>> as Pivot<object>;
+    return { lists, pivot, visibility, columns, columnGroups, shown, made };
+  }
+
+  it('has one list without a pivot, of the same objects', () => {
+    const { lists, columns, columnGroups, shown } = setUp();
+
+    expect(lists.shown()).toBe(columns());
+    expect(lists.shownGroups()).toBe(columnGroups());
+    expect(lists.alwaysShown()).toBe('name');
+    expect(lists.searched()).toEqual(COLUMNS);
+    expect(lists.allResolved()).toBe(shown.allResolved());
+    expect(lists.listed()).toBe(shown.listed());
+  });
+
+  it('shows the columns of a pivot after the boxes, which stay at the start', () => {
+    const { lists, pivot, made } = setUp();
+    pivot.set(made);
+
+    expect(lists.shown()).toEqual([{ ...BOX, pinned: 'start' }, ...MADE]);
+    expect(lists.shownGroups()).toBe(MADE_GROUPS);
+  });
+
+  it('gives the columns of the app to what reads its rows, while pivoted', () => {
+    const { lists, pivot, visibility, made, columns } = setUp();
+    pivot.set(made);
+
+    expect(lists.alwaysShown()).toBe('name');
+    expect(lists.listed()).toBe(columns());
+    expect(lists.allResolved().map(({ source }) => source.id)).toEqual(['box', 'name', 'hours']);
+    expect(lists.searched()).toContain(HOURS);
+
+    visibility.set({ hours: false });
+    expect(lists.searched()).not.toContain(HOURS);
+  });
+
+  it('reads nothing of the columns shown while pivoted, which would be a circle', () => {
+    const { lists, pivot, shown, made } = setUp();
+    pivot.set(made);
+    const before = [lists.searched(), lists.allResolved(), lists.listed()];
+
+    shown.allResolved.set([]);
+    shown.listed.set([]);
+    expect([lists.searched(), lists.allResolved(), lists.listed()]).toEqual(before);
+  });
+});

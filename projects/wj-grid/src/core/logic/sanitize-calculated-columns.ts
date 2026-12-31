@@ -1,15 +1,7 @@
-import type { WjGridAggregateName } from '../model/wj-grid-aggregate';
 import type { WjGridCalculatedColumn } from '../model/wj-grid-calculated-column';
+import { isAggregateName } from './aggregate-names';
 import { MOST_EXPRESSIONS } from './expression-set';
 import { isPlainObject } from './plain-object';
-
-const AGGREGATES: ReadonlySet<unknown> = new Set<WjGridAggregateName>([
-  'sum',
-  'count',
-  'min',
-  'max',
-  'average',
-]);
 
 /**
  * The calculated columns in `raw`, which may come from storage the app does not control; `null`
@@ -36,7 +28,7 @@ export function sanitizeCalculatedColumns(
       continue;
     }
     const { aggregate, ...texts } = column;
-    const isRight = AGGREGATES.has(aggregate);
+    const isRight = isAggregateName(aggregate);
     if (aggregate !== undefined && !isRight) {
       dropped.push(`${path}.${index}.aggregate`);
     }

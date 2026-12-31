@@ -16,6 +16,8 @@ export interface RowGroupReads<T> {
   /** The outermost groups. */
   readonly groups: Signal<readonly GroupRow<T>[]>;
   isOpen(group: GroupRow<T>): boolean;
+  /** `false` for one that has nothing to show inside, as the innermost of a pivot (#888). */
+  canOpen(group: GroupRow<T>): boolean;
   /** The group a row is in, by its key; `null` without one. */
   groupOfRow(key: unknown): GroupRow<T> | null;
   /** Calls `visit` for every group, whether shown or in a closed one. */

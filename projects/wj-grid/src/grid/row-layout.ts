@@ -130,9 +130,9 @@ export class RowLayout<T> {
 
   /**
    * The least height of each pinned row, in rem: its `rowMinHeight` value, else the base height.
-   * A pinned row grows with its content above it (#270, § 5).
+   * A pinned row grows with its content above it (#270, § 5). The last row of a pivot is not here.
    */
-  readonly pinnedMinHeights = computed<ReadonlyMap<T, number>>(() => {
+  readonly pinnedMinHeights = computed<ReadonlyMap<unknown, number>>(() => {
     const base = this.inputs.rowBase();
     const byRow = this.pinnedValues().byRow;
     return new Map(

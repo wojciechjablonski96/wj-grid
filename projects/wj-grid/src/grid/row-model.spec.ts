@@ -7,6 +7,9 @@ import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter
 import type { WjGridFilters } from '../core/model/wj-grid-filter';
 import type { WjGridSortKey } from '../core/model/wj-grid-sort';
 import type { RowRange } from '../core/contracts/pager-port';
+import type { Pivot } from '../core/contracts/pivot-port';
+import { GroupRow } from '../core/logic/group-rows';
+import { TotalRow } from '../core/logic/total-row';
 import { RowModel } from './row-model';
 
 interface Row {
@@ -41,6 +44,7 @@ function setUp(
   const top = signal<readonly Row[] | Signal<readonly Row[]>>([]);
   const bottom = signal<readonly Row[] | Signal<readonly Row[]>>([]);
   const range = signal<RowRange | null>(null);
+  const pivot = signal<Pivot<Row> | null>(null);
   const model = new RowModel<Row>(
     {
       rows: rowsInput,
@@ -66,11 +70,12 @@ function setUp(
       intl: TestBed.inject(WjGridIntl),
       range,
       remote: signal(null),
+      pivot,
     },
     'grid-1',
   );
   const search = { quickFilter, searchedColumns, rowFilter, filters, combinedFilter };
-  return { model, rowsInput, sort, sortableIds, top, bottom, range, ...search };
+  return { model, rowsInput, sort, sortableIds, top, bottom, range, pivot, ...search };
 }
 
 describe('RowModel: quick filter and row filter (#274)', () => {
@@ -305,5 +310,47 @@ describe('RowModel', () => {
 
       expect(model.items()).toBe(model.viewRows());
     });
+  });
+});
+
+describe('RowModel: in a pivot (#888)', () => {
+  function setUpPivot() {
+    const group = new GroupRow<Row>({ path: '' }, '', '', null, ROWS);
+    const total = new TotalRow({ path: 'total' }, group, 'Total');
+    const given = setUp();
+    given.top.set([ROWS[0]]);
+    given.bottom.set([ROWS[1]]);
+    given.pivot.set({ total: signal(total) } as unknown as Pivot<Row>);
+    return { ...given, total };
+  }
+
+  it('has its own last row in place of the pinned rows of the app', () => {
+    const { model, total, rowFilter } = setUpPivot();
+    expect(model.topRows()).toEqual([]);
+    expect(model.bottomRows().map(({ item, key }) => [item, key])).toEqual([[total, total.key]]);
+    expect(model.pinnedItems()).toEqual([]);
+    expect(model.pinnedAt('bottom', 0)).toBeNull();
+
+    rowFilter.set(() => false);
+    expect(model.hasRows()).toBe(false);
+    expect(model.bottomRows()).toEqual([]);
+  });
+
+  it('has rows, but none of the app in its list', () => {
+    const { model } = setUpPivot();
+    expect(model.hasRows()).toBe(true);
+    expect(model.items()).toEqual([]);
+    expect(model.shownCount()).toBe(0);
+  });
+
+  it('sorts by one key, and never the rows', () => {
+    const { model, sort } = setUpPivot();
+    sort.set([
+      { columnId: 'age', direction: 'asc' },
+      { columnId: 'name', direction: 'asc' },
+    ]);
+    expect(model.maxSortKeys()).toBe(1);
+    expect(model.sortKeys()).toEqual([{ columnId: 'age', direction: 'asc' }]);
+    expect(model.viewRows()).toBe(ROWS);
   });
 });

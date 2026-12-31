@@ -9,7 +9,7 @@ import {
   withoutAndValues,
 } from '../core/logic/filter-rows';
 import { combinedTest, effectiveCombinedFilter } from '../core/logic/combined-filter';
-import { type DataItem, isAppRow, isGap } from '../core/logic/group-rows';
+import { type DataItem, appRowsOf, isAppRow, isGap } from '../core/logic/group-rows';
 import type { ServerContents } from './content-queue';
 import type { WjGridLazyChildren } from '../core/model/wj-grid-lazy-children';
 import type { RowKeys } from '../core/logic/grid-navigation';
@@ -38,12 +38,13 @@ import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter
 import type { WjGridColumnFilter, WjGridFilters } from '../core/model/wj-grid-filter';
 import type { FilterValuesFrom } from '../core/contracts/filtering-port';
 import type { RowRange } from '../core/contracts/pager-port';
+import type { Pivot } from '../core/contracts/pivot-port';
 import type { RemotePort } from '../core/contracts/remote-port';
 import type { TreePlace } from '../core/logic/row-tree';
 import { givenValues, unwrap } from './given-values';
 import { RowGroups } from './row-groups';
 import { TreeRows } from './tree-rows';
-import type { PinnedRowEntry } from './pinned-row-entry';
+import type { PinnedItem, PinnedRowEntry } from './pinned-row-entry';
 
 /** Joins sort keys into one string; a character no id is expected to contain. */
 const KEY_SEPARATOR = '\u0000';
@@ -132,6 +133,8 @@ export interface RowModelInputs<T> {
   readonly rowsOpenByDefault: Signal<boolean>;
   readonly sortableIds: Signal<ReadonlySet<string>>;
   readonly intl: WjGridIntl;
+  /** The pivot shown in place of the rows; `null` without one (#888). */
+  readonly pivot: Signal<Pivot<T> | null>;
   /** The bound pager's range of the view rows, `null` without one (#269). */
   readonly range: Signal<RowRange | null>;
   /** The server that sorts, filters and pages the rows; `null` when the grid does (#283). */
@@ -162,7 +165,10 @@ export class RowModel<T> {
   readonly source = computed(() => unwrap(this.inputs.rows()));
 
   /** How many keys may take effect. */
-  readonly maxSortKeys = computed(() => this.inputs.remote()?.maxSortKeys ?? Infinity);
+  readonly maxSortKeys = computed(() =>
+    // The groups of a pivot have one order (#888, D14).
+    this.inputs.pivot() ? 1 : (this.inputs.remote()?.maxSortKeys ?? Infinity),
+  );
 
   /**
    * The keys that take effect, compared by value: a new but equal `sort`, or a key without effect
@@ -179,6 +185,12 @@ export class RowModel<T> {
     },
     { equal: (a, b) => sortSignature(a) === sortSignature(b) },
   );
+
+  /**
+   * The keys that sort the rows. In a pivot none does, and nothing that comes from the columns
+   * shown may be read here: they are made from the rows (#888, D19).
+   */
+  private readonly rowSortKeys = computed(() => (this.inputs.pivot() ? [] : this.sortKeys()));
 
   /** One text order per locale: text columns sort as the reader's language does. */
   private readonly textOrder = computed(() => textOrder(this.inputs.intl.locale()));
@@ -199,7 +211,7 @@ export class RowModel<T> {
   /** Every row with the keys it sorts by, `null` without a sort. */
   private readonly keyedRows = computed(() => {
     const rows = this.source();
-    const keys = this.sortKeys();
+    const keys = this.rowSortKeys();
     if (keys.length === 0 || this.inputs.remote() !== null) {
       return null;
     }
@@ -466,7 +478,9 @@ export class RowModel<T> {
     if (topCount !== null) {
       return this.countOf(topCount);
     }
-    return this.hasLevels() ? this.shownItems().length : this.rowCount();
+    // A pivot without row fields shows only its last row, which is on no page.
+    const isOwnList = !this.hasLevels() && !this.inputs.pivot();
+    return isOwnList ? this.rowCount() : this.shownItems().length;
   });
 
   /** The rows shown on all the pages, group rows among them; of a server those of its page. */
@@ -491,9 +505,7 @@ export class RowModel<T> {
   }
 
   /** The key of each displayed row, in displayed order. */
-  readonly keys = computed(() =>
-    this.items().map((item) => (isAppRow(item) ? this.inputs.rowKey(item) : item.key)),
-  );
+  readonly keys = computed(() => this.items().map((item) => this.keyOf(item)));
 
   /** The keys of the view rows, on every page, for the selection (#275); read only on demand. */
   readonly viewKeys = computed(() => {
@@ -516,23 +528,35 @@ export class RowModel<T> {
       : null,
   );
 
-  /** The rows pinned at the top, none while there are no data rows (#270, D2). */
-  private readonly topItems = computed(() =>
-    this.items().length === 0 ? [] : unwrap(this.inputs.pinnedTopRows()),
+  /** Whether the grid has rows to show; a pivot may have only its last one, which is pinned. */
+  readonly hasRows = computed(() =>
+    this.inputs.pivot() ? this.viewRows().length > 0 : this.items().length > 0,
   );
 
-  /** The rows pinned at the bottom, none while there are no data rows (#270, D2). */
-  private readonly bottomItems = computed(() =>
-    this.items().length === 0 ? [] : unwrap(this.inputs.pinnedBottomRows()),
+  /** The rows pinned at the top, none while there are no data rows (#270, D2) and in a pivot. */
+  private readonly topItems = computed<readonly T[]>(() =>
+    this.hasRows() && !this.inputs.pivot() ? unwrap(this.inputs.pinnedTopRows()) : [],
   );
 
-  /** Every pinned row, top then bottom: the rows `RowLayout` gives their least height. */
-  readonly pinnedItems = computed(() => [...this.topItems(), ...this.bottomItems()]);
+  /**
+   * The rows pinned at the bottom, none while there are no data rows (#270, D2). A pivot has its
+   * own in their place (#888, D12).
+   */
+  private readonly bottomItems = computed<readonly PinnedItem<T>[]>(() => {
+    if (!this.hasRows()) {
+      return [];
+    }
+    const pivot = this.inputs.pivot();
+    return pivot ? [pivot.total()] : unwrap(this.inputs.pinnedBottomRows());
+  });
 
-  /** The row pinned at a place. */
+  /** The app's pinned rows, top then bottom: those `RowLayout` gives their least height. */
+  readonly pinnedItems = computed(() => [...this.topItems(), ...appRowsOf(this.bottomItems())]);
+
+  /** The app's row pinned at a place; `null` for the last row of a pivot, or for none. */
   pinnedAt(section: 'top' | 'bottom', index: number): T | null {
-    const items = section === 'top' ? this.topItems() : this.bottomItems();
-    return items[index] ?? null;
+    const item = this.itemsOf(section)[index];
+    return item === undefined || !isAppRow(item) ? null : item;
   }
 
   /** The app's row at an index of the data rows; `null` for a group row, or for none. */
@@ -546,9 +570,7 @@ export class RowModel<T> {
    * not. Of a server it knows those of the page.
    */
   shownIndexOf(key: unknown): number {
-    return this.shownItems().findIndex(
-      (item) => (isAppRow(item) ? this.inputs.rowKey(item) : item.key) === key,
-    );
+    return this.shownItems().findIndex((item) => this.keyOf(item) === key);
   }
 
   /** The rows displayed from an index on, those of the next pages too. */
@@ -679,11 +701,15 @@ export class RowModel<T> {
     return { column, value, text, fold: this.textFold() };
   }
 
-  private entriesOf(section: RowSection, items: readonly T[]): PinnedRowEntry<T>[] {
+  private keyOf(item: DataItem<T>): unknown {
+    return isAppRow(item) ? this.inputs.rowKey(item) : item.key;
+  }
+
+  private entriesOf(section: RowSection, items: readonly PinnedItem<T>[]): PinnedRowEntry<T>[] {
     const counts = this.counts();
     return items.map((item, index) => ({
       item,
-      key: this.inputs.rowKey(item),
+      key: this.keyOf(item),
       index,
       logicalRow: rowOf(section, index, counts),
     }));

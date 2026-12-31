@@ -1,0 +1,38 @@
+# pivot
+
+## Overview
+
+`WjGridPivotPanel` (`wj-grid-pivot.ts`, #888) is a sibling of the grid that makes the columns of a pivot: one for
+each value of the columns in the model `pivot`, with a total where they meet the groups of rows. The rows stay the
+groups of `groupBy`, which the grid makes. It is not public yet, and draws nothing.
+
+## Interface
+
+- Selector `wj-grid-pivot`. Inputs `for` (required, a template reference to a `wj-grid`), `maxColumns` and
+  `texts`; output `tooManyColumns`.
+- Finds the grid's `PivotPort` (`../../core/contracts/pivot-port.ts`) with `gridPortsOf`, and gives it a `Pivot`.
+  `PivotPlaces` (`../../grid/pivot-places.ts`) is the grid's side.
+- `PivotColumns` (`pivot-columns.ts`) is that `Pivot`: the columns, their groups, the last row, and for a group of
+  rows and a column the rows that the cell counts. It reads `pivotPlan` (`pivot-plan.ts`: which fields and values
+  the columns of the grid allow), `pivotLayout` (`pivot-layout.ts`: the columns and the groups of them, with their
+  ids and names) and `PivotCells` (`pivot-cells.ts`: the rows of each cell).
+
+## Invariants
+
+- One for each grid: a second one is refused with a dev warning.
+- The model is never written: what it names and the columns do not allow is left out, and is back with its column
+  (D3).
+- Each cell is a total of rows of the app, never one of other totals (D13). A cell without rows is blank.
+- The same rows give the same `GroupRow` for a cell, as the grid keeps totals by it.
+- The columns and groups are the same objects until one of them changes, so other totals draw no header again (D20).
+- Beyond `maxColumns` no value has a column: only the totals of the rows are there (D10).
+
+## Side Effects
+
+- Says through the grid, once for each count, that the columns are too many, and warns in dev mode.
+- The grid shows its own columns again when the component goes, or gets another grid in `for`.
+
+## Verification
+
+- `pivot-plan.spec.ts`, `pivot-columns.spec.ts`; on a real grid `../../grid/grid-pivot.spec.ts`,
+  `grid-pivot-rows.spec.ts` and `grid-pivot-values.spec.ts`, whose totals are also added up by hand.

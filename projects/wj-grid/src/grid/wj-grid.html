@@ -223,8 +223,8 @@
   </ng-template>
   <!-- The cells of a group row (#285): never those of a row, so no template or class of the app for
        its rows gets a group. -->
-  <ng-template #groupCells let-item let-logicalRow="logicalRow">
-    @let footer = isFooter(item) ? item : null;
+  <ng-template #groupCells let-item let-logicalRow="logicalRow" let-section="section">
+    @let end = endOf(item);
     @for (slot of columnWindow.columns(); track slot.key) {
       @if (slot.kind === 'cell') {
         @let column = columnModel.resolved()[slot.position];
@@ -238,10 +238,16 @@
           [attr.data-row]="logicalRow"
           [attr.data-col]="slot.position"
           [attr.aria-colindex]="slot.position + 1"
-          [attr.aria-expanded]="isLabel && !isFooter(item) ? rowModel.rowGroups.isOpen(item) : null"
-          [attr.aria-selected]="marking.isSelected(logicalRow, slot.position)"
-          [attr.data-wj-grid-range]="marking.edges(logicalRow, slot.position)"
-          [attr.data-wj-grid-fill-target]="fill.targetEdges(logicalRow, slot.position)"
+          [attr.aria-expanded]="isLabel ? groupExpanded(item) : null"
+          [attr.aria-selected]="
+            section === 'data' ? marking.isSelected(logicalRow, slot.position) : null
+          "
+          [attr.data-wj-grid-range]="
+            section === 'data' ? marking.edges(logicalRow, slot.position) : null
+          "
+          [attr.data-wj-grid-fill-target]="
+            section === 'data' ? fill.targetEdges(logicalRow, slot.position) : null
+          "
           [attr.data-wj-grid-problem]="column.source.rowSelector ? selectorProblem(item) : null"
           [tabindex]="tabIndexOf(logicalRow, slot.position)"
           [class.handle]="column.source.rowHandle"
@@ -261,12 +267,12 @@
         >
           @let total = rowModel.rowGroups.shownTotal(item, column);
           @if (column.source.rowSelector) {
-            @if (!footer) {
+            @if (!end) {
               <ng-container *ngTemplateOutlet="groupSelector; context: { $implicit: item }" />
             }
           } @else if (isLabel) {
-            @if (footer) {
-              {{ footerLabel(footer) }}
+            @if (end) {
+              {{ endLabel(end) }}
             } @else {
               <ng-container *ngTemplateOutlet="rowGroupLabel; context: { $implicit: item }" />
             }
@@ -292,13 +298,13 @@
   </ng-template>
   <!-- A click on it opens and closes the group; the keys work on its cell (#285, D7). -->
   <ng-template #rowGroupLabel let-group>
-    <span class="row-group-label" data-wj-grid-row-group-label>
-      <span
-        class="row-group-toggle"
-        aria-hidden="true"
-        [class.open]="rowModel.rowGroups.isOpen(group)"
-        ><wj-grid-icon name="chevron-right"
-      /></span>
+    @let isOpen = groupExpanded(group);
+    <span data-wj-grid-row-group-label [class.row-group-label]="isOpen !== null">
+      @if (isOpen !== null) {
+        <span class="row-group-toggle" aria-hidden="true" [class.open]="isOpen"
+          ><wj-grid-icon name="chevron-right"
+        /></span>
+      }
       <ng-container *ngTemplateOutlet="rowGroupName; context: { $implicit: group }" />
     </span>
   </ng-template>
@@ -331,8 +337,8 @@
     }
   </ng-template>
   <!-- A group or its footer among the cards: its label and its totals. -->
-  <ng-template #groupCard let-item let-logicalRow="logicalRow">
-    @let footer = isFooter(item) ? item : null;
+  <ng-template #groupCard let-item let-logicalRow="logicalRow" let-section="section">
+    @let end = endOf(item);
     <div
       class="card row-group-card"
       role="rowheader"
@@ -342,18 +348,18 @@
       data-wj-grid-row-group
       data-col="0"
       [attr.data-row]="logicalRow"
-      [attr.aria-expanded]="isFooter(item) ? null : rowModel.rowGroups.isOpen(item)"
+      [attr.aria-expanded]="groupExpanded(item)"
       [attr.data-wj-grid-problem]="columnModel.cardsHaveSelector() ? selectorProblem(item) : null"
       [tabindex]="tabIndexOf(logicalRow, 0)"
-      [class.selectable]="columnModel.cardsHaveSelector()"
-      [class.footer-card]="footer !== null"
+      [class.selectable]="columnModel.cardsHaveSelector() && section === 'data'"
+      [class.footer-card]="end !== null && section === 'data'"
     >
-      @if (columnModel.cardsHaveSelector() && !footer) {
+      @if (columnModel.cardsHaveSelector() && !end) {
         <ng-container *ngTemplateOutlet="groupSelector; context: { $implicit: item }" />
       }
       <div class="card-title">
-        @if (footer) {
-          {{ footerLabel(footer) }}
+        @if (end) {
+          {{ endLabel(end) }}
         } @else {
           <ng-container *ngTemplateOutlet="rowGroupLabel; context: { $implicit: item }" />
         }
@@ -1018,7 +1024,11 @@
               <ng-container
                 *ngTemplateOutlet="
                   layout() === 'cards' ? groupCard : groupCells;
-                  context: { $implicit: groupItem, logicalRow: entry.logicalRow }
+                  context: {
+                    $implicit: groupItem,
+                    logicalRow: entry.logicalRow,
+                    section: 'data',
+                  }
                 "
               />
             } @else if (isFullWidthItem(entry.row)) {
@@ -1088,20 +1098,24 @@
         }
       </div>
       @if (rowModel.bottomRows().length > 0) {
+        @let rowTemplate = layout() === 'cards' ? card : cells;
+        @let groupTemplate = layout() === 'cards' ? groupCard : groupCells;
         <div class="pinned-rows bottom" role="rowgroup" (wjBlockHeight)="bottomRowsPx.set($event)">
           @for (entry of rowModel.bottomRows(); track rowId() ? entry.key : entry.index) {
+            @let isTotal = isTotalRow(entry.item);
             <div
               class="row pinned-row"
               role="row"
+              [class.row-group]="isTotal"
               [class]="classOfRow(entry.item, entry.index)"
-              [style.min-height.rem]="rowLayout.pinnedMinHeights().get(entry.item)"
+              [style.min-height.rem]="rowLayout.pinnedMinHeights().get(entry.item) ?? rowBase()"
               [attr.aria-rowindex]="
                 entry.logicalRow + rowsAboveBody() + remoteLink.rowsNotHere() + rowDetails.count()
               "
             >
               <ng-container
                 *ngTemplateOutlet="
-                  layout() === 'cards' ? card : cells;
+                  isTotal ? groupTemplate : rowTemplate;
                   context: {
                     $implicit: entry.item,
                     logicalRow: entry.logicalRow,

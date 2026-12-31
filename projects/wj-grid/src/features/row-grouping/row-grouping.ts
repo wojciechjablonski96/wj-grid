@@ -60,7 +60,7 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
   }
 
   private onGroupKey(event: KeyboardEvent, group: GroupRow<T>): KeyOutcome {
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' && this.port.groups.canOpen(group)) {
       event.preventDefault();
       if (!event.repeat) {
         this.toggle(group);
@@ -87,7 +87,8 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
     }
     const place = placeOf(Number(cell.dataset['row']), this.port.counts());
     const item = place.section === 'data' ? this.port.items()[place.index] : undefined;
-    if (!(item instanceof GroupRow) || !isPlainLabelClick(event, cell)) {
+    const canOpen = item instanceof GroupRow && this.port.groups.canOpen(item);
+    if (!canOpen || !isPlainLabelClick(event, cell)) {
       return false;
     }
     this.toggle(item);
@@ -117,7 +118,11 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
       return;
     }
     const open: Record<string, boolean> = { ...this.models.openRowGroups() };
-    this.port.groups.eachGroup((group) => (open[group.key.path] = isOpen));
+    this.port.groups.eachGroup((group) => {
+      if (this.port.groups.canOpen(group)) {
+        open[group.key.path] = isOpen;
+      }
+    });
     this.models.openRowGroups.set(open);
     this.port.written();
   }
@@ -130,7 +135,7 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
     const open: Record<string, boolean> = {};
     let group = this.port.groups.groupOfRow(rowKey);
     for (; group !== null; group = group.parent) {
-      if (!this.port.groups.isOpen(group)) {
+      if (this.port.groups.canOpen(group) && !this.port.groups.isOpen(group)) {
         open[group.key.path] = true;
       }
     }
@@ -143,7 +148,8 @@ export class RowGrouping<T> implements KeyHandler, MenuContributor<T> {
   /** Right opens, Left closes or goes to the group around; `false` leaves the key to the focus. */
   private moveIn(group: GroupRow<T>, direction: 'in' | 'out' | null): boolean {
     const isOpen = this.port.groups.isOpen(group);
-    if (direction === null || (direction === 'in' && isOpen)) {
+    const opens = this.port.groups.canOpen(group) && !isOpen;
+    if (direction === null || (direction === 'in' && !opens)) {
       return false;
     }
     if (direction === 'in' || isOpen) {

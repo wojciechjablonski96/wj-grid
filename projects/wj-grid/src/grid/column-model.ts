@@ -29,10 +29,9 @@ import { clampWidth, usableWidth } from '../core/logic/resize-width';
 import { columnWidths, sameWidths, sizingOf } from '../core/logic/column-widths';
 import {
   HiddenReason,
+  alwaysShownId,
   hiddenReasons,
-  sameColumns,
   sameReasons,
-  searchedColumns,
   shownColumns,
 } from '../core/logic/shown-columns';
 import {
@@ -137,11 +136,7 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
   });
 
   /** The column that never hides: the row header, else the first declared one that has data. */
-  readonly alwaysShown = computed(() => {
-    const columns = this.columns();
-    const named = columns.find((column) => column.rowHeader);
-    return (named ?? columns.find((column) => !isControlColumn(column)) ?? columns[0])?.id;
-  });
+  readonly alwaysShown = computed(() => alwaysShownId(this.columns()));
 
   /** The column chooser has something to offer: a column the user can hide, or moves. */
   readonly chooserAvailable = computed(
@@ -196,12 +191,6 @@ export class ColumnModel<T> implements ColumnReads<T>, ColumnCommands {
         this.hidingGroups(),
       ),
     { equal: sameReasons },
-  );
-
-  /** The columns the quick filter reads, by value, whatever the grid's width (#274, D3). */
-  readonly searched = computed(
-    () => searchedColumns(this.columns(), this.alwaysShown(), this.visibility()),
-    { equal: sameColumns },
   );
 
   /** The arranged order: every declared and unknown id, kept groups in one run (#447, D2). */

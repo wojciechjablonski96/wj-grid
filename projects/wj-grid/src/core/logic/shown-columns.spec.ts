@@ -1,6 +1,7 @@
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import {
   HiddenReason,
+  alwaysShownId,
   hiddenReasons,
   sameReasons,
   searchedColumns,
@@ -14,6 +15,19 @@ const column = (
   id,
   header: id,
   ...extra,
+});
+
+describe('alwaysShownId', () => {
+  it('is the row header, then the first column with data, then the first', () => {
+    const box = column('box', { rowSelector: true });
+    const name = column('name');
+    const header = column('header', { rowHeader: true });
+
+    expect(alwaysShownId([box, name, header])).toBe('header');
+    expect(alwaysShownId([box, name])).toBe('name');
+    expect(alwaysShownId([box])).toBe('box');
+    expect(alwaysShownId([])).toBeUndefined();
+  });
 });
 
 describe('searchedColumns (#274, D3)', () => {

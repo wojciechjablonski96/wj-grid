@@ -190,6 +190,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
   `WjGridFind`, the public field next to the grid. They write no state of the grid.
 - `WjGridCalculatedColumns` (`features/calculated-columns/`, #886): the columns made from `calculatedColumns`, which the grid puts after those of the app.
 - `WjGridFormulas` (`features/formulas/`, #887): the results of the formulas in cells, in columns that take the place of the app's, and what a text is as a formula, for the parts that write cells. It writes no state of the grid.
+- `WjGridPivotPanel` (`features/pivot/`, #888): the columns of a pivot, which the grid shows in place of the app's, and the rows that each of their cells counts. It writes no state of the grid. What reads the rows of the app, such as a filter, reads the app's columns, and what draws reads the shown ones: `GridColumns` (`grid/grid-columns.ts`) has both lists.
 - `WjGridNotes` (`features/notes/`, #892): the notes of the cells, for the grid to draw, and the dialog that writes them. It writes no state of the grid.
 - `WjGridSparkline` (`features/sparkline/`, #890): a small chart for the template of a cell. It knows nothing of the grid;
   its paths and words are in `core/logic/sparkline.ts` and `sparkline-text.ts`.
@@ -357,6 +358,7 @@ FilterFocus`),
   rows share.
 - `core/contracts/find-port.ts`: `FindPort`, `FindRow`, `FindColumn`, `DrawnValue` (#882).
 - `core/contracts/calculated-columns-port.ts`: `CalculatedColumnsPort`, `CalculatedColumns` (#886).
+- `core/contracts/pivot-port.ts`: `PivotPort`, `Pivot` (#888).
 - `core/contracts/cell-formulas-port.ts`: `CellFormulasPort`, `CellFormulas`; `core/contracts/formula-editor.ts`:
   `FormulaCell`, `FormulaEditor` (#887). `core/services/editing-popover.ts`: `showAt`, `showOver`, `showUnder`, `whenPageMoves`, what shows over or
   under a cell while it is edited.

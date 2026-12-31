@@ -1,6 +1,7 @@
 import { WritableSignal, isDevMode } from '@angular/core';
 import { sanitizeState } from '../core/logic/grid-state';
 import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter';
+import type { WjGridPivot } from '../core/model/wj-grid-pivot';
 import type { WjGridState } from '../core/model/wj-grid-state';
 import type { ColumnModels } from './column-model';
 
@@ -13,6 +14,7 @@ export interface StateModels extends Omit<ColumnModels, 'written'> {
   readonly groupBy: WritableSignal<NonNullable<WjGridState['groupBy']>>;
   readonly openRowGroups: WritableSignal<NonNullable<WjGridState['openRowGroups']>>;
   readonly calculatedColumns: WritableSignal<NonNullable<WjGridState['calculatedColumns']>>;
+  readonly pivot: WritableSignal<WjGridPivot | null>;
 }
 
 type Field = keyof StateModels;
@@ -30,6 +32,7 @@ const FIELDS: readonly Field[] = [
   'groupBy',
   'openRowGroups',
   'calculatedColumns',
+  'pivot',
 ];
 
 /**
@@ -61,6 +64,7 @@ export class GridState {
       groupBy: this.models.groupBy(),
       openRowGroups: this.models.openRowGroups(),
       calculatedColumns: this.models.calculatedColumns(),
+      pivot: this.models.pivot() ?? null,
     };
   }
 
@@ -136,7 +140,7 @@ function emptyOf(field: Field): unknown {
   if (field === 'quickFilter') {
     return '';
   }
-  if (field === 'combinedFilter') {
+  if (field === 'combinedFilter' || field === 'pivot') {
     return null;
   }
   const isList = field === 'sort' || field === 'order' || field === 'groupBy';
