@@ -139,7 +139,7 @@ export default defineConfig({
         {
           label: 'Out of the grid',
           collapsed: true,
-          items: ['out/files', 'out/print', 'out/state'],
+          items: ['out/files', 'out/pdf', 'out/print', 'out/state'],
         },
         {
           label: 'Accessibility',

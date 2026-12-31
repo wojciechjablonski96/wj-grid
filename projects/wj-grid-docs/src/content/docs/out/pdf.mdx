@@ -1,0 +1,63 @@
+---
+title: PDF
+description: Save the rows as a PDF, ready to send or to print.
+---
+
+import Example from '../../../components/Example.astro';
+
+People get a file that looks the same everywhere, without the print dialog of the browser.
+
+<Example name="export-pdf" title="A price list, to save as a PDF" height={27.5} />
+
+## Turn it on
+
+Give `wjGridPdf` the table of `getTable()`, and save what it makes:
+
+```ts
+const file = await wjGridPdf(this.api()!.getTable(), { title: 'Price list' });
+wjGridDownload(file, 'price-list.pdf');
+```
+
+The headers are on each sheet, and so is its number. The text can be selected and searched, and the table is tagged for screen readers.
+
+## Options
+
+- `title` is written above the table, and is the title of the document.
+- `paper` is `'a4'`, `'letter'`, or a size in millimetres: `{ width: 297, height: 420 }`. Without it the paper is A4.
+- `landscape` puts the sheet on its side.
+- `margin` is the space on each side, in millimetres. Without it there are 12.
+
+## Many columns
+
+Columns that do not fit are drawn smaller, down to two thirds, and very wide ones get narrower, with their text on more lines. If that is not enough, the other columns go on more sheets, each with the first column again.
+
+To keep all the columns on one sheet, use `landscape`, or name the columns you want: `getTable({ columnIds: ['name', 'stock'] })`. For a file to read on a screen, `paper` can be up to 5,080 mm wide.
+
+## Closed groups
+
+Rows in closed groups, and those under closed rows of a tree, are left out, as in the [print](../../out/print/#closed-groups). To have them all, open them in the table:
+
+```ts
+const table = this.api()!.getTable();
+const rows = table.rows.map((row) => ({ ...row, isOpen: true }));
+const file = await wjGridPdf({ ...table, rows });
+```
+
+## Languages
+
+You do not have to give a font. Every alphabet that the browser can draw is in the file, and a grid from right to left is so on paper too.
+
+- Characters outside the western alphabets are drawn with the fonts of the device, so the file can look a little different when it is made on another one.
+- Where a line has words in both directions, some readers select or copy them in another order. The reader of Chromium does so also where a line in another alphabet runs against the grid, as an Arabic name in a grid from left to right. They look right on the sheet.
+
+## Limits
+
+- What a `cell` template draws is not in it, nor are row details, the headers of column groups, pictures, colours, small charts and [notes](../../cells/notes/). Give the column a `format` for its text.
+- Many rows are quick. Texts in Arabic or Hindi take longest: each 1,000 different words add about a second and 1 MB, and so do dates or prices written from right to left. From about 5,000 of them on, offer the [Excel file](../../out/files/) too.
+- The promise is rejected when the file cannot be made. That is so without columns, with less than 50 mm between the margins, and, for characters outside the western alphabets, in a browser that hides what is drawn on a canvas, as some do for privacy. Say so, and offer the Excel file or the [print](../../out/print/).
+- It is not a PDF/A, the kind some archives ask for.
+
+## Reference
+
+- [`wjGridPdf`](../../reference/functions/wjgridpdf/), its [options](../../reference/types/wjgridpdfoptions/) and a [paper](../../reference/types/wjgridpaper/) of your own
+- [`getTable`](../../reference/types/wjgridapi/#gettable) and [`wjGridDownload`](../../reference/functions/wjgriddownload/)

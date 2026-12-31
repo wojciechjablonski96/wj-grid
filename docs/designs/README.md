@@ -4,8 +4,8 @@ One design per issue: what was decided before the code, and why. A design is not
 one changes it. This page says where its code is, which decisions were amended, and what the names it
 uses are called now. Checked against the code on 2026-12-27.
 
-All the designs are implemented but #796 and #893, whose steps are still to be done. The status in a file does
-not say so: "Reviewed" and "Accepted" are those of the day it was merged. How the code is today is in the [README of the source](../../projects/wj-grid/src/README.md) and in that of each folder.
+All the designs are implemented but #796, whose steps are still to be done. The status in a file does not say
+so: "Reviewed" and "Accepted" are those of the day it was merged. How the code is today is in the [README of the source](../../projects/wj-grid/src/README.md) and in that of each folder.
 
 The package `@wojciechjablonski/grid` of the designs is `@wojciechjablonski/grid-angular` since #804.
 The old package is removed from npm, not deprecated as D6 of #796 says.

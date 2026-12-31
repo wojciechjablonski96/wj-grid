@@ -212,6 +212,10 @@ export const routes: Routes = [
     loadComponent: () => import('./export-files/export-files').then((m) => m.ExportFiles),
   },
   {
+    path: 'export-pdf',
+    loadComponent: () => import('./export-pdf/export-pdf').then((m) => m.ExportPdf),
+  },
+  {
     path: 'print-rows',
     loadComponent: () => import('./print-rows/print-rows').then((m) => m.PrintRows),
   },

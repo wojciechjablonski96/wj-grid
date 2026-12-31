@@ -17,7 +17,7 @@ Give `wjGridPrint` the table of `getTable()`:
 await wjGridPrint(this.api()!.getTable(), { title: 'Products by category' });
 ```
 
-It opens the print dialog of the browser, where people can also save a PDF. The headers are on each sheet, and the app around the grid is on none.
+It opens the print dialog of the browser, where people can also save a PDF. The headers are on each sheet, and the app around the grid is on none. To give people a PDF without the dialog, [make one](../../out/pdf/).
 
 ## Options
 
@@ -38,7 +38,7 @@ await wjGridPrint({ ...table, rows });
 
 ## Limits
 
-- The promise resolves when the browser is done, whether people printed or not. It is rejected where the browser cannot print it: say so, and offer a [file](../../out/files/).
+- The promise resolves when the browser is done, whether people printed or not. It is rejected where the browser cannot print it: say so, and offer a [PDF](../../out/pdf/).
 - For thousands of rows prefer a file. The preview takes long, and few people read so many sheets.
 - In Firefox the title of a group can be the last line of a sheet, with its rows on the next one. Chromium keeps them together.
 - It has been tried in Chromium and in Firefox, not in Safari or on phones.
