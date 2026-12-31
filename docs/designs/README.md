@@ -4,7 +4,7 @@ One design per issue: what was decided before the code, and why. A design is not
 one changes it. This page says where its code is, which decisions were amended, and what the names it
 uses are called now. Checked against the code on 2026-12-27.
 
-All the designs are implemented but #884, and #796, whose steps are still to be done. The status in a file does
+All the designs are implemented but #885, and #796, whose steps are still to be done. The status in a file does
 not say so: "Reviewed" and "Accepted" are those of the day it was merged. How the code is today is in the [README of the source](../../projects/wj-grid/src/README.md) and in that of each folder.
 
 The package `@wojciechjablonski/grid` of the designs is `@wojciechjablonski/grid-angular` since #804.
@@ -85,6 +85,7 @@ Paths are in `projects/wj-grid/src/` unless they start with `projects/`.
 | [#882](wj-grid-882-find.md) find in the grid, with the matches marked                                                    | `features/find/`, `grid/find-places.ts`                                  |                                                                                                                                                                                          |
 | [#883](wj-grid-883-row-numbers.md) a column with the numbers of the rows                                                 | `core/logic/row-numbers.ts`, `features/cell-selection/row-marks.ts`      |                                                                                                                                                                                          |
 | [#884](wj-grid-884-conditions-and-values.md) a column filtered by conditions and by values together                      | `core/logic/filter-rows.ts`, `features/filtering/`                       |                                                                                                                                                                                          |
+| [#885](wj-grid-885-server-tree.md) a tree whose rows come from a server                                                  | `core/remote/`, `grid/tree-rows.ts`                                      |                                                                                                                                                                                          |
 
 ## Old names
 
